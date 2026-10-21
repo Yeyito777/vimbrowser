@@ -92,8 +92,13 @@ Use ID-based commands for automation. Keep `tab <1-based-index>` only for legacy
 Returns protocol metadata:
 
 ```json
-{"protocol":"vimbrowser-ipc","version":1}
+{"protocol":"vimbrowser-ipc","version":1,"features":["pointer-scheduled-moves"]}
 ```
+
+`features` lists additive behaviours a client may probe; older builds omit it.
+`pointer-scheduled-moves`: `pointer-gesture` sends each `move` after its
+`delay_ms` without waiting for the previous move to be acknowledged (see
+below), so interpolated drags take their planned time even when frames are slow.
 
 #### `help`
 
@@ -634,7 +639,13 @@ trusted input (`isTrusted`, pointer events, `buttons`, user activation on
 press). For a cross-process iframe they are sent to that iframe's own DevTools
 target (a flattened `Target.setAutoAttach` session for the duration of the
 gesture, detached afterwards). The tab is not activated and native focus does
-not move. A refused step stops the gesture without retry; if the button is
+not move. Blink acknowledges a mouse move only once a frame is rendered, and a
+window that is off-screen (for example on a hidden dwm workspace, which X11
+Present then paces with a 1 Hz fake vblank) can render once a second. So moves
+are sent on their own schedule and may be in flight together, letting the
+renderer coalesce them as it does for a real mouse; presses and releases still
+wait for their acknowledgement, and the reply waits for every move. A refused
+step stops the gesture without retry; if the button is
 down it is released at the last validated point. Replies report
 `dispatched_steps`, `button_released` and the `route` used.
 
