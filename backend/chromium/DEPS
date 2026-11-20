@@ -1189,50 +1189,6 @@ deps = {
       'dep_type': 'cipd',
   },
 
-  'src/chrome/android/orderfiles/arm': {
-      'packages': [
-          {
-              'package': 'chromium/chrome/android/orderfiles/arm',
-              'version_file': 'chrome/build/android-arm.orderfile.txt',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
-
-  'src/chrome/android/orderfiles/arm64': {
-      'packages': [
-          {
-              'package': 'chromium/chrome/android/orderfiles/arm64',
-              'version_file': 'chrome/build/android-arm64.orderfile.txt',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
-
-  'src/android_webview/tools/orderfiles/arm': {
-      'packages': [
-          {
-              'package': 'chromium/android_webview/tools/orderfiles/arm',
-              'version': 'EblfsCRTnPc3sPVlsMOy81HIfmVT9qh7B2fDyVy1YWcC',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
-
-  'src/android_webview/tools/orderfiles/arm64': {
-      'packages': [
-          {
-              'package': 'chromium/android_webview/tools/orderfiles/arm64',
-              'version': 'udP6KDP97jjBYtizhmgFvSaAaNYT7aMyEWo_IIejfh8C',
-          },
-      ],
-      'condition': 'checkout_android and non_git_source',
-      'dep_type': 'cipd',
-  },
-
   'src/chrome/browser/resources/preinstalled_web_apps/internal': {
     'url': Var('chrome_git') + '/chrome/components/default_apps.git' + '@' + 'ccb049e460ba89c4a52d672c644a5ce68d9d7c47',
     'condition': 'checkout_src_internal',

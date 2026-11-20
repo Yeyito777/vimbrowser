@@ -39,6 +39,8 @@ if [[ ! -x "${depot_tools}/gn" || ! -x "${depot_tools}/autoninja" ]]; then
 fi
 
 export PATH="${depot_tools}:$PATH"
+# Keep the pinned depot_tools from bootstrap-chromium-source.sh.
+export DEPOT_TOOLS_UPDATE=0
 
 if [[ "$(uname -s)" == "Darwin" ]] && ! xcrun metal --version >/dev/null 2>&1; then
   cat >&2 <<'EOF'
