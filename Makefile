@@ -1,4 +1,4 @@
-.PHONY: all bootstrap-chromium build-chromium-cef sync-source-distrib slim-runtime source-distrib mac-source-distrib backend-dev build-shell build mac-build mac-install install-wrapper install benchmark benchmark-live benchmark-all network-broker-test key-regression vite-install vite-dev vite-build vite-preview run clean status
+.PHONY: all shell fast backend-cache-save backend-cache-restore backend-cache-status bootstrap-chromium build-chromium-cef sync-source-distrib slim-runtime source-distrib mac-source-distrib backend-dev build-shell build mac-build mac-install install-wrapper install benchmark benchmark-live benchmark-all network-broker-test key-regression vite-install vite-dev vite-build vite-preview run clean status
 
 BUILD_DIR ?= build-source
 JOBS ?= 12
@@ -54,6 +54,26 @@ build-shell:
 	./scripts/slim-cef-runtime.sh "$(abspath $(BUILD_DIR))/Release"
 
 build: backend-dev
+
+# Fast paths. `make shell` rebuilds only the vimbrowser layer (src/) against the
+# existing CEF distribution and never touches Chromium.
+shell: build-shell
+
+# `make fast`: reuse a cached prebuilt backend for this exact backend tree and
+# GN args if one exists (scripts/backend-cache.sh); otherwise build it once and
+# cache it. Then build the shell.
+fast:
+	@./scripts/backend-cache.sh restore || { $(MAKE) build-chromium-cef source-distrib && ./scripts/backend-cache.sh save; }
+	$(MAKE) build-shell CEF_ROOT="$$(ls -d $(CURDIR)/backend/chromium/cef/binary_distrib/cef_binary_*_linux64_minimal | tail -n 1)"
+
+backend-cache-save:
+	./scripts/backend-cache.sh save
+
+backend-cache-restore:
+	./scripts/backend-cache.sh restore
+
+backend-cache-status:
+	./scripts/backend-cache.sh status
 
 mac-build:
 	@test -n "$(MAC_CEF_ROOT)" || { echo 'No source-built macOS CEF distribution found; run make bootstrap-chromium build-chromium-cef mac-source-distrib, or set MAC_CEF_ROOT'; exit 1; }

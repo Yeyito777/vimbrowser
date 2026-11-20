@@ -184,6 +184,16 @@ if [[ "${VIMBROWSER_BUILD_QUIET:-0}" == "1" ]]; then
   # the transport alive without flooding its bounded output channel.
   autoninja_args+=(--quiet --heartbeat_period=5m)
 fi
+if [[ "${VIMBROWSER_SISO_CACHE:-0}" == "1" ]]; then
+  # Siso's local content-addressed action cache (ccache equivalent): a wiped
+  # or second out dir, or a branch switch back, reuses earlier outputs.
+  autoninja_args+=(-local_cache_enable
+    -cache_dir="${VIMBROWSER_SISO_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/vimbrowser/siso}")
+fi
+if [[ "${VIMBROWSER_KEEP_GOING:-0}" == "1" ]]; then
+  # Keep compiling independent work after a failure (long unattended builds).
+  autoninja_args+=(-k 0)
+fi
 if [[ -n "${JOBS:-}" ]]; then
   if [[ ! "${JOBS}" =~ ^[1-9][0-9]*$ ]]; then
     echo "error: JOBS must be a positive integer, got '${JOBS}'" >&2
