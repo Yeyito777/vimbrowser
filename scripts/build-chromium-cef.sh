@@ -113,7 +113,39 @@ ozone_auto_platforms=false
 ozone_platform="x11"
 ozone_platform_headless=true
 ozone_platform_x11=true
+
+# Debloat: stop compiling code that is dead at runtime or developer-only.
+# Each line was measured with scripts/debloat-graph-stats.py; together they
+# remove ~1,155 of ~44,760 C/C++ compile actions from //cef:libcef. See
+# docs/debloat-build-config.md. Linux only until a macOS build can verify them.
+#
+# PDFium XFA forms: kPdfXfaSupport is FEATURE_DISABLED_BY_DEFAULT, so XFA is
+# compiled but never used. Ordinary PDF viewing/AcroForms/PDF JS are retained.
+pdf_enable_xfa=false
+# Dawn's Vulkan validation layers and SPIR-V validator are debugging aids.
+# (spirv-tools itself stays; SwiftShader needs it.)
+dawn_enable_vulkan_validation_layers=false
+dawn_enable_spirv_validation=false
+# Off in official Chrome builds: experimental ANGLE-on-WebGPU backend, ANGLE
+# frame capture tooling, the viz debugger, wasm fuzzers, unsafe developer code.
+angle_enable_wgpu=false
+angle_has_frame_capture=false
+use_viz_debugger=false
+v8_wasm_random_fuzzers=false
+is_unsafe_developer_build=false
+enable_pseudolocales=false
+enable_nocompile_tests=false
+# Approved removals in vimbrowser-debloat-todo.md: Web Bluetooth (H04) and
+# printing (CUPS). Both match Chromium's own build/args/headless.gn.
+use_bluez=false
+use_cups=false
 EOF
+fi
+
+if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then
+  # Small hosts (~4 GB free): never run two big links at once. Combine with a
+  # low JOBS value (e.g. JOBS=4) to bound compile memory too.
+  printf '\n# VIMBROWSER_LOW_MEMORY=1\nconcurrent_links=1\n' >> "${args_tmp}"
 fi
 
 if [[ -n "${GN_DEFINES:-}" ]]; then
@@ -131,9 +163,18 @@ fi
 if [[ "${args_changed}" == "1" || ! -f "out/${build_dir}/build.ninja" || -n "${GN_ARGUMENTS:-}" || "${VIMBROWSER_FORCE_GN_GEN:-0}" == "1" ]]; then
   echo "[+] Generating Chromium/CEF GN files in backend/chromium/out/${build_dir}"
   gn gen "out/${build_dir}" ${GN_ARGUMENTS:-}
+  generated=1
 else
   echo "[+] Reusing existing Chromium/CEF GN files in backend/chromium/out/${build_dir}"
   echo "    args.gn unchanged; autoninja will regenerate the manifest if GN inputs changed."
+fi
+
+if [[ "${VIMBROWSER_GN_ONLY:-0}" == "1" ]]; then
+  # Generate (or refresh) the build graph without compiling anything; used by
+  # scripts/debloat-graph-stats.sh and for cheap graph checks on small hosts.
+  [[ "${generated:-0}" == "1" ]] || gn gen "out/${build_dir}" ${GN_ARGUMENTS:-}
+  echo "[+] VIMBROWSER_GN_ONLY=1: generated out/${build_dir}; skipping build."
+  exit 0
 fi
 
 echo "[+] Building ${target} in backend/chromium/out/${build_dir}"
