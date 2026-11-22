@@ -508,6 +508,9 @@ component("bluetooth") {
       defines += [ "NO_PLATFORM_BLUETOOTH" ]
       sources += [ "bluetooth_adapter_stub.cc" ]
     }
+    if (!use_bluez && is_linux) {
+      sources += [ "bluez_floss_stub_linux.cc" ]
+    }
   }
 
   # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
