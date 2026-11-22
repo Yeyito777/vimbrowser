@@ -143,9 +143,9 @@ use_cups=false
 # cut the rest). Chrome product features vimbrowser does not use: WebXR/VR,
 # Compose, local service discovery (printers/cast), GWP-ASan crash sampling,
 # touch WebUI tab strip, Google DBSC sign-in credentials, click-to-call,
-# paint previews, optimization-guide TFLite models, Chrome Apps, background
-# hosted-app pages, captive-portal probing, WebUI certificate viewer.
-# ~216 more compile actions.
+# paint previews, Chrome Apps, background hosted-app pages, captive-portal probing, WebUI certificate viewer.
+# ~140 more compile actions. (build_with_tflite_lib=false is unsupported:
+# autofill_manager.cc uses the ML model handler unconditionally.)
 enable_vr=false
 enable_compose=false
 enable_service_discovery=false
@@ -154,7 +154,6 @@ enable_webui_tab_strip=false
 enable_bound_session_credentials=false
 enable_click_to_call=false
 enable_paint_preview=false
-build_with_tflite_lib=false
 enable_platform_apps=false
 enable_background_contents=false
 enable_captive_portal_detection=false
