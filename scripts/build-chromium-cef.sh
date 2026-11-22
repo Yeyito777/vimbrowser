@@ -135,9 +135,10 @@ v8_wasm_random_fuzzers=false
 is_unsafe_developer_build=false
 enable_pseudolocales=false
 enable_nocompile_tests=false
-# Approved removals in vimbrowser-debloat-todo.md: Web Bluetooth (H04) and
-# printing (CUPS). Both match Chromium's own build/args/headless.gn.
-use_bluez=false
+# Approved removal in vimbrowser-debloat-todo.md: printing (CUPS), as in
+# Chromium's build/args/headless.gn. (use_bluez=false is not supported by
+# Chrome's browser layer: chrome_browser_main_linux.cc links BlueZ
+# unconditionally.)
 use_cups=false
 # Aggressive pass (owner-approved: keep vimbrowser + its Chromium patches,
 # cut the rest). Chrome product features vimbrowser does not use: WebXR/VR,

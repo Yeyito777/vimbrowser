@@ -33,6 +33,7 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
+#include "chrome/common/buildflags.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/actor/actor_keyed_service.h"
 #include "chrome/browser/actor/execution_engine.h"
@@ -3850,6 +3851,10 @@ bool Browser::ShouldCreateBackgroundContents(
     content::SiteInstance* source_site_instance,
     const GURL& opener_url,
     const std::string& frame_name) {
+#if !BUILDFLAG(ENABLE_BACKGROUND_CONTENTS)
+  // vimbrowser builds without hosted-app background contents.
+  return false;
+#else
   extensions::ExtensionSystem* extension_system =
       extensions::ExtensionSystem::Get(profile_);
 
@@ -3886,6 +3891,7 @@ bool Browser::ShouldCreateBackgroundContents(
   }
 
   return true;
+#endif  // !BUILDFLAG(ENABLE_BACKGROUND_CONTENTS)
 }
 
 BackgroundContents* Browser::CreateBackgroundContents(
@@ -3897,6 +3903,10 @@ BackgroundContents* Browser::CreateBackgroundContents(
     const GURL& target_url,
     const content::StoragePartitionConfig& partition_config,
     content::SessionStorageNamespace* session_storage_namespace) {
+#if !BUILDFLAG(ENABLE_BACKGROUND_CONTENTS)
+  // Unreachable: ShouldCreateBackgroundContents() always returns false.
+  return nullptr;
+#else
   BackgroundContentsService* service =
       BackgroundContentsServiceFactory::GetForProfile(profile_);
   const Extension* extension = extensions::ExtensionRegistry::Get(profile_)
@@ -3941,6 +3951,7 @@ BackgroundContents* Browser::CreateBackgroundContents(
       std::string());  // No extra headers.
 
   return contents;
+#endif  // !BUILDFLAG(ENABLE_BACKGROUND_CONTENTS)
 }
 
 FindBarController* Browser::CreateOrGetFindBarController() {

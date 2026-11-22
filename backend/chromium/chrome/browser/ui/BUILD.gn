@@ -2222,7 +2222,9 @@ static_library("ui") {
     ]
   }
 
-  if (enable_webui_certificate_viewer) {
+  # vimbrowser: page info, DevTools and the certificate manager call the
+  # certificate viewer unconditionally; keep it built.
+  if (true) {
     sources += [
       "certificate_dialogs.cc",
       "certificate_dialogs.h",

@@ -4264,7 +4264,9 @@ static_library("browser") {
     ]
   }
 
-  if (enable_click_to_call) {
+  # vimbrowser: the context menu and external protocol handler call these
+  # helpers unconditionally (they return "don't offer" when disabled).
+  if (true) {
     sources += [
       "sharing/click_to_call/click_to_call_utils.cc",
       "sharing/click_to_call/click_to_call_utils.h",
@@ -4374,14 +4376,6 @@ static_library("browser") {
       "signin/bound_session_credentials/session_binding_helper.h",
       "signin/bound_session_credentials/throttled_gaia_auth_fetcher.cc",
       "signin/bound_session_credentials/throttled_gaia_auth_fetcher.h",
-      "signin/bound_session_credentials/unexportable_key_obsolete_profile_garbage_collector.cc",
-      "signin/bound_session_credentials/unexportable_key_obsolete_profile_garbage_collector.h",
-      "signin/bound_session_credentials/unexportable_key_profile_garbage_collection_service_factory.cc",
-      "signin/bound_session_credentials/unexportable_key_profile_garbage_collection_service_factory.h",
-      "signin/bound_session_credentials/unexportable_key_provider_config.cc",
-      "signin/bound_session_credentials/unexportable_key_provider_config.h",
-      "signin/bound_session_credentials/unexportable_key_service_factory.cc",
-      "signin/bound_session_credentials/unexportable_key_service_factory.h",
     ]
 
     if (enable_dice_support) {
@@ -4402,6 +4396,20 @@ static_library("browser") {
       "//components/unexportable_keys",
     ]
   }
+  # vimbrowser: device-bound sessions (net, enable_device_bound_sessions) and
+  # global features use the unexportable-key service even with Google's
+  # bound-session-credentials sign-in feature disabled.
+  sources += [
+    "signin/bound_session_credentials/unexportable_key_obsolete_profile_garbage_collector.cc",
+    "signin/bound_session_credentials/unexportable_key_obsolete_profile_garbage_collector.h",
+    "signin/bound_session_credentials/unexportable_key_profile_garbage_collection_service_factory.cc",
+    "signin/bound_session_credentials/unexportable_key_profile_garbage_collection_service_factory.h",
+    "signin/bound_session_credentials/unexportable_key_provider_config.cc",
+    "signin/bound_session_credentials/unexportable_key_provider_config.h",
+    "signin/bound_session_credentials/unexportable_key_service_factory.cc",
+    "signin/bound_session_credentials/unexportable_key_service_factory.h",
+  ]
+
 
   if (enable_device_bound_sessions) {
     deps += [

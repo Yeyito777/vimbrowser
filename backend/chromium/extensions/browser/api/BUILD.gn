@@ -85,9 +85,9 @@ group("api_implementations") {
       "//extensions/browser/api/guest_view",
       "//extensions/browser/api/guest_view/web_view",
     ]
-    if (enable_platform_apps) {
-      public_deps += [ "//extensions/browser/api/guest_view/app_view" ]
-    }
+    # vimbrowser: the generated API registration references AppView even
+    # with enable_platform_apps=false.
+    public_deps += [ "//extensions/browser/api/guest_view/app_view" ]
   }
 }
 

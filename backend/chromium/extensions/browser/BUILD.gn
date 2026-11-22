@@ -679,7 +679,9 @@ source_set("browser_sources") {
   # TODO(crbug.com/41323543): Ideally web_view should be a separate target on
   # which the extension system depends.
   if (enable_guest_view) {
-    if (enable_platform_apps) {
+    # vimbrowser: Chrome's browser layer and the generated API registration
+    # link AppView even with enable_platform_apps=false.
+    if (true) {
       sources += [
         "guest_view/app_view/app_view_constants.cc",
         "guest_view/app_view/app_view_constants.h",
@@ -750,7 +752,9 @@ source_set("browser_sources") {
   # TODO(https://crbug.com/41407868): Platform Apps code should not be
   # included in //extensions code. But, at least this isolates them. Move
   # more platform app-specific code into this (and related) blocks.
-  if (enable_platform_apps) {
+  # vimbrowser: Chrome's browser layer links AppWindow/AppWindowRegistry even
+  # with enable_platform_apps=false, so always build this core.
+  if (true) {
     sources += [
       "app_window/app_delegate.h",
       "app_window/app_web_contents_helper.cc",
