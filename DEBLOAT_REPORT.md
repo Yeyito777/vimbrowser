@@ -81,6 +81,14 @@ tonight is that you rarely need to compile Chromium at all.
    A scan of all loaded GN files finds no other typemap traits header
    pointing at a deleted file outside mojo's own binding tests.
 
+   Third miss (`6b31afb29b`): `build_webui` generates `.grd` files at build
+   time, so `chrome/browser/resources/webui_gallery/demos/*.svg` wasn't a
+   declared input and was deleted with the other `demos/` dirs. I removed
+   `chrome://webui-gallery` itself, a developer-only gallery of WebUI
+   components: its resources, its pak, its WebUI C++ and its registration
+   (78 more files). No other loaded WebUI/resources BUILD file references a
+   deleted file outside tests.
+
 ### Not removed, on purpose
 
 - Kept because vimbrowser uses them: PDF viewing (`.desktop` handles
