@@ -55,6 +55,25 @@ tonight is that you rarely need to compile Chromium at all.
      handler unconditionally), so I reverted it in `ba290b6b6c`. With
      captive-portal detection off, an Android-only branch got compiled;
      `e844fe0b6e` gives it a desktop fallback.
+   - The first `libcef` link then failed with 80 undefined symbols. Several
+     flags drop implementations whose Chrome browser-layer callers compile
+     regardless, which means upstream doesn't support those configurations on
+     desktop. Reverting the flags would have recompiled 4,230 objects
+     (buildflag headers), so `8045d0b65a` and `6c34e418d9` fix the link
+     instead:
+     - app-window/AppView core: always built.
+     - certificate viewer: fully kept, because DevTools and page info use it.
+     - click-to-call helpers: kept; Aurelio's patched context menu calls them.
+     - unexportable-key service: built outside the sign-in DBSC block, since
+       net device-bound sessions need it.
+     - background contents: the `Browser` caller is guarded.
+     - BlueZ/Floss: two no-op entry-point stubs in `device/bluetooth`.
+
+     Lesson recorded: I first reverted `use_bluez`, which changes
+     `device/bluetooth`'s public configs and thus about 27k command lines. I
+     stopped it within minutes and replaced it with the stub. Net effect of
+     these flags on compile work is small; their value is mostly runtime
+     (features off).
 3. **217,276 files outside the build** (`ab39345cf0`, 39.2 M lines, ~2.6 GB):
    - 171,536 under test/doc/example/fuzz/benchmark/corpus/golden dirs, e.g.
      86k Tint shader test expectations in `third_party/dawn`.
