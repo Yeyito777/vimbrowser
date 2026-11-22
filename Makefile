@@ -37,7 +37,7 @@ slim-runtime:
 
 source-distrib:
 	cd backend/chromium && PATH="$(CURDIR)/backend/depot_tools:$$PATH" autoninja -C out/Release_GN_x64 chrome_sandbox
-	cd backend/chromium/cef/tools && ./make_distrib.sh --ninja-build --x64-build --minimal --allow-partial --no-archive --output-dir ../binary_distrib
+	cd backend/chromium/cef/tools && PATH="$(CURDIR)/backend/depot_tools:$$PATH" DEPOT_TOOLS_UPDATE=0 ./make_distrib.sh --ninja-build --x64-build --minimal --allow-partial --no-archive --output-dir ../binary_distrib
 	./scripts/slim-cef-runtime.sh "$$(ls -d backend/chromium/cef/binary_distrib/cef_binary_*_linux64_minimal 2>/dev/null | tail -n 1)"
 
 mac-source-distrib:
