@@ -61,6 +61,16 @@ tonight is that you rarely need to compile Chromium at all.
    with a fresh `gn gen` plus a check that every declared input exists. The
    running full build is the final check.
 
+   One miss, caught by the build and fixed (`e30735011a`): grit's
+   `flattenhtml` inlines files that aren't declared to ninja, so
+   `third_party/readability/modded_src/*.js` (inlined into the DOM distiller
+   resources) was deleted and `components_resources_grit` failed. After
+   restoring it, a scan of all 143 `.grd/.grdp` inputs (following
+   `<include src>`, `<script src>`, stylesheet links and CSS `url()`) finds
+   no other missing file. A grep of kept build, generator and web sources for
+   the deleted third-party roots finds only test, packaging, Fuchsia or
+   regenerate-only references.
+
 ### Not removed, on purpose
 
 - Kept because vimbrowser uses them: PDF viewing (`.desktop` handles
