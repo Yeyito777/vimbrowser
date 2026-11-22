@@ -45,6 +45,16 @@ tonight is that you rarely need to compile Chromium at all.
      `headless.gn`).
    - Every object whose code these flags change was compiled successfully
      before the flags went in.
+   - Aggressive pass (`57b78181d1`), after Aurelio set the scope to "keep
+     vimbrowser + its Chromium patches, cut the rest": WebXR/VR, Compose,
+     local service discovery, GWP-ASan, the WebUI tab strip, DBSC sign-in
+     credentials, click-to-call, paint preview, Chrome Apps, background
+     contents, captive-portal detection, WebUI certificate viewer (−140
+     compiles). Two flags needed follow-ups:
+     `build_with_tflite_lib=false` is unsupported (autofill uses its ML
+     handler unconditionally), so I reverted it in `ba290b6b6c`. With
+     captive-portal detection off, an Android-only branch got compiled;
+     `e844fe0b6e` gives it a desktop fallback.
 3. **217,276 files outside the build** (`ab39345cf0`, 39.2 M lines, ~2.6 GB):
    - 171,536 under test/doc/example/fuzz/benchmark/corpus/golden dirs, e.g.
      86k Tint shader test expectations in `third_party/dawn`.
