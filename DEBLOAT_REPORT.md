@@ -71,6 +71,16 @@ tonight is that you rarely need to compile Chromium at all.
    the deleted third-party roots finds only test, packaging, Fuchsia or
    regenerate-only references.
 
+   A second miss of the same kind (`904ecd5ef0`): mojom typemap
+   `traits_headers` are included only from generated code, so
+   `device/vr/.../browser_test_interfaces_mojom_traits.h` (in a `test/` dir)
+   was deleted. The real fix was in the graph: `content/browser` depended on
+   the isolated XR mojoms even with `enable_vr=false`. That dependency now
+   lives in the `enable_vr` block, so `libcef` doesn't build any `device/vr`
+   mojom. The header is restored for `enable_vr=true` configurations (macOS).
+   A scan of all loaded GN files finds no other typemap traits header
+   pointing at a deleted file outside mojo's own binding tests.
+
 ### Not removed, on purpose
 
 - Kept because vimbrowser uses them: PDF viewing (`.desktop` handles
