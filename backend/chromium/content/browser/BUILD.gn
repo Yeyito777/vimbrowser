@@ -190,7 +190,6 @@ source_set("browser") {
     "//device/bluetooth/public/cpp",
     "//device/fido",
     "//device/gamepad",
-    "//device/vr/public/mojom:isolated_xr_service",
     "//google_apis",
     "//gpu/command_buffer/client:gles2_implementation",
     "//gpu/command_buffer/client:gles2_interface",
@@ -3210,6 +3209,10 @@ source_set("browser") {
 
     deps += [
       "//content/browser/xr/webxr_internals/mojom:mojo_bindings",
+      # Only the XR service implementation uses the isolated XR mojoms (which
+      # also pull in device/vr's test-hook mojom); keep them out of
+      # enable_vr=false builds entirely.
+      "//device/vr/public/mojom:isolated_xr_service",
       "//device/vr/buildflags",
       "//device/vr/orientation",
       "//services/metrics/public/cpp:ukm_builders",
