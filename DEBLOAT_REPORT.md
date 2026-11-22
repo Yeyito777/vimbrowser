@@ -96,6 +96,13 @@ tonight is that you rarely need to compile Chromium at all.
   without compiling.
 - A fresh Debian host also needs `pkgconf` and `gperf`, which
   install-build-deps would normally provide.
+- **`make source-distrib` needed a system `clang-format`.** `make_distrib`
+  shells out to `clang-format`, and the Linux target ran it without
+  depot_tools on PATH (the macOS target already had it). The pinned GCS
+  `buildtools/linux64/clang-format` also silently failed to download during
+  bootstrap (gsutil wants `luci-auth`). Fixed the Makefile. The binary can be
+  fetched from the public `chromium-clang-format` bucket and checked against
+  the DEPS sha256.
 
 ## Build time
 
@@ -114,6 +121,12 @@ What I measured so far:
   `-j7`/`-j8`.
 - **This VM is paused by its host most of the time.** Over one 26-minute
   window `/proc/uptime` advanced only 8 minutes, and over others about 40%.
+  Later, a 5-minute foreground command took 36 wall-clock minutes (14% VM
+  runtime), so it doesn't depend on whether a tool call is active.
+- One OOM kill: Siso reloading its ~2.5 GB graph plus 8 compile jobs while
+  other processes spiked. The OOM killer took Siso (by design via
+  `oom_score_adj=1000`, so nothing else died). The build resumed at `-j6`
+  and has had no further OOM kills.
   So wall-clock time here is roughly 2.5–3× the real compute time, and a
   clean build that needs about 7–8 h of VM time takes most of a day of wall
   time. On an unthrottled 8-core machine, expect a clean build of about 7–8 h
