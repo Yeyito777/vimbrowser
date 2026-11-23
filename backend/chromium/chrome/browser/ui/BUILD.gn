@@ -1527,7 +1527,6 @@ static_library("ui") {
     "//chrome/browser/ui/views/side_panel",
     "//chrome/browser/ui/waap:manager",
     "//chrome/browser/ui/webui/feedback/report_unsafe_site",
-    "//chrome/browser/ui/webui/on_device_internals",
   ]
   if (use_aura) {
     public_deps += [ "//chrome/browser/ui:overscroll_pref_manager" ]

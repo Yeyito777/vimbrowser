@@ -160,6 +160,13 @@ enable_platform_apps=false
 enable_background_contents=false
 enable_captive_portal_detection=false
 enable_webui_certificate_viewer=false
+# Phase 2: no on-device AI model runtime (Chrome's local Gemini service and
+# its llguidance/constraint Rust crates) and no Dawn native backend. WebGPU
+# is then unavailable (navigator.gpu has no adapter); Skia uses Ganesh/GL.
+# Together with the content/utility guard: -673 C/C++ compiles, -13 crates.
+use_on_device_model_service=false
+use_dawn=false
+skia_use_dawn=false
 EOF
 fi
 
