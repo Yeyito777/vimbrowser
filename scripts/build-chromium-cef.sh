@@ -171,6 +171,9 @@ skia_use_dawn=false
 # audio) without its XNNPACK delegate: models run on TFLite's own CPU kernels.
 # WebNN's XNNPACK dependency follows this flag. -1,088 C/C++ compiles.
 build_tflite_with_xnnpack=false
+# PDF viewing stays (incl. vimbrowser's PDF hint links); drop Ink annotation
+# editing (third_party/ink, ink_stroke_modeler, libtess2). -111 compiles.
+enable_pdf_ink2=false
 EOF
 fi
 
