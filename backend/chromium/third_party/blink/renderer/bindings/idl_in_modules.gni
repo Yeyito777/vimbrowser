@@ -8,16 +8,6 @@ import("//third_party/blink/renderer/config.gni")
 # Statically-defined (not build-time-generated) IDL files in 'modules' component
 # for production.
 static_idl_files_in_modules = [
-  "//third_party/blink/renderer/modules/ai/availability.idl",
-  "//third_party/blink/renderer/modules/ai/create_monitor.idl",
-  "//third_party/blink/renderer/modules/ai/language_model.idl",
-  "//third_party/blink/renderer/modules/ai/language_model_create_options.idl",
-  "//third_party/blink/renderer/modules/ai/language_model_params.idl",
-  "//third_party/blink/renderer/modules/ai/proofreader.idl",
-  "//third_party/blink/renderer/modules/ai/rewriter.idl",
-  "//third_party/blink/renderer/modules/ai/summarizer.idl",
-  "//third_party/blink/renderer/modules/ai/classifier.idl",
-  "//third_party/blink/renderer/modules/ai/writer.idl",
   "//third_party/blink/renderer/modules/animationworklet/animation_worklet_global_scope.idl",
   "//third_party/blink/renderer/modules/animationworklet/css_animation_worklet.idl",
   "//third_party/blink/renderer/modules/animationworklet/worklet_animation.idl",
