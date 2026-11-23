@@ -36,7 +36,10 @@ import {BeforeUnloadProxyImpl} from './before_unload_proxy.js';
 // </if>
 import type {Bookmark} from './bookmark_type.js';
 import type {BrowserApi} from './browser_api.js';
-import type {Attachment, DocumentMetadata, ExtendedKeyEvent, Point} from './constants.js';
+import type {Attachment, DocumentMetadata, Point} from './constants.js';
+// <if expr="enable_pdf_ink2">
+import type {ExtendedKeyEvent} from './constants.js';
+// </if>
 // <if expr="enable_pdf_ink2">
 import {AnnotationMode} from './constants.js';
 // </if>
@@ -2110,7 +2113,12 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   /**
    * Performs required tasks after a successful save.
    */
+  // <if expr="enable_pdf_ink2">
   private onSaveSuccessful_(requestType: SaveRequestType) {
+  // </if>
+  // <if expr="not enable_pdf_ink2">
+  private onSaveSuccessful_(_requestType: SaveRequestType) {
+  // </if>
     this.setShowBeforeUnloadDialog_(this.shouldShowBeforeUnloadDialog_());
     // <if expr="enable_pdf_ink2">
     this.hasSavedEdits_ =
