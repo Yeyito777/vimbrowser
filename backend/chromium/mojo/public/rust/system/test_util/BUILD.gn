@@ -1,9 +1,0 @@
-import("//build/rust/rust_static_library.gni")
-
-source_set("cxx_shim") {
-  sources = [ "cxx_shim.h" ]
-  deps = [
-    "//base",
-    "//mojo/public/cpp/system",
-  ]
-}
