@@ -26,7 +26,6 @@ source_set("task_manager") {
     "//content/public/common",
     "//content/public/common:result_codes",
     "//third_party/icu:icui18n",
-    "//third_party/icu:icui18n_hidden_visibility",
     "//third_party/icu:icuuc_public",
   ]
 }
