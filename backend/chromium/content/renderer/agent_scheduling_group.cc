@@ -398,9 +398,8 @@ void AgentSchedulingGroup::CreateSharedStorageWorkletService(
     mojo::PendingReceiver<blink::mojom::SharedStorageWorkletService> receiver,
     blink::mojom::WorkletGlobalScopeCreationParamsPtr
         global_scope_creation_params) {
-  blink::WebSharedStorageWorkletThread::Start(
-      agent_group_scheduler_->DefaultTaskRunner(), std::move(receiver),
-      std::move(global_scope_creation_params));
+  // vimbrowser: Shared Storage is not built; dropping the receiver closes the
+  // pipe, so the browser sees the worklet service as unavailable.
 }
 
 void AgentSchedulingGroup::BindAssociatedInterfaces(
