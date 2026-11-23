@@ -199,7 +199,6 @@ blink_modules_sources("webgl") {
     "//gpu/command_buffer/client:gles2_implementation",
     "//gpu/command_buffer/client:gles2_interface",
     "//third_party/blink/renderer/modules/webcodecs",
-    "//third_party/blink/renderer/modules/xr",
     "//ui/gl",
   ]
   if (use_static_angle) {
