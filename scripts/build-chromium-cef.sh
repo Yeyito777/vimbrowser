@@ -167,6 +167,10 @@ enable_webui_certificate_viewer=false
 use_on_device_model_service=false
 use_dawn=false
 skia_use_dawn=false
+# TFLite (still needed by language detection, autofill, safe browsing and
+# audio) without its XNNPACK delegate: models run on TFLite's own CPU kernels.
+# WebNN's XNNPACK dependency follows this flag. -1,088 C/C++ compiles.
+build_tflite_with_xnnpack=false
 EOF
 fi
 
