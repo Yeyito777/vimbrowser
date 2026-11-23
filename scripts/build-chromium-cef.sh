@@ -174,6 +174,10 @@ build_tflite_with_xnnpack=false
 # PDF viewing stays (incl. vimbrowser's PDF hint links); drop Ink annotation
 # editing (third_party/ink, ink_stroke_modeler, libtess2). -111 compiles.
 enable_pdf_ink2=false
+# No JS Temporal API in V8: drops temporal_capi and its ICU4X Rust crate tree
+# (41 of 187 Rust crates). Sites feature-detect/polyfill Temporal; re-enable
+# by deleting this line.
+v8_enable_temporal_support=false
 EOF
 fi
 
