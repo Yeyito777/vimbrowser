@@ -178,6 +178,9 @@ enable_pdf_ink2=false
 # (41 of 187 Rust crates). Sites feature-detect/polyfill Temporal; re-enable
 # by deleting this line.
 v8_enable_temporal_support=false
+# Safe Browsing keeps scanning downloads, but no longer unpacks RAR archives
+# (third_party/unrar). -50 compiles.
+safe_browsing_use_unrar=false
 EOF
 fi
 
