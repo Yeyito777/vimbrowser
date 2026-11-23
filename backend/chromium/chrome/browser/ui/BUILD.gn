@@ -4163,7 +4163,6 @@ static_library("ui_public_dependencies") {
     # TODO: Use //chrome/browser after fixing cyclic dependency.
     "//components/commerce/core:coupon_db_content_proto",
     "//components/feed/core/proto:proto_ios_shared_v2",
-    "//components/feed/core/proto:proto_v2",
   ]
 
   if (chrome_root_store_cert_management_ui) {

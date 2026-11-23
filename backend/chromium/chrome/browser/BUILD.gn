@@ -1906,7 +1906,6 @@ static_library("browser") {
     "//components/certificate_transparency",
     "//components/certificate_transparency:proto",
     "//components/client_hints/browser",
-    "//components/cloud_devices/common",
     "//components/collaboration/internal",
     "//components/collaboration/internal:collaboration_finder",
     "//components/collaboration/public",
