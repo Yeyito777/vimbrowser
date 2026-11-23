@@ -4264,14 +4264,19 @@ static_library("browser") {
     ]
   }
 
-  # vimbrowser: the context menu and external protocol handler call these
-  # helpers unconditionally (they return "don't offer" when disabled).
-  if (true) {
+  if (enable_click_to_call) {
     sources += [
       "sharing/click_to_call/click_to_call_utils.cc",
       "sharing/click_to_call/click_to_call_utils.h",
       "sharing/click_to_call/phone_number_regex.cc",
       "sharing/click_to_call/phone_number_regex.h",
+    ]
+  } else {
+    # vimbrowser: the context menu and external protocol handler call these
+    # helpers unconditionally; the disabled variant never offers click-to-call.
+    sources += [
+      "sharing/click_to_call/click_to_call_utils.h",
+      "sharing/click_to_call/click_to_call_utils_disabled.cc",
     ]
   }
 
