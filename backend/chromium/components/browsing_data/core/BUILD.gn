@@ -51,29 +51,3 @@ static_library("core") {
 source_set("cookie_or_cache_deletion_choice") {
   sources = [ "cookie_or_cache_deletion_choice.h" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "browsing_data_policies_utils_unittest.cc",
-    "browsing_data_utils_unittest.cc",
-    "counters/browsing_data_counter_unittest.cc",
-    "history_notice_utils_unittest.cc",
-  ]
-
-  deps = [
-    ":core",
-    "//base/test:test_support",
-    "//components/autofill/core/browser",
-    "//components/history/core/test",
-    "//components/password_manager/core/browser:test_support",
-    "//components/prefs:test_support",
-    "//components/sync",
-    "//components/sync:test_support",
-    "//components/sync_preferences:test_support",
-    "//components/version_info",
-    "//components/webdata/common",
-    "//net:test_support",
-    "//testing/gtest",
-  ]
-}

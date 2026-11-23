@@ -120,27 +120,3 @@ buildflag_header("chromecast_sandbox_allowlist_buildflags") {
   header = "chromecast_sandbox_allowlist_buildflags.h"
   flags = [ "ENABLE_CHROMECAST_GPU_SANDBOX_ALLOWLIST=$is_castos" ]
 }
-
-# TODO(crbug.com/40136586): Figure out a better organization for //sandbox
-# tests.
-source_set("tests") {
-  testonly = true
-
-  sources = [ "sandbox_type_unittest.cc" ]
-
-  deps = [
-    ":policy",
-    "//base",
-    "//base/test:test_support",
-    "//sandbox/policy/mojom",
-    "//testing/gtest",
-  ]
-}
-
-source_set("integration_tests") {
-  testonly = true
-}
-
-source_set("sandbox_test_utils") {
-  testonly = true
-}

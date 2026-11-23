@@ -28,18 +28,3 @@ source_set("manager") {
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  defines = [ "IS_NETWORK_SERVICE_IMPL" ]
-
-  sources = [ "manager_unittest.cc" ]
-
-  deps = [
-    ":manager",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

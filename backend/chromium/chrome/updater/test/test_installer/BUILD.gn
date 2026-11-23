@@ -7,12 +7,6 @@ import("//build/config/zip.gni")
 import("//chrome/updater/branding.gni")
 import("//components/crx_file/crx3.gni")
 
-copy("test_installer") {
-  testonly = true
-  sources = [ "test_app_setup.sh" ]
-  outputs = [ "$root_build_dir/test_installer/{{source_file_part}}" ]
-}
-
 template("test_app_installer") {
   testonly = true
   app_name = target_name
@@ -84,18 +78,4 @@ test_app_installer("test3_v2") {
   app = "test3"
   version = "1.1"
   script = "test_app_setup.sh"
-}
-
-group("app_installers") {
-  testonly = true
-
-  data_deps = [
-    ":test_installer",
-    ":test_installer_test1_v1",
-    ":test_installer_test1_v2",
-    ":test_installer_test2_v1",
-    ":test_installer_test2_v2",
-    ":test_installer_test3_v1",
-    ":test_installer_test3_v2",
-  ]
 }

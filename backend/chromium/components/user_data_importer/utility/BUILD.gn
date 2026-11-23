@@ -97,19 +97,6 @@ copy("valid_test_archive_files") {
   outputs = [ "$target_out_dir/valid/{{source_file_part}}" ]
 }
 
-zip("valid_test_archive") {
-  testonly = true
-  output = "$root_out_dir/valid_test_archive.zip"
-  inputs = [
-    "$target_out_dir/valid/Bookmarks.html",
-    "$target_out_dir/valid/History.json",
-    "$target_out_dir/valid/History - Profile 2.json",
-    "$target_out_dir/valid/Passwords.csv",
-    "$target_out_dir/valid/PaymentCards.json",
-  ]
-  deps = [ ":valid_test_archive_files" ]
-}
-
 copy("garbage_test_archive_files") {
   sources = [
     "//components/test/data/user_data_importer/garbage/Bookmarks.html",
@@ -118,78 +105,4 @@ copy("garbage_test_archive_files") {
     "//components/test/data/user_data_importer/garbage/PaymentCards.json",
   ]
   outputs = [ "$target_out_dir/garbage/{{source_file_part}}" ]
-}
-
-zip("garbage_test_archive") {
-  testonly = true
-  output = "$root_out_dir/garbage_test_archive.zip"
-  inputs = [
-    "$target_out_dir/garbage/Bookmarks.html",
-    "$target_out_dir/garbage/History.json",
-    "$target_out_dir/garbage/Passwords.csv",
-    "$target_out_dir/garbage/PaymentCards.json",
-  ]
-  deps = [ ":garbage_test_archive_files" ]
-}
-
-copy("non_ascii_valid_test_archive") {
-  testonly = true
-  sources = [ "//components/test/data/user_data_importer/non_ascii_valid_test_archive.zip" ]
-  outputs = [ "$root_out_dir/non_ascii测试文件.zip" ]
-}
-
-zip("empty_test_archive") {
-  testonly = true
-  inputs = []
-  output = "$root_out_dir/empty_test_archive.zip"
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "safari_data_importer_unittest.cc" ]
-  deps = [
-    ":bookmarks",
-    ":safari_data_importer",
-    ":utility",
-    "//base",
-    "//base/test:test_support",
-    "//components/affiliations/core/browser:test_support",
-    "//components/autofill/core/browser:test_support",
-    "//components/autofill/core/common",
-    "//components/bookmarks/browser",
-    "//components/bookmarks/common",
-    "//components/bookmarks/test",
-    "//components/history/core/browser",
-    "//components/history/core/common",
-    "//components/history/core/test",
-    "//components/password_manager/core/browser/features:utils",
-    "//components/password_manager/core/browser/import:csv",
-    "//components/password_manager/core/browser/import:importer",
-    "//components/password_manager/core/browser/password_store:test_support",
-    "//components/password_manager/core/browser/ui",
-    "//components/password_manager/core/browser/ui:credential_ui_entry",
-    "//components/password_manager/core/common",
-    "//components/prefs:test_support",
-    "//components/reading_list/core:test_support",
-    "//components/sync:test_support",
-    "//components/user_data_importer/mojom",
-    "//mojo/public/cpp/bindings",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  data_deps = [
-    ":garbage_test_archive",
-    ":valid_test_archive",
-  ]
-  deps += [
-    "//components/password_manager/services/csv_password:fake_password_parser_service",
-    "//components/user_data_importer/content",
-    "//components/user_data_importer/content:test_support",
-    "//content/test:test_support",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }

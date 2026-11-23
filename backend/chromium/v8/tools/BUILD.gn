@@ -4,50 +4,8 @@
 
 import("../gni/v8.gni")
 
-group("gn_all") {
-  testonly = true
-
-  data_deps = [
-    ":v8_check_static_initializers",
-    "debug_helper:v8_debug_helper",
-    "jsfunfuzz:v8_jsfunfuzz",
-  ]
-
-  if (v8_gcmole) {
-    data_deps += [ "gcmole:v8_gcmole_files" ]
-  }
-
-  if (v8_enable_webassembly) {
-    data_deps += [ "wasm:wami" ]
-  }
-}
-
 group("v8_check_static_initializers") {
   data_deps = [ "..:d8" ]
 
   data = [ "check-static-initializers.sh" ]
-}
-
-group("v8_android_test_runner_deps") {
-  testonly = true
-}
-
-group("v8_testrunner") {
-  testonly = true
-
-  data_deps = [
-    ":v8_android_test_runner_deps",
-    "..:v8_dump_build_config",
-    "..:v8_python_base",
-  ]
-
-  data = [
-    # Also add the num-fuzzer wrapper script in order to be able to run the
-    # num-fuzzer on all existing isolated V8 test suites.
-    "predictable_wrapper.py",
-    "run-num-fuzzer.py",
-    "run-tests.py",
-    ".vpython3",
-    "testrunner/",
-  ]
 }

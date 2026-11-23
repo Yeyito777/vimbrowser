@@ -30,31 +30,6 @@ blink_core_sources("v8") {
   ]
 }
 
-source_set("testing") {
-  testonly = true
-
-  visibility = []
-  visibility = [ "//third_party/blink/renderer/core/*" ]
-
-  configs += [
-    "//third_party/blink/renderer:config",
-    "//third_party/blink/renderer:inside_blink",
-  ]
-
-  sources = generated_callback_function_sources_for_testing_in_core +
-            generated_dictionary_sources_for_testing_in_core +
-            generated_enumeration_sources_for_testing_in_core +
-            generated_interface_sources_for_testing_in_core +
-            generated_union_sources_for_testing_in_core
-
-  deps = [
-    ":generated",
-    "//third_party/blink/renderer/core",
-    "//third_party/blink/renderer/platform",
-    "//v8",
-  ]
-}
-
 group("generated") {
   visibility = []
   visibility = [

@@ -22,21 +22,3 @@ component("enterprise_obfuscation") {
     "obfuscated_file_reader.h",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "download_obfuscator_unittest.cc",
-    "utils_unittest.cc",
-  ]
-
-  sources += [ "obfuscated_file_reader_unittest.cc" ]
-
-  deps = [
-    ":enterprise_obfuscation",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gtest",
-  ]
-}

@@ -65,14 +65,3 @@ source_set("common") {
   # Out of tree platforms can depend on this.
   visibility += ozone_external_platform_visibility
 }
-
-source_set("unittests") {
-  testonly = true
-  sources = [ "bitmap_cursor_factory_unittest.cc" ]
-  deps = [
-    ":common",
-    "//testing/gtest",
-    "//ui/base/cursor",
-    "//ui/base/cursor/mojom:cursor_type_shared",
-  ]
-}

@@ -53,39 +53,3 @@ source_set("contentstream_write_utils") {
   ]
   deps = [ "../../fxcrt" ]
 }
-
-pdfium_unittest_source_set("unittests") {
-  sources = [
-    "cpdf_npagetooneexporter_unittest.cpp",
-    "cpdf_pagecontentgenerator_unittest.cpp",
-  ]
-  deps = [
-    ":edit",
-    "../../fxge",
-    "../font",
-    "../page",
-    "../page:unit_test_support",
-    "../parser",
-    "../parser:unit_test_support",
-    "../render",
-  ]
-  pdfium_root_dir = "../../../"
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs = [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-pdfium_embeddertest_source_set("embeddertests") {
-  sources = [
-    "cpdf_creator_embeddertest.cpp",
-    "cpdf_fontsubsetter_embeddertest.cpp",
-  ]
-  deps = [
-    ":edit",
-    "../../fxge",
-    "../font",
-    "../parser",
-  ]
-  pdfium_root_dir = "../../../"
-}

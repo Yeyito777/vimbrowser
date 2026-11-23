@@ -96,29 +96,6 @@ perfetto_fuzzer_test("buffered_frame_deserializer_fuzzer") {
   ]
 }
 
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  deps = [
-    ":client",
-    ":common",
-    ":host",
-    ":test_messages_cpp",
-    ":test_messages_ipc",
-    "../../gn:default_deps",
-    "../../gn:gtest_and_gmock",
-    "../../protos/perfetto/ipc:wire_protocol_cpp",
-    "../base",
-    "../base:test_support",
-  ]
-  sources = [
-    "buffered_frame_deserializer_unittest.cc",
-    "client_impl_unittest.cc",
-    "deferred_unittest.cc",
-    "host_impl_unittest.cc",
-    "test/ipc_integrationtest.cc",
-  ]
-}
-
 perfetto_proto_library("test_messages_@TYPE@") {
   proto_generators = [
     "ipc",

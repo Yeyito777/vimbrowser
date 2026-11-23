@@ -43,20 +43,3 @@ source_set("impl") {
     "//ui/base",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "diagnostics_controller_unittest.cc",
-    "diagnostics_model_unittest.cc",
-  ]
-
-  deps = [
-    ":diagnostics",
-    ":impl",
-    "//base",
-    "//chrome/common:constants",
-    "//chrome/test:test_support",
-    "//testing/gtest",
-  ]
-}

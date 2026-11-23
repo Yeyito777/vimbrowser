@@ -61,22 +61,6 @@ rtc_library("network_emulation") {
   ]
 }
 
-rtc_library("create_cross_traffic") {
-  visibility = [ "*" ]
-  testonly = true
-
-  sources = [
-    "create_cross_traffic.cc",
-    "create_cross_traffic.h",
-  ]
-
-  deps = [
-    ":network_emulation",
-    "../..:network_emulation_manager_api",
-    "../../../test/network:emulated_network",
-  ]
-}
-
 rtc_library("network_queue") {
   visibility = [ "*" ]
 
@@ -95,25 +79,6 @@ rtc_library("network_queue") {
     "../../../rtc_base:logging",
     "../../../rtc_base:macromagic",
     "../../../rtc_base:random",
-    "../../transport:ecn_marking",
-    "../../units:data_rate",
-    "../../units:data_size",
-    "../../units:time_delta",
-    "../../units:timestamp",
-  ]
-}
-
-rtc_library("network_queue_unittests") {
-  sources = [
-    "dual_pi2_network_queue_unittest.cc",
-    "leaky_bucket_network_queue_unittest.cc",
-  ]
-
-  testonly = true
-  deps = [
-    ":network_queue",
-    "../..:simulated_network_api",
-    "../../../test:test_support",
     "../../transport:ecn_marking",
     "../../units:data_rate",
     "../../units:data_size",

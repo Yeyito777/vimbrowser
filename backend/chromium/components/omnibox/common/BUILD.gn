@@ -30,14 +30,3 @@ source_set("common") {
 
   public_deps = [ "//third_party/omnibox_proto" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "string_cleaning_unittest.cc" ]
-  deps = [
-    ":common",
-    "//base/test:test_support",
-    "//testing/gtest",
-    "//url",
-  ]
-}

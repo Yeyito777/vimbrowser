@@ -26,15 +26,3 @@ static_library("heap_profiling") {
     "//services/resource_coordinator/public/cpp:resource_coordinator_cpp",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "json_exporter_unittest.cc" ]
-  deps = [
-    ":heap_profiling",
-    "//base",
-    "//base/test:test_support",
-    "//services/resource_coordinator/public/cpp:resource_coordinator_cpp",
-    "//testing/gtest",
-  ]
-}

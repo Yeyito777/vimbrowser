@@ -456,26 +456,6 @@ if (rtc_enable_protobuf) {
   }
 }
 
-rtc_library("fake_rtc_event_log") {
-  testonly = true
-  sources = [
-    "rtc_event_log/fake_rtc_event_log.cc",
-    "rtc_event_log/fake_rtc_event_log.h",
-    "rtc_event_log/fake_rtc_event_log_factory.cc",
-    "rtc_event_log/fake_rtc_event_log_factory.h",
-  ]
-
-  deps = [
-    "../api:libjingle_logging_api",
-    "../api/environment",
-    "../api/rtc_event_log",
-    "../api/rtc_event_log:rtc_event_log_factory_interface",
-    "../rtc_base:macromagic",
-    "../rtc_base/synchronization:mutex",
-    "//third_party/abseil-cpp/absl/base:nullability",
-  ]
-}
-
 if (rtc_enable_protobuf) {
   proto_library("rtc_event_log_proto") {
     visibility = [ "*" ]

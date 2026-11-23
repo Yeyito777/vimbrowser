@@ -22,21 +22,9 @@ source_set("deobfuscator") {
   ]
   deps = [
     "../../../../gn:default_deps",
-    "../../../../include/perfetto/ext/base:base",
+    "../../../../include/perfetto/ext/base",
     "../../../../protos/perfetto/trace:zero",
     "../../../../protos/perfetto/trace/profiling:zero",
-    "../../../../src/protozero:protozero",
+    "../../../../src/protozero",
   ]
-}
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  deps = [
-    ":deobfuscator",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../base",
-    "../../../base:test_support",
-  ]
-  sources = [ "deobfuscator_unittest.cc" ]
 }

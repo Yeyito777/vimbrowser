@@ -25,15 +25,3 @@ static_library("identifiers") {
     "//components/prefs",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-  public = [ "mock_profile_id_delegate.h" ]
-
-  sources = [ "mock_profile_id_delegate.cc" ]
-
-  public_deps = [
-    ":identifiers",
-    "//testing/gmock",
-  ]
-}

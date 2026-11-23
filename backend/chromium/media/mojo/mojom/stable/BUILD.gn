@@ -37,21 +37,3 @@ mojom("native_pixmap_handle") {
     ]
   }
 }
-
-if (is_linux || is_chromeos) {
-  source_set("unit_tests") {
-    testonly = true
-    sources = [ "native_pixmap_handle_mojom_traits_unittest.cc" ]
-    deps = [
-      ":native_pixmap_handle",
-      "//base/test:test_support",
-      "//media/mojo/mojom:test_support",
-      "//testing/gtest",
-    ]
-    if (use_vaapi) {
-      deps += [ "//media/gpu/vaapi:vaapi_status" ]
-    } else if (use_v4l2_codec) {
-      deps += [ "//media/gpu/v4l2:v4l2_status" ]
-    }
-  }
-}

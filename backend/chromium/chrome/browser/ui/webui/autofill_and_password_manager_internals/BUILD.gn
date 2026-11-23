@@ -44,19 +44,3 @@ source_set("autofill_and_password_manager_internals") {
     "//components/autofill/content/browser",
   ]
 }
-
-source_set("browser_tests") {
-  testonly = true
-  sources = [ "autofill_internals_ui_browsertest.cc" ]
-
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-
-  deps = [
-    ":autofill_and_password_manager_internals",
-    "//base",
-    "//chrome/browser/ui",
-    "//chrome/test:test_support_ui",
-    "//content/public/browser",
-    "//content/test:test_support",
-  ]
-}

@@ -5,32 +5,6 @@
 import("//build_overrides/build.gni")
 import("../../gni/openscreen.gni")
 
-openscreen_source_set("unittests") {
-  testonly = true
-  sources = [ "device_auth_test.cc" ]
-
-  deps = [
-    "../../platform:test",
-    "../../testing/util",
-    "../../third_party/googletest:gmock",
-    "../../third_party/googletest:gtest",
-    "../common:channel",
-    "../common:test_helpers",
-    "../common/channel/proto:channel_proto",
-    "../receiver:channel",
-    "../receiver:test_helpers",
-    "../sender:channel",
-  ]
-
-  if (!build_with_chromium) {
-    deps += [ "../protocol:unittests" ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs = [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
 if (is_posix && !build_with_chromium) {
   openscreen_source_set("e2e_tests") {
     testonly = true

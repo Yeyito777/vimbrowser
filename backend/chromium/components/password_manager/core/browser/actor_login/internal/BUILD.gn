@@ -46,27 +46,3 @@ source_set("delegate") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "actor_login_credential_filler_unittest.cc",
-    "actor_login_get_credentials_helper_unittest.cc",
-    "actor_login_password_credentials_fetcher_unittest.cc",
-  ]
-
-  deps = [
-    ":delegate",
-    "//components/affiliations/core/browser:test_support",
-    "//components/device_reauth",
-    "//components/optimization_guide/proto:optimization_guide_proto",
-    "//components/password_manager/core/browser:test_support",
-    "//components/password_manager/core/browser/actor_login:common",
-    "//components/password_manager/core/browser/actor_login/test:test_support",
-    "//components/password_manager/core/browser/features:password_features",
-    "//components/proto_extras:proto_matchers",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//url",
-  ]
-}

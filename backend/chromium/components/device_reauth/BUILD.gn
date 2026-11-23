@@ -16,30 +16,3 @@ static_library("device_reauth") {
     "//components/keyed_service/core",
   ]
 }
-
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "mock_device_authenticator.cc",
-    "mock_device_authenticator.h",
-  ]
-
-  deps = [
-    ":device_reauth",
-    "//base",
-    "//testing/gmock",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "device_authenticator_common_unittest.cc" ]
-
-  deps = [
-    ":device_reauth",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

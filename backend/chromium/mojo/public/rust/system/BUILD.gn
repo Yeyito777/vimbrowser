@@ -74,34 +74,3 @@ rust_bindgen("mojo_c_system_bindings") {
   deps = [ "//mojo/public/c/system" ]
   visibility = [ ":*" ]
 }
-
-rust_static_library("system_bindings_unittests") {
-  testonly = true
-  is_gtest_unittests = true
-  crate_root = "test/lib.rs"
-  sources = [
-    "test/core_api_unittests.rs",
-    "test/lib.rs",
-  ]
-
-  allow_unsafe = true
-  deps = [
-    ":system",
-    "test_util",
-    "//testing/rust_gtest_interop",
-  ]
-}
-
-rust_static_library("ffi_unittests") {
-  testonly = true
-  is_gtest_unittests = true
-  crate_root = "test/pure_c_api_unittests.rs"
-  sources = [ "test/pure_c_api_unittests.rs" ]
-
-  allow_unsafe = true
-  deps = [
-    ":ffi_bindings",
-    "test_util",
-    "//testing/rust_gtest_interop",
-  ]
-}

@@ -83,22 +83,6 @@ source_set("libagentsdk") {
   ]
 }
 
-executable("lca_agent") {
-  sources = [
-    "src/demo/agent.cc",
-    "src/demo/handler.h",
-  ]
-
-  include_dirs = [
-    "src",
-    "src/agent/include",
-    "gen/third_party/content_analysis_sdk/src/proto",
-  ]
-
-  public_deps = [ ":libagentsdk" ]
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
 proto_library("proto") {
   proto_in_dir = "src/proto"
   sources = [ "src/proto/content_analysis/sdk/analysis.proto" ]

@@ -425,69 +425,6 @@ rtc_library("rtp_video_header") {
   ]
 }
 
-rtc_library("rtp_video_header_unittest") {
-  testonly = true
-  sources = [ "source/rtp_video_header_unittest.cc" ]
-  deps = [
-    ":rtp_video_header",
-    "../../api/transport/rtp:dependency_descriptor",
-    "../../api/video:video_frame",
-    "../../api/video:video_frame_metadata",
-    "../../api/video:video_frame_type",
-    "../../api/video:video_rtp_headers",
-    "../../test:test_support",
-    "../video_coding:codec_globals_headers",
-    "//third_party/abseil-cpp/absl/container:inlined_vector",
-  ]
-}
-
-rtc_library("fec_test_helper") {
-  testonly = true
-  sources = [
-    "source/fec_test_helper.cc",
-    "source/fec_test_helper.h",
-  ]
-  deps = [
-    ":rtp_rtcp",
-    ":rtp_rtcp_format",
-    "../../rtc_base:checks",
-    "../../rtc_base:copy_on_write_buffer",
-    "../../rtc_base:random",
-  ]
-}
-
-rtc_library("mock_rtp_rtcp") {
-  testonly = true
-  sources = [
-    "mocks/mock_network_link_rtcp_observer.h",
-    "mocks/mock_network_state_estimator_observer.h",
-    "mocks/mock_recovered_packet_receiver.h",
-    "mocks/mock_rtcp_rtt_stats.h",
-    "mocks/mock_rtp_rtcp.h",
-  ]
-  deps = [
-    ":rtp_rtcp",
-    ":rtp_rtcp_format",
-    "..:module_fec_api",
-    "../../api:rtp_headers",
-    "../../api/transport:network_control",
-    "../../api/units:data_rate",
-    "../../api/units:time_delta",
-    "../../api/units:timestamp",
-    "../../api/video:video_bitrate_allocation",
-    "../../test:test_support",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-}
-
-rtc_library("rtp_packetizer_av1_test_helper") {
-  testonly = true
-  sources = [
-    "source/rtp_packetizer_av1_test_helper.cc",
-    "source/rtp_packetizer_av1_test_helper.h",
-  ]
-}
-
 if (rtc_include_tests) {
   if (!build_with_chromium) {
     rtc_executable("test_packet_masks_metrics") {

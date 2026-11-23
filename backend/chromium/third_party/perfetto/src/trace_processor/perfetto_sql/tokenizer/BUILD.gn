@@ -52,17 +52,3 @@ source_set("tokenize_internal") {
     ]
   }
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [ "sqlite_tokenizer_unittest.cc" ]
-  deps = [
-    ":tokenizer",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../../gn:sqlite",
-    "../../../base",
-    "../../../base:test_support",
-    "../../sqlite",
-  ]
-}

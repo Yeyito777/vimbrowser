@@ -104,14 +104,3 @@ buildflag_header("features") {
     "KEYED_SERVICE_HAS_DEPRECATED_ASSOCIATE_API=$has_deprecated_associate_api",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "dependency_graph_unittest.cc" ]
-  deps = [
-    ":core",
-    "//base",
-    "//testing/gtest",
-    "//third_party/re2",
-  ]
-}

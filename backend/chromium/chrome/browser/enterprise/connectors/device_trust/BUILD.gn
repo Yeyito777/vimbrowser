@@ -9,32 +9,3 @@ source_set("features") {
 
   public_deps = [ "//base" ]
 }
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "fake_device_trust_connector_service.cc",
-    "mock_device_trust_service.cc",
-  ]
-
-  public = [
-    "fake_device_trust_connector_service.h",
-    "mock_device_trust_service.h",
-  ]
-
-  public_deps = [
-    "//base",
-    "//chrome/browser",
-    "//chrome/browser/enterprise/connectors/device_trust/common",
-    "//testing/gmock",
-  ]
-
-  deps = [
-    ":features",
-    "//components/enterprise/connectors/core",
-    "//components/enterprise/device_trust",
-    "//components/pref_registry",
-    "//components/prefs:test_support",
-    "//components/sync_preferences:test_support",
-  ]
-}

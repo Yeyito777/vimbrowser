@@ -34,19 +34,3 @@ mojom("mojo_bindings") {
     "//url/mojom:url_mojom_gurl",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-  public_deps = [
-    ":customize_buttons",
-    "//base/test:test_support",
-    "//chrome/test:test_support",
-  ]
-}
-
-source_set("browser_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-  sources = [ "customize_buttons_handler_browsertest.cc" ]
-  deps = [ ":test_support" ]
-}

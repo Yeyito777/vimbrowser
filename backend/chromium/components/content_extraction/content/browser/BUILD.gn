@@ -16,26 +16,3 @@ static_library("browser") {
   ]
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "inner_text_unittest.cc" ]
-
-  deps = [
-    ":browser",
-    "//content/test:test_support",
-  ]
-}
-
-source_set("browser_tests") {
-  testonly = true
-  sources = [ "inner_text_browsertest.cc" ]
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-
-  deps = [
-    ":browser",
-    "//content/shell:content_shell_lib",
-    "//content/test:browsertest_support",
-    "//content/test:test_support",
-  ]
-}

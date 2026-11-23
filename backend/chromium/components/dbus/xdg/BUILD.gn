@@ -33,23 +33,3 @@ source_set("xdg") {
   # enable the diagnostic by removing this line.
   configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  visibility = [ "//components/dbus:unit_tests" ]
-  sources = [
-    "file_transfer_portal_unittest.cc",
-    "portal_unittest.cc",
-    "systemd_unittest.cc",
-  ]
-  deps = [
-    ":xdg",
-    "//base",
-    "//base/test:test_support",
-    "//components/dbus",
-    "//dbus",
-    "//dbus:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

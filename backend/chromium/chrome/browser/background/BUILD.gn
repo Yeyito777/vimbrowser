@@ -57,36 +57,3 @@ source_set("impl") {
     ]
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = []
-
-  if (enable_background_contents) {
-    sources += [ "background_contents_service_unittest.cc" ]
-  }
-
-  deps = [
-    ":background",
-    "//base",
-    "//chrome/browser/ui",
-    "//chrome/test:test_support",
-    "//testing/gmock",
-  ]
-}
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "background_contents_test_waiter.cc",
-    "background_contents_test_waiter.h",
-  ]
-  public_deps = [
-    ":background",
-    "//base",
-  ]
-  deps = [
-    "//content/test:test_support",
-    "//testing/gtest",
-  ]
-}

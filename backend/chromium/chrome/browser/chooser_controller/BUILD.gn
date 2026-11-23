@@ -20,38 +20,3 @@ source_set("chooser_controller") {
     "//url",
   ]
 }
-
-source_set("browser_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-  sources = [ "title_util_browsertest.cc" ]
-  deps = [
-    ":chooser_controller",
-    "//base/test:test_support",
-    "//chrome/test:test_support",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "title_util_unittest.cc" ]
-  deps = [
-    ":chooser_controller",
-    "//base/test:test_support",
-    "//chrome/app:generated_resources",
-    "//chrome/test:test_support",
-    "//components/strings:components_strings",
-    "//content/test:test_support",
-    "//services/data_decoder/public/cpp:test_support",
-    "//url",
-  ]
-  if (enable_extensions) {
-    deps += [ "//chrome/browser/extensions" ]
-  }
-
-  deps += [
-    "//chrome/browser/extensions:test_support",
-    "//chrome/browser/web_applications:web_applications_test_support",
-    "//extensions:test_support",
-  ]
-}

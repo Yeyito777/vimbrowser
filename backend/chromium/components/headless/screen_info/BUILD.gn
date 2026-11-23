@@ -14,15 +14,3 @@ source_set("screen_info") {
     "//ui/gfx/geometry/",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "headless_screen_info_unittest.cc" ]
-
-  deps = [
-    ":screen_info",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

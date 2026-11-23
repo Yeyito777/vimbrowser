@@ -27,30 +27,6 @@ buildflag_header("buildflags") {
   ]
 }
 
-# Temporary target for legacy reasons. Some third party repos explicitly
-# refer to libfuzzer_main though they should refer to fuzzer_engine_main
-# instead, and so do some infrastructure repos. We should migrate them
-# all to point to :fuzzing_engine_main instead.
-# TODO: remove this target once they've all migrated.
-source_set("libfuzzer_main") {
-  deps = [ ":is_a_fuzz_target" ]
-  testonly = true
-  sources = []
-  if (use_libfuzzer) {
-    deps += [ "//third_party/libFuzzer:libfuzzer_main" ]
-  } else if (use_afl) {
-    deps += [ "//third_party/libFuzzer:afl_driver" ]
-  } else if (use_centipede) {
-    deps += [ "//third_party/fuzztest:centipede_runner_main" ]
-    data_deps = [
-      # Centipede based fuzzers require the centipede runner in order to fuzz.
-      "//third_party/fuzztest:centipede",
-    ]
-  } else {
-    sources += [ "unittest_main.cc" ]
-  }
-}
-
 if (fuzzing_engine_supports_custom_main) {
   # Depend on this if you want to use LLVMFuzzerRunDriver from within an existing
   # executable
@@ -76,13 +52,6 @@ if (fuzzing_engine_supports_custom_main) {
       deps = [ "//testing/libfuzzer/fuzzilli:fuzzilli_driver" ]
     }
   }
-}
-
-# The currently selected fuzzing engine, providing a main() function.
-# Fuzzers should depend upon this.
-group("fuzzing_engine_main") {
-  deps = [ ":libfuzzer_main" ]
-  testonly = true
 }
 
 # Any fuzzer using any fuzzing engine. This will be used by infra scripts
@@ -150,37 +119,5 @@ if (use_fuzztest_wrapper) {
       ":is_a_fuzz_target",
       "//base",
     ]
-  }
-}
-
-source_set("fuzztest_init_support") {
-  testonly = true
-  sources = [
-    "fuzztest_init_helper.cc",
-    "fuzztest_init_helper.h",
-  ]
-}
-
-# Contains a static initializer which will arrange for fuzztests to be
-# registered. Usually invoked from testing/test.gni
-source_set("confirm_fuzztest_init") {
-  sources = [ "confirm_fuzztest_init.cc" ]
-  testonly = true
-  deps = [
-    ":buildflags",
-    ":fuzztest_init_support",
-    "//third_party/fuzztest:init_fuzztest",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-if (build_with_chromium) {
-  source_set("libfuzzer_base_wrappers") {
-    testonly = true
-    public = [ "libfuzzer_base_wrappers.h" ]
-    deps = [ "//base:compiler_specific" ]
   }
 }

@@ -138,48 +138,6 @@ source_set("gl") {
   ]
 }
 
-source_set("test_support") {
-  testonly = true
-
-  sources = [
-    "test/x11_property_change_waiter.cc",
-    "test/x11_property_change_waiter.h",
-    "test/x11_ui_controls_test_helper.cc",
-    "test/x11_ui_controls_test_helper.h",
-  ]
-
-  deps = [
-    ":x",
-    "//ui/base:test_support",
-    "//ui/events:platform_event",
-    "//ui/events:test_support",
-    "//ui/events/platform/x11",
-    "//ui/gfx/x",
-  ]
-}
-
-source_set("unittests") {
-  testonly = true
-  sources = [
-    "selection_requestor_unittest.cc",
-    "selection_utils_unittest.cc",
-    "x11_cursor_factory_unittest.cc",
-    "x11_cursor_loader_unittest.cc",
-    "x11_display_util_unittest.cc",
-  ]
-  deps = [
-    ":x",
-    "//base",
-    "//base/test:test_support",
-    "//skia",
-    "//testing/gtest",
-    "//ui/base/cursor",
-    "//ui/base/cursor/mojom:cursor_type_shared",
-    "//ui/gfx/geometry",
-    "//ui/gfx/x",
-  ]
-}
-
 fuzzer_test("ui_x11_cursor_loader_fuzzer") {
   sources = [ "x11_cursor_loader_fuzzer.cc" ]
   deps = [

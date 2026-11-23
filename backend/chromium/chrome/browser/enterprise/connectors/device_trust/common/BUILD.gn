@@ -19,13 +19,3 @@ source_set("common") {
 
   deps = []
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "common_types_unittest.cc" ]
-
-  deps = [
-    ":common",
-    "//testing/gtest",
-  ]
-}

@@ -32,36 +32,6 @@ group("blink") {
   }
 }
 
-group("test_support") {
-  testonly = true
-  public_deps = [
-    ":test_headers",
-    "//third_party/blink/common:test_support",
-    "//third_party/blink/renderer/core/exported:test_support",
-    "//third_party/blink/renderer/modules/exported:test_support",
-    "//third_party/blink/renderer/modules/mediastream:test_support",
-    "//third_party/blink/renderer/modules/peerconnection:test_support",
-    "//third_party/blink/renderer/platform:test_support",
-  ]
-}
-
-group("all_blink") {
-  # This includes some test targets. Don't link into production!
-  testonly = true
-
-  public_deps = [
-    "//third_party/blink/common",
-    "//third_party/blink/common:blink_common_unittests",
-    "//third_party/blink/renderer/controller",
-    "//third_party/blink/renderer/controller:blink_unittests",
-    "//third_party/blink/renderer/core",
-    "//third_party/blink/renderer/modules",
-    "//third_party/blink/renderer/platform:blink_platform_unittests",
-    "//third_party/blink/renderer/platform/heap:blink_heap_unittests",
-    "//third_party/blink/renderer/platform/wtf:wtf_unittests",
-  ]
-}
-
 config("blink_headers_config") {
   # Allow :blink_headers to include v8.h without linking to it.
   configs = [ "//v8:external_config" ]
@@ -74,26 +44,6 @@ buildflag_header("buildflags") {
     "USE_MINIKIN_HYPHENATION=$use_minikin_hyphenation",
     "ENABLE_UNHANDLED_TAP=$enable_unhandled_tap",
     "VERBOSE_PERSISTENT=$cppgc_enable_object_names",
-  ]
-}
-
-source_set("test_headers") {
-  testonly = true
-  sources = [
-    "common/interest_group/test/interest_group_test_utils.h",
-    "common/interest_group/test_interest_group_builder.h",
-    "common/origin_trials/scoped_test_origin_trial_policy.h",
-    "platform/scheduler/test/renderer_scheduler_test_support.h",
-    "platform/scheduler/test/web_mock_thread_scheduler.h",
-    "test/frame_widget_test_helper.h",
-    "test/test_web_frame_content_dumper.h",
-    "test/test_web_frame_helper.h",
-  ]
-  public_deps = [ ":blink_headers" ]
-  deps = [
-    "//base",
-    "//cc",
-    "//testing/gmock",
   ]
 }
 
@@ -473,11 +423,6 @@ group("blink_devtools_frontend_resources") {
 
 group("blink_devtools_inspector_resources") {
   public_deps = [ ":devtools_inspector_resources_grit" ]
-}
-
-group("blink_devtools_frontend_resources_files") {
-  testonly = true
-  data_deps = [ "$devtools_frontend_path:devtools_all_files" ]
 }
 
 group("blink_generate_devtools_grd") {

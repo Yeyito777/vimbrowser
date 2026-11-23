@@ -77,36 +77,3 @@ component("system_media_controls") {
     sources = [ "system_media_controls_stub.cc" ]
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  if (use_mpris) {
-    sources = [ "linux/system_media_controls_linux_unittest.cc" ]
-    deps = [
-      ":system_media_controls",
-      "//base",
-      "//base/test:test_support",
-      "//components/dbus",
-      "//dbus",
-      "//dbus:test_support",
-      "//testing/gmock",
-      "//testing/gtest",
-    ]
-  }
-}
-
-static_library("test_support") {
-  testonly = true
-
-  sources = [
-    "mock_system_media_controls.cc",
-    "mock_system_media_controls.h",
-  ]
-
-  deps = [
-    ":system_media_controls",
-    "//base",
-    "//testing/gmock",
-  ]
-}

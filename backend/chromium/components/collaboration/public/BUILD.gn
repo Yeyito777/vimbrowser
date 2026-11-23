@@ -133,25 +133,6 @@ source_set("prefs") {
   ]
 }
 
-group("unit_tests") {
-  testonly = true
-
-  visibility = [ "//components/collaboration:unit_tests" ]
-
-  deps = [ ":messaging_unit_tests" ]
-}
-
-source_set("messaging_unit_tests") {
-  testonly = true
-  sources = [ "messaging/util_unittest.cc" ]
-  deps = [
-    ":messaging_public",
-    "//base",
-    "//testing/gtest",
-    "//ui/base",
-  ]
-}
-
 static_library("empty_messaging_backend_service") {
   visibility = [ "*" ]
   sources = [

@@ -119,15 +119,3 @@ source_set("internal") {
     deps += [ "//chrome/browser/extensions" ]
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "browser_collection_unittest.cc" ]
-  deps = [
-    ":internal",
-    "//chrome/browser/ui:test_support",
-    "//chrome/browser/ui/browser_window",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

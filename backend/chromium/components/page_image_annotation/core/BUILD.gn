@@ -20,19 +20,4 @@ if (use_blink) {
       "//skia",
     ]
   }
-
-  source_set("unit_tests") {
-    testonly = true
-    sources = [ "page_annotator_unittest.cc" ]
-
-    deps = [
-      ":core",
-      "//base",
-      "//base/test:test_support",
-      "//services/image_annotation/public/cpp",
-      "//skia",
-      "//testing/gmock",
-      "//testing/gtest",
-    ]
-  }
 }

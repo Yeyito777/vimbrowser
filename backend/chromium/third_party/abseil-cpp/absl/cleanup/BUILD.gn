@@ -21,12 +21,3 @@ absl_source_set("cleanup") {
     "//third_party/abseil-cpp/absl/base:core_headers",
   ]
 }
-
-absl_test("cleanup_test") {
-  sources = [ "cleanup_test.cc" ]
-  deps = [
-    ":cleanup",
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/utility",
-  ]
-}

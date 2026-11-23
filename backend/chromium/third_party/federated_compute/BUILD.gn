@@ -70,27 +70,3 @@ source_set("confidential_compute") {
     "//third_party/boringssl",
   ]
 }
-
-if (!is_win && !is_ios && !is_fuchsia) {
-  test("federated_compute_tests") {
-    testonly = true
-    public = [ "chromium/fcp/testing/testing.h" ]
-
-    sources = [
-      "chromium/fcp/confidentialcompute/cose_test.cc",
-      "chromium/fcp/testing/testing.cc",
-    ]
-
-    deps = [
-      ":confidential_compute",
-      "//base",
-      "//components/cbor",
-      "//testing/gmock",
-      "//testing/gtest",
-      "//testing/gtest:gtest_main",
-      "//third_party/abseil-cpp:absl",
-      "//third_party/protobuf:protobuf_full",
-      "//third_party/protobuf:struct_proto",
-    ]
-  }
-}

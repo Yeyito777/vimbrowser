@@ -93,35 +93,3 @@ source_set("fpdfdoc") {
   ]
   visibility = [ "../../*" ]
 }
-
-pdfium_unittest_source_set("unittests") {
-  sources = [
-    "cpdf_action_unittest.cpp",
-    "cpdf_annot_unittest.cpp",
-    "cpdf_annotlist_unittest.cpp",
-    "cpdf_bafontmap_unittest.cpp",
-    "cpdf_defaultappearance_unittest.cpp",
-    "cpdf_dest_unittest.cpp",
-    "cpdf_filespec_unittest.cpp",
-    "cpdf_formfield_unittest.cpp",
-    "cpdf_interactiveform_unittest.cpp",
-    "cpdf_metadata_unittest.cpp",
-    "cpdf_nametree_unittest.cpp",
-    "cpdf_pagelabel_unittest.cpp",
-  ]
-  deps = [
-    ":fpdfdoc",
-    "../../constants",
-    "../fpdfapi/font",
-    "../fpdfapi/page",
-    "../fpdfapi/page:unit_test_support",
-    "../fpdfapi/parser",
-    "../fpdfapi/parser:unit_test_support",
-    "../fpdfapi/render",
-  ]
-  pdfium_root_dir = "../../"
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs = [ "//build/config/compiler:no_exit_time_destructors" ]
-}

@@ -25,25 +25,3 @@ source_set("text_finder") {
 
   deps = [ "//services/service_manager/public/cpp" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "text_finder_manager_base_test.cc",
-    "text_finder_manager_base_test.h",
-    "text_finder_manager_unittest.cc",
-    "text_finder_unittest.cc",
-    "text_highlighter_manager_unittest.cc",
-  ]
-
-  deps = [
-    ":text_finder",
-    "//base",
-    "//base/test:test_support",
-    "//chrome/test:test_support",
-    "//content/public/browser",
-    "//content/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

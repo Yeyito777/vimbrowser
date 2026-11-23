@@ -6,10 +6,6 @@ import("//chrome/browser_exposed_mojom_targets.gni")
 import("//chrome/test/fuzzing/in_process_fuzzer.gni")
 import("//chrome/test/fuzzing/renderer_fuzzing/in_process_renderer_fuzzing.gni")
 
-group("test") {
-  testonly = true
-}
-
 # We want to make sure to only enable this fuzzer on platforms that have a CQ
 # bot so that the mojom target list is maintained up-to-date.
 # Similarly, if something goes wrong with those targets, this will "only" break

@@ -14,26 +14,3 @@ config("internal_config") {
     "$target_gen_dir/../..",
   ]
 }
-
-# Wasm Module Inspector
-v8_executable("wami") {
-  testonly = true
-
-  deps = [
-    "../..:v8",
-    "../..:v8_libbase",
-    "../..:v8_libplatform",
-  ]
-
-  sources = [
-    "mjsunit-module-disassembler-impl.h",
-    "module-inspector.cc",
-  ]
-
-  defines = []
-
-  configs = [ ":internal_config" ]
-  if (v8_enable_i18n_support) {
-    configs += [ "$v8_icu_path:icu_config" ]
-  }
-}

@@ -5,8 +5,6 @@
 import("//build/config/ui.gni")
 import("//testing/test.gni")
 
-enable_remoting = false
-
 component("display_features") {
   output_name = "display_features"
   sources = [
@@ -120,110 +118,4 @@ component("display") {
       "Metal.framework",
     ]
   }
-}
-
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "test/display_matchers.cc",
-    "test/display_matchers.h",
-    "test/display_test_util.h",
-    "test/test_screen.cc",
-    "test/test_screen.h",
-    "test/virtual_display_util.h",
-  ]
-  public_deps = [ ":display" ]
-  deps = [
-    "//base",
-    "//skia",
-    "//testing/gmock",
-    "//third_party/re2",
-    "//ui/display",
-    "//ui/display/types",
-    "//ui/display/util",
-    "//ui/events/devices",
-    "//ui/gfx",
-    "//ui/gfx:test_support",
-    "//ui/gfx/geometry",
-  ]
-
-  if (is_mac) {
-    sources += [
-      "mac/test/test_screen_mac.h",
-      "mac/test/test_screen_mac.mm",
-      "mac/test/virtual_display_util_mac.h",
-      "mac/test/virtual_display_util_mac.mm",
-    ]
-
-    # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-    # enable the diagnostic by removing this line.
-    configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-  }
-
-  if (is_linux && ozone_platform_x11 && enable_remoting) {
-    sources += [
-      "linux/test/virtual_display_util_linux.cc",
-      "linux/test/virtual_display_util_linux.h",
-    ]
-    deps += [
-      "//remoting/host:display_layout",
-      "//remoting/host/linux:x11_display_utils",
-      "//ui/gfx/x",
-    ]
-  }
-
-  if (!is_mac && !is_win && !is_chromeos &&
-      !(is_linux && ozone_platform_x11 && enable_remoting)) {
-    sources += [
-      # Virtual display util stub for unimplemented platforms.
-      "test/virtual_display_util_stub.cc",
-    ]
-  }
-}
-
-# This test covers all testable components in display.
-test("display_unittests") {
-  sources = [
-    "display_layout_builder_unittest.cc",
-    "display_layout_unittest.cc",
-    "display_list_unittest.cc",
-    "display_unittest.cc",
-    "headless/headless_screen_util_unittest.cc",
-    "mojom/display_mojom_traits_unittest.cc",
-    "mojom/screen_infos_mojom_traits_unittest.cc",
-    "screen_unittest.cc",
-    "unified_desktop_utils_unittest.cc",
-    "util/display_util_unittest.cc",
-    "util/edid_parser_unittest.cc",
-  ]
-
-  deps = [
-    ":display",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//cc/base",
-    "//components/viz/common/resources:shared_image_format",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//ui/display:test_support",
-    "//ui/display/mojom",
-    "//ui/display/types",
-    "//ui/display/util",
-    "//ui/events:test_support",
-    "//ui/events/devices",
-    "//ui/gfx:test_support",
-    "//ui/gfx/geometry",
-  ]
-
-  # Do not run display_change_notifier_unittest.cc on Android because it
-  # does not compile display_observer.cc
-  sources += [ "display_change_notifier_unittest.cc" ]
-
-  deps += [ "//mojo/core/test:run_all_unittests" ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }

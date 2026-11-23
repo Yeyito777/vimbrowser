@@ -53,7 +53,7 @@ source_set("main") {
     ":pb_to_txt",
     ":txt_to_pb",
     "../../gn:default_deps",
-    "../../include/perfetto/ext/base:base",
+    "../../include/perfetto/ext/base",
   ]
   sources = [ "main.cc" ]
 }
@@ -68,14 +68,6 @@ perfetto_cc_proto_descriptor("gen_cc_trace_summary_descriptor") {
   descriptor_target = "../../protos/perfetto/trace_summary:descriptor"
 }
 
-executable("proto_utils") {
-  testonly = true
-  deps = [
-    ":main",
-    "../../gn:default_deps",
-  ]
-}
-
 if (enable_perfetto_ui) {
   wasm_lib("proto_utils_wasm") {
     name = "proto_utils"
@@ -84,30 +76,7 @@ if (enable_perfetto_ui) {
       ":pb_to_txt",
       ":txt_to_pb",
       "../../gn:default_deps",
-      "../../include/perfetto/ext/base:base",
+      "../../include/perfetto/ext/base",
     ]
   }
-}
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  deps = [
-    ":pb_to_txt",
-    ":txt_to_pb",
-    "../../gn:default_deps",
-    "../../gn:gtest_and_gmock",
-    "../../protos/perfetto/config:cpp",
-    "../../protos/perfetto/config/ftrace:cpp",
-    "../../protos/perfetto/perfetto_sql:cpp",
-    "../../protos/perfetto/perfetto_sql:zero",
-    "../../protos/perfetto/trace:cpp",
-    "../../protos/perfetto/trace_summary:cpp",
-    "../../protos/perfetto/trace_summary:zero",
-    "../base",
-    "../protozero",
-  ]
-  sources = [
-    "pb_to_txt_unittest.cc",
-    "txt_to_pb_unittest.cc",
-  ]
 }

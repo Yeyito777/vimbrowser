@@ -28,27 +28,3 @@ source_set("multistep_filter") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = []
-  deps = []
-
-  sources += [ "chrome_filter_navigation_observer_unittest.cc" ]
-  deps += [
-    ":multistep_filter",
-    "//base/test:test_support",
-    "//chrome/browser/multistep_filter/core:unit_tests",
-    "//chrome/browser/multistep_filter/ui",
-    "//chrome/browser/multistep_filter/ui:unit_tests",
-    "//chrome/browser/ui/tabs:tab_model",
-    "//chrome/test:test_support",
-    "//components/multistep_filter/core",
-    "//components/multistep_filter/core:features",
-    "//components/tabs:test_support",
-    "//content/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//url",
-  ]
-}

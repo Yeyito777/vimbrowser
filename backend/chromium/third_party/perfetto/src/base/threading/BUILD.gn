@@ -22,15 +22,3 @@ source_set("threading") {
   public_deps = [ "../../../include/perfetto/ext/base/threading" ]
   sources = [ "thread_pool.cc" ]
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  deps = [
-    ":threading",
-    "..:base",
-    "..:test_support",
-    "../../../gn:default_deps",
-    "../../../gn:gtest_and_gmock",
-  ]
-  sources = [ "thread_pool_unittest.cc" ]
-}

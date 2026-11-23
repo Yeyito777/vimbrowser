@@ -7,21 +7,3 @@ import("//third_party/protobuf/proto_library.gni")
 proto_library("profile_reset_report_proto") {
   sources = [ "profile_reset_report.proto" ]
 }
-
-source_set("fake_profile_resetter") {
-  testonly = true
-  sources = [
-    "fake_profile_resetter.cc",
-    "fake_profile_resetter.h",
-  ]
-  deps = [
-    "//chrome/browser",
-    "//chrome/browser/browsing_data:constants",
-    "//chrome/browser/google",
-    "//chrome/browser/search/background",
-    "//chrome/browser/search_engines",
-    "//chrome/test:test_support",
-    "//components/browsing_data/content",
-    "//components/language/core/browser",
-  ]
-}

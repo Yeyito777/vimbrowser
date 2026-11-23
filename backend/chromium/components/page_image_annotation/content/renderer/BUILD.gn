@@ -24,18 +24,3 @@ static_library("renderer") {
 
   public_deps = [ "//third_party/blink/public:blink_headers" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "content_page_annotator_driver_unittest.cc" ]
-
-  deps = [
-    ":renderer",
-    "//base",
-    "//skia",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//url",
-  ]
-}

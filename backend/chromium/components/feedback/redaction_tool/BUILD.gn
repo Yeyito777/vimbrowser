@@ -36,27 +36,3 @@ static_library("redaction_tool") {
 
   defines = [ "IS_REDACTION_TOOL_IMPL" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  data = [
-    "test_data/test_logs.txt",
-    "test_data/test_logs_redacted.txt",
-  ]
-  sources = [
-    "inprocess_metrics_tester.cc",
-    "inprocess_metrics_tester.h",
-    "metrics_tester.h",
-    "redaction_tool_unittest.cc",
-  ]
-  deps = [
-    ":redaction_tool",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}

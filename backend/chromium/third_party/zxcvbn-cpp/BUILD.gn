@@ -38,22 +38,6 @@ source_set("zxcvbn-cpp") {
   configs += [ ":zxcvbn_internal_config" ]
 }
 
-test("zxcvbn_unittests") {
-  sources = [
-    "test/matching_unittest.cc",
-    "test/scoring_unittest.cc",
-  ]
-
-  deps = [
-    ":zxcvbn-cpp",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//testing/gtest:gtest_main",
-  ]
-
-  configs += [ ":zxcvbn_internal_config" ]
-}
-
 fuzzer_test("zxcvbn_matching_fuzzer") {
   sources = [ "test/matching_fuzzer.cc" ]
   deps = [

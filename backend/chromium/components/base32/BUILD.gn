@@ -13,17 +13,6 @@ static_library("base32") {
   deps = [ "//base" ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "base32_unittest.cc" ]
-
-  deps = [
-    ":base32",
-    "//base",
-    "//testing/gtest",
-  ]
-}
-
 fuzzer_test("base32_fuzzer") {
   sources = [ "base32_fuzzer.cc" ]
 

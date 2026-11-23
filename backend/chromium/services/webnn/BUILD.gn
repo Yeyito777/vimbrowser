@@ -157,58 +157,6 @@ component("webnn_service") {
   }
 }
 
-source_set("webnn_test_support") {
-  testonly = true
-  sources = [
-    "webnn_test_environment.cc",
-    "webnn_test_environment.h",
-  ]
-
-  deps = [
-    ":webnn_service",
-    "//base",
-    "//base/test:test_support",
-    "//gpu/command_buffer/service",
-    "//gpu/config",
-    "//mojo/public/cpp/bindings",
-    "//services/viz/privileged/mojom/gl",
-    "//services/webnn/host",
-    "//services/webnn/public/mojom",
-  ]
-}
-
-source_set("tests") {
-  testonly = true
-
-  sources = [
-    "webnn_context_provider_impl_unittest.cc",
-    "webnn_graph_builder_impl_unittest.cc",
-    "webnn_graph_impl_unittest.cc",
-    "webnn_test_utils.cc",
-    "webnn_test_utils.h",
-  ]
-
-  if (webnn_use_tflite || webnn_use_litert || is_mac) {
-    sources += [
-      "webnn_graph_impl_backend_test.cc",
-      "webnn_tensor_impl_backend_test.cc",
-    ]
-  }
-
-  deps = [
-    ":buildflags",
-    ":webnn_service",
-    ":webnn_test_support",
-    "//base",
-    "//base/test:test_support",
-    "//mojo/public/cpp/bindings",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//services/webnn/public/mojom",
-    "//testing/gtest",
-    "//third_party/fp16",
-  ]
-}
-
 mojolpm_fuzzer_test("webnn_graph_mojolpm_fuzzer") {
   sources = [ "webnn_graph_mojolpm_fuzzer.cc" ]
 

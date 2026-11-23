@@ -932,59 +932,6 @@ mojom("remoting") {
   ]
 }
 
-mojom("test_interfaces") {
-  testonly = true
-  sources = [ "traits_test_service.test-mojom" ]
-  public_deps = [ ":mojom" ]
-}
-
-source_set("test_support") {
-  testonly = true
-  sources = []
-  deps = []
-
-  if (is_linux || is_chromeos) {
-    sources += [
-      "buffer_handle_test_util.cc",
-      "buffer_handle_test_util.h",
-    ]
-    deps += [ "//base/test:test_support" ]
-  }
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "audio_decoder_config_mojom_traits_unittest.cc",
-    "audio_processing_mojom_traits_unittest.cc",
-    "cdm_key_information_mojom_traits_unittest.cc",
-    "picture_in_picture_events_info_mojom_traits_unittest.cc",
-    "speech_recognition_recognition_context_mojom_traits_unittest.cc",
-    "supported_video_decoder_config_mojom_traits_unittest.cc",
-    "video_decoder_config_mojom_traits_unittest.cc",
-    "video_encode_accelerator_mojom_traits_unittest.cc",
-    "video_frame_metadata_mojom_traits_unittest.cc",
-    "video_frame_mojom_traits_unittest.cc",
-  ]
-
-  sources += [ "speech_recognition_result_mojom_traits_unittest.cc" ]
-
-  deps = [
-    ":speech_recognition",
-    ":speech_recognition_recognition_context",
-    "//base",
-    "//base/test:test_support",
-    "//gpu:test_support",
-    "//media:test_support",
-    "//media/mojo:test_support",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//ui/gfx:test_support",
-  ]
-}
-
 mojom("web_speech_recognition") {
   sources = [
     "speech_recognition_error.mojom",

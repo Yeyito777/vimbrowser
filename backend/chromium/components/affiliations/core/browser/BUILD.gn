@@ -69,66 +69,6 @@ source_set("affiliations") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 }
 
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "fake_affiliation_api.cc",
-    "fake_affiliation_api.h",
-    "fake_affiliation_fetcher.cc",
-    "fake_affiliation_fetcher.h",
-    "fake_affiliation_service.cc",
-    "fake_affiliation_service.h",
-    "mock_affiliation_consumer.cc",
-    "mock_affiliation_consumer.h",
-    "mock_affiliation_fetcher.cc",
-    "mock_affiliation_fetcher.h",
-    "mock_affiliation_fetcher_factory.cc",
-    "mock_affiliation_fetcher_factory.h",
-    "mock_affiliation_service.cc",
-    "mock_affiliation_service.h",
-    "mock_affiliation_source.cc",
-    "mock_affiliation_source.h",
-  ]
-  deps = [
-    ":affiliations",
-    "//base",
-    "//services/network:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "affiliation_backend_unittest.cc",
-    "affiliation_database_unittest.cc",
-    "affiliation_fetch_throttler_unittest.cc",
-    "affiliation_fetcher_manager_unittest.cc",
-    "affiliation_prefetcher_unittest.cc",
-    "affiliation_service_impl_unittest.cc",
-    "affiliation_utils_unittest.cc",
-    "facet_manager_unittest.cc",
-    "hash_affiliation_fetcher_unittest.cc",
-    "sql_table_builder_unittest.cc",
-  ]
-  deps = [
-    ":affiliation_proto",
-    ":affiliations",
-    ":sql_builder",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//components/variations:test_support",
-    "//services/network:test_support",
-    "//services/network/public/mojom",
-    "//sql:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//url",
-  ]
-}
-
 if (use_fuzzing_engine_with_lpm) {
   fuzzer_test("lookup_affiliation_response_parser_fuzzer") {
     sources = [ "lookup_affiliation_response_parser_fuzzer.cc" ]

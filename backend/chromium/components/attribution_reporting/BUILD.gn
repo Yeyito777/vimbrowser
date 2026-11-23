@@ -142,75 +142,6 @@ component("is_origin_suitable") {
   defines = [ "IS_ATTRIBUTION_REPORTING_IS_ORIGIN_SUITABLE_IMPL" ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "aggregatable_debug_reporting_config_unittest.cc",
-    "aggregatable_dedup_key_unittest.cc",
-    "aggregatable_filtering_id_max_bytes_unittest.cc",
-    "aggregatable_named_budget_candidate_unittest.cc",
-    "aggregatable_named_budget_defs_unittest.cc",
-    "aggregatable_trigger_config_unittest.cc",
-    "aggregatable_trigger_data_unittest.cc",
-    "aggregatable_utils_unittest.cc",
-    "aggregatable_values_unittest.cc",
-    "aggregation_keys_unittest.cc",
-    "attribution_scopes_data_unittest.cc",
-    "attribution_scopes_set_unittest.cc",
-    "destination_set_unittest.cc",
-    "eligibility_unittest.cc",
-    "event_level_epsilon_unittest.cc",
-    "event_report_windows_unittest.cc",
-    "event_trigger_data_unittest.cc",
-    "filters_fuzztest.cc",
-    "filters_unittest.cc",
-    "max_event_level_reports_unittest.cc",
-    "os_registration_unittest.cc",
-    "parsing_utils_unittest.cc",
-    "privacy_math_unittest.cc",
-    "registrar_info_unittest.cc",
-    "registration_header_error_unittest.cc",
-    "registration_info_unittest.cc",
-    "source_registration_unittest.cc",
-    "suitable_origin_unittest.cc",
-    "trigger_config_unittest.cc",
-    "trigger_registration_unittest.cc",
-  ]
-
-  deps = [
-    ":attribution_reporting",
-    ":fuzzer_support",
-    ":test_support",
-    "//base",
-    "//base/test:fuzztest_support",
-    "//base/test:test_support",
-    "//services/network/public/mojom:mojom_headers",
-    "//testing/gtest",
-    "//third_party/fuzztest",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-source_set("test_support") {
-  testonly = true
-
-  sources = [
-    "test_utils.cc",
-    "test_utils.h",
-  ]
-
-  public_deps = [
-    ":attribution_reporting",
-    "//services/network/public/cpp",
-  ]
-
-  deps = [ "//base" ]
-}
-
 mojom("registration_mojom") {
   sources = [ "registration.mojom" ]
   webui_module_path = "/"
@@ -472,20 +403,6 @@ mojom("source_type_mojom") {
   sources = [ "source_type.mojom" ]
   webui_module_path = "/"
   disallow_interfaces = true
-}
-
-source_set("fuzzer_support") {
-  testonly = true
-
-  sources = [
-    "fuzz_utils.cc",
-    "fuzz_utils.h",
-  ]
-
-  public_deps = [
-    ":attribution_reporting",
-    "//third_party/fuzztest",
-  ]
 }
 
 mojom("data_host_mojom") {

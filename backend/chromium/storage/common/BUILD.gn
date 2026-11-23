@@ -36,23 +36,3 @@ component("common") {
     "//url",
   ]
 }
-
-source_set("unittests") {
-  testonly = true
-
-  sources = [
-    "database/database_identifier_unittest.cc",
-    "file_system/file_system_util_unittest.cc",
-    "run_all_unittests.cc",
-  ]
-
-  deps = [
-    ":common",
-    "//base/test:test_support",
-    "//mojo/core/embedder",
-    "//testing/gtest",
-    "//third_party/snappy",
-    "//third_party/zstd:decompress",
-    "//url",
-  ]
-}

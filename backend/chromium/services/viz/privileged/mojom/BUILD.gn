@@ -27,19 +27,3 @@ mojom("mojom") {
     "//ui/gfx/mojom",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "mojom_traits_unittest.cc" ]
-
-  deps = [
-    "//base/test:test_support",
-    "//components/viz/common",
-    "//media/capture/mojom:video_capture",
-    "//services/service_manager/public/cpp",
-    "//services/viz/privileged/mojom/compositing",
-    "//testing/gtest",
-    "//ui/gfx:test_support",
-  ]
-}

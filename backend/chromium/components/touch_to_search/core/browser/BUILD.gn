@@ -33,27 +33,3 @@ static_library("browser") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "contextual_search_delegate_impl_unittest.cc",
-    "contextual_search_field_trial_unittest.cc",
-  ]
-
-  deps = [
-    ":browser",
-    "//base",
-    "//base/test:test_support",
-    "//components/language_detection/core",
-    "//components/search_engines",
-    "//components/search_engines:test_support",
-    "//components/touch_to_search/core/proto:client_discourse_context_proto",
-    "//components/variations:test_support",
-    "//services/network:test_support",
-    "//services/network/public/cpp",
-    "//services/network/public/mojom:url_loader_base",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

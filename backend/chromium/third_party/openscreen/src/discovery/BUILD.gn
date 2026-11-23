@@ -119,66 +119,6 @@ openscreen_source_set("dnssd") {
   friend = [ ":unittests" ]
 }
 
-openscreen_source_set("testing") {
-  testonly = true
-  visibility += [ ":unittests" ]
-  public = [
-    "common/testing/mock_reporting_client.h",
-    "mdns/testing/mdns_test_util.h",
-  ]
-  sources = [
-    "dnssd/testing/fake_dns_record_factory.cc",
-    "mdns/testing/mdns_test_util.cc",
-  ]
-  deps = [
-    ":mdns",
-    ":public",
-    "../third_party/googletest:gmock",
-    "../third_party/googletest:gtest",
-  ]
-}
-
-openscreen_source_set("unittests") {
-  testonly = true
-  visibility += [ "..:openscreen_unittests_all" ]
-  public = []
-  sources = [
-    "dnssd/impl/conversion_layer_unittest.cc",
-    "dnssd/impl/dns_data_graph_unittest.cc",
-    "dnssd/impl/instance_key_unittest.cc",
-    "dnssd/impl/publisher_impl_unittest.cc",
-    "dnssd/impl/querier_impl_unittest.cc",
-    "dnssd/impl/service_key_unittest.cc",
-    "dnssd/public/dns_sd_instance_endpoint_unittest.cc",
-    "dnssd/public/dns_sd_instance_unittest.cc",
-    "dnssd/public/dns_sd_txt_record_unittest.cc",
-    "mdns/impl/mdns_probe_manager_unittest.cc",
-    "mdns/impl/mdns_probe_unittest.cc",
-    "mdns/impl/mdns_publisher_unittest.cc",
-    "mdns/impl/mdns_querier_unittest.cc",
-    "mdns/impl/mdns_random_unittest.cc",
-    "mdns/impl/mdns_receiver_unittest.cc",
-    "mdns/impl/mdns_responder_unittest.cc",
-    "mdns/impl/mdns_sender_unittest.cc",
-    "mdns/impl/mdns_trackers_unittest.cc",
-    "mdns/public/mdns_reader_unittest.cc",
-    "mdns/public/mdns_records_unittest.cc",
-    "mdns/public/mdns_writer_unittest.cc",
-    "public/dns_sd_service_watcher_unittest.cc",
-  ]
-
-  deps = [
-    ":dnssd",
-    ":mdns",
-    ":public",
-    ":testing",
-    "../platform:test",
-    "../third_party/googletest:gmock",
-    "../third_party/googletest:gtest",
-    "../util",
-  ]
-}
-
 openscreen_fuzzer_test("mdns_fuzzer") {
   visibility += [ "..:fuzzer_tests_all" ]
   public = []

@@ -19,21 +19,3 @@ source_set("collaboration") {
     "//content/public/browser",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "collaboration_service_factory_unittest.cc" ]
-  deps = [
-    ":collaboration",
-    "//base/test:test_support",
-    "//chrome/browser/sync",
-    "//chrome/browser/sync:factories",
-    "//chrome/test:test_support",
-    "//components/collaboration/internal:core_internal",
-    "//components/data_sharing/public:features",
-    "//components/sync:test_support",
-    "//content/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

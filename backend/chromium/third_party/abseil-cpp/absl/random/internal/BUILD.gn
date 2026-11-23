@@ -67,23 +67,6 @@ absl_source_set("entropy_pool") {
   visibility = [ "//third_party/abseil-cpp/absl/random/*" ]
 }
 
-absl_source_set("explicit_seed_seq") {
-  testonly = true
-  public = [ "explicit_seed_seq.h" ]
-  deps = [
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/base:endian",
-  ]
-  visibility = [ "//third_party/abseil-cpp/absl/random/*" ]
-}
-
-absl_source_set("sequence_urbg") {
-  testonly = true
-  public = [ "sequence_urbg.h" ]
-  deps = [ "//third_party/abseil-cpp/absl/base:config" ]
-  visibility = [ "//third_party/abseil-cpp/absl/random/*" ]
-}
-
 absl_source_set("salted_seed_seq") {
   public = [ "salted_seed_seq.h" ]
   deps = [
@@ -246,57 +229,12 @@ executable("gaussian_distribution_gentables") {
   visibility = [ "//third_party/abseil-cpp/absl/random/*" ]
 }
 
-absl_source_set("distribution_test_util") {
-  testonly = true
-  public = [
-    "chi_square.h",
-    "distribution_test_util.h",
-  ]
-  sources = [
-    "chi_square.cc",
-    "distribution_test_util.cc",
-  ]
-  deps = [
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/base:core_headers",
-    "//third_party/abseil-cpp/absl/base:raw_logging_internal",
-    "//third_party/abseil-cpp/absl/strings",
-    "//third_party/abseil-cpp/absl/strings:str_format",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:span",
-  ]
-  visibility = [ "//third_party/abseil-cpp/absl/random/*" ]
-}
-
 absl_source_set("mock_helpers") {
   public = [ "mock_helpers.h" ]
   deps = [
     "//third_party/abseil-cpp/absl/base:config",
     "//third_party/abseil-cpp/absl/base:fast_type_id",
     "//third_party/abseil-cpp/absl/types:optional",
-  ]
-}
-
-absl_source_set("mock_overload_set") {
-  testonly = true
-  public = [ "mock_overload_set.h" ]
-  deps = [
-    ":mock_helpers",
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/random:mocking_bit_gen",
-    "//third_party/googletest:gtest",
-  ]
-}
-
-absl_test("nonsecure_base_test") {
-  sources = [ "nonsecure_base_test.cc" ]
-  deps = [
-    ":nonsecure_base",
-    "//third_party/abseil-cpp/absl/container:flat_hash_set",
-    "//third_party/abseil-cpp/absl/meta:type_traits",
-    "//third_party/abseil-cpp/absl/random",
-    "//third_party/abseil-cpp/absl/random:distributions",
-    "//third_party/abseil-cpp/absl/synchronization",
   ]
 }
 

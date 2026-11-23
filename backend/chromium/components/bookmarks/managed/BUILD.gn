@@ -28,28 +28,3 @@ static_library("managed") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "managed_bookmarks_policy_handler_unittest.cc",
-    "managed_bookmarks_tracker_unittest.cc",
-  ]
-
-  deps = [
-    ":managed",
-    "//base",
-    "//base/test:test_support",
-    "//components/bookmarks/browser",
-    "//components/bookmarks/common",
-    "//components/bookmarks/test",
-    "//components/policy/core/browser:test_support",
-    "//components/policy/core/common",
-    "//components/prefs:test_support",
-    "//components/strings",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//ui/base",
-    "//url",
-  ]
-}

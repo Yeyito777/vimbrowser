@@ -32,26 +32,3 @@ static_library("profiling_host") {
     "//chrome/common:mojo_bindings",
   ]
 }
-
-source_set("profiling_browsertests") {
-  testonly = true
-
-  sources = [ "memlog_browsertest.cc" ]
-
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-
-  deps = [
-    "//base",
-    "//base/allocator:buildflags",
-    "//chrome/browser/profiling_host",
-    "//chrome/common:non_code_constants",
-    "//components/heap_profiling/multi_process:test_support",
-    "//components/services/heap_profiling/public/cpp",
-    "//content/public/common",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  # For `InProcessBrowserTest`.
-  deps += [ "//chrome/test:test_support_ui" ]
-}

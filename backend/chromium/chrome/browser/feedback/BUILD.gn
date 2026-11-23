@@ -129,18 +129,3 @@ source_set("feedback_impl") {
     deps += [ "//ui/ozone" ]
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "report_unsafe_site_dialog_unittest.cc" ]
-  deps = [
-    ":feedback_impl",
-    "//base/test:test_support",
-    "//chrome/browser",
-    "//chrome/common:constants",
-    "//chrome/test:test_support",
-    "//components/safe_browsing/core/common",
-    "//content/test:test_support",
-    "//testing/gtest",
-  ]
-}

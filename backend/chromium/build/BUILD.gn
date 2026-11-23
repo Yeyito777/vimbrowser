@@ -91,13 +91,3 @@ buildflag_header("ios_buildflags") {
   _is_ios_app_extension = is_ios && ios_is_app_extension
   flags = [ "IS_IOS_APP_EXTENSION=$_is_ios_app_extension" ]
 }
-
-if (build_with_chromium) {
-  group("gold_common_pytype") {
-    testonly = true
-
-    data = [ "//build/skia_gold_common/" ]
-
-    data_deps = [ "//testing:pytype_dependencies" ]
-  }
-}

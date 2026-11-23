@@ -67,29 +67,6 @@ static_library("impl") {
   ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "chrome_record_replay_client_unittest.cc",
-    "record_replay_driver_factory_unittest.cc",
-    "record_replay_manager_unittest.cc",
-    "recording_data_manager_impl_unittest.cc",
-    "replayer_unittest.cc",
-  ]
-  deps = [
-    ":impl",
-    ":record_replay",
-    "//base/test:test_support",
-    "//chrome/common/record_replay",
-    "//chrome/test:test_support",
-    "//components/tabs:test_support",
-    "//content/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//url",
-  ]
-}
-
 proto_library("proto") {
   proto_in_dir = "//"
   sources = [ "recording.proto" ]

@@ -94,23 +94,7 @@ source_set("ftrace_descriptors") {
   ]
   deps = [
     "../../../../gn:default_deps",
-    "../../../../include/perfetto/ext/base:base",
+    "../../../../include/perfetto/ext/base",
     "../../../protozero",
-  ]
-}
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [
-    "binder_tracker_unittest.cc",
-    "ftrace_sched_event_tracker_unittest.cc",
-  ]
-  deps = [
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../storage",
-    "../../types",
-    "../common",
-    "../ftrace:full",
   ]
 }

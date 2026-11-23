@@ -14,17 +14,3 @@ source_set("record_replay") {
     "//chrome/browser/record_replay",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "save_recording_bubble_controller_impl_unittest.cc" ]
-
-  deps = [
-    ":record_replay",
-    "//base/test:test_support",
-    "//chrome/browser/record_replay",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

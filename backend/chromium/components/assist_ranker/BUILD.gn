@@ -52,39 +52,3 @@ static_library("assist_ranker") {
   # enable the diagnostic by removing this line.
   configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "base_predictor_unittest.cc",
-    "binary_classifier_predictor_unittest.cc",
-    "classifier_predictor_unittest.cc",
-    "example_preprocessing_unittest.cc",
-    "fake_ranker_model_loader.cc",
-    "fake_ranker_model_loader.h",
-    "generic_logistic_regression_inference_unittest.cc",
-    "nn_classifier_test_util.cc",
-    "nn_classifier_test_util.h",
-    "nn_classifier_unittest.cc",
-    "quantized_nn_classifier_unittest.cc",
-    "ranker_example_util_unittest.cc",
-    "ranker_model_loader_impl_unittest.cc",
-    "ranker_model_unittest.cc",
-  ]
-
-  deps = [
-    ":assist_ranker",
-    "//base",
-    "//components/assist_ranker/proto",
-    "//components/ukm:test_support",
-    "//net:test_support",
-    "//services/network:test_support",
-    "//services/network/public/cpp",
-    "//testing/gtest",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}

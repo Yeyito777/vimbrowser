@@ -5,19 +5,3 @@
 import("../../gni/openscreen.gni")
 
 visibility = [ "./*" ]
-
-openscreen_source_set("util") {
-  testonly = true
-
-  visibility += [ "../../*" ]
-
-  public = [
-    "chrono_test_helpers.h",
-    "task_util.h",
-  ]
-
-  public_deps = [
-    "../../platform",
-    "../../util",
-  ]
-}

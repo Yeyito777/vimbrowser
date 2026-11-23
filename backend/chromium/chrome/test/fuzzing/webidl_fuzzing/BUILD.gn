@@ -6,10 +6,6 @@ import("//chrome/test/fuzzing/in_process_fuzzer.gni")
 import("//testing/libfuzzer/research/domatolpm/domatolpm.gni")
 import("//third_party/blink/renderer/bindings/bindings.gni")
 
-group("test") {
-  testonly = true
-}
-
 if (!is_msan && fuzzing_engine_supports_custom_main) {
   action("webidl_grammar_generator") {
     script =

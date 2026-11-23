@@ -11,20 +11,6 @@ if (rtc_enable_protobuf) {
   import("//third_party/protobuf/proto_library.gni")
 }
 
-group("metrics") {
-  testonly = true
-  deps = [
-    ":global_metrics_logger_and_exporter",
-    ":metric",
-    ":metrics_accumulator",
-    ":metrics_exporter",
-    ":metrics_logger",
-  ]
-  if (!build_with_chromium) {
-    deps += [ ":stdout_metrics_exporter" ]
-  }
-}
-
 if (rtc_include_tests) {
   group("metrics_unittests") {
     testonly = true
@@ -123,24 +109,6 @@ if (!build_with_chromium) {
   }
 }
 
-rtc_library("chrome_perf_dashboard_metrics_exporter") {
-  visibility = [ "*" ]
-  testonly = true
-  sources = [
-    "chrome_perf_dashboard_metrics_exporter.cc",
-    "chrome_perf_dashboard_metrics_exporter.h",
-  ]
-  deps = [
-    ":metric",
-    ":metrics_exporter",
-    "../..:array_view",
-    "../../../test:fileutils",
-    "../../../test:perf_test",
-    "//third_party/abseil-cpp/absl/memory",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-}
-
 if (rtc_enable_protobuf) {
   proto_library("metric_proto") {
     visibility = [ "*" ]
@@ -148,43 +116,6 @@ if (rtc_enable_protobuf) {
     proto_out_dir = "api/test/metrics/proto"
     cc_generator_options = "lite"
   }
-}
-
-rtc_library("metrics_set_proto_file_exporter") {
-  visibility = [ "*" ]
-  testonly = true
-  sources = [
-    "metrics_set_proto_file_exporter.cc",
-    "metrics_set_proto_file_exporter.h",
-  ]
-  deps = [
-    ":metric",
-    ":metrics_exporter",
-    "../..:array_view",
-    "../../../rtc_base:logging",
-    "../../../test:fileutils",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-
-  if (rtc_enable_protobuf) {
-    deps += [ ":metric_proto" ]
-  }
-}
-
-rtc_library("print_result_proxy_metrics_exporter") {
-  visibility = [ "*" ]
-  testonly = true
-  sources = [
-    "print_result_proxy_metrics_exporter.cc",
-    "print_result_proxy_metrics_exporter.h",
-  ]
-  deps = [
-    ":metric",
-    ":metrics_exporter",
-    "../..:array_view",
-    "../../../test:perf_test",
-    "../../numerics",
-  ]
 }
 
 rtc_library("global_metrics_logger_and_exporter") {

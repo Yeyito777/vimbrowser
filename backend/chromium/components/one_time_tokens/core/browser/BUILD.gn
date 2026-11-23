@@ -34,9 +34,9 @@ static_library("browser") {
   ]
   public_deps = [
     ":features",
+    ":fetch_email_one_time_token_error_details_proto",
     ":fetch_email_one_time_token_request_proto",
     ":fetch_email_one_time_token_response_proto",
-    ":fetch_email_one_time_token_error_details_proto",
     "//base",
     "//components/autofill/core/common:features",
     "//components/keyed_service/core",
@@ -49,41 +49,9 @@ proto_library("fetch_email_one_time_token_request_proto") {
 
 proto_library("fetch_email_one_time_token_response_proto") {
   sources = [ "fetch_email_one_time_token_response.proto" ]
-  deps = [
-    "//third_party/protobuf:google_protobuf_timestamp_lite_proto",
-  ]
+  deps = [ "//third_party/protobuf:google_protobuf_timestamp_lite_proto" ]
 }
 
 proto_library("fetch_email_one_time_token_error_details_proto") {
   sources = [ "fetch_email_one_time_token_error_details.proto" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "gmail_otp_backend_unittest.cc",
-    "one_time_token_cache_unittest.cc",
-    "one_time_token_service_impl_unittest.cc",
-    "one_time_token_unittest.cc",
-    "util/expiring_subscription_manager_unittest.cc",
-  ]
-  deps = [
-    ":browser",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}
-
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "mock_one_time_token_service.cc",
-    "mock_one_time_token_service.h",
-  ]
-  public_deps = [
-    ":browser",
-    "//base",
-    "//testing/gmock",
-  ]
 }

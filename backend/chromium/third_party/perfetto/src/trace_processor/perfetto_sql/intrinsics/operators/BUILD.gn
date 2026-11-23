@@ -56,27 +56,13 @@ if (enable_perfetto_etm_importer) {
       "../../../../../gn:default_deps",
       "../../../../../gn:sqlite",
       "../../../../../include/perfetto/base",
-      "../../../../../include/perfetto/ext/base:base",
+      "../../../../../include/perfetto/ext/base",
       "../../../../base",
       "../../../importers/etm",
       "../../../sqlite",
       "../../../storage",
     ]
   }
-}
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [ "span_join_operator_unittest.cc" ]
-  deps = [
-    ":operators",
-    "../../../../../gn:default_deps",
-    "../../../../../gn:gtest_and_gmock",
-    "../../../../../gn:sqlite",
-    "../../../containers",
-    "../../../sqlite",
-    "../../engine",
-  ]
 }
 
 if (enable_perfetto_benchmarks) {

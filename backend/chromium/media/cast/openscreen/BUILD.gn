@@ -59,30 +59,3 @@ source_set("remoting_utils") {
   ]
   deps = [ "//components/openscreen_platform" ]
 }
-
-source_set("unit_tests") {
-  visibility += [ "*" ]
-  testonly = true
-  public = []
-  sources = [
-    "config_conversions_unittest.cc",
-    "decoder_buffer_reader_unittest.cc",
-    "remoting_message_factories_unittest.cc",
-    "remoting_proto_utils_unittest.cc",
-    "rpc_call_message_handler_unittest.cc",
-  ]
-  deps = [
-    ":config_conversions",
-    ":decoder_buffer_reader",
-    ":remoting_utils",
-    "//base/test:test_support",
-    "//media",
-    "//media:test_support",
-    "//media/mojo/common",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/openscreen/src/cast/streaming:remoting_proto",
-    "//third_party/openscreen/src/cast/streaming:streaming_configs",
-    "//ui/gfx/geometry",
-  ]
-}

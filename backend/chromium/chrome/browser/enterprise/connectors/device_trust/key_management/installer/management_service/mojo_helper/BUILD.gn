@@ -14,19 +14,3 @@ source_set("mojo_helper") {
     "//services/network/public/mojom",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-  public = [ "mock_mojo_helper.h" ]
-
-  sources = [ "mock_mojo_helper.cc" ]
-
-  public_deps = [
-    ":mojo_helper",
-    "//base",
-    "//mojo/public/cpp/bindings",
-    "//services/network/public/cpp",
-    "//services/network/public/mojom",
-    "//testing/gmock",
-  ]
-}

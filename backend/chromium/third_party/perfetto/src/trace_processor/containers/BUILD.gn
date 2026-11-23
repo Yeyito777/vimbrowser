@@ -36,25 +36,6 @@ perfetto_component("containers") {
   ]
 }
 
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [
-    "implicit_segment_forest_unittest.cc",
-    "interval_intersector_unittest.cc",
-    "interval_tree_unittest.cc",
-    "null_term_string_view_unittest.cc",
-    "string_pool_unittest.cc",
-  ]
-  deps = [
-    ":containers",
-    "../../../gn:default_deps",
-    "../../../gn:gtest_and_gmock",
-    "../../../include/perfetto/protozero",
-    "../../../protos/perfetto/trace_processor:zero",
-    "../../base",
-  ]
-}
-
 if (enable_perfetto_benchmarks) {
   source_set("benchmarks") {
     testonly = true

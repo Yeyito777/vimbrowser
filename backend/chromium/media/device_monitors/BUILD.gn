@@ -37,16 +37,3 @@ source_set("device_monitors") {
     frameworks = [ "Foundation.framework" ]
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = []
-
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//media:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

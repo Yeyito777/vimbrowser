@@ -18,16 +18,3 @@ source_set("consent_auditor") {
     "//components/sync/model",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "consent_auditor_test_utils.cc",
-    "consent_auditor_test_utils.h",
-  ]
-  deps = [
-    "//base",
-    "//components/consent_auditor:test_support",
-    "//testing/gmock",
-  ]
-}

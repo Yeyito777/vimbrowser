@@ -8,17 +8,6 @@ import("//build/config/ui.gni")
 import("//chrome/test/fuzzing/in_process_fuzzer.gni")
 import("//testing/libfuzzer/research/domatolpm/domatolpm.gni")
 
-# This target exists to reference other test executables to bring these files
-# into the build.
-group("test") {
-  testonly = true
-  deps = [
-    "mojo_js_fuzzing:test",
-    "renderer_fuzzing:test",
-    "webidl_fuzzing:test",
-  ]
-}
-
 # TODO(crbug.com/446587184): Enable in_process_fuzzer_runner on Android.
 if (fuzzing_engine_supports_custom_main) {
   static_library("in_process_fuzzer_runner") {
@@ -124,14 +113,6 @@ in_process_proto_fuzzer("speech_synthesis_in_process_fuzzer") {
 # We cannot disable instrumenting protobuf generated files on MSAN builds,
 # which makes the build time explode and fail the CQ.
 if (!is_msan) {
-  domatolpm_fuzzer("domato_html_fuzzer_grammar") {
-    template_file = "//third_party/domato/src/template.html"
-    grammars = [
-      "jsfuzzer://chrome/test/fuzzing/domato_html_in_process_fuzzer_grammar/js.txt",
-      "cssfuzzer://third_party/domato/src/rules/css.txt",
-      "htmlfuzzer://chrome/test/fuzzing/domato_html_in_process_fuzzer_grammar/html.txt",
-    ]
-  }
   in_process_fuzzer("domato_html_in_process_fuzzer") {
     sources = [ "domato_html_in_process_fuzzer.cc" ]
 
@@ -140,11 +121,6 @@ if (!is_msan) {
       "//testing/libfuzzer/research/domatolpm:domatolpm_context",
       "//third_party/libprotobuf-mutator",
     ]
-  }
-
-  domatolpm_fuzzer("geolocation_element_css_fuzzer_grammar") {
-    template_file = "//chrome/test/fuzzing/geolocation_element_css_fuzzer_data/geolocation_element_css_fuzzer.html"
-    grammars = [ "geocssfuzzer://third_party/domato/src/rules/css.txt" ]
   }
 
   in_process_fuzzer("geolocation_element_css_fuzzer") {
@@ -160,11 +136,6 @@ if (!is_msan) {
   }
 }
 
-domatolpm_fuzzer("webcodecs_fuzzer_grammar") {
-  template_file =
-      "//chrome/test/fuzzing/webcodecs_in_process_fuzzer_grammar/template.html"
-  grammars = [ "webcodecs_fuzzer://chrome/test/fuzzing/webcodecs_in_process_fuzzer_grammar/webcodecs.txt" ]
-}
 in_process_fuzzer("webcodecs_in_process_fuzzer") {
   sources = [ "webcodecs_in_process_fuzzer.cc" ]
 
@@ -174,11 +145,6 @@ in_process_fuzzer("webcodecs_in_process_fuzzer") {
     "//testing/libfuzzer/research/domatolpm:domatolpm_context",
     "//third_party/libprotobuf-mutator",
   ]
-}
-
-domatolpm_fuzzer("notification_service_fuzzer_grammar") {
-  template_file = "//chrome/test/fuzzing/notification_service_in_process_fuzzer_grammar/template.js"
-  grammars = [ "notification_service_fuzzer://chrome/test/fuzzing/notification_service_in_process_fuzzer_grammar/notification_service.txt" ]
 }
 
 copy("notification_service_in_process_fuzzer_html") {

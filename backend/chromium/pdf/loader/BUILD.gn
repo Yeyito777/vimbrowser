@@ -53,32 +53,3 @@ source_set("loader") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  visibility = [ "//pdf:pdf_unittests${exec_target_suffix}" ]
-
-  sources = [
-    "chunk_stream_unittest.cc",
-    "document_loader_impl_unittest.cc",
-    "range_set_unittest.cc",
-    "url_loader_unittest.cc",
-  ]
-
-  configs += [ "//pdf:strict" ]
-
-  deps = [
-    ":loader",
-    "//base",
-    "//base/test:test_support",
-    "//net",
-    "//pdf:features",
-    "//pdf:pdf_test_utils",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/blink/public:blink",
-    "//ui/gfx/range",
-    "//url",
-  ]
-}

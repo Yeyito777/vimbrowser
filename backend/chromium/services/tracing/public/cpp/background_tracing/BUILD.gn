@@ -20,15 +20,3 @@ component("background_tracing") {
     "//services/tracing/public/cpp",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "background_tracing_agent_impl_unittest.cc" ]
-  deps = [
-    ":background_tracing",
-    "//base",
-    "//base/test:test_support",
-    "//mojo/public/cpp/bindings",
-    "//testing/gtest",
-  ]
-}

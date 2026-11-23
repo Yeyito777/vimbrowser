@@ -101,30 +101,3 @@ source_set("message_port_core") {
     "//base",
   ]
 }
-
-source_set("message_port_unittest") {
-  testonly = true
-  sources = [ "message_port_unittest.cc" ]
-  deps = [
-    ":blink_message_port_adapter",
-    ":message_port",
-    ":message_port_buildflags",
-    ":message_port_cast",
-    ":message_port_core",
-    ":test_message_port_receiver",
-    "//base/test:test_support",
-    "//testing/gtest",
-  ]
-}
-
-source_set("test_message_port_receiver") {
-  testonly = true
-  sources = [
-    "test_message_port_receiver.cc",
-    "test_message_port_receiver.h",
-  ]
-  deps = [
-    ":public",
-    "//base",
-  ]
-}

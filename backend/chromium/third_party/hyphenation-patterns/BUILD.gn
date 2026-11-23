@@ -80,14 +80,3 @@ copy("bundle_hyphen_data") {
   }
   write_file("$root_out_dir/hyphen-data/manifest.json", _manifest_json, "json")
 }
-
-copy("test_data") {
-  testonly = true
-  sources = [
-    # Dictionaries used in unit tests and web_tests.
-    "hyb/hyph-de-1996.hyb",
-    "hyb/hyph-en-gb.hyb",
-    "hyb/hyph-en-us.hyb",
-  ]
-  outputs = [ "$root_gen_dir/hyphen-data/{{source_file_part}}" ]
-}

@@ -28,24 +28,3 @@
 import("../../../../scripts/dawn_overrides_with_defaults.gni")
 
 import("//testing/test.gni")
-
-test("dawn_benchmarks") {
-  deps = [
-    "${dawn_root}/include/dawn:cpp_headers",
-    "${dawn_root}/src/dawn:proc",
-    "${dawn_root}/src/dawn/common",
-    "${dawn_root}/src/dawn/native:sources",
-    "${dawn_root}/src/dawn/native:static",
-    "${dawn_root}/src/dawn/utils:system_utils",
-    "${dawn_root}/src/dawn/utils:test_utils",
-    "${dawn_root}/src/dawn/utils:wgpu_utils",
-    "//third_party/google_benchmark",
-    "//third_party/google_benchmark:benchmark_main",
-  ]
-  sources = [
-    "NullDeviceSetup.cpp",
-    "NullDeviceSetup.h",
-    "ObjectCreation.cpp",
-  ]
-  configs += [ "${dawn_root}/include/dawn:public" ]
-}

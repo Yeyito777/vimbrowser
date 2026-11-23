@@ -59,19 +59,3 @@ buildflag_header("buildflags") {
   flags =
       [ "ENABLE_WEBUI_GENERATE_CODE_CACHE=$enable_webui_generate_code_cache" ]
 }
-
-source_set("test_support") {
-  testonly = true
-
-  sources = [
-    "untrusted_web_ui_browsertest_util.cc",
-    "untrusted_web_ui_browsertest_util.h",
-  ]
-
-  deps = [
-    ":webui",
-    "//base",
-    "//content/public/browser",
-    "//content/test:test_support",
-  ]
-}

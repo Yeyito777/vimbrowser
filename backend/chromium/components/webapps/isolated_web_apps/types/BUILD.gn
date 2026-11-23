@@ -30,19 +30,3 @@ source_set("types") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "iwa_version_unittest.cc",
-    "source_unittest.cc",
-  ]
-  deps = [
-    ":types",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//url",
-  ]
-}

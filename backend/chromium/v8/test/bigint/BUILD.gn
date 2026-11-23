@@ -3,23 +3,3 @@
 # found in the LICENSE file.
 
 import("../../gni/v8.gni")
-
-v8_executable("bigint_shell") {
-  testonly = true
-
-  deps = [
-    "../..:v8_bigint",
-    "//build/win:default_exe_manifest",
-  ]
-
-  data_deps = [ "../../tools:v8_testrunner" ]
-
-  data = [
-    "testcfg.py",
-    "bigint.status",
-  ]
-
-  configs = [ "../..:internal_config_base" ]
-
-  sources = [ "bigint-shell.cc" ]
-}

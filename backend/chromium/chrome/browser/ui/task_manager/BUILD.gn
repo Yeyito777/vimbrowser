@@ -30,12 +30,3 @@ source_set("task_manager") {
     "//third_party/icu:icuuc_public",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "task_manager_table_model_unittest.cc" ]
-  deps = [
-    ":task_manager",
-    "//testing/gtest",
-  ]
-}

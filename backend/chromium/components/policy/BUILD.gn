@@ -69,15 +69,9 @@ config("component_implementation") {
 # and compiled.
 cloud_policy_proto_path = "$target_gen_dir/proto/cloud_policy.proto"
 
-# This is the "full" protobuf, which defines one protobuf message per
-# policy. It is also the format currently used by the server.
-chrome_settings_proto_path = "$target_gen_dir/proto/chrome_settings.proto"
-
 constants_header_path = "$target_gen_dir/policy_constants.h"
 constants_source_path = "$target_gen_dir/policy_constants.cc"
 if (is_chromeos || is_linux) {
-  constants_mutable_header_path = "$target_gen_dir/policy_constants_mutable.h"
-  constants_mutable_source_path = "$target_gen_dir/policy_constants_mutable.cc"
 }
 risk_tag_header_path = "$target_gen_dir/risk_tag.h"
 
@@ -232,28 +226,6 @@ proto_library("cloud_policy_proto_generated_compile_proto") {
   proto_deps = [ ":policy_code_generate" ]
 }
 
-# This target builds the "full" protobuf, used for tests only.
-component("chrome_settings_proto_generated_compile") {
-  testonly = true
-  public_deps = [ ":chrome_settings_proto_generated_compile_proto" ]
-}
-proto_library("chrome_settings_proto_generated_compile_proto") {
-  testonly = true
-  visibility = [ ":chrome_settings_proto_generated_compile" ]
-
-  sources = [ chrome_settings_proto_path ]
-
-  import_dirs = [ "//components/policy/proto" ]
-  proto_out_dir = "components/policy/proto"
-  cc_generator_options = "dllexport_decl=POLICY_CHROME_SETTINGS_PROTO_EXPORT:"
-  cc_include = "components/policy/proto/policy_proto_export.h"
-  component_build_force_source_set = true
-  defines = [ "POLICY_CHROME_SETTINGS_PROTO_COMPILATION" ]
-
-  deps = [ "//components/policy/proto:policy_common_definitions_compile_proto" ]
-  proto_deps = [ ":policy_code_generate" ]
-}
-
 static_library("generated") {
   sources = [
     constants_header_path,
@@ -272,28 +244,6 @@ static_library("generated") {
     "//third_party/protobuf:protobuf_lite",
   ]
   deps = [ "//build:branding_buildflags" ]
-}
-
-if (is_chromeos || is_linux) {
-  static_library("generated_testonly") {
-    testonly = true
-    sources = [
-      constants_mutable_header_path,
-      constants_mutable_source_path,
-      risk_tag_header_path,
-    ]
-
-    defines = [ "POLICY_COMPONENT_IMPLEMENTATION" ]
-    public_deps = [
-      ":cloud_policy_proto_generated_compile",
-      ":policy_code_generate",
-      "//base",
-      "//components/policy/core/common:common_constants",
-      "//components/policy/proto:policy_common_definitions_compile_proto",
-      "//third_party/protobuf:protobuf_lite",
-    ]
-    deps = [ "//build:branding_buildflags" ]
-  }
 }
 
 if (gen_policy_templates_mac && is_mac) {

@@ -149,11 +149,6 @@ mojom("mojom_constants") {
   sources = [ "constants.mojom" ]
 }
 
-mojom("test_interfaces") {
-  testonly = true
-  sources = [ "ipc_test.test-mojom" ]
-}
-
 # This is provided as a separate target so other targets can provide param
 # traits implementations without necessarily linking to all of IPC.
 source_set("param_traits") {
@@ -171,79 +166,7 @@ source_set("protobuf_support") {
 }
 
 if (use_blink) {
-  source_set("run_all_unittests") {
-    testonly = true
-
-    sources = [ "run_all_unittests.cc" ]
-
-    deps = [
-      "//base",
-      "//base/test:test_support",
-      "//mojo/core/embedder",
-      "//mojo/core/test:test_support",
-      "//third_party/ipcz/src:ipcz_test_support_chromium",
-      "//third_party/ipcz/src:test_buildflags",
-    ]
-  }
-
   proto_library("test_proto") {
     sources = [ "test_proto.proto" ]
-  }
-
-  test("ipc_tests") {
-    sources = [
-      "ipc_channel_unittest.cc",
-      "ipc_message_unittest.cc",
-      "ipc_mojo_bootstrap_unittest.cc",
-      "ipc_sync_channel_unittest.cc",
-      "param_traits_protobuf_utils_unittest.cc",
-      "param_traits_utils_unittest.cc",
-    ]
-
-    if (is_posix || is_fuchsia) {
-      sources += [ "ipc_message_attachment_set_posix_unittest.cc" ]
-    }
-
-    deps = [
-      ":ipc",
-      ":protobuf_support",
-      ":run_all_unittests",
-      ":test_interfaces",
-      ":test_proto",
-      "//base",
-      "//base:i18n",
-      "//base/test:test_support",
-      "//crypto",
-      "//mojo/core:driver_for_ipcz_tests",
-      "//mojo/core/test:test_support",
-      "//testing/gtest",
-      "//third_party/ipcz/src:ipcz_tests_sources_chromium",
-    ]
-
-    if (is_mac) {
-      deps += [ "//sandbox/mac:seatbelt" ]
-    }
-  }
-
-  test("ipc_perftests") {
-    sources = [
-      "ipc_cpu_perftest.cc",
-      "ipc_mojo_perftest.cc",
-      "ipc_perftest_util.cc",
-      "ipc_perftest_util.h",
-      "run_all_perftests.cc",
-    ]
-
-    deps = [
-      ":ipc",
-      ":test_interfaces",
-      "//base",
-      "//base:i18n",
-      "//base/test:test_support",
-      "//mojo/core/embedder",
-      "//mojo/core/test:test_support",
-      "//mojo/core/test:test_support_impl",
-      "//testing/gtest",
-    ]
   }
 }

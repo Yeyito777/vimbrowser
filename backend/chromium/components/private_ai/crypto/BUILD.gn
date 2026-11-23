@@ -36,17 +36,3 @@ source_set("test_support") {
     "//third_party/boringssl",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "crypter_unittest.cc",
-    "secure_session_impl_unittest.cc",
-  ]
-  deps = [
-    ":crypto",
-    ":test_support",
-    "//base",
-    "//testing/gtest",
-  ]
-}

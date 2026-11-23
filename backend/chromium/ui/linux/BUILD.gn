@@ -90,20 +90,3 @@ source_set("display_server_utils") {
     "//ui/ozone",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-
-  public = [ "fake_linux_ui.h" ]
-  sources = [ "fake_linux_ui.cc" ]
-
-  public_deps = [ ":linux_ui" ]
-  deps = [
-    "//base",
-    "//skia",
-    "//ui/base/ime/linux",
-    "//ui/gfx",
-    "//ui/native_theme",
-    "//ui/shell_dialogs",
-  ]
-}

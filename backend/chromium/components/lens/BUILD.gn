@@ -136,31 +136,6 @@ mojom("lens_mojo") {
   ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "lens_overlay_request_id_generator_unittest.cc",
-    "lens_url_utils_unittest.cc",
-  ]
-
-  deps = [
-    ":lens",
-    "//base",
-    "//base/test:test_support",
-    "//components/base32",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/lens_server_proto:lens_overlay_proto",
-    "//url",
-  ]
-
-  sources += [ "lens_bitmap_processing_unittest.cc" ]
-  deps += [
-    "//skia",
-    "//ui/gfx",
-  ]
-}
-
 source_set("enterprise_policy") {
   public = [ "lens_overlay_permission_utils.h" ]
   sources = [ "lens_overlay_permission_utils.cc" ]

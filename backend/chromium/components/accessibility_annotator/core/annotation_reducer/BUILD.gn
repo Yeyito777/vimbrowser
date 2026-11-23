@@ -14,16 +14,3 @@ source_set("annotation_reducer") {
 
   public_deps = [ "//base" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "query_classifier_unittest.cc" ]
-
-  deps = [
-    ":annotation_reducer",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

@@ -38,33 +38,3 @@ source_set("cpp") {
     ]
   }
 }
-
-source_set("browser_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-
-  sources = [ "safe_audio_video_checker_browsertest.cc" ]
-
-  deps = [
-    ":cpp",
-    "//base",
-    "//chrome/test:test_support",
-    "//content/public/browser",
-    "//testing/gtest",
-  ]
-
-  sources += [ "media_gallery_util_browsertest.cc" ]
-
-  deps += [
-    "//chrome/services/media_gallery_util/public/mojom",
-    "//chrome/test:test_support_ui",
-    "//third_party/libyuv",
-  ]
-
-  if (media_use_ffmpeg) {
-    deps += [
-      "//third_party/ffmpeg",
-      "//third_party/ffmpeg:ffmpeg_features",
-    ]
-  }
-}

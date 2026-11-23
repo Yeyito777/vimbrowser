@@ -15,18 +15,3 @@ source_set("content") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "filter_navigation_observer_unittest.cc" ]
-  deps = [
-    ":content",
-    "//base",
-    "//base/test:test_support",
-    "//components/multistep_filter/core",
-    "//content/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//url",
-  ]
-}

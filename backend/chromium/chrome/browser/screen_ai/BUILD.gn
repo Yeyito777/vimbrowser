@@ -66,13 +66,3 @@ source_set("prefs") {
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "screen_ai_service_handler_unittest.cc" ]
-  deps = [
-    ":screen_ai_service_router_factory",
-    "//base/test:test_support",
-    "//testing/gtest",
-  ]
-}

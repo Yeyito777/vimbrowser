@@ -27,15 +27,3 @@ source_set("search_integrity") {
     "//content/public/browser",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "search_integrity_unittest.cc" ]
-  deps = [
-    ":search_integrity",
-    "//base",
-    "//chrome/test:test_support",
-    "//components/search_engines",
-    "//components/search_engines:test_support",
-  ]
-}

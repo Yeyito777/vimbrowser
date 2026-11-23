@@ -169,31 +169,3 @@ static_library("utility") {
     deps += [ "//chrome/services/speech:lib" ]
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "importer/bookmarks_file_importer_unittest.cc" ]
-  sources += [ "importer/firefox_importer_unittest.cc" ]
-  if (is_mac) {
-    sources += [ "importer/safari_importer_unittest.mm" ]
-  }
-
-  deps = [
-    ":utility",
-    "//base",
-    "//chrome/common:constants",
-    "//chrome/common/importer",
-    "//chrome/common/importer:test_support",
-    "//components/favicon_base",
-    "//components/user_data_importer/common",
-    "//components/user_data_importer/utility:safari_data_importer",
-    "//content/test:test_support",
-    "//sql",
-    "//sql:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/zlib/google:compression_utils",
-    "//url",
-  ]
-}

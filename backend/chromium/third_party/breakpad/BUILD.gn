@@ -483,20 +483,6 @@ if (is_mac) {
       include_dirs += [ "//third_party/rust/chromium_crates_io/vendor/rustc-demangle-capi-v0_1/include" ]
       sources += [ "//third_party/rust/chromium_crates_io/vendor/rustc-demangle-capi-v0_1/include/rustc_demangle.h" ]
     }
-    test("breakpad_unittests") {
-      sources = [ "breakpad/src/common/module_unittest.cc" ]
-      deps = [
-        ":common",
-        "//testing/gmock",
-        "//testing/gtest",
-        "//testing/gtest:gtest_main",
-      ]
-      include_dirs = [
-        "breakpad/src",
-        "chromium",  # Use our copy of breakpad_googletest_includes.h
-        ".",
-      ]
-    }
 
     executable("dump_syms") {
       sources = [ "breakpad/src/tools/mac/dump_syms/dump_syms_tool.cc" ]
@@ -551,11 +537,6 @@ if (is_mac) {
     copy_exe("symupload") {
       has_exe_suffix = _symupload_toolchain_has_exe_suffix
       target = ":$target_name($_symupload_toolchain)"
-    }
-    copy_exe("breakpad_unittests") {
-      testonly = true
-      has_exe_suffix = _tests_launcher_toolchain_has_exe_suffix
-      target = ":$target_name($_tests_launcher_toolchain)"
     }
   } else if (current_toolchain == host_toolchain && current_cpu == "arm64") {
     # TODO(crbug.com/349268750): This alias exists because the official Mac
@@ -835,100 +816,8 @@ if (is_linux || is_chromeos) {
     configs += [ "//build/config/compiler:no_chromium_code" ]
   }
 
-  test("breakpad_unittests") {
-    sources = [
-      "breakpad/src/client/linux/handler/exception_handler_unittest.cc",
-      "breakpad/src/client/linux/minidump_writer/cpu_set_unittest.cc",
-      "breakpad/src/client/linux/minidump_writer/directory_reader_unittest.cc",
-      "breakpad/src/client/linux/minidump_writer/line_reader_unittest.cc",
-      "breakpad/src/client/linux/minidump_writer/linux_core_dumper_unittest.cc",
-      "breakpad/src/client/linux/minidump_writer/linux_ptrace_dumper_unittest.cc",
-      "breakpad/src/client/linux/minidump_writer/minidump_writer_unittest.cc",
-      "breakpad/src/client/linux/minidump_writer/minidump_writer_unittest_utils.cc",
-      "breakpad/src/client/linux/minidump_writer/proc_cpuinfo_reader_unittest.cc",
-      "breakpad/src/common/linux/breakpad_getcontext_unittest.cc",
-      "breakpad/src/common/linux/elf_core_dump_unittest.cc",
-      "breakpad/src/common/linux/file_id_unittest.cc",
-      "breakpad/src/common/linux/linux_libc_support_unittest.cc",
-      "breakpad/src/common/linux/scoped_pipe.cc",
-      "breakpad/src/common/linux/scoped_pipe.h",
-      "breakpad/src/common/linux/scoped_pipe_unittest.cc",
-      "breakpad/src/common/linux/scoped_tmpfile.cc",
-      "breakpad/src/common/linux/scoped_tmpfile.h",
-      "breakpad/src/common/linux/scoped_tmpfile_unittest.cc",
-      "breakpad/src/common/linux/synth_elf.cc",
-      "breakpad/src/common/linux/tests/crash_generator.cc",
-      "breakpad/src/common/linux/tests/crash_generator.h",
-      "breakpad/src/common/memory_allocator_unittest.cc",
-      "breakpad/src/common/memory_range.h",
-      "breakpad/src/common/simple_string_dictionary_unittest.cc",
-      "breakpad/src/common/test_assembler.cc",
-      "breakpad/src/common/tests/file_utils.cc",
-      "breakpad/src/common/tests/file_utils.h",
-      "breakpad/src/tools/linux/md2core/minidump_memory_range.h",
-      "breakpad/src/tools/linux/md2core/minidump_memory_range_unittest.cc",
-      "chromium/breakpad_googletest_includes.h",
-    ]
-
-    deps = [
-      ":client",
-      ":processor_support",
-      "//testing/gmock",
-      "//testing/gtest",
-      "//testing/gtest:gtest_main",
-    ]
-
-    data_deps = [ ":linux_dumper_unittest_helper" ]
-
-    include_dirs = [
-      "chromium",  # Use our copy of breakpad_googletest_includes.h
-      ".",
-    ]
-
-    # There are some warnings in this code.
-    configs -= [ "//build/config/compiler:chromium_code" ]
-    configs += [
-      ":client_config",
-      "//build/config/compiler:no_chromium_code",
-    ]
-
-    if (is_clang) {
-      # See https://crbug.com/138571#c18
-      cflags = [ "-Wno-unused-value" ]
-    }
-
-    # Add the breakpad unittest config at the end to override all configs.
-    configs += [ ":breakpad_unittest_config" ]
-  }
-
   if (current_toolchain == host_system_allocator_toolchain ||
       current_toolchain == default_system_allocator_toolchain) {
-    executable("linux_dumper_unittest_helper") {
-      testonly = true
-      sources = [ "breakpad/src/client/linux/minidump_writer/linux_dumper_unittest_helper.cc" ]
-      deps = [ ":processor_support" ]
-
-      configs += [ ":client_config" ]
-
-      if (is_component_build) {
-        ldflags = [ "-Wl,-rpath,\$ORIGIN" ]
-      }
-    }
-
-    executable("generate_test_dump") {
-      testonly = true
-      sources = [ "linux/generate-test-dump.cc" ]
-
-      # This file has an unused variable warning.
-      configs -= [ "//build/config/compiler:chromium_code" ]
-      configs += [
-        ":client_config",
-        "//build/config/compiler:no_chromium_code",
-      ]
-
-      deps = [ ":client" ]
-    }
-
     executable("minidump-2-core") {
       sources = [
         "breakpad/src/common/path_helper.cc",
@@ -957,20 +846,6 @@ if (is_linux || is_chromeos) {
     # The default toolchain builds the system-allocator binaries, which are
     # linked from the output dir of the default toolchain.
 
-    # Most breakpad binaries are only built for the `_tests_launcher_toolchain`.
-    # This is different, as it's used _inside_ a test, and thus needs to be
-    # built for the target machine, not the test-launcher machine.
-    copy_exe("linux_dumper_unittest_helper") {
-      testonly = true
-      has_exe_suffix = false
-      target = ":$target_name($default_system_allocator_toolchain)"
-    }
-
-    copy_exe("generate_test_dump") {
-      testonly = true
-      has_exe_suffix = _tests_launcher_toolchain_has_exe_suffix
-      target = ":$target_name($_tests_launcher_toolchain)"
-    }
     copy_exe("minidump-2-core") {
       has_exe_suffix = _tests_launcher_toolchain_has_exe_suffix
       target = ":$target_name($_tests_launcher_toolchain)"

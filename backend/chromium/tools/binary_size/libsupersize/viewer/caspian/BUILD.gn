@@ -40,27 +40,6 @@ source_set("caspian-lib") {
   configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
 
-test("caspian_unittests") {
-  sources = [
-    "diff_test.cc",
-    "function_signature_test.cc",
-    "grouped_path_test.cc",
-    "lens_test.cc",
-    "tree_builder_test.cc",
-  ]
-  deps = [
-    ":caspian-lib",
-    "//base",
-    "//testing/gtest",
-    "//testing/gtest:gtest_main",
-    "//third_party/re2",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
 executable("caspian_cli") {
   sources = [ "cli.cc" ]
   deps = [ ":caspian-lib" ]

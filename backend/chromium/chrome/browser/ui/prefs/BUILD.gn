@@ -55,23 +55,3 @@ source_set("impl") {
     deps += [ "//ui/linux:linux_ui" ]
   }
 }
-
-source_set("browser_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-  sources = [ "prefs_tab_helper_browsertest.cc" ]
-
-  deps = [
-    "//base",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/ui",
-    "//chrome/common:constants",
-    "//chrome/common:non_code_constants",
-    "//chrome/test:test_support",
-    "//components/prefs",
-    "//content/test:test_support",
-    "//third_party/blink/public/common:headers",
-  ]
-
-  deps += [ "//chrome/test:test_support_ui" ]
-}

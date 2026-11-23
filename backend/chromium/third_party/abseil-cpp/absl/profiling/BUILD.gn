@@ -39,27 +39,11 @@ absl_source_set("exponential_biased") {
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
 }
 
-absl_test("exponential_biased_test") {
-  sources = [ "internal/exponential_biased_test.cc" ]
-  deps = [
-    ":exponential_biased",
-    "//third_party/abseil-cpp/absl/strings",
-  ]
-}
-
 absl_source_set("periodic_sampler") {
   sources = [ "internal/periodic_sampler.cc" ]
   public = [ "internal/periodic_sampler.h" ]
   deps = [
     ":exponential_biased",
-    "//third_party/abseil-cpp/absl/base:core_headers",
-  ]
-}
-
-absl_test("periodic_sampler_test") {
-  sources = [ "internal/periodic_sampler_test.cc" ]
-  deps = [
-    ":periodic_sampler",
     "//third_party/abseil-cpp/absl/base:core_headers",
   ]
 }

@@ -38,38 +38,3 @@ source_set("browser") {
     "//url",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "test_support.cc",
-    "test_support.h",
-  ]
-
-  public_deps = [
-    "//base",
-    "//skia",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/zlib/google:compression_utils",
-  ]
-
-  deps = [ ":browser" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "manager_unittest.cc",
-    "parser_unittest.cc",
-  ]
-
-  deps = [
-    ":browser",
-    ":prefs",
-    ":test_support",
-    "//base/test:test_support",
-    "//components/content_settings/core/common:features",
-    "//components/prefs:test_support",
-  ]
-}

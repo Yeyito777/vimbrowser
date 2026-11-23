@@ -644,20 +644,6 @@ if (enable_vulkan) {
   }
 }
 
-mojom("test_interfaces") {
-  testonly = true
-  sources = [ "traits_test_service.test-mojom" ]
-
-  public_deps = [
-    ":gpu_preferences_interface",
-    ":interfaces",
-  ]
-
-  if (enable_vulkan) {
-    public_deps += [ ":vulkan_interface" ]
-  }
-}
-
 source_set("mojom_traits") {
   # External dependents on these traits should depend on //gpu/ipc/common.
   visibility = [ ":*" ]
@@ -691,18 +677,4 @@ source_set("mojom_traits") {
   }
 
   configs += [ "//gpu:gpu_implementation" ]
-}
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "mock_command_buffer.cc",
-    "mock_command_buffer.h",
-    "mock_gpu_channel.cc",
-    "mock_gpu_channel.h",
-  ]
-  public_deps = [
-    ":common",
-    "//testing/gmock",
-  ]
 }

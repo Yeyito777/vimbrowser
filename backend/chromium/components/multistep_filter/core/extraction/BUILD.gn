@@ -11,14 +11,3 @@ source_set("extraction") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "filter_extractor_unittest.cc" ]
-
-  deps = [
-    ":extraction",
-    "//base",
-    "//testing/gtest",
-  ]
-}

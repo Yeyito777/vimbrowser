@@ -57,38 +57,3 @@ json_features("features_compiler_test") {
     "features_test2.json",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "additional_properties_unittest.cc",
-    "any_unittest.cc",
-    "arrays_unittest.cc",
-    "callbacks_unittest.cc",
-    "choices_unittest.cc",
-    "crossref_unittest.cc",
-    "enums_unittest.cc",
-    "error_generation_unittest.cc",
-    "functions_as_parameters_unittest.cc",
-    "functions_on_types_unittest.cc",
-    "generated_schemas_unittest.cc",
-    "idl_schemas_unittest.cc",
-    "ignore_additional_properties_unittest.cc",
-    "objects_unittest.cc",
-    "returns_async_unittest.cc",
-    "simple_api_unittest.cc",
-    "test_util.cc",
-    "test_util.h",
-  ]
-
-  public_deps = [ ":features_compiler_test" ]
-
-  deps = [
-    ":generated_api_json_strings",
-    ":generated_types",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

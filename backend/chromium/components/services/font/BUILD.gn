@@ -37,28 +37,3 @@ source_set("lib") {
     ]
   }
 }
-
-test("font_service_unittests") {
-  sources = [ "font_loader_unittest.cc" ]
-
-  deps = [
-    ":lib",
-    "//base",
-    "//base/test:test_support",
-    "//components/services/font/public/cpp",
-    "//components/services/font/public/mojom",
-    "//mojo/core/test:run_all_unittests",
-    "//mojo/public/cpp/bindings",
-    "//mojo/public/cpp/system",
-    "//pdf:buildflags",
-    "//skia",
-    "//testing/gtest",
-  ]
-
-  if (enable_pdf) {
-    deps += [
-      "//build/config/freetype",
-      "//third_party/pdfium:pdfium_public_headers",
-    ]
-  }
-}

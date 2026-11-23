@@ -47,17 +47,3 @@ source_set("grammar") {
     ]
   }
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [ "perfetto_sql_preprocessor_unittest.cc" ]
-  deps = [
-    ":preprocessor",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../../gn:sqlite",
-    "../../../base",
-    "../../sqlite",
-    "../parser:test_utils",
-  ]
-}

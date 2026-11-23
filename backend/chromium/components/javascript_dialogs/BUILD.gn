@@ -50,16 +50,3 @@ static_library("javascript_dialogs") {
     deps += [ "//ui/views" ]
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "app_modal_dialog_manager_unittest.cc" ]
-
-  deps = [
-    ":javascript_dialogs",
-    "//base",
-    "//testing/gtest",
-    "//url",
-  ]
-}

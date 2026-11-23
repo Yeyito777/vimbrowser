@@ -1430,27 +1430,6 @@ libEGL_template("libEGL_static") {
   deps = [ ":libGLESv2_static" ]
 }
 
-# Convenience targets for some of the samples so they can be built
-# with Chromium's toolchain.
-angle_executable("angle_shader_translator") {
-  testonly = true
-
-  sources = [ "samples/shader_translator/shader_translator.cpp" ]
-
-  deps = [ ":translator" ]
-
-  defines = []
-
-  if (angle_enable_vulkan) {
-    deps += [
-      "${angle_spirv_tools_dir}:spvtools_headers",
-      "${angle_spirv_tools_dir}:spvtools_val",
-    ]
-
-    defines += [ "ANGLE_ENABLE_VULKAN" ]
-  }
-}
-
 if (angle_standalone || build_with_chromium ||
     build_angle_end2end_tests_library) {
   config("angle_feature_support_config") {

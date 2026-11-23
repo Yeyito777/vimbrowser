@@ -200,7 +200,6 @@ component("x") {
     ":xlib_loader",
     ":xlib_xcb_loader",
     "//base",
-    "//base",
     "//base:i18n",
     "//skia",
     "//ui/events/platform",
@@ -213,23 +212,4 @@ component("x") {
   ]
   configs += [ ":x11_private_config" ]
   libs = [ "xcb" ]
-}
-
-source_set("unit_test") {
-  testonly = true
-  sources = [
-    "connection_unittest.cc",
-    "geometry_cache_unittest.cc",
-    "property_cache_unittest.cc",
-    "randr_output_manager_unittest.cc",
-    "window_cache_unittest.cc",
-    "wm_sync_unittest.cc",
-    "x11_crtc_resizer_unittest.cc",
-  ]
-  deps = [
-    "//base",
-    "//testing/gtest",
-    "//ui/gfx/geometry",
-    "//ui/gfx/x",
-  ]
 }

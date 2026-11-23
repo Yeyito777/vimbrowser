@@ -2,27 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-source_set("test_support") {
-  testonly = true
-  public = [ "live_caption/live_caption_test_util.h" ]
-  sources = [ "live_caption/live_caption_test_util.cc" ]
-
-  public_deps = [
-    "//base",
-    "//chrome/browser/profiles:profile",
-    "//chrome/test:test_support_ui",
-  ]
-  deps = [
-    "//chrome/browser:browser_process",
-    "//chrome/browser/ui",
-    "//components/live_caption:constants",
-    "//components/soda",
-    "//components/soda:constants",
-    "//components/sync_preferences",
-    "//ui/accessibility",
-  ]
-}
-
 source_set("utils") {
   sources = [
     "pdf_ocr_metrics.cc",

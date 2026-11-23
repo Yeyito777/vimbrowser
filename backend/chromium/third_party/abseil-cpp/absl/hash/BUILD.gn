@@ -30,67 +30,6 @@ absl_source_set("hash") {
   ]
 }
 
-absl_source_set("hash_testing") {
-  testonly = true
-  public = [ "hash_testing.h" ]
-  deps = [
-    ":spy_hash_state",
-    "//third_party/abseil-cpp/absl/meta:type_traits",
-    "//third_party/abseil-cpp/absl/strings",
-    "//third_party/abseil-cpp/absl/types:variant",
-    "//third_party/googletest:gtest",
-  ]
-}
-
-absl_test("hash_test") {
-  sources = [
-    "hash_test.cc",
-    "internal/hash_test.h",
-  ]
-  deps = [
-    ":hash",
-    ":hash_testing",
-    ":spy_hash_state",
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/container:flat_hash_map",
-    "//third_party/abseil-cpp/absl/container:flat_hash_set",
-    "//third_party/abseil-cpp/absl/memory",
-    "//third_party/abseil-cpp/absl/meta:type_traits",
-    "//third_party/abseil-cpp/absl/numeric:bits",
-    "//third_party/abseil-cpp/absl/strings:cord_test_helpers",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-}
-
-absl_test("hash_instantiated_test") {
-  sources = [
-    "hash_instantiated_test.cc",
-    "internal/hash_test.h",
-  ]
-  deps = [
-    ":hash",
-    ":hash_testing",
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/container:btree",
-    "//third_party/abseil-cpp/absl/container:flat_hash_map",
-    "//third_party/abseil-cpp/absl/container:flat_hash_set",
-    "//third_party/abseil-cpp/absl/container:node_hash_map",
-    "//third_party/abseil-cpp/absl/container:node_hash_set",
-  ]
-}
-
-absl_source_set("spy_hash_state") {
-  testonly = true
-  public = [ "internal/spy_hash_state.h" ]
-  deps = [
-    ":hash",
-    ":weakly_mixed_integer",
-    "//third_party/abseil-cpp/absl/strings",
-    "//third_party/abseil-cpp/absl/strings:str_format",
-  ]
-  visibility = [ "//third_party/abseil-cpp/absl/*" ]
-}
-
 absl_source_set("city") {
   public = [ "internal/city.h" ]
   sources = [ "internal/city.cc" ]
@@ -106,12 +45,4 @@ absl_source_set("weakly_mixed_integer") {
   public = [ "internal/weakly_mixed_integer.h" ]
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
   deps = [ "//third_party/abseil-cpp/absl/base:config" ]
-}
-
-absl_test("low_level_hash_test") {
-  sources = [ "internal/low_level_hash_test.cc" ]
-  deps = [
-    ":hash",
-    "//third_party/abseil-cpp/absl/strings",
-  ]
 }

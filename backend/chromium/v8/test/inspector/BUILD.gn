@@ -32,30 +32,3 @@ v8_source_set("inspector_test") {
   # enable the diagnostic by removing this line.
   configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
-
-v8_executable("inspector-test") {
-  testonly = true
-
-  sources = [ "inspector-test.cc" ]
-
-  configs = [
-    "../..:external_config",
-    "../..:internal_config_base",
-  ]
-
-  deps = [
-    ":inspector_test",
-    "//build/win:default_exe_manifest",
-  ]
-
-  data_deps = [ "../../tools:v8_testrunner" ]
-
-  data = [ "./" ]
-
-  cflags = []
-  ldflags = []
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}

@@ -8,21 +8,6 @@
 
 import("../../webrtc.gni")
 
-rtc_library("column_printer") {
-  testonly = true
-  sources = [
-    "column_printer.cc",
-    "column_printer.h",
-  ]
-  deps = [
-    "../../api:libjingle_logging_api",
-    "../../rtc_base:checks",
-    "../../rtc_base:macromagic",
-    "../../rtc_base:stringutils",
-    "../logging:log_writer",
-  ]
-}
-
 if (rtc_include_tests && !build_with_chromium) {
   scenario_resources = [
     "../../resources/difficult_photo_1850_1110.yuv",

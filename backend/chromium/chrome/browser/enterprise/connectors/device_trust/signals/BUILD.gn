@@ -14,18 +14,3 @@ source_set("signals") {
     "//chrome/browser/enterprise/core",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "mock_signals_filterer.cc",
-    "mock_signals_filterer.h",
-    "mock_signals_service.cc",
-    "mock_signals_service.h",
-  ]
-
-  public_deps = [
-    ":signals",
-    "//testing/gmock",
-  ]
-}

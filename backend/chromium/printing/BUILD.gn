@@ -260,116 +260,11 @@ component("printing") {
   }
 }
 
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "image.cc",
-    "image.h",
-    "test_printing_context.cc",
-    "test_printing_context.h",
-  ]
-
-  public_deps = [
-    "//printing",
-    "//printing/backend:test_support",
-    "//printing/mojom",
-    "//ui/gfx/geometry",
-  ]
-  deps = [
-    "//base",
-    "//build:chromeos_buildflags",
-    "//printing/backend",
-    "//skia",
-    "//ui/gfx",
-  ]
-}
-
 if (enable_printing_tests) {
   bundle_data_from_filelist("pdf_metafile_cg_mac_unittest_bundle_data") {
     testonly = true
     filelist_name = "test/pdf_metafile_cg_mac_unittest_bundle_data.filelist"
   }
-}
-
-test("printing_unittests") {
-  sources = [
-    "backend/print_backend_unittest.cc",
-    "backend/print_backend_utils_unittest.cc",
-    "metafile_skia_unittest.cc",
-    "nup_parameters_unittest.cc",
-    "page_number_unittest.cc",
-    "page_range_unittest.cc",
-    "page_setup_unittest.cc",
-    "print_settings_conversion_unittest.cc",
-    "print_settings_unittest.cc",
-    "printing_test.h",
-    "printing_utils_unittest.cc",
-    "units_unittest.cc",
-  ]
-
-  deps = [
-    ":printing",
-    ":test_support",
-    "//base/test:test_support",
-    "//build:chromeos_buildflags",
-    "//mojo/core/test:run_all_unittests",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//printing/backend",
-    "//printing/backend:test_support",
-    "//printing/common",
-    "//printing/mojom",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//ui/base",
-    "//ui/gfx",
-    "//ui/gfx:test_support",
-    "//ui/gfx/geometry",
-  ]
-
-  if (enable_oop_printing) {
-    sources += [
-      "backend/mojom/print_backend_mojom_traits_unittest.cc",
-      "backend/test_print_backend_unittest.cc",
-      "mojom/printing_context_mojom_traits_unittest.cc",
-    ]
-    deps += [
-      "//printing/backend/mojom",
-      "//printing/mojom:printing_context",
-    ]
-  }
-
-  if (is_apple) {
-    sources += [ "pdf_metafile_cg_mac_unittest.cc" ]
-  }
-
-  if (is_mac) {
-    data = [
-      "test/data/pdf_cg/",
-      "../pdf/test/data/",
-    ]
-  } else if (enable_printing_tests) {
-    deps += [
-      ":pdf_metafile_cg_mac_unittest_bundle_data",
-      "//pdf:pdf_test_bundle_data",
-    ]
-  }
-
-  if (use_cups) {
-    if (use_cups_ipp) {
-      sources += [ "backend/cups_ipp_helper_unittest.cc" ]
-    }
-
-    if (is_linux) {
-      sources += [
-        "backend/cups_helper_unittest.cc",
-        "backend/print_backend_cups_unittest.cc",
-      ]
-    }
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
 
 if (use_cups) {

@@ -27,18 +27,3 @@ source_set("structured") {
     deps += [ "//components/prefs" ]
   }
 }
-
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "test/structured_metrics_mixin.cc",
-    "test/structured_metrics_mixin.h",
-  ]
-  deps = [
-    "//chrome/test:test_support",
-    "//components/metrics/structured",
-    "//components/metrics/structured:structured_metrics_features",
-    "//components/metrics/structured:test_support",
-    "//components/metrics_services_manager",
-  ]
-}

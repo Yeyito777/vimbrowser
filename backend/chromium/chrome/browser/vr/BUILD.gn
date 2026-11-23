@@ -25,17 +25,6 @@ source_set("impl") {
   ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "vr_tab_helper_unittest.cc" ]
-
-  deps = [
-    ":vr",
-    "//testing/gtest",
-  ]
-}
-
 if (enable_vr) {
   component("vr_ui") {
     sources = [

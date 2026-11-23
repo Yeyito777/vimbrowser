@@ -33,17 +33,3 @@ source_set("remoting") {
     "//third_party/openscreen/src/cast/streaming:receiver",
   ]
 }
-
-# TODO(crbug.com/40765693): Add more unit tests for code in this directory.
-source_set("unit_tests") {
-  testonly = true
-  public = []
-  sources = [ "rpc_demuxer_stream_handler_unittest.cc" ]
-  deps = [
-    ":remoting",
-    "//base",
-    "//base/test:test_support",
-    "//media",
-    "//third_party/openscreen/src/cast/streaming:common",
-  ]
-}

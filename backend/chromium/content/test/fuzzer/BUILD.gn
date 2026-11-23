@@ -15,24 +15,6 @@ import("//third_party/protobuf/proto_library.gni")
 group("fuzzer") {
 }
 
-source_set("fuzzer_support") {
-  sources = [
-    "fuzzer_support.cc",
-    "fuzzer_support.h",
-  ]
-  public_deps = [
-    "//base",
-    "//base/test:test_support",
-    "//content/renderer:for_content_tests",
-    "//content/shell:content_shell_lib",
-    "//content/test:test_support",
-    "//gin",
-    "//tools/v8_context_snapshot",
-  ]
-  deps = [ "//tools/v8_context_snapshot:buildflags" ]
-  testonly = true
-}
-
 fuzzer_test("ad_auction_headers_util_fuzzer") {
   sources = [ "ad_auction_headers_util_fuzzer.cc" ]
   deps = [
@@ -76,11 +58,6 @@ fuzzer_test("renderer_proto_tree_fuzzer") {
 
   # Increase the memory limit, since the fuzzer exceeds it in Debug builds.
   libfuzzer_options = [ "rss_limit_mb=4096" ]
-}
-
-proto_library("html_tree_proto") {
-  sources = [ "html_tree.proto" ]
-  testonly = true
 }
 
 fuzzer_test("signed_exchange_envelope_fuzzer") {
@@ -158,12 +135,6 @@ if (enable_mojom_fuzzer) {
       "//third_party/icu:icudata",
     ]
   }
-}
-
-source_set("content_mojolpm_fuzzer_test_support") {
-  sources = [ "content_mojolpm_fuzzer_test_main.cc" ]
-  testonly = true
-  deps = [ "//base/test:test_support" ]
 }
 
 # A bit of explanation is necessary here. Basically, some new features to setup
@@ -318,18 +289,6 @@ fuzzer_test("browser_accessibility_fuzzer") {
     "//storage/browser:test_support",
     "//ui/accessibility:test_support",
   ]
-}
-
-source_set("indexed_db_fuzzer_support") {
-  public_deps = [
-    "//base",
-    "//components/services/storage",
-    "//content/browser/indexed_db",
-    "//content/public/browser:browser_sources",
-    "//content/test:test_support",
-    "//third_party/blink/public/common:headers",
-  ]
-  testonly = true
 }
 
 fuzzer_test("indexed_db_leveldb_coding_encodeidbkey_fuzzer") {
@@ -573,16 +532,4 @@ if (enable_mojom_fuzzer) {
     import_dirs = [ root_gen_dir ]
     testonly = true
   }
-}
-
-test("devtools_protocol_encoding_json_fuzzer") {
-  sources =
-      [ "../../browser/devtools/devtools_protocol_encoding_json_fuzzer.cc" ]
-  fuzztests = [ "DevToolsProtocolFuzzer.ConvertsJSONToCBORCorrectly" ]
-  deps = [
-    "//base",
-    "//base/test:fuzztest_support",
-    "//third_party/fuzztest:fuzztest_gtest_main",
-    "//third_party/inspector_protocol:crdtp",
-  ]
 }

@@ -14,36 +14,6 @@ config("private_config") {
   cflags = [ "-Wno-shadow" ]
 }
 
-source_set("libprotobuf-mutator") {
-  testonly = true
-
-  # Remove *San and coverage for a performance boost.
-  configs -= not_fuzzed_remove_configs
-  configs += not_fuzzed_add_configs
-  configs += [ ":private_config" ]
-
-  public_configs = [ ":public_config" ]
-
-  sources = [
-    "src/src/binary_format.cc",
-    "src/src/libfuzzer/libfuzzer_macro.cc",
-    "src/src/libfuzzer/libfuzzer_mutator.cc",
-    "src/src/mutator.cc",
-    "src/src/text_format.cc",
-    "src/src/utf8_fix.cc",
-  ]
-
-  # Allow users of LPM to use protobuf reflection and other features from
-  # protobuf_full.
-  public_deps = [ "//third_party/protobuf:protobuf_full" ]
-
-  # Let ClusterFuzz builders know to not build targets that depend on
-  # libprotobuf-mutator for AFL or Chrome OS.
-  if (use_afl || current_toolchain == "//build/toolchain/cros:target") {
-    all_dependent_configs = [ "//testing/libfuzzer:no_clusterfuzz" ]
-  }
-}
-
 # The CQ will try building this target without "use_libfuzzer" if it is defined.
 # That will cause the build to fail, so don't define it when "use_libfuzzer" is
 # is false.

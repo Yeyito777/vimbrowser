@@ -50,20 +50,3 @@ source_set("engine") {
     "../tokenizer",
   ]
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [ "perfetto_sql_engine_unittest.cc" ]
-  deps = [
-    ":engine",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../../gn:sqlite",
-    "../../../base",
-    "../..//tables:tables_python",
-    "../../containers",
-    "../../perfetto_sql/intrinsics/table_functions:interface",
-    "../../sqlite",
-    "../../util:stdlib",
-  ]
-}

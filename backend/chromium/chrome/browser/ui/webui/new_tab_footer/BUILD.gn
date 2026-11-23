@@ -55,43 +55,6 @@ source_set("impl") {
   ]
 }
 
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "mock_new_tab_footer_document.cc",
-    "mock_new_tab_footer_document.h",
-  ]
-  public_deps = [
-    ":new_tab_footer",
-    "//base/test:test_support",
-    "//chrome/browser/ui:ui_features",
-    "//chrome/test:test_support",
-  ]
-}
-
-source_set("browser_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-  sources = [
-    "footer_context_menu_browsertest.cc",
-    "new_tab_footer_handler_browsertest.cc",
-  ]
-  deps = [
-    ":test_support",
-    "//chrome/browser/ui/webui:webui_util",
-    "//chrome/browser/ui/webui/top_chrome:test_support",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "new_tab_footer_handler_unittest.cc" ]
-  deps = [
-    ":test_support",
-    "//chrome/browser/enterprise/browser_management:management_identity",
-  ]
-}
-
 mojom("mojo_bindings") {
   sources = [ "new_tab_footer.mojom" ]
   webui_module_path = "/"

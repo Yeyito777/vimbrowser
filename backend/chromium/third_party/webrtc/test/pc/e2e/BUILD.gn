@@ -8,11 +8,6 @@
 
 import("../../../webrtc.gni")
 
-rtc_library("metric_metadata_keys") {
-  testonly = true
-  sources = [ "metric_metadata_keys.h" ]
-}
-
 if (!build_with_chromium) {
   group("e2e") {
     testonly = true

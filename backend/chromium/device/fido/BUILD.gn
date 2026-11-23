@@ -294,49 +294,6 @@ if (use_blink) {
     configs += [ "//build/config/compiler:wexit_time_destructors" ]
   }
 
-  static_library("cablev2_test_util") {
-    testonly = true
-    sources = [
-      "cable/v2_test_util.cc",
-      "cable/v2_test_util.h",
-    ]
-    deps = [
-      ":cablev2_authenticator",
-      ":fido",
-      ":mocks",
-      "//components/cbor",
-      "//crypto",
-      "//net/traffic_annotation:test_support",
-      "//services/network:test_support",
-      "//services/network/public/mojom",
-      "//testing/gmock",
-      "//testing/gtest",
-      "//third_party/blink/public/mojom:authenticator_mojo_bindings",
-    ]
-  }
-
-  source_set("mocks") {
-    testonly = true
-
-    sources = [
-      "cable/cable_mock_bluetooth_adapter.cc",
-      "cable/cable_mock_bluetooth_adapter.h",
-      "mock_fido_device.cc",
-      "mock_fido_device.h",
-      "mock_fido_discovery_observer.cc",
-      "mock_fido_discovery_observer.h",
-    ]
-
-    deps = [
-      ":fido",
-      "//base",
-      "//components/apdu",
-      "//components/cbor",
-      "//device/bluetooth:mocks",
-      "//testing/gmock",
-    ]
-  }
-
   # Android implementation of FIDO is delegated to GMSCore.
   fuzzer_test("fido_hid_message_fuzzer") {
     sources = [ "hid/fido_hid_message_fuzzer.cc" ]
@@ -371,52 +328,6 @@ if (use_blink) {
       "//testing/gtest",
     ]
     libfuzzer_options = [ "max_len=2048" ]
-  }
-
-  is_linux_without_udev = (is_linux || is_chromeos) && !use_udev
-
-  source_set("test_support") {
-    testonly = true
-    sources = []
-    deps = [
-      "//base",
-      "//components/apdu",
-      "//device/fido",
-      "//mojo/public/cpp/bindings",
-      "//services/device/public/mojom",
-      "//testing/gmock",
-      "//testing/gtest",
-    ]
-
-    # Android doesn't compile. Linux requires udev.
-    if (!is_linux_without_udev) {
-      sources += [
-        "fake_fido_discovery.cc",
-        "fake_fido_discovery.h",
-        "hid/fake_hid_impl_for_testing.cc",
-        "hid/fake_hid_impl_for_testing.h",
-      ]
-      deps += [ "//services/device/public/cpp/hid" ]
-    }
-
-    sources += [
-      "multiple_virtual_fido_device_factory.cc",
-      "multiple_virtual_fido_device_factory.h",
-      "virtual_fido_device_discovery.cc",
-      "virtual_fido_device_discovery.h",
-      "virtual_fido_device_factory.cc",
-      "virtual_fido_device_factory.h",
-    ]
-
-    if (is_mac) {
-      sources += [
-        "mac/fake_touch_id_context.h",
-        "mac/fake_touch_id_context.mm",
-        "mac/scoped_touch_id_test_environment.h",
-        "mac/scoped_touch_id_test_environment.mm",
-      ]
-      deps += [ "//crypto:test_support" ]
-    }
   }
 }
 

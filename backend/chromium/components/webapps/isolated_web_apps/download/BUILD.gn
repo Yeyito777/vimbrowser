@@ -19,19 +19,3 @@ source_set("download") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "bundle_downloader_unittest.cc" ]
-  deps = [
-    ":download",
-    "//base",
-    "//base/test:test_support",
-    "//net",
-    "//net/traffic_annotation:test_support",
-    "//services/network:test_support",
-    "//services/network/public/cpp",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

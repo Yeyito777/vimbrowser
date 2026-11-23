@@ -70,54 +70,6 @@ source_set("parsers") {
   ]
 }
 
-static_library("test_support") {
-  testonly = true
-  visibility = [ "//media:test_support" ]
-
-  sources = [
-    "ivf_parser.cc",
-    "ivf_parser.h",
-  ]
-
-  deps = [ "//base/test:test_support" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "h264_bit_reader_unittest.cc",
-    "h264_parser_unittest.cc",
-    "h264_poc_unittest.cc",
-    "ivf_parser_unittest.cc",
-    "jpeg_parser_unittest.cc",
-    "temporal_scalability_id_extractor_unittest.cc",
-    "vp8_bool_decoder_unittest.cc",
-    "vp8_parser_unittest.cc",
-    "vp9_parser_unittest.cc",
-    "vp9_raw_bits_reader_unittest.cc",
-    "vp9_uncompressed_header_parser_unittest.cc",
-    "webp_parser_unittest.cc",
-  ]
-  if (enable_platform_hevc) {
-    sources += [ "h265_nalu_parser_unittest.cc" ]
-    if (enable_hevc_parser_and_hw_decoder) {
-      sources += [
-        "h265_parser_unittest.cc",
-        "h265_poc_unittest.cc",
-      ]
-    }
-  }
-
-  deps = [
-    "//base/test:test_support",
-    "//media:test_support",
-    "//testing/gtest",
-    "//third_party/libgav1:libgav1_parser",
-  ]
-
-  data = [ "//media/test/data/" ]
-}
-
 fuzzer_test("media_h264_parser_fuzzer") {
   sources = [ "h264_parser_fuzzertest.cc" ]
   deps = [

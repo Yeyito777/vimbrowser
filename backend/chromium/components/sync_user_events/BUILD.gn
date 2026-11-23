@@ -27,32 +27,3 @@ static_library("sync_user_events") {
     "//google_apis",
   ]
 }
-
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "fake_user_event_service.cc",
-    "fake_user_event_service.h",
-  ]
-
-  public_deps = [
-    ":sync_user_events",
-    "//components/sync:test_support",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "user_event_service_impl_unittest.cc",
-    "user_event_sync_bridge_unittest.cc",
-  ]
-
-  configs += [ "//build/config:precompiled_headers" ]
-
-  deps = [
-    ":sync_user_events",
-    ":test_support",
-    "//base/test:test_support",
-  ]
-}

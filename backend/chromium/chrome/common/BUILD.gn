@@ -529,34 +529,6 @@ static_library("constants") {
   }
 }
 
-# Use a static library here because many test binaries depend on this but don't
-# require many files from it. This makes linking more efficient.
-static_library("test_support") {
-  testonly = true
-  visibility = [ "//chrome/test:*" ]
-
-  sources = [
-    "search/mock_embedded_search_client.cc",
-    "search/mock_embedded_search_client.h",
-  ]
-
-  deps = [
-    ":common",
-    "//base",
-    "//chrome/common/search:mojo_bindings",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  if (enable_extensions_core) {
-    sources += [
-      "extensions/extension_test_util.cc",
-      "extensions/extension_test_util.h",
-    ]
-    deps += [ "//chrome/common/extensions:test_features" ]
-  }
-}
-
 if (is_mac) {
   source_set("app_mode_app_support") {
     sources = [

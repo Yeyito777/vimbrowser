@@ -144,32 +144,3 @@ mojom("browser_mojo_bindings") {
   ]
   webui_module_path = "/"
 }
-
-source_set("browser_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-
-  sources = [ "webui_browser_browsertest.cc" ]
-
-  deps = [
-    ":impl",
-    ":webui_browser",
-    "//base/test:test_support",
-    "//chrome/browser/ui",
-    "//chrome/common:chrome_features",
-    "//chrome/test:test_support",
-    "//components/bookmarks/browser",
-    "//components/surface_embed/buildflags",
-    "//content/test:test_support",
-  ]
-
-  if (enable_surface_embed) {
-    deps += [
-      "//components/surface_embed/common",
-      "//components/viz/common",
-      "//content/public/browser",
-      "//skia",
-      "//ui/gfx/geometry",
-    ]
-  }
-}

@@ -4,22 +4,6 @@
 
 import("../../../gni/v8.gni")
 
-group("gn_all") {
-  testonly = true
-
-  deps = []
-
-  if (v8_enable_google_benchmark) {
-    deps += [
-      ":bindings_benchmark",
-      ":dtoa_benchmark",
-      ":empty_benchmark",
-      ":fast_api_benchmark",
-      "cppgc:gn_all",
-    ]
-  }
-}
-
 if (v8_enable_google_benchmark) {
   v8_executable("empty_benchmark") {
     testonly = true

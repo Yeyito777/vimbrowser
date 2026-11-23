@@ -525,18 +525,6 @@ rtc_library("webrtc_libvpx_interface") {
   }
 }
 
-rtc_library("mock_libvpx_interface") {
-  testonly = true
-  sources = [ "codecs/interface/mock_libvpx_interface.h" ]
-  deps = [
-    ":webrtc_libvpx_interface",
-    "../../test:test_support",
-  ]
-  if (rtc_build_libvpx) {
-    deps += [ rtc_libvpx_dir ]
-  }
-}
-
 # This target includes the internal SW codec.
 rtc_library("webrtc_vp8") {
   visibility = [ "*" ]

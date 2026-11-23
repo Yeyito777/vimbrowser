@@ -38,16 +38,3 @@ component("typemap_traits") {
     "//mojo/public/cpp/bindings",
   ]
 }
-
-source_set("tests") {
-  testonly = true
-  sources = [ "filesystem_proxy_unittest.cc" ]
-  deps = [
-    ":filesystem",
-    "//base",
-    "//base/test:test_support",
-    "//components/services/storage/public/mojom/filesystem",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

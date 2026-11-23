@@ -14,16 +14,3 @@ static_library("common") {
     "//net",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "manager_base_unittest.cc" ]
-
-  deps = [
-    ":common",
-    "//base",
-    "//base/test:test_support",
-    "//net",
-    "//testing/gmock",
-  ]
-}

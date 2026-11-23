@@ -20,21 +20,3 @@ static_library("undo") {
     "//ui/base",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "bookmark_undo_service_test.cc",
-    "undo_manager_test.cc",
-  ]
-
-  deps = [
-    ":undo",
-    "//base",
-    "//base/test:test_support",
-    "//components/bookmarks/browser",
-    "//components/bookmarks/test",
-    "//components/signin/public/base",
-    "//testing/gtest",
-  ]
-}

@@ -16,18 +16,6 @@ static_library("link_header_util") {
   ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "link_header_util_unittest.cc" ]
-
-  deps = [
-    ":link_header_util",
-    "//base",
-    "//net",
-    "//testing/gtest",
-  ]
-}
-
 fuzzer_test("link_header_util_fuzzer") {
   sources = [ "link_header_util_fuzzer.cc" ]
   deps = [

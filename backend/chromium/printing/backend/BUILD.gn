@@ -104,33 +104,3 @@ component("backend") {
     }
   }
 }
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "print_backend_test_constants.cc",
-    "print_backend_test_constants.h",
-    "test_print_backend.cc",
-    "test_print_backend.h",
-  ]
-
-  if (use_cups) {
-    sources += [
-      "mock_cups_printer.cc",
-      "mock_cups_printer.h",
-    ]
-  }
-
-  deps = [
-    ":backend",
-    "//base",
-    "//printing/backend/mojom",
-    "//printing/mojom",
-    "//testing/gmock",
-    "//ui/gfx/geometry",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}

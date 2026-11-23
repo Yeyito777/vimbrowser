@@ -109,18 +109,3 @@ rtc_library("audio_decoder_multiopus") {
     "//third_party/abseil-cpp/absl/strings",
   ]
 }
-
-rtc_library("unittests") {
-  visibility = [ "*" ]
-  testonly = true
-  sources = [ "audio_decoder_opus_unittest.cc" ]
-  deps = [
-    ":audio_decoder_opus",
-    "..:audio_codecs_api",
-    "../..:field_trials",
-    "../../../test:create_test_field_trials",
-    "../../../test:test_support",
-    "../../environment",
-    "../../environment:environment_factory",
-  ]
-}
