@@ -627,9 +627,7 @@ void BrowserWindowFeatures::InitPostWindowConstruction(Browser* browser) {
     toast_service_ = std::make_unique<ToastService>(browser);
   }
 
-  views::FocusManager* focus_manager = nullptr;
   if (browser_view) {
-    focus_manager = browser_view->GetFocusManager();
     contents_border_controller_ =
         std::make_unique<ContentsBorderController>(browser_view);
 
@@ -645,7 +643,6 @@ void BrowserWindowFeatures::InitPostWindowConstruction(Browser* browser) {
 
   if (WebUIBrowserWindow* webui_browser_window =
           WebUIBrowserWindow::FromBrowser(browser)) {
-    focus_manager = webui_browser_window->widget()->GetFocusManager();
     webui_browser_side_panel_ui_ =
         std::make_unique<WebUIBrowserSidePanelUI>(browser);
 
