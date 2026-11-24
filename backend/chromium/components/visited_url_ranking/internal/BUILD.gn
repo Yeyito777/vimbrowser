@@ -70,8 +70,6 @@ static_library("internal_url_grouping") {
     "url_grouping/grouping_heuristics.h",
     "url_grouping/tab_event_tracker_impl.cc",
     "url_grouping/tab_event_tracker_impl.h",
-    "url_grouping/tab_events_visit_transformer.cc",
-    "url_grouping/tab_events_visit_transformer.h",
   ]
   deps = [
     "//base",

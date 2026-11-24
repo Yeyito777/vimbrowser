@@ -4,19 +4,14 @@
 
 source_set("core") {
   sources = [
-    "accessibility_annotation_service.cc",
-    "accessibility_annotation_service.h",
     "accessibility_query_service.cc",
     "accessibility_query_service.h",
-    "direct_server_entity_provider.cc",
-    "direct_server_entity_provider.h",
     "entity_data_provider.h",
   ]
 
   public_deps = [
     "//base",
     "//components/accessibility_annotator/core/annotation_reducer",
-    "//components/accessibility_annotator/core/data_models",
     "//components/keyed_service/core",
     "//url",
   ]

@@ -68,8 +68,6 @@ static_library("router") {
   sources = [
     "chrome_media_router_factory.cc",
     "chrome_media_router_factory.h",
-    "presentation/chrome_local_presentation_manager_factory.cc",
-    "presentation/chrome_local_presentation_manager_factory.h",
   ]
   public_deps = [
     "//chrome/browser:browser_public_dependencies",

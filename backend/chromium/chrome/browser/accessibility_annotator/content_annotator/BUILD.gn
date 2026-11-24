@@ -17,7 +17,6 @@ source_set("content_annotator") {
     "//chrome/browser/passage_embeddings",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui/tabs",
-    "//components/accessibility_annotator/content/content_annotator",
     "//components/accessibility_annotator/core:features",
     "//components/keyed_service/core",
     "//components/optimization_guide/core",

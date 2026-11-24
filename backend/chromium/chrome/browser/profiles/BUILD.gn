@@ -255,7 +255,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/btm",
     "//chrome/browser/client_hints",
     "//chrome/browser/collaboration",
-    "//chrome/browser/collaboration/comments",
     "//chrome/browser/collaboration/messaging",
     "//chrome/browser/commerce",
     "//chrome/browser/consent_auditor",
@@ -368,7 +367,6 @@ source_set("profiles_extra_parts_impl") {
 
   deps += [
     "//chrome/browser/accessibility/tree_fixing:service",
-    "//chrome/browser/accessibility_annotator/content_annotator",
     "//chrome/browser/apps/app_service",
     "//chrome/browser/autofill",
     "//chrome/browser/badging",

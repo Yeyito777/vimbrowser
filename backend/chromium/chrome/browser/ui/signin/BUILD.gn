@@ -38,7 +38,6 @@ source_set("signin") {
     sources += [
       "chrome_signout_confirmation_prompt.h",
       "dice_migration_service.h",
-      "dice_migration_service_factory.h",
       "dice_web_signin_interceptor_delegate.h",
       "promos/bubble_signin_promo_delegate.h",
       "promos/bubble_signin_promo_signin_button_view.h",
@@ -99,7 +98,6 @@ source_set("impl") {
     sources += [
       "chrome_signout_confirmation_prompt.cc",
       "dice_migration_service.cc",
-      "dice_migration_service_factory.cc",
       "dice_web_signin_interceptor_delegate.cc",
       "promos/bubble_signin_promo_delegate.cc",
       "promos/bubble_signin_promo_signin_button_view.cc",

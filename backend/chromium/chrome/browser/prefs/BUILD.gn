@@ -17,7 +17,6 @@ source_set("prefs") {
     "chrome_pref_model_associator_client.h",
     "chrome_pref_service_factory.h",
     "incognito_mode_prefs.h",
-    "pref_metrics_service.h",
     "profile_pref_store_manager.h",
   ]
 
@@ -49,7 +48,6 @@ source_set("impl") {
     "chrome_pref_model_associator_client.cc",
     "chrome_pref_service_factory.cc",
     "incognito_mode_prefs.cc",
-    "pref_metrics_service.cc",
     "profile_pref_store_manager.cc",
   ]
 
