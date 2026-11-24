@@ -4058,9 +4058,11 @@ void BrowserView::OnWidgetActivationChanged(views::Widget* widget,
     }
   }
 
-  browser_->GetFeatures()
-      .extension_keybinding_registry()
-      ->OnHostActivationChanged(active);
+  // vimbrowser: no extension keybinding registry is created.
+  if (auto* registry =
+          browser_->GetFeatures().extension_keybinding_registry()) {
+    registry->OnHostActivationChanged(active);
+  }
 }
 
 void BrowserView::OnWidgetBoundsChanged(views::Widget* widget,

@@ -268,7 +268,6 @@ source_set("extensions") {
     "extension_browser_window_helper.h",
     "extension_commands_global_registry.cc",
     "extension_commands_global_registry.h",
-    "extension_context_menu_model.cc",
     "extension_context_menu_model.h",
     "extension_disabled_ui.h",
     "extension_error_controller.cc",

@@ -657,14 +657,7 @@ void BrowserWindowFeatures::InitPostWindowConstruction(Browser* browser) {
   }
 
   // Focus manager can be null in tests.
-  if (focus_manager) {
-    extension_keybinding_registry_ =
-        std::make_unique<ExtensionKeybindingRegistryViews>(
-            profile, focus_manager,
-            extensions::ExtensionKeybindingRegistry::ALL_EXTENSIONS,
-            std::make_unique<ExtensionKeybindingRegistryDelegateTabStrip>(
-                *browser->GetTabStripModel()));
-  }
+  // vimbrowser: no extension keyboard shortcuts.
 
   if (browser->is_type_normal()) {
     initial_web_ui_manager_ = std::make_unique<InitialWebUIManager>(browser);
