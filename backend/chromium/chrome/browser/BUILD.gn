@@ -2853,20 +2853,6 @@ static_library("browser") {
     "supervised_user/supervised_user_verification_controller_client.cc",
     "supervised_user/supervised_user_verification_controller_client.h",
     "support_tool/data_collector.h",
-    "support_tool/data_collector_utils.cc",
-    "support_tool/data_collector_utils.h",
-    "support_tool/policy_data_collector.cc",
-    "support_tool/policy_data_collector.h",
-    "support_tool/signin_data_collector.cc",
-    "support_tool/signin_data_collector.h",
-    "support_tool/support_packet_metadata.cc",
-    "support_tool/support_packet_metadata.h",
-    "support_tool/support_tool_handler.cc",
-    "support_tool/support_tool_handler.h",
-    "support_tool/support_tool_util.cc",
-    "support_tool/support_tool_util.h",
-    "support_tool/system_log_source_data_collector_adaptor.cc",
-    "support_tool/system_log_source_data_collector_adaptor.h",
     "tab_contents/form_interaction_tab_helper.cc",
     "tab_contents/form_interaction_tab_helper.h",
     "visited_url_ranking/desktop_tab_model_url_visit_data_fetcher.cc",
@@ -3057,8 +3043,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui:webui_util",
     "//chrome/browser/ui/webui/access_code_cast",
     "//chrome/browser/ui/webui/app_service_internals",
-    "//chrome/browser/ui/webui/autofill_ml_internals",
-    "//chrome/browser/ui/webui/color_pipeline_internals",
     "//chrome/browser/ui/webui/commerce",
     "//chrome/browser/ui/webui/commerce:impl",
     "//chrome/browser/ui/webui/cr_components/searchbox:searchbox_impl",
@@ -3067,7 +3051,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui/customize_buttons:impl",
     "//chrome/browser/ui/webui/feedback/report_unsafe_site:mojo_bindings",
     "//chrome/browser/ui/webui/infobar_internals",
-    "//chrome/browser/ui/webui/infobar_internals:impl",
     "//chrome/browser/ui/webui/metrics_reporter",
     "//chrome/browser/ui/webui/metrics_reporter:impl",
     "//chrome/browser/ui/webui/new_tab_footer",
@@ -3075,7 +3058,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui/omnibox_popup/mojom",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
-    "//chrome/browser/ui/webui/private_ai_internals",
     "//chrome/browser/ui/webui/private_ai_internals:mojo_bindings",
     "//chrome/browser/ui/webui/searchbox",
     "//chrome/browser/ui/webui/settings",
@@ -3262,7 +3244,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui/searchbox",
     "//chrome/browser/ui/webui/cr_components/searchbox:searchbox_impl",
     "//chrome/browser/ui/webui/top_chrome:impl",
-    "//chrome/browser/ui/webui/watermark",
     "//chrome/browser/ui/content_settings:impl",
     "//chrome/browser/ui/commerce:impl",
     "//chrome/browser/picture_in_picture:impl",
@@ -3722,7 +3703,6 @@ static_library("browser") {
     ]
     deps += [
       "//chrome/browser/enterprise/watermark:watermark_view_lib",
-      "//chrome/browser/ui/webui/watermark",
       "//components/enterprise/watermarking",
       "//components/enterprise/watermarking/content",
     ]
@@ -4054,8 +4034,6 @@ static_library("browser") {
       "supervised_user/supervised_user_verification_page_blocked_sites.h",
       "supervised_user/supervised_user_verification_page_youtube.cc",
       "supervised_user/supervised_user_verification_page_youtube.h",
-      "support_tool/updater_data_collector.cc",
-      "support_tool/updater_data_collector.h",
     ]
     deps += [
       "//chrome/browser/enterprise/connectors/device_trust/key_management/browser",
@@ -4968,17 +4946,9 @@ static_library("browser") {
     ]
     deps += [
       "//chrome/browser/ui/webui/tab_strip_internals",
-      "//chrome/browser/ui/webui/tab_strip_internals:impl",
       "//components/tab_groups",
     ]
 
-    # TODO(crbug.com/427204855): Remove this circular include once
-    # "chrome/browser/sessions/tab_restore_service_factory.h",
-    # "chrome/browser/sessions/session_service_factory.h", and
-    # "chrome/browser/sessions/session_service_base.h"
-    # are fully componentized.
-    allow_circular_includes_from +=
-        [ "//chrome/browser/ui/webui/tab_strip_internals:impl" ]
   }
 
   if (enable_vr) {
@@ -5248,7 +5218,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/new_tab_page/modules/v2/tab_groups:mojo_bindings",
     "//chrome/browser/profile_resetter:profile_reset_report_proto",
     "//chrome/browser/share/proto",
-    "//chrome/browser/support_tool:support_tool_proto",
     "//chrome/browser/sync_file_system/drive_backend:sync_file_system_drive_proto",
     "//chrome/browser/ui:webui_name_variants",
     "//chrome/browser/ui/webui/access_code_cast:mojo_bindings",

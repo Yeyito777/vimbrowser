@@ -7,12 +7,10 @@ assert(is_win || is_mac || is_linux)
 source_set("app_settings") {
   sources = [
     "web_app_settings_navigation_throttle.h",
-    "web_app_settings_ui.h",
   ]
 
   public_deps = [
     "//base",
-    "//chrome/browser/ui/webui/app_management",
     "//chrome/browser/web_applications",
     "//chrome/common",
     "//components/webapps/common",
@@ -26,7 +24,6 @@ source_set("app_settings") {
 source_set("impl") {
   sources = [
     "web_app_settings_navigation_throttle.cc",
-    "web_app_settings_ui.cc",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]

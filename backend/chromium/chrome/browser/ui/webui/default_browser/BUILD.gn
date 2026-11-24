@@ -10,10 +10,6 @@ source_set("default_browser_modal") {
   sources = [
     "default_browser_modal_dialog_delegate.cc",
     "default_browser_modal_dialog_delegate.h",
-    "default_browser_modal_handler.cc",
-    "default_browser_modal_handler.h",
-    "default_browser_modal_ui.cc",
-    "default_browser_modal_ui.h",
   ]
 
   public_deps = [ "//base" ]

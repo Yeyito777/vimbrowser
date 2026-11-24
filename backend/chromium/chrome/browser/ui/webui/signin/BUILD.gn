@@ -76,8 +76,6 @@ source_set("signin_utils_impl") {
 source_set("signin") {
   sources = [
     "signin_web_dialog_ui.h",
-    "sync_confirmation_handler.h",
-    "sync_confirmation_ui.h",
   ]
 
   public_deps = [
@@ -134,8 +132,6 @@ source_set("signin") {
 source_set("signin_impl") {
   sources = [
     "signin_web_dialog_ui.cc",
-    "sync_confirmation_handler.cc",
-    "sync_confirmation_ui.cc",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]

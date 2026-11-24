@@ -49,13 +49,10 @@ source_set("configs") {
     "//chrome/browser/ui/webui/about",
     "//chrome/browser/ui/webui/accessibility",
     "//chrome/browser/ui/webui/actor_internals",
-    "//chrome/browser/ui/webui/autofill_and_password_manager_internals",
     "//chrome/browser/ui/webui/internal_debug_pages_disabled",
-    "//chrome/browser/ui/webui/regional_capabilities_internals",
     "//components/compose:buildflags",
     "//components/lens:buildflags",
     "//components/security_interstitials/content:security_interstitial_page",
-    "//components/webui/user_actions",
     "//content/public/browser",
     "//extensions/buildflags",
     "//printing/buildflags",
@@ -74,13 +71,9 @@ source_set("configs") {
     "//chrome/browser/glic/selection",
     "//chrome/browser/ui/webui/access_code_cast",
     "//chrome/browser/ui/webui/app_service_internals",
-    "//chrome/browser/ui/webui/autofill_ml_internals",
-    "//chrome/browser/ui/webui/color_pipeline_internals",
-    "//chrome/browser/ui/webui/content_annotator_internals",
     "//chrome/browser/ui/webui/infobar_internals",
     "//chrome/browser/ui/webui/new_tab_footer",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
-    "//chrome/browser/ui/webui/private_ai_internals",
     "//chrome/browser/ui/webui/webui_toolbar",
     "//chrome/browser/ui/webui_browser",
   ]
@@ -112,7 +105,6 @@ source_set("configs") {
   if (enterprise_watermark) {
     deps += [
       "//chrome/browser/enterprise/watermark:watermark_view_lib",
-      "//chrome/browser/ui/webui/watermark",
     ]
   }
 
