@@ -44,7 +44,7 @@ Starting point: the end of phase 1 (`94092c5f2e`). Rule unchanged: the
 vimbrowser shell and all of Aurelio's Chromium patches stay and keep
 working; everything else in Chromium is fair game. Verified with a real
 `libcef` build, `make source-distrib`, `make build-shell` and
-`scripts/smoke-test.sh` (15/15 pass, IPC ready in 1.0 s, at `3298bca2ae`).
+`scripts/smoke-test.sh` (15/15 pass, IPC ready in 1.0 s, on the `5594f7fcb7` build; `3298bca2ae` after it only drops an unused variable).
 
 | | end of phase 1 | now (`3298bca2ae`) | change |
 |---|---|---|---|
