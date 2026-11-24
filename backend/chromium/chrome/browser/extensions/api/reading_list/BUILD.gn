@@ -8,10 +8,6 @@ assert(enable_extensions_core)
 
 source_set("reading_list") {
   sources = [
-    "reading_list_api.cc",
-    "reading_list_api.h",
-    "reading_list_api_constants.cc",
-    "reading_list_api_constants.h",
     "reading_list_event_router.cc",
     "reading_list_event_router.h",
     "reading_list_event_router_factory.cc",
