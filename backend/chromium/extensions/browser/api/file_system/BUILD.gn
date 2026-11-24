@@ -13,6 +13,7 @@ source_set("file_system") {
     "file_system_api.cc",
     "file_system_api.h",
     "file_system_delegate.h",
+    "saved_file_entry.cc",
     "saved_file_entry.h",
     "saved_files_service_interface.h",
   ]

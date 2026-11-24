@@ -12,7 +12,9 @@ source_set("file_handlers") {
   sources = [
     "app_file_handler_util.cc",
     "app_file_handler_util.h",
+    "directory_util.cc",
     "directory_util.h",
+    "mime_util.cc",
     "mime_util.h",
   ]
 
