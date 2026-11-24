@@ -32,11 +32,89 @@ The screenshots show native Blink hints (`f` → labels, `HINT` mode),
 the native page-colour shader, the tab sidebar and its vim keys. CTest
 passes 1/1.
 
-Honest bottom line: deleting files and flipping GN flags cut the checkout
+Honest bottom line (phase 1; phase 2 below takes compiles to −10.6% vs `main`): deleting files and flipping GN flags cut the checkout
 almost in half, but the compile only ~3%. The cost is Blink plus Chrome's
 browser layer, which CEF pulls in wholesale (see "Next steps"). The speed
 win you'll feel daily is structural: vimbrowser edits rebuild in seconds,
 and an unchanged backend never needs compiling again (backend cache).
+
+## Phase 2: tests out, Chromium features out
+
+Starting point: the end of phase 1 (`94092c5f2e`). Rule unchanged: the
+vimbrowser shell and all of Aurelio's Chromium patches stay and keep
+working; everything else in Chromium is fair game. Verified with a real
+`libcef` build, `make source-distrib`, `make build-shell` and
+`scripts/smoke-test.sh` (15/15 pass, IPC ready in 1.0 s, at `3298bca2ae`).
+
+| | end of phase 1 | now (`3298bca2ae`) | change |
+|---|---|---|---|
+| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | **−3,399 (−7.8%)** |
+| All build commands for `libcef` | 54,324 | 50,787 | −3,537 (−6.5%) |
+| Rust crates | 200 | 146 | −54 (−27%) |
+| GN targets (whole graph) | 26,932 | 20,195 | −6,737 (−25%) |
+| Tracked files | 371,927 | 310,635 | −61,292 (−16.5%) |
+| Tracked bytes | 4.07 GB | 3.96 GB | −0.11 GB |
+| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | −8.0% |
+| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | −7% |
+
+Counts are from `scripts/debloat-graph-stats.py`, measured after every
+commit (no estimates). Compared with `main`, the whole branch is now
+44,759 → 40,023 C/C++ compiles (−10.6%) and 200 → 146 Rust crates.
+
+### What phase 2 removed (one commit each, newest last)
+
+| Commit | Cut | C/C++ compiles |
+|---|---|---|
+| `ba6059b12c`, `585ac328bf` | Every test-only GN target, unreachable dev executables, and the test infrastructure nothing references (vimbrowser's smoke test and CTest kept) | 0 for `libcef`; −6,077 GN targets |
+| `14185beca2` | Task manager: a redundant hidden-visibility copy of ICU | −456 |
+| `db7c4aaa69` | On-device AI model runtime (local Gemini service, llguidance) and Dawn's native backend. **WebGPU is unavailable** (no adapter); Skia uses GL | −673, −13 crates |
+| `1cff53af5d` | TFLite without its XNNPACK delegate (language detection, autofill etc. still run on TFLite's own CPU kernels) | −1,088 |
+| `db113380e9`, `ed9a2420b7`, `74f6ec775c`, `136cf652a5` | PDF Ink annotation editing (viewing, forms, PDF JS and vimbrowser's PDF hints stay) | −111 |
+| `62e90384be` | V8 without the JS `Temporal` API | −41 crates |
+| `a8b6dc79ac` | Safe Browsing no longer unpacks RAR archives | −50 |
+| `5c85e0399b` | Blink: Web Bluetooth, WebUSB, WebHID, Web Serial, Web NFC, Web MIDI, WebNN, handwriting and shape detection, smart cards, direct sockets | −337 |
+| `d6cbf8a240` | Blink: WebXR | −181 |
+| `ba76d05110` | Link-dead feed protos and cloud-device code | −66 |
+| `703ba30829` | Blink: Privacy Sandbox Shared Storage, Protected Audience, Topics | −71 |
+| `4c13e58377` | Blink: built-in AI APIs (Prompt/Writer/Summarizer etc.) | −81 |
+| `e1deec7739` | WebUI: only 19 chrome:// pages are built (version, flags, net-internals/net-export, inspect, crashes, credits, license, interstitials, certificate viewer/manager, sandbox, webrtc-logs and a few internal dialogs) | −92 |
+| `6a3e057166` | 36 per-profile Chrome services that nothing but their registration used | −80 |
+| `e2652a518e` | 17 per-tab helpers for unused Chrome features (HaTS, commerce, search-engine choice, zero-suggest prefetch…) | −21 |
+| `b85c97c54e` | Extension APIs: only what the built-in PDF viewer calls | −58 |
+| `5594f7fcb7`, `3298bca2ae` | Extension toolbar, extensions menu, popups, context menus, keyboard shortcuts, install and MV2 dialogs | −30 |
+
+How the code cuts (rather than flag flips) were made safe: each candidate
+was checked by symbol-level link reachability over the built objects
+(`scripts/debloat-link-reachability.py`, with edited files compiled in
+`/tmp` and swapped in), by `gn check` against a baseline (no new errors),
+and by recompiling every edited file before it touched the tree.
+
+Tried and rejected, because they hit vimbrowser or core web features:
+Graphite (GPU service uses it unguarded), removing WebGPU from Blink
+(canvas context unions), Payment Request (WebAuthn depends on it),
+Presentation API (media controls' cast button), dropping per-frame Mojo
+binders (the renderer is killed for unregistered interfaces), trimming
+pref registration (unregistered-pref CHECKs), offline pages (CEF uses it).
+
+### Phase 2 build times (measured, VM time)
+
+- Batch 1 (test removal + all flag and Blink cuts) rebuilt ~19.7k of 20.1k
+  steps: 4 h 13 min in its final Siso run at `-j6` (plus earlier partial
+  runs). No same-host clean build was redone; with 7.8% fewer compiles,
+  expect a clean build of **~6.1 h** here (**estimate**).
+- Batch 2 (items 8-12, five commits, ~290 sources out): **~90 s** from
+  `gn` regeneration to a relinked `libcef.so`.
+- Shell, smoke test and backend-cache timings are unchanged from phase 1.
+
+### Phase 2 runtime differences you could notice
+
+- No WebGPU, Web Bluetooth/USB/HID/Serial/NFC/MIDI, WebXR, WebNN, built-in
+  AI, Shared Storage/Protected Audience/Topics, or `Temporal`. Sites
+  feature-detect all of these.
+- Most chrome:// pages are gone (the 19 above stay).
+- No extension UI and no extension APIs beyond the PDF viewer's. There
+  is no way to install extensions (vimbrowser never offered one).
+- PDF: no Ink annotation/highlighting; viewing is unchanged.
 
 ## Try it
 
@@ -228,12 +306,22 @@ timed it.
 
 ## Next steps (by compile-time payoff)
 
-1. **Graph replacement (todo G01).** Replace `//cef:libcef_static →
-   //chrome:dependencies → //chrome/browser:browser` with an explicit
-   vimbrowser/CEF aggregation. That's where the remaining cost is: Blink
-   ~12k compiles (including generated bindings) and `chrome/browser` ~5.7k
-   (`chrome/browser/ui` ~2.1k; vimbrowser uses its own Views UI). GN flags
-   are tapped out.
+1. **Whole Chrome feature systems (Aurelio: "remove extensions and other
+   shit I don't use").** Next in line, sized by dominator analysis
+   (exclusive C/C++ compiles; what really goes is less, since CEF and the
+   PDF viewer share parts):
+   - Extensions core (~1,100 in total; ~500–700 removable): slim
+     `chrome/browser/extensions` and `extensions/` down to what loads
+     the PDF viewer's component extension.
+   - Web apps / PWA install (~340), the sync stack (~300), Safe
+     Browsing extras (~170), Gemini-in-Chrome + actor (~144), omnibox
+     (~106), Lens (~95), policy/enterprise UI, side panel/reading
+     list/feed, sign-in.
+   Done the same way as phase 2 (link reachability + call-site guards).
+   G01 (replacing `//cef:libcef_static → //chrome:dependencies →
+   //chrome/browser:browser` outright) turned out not to pay by itself: CEF
+   needs ~980 symbols from it, and 93% of its objects are link-reachable,
+   so the savings come from cutting these systems one by one.
 2. **Share the backend cache** (`VIMBROWSER_BACKEND_CACHE` on shared storage,
    or `VIMBROWSER_BACKEND_CACHE_URL`), so only machines that change
    `backend/` ever compile Chromium.
