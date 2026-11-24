@@ -6,7 +6,7 @@
 # Starts a private Xvfb (unless SMOKE_DISPLAY is set), launches the built
 # browser with a throwaway profile, and over native IPC checks: startup/IPC
 # readiness, a local page load + JS evaluation, vim-style keys (hints, sidebar
-# focus), an https page load, a PDF load, and tab screenshots. Writes
+# focus), an https page load, the built-in PDF viewer, and tab screenshots. Writes
 # screenshots and a summary into the output dir. Exit status 0 = all passed.
 set -uo pipefail
 
@@ -79,7 +79,7 @@ pass=$((pass + 1)); log "PASS startup: IPC ready in ${ready_ms} ms"
 
 wait_title() { # tab, expected substring
   for _ in $(seq 1 60); do
-    t=$(ipc js "$1" 'document.title' 2>/dev/null) && [[ "${t}" == *"$2"* ]] && return 0
+    t=$(timeout 5 "${ipc_bin}" js "$1" 'document.title' 2>/dev/null) && [[ "${t}" == *"$2"* ]] && return 0
     sleep 0.5
   done
   echo "title was: ${t:-<none>}"; return 1
@@ -107,6 +107,63 @@ check "https page load (example.com)" wait_title "${tab2}" "Example Domain"
 ipc screenshot "${tab2}" -o "${out_dir}/tab-example.png" >/dev/null 2>&1
 check "tab screenshot (https)" test -s "${out_dir}/tab-example.png"
 command -v import >/dev/null && import -display "${DISPLAY}" -window root "${out_dir}/window.png" 2>/dev/null
+
+# Built-in PDF viewer (a component extension behind MimeHandlerView): the
+# document must become the PDF embedder, and the viewer must paint (its grey
+# background, not a blank or download page).
+pdf="${out_dir}/smoke.pdf"
+python3 - "${pdf}" <<'PY'
+import sys
+objs = [b"<</Type/Catalog/Pages 2 0 R>>",
+        b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R"
+        b"/Resources<</Font<</F1 5 0 R>>>>>>",
+        None,
+        b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+text = b"BT /F1 36 Tf 72 700 Td (vimbrowser pdf) Tj ET"
+objs[3] = b"<</Length %d>>stream\n" % len(text) + text + b"\nendstream"
+out = bytearray(b"%PDF-1.4\n")
+offsets = []
+for i, body in enumerate(objs, 1):
+    offsets.append(len(out))
+    out += b"%d 0 obj\n" % i + body + b"\nendobj\n"
+xref = len(out)
+out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+out += b"trailer\n<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+open(sys.argv[1], "wb").write(out)
+PY
+check "open pdf tab" timeout 10 "${ipc_bin}" open-focus-tab "file://${pdf}"
+tab3=$(timeout 10 "${ipc_bin}" tabs 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); t=d.get("tabs",d); print(t[-1].get("id",3) if isinstance(t,list) and t else 3)' 2>/dev/null || echo 3)
+# A working viewer commits the PDF embedder page and titles the tab after the
+# file; a PDF that falls through to "download" leaves the tab untitled.
+pdf_titled() {
+  for _ in $(seq 1 30); do
+    t=$(timeout 5 "${ipc_bin}" tabs 2>/dev/null | python3 -c 'import json,sys; print(" ".join(t.get("title","") for t in json.load(sys.stdin)["tabs"]))' 2>/dev/null)
+    [[ "${t}" == *smoke.pdf* ]] && return 0
+    sleep 0.5
+  done
+  echo "tab titles: ${t:-<none>}"; return 1
+}
+check "pdf viewer loaded (tab title)" pdf_titled
+pdf_painted() {
+  command -v import >/dev/null || { echo "ImageMagick import missing"; return 1; }
+  for _ in $(seq 1 20); do
+    sleep 1
+    import -display "${DISPLAY}" -window root "${out_dir}/window-pdf.png" 2>/dev/null || continue
+    # The rendered page is white on vimbrowser's dark chrome; nothing else is.
+    python3 - "${out_dir}/window-pdf.png" <<'PY' && return 0
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB").resize((160, 100))
+b = im.tobytes()
+white = sum(1 for i in range(0, len(b), 3) if min(b[i:i + 3]) > 235)
+sys.exit(0 if white > 0.15 * (len(b) // 3) else 1)
+PY
+  done
+  echo "no rendered PDF page in ${out_dir}/window-pdf.png"; return 1
+}
+check "pdf page rendered" pdf_painted
 
 check "browser still alive" kill -0 "${browser_pid}"
 log "RESULT ${pass} passed, ${fail} failed; IPC-ready ${ready_ms} ms; artifacts in ${out_dir}"
