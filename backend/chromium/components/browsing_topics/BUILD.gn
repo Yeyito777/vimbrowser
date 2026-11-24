@@ -12,8 +12,6 @@ source_set("browsing_topics") {
     "browsing_topics_calculator.h",
     "browsing_topics_page_load_data_tracker.cc",
     "browsing_topics_page_load_data_tracker.h",
-    "browsing_topics_redirect_observer.cc",
-    "browsing_topics_redirect_observer.h",
     "browsing_topics_service.h",
     "browsing_topics_service_impl.cc",
     "browsing_topics_service_impl.h",

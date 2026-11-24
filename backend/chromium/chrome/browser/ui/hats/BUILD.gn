@@ -29,7 +29,6 @@ source_set("hats") {
   ]
 
   sources += [
-    "hats_helper.h",
     "hats_service_desktop.h",
     "trust_safety_sentiment_service.h",
     "trust_safety_sentiment_service_factory.h",
@@ -46,7 +45,6 @@ source_set("impl") {
   deps = []
 
   sources += [
-    "hats_helper.cc",
     "hats_service_desktop.cc",
     "trust_safety_sentiment_service.cc",
     "trust_safety_sentiment_service_factory.cc",

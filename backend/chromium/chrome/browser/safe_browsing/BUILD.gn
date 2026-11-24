@@ -207,14 +207,10 @@ static_library("safe_browsing") {
       "tailored_security/message_retry_handler.h",
       "tailored_security/tailored_security_service_factory.cc",
       "tailored_security/tailored_security_service_factory.h",
-      "tailored_security/tailored_security_url_observer.cc",
-      "tailored_security/tailored_security_url_observer.h",
       "telemetry/telemetry_service.cc",
       "telemetry/telemetry_service.h",
       "test_safe_browsing_blocking_page_quiet.cc",
       "test_safe_browsing_blocking_page_quiet.h",
-      "trigger_creator.cc",
-      "trigger_creator.h",
       "url_lookup_service_factory.cc",
       "url_lookup_service_factory.h",
       "user_interaction_observer.cc",
@@ -414,8 +410,6 @@ static_library("safe_browsing") {
         "ohttp_key_service_factory.h",
         "services_delegate_desktop.cc",
         "services_delegate_desktop.h",
-        "tailored_security/notification_handler_desktop.cc",
-        "tailored_security/notification_handler_desktop.h",
       ]
       if (is_mac) {
         sources += [
