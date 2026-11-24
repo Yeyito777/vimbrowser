@@ -2,7 +2,9 @@
 """Object-level link reachability inside a GN subtree (read-only analysis).
 
   scripts/debloat-link-reachability.py out/Release_GN_x64 out/Verify_GN_x64 //chrome:dependencies
-        [--cut path_substring ...]   # simulate gutting hub objects (ignore their refs)
+        [--replace path_substring=/path/new.o ...]  # use new.o's references for that object
+        [--dump-dead FILE]           # write link-dead object paths
+        [--cut path_substring ...]   # simulate gutting hub objects (ignore their refs); must be last
 
 Roots: objects in the subtree that define a symbol referenced from outside it
 (e.g. by //cef:libcef_static, per debloat-stub-surface.py's index), plus every
@@ -13,6 +15,8 @@ from the build cannot cause undefined symbols. Prints dead objects per target.
 Symbols are hashed to 64-bit ints to keep memory small.
 """
 import collections, glob, os, pickle, subprocess, sys, zlib
+REPLACE = []
+DUMP = None
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(REPO, 'backend', 'chromium')
@@ -27,6 +31,10 @@ def main():
     out = os.path.join(SRC, sys.argv[1])
     verify, root_target = sys.argv[2], sys.argv[3]
     cuts = sys.argv[sys.argv.index('--cut') + 1:] if '--cut' in sys.argv else []
+    global REPLACE, DUMP
+    REPLACE = [a.split('=', 1) for i, a in enumerate(sys.argv)
+               if i > 0 and sys.argv[i - 1] == '--replace']
+    DUMP = sys.argv[sys.argv.index('--dump-dead') + 1] if '--dump-dead' in sys.argv else None
     cache = os.path.join(out, '.reach_cache_%08x.pkl' % zlib.crc32(root_target.encode()))
     if os.path.exists(cache):
         objs, defs, undefs, roots0 = pickle.load(open(cache, 'rb'))
@@ -83,6 +91,15 @@ def main():
 
 def analyze(objs, defs, undefs, roots, cuts):
     cut = {i for i, (_, o) in enumerate(objs) if any(c in o for c in cuts)}
+    undefs = list(undefs)
+    for sub, newobj in REPLACE:
+        r = subprocess.run([NM, '-P', '--no-sort', '--undefined-only', newobj],
+                           capture_output=True, text=True, errors='replace').stdout
+        new_u = [h(l.split(' ')[0]) for l in r.splitlines() if ' U' in l]
+        hit = [i for i, (_, o) in enumerate(objs) if sub in o]
+        for i in hit:
+            undefs[i] = new_u
+        print(f'replaced refs of {len(hit)} object(s) matching {sub} with {len(new_u)} from {newobj}')
     seen = set(roots)
     todo = list(roots)
     while todo:
@@ -100,6 +117,8 @@ def analyze(objs, defs, undefs, roots, cuts):
         if i not in seen:
             dead_by_t[m] += 1
     dead = sum(dead_by_t.values())
+    if DUMP:
+        open(DUMP, 'w').write(''.join(o + '\n' for i, (_, o) in enumerate(objs) if i not in seen))
     print(f'link-reachable objects: {len(seen)}; link-dead: {dead} ({100*dead/len(objs):.1f}%)')
     full = [(n, t) for t, n in dead_by_t.items() if n == tot_by_t[t]]
     print(f'targets entirely link-dead: {len(full)} ({sum(n for n, _ in full)} objects)')
