@@ -41,10 +41,10 @@ void RegisterWhatsNewModules(whats_new::WhatsNewRegistry* registry) {
                      BrowserCommand::kOpenAutofillSettings));
 
   // M144
-#if BUILDFLAG(ENABLE_PDF)
+#if BUILDFLAG(ENABLE_PDF_INK2)
   registry->RegisterModule(
       WhatsNewModule(chrome_pdf::features::kPdfInk2, "andyphan@chromium.org"));
-#endif  // BUILDFLAG(ENABLE_PDF)
+#endif  // BUILDFLAG(ENABLE_PDF_INK2)
 }
 
 void RegisterWhatsNewEditions(whats_new::WhatsNewRegistry* registry) {
