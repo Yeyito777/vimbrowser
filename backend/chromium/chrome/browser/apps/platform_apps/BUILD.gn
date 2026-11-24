@@ -28,7 +28,6 @@ source_set("platform_apps") {
     "install_chrome_app.h",
     "platform_app_launch.cc",
     "platform_app_launch.h",
-    "platform_app_navigation_redirector.cc",
     "platform_app_navigation_redirector.h",
     "shortcut_manager.cc",
     "shortcut_manager.h",

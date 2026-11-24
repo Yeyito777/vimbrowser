@@ -330,7 +330,6 @@ static_library("common") {
     "extension_id.h",
     "extension_l10n_util.cc",
     "extension_l10n_util.h",
-    "extension_paths.cc",
     "extension_paths.h",
     "extension_resource.cc",
     "extension_resource.h",

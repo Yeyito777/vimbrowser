@@ -124,10 +124,7 @@ source_set("impl") {
   deps = [ ":extensions" ]
   if (enable_extensions_core) {
     sources += [
-      "controlled_home_dialog.cc",
-      "controlled_home_dialog_controller.cc",
       "download_open_dialog.cc",
-        "extension_install_ask_parent_dialog.cc",
       "extension_install_ui.cc",
       "extension_installed_watcher.cc",
       "extension_post_install_dialog_model.cc",

@@ -30,64 +30,38 @@ group("api_implementations") {
   # experimental desktop-android build.
   # TODO(https://crbug.com/356905053): Continue moving more APIs here.
   public_deps = [
-    "//extensions/browser/api/alarms",
     "//extensions/browser/api/content_settings",
     "//extensions/browser/api/declarative_net_request",
-    "//extensions/browser/api/dns",
     "//extensions/browser/api/file_handlers",
-    "//extensions/browser/api/i18n",
-    "//extensions/browser/api/idle",
     "//extensions/browser/api/management",
     "//extensions/browser/api/messaging",
     "//extensions/browser/api/messaging:native_messaging",
     "//extensions/browser/api/metrics_private",
-    "//extensions/browser/api/offscreen",
     "//extensions/browser/api/power",
     "//extensions/browser/api/runtime",
     "//extensions/browser/api/storage",
-    "//extensions/browser/api/system_cpu",
-    "//extensions/browser/api/system_display",
-    "//extensions/browser/api/system_memory",
-    "//extensions/browser/api/system_network",
-    "//extensions/browser/api/test",
-    "//extensions/browser/api/user_scripts",
   ]
 
   # APIs that are currently not supported on desktop-android.
   if (enable_extensions) {
     public_deps += [
       "//extensions/browser:browser_sources",
-      "//extensions/browser/api/app_current_window_internal",
-      "//extensions/browser/api/app_runtime",
-      "//extensions/browser/api/app_window",
       "//extensions/browser/api/audio",
       "//extensions/browser/api/automation_internal",
-      "//extensions/browser/api/bluetooth",
       "//extensions/browser/api/bluetooth_low_energy",
       "//extensions/browser/api/bluetooth_socket",
       "//extensions/browser/api/feedback_private",
       "//extensions/browser/api/file_system",
       "//extensions/browser/api/mime_handler_private",
       "//extensions/browser/api/networking_private",
-      "//extensions/browser/api/protocol_handlers",
       "//extensions/browser/api/socket",
-      "//extensions/browser/api/sockets_tcp",
-      "//extensions/browser/api/sockets_tcp_server",
-      "//extensions/browser/api/sockets_udp",
-      "//extensions/browser/api/system_info",
-      "//extensions/browser/api/system_storage",
-      "//extensions/browser/api/virtual_keyboard_private",
     ]
   }
 
   if (enable_guest_view) {
     public_deps += [
-      "//extensions/browser/api/guest_view",
       "//extensions/browser/api/guest_view/web_view",
     ]
-    # vimbrowser: the generated API registration references AppView even
-    # with enable_platform_apps=false.
-    public_deps += [ "//extensions/browser/api/guest_view/app_view" ]
   }
 }
 
@@ -129,7 +103,14 @@ source_set("api_provider") {
 # ExtensionFunctions in order to map the function string name with their
 # implementation.
 function_registration("api_registration") {
-  sources = extensions_api_schema_files + extensions_api_uncompiled_sources
+  # vimbrowser: register only the //extensions APIs the built-in PDF viewer
+  # calls (Chrome's tabs/windows/pdfViewerPrivate/resourcesPrivate are in
+  # //chrome/browser/extensions/api). There are no user-installed extensions.
+  sources = [
+    "//extensions/common/api/file_system.idl",
+    "//extensions/common/api/metrics_private.json",
+    "//extensions/common/api/mime_handler_private.idl",
+  ]
   impl_dir = "//extensions/browser/api"
   bundle_name = ""
   root_namespace = extensions_api_root_namespace

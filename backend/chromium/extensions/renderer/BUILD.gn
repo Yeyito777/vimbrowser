@@ -51,7 +51,6 @@ source_set("renderer") {
     "api_activity_logger.h",
     "api_definitions_natives.cc",
     "api_definitions_natives.h",
-    "binding_generating_native_handler.cc",
     "binding_generating_native_handler.h",
     "bindings/api_binding.cc",
     "bindings/api_binding.h",

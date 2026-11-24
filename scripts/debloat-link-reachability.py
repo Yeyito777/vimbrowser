@@ -2,6 +2,7 @@
 """Object-level link reachability inside a GN subtree (read-only analysis).
 
   scripts/debloat-link-reachability.py out/Release_GN_x64 out/Verify_GN_x64 //chrome:dependencies
+        (or several comma-separated targets, analysed as one subtree)
         [--replace path_substring=/path/new.o ...]  # use new.o's references for that object
         [--dump-dead FILE]           # write link-dead object paths
         [--cut path_substring ...]   # simulate gutting hub objects (ignore their refs); must be last
@@ -39,8 +40,10 @@ def main():
     if os.path.exists(cache):
         objs, defs, undefs, roots0 = pickle.load(open(cache, 'rb'))
         return analyze(objs, defs, undefs, set(roots0), cuts)
+    sub_args = [a for t in root_target.split(',') for a in ('--subtree', t)]
     members = subprocess.run([sys.executable, os.path.join(REPO, 'scripts/debloat-dominators.py'),
-                              verify, '--subtree', root_target], capture_output=True, text=True).stdout.split()
+                              verify, *sub_args], capture_output=True, text=True).stdout.split()
+    members = list(dict.fromkeys(members))
     members = [m for m in members if m.startswith('//') and '(' not in m]
     objs = []
     for m in members:

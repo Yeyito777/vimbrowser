@@ -11,9 +11,7 @@ source_set("bluetooth_socket") {
   sources = [
     "bluetooth_api_socket.cc",
     "bluetooth_api_socket.h",
-    "bluetooth_socket_api.cc",
     "bluetooth_socket_api.h",
-    "bluetooth_socket_event_dispatcher.cc",
     "bluetooth_socket_event_dispatcher.h",
   ]
 

@@ -30,7 +30,6 @@ source_set("braille_display_private") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   public_deps = [
-    ":controller",
     "//base",
     "//chrome/common/extensions/api",
     "//extensions/browser",

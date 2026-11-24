@@ -18,9 +18,7 @@
 #include "chrome/browser/extensions/extension_action_dispatcher.h"
 #include "chrome/browser/extensions/extension_allowlist_factory.h"
 #include "chrome/browser/extensions/extension_error_controller_factory.h"
-#include "chrome/browser/extensions/extension_garbage_collector_factory.h"
 #include "chrome/browser/extensions/extension_management.h"
-#include "chrome/browser/extensions/extension_url_overrides_registrar.h"
 #include "chrome/browser/extensions/external_install_manager_factory.h"
 #include "chrome/browser/extensions/external_provider_manager_factory.h"
 #include "chrome/browser/extensions/forced_extensions/install_stage_tracker_factory.h"
@@ -35,8 +33,6 @@
 #include "extensions/browser/permissions/permissions_updater.h"
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/plugin_manager.h"
-#include "chrome/browser/extensions/warning_badge_service_factory.h"
 #include "content/public/common/buildflags.h"
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
@@ -44,6 +40,9 @@
 namespace chrome_extensions {
 
 void EnsureChromeBrowserContextKeyedServiceFactoriesBuilt() {
+  // vimbrowser: factories of extension APIs and features vimbrowser does
+  // not have (no user-installed extensions; only the PDF viewer runs) are
+  // not registered, and their implementations are not built.
   TRACE_EVENT("browser",
               "chrome_extensions::"
               "EnsureChromeBrowserContextKeyedServiceFactoriesBuilt");
@@ -61,10 +60,8 @@ void EnsureChromeBrowserContextKeyedServiceFactoriesBuilt() {
   extensions::ExtensionActionDispatcher::GetFactoryInstance();
   extensions::ExtensionAllowlistFactory::GetInstance();
   extensions::ExtensionErrorControllerFactory::GetInstance();
-  extensions::ExtensionGarbageCollectorFactory::GetInstance();
   extensions::ExtensionManagementFactory::GetInstance();
   extensions::ExtensionUpdaterFactory::GetInstance();
-  extensions::ExtensionUrlOverridesRegistrar::GetFactoryInstance();
   extensions::ExternalInstallManagerFactory::GetInstance();
   extensions::ExternalProviderManagerFactory::GetInstance();
   extensions::InstallStageTrackerFactory::GetInstance();
@@ -77,9 +74,7 @@ void EnsureChromeBrowserContextKeyedServiceFactoriesBuilt() {
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #if BUILDFLAG(ENABLE_PLUGINS)
-  extensions::PluginManager::GetFactoryInstance();
 #endif  // BUILDFLAG(ENABLE_PLUGINS)
-  extensions::WarningBadgeServiceFactory::GetInstance();
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 }
 

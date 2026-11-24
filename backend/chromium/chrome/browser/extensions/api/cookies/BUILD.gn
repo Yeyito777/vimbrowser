@@ -16,7 +16,6 @@ source_set("cookies") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   deps = [
-    ":helpers",
     "//base",
     "//chrome/browser/extensions",
     "//chrome/browser/profiles",
