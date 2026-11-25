@@ -514,13 +514,6 @@ void ToolbarView::Init() {
         AddChildView(std::make_unique<SplitTabsToolbarButton>(browser_));
   }
 
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks) &&
-      ((contextual_tasks::kShowEntryPoint.Get() ==
-        contextual_tasks::EntryPointOption::kToolbarPermanent) ||
-       (contextual_tasks::kShowEntryPoint.Get() ==
-        contextual_tasks::EntryPointOption::kToolbarRevisit))) {
-    AddChildView(std::make_unique<ContextualTasksButton>(browser_));
-  }
 
   if (location_bar_view) {
     location_bar_view_ = AddChildView(std::move(location_bar_view));
@@ -644,11 +637,6 @@ void ToolbarView::Init() {
   app_menu_button->SetID(VIEW_ID_APP_MENU);
   app_menu_button_ = AddChildView(std::move(app_menu_button));
 
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks) &&
-      contextual_tasks::GetExpandButtonOption() ==
-          contextual_tasks::ExpandButtonOption::kToolbarCloseButton) {
-    AddChildView(std::make_unique<ContextualTasksCloseTabButton>(browser_));
-  }
 
   LoadImages();
 

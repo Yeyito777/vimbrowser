@@ -9,27 +9,16 @@ source_set("internal") {
   ]
 
   sources = [
-    "ai_thread_sync_bridge.cc",
     "ai_thread_sync_bridge.h",
-    "composite_context_decorator.cc",
     "composite_context_decorator.h",
-    "contextual_tasks_service_impl.cc",
     "contextual_tasks_service_impl.h",
-    "conversions.cc",
     "conversions.h",
-    "fallback_title_context_decorator.cc",
     "fallback_title_context_decorator.h",
-    "favicon_context_decorator.cc",
     "favicon_context_decorator.h",
-    "gemini_thread_sync_bridge.cc",
     "gemini_thread_sync_bridge.h",
-    "history_context_decorator.cc",
     "history_context_decorator.h",
-    "submitted_context_decorator.cc",
     "submitted_context_decorator.h",
-    "token_based_context_decorator.cc",
     "token_based_context_decorator.h",
-    "uploaded_context_decorator.cc",
     "uploaded_context_decorator.h",
   ]
 

@@ -455,21 +455,7 @@ void PopulateChromeWebUIFrameInterfaceBrokersUntrustedPartsDesktop(
   registry.AddGlobal<color_change_listener::mojom::PageHandler>(
       base::BindRepeating(&BindColorChangeListener));
 
-  if (lens::features::IsLensOverlayEnabled()) {
-    registry.ForWebUI<lens::LensSidePanelUntrustedUI>()
-        .Add<lens::mojom::LensSidePanelPageHandlerFactory>()
-        .Add<lens::mojom::LensGhostLoaderPageHandlerFactory>()
-        .Add<searchbox::mojom::PageHandler>()
-        .Add<help_bubble::mojom::HelpBubbleHandlerFactory>()
-        .Add<composebox::mojom::PageHandlerFactory>();
-  }
-  if (lens::features::IsLensOverlayEnabled()) {
-    registry.ForWebUI<lens::LensOverlayUntrustedUI>()
-        .Add<lens::mojom::LensPageHandlerFactory>()
-        .Add<lens::mojom::LensGhostLoaderPageHandlerFactory>()
-        .Add<help_bubble::mojom::HelpBubbleHandlerFactory>()
-        .Add<searchbox::mojom::PageHandler>();
-  }
+  // vimbrowser: Lens is not built.
   registry.ForWebUI<ReadAnythingUntrustedUI>();
 
   if (data_sharing::features::IsDataSharingFunctionalityEnabled()) {

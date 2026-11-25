@@ -331,8 +331,7 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
   // The LensOverlayEntryPointController is constructed for all browser types
   // but is only initialized for normal browser windows. This simplifies the
   // logic for code shared by both normal and non-normal windows.
-  lens_overlay_entry_point_controller_ =
-      std::make_unique<lens::LensOverlayEntryPointController>();
+  // vimbrowser: no Lens overlay entry points (Lens is not built).
   lens_region_search_controller_ =
       std::make_unique<lens::LensRegionSearchController>();
 
@@ -525,8 +524,10 @@ void BrowserWindowFeatures::InitPostWindowConstruction(Browser* browser) {
       if (browser_view) {
         location_bar = browser_view->GetLocationBarView();
       }
-      lens_overlay_entry_point_controller_->Initialize(
-          browser, browser_command_controller_.get(), location_bar);
+      if (lens_overlay_entry_point_controller_) {
+        lens_overlay_entry_point_controller_->Initialize(
+            browser, browser_command_controller_.get(), location_bar);
+      }
     }
 
     if (browser_view && IsPageActionMigrated(PageActionIconType::kAiMode)) {
@@ -693,39 +694,7 @@ void BrowserWindowFeatures::InitPostBrowserViewConstruction(
         std::make_unique<CommentsSidePanelCoordinator>(browser_view->browser());
   }
 
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks)) {
-    contextual_tasks_active_task_context_provider_ =
-        std::make_unique<contextual_tasks::ActiveTaskContextProviderImpl>(
-            browser_,
-            contextual_tasks::ContextualTasksServiceFactory::GetForProfile(
-                browser_->GetProfile()));
-    contextual_tasks_entry_point_eligibility_manager_ =
-        GetUserDataFactory()
-            .CreateInstance<contextual_tasks::EntryPointEligibilityManager>(
-                *browser_, browser_);
-    contextual_tasks_side_panel_coordinator_ =
-        GetUserDataFactory()
-            .CreateInstance<
-                contextual_tasks::ContextualTasksSidePanelCoordinator>(
-                *browser_, browser_,
-                contextual_tasks_active_task_context_provider_.get(),
-                contextual_tasks_entry_point_eligibility_manager_.get());
-
-    if (contextual_tasks::kShowEntryPoint.Get() ==
-        contextual_tasks::EntryPointOption::kToolbarRevisit) {
-      contextual_tasks_ephemeral_button_controller_ =
-          GetUserDataFactory()
-              .CreateInstance<ContextualTasksEphemeralButtonController>(
-                  *browser_, browser_);
-    }
-
-    contextual_tasks_close_button_controller_ =
-        GetUserDataFactory()
-            .CreateInstance<ContextualTasksCloseButtonController>(
-                *browser_, browser_,
-                contextual_tasks_entry_point_eligibility_manager_.get(),
-                contextual_tasks_side_panel_coordinator_.get());
-  }
+  // vimbrowser: no contextual tasks (not built).
 
   side_panel_coordinator_->Init(browser_view->browser());
 

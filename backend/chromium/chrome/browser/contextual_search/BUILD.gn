@@ -4,7 +4,6 @@
 
 source_set("contextual_search") {
   sources = [
-    "contextual_search_service_factory.cc",
     "contextual_search_service_factory.h",
     "contextual_search_web_contents_helper.cc",
     "contextual_search_web_contents_helper.h",

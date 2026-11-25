@@ -237,13 +237,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
                   tab, tab, *profile, *page_action_controller_);
     }
 
-    if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks) &&
-        (contextual_tasks::kShowEntryPoint.Get() ==
-         contextual_tasks::EntryPointOption::kPageActionRevisit)) {
-      contextual_tasks_page_action_controller_ =
-          GetUserDataFactory()
-              .CreateInstance<ContextualTasksPageActionController>(tab, &tab);
-    }
+    // vimbrowser: no contextual tasks (not built).
 
     if (IsPageActionMigrated(PageActionIconType::kBookmarkStar) &&
         tab.GetBrowserWindowInterface()->GetType() ==
@@ -268,13 +262,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
   // Features that are only enabled for normal browser windows. By default most
   // features should be instantiated in this block.
   if (tab.IsInNormalWindow()) {
-    lens_search_controller_ =
-        GetUserDataFactory().CreateInstance<LensSearchController>(tab, &tab);
-    lens_search_controller_->Initialize(
-        profile->GetVariationsClient(),
-        IdentityManagerFactory::GetForProfile(profile), profile->GetPrefs(),
-        SyncServiceFactory::GetForProfile(profile),
-        ThemeServiceFactory::GetForProfile(profile));
+    // vimbrowser: no Lens (not built).
 
     // Each time a new tab is created, validate the topics calculation schedule
     // to help investigate a scheduling bug (crbug.com/343750866).

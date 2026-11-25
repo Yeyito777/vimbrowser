@@ -8,7 +8,6 @@ static_library("region_search") {
   sources = [
     "lens_region_search_controller.cc",
     "lens_region_search_controller.h",
-    "lens_region_search_helper.cc",
     "lens_region_search_helper.h",
   ]
 

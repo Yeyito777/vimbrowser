@@ -12,23 +12,19 @@ source_set("feature_list") {
 
 source_set("public") {
   sources = [
-    "account_utils.cc",
     "account_utils.h",
     "ai_thread_data_type_controller.cc",
     "ai_thread_data_type_controller.h",
     "context_decoration_params.cc",
     "context_decoration_params.h",
-    "context_decorator.cc",
     "context_decorator.h",
     "contextual_task.cc",
     "contextual_task.h",
     "contextual_task_context.cc",
     "contextual_task_context.h",
-    "contextual_tasks_service.cc",
     "contextual_tasks_service.h",
     "gemini_thread_data_type_controller.cc",
     "gemini_thread_data_type_controller.h",
-    "prefs.cc",
     "prefs.h",
     "utils.cc",
     "utils.h",

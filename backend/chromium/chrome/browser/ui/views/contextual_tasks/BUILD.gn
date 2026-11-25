@@ -25,13 +25,7 @@ source_set("contextual_tasks") {
 }
 
 source_set("impl") {
-  sources = [
-    "contextual_tasks_button.cc",
-    "contextual_tasks_close_button_controller.cc",
-    "contextual_tasks_close_tab_button.cc",
-    "contextual_tasks_ephemeral_button_controller.cc",
-    "contextual_tasks_page_action_controller.cc",
-  ]
+  sources = []
 
   deps = [
     ":contextual_tasks",

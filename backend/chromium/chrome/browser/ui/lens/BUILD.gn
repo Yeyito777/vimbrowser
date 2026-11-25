@@ -98,39 +98,15 @@ source_set("lens") {
 
 source_set("impl") {
   sources = [
-    "lens_composebox_controller.cc",
-    "lens_composebox_handler.cc",
+    # vimbrowser: Lens, contextual search and contextual tasks are not built;
+    # this file stubs what the rest of Chrome still names.
+    "lens_cluster_stubs.cc",
     "lens_help_menu_utils.cc",
-    "lens_media_link_handler.cc",
     "lens_overlay_blur_layer_delegate.cc",
-    "lens_overlay_controller.cc",
-    "lens_overlay_entry_point_controller.cc",
-    "lens_overlay_event_handler.cc",
-    "lens_overlay_gen204_controller.cc",
-    "lens_overlay_image_helper.cc",
-    "lens_overlay_languages_controller.cc",
-    "lens_overlay_proto_converter.cc",
-    "lens_overlay_query_controller.cc",
-    "lens_overlay_side_panel_coordinator.cc",
-    "lens_overlay_side_panel_navigation_throttle.cc",
-    "lens_overlay_side_panel_web_view.cc",
-    "lens_overlay_theme_utils.cc",
-    "lens_overlay_untrusted_ui.cc",
-    "lens_overlay_url_builder.cc",
-    "lens_permission_bubble_controller.cc",
     "lens_preselection_bubble.cc",
-    "lens_query_flow_router.cc",
-    "lens_results_panel_router.cc",
-    "lens_search_contextualization_controller.cc",
-    "lens_search_controller.cc",
     "lens_search_feature_flag_utils.cc",
-    "lens_searchbox_controller.cc",
-    "lens_session_metrics_logger.cc",
-    "lens_side_panel_untrusted_ui.cc",
     "lens_string_utils.cc",
-    "lens_url_matcher.cc",
     "overlay_base_controller.cc",
-    "page_content_type_conversions.cc",
   ]
 
   deps = [
