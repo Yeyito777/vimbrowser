@@ -44,22 +44,23 @@ Starting point: the end of phase 1 (`94092c5f2e`). Rule unchanged: the
 vimbrowser shell and all of Aurelio's Chromium patches stay and keep
 working; everything else in Chromium is fair game. Verified with a real
 `libcef` build, `make source-distrib`, `make build-shell` and
-`scripts/smoke-test.sh` (15/15 pass, IPC ready in 1.0 s, on the `5594f7fcb7` build; `3298bca2ae` after it only drops an unused variable).
+`scripts/smoke-test.sh`: 18/18 pass (IPC ready in 0.5 s) on the `fe0ab2aaf0`
+build, including the built-in PDF viewer (see "PDF regression" below).
 
-| | end of phase 1 | now (`3298bca2ae`) | change |
-|---|---|---|---|
-| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | **−3,399 (−7.8%)** |
-| All build commands for `libcef` | 54,324 | 50,787 | −3,537 (−6.5%) |
-| Rust crates | 200 | 146 | −54 (−27%) |
-| GN targets (whole graph) | 26,932 | 20,195 | −6,737 (−25%) |
-| Tracked files | 371,927 | 310,635 | −61,292 (−16.5%) |
-| Tracked bytes | 4.07 GB | 3.96 GB | −0.11 GB |
-| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | −8.0% |
-| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | −7% |
+| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | change |
+|---|---|---|---|---|
+| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | **−3,556 (−8.2%)** |
+| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | −3,694 (−6.8%) |
+| Rust crates | 200 | 146 | 146 | −54 (−27%) |
+| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | −6,778 (−25%) |
+| Tracked files | 371,927 | 310,635 | 310,636 | −61,291 (−16.5%) |
+| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | −0.11 GB |
+| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | −8.6% |
+| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | −7.5% |
 
 Counts are from `scripts/debloat-graph-stats.py`, measured after every
 commit (no estimates). Compared with `main`, the whole branch is now
-44,759 → 40,023 C/C++ compiles (−10.6%) and 200 → 146 Rust crates.
+44,759 → 39,866 C/C++ compiles (−10.9%) and 200 → 146 Rust crates.
 
 ### What phase 2 removed (one commit each, newest last)
 
@@ -82,6 +83,7 @@ commit (no estimates). Compared with `main`, the whole branch is now
 | `e2652a518e` | 17 per-tab helpers for unused Chrome features (HaTS, commerce, search-engine choice, zero-suggest prefetch…) | −21 |
 | `b85c97c54e` | Extension APIs: only what the built-in PDF viewer calls | −58 |
 | `5594f7fcb7`, `3298bca2ae` | Extension toolbar, extensions menu, popups, context menus, keyboard shortcuts, install and MV2 dialogs | −30 |
+| **Batch 3** `5955eddd38`, `361a5cfba4`, `5c75e08652`, `fe0ab2aaf0` | Extensions core: the //extensions API registry keeps only fileSystem, metricsPrivate and mimeHandlerPrivate; 36 extension services nothing else uses are unregistered (sockets, Bluetooth, alarms, idle, offscreen documents, system info, history/bookmarks/cookies/sessions APIs, developer page, settings overrides, GCM, identity…); the ~150 sources and ~40 API targets this leaves link-dead are not built | −157 net |
 
 How the code cuts (rather than flag flips) were made safe: each candidate
 was checked by symbol-level link reachability over the built objects
@@ -104,7 +106,30 @@ pref registration (unregistered-pref CHECKs), offline pages (CEF uses it).
   expect a clean build of **~6.1 h** here (**estimate**).
 - Batch 2 (items 8-12, five commits, ~290 sources out): **~90 s** from
   `gn` regeneration to a relinked `libcef.so`.
+- Batch 3 (extensions core): each incremental rebuild + relink was 20–30
+  min of VM time at `-j6` (the host was busy; several bisect builds ran).
 - Shell, smoke test and backend-cache timings are unchanged from phase 1.
+
+### PDF regression (found and fixed in batch 3)
+
+The 15-check smoke test never opened a PDF, so a batch-2 break went
+unnoticed until batch 3. It now opens a generated PDF and checks that the
+viewer takes it and paints a page (18 checks). Bisecting with incremental
+builds found two causes:
+
+- `b85c97c54e` dropped `contentSettings` from the extension function
+  registry. `pdf/main.ts` waits for `contentSettings.javascript.get()`
+  before it starts the viewer, so every PDF tab hung blank. Restored
+  (`5c75e08652`, +1 source).
+- `5955eddd38` unregistered `PluginManager`, which registers the viewer's
+  `application/pdf` handler; PDFs were then downloaded. Restored
+  (`fe0ab2aaf0`).
+
+The link-reachability check can't see this kind of dependency (a call that
+only happens at runtime from JS, or a registration with a side effect), so
+the PDF checks now guard it. The smoke test also runs the browser in its
+own process group and time-limits every IPC call, so a hung page can't
+block a run.
 
 ### Phase 2 runtime differences you could notice
 
@@ -112,8 +137,9 @@ pref registration (unregistered-pref CHECKs), offline pages (CEF uses it).
   AI, Shared Storage/Protected Audience/Topics, or `Temporal`. Sites
   feature-detect all of these.
 - Most chrome:// pages are gone (the 19 above stay).
-- No extension UI and no extension APIs beyond the PDF viewer's. There
-  is no way to install extensions (vimbrowser never offered one).
+- No extension UI, and extension APIs only as far as the PDF viewer needs
+  them. There is no way to install extensions (vimbrowser never offered
+  one).
 - PDF: no Ink annotation/highlighting; viewing is unchanged.
 
 ## Try it
@@ -277,7 +303,7 @@ make source-distrib && make backend-cache-save   # share via VIMBROWSER_BACKEND_
 # day-to-day vimbrowser edits: shell only, never touches Chromium (seconds)
 make shell
 
-# end-to-end check on a private Xvfb (15 checks, screenshots in build-smoke/)
+# end-to-end check on a private Xvfb (18 checks incl. the PDF viewer, screenshots in build-smoke/)
 scripts/smoke-test.sh build-source build-smoke
 
 # compile-cost bookkeeping without compiling
