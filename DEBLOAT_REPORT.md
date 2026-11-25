@@ -9,14 +9,14 @@ cut the rest of Chromium.
 
 | | before (`main`) | after (`debloat`) | change |
 |---|---|---|---|
-| Tracked files | 598,628 | 371,927 | **−226,701 (−37.9%)** |
-| Tracked bytes | 7.92 GB | 4.07 GB | **−3.85 GB (−48.6%)** |
+| Tracked files | 598,628 | 371,927 | 310,639 | −61,288 (−16.5%) |
+| Tracked bytes | 7.92 GB | 4.07 GB | 3.96 GB | −0.11 GB |
 | Lines deleted | | ~45 M | |
-| C/C++ compiles for `//cef:libcef` | 44,759 | 43,422 | −1,337 (−3.0%) |
-| All build commands for `libcef` | 55,778 | 54,324 | −1,454 (−2.6%) |
+| C/C++ compiles for `//cef:libcef` | 44,759 | 43,422 | 39,707 | **−3,715 (−8.6%)** |
+| All build commands for `libcef` | 55,778 | 54,324 | 50,411 | −3,913 (−7.2%) |
 | GN targets | 27,166 | 26,932 | −234 |
-| `libcef.so` (unstripped) | 485.6 MB (old notes) | 473.7 MB | −2.5% |
-| Installed runtime (`build-source/Release`) | 364.6 MB (old notes) | 332 MB | −9% |
+| `libcef.so` (unstripped) | 485.6 MB (old notes) | 473.7 MB | 427.2 MB | −9.8% |
+| Installed runtime (`build-source/Release`) | 364.6 MB (old notes) | 332 MB | 303 MB | −8.7% |
 | Chromium out dir | 7.81 GB (old notes) | 6.9 GB | −12% |
 | Fresh `make bootstrap-chromium` | **broken** | works | fixed |
 | Clean build from an empty out dir | **broken** (perfetto) | builds, links, runs | fixed |
@@ -47,20 +47,20 @@ working; everything else in Chromium is fair game. Verified with a real
 `scripts/smoke-test.sh`: 18/18 pass (IPC ready in 0.5 s) on the `fe0ab2aaf0`
 build, including the built-in PDF viewer (see "PDF regression" below).
 
-| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | after batch 4 (`92ff225ae9`) | change |
-|---|---|---|---|---|---|
-| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | 39,771 | **−3,651 (−8.4%)** |
-| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | 50,498 | −3,826 (−7.0%) |
-| Rust crates | 200 | 146 | 146 | 120 | −80 (−40%) |
-| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | 20,102 | −6,830 (−25%) |
-| Tracked files | 371,927 | 310,635 | 310,636 | 310,638 | −61,289 (−16.5%) |
-| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | 3.96 GB | −0.11 GB |
-| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | 428.3 MB | −9.6% |
-| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | 304 MB | −8.4% |
+| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | after batch 4 (`92ff225ae9`) | after batch 5 (`a206de551c`) | change |
+|---|---|---|---|---|---|---|
+| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | 39,771 | 39,707 | **−3,715 (−8.6%)** |
+| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | 50,498 | 50,411 | −3,913 (−7.2%) |
+| Rust crates | 200 | 146 | 146 | 120 | 120 | −80 (−40%) |
+| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | 20,102 | 20,102 | −6,830 (−25%) |
+| Tracked files | 371,927 | 310,635 | 310,636 | 310,638 | 310,639 | −61,288 (−16.5%) |
+| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | −0.11 GB |
+| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | 428.3 MB | 427.2 MB | −9.8% |
+| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | 304 MB | 303 MB | −8.7% |
 
 Counts are from `scripts/debloat-graph-stats.py`, measured after every
 commit (no estimates). Compared with `main`, the whole branch is now
-44,759 → 39,771 C/C++ compiles (−11.1%) and 200 → 120 Rust crates (−40%).
+44,759 → 39,707 C/C++ compiles (−11.3%) and 200 → 120 Rust crates (−40%).
 
 ### What phase 2 removed (one commit each, newest last)
 
@@ -85,6 +85,7 @@ commit (no estimates). Compared with `main`, the whole branch is now
 | `5594f7fcb7`, `3298bca2ae` | Extension toolbar, extensions menu, popups, context menus, keyboard shortcuts, install and MV2 dialogs | −30 |
 | **Batch 3** `5955eddd38`, `361a5cfba4`, `5c75e08652`, `fe0ab2aaf0` | Extensions core: the //extensions API registry keeps only fileSystem, metricsPrivate and mimeHandlerPrivate; 36 extension services nothing else uses are unregistered (sockets, Bluetooth, alarms, idle, offscreen documents, system info, history/bookmarks/cookies/sessions APIs, developer page, settings overrides, GCM, identity…); the ~150 sources and ~40 API targets this leaves link-dead are not built | −157 net |
 | **Batch 4** `a3525a277f`, `e5e35dda27`, `259a4164f2`, `92ff225ae9` | GN flags: no Symphonia audio decoder and no JPEG XL decoder (both off by default at runtime), no PDF Save-to-Drive, no enterprise content analysis / data controls / Telomere reporting, no archive extractors, no Compute Pressure web API. Data controls needed allow-all clipboard/find-bar policy stubs to link | −95, −26 crates |
+| **Batch 5** `a1aed24ed6`, `17420e6c98`, `a206de551c` | Segmentation platform replaced by the upstream placeholder service (no on-device ML ranking); `chrome://safe-browsing` debug page removed, its event collector stubbed | −45, −18 |
 
 How the code cuts (rather than flag flips) were made safe: each candidate
 was checked by symbol-level link reachability over the built objects
