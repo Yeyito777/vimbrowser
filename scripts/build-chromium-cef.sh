@@ -186,6 +186,19 @@ safe_browsing_use_unrar=false
 # Symphonia audio decoder (FFmpeg decodes audio) and the Rust JPEG XL decoder.
 media_use_symphonia=false
 enable_jxl_decoder=false
+# Google/enterprise features with no use in vimbrowser (no sign-in, no
+# management): PDF "Save to Drive", enterprise content analysis/DLP (cloud and
+# local scanning, data controls, Telomere reporting), the
+# file-util archive extractors (only the removed imageWriterPrivate API used
+# them), and the Compute Pressure web API (feature-detected by sites).
+enable_pdf_save_to_drive=false
+enterprise_cloud_content_analysis=false
+enterprise_local_content_analysis=false
+enterprise_content_analysis=false
+enterprise_data_controls=false
+enterprise_telomere_reporting=false
+enable_extractors=false
+enable_compute_pressure=false
 EOF
 fi
 
