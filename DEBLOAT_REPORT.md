@@ -9,14 +9,14 @@ cut the rest of Chromium.
 
 | | before (`main`) | after (`debloat`) | change |
 |---|---|---|---|
-| Tracked files | 598,628 | 371,927 | 310,639 | −61,288 (−16.5%) |
-| Tracked bytes | 7.92 GB | 4.07 GB | 3.96 GB | −0.11 GB |
+| Tracked files | 598,628 | 371,927 | **−226,701 (−37.9%)** |
+| Tracked bytes | 7.92 GB | 4.07 GB | **−3.85 GB (−48.6%)** |
 | Lines deleted | | ~45 M | |
-| C/C++ compiles for `//cef:libcef` | 44,759 | 43,422 | 39,707 | **−3,715 (−8.6%)** |
-| All build commands for `libcef` | 55,778 | 54,324 | 50,411 | −3,913 (−7.2%) |
+| C/C++ compiles for `//cef:libcef` | 44,759 | 43,422 | −1,337 (−3.0%) |
+| All build commands for `libcef` | 55,778 | 54,324 | −1,454 (−2.6%) |
 | GN targets | 27,166 | 26,932 | −234 |
-| `libcef.so` (unstripped) | 485.6 MB (old notes) | 473.7 MB | 427.2 MB | −9.8% |
-| Installed runtime (`build-source/Release`) | 364.6 MB (old notes) | 332 MB | 303 MB | −8.7% |
+| `libcef.so` (unstripped) | 485.6 MB (old notes) | 473.7 MB | −2.5% |
+| Installed runtime (`build-source/Release`) | 364.6 MB (old notes) | 332 MB | −9% |
 | Chromium out dir | 7.81 GB (old notes) | 6.9 GB | −12% |
 | Fresh `make bootstrap-chromium` | **broken** | works | fixed |
 | Clean build from an empty out dir | **broken** (perfetto) | builds, links, runs | fixed |
