@@ -181,6 +181,11 @@ v8_enable_temporal_support=false
 # Safe Browsing keeps scanning downloads, but no longer unpacks RAR archives
 # (third_party/unrar). -50 compiles.
 safe_browsing_use_unrar=false
+# Decoders that are compiled but off by default at runtime
+# (kSymphoniaAudioDecoding/kSymphoniaMp3Decoding, kJXLImageFormat): the Rust
+# Symphonia audio decoder (FFmpeg decodes audio) and the Rust JPEG XL decoder.
+media_use_symphonia=false
+enable_jxl_decoder=false
 EOF
 fi
 
