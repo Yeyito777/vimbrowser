@@ -47,20 +47,20 @@ working; everything else in Chromium is fair game. Verified with a real
 `scripts/smoke-test.sh`: 18/18 pass (IPC ready in 0.5 s) on the `fe0ab2aaf0`
 build, including the built-in PDF viewer (see "PDF regression" below).
 
-| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | change |
-|---|---|---|---|---|
-| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | **−3,556 (−8.2%)** |
-| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | −3,694 (−6.8%) |
-| Rust crates | 200 | 146 | 146 | −54 (−27%) |
-| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | −6,778 (−25%) |
-| Tracked files | 371,927 | 310,635 | 310,636 | −61,291 (−16.5%) |
-| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | −0.11 GB |
-| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | −8.6% |
-| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | −7.5% |
+| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | after batch 4 (`92ff225ae9`) | change |
+|---|---|---|---|---|---|
+| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | 39,771 | **−3,651 (−8.4%)** |
+| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | 50,498 | −3,826 (−7.0%) |
+| Rust crates | 200 | 146 | 146 | 120 | −80 (−40%) |
+| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | 20,102 | −6,830 (−25%) |
+| Tracked files | 371,927 | 310,635 | 310,636 | 310,638 | −61,289 (−16.5%) |
+| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | 3.96 GB | −0.11 GB |
+| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | 428.3 MB | −9.6% |
+| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | 304 MB | −8.4% |
 
 Counts are from `scripts/debloat-graph-stats.py`, measured after every
 commit (no estimates). Compared with `main`, the whole branch is now
-44,759 → 39,866 C/C++ compiles (−10.9%) and 200 → 146 Rust crates.
+44,759 → 39,771 C/C++ compiles (−11.1%) and 200 → 120 Rust crates (−40%).
 
 ### What phase 2 removed (one commit each, newest last)
 
@@ -84,6 +84,7 @@ commit (no estimates). Compared with `main`, the whole branch is now
 | `b85c97c54e` | Extension APIs: only what the built-in PDF viewer calls | −58 |
 | `5594f7fcb7`, `3298bca2ae` | Extension toolbar, extensions menu, popups, context menus, keyboard shortcuts, install and MV2 dialogs | −30 |
 | **Batch 3** `5955eddd38`, `361a5cfba4`, `5c75e08652`, `fe0ab2aaf0` | Extensions core: the //extensions API registry keeps only fileSystem, metricsPrivate and mimeHandlerPrivate; 36 extension services nothing else uses are unregistered (sockets, Bluetooth, alarms, idle, offscreen documents, system info, history/bookmarks/cookies/sessions APIs, developer page, settings overrides, GCM, identity…); the ~150 sources and ~40 API targets this leaves link-dead are not built | −157 net |
+| **Batch 4** `a3525a277f`, `e5e35dda27`, `259a4164f2`, `92ff225ae9` | GN flags: no Symphonia audio decoder and no JPEG XL decoder (both off by default at runtime), no PDF Save-to-Drive, no enterprise content analysis / data controls / Telomere reporting, no archive extractors, no Compute Pressure web API. Data controls needed allow-all clipboard/find-bar policy stubs to link | −95, −26 crates |
 
 How the code cuts (rather than flag flips) were made safe: each candidate
 was checked by symbol-level link reachability over the built objects
@@ -109,6 +110,10 @@ pref registration (unregistered-pref CHECKs), offline pages (CEF uses it).
 - Batch 3 (extensions core): each incremental rebuild + relink was 20–30
   min of VM time at `-j6` (the host was busy; several bisect builds ran).
 - Shell, smoke test and backend-cache timings are unchanged from phase 1.
+
+- Batch 4 (flags): the Compute Pressure flag lives in headers that much of
+  `content/browser` and Blink include, so this was a large rebuild (about 3 h
+  of VM time at `-j6`, plus two link fixes). Smoke test 18/18.
 
 ### PDF regression (found and fixed in batch 3)
 
@@ -140,7 +145,12 @@ block a run.
 - No extension UI, and extension APIs only as far as the PDF viewer needs
   them. There is no way to install extensions (vimbrowser never offered
   one).
-- PDF: no Ink annotation/highlighting; viewing is unchanged.
+- PDF: no Ink annotation/highlighting and no Save to Drive; viewing is
+  unchanged.
+- No JPEG XL images (off by default in Chrome too), no Compute Pressure API.
+- Enterprise clipboard/data-loss-prevention policies are not enforced (there
+  is no management). Copy and paste go through the allow-all hooks; the smoke
+  test does not exercise the clipboard.
 
 ## Try it
 
