@@ -28,7 +28,8 @@ check() { # name, command...
   local name=$1; shift
   if out=$("$@" 2>&1); then pass=$((pass + 1)); log "PASS ${name}"; else fail=$((fail + 1)); log "FAIL ${name}: ${out:0:300}"; fi
 }
-ipc() { "${ipc_bin}" "$@"; }
+# Every IPC call is time-limited so a hung page cannot block the run.
+ipc() { timeout -k 5 "${SMOKE_IPC_TIMEOUT:-20}" "${ipc_bin}" "$@"; }
 : > "${out_dir}/summary.txt"
 
 xvfb_pid=
@@ -42,13 +43,19 @@ else
 fi
 
 cleanup() {
-  [[ -n "${browser_pid:-}" ]] && kill "${browser_pid}" 2>/dev/null
-  sleep 1
-  [[ -n "${browser_pid:-}" ]] && kill -9 "${browser_pid}" 2>/dev/null
+  # The browser runs in its own process group (setsid below): stop it and all
+  # of its renderer/GPU/utility children, even if a page hangs.
+  if [[ -n "${browser_pid:-}" ]]; then
+    kill -TERM -- "-${browser_pid}" 2>/dev/null
+    sleep 1
+    kill -KILL -- "-${browser_pid}" 2>/dev/null
+  fi
   [[ -n "${xvfb_pid}" ]] && kill "${xvfb_pid}" 2>/dev/null
   rm -rf "${profile}"
 }
 trap cleanup EXIT
+# Make an outer `timeout` (TERM) or Ctrl-C run the cleanup too.
+trap 'exit 124' TERM INT
 
 page="${out_dir}/smoke.html"
 cat > "${page}" <<'HTML'
@@ -61,7 +68,7 @@ cat > "${page}" <<'HTML'
 HTML
 
 start_ns=$(date +%s%N)
-(cd "${build_dir}/Release" && exec ./vimbrowser --disable-gpu --profile-dir="${profile}" "file://${page}") \
+(cd "${build_dir}/Release" && exec setsid ./vimbrowser --disable-gpu --profile-dir="${profile}" "file://${page}") \
   > "${out_dir}/browser.log" 2>&1 &
 browser_pid=$!
 
