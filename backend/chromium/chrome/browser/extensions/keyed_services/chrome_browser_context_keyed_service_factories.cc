@@ -26,6 +26,7 @@
 #include "chrome/browser/extensions/install_verifier_factory.h"
 #include "chrome/browser/extensions/manifest_v2_experiment_manager.h"
 #include "chrome/browser/extensions/menu_manager_factory.h"
+#include "chrome/browser/extensions/plugin_manager.h"
 #include "chrome/browser/extensions/shared_module_service_factory.h"
 #include "chrome/browser/extensions/sync/account_extension_tracker.h"
 #include "chrome/browser/extensions/sync/extension_sync_service_factory.h"
@@ -74,6 +75,9 @@ void EnsureChromeBrowserContextKeyedServiceFactoriesBuilt() {
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #if BUILDFLAG(ENABLE_PLUGINS)
+  // Registers the PDF viewer's application/pdf handler with the plugin list;
+  // without it PDFs are downloaded instead of shown.
+  extensions::PluginManager::GetFactoryInstance();
 #endif  // BUILDFLAG(ENABLE_PLUGINS)
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 }

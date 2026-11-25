@@ -1013,6 +1013,7 @@ source_set("extensions") {
 
     if (enable_plugins) {
       sources += [
+        "plugin_manager.cc",
         "plugin_manager.h",
       ]
     }
