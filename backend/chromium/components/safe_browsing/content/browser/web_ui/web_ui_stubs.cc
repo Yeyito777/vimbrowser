@@ -22,6 +22,9 @@ namespace safe_browsing {
 namespace web_ui {
 TailoredVerdictOverrideData::TailoredVerdictOverrideData() = default;
 TailoredVerdictOverrideData::~TailoredVerdictOverrideData() = default;
+DeepScanDebugData::DeepScanDebugData() = default;
+DeepScanDebugData::DeepScanDebugData(const DeepScanDebugData&) = default;
+DeepScanDebugData::~DeepScanDebugData() = default;
 }  // namespace web_ui
 
 WebUIInfoSingleton::WebUIInfoSingleton() = default;
