@@ -16,7 +16,6 @@
 #if BUILDFLAG(ENABLE_COMPOSE)
 #include "chrome/browser/ui/webui/compose/compose_untrusted_ui.h"
 #endif  // BUILDFLAG(ENABLE_COMPOSE)
-#include "chrome/browser/glic/selection/selection_overlay_untrusted_ui.h"
 #include "chrome/browser/ui/lens/lens_overlay_untrusted_ui.h"
 #include "chrome/browser/ui/lens/lens_side_panel_untrusted_ui.h"
 #endif  // defined(TOOLKIT_VIEWS)
@@ -49,8 +48,6 @@ void RegisterChromeUntrustedWebUIConfigs() {
   map.AddUntrustedWebUIConfig(std::make_unique<ComposeUIUntrustedConfig>());
 #endif  // BUILDFLAG(ENABLE_COMPOSE)
 
-  map.AddUntrustedWebUIConfig(
-      std::make_unique<glic::SelectionOverlayUntrustedUIConfig>());
 
 #endif  // defined(TOOLKIT_VIEWS)
 

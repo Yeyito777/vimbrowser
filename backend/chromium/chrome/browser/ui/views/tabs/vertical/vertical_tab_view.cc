@@ -153,23 +153,7 @@ VerticalTabView::VerticalTabView(TabCollectionNode* collection_node)
                             : nullptr) {
   tabs::TabInterface* tab = const_cast<tabs::TabInterface*>(GetTabInterface());
   BrowserWindowInterface* browser_window = tab->GetBrowserWindowInterface();
-  if (browser_window &&
-      ((base::FeatureList::IsEnabled(features::kGlicMultitabUnderlines) &&
-        glic::GlicEnabling::IsProfileEligible(browser_window->GetProfile())) ||
-       base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks))) {
-    glic_tab_underline_view_ = AddChildView(
-        views::Builder<glic::TabUnderlineView>(
-            glic::TabUnderlineView::Factory::Create(
-                std::make_unique<glic::TabUnderlineViewControllerImpl>(),
-                browser_window->GetBrowserForMigrationOnly(), tab->GetHandle()))
-            .Build());
-    glic_tab_underline_view_->SetOrientation(
-        glic::TabUnderlineView::Orientation::kVertical);
-    glic_tab_underline_view_->SetProperty(views::kViewIgnoredByLayoutKey, true);
-    glic_tab_underline_view_->SetBoundsRect(
-        gfx::Rect(0, 0, 2 * glic::TabUnderlineView::kEffectThickness,
-                  GetLayoutConstant(LayoutConstant::kVerticalTabHeight)));
-  }
+  // vimbrowser: no glic tab underline (not built).
 
   // Ordered vector of children to be rendered in the tab.
   tab_children_configs_ = {

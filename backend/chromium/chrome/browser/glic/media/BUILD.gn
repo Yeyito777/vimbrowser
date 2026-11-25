@@ -5,10 +5,7 @@
 import("//chrome/common/features.gni")
 
 source_set("media") {
-  sources = [
-    "glic_media_link_helper.cc",
-    "glic_media_link_helper.h",
-  ]
+  sources = [ "glic_media_link_helper.h" ]
   deps = [
     "//base",
     "//chrome/browser/glic",
@@ -19,13 +16,9 @@ source_set("media") {
 
   # TODO(b/478023205): Media transcription is not yet implemented on android.
   sources += [
-    "glic_media_context.cc",
     "glic_media_context.h",
-    "glic_media_integration.cc",
     "glic_media_integration.h",
-    "glic_media_page_cache.cc",
     "glic_media_page_cache.h",
-    "media_transcript_provider_impl.cc",
     "media_transcript_provider_impl.h",
   ]
   deps += [

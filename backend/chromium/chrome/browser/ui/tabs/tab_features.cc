@@ -336,45 +336,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
                   *collaboration_messaging_tab_data_);
     }
 
-    if (glic::GlicEnabling::IsProfileEligible(profile)) {
-      glic_instance_helper_ =
-          GetUserDataFactory().CreateInstance<glic::GlicInstanceHelper>(tab,
-                                                                        &tab);
-      glic_tab_indicator_helper_ =
-          GetUserDataFactory().CreateInstance<glic::GlicTabIndicatorHelper>(
-              tab, &tab);
-      glic_selection_overlay_controller_ =
-          GetUserDataFactory().CreateInstance<glic::SelectionOverlayController>(
-              tab, &tab, profile->GetPrefs());
-
-      if (base::FeatureList::IsEnabled(features::kGlicSelectionPrompt)) {
-        glic_selection_observer_ =
-            std::make_unique<glic::GlicSelectionObserver>(tab.GetContents());
-      }
-      if (base::FeatureList::IsEnabled(
-              features::kGlicSummarizeVideoSuggestion)) {
-        glic_page_features_manager_ =
-            GetUserDataFactory().CreateInstance<glic::GlicPageFeaturesManager>(
-                tab, &tab);
-      }
-    }
-    if (glic::GlicEnabling::IsMultiInstanceEnabled() &&
-        glic::GlicKeyedService::Get(profile)) {
-      glic_side_panel_coordinator_ =
-          GetUserDataFactory()
-              .CreateInstance<glic::GlicSidePanelCoordinatorImpl>(
-                  tab, &tab, side_panel_registry_.get());
-    }
-    // TODO(crbug.com/433973411): Move this logic to a helper function.
-    if (base::FeatureList::IsEnabled(features::kGlicActor) &&
-        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-        profile->IsRegularProfile()) {
-      // The associated tab is passed to CreateInstance twice: for dependency
-      // injection callbacks and as a direct constructor argument.
-      actor_ui_tab_controller_ =
-          GetUserDataFactory().CreateInstance<actor::ui::ActorUiTabController>(
-              tab, tab, actor::ActorKeyedService::Get(profile));
-    }
+    // vimbrowser: Gemini in Chrome (glic) and the actor agent are not built.
     actor_tab_data_ =
         GetUserDataFactory().CreateInstance<actor::ActorTabData>(tab, &tab);
 
@@ -619,10 +581,6 @@ void TabFeatures::WillDiscardContents(tabs::TabInterface* tab,
         std::make_unique<NewTabPagePreloadPipelineManager>(new_contents);
   }
 
-  if (glic_selection_observer_) {
-    glic_selection_observer_ =
-        std::make_unique<glic::GlicSelectionObserver>(new_contents);
-  }
 }
 
 customize_chrome::SidePanelController*

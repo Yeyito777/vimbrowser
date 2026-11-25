@@ -6,9 +6,7 @@ import("//chrome/common/features.gni")
 
 source_set("ui") {
   sources = [
-    "actor_task_list_bubble.cc",
     "actor_task_list_bubble.h",
-    "actor_task_list_bubble_row_button.cc",
     "actor_task_list_bubble_row_button.h",
   ]
   deps = [
@@ -43,7 +41,7 @@ source_set("controller") {
 }
 
 source_set("controller_impl") {
-  sources = [ "actor_task_list_bubble_controller.cc" ]
+  sources = []
   deps = [
     ":controller",
     ":ui",

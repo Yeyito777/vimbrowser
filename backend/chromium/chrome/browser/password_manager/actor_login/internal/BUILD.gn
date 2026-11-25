@@ -5,15 +5,10 @@ import("//chrome/common/features.gni")
 
 source_set("delegate") {
   sources = [
-    "actor_login_delegate_impl.cc",
     "actor_login_delegate_impl.h",
-    "actor_login_federated_credentials_fetcher.cc",
     "actor_login_federated_credentials_fetcher.h",
-    "actor_login_metrics_helper.cc",
     "actor_login_metrics_helper.h",
-    "actor_login_siwg_controller.cc",
     "actor_login_siwg_controller.h",
-    "siwg_button_finder.cc",
     "siwg_button_finder.h",
   ]
 

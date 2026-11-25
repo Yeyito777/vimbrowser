@@ -25,12 +25,7 @@ source_set("glic") {
 source_set("impl") {
   sources = [ "glic_launcher_configuration.cc" ]
 
-  sources += [
-    "glic_background_mode_manager.cc",
-    "glic_controller.cc",
-    "glic_status_icon.cc",
-    "glic_status_icon.h",
-  ]
+  sources += [ "glic_status_icon.h" ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 

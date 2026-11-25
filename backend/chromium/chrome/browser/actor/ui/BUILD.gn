@@ -62,10 +62,7 @@ mojom("mojo_bindings") {
 }
 
 source_set("actor_overlay_web_view") {
-  sources = [
-    "actor_overlay_web_view.cc",
-    "actor_overlay_web_view.h",
-  ]
+  sources = [ "actor_overlay_web_view.h" ]
   deps = [
     ":actor_overlay",
     "//base",
@@ -83,9 +80,7 @@ source_set("actor_overlay_web_view") {
 
 source_set("actor_overlay") {
   sources = [
-    "actor_overlay_handler.cc",
     "actor_overlay_handler.h",
-    "actor_overlay_ui.cc",
     "actor_overlay_ui.h",
   ]
   deps = [
@@ -114,7 +109,7 @@ source_set("actor_overlay") {
 
 if (!skip_android_unmigrated_actor_files) {
   source_set("window_controller_impl") {
-    sources = [ "actor_ui_window_controller.cc" ]
+    sources = []
     deps = [
       ":actor_overlay",
       ":actor_overlay_web_view",
@@ -134,10 +129,8 @@ if (!skip_android_unmigrated_actor_files) {
 
 source_set("ui") {
   sources = [
-    "actor_ui_state_manager.cc",
     "actor_ui_state_manager.h",
     "actor_ui_state_manager_interface.h",
-    "actor_ui_tab_controller_interface.cc",
     "actor_ui_tab_controller_interface.h",
   ]
   deps = [
@@ -156,14 +149,11 @@ source_set("ui") {
 
   if (!skip_android_unmigrated_actor_files) {
     sources += [
-      "actor_border_view_controller.cc",
       "actor_border_view_controller.h",
       "actor_ui_state_manager_prefs.cc",
       "actor_ui_state_manager_prefs.h",
-      "actor_ui_tab_controller.cc",
       "actor_ui_tab_controller.h",
       "actor_ui_window_controller.h",
-      "handoff_button_controller.cc",
       "handoff_button_controller.h",
     ]
     deps += [
@@ -191,11 +181,7 @@ source_set("ui") {
 }
 
 source_set("event_dispatcher") {
-  sources = [
-    "event_dispatcher.cc",
-    "event_dispatcher.h",
-    "event_dispatcher_computations.cc",
-  ]
+  sources = [ "event_dispatcher.h" ]
   public_deps = [
     ":ui",
     "//base",
@@ -213,10 +199,7 @@ source_set("event_dispatcher") {
 }
 
 source_set("ui_event_types") {
-  sources = [
-    "ui_event.cc",
-    "ui_event.h",
-  ]
+  sources = [ "ui_event.h" ]
   public_deps = [
     "//base",
 
@@ -228,10 +211,7 @@ source_set("ui_event_types") {
 }
 
 source_set("ui_event_utils") {
-  sources = [
-    "ui_event_debugstring.cc",
-    "ui_event_debugstring.h",
-  ]
+  sources = [ "ui_event_debugstring.h" ]
   deps = [
     ":ui_event_types",
     "//base",

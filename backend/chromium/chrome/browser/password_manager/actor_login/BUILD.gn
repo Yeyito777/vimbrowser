@@ -6,10 +6,8 @@ import("//chrome/common/features.gni")
 
 source_set("service") {
   sources = [
-    "actor_login_quality_logger.cc",
     "actor_login_quality_logger.h",
     "actor_login_service.h",
-    "actor_login_service_impl.cc",
     "actor_login_service_impl.h",
   ]
 

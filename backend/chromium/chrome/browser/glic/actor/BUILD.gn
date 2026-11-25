@@ -4,9 +4,7 @@
 
 source_set("actor") {
   sources = [
-    "glic_actor_policy_checker.cc",
     "glic_actor_policy_checker.h",
-    "glic_actor_task_manager.cc",
     "glic_actor_task_manager.h",
   ]
 

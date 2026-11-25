@@ -297,12 +297,7 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
           std::make_unique<tab_groups::MostRecentSharedTabUpdateStore>(browser);
     }
 
-    if (glic::GlicEnabling::IsProfileEligible(profile)) {
-      glic_iph_controller_ = std::make_unique<glic::GlicIphController>(
-          browser, *glic::GlicKeyedService::Get(profile));
-      glic_nudge_controller_ =
-          std::make_unique<tabs::GlicNudgeController>(browser);
-    }
+    // vimbrowser: no Gemini in Chrome (glic) IPH/nudges.
 
     if (tabs::IsVerticalTabsFeatureEnabled()) {
       const std::optional<bool>& restored_state_collapsed =
@@ -426,11 +421,6 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
       browser->GetType() == BrowserWindowInterface::Type::TYPE_DEVTOOLS);
 #endif  // defined(USE_AURA)
 
-  if (base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-      features::kGlicActorUiBorderGlow.Get()) {
-    actor_border_view_controller_ =
-        std::make_unique<ActorBorderViewController>(browser);
-  }
 
   browser_select_file_dialog_controller_ =
       std::make_unique<BrowserSelectFileDialogController>(profile);
@@ -750,38 +740,7 @@ void BrowserWindowFeatures::InitPostBrowserViewConstruction(
   const bool supports_toolbar = IsNormalBrowser(browser_view->browser());
 
   if (supports_toolbar) {
-    glic::GlicKeyedService* glic_service =
-        glic::GlicKeyedService::Get(browser_view->GetProfile());
-    if (glic_service) {
-      glic_button_controller_ = std::make_unique<glic::GlicButtonController>(
-          browser_view->GetProfile(), *browser_,
-          BrowserElementsViews::From(browser_view->browser())
-              ->GetViewAs<TabStripActionContainer>(
-                  kTabStripActionContainerElementId),
-          BrowserElementsViews::From(browser_view->browser())
-              ->GetViewAs<ToolbarView>(ToolbarView::kToolbarElementId),
-          glic_service);
-
-      if (base::FeatureList::IsEnabled(features::kGlicActor) &&
-          base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-          features::kGlicActorUiTaskIcon.Get() &&
-          browser_->GetProfile()->IsRegularProfile()) {
-        // Will be referenced in GlicActorNudgeController and thus needs to be
-        // instantiated first.
-        actor_task_list_bubble_controller_ =
-            GetUserDataFactory().CreateInstance<ActorTaskListBubbleController>(
-                *browser_, browser_);
-        // Includes browser twice to enable injecting for testing.
-        glic_actor_nudge_controller_ =
-            GetUserDataFactory().CreateInstance<tabs::GlicActorNudgeController>(
-                *browser_, browser_,
-                BrowserElementsViews::From(browser_view->browser())
-                    ->GetViewAs<TabStripActionContainer>(
-                        kTabStripActionContainerElementId),
-                BrowserElementsViews::From(browser_view->browser())
-                    ->GetViewAs<ToolbarView>(ToolbarView::kToolbarElementId));
-      }
-    }
+    // vimbrowser: no Gemini in Chrome (glic) button or actor task UI.
 
     // Memory Saver mode is default off but is available to turn on.
     // The controller relies on performance manager which isn't initialized in
@@ -796,19 +755,6 @@ void BrowserWindowFeatures::InitPostBrowserViewConstruction(
               browser_view->browser());
     }
 
-    if (base::FeatureList::IsEnabled(features::kGlicActorUi)) {
-      std::vector<std::pair<views::WebView*, ActorOverlayWebView*>>
-          container_overlay_view_pairs;
-      for (auto* contents_container :
-           browser_view->GetContentsContainerViews()) {
-        container_overlay_view_pairs.emplace_back(
-            contents_container->contents_view(),
-            contents_container->actor_overlay_web_view());
-      }
-      actor_ui_window_controller_ =
-          GetUserDataFactory().CreateInstance<ActorUiWindowController>(
-              *browser_, browser_, std::move(container_overlay_view_pairs));
-    }
 
     if (features::HasTabSearchToolbarButton() ||
         tabs::IsVerticalTabsFeatureEnabled()) {

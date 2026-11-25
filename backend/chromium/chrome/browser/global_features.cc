@@ -98,14 +98,7 @@ void GlobalFeatures::PostBrowserProcessInit() {
 
   PostBrowserProcessInitCore();
 
-  if (glic::GlicEnabling::IsEnabledByFlags()) {
-    glic_profile_manager_ = std::make_unique<glic::GlicProfileManager>();
-    glic_background_mode_manager_ =
-        std::make_unique<glic::GlicBackgroundModeManager>(
-            g_browser_process->status_tray());
-    synthetic_trial_manager_ =
-        std::make_unique<glic::GlicSyntheticTrialManager>();
-  }
+  // vimbrowser: Gemini in Chrome (glic) is not built.
 
 #if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
   if (unexportable_keys::UnexportableKeyServiceImpl::
@@ -147,9 +140,6 @@ void GlobalFeatures::PostBrowserProcessInitCore() {
 
   application_locale_storage_ = std::make_unique<ApplicationLocaleStorage>();
 
-  glic::GlicGlobalEnabling::Delegate glic_enabling_delegate;
-  glic_global_enabling_ =
-      std::make_unique<glic::GlicGlobalEnabling>(glic_enabling_delegate);
 
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
   if (base::FeatureList::IsEnabled(

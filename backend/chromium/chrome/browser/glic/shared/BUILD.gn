@@ -1,10 +1,7 @@
 import("//chrome/common/features.gni")
 
 source_set("shared") {
-  sources = [
-    "webui_shared.cc",
-    "webui_shared.h",
-  ]
+  sources = [ "webui_shared.h" ]
   deps = [
     "//base/version_info",
     "//chrome/browser/resources/glic/shared:resources_grit",

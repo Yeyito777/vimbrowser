@@ -7,11 +7,8 @@ import("//mojo/public/tools/bindings/mojom.gni")
 
 source_set("fre") {
   sources = [
-    "fre_util.cc",
     "fre_util.h",
-    "glic_fre_controller.cc",
     "glic_fre_controller.h",
-    "glic_fre_page_handler.cc",
     "glic_fre_page_handler.h",
   ]
   deps = [
@@ -28,9 +25,7 @@ source_set("fre") {
   ]
 
   sources += [
-    "fre_webui_contents_container.cc",
     "fre_webui_contents_container.h",
-    "glic_fre_dialog_view.cc",
     "glic_fre_dialog_view.h",
   ]
   deps += [ "//chrome/browser/themes" ]
