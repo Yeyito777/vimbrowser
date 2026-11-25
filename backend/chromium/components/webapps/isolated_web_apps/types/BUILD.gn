@@ -6,7 +6,6 @@ source_set("types") {
   sources = [
     "iwa_origin.cc",
     "iwa_origin.h",
-    "iwa_version.cc",
     "iwa_version.h",
     "source.cc",
     "source.h",

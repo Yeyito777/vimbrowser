@@ -274,15 +274,7 @@ void CreateAndAddChromeThrottlesForNavigation(
   Profile* profile =
       Profile::FromBrowserContext(handle.GetWebContents()->GetBrowserContext());
 
-  std::unique_ptr<apps::LinkCapturingNavigationThrottle::Delegate>
-      link_capturing_delegate;
-
-  link_capturing_delegate =
-      std::make_unique<web_app::WebAppLinkCapturingDelegate>();
-      apps::LinkCapturingNavigationThrottle::MaybeCreateAndAdd(
-          registry, std::move(link_capturing_delegate));
-
-  web_app::NavigationCapturingRedirectionThrottle::MaybeCreateAndAdd(registry);
+  // vimbrowser: no web-app link capturing (web apps are not built).
 
   if (base::FeatureList::IsEnabled(
           extensions_features::kExtensionProtocolHandlers)) {

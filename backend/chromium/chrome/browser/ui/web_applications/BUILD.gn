@@ -93,7 +93,6 @@ source_set("impl") {
   sources = []
   deps = []
 
-  sources += [ "web_app_dialog_utils.cc" ]
   deps += [
     ":web_applications",
     "//base",
@@ -114,25 +113,12 @@ source_set("impl") {
   ]
 
   if (toolkit_views) {
-    sources += [ "pwa_install_page_action.cc" ]
   }
 
   if (enable_extensions) {
     sources += [
-      "app_browser_controller.cc",
-      "navigation_capturing_process.cc",
-      "navigation_capturing_redirection_throttle.cc",
-      "share_target_utils.cc",
-      "tabbed_web_app_navigation_throttle.cc",
-      "web_app_browser_controller.cc",
       "web_app_info_image_source.cc",
-      "web_app_launch_navigation_handle_user_data.cc",
-      "web_app_launch_process.cc",
-      "web_app_launch_utils.cc",
-      "web_app_menu_model.cc",
       "web_app_tabbed_utils.cc",
-      "web_app_ui_manager_impl.cc",
-      "web_app_ui_utils.cc",
       "webui_web_app_navigation_throttle.cc",
     ]
 

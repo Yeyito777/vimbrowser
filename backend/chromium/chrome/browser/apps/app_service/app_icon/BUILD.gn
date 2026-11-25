@@ -6,9 +6,7 @@ import("//extensions/buildflags/buildflags.gni")
 
 source_set("app_icon") {
   sources = [
-    "app_icon_factory.cc",
     "app_icon_factory.h",
-    "app_icon_loader.cc",
     "app_icon_loader.h",
   ]
 
@@ -46,9 +44,7 @@ source_set("app_icon") {
 
 source_set("util") {
   sources = [
-    "app_icon_util.cc",
     "app_icon_util.h",
-    "dip_px_util.cc",
     "dip_px_util.h",
   ]
 

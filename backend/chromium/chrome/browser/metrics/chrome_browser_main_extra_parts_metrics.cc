@@ -896,8 +896,6 @@ void ChromeBrowserMainExtraPartsMetrics::PostBrowserStart() {
       std::make_unique<PerformanceInterventionMetricsReporter>(
           g_browser_process->local_state());
 
-  web_app_metrics_provider_ =
-      std::make_unique<web_app::SamplingMetricsProvider>();
 
 #if BUILDFLAG(IS_LINUX)
   pressure_metrics_reporter_ = std::make_unique<PressureMetricsReporter>();

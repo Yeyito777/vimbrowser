@@ -46,7 +46,6 @@ IsolatedWebAppsWindowOpenPermissionServiceFactory::
     IsolatedWebAppsWindowOpenPermissionServiceFactory()
     : IsolatedWebAppBrowserContextServiceFactory(
           "IsolatedWebAppsWindowOpenPermissionService") {
-  DependsOn(WebAppProviderFactory::GetInstance());
   DependsOn(NotificationDisplayServiceFactory::GetInstance());
 }
 

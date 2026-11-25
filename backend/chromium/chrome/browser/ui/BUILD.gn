@@ -170,8 +170,7 @@ static_library("ui") {
   ]
 
   if (enable_session_service) {
-    sources += [
-    ]
+    sources += []
   }
 
   defines = []
@@ -2487,8 +2486,8 @@ static_library("ui") {
       "views/extensions/extensions_toolbar_coordinator.h",
       "views/extensions/extensions_toolbar_desktop.h",
       "views/extensions/extensions_toolbar_desktop_view_controller.h",
-      "views/extensions/security_dialog_tracker.cc",
       "views/extensions/extensions_ui_stubs.cc",
+      "views/extensions/security_dialog_tracker.cc",
       "views/extensions/security_dialog_tracker.h",
       "views/extensions/windows_utils_views.cc",
       "views/file_system_access/file_system_access_bubble_controller.cc",
@@ -3184,7 +3183,6 @@ static_library("ui") {
       "views/user_education/impl/browser_user_education_context.h",
       "views/user_education/impl/browser_user_education_interface_impl.cc",
       "views/user_education/impl/browser_user_education_interface_impl.h",
-      "views/web_apps/create_shortcut_confirmation_view.cc",
       "views/web_apps/create_shortcut_confirmation_view.h",
       "views/web_apps/file_handler_launch_dialog_view.cc",
       "views/web_apps/file_handler_launch_dialog_view.h",
@@ -3649,8 +3647,7 @@ static_library("ui") {
     }
 
     if (structured_metrics_enabled) {
-      sources += [
-      ]
+      sources += []
       deps += [ "//components/metrics/debug/structured:debug" ]
     }
 
@@ -3884,8 +3881,7 @@ static_library("ui") {
   }
 
   if (safe_browsing_mode == 1) {
-    sources += [
-    ]
+    sources += []
 
     deps += [
       "//components/safe_browsing/core/browser/password_protection:password_protection_metrics_util",

@@ -1272,10 +1272,8 @@ void ChromeBrowserMainParts::PreProfileInit() {
       ->GetDeleteProfileHelper()
       .CleanUpDeletedProfiles();
 
-  // Inject the publisher dependency to AppService.
-  publisher_host_factory_resetter_ =
-      apps::AppServiceProxyFactory::GetInstance()->SetPublisherHostFactory(
-          std::make_unique<apps::PublisherHostFactoryImpl>());
+  // vimbrowser: no web-app publishers for AppService (web apps are not
+  // built).
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
   javascript_dialog_extensions_client::InstallClient();

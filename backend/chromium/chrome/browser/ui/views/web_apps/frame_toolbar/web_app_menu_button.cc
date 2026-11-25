@@ -131,9 +131,7 @@ base::CallbackListSubscription WebAppMenuButton::AwaitLabelTextUpdated(
 }
 
 void WebAppMenuButton::ShowMenu(int run_types) {
-  Browser* browser = browser_view_->browser();
-  RunMenu(std::make_unique<WebAppMenuModel>(browser_view_, browser), browser,
-          run_types);
+  // vimbrowser: web app windows (and their menu) are not built.
 }
 
 void WebAppMenuButton::OnThemeChanged() {

@@ -67,10 +67,7 @@ source_set("app_home") {
 }
 
 source_set("impl") {
-  sources = [
-    "app_home_page_handler.cc",
-    "app_home_ui.cc",
-  ]
+  sources = []
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 

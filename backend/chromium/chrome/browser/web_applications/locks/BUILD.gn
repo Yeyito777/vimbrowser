@@ -8,12 +8,6 @@ source_set("partitioned_lock_manager") {
     "partitioned_lock_id.h",
     "partitioned_lock_manager.h",
   ]
-  sources = [
-    "partitioned_lock.cc",
-    "partitioned_lock.h",
-    "partitioned_lock_holder.cc",
-    "partitioned_lock_id.cc",
-    "partitioned_lock_manager.cc",
-  ]
+  sources = [ "partitioned_lock.h" ]
   public_deps = [ "//base" ]
 }

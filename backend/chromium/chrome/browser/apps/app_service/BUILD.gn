@@ -6,34 +6,23 @@ import("//extensions/buildflags/buildflags.gni")
 
 source_set("app_service") {
   sources = [
-    "app_icon_source.cc",
     "app_icon_source.h",
     "app_service_proxy.h",
-    "app_service_proxy_base.cc",
     "app_service_proxy_base.h",
-    "app_service_proxy_factory.cc",
     "app_service_proxy_factory.h",
     "app_service_proxy_forward.h",
-    "browser_app_launcher.cc",
     "browser_app_launcher.h",
-    "intent_util.cc",
     "intent_util.h",
-    "launch_result_type.cc",
     "launch_result_type.h",
     "launch_utils.cc",
     "launch_utils.h",
-    "metrics/app_service_metrics.cc",
     "metrics/app_service_metrics.h",
-    "package_id_util.cc",
     "package_id_util.h",
-    "paused_apps.cc",
     "paused_apps.h",
-    "policy_util.cc",
     "policy_util.h",
     "publisher.h",
     "publisher_host.h",
     "publisher_host_factory.h",
-    "web_contents_app_id_utils.cc",
     "web_contents_app_id_utils.h",
   ]
 
@@ -70,8 +59,5 @@ source_set("app_service") {
     ]
   }
 
-  sources += [
-    "app_service_proxy_desktop.cc",
-    "app_service_proxy_desktop.h",
-  ]
+  sources += [ "app_service_proxy_desktop.h" ]
 }

@@ -341,7 +341,7 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
                                                    history_tab_helper);
   }
   HttpsOnlyModeTabHelper::CreateForWebContents(web_contents);
-  webapps::InstallableManager::CreateForWebContents(web_contents);
+  // vimbrowser: no web-app installability checks (web apps are not built).
   if (MediaEngagementService::IsEnabled()) {
     MediaEngagementService::CreateWebContentsObserver(web_contents);
   }
@@ -447,16 +447,12 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
 
   // --- Section 2: Platform-specific tab helpers ---
 
-  if (web_app::AreWebAppsUserInstallable(profile)) {
-    webapps::MLInstallabilityPromoter::CreateForWebContents(web_contents);
-    webapps::AppBannerManagerDesktop::CreateForWebContents(web_contents);
-  }
   BookmarkTabHelper::CreateForWebContents(web_contents);
   BrowserSyncedTabDelegate::CreateForWebContents(web_contents);
   FocusTabAfterNavigationHelper::CreateForWebContents(web_contents);
   FormInteractionTabHelper::CreateForWebContents(web_contents);
   FramebustBlockTabHelper::CreateForWebContents(web_contents);
-  IntentPickerTabHelper::CreateForWebContents(web_contents);
+  // vimbrowser: no intent picker (it only offers installed web apps).
   javascript_dialogs::TabModalDialogManager::CreateForWebContents(
       web_contents,
       std::make_unique<JavaScriptTabModalDialogManagerDelegateDesktop>(

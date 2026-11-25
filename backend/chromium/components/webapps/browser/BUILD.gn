@@ -48,7 +48,6 @@ source_set("browser") {
     "banners/web_app_banner_data.h",
     "features.cc",
     "features.h",
-    "image_visual_diff.cc",
     "image_visual_diff.h",
     "installable/installable_data.cc",
     "installable/installable_data.h",
@@ -87,9 +86,7 @@ source_set("browser") {
     "launch_queue/launch_queue.cc",
     "launch_queue/launch_queue.h",
     "launch_queue/launch_queue_delegate.h",
-    "pwa_install_path_tracker.cc",
     "pwa_install_path_tracker.h",
-    "web_contents/web_app_url_loader.cc",
     "web_contents/web_app_url_loader.h",
   ]
   deps = [

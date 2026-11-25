@@ -4,11 +4,8 @@
 
 source_set("lib") {
   sources = [
-    "web_app_origin_association_fetcher.cc",
     "web_app_origin_association_fetcher.h",
-    "web_app_origin_association_parser.cc",
     "web_app_origin_association_parser.h",
-    "web_app_origin_association_uma_util.cc",
     "web_app_origin_association_uma_util.h",
   ]
 

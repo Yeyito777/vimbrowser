@@ -207,9 +207,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
           tab, *page_action_controller_);
     }
 
-    pwa_install_page_action_controller_ =
-        std::make_unique<PwaInstallPageActionController>(
-            tab, *page_action_controller_);
+    // vimbrowser: no PWA install page action (web apps are not built).
 
     commerce_price_insights_page_action_view_controller_ =
         GetUserDataFactory()

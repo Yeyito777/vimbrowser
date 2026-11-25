@@ -9,19 +9,12 @@ import("//extensions/buildflags/buildflags.gni")
 # The the dependency must be injected at earlier stage on runtime.
 source_set("publishers") {
   sources = [
-    "app_publisher.cc",
     "app_publisher.h",
-    "extension_apps.cc",
     "extension_apps.h",
-    "extension_apps_base.cc",
     "extension_apps_base.h",
-    "extension_apps_enable_flow.cc",
     "extension_apps_enable_flow.h",
-    "extension_apps_util.cc",
     "extension_apps_util.h",
-    "publisher_host_factory_impl.cc",
     "publisher_host_factory_impl.h",
-    "publisher_host_impl.cc",
     "publisher_host_impl.h",
   ]
 

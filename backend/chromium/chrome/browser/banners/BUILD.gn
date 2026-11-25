@@ -29,7 +29,6 @@ source_set("impl") {
     "//third_party/blink/public/common",
   ]
 
-  sources += [ "app_banner_manager_desktop.cc" ]
   deps += [
     "//chrome/browser/ui",
     "//chrome/browser/ui/web_applications",
