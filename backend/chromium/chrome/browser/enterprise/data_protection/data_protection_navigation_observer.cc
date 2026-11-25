@@ -19,6 +19,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/webui_url_constants.h"
 #include "components/enterprise/data_protection/data_protection_url_lookup_service.h"
+#include "components/enterprise/buildflags/buildflags.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/sessions/content/session_tab_helper.h"
 #include "content/public/browser/browser_thread.h"
@@ -192,9 +193,13 @@ void LogVerdictSource(
 
 bool IsScreenshotAllowedByDataControls(content::BrowserContext* context,
                                        const GURL& url) {
+#if BUILDFLAG(ENTERPRISE_DATA_CONTROLS)
   auto* rules = data_controls::ChromeRulesServiceFactory::GetInstance()
                     ->GetForBrowserContext(context);
   return rules ? !rules->BlockScreenshots(url) : true;
+#else
+  return true;
+#endif
 }
 
 }  // namespace

@@ -3663,6 +3663,10 @@ static_library("browser") {
     ]
 
     deps += [ "//chrome/browser/enterprise/data_controls" ]
+  } else {
+    # vimbrowser: enterprise data controls are off; the clipboard / find-bar
+    # policy hooks Chrome still calls allow everything.
+    sources += [ "enterprise/data_protection/data_protection_clipboard_stubs.cc" ]
   }
 
   if (enterprise_client_certificates) {
