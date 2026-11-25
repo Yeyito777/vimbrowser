@@ -6,11 +6,11 @@ import("//third_party/protobuf/proto_library.gni")
 
 static_library("web_ui") {
   sources = [
-    "safe_browsing_content_ui_handler.cc",
+    # vimbrowser: chrome://safe-browsing is not built; the event collector
+    # the rest of Safe Browsing writes to is a no-op stub.
+    "web_ui_stubs.cc",
     "safe_browsing_content_ui_handler.h",
-    "safe_browsing_ui.cc",
     "safe_browsing_ui.h",
-    "web_ui_content_info_singleton.cc",
     "web_ui_content_info_singleton.h",
   ]
 
