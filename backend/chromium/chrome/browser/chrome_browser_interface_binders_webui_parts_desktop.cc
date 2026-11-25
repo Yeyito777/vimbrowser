@@ -481,10 +481,6 @@ void PopulateChromeWebUIFrameInterfaceBrokersUntrustedPartsDesktop(
       .Add<new_tab_page::mojom::
                MicrosoftAuthUntrustedDocumentInterfacesFactory>();
 
-  if (base::FeatureList::IsEnabled(features::kGlicRegionSelectionNew)) {
-    registry.ForWebUI<glic::SelectionOverlayUntrustedUI>()
-        .Add<glic::selection::SelectionOverlayPageHandlerFactory>();
-  }
 }
 
 }  // namespace chrome::internal

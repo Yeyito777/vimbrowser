@@ -130,9 +130,6 @@ void PopulateChromeWebUIFrameBindersPartsAllPlatforms(
       privacy_sandbox_internals::PrivacySandboxInternalsUI>(map);
 
   RegisterWebUIControllerInterfaceBinder<
-      actor_internals::mojom::PageHandlerFactory, ActorInternalsUI>(map);
-
-  RegisterWebUIControllerInterfaceBinder<
       webnn_internals::mojom::WebNNInternalsHandlerFactory, WebNNInternalsUI>(
       map);
 
