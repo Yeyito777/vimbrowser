@@ -28,6 +28,8 @@ group("api_implementations") {
   # APIs supported on Win/Mac/Linux and desktop Android go here.
   # TODO(https://crbug.com/356905053): Add more APIs here.
   public_deps = [
+    # The PDF viewer reads the JavaScript content setting at startup.
+    "//chrome/browser/extensions/api/content_settings",
     "//chrome/browser/extensions/api/notifications",
     "//chrome/browser/extensions/api/omnibox",
     "//chrome/browser/extensions/api/proxy",
@@ -60,7 +62,10 @@ function_registration("api_registration") {
   # viewer uses (it gets mimeHandlerPrivate, metricsPrivate and fileSystem from
   # //extensions). There are no user-installed extensions. The schemas'
   # generated types are still built for the code that uses them.
+  # contentSettings: pdf/main.ts waits for contentSettings.javascript.get()
+  # before it initializes the viewer (JavaScript-in-PDF setting).
   sources = [
+    "//chrome/common/extensions/api/content_settings.json",
     "//chrome/common/extensions/api/pdf_viewer_private.idl",
     "//chrome/common/extensions/api/resources_private.idl",
     "//chrome/common/extensions/api/tabs.json",
