@@ -143,7 +143,6 @@ source_set("permissions") {
     deps += [
       "//chrome/browser/passage_embeddings",
       "//components/passage_embeddings/core",
-      "//components/segmentation_platform/internal:optimization_guide_segmentation_handler",
     ]
   }
 

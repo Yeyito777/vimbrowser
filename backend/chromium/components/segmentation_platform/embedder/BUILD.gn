@@ -6,15 +6,10 @@ import("//components/optimization_guide/features.gni")
 
 source_set("embedder") {
   sources = [
-    "input_delegate/shopping_service_input_delegate.cc",
     "input_delegate/shopping_service_input_delegate.h",
-    "input_delegate/tab_rank_dispatcher.cc",
     "input_delegate/tab_rank_dispatcher.h",
-    "input_delegate/tab_session_source.cc",
     "input_delegate/tab_session_source.h",
-    "model_provider_factory_impl.cc",
     "model_provider_factory_impl.h",
-    "tab_fetcher.cc",
     "tab_fetcher.h",
   ]
 
@@ -33,6 +28,5 @@ source_set("embedder") {
   public_deps = [ "//components/segmentation_platform/embedder/home_modules" ]
 
   if (build_with_tflite_lib) {
-    deps += [ "//components/segmentation_platform/internal:optimization_guide_segmentation_handler" ]
   }
 }

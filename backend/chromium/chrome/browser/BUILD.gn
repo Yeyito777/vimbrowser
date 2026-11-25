@@ -1001,16 +1001,11 @@ static_library("browser") {
     "security_events/security_event_sync_bridge.h",
     "security_events/security_event_sync_bridge_impl.cc",
     "security_events/security_event_sync_bridge_impl.h",
-    "segmentation_platform/chrome_browser_main_extra_parts_segmentation_platform.cc",
     "segmentation_platform/chrome_browser_main_extra_parts_segmentation_platform.h",
-    "segmentation_platform/client_util/local_tab_handler.cc",
     "segmentation_platform/client_util/local_tab_handler.h",
-    "segmentation_platform/segmentation_platform_config.cc",
     "segmentation_platform/segmentation_platform_config.h",
-    "segmentation_platform/segmentation_platform_profile_observer.cc",
     "segmentation_platform/segmentation_platform_profile_observer.h",
     "segmentation_platform/segmentation_platform_service_factory.cc",
-    "segmentation_platform/ukm_database_client.cc",
     "segmentation_platform/ukm_database_client.h",
     "sessions/chrome_serialized_navigation_driver.cc",
     "sessions/chrome_serialized_navigation_driver.h",
@@ -4037,8 +4032,7 @@ static_library("browser") {
   }
 
   if (is_win || is_linux || is_chromeos) {
-    sources += [
-    ]
+    sources += []
   }
 
   if (is_win || is_chromeos || is_mac) {
@@ -4855,7 +4849,6 @@ static_library("browser") {
       "//chrome/browser/ui/webui/tab_strip_internals",
       "//components/tab_groups",
     ]
-
   }
 
   if (enable_vr) {
@@ -4929,7 +4922,6 @@ static_library("browser") {
       "password_manager/password_field_classification_model_handler_factory.cc",
       "password_manager/password_field_classification_model_handler_factory.h",
     ]
-    deps += [ "//components/segmentation_platform/internal:optimization_guide_segmentation_handler" ]
   }
 
   if (enable_compose) {
