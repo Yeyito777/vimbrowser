@@ -7,6 +7,9 @@
 // still names them linking. Web apps are disabled for every profile, so no
 // WebAppProvider exists and these are never reached with real objects.
 
+#include "chrome/browser/web_applications/model/display_override.h"  // nogncheck
+#include "chrome/browser/web_applications/model/migration_source.h"  // nogncheck
+#include "components/services/app_service/public/cpp/share_target.h"  // nogncheck
 #include "base/notreached.h"
 #include "base/types/expected.h"
 #include "chrome/browser/apps/app_service/app_icon_source.h"  // nogncheck
@@ -387,3 +390,29 @@ WebAppInstallInfo::~WebAppInstallInfo() = default;
 namespace webapps {
 WEB_CONTENTS_USER_DATA_KEY_IMPL(AppBannerManagerDesktop);
 }  // namespace webapps
+
+namespace web_app {
+IconBitmaps::IconBitmaps() = default;
+IconSizes::~IconSizes() = default;
+IconsWithSizeAny::IconsWithSizeAny() = default;
+IconsWithSizeAny::~IconsWithSizeAny() = default;
+WebAppShortcutsMenuItemInfo::Icon::~Icon() = default;
+DisplayOverride::~DisplayOverride() = default;
+MigrationSource::~MigrationSource() = default;
+std::optional<webapps::AppId> WebAppRegistrar::FindBestAppWithUrlInScope(
+    const GURL& url,
+    const WebAppFilter& filter,
+    WebAppScopeScoreOptions scope_score_options) const {
+  return std::nullopt;
+}
+base::flat_map<webapps::AppId, std::string>
+WebAppRegistrar::GetAllAppsControllingUrl(
+    const GURL& url,
+    WebAppScopeScoreOptions scope_score_options) const {
+  return {};
+}
+}  // namespace web_app
+
+namespace apps {
+ShareTarget::~ShareTarget() = default;
+}  // namespace apps

@@ -78,6 +78,10 @@ IsolatedWebAppsWindowOpenPermissionService::
     IsolatedWebAppsWindowOpenPermissionService(Profile* profile)
     : profile_(*profile),
       provider_(web_app::WebAppProvider::GetForWebApps(profile)) {
+  // vimbrowser: web apps are not built, so there is never a provider.
+  if (!provider_) {
+    return;
+  }
   provider()->on_registry_ready().Post(
       FROM_HERE, base::BindOnce(&IsolatedWebAppsWindowOpenPermissionService::
                                     RetrieveNotificationStates,
@@ -85,12 +89,7 @@ IsolatedWebAppsWindowOpenPermissionService::
 }
 
 void IsolatedWebAppsWindowOpenPermissionService::RetrieveNotificationStates() {
-  provider()->scheduler().ScheduleCallback(
-      "RetrieveIwaNotificationStates", web_app::AllAppsLockDescription(),
-      base::BindOnce(&IsolatedWebAppsWindowOpenPermissionService::
-                         OnAllAppsLockAcquiredForStateRetrieval,
-                     weak_ptr_factory_.GetWeakPtr()),
-      /*on_complete=*/base::DoNothing());
+  // vimbrowser: web apps are not built.
 }
 
 void IsolatedWebAppsWindowOpenPermissionService::
@@ -232,29 +231,7 @@ void IsolatedWebAppsWindowOpenPermissionService::PersistNotificationState(
     const webapps::AppId& app_id,
     const web_app::IsolationData::OpenedTabsCounterNotificationState&
         current_notification_state) {
-  provider()->scheduler().ScheduleCallback(
-      "IsolatedWebAppsWindowOpenPermissionService::PersistNotificationState",
-      web_app::AppLockDescription(app_id),
-      base::BindOnce(
-          [](const webapps::AppId& app_id,
-             const web_app::IsolationData::OpenedTabsCounterNotificationState&
-                 notification_state,
-             web_app::AppLock& lock, base::DictValue& debug_value) {
-            web_app::ScopedRegistryUpdate update =
-                lock.sync_bridge().BeginUpdate();
-
-            web_app::WebApp* web_app = update->UpdateApp(app_id);
-            if (!web_app || !web_app->isolation_data().has_value()) {
-              return;
-            }
-
-            web_app->SetIsolationData(
-                web_app::IsolationData::Builder(*web_app->isolation_data())
-                    .SetOpenedTabsCounterNotificationState(notification_state)
-                    .Build());
-          },
-          app_id, current_notification_state),
-      base::DoNothing());
+  // vimbrowser: web apps are not built.
 }
 
 void IsolatedWebAppsWindowOpenPermissionService::CloseNotification(
