@@ -57,7 +57,6 @@ blink_modules_sources("mediastream") {
     "media_stream_device_observer.h",
     "media_stream_event.cc",
     "media_stream_event.h",
-    "media_stream_local_frame_wrapper.cc",
     "media_stream_local_frame_wrapper.h",
     "media_stream_renderer_factory.cc",
     "media_stream_renderer_factory.h",
@@ -123,7 +122,6 @@ blink_modules_sources("mediastream") {
     "web_media_player_ms_compositor.cc",
     "web_media_player_ms_compositor.h",
     "web_media_stream_device_observer.cc",
-    "web_media_stream_utils.cc",
     "webaudio_media_stream_audio_sink.cc",
     "webaudio_media_stream_audio_sink.h",
   ]

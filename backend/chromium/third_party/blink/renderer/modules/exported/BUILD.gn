@@ -8,9 +8,7 @@ blink_modules_sources("exported") {
     "web_ax_context.cc",
     "web_ax_object.cc",
     "web_crypto_histograms.cc",
-    "web_crypto_normalize.cc",
     "web_dom_file_system.cc",
-    "web_dom_media_stream_track.cc",
     "web_embedded_worker_impl.cc",
     "web_embedded_worker_impl.h",
   ]

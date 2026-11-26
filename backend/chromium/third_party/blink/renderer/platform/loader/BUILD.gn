@@ -162,7 +162,6 @@ blink_platform_sources("loader") {
     "fetch/url_loader/sync_load_response.h",
     "fetch/url_loader/url_loader.cc",
     "fetch/url_loader/url_loader.h",
-    "fetch/url_loader/url_loader_client.cc",
     "fetch/url_loader/url_loader_client.h",
     "fetch/url_loader/url_loader_factory.cc",
     "fetch/url_loader/url_loader_factory.h",
