@@ -12,9 +12,7 @@ source_set("sync") {
   sources = [
     "account_bookmark_sync_service_factory.cc",
     "account_bookmark_sync_service_factory.h",
-    "chrome_sync_client.cc",
     "chrome_sync_client.h",
-    "chrome_sync_controller_builder.cc",
     "chrome_sync_controller_builder.h",
     "data_type_store_service_factory.cc",
     "data_type_store_service_factory.h",
@@ -22,7 +20,6 @@ source_set("sync") {
     "device_info_sync_client_impl.h",
     "device_info_sync_service_factory.cc",
     "device_info_sync_service_factory.h",
-    "glue/extensions_activity_monitor.cc",
     "glue/extensions_activity_monitor.h",
     "glue/sync_start_util.cc",
     "glue/sync_start_util.h",
@@ -180,9 +177,7 @@ source_set("sync") {
 
   if (enable_extensions_core) {
     sources += [
-      "glue/extension_data_type_controller.cc",
       "glue/extension_data_type_controller.h",
-      "glue/extension_setting_data_type_controller.cc",
       "glue/extension_setting_data_type_controller.h",
     ]
     public_deps += [ "//extensions/buildflags" ]
