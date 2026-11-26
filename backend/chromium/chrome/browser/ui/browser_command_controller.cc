@@ -2148,7 +2148,9 @@ void BrowserCommandController::UpdateCommandsForFind() {
             BrowserView::GetBrowserViewForBrowser(browser_)) {
       if (auto* active_container =
               browser_view->GetActiveContentsContainerView()) {
-        if (active_container->actor_overlay_web_view()->GetVisible()) {
+        // vimbrowser: the actor overlay is not created (glic/actor not built).
+        if (active_container->actor_overlay_web_view() &&
+            active_container->actor_overlay_web_view()->GetVisible()) {
           is_actor_overlay_visible = true;
           if (CanCloseFind(browser_)) {
             CloseFind(browser_);

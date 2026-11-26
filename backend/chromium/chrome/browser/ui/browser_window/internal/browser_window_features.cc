@@ -331,7 +331,11 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
   // The LensOverlayEntryPointController is constructed for all browser types
   // but is only initialized for normal browser windows. This simplifies the
   // logic for code shared by both normal and non-normal windows.
-  // vimbrowser: no Lens overlay entry points (Lens is not built).
+  // vimbrowser: Lens is not built. The entry-point controller still exists
+  // (its methods are stubs that report "disabled") because context menus,
+  // the app menu and the omnibox call it without null checks.
+  lens_overlay_entry_point_controller_ =
+      std::make_unique<lens::LensOverlayEntryPointController>();
   lens_region_search_controller_ =
       std::make_unique<lens::LensRegionSearchController>();
 

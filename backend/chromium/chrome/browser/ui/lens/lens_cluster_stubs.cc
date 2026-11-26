@@ -107,3 +107,19 @@ namespace contextual_search {
 ContextualSearchContextController::CreateSearchUrlRequestInfo::
     CreateSearchUrlRequestInfo() = default;
 }  // namespace contextual_search
+
+#include "chrome/browser/ui/lens/lens_url_matcher.h"
+
+namespace lens {
+LensOverlayEntryPointController::LensOverlayEntryPointController() = default;
+LensOverlayEntryPointController::~LensOverlayEntryPointController() = default;
+void LensOverlayEntryPointController::OnFullscreenStateChanged() {}
+void LensOverlayEntryPointController::OnTemplateURLServiceChanged() {}
+void LensOverlayEntryPointController::OnTemplateURLServiceShuttingDown() {}
+void LensOverlayEntryPointController::OnDidChangeFocus(views::View* before,
+                                                       views::View* now) {}
+void LensOverlayEntryPointController::OnViewAddedToWidget(views::View* view) {}
+void LensOverlayEntryPointController::OnViewRemovedFromWidget(
+    views::View* view) {}
+LensUrlMatcher::~LensUrlMatcher() = default;
+}  // namespace lens
