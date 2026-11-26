@@ -64,6 +64,7 @@ cat > "${page}" <<'HTML'
 <h1>vimbrowser smoke test</h1>
 <p><a href="https://example.com/">example.com link</a> <a href="#two">second link</a></p>
 <p><input id="field" placeholder="text field"></p>
+<p><input id="upload" type="file"></p>
 <div style="height:3000px">tall content</div>
 HTML
 
@@ -105,6 +106,24 @@ check "vim key: escape" ipc key escape
 check "vim key: ctrl+j (focus sidebar)" ipc key ctrl+j
 check "vim key: j (sidebar move)" ipc key j
 check "vim key: ctrl+k (focus page)" ipc key ctrl+k
+# File chooser: native-activate the <input type=file> (Chrome's
+# FileSelectHelper -> CEF file dialog manager, the path Aurelio's file-chooser
+# patches change) and supply a file to the chooser it opens.
+upload_file="${out_dir}/smoke-upload.txt"
+echo "vimbrowser smoke upload" > "${upload_file}"
+file_chooser() {
+  local payload
+  payload=$(printf '{"version":1,"target":{"kind":"activate","value":"#upload"},"paths":["%s"]}' \
+    "${upload_file}" | base64 -w0)
+  ipc upload-file "${tab1}" "${payload}" >/dev/null || { echo "upload-file failed"; return 1; }
+  for _ in $(seq 1 20); do
+    r=$(ipc js "${tab1}" 'document.getElementById("upload").files.length' 2>/dev/null)
+    [[ "${r}" == *'"result":1'* ]] && return 0
+    sleep 0.5
+  done
+  echo "files on input: ${r:-<none>}"; return 1
+}
+check "file chooser (native activate + supply)" file_chooser
 check "scroll" ipc scroll 400
 
 check "open https tab" ipc open-focus-tab https://example.com/
