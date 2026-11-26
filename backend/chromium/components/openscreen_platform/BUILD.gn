@@ -15,8 +15,11 @@ source_set("openscreen_platform") {
   sources = [
     "network_context.cc",
     "network_context.h",
+    "tls_client_connection.cc",
     "tls_client_connection.h",
+    "tls_connection_factory.cc",
     "tls_connection_factory.h",
+    "udp_socket.cc",
     "udp_socket.h",
   ]
 
@@ -55,8 +58,10 @@ source_set("openscreen_platform_without_sockets") {
   sources = [
     "event_trace_logging_platform.cc",
     "logging.cc",
+    "network_util.cc",
     "task_runner.cc",
     "time.cc",
+    "trace_logging_platform.cc",
   ]
 
   public_deps = [
