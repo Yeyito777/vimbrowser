@@ -13,7 +13,9 @@ if (is_win || is_linux || is_chromeos || is_mac) {
   # on Windows.
   static_library("stability_report") {
     sources = [
+      "stability_report_data_source.cc",
       "stability_report_data_source.h",
+      "user_stream_data_source.cc",
       "user_stream_data_source.h",
     ]
 
@@ -27,6 +29,7 @@ if (is_win || is_linux || is_chromeos || is_mac) {
 
     if (is_linux || is_chromeos || is_mac) {
       sources += [
+        "user_stream_data_source_posix.cc",
         "user_stream_data_source_posix.h",
       ]
     }
