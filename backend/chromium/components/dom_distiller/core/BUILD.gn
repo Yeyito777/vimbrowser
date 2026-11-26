@@ -57,7 +57,6 @@ static_library("core") {
     "distiller_ui_handle.h",
     "distiller_url_fetcher.cc",
     "distiller_url_fetcher.h",
-    "dom_distiller_constants.cc",
     "dom_distiller_constants.h",
     "dom_distiller_request_view_base.cc",
     "dom_distiller_request_view_base.h",

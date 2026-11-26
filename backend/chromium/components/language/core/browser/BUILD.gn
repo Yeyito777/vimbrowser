@@ -4,7 +4,6 @@
 
 static_library("browser") {
   sources = [
-    "accept_languages_service.cc",
     "accept_languages_service.h",
     "language_model.cc",
     "language_model.h",
@@ -17,7 +16,6 @@ static_library("browser") {
     "locale_util.cc",
     "locale_util.h",
     "pref_names.h",
-    "ulp_metrics_logger.cc",
     "ulp_metrics_logger.h",
     "url_language_histogram.cc",
     "url_language_histogram.h",

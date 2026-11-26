@@ -674,7 +674,6 @@ source_set("browser_sources") {
       sources += [
         "guest_view/app_view/app_view_constants.h",
         "guest_view/app_view/app_view_guest.h",
-        "guest_view/app_view/app_view_guest_delegate.cc",
         "guest_view/app_view/app_view_guest_delegate.h",
       ]
     }

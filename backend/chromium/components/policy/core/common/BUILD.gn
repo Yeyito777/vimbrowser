@@ -67,9 +67,7 @@ source_set("internal") {
     "cloud/affiliation.h",
     "cloud/chrome_browser_cloud_management_metrics.h",
     "cloud/client_data_delegate.h",
-    "cloud/cloud_external_data_manager.cc",
     "cloud/cloud_external_data_manager.h",
-    "cloud/cloud_external_data_store.cc",
     "cloud/cloud_external_data_store.h",
     "cloud/cloud_policy_client.cc",
     "cloud/cloud_policy_client.h",
@@ -171,7 +169,6 @@ source_set("internal") {
     "policy_map.h",
     "policy_merger.cc",
     "policy_merger.h",
-    "policy_migrator.cc",
     "policy_migrator.h",
     "policy_proto_decoders.cc",
     "policy_proto_decoders.h",
@@ -270,7 +267,6 @@ source_set("internal") {
   # Compile on Linux for fuzzer and since code is reused on Chrome OS.
   if (is_win || is_linux || is_chromeos) {
     sources += [
-      "registry_dict.cc",
       "registry_dict.h",
     ]
   }

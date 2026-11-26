@@ -26,7 +26,6 @@ component("variations_features") {
   defines = [ "IS_VARIATIONS_FEATURES_IMPL" ]
 
   sources = [
-    "variations_features.cc",
     "variations_features.h",
   ]
 

@@ -9,7 +9,6 @@
 component("app_types") {
   output_name = "APP_TYPES"
   sources = [
-    "app.cc",
     "app.h",
     "app_launch_util.h",
     "app_types.cc",
@@ -136,13 +135,10 @@ component("app_update") {
   sources = [
     "app_capability_access_cache.h",
     "app_capability_access_cache_wrapper.h",
-    "app_registry_cache.cc",
     "app_registry_cache.h",
-    "app_registry_cache_wrapper.cc",
     "app_registry_cache_wrapper.h",
     "app_update.cc",
     "app_update.h",
-    "capability_access_update.cc",
     "capability_access_update.h",
   ]
 

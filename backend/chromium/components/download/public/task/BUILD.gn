@@ -8,9 +8,7 @@ component("public") {
   sources = [
     "empty_task_scheduler.cc",
     "empty_task_scheduler.h",
-    "task_manager.cc",
     "task_manager.h",
-    "task_manager_impl.cc",
     "task_manager_impl.h",
     "task_scheduler.h",
   ]

@@ -92,7 +92,6 @@ static_library("browser") {
     "url_database.h",
     "url_row.cc",
     "url_row.h",
-    "url_utils.cc",
     "url_utils.h",
     "visit_annotations_database.cc",
     "visit_annotations_database.h",

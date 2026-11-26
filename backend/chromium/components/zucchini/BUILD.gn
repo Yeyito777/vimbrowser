@@ -69,7 +69,6 @@ static_library("zucchini_lib") {
     "image_utils.h",
     "imposed_ensemble_matcher.cc",
     "imposed_ensemble_matcher.h",
-    "io_utils.cc",
     "io_utils.h",
     "patch_reader.cc",
     "patch_reader.h",
@@ -101,7 +100,6 @@ static_library("zucchini_lib") {
     "zucchini_apply.h",
     "zucchini_gen.cc",
     "zucchini_gen.h",
-    "zucchini_tools.cc",
     "zucchini_tools.h",
   ]
 

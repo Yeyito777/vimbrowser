@@ -19,7 +19,6 @@ component("core") {
   ]
   if (use_blink) {
     sources += [
-      "language_detection_provider.cc",
       "language_detection_provider.h",
     ]
   }

@@ -50,9 +50,7 @@ static_library("certificate") {
 
 source_set("openscreen_certificate_verifier") {
   sources = [
-    "net_parsed_certificate.cc",
     "net_parsed_certificate.h",
-    "net_trust_store.cc",
     "net_trust_store.h",
   ]
   public_deps = [

@@ -28,7 +28,6 @@ component("dwa_recorder") {
 
 component("private_metrics_recorders") {
   sources = [
-    "dkm_recorder.cc",
     "dkm_recorder.h",
   ]
   defines = [ "IS_PRIVATE_METRICS_RECORDERS_IMPL" ]
@@ -45,15 +44,12 @@ component("private_metrics_recorders") {
 # TODO(crbug.com/433729993): Build dwa static library under private_metrics static library.
 static_library("private_metrics") {
   sources = [
-    "//components/metrics/dwa/dwa_entry_builder.cc",
     "//components/metrics/dwa/dwa_entry_builder.h",
     "//components/metrics/dwa/dwa_entry_builder_base.cc",
     "//components/metrics/dwa/dwa_entry_builder_base.h",
     "//components/metrics/dwa/dwa_pref_names.cc",
     "//components/metrics/dwa/dwa_pref_names.h",
-    "//components/metrics/dwa/dwa_recorder_factory_impl.cc",
     "//components/metrics/dwa/dwa_recorder_factory_impl.h",
-    "//components/metrics/dwa/dwa_recorder_interface.cc",
     "//components/metrics/dwa/dwa_recorder_interface.h",
     "//components/metrics/dwa/dwa_rotation_scheduler.cc",
     "//components/metrics/dwa/dwa_rotation_scheduler.h",
@@ -61,9 +57,7 @@ static_library("private_metrics") {
     "//components/metrics/dwa/dwa_service.h",
     "data_upload_config_downloader.cc",
     "data_upload_config_downloader.h",
-    "dkm_entry_builder.cc",
     "dkm_entry_builder.h",
-    "dkm_entry_builder_base.cc",
     "dkm_entry_builder_base.h",
     "private_metrics_pref_names.h",
     "private_metrics_reporting_service.cc",

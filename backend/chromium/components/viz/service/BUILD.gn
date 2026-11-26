@@ -25,7 +25,6 @@ source_set("viz_service_export") {
 
 static_library("viz_debugger") {
   sources = [
-    "debugger/rwlock.cc",
     "debugger/rwlock.h",
     "debugger/viz_debugger.cc",
     "debugger/viz_debugger.h",
@@ -120,7 +119,6 @@ viz_component("service") {
     "display/overlay_candidate_temporal_tracker.h",
     "display/overlay_processor_interface.cc",
     "display/overlay_processor_interface.h",
-    "display/overlay_processor_on_gpu.cc",
     "display/overlay_processor_on_gpu.h",
     "display/overlay_processor_stub.cc",
     "display/overlay_processor_stub.h",
@@ -172,7 +170,6 @@ viz_component("service") {
     "display_embedder/skia_output_surface_impl.h",
     "display_embedder/skia_output_surface_impl_on_gpu.cc",
     "display_embedder/skia_output_surface_impl_on_gpu.h",
-    "display_embedder/skia_output_surface_impl_on_gpu_debug_capture.cc",
     "display_embedder/skia_output_surface_impl_on_gpu_debug_capture.h",
     "display_embedder/skia_output_surface_shared_image_interface.cc",
     "display_embedder/skia_output_surface_shared_image_interface.h",
@@ -236,7 +233,6 @@ viz_component("service") {
     "hit_test/hit_test_manager.h",
     "input/input_manager.cc",
     "input/input_manager.h",
-    "input/input_on_viz_state_processing_result.cc",
     "input/input_on_viz_state_processing_result.h",
     "input/peak_gpu_memory_tracker_impl.cc",
     "input/peak_gpu_memory_tracker_impl.h",
@@ -250,7 +246,6 @@ viz_component("service") {
     "input/render_input_router_support_child_frame.h",
     "layers/layer_context_impl.cc",
     "layers/layer_context_impl.h",
-    "performance_hint/boost_manager.cc",
     "performance_hint/boost_manager.h",
     "performance_hint/hint_session.cc",
     "performance_hint/hint_session.h",
@@ -411,9 +406,7 @@ viz_component("service") {
 
   if (use_ozone) {
     sources += [
-      "display/overlay_processor_delegated.cc",
       "display/overlay_processor_delegated.h",
-      "display/overlay_processor_delegated_support.cc",
       "display/overlay_processor_delegated_support.h",
       "display/overlay_processor_ozone.cc",
       "display/overlay_processor_ozone.h",

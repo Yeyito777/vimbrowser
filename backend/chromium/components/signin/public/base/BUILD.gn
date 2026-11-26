@@ -46,7 +46,6 @@ static_library("base") {
     "persistent_repeating_timer.h",
     "session_binding_utils.cc",
     "session_binding_utils.h",
-    "signin_client.cc",
     "signin_client.h",
     "signin_metrics.cc",
     "signin_metrics.h",

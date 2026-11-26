@@ -11,11 +11,8 @@ source_set("browser") {
   sources = [
     "compositor_utils.cc",
     "compositor_utils.h",
-    "directory_key.cc",
     "directory_key.h",
-    "file_manager.cc",
     "file_manager.h",
-    "hit_tester.cc",
     "hit_tester.h",
     "paint_preview_base_service.cc",
     "paint_preview_base_service.h",
@@ -25,10 +22,8 @@ source_set("browser") {
     "paint_preview_compositor_client_impl.h",
     "paint_preview_compositor_service_impl.cc",
     "paint_preview_compositor_service_impl.h",
-    "paint_preview_file_mixin.cc",
     "paint_preview_file_mixin.h",
     "paint_preview_policy.h",
-    "warm_compositor.cc",
     "warm_compositor.h",
   ]
 
