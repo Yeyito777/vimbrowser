@@ -47,20 +47,20 @@ working; everything else in Chromium is fair game. Verified with a real
 `scripts/smoke-test.sh`: 18/18 pass (IPC ready in 0.5 s) on the `fe0ab2aaf0`
 build, including the built-in PDF viewer (see "PDF regression" below).
 
-| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | after batch 4 (`92ff225ae9`) | after batch 5 (`a206de551c`) | after batch 6 (`b53fb42cd2`) | after batch 7 (`92b717267c`) | after batch 8 (`617d720340`) | after batch 9 (`c0176908aa`) | after batch 10 (`d0b4e77e8b`) | change |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | 39,771 | 39,707 | 39,524 | 39,163 | 38,718 | 38,528 | 38,312 | **−5,110 (−11.8%)** |
-| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | 50,498 | 50,411 | 50,228 | 49,867 | 49,422 | 49,232 | 49,016 | −5,308 (−9.8%) |
-| Rust crates | 200 | 146 | 146 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | −80 (−40%) |
-| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | −6,830 (−25%) |
-| Tracked files | 371,927 | 310,635 | 310,636 | 310,638 | 310,639 | 310,641 | 310,641 | 310,641 | 310,641 | 310,641 | −61,286 (−16.5%) |
-| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | −0.11 GB |
-| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | 428.3 MB | 427.2 MB | 423.5 MB | 415.9 MB | 415.9 MB | 415.9 MB | 415.9 MB | −12.2% |
-| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | 304 MB | 303 MB | 301 MB | 297 MB | 297 MB | 297 MB | 297 MB | −10.5% |
+| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | after batch 4 (`92ff225ae9`) | after batch 5 (`a206de551c`) | after batch 6 (`b53fb42cd2`) | after batch 7 (`92b717267c`) | after batch 8 (`617d720340`) | after batch 9 (`c0176908aa`) | after batch 10 (`d0b4e77e8b`) | after batch 11 (`9ff8f64ac8`) | change |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | 39,771 | 39,707 | 39,524 | 39,163 | 38,718 | 38,528 | 38,312 | 38,259 | **−5,163 (−11.9%)** |
+| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | 50,498 | 50,411 | 50,228 | 49,867 | 49,422 | 49,232 | 49,016 | 48,963 | −5,361 (−9.9%) |
+| Rust crates | 200 | 146 | 146 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | −80 (−40%) |
+| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | −6,830 (−25%) |
+| Tracked files | 371,927 | 310,635 | 310,636 | 310,638 | 310,639 | 310,641 | 310,641 | 310,641 | 310,641 | 310,641 | 310,641 | −61,286 (−16.5%) |
+| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | −0.11 GB |
+| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | 428.3 MB | 427.2 MB | 423.5 MB | 415.9 MB | 415.9 MB | 415.9 MB | 415.9 MB | 415.9 MB | −12.2% |
+| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | 304 MB | 303 MB | 301 MB | 297 MB | 297 MB | 297 MB | 297 MB | 297 MB | −10.5% |
 
 Counts are from `scripts/debloat-graph-stats.py`, measured after every
 commit (no estimates). Compared with `main`, the whole branch is now
-44,759 → 38,312 C/C++ compiles (−14.4%) and 200 → 120 Rust crates (−40%).
+44,759 → 38,259 C/C++ compiles (−14.5%) and 200 → 120 Rust crates (−40%).
 
 ### What phase 2 removed (one commit each, newest last)
 
@@ -91,6 +91,7 @@ commit (no estimates). Compared with `main`, the whole branch is now
 | **Batch 8** `75f2d9f2da`, `c95311752d`, `617d720340` | Link-dead sweep: a reachability pass over all of `//chrome:dependencies` found 455 hand-written sources nothing links any more (leftovers of the feature cuts, offline-pages internals, assist ranker, updater client, browser switcher, touch-to-search…); removed except the build-tool executables (`proto_extras_plugin`, colour/top-domain generators) and the crashpad handler, which libcef does not link but the build needs | −445 |
 | **Batch 9** `4ae025b4cf`, `c0176908aa` | Same sweep over the 123 component/extension/PDF subtrees CEF links directly: 190 link-dead sources out (optimization-guide on-device code, unused TFLite builtin-op registrations, pdfium/fpdfsdk leftovers, metrics, policy, gcm, …); Bluetooth, viz and openscreen sources restored because Blink/device code references them | −190 |
 | **Batch 10** `a13f2e59f0`, `d0b4e77e8b` | Sweep of the lower layers (content, ui, services, media, gpu, mojo, cc) with the symbol index widened to device/media/gpu/cc/net/storage/mojo/pdf/Blink; third_party excluded (ANGLE/Vulkan ship as separate libraries); openscreen and a mojo typemap source restored for third-party/generated callers | −216 |
+| **Batch 11** `5b6b2dae31`, `9ff8f64ac8` | Blink sweep: 53 link-dead sources (leftovers of the removed modules); the code-cache and V8-snapshot generator entry points stay because build-time generators link them. Last sweep: further passes yield too little | −53 |
 
 How the code cuts (rather than flag flips) were made safe: each candidate
 was checked by symbol-level link reachability over the built objects
