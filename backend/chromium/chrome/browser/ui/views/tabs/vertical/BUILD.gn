@@ -41,11 +41,31 @@ source_set("vertical") {
 
 source_set("impl") {
   sources = [
+    "root_tab_collection_node.cc",
+    "tab_collection_animating_layout_manager.cc",
+    "tab_collection_node.cc",
+    "tab_drag_scroll_handler.cc",
+    "top_container_button.cc",
+    "vertical_dragged_tabs_container.cc",
+    "vertical_pinned_tab_container_view.cc",
+    "vertical_split_tab_view.cc",
+    "vertical_tab_drag_handler.cc",
     "vertical_tab_drag_handler.h",
+    "vertical_tab_group_header_view.cc",
     "vertical_tab_group_header_view.h",
+    "vertical_tab_group_view.cc",
     "vertical_tab_group_view.h",
+    "vertical_tab_link_drop_handler.cc",
     "vertical_tab_link_drop_handler.h",
+    "vertical_tab_strip_bottom_container.cc",
+    "vertical_tab_strip_metrics.cc",
+    "vertical_tab_strip_scroll_bar.cc",
+    "vertical_tab_strip_top_container.cc",
+    "vertical_tab_strip_utils.cc",
+    "vertical_tab_strip_view.cc",
+    "vertical_tab_view.cc",
     "vertical_tab_view.h",
+    "vertical_unpinned_tab_container_view.cc",
   ]
 
   deps = [
