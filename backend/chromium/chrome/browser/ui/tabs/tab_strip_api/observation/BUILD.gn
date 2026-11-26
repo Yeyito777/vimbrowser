@@ -5,7 +5,6 @@
 source_set("observation") {
   sources = [
     "tab_strip_api_batched_observer.h",
-    "tab_strip_api_observer.cc",
     "tab_strip_api_observer.h",
   ]
 

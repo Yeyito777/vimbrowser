@@ -4,7 +4,6 @@
 
 source_set("content_extraction") {
   sources = [
-    "inner_html.cc",
     "inner_html.h",
   ]
   public_deps = [ "//base" ]

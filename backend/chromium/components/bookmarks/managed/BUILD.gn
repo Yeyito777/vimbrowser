@@ -6,7 +6,6 @@ static_library("managed") {
   sources = [
     "managed_bookmark_service.cc",
     "managed_bookmark_service.h",
-    "managed_bookmark_util.cc",
     "managed_bookmark_util.h",
     "managed_bookmarks_policy_handler.cc",
     "managed_bookmarks_policy_handler.h",

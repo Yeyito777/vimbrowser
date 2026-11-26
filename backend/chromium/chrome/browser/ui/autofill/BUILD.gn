@@ -204,7 +204,6 @@ source_set("impl") {
     "autofill_popup_controller_impl.cc",
     "bubble_manager.cc",
     "bubble_manager_impl.cc",
-    "delete_address_profile_dialog_controller_impl.cc",
     "edit_address_profile_dialog_controller_impl.cc",
     "save_address_bubble_controller.cc",
     "update_address_bubble_controller.cc",

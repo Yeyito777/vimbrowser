@@ -59,7 +59,6 @@ source_set("impl") {
   ]
 
   sources = [
-    "active_task_context_provider_impl.cc",
     "contextual_tasks_context_scoring_utils.cc",
     "contextual_tasks_context_scoring_utils.h",
     "contextual_tasks_context_service.cc",

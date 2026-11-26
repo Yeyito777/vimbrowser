@@ -47,7 +47,6 @@ source_set("trigger_throttler") {
 
 source_set("trigger_util") {
   sources = [
-    "trigger_util.cc",
     "trigger_util.h",
   ]
 
@@ -61,7 +60,6 @@ source_set("trigger_util") {
 
 source_set("ad_sampler_trigger") {
   sources = [
-    "ad_sampler_trigger.cc",
     "ad_sampler_trigger.h",
   ]
 

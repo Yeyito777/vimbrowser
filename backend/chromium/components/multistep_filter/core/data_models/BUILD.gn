@@ -4,7 +4,6 @@
 
 source_set("data_models") {
   sources = [
-    "filter_annotation.cc",
     "filter_annotation.h",
     "url_filter_suggestion.h",
   ]

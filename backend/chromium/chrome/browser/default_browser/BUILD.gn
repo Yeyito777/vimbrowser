@@ -20,7 +20,6 @@ source_set("default_browser") {
   ]
 
   sources = [
-    "default_browser_changed_notification_handler.cc",
     "default_browser_controller.cc",
     "default_browser_features.cc",
     "default_browser_manager.cc",

@@ -174,7 +174,6 @@ source_set("impl") {
     "host/context/glic_empty_focused_browser_manager.h",
     "host/context/glic_empty_focused_tab_manager.h",
     "host/context/glic_empty_pinned_tab_manager.h",
-    "host/context/glic_page_features_manager.cc",
     "host/context/glic_pin_candidate_comparator.h",
     "host/context/glic_pinned_tab_manager_impl.h",
     "host/context/glic_share_image_handler.h",

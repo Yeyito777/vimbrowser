@@ -4,7 +4,6 @@
 
 source_set("web_share_target") {
   sources = [
-    "target_util.cc",
     "target_util.h",
   ]
   deps = [ "//net" ]

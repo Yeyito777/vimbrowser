@@ -12,7 +12,6 @@ source_set("public") {
     "synthetic_field_trial_helper.cc",
     "synthetic_field_trial_helper.h",
     "tab_group_sync_metrics_logger.h",
-    "tab_group_sync_service.cc",
     "tab_group_sync_service.h",
     "tab_group_sync_service_factory_helper.h",
     "types.cc",

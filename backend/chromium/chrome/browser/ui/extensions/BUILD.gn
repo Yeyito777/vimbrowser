@@ -180,7 +180,6 @@ source_set("impl") {
 
   if (enable_extensions) {
     sources += [
-      "app_launch_params.cc",
       "application_launch.cc",
       "confirm_protocol_handler_dialog.cc",
       "extension_enable_flow.cc",

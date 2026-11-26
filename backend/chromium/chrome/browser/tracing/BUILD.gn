@@ -22,7 +22,6 @@ source_set("impl") {
   sources = [
     "chrome_background_tracing_metrics_provider.cc",
     "chrome_tracing_delegate.cc",
-    "tracing_features.cc",
   ]
   deps = [
     ":tracing",

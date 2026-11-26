@@ -4,7 +4,6 @@
 
 source_set("optical_character_recognizer") {
   sources = [
-    "optical_character_recognizer.cc",
     "optical_character_recognizer.h",
   ]
 

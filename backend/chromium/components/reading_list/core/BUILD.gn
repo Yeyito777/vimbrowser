@@ -6,7 +6,6 @@ source_set("core") {
   sources = [
     "dual_reading_list_model.cc",
     "dual_reading_list_model.h",
-    "offline_url_utils.cc",
     "offline_url_utils.h",
     "reading_list_entry.cc",
     "reading_list_entry.h",

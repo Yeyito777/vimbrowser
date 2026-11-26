@@ -21,7 +21,7 @@ mojom("mojom") {
         },
       ]
       traits_headers = [ "event_mojom_traits.h" ]
-      traits_sources = [ "event_mojom_traits.cc" ]
+      traits_sources = []
       traits_public_deps = [ "//components/metrics/structured:events" ]
     },
   ]

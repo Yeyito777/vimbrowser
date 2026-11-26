@@ -42,8 +42,6 @@ source_set("impl") {
   if (toolkit_views) {
     sources = [
       "plus_address_menu_model.cc",
-      "views/plus_address_creation_controller_desktop.cc",
-      "views/plus_address_creation_dialog_delegate.cc",
     ]
     deps = [
       ":plus_addresses",

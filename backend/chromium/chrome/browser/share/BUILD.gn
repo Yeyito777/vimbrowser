@@ -6,15 +6,12 @@ import("//chrome/browser/buildflags.gni")
 
 source_set("share") {
   sources = [
-    "default_ranking.cc",
     "default_ranking.h",
     "share_attempt.cc",
     "share_attempt.h",
-    "share_history.cc",
     "share_history.h",
     "share_metrics.cc",
     "share_metrics.h",
-    "share_ranking.cc",
     "share_ranking.h",
   ]
 

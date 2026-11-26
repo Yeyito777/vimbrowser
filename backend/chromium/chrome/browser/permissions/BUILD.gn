@@ -18,7 +18,6 @@ source_set("permissions") {
     "crowd_deny_preload_data.h",
     "crowd_deny_safe_browsing_request.cc",
     "crowd_deny_safe_browsing_request.h",
-    "notifications_engagement_service_factory.cc",
     "notifications_engagement_service_factory.h",
     "notifications_permission_revocation_config.cc",
     "notifications_permission_revocation_config.h",
@@ -55,7 +54,6 @@ source_set("permissions") {
     "pref_based_quiet_permission_ui_selector.h",
     "quiet_notification_permission_ui_config.cc",
     "quiet_notification_permission_ui_config.h",
-    "quiet_notification_permission_ui_state.cc",
     "quiet_notification_permission_ui_state.h",
   ]
 

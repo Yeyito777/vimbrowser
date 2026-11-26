@@ -6,13 +6,9 @@ import("//media/media_options.gni")
 
 source_set("cpp") {
   sources = [
-    "local_media_data_source_factory.cc",
     "local_media_data_source_factory.h",
-    "media_parser_provider.cc",
     "media_parser_provider.h",
-    "safe_audio_video_checker.cc",
     "safe_audio_video_checker.h",
-    "safe_media_metadata_parser.cc",
     "safe_media_metadata_parser.h",
   ]
 

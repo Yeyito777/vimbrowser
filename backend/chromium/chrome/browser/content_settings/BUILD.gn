@@ -93,9 +93,7 @@ source_set("impl") {
   ]
 
   sources += [
-    "generated_cookie_prefs.cc",
     "generated_javascript_optimizer_pref.cc",
-    "generated_permission_prompting_behavior_pref.cc",
   ]
 
   deps += [ "//chrome/browser/ui/tabs" ]

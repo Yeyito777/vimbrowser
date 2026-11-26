@@ -110,8 +110,6 @@ source_set("impl") {
     "providers/web_contents/no_state_prefetch_tag.cc",
     "providers/web_contents/no_state_prefetch_task.cc",
     "providers/web_contents/prerender_task.cc",
-    "providers/web_contents/printing_tag.cc",
-    "providers/web_contents/printing_task.cc",
     "providers/web_contents/renderer_task.cc",
     "providers/web_contents/subframe_task.cc",
     "providers/web_contents/tab_contents_tag.cc",

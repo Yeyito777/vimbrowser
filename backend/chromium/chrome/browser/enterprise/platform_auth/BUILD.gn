@@ -3,7 +3,7 @@
 # found in the LICENSE file.
 
 source_set("features") {
-  sources = [ "platform_auth_features.cc" ]
+  sources = []
 
   public = [ "platform_auth_features.h" ]
 

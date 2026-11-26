@@ -55,7 +55,6 @@ component("storage_monitor") {
   if (use_udev) {
     if (is_linux || is_chromeos) {
       sources += [
-        "udev_util_linux.cc",
         "udev_util_linux.h",
       ]
     }

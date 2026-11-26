@@ -45,7 +45,6 @@ source_set("comments_public") {
     "//components/collaboration/internal:comments_unit_tests",
   ]
   sources = [
-    "comments/comments_service.cc",
     "comments/comments_service.h",
   ]
 
@@ -105,7 +104,6 @@ static_library("messaging_public") {
     "messaging/message.cc",
     "messaging/message.h",
     "messaging/messaging_backend_service.h",
-    "messaging/util.cc",
     "messaging/util.h",
   ]
 

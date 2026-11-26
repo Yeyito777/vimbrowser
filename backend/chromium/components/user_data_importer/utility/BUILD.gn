@@ -8,7 +8,6 @@ import("//build/rust/rust_static_library.gni")
 source_set("utility") {
   sources = [
     "history_callback_from_rust.h",
-    "importer_metrics_recorder.cc",
     "importer_metrics_recorder.h",
   ]
   deps = [
@@ -22,7 +21,6 @@ source_set("bookmarks") {
   sources = [
     "bookmark_parser.cc",
     "bookmark_parser.h",
-    "bookmark_util.cc",
     "bookmark_util.h",
   ]
   deps = [
@@ -37,7 +35,6 @@ source_set("bookmarks") {
 source_set("safari_data_importer") {
   sources = [
     "safari_data_import_client.h",
-    "safari_data_importer.cc",
     "safari_data_importer.h",
   ]
 

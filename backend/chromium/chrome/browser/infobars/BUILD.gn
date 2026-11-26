@@ -13,7 +13,6 @@ source_set("infobars") {
 
   sources = [
     "confirm_infobar_creator.cc",
-    "infobar_responder.cc",
     "simple_alert_infobar_creator.cc",
   ]
 

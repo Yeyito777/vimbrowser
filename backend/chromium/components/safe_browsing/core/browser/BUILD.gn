@@ -124,7 +124,6 @@ source_set("token_fetcher") {
 
 source_set("download_check_result") {
   sources = [
-    "download_check_result.cc",
     "download_check_result.h",
   ]
 }

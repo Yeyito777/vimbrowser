@@ -6,7 +6,6 @@ import("//chrome/version.gni")
 
 source_set("icon_transcoder") {
   sources = [
-    "svg_icon_transcoder.cc",
     "svg_icon_transcoder.h",
   ]
 

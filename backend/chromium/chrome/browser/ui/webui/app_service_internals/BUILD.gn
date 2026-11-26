@@ -11,9 +11,7 @@ mojom("mojo_bindings") {
 
 source_set("app_service_internals") {
   sources = [
-    "app_service_internals_page_handler_impl.cc",
     "app_service_internals_page_handler_impl.h",
-    "app_service_internals_ui.cc",
     "app_service_internals_ui.h",
   ]
 

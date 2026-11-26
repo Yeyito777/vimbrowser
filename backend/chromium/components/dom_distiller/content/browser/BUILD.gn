@@ -10,7 +10,6 @@ static_library("browser") {
   sources = [
     "distillability_driver.cc",
     "distillability_driver.h",
-    "distillable_page_utils.cc",
     "distillable_page_utils.h",
     "distiller_javascript_service_impl.cc",
     "distiller_javascript_service_impl.h",
@@ -22,7 +21,6 @@ static_library("browser") {
     "distiller_referrer_throttle.h",
     "dom_distiller_viewer_source.cc",
     "dom_distiller_viewer_source.h",
-    "uma_helper.cc",
     "uma_helper.h",
   ]
 

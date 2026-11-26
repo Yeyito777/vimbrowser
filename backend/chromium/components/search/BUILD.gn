@@ -8,7 +8,6 @@ static_library("search") {
     "ntp_features.h",
     "search.cc",
     "search.h",
-    "search_provider_observer.cc",
     "search_provider_observer.h",
   ]
 

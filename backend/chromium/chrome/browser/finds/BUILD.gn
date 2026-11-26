@@ -4,7 +4,6 @@
 
 static_library("finds") {
   sources = [
-    "finds_service_factory.cc",
     "finds_service_factory.h",
   ]
 

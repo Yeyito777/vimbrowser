@@ -10,7 +10,6 @@ source_set("storage") {
     "accessibility_annotator_backend.h",
     "accessibility_annotator_database.cc",
     "accessibility_annotator_database.h",
-    "intent_table.cc",
     "intent_table.h",
   ]
 

@@ -11,15 +11,12 @@ static_library("browser") {
     "autofill_annotations_provider.h",
     "media_transcript_provider.cc",
     "media_transcript_provider.h",
-    "page_content_metadata_observer.cc",
     "page_content_metadata_observer.h",
     "page_content_proto_provider.cc",
     "page_content_proto_provider.h",
     "page_content_proto_util.cc",
     "page_content_proto_util.h",
-    "page_text_dump_result.cc",
     "page_text_dump_result.h",
-    "page_text_observer.cc",
     "page_text_observer.h",
   ]
 

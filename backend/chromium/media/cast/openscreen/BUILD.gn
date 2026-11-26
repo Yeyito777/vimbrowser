@@ -11,7 +11,7 @@ visibility = [
 
 source_set("config_conversions") {
   public = [ "config_conversions.h" ]
-  sources = [ "config_conversions.cc" ]
+  sources = []
   public_deps = [
     "//media",
     "//third_party/openscreen/src/cast/streaming:streaming_configs",

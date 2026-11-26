@@ -23,7 +23,7 @@ source_set("lib") {
 }
 
 source_set("crashpad_handler_main") {
-  sources = [ "crashpad_handler_main.cc" ]
+  sources = []
 
   deps = [
     "//base:debugging_buildflags",
@@ -100,7 +100,7 @@ if (is_mac || is_linux || is_chromeos) {
   # We build a chromium-specific crashpad_handler executable so that we can
   # define custom UserStreamDataSources.
   executable("chrome_crashpad_handler") {
-    sources = [ "chrome_crashpad_handler.cc" ]
+    sources = []
 
     deps = [
       ":crashpad_handler_main",

@@ -19,7 +19,6 @@ source_set("impl") {
   sources = [
     "projects_panel_state_controller.cc",
     "projects_prefs.cc",
-    "projects_utils.cc",
   ]
 
   public_deps = [ ":projects" ]

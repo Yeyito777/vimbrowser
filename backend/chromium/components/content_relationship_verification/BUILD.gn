@@ -4,9 +4,7 @@
 
 source_set("content_relationship_verification") {
   sources = [
-    "digital_asset_links_handler.cc",
     "digital_asset_links_handler.h",
-    "response_header_verifier.cc",
     "response_header_verifier.h",
   ]
 

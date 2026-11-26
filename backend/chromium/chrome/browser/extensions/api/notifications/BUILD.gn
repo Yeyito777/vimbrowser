@@ -13,7 +13,6 @@ source_set("notifications") {
     "extension_notification_display_helper.h",
     "extension_notification_display_helper_factory.cc",
     "extension_notification_display_helper_factory.h",
-    "extension_notification_handler.cc",
     "extension_notification_handler.h",
   ]
 

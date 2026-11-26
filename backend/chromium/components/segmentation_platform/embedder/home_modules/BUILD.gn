@@ -34,7 +34,6 @@ static_library("home_modules") {
 
 source_set("constants") {
   sources = [
-    "constants.cc",
     "constants.h",
   ]
 

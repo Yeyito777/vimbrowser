@@ -62,9 +62,7 @@ source_set("collaboration_finder") {
 
 static_library("comments_internal") {
   sources = [
-    "comments/comments_service_impl.cc",
     "comments/comments_service_impl.h",
-    "comments/empty_comments_service.cc",
     "comments/empty_comments_service.h",
   ]
 

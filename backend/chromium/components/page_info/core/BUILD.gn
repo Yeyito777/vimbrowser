@@ -24,11 +24,9 @@ static_library("core") {
     "merchant_trust_validation.h",
     "page_info_action.cc",
     "page_info_action.h",
-    "page_info_history_data_source.cc",
     "page_info_history_data_source.h",
     "page_info_types.cc",
     "page_info_types.h",
-    "privacy_policy_insights_service.cc",
     "privacy_policy_insights_service.h",
   ]
 

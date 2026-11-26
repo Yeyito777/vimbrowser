@@ -77,7 +77,6 @@ source_set("chrome_web_authentication_delegate") {
 
 source_set("local_credential_management") {
   sources = [
-    "local_credential_management.cc",
     "local_credential_management.h",
   ]
 

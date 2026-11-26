@@ -96,7 +96,6 @@ source_set("impl") {
     "auto_picture_in_picture_tab_strip_observer_helper.cc",
     "auto_pip_setting_overlay_view.cc",
     "auto_pip_setting_view.cc",
-    "picture_in_picture_input_protector.cc",
     "picture_in_picture_occlusion_observer.cc",
     "picture_in_picture_occlusion_tracker.cc",
     "picture_in_picture_occlusion_tracker_observer.cc",

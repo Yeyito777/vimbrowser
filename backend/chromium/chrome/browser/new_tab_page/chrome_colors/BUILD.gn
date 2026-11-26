@@ -29,7 +29,7 @@ source_set("chrome_colors") {
 }
 
 executable("generate_colors_info") {
-  sources = [ "generate_colors_info.cc" ]
+  sources = []
   deps = [
     ":selected_colors_info",
 

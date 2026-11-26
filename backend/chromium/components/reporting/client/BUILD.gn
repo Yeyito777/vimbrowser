@@ -22,7 +22,6 @@ static_library("report_queue_configuration") {
 
 static_library("report_queue_factory") {
   sources = [
-    "report_queue_factory.cc",
     "report_queue_factory.h",
   ]
 

@@ -452,7 +452,6 @@ source_set("profiles_extra_parts_impl") {
 
 source_set("profile_downloader") {
   sources = [
-    "profile_downloader.cc",
     "profile_downloader.h",
     "profile_downloader_delegate.h",
   ]

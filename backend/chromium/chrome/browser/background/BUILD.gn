@@ -31,7 +31,7 @@ source_set("background") {
 }
 
 source_set("impl") {
-  sources = [ "background_contents.cc" ]
+  sources = []
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 

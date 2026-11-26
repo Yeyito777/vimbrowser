@@ -30,7 +30,7 @@ mojom("mojo_bindings") {
         "//chrome/browser/web_applications/web_app_constants.h",
       ]
       traits_sources =
-          [ "//chrome/browser/ui/webui/app_home/app_home_mojom_traits.cc" ]
+          []
 
       traits_public_deps = [
         "//base",

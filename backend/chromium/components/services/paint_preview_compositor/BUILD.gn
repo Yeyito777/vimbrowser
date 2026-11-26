@@ -10,11 +10,8 @@ assert(use_blink,
 
 static_library("paint_preview_compositor") {
   sources = [
-    "paint_preview_compositor_collection_impl.cc",
     "paint_preview_compositor_collection_impl.h",
-    "paint_preview_compositor_impl.cc",
     "paint_preview_compositor_impl.h",
-    "paint_preview_frame.cc",
     "paint_preview_frame.h",
   ]
 

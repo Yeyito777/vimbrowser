@@ -14,7 +14,6 @@ static_library("strings") {
 if (use_blink) {
   static_library("files_scan_data") {
     sources = [
-      "files_scan_data.cc",
       "files_scan_data.h",
     ]
     deps = [

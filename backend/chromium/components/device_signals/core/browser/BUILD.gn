@@ -26,10 +26,8 @@ static_library("browser") {
     "file_system_signals_collector.cc",
     "metrics_utils.cc",
     "pref_names.cc",
-    "settings_signals_collector.cc",
     "signals_aggregator_impl.cc",
     "signals_types.cc",
-    "user_context.cc",
     "user_permission_service_impl.cc",
   ]
 

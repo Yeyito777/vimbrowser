@@ -11,7 +11,7 @@ source_set("assist_ranker") {
 }
 
 source_set("impl") {
-  sources = [ "assist_ranker_service_factory.cc" ]
+  sources = []
   deps = [
     ":assist_ranker",
     "//chrome/browser:browser_process",

@@ -54,7 +54,6 @@ source_set("feedback_impl") {
     "feedback_dialog_utils.cc",
     "feedback_uploader_chrome.cc",
     "feedback_uploader_factory_chrome.cc",
-    "report_unsafe_site_dialog_views.cc",
     "report_unsafe_site_dialog_views.h",
     "show_feedback_page.cc",
     "system_logs/chrome_system_logs_fetcher.cc",

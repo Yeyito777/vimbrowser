@@ -366,7 +366,6 @@ if (is_win || is_mac || is_linux) {
 
   source_set("constants_prod") {
     sources = [
-      "constants_prod.cc",
       "external_constants_prod.cc",
     ]
 
@@ -433,10 +432,8 @@ if (is_win || is_mac || is_linux) {
 
   source_set("tagging") {
     sources = [
-      "certificate_tag.cc",
       "certificate_tag.h",
       "certificate_tag_internal.h",
-      "tag.cc",
       "tag.h",
     ]
 
@@ -449,21 +446,15 @@ if (is_win || is_mac || is_linux) {
       "constants.h",
       "enum_traits.h",
       "ipc/ipc_names.h",
-      "ipc/ipc_support.cc",
       "ipc/ipc_support.h",
       "ipc/update_service_dialer.h",
-      "ipc/update_service_proxy.cc",
       "ipc/update_service_proxy.h",
       "ipc/update_service_proxy_impl.h",
-      "ipc/update_service_proxy_mojo.cc",
       "ipc/update_service_proxy_mojo.h",
       "registration_data.h",
       "service_proxy_factory.h",
-      "update_service.cc",
       "update_service.h",
-      "updater_scope.cc",
       "updater_scope.h",
-      "util/util.cc",
       "util/util.h",
     ]
 
@@ -483,11 +474,7 @@ if (is_win || is_mac || is_linux) {
 
     if (is_linux) {
       sources += [
-        "ipc/ipc_names_linux.cc",
-        "ipc/update_service_dialer_linux.cc",
-        "linux/ipc_constants.cc",
         "linux/ipc_constants.h",
-        "util/linux_util.cc",
         "util/linux_util.h",
       ]
     }
@@ -510,10 +497,8 @@ if (is_win || is_mac || is_linux) {
 
     if (is_posix) {
       sources += [
-        "ipc/update_service_dialer_posix.cc",
         "ipc/update_service_dialer_posix.h",
         "posix/setup.h",
-        "util/posix_util.cc",
         "util/posix_util.h",
       ]
     }

@@ -39,7 +39,6 @@ static_library("sentencepiece") {
   sources = [
     "src/src/bpe_model.cc",
     "src/src/bpe_model.h",
-    "src/src/builder.cc",
     "src/src/builder.h",
     "src/src/char_model.cc",
     "src/src/char_model.h",
@@ -59,7 +58,6 @@ static_library("sentencepiece") {
     "src/src/sentencepiece_processor.cc",
     "src/src/sentencepiece_processor.h",
     "src/src/spec_parser.h",
-    "src/src/unicode_script.cc",
     "src/src/unicode_script.h",
     "src/src/unicode_script_map.h",
     "src/src/unigram_model.cc",

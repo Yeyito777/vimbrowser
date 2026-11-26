@@ -27,7 +27,6 @@ source_set("anonymous_tokens_public_key_client") {
 
 source_set("anonymous_tokens_rsa_bssa_client") {
   sources = [
-    "src/anonymous_tokens/cpp/client/anonymous_tokens_rsa_bssa_client.cc",
     "src/anonymous_tokens/cpp/client/anonymous_tokens_rsa_bssa_client.h",
   ]
 
@@ -64,7 +63,6 @@ source_set("anonymous_tokens_redemption_client") {
 
 source_set("anonymous_tokens_pb_openssl_converters") {
   sources = [
-    "src/anonymous_tokens/cpp/crypto/anonymous_tokens_pb_openssl_converters.cc",
     "src/anonymous_tokens/cpp/crypto/anonymous_tokens_pb_openssl_converters.h",
   ]
 
@@ -196,7 +194,6 @@ source_set("verifier") {
 
 source_set("rsa_ssa_pss_verifier") {
   sources = [
-    "src/anonymous_tokens/cpp/crypto/rsa_ssa_pss_verifier.cc",
     "src/anonymous_tokens/cpp/crypto/rsa_ssa_pss_verifier.h",
   ]
   public_configs = [ ":anonymous_tokens_config" ]

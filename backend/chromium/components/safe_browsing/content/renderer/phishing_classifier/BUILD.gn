@@ -10,9 +10,7 @@ import("//third_party/libprotobuf-mutator/fuzzable_proto_library.gni")
 if (safe_browsing_mode != 0) {
   source_set("phishing_classifier") {
     sources = [
-      "features.cc",
       "features.h",
-      "murmurhash3_util.cc",
       "murmurhash3_util.h",
       "phishing_classifier.cc",
       "phishing_classifier.h",

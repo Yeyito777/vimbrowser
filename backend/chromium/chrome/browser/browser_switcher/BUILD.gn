@@ -38,12 +38,6 @@ source_set("impl") {
 
   if (is_win || is_mac || is_linux) {
     sources += [
-      "browser_switcher_navigation_throttle.cc",
-      "browser_switcher_prefs.cc",
-      "browser_switcher_service.cc",
-      "browser_switcher_service_factory.cc",
-      "browser_switcher_sitelist.cc",
-      "ieem_sitelist_parser.cc",
     ]
     deps += [
       "//chrome/browser/preloading/prefetch/no_state_prefetch",

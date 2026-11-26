@@ -57,7 +57,6 @@ source_set("public") {
 
 source_set("ui") {
   sources = [
-    "skills_dialog_launcher.cc",
     "skills_update_observer.cc",
     "skills_update_observer.h",
   ]

@@ -13,7 +13,6 @@ source_set("structured") {
   sources = [
     "key_data_prefs_delegate.cc",
     "key_data_prefs_delegate.h",
-    "key_data_provider_file.cc",
     "key_data_provider_file.h",
     "key_data_provider_prefs.cc",
     "key_data_provider_prefs.h",

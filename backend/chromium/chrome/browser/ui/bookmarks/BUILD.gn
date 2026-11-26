@@ -58,7 +58,6 @@ source_set("impl") {
     "bookmark_utils.cc",
     "bookmark_utils_desktop.cc",
     "recently_used_folders_combo_model.cc",
-    "test_bookmark_navigation_wrapper.cc",
   ]
 
   deps = [

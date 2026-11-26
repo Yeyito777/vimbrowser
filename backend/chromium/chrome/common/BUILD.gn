@@ -352,7 +352,6 @@ static_library("common_lib") {
 
   if (is_linux || is_chromeos) {
     sources += [
-      "auto_start_linux.cc",
       "auto_start_linux.h",
     ]
     deps += [ "//sandbox/linux:sandbox_services" ]

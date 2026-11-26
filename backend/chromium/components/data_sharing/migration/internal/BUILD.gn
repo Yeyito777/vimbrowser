@@ -12,12 +12,8 @@ source_set("internal") {
   defines = [ "IS_DATA_SHARING_MIGRATION_IMPL=1" ]
 
   sources = [
-    "base_migratable_sync_service.cc",
-    "migratable_sync_bridge.cc",
-    "migratable_sync_service_coordinator_impl.cc",
     "migratable_sync_service_coordinator_impl.h",
     "migration_state_database.h",
-    "migration_state_database_impl.cc",
     "migration_state_database_impl.h",
   ]
 

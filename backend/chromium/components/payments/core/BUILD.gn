@@ -23,7 +23,6 @@ static_library("core") {
     "journey_logger.h",
     "payer_data.cc",
     "payer_data.h",
-    "payment_address.cc",
     "payment_address.h",
     "payment_currency_amount.cc",
     "payment_currency_amount.h",
@@ -62,10 +61,8 @@ static_library("core") {
   ]
 
   sources += [
-    "payment_options.cc",
     "payment_options.h",
     "payment_options_provider.h",
-    "payment_response.cc",
     "payment_response.h",
     "payments_profile_comparator.cc",
     "payments_profile_comparator.h",

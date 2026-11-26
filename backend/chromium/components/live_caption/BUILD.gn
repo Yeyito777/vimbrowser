@@ -7,7 +7,6 @@ import("//build/config/ui.gni")
 static_library("live_caption") {
   sources = [
     "caption_bubble_context.h",
-    "caption_bubble_context_remote.cc",
     "caption_bubble_context_remote.h",
     "caption_bubble_controller.h",
     "caption_bubble_session_observer.h",

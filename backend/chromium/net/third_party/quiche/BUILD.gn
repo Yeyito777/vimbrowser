@@ -147,7 +147,6 @@ component("blind_sign_auth") {
     "src/quiche/blind_sign_auth/blind_sign_message_response.cc",
     "src/quiche/blind_sign_auth/blind_sign_message_response.h",
     "src/quiche/blind_sign_auth/blind_sign_tracing_hooks.h",
-    "src/quiche/blind_sign_auth/cached_blind_sign_auth.cc",
     "src/quiche/blind_sign_auth/cached_blind_sign_auth.h",
     "src/quiche/blind_sign_auth/direct_task_bundle.cc",
     "src/quiche/blind_sign_auth/direct_task_bundle.h",

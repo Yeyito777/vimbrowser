@@ -39,7 +39,6 @@ static_library("core") {
 
 static_library("safety_tips") {
   sources = [
-    "safety_tip_test_utils.cc",
     "safety_tip_test_utils.h",
     "safety_tips_config.cc",
     "safety_tips_config.h",

@@ -4,9 +4,7 @@
 
 static_library("core") {
   sources = [
-    "finds_service.cc",
     "finds_service.h",
-    "finds_tab_helper.cc",
     "finds_tab_helper.h",
   ]
 

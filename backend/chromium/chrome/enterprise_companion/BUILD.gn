@@ -179,7 +179,7 @@ static_library("installer_paths") {
   ]
 
   if (is_linux) {
-    sources += [ "installer_paths_linux.cc" ]
+    sources += []
   } else if (is_mac) {
     sources += [ "installer_paths_mac.mm" ]
     frameworks = [ "Foundation.framework" ]
@@ -188,7 +188,7 @@ static_library("installer_paths") {
 
 static_library("constants_prod") {
   public = [ "global_constants.h" ]
-  sources = [ "global_constants.cc" ]
+  sources = []
   deps = [
     ":branding_header",
     ":installer_paths",

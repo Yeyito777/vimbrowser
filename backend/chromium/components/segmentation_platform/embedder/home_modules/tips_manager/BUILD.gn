@@ -21,7 +21,6 @@ source_set("public") {
 
 source_set("constants") {
   sources = [
-    "constants.cc",
     "constants.h",
   ]
 }

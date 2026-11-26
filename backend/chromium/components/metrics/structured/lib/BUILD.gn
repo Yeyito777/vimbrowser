@@ -16,16 +16,13 @@ source_set("lib") {
     "histogram_util.h",
     "key_data.cc",
     "key_data.h",
-    "key_data_file_delegate.cc",
     "key_data_file_delegate.h",
     "key_data_provider.cc",
     "key_data_provider.h",
     "key_util.cc",
     "key_util.h",
     "persistent_proto.h",
-    "persistent_proto_internal.cc",
     "persistent_proto_internal.h",
-    "resource_info.cc",
     "resource_info.h",
   ]
 

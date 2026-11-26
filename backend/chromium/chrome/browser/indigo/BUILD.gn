@@ -25,7 +25,6 @@ source_set("impl") {
   sources = [
     "indigo_alpha_rpc.cc",
     "indigo_page_action_controller.cc",
-    "indigo_script_loader.cc",
   ]
 
   deps = [

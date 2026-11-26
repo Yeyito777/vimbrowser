@@ -83,7 +83,6 @@ static_library("lzma_sdk") {
     "C/7zCrc.h",
     "C/7zCrcOpt.c",
     "C/7zDec.c",
-    "C/7zFile.c",
     "C/7zFile.h",
     "C/7zStream.c",
     "C/7zTypes.h",
@@ -100,20 +99,15 @@ static_library("lzma_sdk") {
     "C/CpuArch.h",
     "C/Delta.c",
     "C/Delta.h",
-    "C/DllSecur.c",
     "C/DllSecur.h",
-    "C/LzFind.c",
     "C/LzFind.h",
     "C/LzHash.h",
     "C/Lzma2Dec.c",
     "C/Lzma2Dec.h",
-    "C/Lzma2Enc.c",
     "C/Lzma2Enc.h",
     "C/LzmaDec.c",
     "C/LzmaDec.h",
-    "C/LzmaEnc.c",
     "C/LzmaEnc.h",
-    "C/LzmaLib.c",
     "C/LzmaLib.h",
     "C/Precomp.h",
     "C/RotateDefs.h",
@@ -135,7 +129,6 @@ static_library("lzma_sdk") {
 
 static_library("lzma_sdk_xz") {
   sources = [
-    "C/BraIA64.c",
     "C/Sha256.c",
     "C/Sha256.h",
     "C/Sha256Opt.c",
@@ -145,9 +138,7 @@ static_library("lzma_sdk_xz") {
     "C/XzCrc64.h",
     "C/XzCrc64Opt.c",
     "C/XzDec.c",
-    "C/XzEnc.c",
     "C/XzEnc.h",
-    "C/XzIn.c",
   ]
 
   if (enable_lzma_opt) {

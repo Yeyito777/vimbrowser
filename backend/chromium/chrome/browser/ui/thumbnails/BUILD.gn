@@ -21,7 +21,6 @@ source_set("thumbnails") {
     "thumbnail_scheduler_impl.h",
     "thumbnail_tab_helper.cc",
     "thumbnail_tab_helper.h",
-    "thumbnail_tracker.cc",
     "thumbnail_tracker.h",
   ]
 
