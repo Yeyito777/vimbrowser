@@ -47,20 +47,20 @@ working; everything else in Chromium is fair game. Verified with a real
 `scripts/smoke-test.sh`: 18/18 pass (IPC ready in 0.5 s) on the `fe0ab2aaf0`
 build, including the built-in PDF viewer (see "PDF regression" below).
 
-| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | after batch 4 (`92ff225ae9`) | after batch 5 (`a206de551c`) | after batch 6 (`b53fb42cd2`) | after batch 7 (`92b717267c`) | after batch 8 (`617d720340`) | after batch 9 (`c0176908aa`) | after batch 10 (`d0b4e77e8b`) | after batch 11 (`9ff8f64ac8`) | after batch 14 (`b627a789f3`) | change |
-|---|---|---|---|---|---|---|---|---|---|---|---| --- | --- |
-| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | 39,771 | 39,707 | 39,524 | 39,163 | 38,718 | 38,528 | 38,312 | 38,259 | 38,191 | **−5,231 (−12.0%)** |
-| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | 50,498 | 50,411 | 50,228 | 49,867 | 49,422 | 49,232 | 49,016 | 48,963 | 48,895 | −5,429 (−10.0%) |
-| Rust crates | 200 | 146 | 146 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | −80 (−40%) |
-| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | −6,830 (−25%) |
-| Tracked files | 371,927 | 310,635 | 310,636 | 310,638 | 310,639 | 310,641 | 310,641 | 310,641 | 310,641 | 310,641 | 310,641 | 310,642 | −61,285 (−16.5%) |
-| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | −0.11 GB |
-| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | 428.3 MB | 427.2 MB | 423.5 MB | 415.9 MB | 415.9 MB | 415.9 MB | 415.9 MB | 415.9 MB | 414.5 MB | −12.5% |
-| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | 304 MB | 303 MB | 301 MB | 297 MB | 297 MB | 297 MB | 297 MB | 297 MB | 296 MB | −10.8% |
+| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | after batch 4 (`92ff225ae9`) | after batch 5 (`a206de551c`) | after batch 6 (`b53fb42cd2`) | after batch 7 (`92b717267c`) | after batch 8 (`617d720340`) | after batch 9 (`c0176908aa`) | after batch 10 (`d0b4e77e8b`) | after batch 11 (`9ff8f64ac8`) | after batch 14 (`b627a789f3`) | after batch 15 (`28f0393ae4`) | change |
+|---|---|---|---|---|---|---|---|---|---|---|---| --- | --- | --- |
+| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | 39,771 | 39,707 | 39,524 | 39,163 | 38,718 | 38,528 | 38,312 | 38,259 | 38,191 | 38,124 | **−5,298 (−12.2%)** |
+| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | 50,498 | 50,411 | 50,228 | 49,867 | 49,422 | 49,232 | 49,016 | 48,963 | 48,895 | 48,828 | −5,496 (−10.1%) |
+| Rust crates | 200 | 146 | 146 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | −80 (−40%) |
+| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | −6,830 (−25%) |
+| Tracked files | 371,927 | 310,635 | 310,636 | 310,638 | 310,639 | 310,641 | 310,641 | 310,641 | 310,641 | 310,641 | 310,641 | 310,642 | 310,643 | −61,284 (−16.5%) |
+| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | −0.11 GB |
+| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | 428.3 MB | 427.2 MB | 423.5 MB | 415.9 MB | 415.9 MB | 415.9 MB | 415.9 MB | 415.9 MB | 414.5 MB | 413.5 MB | −12.7% |
+| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | 304 MB | 303 MB | 301 MB | 297 MB | 297 MB | 297 MB | 297 MB | 297 MB | 296 MB | 296 MB | −10.8% |
 
 Counts are from `scripts/debloat-graph-stats.py`, measured after every
 commit (no estimates). Compared with `main`, the whole branch is now
-44,759 → 38,191 C/C++ compiles (−14.7%) and 200 → 120 Rust crates (−40%).
+44,759 → 38,124 C/C++ compiles (−14.8%) and 200 → 120 Rust crates (−40%).
 
 ### What phase 2 removed (one commit each, newest last)
 
@@ -95,6 +95,7 @@ commit (no estimates). Compared with `main`, the whole branch is now
 | **Batch 12** `f2d5f8e032`, `aaeb405753`, `9ebf6843b6` | Fix, no cut: DevTools windows and an `https://` start URL create Chrome-style `Browser` windows, and the Gemini cut had left the actor-overlay view null there (segfault on the first tab), and the Lens cut left the Lens entry-point controller null for menus that call it unchecked. Both fixed; the smoke test now also covers the native file chooser and opening DevTools (21 checks) | 0 |
 | **Batch 13** `7d284043d5`…`4239e5cc58` (net zero) | First browser-UI cut attempt, reverted: Safety Hub, vertical tabs and the saved-tab-groups UI each cascade into objects that the tab/browser-window feature hubs or `BrowserView` construct for Chrome-style windows (DevTools), so removing them means stubbing live view/controller classes for 10–26 sources each. Smoke test now 22 checks (https start URL added) | 0 |
 | **Batch 14** `b627a789f3` | Sync: the sync service factory returns no service (vimbrowser already ran with `--disable-sync`), so the sync engine and service layers (68 sources: `SyncServiceImpl`, Chrome's sync client and controller builder, the data-type manager and extension data-type controllers, the engine's scheduler, commit and get-updates code, the HTTP bridge and loopback server) are not built. The model/protocol layers stay because per-feature sync bridges (bookmarks, passwords, prefs…) subclass them. Prefs registration unchanged | −68 |
+| **Batch 15** `28f0393ae4` | Sign-in: the Dice/Mirror sign-in header throttle and URL-loader proxy, the Google-accounts private API host (its interface stays registered so renderers are not killed), the OIDC/profile-token enterprise sign-in interceptors and profile-management throttles, about-signin-internals and the sign-in metrics provider are not created; `SigninViewController` keeps its lifetime (Chrome-style windows own one) but its show/sign-out entry points are no-ops; the profile picker window is replaced by no-op static stubs. The sign-in dialogs and WebUIs (profile picker, customization, history-sync opt-in, sign-out confirmation, email confirmation, sign-in error, managed-user notice) and the profile management flow controllers go with them. IdentityManager, the sign-in client, the reconcilor and all pref registration stay, because much live Chrome code (app menu, password manager, bookmarks, profile attributes) still asks them | −67 |
 
 How the code cuts (rather than flag flips) were made safe: each candidate
 was checked by symbol-level link reachability over the built objects
