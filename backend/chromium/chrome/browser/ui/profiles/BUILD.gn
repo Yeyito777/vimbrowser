@@ -99,7 +99,6 @@ source_set("impl") {
     if (enable_dice_support) {
       sources += [
         "batch_upload_ui_delegate.cc",
-        "signin_intercept_first_run_experience_dialog.cc",
         "signin_intercept_first_run_experience_dialog.h",
       ]
 

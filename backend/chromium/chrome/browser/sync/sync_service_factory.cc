@@ -338,7 +338,6 @@ SyncServiceFactory::SyncServiceFactory()
   // when it is shut down.  Specify those dependencies here to build the proper
   // destruction order. Note that some of the dependencies are listed here but
   // actually plumbed in ChromeSyncClient, which this factory constructs.
-  DependsOn(AboutSigninInternalsFactory::GetInstance());
   DependsOn(AccessibilityAnnotatorBackendFactory::GetInstance());
   DependsOn(autofill::AccountSettingServiceFactory::GetInstance());
   DependsOn(AccountBookmarkSyncServiceFactory::GetInstance());

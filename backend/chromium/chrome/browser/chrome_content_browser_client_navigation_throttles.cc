@@ -353,12 +353,7 @@ void CreateAndAddChromeThrottlesForNavigation(
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
   WebAppSettingsNavigationThrottle::MaybeCreateAndAdd(registry);
-  profile_management::ProfileManagementNavigationThrottle::MaybeCreateAndAdd(
-      registry);
-  profile_management::OidcAuthResponseCaptureNavigationThrottle::
-      MaybeCreateAndAdd(registry);
-
-  ManagedProfileRequiredNavigationThrottle::MaybeCreateAndAdd(registry);
+  // vimbrowser: no enterprise profile-management / OIDC sign-in throttles.
 
   if (base::FeatureList::IsEnabled(
           enterprise::webstore::kChromeWebStoreNavigationThrottle)) {

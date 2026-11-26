@@ -723,8 +723,7 @@ void ChromeMetricsServiceClient::RegisterMetricsServiceProviders() {
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
 
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<ChromeSigninAndSyncStatusMetricsProvider>());
+  // vimbrowser: no sign-in/sync status metrics provider (no sign-in).
   // ChromeOS uses ChromeOSFamilyLinkUserMetricsProvider to categorize the user
   // based on Family Link user type.
   metrics_service_->RegisterMetricsProvider(

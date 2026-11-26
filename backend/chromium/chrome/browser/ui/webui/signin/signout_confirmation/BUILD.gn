@@ -27,8 +27,6 @@ source_set("signout_confirmation") {
 
 source_set("signout_confirmation_impl") {
   sources = [
-    "signout_confirmation_handler.cc",
-    "signout_confirmation_ui.cc",
   ]
 
   deps = [

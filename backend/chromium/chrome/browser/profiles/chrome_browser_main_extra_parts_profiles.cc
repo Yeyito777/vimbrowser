@@ -540,7 +540,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   // ---------------------------------------------------------------------------
   // Common factory registrations (Please keep this list ordered without taking
   // into consideration buildflags, repeating buildflags is ok):
-  AboutSigninInternalsFactory::GetInstance();
   AboutThisSiteServiceFactory::GetInstance();
   AccessibilityAnnotatorBackendFactory::GetInstance();
   AccessibilityLabelsServiceFactory::GetInstance();
@@ -670,7 +669,6 @@ void ChromeBrowserMainExtraPartsProfiles::
       PersonalCollaborationDataServiceFactory::GetInstance();
   DependencyParserModelLoaderFactory::GetInstance();
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
-  DiceResponseHandlerFactory::GetInstance();
   DiceWebSigninInterceptorFactory::GetInstance();
 #endif
   BtmBrowserSigninDetectorFactory::GetInstance();
@@ -889,7 +887,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   policy::UserFmRegistrationTokenUploaderFactory::GetInstance();
   policy::UserPolicySigninServiceFactory::GetInstance();
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  policy::UserPolicyOidcSigninServiceFactory::GetInstance();
 #endif
   PredictionModelHandlerProviderFactory::GetInstance();
   PredictionServiceFactory::GetInstance();
@@ -909,8 +906,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   ProfileStatisticsFactory::GetInstance();
 #endif
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  ProfileTokenWebSigninInterceptorFactory::GetInstance();
-  OidcAuthenticationSigninInterceptorFactory::GetInstance();
 #endif
   PromoServiceFactory::GetInstance();
   ProtocolHandlerRegistryFactory::GetInstance();

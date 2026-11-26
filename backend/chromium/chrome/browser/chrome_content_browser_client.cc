@@ -5007,14 +5007,8 @@ ChromeContentBrowserClient::CreateURLLoaderThrottles(
       request.destination, frame_tree_node_id));
 #endif
 
-  auto delegate =
-      std::make_unique<signin::HeaderModificationDelegateImpl>(profile);
-
-  auto signin_throttle =
-      signin::URLLoaderThrottle::MaybeCreate(std::move(delegate), wc_getter);
-  if (signin_throttle) {
-    result.push_back(std::move(signin_throttle));
-  }
+  // vimbrowser: no Google sign-in, so no Dice/Mirror sign-in header
+  // throttle.
 
   return result;
 }
@@ -5433,9 +5427,7 @@ void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
   }
 #endif
 
-  signin::ProxyingURLLoaderFactory::MaybeProxyRequest(
-      frame, type == URLLoaderFactoryType::kNavigation, request_initiator,
-      isolation_info, factory_builder);
+  // vimbrowser: no sign-in header proxying (no Google sign-in).
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
   if (disable_secure_dns) {

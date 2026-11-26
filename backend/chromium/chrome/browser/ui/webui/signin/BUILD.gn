@@ -44,7 +44,6 @@ source_set("signin_utils") {
 
 source_set("signin_utils_impl") {
   sources = [
-    "signin_url_utils.cc",
     "signin_utils.cc",
   ]
 
@@ -131,7 +130,6 @@ source_set("signin") {
 
 source_set("signin_impl") {
   sources = [
-    "signin_web_dialog_ui.cc",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
@@ -174,10 +172,6 @@ source_set("signin_impl") {
     "history_sync_optin_helper.cc",
     "history_sync_optin_service.cc",
     "history_sync_optin_service_factory.cc",
-    "signin_email_confirmation_dialog.cc",
-    "signin_email_confirmation_ui.cc",
-    "signin_error_handler.cc",
-    "signin_error_ui.cc",
     "turn_sync_on_helper.cc",
     "turn_sync_on_helper_delegate_impl.cc",
     "turn_sync_on_helper_policy_fetch_tracker.cc",
@@ -198,8 +192,6 @@ source_set("signin_impl") {
 
   if (is_win || is_mac || is_linux) {
     sources += [
-      "history_sync_optin/history_sync_optin_handler.cc",
-      "history_sync_optin/history_sync_optin_ui.cc",
     ]
     deps += [
       "//chrome/browser/resources/signin/history_sync_optin:resources_grit",
@@ -313,12 +305,6 @@ source_set("profile") {
 
 source_set("profile_impl") {
   sources = [
-    "managed_user_profile_notice_handler.cc",
-    "managed_user_profile_notice_ui.cc",
-    "profile_customization_handler.cc",
-    "profile_customization_ui.cc",
-    "profile_picker_handler.cc",
-    "profile_picker_ui.cc",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]

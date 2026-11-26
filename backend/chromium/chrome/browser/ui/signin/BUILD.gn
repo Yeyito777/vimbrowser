@@ -50,10 +50,7 @@ source_set("signin") {
 
 source_set("impl") {
   sources = [
-    "signin_modal_dialog.cc",
-    "signin_modal_dialog_impl.cc",
     "signin_view_controller.cc",
-    "signin_view_controller_delegate.cc",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
@@ -96,7 +93,6 @@ source_set("impl") {
 
   if (enable_dice_support) {
     sources += [
-      "chrome_signout_confirmation_prompt.cc",
       "dice_migration_service.cc",
       "dice_web_signin_interceptor_delegate.cc",
       "promos/bubble_signin_promo_delegate.cc",
