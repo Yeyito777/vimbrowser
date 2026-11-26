@@ -206,5 +206,30 @@ check "devtools window (Ctrl+Shift+I)" devtools_open
 sleep 3
 check "browser alive after devtools" kill -0 "${browser_pid}"
 check "browser still alive" kill -0 "${browser_pid}"
+# Second launch with an https start URL: this opens a Chrome-style Browser at
+# startup (a cut once left a null view there and the browser segfaulted on its
+# first tab before any IPC was possible).
+https_start() {
+  local prof2 pid2 ok=1
+  prof2=$(mktemp -d /tmp/vimbrowser-smoke-profile2.XXXXXX)
+  (cd "${build_dir}/Release" && VIMBROWSER_PROFILE_DIR="${prof2}" \
+     VIMBROWSER_IPC="${prof2}/ipc.sock" exec setsid ./vimbrowser --disable-gpu \
+     --profile-dir="${prof2}" "https://example.com/") \
+    > "${out_dir}/browser-https-start.log" 2>&1 &
+  pid2=$!
+  for _ in $(seq 1 40); do
+    [[ -S "${prof2}/ipc.sock" ]] && VIMBROWSER_IPC="${prof2}/ipc.sock" \
+      timeout 5 "${ipc_bin}" status >/dev/null 2>&1 && break
+    kill -0 "${pid2}" 2>/dev/null || break
+    sleep 0.5
+  done
+  sleep 4
+  kill -0 "${pid2}" 2>/dev/null && ok=0
+  kill -TERM -- "-${pid2}" 2>/dev/null; sleep 1; kill -KILL -- "-${pid2}" 2>/dev/null
+  rm -rf "${prof2}"
+  [[ "${ok}" == 0 ]] || { echo "browser died; see browser-https-start.log"; return 1; }
+}
+check "startup with https URL (Chrome-style browser)" https_start
+
 log "RESULT ${pass} passed, ${fail} failed; IPC-ready ${ready_ms} ms; artifacts in ${out_dir}"
 [[ "${fail}" == 0 ]]
