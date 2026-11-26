@@ -92,6 +92,7 @@ commit (no estimates). Compared with `main`, the whole branch is now
 | **Batch 9** `4ae025b4cf`, `c0176908aa` | Same sweep over the 123 component/extension/PDF subtrees CEF links directly: 190 link-dead sources out (optimization-guide on-device code, unused TFLite builtin-op registrations, pdfium/fpdfsdk leftovers, metrics, policy, gcm, …); Bluetooth, viz and openscreen sources restored because Blink/device code references them | −190 |
 | **Batch 10** `a13f2e59f0`, `d0b4e77e8b` | Sweep of the lower layers (content, ui, services, media, gpu, mojo, cc) with the symbol index widened to device/media/gpu/cc/net/storage/mojo/pdf/Blink; third_party excluded (ANGLE/Vulkan ship as separate libraries); openscreen and a mojo typemap source restored for third-party/generated callers | −216 |
 | **Batch 11** `5b6b2dae31`, `9ff8f64ac8` | Blink sweep: 53 link-dead sources (leftovers of the removed modules); the code-cache and V8-snapshot generator entry points stay because build-time generators link them. Last sweep: further passes yield too little | −53 |
+| **Batch 12** `f2d5f8e032`, `aaeb405753`, `9ebf6843b6` | Fix, no cut: DevTools windows and an `https://` start URL create Chrome-style `Browser` windows, and the Gemini cut had left the actor-overlay view null there (segfault on the first tab), and the Lens cut left the Lens entry-point controller null for menus that call it unchecked. Both fixed; the smoke test now also covers the native file chooser and opening DevTools (21 checks) | 0 |
 
 How the code cuts (rather than flag flips) were made safe: each candidate
 was checked by symbol-level link reachability over the built objects
@@ -336,6 +337,14 @@ new or wiped out dirs and branch switches. It's wired in but I haven't
 timed it.
 
 ## Risky or broken
+
+- **Chrome-style windows are in use.** vimbrowser's page views are Alloy-style,
+  but DevTools popups (and a browser started with an `https://` URL argument)
+  run in Chrome-style windows with Chrome's real `Browser`/`BrowserView`.
+  Earlier notes that "vimbrowser never creates Chrome browser windows" were
+  wrong; every cut since is checked by opening DevTools in the smoke test.
+  For the same reason Chrome's browser-window UI (`chrome/browser/ui`) cannot
+  be removed wholesale.
 
 - **Chromium test targets no longer build.** Their sources were deleted; the
   production `libcef`/CEF build is unaffected. Restore any file with
