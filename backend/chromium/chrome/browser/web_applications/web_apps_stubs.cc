@@ -415,4 +415,6 @@ WebAppRegistrar::GetAllAppsControllingUrl(
 
 namespace apps {
 ShareTarget::~ShareTarget() = default;
+ShareTarget::Params::~Params() = default;
+ShareTarget::Files::~Files() = default;
 }  // namespace apps
