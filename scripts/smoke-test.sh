@@ -191,6 +191,20 @@ PY
 }
 check "pdf page rendered" pdf_painted
 
+# DevTools opens in a Chrome-style window (a real Chrome Browser/BrowserView),
+# the path that exercises Chrome's browser-window UI code.
+devtools_open() {
+  ipc key ctrl+shift+i >/dev/null || return 1
+  for _ in $(seq 1 30); do
+    m=$(ipc status 2>/dev/null | grep -o '"mode":"[^"]*"')
+    [[ "${m}" == *DEV* ]] && return 0
+    sleep 0.5
+  done
+  echo "status mode: ${m:-<none>}"; return 1
+}
+check "devtools window (Ctrl+Shift+I)" devtools_open
+sleep 3
+check "browser alive after devtools" kill -0 "${browser_pid}"
 check "browser still alive" kill -0 "${browser_pid}"
 log "RESULT ${pass} passed, ${fail} failed; IPC-ready ${ready_ms} ms; artifacts in ${out_dir}"
 [[ "${fail}" == 0 ]]
