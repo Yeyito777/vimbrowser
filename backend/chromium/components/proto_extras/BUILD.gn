@@ -7,7 +7,7 @@ import("//third_party/protobuf/proto_library.gni")
 
 if (current_toolchain == host_toolchain) {
   executable("proto_extras_plugin") {
-    sources = []
+    sources = [ "proto_extras_plugin.cc" ]
     deps = [
       ":proto_extras_options_proto",
       "//base",
@@ -48,7 +48,7 @@ group("proto_extras_options") {
 
 source_set("proto_extras_lib") {
   public = [ "proto_extras_lib.h" ]
-  sources = []
+  sources = [ "proto_extras_lib.cc" ]
   public_deps = [
     "//base",
     "//third_party/protobuf:protobuf_lite",
