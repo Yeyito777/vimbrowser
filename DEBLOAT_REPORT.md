@@ -47,20 +47,20 @@ working; everything else in Chromium is fair game. Verified with a real
 `scripts/smoke-test.sh`: 18/18 pass (IPC ready in 0.5 s) on the `fe0ab2aaf0`
 build, including the built-in PDF viewer (see "PDF regression" below).
 
-| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | after batch 4 (`92ff225ae9`) | after batch 5 (`a206de551c`) | after batch 6 (`b53fb42cd2`) | after batch 7 (`92b717267c`) | after batch 8 (`617d720340`) | change |
-|---|---|---|---|---|---|---|---|---|---|
-| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | 39,771 | 39,707 | 39,524 | 39,163 | 38,718 | **−4,704 (−10.8%)** |
-| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | 50,498 | 50,411 | 50,228 | 49,867 | 49,422 | −4,902 (−9.0%) |
-| Rust crates | 200 | 146 | 146 | 120 | 120 | 120 | 120 | 120 | −80 (−40%) |
-| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | −6,830 (−25%) |
-| Tracked files | 371,927 | 310,635 | 310,636 | 310,638 | 310,639 | 310,641 | 310,641 | 310,641 | −61,286 (−16.5%) |
-| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | −0.11 GB |
-| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | 428.3 MB | 427.2 MB | 423.5 MB | 415.9 MB | 415.9 MB | −12.2% |
-| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | 304 MB | 303 MB | 301 MB | 297 MB | 297 MB | −10.5% |
+| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | after batch 4 (`92ff225ae9`) | after batch 5 (`a206de551c`) | after batch 6 (`b53fb42cd2`) | after batch 7 (`92b717267c`) | after batch 8 (`617d720340`) | after batch 9 (`c0176908aa`) | change |
+|---|---|---|---|---|---|---|---|---|---|---|
+| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | 39,771 | 39,707 | 39,524 | 39,163 | 38,718 | 38,528 | **−4,894 (−11.3%)** |
+| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | 50,498 | 50,411 | 50,228 | 49,867 | 49,422 | 49,232 | −5,092 (−9.4%) |
+| Rust crates | 200 | 146 | 146 | 120 | 120 | 120 | 120 | 120 | 120 | −80 (−40%) |
+| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | −6,830 (−25%) |
+| Tracked files | 371,927 | 310,635 | 310,636 | 310,638 | 310,639 | 310,641 | 310,641 | 310,641 | 310,641 | −61,286 (−16.5%) |
+| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | −0.11 GB |
+| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | 428.3 MB | 427.2 MB | 423.5 MB | 415.9 MB | 415.9 MB | 415.9 MB | −12.2% |
+| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | 304 MB | 303 MB | 301 MB | 297 MB | 297 MB | 297 MB | −10.5% |
 
 Counts are from `scripts/debloat-graph-stats.py`, measured after every
 commit (no estimates). Compared with `main`, the whole branch is now
-44,759 → 38,718 C/C++ compiles (−13.5%) and 200 → 120 Rust crates (−40%).
+44,759 → 38,528 C/C++ compiles (−13.9%) and 200 → 120 Rust crates (−40%).
 
 ### What phase 2 removed (one commit each, newest last)
 
@@ -89,6 +89,7 @@ commit (no estimates). Compared with `main`, the whole branch is now
 | **Batch 6** `90492358dd`, `b53fb42cd2` | Gemini in Chrome (glic) and the actor agent: services never created (no Google sign-in, profiles were never eligible), 182 sources out, `glic_stubs.cc` for what the rest of Chrome still names; creation removed from tab/window/global feature hubs, tab underlines, contents container, metrics; selection-overlay and actor-internals WebUI gone | −183 |
 | **Batch 7** `7f0884fe36`, `db03d7a821`, `ab612c1fb9`, `92b717267c` | Lens, contextual search and contextual tasks (AI-mode composebox) not built, `lens_cluster_stubs.cc`; web apps / PWAs not built (no provider, app windows, app-service publishers, install banners, intent picker, link capturing, isolated web apps, CDP `PWA` domain), `web_apps_stubs.cc`; factories that DependsOn() the removed factories no longer do | −75, −286 |
 | **Batch 8** `75f2d9f2da`, `c95311752d`, `617d720340` | Link-dead sweep: a reachability pass over all of `//chrome:dependencies` found 455 hand-written sources nothing links any more (leftovers of the feature cuts, offline-pages internals, assist ranker, updater client, browser switcher, touch-to-search…); removed except the build-tool executables (`proto_extras_plugin`, colour/top-domain generators) and the crashpad handler, which libcef does not link but the build needs | −445 |
+| **Batch 9** `4ae025b4cf`, `c0176908aa` | Same sweep over the 123 component/extension/PDF subtrees CEF links directly: 190 link-dead sources out (optimization-guide on-device code, unused TFLite builtin-op registrations, pdfium/fpdfsdk leftovers, metrics, policy, gcm, …); Bluetooth, viz and openscreen sources restored because Blink/device code references them | −190 |
 
 How the code cuts (rather than flag flips) were made safe: each candidate
 was checked by symbol-level link reachability over the built objects
