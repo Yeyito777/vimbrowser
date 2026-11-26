@@ -13,7 +13,6 @@ component("metrics_cpp") {
     "metrics_utils.h",
     "mojo_ukm_recorder.cc",
     "mojo_ukm_recorder.h",
-    "ukm_entry_builder.cc",
     "ukm_entry_builder.h",
     "ukm_entry_builder_base.cc",
     "ukm_entry_builder_base.h",

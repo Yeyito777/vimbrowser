@@ -12,7 +12,6 @@ static_library("webui") {
     "mojo_web_ui_controller.h",
     "untrusted_web_ui_controller.cc",
     "untrusted_web_ui_controller.h",
-    "untrusted_web_ui_controller_factory.cc",
     "untrusted_web_ui_controller_factory.h",
     "webui_allowlist.cc",
     "webui_allowlist.h",

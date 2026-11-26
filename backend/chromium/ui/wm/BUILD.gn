@@ -12,7 +12,6 @@ component("wm") {
   output_name = "ui_wm"
   sources = [
     "core/accelerator_delegate.h",
-    "core/accelerator_filter.cc",
     "core/accelerator_filter.h",
     "core/base_focus_rules.cc",
     "core/base_focus_rules.h",
@@ -28,7 +27,6 @@ component("wm") {
     "core/cursor_manager.h",
     "core/cursor_util.cc",
     "core/cursor_util.h",
-    "core/default_activation_client.cc",
     "core/default_activation_client.h",
     "core/default_screen_position_client.cc",
     "core/default_screen_position_client.h",

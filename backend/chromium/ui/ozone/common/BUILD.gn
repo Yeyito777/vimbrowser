@@ -18,7 +18,6 @@ source_set("common") {
     "bitmap_cursor_factory.h",
     "egl_util.cc",
     "egl_util.h",
-    "features.cc",
     "features.h",
     "gl_ozone_egl.cc",
     "gl_ozone_egl.h",

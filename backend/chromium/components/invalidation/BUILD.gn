@@ -40,7 +40,6 @@ static_library("legacy_topics_cleanup") {
     "legacy_topics_cleaner.h",
     "public/identity_provider.cc",
     "public/identity_provider.h",
-    "public/invalidation_util.cc",
     "public/invalidation_util.h",
   ]
 

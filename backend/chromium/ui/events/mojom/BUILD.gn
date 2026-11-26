@@ -63,7 +63,7 @@ mojom("mojom") {
         },
       ]
 
-      traits_sources = [ "event_mojom_traits.cc" ]
+      traits_sources = []
       traits_headers = [ "//ui/events/event.h" ]
       traits_private_headers = [ "event_mojom_traits.h" ]
       traits_public_deps = [

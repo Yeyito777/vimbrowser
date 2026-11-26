@@ -16,7 +16,6 @@ static_library("sync_preferences") {
     "dual_layer_user_pref_store.h",
     "pref_model_associator.cc",
     "pref_model_associator.h",
-    "pref_model_associator_client.cc",
     "pref_model_associator_client.h",
     "pref_service_syncable.cc",
     "pref_service_syncable.h",

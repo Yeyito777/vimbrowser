@@ -18,7 +18,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(REPO, 'backend', 'chromium')
 NM = os.path.join(SRC, 'third_party/llvm-build/Release+Asserts/bin/llvm-nm')
 FILT = os.path.join(SRC, 'third_party/llvm-build/Release+Asserts/bin/llvm-cxxfilt')
-LAYERS = ('apps', 'chrome', 'components', 'cef', 'extensions', 'content', 'services', 'ui')
+LAYERS = ('apps', 'chrome', 'components', 'cef', 'extensions', 'content', 'services', 'ui', 'device', 'media', 'gpu', 'cc', 'net', 'storage', 'mojo', 'pdf', 'third_party/blink')
 
 
 def outdir(p):

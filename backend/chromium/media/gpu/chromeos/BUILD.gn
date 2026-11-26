@@ -63,7 +63,6 @@ source_set("common") {
     "frame_registry.h",
     "frame_resource_converter.cc",
     "frame_resource_converter.h",
-    "gl_image_processor_backend.cc",
     "gl_image_processor_backend.h",
     "gpu_buffer_layout.cc",
     "gpu_buffer_layout.h",
@@ -88,9 +87,7 @@ source_set("common") {
     "shaders/shaders.h",
     "simple_video_frame_converter.cc",
     "simple_video_frame_converter.h",
-    "vd_video_decode_accelerator.cc",
     "vd_video_decode_accelerator.h",
-    "vda_video_frame_pool.cc",
     "vda_video_frame_pool.h",
     "video_decoder_pipeline.h",
   ]
@@ -127,7 +124,6 @@ source_set("common") {
 
   if (enable_vulkan) {
     sources += [
-      "vulkan_overlay_adaptor.cc",
       "vulkan_overlay_adaptor.h",
     ]
     deps += [

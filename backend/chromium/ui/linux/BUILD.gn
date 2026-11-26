@@ -26,7 +26,6 @@ component("linux_ui") {
   sources = [
     "linux_ui.cc",
     "linux_ui_delegate.cc",
-    "linux_ui_delegate_stub.cc",
     "linux_ui_getter.cc",
     "status_icon_linux.cc",
   ]

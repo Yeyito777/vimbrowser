@@ -71,7 +71,7 @@ source_set("safe_xml_parser") {
 source_set("xml_dom") {
   public = [ "xml_dom.h" ]
 
-  sources = [ "xml_dom.cc" ]
+  sources = []
 
   public_deps = [ "//base" ]
   deps = [ "//third_party/abseil-cpp:absl" ]

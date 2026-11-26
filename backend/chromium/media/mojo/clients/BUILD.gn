@@ -32,7 +32,6 @@ source_set("clients") {
   ]
 
   sources = [
-    "mojo_audio_decoder.cc",
     "mojo_audio_decoder.h",
     "mojo_audio_encoder.cc",
     "mojo_audio_encoder.h",
@@ -58,7 +57,6 @@ source_set("clients") {
     "mojo_renderer.h",
     "mojo_renderer_factory.cc",
     "mojo_renderer_factory.h",
-    "mojo_renderer_wrapper.cc",
     "mojo_renderer_wrapper.h",
     "mojo_video_decoder.cc",
     "mojo_video_decoder.h",

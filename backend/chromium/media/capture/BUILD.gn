@@ -83,7 +83,6 @@ source_set("capture_device_specific") {
     "video/file_video_capture_device_factory.h",
     "video/mappable_shared_image_utils.cc",
     "video/mappable_shared_image_utils.h",
-    "video/video_capture_buffer_handle.cc",
     "video/video_capture_buffer_handle.h",
     "video/video_capture_buffer_tracker.cc",
     "video/video_capture_buffer_tracker.h",

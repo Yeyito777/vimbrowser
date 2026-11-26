@@ -18,7 +18,6 @@ component("stub") {
   defines = [ "STUB_WINDOW_IMPLEMENTATION" ]
 
   sources = [
-    "stub_window.cc",
     "stub_window.h",
     "stub_window_export.h",
   ]

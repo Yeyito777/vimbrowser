@@ -228,7 +228,7 @@ mojom("mojom") {
         },
       ]
       traits_headers = [ "supported_audio_decoder_config_mojom_traits.h" ]
-      traits_sources = [ "supported_audio_decoder_config_mojom_traits.cc" ]
+      traits_sources = []
       traits_public_deps = [
         "//base",
         "//media",

@@ -14,7 +14,6 @@ component("cpp") {
     "device_factory.h",
     "input_ipc.cc",
     "input_ipc.h",
-    "output_device.cc",
     "output_device.h",
   ]
 

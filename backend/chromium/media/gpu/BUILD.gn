@@ -75,7 +75,6 @@ component("gpu") {
   sources = [
     "gpu_video_accelerator_util.cc",
     "gpu_video_accelerator_util.h",
-    "gpu_video_decode_accelerator_factory.cc",
     "gpu_video_decode_accelerator_factory.h",
     "gpu_video_encode_accelerator_factory.cc",
     "gpu_video_encode_accelerator_factory.h",
@@ -221,7 +220,6 @@ source_set("common") {
     ]
     if (enable_hevc_parser_and_hw_decoder) {
       sources += [
-        "h265_builder.cc",
         "h265_builder.h",
       ]
     }

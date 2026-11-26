@@ -17,7 +17,6 @@ source_set("value_store") {
     "value_store_factory_impl.h",
     "value_store_frontend.cc",
     "value_store_frontend.h",
-    "value_store_task_runner.cc",
     "value_store_task_runner.h",
   ]
 

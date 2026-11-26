@@ -126,7 +126,6 @@ component("base") {
     "dragdrop/os_exchange_data.h",
     "dragdrop/os_exchange_data_provider_factory.cc",
     "dragdrop/os_exchange_data_provider_factory.h",
-    "ime/utf_offset.cc",
     "ime/utf_offset.h",
     "l10n/formatter.cc",
     "l10n/formatter.h",
@@ -191,7 +190,6 @@ component("base") {
     "template_expressions.h",
     "theme_provider.cc",
     "theme_provider.h",
-    "ui_base_exports.cc",
     "ui_base_paths.cc",
     "ui_base_paths.h",
     "ui_base_switches.h",
@@ -199,7 +197,6 @@ component("base") {
     "ui_base_switches_util.h",
     "view_prop.cc",
     "view_prop.h",
-    "webui/i18n_source_stream.cc",
     "webui/i18n_source_stream.h",
     "webui/jstemplate_builder.cc",
     "webui/jstemplate_builder.h",
@@ -278,7 +275,6 @@ component("base") {
   }
 
   sources += [
-    "user_activity/user_activity_detector.cc",
     "user_activity/user_activity_detector.h",
     "user_activity/user_activity_observer.h",
   ]
@@ -294,7 +290,6 @@ component("base") {
       "accelerators/media_keys_util.h",
       "accelerators/menu_label_accelerator_util.cc",
       "accelerators/menu_label_accelerator_util.h",
-      "base_window.cc",
       "base_window.h",
       "emoji/emoji_panel_helper.h",
       "owned_window_anchor.h",

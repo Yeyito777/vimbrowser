@@ -29,7 +29,6 @@ rust_static_library("pix_validator_rs_ffi_glue") {
 
 static_library("validation") {
   sources = [
-    "payment_link_validator.cc",
     "payment_link_validator.h",
     "pix_code_validator.cc",
     "pix_code_validator.h",

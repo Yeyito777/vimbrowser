@@ -64,7 +64,6 @@ component("quiche") {
               "overrides/quiche_platform_impl/quiche_server_stats_impl.h",
               "overrides/quiche_platform_impl/quiche_stack_trace_impl.cc",
               "overrides/quiche_platform_impl/quiche_stack_trace_impl.h",
-              "overrides/quiche_platform_impl/quiche_url_utils_impl.cc",
               "overrides/quiche_platform_impl/quiche_url_utils_impl.h",
               "src/quiche/common/platform/default/quiche_platform_impl/quiche_flags_impl.cc",
               "src/quiche/common/platform/default/quiche_platform_impl/quiche_flags_impl.h",

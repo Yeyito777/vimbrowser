@@ -485,7 +485,7 @@ mojom("mojom") {
       traits_headers =
           [ "//services/viz/public/cpp/compositing/thread_mojom_traits.h" ]
       traits_sources =
-          [ "//services/viz/public/cpp/compositing/thread_mojom_traits.cc" ]
+          []
       traits_public_deps = [ "//components/viz/common" ]
     },
   ]
