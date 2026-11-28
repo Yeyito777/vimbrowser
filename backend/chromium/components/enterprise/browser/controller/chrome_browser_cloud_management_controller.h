@@ -289,9 +289,8 @@ class ChromeBrowserCloudManagementController
   void SetGaiaURLLoaderFactory(
       scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory);
 
-  enterprise_reporting::ReportScheduler* report_scheduler() {
-    return report_scheduler_.get();
-  }
+  // vimbrowser: cloud management is stubbed, so there is never a scheduler.
+  enterprise_reporting::ReportScheduler* report_scheduler() { return nullptr; }
 
  protected:
   void NotifyPolicyRegisterFinished(bool succeeded);
@@ -326,21 +325,16 @@ class ChromeBrowserCloudManagementController
   base::ObserverList<Observer, true>::Unchecked observers_;
 
   std::unique_ptr<Delegate> delegate_;
+  // vimbrowser: the registrar, policy fetcher, report schedulers, cloud policy
+  // client, client-data delegate, device-trust key manager and certificate
+  // provisioning service members are gone with the real implementation.
 
-  std::unique_ptr<ChromeBrowserCloudManagementRegistrar>
-      cloud_management_registrar_;
-  std::unique_ptr<MachineLevelUserCloudPolicyFetcher> policy_fetcher_;
 
   // Time at which the enrollment process was started.  Used to log UMA metric.
   base::Time enrollment_start_time_;
 
-  std::unique_ptr<enterprise_reporting::ReportScheduler> report_scheduler_;
-  std::unique_ptr<enterprise_reporting::SaasUsageReportScheduler>
-      saas_usage_report_scheduler_;
 
-  std::unique_ptr<CloudPolicyClient> cloud_policy_client_;
 
-  std::unique_ptr<ClientDataDelegate> client_data_delegate_;
 
   // Holds a callback to the function that will consume the
   // MachineLevelUserCloudPolicyManager object once it's created.
@@ -348,11 +342,7 @@ class ChromeBrowserCloudManagementController
   // token may not be immediately available (e.g. Android).
   base::OnceClosure create_cloud_policy_manager_callback_;
 
-  std::unique_ptr<enterprise_connectors::DeviceTrustKeyManager>
-      device_trust_key_manager_;
 
-  std::unique_ptr<client_certificates::CertificateProvisioningService>
-      certificate_provisioning_service_;
 
   base::WeakPtrFactory<ChromeBrowserCloudManagementController> weak_factory_{
       this};

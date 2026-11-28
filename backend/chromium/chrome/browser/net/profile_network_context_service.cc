@@ -298,26 +298,9 @@ void UpdateCookieSettings(Profile* profile, ContentSettingsType type) {
 std::unique_ptr<net::ClientCertStore> GetWrappedCertStore(
     Profile* profile,
     std::unique_ptr<net::ClientCertStore> platform_store) {
-  client_certificates::CertificateProvisioningService*
-      profile_provisioning_service = nullptr;
-  if (profile) {
-    profile_provisioning_service = client_certificates::
-        CertificateProvisioningServiceFactory::GetForProfile(profile);
-  }
-
-  client_certificates::CertificateProvisioningService*
-      browser_provisioning_service =
-          g_browser_process->browser_policy_connector()
-              ->chrome_browser_cloud_management_controller()
-              ->GetCertificateProvisioningService();
-
-  if (!browser_provisioning_service && !profile_provisioning_service) {
-    return platform_store;
-  }
-
-  return client_certificates::ClientCertificatesService::Create(
-      profile_provisioning_service, browser_provisioning_service,
-      std::move(platform_store));
+  // vimbrowser: no managed client-certificate provisioning (needs cloud
+  // management or cloud user policy, neither of which is built).
+  return platform_store;
 }
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_ANDROID)

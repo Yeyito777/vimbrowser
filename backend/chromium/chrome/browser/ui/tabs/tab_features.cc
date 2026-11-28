@@ -465,13 +465,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
         std::make_unique<back_to_opener::BackToOpenerController>(tab);
   }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  if (base::FeatureList::IsEnabled(enterprise_reporting::kSaasUsageReporting)) {
-    saas_usage_navigation_observer_ =
-        std::make_unique<enterprise_reporting::SaasUsageNavigationObserver>(
-            tab.GetContents());
-  }
-#endif
+  // vimbrowser: no enterprise SaaS-usage reporting (no cloud management).
 
 #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
