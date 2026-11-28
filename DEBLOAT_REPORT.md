@@ -47,20 +47,20 @@ working; everything else in Chromium is fair game. Verified with a real
 `scripts/smoke-test.sh`: 18/18 pass (IPC ready in 0.5 s) on the `fe0ab2aaf0`
 build, including the built-in PDF viewer (see "PDF regression" below).
 
-| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | after batch 4 (`92ff225ae9`) | after batch 5 (`a206de551c`) | after batch 6 (`b53fb42cd2`) | after batch 7 (`92b717267c`) | after batch 8 (`617d720340`) | after batch 9 (`c0176908aa`) | after batch 10 (`d0b4e77e8b`) | after batch 11 (`9ff8f64ac8`) | after batch 14 (`b627a789f3`) | after batch 15 (`28f0393ae4`) | change |
-|---|---|---|---|---|---|---|---|---|---|---|---| --- | --- | --- |
-| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | 39,771 | 39,707 | 39,524 | 39,163 | 38,718 | 38,528 | 38,312 | 38,259 | 38,191 | 38,124 | **−5,298 (−12.2%)** |
-| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | 50,498 | 50,411 | 50,228 | 49,867 | 49,422 | 49,232 | 49,016 | 48,963 | 48,895 | 48,828 | −5,496 (−10.1%) |
-| Rust crates | 200 | 146 | 146 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | −80 (−40%) |
-| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | −6,830 (−25%) |
-| Tracked files | 371,927 | 310,635 | 310,636 | 310,638 | 310,639 | 310,641 | 310,641 | 310,641 | 310,641 | 310,641 | 310,641 | 310,642 | 310,643 | −61,284 (−16.5%) |
-| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | −0.11 GB |
-| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | 428.3 MB | 427.2 MB | 423.5 MB | 415.9 MB | 415.9 MB | 415.9 MB | 415.9 MB | 415.9 MB | 414.5 MB | 413.5 MB | −12.7% |
-| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | 304 MB | 303 MB | 301 MB | 297 MB | 297 MB | 297 MB | 297 MB | 297 MB | 296 MB | 296 MB | −10.8% |
+| | end of phase 1 | after batch 2 (`3298bca2ae`) | after batch 3 (`fe0ab2aaf0`) | after batch 4 (`92ff225ae9`) | after batch 5 (`a206de551c`) | after batch 6 (`b53fb42cd2`) | after batch 7 (`92b717267c`) | after batch 8 (`617d720340`) | after batch 9 (`c0176908aa`) | after batch 10 (`d0b4e77e8b`) | after batch 11 (`9ff8f64ac8`) | after batch 14 (`b627a789f3`) | after batch 15 (`28f0393ae4`) | after batch 16 (`7592f99b24`) | change |
+|---|---|---|---|---|---|---|---|---|---|---|---| --- | --- | --- | --- |
+| C/C++ compiles for `//cef:libcef` | 43,422 | 40,023 | 39,866 | 39,771 | 39,707 | 39,524 | 39,163 | 38,718 | 38,528 | 38,312 | 38,259 | 38,191 | 38,124 | 34,491 | **−8,931 (−20.6%)** |
+| All build commands for `libcef` | 54,324 | 50,787 | 50,630 | 50,498 | 50,411 | 50,228 | 49,867 | 49,422 | 49,232 | 49,016 | 48,963 | 48,895 | 48,828 | 45,195 | −9,129 (−16.8%) |
+| Rust crates | 200 | 146 | 146 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | 120 | −80 (−40%) |
+| GN targets (whole graph) | 26,932 | 20,195 | 20,154 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | 20,102 | −6,830 (−25%) |
+| Tracked files | 371,927 | 310,635 | 310,636 | 310,638 | 310,639 | 310,641 | 310,641 | 310,641 | 310,641 | 310,641 | 310,641 | 310,642 | 310,643 | 310,645 | −61,282 (−16.5%) |
+| Tracked bytes | 4.07 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | 3.96 GB | −0.11 GB |
+| `libcef.so` (unstripped) | 473.7 MB | 436.0 MB | 433.0 MB | 428.3 MB | 427.2 MB | 423.5 MB | 415.9 MB | 415.9 MB | 415.9 MB | 415.9 MB | 415.9 MB | 414.5 MB | 413.5 MB | 412.8 MB | −12.9% |
+| Installed runtime (`build-source/Release`) | 332 MB | 309 MB | 307 MB | 304 MB | 303 MB | 301 MB | 297 MB | 297 MB | 297 MB | 297 MB | 297 MB | 296 MB | 296 MB | 295 MB | −11.1% |
 
 Counts are from `scripts/debloat-graph-stats.py`, measured after every
 commit (no estimates). Compared with `main`, the whole branch is now
-44,759 → 38,124 C/C++ compiles (−14.8%) and 200 → 120 Rust crates (−40%).
+44,759 → 34,491 C/C++ compiles (−22.9%) and 200 → 120 Rust crates (−40%).
 
 ### What phase 2 removed (one commit each, newest last)
 
@@ -96,6 +96,7 @@ commit (no estimates). Compared with `main`, the whole branch is now
 | **Batch 13** `7d284043d5`…`4239e5cc58` (net zero) | First browser-UI cut attempt, reverted: Safety Hub, vertical tabs and the saved-tab-groups UI each cascade into objects that the tab/browser-window feature hubs or `BrowserView` construct for Chrome-style windows (DevTools), so removing them means stubbing live view/controller classes for 10–26 sources each. Smoke test now 22 checks (https start URL added) | 0 |
 | **Batch 14** `b627a789f3` | Sync: the sync service factory returns no service (vimbrowser already ran with `--disable-sync`), so the sync engine and service layers (68 sources: `SyncServiceImpl`, Chrome's sync client and controller builder, the data-type manager and extension data-type controllers, the engine's scheduler, commit and get-updates code, the HTTP bridge and loopback server) are not built. The model/protocol layers stay because per-feature sync bridges (bookmarks, passwords, prefs…) subclass them. Prefs registration unchanged | −68 |
 | **Batch 15** `28f0393ae4` | Sign-in: the Dice/Mirror sign-in header throttle and URL-loader proxy, the Google-accounts private API host (its interface stays registered so renderers are not killed), the OIDC/profile-token enterprise sign-in interceptors and profile-management throttles, about-signin-internals and the sign-in metrics provider are not created; `SigninViewController` keeps its lifetime (Chrome-style windows own one) but its show/sign-out entry points are no-ops; the profile picker window is replaced by no-op static stubs. The sign-in dialogs and WebUIs (profile picker, customization, history-sync opt-in, sign-out confirmation, email confirmation, sign-in error, managed-user notice) and the profile management flow controllers go with them. IdentityManager, the sign-in client, the reconcilor and all pref registration stay, because much live Chrome code (app menu, password manager, bookmarks, profile attributes) still asks them | −67 |
+| **Batch 16** `ecb1b838a8`, `7592f99b24` | Whole-build link-dead filter. A new tool (`scripts/debloat-whole-link-reachability.py`) walks every link step of the libcef build: `libcef.so`, `chrome_sandbox`, the separately shipped GL/Vulkan libraries and all 27 build-time tools (mksnapshot, torque, protoc, code-cache generator…). Each walk starts from that binary's exported symbols, its static initializers and its Rust rlibs. A source is dropped only when every object compiled from it is unreachable in every link. The resulting 3,644 sources (mostly generated mojom/proto/protozero/torque files, plus `third_party` code such as libzip, spirv-tools, ICU, QUIC, Skia, Dawn and other-platform BoringSSL assembly) are listed in `build/config/vimbrowser_link_dead_sources.gni`. The `source_set`/`static_library` wrappers in `BUILDCONFIG.gn` filter them out of every target (`vimbrowser_drop_link_dead_sources = false` turns it off). The omnibox now builds only the search, history-URL, zero-suggest and contextual-search providers; their dropped sources leave at the next re-sweep | −3,633 |
 
 How the code cuts (rather than flag flips) were made safe: each candidate
 was checked by symbol-level link reachability over the built objects
@@ -125,6 +126,20 @@ pref registration (unregistered-pref CHECKs), offline pages (CEF uses it).
 - Batch 4 (flags): the Compute Pressure flag lives in headers that much of
   `content/browser` and Blink include, so this was a large rebuild (about 3 h
   of VM time at `-j6`, plus two link fixes). Smoke test 18/18.
+
+- Batch 16 (link-dead filter): turning the filter on relinks protoc and the
+  other build tools, so every generated proto/mojom header counts as dirty
+  and the build is close to a full rebuild: about 5.5 h at `-j8` (it was then
+  OOM-killed, siso itself at 3.6 GB RSS), then about 22 h of wall time at
+  `-j4` on a busy host. Toggling `vimbrowser_drop_link_dead_sources` costs
+  the same again, so the out dir keeps it on. A clean build now has 20.6%
+  fewer compiles than at the end of phase 1.
+- Release folder "296 → 548 MB": not growth. For about a second during
+  `make build-shell` CMake copies the new (already stripped, 252 MB)
+  `libcef.so` next to the old one before replacing it, so `du` taken at that
+  moment reads 296 + 252 MB. Before and after the copy it is 295–296 MB
+  (watched with `du` once a second through a whole `make build-shell` and a
+  whole smoke run).
 
 ### PDF regression (found and fixed in batch 3)
 
