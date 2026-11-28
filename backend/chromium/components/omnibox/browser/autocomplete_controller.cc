@@ -553,26 +553,7 @@ AutocompleteController::AutocompleteController(
   InitializeAsyncProviders(config_.provider_types);
   InitializeSyncProviders(config_.provider_types);
 
-  // Ideally, we'd check `IsApplicationLocaleSupportedByJourneys()` when
-  // constructing `provider_types`. But that's usually constructed in
-  // `AutocompleteClassifier::DefaultOmniboxProviders` which can't depend on the
-  // browser dir to detect locale. The alternative of piping in the locale from
-  // each call site seems too intrusive for a temporary condition (some call
-  // sites are also in the components dir). All callers of
-  // `DefaultOmniboxProviders` only use it to then construct
-  // `AutocompleteController`, so placing the check here instead has no behavior
-  // change.
-  // TODO(manukh): Move this to `InitializeAsyncProviders()`.
-  // HistoryClusters is not enabled on iOS.
-  if (config_.provider_types &
-          AutocompleteProvider::TYPE_HISTORY_CLUSTER_PROVIDER &&
-      history_clusters::IsApplicationLocaleSupportedByJourneys(
-          provider_client_->GetApplicationLocale()) &&
-      search_provider_ && history_url_provider_ && history_quick_provider_) {
-    providers_.push_back(base::MakeRefCounted<HistoryClusterProvider>(
-        provider_client_.get(), this, search_provider_, history_url_provider_,
-        history_quick_provider_));
-  }
+  // vimbrowser: no history-clusters (Journeys) provider.
 
   // Create URL scoring signal annotators.
   if (OmniboxFieldTrial::IsPopulatingUrlScoringSignalsEnabled() &&
@@ -1226,6 +1207,9 @@ GURL AutocompleteController::ComputeURLFromSearchTermsArgs(
 }
 
 void AutocompleteController::InitializeAsyncProviders(int provider_types) {
+  // vimbrowser: only the search, what-you-typed/history-URL, zero-suggest
+  // and contextual-search providers are built; the Chrome-style location bar
+  // is the only omnibox (vimbrowser has its own completion).
   if (provider_types & AutocompleteProvider::TYPE_SEARCH) {
     auto search_provider =
         base::MakeRefCounted<SearchProvider>(provider_client_.get(), this);
@@ -1249,37 +1233,6 @@ void AutocompleteController::InitializeAsyncProviders(int provider_types) {
     history_url_provider_ = history_url_provider.get();
     providers_.push_back(std::move(history_url_provider));
   }
-  if (provider_types & AutocompleteProvider::TYPE_DOCUMENT) {
-    document_provider_ = DocumentProvider::Create(provider_client_.get(), this);
-    providers_.push_back(document_provider_.get());
-  }
-  if (provider_types &
-      AutocompleteProvider::TYPE_ENTERPRISE_SEARCH_AGGREGATOR) {
-    providers_.push_back(
-        base::MakeRefCounted<EnterpriseSearchAggregatorProvider>(
-            provider_client_.get(), this));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_ON_DEVICE_HEAD) {
-    on_device_head_provider_ =
-        OnDeviceHeadProvider::Create(provider_client_.get(), this);
-    providers_.push_back(on_device_head_provider_.get());
-  }
-  if (provider_types & AutocompleteProvider::TYPE_CALCULATOR &&
-      search_provider_) {
-    providers_.push_back(base::MakeRefCounted<CalculatorProvider>(
-        provider_client_.get(), this, search_provider_));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_HISTORY_EMBEDDINGS) {
-    providers_.push_back(base::MakeRefCounted<HistoryEmbeddingsProvider>(
-        provider_client_.get(), this));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_UNSCOPED_EXTENSION) {
-    auto unscoped_extension_provider =
-        base::MakeRefCounted<UnscopedExtensionProvider>(provider_client_.get(),
-                                                        this);
-    unscoped_extension_provider_ = unscoped_extension_provider.get();
-    providers_.push_back(std::move(unscoped_extension_provider));
-  }
   if (provider_types & AutocompleteProvider::TYPE_CONTEXTUAL_SEARCH) {
     auto contextual_search_provider =
         base::MakeRefCounted<ContextualSearchProvider>(provider_client_.get(),
@@ -1290,99 +1243,12 @@ void AutocompleteController::InitializeAsyncProviders(int provider_types) {
 }
 
 void AutocompleteController::InitializeSyncProviders(int provider_types) {
-  if (provider_types & AutocompleteProvider::TYPE_BOOKMARK) {
-    auto bookmark_provider =
-        base::MakeRefCounted<BookmarkProvider>(provider_client_.get());
-    bookmark_provider_ = bookmark_provider.get();
-    providers_.push_back(std::move(bookmark_provider));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_BUILTIN) {
-    providers_.push_back(
-        base::MakeRefCounted<BuiltinProvider>(provider_client_.get()));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_HISTORY_QUICK) {
-    auto history_quick_provider =
-        base::MakeRefCounted<HistoryQuickProvider>(provider_client_.get());
-    history_quick_provider_ = history_quick_provider.get();
-    providers_.push_back(std::move(history_quick_provider));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_KEYWORD) {
-    auto keyword_provider =
-        base::MakeRefCounted<KeywordProvider>(provider_client_.get(), this);
-    keyword_provider_ = keyword_provider.get();
-    providers_.push_back(std::move(keyword_provider));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_SHORTCUTS) {
-    providers_.push_back(
-        base::MakeRefCounted<ShortcutsProvider>(provider_client_.get()));
-  }
   if (provider_types & AutocompleteProvider::TYPE_ZERO_SUGGEST) {
     zero_suggest_provider_ =
         ZeroSuggestProvider::Create(provider_client_.get(), this);
     if (zero_suggest_provider_) {
       providers_.push_back(zero_suggest_provider_.get());
     }
-  }
-  if (provider_types & AutocompleteProvider::TYPE_ZERO_SUGGEST_LOCAL_HISTORY) {
-    providers_.push_back(
-        LocalHistoryZeroSuggestProvider::Create(provider_client_.get(), this));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_MOST_VISITED_SITES) {
-    providers_.push_back(base::MakeRefCounted<MostVisitedSitesProvider>(
-        provider_client_.get(), this));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_VERBATIM_MATCH) {
-    providers_.push_back(base::MakeRefCounted<ZeroSuggestVerbatimMatchProvider>(
-        provider_client_.get()));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_CLIPBOARD) {
-    // On iOS, a global ClipboardRecentContent should've been created by now
-    // (if enabled).  If none has been created (e.g., we're on a different
-    // platform), use the generic implementation, which AutocompleteController
-    // will own.  Don't try to create a generic implementation on iOS because
-    // iOS doesn't want/need to link in the implementation and the libraries
-    // that would come with it.
-    if (!ClipboardRecentContent::GetInstance()) {
-      ClipboardRecentContent::SetInstance(
-          std::make_unique<ClipboardRecentContentGeneric>());
-    }
-    // ClipboardRecentContent can be null in iOS tests.  For non-iOS, we
-    // create a ClipboardRecentContent as above (for both Chrome and tests).
-    if (ClipboardRecentContent::GetInstance()) {
-      auto clipboard_provider = base::MakeRefCounted<ClipboardProvider>(
-          provider_client_.get(), this, ClipboardRecentContent::GetInstance());
-      clipboard_provider_ = clipboard_provider.get();
-      providers_.push_back(std::move(clipboard_provider));
-    }
-  }
-  if (provider_types & AutocompleteProvider::TYPE_VOICE_SUGGEST) {
-    auto voice_suggest_provider =
-        base::MakeRefCounted<VoiceSuggestProvider>(provider_client_.get());
-    voice_suggest_provider_ = voice_suggest_provider.get();
-    providers_.push_back(std::move(voice_suggest_provider));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_HISTORY_FUZZY) {
-    auto history_fuzzy_provider =
-        base::MakeRefCounted<HistoryFuzzyProvider>(provider_client_.get());
-    history_fuzzy_provider_ = history_fuzzy_provider.get();
-    providers_.push_back(std::move(history_fuzzy_provider));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_OPEN_TAB) {
-    auto open_tab_provider =
-        base::MakeRefCounted<OpenTabProvider>(provider_client_.get());
-    open_tab_provider_ = open_tab_provider.get();
-    providers_.push_back(std::move(open_tab_provider));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_FEATURED_SEARCH) {
-    auto featured_search_provider =
-        base::MakeRefCounted<FeaturedSearchProvider>(provider_client_.get(),
-                                                     config_.show_iph_matches);
-    featured_search_provider_ = featured_search_provider.get();
-    providers_.push_back(std::move(featured_search_provider));
-  }
-  if (provider_types & AutocompleteProvider::TYPE_RECENTLY_CLOSED_TABS) {
-    providers_.push_back(base::MakeRefCounted<RecentlyClosedTabsProvider>(
-        provider_client_.get(), this));
   }
 }
 
@@ -1627,9 +1493,6 @@ void AutocompleteController::PostProcessMatches() {
   }
   // `featured_search_provider_` isn't interested in "invisible" autocomplete
   // runs, e.g. when text is copied.
-  if (featured_search_provider_ && !input_.omit_asynchronous_matches()) {
-    featured_search_provider_->RegisterDisplayedMatches(internal_result_);
-  }
 
   // Mark the rich autocompletion feature triggered if the top match, or
   // would-be-top-match if rich autocompletion is counterfactual enabled, is
@@ -1750,98 +1613,7 @@ void AutocompleteController::AttachActions() {
 
 void AutocompleteController::UpdateAssociatedKeywords(
     AutocompleteResult* result) {
-  if (!keyword_provider_) {
-    return;
-  }
-
-  // In order to keep zero suggest UI minimal, zero suggest should never have
-  // attached keywords.
-  if (input_.IsZeroSuggest()) {
-    return;
-  }
-
-  // The `TemplateURL` matching the user's input.
-  const TemplateURL* input_turl = keyword_provider_->GetTemplateUrlForText(
-      input_.text(), template_url_service_);
-
-  // Cache added keywords to avoid showing the tab-to-search hint for the same
-  // keyword on different matches.
-  std::set<std::u16string> added_keywords;
-
-  auto add_keyword = [&](AutocompleteMatch& match,
-                         const std::u16string& keyword) {
-    // There shouldn't be duplicate keywords.
-    if (added_keywords.count(keyword)) {
-      std::string debug_string = base::StringPrintf(
-          "Input [%s]. Duplicate keyword attached, "
-          "([contents] [description] [provider] [keyword]) : "
-          "([%s] [%s] [%s] [%s]). "
-          "Existing matches and keywords are: ",
-          base::UTF16ToUTF8(input_.text()).c_str(),
-          base::UTF16ToUTF8(match.contents).c_str(),
-          base::UTF16ToUTF8(match.description).c_str(),
-          match.provider ? match.provider->GetName() : "null",
-          base::UTF16ToUTF8(keyword).c_str());
-      for (const AutocompleteMatch& m : *result) {
-        debug_string += base::StringPrintf(
-            "([%s] [%s] [%s] [%s]), ", base::UTF16ToUTF8(m.contents).c_str(),
-            base::UTF16ToUTF8(m.description).c_str(),
-            m.provider ? m.provider->GetName() : "null",
-            base::UTF16ToUTF8(m.fill_into_edit).c_str());
-      }
-      CHECK(!added_keywords.count(keyword)) << debug_string;
-    }
-    added_keywords.insert(keyword);
-    match.associated_keyword = keyword;
-  };
-
-  for (AutocompleteMatch& match : *result) {
-    // Clear any keyword the match may have from previous passes.
-    match.associated_keyword = u"";
-
-    // If this match is in keyword mode (e.g. the user tabbed into a keyword
-    // then continued typing), don't attach a keyword chip to it.
-    std::u16string explicit_keyword(
-        match.GetSubstitutingExplicitlyInvokedKeyword(template_url_service_));
-    if (!explicit_keyword.empty()) {
-      // Also prevent other matches showing a keyword chip for the keyword the
-      // user is already in.
-      added_keywords.insert(explicit_keyword);
-      continue;
-    }
-
-    // When the input text matches a keyword, even if the match inline-
-    // autocompletes to a different keyword, offer tab-to-search keyword hint
-    // on the match, except for starter packed keywords or those featured by
-    // policy.
-    if (input_turl && !added_keywords.count(input_turl->keyword()) &&
-        input_turl->starter_pack_id() ==
-            template_url_starter_pack_data::StarterPackId::kNone &&
-        !input_turl->featured_by_policy()) {
-      add_keyword(match, input_turl->keyword());
-      continue;
-    }
-
-    // The `TemplateURL` for the match text.
-    const TemplateURL* match_turl = keyword_provider_->GetTemplateUrlForText(
-        match.fill_into_edit, template_url_service_);
-
-    // Featured keyword matches should always have their corresponding keyword
-    // or they won't work.
-    if (AutocompleteMatch::IsFeaturedSearchType(match.type)) {
-      CHECK(match_turl);
-      add_keyword(match, match_turl->keyword());
-      continue;
-    }
-
-    // Add keyword hints for non-featured keyword matches.
-    if (match_turl && !added_keywords.count(match_turl->keyword()) &&
-        match_turl->starter_pack_id() ==
-            template_url_starter_pack_data::StarterPackId::kNone &&
-        !match_turl->featured_by_policy()) {
-      add_keyword(match, match_turl->keyword());
-    }
-  }
+  // vimbrowser: no keyword provider (see InitializeAsyncProviders()).
 }
 
 void AutocompleteController::UpdateKeywordDescriptions(

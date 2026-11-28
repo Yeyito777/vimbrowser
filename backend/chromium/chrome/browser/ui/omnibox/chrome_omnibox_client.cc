@@ -478,52 +478,7 @@ void ChromeOmniboxClient::OnKeywordModeChanged(bool entered,
 
 void ChromeOmniboxClient::MaybeShowOnFocusHatsSurvey(
     AutocompleteProviderClient* client) {
-  if (!g_browser_process ||
-      !base::StartsWith(g_browser_process->GetApplicationLocale(), "en")) {
-    return;
-  }
-
-  // Check zero-suggest eligibility criteria.
-  auto classification = GetPageClassification(/*is_prefetch=*/false);
-  AutocompleteInput input(
-      GetNavigationEntryURL().IsAboutBlank()
-          ? u""
-          : base::UTF8ToUTF16(GetNavigationEntryURL().spec()),
-      classification, GetSchemeClassifier());
-  input.set_focus_type(metrics::OmniboxFocusType::INTERACTION_FOCUS);
-  input.set_current_url(GetNavigationEntryURL());
-  if (!ZeroSuggestProvider::GetResultTypeAndEligibility(client, input).second ||
-      !MostVisitedSitesProvider::AllowMostVisitedSitesSuggestions(client,
-                                                                  input)) {
-    return;
-  }
-
-  // If the content is for an SRP or Web Page.
-  if (!omnibox::IsSearchResultsPage(classification) &&
-      !omnibox::IsOtherWebPage(classification)) {
-    return;
-  }
-
-  auto focus_count = GetPrefs()->GetInteger(omnibox::kFocusedSrpWebCount);
-  focus_count += 1;
-
-  if (focus_count <
-      static_cast<int>(omnibox_feature_configs::
-                           HappinessTrackingSurveyForOmniboxOnFocusZps::Get()
-                               .focus_threshold)) {
-    GetPrefs()->SetInteger(omnibox::kFocusedSrpWebCount, focus_count);
-    return;
-  }
-
-  const auto survey_delay_time_ms =
-      omnibox_feature_configs::HappinessTrackingSurveyForOmniboxOnFocusZps::
-          Get()
-              .survey_delay;
-  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
-      FROM_HERE,
-      base::BindOnce(&ChromeOmniboxClient::CheckConditionsAndLaunchSurvey,
-                     weak_factory_.GetWeakPtr()),
-      base::Milliseconds(survey_delay_time_ms));
+  // vimbrowser: no HaTS surveys.
 }
 
 void ChromeOmniboxClient::CheckConditionsAndLaunchSurvey() {
