@@ -54,7 +54,9 @@ void BrowserWindow::AddTab(std::string url,
 }
 
 std::optional<size_t> BrowserWindow::NewTabInsertionAnchorIndex() const {
-  if (focus_area_ == FocusArea::kTabSidebar &&
+  // The sidebar cursor stays drawn while the page has focus, so new tabs follow
+  // it whenever it is on screen rather than the active tab.
+  if ((sidebar_visible_ || focus_area_ == FocusArea::kTabSidebar) &&
       sidebar_selected_item_.type == SidebarItemType::kTab) {
     if (const std::optional<size_t> selected =
             FindTabIndexById(sidebar_selected_item_.id)) {

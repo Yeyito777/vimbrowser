@@ -1878,7 +1878,7 @@ uint64_t BrowserWindow::SidebarSortOrderAfterItem(const SidebarItemRef& item) {
 }
 
 uint64_t BrowserWindow::NewTabFolderId() const {
-  if (focus_area_ == FocusArea::kTabSidebar &&
+  if ((sidebar_visible_ || focus_area_ == FocusArea::kTabSidebar) &&
       SidebarFolderExists(current_sidebar_folder_id_)) {
     return current_sidebar_folder_id_;
   }
