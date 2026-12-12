@@ -338,6 +338,34 @@ class PointerInputEndToEndTests(unittest.TestCase):
         late = self.cli_json("pointer", str(self.tabid), h, "click", "--at", f"{x},{y}")
         self.assertEqual(late["error"]["code"], "expired_handle")
 
+    def test_frame_input_survives_session_teardown(self) -> None:
+        # Regression: the reply to the last event of a gesture arrives inside
+        # Chromium's input-ack observer. Detaching the iframe's DevTools session
+        # from there freed that observer's handler and crashed the browser
+        # (macOS, Stripe checkout iframe). Click and type into the cross-process
+        # frame repeatedly, then check the browser is alive and that no DevTools
+        # call was made from inside a reply delivery.
+        self.scroll_into_view(self.child, "field")
+        self.frame_js(self.child, "(document.getElementById('field').value = '', true)")
+        field = self.point(self.child, "field")
+        for _ in range(4):
+            clicked = self.click(self.child, field)
+            self.assertTrue(clicked.get("ok"), clicked)
+            self.assertEqual(clicked["gesture"]["route"], "frame-target")
+            typed = self.cli_json("key-input", str(self.tabid), self.handle(self.child, field), stdin="ab")
+            self.assertTrue(typed.get("ok"), typed)
+        time.sleep(1.0)  # late acks land after the replies
+        self.assertIsNone(self.browser.poll(), "browser process died")
+        self.assertEqual(self.frame_js(self.child, "document.getElementById('field').value"), "abababab")
+        self.frame_js(self.child, "(document.getElementById('field').value = '', true)")
+        self.assert_no_reentrant_devtools_calls()
+
+    def assert_no_reentrant_devtools_calls(self) -> None:
+        self.browser_log.flush()
+        log = (self.root / "browser-stderr.log").read_text(errors="replace")
+        reentrant = [line for line in log.splitlines() if "(re-entrant)" in line]
+        self.assertEqual(reentrant, [])
+
     def test_key_input_is_trusted_and_needs_the_focused_frame(self) -> None:
         self.scroll_into_view(self.main, "canvas")
         self.assertTrue(self.click(self.main, self.point(self.main, "canvas")).get("ok"))
