@@ -179,6 +179,13 @@ int NextDevToolsMessageId() {
 }
 
 // Sequential DevTools calls on one tab's browser-owned DevTools session.
+//
+// CEF hands DevTools replies to observers synchronously, from inside whatever
+// Chromium code produced them. Input.dispatch* replies come from the
+// InputInjector's input-ack observer, which keeps using its InputHandler after
+// the reply returns. A continuation that detaches the iframe session there
+// (Close) frees that handler under the injector and crashes the browser, so
+// every continuation runs from its own UI task, never inside the delivery.
 class InputDevTools final : public CefDevToolsMessageObserver {
  public:
   using Result = std::function<void(bool, CefRefPtr<CefDictionaryValue>)>;
@@ -189,6 +196,7 @@ class InputDevTools final : public CefDevToolsMessageObserver {
 
   void Call(const std::string& method, CefRefPtr<CefDictionaryValue> params,
             Result done) {
+    WarnIfDelivering(method.c_str());
     if (std::getenv("VIMBROWSER_INPUT_TRACE")) {
       const auto start = Clock::now();
       done = [done = std::move(done), method, start](bool ok, CefRefPtr<CefDictionaryValue> r) {
@@ -205,8 +213,9 @@ class InputDevTools final : public CefDevToolsMessageObserver {
       Resolve(false, nullptr);
       return;
     }
-    message_id_ = actual;
-    const int id = message_id_;
+    // A synchronous reply has already resolved (and cleared) the call.
+    if (message_id_ == requested) message_id_ = actual;
+    const int id = actual;
     CefRefPtr<InputDevTools> self(this);
     CefPostDelayedTask(TID_UI, base::BindOnce([](CefRefPtr<InputDevTools> self, int id) {
       if (self->message_id_ == id) self->Resolve(false, nullptr);
@@ -219,6 +228,7 @@ class InputDevTools final : public CefDevToolsMessageObserver {
   // per mouse move. Sessions come from a flattened Target.setAutoAttach.
   void CallSession(const std::string& session, const std::string& method,
                    CefRefPtr<CefDictionaryValue> params, Result done) {
+    WarnIfDelivering(method.c_str());
     if (std::getenv("VIMBROWSER_INPUT_TRACE")) {
       const auto start = Clock::now();
       done = [done = std::move(done), method, start](bool ok, CefRefPtr<CefDictionaryValue> r) {
@@ -261,6 +271,7 @@ class InputDevTools final : public CefDevToolsMessageObserver {
   // Results from a child session carry its sessionId and do not reach
   // OnDevToolsMethodResult; pick out ours here.
   bool OnDevToolsMessage(CefRefPtr<CefBrowser>, const void* message, size_t size) override {
+    Delivering delivering(this);
     if (!attaching_ || !message_id_ || !message || size > 65536) return false;
     const std::string_view text(static_cast<const char*>(message), size);
     if (text.find("\"sessionId\"") == std::string_view::npos ||
@@ -280,6 +291,7 @@ class InputDevTools final : public CefDevToolsMessageObserver {
 
   void OnDevToolsEvent(CefRefPtr<CefBrowser>, const CefString& method, const void* params,
                        size_t params_size) override {
+    Delivering delivering(this);
     if (!attaching_ || method.ToString() != "Target.attachedToTarget" || !params ||
         !params_size) {
       return;
@@ -295,6 +307,7 @@ class InputDevTools final : public CefDevToolsMessageObserver {
 
   // Detaches every session this operation attached and stops auto-attaching.
   void Close() {
+    WarnIfDelivering("Target.detachFromTarget");
     if (host_ && attaching_) {
       for (const auto& [target, session] : sessions_) {
         auto p = CefDictionaryValue::Create();
@@ -314,6 +327,7 @@ class InputDevTools final : public CefDevToolsMessageObserver {
 
   void OnDevToolsMethodResult(CefRefPtr<CefBrowser>, int message_id, bool success,
                               const void* result, size_t result_size) override {
+    Delivering delivering(this);
     if (message_id == 0 || message_id != message_id_) return;
     CefRefPtr<CefDictionaryValue> dict;
     if (result && result_size) {
@@ -324,12 +338,35 @@ class InputDevTools final : public CefDevToolsMessageObserver {
   }
 
  private:
+  // Marks the span of a CEF observer callback.
+  class Delivering {
+   public:
+    explicit Delivering(InputDevTools* dt) : dt_(dt) { ++dt_->delivering_; }
+    ~Delivering() { --dt_->delivering_; }
+
+   private:
+    InputDevTools* dt_;
+  };
+
+  // Resolve defers continuations, so nothing should reach DevTools from inside
+  // a delivery; say so loudly if a change ever makes it happen again.
+  void WarnIfDelivering(const char* what) const {
+    if (delivering_) {
+      LOG(ERROR) << "input-devtools: " << what
+                 << " sent from inside a DevTools reply delivery (re-entrant)";
+    }
+  }
+
   void Resolve(bool success, CefRefPtr<CefDictionaryValue> dict) {
     message_id_ = 0;
     if (!pending_) return;
     Result done = std::move(pending_);
     pending_ = nullptr;
-    done(success, dict ? dict : CefDictionaryValue::Create());
+    if (!dict) dict = CefDictionaryValue::Create();
+    CefPostTask(TID_UI, base::BindOnce([](Result done, bool success,
+                                          CefRefPtr<CefDictionaryValue> dict) {
+      done(success, dict);
+    }, std::move(done), success, dict));
   }
 
   CefRefPtr<CefBrowserHost> host_;
@@ -338,6 +375,7 @@ class InputDevTools final : public CefDevToolsMessageObserver {
   int message_id_ = 0;
   std::map<std::string, std::string> sessions_;  // iframe targetId -> sessionId
   bool attaching_ = false;
+  int delivering_ = 0;
 
   IMPLEMENT_REFCOUNTING(InputDevTools);
   DISALLOW_COPY_AND_ASSIGN(InputDevTools);
