@@ -1070,11 +1070,15 @@ std::string IpcSocketPathForStatePath(const std::string &state_path) {
 std::string IpcVersionJson() {
   static const std::string kJson = [] {
     std::string out;
-    out.reserve(48);
+    out.reserve(96);
     out += "{\"protocol\":";
     AppendJsonString(out, kIpcProtocolName);
     out += ",\"version\":";
     AppendJsonNumber(out, kIpcProtocolVersion);
+    // Additive behaviour flags clients may probe. pointer-scheduled-moves:
+    // pointer-gesture keeps each move's delay instead of waiting for the
+    // move's acknowledgement (one rendered frame).
+    out += ",\"features\":[\"pointer-scheduled-moves\"]";
     out.push_back('}');
     return out;
   }();

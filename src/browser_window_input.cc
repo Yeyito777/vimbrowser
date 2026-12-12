@@ -178,7 +178,9 @@ int NextDevToolsMessageId() {
   return next++;
 }
 
-// Sequential DevTools calls on one tab's browser-owned DevTools session.
+// DevTools calls on one tab's browser-owned DevTools session. Most callers
+// wait for each result before the next call; pointer moves may overlap (see
+// pointer-gesture), so results are matched to callbacks by message id.
 //
 // CEF hands DevTools replies to observers synchronously, from inside whatever
 // Chromium code produced them. Input.dispatch* replies come from the
@@ -205,27 +207,34 @@ class InputDevTools final : public CefDevToolsMessageObserver {
         done(ok, r);
       };
     }
-    pending_ = std::move(done);
-    const int requested = NextDevToolsMessageId();
-    message_id_ = requested;
-    const int actual = host_->ExecuteDevToolsMethod(requested, method, params);
-    if (actual == 0) {
-      Resolve(false, nullptr);
+    // Let CEF assign the id: it renumbers any requested id that is not above
+    // the last one it saw on this host (other browser code uses assigned ids),
+    // which would make overlapping calls collide. A result delivered before
+    // the call returns is held until the id is known.
+    executing_ = true;
+    const int id = host_->ExecuteDevToolsMethod(0, method, params);
+    executing_ = false;
+    if (id == 0) {
+      early_.clear();
+      Post(std::move(done), false, CefDictionaryValue::Create());
       return;
     }
-    // A synchronous reply has already resolved (and cleared) the call.
-    if (message_id_ == requested) message_id_ = actual;
-    const int id = actual;
-    CefRefPtr<InputDevTools> self(this);
-    CefPostDelayedTask(TID_UI, base::BindOnce([](CefRefPtr<InputDevTools> self, int id) {
-      if (self->message_id_ == id) self->Resolve(false, nullptr);
-    }, self, id), kDevToolsTimeoutMs);
+    pending_[id] = std::move(done);
+    auto early = early_.find(id);
+    if (early != early_.end()) {
+      const bool ok = early->second.first;
+      CefRefPtr<CefDictionaryValue> dict = early->second.second;
+      early_.clear();
+      Resolve(id, false, ok, dict);
+      return;
+    }
+    early_.clear();
+    ArmTimeout(id, false);
   }
 
   // Input sent to a cross-process iframe's own DevTools target goes straight
-  // to that frame's widget. Through the page target, the browser must first
-  // route each event; for a hidden tab that lookup can stall about a second
-  // per mouse move. Sessions come from a flattened Target.setAutoAttach.
+  // to that frame's widget instead of being routed through the page target.
+  // Sessions come from a flattened Target.setAutoAttach.
   void CallSession(const std::string& session, const std::string& method,
                    CefRefPtr<CefDictionaryValue> params, Result done) {
     WarnIfDelivering(method.c_str());
@@ -240,9 +249,7 @@ class InputDevTools final : public CefDevToolsMessageObserver {
         done(ok, r);
       };
     }
-    pending_ = std::move(done);
     const int id = NextDevToolsMessageId();
-    message_id_ = id;
     auto message = CefDictionaryValue::Create();
     message->SetInt("id", id);
     message->SetString("method", method);
@@ -251,14 +258,12 @@ class InputDevTools final : public CefDevToolsMessageObserver {
     auto value = CefValue::Create();
     value->SetDictionary(message);
     const std::string json = CefWriteJSON(value, JSON_WRITER_DEFAULT).ToString();
+    session_pending_[id] = std::move(done);
     if (!host_->SendDevToolsMessage(json.data(), json.size())) {
-      Resolve(false, nullptr);
+      Resolve(id, true, false, nullptr);
       return;
     }
-    CefRefPtr<InputDevTools> self(this);
-    CefPostDelayedTask(TID_UI, base::BindOnce([](CefRefPtr<InputDevTools> self, int id) {
-      if (self->message_id_ == id) self->Resolve(false, nullptr);
-    }, self, id), kDevToolsTimeoutMs);
+    ArmTimeout(id, true);
   }
 
   std::string SessionFor(const std::string& target_id) const {
@@ -272,20 +277,25 @@ class InputDevTools final : public CefDevToolsMessageObserver {
   // OnDevToolsMethodResult; pick out ours here.
   bool OnDevToolsMessage(CefRefPtr<CefBrowser>, const void* message, size_t size) override {
     Delivering delivering(this);
-    if (!attaching_ || !message_id_ || !message || size > 65536) return false;
+    if (!attaching_ || session_pending_.empty() || !message || size > 65536) return false;
     const std::string_view text(static_cast<const char*>(message), size);
-    if (text.find("\"sessionId\"") == std::string_view::npos ||
-        text.find("\"id\":" + std::to_string(message_id_)) == std::string_view::npos) {
-      return false;
+    if (text.find("\"sessionId\"") == std::string_view::npos) return false;
+    bool candidate = false;
+    for (const auto& [id, unused] : session_pending_) {
+      if (text.find("\"id\":" + std::to_string(id)) != std::string_view::npos) {
+        candidate = true;
+        break;
+      }
     }
+    if (!candidate) return false;
     CefRefPtr<CefValue> value = CefParseJSON(message, size, JSON_PARSER_RFC);
     CefRefPtr<CefDictionaryValue> dict =
         value && value->GetType() == VTYPE_DICTIONARY ? value->GetDictionary() : nullptr;
-    if (!dict || dict->GetType("id") != VTYPE_INT || dict->GetInt("id") != message_id_) return false;
+    if (!dict || dict->GetType("id") != VTYPE_INT || !session_pending_.count(dict->GetInt("id"))) return false;
     const bool ok = dict->GetType("result") == VTYPE_DICTIONARY;
-    Resolve(ok, ok ? dict->GetDictionary("result")
-                   : (dict->GetType("error") == VTYPE_DICTIONARY ? dict->GetDictionary("error")
-                                                                 : CefDictionaryValue::Create()));
+    Resolve(dict->GetInt("id"), true, ok, ok ? dict->GetDictionary("result")
+        : (dict->GetType("error") == VTYPE_DICTIONARY ? dict->GetDictionary("error")
+                                                      : CefDictionaryValue::Create()));
     return true;
   }
 
@@ -306,6 +316,7 @@ class InputDevTools final : public CefDevToolsMessageObserver {
   }
 
   // Detaches every session this operation attached and stops auto-attaching.
+  // Calls still in flight are dropped without running their callbacks.
   void Close() {
     WarnIfDelivering("Target.detachFromTarget");
     if (host_ && attaching_) {
@@ -321,6 +332,8 @@ class InputDevTools final : public CefDevToolsMessageObserver {
       host_->ExecuteDevToolsMethod(0, "Target.setAutoAttach", p);
     }
     sessions_.clear();
+    pending_.clear();
+    session_pending_.clear();
     attaching_ = false;
     registration_ = nullptr;
   }
@@ -328,13 +341,18 @@ class InputDevTools final : public CefDevToolsMessageObserver {
   void OnDevToolsMethodResult(CefRefPtr<CefBrowser>, int message_id, bool success,
                               const void* result, size_t result_size) override {
     Delivering delivering(this);
-    if (message_id == 0 || message_id != message_id_) return;
+    if (message_id == 0 || (!executing_ && !pending_.count(message_id))) return;
     CefRefPtr<CefDictionaryValue> dict;
     if (result && result_size) {
       CefRefPtr<CefValue> value = CefParseJSON(result, result_size, JSON_PARSER_RFC);
       if (value && value->GetType() == VTYPE_DICTIONARY) dict = value->GetDictionary();
     }
-    Resolve(success, dict ? dict : CefDictionaryValue::Create());
+    if (!dict) dict = CefDictionaryValue::Create();
+    if (!pending_.count(message_id)) {
+      early_[message_id] = {success, dict};
+      return;
+    }
+    Resolve(message_id, false, success, dict);
   }
 
  private:
@@ -348,8 +366,8 @@ class InputDevTools final : public CefDevToolsMessageObserver {
     InputDevTools* dt_;
   };
 
-  // Resolve defers continuations, so nothing should reach DevTools from inside
-  // a delivery; say so loudly if a change ever makes it happen again.
+  // Continuations never run inside a delivery, so nothing should reach
+  // DevTools from one; say so loudly if a change ever makes it happen again.
   void WarnIfDelivering(const char* what) const {
     if (delivering_) {
       LOG(ERROR) << "input-devtools: " << what
@@ -357,22 +375,35 @@ class InputDevTools final : public CefDevToolsMessageObserver {
     }
   }
 
-  void Resolve(bool success, CefRefPtr<CefDictionaryValue> dict) {
-    message_id_ = 0;
-    if (!pending_) return;
-    Result done = std::move(pending_);
-    pending_ = nullptr;
-    if (!dict) dict = CefDictionaryValue::Create();
+  static void Post(Result done, bool success, CefRefPtr<CefDictionaryValue> dict) {
     CefPostTask(TID_UI, base::BindOnce([](Result done, bool success,
                                           CefRefPtr<CefDictionaryValue> dict) {
       done(success, dict);
     }, std::move(done), success, dict));
   }
 
+  void ArmTimeout(int id, bool session) {
+    CefRefPtr<InputDevTools> self(this);
+    CefPostDelayedTask(TID_UI, base::BindOnce([](CefRefPtr<InputDevTools> self, int id, bool session) {
+      self->Resolve(id, session, false, nullptr);
+    }, self, id, session), kDevToolsTimeoutMs);
+  }
+
+  void Resolve(int id, bool session, bool success, CefRefPtr<CefDictionaryValue> dict) {
+    auto& pending = session ? session_pending_ : pending_;
+    auto it = pending.find(id);
+    if (it == pending.end()) return;
+    Result done = std::move(it->second);
+    pending.erase(it);
+    if (done) Post(std::move(done), success, dict ? dict : CefDictionaryValue::Create());
+  }
+
   CefRefPtr<CefBrowserHost> host_;
   CefRefPtr<CefRegistration> registration_;
-  Result pending_;
-  int message_id_ = 0;
+  std::map<int, Result> pending_;          // page-target message id -> callback
+  std::map<int, Result> session_pending_;  // child-session message id -> callback
+  bool executing_ = false;                 // inside ExecuteDevToolsMethod
+  std::map<int, std::pair<bool, CefRefPtr<CefDictionaryValue>>> early_;
   std::map<std::string, std::string> sessions_;  // iframe targetId -> sessionId
   bool attaching_ = false;
   int delivering_ = 0;
@@ -841,7 +872,9 @@ struct Gesture {
   size_t down = SIZE_MAX;
   size_t next = 0;
   int dispatched = 0;
+  int inflight = 0;               // moves sent but not yet acknowledged
   bool held = false;
+  bool finishing = false;
   std::optional<std::pair<double, double>> last;
 };
 
@@ -872,6 +905,8 @@ void DispatchMouse(const OpPtr& op, std::shared_ptr<Gesture> g, StepKind kind, b
 
 void FinishGesture(const OpPtr& op, std::shared_ptr<Gesture> g, std::string code,
                    std::string message) {
+  if (g->finishing || op->done) return;
+  g->finishing = true;
   auto report = [op, g, code, message](bool released) {
     std::ostringstream extra;
     extra << "\"gesture\":{\"dispatched_steps\":" << g->dispatched
@@ -891,6 +926,26 @@ void FinishGesture(const OpPtr& op, std::shared_ptr<Gesture> g, std::string code
 
 void RunStep(const OpPtr& op, std::shared_ptr<Gesture> g);
 
+// After a step is sent (step_sent) move to the next one after its delay, or,
+// once every step is sent and every move acknowledged, report success.
+void AdvanceGesture(const OpPtr& op, std::shared_ptr<Gesture> g, bool step_sent) {
+  if (op->done || g->finishing) return;
+  if (step_sent && ++g->next < g->steps.size()) {
+    CefPostDelayedTask(TID_UI, base::BindOnce([](OpPtr op, std::shared_ptr<Gesture> g) {
+      RunStep(op, g);
+    }, op, g), g->steps[g->next].delay_ms);
+    return;
+  }
+  if (g->next < g->steps.size() || g->inflight > 0) return;
+  std::ostringstream out;
+  out << "{\"ok\":true,\"tabid\":" << op->tab_id
+      << ",\"target\":{\"kind\":\"region-handle\"},\"gesture\":{\"bound\":\""
+      << (g->frame_bound ? "frame" : "element") << "\",\"route\":\""
+      << (g->session.empty() ? "page" : "frame-target") << "\",\"dispatched_steps\":"
+      << g->dispatched << ",\"trusted\":true}}";
+  op->Finish(out.str());
+}
+
 void CheckAndDispatch(const OpPtr& op, std::shared_ptr<Gesture> g) {
   if (op->done) return;
   const Step step = g->steps[g->next];
@@ -906,8 +961,33 @@ void CheckAndDispatch(const OpPtr& op, std::shared_ptr<Gesture> g) {
   HitTest(op, step.x, step.y, [op, g, step, node_bound](int node, std::string frame) {
     const InputHandle& h = *g->handle;
     auto dispatch = [op, g, step]() {
+      if (g->finishing) return;
+      if (step.kind == StepKind::kMove) {
+        // Blink delivers mouse moves with the next animation frame. In a tab
+        // whose window is off-screen that can be ~1 s away (X11 Present falls
+        // back to a 1 Hz fake vblank), so waiting for each move's ack would
+        // turn a 600 ms drag into a minute. Like a real mouse, keep the
+        // schedule and let the renderer coalesce moves that share a frame;
+        // presses and releases still wait for their ack.
+        ++g->inflight;
+        g->last = {step.x, step.y};
+        DispatchMouse(op, g, step.kind, g->held, step.x, step.y,
+                      [op, g](bool ok, CefRefPtr<CefDictionaryValue>) {
+          --g->inflight;
+          if (op->done || g->finishing) return;
+          if (!ok) {
+            FinishGesture(op, g, "dispatch_failed", "the browser did not accept the input event; not retried");
+            return;
+          }
+          ++g->dispatched;
+          AdvanceGesture(op, g, false);
+        });
+        AdvanceGesture(op, g, true);
+        return;
+      }
       DispatchMouse(op, g, step.kind, g->held, step.x, step.y,
                     [op, g, step](bool ok, CefRefPtr<CefDictionaryValue>) {
+        if (op->done || g->finishing) return;
         if (!ok) {
           FinishGesture(op, g, "dispatch_failed", "the browser did not accept the input event; not retried");
           return;
@@ -916,19 +996,7 @@ void CheckAndDispatch(const OpPtr& op, std::shared_ptr<Gesture> g) {
         if (step.kind == StepKind::kDown) g->held = true;
         if (step.kind == StepKind::kUp) g->held = false;
         g->last = {step.x, step.y};
-        if (++g->next >= g->steps.size()) {
-          std::ostringstream out;
-          out << "{\"ok\":true,\"tabid\":" << op->tab_id
-              << ",\"target\":{\"kind\":\"region-handle\"},\"gesture\":{\"bound\":\""
-              << (g->frame_bound ? "frame" : "element") << "\",\"route\":\""
-              << (g->session.empty() ? "page" : "frame-target") << "\",\"dispatched_steps\":"
-              << g->dispatched << ",\"trusted\":true}}";
-          op->Finish(out.str());
-          return;
-        }
-        CefPostDelayedTask(TID_UI, base::BindOnce([](OpPtr op, std::shared_ptr<Gesture> g) {
-          RunStep(op, g);
-        }, op, g), g->steps[g->next].delay_ms);
+        AdvanceGesture(op, g, true);
       });
     };
     if (!node) {
@@ -977,7 +1045,7 @@ void CheckAndDispatch(const OpPtr& op, std::shared_ptr<Gesture> g) {
 }
 
 void RunStep(const OpPtr& op, std::shared_ptr<Gesture> g) {
-  if (op->done) return;
+  if (op->done || g->finishing) return;
   CheckAndDispatch(op, g);
 }
 

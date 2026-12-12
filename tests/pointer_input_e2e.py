@@ -271,6 +271,57 @@ class PointerInputEndToEndTests(unittest.TestCase):
         self.assertEqual(events[-1]["type"], "pointerup")
         self.assertLessEqual(abs(events[-1]["left"] - 150), 1)
 
+    def drag_knob(self, frame: str, duration: str = "500") -> tuple[dict, float]:
+        self.scroll_into_view(frame, "knob")
+        start = self.point(frame, "knob")
+        h = self.handle(frame, start)
+        began = time.monotonic()
+        reply = self.cli_json("pointer", str(self.tabid), h, "drag",
+                              "--from", f"{start[0]},{start[1]}",
+                              "--to", f"{start[0] + 150},{start[1]}",
+                              "--duration", duration, "--frame-bound")
+        return reply, time.monotonic() - began
+
+    def test_main_frame_drag_after_cross_process_gesture(self) -> None:
+        # A cross-process gesture attaches to the iframe's target; DevTools
+        # message ids must not collide with that or other browser calls later.
+        self.scroll_into_view(self.child, "canvas")
+        self.assertTrue(self.click(self.child, self.point(self.child, "canvas")).get("ok"))
+        for _ in range(2):
+            self.setUp()
+            reply, elapsed = self.drag_knob(self.main)
+            self.assertTrue(reply.get("ok"), reply)
+            self.assertLess(elapsed, 5)
+            self.assertLessEqual(abs(self.events(self.main)[-1]["left"] - 150), 1)
+
+    def test_drag_keeps_its_schedule_when_frames_are_slow(self) -> None:
+        # Mouse moves are acknowledged only with a rendered frame. Off-screen
+        # windows can render at 1 Hz (X11 Present's fake vblank), simulated here
+        # with layers that make every compositor frame expensive.
+        self.frame_js(self.main, "(() => { const s = document.createElement('style'); s.id = 'slow-css';"
+                      " s.textContent = '.slow{position:fixed;inset:0;pointer-events:none;opacity:.02;"
+                      "backdrop-filter:blur(60px) saturate(2);animation:slow 1s linear infinite}"
+                      "@keyframes slow{to{transform:translateX(3px)}}'; document.head.append(s);"
+                      " for (let i = 0; i < 40; i++) { const d = document.createElement('div');"
+                      " d.className = 'slow'; d.style.left = i + 'px'; document.body.append(d); }"
+                      " return true; })()")
+        try:
+            self.frame_js(self.main, "(window.frames_drawn = 0, (function f() { window.frames_drawn++;"
+                          " requestAnimationFrame(f); })(), true)")
+            time.sleep(3)
+            drawn = self.frame_js(self.main, "window.frames_drawn") or 1
+            interval = 3000 / drawn
+            if interval < 150:
+                self.skipTest(f"frames are not slow enough here ({interval:.0f} ms)")
+            reply, elapsed = self.drag_knob(self.child)
+            self.assertTrue(reply.get("ok"), reply)
+            self.assertEqual(reply["gesture"]["dispatched_steps"], 34)
+            # 31 moves would take 31 frames if each waited for its ack.
+            self.assertLess(elapsed, 4 * interval / 1000 + 2)
+            self.assertLessEqual(abs(self.events(self.child)[-1]["left"] - 150), 1)
+        finally:
+            self.frame_js(self.main, "(document.querySelectorAll('.slow, #slow-css').forEach(e => e.remove()), true)")
+
     def test_out_of_bounds_and_stale_input_is_refused(self) -> None:
         self.scroll_into_view(self.main, "canvas")
         at = self.point(self.main, "canvas", 40, 20)
