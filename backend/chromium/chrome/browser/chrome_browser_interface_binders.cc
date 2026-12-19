@@ -10,8 +10,6 @@
 #include "base/functional/bind.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
-#include "chrome/browser/accessibility/accessibility_labels_service.h"
-#include "chrome/browser/accessibility/accessibility_labels_service_factory.h"
 #include "chrome/browser/buildflags.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
@@ -125,15 +123,11 @@ void BindUnhandledTapWebContentsObserver(
 }
 #endif  // BUILDFLAG(ENABLE_UNHANDLED_TAP)
 
-// Forward image Annotator requests to the profile's AccessibilityLabelsService.
+// vimbrowser: there is no image-description service (it needed Google's
+// image annotation API); keep the interface registered but drop requests.
 void BindImageAnnotator(
     content::RenderFrameHost* frame_host,
-    mojo::PendingReceiver<image_annotation::mojom::Annotator> receiver) {
-  AccessibilityLabelsServiceFactory::GetForProfile(
-      Profile::FromBrowserContext(
-          frame_host->GetProcess()->GetBrowserContext()))
-      ->BindImageAnnotator(std::move(receiver));
-}
+    mojo::PendingReceiver<image_annotation::mojom::Annotator> receiver) {}
 
 void BindNoStatePrefetchCanceler(
     content::RenderFrameHost* frame_host,

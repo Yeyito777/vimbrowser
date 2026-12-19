@@ -42,7 +42,6 @@
 #include "chrome/browser/extensions/menu_manager.h"
 #endif
 
-class AccessibilityLabelsMenuObserver;
 class Browser;
 class LinkToTextMenuObserver;
 class PrintPreviewContextMenuObserver;
@@ -277,7 +276,6 @@ class RenderViewContextMenu
   void AppendOtherEditableItems();
   // Returns true if the items were appended. This might not happen in all
   // cases, e.g. these are only appended if a screen reader is enabled.
-  bool AppendAccessibilityLabelsItems();
   void AppendSearchProvider();
 #if BUILDFLAG(ENABLE_EXTENSIONS)
   void AppendCurrentExtensionItems();
@@ -442,8 +440,6 @@ class RenderViewContextMenu
   std::unique_ptr<RenderViewContextMenuObserver> first_observer_;
 
   // An observer that handles accessibility labels items.
-  std::unique_ptr<AccessibilityLabelsMenuObserver>
-      accessibility_labels_menu_observer_;
   ui::SimpleMenuModel accessibility_labels_submenu_model_;
 
 

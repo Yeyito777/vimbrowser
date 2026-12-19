@@ -66,7 +66,6 @@
 #include "chrome/browser/profiles/profile_io_data.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_window.h"
-#include "chrome/browser/renderer_context_menu/accessibility_labels_menu_observer.h"
 #include "chrome/browser/renderer_context_menu/context_menu_content_type_factory.h"
 #include "chrome/browser/renderer_context_menu/link_to_text_menu_observer.h"
 #include "chrome/browser/search/search.h"
@@ -1087,16 +1086,6 @@ void RenderViewContextMenu::InitMenu() {
     AppendCurrentExtensionItems();
   }
 
-  // Accessibility label items are appended to all menus (with the exception of
-  // within the dev tools and PDF Viewer) when a screen reader is enabled. It
-  // can be difficult to open a specific context menu with a screen reader, so
-  // this is a UX approved solution.
-  bool added_accessibility_labels_items = false;
-  if (!IsDevToolsURL(params_.page_url) &&
-      !IsFrameInPdfViewer(GetRenderFrameHost())) {
-    added_accessibility_labels_items = AppendAccessibilityLabelsItems();
-  }
-
   if (content_type_->SupportsGroup(
           ContextMenuContentType::ITEM_GROUP_DEVELOPER)) {
     AppendDeveloperItems();
@@ -1117,15 +1106,6 @@ void RenderViewContextMenu::InitMenu() {
   if (count > 0 &&
       menu_model_.GetTypeAt(count - 1) == ui::MenuModel::TYPE_SEPARATOR) {
     menu_model_.RemoveItemAt(count - 1);
-  }
-
-  // If there is only one item and it is the Accessibility labels item, remove
-  // it. We only show this item when it is not the only item.
-  // Note that the separator added in AppendAccessibilityLabelsItems will not
-  // actually be added if this is the first item in the list, so we don't need
-  // to check for or remove the initial separator.
-  if (added_accessibility_labels_items && menu_model_.GetItemCount() == 1) {
-    menu_model_.RemoveItemAt(0);
   }
 
   // Always add read write cards UI last, as it is rendered next to the context
@@ -2165,17 +2145,6 @@ void RenderViewContextMenu::AppendOtherEditableItems() {
   }
 
   menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
-}
-
-bool RenderViewContextMenu::AppendAccessibilityLabelsItems() {
-  menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
-  if (!accessibility_labels_menu_observer_) {
-    accessibility_labels_menu_observer_ =
-        std::make_unique<AccessibilityLabelsMenuObserver>(this);
-  }
-  observers_.AddObserver(accessibility_labels_menu_observer_.get());
-  accessibility_labels_menu_observer_->InitMenu(params_);
-  return accessibility_labels_menu_observer_->ShouldShowLabelsItem();
 }
 
 void RenderViewContextMenu::AppendProtocolHandlerSubMenu() {
