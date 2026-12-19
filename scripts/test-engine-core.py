@@ -13,13 +13,16 @@ With --shader-cycle on both builds, also compare two color toggles on the grid.
 The CDP counters include the old script's second refresh at 300 ms.
 Use --shader-off for the original fixture without color overrides. Use --dom
 to run the shader-disabled DOM, selection and accessibility comparison instead.
+Use --churn for repeated creation, editing, cloning and deletion of hidden
+DOM subtrees. Tracing records natural renderer MinorGC and MajorGC events,
+excluding the forced collections used for the live heap measurements.
 Both runs of a pair need identical options. The hidden probes isolate DOM
 storage. Allocations outside Oilpan (e.g. overflowing attribute vectors in
 older builds) are not included in these measurements.
 
 For a fresh process per population, use --population with python3-psutil.
 This adds renderer USS and PSS in bytes to both snapshots. Compare medians
-over alternating pairs. "inbox" uses visible rows, the other modes use
+over alternating pairs. "inbox" and "textflow" use visible rows, the other modes use
 --rows hidden elements each.
 
   xvfb-run -a python3 scripts/test-engine-core.py build-source/Release --population mixed --rows 100000
@@ -403,12 +406,41 @@ def test(ws, args, env, browser_pid):
         assert out['bytes'] > 0
         return out
 
+    def churn():
+        out = {'empty': snapshot()}
+        renderers = renderer_memory(browser_pid)
+        events = []
+        call('Tracing.start', transferMode='ReportEvents', categories='devtools.timeline,v8')
+        checksum, samples = js(f'churn({args.rows})')
+        call('Tracing.end')
+        while True:
+            message = json.loads(ws.recv())
+            if message.get('method') == 'Tracing.tracingComplete':
+                break
+            if message.get('method') == 'Tracing.dataCollected':
+                events.extend(e for e in message['params']['value']
+                              if e.get('pid') in renderers and e.get('ph') == 'X')
+        if not events:
+            raise RuntimeError('no renderer trace events')
+        sample = snapshot()
+        assert sample['dom'] == out['empty']['dom'], sample
+        sample['geometry'] = checksum
+        for key, values in samples.items():
+            sample[key + '_ms'] = statistics.median(values[2:])
+        sample['total_ms'] = sum(sum(values) for values in samples.values())
+        for name in ('MinorGC', 'MajorGC'):
+            durations = [e['dur'] for e in events if e['name'] == name]
+            sample[name] = {'count': len(durations), 'ms': sum(durations) / 1000}
+        out['churn'] = sample
+        return out
+
     def population():
         kind = args.population
         out = {'empty': snapshot()}
         before = renderer_memory(browser_pid)
-        visible = kind == 'inbox'
-        duration = js(f'inbox({args.rows})' if visible else f'populate("{kind}",{args.rows})')
+        builder = {'inbox': 'inbox', 'textflow': 'textFlow'}.get(kind)
+        visible = builder is not None
+        duration = js(f'{builder}({args.rows})' if visible else f'populate("{kind}",{args.rows})')
         out[kind] = snapshot(visible)
         after = renderer_memory(browser_pid)
         if before.keys() != after.keys():
@@ -418,6 +450,14 @@ def test(ws, args, env, browser_pid):
             out[case]['uss'] = sum(info.uss for info in processes.values())
             out[case]['pss'] = sum(info.pss for info in processes.values())
         out[kind]['create_ms'] = duration
+        if kind == 'textflow':
+            times, metrics = js('reflow()')
+            out['reflow'] = snapshot(True)
+            out['reflow']['resize_ms'] = statistics.median(times)
+            out['reflow']['geometry'] = metrics
+            metrics = js('shapedGraphics()')
+            out['graphics'] = snapshot(True)
+            out['graphics']['geometry'] = metrics
         return out
 
     def dom_fixture():
@@ -495,11 +535,13 @@ def test(ws, args, env, browser_pid):
     call('Emulation.setDeviceMetricsOverride', width=900, height=700, deviceScaleFactor=1, mobile=False)
     js("new Promise(done=>document.readyState==='complete'?done(true):"
        "window.addEventListener('load',()=>done(true),{once:true}))")
-    if args.dom or args.population or args.shader_off:
+    if args.dom or args.population or args.churn or args.shader_off:
         subprocess.run([args.release.resolve()/'vimbrowser-ipc', 'shader', 'off'],
                        env=env, stdout=subprocess.DEVNULL, check=True, timeout=10)
         js('paint()')
         assert js('getComputedStyle(document.body).color') == 'rgb(0, 0, 0)'
+    if args.churn:
+        return churn()
     if args.population:
         return population()
     if args.dom:
@@ -550,7 +592,8 @@ def main():
     mode.add_argument('--shader-cycle', action='store_true')
     mode.add_argument('--shader-off', action='store_true')
     mode.add_argument('--dom', action='store_true')
-    mode.add_argument('--population', choices=('bare', 'text', 'class', 'pair', 'mixed', 'inbox'))
+    mode.add_argument('--churn', action='store_true')
+    mode.add_argument('--population', choices=('bare', 'text', 'class', 'pair', 'mixed', 'inbox', 'textflow'))
     args = parser.parse_args()
     if args.rows < 1:
         parser.error('--rows must be positive')
@@ -562,7 +605,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='vb-core-') as root:
         profile = Path(root)
         page = profile / 'fixture.html'
-        if args.dom or args.population:
+        if args.dom or args.population or args.churn:
             page.write_bytes(Path(__file__).with_name('test-engine-core-dom.html').read_bytes())
         else:
             page.write_text(FIXTURE)
