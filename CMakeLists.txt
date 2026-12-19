@@ -282,6 +282,14 @@ if(BUILD_TESTING)
   add_test(NAME vimbrowser-ipc-server COMMAND vimbrowser-ipc-server-test)
   set_tests_properties(vimbrowser-ipc-server PROPERTIES TIMEOUT 20)
 
+  find_package(Python3 COMPONENTS Interpreter QUIET)
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME vimbrowser-ipc-client
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ipc_client_test.py"
+              "$<TARGET_FILE:vimbrowser-ipc>" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/vimbrowser-ipc")
+    set_tests_properties(vimbrowser-ipc-client PROPERTIES TIMEOUT 30)
+  endif()
+
   add_library(vimbrowser-test-config STATIC src/config.cc src/config.h)
   target_include_directories(vimbrowser-test-config PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
