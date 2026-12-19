@@ -62,6 +62,24 @@ class CefTextfieldDelegate : public CefViewDelegate {
   }
 
   ///
+  /// Called on primary mouse press. Return true to consume the press. Defer
+  /// changes to the view hierarchy until after this callback returns.
+  ///
+  /*--cef()--*/
+  virtual bool OnTextfieldPressed(CefRefPtr<CefTextfield> textfield) {
+    return false;
+  }
+
+  ///
+  /// Called on vertical wheel movement. Positive |delta| scrolls up. Return
+  /// true to consume the event.
+  ///
+  /*--cef()--*/
+  virtual bool OnTextfieldWheel(CefRefPtr<CefTextfield> textfield, int delta) {
+    return false;
+  }
+
+  ///
   /// Called after performing a user action that may change |textfield|.
   ///
   /*--cef()--*/

@@ -61,6 +61,7 @@ SET_CEF_TARGET_OUT_DIR()
 
 set(VIMBROWSER_COMMON_SRCS
   src/a26_keyboard.cc
+  src/a26_touch.cc
   src/a26_keyboard.h
   src/app.cc
   src/app.h

@@ -9,8 +9,8 @@
     },
     "999999": {
       "comment": "Experimental version last updated December 19, 2026.",
-      "linux": "0a4ed797937f14f4069dbe50170bf166154b1ad7",
-      "mac": "28dd2e50ca72fb3bbb1e30e39feaac70cefc3813",
+      "linux": "2ace75f16471380eb46922b9146b4c1e49925ea6",
+      "mac": "7c104fb320921904c7e12c08701c80f6d7e531f8",
       "sandbox_compat": "2c7f1000da15f67f",
       "windows": "df730c59f628e41ed8b0ce3b400d4e7a8a746603"
     }
