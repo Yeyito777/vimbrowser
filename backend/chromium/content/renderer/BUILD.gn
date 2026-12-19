@@ -31,13 +31,6 @@ target(link_target_type, "renderer") {
   ]
 
   sources = [
-    "accessibility/annotations/ax_annotator.h",
-    "accessibility/annotations/ax_annotators_manager.cc",
-    "accessibility/annotations/ax_annotators_manager.h",
-    "accessibility/annotations/ax_image_annotator.cc",
-    "accessibility/annotations/ax_image_annotator.h",
-    "accessibility/annotations/ax_image_stopwords.cc",
-    "accessibility/annotations/ax_image_stopwords.h",
     "accessibility/ax_action_target_factory.cc",
     "accessibility/ax_action_target_factory.h",
     "accessibility/ax_tree_snapshotter_impl.cc",
@@ -255,8 +248,6 @@ target(link_target_type, "renderer") {
     "//services/audio/public/mojom",
     "//services/device/public/cpp/generic_sensor",
     "//services/device/public/mojom",
-    "//services/image_annotation/public/cpp",
-    "//services/image_annotation/public/mojom",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/metrics/public/cpp:ukm_builders",
     "//services/network:network_service",
@@ -290,18 +281,12 @@ target(link_target_type, "renderer") {
     "//ui/gl",
     "//ui/latency",
     "//ui/native_theme",
-    "//ui/strings:auto_image_annotation_strings_grit",
     "//url",
     "//v8",
   ]
   allow_circular_includes_from = []
 
   if (enable_screen_ai_service) {
-    sources += [
-      "accessibility/annotations/ax_main_node_annotator.cc",
-      "accessibility/annotations/ax_main_node_annotator.h",
-    ]
-
     deps += [ "//services/screen_ai/public/mojom" ]
   }
 

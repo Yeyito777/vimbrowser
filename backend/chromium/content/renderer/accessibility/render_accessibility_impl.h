@@ -43,7 +43,6 @@ class MojoUkmRecorder;
 
 namespace content {
 
-class AXAnnotatorsManager;
 class RenderFrameImpl;
 class RenderAccessibilityManager;
 
@@ -143,20 +142,6 @@ class CONTENT_EXPORT RenderAccessibilityImpl : public RenderAccessibility,
   // machine.
   void ConnectionClosed();
 
-  // The AxID of the first unlabeled image we have encountered in this tree.
-  //
-  // Used to ensure that the tutor message that explains to screen reader users
-  // how to turn on automatic image labels is provided only once.
-  mutable std::optional<int32_t> first_unlabeled_image_id_ = std::nullopt;
-
-  // Whether we should highlight annotation results visually on the page
-  // for debugging.
-  bool image_annotation_debugging_ = false;
-
-  AXAnnotatorsManager* ax_annotators_manager_for_testing() {
-    return ax_annotators_manager_.get();
-  }
-
  private:
   // Called whenever the "ack" message is received for a serialization message
   // sent to the browser process, indicating it was received.
@@ -210,8 +195,6 @@ class CONTENT_EXPORT RenderAccessibilityImpl : public RenderAccessibility,
   // This keeps accessibility enabled as long as it lives.
   std::unique_ptr<blink::WebAXContext> ax_context_;
 
-  // Manages generated annotations of the AXTree.
-  std::unique_ptr<AXAnnotatorsManager> ax_annotators_manager_;
 
   raw_ptr<PluginAXTreeActionTargetAdapter> plugin_action_target_adapter_;
 

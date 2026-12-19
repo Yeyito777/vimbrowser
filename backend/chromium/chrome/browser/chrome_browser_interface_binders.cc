@@ -43,7 +43,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "pdf/buildflags.h"
-#include "services/image_annotation/public/mojom/image_annotation.mojom.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/features_generated.h"
 #include "third_party/blink/public/mojom/content_extraction/script_tools.mojom.h"
@@ -118,11 +117,6 @@ void BindUnhandledTapWebContentsObserver(
 }
 #endif  // BUILDFLAG(ENABLE_UNHANDLED_TAP)
 
-// vimbrowser: there is no image-description service (it needed Google's
-// image annotation API); keep the interface registered but drop requests.
-void BindImageAnnotator(
-    content::RenderFrameHost* frame_host,
-    mojo::PendingReceiver<image_annotation::mojom::Annotator> receiver) {}
 
 void BindNoStatePrefetchCanceler(
     content::RenderFrameHost* frame_host,
@@ -187,8 +181,6 @@ void BindOnDeviceSpeechRecognitionHandler(
 void PopulateChromeFrameBinders(
     mojo::BinderMapWithContext<content::RenderFrameHost*>* map,
     content::RenderFrameHost* render_frame_host) {
-  map->Add<image_annotation::mojom::Annotator>(&BindImageAnnotator);
-
   // vimbrowser: the actor is removed; drop ScriptToolHost requests rather than
   // have the renderer killed for a missing binder.
   map->Add<blink::mojom::ScriptToolHost>(base::BindRepeating(
