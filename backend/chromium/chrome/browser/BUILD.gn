@@ -748,7 +748,6 @@ static_library("browser") {
     "privacy_sandbox/privacy_sandbox_settings_delegate.h",
     "privacy_sandbox/privacy_sandbox_settings_factory.cc",
     "privacy_sandbox/privacy_sandbox_settings_factory.h",
-    "privacy_sandbox/privacy_sandbox_utils.h",
     "process_resource_usage.cc",
     "process_resource_usage.h",
     "process_singleton.h",
