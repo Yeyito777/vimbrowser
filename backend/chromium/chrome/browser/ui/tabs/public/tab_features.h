@@ -16,12 +16,9 @@
 class AskBeforeHttpDialogController;
 class BookmarkPageActionController;
 class CollaborationMessagingPageActionController;
-class ContextualTasksPageActionController;
 class CookieControlsPageActionController;
 class FileSystemAccessPageActionController;
 class IntentPickerViewPageActionController;
-class LensOverlayController;
-class LensSearchController;
 class Profile;
 class PwaInstallPageActionController;
 class JsOptimizationsPageActionController;
@@ -67,9 +64,6 @@ namespace tab_groups {
 class CollaborationMessagingTabData;
 }  // namespace tab_groups
 
-namespace lens {
-class TabContextualizationController;
-}  // namespace lens
 
 
 namespace tabs {
@@ -151,13 +145,6 @@ class TabFeatures {
   }
 
   zoom::ZoomViewController* zoom_view_controller() {
-    return nullptr;
-  }
-
-  LensOverlayController* lens_overlay_controller();
-  const LensOverlayController* lens_overlay_controller() const;
-
-  lens::TabContextualizationController* tab_contextualization_controller() {
     return nullptr;
   }
 

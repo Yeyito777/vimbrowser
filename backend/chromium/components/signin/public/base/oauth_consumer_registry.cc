@@ -6,7 +6,6 @@
 
 #include "base/feature_list.h"
 #include "base/notreached.h"
-#include "components/contextual_tasks/public/features.h"
 #include "components/wallet/core/common/wallet_features.h"
 #include "google_apis/gaia/gaia_constants.h"
 
@@ -53,11 +52,6 @@ constexpr char kFeedbackUploaderName[] = "feedback_uploader";
 constexpr char kPasswordSharingRecipientsDownloaderName[] =
     "password_sharing_recipients_downloader";
 constexpr char kWebHistoryServiceName[] = "web_history";
-constexpr char kComposeboxQueryControllerName[] = "ComposeboxQueryController";
-constexpr char kDocumentSuggestionsServiceName[] =
-    "document_suggestions_service";
-constexpr char kEnterpriseSearchAggregatorName[] =
-    "enterprise_search_aggregator";
 constexpr char kParentPermissionDialogName[] = "parent_permission_dialog";
 constexpr char kUserCloudSigninRestrictionPolicyFetcherName[] =
     "user_cloud_signin_restriction_policy_fetcher";
@@ -65,8 +59,6 @@ constexpr char kCloudPolicyClientRegistrationName[] =
     "cloud_policy_client_registration";
 constexpr char kSafeBrowsingName[] = "safe_browsing_service";
 constexpr char kTailoredSecurityServiceName[] = "tailored_security_service";
-constexpr char kLensOverlayQueryControllerName[] =
-    "lens_overlay_query_controller";
 constexpr char kTrustedVaultFrontendName[] = "trusted_vault_frontend";
 constexpr char kFeedNetworkName[] = "feed_network";
 constexpr char kAutofillPaymentsName[] = "autofill_payments";
@@ -112,7 +104,6 @@ constexpr char kAuthServiceGlanceablesClassroomName[] =
     "auth_service_glanceables_classroom";
 constexpr char kAuthServiceTasksClientName[] = "auth_service_tasks_client";
 constexpr char kYouTubeMusicName[] = "youtube_music";
-constexpr char kContextualTasksName[] = "contextual_tasks";
 constexpr char kDevtoolsGdpName[] = "devtools_gdp_client";
 constexpr char kAshDriveIntegrationName[] = "ash_drive_integration";
 constexpr char kAshClassroomPageHandlerName[] = "ash_classroom_page_handler";
@@ -122,7 +113,6 @@ constexpr char kSyncDeviceStatisticsMetricsName[] =
     "sync_device_statistics_metrics";
 constexpr char kPrivateAiServiceName[] = "private_ai_service";
 constexpr char kWalletPassesName[] = "wallet_passes";
-constexpr char kAimEligibilityServiceName[] = "aim_eligibility_service";
 
 }  // namespace
 
@@ -298,18 +288,6 @@ OAuthConsumer OAuthConsumerRegistry::GetOAuthConsumerFromId(
             /*name=*/kWebHistoryServiceName,
             /*scopes=*/{GaiaConstants::kChromeSyncOAuth2Scope});
       }
-    case OAuthConsumerId::kComposeboxQueryController:
-      return OAuthConsumer(
-          /*name=*/kComposeboxQueryControllerName,
-          /*scopes=*/{GaiaConstants::kLensOAuth2Scope});
-    case OAuthConsumerId::kDocumentSuggestionsService:
-      return OAuthConsumer(
-          /*name=*/kDocumentSuggestionsServiceName,
-          /*scopes=*/{GaiaConstants::kCloudSearchQueryOAuth2Scope});
-    case OAuthConsumerId::kEnterpriseSearchAggregator:
-      return OAuthConsumer(
-          /*name=*/kEnterpriseSearchAggregatorName,
-          /*scopes=*/{GaiaConstants::kDiscoveryEngineCompleteQueryOAuth2Scope});
     case OAuthConsumerId::kParentPermissionDialog:
       return OAuthConsumer(
           /*name=*/kParentPermissionDialogName,
@@ -331,10 +309,6 @@ OAuthConsumer OAuthConsumerRegistry::GetOAuthConsumerFromId(
       return OAuthConsumer(
           /*name=*/kTailoredSecurityServiceName,
           /*scopes=*/{GaiaConstants::kChromeSafeBrowsingOAuth2Scope});
-    case OAuthConsumerId::kLensOverlayQueryController:
-      return OAuthConsumer(
-          /*name=*/kLensOverlayQueryControllerName,
-          /*scopes=*/{GaiaConstants::kLensOAuth2Scope});
     case OAuthConsumerId::kTrustedVaultFrontend:
       return OAuthConsumer(
           /*name=*/kTrustedVaultFrontendName,
@@ -495,14 +469,6 @@ OAuthConsumer OAuthConsumerRegistry::GetOAuthConsumerFromId(
       return OAuthConsumer(
           /*name=*/kYouTubeMusicName,
           /*scopes=*/{GaiaConstants::kYouTubeMusicOAuth2Scope});
-    case OAuthConsumerId::kContextualTasks:
-      return OAuthConsumer(
-          /*name=*/kContextualTasksName,
-          /*scopes=*/{contextual_tasks::ShouldUseSearchResultsScope()
-                          ? GaiaConstants::kSearchResultsOAuth2Scope
-                          : GaiaConstants::kChromeSyncOAuth2Scope,
-                      GaiaConstants::kClearCutOAuth2Scope,
-                      GaiaConstants::kLensOAuth2Scope});
     case OAuthConsumerId::kEnterprisePlusAddress:
       return GetOAuthConsumerForEnterprisePlusAddress();
     case OAuthConsumerId::kGlicUserStatus:
@@ -548,10 +514,6 @@ OAuthConsumer OAuthConsumerRegistry::GetOAuthConsumerFromId(
           /*name=*/kWalletPassesName,
           /*scopes=*/{GaiaConstants::kWalletPassesOAuth2Scope});
     }
-    case OAuthConsumerId::kAimEligibilityService:
-      return OAuthConsumer(
-          /*name=*/kAimEligibilityServiceName,
-          /*scopes=*/{GaiaConstants::kSearchResultsOAuth2Scope});
     case OAuthConsumerId::kDevtoolsAiCode:
       return OAuthConsumer(
           /*name=*/kDevtoolsAiCodeName,

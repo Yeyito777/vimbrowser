@@ -63,7 +63,6 @@ void OpenWindowWithRestoredTabs(Profile* profile) {}
 
 void OpenURLOffTheRecord(Profile* profile, const GURL& url) {}
 
-
 bool CanGoBack(const Browser* browser) {
   return {};
 }
@@ -385,8 +384,6 @@ void ShowTabSearch(BrowserWindowInterface* bwi) {}
 
 void CloseTabSearch(Browser* browser) {}
 
-void ToggleContextualTasksSidePanel(BrowserWindowInterface* browser) {}
-
 void ToggleVerticalTabs(Browser* browser) {}
 
 bool CanCloseFind(Browser* browser) {
@@ -427,8 +424,6 @@ void OpenFeedbackDialog(BrowserWindowInterface* bwi,
 void ToggleBookmarkBar(Browser* browser) {}
 
 void ToggleShowFullURLs(Browser* browser) {}
-
-void ToggleShowGoogleLensShortcut(Browser* browser) {}
 
 void ToggleShowAiModeOmniboxButton(Browser* browser) {}
 
@@ -491,7 +486,6 @@ void ToggleCaretBrowsing(Browser* browser) {}
 
 void PromptToNameWindow(Browser* browser) {}
 
-
 #if !defined(TOOLKIT_VIEWS)
 std::optional<int> GetKeyboardFocusedTabIndex(const Browser* browser) {
   return {};
@@ -509,10 +503,6 @@ bool ShouldInterceptChromeURLNavigationInIncognito(Browser* browser,
 
 void ProcessInterceptedChromeURLNavigationInIncognito(Browser* browser,
                                                       const GURL& url) {}
-
-void ExecLensOverlay(Browser* browser) {}
-
-void ExecLensRegionSearch(Browser* browser) {}
 
 }  // namespace chrome
 

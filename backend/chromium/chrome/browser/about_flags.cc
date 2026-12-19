@@ -92,7 +92,6 @@
 #include "components/network_session_configurator/common/network_switches.h"
 #include "components/ntp_tiles/features.h"
 #include "components/offline_pages/core/offline_page_feature.h"
-#include "components/omnibox/browser/aim_eligibility_service_features.h"
 #include "components/omnibox/common/omnibox_feature_configs.h"
 #include "components/omnibox/common/omnibox_features.h"
 #include "components/open_from_clipboard/clipboard_recent_content_features.h"
@@ -679,21 +678,6 @@ const FeatureEntry::FeatureVariation kLensAimSuggestionsVariations[] = {
 
 const FeatureEntry::FeatureVariation kRemotePageMetadataVariations[] = {
     {"High Performance Canonicalization", {}, "3362133"},
-};
-
-const FeatureEntry::FeatureParam
-    kAimServerEligibilityRequestModePostWithProto[] = {
-        {"mode", "post_with_proto"}};
-const FeatureEntry::FeatureParam
-    kAimServerEligibilityRequestModeGetWithLocale[] = {
-        {"mode", "get_with_locale"}};
-
-const FeatureEntry::FeatureVariation
-    kAimServerEligibilityIncludeClientLocaleVariations[] = {
-        {"GET with Locale", kAimServerEligibilityRequestModeGetWithLocale,
-         nullptr},
-        {"POST with Proto", kAimServerEligibilityRequestModePostWithProto,
-         nullptr},
 };
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || \
@@ -3471,25 +3455,6 @@ const FeatureEntry kFeatureEntries[] = {
          omnibox_feature_configs::AdjustOmniboxIndent::kAdjustOmniboxIndent)},
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) ||
         // BUILDFLAG(IS_WIN)
-
-    {"aim-server-eligibility",
-     flag_descriptions::kOmniboxAimServerEligibilityName,
-     flag_descriptions::kOmniboxAimServerEligibilityDescription, kOsAll,
-     FEATURE_VALUE_TYPE(omnibox::kAimServerEligibilityEnabled)},
-
-    {"aim-server-eligibility-include-client-locale",
-     flag_descriptions::kAimServerEligibilityIncludeClientLocaleName,
-     flag_descriptions::kAimServerEligibilityIncludeClientLocaleDescription,
-     kOsAll,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         omnibox::kAimServerEligibilityIncludeClientLocale,
-         kAimServerEligibilityIncludeClientLocaleVariations,
-         "AimServerEligibilityIncludeClientLocale")},
-
-    {"aim-use-pec-api", flag_descriptions::kAimUsePecApiName,
-     flag_descriptions::kAimUsePecApiDescription, kOsAll,
-     FEATURE_VALUE_TYPE(omnibox::kAimUsePecApi)},
-
 
     {"omnibox-on-device-tail-suggestions",
      flag_descriptions::kOmniboxOnDeviceTailSuggestionsName,

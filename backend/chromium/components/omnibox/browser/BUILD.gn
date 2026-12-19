@@ -4,9 +4,7 @@
 
 import("//build/config/ui.gni")
 import("//components/vector_icons/vector_icons.gni")
-import("//mojo/public/tools/bindings/mojom.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
-
 
 aggregate_vector_icons("omnibox_vector_icons") {
   icon_directory = "vector_icons"
@@ -32,56 +30,31 @@ static_library("vector_icons") {
 # URL presentation is independent of suggestion ranking and providers.
 static_library("browser") {
   sources = [
-    "aim_eligibility_service.cc",
-    "aim_eligibility_service.h",
-    "autocomplete_match_type.h",
     "favicon_cache.cc",
     "favicon_cache.h",
-    "lens_suggest_inputs_utils.h",
     "omnibox_prefs.cc",
     "omnibox_prefs.h",
   ]
 
   public_deps = [
-    ":aim_eligibility_service_features",
     ":location_bar",
     ":pref_names",
     "//base",
+    "//components/favicon_base",
     "//components/history/core/browser",
-    "//components/keyed_service/core",
-    "//components/lens/proto/server:proto",
-    "//components/omnibox/common",
-    "//components/prefs",
-    "//components/search_engines",
-    "//components/signin/public/identity_manager",
-    "//services/network/public/cpp",
-    "//third_party/omnibox_proto",
     "//ui/gfx",
     "//url",
   ]
 
   deps = [
     "//components/favicon/core",
-    "//components/favicon_base",
     "//components/pref_registry",
-    "//components/search",
-    "//google_apis",
-    "//net",
-    "//services/network/public/mojom",
-    "//third_party/protobuf:protobuf_lite",
+    "//components/prefs",
   ]
 }
 
 source_set("pref_names") {
   sources = [ "omnibox_pref_names.h" ]
-  deps = [ "//base" ]
-}
-
-source_set("aim_eligibility_service_features") {
-  sources = [
-    "aim_eligibility_service_features.cc",
-    "aim_eligibility_service_features.h",
-  ]
   deps = [ "//base" ]
 }
 
@@ -106,7 +79,6 @@ static_library("location_bar") {
     "//url",
   ]
   deps = [
-    "//components/contextual_tasks/public:feature_list",
     "//components/dom_distiller/core",
     "//components/lens/proto/server:proto",
     "//components/safe_browsing/core/common",
@@ -133,20 +105,4 @@ fuzzer_test("autocomplete_input_fuzzer") {
     "//base:i18n",
     "//third_party/metrics_proto",
   ]
-}
-
-mojom("mojo_bindings") {
-  sources = [ "omnibox.mojom" ]
-
-  webui_module_path = "chrome://resources/mojo/components/omnibox/browser"
-
-  public_deps = [
-    "//components/omnibox/composebox:mojo_bindings",
-    "//mojo/public/mojom/base",
-    "//ui/base/mojom",
-    "//ui/gfx/mojom",
-    "//url/mojom:url_mojom_gurl",
-  ]
-
-  sources += [ "searchbox.mojom" ]
 }

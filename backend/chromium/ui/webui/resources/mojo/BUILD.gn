@@ -13,7 +13,6 @@ tsc_folder = "$root_gen_dir/ui/webui/resources/tsc/mojo"
 mojo_ts_files = [
   "components/ntp_tiles/tile_source.mojom-webui.ts",
   "components/ntp_tiles/tile_type.mojom-webui.ts",
-  "components/omnibox/browser/omnibox.mojom-webui.ts",
   "components/pdf/common/pdf_viewer.mojom-webui.ts",
   "mojo/public/mojom/base/absl_status.mojom-webui.ts",
   "mojo/public/mojom/base/big_buffer.mojom-webui.ts",
@@ -62,8 +61,6 @@ mojo_ts_files = [
 ]
 
 mojo_ts_files += [
-  "components/omnibox/browser/searchbox.mojom-webui.ts",
-  "components/omnibox/composebox/composebox_query.mojom-webui.ts",
 ]
 
 if (is_mac || is_win || is_linux || is_chromeos) {
@@ -78,8 +75,6 @@ preprocess_if_expr("copy_mojo_ts") {
   in_files = mojo_ts_files
   deps = [
     "//components/ntp_tiles:mojo_bindings_ts__generator",
-    "//components/omnibox/browser:mojo_bindings_ts__generator",
-    "//components/omnibox/composebox:mojo_bindings_ts__generator",
     "//components/pdf/common:viewer_bindings_ts__generator",
     "//mojo/public/mojom/base:base_ts__copy_converters",
     "//mojo/public/mojom/base:base_ts__generator",

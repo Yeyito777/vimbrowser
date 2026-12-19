@@ -21,7 +21,6 @@
 namespace omnibox {
 
 // Represents a valid searchbox inputs state.
-// LINT.IfChange(InputState)
 struct InputState {
   InputState();
   InputState(const InputState&);
@@ -59,7 +58,6 @@ struct InputState {
   // active. Needed for suggest requests with `TOOL_MODE_IMAGE_GEN_UPLOAD`.
   bool image_gen_upload_active = false;
 };
-// LINT.ThenChange(//components/omnibox/composebox/composebox_query.mojom:InputState)
 
 }  // namespace omnibox
 

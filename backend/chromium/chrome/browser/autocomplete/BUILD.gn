@@ -18,36 +18,8 @@ source_set("impl") {
     "//chrome/browser:browser_public_dependencies",
     "//chrome/browser/profiles:profile",
     "//components/custom_handlers",
-    "//components/omnibox/browser",
+    "//components/omnibox/browser:location_bar",
     "//content/public/common",
     "//url",
-  ]
-}
-
-source_set("aim_eligibility_service") {
-  sources = [
-    "aim_eligibility_service_factory.cc",
-    "aim_eligibility_service_factory.h",
-    "chrome_aim_eligibility_service.cc",
-    "chrome_aim_eligibility_service.h",
-  ]
-  deps = [
-    "//base",
-    "//chrome/browser:browser_process",
-    "//chrome/browser:global_features",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/search_engines",
-    "//chrome/browser/signin",
-    "//components/application_locale_storage",
-    "//components/contextual_tasks/public:feature_list",
-    "//components/embedder_support:user_agent",
-    "//components/keyed_service/core",
-    "//components/omnibox/browser",
-    "//components/prefs",
-    "//components/search_engines",
-    "//components/variations/service",
-    "//content/public/browser",
-    "//services/network/public/cpp",
-    "//third_party/blink/public/common:headers",
   ]
 }
