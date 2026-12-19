@@ -371,13 +371,6 @@ source_set("profiles_extra_parts_impl") {
     deps += [ "//chrome/browser/enterprise/data_controls" ]
   }
 
-  if (enable_dice_support) {
-    deps += [
-      "//chrome/browser/profiles/batch_upload",
-      "//chrome/browser/ui/signin",
-    ]
-  }
-
   if (enable_captive_portal_detection) {
     deps += [ "//chrome/browser/captive_portal" ]
   }

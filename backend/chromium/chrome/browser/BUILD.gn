@@ -2080,7 +2080,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui/signin:signin_impl",
     "//chrome/browser/ui/webui/signin:signin_utils",
     "//chrome/browser/ui/webui/signin:signin_utils_impl",
-    "//chrome/browser/ui/webui/signin/batch_upload:mojo_bindings",
     "//chrome/browser/ui/webui/top_chrome",
     "//chrome/browser/ui/webui/top_chrome:impl",
     "//chrome/browser/ui/webui/webui_toolbar",
@@ -2953,33 +2952,6 @@ static_library("browser") {
     deps += [ "//chrome/browser/captive_portal" ]
   }
 
-  if (enable_dice_support) {
-    sources += [
-      "signin/binding_key_registration_token_helper.h",
-      "signin/dice_intercepted_session_startup_helper.cc",
-      "signin/dice_intercepted_session_startup_helper.h",
-      "signin/dice_response_handler.h",
-      "signin/dice_response_handler_factory.h",
-      "signin/dice_signed_in_profile_creator.cc",
-      "signin/dice_signed_in_profile_creator.h",
-      "signin/dice_tab_helper.cc",
-      "signin/dice_tab_helper.h",
-      "signin/dice_web_signin_interceptor_factory.cc",
-      "signin/dice_web_signin_interceptor_factory.h",
-      "signin/logout_tab_helper.h",
-      "signin/process_dice_header_delegate_impl.h",
-      "signin/signin_ui_delegate_impl_dice.cc",
-      "signin/signin_ui_delegate_impl_dice.h",
-    ]
-
-    deps += [ "//chrome/browser/ui/webui/signin/signout_confirmation" ]
-
-    public_deps += [
-      "//chrome/browser/profiles/batch_upload",
-      "//chrome/browser/profiles/batch_upload:impl",
-    ]
-  }
-
   if (enable_bound_session_credentials) {
     sources += [
       "signin/bound_session_credentials/bound_session_cookie_controller.cc",
@@ -3020,17 +2992,6 @@ static_library("browser") {
       "signin/bound_session_credentials/throttled_gaia_auth_fetcher.cc",
       "signin/bound_session_credentials/throttled_gaia_auth_fetcher.h",
     ]
-
-    if (enable_dice_support) {
-      sources += [
-        "signin/bound_session_credentials/bound_session_oauth_multilogin_delegate_impl.cc",
-        "signin/bound_session_credentials/bound_session_oauth_multilogin_delegate_impl.h",
-        "signin/bound_session_credentials/dice_bound_session_cookie_service.cc",
-        "signin/bound_session_credentials/dice_bound_session_cookie_service.h",
-        "signin/bound_session_credentials/dice_bound_session_cookie_service_factory.cc",
-        "signin/bound_session_credentials/dice_bound_session_cookie_service_factory.h",
-      ]
-    }
 
     public_deps += [ ":bound_session_credentials_proto" ]
 

@@ -87,10 +87,6 @@ source_set("configs") {
   }
 
 
-  if (enable_dice_support) {
-    deps += [ "//chrome/browser/ui/webui/signin/signout_confirmation" ]
-  }
-
   if (enable_session_service) {
     deps += [ "//chrome/browser/ui/webui/tab_strip_internals" ]
   }

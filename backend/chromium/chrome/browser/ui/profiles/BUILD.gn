@@ -32,26 +32,6 @@ source_set("profiles") {
       "//components/sync/service",
       "//url",
     ]
-
-    if (enable_dice_support) {
-      sources += [
-        "batch_upload_ui_delegate.h",
-        # TODO(crbug.com/430804948): signin_intercept_first_run_experience_dialog.h
-        # isn't listed here at the moment, and added to "impl" target instead, because it
-        # causes the following circular dependency:
-        # ERROR Dependency cycle:
-        #  //chrome/browser/extensions:extensions ->
-        #  //chrome/browser/ui/views/side_panel:side_panel ->
-        #  //chrome/browser/ui/views/toolbar:toolbar ->
-        #  //chrome/browser/ui/profiles:profiles ->
-        #  //chrome/browser/ui/signin:signin ->
-        #  //chrome/browser/ui/webui/signin:signin ->
-        #  //chrome/browser/ui/webui:webui ->
-        #  //chrome/browser/extensions:extensions
-      ]
-
-      public_deps += [ "//chrome/browser/profiles/batch_upload" ]
-    }
   }
 }
 
@@ -94,23 +74,6 @@ source_set("impl") {
       "//chrome/browser/ui:ui_features",
       "//chrome/browser/ui/startup",
     ]
-
-    if (enable_dice_support) {
-      sources += [
-        "batch_upload_ui_delegate.cc",
-        "signin_intercept_first_run_experience_dialog.h",
-      ]
-
-      deps += [
-        "//chrome/browser/ui/webui/signin",
-
-        # TODO(crbug.com/430804948): This dependency is here because of
-        # signin_intercept_first_run_experience_dialog.h listed above - see comment in
-        # :profiles above.
-        "//chrome/browser/ui/signin",
-        "//chrome/browser/ui/webui/signin:profile",
-      ]
-    }
   }
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
