@@ -7,6 +7,7 @@
 
 #include <variant>
 
+#include "base/feature_list.h"
 #include "base/task/sequence_manager/task_time_observer.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"

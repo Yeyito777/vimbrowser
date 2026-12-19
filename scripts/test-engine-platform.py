@@ -3,6 +3,7 @@
 
 Run scripts/test-engine-platform.py build-ci after the Linux CEF and shell build.
 Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral ports.
+Add --renderer for scripts, layout, canvas, media and background sync.
 Add --check-policy to build a throwaway copy of the shell with CEF platform
 policy enabled and check initial policy enforcement and live config reload.
 This mode needs the original CMake cache, distribution, and build tools.
@@ -41,13 +42,89 @@ function reply(port) {
 if ('onconnect' in self) {
   onconnect = e => reply(e.ports[0]);
 } else if ('clients' in self) {
+  self.addEventListener('sync', e => {
+    if (e.tag === 'platform-sync') e.waitUntil(fetch('/sync', {method: 'POST'}));
+  });
   onmessage = e => e.waitUntil(probe().then(data => e.ports[0].postMessage(data)));
 } else {
   reply(self);
 }
 """
-PAGE = """<!doctype html><title>platform probe</title><script>
-""" + PROBE + """
+RENDERER = """
+async function checkRenderer(registration) {
+  function require(value, message) {
+    if (!value) throw Error(message);
+  }
+  const data = await fetch('data:text/plain;base64,aGVsbG8=');
+  require(await data.text() === 'hello', 'data URL response');
+  const script = document.createElement('script');
+  script.src = '/classic.js';
+  await new Promise((resolve, reject) => {
+    script.onload = resolve;
+    script.onerror = () => reject(Error('classic script failed'));
+    document.head.append(script);
+  });
+  require(window.scriptProbe(20) === 42, 'classic JS');
+  const mod = await import('/module.js');
+  require(mod.answer(20) === 42, 'module import');
+  const worker = new Worker('/module-worker.js', {type: 'module'});
+  const result = await new Promise((resolve, reject) => {
+    worker.onmessage = e => resolve(e.data);
+    worker.onerror = () => reject(Error('module worker failed'));
+  });
+  worker.terminate();
+  require(result === 42, 'module worker');
+  const {instance} = await WebAssembly.instantiate(
+      Uint8Array.of(0,97,115,109,1,0,0,0));
+  require(instance instanceof WebAssembly.Instance, 'Wasm instance');
+
+  const marker = document.createElement('div');
+  marker.style.cssText = 'position:fixed;top:0;left:0;width:30px;height:20px';
+  document.body.append(marker);
+  const observations = [];
+  await new Promise(resolve => {
+    const observer = new IntersectionObserver(entries => {
+      observations.push(entries.at(-1).isIntersecting);
+      if (observations.length === 1) marker.style.left = '-200px';
+      else {
+        observer.disconnect();
+        resolve();
+      }
+    });
+    observer.observe(marker);
+  });
+  require(observations.join() === 'true,false', 'intersection and layout');
+  const start = performance.mark('before-animation');
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  require(performance.measure('animation', start.name).duration > 0, 'frame timing');
+  history.pushState({ok: true}, '', '#platform');
+  require(history.state.ok && location.hash === '#platform', 'history state');
+
+  for (const canvas of [document.createElement('canvas'), new OffscreenCanvas(4,4)]) {
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#123456';
+    ctx.fillRect(0,0,3,3);
+    require(ctx.getImageData(1,1,1,1).data.join() === '18,52,86,255', 'canvas pixels');
+  }
+  const audio = new OfflineAudioContext(1, 128, 44100);
+  const osc = audio.createOscillator();
+  osc.connect(audio.destination);
+  osc.start();
+  const buffer = await audio.startRendering();
+  require(buffer.getChannelData(0).some(x => x !== 0), 'Web Audio rendering');
+  const access = await navigator.requestMediaKeySystemAccess('org.w3.clearkey',
+      [{initDataTypes: ['webm'], videoCapabilities: [{contentType: 'video/webm; codecs="vp8"'}]}]);
+  require(await access.createMediaKeys() instanceof MediaKeys, 'Clear Key CDM');
+  await registration.sync.register('platform-sync');
+  const deadline = performance.now() + 15000;
+  while (await (await fetch('/sync')).text() !== 'ok') {
+    if (performance.now() > deadline) throw Error('sync delivery timed out');
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+}
+"""
+PAGE = """<!doctype html><title>platform probe</title><body><script>
+""" + PROBE + RENDERER + """
 async function imageLoads() {
   const image = new Image();
   const loaded = new Promise(resolve => {
@@ -98,6 +175,7 @@ async function check() {
   const message = new Promise(resolve => channel.port1.onmessage = e => resolve(e.data));
   registration.active.postMessage('probe', [channel.port2]);
   const service = await message;
+  if (CHECK_RENDERER) await checkRenderer(registration);
   return {win, dedicated, shared, service};
 }
 check().catch(e => ({error: String(e)})).then(data =>
@@ -130,7 +208,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == '/':
             body = PAGE.replace('OTHER_PORT', str(self.server.other.server_port))
             body = body.replace('CHECK_POLICY', json.dumps(bool(self.server.policy)))
+            body = body.replace('CHECK_RENDERER', json.dumps(self.server.renderer))
             mime = 'text/html'
+        elif self.path in ('/classic.js', '/module.js'):
+            name = 'self.scriptProbe =' if self.path == '/classic.js' else 'export const answer ='
+            body = name + ' x => 2*(x+1);' + ' ' * 18000
+            mime = 'text/javascript'
+        elif self.path == '/module-worker.js':
+            body = "import {answer} from './module.js'; postMessage(answer(20));"
+            mime = 'text/javascript'
+        elif self.path == '/sync':
+            body = 'ok' if self.server.sync_received.is_set() else 'pending'
+            mime = 'text/plain'
         elif self.path.startswith('/pixel.svg?'):
             self.server.image_requests += 1
             body = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
@@ -150,6 +239,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body.encode())
 
     def do_POST(self):
+        if self.path == '/sync':
+            self.server.sync_received.set()
+            self.send_response(204)
+            self.end_headers()
+            return
         if self.path == '/unblock' and self.server.policy:
             if self.server.image_requests or not self.server.policy.exists():
                 self.send_error(409, 'Image request reached server under policy')
@@ -241,6 +335,12 @@ def run(release, profile, server):
                         except queue.Empty:
                             continue
                         validate(result)
+                        if server.renderer:
+                            if not server.sync_received.is_set():
+                                raise RuntimeError('No background sync event received')
+                            print('PASS classic and module scripts, module worker, Wasm, data URLs')
+                            print('PASS intersection, frame timing, history and canvas')
+                            print('PASS Web Audio rendering, Clear Key CDM and background sync')
                         if server.policy:
                             print('PASS Linux image and cookie policy enforcement and live cookie reload')
                         else:
@@ -269,6 +369,7 @@ def run(release, profile, server):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build', type=Path)
+    parser.add_argument('--renderer', action='store_true')
     parser.add_argument('--check-policy', action='store_true')
     args = parser.parse_args()
     address = ('127.0.0.1', 0)
@@ -281,6 +382,8 @@ if __name__ == '__main__':
         if args.check_policy:
             release = build_policy_shell(args.build.resolve(), Path(tmp))
             server.policy = Path(profile) / 'policies/managed/test.json'
+        server.renderer = args.renderer
+        server.sync_received = threading.Event()
         server.image_requests = 0
         server.results = queue.Queue()
         server.other = other
