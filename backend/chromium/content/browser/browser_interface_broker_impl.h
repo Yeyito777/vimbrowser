@@ -5,6 +5,8 @@
 #ifndef CONTENT_BROWSER_BROWSER_INTERFACE_BROKER_IMPL_H_
 #define CONTENT_BROWSER_BROWSER_INTERFACE_BROKER_IMPL_H_
 
+#include <type_traits>
+
 #include "base/memory/raw_ptr.h"
 #include "content/browser/browser_interface_binders.h"
 #include "content/browser/mojo_binder_policy_applier.h"
@@ -15,11 +17,38 @@
 
 namespace content {
 
+namespace internal {
+
+// Workers have per-instance registrations, including callbacks that own
+// cross-sequence state. Look up their live origin or version at dispatch.
+template <typename Host, typename Context>
+class WorkerBinders {
+ public:
+  explicit WorkerBinders(Host* host) {
+    PopulateBinderMap(host, &direct_);
+    PopulateBinderMapWithContext(host, &contextual_);
+  }
+
+  bool TryBind(Host* host, mojo::GenericPendingReceiver* receiver) {
+    return direct_.TryBind(receiver) ||
+           contextual_.TryBind(GetContextForHost(host), receiver);
+  }
+
+  void GetInterfacesForTesting(std::vector<std::string>& out) {
+    direct_.GetInterfacesForTesting(out);
+    contextual_.GetInterfacesForTesting(out);
+  }
+
+ private:
+  mojo::BinderMap direct_;
+  mojo::BinderMapWithContext<Context> contextual_;
+};
+
+}  // namespace internal
+
 // content's implementation of the BrowserInterfaceBroker interface that binds
-// interfaces requested by the renderer. Every execution context type (frame,
-// worker etc) owns an instance and registers appropriate handlers, called
-// "binders" (see internal::PopulateBinderMap and
-// internal::PopulateBinderMapWithContext).
+// interfaces requested by the renderer. Every execution context owns a
+// broker and checks policy before dispatching to a registered handler.
 //
 // By default, BrowserInterfaceBrokerImpl runs the binder that was registered
 // for a given interface when the interface is requested. However, in some cases
@@ -33,18 +62,7 @@ template <typename ExecutionContextHost, typename InterfaceBinderContext>
 class BrowserInterfaceBrokerImpl : public blink::mojom::BrowserInterfaceBroker {
  public:
   explicit BrowserInterfaceBrokerImpl(ExecutionContextHost* host)
-      : host_(host) {
-    // The populate functions here define all the interfaces that will be
-    // exposed through the broker.
-    //
-    // The `host` is a templated type (one of RenderFrameHostImpl,
-    // ServiceWorkerHost, etc.). which allows the populate steps here to call a
-    // set of overloaded functions based on that type. Thus each type of `host`
-    // can expose a different set of interfaces, which is determined statically
-    // at compile time.
-    internal::PopulateBinderMap(host, &binder_map_);
-    internal::PopulateBinderMapWithContext(host, &binder_map_with_context_);
-  }
+      : host_(host), binders_(host) {}
 
   // Disallows copy and move operations.
   BrowserInterfaceBrokerImpl(const BrowserInterfaceBrokerImpl& other) = delete;
@@ -83,24 +101,23 @@ class BrowserInterfaceBrokerImpl : public blink::mojom::BrowserInterfaceBroker {
   }
 
   void GetBinderMapInterfacesForTesting(std::vector<std::string>& out) {
-    binder_map_.GetInterfacesForTesting(out);
-    binder_map_with_context_.GetInterfacesForTesting(out);
+    binders_.GetInterfacesForTesting(out);
   }
 
  private:
   void BindInterface(mojo::GenericPendingReceiver receiver) {
-    if (!binder_map_.TryBind(&receiver)) {
-      if (!binder_map_with_context_.TryBind(internal::GetContextForHost(host_),
-                                            &receiver)) {
-        host_->ReportNoBinderForInterface("No binder found for interface " +
-                                          *receiver.interface_name());
-      }
+    if (!binders_.TryBind(host_.get(), &receiver)) {
+      host_->ReportNoBinderForInterface("No binder found for interface " +
+                                        *receiver.interface_name());
     }
   }
 
   const raw_ptr<ExecutionContextHost> host_;
-  mojo::BinderMap binder_map_;
-  mojo::BinderMapWithContext<InterfaceBinderContext> binder_map_with_context_;
+  using Binders = std::conditional_t<
+      std::is_same_v<ExecutionContextHost, RenderFrameHostImpl>,
+      internal::FrameBinders,
+      internal::WorkerBinders<ExecutionContextHost, InterfaceBinderContext>>;
+  Binders binders_;
 
   // The lifetime of `policy_applier_` is managed by the owner of this instance.
   // The owner should call `ReleaseMojoBinderPolicies()` when it destroys the

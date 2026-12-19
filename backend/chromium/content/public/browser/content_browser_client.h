@@ -1582,11 +1582,10 @@ class CONTENT_EXPORT ContentBrowserClient {
                                         mojo::GenericPendingReceiver receiver) {
   }
 
-  // Allows to register browser interfaces exposed through the RenderFrameHost.
-  // This mechanism will replace interface registries and binders used for
-  // handling InterfaceProvider's GetInterface() calls (see crbug.com/718652).
+  // Register frame interfaces once per BrowserContext and capability set.
+  // Never capture a frame or process during registration. Every binder gets
+  // the actual requesting RenderFrameHost as its first argument at dispatch.
   virtual void RegisterBrowserInterfaceBindersForFrame(
-      RenderFrameHost* render_frame_host,
       mojo::BinderMapWithContext<RenderFrameHost*>* map) {}
 
   // Allows the embedder to control when Mojo interface binders are run for a

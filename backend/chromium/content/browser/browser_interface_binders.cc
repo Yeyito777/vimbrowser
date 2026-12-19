@@ -12,8 +12,9 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
-#include "base/no_destructor.h"
+#include "base/memory/ref_counted.h"
 #include "base/supports_user_data.h"
+#include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
@@ -63,9 +64,11 @@
 #include "content/browser/worker_host/shared_worker_connector_impl.h"
 #include "content/browser/worker_host/shared_worker_host.h"
 #include "content/common/input/input_injector.mojom.h"
+#include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/device_service.h"
+#include "content/public/browser/document_user_data.h"
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/service_worker_context.h"
 #include "content/public/browser/service_worker_version_base_info.h"
@@ -595,12 +598,58 @@ void BindRenderFrameHostImpl(RenderFrameHost* host,
   (RenderFrameHostImpl::From(host)->*Method)(std::move(receiver));
 }
 
-}  // namespace
+// Keep one sequenced file queue for a document that actually uses this
+// service. No frame pointer travels to the blocking sequence. Every receiver
+// still checks the child process's file grants in FileUtilitiesHostImpl.
+class DocumentFileQueue final : public DocumentUserData<DocumentFileQueue> {
+ public:
+  explicit DocumentFileQueue(RenderFrameHost* host)
+      : DocumentUserData(host),
+        runner_(base::ThreadPool::CreateSequencedTaskRunner(
+            {base::MayBlock(), base::TaskPriority::USER_VISIBLE})) {}
 
-// Documents/frames
-void PopulateBinderMapWithContext(
-    RenderFrameHostImpl* host,
-    mojo::BinderMapWithContext<RenderFrameHost*>* map) {
+  static void Bind(
+      RenderFrameHost* host,
+      mojo::PendingReceiver<blink::mojom::FileUtilitiesHost> receiver) {
+    GetOrCreateForCurrentDocument(host)->runner_->PostTask(
+        FROM_HERE, base::BindOnce(&FileUtilitiesHostImpl::Create,
+                                  host->GetProcess()->GetID(),
+                                  std::move(receiver)));
+  }
+
+ private:
+  friend class DocumentUserData<DocumentFileQueue>;
+  const scoped_refptr<base::SequencedTaskRunner> runner_;
+  DOCUMENT_USER_DATA_KEY_DECL();
+};
+
+DOCUMENT_USER_DATA_KEY_IMPL(DocumentFileQueue);
+
+// Resolve the current document on the UI sequence. BrowserMainLoop keeps the
+// media manager alive until Mojo shuts down. Only identifiers and the pending
+// receiver cross to IO, never a borrowed frame pointer.
+template <typename Service, typename Interface>
+void BindFrameMedia(RenderFrameHost* host,
+                    mojo::PendingReceiver<Interface> receiver) {
+  DCHECK_CURRENTLY_ON(BrowserThread::UI);
+  auto* manager = BrowserMainLoop::GetInstance()->media_stream_manager();
+  if constexpr (std::same_as<Service, MediaDevicesDispatcherHost>) {
+    GetIOThreadTaskRunner({})->PostTask(
+        FROM_HERE, base::BindOnce(&Service::Create,
+                                  host->GetMainFrame()->GetGlobalFrameToken(),
+                                  host->GetGlobalId(), base::Unretained(manager),
+                                  std::move(receiver)));
+  } else {
+    GetIOThreadTaskRunner({})->PostTask(
+        FROM_HERE, base::BindOnce(&Service::Create, host->GetGlobalId(),
+                                  base::Unretained(manager), std::move(receiver)));
+  }
+}
+
+// Registration must never capture a frame, renderer ID, document or origin.
+// Only the binding functions see the caller, after broker policy checks.
+void PopulateFrameBinders(bool allow_p2p,
+                          mojo::BinderMapWithContext<RenderFrameHost*>* map) {
   // Register empty binders for interfaces not bound by content but requested
   // by blink.
   // This avoids renderer kills when no binder is found in the absence of the
@@ -690,11 +739,7 @@ void PopulateBinderMapWithContext(
   // WebRTC p2p connections are disallowed in fenced frames. Creation of
   // RTCPeerConnection is already disabled in the renderer, so in theory this
   // unbound interface should never present an issue.
-  bool should_ban_p2p =
-      base::FeatureList::IsEnabled(
-          blink::features::kFencedFramesLocalUnpartitionedDataAccess) &&
-      host->IsNestedWithinFencedFrame();
-  if (!should_ban_p2p) {
+  if (allow_p2p) {
     map->Add<network::mojom::P2PSocketManager>(&BindSocketManager);
   }
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
@@ -727,11 +772,7 @@ void PopulateBinderMapWithContext(
 
   map->Add<blink::mojom::FileChooser>(&FileChooserImpl::Create);
 
-  map->Add<blink::mojom::FileUtilitiesHost>(
-      base::BindRepeating(&FileUtilitiesHostImpl::Create,
-                          host->GetProcess()->GetID()),
-      base::ThreadPool::CreateSequencedTaskRunner(
-          {base::MayBlock(), base::TaskPriority::USER_VISIBLE}));
+  map->Add<blink::mojom::FileUtilitiesHost>(&DocumentFileQueue::Bind);
 
   map->Add<device::mojom::GamepadMonitor>(&device::GamepadMonitor::Create);
 
@@ -750,32 +791,13 @@ void PopulateBinderMapWithContext(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::CreateWebTransportConnector>);
 
-  // BrowserMainLoop::GetInstance() may be null on unit tests.
   if (BrowserMainLoop::GetInstance()) {
-    // BrowserMainLoop, which owns MediaStreamManager, is alive for the lifetime
-    // of Mojo communication (see BrowserMainLoop::ShutdownThreadsAndCleanUp(),
-    // which shuts down Mojo). Hence, passing that MediaStreamManager instance
-    // as a raw pointer here is safe.
-    MediaStreamManager* media_stream_manager =
-        BrowserMainLoop::GetInstance()->media_stream_manager();
-
     map->Add<blink::mojom::MediaDevicesDispatcherHost>(
-        base::BindRepeating(&MediaDevicesDispatcherHost::Create,
-                            host->GetMainFrame()->GetGlobalFrameToken(),
-                            host->GetGlobalId(),
-                            base::Unretained(media_stream_manager)),
-        GetIOThreadTaskRunner({}));
-
+        &BindFrameMedia<MediaDevicesDispatcherHost>);
     map->Add<blink::mojom::MediaStreamDispatcherHost>(
-        base::BindRepeating(&MediaStreamDispatcherHost::Create,
-                            host->GetGlobalId(),
-                            base::Unretained(media_stream_manager)),
-        GetIOThreadTaskRunner({}));
-
+        &BindFrameMedia<MediaStreamDispatcherHost>);
     map->Add<media::mojom::VideoCaptureHost>(
-        base::BindRepeating(&VideoCaptureHost::Create, host->GetGlobalId(),
-                            base::Unretained(media_stream_manager)),
-        GetIOThreadTaskRunner({}));
+        &BindFrameMedia<VideoCaptureHost>);
   }
 
   map->Add<blink::mojom::RTCLoggingDispatcher>(
@@ -941,18 +963,53 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::StorageAccessHandle>(&StorageAccessHandle::Create);
 
   // This should be last to allow overrides of any interface.
-  GetContentClient()->browser()->RegisterBrowserInterfaceBindersForFrame(host,
-                                                                         map);
+  GetContentClient()->browser()->RegisterBrowserInterfaceBindersForFrame(map);
 }
 
-void PopulateBinderMap(RenderFrameHostImpl* host, mojo::BinderMap* map) {
-  // This function is here for compatibility, it is deprecated to allow
-  // RegisterBrowserInterfaceBindersForFrame to override base implementations.
-  // Please do not add any interfaces here.
+}  // namespace
+
+struct FrameBinders::Registry final : base::RefCounted<Registry> {
+  explicit Registry(bool allow_p2p) { PopulateFrameBinders(allow_p2p, &map); }
+
+  mojo::BinderMapWithContext<RenderFrameHost*> map;
+
+ private:
+  friend class base::RefCounted<Registry>;
+  ~Registry() = default;
+};
+
+FrameBinders::FrameBinders(RenderFrameHostImpl* host) {
+  DCHECK_CURRENTLY_ON(BrowserThread::UI);
+  // Fenced frames with unpartitioned local storage have a different
+  // capability set. Never make the first frame decide for the whole profile.
+  bool allow_p2p = false;
+#if BUILDFLAG(IS_P2P_ENABLED)
+  allow_p2p = !base::FeatureList::IsEnabled(
+                  blink::features::kFencedFramesLocalUnpartitionedDataAccess) ||
+              !host->IsNestedWithinFencedFrame();
+#endif
+  static constexpr char kKeys[] = {0, 1};
+  const void* key = &kKeys[allow_p2p ? 1 : 0];
+  BrowserContext* context = host->GetBrowserContext();
+  // Hold a reference in each broker as well. Profile teardown may explicitly
+  // clear user data while a broker is still being destroyed.
+  using Cache = base::UserDataAdapter<Registry>;
+  registry_ = Cache::Get(context, key);
+  if (!registry_) {
+    registry_ = base::MakeRefCounted<Registry>(allow_p2p);
+    context->SetUserData(key, std::make_unique<Cache>(registry_.get()));
+  }
 }
 
-RenderFrameHost* GetContextForHost(RenderFrameHostImpl* host) {
-  return host;
+FrameBinders::~FrameBinders() = default;
+
+bool FrameBinders::TryBind(RenderFrameHostImpl* host,
+                           mojo::GenericPendingReceiver* receiver) {
+  return registry_->map.TryBind(host, receiver);
+}
+
+void FrameBinders::GetInterfacesForTesting(std::vector<std::string>& out) {
+  registry_->map.GetInterfacesForTesting(out);
 }
 
 // Dedicated workers
