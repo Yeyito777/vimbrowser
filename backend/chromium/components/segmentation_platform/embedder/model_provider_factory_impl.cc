@@ -53,16 +53,7 @@ ModelProviderFactoryImpl::~ModelProviderFactoryImpl() = default;
 
 std::unique_ptr<ModelProvider> ModelProviderFactoryImpl::CreateProvider(
     proto::SegmentId segment_id) {
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  if (!optimization_guide_provider_) {
-    // Optimization guide may not be available in some tests,
-    return std::make_unique<DummyModelProvider>();
-  }
-  return std::make_unique<OptimizationGuideSegmentationModelProvider>(
-      optimization_guide_provider_, background_task_runner_, segment_id);
-#else
   return std::make_unique<DummyModelProvider>();
-#endif  // BUILDFLAG(BUILD_WITH_TFLITE_LIB)
 }
 
 std::unique_ptr<DefaultModelProvider>

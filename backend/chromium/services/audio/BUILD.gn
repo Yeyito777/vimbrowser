@@ -127,9 +127,6 @@ source_set("audio") {
     deps +=
         [ "//components/optimization_guide:machine_learning_tflite_buildflags" ]
     public_deps += [ "//media/webrtc" ]
-    if (build_with_tflite_lib) {
-      public_deps += [ "//third_party/tflite" ]
-    }
   }
 
   configs += [

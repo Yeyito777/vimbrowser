@@ -14,7 +14,6 @@ source_set("embedder") {
 
   deps = [
     "//base",
-    "//components/optimization_guide/core",
     "//components/optimization_guide/core:features",
     "//components/segmentation_platform/internal",
     "//components/segmentation_platform/internal/proto",
@@ -24,7 +23,4 @@ source_set("embedder") {
     "//url",
   ]
   public_deps = [ "//components/segmentation_platform/embedder/home_modules" ]
-
-  if (build_with_tflite_lib) {
-  }
 }

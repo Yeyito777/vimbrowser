@@ -38,7 +38,6 @@ group("resources") {
     "lens/shared:resources",
     "new_tab_page_instant:resources",
     "new_tab_shared:resources",
-    "private_ai_internals:resources",
     "profile_internals:resources",
     "settings_shared:resources",
     "side_panel/commerce:resources",

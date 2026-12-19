@@ -105,12 +105,6 @@
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
 #include "components/lens/lens_overlay_invocation_source.h"
 
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-#include "chrome/browser/autocomplete/autocomplete_scoring_model_service_factory.h"
-#include "chrome/browser/autocomplete/on_device_tail_model_service_factory.h"
-#include "components/omnibox/browser/autocomplete_scoring_model_service.h"
-#include "components/omnibox/browser/on_device_tail_model_service.h"
-#endif  // BUILDFLAG(BUILD_WITH_TFLITE_LIB)
 
 namespace {
 
@@ -408,20 +402,12 @@ signin::IdentityManager* ChromeAutocompleteProviderClient::GetIdentityManager()
 
 AutocompleteScoringModelService*
 ChromeAutocompleteProviderClient::GetAutocompleteScoringModelService() const {
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  return AutocompleteScoringModelServiceFactory::GetForProfile(profile_);
-#else
   return nullptr;
-#endif  // BUILDFLAG(BUILD_WITH_TFLITE_LIB)
 }
 
 OnDeviceTailModelService*
 ChromeAutocompleteProviderClient::GetOnDeviceTailModelService() const {
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  return OnDeviceTailModelServiceFactory::GetForProfile(profile_);
-#else
   return nullptr;
-#endif  // BUILDFLAG(BUILD_WITH_TFLITE_LIB)
 }
 
 ProviderStateService*

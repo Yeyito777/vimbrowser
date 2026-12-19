@@ -28,7 +28,6 @@ static_library("safe_browsing") {
     "//chrome/browser:browser_process",
     "//chrome/browser/google",
     "//chrome/browser/history",
-    "//chrome/browser/optimization_guide",
     "//chrome/browser/permissions:permissions_proto",
     "//chrome/browser/preloading/prefetch/no_state_prefetch",
     "//chrome/browser/profiles",

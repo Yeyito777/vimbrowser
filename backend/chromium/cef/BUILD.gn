@@ -726,7 +726,6 @@ source_set("libcef_static") {
 
   public_configs = [ "libcef/features:config" ]
 
-
   public_deps = [
     # Support relative include paths.
     # Bring in feature flag defines.
@@ -747,6 +746,7 @@ source_set("libcef_static") {
     "//chrome:packed_resources",
     "//chrome:resources",
     "//chrome:strings",
+    "//chrome/browser:main_extra_parts",
     "//chrome/browser/devtools",
     "//chrome/browser/search_engines",
     "//chrome/browser/ui",

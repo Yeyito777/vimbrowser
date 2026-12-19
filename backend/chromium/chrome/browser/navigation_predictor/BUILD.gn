@@ -52,7 +52,6 @@ source_set("impl") {
   deps = [
     ":navigation_predictor",
     "//chrome/browser/battery",
-    "//chrome/browser/optimization_guide",
     "//chrome/browser/predictors",
     "//chrome/browser/preloading",
     "//chrome/browser/preloading:prefs",

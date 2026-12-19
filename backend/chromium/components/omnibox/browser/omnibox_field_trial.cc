@@ -827,11 +827,7 @@ bool AreScoringSignalsAnnotatorsEnabled() {
   return GetMLConfig().enable_scoring_signals_annotators;
 }
 bool IsMlUrlScoringEnabled() {
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  return IsUrlScoringModelEnabled() && GetMLConfig().ml_url_scoring;
-#else
   return false;
-#endif  // BUILDFLAG(BUILD_WITH_TFLITE_LIB)
 }
 bool IsMlUrlScoringCounterfactual() {
   return IsMlUrlScoringEnabled() && GetMLConfig().ml_url_scoring_counterfactual;

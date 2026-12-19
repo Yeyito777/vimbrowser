@@ -14,7 +14,6 @@ source_set("internal") {
     "//components/data_sharing/public:logger",
     "//components/data_sharing/public:personal_collaboration_data",
     "//components/keyed_service/core",
-    "//components/optimization_guide/core",
     "//components/saved_tab_groups/delegate",
     "//components/saved_tab_groups/proto",
     "//components/saved_tab_groups/public",

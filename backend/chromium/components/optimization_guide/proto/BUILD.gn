@@ -94,24 +94,4 @@ proto_library("optimization_guide_proto") {
   import_dirs = [ "//third_party/metrics_proto/" ]
 }
 
-proto_extras("optimization_guide_proto_extras") {
-  sources = [
-    "common_types.proto",
-    "model_execution.proto",
-  ]
-  deps = [ ":optimization_guide_proto" ]
-}
 
-proto_library("optimization_guide_proto_descriptors") {
-  proto_in_dir = "//"
-  proto_out_dir = "components/optimization_guide/proto"
-  sources = [ "features/feature_proto_registry.proto" ]
-  deps = [
-    ":optimization_guide_proto",
-    "//third_party/metrics_proto",
-  ]
-  generate_cc = false
-  generate_python = false
-  generate_descriptor = "optimization_guide_proto.descriptor"
-  import_dirs = [ "//third_party/metrics_proto/" ]
-}

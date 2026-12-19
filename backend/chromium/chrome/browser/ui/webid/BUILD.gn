@@ -16,7 +16,6 @@ source_set("webid") {
   public_deps = [
     "//base",
     "//build:buildflag_header_h",
-    "//chrome/browser/optimization_guide",
     "//chrome/browser/webid:fedcm_clickthrough_rate_metadata_proto",
     "//components/segmentation_platform/public",
     "//content/public/browser",
@@ -34,6 +33,7 @@ source_set("webid") {
     "//components/favicon/content",
     "//components/favicon/core",
     "//components/permissions",
+    "//components/tabs:public",
     "//skia",
     "//ui/base",
   ]

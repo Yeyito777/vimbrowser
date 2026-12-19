@@ -34,7 +34,6 @@
 
 #include "chrome/common/importer/profile_import.mojom.h"
 #include "chrome/utility/importer/profile_import_impl.h"
-#include "components/private_ai/oak_session_service/oak_session_service.h"  // nogncheck
 #include "services/proxy_resolver/proxy_resolver_factory_impl.h"  // nogncheck
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
 
@@ -102,11 +101,6 @@ auto RunMacSystemProxyResolver(
       std::move(receiver));
 }
 #endif  // BUILDFLAG(IS_MAC)
-
-auto RunOakSessionService(
-    mojo::PendingReceiver<private_ai::mojom::OakSession> receiver) {
-  return std::make_unique<private_ai::OakSessionService>(std::move(receiver));
-}
 
 auto RunProxyResolver(
     mojo::PendingReceiver<proxy_resolver::mojom::ProxyResolverFactory>
@@ -188,7 +182,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
   services.Add(RunUnzipper);
   services.Add(ContentBookmarkParser);
 
-  services.Add(RunOakSessionService);
   services.Add(RunProfileImporter);
 
 
