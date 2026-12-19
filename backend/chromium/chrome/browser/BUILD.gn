@@ -3784,8 +3784,6 @@ static_library("browser") {
       "component_updater/file_type_policies_component_installer.h",
       "enterprise/connectors/referrer_cache_utils.cc",
       "enterprise/connectors/referrer_cache_utils.h",
-      "enterprise/data_protection/view_source_navigation_throttle.cc",
-      "enterprise/data_protection/view_source_navigation_throttle.h",
     ]
     deps += [
       "//components/safe_browsing/content/browser:client_side_detection",
