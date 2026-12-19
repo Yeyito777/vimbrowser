@@ -169,6 +169,7 @@
 #include "components/segmentation_platform/embedder/default_model/device_switcher_result_dispatcher.h"
 #include "components/segmentation_platform/public/segmentation_platform_service.h"
 #include "components/sessions/core/session_id_generator.h"
+#include "components/send_tab_to_self/pref_names.h"
 #include "components/sharing_message/pref_names.h"
 #include "components/signin/core/browser/active_primary_accounts_metrics_recorder.h"
 #include "components/signin/public/base/signin_pref_names.h"
@@ -1274,7 +1275,8 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   RegisterReadAnythingProfilePrefs(registry);
   settings::SettingsUI::RegisterProfilePrefs(registry);
   // vimbrowser: send-tab-to-self is not built; keep its pref registered.
-  registry->RegisterBooleanPref(prefs::kInitialSendAnimationShown, false);
+  registry->RegisterBooleanPref(
+      send_tab_to_self::prefs::kInitialSendAnimationShown, false);
   signin::RegisterProfilePrefs(registry);
   StartupBrowserCreator::RegisterProfilePrefs(registry);
   MostRelevantTabResumptionPageHandler::RegisterProfilePrefs(registry);

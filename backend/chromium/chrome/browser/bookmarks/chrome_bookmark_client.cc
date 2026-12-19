@@ -26,6 +26,7 @@
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/os_crypt/async/browser/os_crypt_async.h"
 #include "components/power_bookmarks/core/suggested_save_location_provider.h"
+#include "components/prefs/pref_service.h"
 #include "components/signin/public/base/persistent_repeating_timer.h"
 #include "components/sync/base/features.h"
 #include "components/sync_bookmarks/bookmark_model_view.h"
