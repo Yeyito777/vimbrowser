@@ -108,6 +108,9 @@ POST = {
      '#include "chrome/browser/ui/startup/default_browser_prompt/default_browser_prompt_prefs.h"\n', ''),
 ],
 'chrome/browser/ui/browser_commands.cc': [
+    # No Lens region search (ENABLE_LENS_DESKTOP_GOOGLE_BRANDED_FEATURES is off).
+    ('#include "chrome/browser/lens/region_search/lens_region_search_controller.h"\n'
+     '#include "chrome/browser/lens/region_search/lens_region_search_helper.h"\n', ''),
     ("""  return web_contents &&
          (web_contents->GetController().CanGoBack() ||
           back_to_opener::BackToOpenerController::CanGoBackToOpener(

@@ -47,7 +47,6 @@
 #include "chrome/browser/download/download_ui_safe_browsing_util.h"
 #include "chrome/browser/download/insecure_download_blocking.h"
 #include "chrome/browser/download/save_package_file_picker.h"
-#include "chrome/browser/enterprise/connectors/common.h"
 #include "chrome/browser/platform_util.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
@@ -66,7 +65,6 @@
 #include "components/download/public/common/download_item.h"
 #include "components/download/public/common/download_item_rename_handler.h"
 #include "components/download/public/common/download_stats.h"
-#include "components/enterprise/connectors/core/reporting_utils.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/pdf/common/constants.h"
 #include "components/pdf/common/pdf_util.h"
@@ -114,10 +112,6 @@
 #include "components/offline_pages/core/client_namespace_constants.h"
 #endif
 
-#if BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS)
-#include "components/enterprise/connectors/core/cloud_content_scanning/binary_upload_service.h"
-#include "components/enterprise/obfuscation/core/download_obfuscator.h"
-#endif
 
 
 
@@ -453,50 +447,10 @@ bool ChromeDownloadManagerDelegate::IsDownloadReadyForCompletion(
     DownloadItem* item,
     base::OnceClosure internal_complete_callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-#if BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS)
-  if (item->GetDangerType() == download::DOWNLOAD_DANGER_TYPE_USER_VALIDATED) {
-    // For obfuscated files, deobfuscate after validation.
-    enterprise_obfuscation::DownloadObfuscationData* obfuscation_data =
-        static_cast<enterprise_obfuscation::DownloadObfuscationData*>(
-            item->GetUserData(
-                enterprise_obfuscation::DownloadObfuscationData::kUserDataKey));
-
-    if (obfuscation_data && obfuscation_data->is_obfuscated) {
-      base::ThreadPool::PostTaskAndReplyWithResult(
-          FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
-          base::BindOnce(&enterprise_obfuscation::DeobfuscateFileInPlace,
-                         item->GetFullPath()),
-          base::BindOnce(
-              &ChromeDownloadManagerDelegate::OnDeobfuscationComplete,
-              weak_ptr_factory_.GetWeakPtr(),
-              std::move(internal_complete_callback)));
-
-      // Ensure that deobfuscation is ran only once.
-      // TODO(crbug.com/367259664): Move to `OnDeobfuscationComplete` after
-      // adding better error handling.
-      obfuscation_data->is_obfuscated = false;
-      return false;
-    }
-  }
-#endif
 
   return true;
 }
 
-#if BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS)
-void ChromeDownloadManagerDelegate::OnDeobfuscationComplete(
-    base::OnceClosure callback,
-    base::expected<void, enterprise_obfuscation::Error> deobfuscation_result) {
-  if (!deobfuscation_result.has_value()) {
-    // TODO(crbug.com/367259664): Add better error handling for deobfuscation.
-    DVLOG(1) << "Failed to deobfuscate download file.";
-  }
-
-  if (callback) {
-    std::move(callback).Run();
-  }
-}
-#endif
 
 void ChromeDownloadManagerDelegate::ShouldCompleteDownloadInternal(
     uint32_t download_id,
@@ -528,46 +482,6 @@ bool ChromeDownloadManagerDelegate::ShouldOpenDownload(
     content::DownloadOpenDelayedCallback callback) {
   // vimbrowser: downloaded CRX files are never installed.
   return true;
-}
-
-bool ChromeDownloadManagerDelegate::ShouldObfuscateDownload(
-    download::DownloadItem* item) {
-#if BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS)
-  if (!base::FeatureList::IsEnabled(
-          enterprise_obfuscation::kEnterpriseFileObfuscation)) {
-    return false;
-  }
-
-  // Skip obfuscation for chrome-initiated, save package or parallel downloads.
-  if (!item || !item->RequireSafetyChecks() || item->IsSavePackageDownload() ||
-      item->IsParallelDownload()) {
-    return false;
-  }
-
-  // Skip obfuscation for large files if size is known.
-  if (static_cast<size_t>(item->GetTotalBytes()) >
-      enterprise_connectors::BinaryUploadService::kMaxUploadSizeBytes) {
-    return false;
-  }
-
-  // Skip obfuscation if there are no matching connector policies and for
-  // report-only scans.
-  Profile* profile = Profile::FromBrowserContext(
-      content::DownloadItemUtils::GetBrowserContext(item));
-  if (profile) {
-    auto settings = safe_browsing::ShouldUploadBinaryForDeepScanning(item);
-    if (settings.has_value() &&
-        settings.value().block_until_verdict ==
-            enterprise_connectors::BlockUntilVerdict::kBlock) {
-      item->SetUserData(
-          enterprise_obfuscation::DownloadObfuscationData::kUserDataKey,
-          std::make_unique<enterprise_obfuscation::DownloadObfuscationData>(
-              true));
-      return true;
-    }
-  }
-#endif
-  return false;
 }
 
 bool ChromeDownloadManagerDelegate::InterceptDownloadIfApplicable(

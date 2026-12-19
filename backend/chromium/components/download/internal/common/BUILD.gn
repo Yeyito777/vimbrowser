@@ -84,11 +84,6 @@ source_set("internal") {
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
-  if (enterprise_cloud_content_analysis) {
-    deps +=
-        [ "//components/enterprise/obfuscation/core:enterprise_obfuscation" ]
-  }
-
   if (is_posix || is_fuchsia) {
     sources += [ "base_file_posix.cc" ]
   }

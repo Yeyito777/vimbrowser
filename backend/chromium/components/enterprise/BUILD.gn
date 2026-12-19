@@ -34,7 +34,6 @@ static_library("enterprise") {
   deps = [
     "//base",
     "//components/enterprise/common/proto:saas_usage_report_event",
-    "//components/enterprise/connectors/core:constants",
     "//components/enterprise/device_attestation",
     "//components/enterprise/device_attestation:common",
     "//components/policy/core/browser",

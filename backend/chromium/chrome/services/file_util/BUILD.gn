@@ -21,7 +21,6 @@ source_set("file_util") {
     ":buildflags",
     "//base",
     "//build:chromeos_buildflags",
-    "//components/enterprise/obfuscation/core:enterprise_obfuscation",
     "//components/safe_browsing:buildflags",
     "//extensions/buildflags",
     "//mojo/public/cpp/bindings",

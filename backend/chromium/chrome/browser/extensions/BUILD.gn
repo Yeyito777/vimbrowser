@@ -617,7 +617,6 @@ source_set("extensions") {
       "//components/embedder_support:user_agent",
       "//components/enterprise",
       "//components/enterprise/buildflags",
-      "//components/enterprise/connectors/core",
       "//components/favicon/content",
       "//components/history/core/browser",
       "//components/history/core/common",

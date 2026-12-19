@@ -39,7 +39,6 @@ source_set("impl") {
   deps = [
     "//base",
     "//chrome/browser/profiles:profile",
-    "//components/enterprise/connectors/core",
     "//components/prefs",
     "//components/safe_browsing/content/browser",
     "//components/safe_browsing/core/common:features",
