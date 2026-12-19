@@ -4,22 +4,7 @@
 
 source_set("internal") {
   sources = [
-    "startup_helper.cc",
-    "startup_helper.h",
     "tab_group_sync_coordinator.h",
-    "tab_group_sync_coordinator_impl.cc",
-    "tab_group_sync_coordinator_impl.h",
-    "tab_group_sync_metrics_logger_impl.cc",
-    "tab_group_sync_metrics_logger_impl.h",
-    "tab_group_sync_personal_collaboration_data_handler.cc",
-    "tab_group_sync_personal_collaboration_data_handler.h",
-    "tab_group_sync_service_factory_helper.cc",
-    "tab_group_sync_service_impl.cc",
-    "tab_group_sync_service_impl.h",
-    "tab_group_type_observer.cc",
-    "tab_group_type_observer.h",
-    "versioning_message_controller_impl.cc",
-    "versioning_message_controller_impl.h",
   ]
   deps = [
     ":migration",
@@ -62,11 +47,8 @@ source_set("migration") {
 
 source_set("model") {
   sources = [
-    "saved_tab_group_model.cc",
     "saved_tab_group_model.h",
     "saved_tab_group_model_observer.h",
-    "stats.cc",
-    "stats.h",
   ]
   deps = [
     "//base",
@@ -96,22 +78,6 @@ source_set("tab_group_sync_bridge") {
   ]
 
   sources = [
-    "personal_collaboration_data_conversion_utils.cc",
-    "personal_collaboration_data_conversion_utils.h",
-    "saved_tab_group_proto_conversions.cc",
-    "saved_tab_group_proto_conversions.h",
-    "saved_tab_group_sync_bridge.cc",
-    "saved_tab_group_sync_bridge.h",
-    "shared_tab_group_account_data_sync_bridge.cc",
-    "shared_tab_group_account_data_sync_bridge.h",
-    "shared_tab_group_data_sync_bridge.cc",
-    "shared_tab_group_data_sync_bridge.h",
-    "sync_bridge_tab_group_model_wrapper.cc",
-    "sync_bridge_tab_group_model_wrapper.h",
-    "sync_data_type_configuration.cc",
-    "sync_data_type_configuration.h",
-    "tab_group_sync_bridge_mediator.cc",
-    "tab_group_sync_bridge_mediator.h",
   ]
 
   deps = [

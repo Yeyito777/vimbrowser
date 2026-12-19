@@ -12,24 +12,8 @@ static_library("internal") {
   ]
 
   sources = [
-    "history_url_visit_data_fetcher.cc",
-    "history_url_visit_data_fetcher.h",
-    "session_url_visit_data_fetcher.cc",
-    "session_url_visit_data_fetcher.h",
-    "transformer/bookmarks_url_visit_aggregates_transformer.cc",
-    "transformer/bookmarks_url_visit_aggregates_transformer.h",
     "transformer/default_app_url_visit_aggregates_transformer.h",
     "transformer/history_url_visit_aggregates_browser_type_transformer.h",
-    "transformer/history_url_visit_aggregates_categories_transformer.cc",
-    "transformer/history_url_visit_aggregates_categories_transformer.h",
-    "transformer/history_url_visit_aggregates_visibility_score_transformer.cc",
-    "transformer/history_url_visit_aggregates_visibility_score_transformer.h",
-    "transformer/recency_filter_transformer.cc",
-    "transformer/recency_filter_transformer.h",
-    "transformer/url_visit_aggregates_segmentation_metrics_transformer.cc",
-    "transformer/url_visit_aggregates_segmentation_metrics_transformer.h",
-    "visited_url_ranking_service_impl.cc",
-    "visited_url_ranking_service_impl.h",
   ]
 
   #TODO(crbug.com/347191610): Refactor code to eliminate visibility
@@ -58,15 +42,6 @@ static_library("internal_url_grouping") {
     "//chrome/browser/prefs:impl",
   ]
   sources = [
-    "url_grouping/group_suggestions_manager.cc",
-    "url_grouping/group_suggestions_manager.h",
-    "url_grouping/group_suggestions_service_impl.cc",
-    "url_grouping/group_suggestions_service_impl.h",
-    "url_grouping/group_suggestions_tracker.cc",
-    "url_grouping/group_suggestions_tracker.h",
-    "url_grouping/grouping_heuristics.cc",
-    "url_grouping/grouping_heuristics.h",
-    "url_grouping/tab_event_tracker_impl.cc",
     "url_grouping/tab_event_tracker_impl.h",
   ]
   deps = [

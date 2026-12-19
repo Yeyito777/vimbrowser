@@ -13,25 +13,8 @@ static_library("internal") {
   ]
 
   sources = [
-    "avatar_fetcher.cc",
-    "avatar_fetcher.h",
-    "collaboration_group_sync_bridge.cc",
-    "collaboration_group_sync_bridge.h",
-    "data_sharing_network_loader_impl.cc",
-    "data_sharing_network_loader_impl.h",
-    "data_sharing_service_impl.cc",
-    "data_sharing_service_impl.h",
     "empty_data_sharing_service.cc",
     "empty_data_sharing_service.h",
-    "group_data_model.cc",
-    "group_data_model.h",
-    "group_data_proto_utils.cc",
-    "group_data_proto_utils.h",
-    "group_data_store.cc",
-    "group_data_store.h",
-    "logger_impl.cc",
-    "logger_impl.h",
-    "preview_server_proxy.cc",
     "preview_server_proxy.h",
   ]
 
@@ -61,10 +44,6 @@ static_library("internal") {
 
 static_library("personal_collaboration_data_internal") {
   sources = [
-    "personal_collaboration_data/personal_collaboration_data_service_impl.cc",
-    "personal_collaboration_data/personal_collaboration_data_service_impl.h",
-    "personal_collaboration_data/personal_collaboration_data_sync_bridge.cc",
-    "personal_collaboration_data/personal_collaboration_data_sync_bridge.h",
   ]
 
   deps = [

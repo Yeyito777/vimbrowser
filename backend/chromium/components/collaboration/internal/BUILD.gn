@@ -21,14 +21,8 @@ static_library("core_internal") {
   ]
 
   sources = [
-    "collaboration_controller.cc",
-    "collaboration_controller.h",
-    "collaboration_service_impl.cc",
-    "collaboration_service_impl.h",
     "empty_collaboration_service.cc",
     "empty_collaboration_service.h",
-    "metrics.cc",
-    "metrics.h",
   ]
 
   deps = [
@@ -49,8 +43,6 @@ static_library("core_internal") {
 
 source_set("collaboration_finder") {
   sources = [
-    "collaboration_finder_impl.cc",
-    "collaboration_finder_impl.h",
   ]
 
   deps = [
@@ -75,32 +67,8 @@ static_library("comments_internal") {
 
 static_library("messaging_internal") {
   sources = [
-    "messaging/configuration.cc",
-    "messaging/configuration.h",
-    "messaging/data_sharing_change_notifier.cc",
-    "messaging/data_sharing_change_notifier.h",
-    "messaging/data_sharing_change_notifier_impl.cc",
-    "messaging/data_sharing_change_notifier_impl.h",
     "messaging/instant_message_processor.h",
-    "messaging/instant_message_processor_impl.cc",
-    "messaging/instant_message_processor_impl.h",
-    "messaging/messaging_backend_service_impl.cc",
-    "messaging/messaging_backend_service_impl.h",
-    "messaging/storage/collaboration_message_util.cc",
-    "messaging/storage/collaboration_message_util.h",
-    "messaging/storage/empty_messaging_backend_database.cc",
-    "messaging/storage/empty_messaging_backend_database.h",
-    "messaging/storage/messaging_backend_database.cc",
-    "messaging/storage/messaging_backend_database.h",
-    "messaging/storage/messaging_backend_database_impl.cc",
-    "messaging/storage/messaging_backend_database_impl.h",
     "messaging/storage/messaging_backend_store.h",
-    "messaging/storage/messaging_backend_store_impl.cc",
-    "messaging/storage/messaging_backend_store_impl.h",
-    "messaging/tab_group_change_notifier.cc",
-    "messaging/tab_group_change_notifier.h",
-    "messaging/tab_group_change_notifier_impl.cc",
-    "messaging/tab_group_change_notifier_impl.h",
   ]
 
   deps = [
