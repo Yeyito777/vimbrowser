@@ -133,9 +133,6 @@ mojom::ExtensionLoadedParamsPtr CreateExtensionLoadedParams(
   // process(es) that host an extension that can use the userScripts API.
   UserScriptManager* user_script_manager =
       ExtensionSystem::Get(browser_context)->user_script_manager();
-  if (!user_script_manager) {
-    CHECK_IS_TEST();
-  }
   bool user_scripts_allowed =
       user_script_manager &&
       user_script_manager->AreUserScriptsAllowed(extension);

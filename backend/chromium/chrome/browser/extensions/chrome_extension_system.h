@@ -89,9 +89,6 @@ class ChromeExtensionSystem : public ExtensionSystem {
 
     // Initialization takes place in phases.
     virtual void InitPrefs();
-    // This must not be called until all the providers have been created.
-    void RegisterManagementPolicyProviders();
-    void InitInstallGates();
     void Init(bool extensions_enabled);
 
     // KeyedService implementation.
@@ -117,24 +114,12 @@ class ChromeExtensionSystem : public ExtensionSystem {
     // The services that are shared between normal and incognito profiles.
 
     std::unique_ptr<StateStore> state_store_;
-    std::unique_ptr<StateStore> rules_store_;
-    std::unique_ptr<StateStore> dynamic_user_scripts_store_;
     scoped_refptr<value_store::ValueStoreFactoryImpl> store_factory_;
-    std::unique_ptr<ServiceWorkerManager> service_worker_manager_;
-    // Shared memory region manager for scripts statically declared in extension
-    // manifests. This region is shared between all extensions.
-    std::unique_ptr<UserScriptManager> user_script_manager_;
     // ExtensionService depends on StateStore and Blocklist.
     std::unique_ptr<ExtensionService> extension_service_;
     std::unique_ptr<ManagementPolicy> management_policy_;
     std::unique_ptr<QuotaService> quota_service_;
     std::unique_ptr<AppSorting> app_sorting_;
-    std::unique_ptr<InstallGate> update_install_gate_;
-
-    // For verifying the contents of extensions read from disk.
-    scoped_refptr<ContentVerifier> content_verifier_;
-
-    std::unique_ptr<UninstallPingSender> uninstall_ping_sender_;
 
 
     base::OneShotEvent ready_;

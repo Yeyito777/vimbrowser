@@ -4,17 +4,12 @@
 
 #include "chrome/browser/extensions/chrome_extension_system_factory.h"
 
-#include "chrome/browser/extensions/blocklist_factory.h"
-#include "chrome/browser/extensions/extension_management.h"
-#include "chrome/browser/extensions/forced_extensions/install_stage_tracker_factory.h"
-#include "chrome/browser/extensions/install_tracker_factory.h"
-#include "chrome/browser/extensions/install_verifier_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/signin/identity_manager_factory.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
 #include "extensions/browser/event_router_factory.h"
 #include "extensions/browser/extension_host_registry.h"
 #include "extensions/browser/extension_prefs_factory.h"
+#include "extensions/browser/extension_registrar_factory.h"
 #include "extensions/browser/extension_registry_factory.h"
 #include "extensions/browser/extension_system.h"
 #include "extensions/browser/extensions_browser_client.h"
@@ -22,9 +17,6 @@
 #include "extensions/browser/renderer_startup_helper.h"
 #include "extensions/buildflags/buildflags.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/ui/global_error/global_error_service_factory.h"
-#endif
 
 static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
 
@@ -59,24 +51,15 @@ ChromeExtensionSystemSharedFactory::ChromeExtensionSystemSharedFactory()
               // Ash Internals.
               .WithAshInternals(ProfileSelection::kRedirectedToOriginal)
               .Build()) {
+  // vimbrowser: the extension system only loads component extensions, so
+  // install, update, blocklist and management-policy services aren't needed.
   DependsOn(ExtensionPrefsFactory::GetInstance());
-  DependsOn(ExtensionManagementFactory::GetInstance());
   // This depends on ExtensionService, which depends on ExtensionRegistry.
   DependsOn(ExtensionRegistryFactory::GetInstance());
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // GlobalErrorService is only used on Win/Mac/Linux.
-  DependsOn(GlobalErrorServiceFactory::GetInstance());
-#endif
-  DependsOn(InstallVerifierFactory::GetInstance());
+  DependsOn(ExtensionRegistrarFactory::GetInstance());
   DependsOn(ProcessManagerFactory::GetInstance());
   DependsOn(RendererStartupHelperFactory::GetInstance());
-  DependsOn(BlocklistFactory::GetInstance());
   DependsOn(EventRouterFactory::GetInstance());
-  // This depends on ExtensionDownloader, which depends on
-  // IdentityManager for webstore authentication.
-  DependsOn(IdentityManagerFactory::GetInstance());
-  DependsOn(InstallStageTrackerFactory::GetInstance());
-  DependsOn(InstallTrackerFactory::GetInstance());
   // ExtensionService (owned by the ExtensionSystem) depends on
   // ExtensionHostRegistry.
   DependsOn(ExtensionHostRegistry::GetFactory());

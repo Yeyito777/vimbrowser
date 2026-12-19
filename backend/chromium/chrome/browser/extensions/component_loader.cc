@@ -333,40 +333,6 @@ void ComponentLoader::AddNetworkSpeechSynthesisExtension() {
   }
 }
 
-void ComponentLoader::AddWithNameAndDescription(
-    int manifest_resource_id,
-    const base::FilePath& root_directory,
-    const std::string& name_string,
-    const std::string& description_string) {
-  if (!ignore_allowlist_for_testing_ &&
-      !IsComponentExtensionAllowlisted(manifest_resource_id)) {
-    return;
-  }
-
-  std::string manifest_contents =
-      ui::ResourceBundle::GetSharedInstance().LoadDataResourceString(
-          manifest_resource_id);
-
-  // The Value is kept for the lifetime of the ComponentLoader. This is
-  // required in case LoadAll() is called again.
-  std::optional<base::DictValue> manifest = ParseManifest(manifest_contents);
-
-  if (manifest) {
-    manifest->Set(manifest_keys::kName, name_string);
-    manifest->Set(manifest_keys::kDescription, description_string);
-    Add(std::move(*manifest), root_directory, true);
-  }
-}
-
-void ComponentLoader::AddWebStoreApp() {
-
-  AddWithNameAndDescription(
-      IDR_WEBSTORE_MANIFEST, base::FilePath(FILE_PATH_LITERAL("web_store")),
-      l10n_util::GetStringUTF8(IDS_WEBSTORE_NAME_STORE),
-      l10n_util::GetStringUTF8(IDS_WEBSTORE_APP_DESCRIPTION));
-}
-
-
 scoped_refptr<const Extension> ComponentLoader::CreateExtension(
     const ComponentExtensionInfo& info,
     std::u16string* error) {
@@ -398,8 +364,9 @@ void ComponentLoader::AddDefaultComponentExtensions(
   // to AddDefaultComponentExtensionsWithBackgroundPages.
   DCHECK(!skip_session_components);
 
+  // vimbrowser: the PDF viewer is the only component extension (no Web Store
+  // app).
   if (!skip_session_components) {
-    AddWebStoreApp();
 #if BUILDFLAG(ENABLE_PDF)
     Add(pdf_extension_util::GetManifest(),
         base::FilePath(FILE_PATH_LITERAL("pdf")));

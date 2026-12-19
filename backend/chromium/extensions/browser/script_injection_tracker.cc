@@ -175,8 +175,8 @@ std::vector<const UserScript*> GetLoadedDynamicScripts(
   // ExtensionSystem.
   UserScriptManager* manager =
       ExtensionSystem::Get(process.GetBrowserContext())->user_script_manager();
+  // vimbrowser: there is no user script manager.
   if (!manager) {
-    CHECK_IS_TEST();
     return std::vector<const UserScript*>();
   }
 

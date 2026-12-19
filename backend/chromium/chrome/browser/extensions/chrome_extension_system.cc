@@ -10,90 +10,27 @@
 #include "base/base_switches.h"
 #include "base/command_line.h"
 #include "base/files/file_path.h"
-#include "base/functional/bind.h"
-#include "base/memory/weak_ptr.h"
-#include "base/strings/string_tokenizer.h"
-#include "base/time/time.h"
+#include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
-#include "build/build_config.h"
-#include "build/chromeos_buildflags.h"
-#include "chrome/browser/browser_process.h"
-#include "chrome/browser/extensions/blocklist_factory.h"
-#include "chrome/browser/extensions/chrome_content_verifier_delegate.h"
 #include "chrome/browser/extensions/chrome_extension_system_factory.h"
 #include "chrome/browser/extensions/component_loader.h"
-#include "chrome/browser/extensions/extension_error_controller.h"
-#include "chrome/browser/extensions/extension_garbage_collector.h"
-#include "chrome/browser/extensions/extension_management.h"
 #include "chrome/browser/extensions/extension_service.h"
-#include "chrome/browser/extensions/install_verifier_factory.h"
-#include "chrome/browser/extensions/shared_module_service.h"
-#include "chrome/browser/extensions/sync/extension_sync_service.h"
-#include "chrome/browser/policy/cloud/extension_install_policy_service.h"
-#include "chrome/browser/policy/cloud/extension_install_policy_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/webui/extensions/extension_icon_source.h"
-#include "chrome/browser/ui/webui/extensions/extensions_internals_source.h"
 #include "chrome/common/chrome_switches.h"
-#include "components/policy/core/common/features.h"
 #include "components/value_store/value_store_factory_impl.h"
-#include "content/public/browser/browser_task_traits.h"
-#include "content/public/browser/browser_thread.h"
-#include "content/public/browser/url_data_source.h"
 #include "extensions/browser/app_sorting.h"
-#include "extensions/browser/content_verifier/content_verifier.h"
-#include "extensions/browser/crx_installer.h"
-#include "extensions/browser/delayed_install_manager.h"
-#include "extensions/browser/extension_pref_store.h"
-#include "extensions/browser/extension_pref_value_map.h"
-#include "extensions/browser/extension_pref_value_map_factory.h"
-#include "extensions/browser/extension_prefs.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/extension_util.h"
-#include "extensions/browser/install_verifier.h"
 #include "extensions/browser/load_error_reporter.h"
+#include "extensions/browser/management_policy.h"
+#include "extensions/browser/null_app_sorting.h"
 #include "extensions/browser/quota_service.h"
-#include "extensions/browser/service_worker_manager.h"
 #include "extensions/browser/state_store.h"
-#include "extensions/browser/unpacked_installer.h"
-#include "extensions/browser/update_install_gate.h"
-#include "extensions/browser/updater/uninstall_ping_sender.h"
-#include "extensions/browser/user_script_manager.h"
 #include "extensions/buildflags/buildflags.h"
 #include "extensions/common/constants.h"
-#include "extensions/common/features/feature_channel.h"
-#include "extensions/common/manifest_url_handlers.h"
-#include "ui/message_center/public/cpp/notifier_id.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/chrome_app_sorting.h"
-#else
-#include "chrome/browser/extensions/chrome_extension_registrar_delegate.h"
-#include "extensions/browser/null_app_sorting.h"
-#endif
-
+#include "extensions/common/extension_set.h"
 
 static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
 
 namespace extensions {
-
-namespace {
-
-// Helper to serve as an UninstallPingSender::Filter callback.
-UninstallPingSender::FilterResult ShouldSendUninstallPing(
-    Profile* profile,
-    const Extension* extension,
-    UninstallReason reason) {
-  ExtensionManagement* extension_management =
-      ExtensionManagementFactory::GetForBrowserContext(profile);
-  if (extension && (extension->from_webstore() ||
-                    extension_management->UpdatesFromWebstore(*extension))) {
-    return UninstallPingSender::SEND_PING;
-  }
-  return UninstallPingSender::DO_NOT_SEND_PING;
-}
-
-}  // namespace
 
 //
 // ChromeExtensionSystem::Shared
@@ -107,46 +44,10 @@ void ChromeExtensionSystem::Shared::InitPrefs() {
   store_factory_ = base::MakeRefCounted<value_store::ValueStoreFactoryImpl>(
       profile_->GetPath());
 
-  // Three state stores. Two stores, which contain declarative rules and dynamic
-  // user scripts respectively, must be loaded immediately so that the
-  // rules/scripts are ready before we issue network requests.
+  // vimbrowser: no declarative rules or dynamic user scripts, so only the
+  // state store exists.
   state_store_ = std::make_unique<StateStore>(
       profile_, store_factory_, StateStore::BackendType::STATE, true);
-
-  rules_store_ = std::make_unique<StateStore>(
-      profile_, store_factory_, StateStore::BackendType::RULES, false);
-
-  dynamic_user_scripts_store_ = std::make_unique<StateStore>(
-      profile_, store_factory_, StateStore::BackendType::SCRIPTS, false);
-
-}
-
-void ChromeExtensionSystem::Shared::RegisterManagementPolicyProviders() {
-  management_policy_->RegisterProviders(
-      ExtensionManagementFactory::GetForBrowserContext(profile_)
-          ->GetProviders());
-
-
-  management_policy_->RegisterProvider(
-      InstallVerifierFactory::GetForBrowserContext(profile_));
-
-  if (auto* extension_install_policy_service =
-          policy::ExtensionInstallPolicyServiceFactory::GetForBrowserContext(
-              profile_)) {
-    CHECK(base::FeatureList::IsEnabled(
-        policy::features::kEnableExtensionInstallPolicyFetching));
-    management_policy_->RegisterProvider(extension_install_policy_service);
-  }
-}
-
-void ChromeExtensionSystem::Shared::InitInstallGates() {
-  update_install_gate_ = std::make_unique<UpdateInstallGate>(profile_);
-  auto* delayed_install_manager = DelayedInstallManager::Get(profile_);
-  delayed_install_manager->RegisterInstallGate(
-      ExtensionPrefs::DelayReason::kWaitForIdle, update_install_gate_.get());
-  delayed_install_manager->RegisterInstallGate(
-      ExtensionPrefs::DelayReason::kWaitForImports,
-      SharedModuleService::Get(profile_));
 }
 
 void ChromeExtensionSystem::Shared::Init(bool extensions_enabled) {
@@ -158,40 +59,19 @@ void ChromeExtensionSystem::Shared::Init(bool extensions_enabled) {
       !command_line->HasSwitch(::switches::kNoErrorDialogs);
   LoadErrorReporter::Init(allow_noisy_errors);
 
-  content_verifier_ = new ContentVerifier(
-      profile_, std::make_unique<ChromeContentVerifierDelegate>(profile_));
-
-  service_worker_manager_ = std::make_unique<ServiceWorkerManager>(profile_);
-
-  user_script_manager_ = std::make_unique<UserScriptManager>(profile_);
-
-  bool autoupdate_enabled =
-      !profile_->IsGuestSession() && !profile_->IsSystemProfile();
+  // vimbrowser: only Chrome's built-in component extensions (the PDF viewer)
+  // are loaded. There is no content verification, user/content script
+  // manager, extension service worker manager, install verification,
+  // management policy provider, install gate, update, uninstall ping or
+  // extension sync.
   extension_service_ = std::make_unique<ExtensionService>(
-      profile_, base::CommandLine::ForCurrentProcess(),
+      profile_, command_line,
       profile_->GetPath().AppendASCII(kInstallDirectoryName),
       profile_->GetPath().AppendASCII(kUnpackedInstallDirectoryName),
-      ExtensionPrefs::Get(profile_),
-      BlocklistFactory::GetForBrowserContext(profile_),
-      ExtensionErrorController::Get(profile_), autoupdate_enabled,
       extensions_enabled, &ready_);
 
-  uninstall_ping_sender_ = std::make_unique<UninstallPingSender>(
-      ExtensionRegistry::Get(profile_),
-      base::BindRepeating(&ShouldSendUninstallPing, profile_));
-
-  // These services must be registered before the ExtensionService tries to
-  // load any extensions.
-  {
-    InstallVerifierFactory::GetForBrowserContext(profile_)->Init();
-    ChromeContentVerifierDelegate::VerifyInfo::Mode mode =
-        ChromeContentVerifierDelegate::GetDefaultMode();
-    if (mode >= ChromeContentVerifierDelegate::VerifyInfo::Mode::BOOTSTRAP) {
-      content_verifier_->Start();
-    }
-    management_policy_ = std::make_unique<ManagementPolicy>();
-    RegisterManagementPolicyProviders();
-  }
+  // An empty policy allows everything.
+  management_policy_ = std::make_unique<ManagementPolicy>();
 
   // Extension API calls require QuotaService, so create it before loading any
   // extensions.
@@ -201,39 +81,19 @@ void ChromeExtensionSystem::Shared::Init(bool extensions_enabled) {
   auto* component_loader = ComponentLoader::Get(profile_);
   component_loader->AddDefaultComponentExtensions(skip_session_extensions);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  app_sorting_ = std::make_unique<ChromeAppSorting>(profile_);
-#else
   app_sorting_ = std::make_unique<NullAppSorting>();
-#endif
-
-  InitInstallGates();
 
   extension_service_->Init();
-
-  // Make sure ExtensionSyncService is created.
-  ExtensionSyncService::Get(profile_);
-
-  // Make the chrome://extension-icon/ resource available.
-  content::URLDataSource::Add(profile_,
-                              std::make_unique<ExtensionIconSource>(profile_));
-
-  // Register the source for the chrome://extensions-internals page.
-  content::URLDataSource::Add(
-      profile_, std::make_unique<ExtensionsInternalsSource>(profile_));
 }
 
 void ChromeExtensionSystem::Shared::Shutdown() {
-  if (content_verifier_.get()) {
-    content_verifier_->Shutdown();
-  }
   if (extension_service_) {
     extension_service_->Shutdown();
   }
 }
 
 ServiceWorkerManager* ChromeExtensionSystem::Shared::service_worker_manager() {
-  return service_worker_manager_.get();
+  return nullptr;
 }
 
 StateStore* ChromeExtensionSystem::Shared::state_store() {
@@ -241,11 +101,11 @@ StateStore* ChromeExtensionSystem::Shared::state_store() {
 }
 
 StateStore* ChromeExtensionSystem::Shared::rules_store() {
-  return rules_store_.get();
+  return nullptr;
 }
 
 StateStore* ChromeExtensionSystem::Shared::dynamic_user_scripts_store() {
-  return dynamic_user_scripts_store_.get();
+  return nullptr;
 }
 
 scoped_refptr<value_store::ValueStoreFactory>
@@ -262,7 +122,7 @@ ManagementPolicy* ChromeExtensionSystem::Shared::management_policy() {
 }
 
 UserScriptManager* ChromeExtensionSystem::Shared::user_script_manager() {
-  return user_script_manager_.get();
+  return nullptr;
 }
 
 QuotaService* ChromeExtensionSystem::Shared::quota_service() {
@@ -274,7 +134,7 @@ AppSorting* ChromeExtensionSystem::Shared::app_sorting() {
 }
 
 ContentVerifier* ChromeExtensionSystem::Shared::content_verifier() {
-  return content_verifier_.get();
+  return nullptr;
 }
 
 //
@@ -298,7 +158,7 @@ void ChromeExtensionSystem::InitForRegularProfile(bool extensions_enabled) {
   TRACE_EVENT0("browser,startup",
                "ChromeExtensionSystem::InitForRegularProfile");
 
-  if (user_script_manager() || extension_service()) {
+  if (extension_service()) {
     return;  // Already initialized.
   }
 
@@ -360,7 +220,8 @@ ContentVerifier* ChromeExtensionSystem::content_verifier() {
 
 std::unique_ptr<ExtensionSet> ChromeExtensionSystem::GetDependentExtensions(
     const Extension* extension) {
-  return SharedModuleService::Get(profile_)->GetDependentExtensions(extension);
+  // vimbrowser: no shared modules.
+  return std::make_unique<ExtensionSet>();
 }
 
 void ChromeExtensionSystem::InstallUpdate(
@@ -369,22 +230,12 @@ void ChromeExtensionSystem::InstallUpdate(
     const base::FilePath& unpacked_dir,
     bool install_immediately,
     InstallUpdateCallback install_update_callback) {
-  DCHECK(!install_update_callback.is_null());
-
-  scoped_refptr<CrxInstaller> installer =
-      CrxInstaller::CreateSilent(profile_->GetOriginalProfile());
-  installer->set_delete_source(true);
-  installer->AddInstallerCallback(std::move(install_update_callback));
-  installer->set_install_immediately(install_immediately);
-  installer->UpdateExtensionFromUnpackedCrx(extension_id, public_key,
-                                            unpacked_dir);
+  // vimbrowser: extensions are never updated.
+  NOTREACHED();
 }
 
 void ChromeExtensionSystem::PerformActionBasedOnOmahaAttributes(
     const std::string& extension_id,
-    const base::DictValue& attributes) {
-  extension_service()->PerformActionBasedOnOmahaAttributes(extension_id,
-                                                           attributes);
-}
+    const base::DictValue& attributes) {}
 
 }  // namespace extensions

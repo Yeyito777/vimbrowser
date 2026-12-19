@@ -236,8 +236,8 @@ void SetDeveloperModeForProfile(Profile* profile, bool in_developer_mode) {
   // to properly enable or disable any scripts.
   UserScriptManager* user_script_manager =
       ExtensionSystem::Get(profile)->user_script_manager();
+  // vimbrowser: there is no user script manager.
   if (!user_script_manager) {
-    CHECK_IS_TEST();  // `user_script_manager` can be null in unit tests.
     return;
   }
 
