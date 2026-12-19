@@ -104,7 +104,6 @@ void CoreExtensionsRendererAPIProvider::PopulateSourceMap(
       {"entryIdManager", IDR_ENTRY_ID_MANAGER},
       {"fileEntryBindingUtil", IDR_FILE_ENTRY_BINDING_UTIL_JS},
       {"fileSystem", IDR_FILE_SYSTEM_CUSTOM_BINDINGS_JS},
-      {"safeMethods", IDR_SAFE_METHODS_JS},
       {"uncaught_exception_handler", IDR_UNCAUGHT_EXCEPTION_HANDLER_JS},
       {"utils", IDR_UTILS_JS},
       {"keep_alive", IDR_KEEP_ALIVE_JS},
@@ -122,8 +121,5 @@ void CoreExtensionsRendererAPIProvider::PopulateSourceMap(
 }
 
 void CoreExtensionsRendererAPIProvider::EnableCustomElementAllowlist() const {}
-
-void CoreExtensionsRendererAPIProvider::RequireWebViewModules(
-    ScriptContext* context) const {}
 
 }  // namespace extensions

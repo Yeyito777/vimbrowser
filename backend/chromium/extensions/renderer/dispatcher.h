@@ -320,12 +320,6 @@ class Dispatcher : public content::RenderThreadObserver,
   // Returns whether the current renderer hosts a platform app.
   bool IsWithinPlatformApp();
 
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  // Requires the GuestView modules in the module system of the ScriptContext
-  // `context`.
-  void RequireGuestViewModules(ScriptContext* context);
-#endif
-
   // Creates the NativeExtensionBindingsSystem. Note: this may be called on any
   // thread, and thus cannot mutate any state or rely on state which can be
   // mutated in Dispatcher.

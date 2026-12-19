@@ -389,10 +389,6 @@ void Dispatcher::DidCreateScriptContext(
   }
 #endif
 
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  RequireGuestViewModules(context);
-#endif
-
   const base::TimeDelta elapsed = base::TimeTicks::Now() - start_time;
   switch (context->context_type()) {
     case mojom::ContextType::kUnspecified:
@@ -1125,72 +1121,6 @@ bool Dispatcher::IsWithinPlatformApp() {
   }
   return false;
 }
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-void Dispatcher::RequireGuestViewModules(ScriptContext* context) {
-  ModuleSystem* module_system = context->module_system();
-  bool requires_guest_view_module = false;
-
-  // This determines whether to register error-providing custom elements for the
-  // GuestView types that are not available. We only do this in contexts where
-  // it is possible to gain access to a given GuestView element by declaring the
-  // necessary permission in a manifest file. We don't want to define
-  // error-providing elements in other extension contexts as the names could
-  // collide with names used in the extension. Also, WebUIs may be allowlisted
-  // to use GuestViews, but we don't define the error-providing elements in this
-  // case.
-  const bool is_platform_app =
-      context->context_type() == mojom::ContextType::kPrivilegedExtension &&
-      !context->IsForServiceWorker() && context->extension() &&
-      context->extension()->is_platform_app();
-  // The webview permission is also available to internal allowlisted
-  // extensions, but not to extensions in general.
-  const bool web_view_permission_exists = is_platform_app;
-
-  // TODO(fsamuel): Eagerly calling Require on context startup is expensive.
-  // It would be better if there were a light way of detecting when a webview
-  // or appview is created and only then set up the infrastructure.
-
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-  const bool app_view_permission_exists = is_platform_app;
-  // Require AppView.
-  if (context->GetAvailability("appViewEmbedderInternal").is_available()) {
-    requires_guest_view_module = true;
-    module_system->Require("appViewElement");
-  } else if (app_view_permission_exists) {
-    module_system->Require("appViewDeny");
-  }
-#endif
-
-  // Require ExtensionOptions.
-  if (context->GetAvailability("extensionOptionsInternal").is_available()) {
-    requires_guest_view_module = true;
-    module_system->Require("extensionOptionsElement");
-  }
-
-  // Require WebView.
-  if (context->GetAvailability("webViewInternal").is_available()) {
-    requires_guest_view_module = true;
-
-    for (const auto& api_provider : api_providers_) {
-      api_provider->RequireWebViewModules(context);
-    }
-  } else if (web_view_permission_exists) {
-    module_system->Require("webViewDeny");
-  }
-
-  if (requires_guest_view_module) {
-    // If a frame has guest view custom elements defined, we need to make sure
-    // the custom elements are also defined in subframes. The subframes will
-    // need a scripting context which we will need to forcefully create if
-    // the subframe doesn't otherwise have any scripts.
-    context->web_frame()
-        ->View()
-        ->GetSettings()
-        ->SetForceMainWorldInitialization(true);
-  }
-}
-#endif  // BUILDFLAG(ENABLE_GUEST_VIEW)
 
 std::unique_ptr<NativeExtensionBindingsSystem> Dispatcher::CreateBindingsSystem(
     NativeExtensionBindingsSystem::Delegate* delegate,

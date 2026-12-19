@@ -88,6 +88,7 @@
 
 #if BUILDFLAG(ENABLE_PLUGINS)
 #include "chrome/browser/plugins/plugin_observer.h"
+#include "chrome/common/plugin.mojom.h"
 #endif
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
@@ -289,6 +290,14 @@ void ChromeContentBrowserClient::
                 std::move(receiver), render_frame_host);
           },
           &render_frame_host));
+#if BUILDFLAG(ENABLE_PLUGINS)
+  // vimbrowser: there are no <webview> embedders to ask for plugin
+  // permission; drop the receiver so the renderer is never killed for asking.
+  associated_registry.AddInterface<chrome::mojom::PluginAuthHost>(
+      base::BindRepeating(
+          [](mojo::PendingAssociatedReceiver<chrome::mojom::PluginAuthHost>) {
+          }));
+#endif
 #if BUILDFLAG(ENABLE_PLUGINS) || BUILDFLAG(IS_ANDROID)
     using PluginObserverImpl = PluginObserver;
   associated_registry.AddInterface<chrome::mojom::PluginHost>(

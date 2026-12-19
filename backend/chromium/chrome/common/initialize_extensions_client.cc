@@ -16,11 +16,6 @@
 #include "extensions/common/features/feature.h"
 #include "extensions/common/user_scripts_availability.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/common/controlled_frame/controlled_frame.h"
-#include "chrome/common/controlled_frame/controlled_frame_api_provider.h"
-#endif
-
 #if BUILDFLAG(ENABLE_PLATFORM_APPS)
 #include "chrome/common/apps/platform_apps/chrome_apps_api_provider.h"
 #endif
@@ -35,9 +30,6 @@ namespace {
 extensions::Feature::FeatureDelegatedAvailabilityCheckMap
 CombineAllAvailabilityCheckMaps() {
   extensions::Feature::FeatureDelegatedAvailabilityCheckMap map_list[] = {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-      controlled_frame::CreateAvailabilityCheckMap(),
-#endif
       extensions::user_scripts_availability::CreateAvailabilityCheckMap(),
       extensions::webstore_override::CreateAvailabilityCheckMap(),
 
@@ -73,10 +65,6 @@ void EnsureExtensionsClientInitialized() {
 #if BUILDFLAG(ENABLE_PLATFORM_APPS)
     extensions_client->AddAPIProvider(
         std::make_unique<chrome_apps::ChromeAppsAPIProvider>());
-#endif
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    extensions_client->AddAPIProvider(
-        std::make_unique<controlled_frame::ControlledFrameAPIProvider>());
 #endif
     extensions::ExtensionsClient::Set(extensions_client.get());
   }

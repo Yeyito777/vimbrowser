@@ -55,7 +55,6 @@
 #include "chrome/renderer/chrome_content_settings_agent_delegate.h"
 #include "chrome/renderer/chrome_render_frame_observer.h"
 #include "chrome/renderer/chrome_render_thread_observer.h"
-#include "chrome/renderer/controlled_frame/controlled_frame_extensions_renderer_api_provider.h"
 #include "chrome/renderer/loadtimes_extension_bindings.h"
 #include "chrome/renderer/media/flash_embed_rewrite.h"
 #include "chrome/renderer/media/webrtc_logging_agent_impl.h"
@@ -342,12 +341,6 @@ void ChromeContentRendererClient::RenderThreadStarted() {
       std::make_unique<extensions::CoreExtensionsRendererAPIProvider>());
   extensions_renderer_client->AddAPIProvider(
       std::make_unique<extensions::ChromeExtensionsRendererAPIProvider>());
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions_renderer_client->AddAPIProvider(
-      std::make_unique<
-          controlled_frame::ControlledFrameExtensionsRendererAPIProvider>());
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
   extensions_renderer_client->RenderThreadStarted();
   WebSecurityPolicy::RegisterURLSchemeAsExtension(

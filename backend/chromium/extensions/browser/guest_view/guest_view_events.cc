@@ -8,9 +8,7 @@
 
 #include "base/lazy_instance.h"
 #include "components/guest_view/common/guest_view_constants.h"
-#include "extensions/browser/guest_view/extension_options/extension_options_constants.h"
 #include "extensions/browser/guest_view/web_view/web_view_constants.h"
-#include "extensions/common/api/extension_options_internal.h"
 
 namespace extensions {
 namespace guest_view_events {
@@ -36,12 +34,6 @@ class EventMap {
     } names_and_values[] = {
         {webview::kEventContextMenuShow,
          events::CHROME_WEB_VIEW_INTERNAL_ON_CONTEXT_MENU_SHOW},
-        {api::extension_options_internal::OnClose::kEventName,
-         events::EXTENSION_OPTIONS_INTERNAL_ON_CLOSE},
-        {api::extension_options_internal::OnLoad::kEventName,
-         events::EXTENSION_OPTIONS_INTERNAL_ON_LOAD},
-        {api::extension_options_internal::OnPreferredSizeChanged::kEventName,
-         events::EXTENSION_OPTIONS_INTERNAL_ON_PREFERRED_SIZE_CHANGED},
         {guest_view::kEventResize, events::GUEST_VIEW_INTERNAL_ON_RESIZE},
         {webview::kEventAudioStateChanged,
          events::WEB_VIEW_INTERNAL_ON_AUDIO_STATE_CHANGED},
