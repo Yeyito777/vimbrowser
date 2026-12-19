@@ -169,9 +169,18 @@ CefRefPtr<CefRequestContext> BrowserWindow::RequestContextForName(
   // profile paths). Keep the deterministic name grouped with a contexts- prefix.
   const std::filesystem::path context_path =
       std::filesystem::path(root_cache_path_) / ("contexts-" + context_name);
+  // A named context must own its final directory. The cache root may be
+  // relocated, but CEF could otherwise canonicalize two names to one store.
   std::error_code ec;
-  std::filesystem::create_directories(context_path, ec);
-  if (ec) {
+  if (std::filesystem::is_symlink(std::filesystem::symlink_status(context_path, ec))) {
+    if (error) *error = "ERR named context directory cannot be a symlink\n";
+    return nullptr;
+  }
+  if (!ec || ec == std::errc::no_such_file_or_directory) {
+    std::filesystem::create_directories(context_path, ec);
+  }
+  if (ec || !std::filesystem::is_directory(
+                std::filesystem::symlink_status(context_path, ec))) {
     if (error) {
       *error = "ERR failed to create context cache directory\n";
     }

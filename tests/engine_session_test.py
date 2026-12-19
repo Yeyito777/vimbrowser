@@ -2,6 +2,7 @@
 """Restore a mixed 223-tab profile twice. Only uses a fresh Xvfb and temp data."""
 
 import argparse
+from pathlib import Path
 import tempfile
 
 from engine_harness import launch, until
@@ -54,6 +55,18 @@ def run(binary):
             assert extra["id"] == 700, extra
             assert b.js(700, 'localStorage.getItem("session") || "empty"') == "empty"
             assert b.js(700, 'localStorage.setItem("session", "second"); "ok"') == "ok"
+            # A stale alias must never reopen the default storage under a
+            # different name. The failed request must not add another tab.
+            alias = Path(fixture) / "cef" / "contexts-alias"
+            alias.symlink_to("Default", target_is_directory=True)
+            try:
+                b.ipc("open-background-context-tab-brief", "alias", url+"/alias")
+            except RuntimeError as error:
+                assert "symlink" in str(error), error
+            else:
+                raise AssertionError("context alias unexpectedly opened")
+            finally:
+                alias.unlink()
             expected.append(extra)
             check(b, expected)
             b.close_window()
