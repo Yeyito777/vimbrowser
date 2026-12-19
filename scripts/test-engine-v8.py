@@ -124,10 +124,90 @@ function stacks() {
     check(caught === error);
   } finally { pressure = false; }
 }
+// Force an OSR loop to resume in the interpreter on a shape/type change.
+function deopt() {
+  let total = 0;
+  const values = Array.from({length:32}, (_,i) => ({v:i}));
+  function sum(limit) {
+    let acc = 0;
+    for (let i = 0; i < limit; ++i) {
+      if (i === 750000) values[0] = {extra:true, v:0.5};
+      acc += values[i & 31].v;
+    }
+    return acc;
+  }
+  total += sum(1048576);
+  const changed = (1048576 - 750000) / 32;
+  check(total === 1048576 * 15.5 + Math.floor(changed) * 0.5);
+  const buffer = new ArrayBuffer(128, {maxByteLength:256});
+  const view = new Uint32Array(buffer);
+  for (let i = 0; i < 200000; ++i) {
+    if (i === 180000) buffer.resize(8);
+    view[16] = i;
+    check(view[16] === (i < 180000 ? i : undefined));
+  }
+}
+// Export 48 distinct i32 loops. Each loop increments a local by its own
+// constant, decrements the input and branches. The repeated back edges
+// exercise Liftoff's tier-up budget and native Wasm optimization.
+function wasmLoops() {
+  const count = 48;
+  const module = [0,97,115,109,1,0,0,0];
+  function section(id, data) {
+    module.push(id);
+    let n = data.length;
+    while (n >= 128) { module.push((n & 127) | 128); n >>>= 7; }
+    module.push(n, ...data);
+  }
+  section(1, [1,96,1,127,1,127]);
+  section(3, [count,...Array(count).fill(0)]);
+  const names = [count], code = [count];
+  for (let i = 0; i < count; ++i) {
+    names.push(1, 65+i, 0, i);
+    const body = [1,1,127,3,64,32,1,65,i+1,106,33,1,32,0,65,1,
+                  107,34,0,13,0,11,32,1,11];
+    code.push(body.length, ...body);
+  }
+  section(7, names);
+  section(10, code);
+  const bytes = new Uint8Array(module);
+  let f;
+  const compile = bench(() => {
+    f = Object.values(new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports);
+    check(f.length === count);
+    f.forEach((fn,i) => check(fn(3) === 3*(i+1)));
+  });
+  function run() {
+    for (let i=0; i<count; ++i) check(f[i](1000000) === (i+1)*1000000);
+  }
+  const first = bench(run);
+  const warm = [bench(run),bench(run),bench(run)].sort((a,b) => a-b)[1];
+  return {wasm_compile_ms:compile, wasm_first_ms:first, wasm_warm_ms:warm};
+}
 const workers = [];
+function workerMain() {
+  onmessage = () => {
+    const shapes = Array.from({length:96}, (_,i) => ({['k'+i]:i, v:0}));
+    let sum = 0;
+    for (let i=0; i<10000; ++i) {
+      const x = shapes[i%96];
+      x.v = i;
+      sum += x.v;
+    }
+    postMessage(sum);
+  };
+  postMessage(42);
+}
+function activate() {
+  return Promise.all(workers.map(w => new Promise((resolve,reject) => {
+    w.onmessage = e => e.data === 49995000 ? resolve() : reject(Error());
+    w.onerror = e => reject(Error(e.message));
+    w.postMessage(1);
+  }))).then(() => true);
+}
 async function spawn(count) {
   const start = performance.now();
-  const url = URL.createObjectURL(new Blob(['postMessage(6*7)'],
+  const url = URL.createObjectURL(new Blob([workerMain.toString(),";workerMain()"],
                                          {type:"text/javascript"}));
   try {
     await Promise.all(Array.from({length:count}, () =>
@@ -159,6 +239,29 @@ class CDP:
                 if "error" in msg:
                     raise RuntimeError(msg["error"])
                 return msg["result"]
+
+    def check_debugger(self):
+        self.call("Debugger.enable")
+        self.serial += 1
+        request = self.serial
+        expression = "(function debuggerProbe(v) { debugger; return v + 2; })(40)"
+        self.ws.send(json.dumps(dict(method="Runtime.evaluate", id=request,
+                                     params=dict(expression=expression))))
+        paused = False
+        while True:
+            msg = json.loads(self.ws.recv())
+            if msg.get("method") == "Debugger.paused":
+                frame = msg["params"]["callFrames"][0]
+                if frame["functionName"] != "debuggerProbe":
+                    raise RuntimeError("Unexpected debugger stack")
+                self.serial += 1
+                self.ws.send(json.dumps(dict(method="Debugger.resume", id=self.serial)))
+                paused = True
+            if msg.get("id") == request:
+                if not paused or msg["result"]["result"].get("value") != 42:
+                    raise RuntimeError("Debugger pause/resume failed")
+                break
+        self.call("Debugger.disable")
 
     def evaluate(self, code):
         result = self.call("Runtime.evaluate", expression=code, awaitPromise=True,
@@ -214,12 +317,13 @@ def renderer_private_kib(pid):
 
 
 def measure(client, proc, workers):
-    out = {}
+    out = {"ready_private_KiB": renderer_private_kib(proc.pid)}
     samples = client.evaluate("warmup()")
     for key in samples[0]:
         out["first_" + key] = samples[0][key]
         out["warm_" + key] = statistics.median(s[key] for s in samples[2:])
-    client.evaluate("properties()")
+    client.evaluate("properties(); deopt()")
+    out.update(client.evaluate("wasmLoops()"))
     times = []
     for _ in range(5):
         client.evaluate("access(256*1024); render()")
@@ -227,6 +331,7 @@ def measure(client, proc, workers):
         client.call("HeapProfiler.collectGarbage")
         times.append((time.monotonic() - start)*1000)
     out["full_gc_cdp_ms"] = statistics.median(times)
+    client.evaluate("properties()")  # Refill ICs after major GC.
     out["stack_pressure_ms"] = client.evaluate("bench(stacks)")
     client.call("Profiler.enable")
     client.call("Profiler.start")
@@ -243,7 +348,12 @@ def measure(client, proc, workers):
     out["workers_ms"] = client.evaluate(f"spawn({workers})")
     out["workers_private_KiB"] = renderer_private_kib(proc.pid)
     out["per_worker_KiB"] = (out["workers_private_KiB"] - out["base_private_KiB"]) / workers
+    client.evaluate("activate()")
+    active = renderer_private_kib(proc.pid)
+    out["active_per_worker_KiB"] = (active - out["base_private_KiB"]) / workers
     client.evaluate("workers.forEach(w => w.terminate()); properties()")
+    client.check_debugger()
+    client.evaluate("stacks()")
     return out
 
 
