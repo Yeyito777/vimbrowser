@@ -97,6 +97,31 @@ LARGE_PDF = make_pdf(16_000_123)
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/cache.pdf":
+            self.protocol_version = "HTTP/1.1"
+        if self.path == "/cross-redirect":
+            self.send_response(302)
+            self.send_header("Location", f"http://localhost:{self.server.server_port}/cross-final.pdf")
+            self.end_headers()
+            return
+        if self.path == "/cache.pdf" and self.headers.get("If-None-Match") == '"pdf-v1"':
+            self.send_response(304)
+            self.send_header("ETag", '"pdf-v1"')
+            self.end_headers()
+            self.server.revalidated.set()
+            return
+        if self.path == "/range.pdf":
+            partial = self.headers.get("Range") == "bytes=0-7"
+            end = 7 if partial else len(PDF) - 1
+            self.send_response(206)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes 0-{end}/{len(PDF)}")
+            self.send_header("Content-Length", str(end + 1))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(PDF[:end + 1])
+            return
         if self.path == "/redirect":
             self.send_response(302)
             self.send_header("Location", "/streamed")
@@ -119,7 +144,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 pass
             return
         mime = "text/html"
-        if self.path == "/inline" or self.path.endswith(".pdf"):
+        if self.path == "/sw/worker.js":
+            mime = "text/javascript"
+            body = b"""self.oninstall = () => self.skipWaiting();
+                self.onactivate = event => event.waitUntil(self.clients.claim());
+                self.onfetch = event => {
+                    if (new URL(event.request.url).pathname !== '/sw/document') return;
+                    const data = Uint8Array.from(atob('%s'), c => c.charCodeAt(0));
+                    event.respondWith(new Response(data, {headers: {'Content-Type': 'application/pdf'}}));
+                };""" % base64.b64encode(PDF)
+        elif self.path == "/inline" or self.path.endswith(".pdf"):
             body = LARGE_PDF if self.path == "/large.pdf" else PDF
             mime = "application/pdf"
             if self.path == "/binary.pdf":
@@ -145,7 +179,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(body)))
-        if self.path == "/download.pdf":
+        if self.path == "/cache.pdf":
+            self.send_header("Cache-Control", "max-age=0, must-revalidate")
+            self.send_header("ETag", '"pdf-v1"')
+        elif self.path == "/download.pdf":
             self.send_header("Content-Disposition", 'attachment; filename="download.pdf"')
         elif self.path == "/denied.pdf":
             self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
@@ -172,7 +209,7 @@ def wait(label, fn, timeout=15):
     raise AssertionError(f"{label}: last result {value!r}")
 
 
-def exercise(release, profile, base, finish_response, disabled=False):
+def exercise(release, profile, base, server, disabled=False):
     downloads = profile / "downloads"
     downloads.mkdir(parents=True)
     if disabled:
@@ -494,7 +531,7 @@ def exercise(release, profile, base, finish_response, disabled=False):
                 f["url"] == base + "/after" and js(PLAIN, f["id"]) for f in frames()))
             assert not any(f["url"] == VIEWER for f in frames())
         finally:
-            finish_response.set()
+            server.finish_response.set()
         js("document.getElementById('partial').src='/redirect'; 0")
         wait("replacement iframe follows redirect to streamed PDF", lambda: any(
             u == base + "/streamed" for _, u in (viewers(1) or [])))
@@ -502,6 +539,35 @@ def exercise(release, profile, base, finish_response, disabled=False):
         wait("top-level redirect to chunked PDF", lambda: any(
             u == base + "/streamed" and not js("viewer.browserApi.getStreamInfo().embedded", fid)
             for fid, u in (viewers(1) or [])))
+
+        def open_pdf(path, expected=None):
+            ipc("open", tab, base + path)
+            return wait("viewer for " + path, lambda: next((
+                fid for fid, url in (viewers(1) or []) if url == (expected or base + path)), None))
+
+        cross_url = base.replace("127.0.0.1", "localhost") + "/cross-final.pdf"
+        fid = open_pdf("/cross-redirect", cross_url)
+        assert js("viewer.browserApi.getStreamInfo().tabUrl", fid) == cross_url
+        ipc("open", tab, base + "/sw/start")
+        wait("ordinary document after cross-origin PDF", lambda: js(
+            "location.pathname === '/sw/start' && " + PLAIN))
+        js("""fetch('/range.pdf', {headers: {Range:'bytes=0-7'}}).then(async r => {
+            window.partialOk = r.status === 206 && (await r.text()) === '%PDF-1.7';
+        }); 0""")
+        wait("range fetch gets PDF bytes, not viewer markup", lambda: js("window.partialOk"))
+        js("navigator.serviceWorker.register('/sw/worker.js'); 0")
+        wait("service worker controls page", lambda: js("!!navigator.serviceWorker.controller"))
+        fid = open_pdf("/sw/document")
+        js("viewer.save_('ORIGINAL'); 0", fid)
+        worker_file = downloads / "document.pdf"
+        wait("service worker PDF retained original bytes",
+             lambda: worker_file.exists() and worker_file.read_bytes() == PDF)
+        open_pdf("/range.pdf")
+        fid = open_pdf("/cache.pdf")
+        js("viewer.browserApi.reload(); 0", fid)
+        wait("cache validator returned HTTP 304", server.revalidated.is_set)
+        wait("new viewer after cache revalidation", lambda: any(
+            v != fid and u == base + "/cache.pdf" for v, u in (viewers(1) or [])))
 
         ipc("open", tab, base + "/large.pdf")
         fid = wait("large PDF", lambda: next((
@@ -559,12 +625,13 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="vb-pdf-") as temp, \
             http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         server.finish_response = threading.Event()
+        server.revalidated = threading.Event()
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             release = build.resolve() / "Release"
             base = f"http://127.0.0.1:{server.server_port}"
-            exercise(release, Path(temp) / "enabled", base, server.finish_response)
-            exercise(release, Path(temp) / "disabled", base, server.finish_response, disabled=True)
+            exercise(release, Path(temp) / "enabled", base, server)
+            exercise(release, Path(temp) / "disabled", base, server, disabled=True)
         finally:
             server.finish_response.set()
             server.shutdown()

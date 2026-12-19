@@ -321,7 +321,6 @@
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/cert_verifier_service.mojom.h"
-#include "services/network/public/mojom/fetch_api.mojom-shared.h"
 #include "services/network/public/mojom/network_service.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/web_transport.mojom.h"
@@ -402,7 +401,6 @@
 #include "base/supports_user_data.h"
 #include "chrome/browser/pdf/pdf_content_loader.h"
 #include "chrome/browser/pdf/pdf_viewer_loader.h"
-#include "chrome/browser/plugins/pdf_response_throttle.h"
 #include "components/pdf/common/constants.h"
 #include "pdf/pdf_features.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
@@ -3754,15 +3752,6 @@ ChromeContentBrowserClient::CreateURLLoaderThrottles(
     }
   }
 
-#if BUILDFLAG(ENABLE_PDF)
-  // A fetch or worker response must never become a PDF embedder document.
-  if (request.mode == network::mojom::RequestMode::kNavigate) {
-    result.push_back(std::make_unique<PdfResponseThrottle>(
-        request.destination != network::mojom::RequestDestination::kDocument,
-        frame_tree_node_id));
-  }
-#endif
-
   // vimbrowser: no Google sign-in, so no Dice/Mirror sign-in header
   // throttle.
 
@@ -3932,7 +3921,7 @@ ChromeContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
 #endif
 
 #if BUILDFLAG(ENABLE_PDF)
-  // The initial network response is classified by PdfResponseThrottle.
+  // The initial response is classified by HandlePdfResponse().
   // Only the subsequent browser-initiated PDFium navigation needs a wrapper.
   if (is_pdf) {
     interceptors.push_back(pdf::CreatePdfContentInterceptor(frame_tree_node_id));
@@ -4421,13 +4410,6 @@ bool ChromeContentBrowserClient::ShouldBlockRendererDebugURL(
   using URLBlocklistState = policy::URLBlocklist::URLBlocklistState;
   URLBlocklistState blocklist_state = service->GetURLBlocklistState(url);
   return blocklist_state == URLBlocklistState::URL_IN_BLOCKLIST;
-}
-
-bool ChromeContentBrowserClient::CanHandlePdfResponse(
-    content::BrowserContext* browser_context,
-    const GURL& url,
-    const std::string& mime_type) {
-  return pdf::CanHandleResponse(browser_context, url, mime_type);
 }
 
 bool ChromeContentBrowserClient::HandleTopicsWebApi(

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "chrome/browser/plugins/pdf_response_throttle.h"
+#include "chrome/browser/chrome_content_browser_client.h"
 
 #include <memory>
 #include <tuple>
@@ -21,12 +21,14 @@
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "components/pdf/common/constants.h"
 #include "content/public/browser/browser_thread.h"
-#include "content/public/browser/download_utils.h"
+#include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/web_contents.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/system/data_pipe.h"
+#include "net/http/http_response_headers.h"
+#include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/mojom/content_security_policy.mojom.h"
 #include "services/network/public/mojom/url_loader.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
@@ -88,63 +90,41 @@ void ClearAllButFrameAncestors(network::mojom::URLResponseHead* response_head) {
 
 }  // namespace
 
-PdfResponseThrottle::PdfResponseThrottle(
-    bool embedded,
-    content::FrameTreeNodeId frame_tree_node_id)
-    : embedded_(embedded), frame_tree_node_id_(frame_tree_node_id) {}
-
-PdfResponseThrottle::~PdfResponseThrottle() = default;
-
-void PdfResponseThrottle::WillProcessResponse(
-    const GURL& response_url,
-    network::mojom::URLResponseHead* response_head,
-    bool* defer) {
+content::ContentBrowserClient::PdfResponseAction
+ChromeContentBrowserClient::HandlePdfResponse(
+    content::NavigationHandle& navigation,
+    network::mojom::URLResponseHead& head,
+    network::mojom::URLLoaderClientEndpoints& endpoints,
+    mojo::ScopedDataPipeConsumerHandle& body) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  if (response_head->mime_type != pdf::kPDFMimeType) {
-    return;
+  auto* contents = navigation.GetWebContents();
+  const auto& url = navigation.GetURL();
+  if (!pdf::CanHandleResponse(contents->GetBrowserContext(), url,
+                              head.mime_type)) {
+    return PdfResponseAction::kDownload;
+  }
+  // Classification of an internal MIME type or an empty type with a PDF
+  // suffix does not authorize a stream. Only an actual PDF gets a viewer.
+  if (head.mime_type != pdf::kPDFMimeType) {
+    return PdfResponseAction::kContinue;
   }
 
-  content::WebContents* web_contents =
-      content::WebContents::FromFrameTreeNodeId(frame_tree_node_id_);
-  if (!web_contents) {
-    return;
+  const auto node = navigation.GetFrameTreeNodeId();
+  if (contents->IsPrerenderedFrame(node)) {
+    return PdfResponseAction::kBlock;
   }
-
-  if (content::download_utils::MustDownload(
-          web_contents->GetBrowserContext(), response_url,
-          response_head->headers.get(), response_head->mime_type)) {
-    return;
-  }
-
-  if (!pdf::ShouldHandlePdf(web_contents->GetBrowserContext())) {
-    return;
-  }
-
-  if (web_contents->IsPrerenderedFrame(frame_tree_node_id_)) {
-    delegate_->CancelWithError(net::ERR_BLOCKED_BY_CLIENT,
-                               "PDF prerendering is unsupported.");
-    return;
-  }
-
   if (auto* prefetch =
           prerender::ChromeNoStatePrefetchContentsDelegate::FromWebContents(
-              web_contents)) {
+              contents)) {
     prefetch->Destroy(prerender::FINAL_STATUS_DOWNLOAD);
-    return;
+    return PdfResponseAction::kBlock;
   }
 
   // The server CSP describes the PDF, not the browser's generated embedder.
   // Preserve frame-ancestors for AncestorThrottle (crbug.com/40328564).
-  if (response_head->headers) {
-    ClearAllButFrameAncestors(response_head);
+  if (head.headers) {
+    ClearAllButFrameAncestors(&head);
   }
-
-  mojo::PendingRemote<network::mojom::URLLoader> dummy_new_loader;
-  std::ignore = dummy_new_loader.InitWithNewPipeAndPassReceiver();
-  mojo::Remote<network::mojom::URLLoaderClient> new_client;
-  mojo::PendingReceiver<network::mojom::URLLoaderClient> new_client_receiver =
-      new_client.BindNewPipeAndPassReceiver();
 
   const std::string internal_id = base::UnguessableToken::Create().ToString();
   const std::string payload = base::ReplaceStringPlaceholders(
@@ -154,51 +134,43 @@ void PdfResponseThrottle::WillProcessResponse(
 
   mojo::ScopedDataPipeProducerHandle producer_handle;
   mojo::ScopedDataPipeConsumerHandle consumer_handle;
-  CHECK_EQ(
-      mojo::CreateDataPipe(payload.size(), producer_handle, consumer_handle),
-      MOJO_RESULT_OK);
-
-  CHECK_EQ(MOJO_RESULT_OK,
-           producer_handle->WriteAllData(base::as_byte_span(payload)));
-
-  network::URLLoaderCompletionStatus status(net::OK);
-  status.decoded_body_length = base::checked_cast<int64_t>(payload.size());
-  new_client->OnComplete(status);
-
-  mojo::PendingRemote<network::mojom::URLLoader> original_loader;
-  mojo::PendingReceiver<network::mojom::URLLoaderClient> original_client;
-  delegate_->InterceptResponse(std::move(dummy_new_loader),
-                               std::move(new_client_receiver), &original_loader,
-                               &original_client, &consumer_handle);
-
-  // Give PDFium an independent copy of the response headers.
-  auto deep_copied_response = response_head->Clone();
-  if (response_head->headers) {
-    deep_copied_response->headers =
-        base::MakeRefCounted<net::HttpResponseHeaders>(
-            response_head->headers->raw_headers());
+  if (mojo::CreateDataPipe(payload.size(), producer_handle, consumer_handle) !=
+          MOJO_RESULT_OK ||
+      producer_handle->WriteAllData(base::as_byte_span(payload)) !=
+          MOJO_RESULT_OK) {
+    return PdfResponseAction::kBlock;
   }
 
-  // `client_side_content_decoding_types` must be cleared to prevent the
-  // renderer from mistakenly decoding the `payload`.
-  response_head->client_side_content_decoding_types.clear();
-
-  auto transferrable_loader = blink::mojom::TransferrableURLLoader::New();
-  transferrable_loader->url =
+  // The browser owns both ends of the handoff. Transfer the original response
+  // intact to the one-use stream before completing the generated HTML body.
+  auto loader = blink::mojom::TransferrableURLLoader::New();
+  loader->url =
       GURL(pdf::kViewerUrl)
           .Resolve(base::Uuid::GenerateRandomV4().AsLowercaseString());
-  transferrable_loader->url_loader = std::move(original_loader);
-  transferrable_loader->url_loader_client = std::move(original_client);
-  transferrable_loader->head = std::move(deep_copied_response);
-  transferrable_loader->head->intercepted_by_plugin = true;
-  transferrable_loader->body = std::move(consumer_handle);
+  loader->url_loader = std::move(endpoints.url_loader);
+  loader->url_loader_client = std::move(endpoints.url_loader_client);
+  loader->body = std::move(body);
+  loader->head = head.Clone();
+  if (head.headers) {
+    loader->head->headers = base::MakeRefCounted<net::HttpResponseHeaders>(
+        head.headers->raw_headers());
+  }
+  loader->head->intercepted_by_plugin = true;
 
-  // We already run on the UI thread. Publish the stream before returning
-  // to the loader so ReadyToCommitNavigation cannot race a posted task.
-  pdf::PdfViewerStreamManager::Create(web_contents);
-  pdf::PdfViewerStreamManager::FromWebContents(web_contents)
-      ->AddStreamContainer(
-          frame_tree_node_id_,
-          std::make_unique<pdf::PdfStream>(
-              embedded_, std::move(transferrable_loader), response_url));
+  // Only the original body needs decoding. The new endpoints deliver a
+  // single successful completion for the unencoded embedder.
+  head.client_side_content_decoding_types.clear();
+  body = std::move(consumer_handle);
+  std::ignore = endpoints.url_loader.InitWithNewPipeAndPassReceiver();
+  mojo::Remote<network::mojom::URLLoaderClient> client;
+  endpoints.url_loader_client = client.BindNewPipeAndPassReceiver();
+  network::URLLoaderCompletionStatus status(net::OK);
+  status.decoded_body_length = base::checked_cast<int64_t>(payload.size());
+  client->OnComplete(status);
+
+  pdf::PdfViewerStreamManager::Create(contents);
+  pdf::PdfViewerStreamManager::FromWebContents(contents)->AddStreamContainer(
+      node, std::make_unique<pdf::PdfStream>(!navigation.IsInMainFrame(),
+                                             std::move(loader), url));
+  return PdfResponseAction::kContinue;
 }
