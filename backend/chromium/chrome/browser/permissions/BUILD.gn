@@ -38,18 +38,6 @@ source_set("permissions") {
     "permission_manager_factory.h",
     "permission_revocation_request.cc",
     "permission_revocation_request.h",
-    "prediction_service/language_detection_observer.cc",
-    "prediction_service/language_detection_observer.h",
-    "prediction_service/passage_embedder_delegate.cc",
-    "prediction_service/passage_embedder_delegate.h",
-    "prediction_service/permissions_ai_ui_selector.cc",
-    "prediction_service/permissions_ai_ui_selector.h",
-    "prediction_service/prediction_model_handler_provider.cc",
-    "prediction_service/prediction_model_handler_provider.h",
-    "prediction_service/prediction_service_factory.cc",
-    "prediction_service/prediction_service_factory.h",
-    "prediction_service/prediction_service_request.cc",
-    "prediction_service/prediction_service_request.h",
     "pref_based_quiet_permission_ui_selector.cc",
     "pref_based_quiet_permission_ui_selector.h",
     "quiet_notification_permission_ui_config.cc",
@@ -128,31 +116,7 @@ source_set("permissions") {
     deps += [ "//chrome/browser/clipboard" ]
   }
 
-  if (build_with_tflite_lib) {
-    sources += [
-      "prediction_service/prediction_model_handler_provider_factory.cc",
-      "prediction_service/prediction_model_handler_provider_factory.h",
-    ]
-
-    deps += [ "//third_party/tflite_support" ]
-
-    deps += [
-      "//chrome/browser/passage_embeddings",
-      "//components/passage_embeddings/core",
-    ]
-  }
-
-  deps += [
-    "//chrome/browser/ui/permission_bubble",
-    "//components/passage_embeddings/core:passage_embeddings_types",
-  ]
-
-  if (safe_browsing_mode != 0) {
-    sources += [
-      "prediction_service/contextual_notification_permission_ui_selector.cc",
-      "prediction_service/contextual_notification_permission_ui_selector.h",
-    ]
-  }
+  deps += [ "//chrome/browser/ui/permission_bubble" ]
 }
 
 proto_library("permissions_proto") {
