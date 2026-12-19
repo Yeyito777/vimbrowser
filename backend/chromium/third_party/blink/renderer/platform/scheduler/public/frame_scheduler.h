@@ -128,9 +128,8 @@ class FrameScheduler : public FrameOrWorkerScheduler {
   // Tells the scheduler that a provisional load has committed, the scheduler
   // may reset the task cost estimators and the UserModel.
   // Must be called from the main thread.
-  virtual void DidCommitProvisionalLoad(
-      bool is_web_history_inert_commit,
-      NavigationType navigation_type) = 0;
+  virtual void DidCommitProvisionalLoad(bool is_web_history_inert_commit,
+                                        NavigationType navigation_type) = 0;
 
   // Tells the scheduler that the first contentful paint has occurred for this
   // frame. Only for main frames.

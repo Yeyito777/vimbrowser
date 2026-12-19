@@ -489,6 +489,7 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
 
   // Gets the content settings for the current {frame, navigation commit} tuple.
   const mojom::RendererContentSettingsPtr& GetContentSettings();
+
  protected:
   // Based on its MIME type, if the main document's response corresponds to an
   // MHTML archive, then every resources will be loaded from this archive.

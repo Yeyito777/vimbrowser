@@ -168,8 +168,9 @@ void UseCounterImpl::DidCommitLoad(const LocalFrame* frame) {
   // Preserve feature traces and observers for pre-commit measurements.
   for (const UseCounterFeature& feature :
        feature_tracker_.GetRecordedFeatures()) {
-    if (NotifyAndShouldTrace(feature, frame))
+    if (NotifyAndShouldTrace(feature, frame)) {
       TraceMeasurement(feature);
+    }
   }
 
   if (context_ == kExtensionContext || context_ == kFileContext) {
@@ -213,8 +214,9 @@ void UseCounterImpl::Count(const UseCounterFeature& feature,
   }
 
   if (commit_state_ >= kCommited) {
-    if (NotifyAndShouldTrace(feature, source_frame))
+    if (NotifyAndShouldTrace(feature, source_frame)) {
       TraceMeasurement(feature);
+    }
   }
 
   MaybeEmitWebDXFeatureTraceEvent(feature, source_frame);
@@ -297,7 +299,7 @@ void UseCounterImpl::CountFeature(WebFeature feature) const {
 }
 
 bool UseCounterImpl::NotifyAndShouldTrace(const UseCounterFeature& feature,
-                                       const LocalFrame* frame) {
+                                          const LocalFrame* frame) {
   if (context_ == kDisabledContext)
     return false;
 

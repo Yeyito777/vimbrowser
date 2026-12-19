@@ -2391,7 +2391,8 @@ void RenderFrameImpl::NotifyResourceResponseReceived(
     UMA_HISTOGRAM_BOOLEAN(
         "Renderer.ReduceSubresourceResponseIPC.DidNotifyBrowser", notify);
     if (notify) {
-      GetFrameHost()->SubresourceResponseStarted(final_response_url, cert_status);
+      GetFrameHost()->SubresourceResponseStarted(final_response_url,
+                                                 cert_status);
     }
   }
 }

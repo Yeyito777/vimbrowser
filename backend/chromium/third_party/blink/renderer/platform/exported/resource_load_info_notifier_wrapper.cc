@@ -11,8 +11,8 @@
 #include "net/base/ip_endpoint.h"
 #include "net/http/http_response_headers.h"
 #include "net/url_request/redirect_info.h"
-#include "services/network/public/mojom/fetch_api.mojom.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
+#include "services/network/public/mojom/fetch_api.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "third_party/blink/public/common/loader/network_utils.h"
 #include "third_party/blink/public/common/loader/record_load_histograms.h"
@@ -147,13 +147,14 @@ void ResourceLoadInfoNotifierWrapper::RecordResponse(
   }
 }
 
-void ResourceLoadInfoNotifierWrapper::NotifyResponseStarted(uint32_t cert_status) {
+void ResourceLoadInfoNotifierWrapper::NotifyResponseStarted(
+    uint32_t cert_status) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (task_runner_->BelongsToCurrentThread()) {
     if (weak_wrapper_resource_load_info_notifier_) {
       weak_wrapper_resource_load_info_notifier_->NotifyResourceResponseReceived(
-          url::SchemeHostPort(resource_load_info_->final_url),
-          cert_status, resource_load_info_->request_destination);
+          url::SchemeHostPort(resource_load_info_->final_url), cert_status,
+          resource_load_info_->request_destination);
     }
     return;
   }
@@ -163,8 +164,8 @@ void ResourceLoadInfoNotifierWrapper::NotifyResponseStarted(uint32_t cert_status
       CrossThreadBindOnce(
           &mojom::ResourceLoadInfoNotifier::NotifyResourceResponseReceived,
           weak_wrapper_resource_load_info_notifier_,
-          url::SchemeHostPort(resource_load_info_->final_url),
-          cert_status, resource_load_info_->request_destination));
+          url::SchemeHostPort(resource_load_info_->final_url), cert_status,
+          resource_load_info_->request_destination));
 }
 
 void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCompleted(
