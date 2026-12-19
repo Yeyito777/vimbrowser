@@ -30,20 +30,12 @@ class NetworkConnectionTracker;
 class SharedURLLoaderFactory;
 }  // namespace network
 
-namespace enterprise_connectors {
-class DeviceTrustKeyManager;
-}  // namespace enterprise_connectors
-
 namespace enterprise_reporting {
 class ReportingDelegateFactory;
 class ReportScheduler;
 class SaasUsageReportScheduler;
 class SaasUsageReportingDelegateFactory;
 }  // namespace enterprise_reporting
-
-namespace client_certificates {
-class CertificateProvisioningService;
-}  // namespace client_certificates
 
 namespace policy {
 class ChromeBrowserCloudManagementRegistrar;
@@ -152,15 +144,6 @@ class ChromeBrowserCloudManagementController
     virtual std::unique_ptr<
         enterprise_reporting::SaasUsageReportingDelegateFactory>
     GetSaasUsageReportingDelegateFactory() = 0;
-
-    // Creates a platform-specific DeviceTrustKeyManager instance.
-    virtual std::unique_ptr<enterprise_connectors::DeviceTrustKeyManager>
-    CreateDeviceTrustKeyManager();
-
-    // Creates a platform-specific client certificate provisioning service
-    // instance.
-    virtual std::unique_ptr<client_certificates::CertificateProvisioningService>
-    CreateCertificateProvisioningService();
 
     // Sets the SharedURLLoaderFactory that this object will use to make
     // requests to GAIA.
@@ -275,14 +258,6 @@ class ChromeBrowserCloudManagementController
 
   // Early cleanup during browser shutdown process
   void ShutDown();
-
-  // Returns the device trust key manager. Returns nullptr if the Device Trust
-  // feature flag isn't enabled.
-  enterprise_connectors::DeviceTrustKeyManager* GetDeviceTrustKeyManager();
-
-  // Returns a client certificate provisioning service.
-  client_certificates::CertificateProvisioningService*
-  GetCertificateProvisioningService();
 
   // Sets the SharedURLLoaderFactory that this will be used to make requests to
   // GAIA.

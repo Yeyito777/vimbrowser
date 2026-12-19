@@ -63,7 +63,6 @@ static_library("enterprise") {
   sources += [
     "browser/controller/chrome_browser_cloud_management_controller_stub.cc",
     "browser/controller/chrome_browser_cloud_management_controller.h",
-    "browser/device_trust/device_trust_key_manager.h",
   ]
 
   deps += [ "//third_party/abseil-cpp:absl" ]
