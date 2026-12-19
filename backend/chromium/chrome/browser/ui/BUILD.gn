@@ -1359,8 +1359,6 @@ static_library("ui") {
       "//chrome/browser/ui/download",
       "//chrome/browser/ui/download:impl",
       "//chrome/browser/ui/shortcuts",
-      "//chrome/browser/ui/startup/default_browser_prompt",
-      "//chrome/browser/ui/startup/default_browser_prompt:impl",
       "//chrome/browser/ui/webui/app_home",
       "//chrome/browser/ui/webui/app_home:impl",
       "//chrome/browser/ui/webui/app_settings",
@@ -1381,7 +1379,6 @@ static_library("ui") {
     # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
     # Non-android and non-chromeos-ash circular deps.
     allow_circular_includes_from += [
-      "//chrome/browser/ui/startup/default_browser_prompt:impl",
       "//chrome/browser/ui/webui/signin:profile_impl",
 
       # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
@@ -1429,7 +1426,6 @@ static_library("ui") {
   if (is_win || is_mac) {
     deps += [
       "//chrome/browser/ui/pdf/infobar",
-      "//chrome/browser/ui/startup/default_browser_prompt/pin_infobar",
     ]
   }
 

@@ -2647,11 +2647,9 @@ static_library("browser") {
     "//chrome/browser/shortcuts",
     "//chrome/browser/ui/download",
     "//chrome/browser/ui/download:impl",
-    "//chrome/browser/ui/webui/default_browser:default_browser_modal",
 
     # TODO(crbug.com/369883710): Remove this dependency when profiles/profile_manager.h
     # gets componentized.
-    "//chrome/browser/ui/startup/default_browser_prompt:impl",
     "//chrome/browser/ui/webui/app_home",
     "//chrome/browser/ui/webui/app_home:impl",
     "//chrome/browser/ui/webui/signin:profile",
@@ -2680,7 +2678,6 @@ static_library("browser") {
 
     # TODO(crbug.com/369883710): Remove this circular dependency when profiles/profile_manager.h
     # gets componentized.
-    "//chrome/browser/ui/startup/default_browser_prompt:impl",
   ]
 
   # On Windows, the hashes are embedded in //chrome:chrome_initial rather
@@ -2729,8 +2726,6 @@ static_library("browser") {
     "signin/wait_for_network_callback_helper_chrome.h",
   ]
 
-  deps += [ "//chrome/browser/ui/webui/default_browser:modal_mojo_bindings" ]
-
   if (!enable_extensions_core) {
     deps += [ "//components/guest_view/browser/slim_web_view:mojo_bindings" ]
   }
@@ -2764,7 +2759,6 @@ static_library("browser") {
 
     deps += [
       "//chrome/browser/ui/pdf/infobar",
-      "//chrome/browser/ui/startup/default_browser_prompt/pin_infobar:impl",
       "//chrome/common/notifications",
     ]
 
@@ -2774,7 +2768,6 @@ static_library("browser") {
       # Due to dependencies on:
       # * `//chrome/browser/win/taskbar_manager.h`(Windows)
       # * `//chrome/browser/dock.h` (MacOS)
-      "//chrome/browser/ui/startup/default_browser_prompt/pin_infobar:impl",
     ]
   }
 
@@ -3200,7 +3193,6 @@ static_library("browser") {
       "//chrome/browser/enterprise/connectors/device_trust/key_management/core/persistence",
       "//chrome/browser/headless:metrics",
       "//chrome/browser/search_integrity",
-      "//chrome/browser/ui/startup/default_browser_prompt",
       "//chrome/browser/ui/views/session_restore_infobar",
       "//chrome/browser/ui/webui/app_settings",
       "//chrome/browser/ui/webui/app_settings:impl",

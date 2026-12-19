@@ -222,8 +222,6 @@ source_set("impl") {
   if (is_mac) {
     deps += [ "//chrome/browser/web_applications" ]
   }
-
-  deps += [ "//chrome/browser/ui/startup/default_browser_prompt" ]
 }
 
 # There are users of this util such as //c/b/ash/app_restore. If it's part of

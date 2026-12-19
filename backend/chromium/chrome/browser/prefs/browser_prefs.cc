@@ -287,7 +287,6 @@
 #endif
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
-#include "chrome/browser/ui/startup/first_run_service.h"
 #endif
 
 #if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
@@ -296,7 +295,6 @@
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 #include "chrome/browser/device_identity/device_oauth2_token_store_desktop.h"
-#include "chrome/browser/ui/startup/default_browser_prompt/default_browser_prompt.h"
 #endif
 
 #if defined(TOOLKIT_VIEWS)
@@ -949,7 +947,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
 #endif
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
-  FirstRunService::RegisterLocalStatePrefs(registry);
 #endif
 
 
@@ -971,7 +968,12 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
 #endif
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  RegisterDefaultBrowserPromptPrefs(registry);
+  // vimbrowser: the default-browser prompt is gone; first run still writes
+  // the suppress pref and the study-group pref is cleared as obsolete.
+  registry->RegisterStringPref(prefs::kBrowserSuppressDefaultBrowserPrompt,
+                               std::string());
+  registry->RegisterStringPref(prefs::kDefaultBrowserPromptRefreshStudyGroup,
+                               std::string());
   DeviceOAuth2TokenStoreDesktop::RegisterPrefs(registry);
 #endif
 
@@ -1505,11 +1507,6 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
 
 
 
-  // TODO(326079444): After experiment is over, update the deprecated date and
-  // allow this to be cleaned up.
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  MigrateDefaultBrowserLastDeclinedPref(profile_prefs);
-#endif
 
   // Added 01/2025.
   profile_prefs->ClearPref(kCompactModeEnabled);

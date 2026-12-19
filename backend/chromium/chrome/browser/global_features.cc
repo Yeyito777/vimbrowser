@@ -32,8 +32,6 @@
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 // This causes a gn error on Android builds, because gn does not understand
 // buildflags, so we include it only on platforms where it is used.
-#include "chrome/browser/default_browser/default_browser_manager.h"
-#include "chrome/browser/ui/startup/default_browser_prompt/default_browser_prompt_manager.h"
 #include "chrome/browser/ui/webui/whats_new/whats_new_registrar.h"
 #include "components/user_education/common/user_education_features.h"  // nogncheck
 #endif
@@ -123,13 +121,6 @@ void GlobalFeatures::PostBrowserProcessInitCore() {
   // TODO(crbug.com/463742800): Migrate WhatsNewRegistry (and other non-core
   // features) to Init().
   whats_new_registry_ = CreateWhatsNewRegistry();
-
-  default_browser_manager_ =
-      GetUserDataFactory()
-          .CreateInstance<default_browser::DefaultBrowserManager>(
-              *g_browser_process, g_browser_process,
-              default_browser::DefaultBrowserManager::CreateDefaultDelegate(),
-              base::BindRepeating(&ProfileManager::GetLastUsedProfile));
 #endif
 
   application_locale_storage_ = std::make_unique<ApplicationLocaleStorage>();
@@ -169,11 +160,6 @@ void GlobalFeatures::PostMainMessageLoopRun() {
   optimization_guide_global_feature_.reset();
 
   application_advanced_protection_status_detector_.reset();
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  DefaultBrowserPromptManager::GetInstance()->CloseAllPrompts(
-      DefaultBrowserPromptManager::CloseReason::kDismiss);
-#endif
 }
 
 void GlobalFeatures::PostDestroyThreads() {

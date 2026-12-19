@@ -84,9 +84,6 @@ class ZoomBubbleCoordinator;
 namespace pdf::infobar {
 class PdfInfoBarController;
 }  // namespace pdf::infobar
-namespace default_browser {
-class PinInfoBarController;
-}  // namespace default_browser
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
@@ -259,9 +256,6 @@ class BrowserWindowFeatures {
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
   pdf::infobar::PdfInfoBarController* pdf_infobar_controller() {
     return pdf_infobar_controller_.get();
-  }
-  default_browser::PinInfoBarController* pin_infobar_controller() {
-    return pin_infobar_controller_.get();
   }
 #endif
 
@@ -524,9 +518,6 @@ class BrowserWindowFeatures {
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
   std::unique_ptr<pdf::infobar::PdfInfoBarController> pdf_infobar_controller_;
-
-  std::unique_ptr<default_browser::PinInfoBarController>
-      pin_infobar_controller_;
 #endif
 
   std::unique_ptr<ScrimViewController> scrim_view_controller_;

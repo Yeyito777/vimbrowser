@@ -82,7 +82,6 @@ group("resources") {
   }
 
   public_deps += [
-    "default_browser/default_browser_modal:resources",
     "signin/profile_picker:resources",
   ]
 
