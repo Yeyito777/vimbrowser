@@ -106,8 +106,6 @@ class PrefServiceSyncable : public PrefService,
   void OnSyncServiceInitialized(syncer::SyncService* sync_service);
 
  private:
-  class DemographicsPrefsClearer;
-
   void ConnectAssociatorsAndRegisterPreferences();
 
   void AddRegisteredSyncablePreference(std::string_view path, uint32_t flags);
@@ -133,8 +131,6 @@ class PrefServiceSyncable : public PrefService,
   // DualLayerUserPrefStore instance passed to the associators. This is non-null
   // iff EnablePreferencesAccountStorage feature is enabled.
   scoped_refptr<DualLayerUserPrefStore> dual_layer_user_prefs_;
-
-  std::unique_ptr<DemographicsPrefsClearer> demographics_prefs_clearer_;
 };
 
 }  // namespace sync_preferences

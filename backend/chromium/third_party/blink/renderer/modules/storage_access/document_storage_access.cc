@@ -6,7 +6,6 @@
 
 #include "base/metrics/histogram_functions.h"
 #include "net/storage_access_api/status.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom-blink.h"
 #include "third_party/blink/public/mojom/permissions/permission_status.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink-forward.h"
@@ -56,11 +55,6 @@ void FireRequestStorageAccessForMetrics(RequestStorageResult result,
       "API.TopLevelStorageAccess.RequestStorageAccessFor2", result);
 
   CHECK(context);
-
-  ukm::builders::RequestStorageAccessFor_RequestStorageResult(
-      context->UkmSourceID())
-      .SetRequestStorageResult(static_cast<int64_t>(result))
-      .Record(context->UkmRecorder());
 }
 
 }  // namespace

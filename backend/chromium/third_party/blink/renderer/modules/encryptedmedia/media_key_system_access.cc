@@ -10,8 +10,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/numerics/safe_conversions.h"
 #include "media/base/eme_constants.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "third_party/blink/public/platform/web_content_decryption_module.h"
 #include "third_party/blink/public/platform/web_encrypted_media_types.h"
 #include "third_party/blink/public/platform/web_media_key_system_configuration.h"
@@ -136,35 +134,6 @@ Vector<String> ConvertSessionTypes(
   return result;
 }
 
-void ReportMetrics(ExecutionContext* execution_context,
-                   const String& key_system) {
-  // TODO(xhwang): Report other key systems here and for
-  // requestMediaKeySystemAccess().
-  const char kWidevineKeySystem[] = "com.widevine.alpha";
-  if (key_system != kWidevineKeySystem)
-    return;
-
-  auto* local_dom_window = To<LocalDOMWindow>(execution_context);
-  if (!local_dom_window)
-    return;
-
-  Document* document = local_dom_window->document();
-  if (!document)
-    return;
-
-  LocalFrame* frame = document->GetFrame();
-  if (!frame)
-    return;
-
-  ukm::builders::Media_EME_CreateMediaKeys builder(document->UkmSourceID());
-  builder.SetKeySystem(KeySystemForUkmLegacy::kWidevine);
-  builder.SetIsAdFrame(static_cast<int>(frame->IsAdFrame()));
-  builder.SetIsCrossOrigin(
-      static_cast<int>(frame->IsCrossOriginToOutermostMainFrame()));
-  builder.SetIsTopFrame(static_cast<int>(frame->IsOutermostMainFrame()));
-  builder.Record(document->UkmRecorder());
-}
-
 }  // namespace
 
 MediaKeySystemAccess::MediaKeySystemAccess(
@@ -233,7 +202,6 @@ ScriptPromise<MediaKeys> MediaKeySystemAccess::createMediaKeys(
       helper->Result(),
       execution_context->GetTaskRunner(TaskType::kInternalMedia));
 
-  ReportMetrics(execution_context, GetInternalKeySystem());
 
   // 3. Return promise.
   return promise;

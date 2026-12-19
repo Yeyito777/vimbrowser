@@ -668,10 +668,7 @@ class CONTENT_EXPORT RenderFrameImpl
   void OnFrameVisibilityChanged(
       blink::mojom::FrameVisibility render_status) override;
 
-  void SetUpSharedMemoryForDroppedFrames(
-      base::ReadOnlySharedMemoryRegion dropped_frames_memory) override;
-
-  blink::WebURL LastCommittedUrlForUKM() override;
+  blink::WebURL LastCommittedUrlForCompositor() override;
   void ScriptedPrint() override;
 
   // Possibly defers the loading of media resources.

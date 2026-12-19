@@ -199,8 +199,6 @@ source_set("browser_sources") {
     "javascript_dialog_manager.cc",
     "javascript_dialog_manager.h",
     "k_anonymity_service_delegate.h",
-    "keep_alive_request_tracker.cc",
-    "keep_alive_request_tracker.h",
     "keyboard_event_processing_result.h",
     "legacy_tech_cookie_issue_details.cc",
     "legacy_tech_cookie_issue_details.h",
@@ -544,13 +542,6 @@ source_set("browser_sources") {
     # include headers from each other.
     "//content/browser",
   ]
-
-  if (enable_plugins) {
-    sources += [
-      "plugin_service.h",
-      "plugin_service_filter.h",
-    ]
-  }
 
   if (enable_surface_embed) {
     sources += [ "surface_embed_connector.h" ]

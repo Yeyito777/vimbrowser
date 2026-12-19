@@ -17,8 +17,6 @@
 #include "base/trace_event/histogram_scope.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/trace_id_helper.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "third_party/blink/public/common/responsiveness_metrics/user_interaction_latency.h"
 #include "third_party/blink/renderer/core/dom/dom_high_res_time_stamp.h"
 #include "third_party/blink/renderer/core/event_type_names.h"
@@ -37,12 +35,6 @@
 namespace blink {
 
 namespace {
-// Minimum potentially generated value for UKM sampling.
-constexpr int kMinValueForSampling = 1;
-// Maximum potentially generated value for UKM sampling.
-constexpr int kMaxValueForSampling = 100;
-// UKM sampling rate. The sampling strategy is 1/N.
-constexpr int kUkmSamplingRate = 10;
 // The name for the histogram which records interaction timings, and the names
 // of the variants for keyboard or click/tap interactions.
 const char kHistogramMaxEventDuration[] =
@@ -581,7 +573,7 @@ void ResponsivenessMetrics::ReportToMetrics(PerformanceEventTiming* entry) {
           ? UserInteractionType::kTapOrClick
           : UserInteractionType::kKeyboard;
 
-  RecordUserInteractionUKM(window, interaction_type, *entry);
+  NotifyUserInteraction(window, *entry);
   RecordUserInteractionTracing(window, interaction_type, *entry);
 
   // For Histogram convenience, we only report "unique" interaction durations.
@@ -605,9 +597,8 @@ void ResponsivenessMetrics::ReportToMetrics(PerformanceEventTiming* entry) {
   }
 }
 
-void ResponsivenessMetrics::RecordUserInteractionUKM(
+void ResponsivenessMetrics::NotifyUserInteraction(
     LocalDOMWindow* window,
-    UserInteractionType interaction_type,
     const PerformanceEventTiming& entry) {
   const auto* reporting_info = entry.GetEventTimingReportingInfo();
   base::TimeTicks event_start = reporting_info->creation_time;
@@ -625,17 +616,6 @@ void ResponsivenessMetrics::RecordUserInteractionUKM(
           event_start, event_queued_main_thread, event_commit_finish, event_end,
           interaction_offset);
     }
-  }
-
-  ukm::UkmRecorder* ukm_recorder = window->UkmRecorder();
-  ukm::SourceId source_id = window->UkmSourceID();
-  if (source_id != ukm::kInvalidSourceId &&
-      (!sampling_ || base::RandInt(kMinValueForSampling,
-                                   kMaxValueForSampling) <= kUkmSamplingRate)) {
-    ukm::builders::Responsiveness_UserInteraction(source_id)
-        .SetInteractionType(static_cast<int64_t>(interaction_type))
-        .SetMaxEventDuration(duration.InMilliseconds())
-        .Record(ukm_recorder);
   }
 }
 

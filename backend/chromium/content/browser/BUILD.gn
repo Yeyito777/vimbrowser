@@ -203,7 +203,6 @@ source_set("browser") {
     "//services/media_session:lib",
     "//services/media_session/public/cpp",
     "//services/media_session/public/mojom",
-    "//services/metrics",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/network:network_service",
     "//services/network/public/cpp",
@@ -877,7 +876,6 @@ source_set("browser") {
     "gpu/gpu_main_thread_factory.h",
     "gpu/gpu_process_host.cc",
     "gpu/gpu_process_host.h",
-    "gpu/gpu_process_host_receiver_bindings.cc",
     "gpu/peak_gpu_memory_tracker_impl.cc",
     "gpu/peak_gpu_memory_tracker_impl.h",
     "guest_page_holder_impl.cc",
@@ -2405,18 +2403,6 @@ source_set("browser") {
     deps += [
       "//device/udev_linux",
       "//media/capture",
-    ]
-  }
-
-  if (enable_plugins) {
-    sources += [
-      "../public/browser/plugin_service.h",
-      "plugin_list.cc",
-      "plugin_list.h",
-      "plugin_service_impl.cc",
-      "plugin_service_impl.h",
-      "renderer_host/plugin_registry_impl.cc",
-      "renderer_host/plugin_registry_impl.h",
     ]
   }
 

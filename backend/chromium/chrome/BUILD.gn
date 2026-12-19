@@ -152,9 +152,6 @@ if (!is_mac) {
         ":dependencies",
         "//chrome/common:version_header",
 
-        # For the sampling profiler.
-        "//chrome/common/profiler",
-
         # Needed to use the master_preferences functions
         "//chrome/installer/util:with_no_strings",
         "//content/public/app",
@@ -884,7 +881,6 @@ if (is_mac) {
       "//chrome/app:command_ids",
       "//chrome/common:buildflags",
       "//chrome/common:version_header",
-      "//chrome/common/profiler",
       "//components/crash/core/app",
       "//components/memory_system",
       "//components/policy:generated",

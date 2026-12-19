@@ -37,19 +37,8 @@ void LCPCriticalPathPredictorHost::Create(
 
 LCPCriticalPathPredictorHost::~LCPCriticalPathPredictorHost() = default;
 
-LcpCriticalPathPredictorPageLoadMetricsObserver* LCPCriticalPathPredictorHost::
-    GetLcpCriticalPathPredictorPageLoadMetricsObserver() const {
-  // Due to an unresolved bug (crbug.com/1335845), GetForPage can return
-  // nullptr.
-  if (auto* page_data =
-          LcpCriticalPathPredictorPageLoadMetricsObserver::PageData::GetForPage(
-              render_frame_host().GetPage())) {
-    // `LcpCriticalPathPredictorPageLoadMetricsObserver::OnCommit()` stores
-    // `LcpCriticalPathPredictorPageLoadMetricsObserver` in `PageData` as a weak
-    // pointer. This weak pointer can be deleted at any time.
-    return page_data->GetLcpCriticalPathPredictorPageLoadMetricsObserver();
-  }
-  return nullptr;
+PagePrediction* LCPCriticalPathPredictorHost::GetPagePrediction() const {
+  return PagePrediction::ForLcpp(render_frame_host().GetPage());
 }
 
 void LCPCriticalPathPredictorHost::OnLcpUpdated(
@@ -63,15 +52,15 @@ void LCPCriticalPathPredictorHost::OnLcpUpdated(
         blink::features::kLCPCriticalPathPredictorMaxElementLocatorLength.name);
     return;
   }
-  if (auto* plmo = GetLcpCriticalPathPredictorPageLoadMetricsObserver()) {
-    plmo->OnLcpUpdated(std::move(lcp_element));
+  if (auto* page = GetPagePrediction()) {
+    page->OnLcpUpdated(std::move(lcp_element));
   }
 }
 
 void LCPCriticalPathPredictorHost::OnLcpTimingPredictedForTesting(
     const std::optional<std::string>& element_locator) {
-  if (auto* plmo = GetLcpCriticalPathPredictorPageLoadMetricsObserver()) {
-    plmo->OnLcpTimingPredictedForTesting(element_locator);
+  if (auto* page = GetPagePrediction()) {
+    page->OnLcpTimingPredictedForTesting(element_locator);
   }
 }
 
@@ -80,8 +69,8 @@ void LCPCriticalPathPredictorHost::SetLcpInfluencerScriptUrls(
   if (!blink::LcppScriptObserverEnabled()) {
     return;
   }
-  if (auto* plmo = GetLcpCriticalPathPredictorPageLoadMetricsObserver()) {
-    plmo->SetLcpInfluencerScriptUrls(lcp_influencer_scripts);
+  if (auto* page = GetPagePrediction()) {
+    page->SetLcpInfluencerScriptUrls(lcp_influencer_scripts);
   }
 }
 
@@ -91,8 +80,8 @@ void LCPCriticalPathPredictorHost::AddPreconnectOrigin(
           blink::features::kLCPPAutoPreconnectLcpOrigin)) {
     return;
   }
-  if (auto* plmo = GetLcpCriticalPathPredictorPageLoadMetricsObserver()) {
-    plmo->AddPreconnectOrigin(origin);
+  if (auto* page = GetPagePrediction()) {
+    page->AddPreconnectOrigin(origin);
   }
 }
 
@@ -101,8 +90,8 @@ void LCPCriticalPathPredictorHost::SetUnusedPreloads(
   if (!base::FeatureList::IsEnabled(blink::features::kLCPPDeferUnusedPreload)) {
     return;
   }
-  if (auto* plmo = GetLcpCriticalPathPredictorPageLoadMetricsObserver()) {
-    plmo->SetUnusedPreloads(unused_preloads);
+  if (auto* page = GetPagePrediction()) {
+    page->SetUnusedPreloads(unused_preloads);
   }
 }
 
@@ -123,8 +112,8 @@ void LCPCriticalPathPredictorHost::NotifyFetchedFont(const GURL& font_url,
     // bad message.
     return;
   }
-  if (auto* plmo = GetLcpCriticalPathPredictorPageLoadMetricsObserver()) {
-    plmo->AppendFetchedFontUrl(font_url, hit);
+  if (auto* page = GetPagePrediction()) {
+    page->AppendFetchedFontUrl(font_url, hit);
   }
 }
 
@@ -157,8 +146,8 @@ void LCPCriticalPathPredictorHost::NotifyFetchedSubresource(
     // bad message.
     return;
   }
-  if (auto* plmo = GetLcpCriticalPathPredictorPageLoadMetricsObserver()) {
-    plmo->AppendFetchedSubresourceUrl(subresource_url, subresource_load_start,
+  if (auto* page = GetPagePrediction()) {
+    page->AppendFetchedSubresourceUrl(subresource_url, subresource_load_start,
                                       request_destination);
   }
 }

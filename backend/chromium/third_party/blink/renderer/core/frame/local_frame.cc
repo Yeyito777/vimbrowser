@@ -202,7 +202,6 @@
 #include "third_party/blink/renderer/core/page/focus_controller.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/page_animator.h"
-#include "third_party/blink/renderer/core/page/plugin_data.h"
 #include "third_party/blink/renderer/core/page/plugin_script_forbidden_scope.h"
 #include "third_party/blink/renderer/core/page/pointer_lock_controller.h"
 #include "third_party/blink/renderer/core/page/scrolling/scrolling_coordinator.h"
@@ -218,7 +217,6 @@
 #include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
 #include "third_party/blink/renderer/platform/bindings/source_location.h"
 #include "third_party/blink/renderer/platform/bindings/v8_binding.h"
-#include "third_party/blink/renderer/platform/bindings/v8_histogram_accumulator.h"
 #include "third_party/blink/renderer/platform/blob/blob_data.h"
 #include "third_party/blink/renderer/platform/graphics/image_data_buffer.h"
 #include "third_party/blink/renderer/platform/graphics/paint/drawing_recorder.h"
@@ -2357,12 +2355,6 @@ WebAutofillClient* LocalFrame::GetAutofillClient() {
   return web_frame->AutofillClient();
 }
 
-PluginData* LocalFrame::GetPluginData() const {
-  if (!Loader().AllowPlugins())
-    return nullptr;
-  return GetPage()->GetPluginData();
-}
-
 void LocalFrame::SetAdTrackerForTesting(AdTracker* ad_tracker) {
   if (ad_tracker_)
     ad_tracker_->Shutdown();
@@ -2813,13 +2805,8 @@ void LocalFrame::OnTaskCompleted(base::TimeTicks start_time,
 }
 
 void LocalFrame::MainFrameInteractive() {
-  if (Page* page = GetPage()) {
-    page->GetV8CrowdsourcedCompileHintsProducer().GenerateData();
-  }
   constexpr bool kIsFinalData = true;
   v8_local_compile_hints_producer_->GenerateData(kIsFinalData);
-
-  V8HistogramAccumulator::GetInstance()->GenerateDataInteractive();
 }
 
 void LocalFrame::MainFrameFirstMeaningfulPaint() {

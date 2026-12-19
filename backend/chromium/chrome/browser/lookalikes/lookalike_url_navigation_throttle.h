@@ -16,7 +16,6 @@
 #include "chrome/browser/lookalikes/lookalike_url_blocking_page.h"
 #include "components/url_formatter/url_formatter.h"
 #include "content/public/browser/navigation_throttle.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 
 namespace content {
 class NavigationThrottleRegistry;
@@ -85,19 +84,14 @@ class LookalikeUrlNavigationThrottle : public content::NavigationThrottle {
   // safe URL.
   ThrottleCheckResult ShowInterstitial(
       const GURL& safe_domain,
-      const GURL& lookalike_domain,
-      ukm::SourceId source_id,
-      lookalikes::LookalikeUrlMatchType match_type,
-      bool triggered_by_initial_url);
+      const GURL& lookalike_domain);
 
   // Checks if a full page intersitial can be shown. This function checks if
   // the navigation isn't a prerender navigation.
   ThrottleCheckResult CheckAndMaybeShowInterstitial(
       const GURL& safe_domain,
       const GURL& lookalike_domain,
-      ukm::SourceId source_id,
-      lookalikes::LookalikeUrlMatchType match_type,
-      bool triggered_by_initial_url);
+      lookalikes::LookalikeUrlMatchType match_type);
 
   // Kicks off a task to prewarm the lookalike checks for URLs in this
   // navigations redirect chain.

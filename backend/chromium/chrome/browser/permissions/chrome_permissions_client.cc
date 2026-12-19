@@ -21,7 +21,6 @@
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/engagement/important_sites_util.h"
 #include "chrome/browser/media/webrtc/media_stream_device_permissions.h"
-#include "chrome/browser/metrics/ukm_background_recorder_service.h"
 #include "chrome/browser/permissions/origin_keyed_permission_action_service_factory.h"
 #include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
@@ -239,18 +238,8 @@ void ChromePermissionsClient::GetUkmSourceId(
   if (render_frame_host) {
     ukm::SourceId source_id = render_frame_host->GetPageUkmSourceId();
     std::move(callback).Run(source_id);
-  } else if (permission_type == ContentSettingsType::NOTIFICATIONS) {
-    ukm::SourceId source_id =
-        ukm::UkmRecorder::GetSourceIdForNotificationPermission(
-            base::PassKey<ChromePermissionsClient>(), requesting_origin);
-    std::move(callback).Run(source_id);
   } else {
-    // We only record a permission change if the origin is in the user's
-    // history.
-    ukm::UkmBackgroundRecorderFactory::GetForProfile(
-        Profile::FromBrowserContext(browser_context))
-        ->GetBackgroundSourceIdIfAllowed(url::Origin::Create(requesting_origin),
-                                         std::move(callback));
+    std::move(callback).Run(std::nullopt);
   }
 }
 

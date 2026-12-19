@@ -46,14 +46,6 @@ class SessionTracker {
     }
   }
 
-  void RecordEntry() {
-    DVLOG(1) << __func__;
-    ukm::UkmRecorder* ukm_recorder = ukm::UkmRecorder::Get();
-    DCHECK(ukm_recorder);
-
-    ukm_entry_->Record(ukm_recorder);
-  }
-
   SessionTracker(const SessionTracker&) = delete;
   SessionTracker& operator=(const SessionTracker&) = delete;
 

@@ -52,11 +52,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/mojom/base/text_direction.mojom-blink.h"
 #include "net/base/schemeful_site.h"
-#include "services/metrics/public/cpp/delegating_ukm_recorder.h"
-#include "services/metrics/public/cpp/metrics_utils.h"
-#include "services/metrics/public/cpp/mojo_ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink-forward.h"
@@ -215,7 +210,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
-#include "third_party/blink/renderer/core/frame/local_frame_ukm_aggregator.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
 #include "third_party/blink/renderer/core/frame/page_dismissal_scope.h"
 #include "third_party/blink/renderer/core/frame/performance_monitor.h"
@@ -303,7 +297,6 @@
 #include "third_party/blink/renderer/core/mathml/mathml_row_element.h"
 #include "third_party/blink/renderer/core/mathml_element_factory.h"
 #include "third_party/blink/renderer/core/mathml_names.h"
-#include "third_party/blink/renderer/core/mobile_metrics/mobile_friendliness_checker.h"
 #include "third_party/blink/renderer/core/origin_trials/origin_trial_context.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/event_with_hit_test_results.h"
@@ -524,9 +517,6 @@ bool IsSyntheticSelect(Element& element) {
          HasSelectInNameAttribute(element) || IsRoleCombobox(element) ||
          IsAriaHasPopupListbox(element);
 }
-
-// The sampling rate for UKM.
-constexpr double kUkmSamplingRate = 0.001;
 
 }  // namespace
 
@@ -1013,7 +1003,7 @@ Document::Document(const DocumentInit& initializer,
       // will be associated to this source id. No DocumentCreated events will be
       // created either.
       ukm_source_id_(initializer.UkmSourceId() == ukm::kInvalidSourceId
-                         ? ukm::UkmRecorder::GetNewSourceID()
+                         ? ukm::AssignNewSourceId()
                          : initializer.UkmSourceId()),
       viewport_data_(MakeGarbageCollected<ViewportData>(*this)),
       is_for_external_handler_(initializer.IsForExternalHandler()),
@@ -1126,9 +1116,6 @@ Document::~Document() {
   DCHECK(!ax_object_cache_);
 
   InstanceCounters::DecrementCounter(InstanceCounters::kDocumentCounter);
-  if (WebTestSupport::IsRunningWebTest() && ukm_recorder_) {
-    ukm::DelegatingUkmRecorder::Get()->RemoveDelegate(ukm_recorder_.get());
-  }
 }
 
 Range* Document::CreateRangeAdjustedToTreeScope(const TreeScope& tree_scope,
@@ -2622,8 +2609,8 @@ void Document::UpdateStyleAndLayoutTreeForThisDocument() {
     }
   }
 
-  SCOPED_UMA_AND_UKM_TIMER(View()->GetUkmAggregator(),
-                           LocalFrameUkmAggregator::kStyle);
+  LocalFrameView::ScopedFrameTiming timing(
+      *View(), &cc::BeginMainFrameMetrics::style_update);
   FontPerformance::StyleScope font_performance_scope;
   ENTER_EMBEDDER_STATE(GetAgent().isolate(), GetFrame(), BlinkState::STYLE);
 
@@ -2985,49 +2972,6 @@ void Document::ApplyScrollRestorationLogic() {
   document_loader->GetInitialScrollState().did_restore_from_history = true;
 }
 
-void Document::MarkHasFindInPageRequest() {
-  // Only record the event once in a document.
-  if (had_find_in_page_request_)
-    return;
-
-  auto* recorder = UkmRecorder();
-  DCHECK(recorder);
-  DCHECK(UkmSourceID() != ukm::kInvalidSourceId);
-  ukm::builders::Blink_FindInPage(UkmSourceID())
-      .SetDidSearch(true)
-      .Record(recorder);
-  had_find_in_page_request_ = true;
-}
-
-void Document::MarkHasFindInPageContentVisibilityActiveMatch() {
-  // Only record the event once in a document.
-  if (had_find_in_page_render_subtree_active_match_)
-    return;
-
-  auto* recorder = UkmRecorder();
-  DCHECK(recorder);
-  DCHECK(UkmSourceID() != ukm::kInvalidSourceId);
-  // TODO(vmpstr): Rename UKM values if possible.
-  ukm::builders::Blink_FindInPage(UkmSourceID())
-      .SetDidHaveRenderSubtreeMatch(true)
-      .Record(recorder);
-  had_find_in_page_render_subtree_active_match_ = true;
-}
-
-void Document::MarkHasFindInPageBeforematchExpandedHiddenMatchable() {
-  // Only record the event once in a document.
-  if (had_find_in_page_beforematch_expanded_hidden_matchable_)
-    return;
-
-  auto* recorder = UkmRecorder();
-  DCHECK(recorder);
-  DCHECK(UkmSourceID() != ukm::kInvalidSourceId);
-  ukm::builders::Blink_FindInPage(UkmSourceID())
-      .SetBeforematchExpandedHiddenMatchable(true)
-      .Record(recorder);
-  had_find_in_page_beforematch_expanded_hidden_matchable_ = true;
-}
-
 void Document::UpdateStyleAndLayout(DocumentUpdateReason reason) {
   DCHECK(IsMainThread());
   // TODO(paint-dev): LifecyclePostponed() and
@@ -3038,9 +2982,6 @@ void Document::UpdateStyleAndLayout(DocumentUpdateReason reason) {
   }
   TRACE_EVENT("blink", "Document::UpdateStyleAndLayout");
   LocalFrameView* frame_view = View();
-
-  if (reason != DocumentUpdateReason::kBeginMainFrame && frame_view)
-    frame_view->WillStartForcedLayout(reason);
 
   HTMLFrameOwnerElement::PluginDisposeSuspendScope suspend_plugin_dispose;
   ScriptForbiddenScope forbid_script;
@@ -3053,8 +2994,6 @@ void Document::UpdateStyleAndLayout(DocumentUpdateReason reason) {
   }
 
   if (!IsActive()) {
-    if (reason != DocumentUpdateReason::kBeginMainFrame && frame_view)
-      frame_view->DidFinishForcedLayout();
     return;
   }
 
@@ -3073,9 +3012,6 @@ void Document::UpdateStyleAndLayout(DocumentUpdateReason reason) {
   if (frame_view) {
     frame_view->ExecutePendingSnapUpdates();
   }
-
-  if (reason != DocumentUpdateReason::kBeginMainFrame && frame_view)
-    frame_view->DidFinishForcedLayout();
 
   if (should_update_selection_after_layout_)
     UpdateSelectionAfterLayout();
@@ -8025,17 +7961,6 @@ void Document::FinishedParsing() {
     base::UmaHistogramMicrosecondsTimes(
         "Blink.Layout.SVGImage.TotalTime.InOutermostMainFrame",
         data_->accumulated_svg_image_elapsed_time_);
-
-    // UKM data is sampled at a frequency of `kUkmSamplingRate`.
-    if (base::RandDouble() < kUkmSamplingRate) {
-      ukm::builders::Blink_SVGImage(UkmSourceID())
-          .SetCount(ukm::GetExponentialBucketMinForCounts1000(
-              data_->svg_image_processed_count_))
-          .SetTotalTime(
-              data_->accumulated_svg_image_elapsed_time_.InMicroseconds())
-          .Record(UkmRecorder());
-    }
-
     // Record the total taken time by UseCounter.
     Loader()->GetUseCounter().ReportTotalTakenTime(GetFrame(),
                                                    /*did_commit_load=*/false);
@@ -8370,26 +8295,6 @@ HTMLLinkElement* Document::LinkCanonical() const {
   return GetLinkElement(this, [](HTMLLinkElement& link_element) {
     return link_element.RelAttribute().IsCanonical();
   });
-}
-
-ukm::UkmRecorder* Document::UkmRecorder() {
-  if (!ukm_recorder_) {
-    mojo::Remote<ukm::mojom::UkmRecorderFactory> factory;
-    Platform::Current()->GetBrowserInterfaceBroker()->GetInterface(
-        factory.BindNewPipeAndPassReceiver());
-    auto mojo_recorder = ukm::MojoUkmRecorder::Create(*factory);
-    if (WebTestSupport::IsRunningWebTest()) {
-      ukm::DelegatingUkmRecorder::Get()->AddDelegate(
-          mojo_recorder->GetWeakPtr());
-    }
-    ukm_recorder_ = std::move(mojo_recorder);
-  }
-
-  if (WebTestSupport::IsRunningWebTest()) {
-    return ukm::DelegatingUkmRecorder::Get();
-  } else {
-    return ukm_recorder_.get();
-  }
 }
 
 ukm::SourceId Document::UkmSourceID() const {

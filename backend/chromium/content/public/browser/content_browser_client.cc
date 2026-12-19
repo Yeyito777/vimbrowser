@@ -125,8 +125,6 @@ bool ContentBrowserClient::IsShuttingDown() {
   return false;
 }
 
-void ContentBrowserClient::ThreadPoolWillTerminate() {}
-
 bool ContentBrowserClient::AllowGpuLaunchRetryOnIOThread() {
   return true;
 }
@@ -1294,10 +1292,10 @@ ContentBrowserClient::GetSpareRendererDelayForSiteURL(const GURL& site_url) {
 }
 
 
-base::flat_set<std::string>
-ContentBrowserClient::GetPluginMimeTypesWithExternalHandlers(
-    BrowserContext* browser_context) {
-  return base::flat_set<std::string>();
+bool ContentBrowserClient::CanHandlePdfResponse(BrowserContext* browser_context,
+                                                const GURL& url,
+                                                const std::string& mime_type) {
+  return false;
 }
 
 void ContentBrowserClient::AugmentNavigationDownloadPolicy(
@@ -1709,16 +1707,6 @@ bool ContentBrowserClient::ShouldPrioritizeForBackForwardCache(
 
 bool ContentBrowserClient::IsRendererProcessPriorityEnabled() {
   return true;
-}
-
-std::vector<std::unique_ptr<KeepAliveRequestTracker>>
-ContentBrowserClient::MaybeCreateKeepAliveRequestTracker(
-    const network::ResourceRequest& request,
-    std::optional<ukm::SourceId> ukm_source_id,
-    content::BrowserContext* browser_context,
-    KeepAliveRequestTracker::IsContextDetachedCallback
-        is_context_detached_callback) {
-  return {};
 }
 
 std::optional<std::vector<std::u16string>>

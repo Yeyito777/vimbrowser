@@ -82,10 +82,6 @@
 
 
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/chrome_plugin_service_filter.h"
-#endif
-
 using content::BrowserThread;
 using content::DownloadManagerDelegate;
 using content::HostZoomMap;
@@ -161,10 +157,6 @@ void OffTheRecordProfileImpl::Init() {
 
   TrackZoomLevelsFromParent();
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-  ChromePluginServiceFilter::GetInstance()->RegisterProfile(this);
-#endif
-
 
   key_->SetProtoDatabaseProvider(
       GetDefaultStoragePartition()->GetProtoDatabaseProvider());
@@ -176,10 +168,6 @@ void OffTheRecordProfileImpl::Init() {
 
 OffTheRecordProfileImpl::~OffTheRecordProfileImpl() {
   MaybeSendDestroyedNotification();
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  ChromePluginServiceFilter::GetInstance()->UnregisterProfile(this);
-#endif
 
   FullBrowserTransitionManager::Get()->OnProfileDestroyed(this);
 

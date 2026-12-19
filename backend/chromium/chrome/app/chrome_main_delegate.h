@@ -28,7 +28,6 @@ class TracingSamplerProfiler;
 
 class ChromeContentBrowserClient;
 class ChromeContentUtilityClient;
-class MainThreadStackSamplingProfiler;
 
 // Chrome implementation of ContentMainDelegate.
 class ChromeMainDelegate : public content::ContentMainDelegate {
@@ -104,10 +103,6 @@ class ChromeMainDelegate : public content::ContentMainDelegate {
   ChromeContentClient chrome_content_client_;
 
   std::unique_ptr<memory_system::MemorySystem> memory_system_;
-
-  // The sampling profiler exists until the `ChromeContentBrowserClient` is
-  // created and ownership is passed to it.
-  std::unique_ptr<MainThreadStackSamplingProfiler> sampling_profiler_;
 };
 
 #endif  // CHROME_APP_CHROME_MAIN_DELEGATE_H_

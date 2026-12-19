@@ -86,7 +86,6 @@
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/interstitials/enterprise_util.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
-#include "chrome/browser/loader/keep_alive_request_tracker.h"
 #include "chrome/browser/media/audio_service_util.h"
 #include "chrome/browser/media/prefs/capture_device_ranking.h"
 #include "chrome/browser/media/unified_autoplay_config.h"
@@ -107,7 +106,7 @@
 #include "chrome/browser/performance_manager/public/chrome_content_browser_client_performance_manager_part.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
 #include "chrome/browser/picture_in_picture/scoped_tuck_picture_in_picture.h"
-#include "chrome/browser/plugins/chrome_plugin_service_filter.h"
+#include "chrome/browser/plugins/pdf_viewer_policy.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/policy/policy_util.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
@@ -171,9 +170,6 @@
 #include "chrome/common/google_url_loader_throttle.h"
 #include "chrome/common/logging_chrome.h"
 #include "chrome/common/pref_names.h"
-#include "chrome/common/profiler/main_thread_stack_sampling_profiler.h"
-#include "chrome/common/profiler/process_type.h"
-#include "chrome/common/profiler/thread_profiler_configuration.h"
 #include "chrome/common/renderer_configuration.mojom.h"
 #include "chrome/common/request_header_integrity/buildflags.h"
 #include "chrome/common/secure_origin_allowlist.h"
@@ -220,7 +216,6 @@
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
 #include "components/no_state_prefetch/common/no_state_prefetch_final_status.h"
 #include "components/no_state_prefetch/common/no_state_prefetch_url_loader_throttle.h"
-#include "components/page_load_metrics/browser/metrics_web_contents_observer.h"
 #include "components/pdf/common/pdf_util.h"
 #include "components/performance_manager/public/graph/frame_node.h"
 #include "components/performance_manager/public/performance_manager.h"
@@ -1200,10 +1195,6 @@ bool ChromeContentBrowserClient::IsShuttingDown() {
   return browser_shutdown::HasShutdownStarted();
 }
 
-void ChromeContentBrowserClient::ThreadPoolWillTerminate() {
-  sampling_profiler_.reset();
-}
-
 std::unique_ptr<content::WebContentsViewDelegate>
 ChromeContentBrowserClient::GetWebContentsViewDelegate(
     content::WebContents* web_contents) {
@@ -2005,11 +1996,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
     }
   }
 
-
-
-  ThreadProfilerConfiguration::Get()->AppendCommandLineSwitchForChildProcess(
-      command_line);
-
   if (process_type != switches::kZygoteProcess) {
     // Enterprise policies may set the local state. `g_browser_process` is only
     // available for non-zygote processes.
@@ -2353,12 +2339,6 @@ void ChromeContentBrowserClient::OnAuctionComplete(
         render_frame_host, winner_data_key.value(),
         BrowsingDataModel::StorageType::kInterestGroup,
         /*blocked=*/false);
-  }
-  if (auto* observer =
-          page_load_metrics::MetricsWebContentsObserver::FromWebContents(
-              WebContents::FromRenderFrameHost(render_frame_host))) {
-    observer->OnAdAuctionComplete(render_frame_host, is_server_auction,
-                                  is_on_device_auction, result);
   }
 }
 
@@ -3104,6 +3084,7 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
     web_prefs->web_security_enabled = false;
   }
 
+  web_prefs->pdf_viewer_enabled = pdf::ShouldHandlePdf(profile);
   if (!prefs->GetBoolean(prefs::kWebKitPluginsEnabled)) {
     web_prefs->plugins_enabled = false;
   }
@@ -4357,22 +4338,6 @@ bool ChromeContentBrowserClient::ShouldRunOutOfProcessSystemDnsResolution() {
   return ContentBrowserClient::ShouldRunOutOfProcessSystemDnsResolution();
 }
 
-void ChromeContentBrowserClient::LogWebFeatureForCurrentPage(
-    content::RenderFrameHost* render_frame_host,
-    blink::mojom::WebFeature feature) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  page_load_metrics::MetricsWebContentsObserver::RecordFeatureUsage(
-      render_frame_host, feature);
-}
-
-void ChromeContentBrowserClient::LogWebDXFeatureForCurrentPage(
-    content::RenderFrameHost* render_frame_host,
-    blink::mojom::WebDXFeature feature) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  page_load_metrics::MetricsWebContentsObserver::RecordFeatureUsage(
-      render_frame_host, feature);
-}
-
 std::string ChromeContentBrowserClient::GetProduct() {
   return std::string(version_info::GetProductNameAndVersionForUserAgent());
 }
@@ -4453,21 +4418,11 @@ bool ChromeContentBrowserClient::ShouldBlockRendererDebugURL(
   return blocklist_state == URLBlocklistState::URL_IN_BLOCKLIST;
 }
 
-
-base::flat_set<std::string>
-ChromeContentBrowserClient::GetPluginMimeTypesWithExternalHandlers(
-    content::BrowserContext* browser_context) {
-  base::flat_set<std::string> mime_types;
-#if BUILDFLAG(ENABLE_PLUGINS)
-  if (ChromePluginServiceFilter::GetInstance()->ShouldHandlePdf(
-          browser_context)) {
-    mime_types.insert(pdf::kPDFMimeType);
-  }
-#endif
-#if BUILDFLAG(ENABLE_PDF)
-  mime_types.insert(pdf::kInternalPluginMimeType);
-#endif
-  return mime_types;
+bool ChromeContentBrowserClient::CanHandlePdfResponse(
+    content::BrowserContext* browser_context,
+    const GURL& url,
+    const std::string& mime_type) {
+  return pdf::CanHandleResponse(browser_context, url, mime_type);
 }
 
 bool ChromeContentBrowserClient::HandleTopicsWebApi(
@@ -5004,24 +4959,6 @@ bool ChromeContentBrowserClient::WillProvidePublicFirstPartySets() {
              switches::kDisableComponentUpdate);
 }
 
-void ChromeContentBrowserClient::OnSharedStorageWorkletHostCreated(
-    content::RenderFrameHost* rfh) {
-  if (auto* observer =
-          page_load_metrics::MetricsWebContentsObserver::FromWebContents(
-              WebContents::FromRenderFrameHost(rfh))) {
-    observer->OnSharedStorageWorkletHostCreated(rfh);
-  }
-}
-
-void ChromeContentBrowserClient::OnSharedStorageSelectURLCalled(
-    content::RenderFrameHost* main_rfh) {
-  if (auto* observer =
-          page_load_metrics::MetricsWebContentsObserver::FromWebContents(
-              WebContents::FromRenderFrameHost(main_rfh))) {
-    observer->OnSharedStorageSelectURLCalled(main_rfh);
-  }
-}
-
 bool ChromeContentBrowserClient::AreDeprecatedAutomaticBeaconCredentialsAllowed(
     content::BrowserContext* browser_context,
     const GURL& destination_url,
@@ -5245,11 +5182,6 @@ bool ChromeContentBrowserClient::ShouldSuppressAXLoadComplete(
          url == GURL(chrome::kChromeUINewTabPageURL);
 }
 
-void ChromeContentBrowserClient::SetSamplingProfiler(
-    std::unique_ptr<MainThreadStackSamplingProfiler> sampling_profiler) {
-  sampling_profiler_ = std::move(sampling_profiler);
-}
-
 void ChromeContentBrowserClient::AddExtraPartForTesting(
     std::unique_ptr<ChromeContentBrowserClientParts> part) {
   AddExtraPart(std::move(part));
@@ -5317,27 +5249,6 @@ bool ChromeContentBrowserClient::ShouldPrioritizeForBackForwardCache(
   return TemplateURLServiceFactory::GetForProfile(
              Profile::FromBrowserContext(browser_context))
       ->IsSearchResultsPageFromDefaultSearchProvider(url);
-}
-
-std::vector<std::unique_ptr<content::KeepAliveRequestTracker>>
-ChromeContentBrowserClient::MaybeCreateKeepAliveRequestTracker(
-    const network::ResourceRequest& request,
-    std::optional<ukm::SourceId> ukm_source_id,
-    content::BrowserContext* browser_context,
-    content::KeepAliveRequestTracker::IsContextDetachedCallback
-        is_context_detached_callback) {
-  // Do not need to track non-keepalive requests.
-  if (!request.keepalive || !request.keepalive_token.has_value()) {
-    return {};
-  }
-  std::vector<std::unique_ptr<content::KeepAliveRequestTracker>> trackers;
-  std::unique_ptr<ChromeKeepAliveRequestTracker> chrome_tracker =
-      ChromeKeepAliveRequestTracker::MaybeCreateKeepAliveRequestTracker(
-          request, ukm_source_id, is_context_detached_callback);
-  if (chrome_tracker) {
-    trackers.push_back(std::move(chrome_tracker));
-  }
-  return trackers;
 }
 
 bool ChromeContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(

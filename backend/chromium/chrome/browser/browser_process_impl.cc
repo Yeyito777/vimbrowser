@@ -148,11 +148,6 @@
 #include "chrome/browser/ui/browser_finder.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/chrome_plugin_service_filter.h"
-#include "content/public/browser/plugin_service.h"
-#endif
-
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 #include "chrome/browser/sessions/exit_type_service.h"
 #endif
@@ -939,11 +934,6 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
   }
 
   ApplyMetricsReportingPolicy();
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  content::PluginService::GetInstance()->SetFilter(
-      ChromePluginServiceFilter::GetInstance());
-#endif  // BUILDFLAG(ENABLE_PLUGINS)
 
   platform_part_->PreMainMessageLoopRun();
 

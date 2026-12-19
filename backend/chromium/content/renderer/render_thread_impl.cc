@@ -450,8 +450,6 @@ void RenderThreadImpl::Init() {
 
   SCOPED_UMA_HISTOGRAM_TIMER("Renderer.RenderThreadImpl.Init");
 
-  GetContentClient()->renderer()->PostIOThreadCreated(GetIOTaskRunner().get());
-
   render_thread = this;
   g_main_task_runner.Get() = base::SingleThreadTaskRunner::GetCurrentDefault();
 
@@ -1397,17 +1395,6 @@ void RenderThreadImpl::UpdateSystemColorInfo(
     blink::SystemColorsChanged();
     blink::ColorSchemeChanged();
   }
-}
-
-void RenderThreadImpl::PurgePluginListCache() {
-#if BUILDFLAG(ENABLE_PLUGINS)
-  blink::ResetPluginCache();
-
-  for (auto& observer : observers_)
-    observer.PluginListChanged();
-#else
-  NOTREACHED();
-#endif
 }
 
 void RenderThreadImpl::PurgeResourceCache(PurgeResourceCacheCallback callback) {

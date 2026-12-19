@@ -15791,23 +15791,6 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
     // RenderFrameHost might be reused for a new document
     document_used_web_otp_ = false;
 
-    // Get the UKM source id sent to the renderer.
-    const ukm::SourceId document_ukm_source_id =
-        navigation_request->commit_params().document_ukm_source_id;
-
-    ukm::UkmRecorder* ukm_recorder = ukm::UkmRecorder::Get();
-
-    // Associate the blink::Document source id to the URL. Only URLs on primary
-    // main frames can be recorded.
-    // TODO(crbug.com/40195952): For prerendering pages, record the source url
-    // after activation.
-    if (navigation_request->IsInPrimaryMainFrame() &&
-        document_ukm_source_id != ukm::kInvalidSourceId) {
-      ukm_recorder->UpdateSourceURL(document_ukm_source_id, params->url);
-    }
-    RecordDocumentCreatedUkmEvent(params->origin, document_ukm_source_id,
-                                  ukm_recorder);
-
     // We only replace the `CookieChangeListener` and
     // `DeviceBoundSessionObserver` with the one initialized by the
     // navigation request when navigating to a new document. Otherwise,
@@ -18328,51 +18311,6 @@ void RenderFrameHostImpl::SetLifecycleState(LifecycleStateImpl new_state) {
                                           frame_tree_->is_prerendering())) {
     MaybeResetBoostRenderProcessForLoading();
   }
-}
-
-void RenderFrameHostImpl::RecordDocumentCreatedUkmEvent(
-    const url::Origin& origin,
-    const ukm::SourceId document_ukm_source_id,
-    ukm::UkmRecorder* ukm_recorder) {
-  DCHECK(ukm_recorder);
-  if (document_ukm_source_id == ukm::kInvalidSourceId) {
-    return;
-  }
-
-  // Compares the subframe origin with the main frame origin. In the case of
-  // nested subframes such as A(B(A)), the bottom-most frame A is expected to
-  // have |is_cross_origin_frame| set to false, even though this frame is cross-
-  // origin from its parent frame B. This value is only used in manual analysis.
-  bool is_cross_origin_frame =
-      !IsOutermostMainFrame() &&
-      !GetOutermostMainFrame()->GetLastCommittedOrigin().IsSameOriginWith(
-          origin);
-
-  // Compares the subframe site with the main frame site. In the case of
-  // nested subframes such as A(B(A)), the bottom-most frame A is expected to
-  // have |is_cross_site_frame| set to false, even though this frame is cross-
-  // site from its parent frame B. This value is only used in manual analysis.
-  bool is_cross_site_frame =
-      !IsOutermostMainFrame() &&
-      !net::SchemefulSite::IsSameSite(
-          origin, GetOutermostMainFrame()->GetLastCommittedOrigin());
-
-  bool is_main_frame = IsOutermostMainFrame();
-
-  // Our data collection policy disallows collecting UKMs while prerendering.
-  // So, assign a valid ID only when the page is not in the prerendering state.
-  // See //content/browser/preloading/prerender/README.md and ask the team to
-  // explore options to record data for prerendering pages.
-  const ukm::SourceId navigation_ukm_source_id =
-      IsInLifecycleState(LifecycleState::kPrerendering) ? ukm::kInvalidSourceId
-                                                        : GetPageUkmSourceId();
-
-  ukm::builders::DocumentCreated(document_ukm_source_id)
-      .SetNavigationSourceId(navigation_ukm_source_id)
-      .SetIsMainFrame(is_main_frame)
-      .SetIsCrossOriginFrame(is_cross_origin_frame)
-      .SetIsCrossSiteFrame(is_cross_site_frame)
-      .Record(ukm_recorder);
 }
 
 void RenderFrameHostImpl::BindReportingObserver(

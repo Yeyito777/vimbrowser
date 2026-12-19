@@ -85,7 +85,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
-#include "third_party/blink/renderer/core/frame/local_frame_ukm_aggregator.h"
 #include "third_party/blink/renderer/core/frame/location.h"
 #include "third_party/blink/renderer/core/frame/page_scale_constraints_set.h"
 #include "third_party/blink/renderer/core/frame/pagination_state.h"
@@ -133,8 +132,6 @@
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/frame_loader.h"
 #include "third_party/blink/renderer/core/media_type_names.h"
-#include "third_party/blink/renderer/core/mobile_metrics/mobile_friendliness_checker.h"
-#include "third_party/blink/renderer/core/mobile_metrics/tap_friendliness_checker.h"
 #include "third_party/blink/renderer/core/page/autoscroll_controller.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/focus_controller.h"
@@ -293,13 +290,10 @@ LocalFrameView::LocalFrameView(LocalFrame& frame, gfx::Rect frame_rect)
           this,
           &LocalFrameView::DelayedIntersectionTimerFired),
       main_thread_scrolling_reasons_(0),
-      forced_layout_stack_depth_(0),
       paint_frame_count_(0),
       unique_id_(NewUniqueObjectId()),
       layout_shift_tracker_(MakeGarbageCollected<LayoutShiftTracker>(this)),
-      paint_timing_detector_(MakeGarbageCollected<PaintTimingDetector>(this)),
-      mobile_friendliness_checker_(MobileFriendlinessChecker::Create(*this)),
-      tap_friendliness_checker_(TapFriendlinessChecker::CreateIfMobile(*this))
+      paint_timing_detector_(MakeGarbageCollected<PaintTimingDetector>(this))
 #if DCHECK_IS_ON()
       ,
       is_updating_descendant_dependent_flags_(false),
@@ -341,8 +335,6 @@ void LocalFrameView::Trace(Visitor* visitor) const {
   visitor->Trace(paint_artifact_compositor_);
   visitor->Trace(layout_shift_tracker_);
   visitor->Trace(paint_timing_detector_);
-  visitor->Trace(mobile_friendliness_checker_);
-  visitor->Trace(tap_friendliness_checker_);
   visitor->Trace(lifecycle_observers_);
   visitor->Trace(canvas_elements_needing_onpaint_);
   visitor->Trace(fullscreen_video_elements_);
@@ -512,16 +504,6 @@ void LocalFrameView::Dispose() {
   if (owner_element && owner_element->OwnedEmbeddedContentView() == this)
     owner_element->SetEmbeddedContentView(nullptr);
 
-  if (ukm_aggregator_) {
-    LocalFrame& root_frame = GetFrame().LocalFrameRoot();
-    Document* root_document = root_frame.GetDocument();
-    if (root_document) {
-      ukm_aggregator_->TransmitFinalSample(root_document->UkmSourceID(),
-                                           root_document->UkmRecorder(),
-                                           root_frame.IsMainFrame());
-    }
-    ukm_aggregator_.reset();
-  }
   layout_shift_tracker_->Dispose();
 
 #if DCHECK_IS_ON()
@@ -867,35 +849,6 @@ void LocalFrameView::UpdateLayout() {
   probe::DidChangeViewport(frame_.Get());
 }
 
-void LocalFrameView::WillStartForcedLayout(DocumentUpdateReason reason) {
-  if (!base::TimeTicks::IsHighResolution()) {
-    return;
-  }
-
-  // UpdateLayout is re-entrant for auto-sizing and plugins. So keep
-  // track of stack depth to include all the time in the top-level call.
-  forced_layout_stack_depth_++;
-  if (forced_layout_stack_depth_ > 1)
-    return;
-  if (auto* metrics_aggregator = GetUkmAggregator()) {
-    DCHECK(!forced_layout_timer_.has_value());
-    forced_layout_timer_ =
-        metrics_aggregator->GetScopedForcedLayoutTimer(reason);
-  }
-}
-
-void LocalFrameView::DidFinishForcedLayout() {
-  if (!base::TimeTicks::IsHighResolution()) {
-    return;
-  }
-
-  CHECK_GT(forced_layout_stack_depth_, (unsigned)0);
-  forced_layout_stack_depth_--;
-  if (!forced_layout_stack_depth_) {
-    forced_layout_timer_.reset();
-  }
-}
-
 void LocalFrameView::MarkFirstEligibleToPaint() {
   if (frame_ && frame_->GetDocument()) {
     PaintTiming& timing = PaintTiming::From(*frame_->GetDocument());
@@ -1032,9 +985,6 @@ void LocalFrameView::RunPostLifecycleSteps() {
     AllowThrottlingScope allow_throttling(*this);
     RunAccessibilitySteps();
     RunIntersectionObserverSteps();
-    if (mobile_friendliness_checker_) {
-      mobile_friendliness_checker_->MaybeRecompute();
-    }
 
     ForAllRemoteFrameViews([](RemoteFrameView& frame_view) {
       frame_view.UpdateCompositingScaleFactor();
@@ -1104,8 +1054,6 @@ void LocalFrameView::RunIntersectionObserverSteps() {
 
   TRACE_EVENT0("blink,benchmark",
                "LocalFrameView::UpdateViewportIntersectionsForSubtree");
-  SCOPED_UMA_AND_UKM_TIMER(GetUkmAggregator(),
-                           LocalFrameUkmAggregator::kIntersectionObservation);
 
   ComputeIntersectionsContext context;
   UpdateViewportIntersectionsForSubtree(
@@ -2346,16 +2294,6 @@ bool LocalFrameView::UpdateLifecyclePhases(
     }
   }
 
-  // Hit testing metrics include the entire time processing a document update
-  // in preparation for a hit test.
-  if (reason == DocumentUpdateReason::kHitTest) {
-    if (auto* metrics_aggregator = GetUkmAggregator()) {
-      metrics_aggregator->RecordTimerSample(
-          static_cast<size_t>(LocalFrameUkmAggregator::kHitTestDocumentUpdate),
-          lifecycle_data_.start_time, base::TimeTicks::Now());
-    }
-  }
-
   return Lifecycle().GetState() == target_state;
 }
 
@@ -2760,9 +2698,7 @@ bool LocalFrameView::RunCompositingInputsLifecyclePhase(
                "LocalFrameView::RunCompositingInputsLifecyclePhase");
   auto* layout_view = GetLayoutView();
   DCHECK(layout_view);
-
-  SCOPED_UMA_AND_UKM_TIMER(GetUkmAggregator(),
-                           LocalFrameUkmAggregator::kCompositingInputs);
+  ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::compositing_inputs);
   // TODO(pdr): This descendant dependent treewalk should be integrated into
   // the prepaint tree walk.
   {
@@ -2835,9 +2771,7 @@ bool LocalFrameView::RunPrePaintLifecyclePhase(
       kPostOrder);
 
   {
-    SCOPED_UMA_AND_UKM_TIMER(GetUkmAggregator(),
-                             LocalFrameUkmAggregator::kPrePaint);
-
+    ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::prepaint);
     GetPage()->GetLinkHighlight().UpdateBeforePrePaint();
     PrePaintTreeWalk().WalkTree(*this);
     GetPage()->GetLinkHighlight().UpdateAfterPrePaint();
@@ -2955,9 +2889,7 @@ void LocalFrameView::RunPaintLifecyclePhase(PaintBenchmarkMode benchmark_mode) {
 void LocalFrameView::RunAccessibilitySteps() {
   TRACE_EVENT0("blink,benchmark", "LocalFrameView::RunAccessibilitySteps");
 
-  SCOPED_UMA_AND_UKM_TIMER(GetUkmAggregator(),
-                           LocalFrameUkmAggregator::kAccessibility);
-
+  ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::accessibility);
   // Reduce redundant ancestor chain walking for display lock computations.
   auto display_lock_memoization_scope =
       DisplayLockUtilities::CreateLockCheckMemoizationScope();
@@ -3027,13 +2959,8 @@ void LocalFrameView::EnqueueScrollEvents() {
 void LocalFrameView::PaintTree(
     PaintBenchmarkMode benchmark_mode,
     std::optional<PaintController>& paint_controller) {
-  SCOPED_UMA_AND_UKM_TIMER(GetUkmAggregator(), LocalFrameUkmAggregator::kPaint);
-
+  ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::paint);
   DCHECK(GetFrame().IsLocalRoot());
-
-  std::optional<MobileFriendlinessChecker::PaintScope> mf_scope;
-  if (mobile_friendliness_checker_)
-    mf_scope.emplace(*mobile_friendliness_checker_);
 
   auto* layout_view = GetLayoutView();
   DCHECK(layout_view);
@@ -3160,9 +3087,7 @@ void LocalFrameView::PushPaintArtifactToCompositor(bool repainted) {
       page->GetSettings().GetLCDTextPreference());
   paint_artifact_compositor_->SetDevicePixelRatio(
       frame_->GetDocument()->DevicePixelRatio());
-
-  SCOPED_UMA_AND_UKM_TIMER(GetUkmAggregator(),
-                           LocalFrameUkmAggregator::kCompositingCommit);
+  ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::composite_commit);
   DEVTOOLS_TIMELINE_TRACE_EVENT("Layerize", inspector_layerize_event::Data,
                                 frame_.Get());
 
@@ -3412,8 +3337,7 @@ bool LocalFrameView::UpdateStyleAndLayoutInternal() {
     UpdateCanCompositeBackgroundAttachmentFixed();
 
     if (NeedsLayout()) {
-      SCOPED_UMA_AND_UKM_TIMER(GetUkmAggregator(),
-                               LocalFrameUkmAggregator::kLayout);
+      ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::layout_update);
       UpdateLayout();
       layout_updated = true;
     }
@@ -3769,13 +3693,6 @@ void LocalFrameView::ScheduleAnimation(base::TimeDelta delay,
     client->ScheduleAnimation(this, delay, urgent);
 }
 
-void LocalFrameView::OnCommitRequested() {
-  DCHECK(frame_->IsLocalRoot());
-  if (frame_->GetDocument() &&
-      !frame_->GetDocument()->IsInitialEmptyDocument() && GetUkmAggregator()) {
-    GetUkmAggregator()->OnCommitRequested();
-  }
-}
 
 void LocalFrameView::AddScrollAnchoringScrollableArea(
     PaintLayerScrollableArea* scrollable_area) {
@@ -4180,8 +4097,7 @@ void LocalFrameView::PaintOutsideOfLifecycle(GraphicsContext& context,
 
   UpdateAllLifecyclePhasesExceptPaint(DocumentUpdateReason::kPrinting);
 
-  SCOPED_UMA_AND_UKM_TIMER(GetUkmAggregator(), LocalFrameUkmAggregator::kPaint);
-
+  ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::paint);
   ForAllNonThrottledLocalFrameViews([](LocalFrameView& frame_view) {
     frame_view.Lifecycle().AdvanceTo(DocumentLifecycle::kInPaint);
   });
@@ -4491,9 +4407,6 @@ void LocalFrameView::UpdateViewportIntersectionsForSubtree(
   intersection_observation_state_ = kNotNeeded;
 
   {
-    SCOPED_UMA_AND_UKM_TIMER(
-        GetUkmAggregator(),
-        LocalFrameUkmAggregator::kUpdateViewportIntersection);
     UpdateViewportIntersection(flags, NeedsOcclusionTracking());
   }
 
@@ -4922,32 +4835,41 @@ LayoutUnit LocalFrameView::BarCaretWidth() const {
       1.0f, GetChromeClient()->WindowToViewportScalar(&GetFrame(), 1.0f)));
 }
 
-void LocalFrameView::RegisterTapEvent(Element* target) {
-  if (tap_friendliness_checker_) {
-    tap_friendliness_checker_->RegisterTapEvent(target);
+LocalFrameView::ScopedFrameTiming::ScopedFrameTiming(LocalFrameView& view,
+                                                     Stage stage)
+    : root_(view.GetFrame().LocalFrameRoot().View()), stage_(stage) {
+  if (root_ && root_->frame_timing_) {
+    start_ = base::TimeTicks::Now();
   }
 }
 
-LocalFrameUkmAggregator* LocalFrameView::GetUkmAggregator() {
-  DCHECK(frame_->IsLocalRoot() || !ukm_aggregator_);
-  LocalFrameView* local_root = frame_->LocalFrameRoot().View();
-
-  // TODO(crbug.com/1392462): Avoid checking whether we need to create the
-  // aggregator on every access.
-  if (!local_root->ukm_aggregator_) {
-    if (!local_root->frame_->GetChromeClient().IsIsolatedSVGChromeClient()) {
-      local_root->ukm_aggregator_ =
-          base::MakeRefCounted<LocalFrameUkmAggregator>();
-    }
+LocalFrameView::ScopedFrameTiming::~ScopedFrameTiming() {
+  // A lifecycle update can detach the frame or abort a pending commit.
+  if (!start_.is_null() && root_->frame_timing_) {
+    (*root_->frame_timing_).*stage_ += base::TimeTicks::Now() - start_;
   }
-  return local_root->ukm_aggregator_.get();
 }
 
-void LocalFrameView::ResetUkmAggregatorForTesting() {
-  ukm_aggregator_.reset();
+void LocalFrameView::BeginFrameTiming() {
+  DCHECK(frame_->IsLocalRoot());
+  frame_timing_ = std::make_unique<cc::BeginMainFrameMetrics>();
+}
+
+std::unique_ptr<cc::BeginMainFrameMetrics> LocalFrameView::TakeFrameTiming() {
+  if (frame_timing_) {
+    frame_timing_->should_measure_smoothness = reached_first_contentful_paint_;
+  }
+  return std::move(frame_timing_);
+}
+
+void LocalFrameView::EndFrameTiming() {
+  frame_timing_.reset();
 }
 
 void LocalFrameView::OnFirstContentfulPaint() {
+  if (auto* root = frame_->LocalFrameRoot().View()) {
+    root->reached_first_contentful_paint_ = true;
+  }
   if (frame_->IsMainFrame()) {
     // Restart commits that may have been deferred.
     GetPage()->GetChromeClient().StopDeferringCommits(
@@ -4956,8 +4878,6 @@ void LocalFrameView::OnFirstContentfulPaint() {
       FontPerformance::MarkFirstContentfulPaint();
   }
 
-  if (auto* metrics_aggregator = GetUkmAggregator())
-    metrics_aggregator->DidReachFirstContentfulPaint();
 }
 
 bool LocalFrameView::LifecycleUpdatePending() const {

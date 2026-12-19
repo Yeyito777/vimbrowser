@@ -25,18 +25,6 @@
 
 namespace login_detection {
 
-// The only purpose of this class currently is to be friended by the
-// UkmRecorder. It therefore cannot be in the anonymous namespace.
-class IdentityProviderMetrics {
- public:
-  // Gets the ukm source id for a web identity provider.
-  static ukm::SourceId GetUkmSourceIdForWebIdentityFromScope(
-      const GURL& provider) {
-    return ukm::UkmRecorder::GetSourceIdForWebIdentityFromScope(
-        base::PassKey<IdentityProviderMetrics>(), provider);
-  }
-};
-
 namespace {
 
 PrefService* GetPrefs(content::WebContents* web_contents) {
@@ -54,19 +42,6 @@ void RecordLoginDetectionMetrics(LoginDetectionType type,
   }
   password_manager::metrics_util::RecordBrowserAssistedLogin(
       password_manager::metrics_util::BrowserAssistedLoginType::kNonFedCmOAuth);
-  ukm::builders::LoginDetectionV2 builder(ukm_source_id);
-  builder.SetPage_LoginType(static_cast<int64_t>(type))
-      .Record(ukm::UkmRecorder::Get());
-
-  if (!provider) {
-    return;
-  }
-
-  ukm::builders::LoginDetectionV2IdentityProvider identity_provider_builder(
-      IdentityProviderMetrics::GetUkmSourceIdForWebIdentityFromScope(
-          *provider));
-  identity_provider_builder.SetPage_LoginType(static_cast<int64_t>(type))
-      .Record(ukm::UkmRecorder::Get());
 }
 
 }  // namespace

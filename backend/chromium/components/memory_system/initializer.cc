@@ -7,7 +7,6 @@
 #include <string_view>
 
 #include "components/memory_system/memory_system.h"
-#include "components/sampling_profiler/process_type.h"
 
 namespace memory_system {
 
@@ -20,28 +19,16 @@ Initializer& Initializer::SetGwpAsanParameters(bool boost_sampling,
   return *this;
 }
 
-Initializer& Initializer::SetProfilingClientParameters(
-    version_info::Channel channel,
-    sampling_profiler::ProfilerProcessType process_type) {
-  profiling_client_parameters_.emplace(channel, process_type);
-  return *this;
-}
-
 Initializer& Initializer::SetDispatcherParameters(
-    DispatcherParameters::PoissonAllocationSamplerInclusion
-        poisson_allocation_sampler_inclusion,
     DispatcherParameters::AllocationTraceRecorderInclusion
         allocation_trace_recorder_inclusion,
     std::string_view process_type) {
-  dispatcher_parameters_.emplace(poisson_allocation_sampler_inclusion,
-                                 allocation_trace_recorder_inclusion,
-                                 process_type);
+  dispatcher_parameters_.emplace(allocation_trace_recorder_inclusion, process_type);
   return *this;
 }
 
 void Initializer::Initialize(MemorySystem& memory_system) const {
-  memory_system.Initialize(gwp_asan_parameters_, profiling_client_parameters_,
-                           dispatcher_parameters_);
+  memory_system.Initialize(gwp_asan_parameters_, dispatcher_parameters_);
 }
 
 }  // namespace memory_system

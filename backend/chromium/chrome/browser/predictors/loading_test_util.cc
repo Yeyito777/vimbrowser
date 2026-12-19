@@ -85,15 +85,10 @@ OriginData CreateOriginData(const std::string& host, uint64_t last_visit_time) {
 PageRequestSummary CreatePageRequestSummary(
     const std::string& main_frame_url,
     const std::string& initial_url,
-    const std::vector<blink::mojom::ResourceLoadInfoPtr>& resource_load_infos,
-    base::TimeTicks navigation_started,
-    bool main_frame_load_complete) {
-  PageRequestSummary summary(ukm::SourceId(), GURL(initial_url),
-                             navigation_started);
-  summary.main_frame_url = GURL(main_frame_url);
+    const std::vector<blink::mojom::ResourceLoadInfoPtr>& resource_load_infos) {
+  PageRequestSummary summary{GURL(initial_url), GURL(main_frame_url)};
   for (const auto& resource_load_info : resource_load_infos)
     summary.UpdateOrAddResource(*resource_load_info);
-  summary.main_frame_load_complete = main_frame_load_complete;
   return summary;
 }
 
@@ -251,11 +246,7 @@ bool operator==(const RedirectStat& lhs, const RedirectStat& rhs) {
 bool operator==(const PageRequestSummary& lhs, const PageRequestSummary& rhs) {
   return lhs.main_frame_url == rhs.main_frame_url &&
          lhs.initial_url == rhs.initial_url &&
-         lhs.main_frame_load_complete == rhs.main_frame_load_complete &&
-         lhs.origins == rhs.origins &&
-         lhs.subresource_urls == rhs.subresource_urls &&
-         lhs.low_priority_origins == rhs.low_priority_origins &&
-         lhs.low_priority_subresource_urls == rhs.low_priority_subresource_urls;
+         lhs.origins == rhs.origins;
 }
 
 bool operator==(const OriginRequestSummary& lhs,
@@ -292,13 +283,6 @@ bool operator==(const PreconnectPrediction& lhs,
                 const PreconnectPrediction& rhs) {
   return lhs.is_redirected == rhs.is_redirected && lhs.host == rhs.host &&
          lhs.requests == rhs.requests;
-}
-
-bool operator==(const OptimizationGuidePrediction& lhs,
-                const OptimizationGuidePrediction& rhs) {
-  return lhs.decision == rhs.decision &&
-         lhs.preconnect_prediction == rhs.preconnect_prediction &&
-         lhs.predicted_subresources == rhs.predicted_subresources;
 }
 
 }  // namespace predictors

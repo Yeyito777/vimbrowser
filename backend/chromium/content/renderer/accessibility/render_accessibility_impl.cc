@@ -21,8 +21,6 @@
 #include "content/renderer/accessibility/blink_ax_action_target.h"
 #include "content/renderer/accessibility/render_accessibility_manager.h"
 #include "content/renderer/render_frame_impl.h"
-#include "services/metrics/public/cpp/mojo_ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/public/web/web_disallow_transition_scope.h"
 #include "third_party/blink/public/web/web_document.h"
@@ -40,15 +38,6 @@ using blink::WebDocument;
 using blink::WebView;
 
 namespace {
-
-// The minimum amount of time that should be spent in serializing code in order
-// to report the elapsed time as a URL-keyed metric.
-constexpr base::TimeDelta kMinSerializationTimeToSend = base::Milliseconds(100);
-
-// When URL-keyed metrics for the amount of time spent in serializing code
-// are sent, the minimum amount of time to wait, in seconds, before
-// sending metrics. Metrics may also be sent once per page transition.
-constexpr base::TimeDelta kMinUKMDelay = base::Seconds(300);
 
 void SetAccessibilityCrashKey(ui::AXMode mode) {
   // Add a crash key with the ax_mode, to enable searching for top crashes that
@@ -74,15 +63,7 @@ RenderAccessibilityImpl::RenderAccessibilityImpl(
     RenderFrameImpl* const render_frame)
     : RenderFrameObserver(render_frame),
       render_accessibility_manager_(render_accessibility_manager),
-      render_frame_(render_frame),
-      ukm_timer_(std::make_unique<base::ElapsedTimer>()),
-      last_ukm_source_id_(ukm::kInvalidSourceId) {
-  mojo::Remote<ukm::mojom::UkmRecorderFactory> factory;
-  content::RenderThread::Get()->BindHostReceiver(
-      factory.BindNewPipeAndPassReceiver());
-  ukm_recorder_ = ukm::MojoUkmRecorder::Create(*factory);
-
-
+      render_frame_(render_frame) {
 #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_ANDROID)
   // aria-modal currently prunes the accessibility tree on Mac and Android only.
   render_frame_->GetWebView()->GetSettings()->SetAriaModalPrunesAXTree(true);
@@ -116,10 +97,6 @@ void RenderAccessibilityImpl::DidCreateNewDocument() {
 
 void RenderAccessibilityImpl::DidCommitProvisionalLoad(
     ui::PageTransition transition) {
-  MaybeSendUKM();
-  slowest_serialization_time_ = base::TimeDelta();
-  ukm_timer_ = std::make_unique<base::ElapsedTimer>();
-
   page_language_.clear();
 
   // New document has started. Do not expect to receive the ACK for a
@@ -518,15 +495,8 @@ bool RenderAccessibilityImpl::SendAccessibilitySerialization(
       base::BindOnce(&RenderAccessibilityImpl::OnSerializationReceived,
                      weak_factory_for_pending_events_.GetWeakPtr()));
 
-  // Measure the amount of time spent in this function. Keep track of the
-  // maximum within a time interval so we can upload UKM.
+  // Track local serialization latency.
   base::TimeDelta elapsed_time_ms = timer.Elapsed();
-  if (elapsed_time_ms > slowest_serialization_time_) {
-    last_ukm_source_id_ = document.GetUkmSourceId();
-    slowest_serialization_time_ = elapsed_time_ms;
-  }
-  // Also log the time taken in this function to track serialization
-  // performance.
   UMA_HISTOGRAM_CUSTOM_TIMES(
       "Accessibility.Performance.SendPendingAccessibilityEvents2",
       elapsed_time_ms, base::Microseconds(1), base::Seconds(1), 50);
@@ -541,10 +511,6 @@ bool RenderAccessibilityImpl::SendAccessibilitySerialization(
 
   if (loading_stage_ == LoadingStage::kLoadCompleted) {
     loading_stage_ = LoadingStage::kPostLoad;
-  }
-
-  if (ukm_timer_->Elapsed() >= kMinUKMDelay) {
-    MaybeSendUKM();
   }
 
   return true;
@@ -619,23 +585,6 @@ void RenderAccessibilityImpl::ConnectionClosed() {
 void RenderAccessibilityImpl::SetPluginAXTreeActionTargetAdapter(
     PluginAXTreeActionTargetAdapter* adapter) {
   plugin_action_target_adapter_ = adapter;
-}
-
-void RenderAccessibilityImpl::MaybeSendUKM() {
-  if (slowest_serialization_time_ < kMinSerializationTimeToSend)
-    return;
-
-  ukm::builders::Accessibility_Renderer(last_ukm_source_id_)
-      .SetCpuTime_SendPendingAccessibilityEvents(
-          slowest_serialization_time_.InMilliseconds())
-      .Record(ukm_recorder_.get());
-  ResetUKMData();
-}
-
-void RenderAccessibilityImpl::ResetUKMData() {
-  slowest_serialization_time_ = base::TimeDelta();
-  ukm_timer_ = std::make_unique<base::ElapsedTimer>();
-  last_ukm_source_id_ = ukm::kInvalidSourceId;
 }
 
 }  // namespace content

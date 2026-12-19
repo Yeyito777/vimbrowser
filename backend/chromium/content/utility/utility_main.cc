@@ -303,8 +303,6 @@ int UtilityMain(MainFunctionParams parameters) {
 #endif
 
   ChildProcess utility_process(base::ThreadType::kDefault);
-  GetContentClient()->utility()->PostIOThreadCreated(
-      utility_process.io_task_runner());
   base::RunLoop run_loop;
   utility_process.set_main_thread(
       new UtilityThreadImpl(run_loop.QuitClosure()));

@@ -14,10 +14,6 @@
 
 class GURL;
 
-namespace ukm {
-class UkmEntryBuilder;
-}
-
 namespace assist_ranker {
 
 // Value to use for when no prediction threshold replacement should be applied.
@@ -50,9 +46,6 @@ class BasePredictor {
   // Returns true if the base::Feature associated with this model is enabled.
   bool is_query_enabled() const { return is_query_enabled_; }
 
-  // Logs the features of |example| to UKM using the given source_id.
-  void LogExampleToUkm(const RankerExample& example, ukm::SourceId source_id);
-
   // Returns the model URL.
   GURL GetModelUrl() const;
   // Returns the threshold to use for prediction, or
@@ -79,10 +72,6 @@ class BasePredictor {
   std::unique_ptr<RankerModel> ranker_model_;
 
  private:
-  void LogFeatureToUkm(const std::string& feature_name,
-                       const Feature& feature,
-                       ukm::UkmEntryBuilder* ukm_builder);
-
   bool is_ready_ = false;
   bool is_query_enabled_ = false;
   PredictorConfig config_;

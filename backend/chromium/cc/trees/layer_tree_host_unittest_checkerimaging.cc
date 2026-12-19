@@ -10,7 +10,6 @@
 #include "cc/test/skia_common.h"
 #include "cc/test/test_layer_tree_frame_sink.h"
 #include "cc/trees/layer_tree_impl.h"
-#include "components/ukm/test_ukm_recorder.h"
 #include "components/viz/test/begin_frame_args_test.h"
 #include "components/viz/test/fake_external_begin_frame_source.h"
 
@@ -19,12 +18,10 @@ namespace {
 
 class LayerTreeHostCheckerImagingTest : public LayerTreeTest {
  public:
-  LayerTreeHostCheckerImagingTest()
-      : url_(GURL("https://example.com")),
-        ukm_source_id_(ukm::AssignNewSourceId()) {}
+  LayerTreeHostCheckerImagingTest() : url_("https://example.com") {}
 
   void BeginTest() override {
-    layer_tree_host()->SetSourceURL(ukm_source_id_, url_);
+    layer_tree_host()->SetSourceURL(url_);
     PostSetNeedsCommitToMainThread();
   }
 
@@ -64,7 +61,6 @@ class LayerTreeHostCheckerImagingTest : public LayerTreeTest {
   GURL url_;
 
   // Accessed on the impl thread.
-  const ukm::SourceId ukm_source_id_;
 };
 
 class LayerTreeHostCheckerImagingTestMergeWithMainFrame

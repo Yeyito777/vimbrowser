@@ -100,7 +100,6 @@ blink_modules_sources("peerconnection") {
     "rtc_ice_transport.h",
     "rtc_peer_connection.cc",
     "rtc_peer_connection.h",
-    "rtc_peer_connection_controller.h",
     "rtc_peer_connection_handler.cc",
     "rtc_peer_connection_handler.h",
     "rtc_peer_connection_ice_error_event.cc",

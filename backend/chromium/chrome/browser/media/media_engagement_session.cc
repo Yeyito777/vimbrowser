@@ -8,7 +8,6 @@
 #include "chrome/browser/media/media_engagement_service.h"
 #include "media/base/media_switches.h"
 #include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_entry_builder.h"
 #include "services/metrics/public/cpp/ukm_recorder.h"
 
 MediaEngagementSession::MediaEngagementSession(MediaEngagementService* service,

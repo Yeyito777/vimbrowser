@@ -122,10 +122,6 @@ template <typename Interface>
 class PendingRemote;
 }  // namespace mojo
 
-namespace ukm {
-class UkmRecorder;
-}  // namespace ukm
-
 namespace net {
 class SiteForCookies;
 }  // namespace net
@@ -1887,7 +1883,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   FontFaceSet* fonts();
 
-  ukm::UkmRecorder* UkmRecorder();
   ukm::SourceId UkmSourceID() const;
 
   void MaybeRecordSvgImageProcessingTime(
@@ -2041,10 +2036,6 @@ class CORE_EXPORT Document : public ContainerNode,
   }
 
   void ApplyScrollRestorationLogic();
-
-  void MarkHasFindInPageRequest();
-  void MarkHasFindInPageContentVisibilityActiveMatch();
-  void MarkHasFindInPageBeforematchExpandedHiddenMatchable();
 
   void CancelPendingJavaScriptUrls();
 
@@ -2309,21 +2300,13 @@ class CORE_EXPORT Document : public ContainerNode,
   friend class NthIndexCache;
   friend class CheckPseudoHasCacheScope;
   friend class CanvasRenderingAPIUkmMetricsTest;
-  friend class MobileFriendlinessCheckerTest;
   friend class OffscreenCanvasRenderingAPIUkmMetricsTest;
-  friend class TapFriendlinessCheckerTest;
   friend class DocumentStorageAccess;
   friend class InvalidateNodeListCachesScope;
   FRIEND_TEST_ALL_PREFIXES(LazyLoadAutomaticImagesTest,
                            LoadAllImagesIfPrinting);
   FRIEND_TEST_ALL_PREFIXES(FrameFetchContextSubresourceFilterTest,
                            DuringOnFreeze);
-  FRIEND_TEST_ALL_PREFIXES(DocumentTest, FindInPageUkm);
-  FRIEND_TEST_ALL_PREFIXES(DocumentTest, FindInPageUkmInFrame);
-  FRIEND_TEST_ALL_PREFIXES(TextFinderSimTest,
-                           BeforeMatchExpandedHiddenMatchableUkm);
-  FRIEND_TEST_ALL_PREFIXES(TextFinderSimTest,
-                           BeforeMatchExpandedHiddenMatchableUkmNoHandler);
   FRIEND_TEST_ALL_PREFIXES(DictionaryLoadFromHeaderTest,
                            LoadDictionaryFromHeader);
   FRIEND_TEST_ALL_PREFIXES(
@@ -3011,9 +2994,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   TopLevelFormsList top_level_forms_;
 
-  // |ukm_recorder_| and |source_id_| will allow objects that are part of
-  // the document to record UKM.
-  std::unique_ptr<ukm::UkmRecorder> ukm_recorder_;
   const int64_t ukm_source_id_;
 
 #if DCHECK_IS_ON()
@@ -3082,11 +3062,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool in_forced_colors_mode_;
 
   bool applying_scroll_restoration_logic_ = false;
-
-  // Records find-in-page metrics, which are sent to UKM on shutdown.
-  bool had_find_in_page_request_ = false;
-  bool had_find_in_page_render_subtree_active_match_ = false;
-  bool had_find_in_page_beforematch_expanded_hidden_matchable_ = false;
 
   bool has_dir_attribute_ = false;
 

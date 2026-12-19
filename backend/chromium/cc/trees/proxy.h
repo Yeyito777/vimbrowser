@@ -8,7 +8,6 @@
 #include <memory>
 #include <string>
 
-#include "base/memory/shared_memory_mapping.h"
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
 #include "base/types/optional_ref.h"
@@ -21,7 +20,6 @@
 #include "cc/trees/task_runner_provider.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
 #include "components/viz/common/surfaces/local_surface_id.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "url/gurl.h"
 
 namespace gfx {
@@ -117,10 +115,7 @@ class CC_EXPORT Proxy {
   // Testing hooks
   virtual bool MainFrameWillHappenForTesting() = 0;
 
-  virtual void SetSourceURL(ukm::SourceId source_id, const GURL& url) = 0;
-
-  virtual void SetUkmDroppedFramesDestination(
-      base::WritableSharedMemoryMapping ukm_dropped_frames_data) = 0;
+  virtual void SetSourceURL(const GURL& url) = 0;
 
   virtual void SetRenderFrameObserver(
       std::unique_ptr<RenderFrameMetadataObserver> observer) = 0;

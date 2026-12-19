@@ -586,18 +586,6 @@ void BtmServiceImpl::DeleteBtmEligibleState(
     }
     UmaHistogramDeletion(GetCookieMode(), BtmDeletionAction::kEnforced);
 
-    const ukm::SourceId source_id = ukm::UkmRecorder::GetSourceIdForDipsSite(
-        base::PassKey<BtmServiceImpl>(), site);
-    ukm::builders::DIPS_Deletion(source_id)
-        // These settings are checked at bounce time, before logging the bounce.
-        // At this time, we guarantee that 3PC are blocked and this site is not
-        // excepted (provided the user hasn't changed their settings in the
-        // meantime).
-        .SetShouldBlockThirdPartyCookies(true)
-        .SetHasCookieException(false)
-        .SetIsDeletionEnabled(true)
-        .Record(ukm::UkmRecorder::Get());
-
     filtered_sites_to_clear.push_back(site);
   }
 

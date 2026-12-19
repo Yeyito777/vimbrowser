@@ -11,10 +11,8 @@
 #include <string_view>
 #include <vector>
 
-#include "base/files/file_path.h"
 #include "base/synchronization/lock.h"
 #include "base/task/sequenced_task_runner.h"
-#include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "chrome/common/buildflags.h"
 #include "content/public/common/content_client.h"
@@ -25,27 +23,11 @@ class OriginTrialPolicyImpl;
 
 class ChromeContentClient : public content::ContentClient {
  public:
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  // |kNotPresent| is a placeholder plugin location for plugins that are not
-  // currently present in this installation of Chrome, but which can be fetched
-  // on-demand and therefore should still appear in navigator.plugins.
-  static const base::FilePath::CharType kNotPresent[];
-#endif
-
-  static const base::FilePath::CharType kPDFExtensionPluginPath[];
-  static const base::FilePath::CharType kPDFInternalPluginPath[];
-
   ChromeContentClient();
   ~ChromeContentClient() override;
 
-  // The methods below are called by child processes to set the function
-  // pointers for built-in plugins. We avoid linking these plugins into
-  // chrome_common because then on Windows we would ship them twice because of
-  // the split DLL.
-
   void SetActiveURL(const GURL& url, std::string top_origin) override;
   void SetGpuInfo(const gpu::GPUInfo& gpu_info) override;
-  void AddPlugins(std::vector<content::WebPluginInfo>* plugins) override;
   void AddContentDecryptionModules(
       std::vector<content::CdmInfo>* cdms,
       std::vector<media::CdmHostFilePath>* cdm_host_file_paths) override;

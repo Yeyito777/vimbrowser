@@ -359,8 +359,6 @@ static_library("browser") {
     "lifetime/application_lifetime.h",
     "lifetime/browser_shutdown.cc",
     "lifetime/browser_shutdown.h",
-    "loader/keep_alive_request_tracker.cc",
-    "loader/keep_alive_request_tracker.h",
     "login_detection/login_detection_prefs.cc",
     "login_detection/login_detection_prefs.h",
     "login_detection/login_detection_type.h",
@@ -412,7 +410,6 @@ static_library("browser") {
     "metrics/tab_stats/tab_stats_tracker.h",
     "metrics/thread_watcher_report_hang.cc",
     "metrics/thread_watcher_report_hang.h",
-    "metrics/ukm_background_recorder_service.cc",
     "net/cert_verifier_service_time_updater.cc",
     "net/cert_verifier_service_time_updater.h",
     "net/chrome_mojo_proxy_resolver_factory.cc",
@@ -432,8 +429,6 @@ static_library("browser") {
     "net/dns_probe_service_factory.h",
     "net/explicitly_allowed_network_ports_policy_handler.cc",
     "net/explicitly_allowed_network_ports_policy_handler.h",
-    "net/http_auth_cache_status.cc",
-    "net/http_auth_cache_status.h",
     "net/net_error_diagnostics_dialog.h",
     "net/net_error_tab_helper.cc",
     "net/net_error_tab_helper.h",
@@ -474,12 +469,6 @@ static_library("browser") {
     "notifications/platform_notification_service_factory.h",
     "notifications/platform_notification_service_impl.cc",
     "notifications/platform_notification_service_impl.h",
-    "page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.cc",
-    "page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.h",
-    "page_load_metrics/observers/loading_predictor_page_load_metrics_observer.cc",
-    "page_load_metrics/observers/loading_predictor_page_load_metrics_observer.h",
-    "page_load_metrics/page_load_metrics_initialize.cc",
-    "page_load_metrics/page_load_metrics_initialize.h",
     "performance_manager/chrome_browser_main_extra_parts_performance_manager.cc",
     "performance_manager/chrome_content_browser_client_performance_manager_part.cc",
     "performance_manager/decorators/helpers/page_live_state_decorator_helper.cc",
@@ -800,7 +789,6 @@ static_library("browser") {
     # TODO(crbug.com/487357837): Remove this circular dependency when the
     # following headers get modularized:
     # - c/b/after_startup_task_utils.h
-    # - c/b/page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.h
     "//chrome/browser/predictors/lcp_critical_path_predictor:impl",
 
     # TODO(crbug.com/): This is needed because tab_contents code
@@ -984,7 +972,6 @@ static_library("browser") {
     "//chrome/browser/media/router/discovery/access_code:access_code_cast_feature",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/metrics",
-    "//chrome/browser/metrics:expired_histograms_array",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/navigation_predictor:impl",
     "//chrome/browser/notifications",
@@ -1216,9 +1203,7 @@ static_library("browser") {
     "//components/lookalikes/core:safety_tips",
     "//components/media_device_salt",
     "//components/memory_pressure",
-    "//components/metrics:call_stack_profile_collector",
     "//components/metrics:content",
-    "//components/metrics/demographics",
     "//components/navigation_interception",
     "//components/navigation_metrics",
     "//components/net_log",
@@ -1244,7 +1229,6 @@ static_library("browser") {
     "//components/os_crypt/sync",
     "//components/page_info/core:proto",
     "//components/page_load_metrics/browser",
-    "//components/page_load_metrics/common",
     "//components/page_load_metrics/google/browser",
     "//components/paint_preview/buildflags",
     "//components/paint_preview/features",
@@ -1417,7 +1401,6 @@ static_library("browser") {
     "//services/device/public/cpp/geolocation",
     "//services/device/public/mojom",
     "//services/media_session/public/mojom",
-    "//services/metrics",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/metrics/public/cpp:ukm_builders",
     "//services/network:network_service",
@@ -1548,8 +1531,6 @@ static_library("browser") {
     "metrics/desktop_session_duration/audible_contents_tracker.cc",
     "metrics/desktop_session_duration/chrome_visibility_observer.cc",
     "metrics/desktop_session_duration/desktop_session_duration_tracker.cc",
-    "metrics/desktop_session_duration/touch_ui_controller_stats_tracker.cc",
-    "metrics/desktop_session_duration/touch_ui_controller_stats_tracker.h",
     "metrics/first_web_contents_profiler_base.h",
     "new_tab_page/modules/modules_constants.h",
     "new_tab_page/modules/modules_switches.cc",
@@ -1952,7 +1933,6 @@ static_library("browser") {
     "profiles/gaia_info_update_service.h",
     "profiles/gaia_info_update_service_factory.cc",
     "profiles/gaia_info_update_service_factory.h",
-    "signin/chrome_signin_and_sync_status_metrics_provider.h",
     "signin/wait_for_network_callback_helper_chrome.cc",
     "signin/wait_for_network_callback_helper_chrome.h",
   ]
@@ -2523,8 +2503,8 @@ static_library("browser") {
 
   if (enable_plugins) {
     sources += [
-      "plugins/chrome_plugin_service_filter.cc",
-      "plugins/chrome_plugin_service_filter.h",
+      "plugins/pdf_viewer_policy.cc",
+      "plugins/pdf_viewer_policy.h",
       "plugins/pdf_placeholder_host.cc",
       "plugins/pdf_placeholder_host.h",
       "plugins/plugin_response_interceptor_url_loader_throttle.cc",

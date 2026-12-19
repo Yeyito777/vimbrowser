@@ -188,10 +188,6 @@
 #include "content/browser/sandbox_host_linux.h"
 #endif
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "content/browser/plugin_service_impl.h"
-#endif
-
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
 #include "content/browser/media/cdm_registry_impl.h"
 #endif
@@ -672,17 +668,6 @@ int BrowserMainLoop::PreCreateThreads() {
 
   InitializeMemoryManagementComponent();
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-  // Prior to any processing happening on the IO thread, we create the
-  // plugin service as it is predominantly used from the IO thread,
-  // but must be created on the main thread. The service ctor is
-  // inexpensive and does not invoke the io_thread() accessor.
-  {
-    TRACE_EVENT0("startup", "BrowserMainLoop::PluginService");
-    PluginService::GetInstance()->Init();
-  }
-#endif
-
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   // Prior to any processing happening on the IO thread, we create the
   // CDM service as it is predominantly used from the IO thread. This must
@@ -1050,7 +1035,6 @@ void BrowserMainLoop::ShutdownThreadsAndCleanUp() {
     background_tracing_manager_.reset();
   }
 
-  GetContentClient()->browser()->ThreadPoolWillTerminate();
   {
     TRACE_EVENT0("shutdown", "BrowserMainLoop::Subsystem:ThreadPool");
     base::ThreadPoolInstance::Get()->Shutdown();

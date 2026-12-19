@@ -10,7 +10,6 @@
 #include <vector>
 
 #include "base/memory/raw_ptr.h"
-#include "base/memory/shared_memory_mapping.h"
 #include "base/memory/weak_ptr.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/types/optional_ref.h"
@@ -20,7 +19,6 @@
 #include "cc/paint/draw_image.h"
 #include "cc/scheduler/scheduler.h"
 #include "cc/trees/layer_tree_host_impl_client.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 
 class GURL;
 
@@ -100,9 +98,7 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
   void QueueImageDecodeOnImpl(int request_id,
                               std::unique_ptr<DrawImage> image,
                               bool speculative);
-  void SetSourceURL(ukm::SourceId source_id, const GURL& url);
-  void SetUkmDroppedFramesDestination(
-      base::WritableSharedMemoryMapping ukm_dropped_frames_data);
+  void SetSourceURL(const GURL& url);
   void SetRenderFrameObserver(
       std::unique_ptr<RenderFrameMetadataObserver> observer);
   void DetachInputDelegateAndRenderFrameObserver(

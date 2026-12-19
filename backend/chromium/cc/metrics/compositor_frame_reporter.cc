@@ -38,7 +38,6 @@
 #include "cc/metrics/event_latency_tracker.h"
 #include "cc/metrics/event_metrics.h"
 #include "cc/metrics/frame_sequence_tracker.h"
-#include "cc/metrics/latency_ukm_reporter.h"
 #include "cc/metrics/submit_info.h"
 #include "services/tracing/public/cpp/perfetto/macros.h"
 #include "third_party/perfetto/protos/perfetto/trace/track_event/chrome_frame_reporter.pbzero.h"
@@ -333,8 +332,12 @@ CompositorFrameReporter::ProcessedBlinkBreakdown::ProcessedBlinkBreakdown(
       blink_breakdown.composite_commit;
   list_[static_cast<int>(BlinkBreakdown::kUpdateLayers)] =
       blink_breakdown.update_layers;
-  list_[static_cast<int>(BlinkBreakdown::kBeginMainSentToStarted)] =
-      begin_main_frame_start - blink_start_time;
+  // An aborted frame may have no start time. Perfetto stores this duration
+  // as unsigned microseconds, so a negative delta would wrap.
+  if (begin_main_frame_start >= blink_start_time) {
+    list_[static_cast<int>(BlinkBreakdown::kBeginMainSentToStarted)] =
+        begin_main_frame_start - blink_start_time;
+  }
 }
 
 CompositorFrameReporter::ProcessedBlinkBreakdown::~ProcessedBlinkBreakdown() =
@@ -1172,7 +1175,7 @@ void CompositorFrameReporter::TerminateReporter() {
 
   // Only report compositor latency metrics if the frame was produced.
   if (report_types_.any() &&
-      (should_report_histograms_ || global_trackers_.latency_ukm_reporter ||
+      (should_report_histograms_ ||
        global_trackers_.event_latency_tracker)) {
     DCHECK(stage_history_.size());
     DCHECK_EQ(SumOfStageHistory(), stage_history_.back().end_time -
@@ -1213,13 +1216,6 @@ void CompositorFrameReporter::ReportCompositorLatencyMetrics() const {
   // Subsampling these metrics to reduce CPU utilization.
   if (!base::ShouldRecordSubsampledMetric(0.001)) {
     return;
-  }
-
-  if (global_trackers_.latency_ukm_reporter) {
-    global_trackers_.latency_ukm_reporter->ReportCompositorLatencyUkm(
-        report_types_, stage_history_, active_trackers_,
-        *processed_blink_breakdown_, *processed_viz_breakdown_,
-        *processed_trees_in_viz_breakdown_);
   }
 
   if (!should_report_histograms_)
@@ -1480,12 +1476,6 @@ void CompositorFrameReporter::ReportEventLatencyMetrics() const {
   const StageData& total_latency_stage = stage_history_.back();
   DCHECK_EQ(StageType::kTotalLatency, total_latency_stage.stage_type);
   DCHECK(dropped_non_damaging_events_metrics_);
-
-  if (global_trackers_.latency_ukm_reporter) {
-    global_trackers_.latency_ukm_reporter->ReportEventLatencyUkm(
-        events_metrics_, stage_history_, *processed_blink_breakdown_,
-        *processed_viz_breakdown_);
-  }
 
   std::vector<EventLatencyTracker::LatencyData> latencies;
 
@@ -1873,8 +1863,7 @@ void CompositorFrameReporter::ReportScrollJankV1Metrics() {
       had_earliest_gesture_scroll = true;
     }
 
-    // We check the type first, as if this `is_scroll_start` we need to save the
-    // `latest_event`. Otherwise UKMs will not be emitted.
+    // Keep the initial event even when it did not scroll.
     switch (event_type) {
       case EventMetrics::EventType::kFirstGestureScrollUpdate:
         is_scroll_start = true;
@@ -1910,9 +1899,6 @@ void CompositorFrameReporter::ReportScrollJankV1Metrics() {
     if (global_trackers_.scroll_jank_dropped_frame_tracker) {
       global_trackers_.scroll_jank_dropped_frame_tracker->OnScrollStarted();
     }
-    if (global_trackers_.scroll_jank_ukm_reporter) {
-      global_trackers_.scroll_jank_ukm_reporter->EmitScrollJankUkm();
-    }
   }
 
   TRACE_EVENT("input,input.scrolling", "PresentedFrameInformation",
@@ -1932,10 +1918,6 @@ void CompositorFrameReporter::ReportScrollJankV1Metrics() {
     global_trackers_.scroll_jank_dropped_frame_tracker
         ->ReportLatestPresentationData(*latest_event, last_coalesced_ts,
                                        end_timestamp, args_.interval);
-  }
-  if (global_trackers_.scroll_jank_ukm_reporter) {
-    global_trackers_.scroll_jank_ukm_reporter
-        ->UpdateLatestFrameAndEmitPredictorJank(end_timestamp);
   }
 }
 

@@ -43,19 +43,6 @@ struct PrefetchJob;
 
 inline constexpr size_t kMaxInflightPrefetches = 3;
 
-struct PrefetchStats {
-  explicit PrefetchStats(const GURL& url);
-  ~PrefetchStats();
-
-  PrefetchStats(const PrefetchStats&) = delete;
-  PrefetchStats& operator=(const PrefetchStats&) = delete;
-
-  GURL url;
-  base::TimeTicks start_time;
-  // TODO(falken): Add stats about what was requested to measure
-  // the accuracy.
-};
-
 // PrefetchManager prefetches input lists of URLs.
 //  - The input list of URLs is associated with a main frame url that can be
 //  used for cancelling.
@@ -74,14 +61,9 @@ class PrefetchManager {
    public:
     virtual ~Delegate() = default;
 
-    // Called when a prefetch is initiated. |prefetch_url| is the subresource
-    // being prefetched, and |url| is the main frame of the navigation.
-    virtual void PrefetchInitiated(const GURL& url,
-                                   const GURL& prefetch_url) = 0;
-
-    // Called when all prefetch jobs for the |stats->url| are finished.
+    // Called when all prefetch jobs for the |url| are finished.
     // Called on the UI thread.
-    virtual void PrefetchFinished(std::unique_ptr<PrefetchStats> stats) = 0;
+    virtual void PrefetchFinished(const GURL& url) = 0;
   };
 
   // For testing. Observer methods will not be called when the

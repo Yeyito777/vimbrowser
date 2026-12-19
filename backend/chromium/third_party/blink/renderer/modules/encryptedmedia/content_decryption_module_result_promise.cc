@@ -5,8 +5,6 @@
 #include "third_party/blink/renderer/modules/encryptedmedia/content_decryption_module_result_promise.h"
 
 #include "media/base/key_systems.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "third_party/blink/public/platform/web_content_decryption_module.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
@@ -51,7 +49,7 @@ ContentDecryptionModuleResultPromise::ContentDecryptionModuleResultPromise(
     ScriptPromiseResolverBase* resolver,
     const MediaKeysConfig& config,
     EmeApiType api_type)
-    : resolver_(resolver), config_(config), api_type_(api_type) {}
+    : resolver_(resolver), config_(config) {}
 
 ContentDecryptionModuleResultPromise::~ContentDecryptionModuleResultPromise() =
     default;
@@ -85,23 +83,6 @@ void ContentDecryptionModuleResultPromise::CompleteWithError(
     const WebString& error_message) {
   if (!IsValidToFulfillPromise())
     return;
-
-  // Report Media.EME.ApiPromiseRejection UKM.
-  auto* execution_context = GetExecutionContext();
-  if (IsA<LocalDOMWindow>(execution_context)) {
-    Document* document = To<LocalDOMWindow>(execution_context)->document();
-    if (document) {
-      ukm::builders::Media_EME_ApiPromiseRejection builder(
-          document->UkmSourceID());
-      builder.SetKeySystem(
-          media::GetKeySystemIntForUKM(config_.key_system.Ascii()));
-      builder.SetUseHardwareSecureCodecs(
-          static_cast<int>(config_.use_hardware_secure_codecs));
-      builder.SetApi(static_cast<int>(api_type_));
-      builder.SetSystemCode(system_code);
-      builder.Record(document->UkmRecorder());
-    }
-  }
 
   // Non-zero |system_code| is appended to the |error_message|. If the
   // |error_message| is empty, we'll report "Rejected with system code

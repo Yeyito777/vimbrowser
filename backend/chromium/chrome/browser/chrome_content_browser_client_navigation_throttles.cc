@@ -39,7 +39,6 @@
 #include "components/history/content/browser/visited_link_navigation_throttle.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/common/omnibox_features.h"
-#include "components/page_load_metrics/browser/metrics_navigation_throttle.h"
 #include "components/policy/content/policy_blocklist_navigation_throttle.h"
 #include "components/policy/content/safe_search_service.h"
 #include "components/privacy_sandbox/privacy_sandbox_settings.h"
@@ -180,18 +179,6 @@ void MaybeCreateAndAddVisitedLinkNavigationThrottle(
 void CreateAndAddChromeThrottlesForNavigation(
     content::NavigationThrottleRegistry& registry) {
   content::NavigationHandle& handle = registry.GetNavigationHandle();
-  if (handle.IsInMainFrame()) {
-    // MetricsNavigationThrottle requires that it runs before
-    // NavigationThrottles that may delay or cancel navigations, so only
-    // NavigationThrottles that don't delay or cancel navigations (e.g.
-    // throttles that are only observing callbacks without affecting navigation
-    // behavior) should be added before MetricsNavigationThrottle.
-    // TODO(https://crbug.com/412524375): This assumption is fragile. This
-    // should be cared by adding an attribute flag to
-    // NavigationThrottleRegistry::AddThrottle().
-    page_load_metrics::MetricsNavigationThrottle::CreateAndAdd(registry);
-  }
-
   Profile* profile =
       Profile::FromBrowserContext(handle.GetWebContents()->GetBrowserContext());
 

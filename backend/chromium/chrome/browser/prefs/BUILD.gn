@@ -102,7 +102,6 @@ source_set("impl") {
     "//components/lookalikes/core",
     "//components/media_device_salt",
     "//components/metrics",
-    "//components/metrics/demographics",
     "//components/network_time",
     "//components/ntp_tiles",
     "//components/omnibox/browser",

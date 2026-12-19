@@ -9,9 +9,6 @@ import("//third_party/widevine/cdm/widevine.gni")
 static_library("gpu") {
   deps = [
     "//build:chromeos_buildflags",
-    "//chrome/common/profiler",
-    "//components/metrics:child_call_stack_profile_builder",
-    "//components/sampling_profiler",
     "//content/public/child",
     "//content/public/common",
     "//content/public/gpu",
