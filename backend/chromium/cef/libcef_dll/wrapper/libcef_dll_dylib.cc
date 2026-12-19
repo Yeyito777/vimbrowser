@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=cb6bb46f86f43b686ee3f752f3961e8e8296d255$
+// $hash=d5bf7c17f57ac34aa57adeae6eab17583e14a8ee$
 //
 
 
@@ -297,7 +297,7 @@ decltype(&cef_trace_event_async_begin) cef_trace_event_async_begin;
 decltype(&cef_trace_event_async_step_into) cef_trace_event_async_step_into;
 decltype(&cef_trace_event_async_step_past) cef_trace_event_async_step_past;
 decltype(&cef_trace_event_async_end) cef_trace_event_async_end;
-decltype(&vimbrowser_evaluate_frame) vimbrowser_evaluate_frame;
+decltype(&vimbrowser_run_document_command) vimbrowser_run_document_command;
 decltype(&vimbrowser_capture_tab) vimbrowser_capture_tab;
 decltype(&vimbrowser_set_request_policy) vimbrowser_set_request_policy;
 decltype(&vimbrowser_set_tab_activity) vimbrowser_set_tab_activity;
@@ -520,7 +520,7 @@ INIT_ENTRY(cef_trace_event_async_begin);
 INIT_ENTRY(cef_trace_event_async_step_into);
 INIT_ENTRY(cef_trace_event_async_step_past);
 INIT_ENTRY(cef_trace_event_async_end);
-INIT_ENTRY(vimbrowser_evaluate_frame);
+INIT_ENTRY(vimbrowser_run_document_command);
 INIT_ENTRY(vimbrowser_capture_tab);
 INIT_ENTRY(vimbrowser_set_request_policy);
 INIT_ENTRY(vimbrowser_set_tab_activity);
@@ -1339,8 +1339,8 @@ NO_SANITIZE("cfi-icall") void cef_trace_event_async_end(const char* category, co
   g_libcef_pointers.cef_trace_event_async_end(category, name, id, arg1_name, arg1_val, arg2_name, arg2_val);
 }
 
-NO_SANITIZE("cfi-icall") bool vimbrowser_evaluate_frame(int browser_id, const char* frame_identifier, size_t frame_identifier_size, const char* source, size_t source_size, int timeout_ms, vimbrowser_eval_callback_t callback, void* user_data) {
-  return g_libcef_pointers.vimbrowser_evaluate_frame(browser_id, frame_identifier, frame_identifier_size, source, source_size, timeout_ms, callback, user_data);
+NO_SANITIZE("cfi-icall") bool vimbrowser_run_document_command(int browser_id, const char* frame_identifier, size_t frame_identifier_size, vimbrowser_document_command_t command, const char* source, size_t source_size, int timeout_ms, vimbrowser_document_callback_t callback, void* user_data) {
+  return g_libcef_pointers.vimbrowser_run_document_command(browser_id, frame_identifier, frame_identifier_size, command, source, source_size, timeout_ms, callback, user_data);
 }
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_capture_tab(int browser_id, vimbrowser_snapshot_callback_t callback, void* user_data) {

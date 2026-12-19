@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=76810d93be9e60caba4a74c8ca9eda87dc2d18e2$
+// $hash=d099c7aedced2713b39fe398f3043f1fd7a4ed8d$
 //
 
-#include "libcef_dll/cpptoc/string_visitor_cpptoc.h"
 #include "libcef_dll/cpptoc/urlrequest_client_cpptoc.h"
 #include "libcef_dll/ctocpp/browser_ctocpp.h"
 #include "libcef_dll/ctocpp/frame_ctocpp.h"
@@ -164,48 +163,6 @@ NO_SANITIZE("cfi-icall") void CefFrameCToCpp::ViewSource() {
 
   // Execute
   _struct->view_source(_struct);
-}
-
-NO_SANITIZE("cfi-icall") void CefFrameCToCpp::GetSource(CefRefPtr<CefStringVisitor> visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_source) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor.get());
-  if (!visitor.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->get_source(_struct,
-      CefStringVisitorCppToC_Wrap(visitor));
-}
-
-NO_SANITIZE("cfi-icall") void CefFrameCToCpp::GetText(CefRefPtr<CefStringVisitor> visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_text) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor.get());
-  if (!visitor.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->get_text(_struct,
-      CefStringVisitorCppToC_Wrap(visitor));
 }
 
 NO_SANITIZE("cfi-icall") void CefFrameCToCpp::LoadRequest(CefRefPtr<CefRequest> request) {

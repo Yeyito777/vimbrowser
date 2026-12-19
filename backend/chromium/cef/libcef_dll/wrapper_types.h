@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1e6a8eba7e925248b282c18930b572a23a92a8c0$
+// $hash=fdfaf9306be745f0b1e88ad2009345159d7f99bc$
 //
 
 #ifndef CEF_LIBCEF_DLL_WRAPPER_TYPES_H_
@@ -126,7 +126,6 @@ enum CefWrapperType {
   WT_SETTING_OBSERVER,
   WT_STREAM_READER,
   WT_STREAM_WRITER,
-  WT_STRING_VISITOR,
   WT_TASK,
   WT_TASK_RUNNER,
   WT_TEXTFIELD,

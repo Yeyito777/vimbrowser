@@ -24,20 +24,27 @@ typedef void (*vimbrowser_control_inspection_callback_t)(
     const char* json,
     size_t json_size);
 
-// Evaluate in the current document of the exact tab and frame. Empty frame
-// selects the main frame. If accepted, callback runs once on the UI thread,
-// with a borrowed UTF-8 response valid until callback returns.
-typedef void (*vimbrowser_eval_callback_t)(void* user_data,
-                                          const char* data,
-                                          size_t size);
-CEF_EXPORT bool vimbrowser_evaluate_frame(int browser_id,
-                                          const char* frame_identifier,
-                                          size_t frame_identifier_size,
-                                          const char* source,
-                                          size_t source_size,
-                                          int timeout_ms,
-                                          vimbrowser_eval_callback_t callback,
-                                          void* user_data);
+// Commands target one committed document. An empty frame identifier selects
+// the main frame. Only evaluation takes source text. If accepted, callback
+// runs once on the UI thread with borrowed UTF-8 valid until it returns.
+typedef enum {
+  VIMBROWSER_DOCUMENT_MARKUP,
+  VIMBROWSER_DOCUMENT_TEXT,
+  VIMBROWSER_DOCUMENT_EVALUATE,
+} vimbrowser_document_command_t;
+typedef void (*vimbrowser_document_callback_t)(void* user_data,
+                                              const char* data,
+                                              size_t size);
+CEF_EXPORT bool vimbrowser_run_document_command(
+    int browser_id,
+    const char* frame_identifier,
+    size_t frame_identifier_size,
+    vimbrowser_document_command_t command,
+    const char* source,
+    size_t source_size,
+    int timeout_ms,
+    vimbrowser_document_callback_t callback,
+    void* user_data);
 
 // On success the callback receives a borrowed base64 PNG for the duration
 // of the call. An empty result indicates capture failure. A false return

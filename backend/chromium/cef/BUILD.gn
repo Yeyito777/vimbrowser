@@ -655,8 +655,6 @@ source_set("libcef_static") {
               "libcef/common/string_map_impl.cc",
               "libcef/common/string_multimap_impl.cc",
               "libcef/common/string_types_impl.cc",
-              "libcef/common/string_util.cc",
-              "libcef/common/string_util.h",
               "libcef/common/task_impl.cc",
               "libcef/common/task_runner_impl.cc",
               "libcef/common/task_runner_impl.h",

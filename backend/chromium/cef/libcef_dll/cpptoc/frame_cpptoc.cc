@@ -9,14 +9,13 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2903c58ef7c87e711e6c212583e3e64828452d14$
+// $hash=ab2188080cc4b0fcfafa066d760fa65b8ec96ed4$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/cpptoc/request_cpptoc.h"
 #include "libcef_dll/cpptoc/urlrequest_cpptoc.h"
-#include "libcef_dll/ctocpp/string_visitor_ctocpp.h"
 #include "libcef_dll/ctocpp/urlrequest_client_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
@@ -165,46 +164,6 @@ void CEF_CALLBACK frame_view_source(struct _cef_frame_t* self) {
 
   // Execute
   CefFrameCppToC::Get(self)->ViewSource();
-}
-
-void CEF_CALLBACK frame_get_source(struct _cef_frame_t* self, struct _cef_string_visitor_t* visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor);
-  if (!visitor) {
-    return;
-  }
-
-  // Execute
-  CefFrameCppToC::Get(self)->GetSource(
-      CefStringVisitorCToCpp_Wrap(visitor));
-}
-
-void CEF_CALLBACK frame_get_text(struct _cef_frame_t* self, struct _cef_string_visitor_t* visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor);
-  if (!visitor) {
-    return;
-  }
-
-  // Execute
-  CefFrameCppToC::Get(self)->GetText(
-      CefStringVisitorCToCpp_Wrap(visitor));
 }
 
 void CEF_CALLBACK frame_load_request(struct _cef_frame_t* self, struct _cef_request_t* request) {
@@ -433,8 +392,6 @@ CefFrameCppToC::CefFrameCppToC() {
   GetStruct()->del = frame_del;
   GetStruct()->select_all = frame_select_all;
   GetStruct()->view_source = frame_view_source;
-  GetStruct()->get_source = frame_get_source;
-  GetStruct()->get_text = frame_get_text;
   GetStruct()->load_request = frame_load_request;
   GetStruct()->load_url = frame_load_url;
   GetStruct()->execute_java_script = frame_execute_java_script;

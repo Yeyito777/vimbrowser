@@ -25,15 +25,14 @@ class CefFrameEndpoint final : public content::RenderFrameObserver,
   ~CefFrameEndpoint() override;
 
   void OnDestruct() override;
-  void ReadDocument(cef::mojom::DocumentFormat format,
-                    ReadDocumentCallback callback) override;
-  void EvaluateForVimbrowser(const blink::DocumentToken& document,
-                             base::TimeTicks deadline,
-                             const std::string& source,
-                             EvaluateForVimbrowserCallback callback) override;
-  void SendJavaScript(const std::u16string& code,
-                      const std::string& url,
-                      int32_t start_line) override;
+  void RunDocumentCommand(const blink::DocumentToken& document,
+                          base::TimeTicks deadline,
+                          cef::mojom::DocumentCommand command,
+                          const std::string& source,
+                          RunDocumentCommandCallback callback) override;
+  void SendJavaScript(const blink::DocumentToken& document,
+                      const std::u16string& code,
+                      const std::string& url) override;
   void LoadRequest(cef::mojom::RequestParamsPtr params) override;
   void MoveOrResizeStarted() override;
 

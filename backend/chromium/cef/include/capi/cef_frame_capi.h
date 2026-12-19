@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=76feb0a3d3497d29cb7f89fabd27e9c3187246af$
+// $hash=48991c7d4a144dd683bbd39c0f19eaa264198d07$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_FRAME_CAPI_H_
@@ -43,7 +43,6 @@
 #include "include/capi/cef_base_capi.h"
 #include "include/capi/cef_request_capi.h"
 #include "include/capi/cef_stream_capi.h"
-#include "include/capi/cef_string_visitor_capi.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -118,18 +117,6 @@ typedef struct _cef_frame_t {
   /// the browser process.
   ///
   void (CEF_CALLBACK *view_source)(struct _cef_frame_t* self);
-
-  ///
-  /// Retrieve this frame's HTML source as a string sent to the specified
-  /// visitor.
-  ///
-  void (CEF_CALLBACK *get_source)(struct _cef_frame_t* self, struct _cef_string_visitor_t* visitor);
-
-  ///
-  /// Retrieve this frame's display text as a string sent to the specified
-  /// visitor.
-  ///
-  void (CEF_CALLBACK *get_text)(struct _cef_frame_t* self, struct _cef_string_visitor_t* visitor);
 
   ///
   /// Load the request represented by the |request| object.

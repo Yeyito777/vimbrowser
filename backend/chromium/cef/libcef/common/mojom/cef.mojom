@@ -5,7 +5,6 @@
 module cef.mojom;
 
 import "mojo/public/mojom/base/big_string.mojom";
-import "mojo/public/mojom/base/shared_memory.mojom";
 import "mojo/public/mojom/base/time.mojom";
 import "mojo/public/mojom/base/string16.mojom";
 import "services/network/public/mojom/site_for_cookies.mojom";
@@ -42,27 +41,33 @@ struct RequestParams {
   network.mojom.URLRequestBody? upload_data;
 };
 
-enum DocumentFormat {
+enum DocumentCommand {
   kMarkup,
   kText,
+  kEvaluate,
+};
+
+enum DocumentStatus {
+  kOk,
+  kChanged,
+  kExpired,
+  kDisconnected,
 };
 
 // Acquired lazily from a specific RenderFrameHost. Ordering relative to
 // commits is provided by the frame's associated interface channel.
 interface RenderFrame {
-  ReadDocument(DocumentFormat format) =>
-      (mojo_base.mojom.ReadOnlySharedMemoryRegion? response);
-
-  // Bound to a particular committed document. Large UTF-8 replies travel
-  // through shared memory without exposing V8 objects to the shell.
-  EvaluateForVimbrowser(blink.mojom.DocumentToken document,
-                        mojo_base.mojom.TimeTicks deadline,
-                        mojo_base.mojom.BigString source)
-      => (mojo_base.mojom.BigString json);
+  // A command and its reply belong to one committed document. BigString
+  // keeps small replies inline and uses shared memory for large results.
+  RunDocumentCommand(blink.mojom.DocumentToken document,
+                     mojo_base.mojom.TimeTicks deadline,
+                     DocumentCommand command,
+                     mojo_base.mojom.BigString source)
+      => (DocumentStatus status, mojo_base.mojom.BigString result);
 
   // Send JavaScript for execution.
-  SendJavaScript(mojo_base.mojom.String16 jsCode, string scriptUrl,
-                 int32 startLine);
+  SendJavaScript(blink.mojom.DocumentToken document,
+                 mojo_base.mojom.String16 jsCode, string scriptUrl);
 
   // Load a request.
   LoadRequest(RequestParams params);

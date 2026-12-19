@@ -33,7 +33,6 @@
 #include "include/cef_parser.h"
 #include "include/cef_request.h"
 #include "include/cef_response.h"
-#include "include/cef_string_visitor.h"
 #include "include/cef_urlrequest.h"
 #include "include/cef_values.h"
 #include "include/views/cef_box_layout.h"

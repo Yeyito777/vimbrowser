@@ -58,8 +58,6 @@ class CefFrameHostImpl : public CefFrame {
   void Delete() override;
   void SelectAll() override;
   void ViewSource() override;
-  void GetSource(CefRefPtr<CefStringVisitor> visitor) override;
-  void GetText(CefRefPtr<CefStringVisitor> visitor) override;
   void LoadRequest(CefRefPtr<CefRequest> request) override;
   void LoadURL(const CefString& url) override;
   void ExecuteJavaScript(const CefString& jsCode,
@@ -91,19 +89,12 @@ class CefFrameHostImpl : public CefFrame {
                          ui::PageTransition transition,
                          const std::string& extra_headers);
 
-  void ReadDocument(cef::mojom::DocumentFormat format,
-                    cef::mojom::RenderFrame::ReadDocumentCallback callback);
-
-  void EvaluateForVimbrowser(
-      const blink::DocumentToken& document,
+  // UI thread only. The RFH supplies the document token at dispatch.
+  void RunDocumentCommand(
+      cef::mojom::DocumentCommand command,
       base::TimeTicks deadline,
-      std::string source,
-      cef::mojom::RenderFrame::EvaluateForVimbrowserCallback callback);
-
-  // Send JavaScript to the renderer for execution.
-  void SendJavaScript(const std::u16string& jsCode,
-                      const std::string& scriptUrl,
-                      int startLine);
+      const std::string& source,
+      cef::mojom::RenderFrame::RunDocumentCommandCallback callback);
 
   // Returns the RFH currently associated with this frame. May return nullptr if
   // this frame is currenly detached. Do not directly compare RFH pointers; use
@@ -140,10 +131,7 @@ class CefFrameHostImpl : public CefFrame {
   CefRefPtr<CefBrowserHostBase> GetBrowserHostBase() const;
 
   // The associated pipe is only opened for a frame the shell addresses.
-  using RenderFrameType = mojo::AssociatedRemote<cef::mojom::RenderFrame>;
-  using RenderFrameAction = base::OnceCallback<void(const RenderFrameType&)>;
-  void SendToRenderFrame(const std::string& function_name,
-                         RenderFrameAction action);
+  cef::mojom::RenderFrame* Endpoint();
 
   std::string GetDebugString() const;
 
@@ -163,7 +151,7 @@ class CefFrameHostImpl : public CefFrame {
   // The following members are only accessed on the UI thread.
   raw_ptr<content::RenderFrameHost> render_frame_host_ = nullptr;
 
-  RenderFrameType render_frame_;
+  mojo::AssociatedRemote<cef::mojom::RenderFrame> render_frame_;
 
   IMPLEMENT_REFCOUNTING(CefFrameHostImpl);
 };

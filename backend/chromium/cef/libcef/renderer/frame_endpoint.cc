@@ -6,12 +6,12 @@
 
 #include "base/functional/bind.h"
 #include "cef/libcef/common/request_impl.h"
-#include "cef/libcef/common/string_util.h"
 #include "cef/libcef/renderer/blink_glue.h"
 #include "content/public/renderer/render_frame.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_url_request.h"
+#include "third_party/blink/public/web/web_document.h"
 #include "third_party/blink/public/web/web_local_frame.h"
 #include "third_party/blink/public/web/web_script_source.h"
 #include "third_party/blink/public/web/web_view.h"
@@ -44,22 +44,12 @@ void CefFrameEndpoint::OnDestruct() {
   delete this;
 }
 
-void CefFrameEndpoint::ReadDocument(cef::mojom::DocumentFormat format,
-                                    ReadDocumentCallback callback) {
+void CefFrameEndpoint::SendJavaScript(const blink::DocumentToken& document,
+                                      const std::u16string& code,
+                                      const std::string& url) {
   auto* frame = render_frame()->GetWebFrame();
-  blink::WebString text;
-  if (frame) {
-    text = format == cef::mojom::DocumentFormat::kMarkup
-               ? blink_glue::DumpDocumentMarkup(frame)
-               : blink_glue::DumpDocumentText(frame);
-  }
-  std::move(callback).Run(string_util::CreateSharedMemoryRegion(text));
-}
-
-void CefFrameEndpoint::SendJavaScript(const std::u16string& code,
-                                      const std::string& url,
-                                      int32_t) {
-  if (auto* frame = render_frame()->GetWebFrame()) {
+  if (frame && !frame->GetDocument().IsNull() &&
+      frame->GetDocument().Token() == document) {
     frame->ExecuteScript(
         blink::WebScriptSource(blink::WebString::FromUTF16(code), GURL(url)));
   }

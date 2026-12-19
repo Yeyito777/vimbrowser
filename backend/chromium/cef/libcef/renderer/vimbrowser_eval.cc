@@ -228,20 +228,36 @@ std::string Evaluate(blink::WebLocalFrame* frame, const std::string& source) {
 
 }  // namespace
 
-void CefFrameEndpoint::EvaluateForVimbrowser(
+void CefFrameEndpoint::RunDocumentCommand(
     const blink::DocumentToken& document,
     base::TimeTicks deadline,
+    cef::mojom::DocumentCommand command,
     const std::string& source,
-    EvaluateForVimbrowserCallback callback) {
+    RunDocumentCommandCallback callback) {
+  using Command = cef::mojom::DocumentCommand;
+  using Status = cef::mojom::DocumentStatus;
   auto* frame = render_frame()->GetWebFrame();
   if (!frame || frame->GetDocument().IsNull() ||
       frame->GetDocument().Token() != document) {
-    std::move(callback).Run("ERR js document changed\n");
+    std::move(callback).Run(Status::kChanged, {});
     return;
   }
   if (base::TimeTicks::Now() >= deadline) {
-    std::move(callback).Run("ERR js command timed out\n");
+    std::move(callback).Run(Status::kExpired, {});
     return;
   }
-  std::move(callback).Run(Evaluate(frame, source));
+
+  std::string result;
+  switch (command) {
+    case Command::kMarkup:
+      result = blink_glue::DumpDocumentMarkup(frame).Utf8();
+      break;
+    case Command::kText:
+      result = blink_glue::DumpDocumentText(frame).Utf8();
+      break;
+    case Command::kEvaluate:
+      result = Evaluate(frame, source);
+      break;
+  }
+  std::move(callback).Run(Status::kOk, result);
 }

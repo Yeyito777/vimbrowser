@@ -41,7 +41,6 @@
 #include "include/cef_base.h"
 #include "include/cef_request.h"
 #include "include/cef_stream.h"
-#include "include/cef_string_visitor.h"
 
 class CefBrowser;
 class CefURLRequest;
@@ -117,20 +116,6 @@ class CefFrame : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual void ViewSource() = 0;
-
-  ///
-  /// Retrieve this frame's HTML source as a string sent to the specified
-  /// visitor.
-  ///
-  /*--cef()--*/
-  virtual void GetSource(CefRefPtr<CefStringVisitor> visitor) = 0;
-
-  ///
-  /// Retrieve this frame's display text as a string sent to the specified
-  /// visitor.
-  ///
-  /*--cef()--*/
-  virtual void GetText(CefRefPtr<CefStringVisitor> visitor) = 0;
 
   ///
   /// Load the request represented by the |request| object.

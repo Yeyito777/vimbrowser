@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f820597b4f0da899c8ecb4215e96c2fe924ac1fe$
+// $hash=587f0a637b64fba4f66068ffecca70be4ca4b826$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_FRAME_CTOCPP_H_
@@ -49,8 +49,6 @@ class CefFrameCToCpp
   void Delete() override;
   void SelectAll() override;
   void ViewSource() override;
-  void GetSource(CefRefPtr<CefStringVisitor> visitor) override;
-  void GetText(CefRefPtr<CefStringVisitor> visitor) override;
   void LoadRequest(CefRefPtr<CefRequest> request) override;
   void LoadURL(const CefString& url) override;
   void ExecuteJavaScript(const CefString& code, const CefString& script_url, int start_line) override;

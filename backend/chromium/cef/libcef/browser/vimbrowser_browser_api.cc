@@ -48,28 +48,52 @@ constexpr base::TimeDelta kVimbrowserBackendDeadline =
 
 // The frame pipe owns the reply. Dropping a queued command or losing the
 // renderer closes the caller promptly. The timer cannot retain a window.
-class EvaluationReply {
+class DocumentReply {
  public:
-  EvaluationReply(vimbrowser_eval_callback_t callback,
-                  void* data,
-                  base::TimeDelta timeout)
-      : callback_(callback), data_(data) {
-    timer_.Start(FROM_HERE, timeout, this, &EvaluationReply::Timeout);
+  DocumentReply(vimbrowser_document_callback_t callback,
+                void* data,
+                base::TimeDelta timeout,
+                bool evaluating)
+      : callback_(callback), data_(data), evaluating_(evaluating) {
+    timer_.Start(FROM_HERE, timeout, this, &DocumentReply::Timeout);
   }
 
-  void Finish(const std::string& result) {
+  void Finish(cef::mojom::DocumentStatus status, const std::string& result) {
+    using Status = cef::mojom::DocumentStatus;
+    switch (status) {
+      case Status::kOk:
+        Reply(result);
+        break;
+      case Status::kChanged:
+        Reply(evaluating_ ? "ERR js document changed\n" : "ERR document changed\n");
+        break;
+      case Status::kExpired:
+        Timeout();
+        break;
+      case Status::kDisconnected:
+        Reply(evaluating_ ? "ERR js frame disconnected\n"
+                          : "ERR frame disconnected\n");
+        break;
+    }
+  }
+
+ private:
+  void Timeout() {
+    Reply(evaluating_ ? "ERR js command timed out\n"
+                      : "ERR document read timed out\n");
+  }
+
+  void Reply(const std::string& result) {
     if (auto callback = std::exchange(callback_, nullptr)) {
       timer_.Stop();
       callback(std::exchange(data_, nullptr), result.data(), result.size());
     }
   }
 
- private:
-  void Timeout() { Finish("ERR js command timed out\n"); }
-
   base::OneShotTimer timer_;
-  vimbrowser_eval_callback_t callback_;
+  vimbrowser_document_callback_t callback_;
   void* data_;
+  const bool evaluating_;
 };
 
 // Owned only on the UI sequence. The watchdog also covers a renderer that
@@ -177,9 +201,9 @@ content::RenderFrameHostImpl* ResolveFrame(
     CefRefPtr<CefBrowserHostBase> browser,
     const char* frame_identifier,
     size_t frame_identifier_size,
-    CefRefPtr<CefFrameHostImpl>* eval_frame = nullptr) {
+    CefRefPtr<CefFrameHostImpl>* target_frame = nullptr) {
   if (!browser || (frame_identifier_size && !frame_identifier) ||
-      (!frame_identifier_size && !eval_frame) || frame_identifier_size > 256) {
+      (!frame_identifier_size && !target_frame) || frame_identifier_size > 256) {
     return nullptr;
   }
   CefRefPtr<CefFrame> cef_frame =
@@ -198,8 +222,8 @@ content::RenderFrameHostImpl* ResolveFrame(
       frame->GetOutermostMainFrame() != web_contents->GetPrimaryMainFrame()) {
     return nullptr;
   }
-  if (eval_frame) {
-    *eval_frame = frame_impl;
+  if (target_frame) {
+    *target_frame = frame_impl;
   }
   return content::RenderFrameHostImpl::From(frame);
 }
@@ -527,33 +551,48 @@ bool CefBrowserHost::VimbrowserActivateElementBySelector(
   return true;
 }
 
-extern "C" CEF_EXPORT bool vimbrowser_evaluate_frame(
+extern "C" CEF_EXPORT bool vimbrowser_run_document_command(
     int browser_id,
     const char* frame_identifier,
     size_t frame_identifier_size,
+    vimbrowser_document_command_t command,
     const char* source,
     size_t source_size,
     int timeout_ms,
-    vimbrowser_eval_callback_t callback,
+    vimbrowser_document_callback_t callback,
     void* user_data) {
-  if (!source || !source_size || !callback || timeout_ms <= 0) {
+  using Command = cef::mojom::DocumentCommand;
+  Command action;
+  switch (command) {
+    case VIMBROWSER_DOCUMENT_MARKUP:
+      action = Command::kMarkup;
+      break;
+    case VIMBROWSER_DOCUMENT_TEXT:
+      action = Command::kText;
+      break;
+    case VIMBROWSER_DOCUMENT_EVALUATE:
+      action = Command::kEvaluate;
+      break;
+    default:
+      return false;
+  }
+  const bool evaluating = action == Command::kEvaluate;
+  if (!callback || timeout_ms <= 0 || (source_size && !source) ||
+      evaluating != (source_size > 0)) {
     return false;
   }
   auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id);
   CefRefPtr<CefFrameHostImpl> target;
-  auto* frame = ResolveFrame(browser, frame_identifier, frame_identifier_size,
-                             &target);
-  if (!frame) {
+  if (!ResolveFrame(browser, frame_identifier, frame_identifier_size, &target)) {
     return false;
   }
   const auto timeout = base::Milliseconds(timeout_ms);
-  auto reply = std::make_unique<EvaluationReply>(callback, user_data, timeout);
-  target->EvaluateForVimbrowser(
-      frame->GetDocumentToken(), base::TimeTicks::Now() + timeout,
-      std::string(source, source_size),
-      mojo::WrapCallbackWithDefaultInvokeIfNotRun(
-          base::BindOnce(&EvaluationReply::Finish, std::move(reply)),
-          std::string("ERR js frame disconnected\n")));
+  auto reply = std::make_unique<DocumentReply>(callback, user_data, timeout,
+                                               evaluating);
+  target->RunDocumentCommand(
+      action, base::TimeTicks::Now() + timeout,
+      source_size ? std::string(source, source_size) : std::string(),
+      base::BindOnce(&DocumentReply::Finish, std::move(reply)));
   return true;
 }
 
