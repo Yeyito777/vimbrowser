@@ -24,7 +24,6 @@ source_set("toolbar") {
     "reload_button.h",
     "reload_control.h",
     "split_tabs_button.h",
-    "toolbar_action_hover_card_bubble_view.h",
     "toolbar_action_hover_card_controller.h",
     "toolbar_action_view.h",
     "toolbar_button.h",

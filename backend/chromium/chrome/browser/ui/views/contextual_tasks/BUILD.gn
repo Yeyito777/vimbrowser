@@ -8,7 +8,6 @@ source_set("contextual_tasks") {
   sources = [
     "contextual_tasks_button.h",
     "contextual_tasks_close_button_controller.h",
-    "contextual_tasks_close_tab_button.h",
     "contextual_tasks_ephemeral_button_controller.h",
     "contextual_tasks_page_action_controller.h",
   ]

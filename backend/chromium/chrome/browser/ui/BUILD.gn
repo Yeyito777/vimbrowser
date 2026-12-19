@@ -1145,16 +1145,8 @@ static_library("ui") {
       "views/profiles/badged_profile_photo.h",
       "views/profiles/profile_customization_bubble_sync_controller.cc",
       "views/profiles/profile_customization_bubble_sync_controller.h",
-      "views/profiles/profile_management_flow_controller.h",
-      "views/profiles/profile_management_flow_controller_impl.h",
-      "views/profiles/profile_management_step_controller.h",
-      "views/profiles/profile_management_types.h",
       "views/profiles/profile_menu_view.h",
-      "views/profiles/profile_picker_flow_controller.h",
       "views/profiles/profile_picker_view_stubs.cc",
-      "views/profiles/profile_picker_web_contents_host.h",
-      "webui/intro/intro_handler.h",
-      "webui/intro/intro_ui.h",
       "webui/profile_helper.h",
     ]
 
@@ -1549,21 +1541,11 @@ static_library("ui") {
       "views/exclusive_access_bubble_views.h",
       "views/exclusive_access_bubble_views_context.h",
       "views/extensions/extension_context_menu_controller.h",
-      "views/extensions/extension_install_dialog_view.h",
       "views/extensions/extension_keybinding_registry_views.h",
       "views/extensions/extension_view_utils.h",
       "views/extensions/extensions_container_views.h",
-      "views/extensions/extensions_menu_button.h",
       "views/extensions/extensions_menu_coordinator.h",
-      "views/extensions/extensions_menu_delegate_desktop.h",
-      "views/extensions/extensions_menu_entry_view.h",
-      "views/extensions/extensions_menu_handler.h",
-      "views/extensions/extensions_menu_item_view.h",
-      "views/extensions/extensions_menu_main_page_view.h",
-      "views/extensions/extensions_menu_site_permissions_page_view.h",
-      "views/extensions/extensions_menu_view.h",
       "views/extensions/extensions_request_access_button.h",
-      "views/extensions/extensions_request_access_hover_card_coordinator.h",
       "views/extensions/extensions_toolbar_button.h",
       "views/extensions/extensions_toolbar_coordinator.h",
       "views/extensions/extensions_toolbar_desktop.h",
@@ -1674,7 +1656,6 @@ static_library("ui") {
       "views/omnibox/omnibox_suggestion_button_row_view.h",
       "views/omnibox/omnibox_text_view.h",
       "views/omnibox/omnibox_view_views.h",
-      "views/omnibox/remove_suggestion_bubble.h",
       "views/omnibox/rounded_omnibox_results_frame.h",
       "views/optimization_guide/optimization_guide_icon_view.h",
       "views/overlay/back_to_tab_button.cc",
@@ -1840,7 +1821,6 @@ static_library("ui") {
       "views/tabs/dragging/tab_drag_context.h",
       "views/tabs/dragging/tab_drag_controller.h",
       "views/tabs/fade_footer_view.h",
-      "views/tabs/fade_label_view.h",
       "views/tabs/fade_view.h",
       "views/tabs/filename_elider.h",
       "views/tabs/groups/avatar_container_view.h",
@@ -1892,8 +1872,6 @@ static_library("ui") {
       "views/title_origin_label.h",
       "views/update_recommended_message_box.h",
       "views/upgrade_notification_controller.h",
-      "views/web_apps/create_shortcut_confirmation_view.h",
-      "views/web_apps/frame_toolbar/system_app_accessible_name.h",
       "views/web_apps/frame_toolbar/web_app_content_settings_container.h",
       "views/web_apps/frame_toolbar/web_app_frame_toolbar_utils.h",
       "views/web_apps/frame_toolbar/web_app_frame_toolbar_view.h",
@@ -1902,23 +1880,8 @@ static_library("ui") {
       "views/web_apps/frame_toolbar/web_app_origin_text.h",
       "views/web_apps/frame_toolbar/web_app_toolbar_button_container.h",
       "views/web_apps/frame_toolbar/window_controls_overlay_toggle_button.h",
-      "views/web_apps/isolated_web_apps/callback_delayer.h",
-      "views/web_apps/isolated_web_apps/isolated_web_app_installer_coordinator.h",
-      "views/web_apps/isolated_web_apps/isolated_web_app_installer_model.h",
-      "views/web_apps/isolated_web_apps/isolated_web_app_installer_view.h",
-      "views/web_apps/isolated_web_apps/isolated_web_app_installer_view_controller.h",
-      "views/web_apps/isolated_web_apps/isolated_web_app_installer_view_impl.h",
-      "views/web_apps/isolated_web_apps/isolated_web_app_user_installability_checker.h",
-      "views/web_apps/sub_apps_install_dialog_controller.h",
-      "views/web_apps/view_visible_in_active_widget_notifier.h",
-      "views/web_apps/web_app_blocked_migration_infobar_delegate.h",
-      "views/web_apps/web_app_icon_name_and_origin_view.h",
-      "views/web_apps/web_app_identity_update_confirmation_view.h",
       "views/web_apps/web_app_install_dialog_delegate.h",
       "views/web_apps/web_app_modal_dialog_delegate.h",
-      "views/web_apps/web_app_uninstall_dialog_view.h",
-      "views/web_apps/web_app_update_identity_view.h",
-      "views/web_apps/web_app_update_review_dialog.h",
       "views/web_apps/web_app_views_utils.cc",
       "views/web_apps/web_app_views_utils.h",
       "views/webid/account_selection_bubble_view.cc",
@@ -2322,8 +2285,6 @@ static_library("ui") {
     sources += [
       "views/chrome_javascript_app_modal_view_factory_views.cc",
       "views/extensions/browser_action_drag_data.h",
-      "views/extensions/extension_action_delegate_desktop.h",
-      "views/extensions/extension_popup.h",
       "views/extensions/extension_view_views.h",
       "views/javascript_app_modal_event_blocker.h",
       "webui/extensions/extension_basic_info.cc",
@@ -2377,7 +2338,6 @@ static_library("ui") {
     sources += [
       "crypto_module_delegate_nss.cc",
       "crypto_module_delegate_nss.h",
-      "crypto_module_password_dialog_nss.h",
     ]
 
     if (use_aura) {
@@ -2389,9 +2349,6 @@ static_library("ui") {
   }
 
   if (chrome_root_store_cert_management_ui) {
-    sources += [ "webui/certificate_manager/certificate_manager_utils.h" ]
-    sources += []
-
     deps += [
       "//components/server_certificate_database",
       "//services/cert_verifier/public/mojom",
