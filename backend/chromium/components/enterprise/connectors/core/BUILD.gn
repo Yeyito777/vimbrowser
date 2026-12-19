@@ -85,10 +85,6 @@ source_set("core") {
     deps += [ "//components/download/public/common:public" ]
   }
 
-  if (enterprise_client_certificates) {
-    deps += [ "//components/enterprise/client_certificates/core" ]
-  }
-
   if (enterprise_data_controls) {
     deps += [ "//components/enterprise/data_controls/core/browser" ]
   }

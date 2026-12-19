@@ -191,9 +191,6 @@
 #include "components/proxy_config/proxy_config_pref_names.h"
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
-#if BUILDFLAG(ENTERPRISE_CLIENT_CERTIFICATES)
-#include "components/enterprise/client_certificates/core/prefs.h"
-#endif  // BUILDFLAG(ENTERPRISE_CLIENT_CERTIFICATES)
 
 
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
@@ -1302,14 +1299,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     prefs::kCAPlatformIntegrationEnabled,
     base::Value::Type::BOOLEAN },
 
-#if BUILDFLAG(ENTERPRISE_CLIENT_CERTIFICATES)
-  { key::kProvisionManagedClientCertificateForUser,
-    client_certificates::prefs::kProvisionManagedClientCertificateForUserPrefs,
-    base::Value::Type::INTEGER },
-  { key::kProvisionManagedClientCertificateForBrowser,
-    client_certificates::prefs::kProvisionManagedClientCertificateForBrowserPrefs,
-    base::Value::Type::INTEGER },
-#endif  // BUILDFLAG(ENTERPRISE_CLIENT_CERTIFICATES)
 
 
 #if BUILDFLAG(IS_MAC)

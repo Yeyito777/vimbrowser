@@ -118,9 +118,5 @@ static_library("enterprise") {
 
   deps += [ "//third_party/abseil-cpp:absl" ]
 
-  if (enterprise_client_certificates) {
-    public_deps += [ "//components/enterprise/client_certificates/core" ]
-  }
-
   deps += [ "//components/signin/public/identity_manager" ]
 }

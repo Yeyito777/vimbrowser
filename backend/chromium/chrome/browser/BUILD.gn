@@ -2919,29 +2919,6 @@ static_library("browser") {
     sources += [ "enterprise/data_protection/data_protection_clipboard_stubs.cc" ]
   }
 
-  if (enterprise_client_certificates) {
-    sources += [
-      "enterprise/client_certificates/browser_context_delegate.cc",
-      "enterprise/client_certificates/browser_context_delegate.h",
-      "enterprise/client_certificates/cert_utils.cc",
-      "enterprise/client_certificates/cert_utils.h",
-      "enterprise/client_certificates/certificate_provisioning_service_factory.cc",
-      "enterprise/client_certificates/certificate_provisioning_service_factory.h",
-      "enterprise/client_certificates/certificate_store_factory.cc",
-      "enterprise/client_certificates/certificate_store_factory.h",
-      "enterprise/client_certificates/profile_context_delegate.cc",
-      "enterprise/client_certificates/profile_context_delegate.h",
-    ]
-    deps += [
-      "//chrome/browser/enterprise/connectors/device_trust/key_management/core/network",
-      "//components/enterprise/client_certificates/core",
-      "//components/enterprise/client_certificates/core:cloud_management_delegate",
-      "//components/enterprise/client_certificates/core:dm_server_client",
-      "//components/enterprise/client_certificates/core:management_delegate",
-      "//components/enterprise/core",
-    ]
-  }
-
   if (is_linux || is_win || is_mac || is_chromeos) {
     sources += [
       "enterprise/signals/user_delegate_impl.cc",

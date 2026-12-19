@@ -230,6 +230,9 @@ webnn_use_tflite=false
 # (both are driven only by cloud-managed data-protection policies).
 enterprise_watermark=false
 enterprise_screenshot_protection=false
+# debloat3 features: no managed client-certificate provisioning (cloud
+# policy only).
+enterprise_client_certificates=false
 EOF
 
 if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then
