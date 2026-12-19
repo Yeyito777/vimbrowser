@@ -83,10 +83,6 @@ namespace component_updater {
 class ComponentUpdateService;
 }
 
-namespace gcm {
-class GCMDriver;
-}
-
 namespace metrics {
 class MetricsService;
 }
@@ -252,9 +248,6 @@ class BrowserProcess {
   virtual WebRtcLogUploader* webrtc_log_uploader() = 0;
 
   virtual network_time::NetworkTimeTracker* network_time_tracker() = 0;
-
-  // Avoid using this. Prefer using GCMProfileServiceFactory.
-  virtual gcm::GCMDriver* gcm_driver() = 0;
 
   // Obtain the browser instance of OSCryptAsync, which should be used for data
   // encryption.

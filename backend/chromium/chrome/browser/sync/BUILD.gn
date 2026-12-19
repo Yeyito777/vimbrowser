@@ -67,7 +67,6 @@ source_set("sync") {
     # dependency behind !is_android leads to failures on android-binary-size.
     "//chrome/browser/autocomplete:aim_eligibility_service",
     "//chrome/browser/contextual_tasks",
-    "//chrome/browser/gcm",
     "//chrome/browser/history",
     "//chrome/browser/signin",
     "//chrome/browser/subscription_eligibility",

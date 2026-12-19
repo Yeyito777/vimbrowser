@@ -32,7 +32,6 @@ group("resources") {
     ":components_scaled_resources",
     ":dev_ui_components_resources",
     "../crash/core/browser/resources",
-    "../gcm_driver/resources",
     "../net_log/resources",
     "../signin/core/browser/resources",
     "../webui:resources",
