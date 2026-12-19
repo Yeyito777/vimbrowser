@@ -116,8 +116,8 @@ ozone_platform_x11=true
 
 # Approved removals in vimbrowser-debloat-todo.md: Web Bluetooth (H04) and
 # printing (CUPS). Both match Chromium's own build/args/headless.gn.
-# (chrome_browser_main_linux.cc and the Bluetooth metrics provider are patched
-# to not link BlueZ/Floss when use_bluez=false.)
+# (chrome_browser_main_linux.cc is patched to not link BlueZ/Floss when
+# use_bluez=false; the Bluetooth metrics provider is removed.)
 use_bluez=false
 use_cups=false
 # Phase 2: no Dawn native backend. WebGPU is then unavailable (navigator.gpu
