@@ -10,6 +10,7 @@ import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/blink/renderer/bindings/bindings.gni")
 import("//third_party/blink/renderer/build/scripts/scripts.gni")
 import("//third_party/blink/renderer/modules/modules.gni")
+import("//ui/gl/features.gni")
 
 visibility = [ "//third_party/blink/renderer/*" ]
 
@@ -129,7 +130,6 @@ component("modules") {
     "//third_party/blink/renderer/modules/webaudio",
     "//third_party/blink/renderer/modules/webcodecs",
     "//third_party/blink/renderer/modules/webgl",
-    "//third_party/blink/renderer/modules/webgpu",
     "//third_party/blink/renderer/modules/webrtc",
     "//third_party/blink/renderer/modules/webshare",
     "//third_party/blink/renderer/modules/websockets",
@@ -137,6 +137,10 @@ component("modules") {
     "//third_party/blink/renderer/modules/window_controls_overlay",
     "//third_party/blink/renderer/modules/worklet",
   ]
+
+  if (use_dawn) {
+    sub_modules += [ "//third_party/blink/renderer/modules/webgpu" ]
+  }
 
   # This uses target_os rather than current_os (which is what is_android is set
   # from) for the case of generating the v8 context snapshot for android. When

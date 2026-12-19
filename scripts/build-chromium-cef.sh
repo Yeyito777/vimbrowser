@@ -118,11 +118,8 @@ ozone_platform_x11=true
 # Chromium's own build/args/headless.gn. (Web Bluetooth, H04, needs no arg:
 # nothing links //device/bluetooth any more, so use_bluez is not declared.)
 use_cups=false
-# Phase 2: no Dawn native backend. WebGPU is then unavailable (navigator.gpu
-# has no adapter); Skia uses Ganesh/GL. Together with the content/utility
-# guard and use_on_device_model_service=false: -673 C/C++ compiles, -13
-# crates. Linux only: macOS composites through Dawn/Metal (IOSurface shared
-# images, Skia Graphite), which Chromium does not support turning off.
+# Linux uses Ganesh/GL. Blink includes WebGPU bindings and context
+# providers only with Dawn. macOS needs Dawn/Metal for Graphite too.
 use_dawn=false
 skia_use_dawn=false
 EOF

@@ -34,6 +34,7 @@
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 #include "ui/gfx/geometry/skia_conversions.h"
+#include "ui/gl/buildflags.h"
 
 // IWYU pragma: no_include "third_party/blink/renderer/platform/heap/visitor.h"
 
@@ -139,6 +140,7 @@ class MODULES_EXPORT BaseRenderingContext2D : public CanvasRenderingContext,
                     int dirty_height,
                     ExceptionState&);
 
+#if BUILDFLAG(USE_DAWN)
   // Transfers a canvas' existing back-buffer to a GPUTexture for use in a
   // WebGPU pipeline. The canvas' image can be used as a texture, or the texture
   // can be bound as a color attachment and modified. After its texture is
@@ -157,6 +159,7 @@ class MODULES_EXPORT BaseRenderingContext2D : public CanvasRenderingContext,
   // return. This is useful if you need to create the WebGPU render pipeline
   // before `transferToGPUTexture` is first called.
   V8GPUTextureFormat getTextureFormat() const;
+#endif
 
   virtual bool CanCreateResourceProvider() = 0;
   virtual CanvasResourceProvider* GetOrCreateResourceProvider() = 0;
@@ -320,9 +323,11 @@ class MODULES_EXPORT BaseRenderingContext2D : public CanvasRenderingContext,
 
   int num_readbacks_performed_ = 0;
   unsigned read_count_ = 0;
+#if BUILDFLAG(USE_DAWN)
   Member<GPUTexture> webgpu_access_texture_ = nullptr;
   std::unique_ptr<Canvas2DResourceProviderSharedImage>
       resource_provider_from_webgpu_access_;
+#endif  // BUILDFLAG(USE_DAWN)
   Canvas2DColorParams color_params_;
   bool need_dispatch_context_restored_ = false;
   base::RepeatingClosure on_restore_failed_callback_for_testing_;

@@ -10,12 +10,16 @@
 #include "third_party/blink/renderer/core/html/canvas/canvas_context_creation_attributes_core.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
 #include "third_party/blink/renderer/modules/webgl/webgl2_rendering_context.h"
-#include "third_party/blink/renderer/modules/webgl/webgl2_rendering_context_webgpu.h"
 #include "third_party/blink/renderer/modules/webgl/webgl_context_event.h"
 #include "third_party/blink/renderer/modules/webgl/webgl_rendering_context.h"
-#include "third_party/blink/renderer/modules/webgl/webgl_rendering_context_webgpu.h"
 #include "third_party/blink/renderer/platform/graphics/predefined_color_space.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
+#include "ui/gl/buildflags.h"
+
+#if BUILDFLAG(USE_DAWN)
+#include "third_party/blink/renderer/modules/webgl/webgl2_rendering_context_webgpu.h"
+#include "third_party/blink/renderer/modules/webgl/webgl_rendering_context_webgpu.h"
+#endif
 
 namespace blink {
 
@@ -36,11 +40,12 @@ CanvasRenderingContext* WebGLContextFactory::Create(
     ExecutionContext* execution_context,
     CanvasRenderingContextHost* host,
     const CanvasContextCreationAttributesCore& attrs) {
+#if BUILDFLAG(USE_DAWN)
   if (RuntimeEnabledFeatures::WebGLOnWebGPUEnabled()) {
     return CreateInternalWebGPU(execution_context, host, attrs);
-  } else {
-    return CreateInternal(execution_context, host, attrs);
   }
+#endif  // BUILDFLAG(USE_DAWN)
+  return CreateInternal(execution_context, host, attrs);
 }
 
 CanvasRenderingContext* WebGLContextFactory::CreateInternal(
@@ -126,6 +131,7 @@ CanvasRenderingContext* WebGLContextFactory::CreateInternal(
   }
 }
 
+#if BUILDFLAG(USE_DAWN)
 CanvasRenderingContext* WebGLContextFactory::CreateInternalWebGPU(
     ExecutionContext* execution_context,
     CanvasRenderingContextHost* host,
@@ -148,6 +154,7 @@ CanvasRenderingContext* WebGLContextFactory::CreateInternalWebGPU(
 
   return context;
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 CanvasRenderingContext::CanvasRenderingAPI
 WebGLContextFactory::GetRenderingAPI() const {

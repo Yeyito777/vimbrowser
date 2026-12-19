@@ -23,7 +23,6 @@
 #include "gpu/command_buffer/client/client_shared_image.h"
 #include "gpu/command_buffer/client/raster_interface.h"
 #include "gpu/command_buffer/client/shared_image_interface.h"
-#include "gpu/command_buffer/client/webgpu_interface.h"
 #include "gpu/command_buffer/common/capabilities.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/shared_image_trace_utils.h"
@@ -54,10 +53,12 @@
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLBackendSurface.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLTypes.h"
 #include "ui/gfx/color_space.h"
+#include "ui/gl/buildflags.h"
 
 namespace blink {
 
 namespace {
+#if BUILDFLAG(USE_DAWN)
 // Controls whether we add SHARED_IMAGE_USAGE_WEBGPU_READ by default to shared
 // image backed CanvasResources so that they can be imported into WebGPU without
 // an intermediate copy. This could cause a different shared image backing type
@@ -69,6 +70,7 @@ BASE_FEATURE(kCanvasResourceIsWebGPUCompatible,
              base::FEATURE_DISABLED_BY_DEFAULT
 #endif
 );
+#endif  // BUILDFLAG(USE_DAWN)
 
 // Controls whether CanvasResource::WaitSyncToken(const SyncToken&) should
 // defer wait (when enabled) or wait immediately (when disabled).
@@ -100,12 +102,6 @@ gpu::raster::RasterInterface* CanvasResource::RasterInterface() const {
   if (!ContextProviderWrapper())
     return nullptr;
   return ContextProviderWrapper()->ContextProvider().RasterInterface();
-}
-
-gpu::webgpu::WebGPUInterface* CanvasResource::WebGPUInterface() const {
-  if (!ContextProviderWrapper())
-    return nullptr;
-  return ContextProviderWrapper()->ContextProvider().WebGPUInterface();
 }
 
 static void ReleaseFrameResources(
@@ -280,10 +276,12 @@ CanvasResourceSharedImage::CanvasResourceSharedImage(
   shared_image_usage_flags =
       shared_image_usage_flags | gpu::SHARED_IMAGE_USAGE_RASTER_READ |
       gpu::SHARED_IMAGE_USAGE_RASTER_WRITE | gpu::SHARED_IMAGE_USAGE_GLES2_READ;
+#if BUILDFLAG(USE_DAWN)
   // Add WEBGPU_READ usage to allow importing into WebGPU without a copy.
   if (base::FeatureList::IsEnabled(kCanvasResourceIsWebGPUCompatible)) {
     shared_image_usage_flags |= gpu::SHARED_IMAGE_USAGE_WEBGPU_READ;
   }
+#endif  // BUILDFLAG(USE_DAWN)
 
   scoped_refptr<gpu::ClientSharedImage> client_shared_image;
   if (!is_accelerated_) {

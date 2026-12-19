@@ -12,3 +12,7 @@
   [RaisesException] undefined transferBackFromGPUTexture();
   GPUTextureFormat getTextureFormat();
 };
+
+CanvasRenderingContext2D includes Canvas2dGPUTransfer;
+
+OffscreenCanvasRenderingContext2D includes Canvas2dGPUTransfer;
