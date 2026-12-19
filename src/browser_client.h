@@ -11,6 +11,7 @@
 #include "include/cef_request_handler.h"
 #include "include/cef_resource_request_handler.h"
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -184,8 +185,11 @@ public:
                    std::string *error) const;
   std::string SetNetworkCapture(bool enabled, std::string url_prefix);
   std::string NetworkCaptureJson() const;
-  std::optional<std::string> NetworkMatchJson(
-      const std::string& url_prefix, uint64_t after_request_id) const;
+  // Returns true when a future request needs a timeout. A successful match
+  // may reply from the network thread, after releasing the log lock.
+  bool WaitForNetwork(std::string prefix, uint64_t after, uint64_t ticket,
+                      std::function<void(std::string)> reply);
+  void EndNetworkWait(uint64_t ticket, const char* error = nullptr);
   void ClearNetworkLog();
   CefRefPtr<CefRequest> BuildReplayRequest(uint64_t request_id,
                                            std::string *error) const;

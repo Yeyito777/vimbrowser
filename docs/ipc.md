@@ -930,14 +930,16 @@ continues to capture and is visible as `global_enabled:true`.
 
 #### `network <tabid> wait <url-prefix> [timeout-ms] [after-request-id]`
 
-Waits up to 10 seconds by default (maximum 30 seconds) for a captured request
-whose URL begins with the prefix. If `after-request-id` is omitted or zero, the
-newest existing match can satisfy the wait; this intentionally closes the race
-between triggering a page request and issuing `wait`. Supplying the
-`latest_request_id` cursor returned by `capture status` restricts the result to
-a later request. Issue an IPC-triggered page action first and then call `wait`;
-while a wait is pending, renderer/network activity continues but the IPC server
-serializes other commands behind it.
+The wait checks the newest matching captured request with an ID greater than
+the cursor, then subscribes to the first new match if needed. Checking and
+subscribing happen under the same lock, so requests arriving between the page
+action and the wait are included. The cursor defaults to zero. Use
+`latest_request_id` from `capture status` to restrict results to later requests.
+
+The default timeout is 10 seconds and the maximum is 30 seconds. Trigger the
+page action before sending the wait command. Other commands stay in the serial
+queue while the renderer and network continue running. A request can match
+before it completes. Closing the tab ends the wait with an error.
 
 Matched response:
 

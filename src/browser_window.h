@@ -494,16 +494,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void HandleNetworkExecuteIpcCommand(uint64_t tab_id,
                                       std::string encoded_payload,
                                       IpcReplyCallback reply);
-  void HandleNetworkWaitIpcCommand(uint64_t tab_id,
-                                   std::string url_prefix,
-                                   int timeout_ms,
-                                   uint64_t after_request_id,
-                                   IpcReplyCallback reply);
-  void PollNetworkWait(uint64_t tab_id,
-                       std::string url_prefix,
-                       uint64_t after_request_id,
-                       std::chrono::steady_clock::time_point deadline,
-                       IpcReplyCallback reply);
+  void ExpireNetworkWait(uint64_t tab_id, uint64_t ticket);
   void HandleScreenshotIpcCommand(uint64_t tab_id, IpcReplyCallback reply);
   std::string ArmFileChooserUpload(uint64_t tab_id,
                                    std::vector<std::string> paths);
@@ -946,6 +937,7 @@ class BrowserWindow final : public CefWindowDelegate,
   std::thread sidebar_mouse_thread_;
   std::unique_ptr<A26KeyboardClient> a26_keyboard_;
   std::unique_ptr<IpcServer> ipc_server_;
+  uint64_t network_wait_ticket_ = 0;
   uint64_t devtools_opener_tab_id_ = 0;
   bool devtools_visible_ = false;
 

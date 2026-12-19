@@ -2466,46 +2466,10 @@ void BrowserWindow::HandleNetworkExecuteIpcCommand(uint64_t tab_id,
                      payload.timeout_ms);
 }
 
-void BrowserWindow::HandleNetworkWaitIpcCommand(uint64_t tab_id,
-                                                std::string url_prefix,
-                                                int timeout_ms,
-                                                uint64_t after_request_id,
-                                                IpcReplyCallback reply) {
-  PollNetworkWait(tab_id, std::move(url_prefix), after_request_id,
-                  std::chrono::steady_clock::now() +
-                      std::chrono::milliseconds(timeout_ms),
-                  std::move(reply));
-}
-
-void BrowserWindow::PollNetworkWait(
-    uint64_t tab_id, std::string url_prefix, uint64_t after_request_id,
-    std::chrono::steady_clock::time_point deadline, IpcReplyCallback reply) {
-  const std::optional<size_t> index = tabs_.Find(tab_id);
-  if (!index || !tabs_[*index].client) {
-    reply("ERR tab has no client\n");
-    return;
-  }
-  if (std::optional<std::string> match = tabs_[*index].client->NetworkMatchJson(
-          url_prefix, after_request_id)) {
-    reply("{\"matched\":true,\"timed_out\":false,\"request\":" + *match + "}");
-    return;
-  }
-  if (std::chrono::steady_clock::now() >= deadline) {
-    reply("{\"matched\":false,\"timed_out\":true,"
-          "\"after_request_id\":" +
-          std::to_string(after_request_id) + "}");
-    return;
-  }
-
-  CefRefPtr<BrowserWindow> self(this);
-  IpcReplyCallback scheduled_reply = reply;
-  if (!CefPostDelayedTask(TID_UI,
-                          base::BindOnce(&BrowserWindow::PollNetworkWait, self,
-                                         tab_id, std::move(url_prefix),
-                                         after_request_id, deadline,
-                                         std::move(scheduled_reply)),
-                          25)) {
-    reply("ERR failed to schedule network wait\n");
+void BrowserWindow::ExpireNetworkWait(uint64_t tab_id, uint64_t ticket) {
+  const auto index = tabs_.Find(tab_id);
+  if (index && tabs_[*index].client) {
+    tabs_[*index].client->EndNetworkWait(ticket);
   }
 }
 
@@ -4112,8 +4076,17 @@ void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
         reply("ERR invalid after-request-id\n");
         return;
       }
-      HandleNetworkWaitIpcCommand(tab_id, argv[3], static_cast<int>(timeout_ms),
-                                  after_request_id, std::move(reply));
+      const uint64_t ticket = ++network_wait_ticket_;
+      auto client = tabs_[*index].client;
+      if (client->WaitForNetwork(argv[3], after_request_id, ticket,
+                                 std::move(reply)) &&
+          !CefPostDelayedTask(TID_UI,
+                              base::BindOnce(&BrowserWindow::ExpireNetworkWait,
+                                             weak_factory_.GetWeakPtr(), tab_id,
+                                             ticket),
+                              static_cast<int64_t>(timeout_ms))) {
+        client->EndNetworkWait(ticket, "ERR failed to schedule network wait\n");
+      }
       return;
     }
     if (subcommand == "list" || subcommand == "clear") {
