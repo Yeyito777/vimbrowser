@@ -30,8 +30,6 @@ source_set("updater") {
     "request_queue_impl.h",
     "safe_manifest_parser.cc",
     "safe_manifest_parser.h",
-    "uninstall_ping_sender.cc",
-    "uninstall_ping_sender.h",
     "update_data_provider.cc",
     "update_data_provider.h",
     "update_service.cc",

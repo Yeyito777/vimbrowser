@@ -53,7 +53,6 @@ group("api_implementations") {
       "//extensions/browser/api/bluetooth_socket",
       "//extensions/browser/api/file_system",
       "//extensions/browser/api/mime_handler_private",
-      "//extensions/browser/api/networking_private",
       "//extensions/browser/api/socket",
     ]
   }

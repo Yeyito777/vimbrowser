@@ -30,7 +30,6 @@ source_set("extensions") {
 
   # Files that can only be included from here.
   sources = [
-    "api/notifications/notification_style.cc",
     "api/omnibox/omnibox_handler.cc",
     "api/storage/storage_schema_manifest_handler.cc",
     "chrome_extensions_api_provider.cc",

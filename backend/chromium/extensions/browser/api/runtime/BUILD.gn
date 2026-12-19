@@ -11,7 +11,6 @@ source_set("runtime") {
   sources = [
     "runtime_api.cc",
     "runtime_api.h",
-    "runtime_api_delegate.cc",
     "runtime_api_delegate.h",
   ]
 
