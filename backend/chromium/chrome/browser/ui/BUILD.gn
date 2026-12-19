@@ -1355,14 +1355,6 @@ static_library("ui") {
       "//ui/linux:linux_ui_factory",
       "//ui/platform_window",
     ]
-
-    if (use_dbus) {
-      sources += [
-        "views/frame/dbus_appmenu.h",
-        "views/frame/dbus_appmenu_registrar.h",
-      ]
-      deps += [ "//components/dbus" ]
-    }
   }
 
   # Device signals sharing currently only supports win, mac, linux and

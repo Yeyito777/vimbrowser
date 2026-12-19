@@ -6,18 +6,21 @@
 
 #include <functional>
 
+#include "base/files/file_enumerator.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
+#include "base/strings/string_number_conversions.h"
+#include "base/strings/string_split.h"
 #include "base/task/sequenced_task_runner.h"
 #include "chrome/browser/profiles/profile.h"
-#include "components/sessions/core/command_storage_backend.h"
+#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"  // nogncheck crbug.com/40147906
+#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
+#include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "components/sessions/core/session_constants.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/web_contents.h"
 
-#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"  // nogncheck crbug.com/40147906
-#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
-#include "chrome/browser/ui/tabs/tab_strip_model.h"
 namespace {
 
 bool ShouldDeleteUrl(base::Time begin,
@@ -87,10 +90,21 @@ void DeleteTabNavigationEntries(
 // They are never used to restore Vimbrowser tabs. Retire only those legacy
 // files, preserving shell sessions and the profile's other storage.
 void DeleteLegacySnapshots(const base::FilePath& path) {
-  using Type = sessions::CommandStorageManager::SessionType;
-  for (auto type : {Type::kSessionRestore, Type::kAppRestore, Type::kTabRestore}) {
-    for (const auto& file :
-         sessions::CommandStorageBackend::GetSessionFilePaths(path, type)) {
+  const auto dir = path.Append(sessions::kSessionsDirectory);
+  if (base::IsLink(dir)) {
+    return;
+  }
+  base::FileEnumerator files(dir, false, base::FileEnumerator::FILES);
+  for (auto file = files.Next(); !file.empty(); file = files.Next()) {
+    auto parts = base::SplitString(file.BaseName().value(),
+                                   sessions::kTimestampSeparator,
+                                   base::KEEP_WHITESPACE, base::SPLIT_WANT_ALL);
+    int64_t timestamp;
+    if (parts.size() == 2u &&
+        (parts[0] == sessions::kSessionFileNamePrefix ||
+         parts[0] == sessions::kAppSessionFileNamePrefix ||
+         parts[0] == sessions::kTabSessionFileNamePrefix) &&
+        base::StringToInt64(parts[1], &timestamp)) {
       base::DeleteFile(file);
     }
   }
