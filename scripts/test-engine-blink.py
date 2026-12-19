@@ -3,7 +3,8 @@
 
   scripts/test-engine-blink.py --out out/Release_GN_x64
   xvfb-run -a scripts/test-engine-blink.py --browser build-ci/Release/vimbrowser --software-gl
-  scripts/test-engine-blink.py --browser /path/to/vimbrowser.app/Contents/MacOS/vimbrowser
+  scripts/test-engine-blink.py --out out/Release_GN_arm64 --require-gl \
+      --browser /path/to/vimbrowser.app/Contents/MacOS/vimbrowser
 
 Use --require-gl on a display with a working GL driver. Otherwise the test
 checks the GL bindings and exercises any contexts the driver can create.
@@ -32,8 +33,9 @@ def check_graph(out, dawn):
     # Inspect inputs to actual compile commands. A warm out directory may have
     # stale generated headers, sources and object files from an earlier build.
     ninja = CHROMIUM / "third_party/ninja/ninja"
+    target = "cef_framework" if sys.platform == "darwin" else "libcef"
     sources = set()
-    with subprocess.Popen([ninja, "-C", CHROMIUM / out, "-t", "commands", "libcef"],
+    with subprocess.Popen([ninja, "-C", CHROMIUM / out, "-t", "commands", target],
                           stdout=subprocess.PIPE, text=True, errors="surrogateescape") as proc:
         for line in proc.stdout:
             if " -c " in line:
@@ -41,7 +43,7 @@ def check_graph(out, dawn):
                 if match:
                     sources.add(match[1])
     if proc.returncode:
-        raise SystemExit("Cannot inspect libcef build graph")
+        raise SystemExit(f"Cannot inspect {target} build graph")
     required = ["webgl/webgl_rendering_context.cc", "webgl/webgl2_rendering_context.cc",
                 "canvas/canvas2d/base_rendering_context_2d.cc",
                 "v8/v8_union_rendering_context.cc", "v8/v8_union_offscreen_rendering_context.cc"]
@@ -55,6 +57,7 @@ def check_graph(out, dawn):
     forbidden = [
         r"/renderer/modules/(presentation|remoteplayback)/|/content/browser/presentation/",
         r"/mojo_renderer(_factory|_service|_wrapper)?\.cc$|/decrypting_renderer(_factory)?\.cc$",
+        r"/media/(cast|remoting)/|/media/mojo/mojom/remoting(_common)?\.mojom",
         r"/media/mojo/mojom/renderer(_extensions)?\.mojom",
         r"/renderer_factory_selector\.cc$|/media_playback_renderer_type\.mojom",
         r"/media_control_cast_button_element\.cc$|/media_remoting_interstitial\.cc$",
@@ -67,6 +70,7 @@ def check_graph(out, dawn):
         r"/v8/v8_(speech_|observable_array_speech|availability_status)|/media/mojo/mojom/speech_recog",
         r"/speech_recognition_media_stream_audio_sink\.cc$",
         r"/blink/public/mojom/(facilitated_payments|payments)/|/payment_handler_permission_context\.cc$",
+        r"/v8/v8_union_request_requestorusvstringsequence_usvstring\.cc$",
         r"/background_fetch/|/background_fetch_[^/]+\.cc$|/v8/v8_background_fetch_",
         r"/content_index/|/content_index_provider\.cc$|/v8/v8_content_(index|category|description|icon_definition)",
         r"/push_messaging/|/push_messaging_service\.cc$|/v8/v8_push_",
@@ -84,7 +88,7 @@ def check_graph(out, dawn):
     leaks = sorted(s for s in sources if any(re.search(p, s) for p in forbidden))
     if missing or leaks:
         raise SystemExit(f"Missing units {missing}\nUnwanted units {leaks}")
-    print(f"PASS libcef compile graph ({len(sources)} unique .cc files, Dawn={dawn})")
+    print(f"PASS {target} compile graph ({len(sources)} unique .cc files, Dawn={dawn})")
 
 
 def check_browser(binary, dawn, require_gl, software_gl):
@@ -104,9 +108,12 @@ def check_browser(binary, dawn, require_gl, software_gl):
             pass
 
         def do_GET(self):
-            resources = {"/": ("text/html", page.encode()),
-                         "/clip.wav": ("audio/wav", sample.getvalue()), "/test.js": ("text/javascript", js.encode()),
-                         "/sw.js": ("text/javascript", js.encode())}
+            resources = {
+                "/": ("text/html", page.encode()),
+                "/clip.wav": ("audio/wav", sample.getvalue()),
+                "/test.js": ("text/javascript", js.encode()),
+                "/sw.js": ("text/javascript", js.encode()),
+            }
             if self.path not in resources:
                 self.send_error(404)
                 return

@@ -111,6 +111,7 @@ async function check({dawn, requireGL}) {
     const response = new Promise(resolve => { channel.port1.onmessage = e => resolve(e.data); });
     reg.active.postMessage(null, [channel.port2]);
     const sw = await response;
+    if (sw.error) throw Error(sw.error);
     expect(!sw.payment, "service worker payment handler");
     expect(!sw.backgroundFetch, "service worker background fetch");
     expect(sw.sync, "service worker background sync");
@@ -138,9 +139,13 @@ async function check({dawn, requireGL}) {
     expect(adapter, "Mac WebGPU adapter");
     if (adapter) {
       const device = await adapter.requestDevice();
-      const buffer = device.createBuffer({size: 4, usage: GPUBufferUsage.COPY_DST});
+      const buffer = device.createBuffer({
+        size: 4, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      });
       device.queue.writeBuffer(buffer, 0, new Uint32Array([42]));
-      await device.queue.onSubmittedWorkDone();
+      await buffer.mapAsync(GPUMapMode.READ);
+      expect(new Uint32Array(buffer.getMappedRange())[0] === 42, "WebGPU readback");
+      buffer.unmap();
       buffer.destroy();
       device.destroy();
     }
@@ -215,7 +220,7 @@ if ("document" in self) {
           (await (await caches.match("/item")).text()) === "stored" &&
           (await cache.keys()).some(key => key.url === new URL("/item", location).href),
     });
-  })());
+  })().catch(error => event.ports[0].postMessage({error: String(error)})));
 } else {
   onmessage = e => check(e.data).then(result => postMessage(result))
       .catch(error => postMessage({errors: [String(error), error.stack]}));
