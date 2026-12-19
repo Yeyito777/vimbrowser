@@ -14,14 +14,11 @@
 #include "chrome/common/chrome_constants.h"
 #include "chrome/common/chrome_paths.h"
 #include "components/feature_engagement/public/configuration_provider.h"
-#include "components/feature_engagement/public/field_trial_configuration_provider.h"
-#include "components/feature_engagement/public/local_configuration_provider.h"
 #include "components/feature_engagement/public/tracker.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/storage_partition.h"
 
-#include "chrome/browser/user_education/user_education_configuration_provider.h"
 
 
 namespace feature_engagement {
@@ -77,14 +74,11 @@ TrackerFactory::BuildServiceInstanceForBrowserContext(
 
   leveldb_proto::ProtoDatabaseProvider* db_provider =
       profile->GetDefaultStoragePartition()->GetProtoDatabaseProvider();
-  auto providers =
-      feature_engagement::Tracker::GetDefaultConfigurationProviders();
-  providers.emplace_back(
-      std::make_unique<UserEducationConfigurationProvider>());
-
+  // vimbrowser: a no-op tracker; IPH is never configured or shown.
   return feature_engagement::Tracker::Create(
       storage_dir, device_storage_dir, profile->GetPrefs(),
-      background_task_runner, db_provider, nullptr, std::move(providers));
+      background_task_runner, db_provider, nullptr,
+      feature_engagement::Tracker::GetDefaultConfigurationProviders());
 }
 
 }  // namespace feature_engagement

@@ -7,8 +7,6 @@
 #include <utility>
 
 #include "components/feature_engagement/public/configuration_provider.h"
-#include "components/feature_engagement/public/field_trial_configuration_provider.h"
-#include "components/feature_engagement/public/local_configuration_provider.h"
 
 namespace feature_engagement {
 
@@ -40,11 +38,9 @@ bool Tracker::TriggerDetails::ShouldShowSnooze() const {
   return should_show_snooze_;
 }
 
+// vimbrowser: IPH is never configured (see internal/noop_tracker.cc).
 ConfigurationProviderList Tracker::GetDefaultConfigurationProviders() {
-  ConfigurationProviderList providers;
-  providers.emplace_back(std::make_unique<FieldTrialConfigurationProvider>());
-  providers.emplace_back(std::make_unique<LocalConfigurationProvider>());
-  return providers;
+  return {};
 }
 
 }  // namespace feature_engagement
