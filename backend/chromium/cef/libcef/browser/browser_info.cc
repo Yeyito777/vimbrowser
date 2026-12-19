@@ -4,27 +4,14 @@
 
 #include "cef/libcef/browser/browser_info.h"
 
-#include <memory>
+#include <algorithm>
+#include <utility>
 
-#include "base/logging.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/browser_info_manager.h"
+#include "cef/libcef/browser/frame_host_impl.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/frame_util.h"
-#include "cef/libcef/common/values_impl.h"
-#include "content/browser/renderer_host/frame_tree_node.h"
-#include "content/browser/renderer_host/render_frame_host_impl.h"
-#include "content/public/browser/render_process_host.h"
-#include "ipc/ipc_message.h"
-
-CefBrowserInfo::FrameInfo::~FrameInfo() {
-#if DCHECK_IS_ON()
-  if (frame_ && !IsCurrentMainFrame()) {
-    // Should already be Detached.
-    DCHECK(frame_->IsDetached());
-  }
-#endif
-}
 
 CefBrowserInfo::CefBrowserInfo(int browser_id, bool is_popup)
     : browser_id_(browser_id), is_popup_(is_popup) {
@@ -32,7 +19,7 @@ CefBrowserInfo::CefBrowserInfo(int browser_id, bool is_popup)
 }
 
 CefBrowserInfo::~CefBrowserInfo() {
-  DCHECK(frame_info_set_.empty());
+  DCHECK(frames_.empty());
 }
 
 CefRefPtr<CefBrowserHostBase> CefBrowserInfo::browser() const {
@@ -55,43 +42,35 @@ void CefBrowserInfo::SetBrowser(CefRefPtr<CefBrowserHostBase> browser) {
   DCHECK(browser);
   DCHECK(!browser_);
 
-  browser_ = browser;
-
-  // Cache the associated frame handler.
-  if (auto client = browser->GetClient()) {
-    frame_handler_ = client->GetFrameHandler();
-  }
+  browser_ = std::move(browser);
 }
 
 void CefBrowserInfo::SetClosing() {
   base::AutoLock lock_scope(lock_);
-
-  // In most cases WebContentsDestroyed will be called first, except if the
-  // browser still exits at CefShitdown.
-  if (!is_closing_) {
-    is_closing_ = true;
-  }
+  is_closing_ = true;
 }
 
 void CefBrowserInfo::WebContentsDestroyed() {
-  NotificationStateLock lock_scope(this);
-
-  // Always called before BrowserDestroyed.
-  DCHECK(browser_);
-
-  // We want GetMainFrame() to return nullptr at this point, but browser()
-  // should still be valid so as not to interfere with the net_service
-  // DestructionObserver.
-  if (!is_closing_) {
+  CEF_REQUIRE_UIT();
+  decltype(frames_) frames;
+  CefRefPtr<CefFrameHostImpl> main;
+  {
+    base::AutoLock lock_scope(lock_);
+    // Keep browser_ for the network destruction observer until BrowserDestroyed.
     is_closing_ = true;
+    frames.swap(frames_);
+    frame_ids_.clear();
+    main = std::move(main_frame_);
   }
-
-  RemoveAllFrames(browser_);
-
-  // Any future calls to MaybeExecuteFrameNotification will now fail.
-  // NotificationStateLock already took a reference for the delivery of any
-  // notifications that are currently queued due to RemoveAllFrames.
-  frame_handler_ = nullptr;
+  for (auto& [id, info] : frames) {
+    if (info.frame != main) {
+      info.frame->Detach(/*keep_identity=*/false);
+    }
+  }
+  // The old main frame can outlive its RenderFrameDeleted callback.
+  if (main) {
+    main->Detach(/*keep_identity=*/false);
+  }
 }
 
 void CefBrowserInfo::BrowserDestroyed() {
@@ -99,93 +78,49 @@ void CefBrowserInfo::BrowserDestroyed() {
 
   // Always called after SetClosing and WebContentsDestroyed.
   DCHECK(is_closing_);
-  DCHECK(frame_info_set_.empty());
+  DCHECK(frames_.empty());
 
   DCHECK(browser_);
   browser_ = nullptr;
 }
 
+CefRefPtr<CefFrameHostImpl> CefBrowserInfo::Activate(
+    FrameInfo& info,
+    content::RenderFrameHost* host) {
+  lock_.AssertAcquired();
+  info.state = State::kActive;
+  info.frame->MaybeAttach(this, host);
+  if (!info.frame->IsMain() || info.frame == main_frame_) {
+    return nullptr;
+  }
+  return std::exchange(main_frame_, info.frame);
+}
+
 void CefBrowserInfo::MaybeCreateFrame(content::RenderFrameHost* host) {
   CEF_REQUIRE_UIT();
-
   if (CefBrowserInfoManager::IsExcludedFrameHost(host)) {
-    // Don't create a FrameHost for an excluded type.
     return;
   }
 
-  DVLOG(1) << __func__ << ": "
-           << frame_util::GetFrameDebugString(host->GetGlobalFrameToken());
-
-  const auto global_id = host->GetGlobalId();
-  const bool is_main_frame = (host->GetParent() == nullptr);
-
-  // A speculative RFH will be created in response to a browser-initiated
-  // cross-origin navigation (e.g. via LoadURL) and eventually either discarded
-  // or swapped in based on whether the navigation is committed. We'll create a
-  // frame object for the speculative RFH so that it can be found by
-  // frame/routing ID. However, we won't replace the main frame with a
-  // speculative RFH until after it's swapped in, and we'll generally prefer to
-  // return a non-speculative RFH for the same node ID if one exists.
-  const bool is_speculative = (static_cast<content::RenderFrameHostImpl*>(host)
-                                   ->frame_tree_node()
-                                   ->render_manager()
-                                   ->current_frame_host() != host);
-
+  CefRefPtr<CefFrameHostImpl> displaced;
   {
-    NotificationStateLock lock_scope(this);
-    DCHECK(browser_);
-
-    const auto it = frame_id_map_.find(global_id);
-    if (it != frame_id_map_.end()) {
-      auto info = it->second;
-
-#if DCHECK_IS_ON()
-      // Check that the frame info hasn't changed unexpectedly.
-      DCHECK_EQ(info->global_id_, global_id);
-      DCHECK_EQ(info->is_main_frame_, is_main_frame);
-#endif
-
-      // Update the associated RFH, which may have changed.
-      info->frame_->MaybeAttach(this, host);
-
-      if (info->is_speculative_ && !is_speculative) {
-        // Upgrade the frame info from speculative to non-speculative.
-        if (info->is_main_frame_) {
-          // Set the main frame object.
-          SetMainFrame(browser_, info->frame_);
-        }
-        info->is_speculative_ = false;
-      }
-      return;
+    base::AutoLock lock_scope(lock_);
+    const auto id = host->GetGlobalId();
+    auto [it, created] = frames_.try_emplace(id);
+    auto& info = it->second;
+    if (created) {
+      info.frame = new CefFrameHostImpl(this, host);
+      frame_ids_.emplace(host->GetGlobalFrameToken(), id);
+      browser_->request_context()->OnRenderFrameCreated(id, info.frame->IsMain());
     }
-
-    auto frame_info = new FrameInfo;
-    frame_info->global_id_ = global_id;
-    frame_info->is_main_frame_ = is_main_frame;
-    frame_info->is_speculative_ = is_speculative;
-
-    // Create a new frame object.
-    frame_info->frame_ = new CefFrameHostImpl(this, host);
-    MaybeNotifyFrameCreated(frame_info->frame_);
-    if (is_main_frame && !is_speculative) {
-      SetMainFrame(browser_, frame_info->frame_);
+    // A pending navigation may create a renderer before it commits. Never
+    // advertise that frame or change the active main frame prematurely.
+    if (host->IsActive()) {
+      displaced = Activate(info, host);
     }
-
-#if DCHECK_IS_ON()
-    // Check that the frame info hasn't changed unexpectedly.
-    DCHECK(host->GetGlobalFrameToken() == *frame_info->frame_->frame_token());
-    DCHECK_EQ(frame_info->is_main_frame_, frame_info->frame_->IsMain());
-#endif
-
-    browser_->request_context()->OnRenderFrameCreated(global_id, is_main_frame);
-
-    // Populate the lookup maps.
-    frame_id_map_.insert(std::make_pair(global_id, frame_info));
-    frame_token_to_id_map_.insert(
-        std::make_pair(host->GetGlobalFrameToken(), global_id));
-
-    // And finally set the ownership.
-    frame_info_set_.insert(base::WrapUnique(frame_info));
+  }
+  if (displaced) {
+    displaced->Detach(/*keep_identity=*/false);
   }
 }
 
@@ -194,98 +129,44 @@ void CefBrowserInfo::FrameHostStateChanged(
     content::RenderFrameHost::LifecycleState old_state,
     content::RenderFrameHost::LifecycleState new_state) {
   CEF_REQUIRE_UIT();
-
-  DVLOG(1) << __func__ << ": "
-           << frame_util::GetFrameDebugString(host->GetGlobalFrameToken());
-
-  if ((old_state == content::RenderFrameHost::LifecycleState::kPrerendering ||
-       old_state ==
-           content::RenderFrameHost::LifecycleState::kInBackForwardCache) &&
-      new_state == content::RenderFrameHost::LifecycleState::kActive) {
-    if (auto frame = GetFrameForHost(host)) {
-      // Update the associated RFH, which may have changed.
-      frame->MaybeAttach(this, host);
-
-      if (frame->IsMain()) {
-        NotificationStateLock lock_scope(this);
-        // Update the main frame object.
-        SetMainFrame(browser_, frame);
-      }
+  using StateChange = content::RenderFrameHost::LifecycleState;
+  CefRefPtr<CefFrameHostImpl> displaced;
+  {
+    base::AutoLock lock_scope(lock_);
+    auto it = frames_.find(host->GetGlobalId());
+    if (it == frames_.end()) {
+      return;
+    }
+    if (new_state == StateChange::kActive) {
+      // Includes prerender activation and restoring a cached document.
+      displaced = Activate(it->second, host);
+    } else if (old_state == StateChange::kActive) {
+      it->second.state = State::kInactive;
     }
   }
-
-  // Update BackForwardCache state.
-  bool added_to_bfcache =
-      new_state ==
-      content::RenderFrameHost::LifecycleState::kInBackForwardCache;
-  bool removed_from_bfcache =
-      old_state ==
-      content::RenderFrameHost::LifecycleState::kInBackForwardCache;
-  if (!added_to_bfcache && !removed_from_bfcache) {
-    return;
-  }
-
-  base::AutoLock lock_scope(lock_);
-
-  auto it = frame_id_map_.find(host->GetGlobalId());
-  if (it != frame_id_map_.end()) {
-    DCHECK((!it->second->is_in_bfcache_ && added_to_bfcache) ||
-           (it->second->is_in_bfcache_ && removed_from_bfcache));
-    it->second->is_in_bfcache_ = added_to_bfcache;
+  if (displaced) {
+    displaced->Detach(/*keep_identity=*/false);
   }
 }
 
 void CefBrowserInfo::RemoveFrame(content::RenderFrameHost* host) {
   CEF_REQUIRE_UIT();
-
-  DVLOG(1) << __func__ << ": "
-           << frame_util::GetFrameDebugString(host->GetGlobalFrameToken());
-
-  NotificationStateLock lock_scope(this);
-
-  const auto global_id = host->GetGlobalId();
-  auto it = frame_id_map_.find(global_id);
-  if (it == frame_id_map_.end()) {
-    return;
-  }
-
-  auto frame_info = it->second;
-
-  browser_->request_context()->OnRenderFrameDeleted(global_id,
-                                                    frame_info->is_main_frame_);
-
-  // Remove from the lookup maps.
-  frame_id_map_.erase(it);
-
+  CefRefPtr<CefFrameHostImpl> frame;
+  bool keep_identity;
   {
-    auto it2 = frame_token_to_id_map_.find(host->GetGlobalFrameToken());
-    DCHECK(it2 != frame_token_to_id_map_.end());
-    frame_token_to_id_map_.erase(it2);
-  }
-
-  // And finally delete the frame info.
-  {
-    auto it2 = frame_info_set_.find(frame_info);
-
-    // Explicitly Detach everything.
-    const auto& other_frame_info = *it2;
-    if (other_frame_info->frame_) {
-      const bool is_current_main_frame = other_frame_info->IsCurrentMainFrame();
-      const auto [frame_detached, frame_destroyed] =
-          other_frame_info->frame_->Detach(
-              CefFrameHostImpl::DetachReason::RENDER_FRAME_DELETED,
-              is_current_main_frame);
-      if (frame_detached) {
-        MaybeNotifyFrameDetached(browser_, other_frame_info->frame_);
-      }
-      if (frame_destroyed) {
-        DCHECK(!is_current_main_frame);
-        MaybeNotifyFrameDestroyed(browser_, other_frame_info->frame_);
-      }
+    base::AutoLock lock_scope(lock_);
+    const auto id = host->GetGlobalId();
+    auto it = frames_.find(id);
+    if (it == frames_.end()) {
+      return;
     }
-
-    frame_info_set_.erase(it2);
+    frame = std::move(it->second.frame);
+    keep_identity = frame == main_frame_;
+    browser_->request_context()->OnRenderFrameDeleted(id, frame->IsMain());
+    frame_ids_.erase(host->GetGlobalFrameToken());
+    frames_.erase(it);
   }
+  frame->Detach(keep_identity);
 }
 
 CefRefPtr<CefFrameHostImpl> CefBrowserInfo::GetMainFrame() {
@@ -305,7 +186,9 @@ CefRefPtr<CefFrameHostImpl> CefBrowserInfo::CreateTempSubFrame(
   if (!parent) {
     parent = GetMainFrame();
   }
-  // Intentionally not notifying for temporary frames.
+  if (!parent) {
+    return nullptr;
+  }
   return new CefFrameHostImpl(this, parent->frame_token());
 }
 
@@ -330,57 +213,49 @@ CefRefPtr<CefFrameHostImpl> CefBrowserInfo::GetFrameForGlobalId(
 
   base::AutoLock lock_scope(lock_);
 
-  const auto it = frame_id_map_.find(global_id);
-  if (it != frame_id_map_.end()) {
-    const auto info = it->second;
-
-    if (info->is_speculative_ && !prefer_speculative) {
-      if (info->is_main_frame_ && main_frame_) {
-        // Always prefer the non-speculative main frame.
-        return main_frame_;
-      }
-
-      LOG(WARNING) << "Returning a speculative frame for "
-                   << frame_util::GetFrameDebugString(global_id);
-    }
-
-    DCHECK(info->frame_);
-    return info->frame_;
+  const auto it = frames_.find(global_id);
+  if (it == frames_.end()) {
+    return nullptr;
   }
-
-  return nullptr;
+  const auto& info = it->second;
+  if (info.state == State::kPending && !prefer_speculative &&
+      info.frame->IsMain() && main_frame_) {
+    return main_frame_;
+  }
+  return info.frame;
 }
 
 CefRefPtr<CefFrameHostImpl> CefBrowserInfo::GetFrameForGlobalToken(
-    const content::GlobalRenderFrameHostToken& global_token,
-    bool prefer_speculative) const {
-  if (!frame_util::IsValidGlobalToken(global_token)) {
+    const content::GlobalRenderFrameHostToken& global_token) const {
+  base::AutoLock lock_scope(lock_);
+  const auto id = frame_ids_.find(global_token);
+  if (id == frame_ids_.end()) {
     return nullptr;
   }
-
-  content::GlobalRenderFrameHostId global_id;
-
-  {
-    base::AutoLock lock_scope(lock_);
-    const auto it = frame_token_to_id_map_.find(global_token);
-    if (it == frame_token_to_id_map_.end()) {
-      return nullptr;
-    }
-    global_id = it->second;
+  const auto it = frames_.find(id->second);
+  if (it == frames_.end() || it->second.state != State::kActive) {
+    return nullptr;
   }
-
-  return GetFrameForGlobalId(global_id, prefer_speculative);
+  return it->second.frame;
 }
 
 CefBrowserInfo::FrameHostList CefBrowserInfo::GetAllFrames() const {
   base::AutoLock lock_scope(lock_);
   FrameHostList frames;
-  for (const auto& info : frame_info_set_) {
-    if (info->frame_ && !info->is_speculative_ && !info->is_in_bfcache_) {
-      frames.insert(info->frame_);
+  frames.reserve(frames_.size());
+  for (const auto& [id, info] : frames_) {
+    if (info.state == State::kActive) {
+      frames.push_back(info.frame);
     }
   }
   return frames;
+}
+
+size_t CefBrowserInfo::GetFrameCount() const {
+  base::AutoLock lock_scope(lock_);
+  return std::ranges::count_if(frames_, [](const auto& entry) {
+    return entry.second.state == State::kActive;
+  });
 }
 
 CefBrowserInfo::NavigationLock::NavigationLock() : weak_ptr_factory_(this) {}
@@ -412,217 +287,4 @@ bool CefBrowserInfo::IsNavigationLocked(base::OnceClosure pending_action) {
     return true;
   }
   return false;
-}
-
-void CefBrowserInfo::MaybeExecuteFrameNotification(
-    FrameNotifyOnceAction pending_action) {
-  CefRefPtr<CefFrameHandler> frame_handler;
-
-  {
-    base::AutoLock lock_scope_(notification_lock_);
-    if (!frame_handler_) {
-      // No notifications will be executed.
-      return;
-    }
-
-    if (notification_state_lock_) {
-      // Queue the notification until the lock is released.
-      notification_state_lock_->queue_.push(std::move(pending_action));
-      return;
-    }
-
-    frame_handler = frame_handler_;
-  }
-
-  // Execute immediately if not locked.
-  std::move(pending_action).Run(frame_handler);
-}
-
-// Passing in |browser| here because |browser_| may already be cleared.
-void CefBrowserInfo::SetMainFrame(CefRefPtr<CefBrowserHostBase> browser,
-                                  CefRefPtr<CefFrameHostImpl> frame) {
-  lock_.AssertAcquired();
-  DCHECK(browser);
-  DCHECK(!frame || frame->IsMain());
-
-  if (frame && main_frame_ &&
-      frame->GetIdentifier() == main_frame_->GetIdentifier()) {
-    // Nothing to do.
-    return;
-  }
-
-  DVLOG(1) << __func__ << ": "
-           << (frame ? frame->GetIdentifier().ToString() : "null");
-
-  CefRefPtr<CefFrameHostImpl> old_frame;
-  if (main_frame_) {
-    old_frame = main_frame_;
-    const auto [frame_detached, frame_destroyed] =
-        old_frame->Detach(CefFrameHostImpl::DetachReason::NEW_MAIN_FRAME,
-                          /*is_current_main_frame=*/false);
-    if (frame_detached) {
-      MaybeNotifyFrameDetached(browser, old_frame);
-    }
-    if (frame_destroyed) {
-      MaybeNotifyFrameDestroyed(browser, old_frame);
-    }
-  }
-
-  main_frame_ = frame;
-
-  MaybeNotifyMainFrameChanged(browser, old_frame, main_frame_);
-}
-
-void CefBrowserInfo::MaybeNotifyFrameCreated(
-    CefRefPtr<CefFrameHostImpl> frame) {
-  CEF_REQUIRE_UIT();
-
-  // Never notify for temporary objects.
-  DCHECK(!frame->is_temporary());
-
-  MaybeExecuteFrameNotification(base::BindOnce(
-      [](scoped_refptr<CefBrowserInfo> self, CefRefPtr<CefFrameHostImpl> frame,
-         CefRefPtr<CefFrameHandler> handler) {
-        if (auto browser = self->browser()) {
-          handler->OnFrameCreated(browser, frame);
-        }
-      },
-      scoped_refptr<CefBrowserInfo>(this), frame));
-}
-
-// Passing in |browser| here because |browser_| may already be cleared.
-void CefBrowserInfo::MaybeNotifyFrameDetached(
-    CefRefPtr<CefBrowserHostBase> browser,
-    CefRefPtr<CefFrameHostImpl> frame) {
-  CEF_REQUIRE_UIT();
-
-  // Never notify for temporary objects.
-  DCHECK(!frame->is_temporary());
-
-  MaybeExecuteFrameNotification(base::BindOnce(
-      [](CefRefPtr<CefBrowserHostBase> browser,
-         CefRefPtr<CefFrameHostImpl> frame,
-         CefRefPtr<CefFrameHandler> handler) {
-        handler->OnFrameDetached(browser, frame);
-      },
-      browser, frame));
-}
-
-// Passing in |browser| here because |browser_| may already be cleared.
-void CefBrowserInfo::MaybeNotifyFrameDestroyed(
-    CefRefPtr<CefBrowserHostBase> browser,
-    CefRefPtr<CefFrameHostImpl> frame) {
-  CEF_REQUIRE_UIT();
-
-  // Never notify for temporary objects.
-  DCHECK(!frame->is_temporary());
-
-  MaybeExecuteFrameNotification(base::BindOnce(
-      [](CefRefPtr<CefBrowserHostBase> browser,
-         CefRefPtr<CefFrameHostImpl> frame,
-         CefRefPtr<CefFrameHandler> handler) {
-        handler->OnFrameDestroyed(browser, frame);
-      },
-      browser, frame));
-}
-
-// Passing in |browser| here because |browser_| may already be cleared.
-void CefBrowserInfo::MaybeNotifyMainFrameChanged(
-    CefRefPtr<CefBrowserHostBase> browser,
-    CefRefPtr<CefFrameHostImpl> old_frame,
-    CefRefPtr<CefFrameHostImpl> new_frame) {
-  CEF_REQUIRE_UIT();
-
-  // Never notify for temporary objects.
-  DCHECK(!old_frame || !old_frame->is_temporary());
-  DCHECK(!new_frame || !new_frame->is_temporary());
-
-  MaybeExecuteFrameNotification(base::BindOnce(
-      [](CefRefPtr<CefBrowserHostBase> browser,
-         CefRefPtr<CefFrameHostImpl> old_frame,
-         CefRefPtr<CefFrameHostImpl> new_frame,
-         CefRefPtr<CefFrameHandler> handler) {
-        handler->OnMainFrameChanged(browser, old_frame, new_frame);
-      },
-      browser, old_frame, new_frame));
-}
-
-void CefBrowserInfo::RemoveAllFrames(
-    CefRefPtr<CefBrowserHostBase> old_browser) {
-  lock_.AssertAcquired();
-
-  // Make sure any callbacks will see the correct state (e.g. like
-  // CefBrowser::GetMainFrame returning nullptr and CefBrowser::IsValid
-  // returning false).
-  DCHECK(is_closing_);
-
-  // Clear the lookup maps.
-  frame_id_map_.clear();
-  frame_token_to_id_map_.clear();
-
-  // Explicitly Detach everything.
-  for (auto& info : frame_info_set_) {
-    if (info->frame_) {
-      [[maybe_unused]] const auto [frame_detached, frame_destroyed] =
-          info->frame_->Detach(
-              CefFrameHostImpl::DetachReason::BROWSER_DESTROYED,
-              info->IsCurrentMainFrame());
-      // Shouldn't need to trigger any notifications at this point.
-      DCHECK(!frame_detached);
-      DCHECK(!frame_destroyed);
-    }
-  }
-
-  if (main_frame_) {
-    SetMainFrame(old_browser, nullptr);
-  }
-
-  // And finally delete the frame info.
-  frame_info_set_.clear();
-}
-
-CefBrowserInfo::NotificationStateLock::NotificationStateLock(
-    CefBrowserInfo* browser_info)
-    : browser_info_(browser_info) {
-  CEF_REQUIRE_UIT();
-
-  // Take the navigation state lock.
-  {
-    base::AutoLock lock_scope_(browser_info_->notification_lock_);
-    CHECK(!browser_info_->notification_state_lock_);
-    browser_info_->notification_state_lock_ = this;
-    // We may need this on destruction, and the original might be cleared.
-    frame_handler_ = browser_info_->frame_handler_;
-  }
-
-  // Take the browser info state lock.
-  browser_info_lock_scope_ =
-      std::make_unique<base::MovableAutoLock>(browser_info_->lock_);
-}
-
-CefBrowserInfo::NotificationStateLock::~NotificationStateLock() {
-  CEF_REQUIRE_UIT();
-
-  // Unlock in reverse order.
-  browser_info_lock_scope_.reset();
-
-  {
-    base::AutoLock lock_scope_(browser_info_->notification_lock_);
-    CHECK_EQ(this, browser_info_->notification_state_lock_);
-    browser_info_->notification_state_lock_ = nullptr;
-  }
-
-  if (!queue_.empty()) {
-    DCHECK(frame_handler_);
-
-    // Don't navigate while inside callbacks.
-    auto nav_lock = browser_info_->CreateNavigationLock();
-
-    // Empty the queue of pending actions. Any of these actions might result in
-    // the acquisition of a new NotificationStateLock.
-    while (!queue_.empty()) {
-      std::move(queue_.front()).Run(frame_handler_);
-      queue_.pop();
-    }
-  }
 }

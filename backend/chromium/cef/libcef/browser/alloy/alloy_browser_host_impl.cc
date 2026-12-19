@@ -251,12 +251,6 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::GetBrowserForContents(
   return FromBaseChecked(CefBrowserHostBase::GetBrowserForContents(contents));
 }
 
-// static
-CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::GetBrowserForGlobalId(
-    const content::GlobalRenderFrameHostId& global_id) {
-  return FromBaseChecked(CefBrowserHostBase::GetBrowserForGlobalId(global_id));
-}
-
 // AlloyBrowserHostImpl methods.
 // -----------------------------------------------------------------------------
 

@@ -97,14 +97,6 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
   // Called from CefContext::FinishShutdownOnUIThread() to destroy all browsers.
   void DestroyAllBrowsers();
 
-  // Returns the CefBrowserInfo matching the specified ID/token or nullptr if no
-  // match is found. It is allowed to add new callers of this method but
-  // consider using CefBrowserHostBase::GetBrowserForGlobalId/Token() instead.
-  scoped_refptr<CefBrowserInfo> GetBrowserInfo(
-      const content::GlobalRenderFrameHostId& global_id);
-  scoped_refptr<CefBrowserInfo> GetBrowserInfo(
-      const content::GlobalRenderFrameHostToken& global_token);
-
   // Return one owning reference without retaining the other tabs.
   scoped_refptr<CefBrowserInfo> GetBrowserInfoById(int browser_id);
 
@@ -206,17 +198,11 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
       PendingPopup::Step previous_step_chrome,
       content::WebContents* new_contents);
 
-  // Retrieves the BrowserInfo matching the specified ID/token.
-  scoped_refptr<CefBrowserInfo> GetBrowserInfoInternal(
-      const content::GlobalRenderFrameHostId& global_id);
-  scoped_refptr<CefBrowserInfo> GetBrowserInfoInternal(
-      const content::GlobalRenderFrameHostToken& global_token);
-
   mutable base::Lock browser_info_lock_;
 
   // Access to the below members must be protected by |browser_info_lock_|.
 
-  // IDs increase while holding the same lock as both insertion paths.
+  // IDs increase while holding the insertion lock.
   // Erasure preserves creation order, including gaps from closed popups.
   BrowserInfoList::iterator LowerBound(int browser_id);
   BrowserInfoList browser_info_list_;

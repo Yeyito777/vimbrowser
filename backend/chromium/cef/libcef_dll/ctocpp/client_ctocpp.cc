@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=70e4af1889699e6078cd3bae8d5683ad6d36ad0d$
+// $hash=ceaf3fbabb17f6ef04b79e76e93d91c5cf359059$
 //
 
 #include "libcef_dll/ctocpp/client_ctocpp.h"
@@ -21,7 +21,6 @@
 #include "libcef_dll/ctocpp/drag_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/find_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/focus_handler_ctocpp.h"
-#include "libcef_dll/ctocpp/frame_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/jsdialog_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/keyboard_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/life_span_handler_ctocpp.h"
@@ -152,21 +151,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefFocusHandler> CefClientCToCpp::GetFocusHan
 
   // Return type: refptr_same
   return CefFocusHandlerCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefFrameHandler> CefClientCToCpp::GetFrameHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_frame_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_frame_handler(_struct);
-
-  // Return type: refptr_same
-  return CefFrameHandlerCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefPermissionHandler> CefClientCToCpp::GetPermissionHandler() {

@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=62510cc0bc7c9874c62ca7f877cb4d7f9eaa52a8$
+// $hash=9150e2fba862070a2c03e96f8cdc93e6b0b5f0d5$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_LIFE_SPAN_HANDLER_CAPI_H_
@@ -147,9 +147,7 @@ typedef struct _cef_life_span_handler_t {
 
   ///
   /// Called after a new browser is created. It is now safe to begin performing
-  /// actions with |browser|. cef_frame_handler_t callbacks related to initial
-  /// main frame creation will arrive before this callback. See
-  /// cef_frame_handler_t documentation for additional usage information.
+  /// actions with |browser|.
   ///
   void (CEF_CALLBACK *on_after_created)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser);
 
@@ -266,14 +264,13 @@ typedef struct _cef_life_span_handler_t {
   /// Called just before a browser is destroyed. Release all references to the
   /// browser object and do not attempt to execute any functions on the browser
   /// object (other than IsValid, GetIdentifier or IsSame) after this callback
-  /// returns. cef_frame_handler_t callbacks related to final main frame
-  /// destruction, and OnBeforePopupAborted callbacks for any pending popups,
-  /// will arrive after this callback and cef_browser_t::IsValid will return
-  /// false (0) at that time. Any in-progress network requests associated with
-  /// |browser| will be aborted when the browser is destroyed, and
+  /// returns. OnBeforePopupAborted callbacks for pending popups will arrive
+  /// after this callback and cef_browser_t::IsValid will return false (0) at
+  /// that time. Any in-progress network requests associated with |browser| will
+  /// be aborted when the browser is destroyed, and
   /// cef_resource_request_handler_t callbacks related to those requests may
-  /// still arrive on the IO thread after this callback. See cef_frame_handler_t
-  /// and do_close() documentation for additional usage information.
+  /// still arrive on the IO thread after this callback. See do_close()
+  /// documentation for additional usage information.
   ///
   void (CEF_CALLBACK *on_before_close)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser);
 } cef_life_span_handler_t;

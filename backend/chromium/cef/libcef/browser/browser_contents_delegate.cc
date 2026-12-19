@@ -617,7 +617,8 @@ void CefBrowserContentsDelegate::OnFocusChangedInPage(
   if (!handler) {
     return;
   }
-  auto frame = browser_info_->GetFrameForGlobalId(details.frame_id);
+  auto frame = browser_info_->GetFrameForGlobalId(
+      details.frame_id, /*prefer_speculative=*/true);
   if (!frame || !frame->IsValid() || !frame->GetRenderFrameHost() ||
       !frame->GetRenderFrameHost()->IsActive()) {
     return;

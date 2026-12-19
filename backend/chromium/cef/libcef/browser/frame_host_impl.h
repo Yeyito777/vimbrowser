@@ -116,24 +116,8 @@ class CefFrameHostImpl : public CefFrame {
   // the UI thread.
   bool IsSameFrame(content::RenderFrameHost* frame_host) const;
 
-  // Returns true if this frame is currently detached (e.g. no associated RFH).
-  // Must be called on the UI thread.
-  bool IsDetached() const;
-
-  enum class DetachReason {
-    RENDER_FRAME_DELETED,
-    NEW_MAIN_FRAME,
-    BROWSER_DESTROYED,
-  };
-
-  // Owned frame objects will be detached explicitly when the associated
-  // RenderFrame is deleted. Temporary frame objects will be detached
-  // implicitly via CefBrowserInfo::browser() returning nullptr. If
-  // |is_current_main_frame| is true then only the RenderFrameHost references
-  // will be released as we want the frame object itself to remain valid.
-  // Returns (bool, bool) to indicate if frame detached and/or frame destroyed
-  // notifications should be triggered respectively.
-  std::pair<bool, bool> Detach(DetachReason reason, bool is_current_main_frame);
+  // Keep a lost main frame as a navigation target until replacement.
+  void Detach(bool keep_identity);
 
   // A new frame was created or a frame has swapped to active status from
   // prerendering or the back-forward cache. Update internal state if the RFH

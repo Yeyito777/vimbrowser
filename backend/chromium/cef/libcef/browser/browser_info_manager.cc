@@ -375,18 +375,6 @@ void CefBrowserInfoManager::DestroyAllBrowsers() {
 #endif
 }
 
-scoped_refptr<CefBrowserInfo> CefBrowserInfoManager::GetBrowserInfo(
-    const content::GlobalRenderFrameHostId& global_id) {
-  base::AutoLock lock_scope(browser_info_lock_);
-  return GetBrowserInfoInternal(global_id);
-}
-
-scoped_refptr<CefBrowserInfo> CefBrowserInfoManager::GetBrowserInfo(
-    const content::GlobalRenderFrameHostToken& global_token) {
-  base::AutoLock lock_scope(browser_info_lock_);
-  return GetBrowserInfoInternal(global_token);
-}
-
 bool CefBrowserInfoManager::MaybeAllowNavigation(
     content::RenderFrameHost* opener,
     const content::OpenURLParams& params,
@@ -510,42 +498,6 @@ CefBrowserInfoManager::PopPendingPopup(PendingPopup::Step previous_step_alloy,
       it->release();
       pending_popup_list_.erase(it);
       return base::WrapUnique(popup);
-    }
-  }
-
-  return nullptr;
-}
-
-scoped_refptr<CefBrowserInfo> CefBrowserInfoManager::GetBrowserInfoInternal(
-    const content::GlobalRenderFrameHostId& global_id) {
-  browser_info_lock_.AssertAcquired();
-
-  if (!frame_util::IsValidGlobalId(global_id)) {
-    return nullptr;
-  }
-
-  for (const auto& browser_info : browser_info_list_) {
-    auto frame = browser_info->GetFrameForGlobalId(global_id);
-    if (frame) {
-      return browser_info;
-    }
-  }
-
-  return nullptr;
-}
-
-scoped_refptr<CefBrowserInfo> CefBrowserInfoManager::GetBrowserInfoInternal(
-    const content::GlobalRenderFrameHostToken& global_token) {
-  browser_info_lock_.AssertAcquired();
-
-  if (!frame_util::IsValidGlobalToken(global_token)) {
-    return nullptr;
-  }
-
-  for (const auto& browser_info : browser_info_list_) {
-    auto frame = browser_info->GetFrameForGlobalToken(global_token);
-    if (frame) {
-      return browser_info;
     }
   }
 

@@ -420,63 +420,19 @@ bool CefFrameHostImpl::IsSameFrame(content::RenderFrameHost* frame_host) const {
   return frame_token_ && *frame_token_ == frame_host->GetGlobalFrameToken();
 }
 
-bool CefFrameHostImpl::IsDetached() const {
-  return !GetRenderFrameHost();
-}
-
-std::pair<bool, bool> CefFrameHostImpl::Detach(DetachReason reason,
-                                               bool is_current_main_frame) {
+void CefFrameHostImpl::Detach(bool keep_identity) {
   CEF_REQUIRE_UIT();
-
-  // Should not be called for temporary frames.
   CHECK(!is_temporary());
+  CHECK(!keep_identity || is_main_frame_);
 
-  // Must be a main frame if |is_current_main_frame| is true.
-  CHECK(!is_current_main_frame || is_main_frame_);
-
-  const bool is_bound = render_frame_.is_bound();
-  if (is_bound) {
-    if (VLOG_IS_ON(1)) {
-      std::string reason_str;
-      switch (reason) {
-        case DetachReason::RENDER_FRAME_DELETED:
-          reason_str = "RENDER_FRAME_DELETED";
-          break;
-        case DetachReason::NEW_MAIN_FRAME:
-          reason_str = "NEW_MAIN_FRAME";
-          break;
-        case DetachReason::BROWSER_DESTROYED:
-          reason_str = "BROWSER_DESTROYED";
-          break;
-      };
-
-      DVLOG(1) << __func__ << ": " << GetDebugString()
-               << " detached (reason=" << reason_str << ")";
-    }
-    render_frame_.reset();
+  render_frame_host_ = nullptr;
+  if (!keep_identity) {
+    base::AutoLock lock_scope(state_lock_);
+    browser_info_ = nullptr;
   }
-
-  if (render_frame_host_) {
-    DVLOG(1) << __func__ << ": " << GetDebugString() << " host cleared";
-    render_frame_host_ = nullptr;
-  }
-
-  // This method may be called multiple times (e.g. from CefBrowserInfo
-  // SetMainFrame and RemoveFrame).
-  bool is_first_complete_detach = false;
-
-  if (!is_current_main_frame) {
-    {
-      base::AutoLock lock_scope(state_lock_);
-      if (browser_info_) {
-        DVLOG(1) << __func__ << ": " << GetDebugString() << " invalidated";
-        is_first_complete_detach = true;
-        browser_info_ = nullptr;
-      }
-    }
-  }
-
-  return std::make_pair(is_bound, is_first_complete_detach);
+  // May run cancellation callbacks. Finish invalidation and release all locks
+  // first so a callback can safely inspect the browser or frame.
+  render_frame_.reset();
 }
 
 void CefFrameHostImpl::MaybeAttach(

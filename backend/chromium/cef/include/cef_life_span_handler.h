@@ -161,9 +161,7 @@ class CefLifeSpanHandler : public virtual CefBaseRefCounted {
 
   ///
   /// Called after a new browser is created. It is now safe to begin performing
-  /// actions with |browser|. CefFrameHandler callbacks related to initial main
-  /// frame creation will arrive before this callback. See CefFrameHandler
-  /// documentation for additional usage information.
+  /// actions with |browser|.
   ///
   /*--cef()--*/
   virtual void OnAfterCreated(CefRefPtr<CefBrowser> browser) {}
@@ -280,14 +278,13 @@ class CefLifeSpanHandler : public virtual CefBaseRefCounted {
   /// Called just before a browser is destroyed. Release all references to the
   /// browser object and do not attempt to execute any methods on the browser
   /// object (other than IsValid, GetIdentifier or IsSame) after this callback
-  /// returns. CefFrameHandler callbacks related to final main frame
-  /// destruction, and OnBeforePopupAborted callbacks for any pending popups,
+  /// returns. OnBeforePopupAborted callbacks for pending popups
   /// will arrive after this callback and CefBrowser::IsValid will return false
   /// at that time. Any in-progress network requests associated with |browser|
   /// will be aborted when the browser is destroyed, and
   /// CefResourceRequestHandler callbacks related to those requests may still
-  /// arrive on the IO thread after this callback. See CefFrameHandler and
-  /// DoClose() documentation for additional usage information.
+  /// arrive on the IO thread after this callback. See DoClose()
+  /// documentation for additional usage information.
   ///
   /*--cef()--*/
   virtual void OnBeforeClose(CefRefPtr<CefBrowser> browser) {}

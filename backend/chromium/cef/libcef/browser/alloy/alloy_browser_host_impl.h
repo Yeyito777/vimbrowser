@@ -72,9 +72,6 @@ class AlloyBrowserHostImpl : public CefBrowserHostBase,
   // Returns the browser associated with the specified WebContents.
   static CefRefPtr<AlloyBrowserHostImpl> GetBrowserForContents(
       const content::WebContents* contents);
-  // Returns the browser associated with the specified global ID.
-  static CefRefPtr<AlloyBrowserHostImpl> GetBrowserForGlobalId(
-      const content::GlobalRenderFrameHostId& global_id);
 
   // CefBrowserHost methods.
   void CloseBrowser(bool force_close) override;

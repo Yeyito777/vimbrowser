@@ -140,12 +140,6 @@ class CefBrowserHostBase : public CefBrowserHost,
   // Returns the browser associated with the specified WebContents.
   static CefRefPtr<CefBrowserHostBase> GetBrowserForContents(
       const content::WebContents* contents);
-  // Returns the browser associated with the specified global ID.
-  static CefRefPtr<CefBrowserHostBase> GetBrowserForGlobalId(
-      const content::GlobalRenderFrameHostId& global_id);
-  // Returns the browser associated with the specified global token.
-  static CefRefPtr<CefBrowserHostBase> GetBrowserForGlobalToken(
-      const content::GlobalRenderFrameHostToken& global_token);
   // Returns the browser associated with the specified top-level window.
   static CefRefPtr<CefBrowserHostBase> GetBrowserForTopLevelNativeWindow(
       gfx::NativeWindow owning_window);

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9dcb5127ff484b4a66900cf430d5d8d59e141918$
+// $hash=f60a697850f120c880ab293885342caa28313b65$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -21,7 +21,6 @@
 #include "libcef_dll/cpptoc/drag_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/find_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/focus_handler_cpptoc.h"
-#include "libcef_dll/cpptoc/frame_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/jsdialog_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/keyboard_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/life_span_handler_cpptoc.h"
@@ -153,21 +152,6 @@ struct _cef_focus_handler_t* CEF_CALLBACK client_get_focus_handler(struct _cef_c
 
   // Return type: refptr_same
   return CefFocusHandlerCppToC_Wrap(_retval);
-}
-
-struct _cef_frame_handler_t* CEF_CALLBACK client_get_frame_handler(struct _cef_client_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefFrameHandler> _retval = CefClientCppToC::Get(self)->GetFrameHandler();
-
-  // Return type: refptr_same
-  return CefFrameHandlerCppToC_Wrap(_retval);
 }
 
 struct _cef_permission_handler_t* CEF_CALLBACK client_get_permission_handler(struct _cef_client_t* self) {
@@ -303,7 +287,6 @@ CefClientCppToC::CefClientCppToC() {
   GetStruct()->get_drag_handler = client_get_drag_handler;
   GetStruct()->get_find_handler = client_get_find_handler;
   GetStruct()->get_focus_handler = client_get_focus_handler;
-  GetStruct()->get_frame_handler = client_get_frame_handler;
   GetStruct()->get_permission_handler = client_get_permission_handler;
   GetStruct()->get_jsdialog_handler = client_get_jsdialog_handler;
   GetStruct()->get_keyboard_handler = client_get_keyboard_handler;

@@ -6,24 +6,18 @@
 #define CEF_LIBCEF_BROWSER_BROWSER_INFO_H_
 #pragma once
 
-#include <queue>
-#include <set>
-#include <unordered_map>
+#include <vector>
 
-#include "base/containers/unique_ptr_adapters.h"
+#include "base/containers/flat_map.h"
 #include "base/functional/callback.h"
-#include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
 #include "base/memory/weak_ptr.h"
 #include "base/synchronization/lock.h"
-#include "base/values.h"
 #include "cef/include/internal/cef_ptr.h"
-#include "cef/libcef/common/values_impl.h"
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/render_frame_host.h"
 
 class CefBrowserHostBase;
-class CefFrameHandler;
 class CefFrameHostImpl;
 
 // CefBrowserInfo is used to associate a browser ID and render view/process
@@ -85,11 +79,8 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
   // Called from CefBrowserContentsDelegate::RenderFrameDeleted.
   void RemoveFrame(content::RenderFrameHost* host);
 
-  // Returns the main frame object. This object will remain valid until the
-  // browser is destroyed even though the indentifier may change with cross-
-  // origin navigations. Furthermore, calling LoadURL on this object will always
-  // behave as expected because the call is routed through the browser's
-  // NavigationController.
+  // The current main frame remains a navigation target across renderer loss
+  // until a new main frame takes its place.
   CefRefPtr<CefFrameHostImpl> GetMainFrame();
 
   // Creates a temporary sub-frame object for situations during navigation or
@@ -111,14 +102,13 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
   CefRefPtr<CefFrameHostImpl> GetFrameForGlobalId(
       const content::GlobalRenderFrameHostId& global_id,
       bool prefer_speculative = false) const;
+  // An explicit token must only resolve to its own active document.
   CefRefPtr<CefFrameHostImpl> GetFrameForGlobalToken(
-      const content::GlobalRenderFrameHostToken& global_token,
-      bool prefer_speculative = false) const;
+      const content::GlobalRenderFrameHostToken& global_token) const;
 
-  // Returns all non-speculative frame objects that currently exist. Safe to
-  // call from any thread.
-  using FrameHostList = std::set<CefRefPtr<CefFrameHostImpl>>;
+  using FrameHostList = std::vector<CefRefPtr<CefFrameHostImpl>>;
   FrameHostList GetAllFrames() const;
+  size_t GetFrameCount() const;
 
   class NavigationLock final : public base::RefCounted<NavigationLock> {
    private:
@@ -144,49 +134,21 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
   // thread.
   bool IsNavigationLocked(base::OnceClosure pending_action);
 
-  using FrameNotifyOnceAction =
-      base::OnceCallback<void(CefRefPtr<CefFrameHandler>)>;
-
-  // Specifies a CefFrameHandler notification action whose execution may need
-  // to be blocked on release of a potentially held NotificationStateLock. If no
-  // CefFrameHandler exists then the action will be discarded without executing.
-  // If the NotificationStateLock is not currently held then the action will be
-  // executed immediately.
-  void MaybeExecuteFrameNotification(FrameNotifyOnceAction pending_action);
-
-  void MaybeNotifyFrameDetached(CefRefPtr<CefBrowserHostBase> browser,
-                                CefRefPtr<CefFrameHostImpl> frame);
-
  private:
   friend class base::RefCountedThreadSafe<CefBrowserInfo>;
 
-  virtual ~CefBrowserInfo();
+  ~CefBrowserInfo();
 
+  enum class State { kPending, kActive, kInactive };
   struct FrameInfo {
-    ~FrameInfo();
-
-    inline bool IsCurrentMainFrame() const {
-      return frame_ && is_main_frame_ && !is_speculative_ && !is_in_bfcache_;
-    }
-
-    content::GlobalRenderFrameHostId global_id_;
-    bool is_main_frame_;
-    bool is_speculative_;
-    bool is_in_bfcache_ = false;
-    CefRefPtr<CefFrameHostImpl> frame_;
+    CefRefPtr<CefFrameHostImpl> frame;
+    State state = State::kPending;
   };
 
-  void SetMainFrame(CefRefPtr<CefBrowserHostBase> browser,
-                    CefRefPtr<CefFrameHostImpl> frame);
-
-  void MaybeNotifyFrameCreated(CefRefPtr<CefFrameHostImpl> frame);
-  void MaybeNotifyFrameDestroyed(CefRefPtr<CefBrowserHostBase> browser,
-                                 CefRefPtr<CefFrameHostImpl> frame);
-  void MaybeNotifyMainFrameChanged(CefRefPtr<CefBrowserHostBase> browser,
-                                   CefRefPtr<CefFrameHostImpl> old_frame,
-                                   CefRefPtr<CefFrameHostImpl> new_frame);
-
-  void RemoveAllFrames(CefRefPtr<CefBrowserHostBase> old_browser);
+  // Returns the displaced main frame. Release its Mojo pipe outside lock_:
+  // a cancelled request can synchronously invoke the embedder's callback.
+  CefRefPtr<CefFrameHostImpl> Activate(FrameInfo& info,
+                                       content::RenderFrameHost* host);
 
   const int browser_id_;
   const bool is_popup_;
@@ -195,52 +157,17 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
   // Only accessed on the UI thread.
   base::WeakPtr<NavigationLock> navigation_lock_;
 
-  // Used instead of |base::AutoLock(lock_)| in situations that might generate
-  // CefFrameHandler notifications. Any notifications passed to
-  // MaybeExecuteFrameNotification() will be queued until the lock is released,
-  // and then executed in order. Only accessed on the UI thread.
-  class NotificationStateLock final {
-   public:
-    explicit NotificationStateLock(CefBrowserInfo* browser_info);
-    ~NotificationStateLock();
-
-   protected:
-    friend class CefBrowserInfo;
-    const raw_ptr<CefBrowserInfo> browser_info_;
-    CefRefPtr<CefFrameHandler> frame_handler_;
-    std::unique_ptr<base::MovableAutoLock> browser_info_lock_scope_;
-    std::queue<FrameNotifyOnceAction> queue_;
-  };
-
-  mutable base::Lock notification_lock_;
-
-  // These members must be protected by |notification_lock_|.
-  raw_ptr<NotificationStateLock> notification_state_lock_ = nullptr;
-  CefRefPtr<CefFrameHandler> frame_handler_;
-
   mutable base::Lock lock_;
 
   // The below members must be protected by |lock_|.
 
   CefRefPtr<CefBrowserHostBase> browser_;
 
-  // Owner of FrameInfo structs.
-  using FrameInfoSet =
-      std::set<std::unique_ptr<FrameInfo>, base::UniquePtrComparator>;
-  FrameInfoSet frame_info_set_;
-
-  // Map a global ID to one frame. These IDs are guaranteed to uniquely
-  // identify a RFH for its complete lifespan. See documentation on
-  // RenderFrameHost::GetFrameTreeNodeId() for background.
-  using FrameIDMap = std::unordered_map<content::GlobalRenderFrameHostId,
-                                        FrameInfo*,
-                                        content::GlobalRenderFrameHostIdHasher>;
-  FrameIDMap frame_id_map_;
-
-  // Map of global token to global ID.
-  using FrameTokenToIdMap = std::map<content::GlobalRenderFrameHostToken,
-                                     content::GlobalRenderFrameHostId>;
-  FrameTokenToIdMap frame_token_to_id_map_;
+  // Most tabs have just one frame. Keep entries inline in the index and
+  // never retain pointers to them across insertions or removals.
+  base::flat_map<content::GlobalRenderFrameHostId, FrameInfo> frames_;
+  base::flat_map<content::GlobalRenderFrameHostToken,
+                 content::GlobalRenderFrameHostId> frame_ids_;
 
   // The current main frame.
   CefRefPtr<CefFrameHostImpl> main_frame_;
