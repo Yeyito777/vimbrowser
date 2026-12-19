@@ -53,7 +53,6 @@ source_set("impl") {
     "//base",
     "//chrome/app:generated_resources",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/task_manager",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/prefs",
     "//chrome/common",

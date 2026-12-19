@@ -2494,12 +2494,6 @@ inline constexpr char kHardwareMediaKeyHandlingDescription[] =
     "Enables using media keys to control the active media session. This "
     "requires MediaSessionService to be enabled too";
 
-inline constexpr char kHeavyAdPrivacyMitigationsName[] =
-    "Heavy ad privacy mitigations";
-inline constexpr char kHeavyAdPrivacyMitigationsDescription[] =
-    "Enables privacy mitigations for the heavy ad intervention. Disabling "
-    "this makes the intervention deterministic. Defaults to enabled.";
-
 inline constexpr char kHideAimOmniboxEntrypointOnUserInputName[] =
     "AI Entrypoint Disabled on User Input";
 inline constexpr char kHideAimOmniboxEntrypointOnUserInputDescription[] =

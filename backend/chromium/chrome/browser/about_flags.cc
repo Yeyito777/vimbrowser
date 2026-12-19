@@ -54,7 +54,6 @@
 #include "chrome/browser/preloading/preloading_features.h"
 #include "chrome/browser/preloading/search_preload/search_preload_features.h"
 #include "chrome/browser/site_isolation/about_flags.h"
-#include "chrome/browser/task_manager/common/task_manager_features.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
 #include "chrome/browser/ui/omnibox/omnibox_next_features.h"
 #include "chrome/browser/ui/tabs/tab_group_home/constants.h"
@@ -92,7 +91,6 @@
 #include "components/feature_engagement/public/feature_constants.h"
 #include "components/feature_engagement/public/feature_list.h"
 #include "components/feed/feed_feature_list.h"
-#include "components/heavy_ad_intervention/heavy_ad_features.h"
 #include "components/history/core/browser/features.h"
 #include "components/history_clusters/core/config.h"
 #include "components/history_clusters/core/features.h"
@@ -102,7 +100,6 @@
 #include "components/language/core/common/language_experiments.h"
 #include "components/lens/buildflags.h"
 #include "components/lens/lens_features.h"
-#include "components/manta/features.h"
 #include "components/metrics/private_metrics/private_metrics_features.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "components/ntp_tiles/features.h"
@@ -159,7 +156,6 @@
 #include "components/touch_to_search/core/browser/public.h"
 #include "components/tracing/common/tracing_switches.h"
 #include "components/trusted_vault/features.h"
-#include "components/ui_devtools/switches.h"
 #include "components/variations/variations_switches.h"
 #include "components/version_info/channel.h"
 #include "components/version_info/version_info.h"
@@ -4627,11 +4623,6 @@ const FeatureEntry kFeatureEntries[] = {
 #endif
 
 
-    {"heavy-ad-privacy-mitigations",
-     flag_descriptions::kHeavyAdPrivacyMitigationsName,
-     flag_descriptions::kHeavyAdPrivacyMitigationsDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         heavy_ad_intervention::features::kHeavyAdPrivacyMitigations)},
 
 
 

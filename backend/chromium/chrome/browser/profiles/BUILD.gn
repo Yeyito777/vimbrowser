@@ -254,14 +254,12 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/contextual_tasks:ui",
     "//chrome/browser/custom_handlers",
     "//chrome/browser/data_sharing",
-    "//chrome/browser/dom_distiller",
     "//chrome/browser/domain_reliability",
     "//chrome/browser/engagement",
     "//chrome/browser/favicon",
     "//chrome/browser/feature_engagement",
     "//chrome/browser/file_system_access",
     "//chrome/browser/finds",
-    "//chrome/browser/heavy_ad_intervention",
     "//chrome/browser/history",
     "//chrome/browser/history_clusters",
     "//chrome/browser/history_embeddings",
@@ -319,7 +317,6 @@ source_set("profiles_extra_parts_impl") {
     "//components/commerce/core:feature_list",
     "//components/commerce/core:persisted_state_db_content_proto",
     "//components/enterprise/content",
-    "//components/manta",
     "//components/omnibox/browser",
     "//components/optimization_guide/core",
     "//components/permissions:permissions_common",
@@ -340,7 +337,6 @@ source_set("profiles_extra_parts_impl") {
   ]
 
   deps += [
-    "//chrome/browser/accessibility/tree_fixing:service",
     "//chrome/browser/apps/app_service",
     "//chrome/browser/badging",
     "//chrome/browser/device_api",
@@ -388,7 +384,6 @@ source_set("profiles_extra_parts_impl") {
     deps += [
       "//apps",
       "//chrome/browser/apps/platform_apps",
-      "//chrome/browser/apps/platform_apps/api",
       "//chrome/browser/extensions",
       "//chrome/browser/ui/web_applications",
       "//chrome/browser/web_applications",

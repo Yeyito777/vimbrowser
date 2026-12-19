@@ -649,13 +649,6 @@ void ToggleDevToolsWindow(BrowserWindowInterface* bwi,
                           DevToolsToggleAction action,
                           DevToolsOpenedByAction opened_by) {}
 
-bool CanOpenTaskManager() {
-  return {};
-}
-
-void OpenTaskManager(BrowserWindowInterface* bwi,
-                     task_manager::StartAction start_action) {}
-
 void OpenFeedbackDialog(BrowserWindowInterface* bwi,
                         feedback::FeedbackSource source,
                         const std::string& description_template,

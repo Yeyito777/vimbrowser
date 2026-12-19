@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/webui/top_chrome/webui_contents_wrapper.h"
 
 #include "chrome/browser/page_load_metrics/page_load_metrics_initialize.h"
-#include "chrome/browser/task_manager/web_contents_tags.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
 #include "chrome/browser/ui/webui/top_chrome/webui_contents_preload_manager.h"
@@ -103,8 +102,6 @@ WebUIContentsWrapper::WebUIContentsWrapper(const GURL& webui_url,
 
   PrefsTabHelper::CreateForWebContents(web_contents_.get());
   InitializePageLoadMetricsForWebContents(web_contents_.get());
-  task_manager::WebContentsTags::CreateForToolContents(web_contents_.get(),
-                                                       task_manager_string_id);
   if (site_engagement::SiteEngagementService::IsEnabled()) {
     site_engagement::SiteEngagementService::Helper::CreateForWebContents(
         web_contents_.get());

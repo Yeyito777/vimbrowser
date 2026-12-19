@@ -12,10 +12,8 @@
 #include "base/strings/string_util.h"
 #include "base/uuid.h"
 #include "components/dom_distiller/core/url_constants.h"
-#include "components/grit/components_resources.h"
 #include "crypto/sha2.h"
 #include "net/base/url_util.h"
-#include "ui/base/resource/resource_bundle.h"
 #include "url/gurl.h"
 #include "url/url_util.h"
 

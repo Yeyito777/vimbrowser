@@ -60,7 +60,6 @@
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
 #include "components/ssl_errors/error_info.h"
 #include "components/strings/grit/components_strings.h"
-#include "components/subresource_filter/core/browser/subresource_filter_features.h"
 #include "components/url_formatter/elide_url.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_thread.h"
@@ -1232,15 +1231,10 @@ bool PageInfo::ShouldShowPermission(
   // For the Clapper experiment Chrome should display NOTIFICATIONS
   // permission while it is being requested.
 
-  // Note |ContentSettingsType::ADS| will show up regardless of its default
-  // value when it has been activated on the current origin.
+  // vimbrowser: the subresource (ad) filter is removed, so the ADS setting is
+  // never shown.
   if (info.type == ContentSettingsType::ADS) {
-    if (!base::FeatureList::IsEnabled(
-            subresource_filter::kSafeBrowsingSubresourceFilter)) {
-      return false;
-    }
-
-    return delegate_->IsSubresourceFilterActivated(site_url_);
+    return false;
   }
 
   if (info.type == ContentSettingsType::GEOLOCATION) {

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=01e2c23789b382aa63fbdea20652404f8d3af9e4$
+// $hash=3ce0a6c745aef6259125ed8fd717287f1aa822f8$
 //
 
 
@@ -46,7 +46,6 @@
 #include "include/capi/cef_ssl_info_capi.h"
 #include "include/capi/cef_stream_capi.h"
 #include "include/capi/cef_task_capi.h"
-#include "include/capi/cef_task_manager_capi.h"
 #include "include/capi/cef_thread_capi.h"
 #include "include/capi/cef_trace_capi.h"
 #include "include/capi/cef_urlrequest_capi.h"
@@ -202,7 +201,6 @@ decltype(&cef_stream_writer_create_for_file) cef_stream_writer_create_for_file;
 decltype(&cef_stream_writer_create_for_handler) cef_stream_writer_create_for_handler;
 decltype(&cef_task_runner_get_for_current_thread) cef_task_runner_get_for_current_thread;
 decltype(&cef_task_runner_get_for_thread) cef_task_runner_get_for_thread;
-decltype(&cef_task_manager_get) cef_task_manager_get;
 decltype(&cef_thread_create) cef_thread_create;
 decltype(&cef_urlrequest_create) cef_urlrequest_create;
 decltype(&cef_v8_context_get_current_context) cef_v8_context_get_current_context;
@@ -452,7 +450,6 @@ INIT_ENTRY(cef_stream_writer_create_for_file);
 INIT_ENTRY(cef_stream_writer_create_for_handler);
 INIT_ENTRY(cef_task_runner_get_for_current_thread);
 INIT_ENTRY(cef_task_runner_get_for_thread);
-INIT_ENTRY(cef_task_manager_get);
 INIT_ENTRY(cef_thread_create);
 INIT_ENTRY(cef_urlrequest_create);
 INIT_ENTRY(cef_v8_context_get_current_context);
@@ -996,10 +993,6 @@ NO_SANITIZE("cfi-icall") struct _cef_task_runner_t* cef_task_runner_get_for_curr
 
 NO_SANITIZE("cfi-icall") struct _cef_task_runner_t* cef_task_runner_get_for_thread(cef_thread_id_t threadId) {
   return g_libcef_pointers.cef_task_runner_get_for_thread(threadId);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_task_manager_t* cef_task_manager_get() {
-  return g_libcef_pointers.cef_task_manager_get();
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_thread_t* cef_thread_create(const cef_string_t* display_name, cef_thread_priority_t priority, cef_message_loop_type_t message_loop_type, int stoppable, cef_com_init_mode_t com_init_mode) {

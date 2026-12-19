@@ -8,12 +8,8 @@
 #include <string>
 #include <utility>
 
-#include "base/functional/bind.h"
 #include "build/build_config.h"
 #include "build/buildflag.h"
-#include "chrome/browser/browser_process.h"
-#include "chrome/browser/heavy_ad_intervention/heavy_ad_service_factory.h"
-#include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/page_load_metrics/observers/bookmark_bar_page_load_metrics_observer.h"
 #include "chrome/browser/page_load_metrics/observers/captcha_metrics_observer.h"
 #include "chrome/browser/page_load_metrics/observers/chrome_gws_abandoned_page_load_metrics_observer.h"
@@ -49,7 +45,6 @@
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "components/page_load_metrics/browser/features.h"
 #include "components/page_load_metrics/browser/metrics_web_contents_observer.h"
-#include "components/page_load_metrics/browser/observers/ad_metrics/ads_page_load_metrics_observer.h"
 #include "components/page_load_metrics/browser/observers/paid_content_page_load_metrics_observer.h"
 #include "components/page_load_metrics/browser/observers/third_party_metrics_observer.h"
 #include "components/page_load_metrics/browser/observers/zstd_page_load_metrics_observer.h"
@@ -96,10 +91,6 @@ std::string_view GetNonTabWebUIName(content::BrowserContext* browser_context,
                                     const GURL& url) {
   CHECK(IsNonTabWebUI(browser_context, url));
   return TopChromeWebUIConfig::From(browser_context, url)->GetWebUIName();
-}
-
-std::string GetApplicationLocale() {
-  return g_browser_process->GetApplicationLocale();
 }
 
 class PageLoadMetricsEmbedder
@@ -215,23 +206,6 @@ void PageLoadMetricsEmbedder::RegisterObservers(
         std::make_unique<HttpsEngagementPageLoadMetricsObserver>(
             web_contents()->GetBrowserContext()));
     tracker->AddObserver(std::make_unique<ProtocolPageLoadMetricsObserver>());
-
-    bool is_in_foreground =
-        tracker->GetVisibilityTracker().currently_in_foreground();
-    std::unique_ptr<page_load_metrics::AdsPageLoadMetricsObserver>
-        ads_observer =
-            page_load_metrics::AdsPageLoadMetricsObserver::CreateIfNeeded(
-                tracker->GetWebContents(),
-                HeavyAdServiceFactory::GetForBrowserContext(
-                    tracker->GetWebContents()->GetBrowserContext()),
-                HistoryServiceFactory::GetForProfile(
-                    Profile::FromBrowserContext(
-                        web_contents()->GetBrowserContext()),
-                    ServiceAccessType::EXPLICIT_ACCESS),
-                base::BindRepeating(&GetApplicationLocale), is_in_foreground);
-    if (ads_observer) {
-      tracker->AddObserver(std::move(ads_observer));
-    }
 
     tracker->AddObserver(std::make_unique<ThirdPartyMetricsObserver>());
     tracker->AddObserver(

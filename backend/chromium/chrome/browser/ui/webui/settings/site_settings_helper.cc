@@ -32,7 +32,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/serial/serial_chooser_context.h"
 #include "chrome/browser/serial/serial_chooser_context_factory.h"
-#include "chrome/browser/subresource_filter/subresource_filter_profile_context_factory.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/url_identity.h"
 #include "chrome/browser/usb/usb_chooser_context.h"
@@ -59,9 +58,6 @@
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/strings/grit/privacy_sandbox_strings.h"
-#include "components/subresource_filter/content/browser/subresource_filter_content_settings_manager.h"
-#include "components/subresource_filter/content/browser/subresource_filter_profile_context.h"
-#include "components/subresource_filter/core/browser/subresource_filter_features.h"
 #include "components/url_formatter/elide_url.h"
 #include "components/url_formatter/url_formatter.h"
 #include "components/webapps/isolated_web_apps/scheme.h"
@@ -328,18 +324,8 @@ SiteSettingSource CalculateSiteSettingSource(
     return SiteSettingSource::kExtension;  // Source #5.
   }
 
-  if (content_type == ContentSettingsType::ADS &&
-      base::FeatureList::IsEnabled(
-          subresource_filter::kSafeBrowsingSubresourceFilter)) {
-    subresource_filter::SubresourceFilterContentSettingsManager*
-        settings_manager =
-            SubresourceFilterProfileContextFactory::GetForProfile(profile)
-                ->settings_manager();
-
-    if (settings_manager->GetSiteActivationFromMetadata(origin)) {
-      return SiteSettingSource::kAdsFilterBlocklist;  // Source #6.
-    }
-  }
+  // vimbrowser: no subresource (ad) filter, so kAdsFilterBlocklist (source #6)
+  // never applies.
 
   DCHECK_NE(SettingSource::kNone, info.source);
   if (info.source == SettingSource::kUser) {
@@ -442,9 +428,8 @@ SiteSettingSource GetSourceForChooserException(Profile* profile,
   content::PermissionResult permission_result(
       PermissionStatus::ASK, content::PermissionStatusSource::UNSPECIFIED);
 
-  // The |origin| parameter is only used for |ContentSettingsType::ADS| with
-  // the |kSafeBrowsingSubresourceFilter| feature flag enabled, so an empty GURL
-  // is used.
+  // vimbrowser: |origin| only mattered for the removed ad filter, so an empty
+  // GURL is used.
   SiteSettingSource calculated_source = CalculateSiteSettingSource(
       profile, content_type, /*origin=*/GURL(), info, permission_result);
   DCHECK(calculated_source == SiteSettingSource::kPolicy ||
@@ -608,11 +593,6 @@ std::vector<ContentSettingsType> GetVisiblePermissionCategories(
     if (base::FeatureList::IsEnabled(
             features::kWebBluetoothNewPermissionsBackend)) {
       base_types->push_back(ContentSettingsType::BLUETOOTH_GUARD);
-    }
-
-    if (base::FeatureList::IsEnabled(
-            subresource_filter::kSafeBrowsingSubresourceFilter)) {
-      base_types->push_back(ContentSettingsType::ADS);
     }
 
     if (base::FeatureList::IsEnabled(blink::features::kSpeakerSelection)) {

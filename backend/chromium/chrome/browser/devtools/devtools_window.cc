@@ -44,7 +44,6 @@
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/task_manager/web_contents_tags.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
@@ -1272,10 +1271,6 @@ DevToolsWindow::DevToolsWindow(
 
   event_forwarder_ = std::make_unique<DevToolsEventForwarder>(this);
 
-  // Tag the DevTools main WebContents with its TaskManager specific UserData
-  // so that it shows up in the task manager.
-  task_manager::WebContentsTags::CreateForDevToolsContents(main_web_contents_);
-
   std::vector<base::RepeatingCallback<void(DevToolsWindow*)>> copy(
       GetCreationCallbacks());
   for (const auto& callback : copy) {
@@ -1604,11 +1599,6 @@ void DevToolsWindow::WebContentsCreated(WebContents* source_contents,
       owned_toolbox_web_contents_.reset();
     }
     toolbox_web_contents_ = new_contents;
-
-    // Tag the DevTools toolbox WebContents with its TaskManager specific
-    // UserData so that it shows up in the task manager.
-    task_manager::WebContentsTags::CreateForDevToolsContents(
-        toolbox_web_contents_);
 
     // The toolbox holds a placeholder for the inspected WebContents. When the
     // placeholder is resized, a frame is requested. The inspected WebContents

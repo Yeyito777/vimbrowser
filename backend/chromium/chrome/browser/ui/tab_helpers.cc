@@ -72,12 +72,10 @@
 #include "chrome/browser/storage_access_api/storage_access_api_service_factory.h"
 #include "chrome/browser/storage_access_api/storage_access_api_service_impl.h"
 #include "chrome/browser/storage_access_api/storage_access_api_tab_helper.h"
-#include "chrome/browser/subresource_filter/chrome_content_subresource_filter_web_contents_helper_factory.h"
 #include "chrome/browser/supervised_user/supervised_user_navigation_observer.h"
 #include "chrome/browser/sync/sessions/sync_sessions_router_tab_helper.h"
 #include "chrome/browser/sync/sessions/sync_sessions_web_contents_router_factory.h"
 #include "chrome/browser/tab_contents/navigation_metrics_recorder.h"
-#include "chrome/browser/task_manager/web_contents_tags.h"
 #include "chrome/browser/tpcd/metadata/devtools_observer.h"
 #include "chrome/browser/trusted_vault/trusted_vault_encryption_keys_tab_helper.h"
 #include "chrome/browser/ui/find_bar/find_bar_state.h"
@@ -105,7 +103,6 @@
 #include "components/client_hints/browser/client_hints_web_contents_observer.h"
 #include "components/commerce/core/commerce_feature_list.h"
 #include "components/content_settings/browser/page_specific_content_settings.h"
-#include "components/dom_distiller/core/dom_distiller_features.h"
 #include "components/download/content/factory/navigation_monitor_factory.h"
 #include "components/download/content/public/download_navigation_observer.h"
 #include "components/enterprise/buildflags/buildflags.h"
@@ -265,8 +262,7 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   // ZoomController comes before common tab helpers.
   zoom::ZoomController::CreateForWebContents(web_contents);
 
-  // infobars::ContentInfoBarManager comes before common tab helpers since
-  // ChromeSubresourceFilterClient has it as a dependency.
+  // infobars::ContentInfoBarManager comes before common tab helpers.
   infobars::ContentInfoBarManager::CreateForWebContents(web_contents);
 
   Profile* profile =
@@ -290,7 +286,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   }
   ChainedBackNavigationTracker::CreateForWebContents(web_contents);
   chrome_browser_net::NetErrorTabHelper::CreateForWebContents(web_contents);
-  CreateSubresourceFilterWebContentsHelper(web_contents);
 #if BUILDFLAG(ENABLE_RLZ)
   ChromeRLZTrackerWebContentsObserver::CreateForWebContentsIfNeeded(
       web_contents);
@@ -347,8 +342,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   permissions::PermissionRequestManager::CreateForWebContents(web_contents);
   permissions::PermissionRecoverySuccessRateTracker::CreateForWebContents(
       web_contents);
-  // The PopupBlockerTabHelper has an implicit dependency on
-  // ChromeSubresourceFilterClient being available in its constructor.
   blocked_content::PopupBlockerTabHelper::CreateForWebContents(web_contents);
   blocked_content::PopupOpenerTabHelper::CreateForWebContents(
       web_contents, base::DefaultTickClock::GetInstance(),

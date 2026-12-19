@@ -29,13 +29,11 @@
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate_factory.h"
 #include "chrome/browser/client_hints/client_hints_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
-#include "chrome/browser/dom_distiller/profile_utils.h"
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
 #include "chrome/browser/download/download_core_service.h"
 #include "chrome/browser/download/download_core_service_factory.h"
 #include "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_context_factory.h"
-#include "chrome/browser/heavy_ad_intervention/heavy_ad_service_factory.h"
 #include "chrome/browser/origin_trials/origin_trials_factory.h"
 #include "chrome/browser/permissions/permission_manager_factory.h"
 #include "chrome/browser/prefs/browser_prefs.h"
@@ -63,7 +61,6 @@
 #include "components/background_sync/background_sync_controller_impl.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/guest_view/buildflags/buildflags.h"
-#include "components/heavy_ad_intervention/heavy_ad_service.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
 #include "components/keyed_service/core/simple_dependency_manager.h"
 #include "components/keyed_service/core/simple_key_map.h"
@@ -195,23 +192,12 @@ void OffTheRecordProfileImpl::Init() {
   ChromePluginServiceFilter::GetInstance()->RegisterProfile(this);
 #endif
 
-  // The DomDistillerViewerSource is not a normal WebUI so it must be registered
-  // as a URLDataSource early.
-  dom_distiller::RegisterViewerSource(this);
-
   // AccessibilityLabelsService has a default prefs behavior in incognito.
   AccessibilityLabelsService::InitOffTheRecordPrefs(this);
 
   // To avoid using any server-side tree fixing service, it is disabled in
   // Incognito profiles.
   tree_fixing::InitOffTheRecordPrefs(this);
-
-  // The ad service might not be available for some irregular profiles, like the
-  // System Profile.
-  if (heavy_ad_intervention::HeavyAdService* heavy_ad_service =
-          HeavyAdServiceFactory::GetForBrowserContext(this)) {
-    heavy_ad_service->InitializeOffTheRecord();
-  }
 
   key_->SetProtoDatabaseProvider(
       GetDefaultStoragePartition()->GetProtoDatabaseProvider());

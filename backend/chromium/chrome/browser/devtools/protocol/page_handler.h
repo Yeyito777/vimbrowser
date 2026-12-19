@@ -38,8 +38,6 @@ class PageHandler : public protocol::Page::Backend {
 
   ~PageHandler() override;
 
-  void ToggleAdBlocking(bool enabled);
-
   // Page::Backend:
   protocol::Response Enable(
       std::optional<bool> enable_file_chooser_opened_event) override;

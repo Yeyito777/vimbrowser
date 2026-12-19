@@ -10,7 +10,6 @@
 #include "base/command_line.h"
 #include "components/blocked_content/popup_blocker_tab_helper.h"
 #include "components/blocked_content/popup_navigation_delegate.h"
-#include "components/blocked_content/safe_browsing_triggered_popup_blocker.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/embedder_support/switches.h"
@@ -80,14 +79,8 @@ PopupBlockType ShouldBlockPopup(content::WebContents* web_contents,
           blink::mojom::TriggeringEventInfo::kFromUntrustedEvent) {
     return PopupBlockType::kNotBlocked;
   }
-
-  auto* safe_browsing_blocker =
-      SafeBrowsingTriggeredPopupBlocker::FromWebContents(web_contents);
-  if (safe_browsing_blocker &&
-      safe_browsing_blocker->ShouldApplyAbusivePopupBlocker(
-          GetSourcePageForPopup(open_url_params, web_contents))) {
-    return PopupBlockType::kAbusive;
-  }
+  // vimbrowser: no Safe Browsing triggered abusive-site popup blocker (it was
+  // driven by the removed subresource filter).
   return PopupBlockType::kNotBlocked;
 }
 

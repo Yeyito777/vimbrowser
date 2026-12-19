@@ -36,7 +36,6 @@
 #include "chrome/browser/search_engines/ui_thread_search_terms_data.h"
 #include "chrome/browser/serial/serial_chooser_context.h"
 #include "chrome/browser/serial/serial_chooser_context_factory.h"
-#include "chrome/browser/subresource_filter/subresource_filter_profile_context_factory.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/hats/hats_service.h"
 #include "chrome/browser/ui/hats/hats_service_factory.h"
@@ -68,8 +67,6 @@
 #include "components/permissions/resolvers/permission_prompt_options.h"
 #include "components/prefs/pref_service.h"
 #include "components/site_engagement/content/site_engagement_service.h"
-#include "components/subresource_filter/content/browser/subresource_filter_content_settings_manager.h"
-#include "components/subresource_filter/content/browser/subresource_filter_profile_context.h"
 #include "components/unified_consent/pref_names.h"
 #include "components/version_info/version_info.h"
 #include "content/public/browser/navigation_controller.h"
@@ -170,15 +167,6 @@ ChromePermissionsClient::GetCookieSettings(
     content::BrowserContext* browser_context) {
   return CookieSettingsFactory::GetForProfile(
       Profile::FromBrowserContext(browser_context));
-}
-
-bool ChromePermissionsClient::IsSubresourceFilterActivated(
-    content::BrowserContext* browser_context,
-    const GURL& url) {
-  return SubresourceFilterProfileContextFactory::GetForProfile(
-             Profile::FromBrowserContext(browser_context))
-      ->settings_manager()
-      ->GetSiteActivationFromMetadata(url);
 }
 
 permissions::ObjectPermissionContextBase*

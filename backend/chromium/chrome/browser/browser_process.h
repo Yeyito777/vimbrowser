@@ -73,10 +73,6 @@ namespace signin {
 class ActivePrimaryAccountsMetricsRecorder;
 }
 
-namespace subresource_filter {
-class RulesetService;
-}
-
 namespace supervised_user {
 class DeviceParentalControls;
 }  // namespace supervised_user
@@ -246,11 +242,6 @@ class BrowserProcess {
   // Returns the SafeBrowsing service.
   virtual safe_browsing::SafeBrowsingService* safe_browsing_service() = 0;
 #endif
-
-  // Returns the service providing versioned storage for rules used by the Safe
-  // Browsing subresource filter.
-  virtual subresource_filter::RulesetService*
-  subresource_filter_ruleset_service() = 0;
 
   // Returns the StartupData which owns any pre-created objects in //chrome
   // before the full browser starts.

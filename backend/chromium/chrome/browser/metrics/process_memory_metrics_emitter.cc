@@ -39,7 +39,6 @@
 #include "components/performance_manager/public/graph/page_node.h"
 #include "components/performance_manager/public/graph/process_node.h"
 #include "components/performance_manager/public/performance_manager.h"
-#include "components/services/paint_preview_compositor/public/mojom/paint_preview_compositor.mojom.h"
 #include "content/public/browser/audio_service_info.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/common/content_switches.h"
@@ -1429,10 +1428,6 @@ void ProcessMemoryMetricsEmitter::ReceivedMemoryDump(
         } else if (pmd.service_name() ==
                    network::mojom::NetworkService::Name_) {
           ptype = HistogramProcessType::kNetworkService;
-        } else if (pmd.service_name() ==
-                   paint_preview::mojom::PaintPreviewCompositorCollection::
-                       Name_) {
-          ptype = HistogramProcessType::kPaintPreviewCompositor;
         } else {
           ptype = HistogramProcessType::kUtility;
         }

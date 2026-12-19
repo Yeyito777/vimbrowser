@@ -14,7 +14,6 @@
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "chrome/browser/devtools/devtools_toggle_action.h"
-#include "chrome/browser/task_manager/task_manager_metrics_recorder.h"
 #include "chrome/browser/ui/chrome_pages.h"
 #include "chrome/browser/ui/tabs/tab_enums.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
@@ -269,12 +268,6 @@ void FocusWebContentsPane(Browser* browser);
 void ToggleDevToolsWindow(BrowserWindowInterface* bwi,
                           DevToolsToggleAction action,
                           DevToolsOpenedByAction opened_by);
-bool CanOpenTaskManager();
-// Opens task manager UI. Note that |browser| can be nullptr as input.
-// StartAction denotes which location the task manager UI was started from.
-void OpenTaskManager(
-    BrowserWindowInterface* bwi,
-    task_manager::StartAction start_action = task_manager::StartAction::kOther);
 void OpenFeedbackDialog(BrowserWindowInterface* bwi,
                         feedback::FeedbackSource source,
                         const std::string& description_template = std::string(),

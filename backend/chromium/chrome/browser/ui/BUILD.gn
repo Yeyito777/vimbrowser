@@ -163,7 +163,6 @@ static_library("ui") {
     "//chrome/browser/headless",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/search",
-    "//chrome/browser/task_manager",
     "//chrome/browser/ui/dialogs",
     "//chrome/browser/ui/tabs:tab_enums",
     "//chrome/browser/ui/webui/omnibox/aim_eligibility",
@@ -273,9 +272,6 @@ static_library("ui") {
     "//chrome/browser/status_icons",
     "//chrome/browser/storage_access_api",
     "//chrome/browser/sync",
-    "//chrome/browser/task_manager:impl",
-    "//chrome/browser/task_manager/common",
-    "//chrome/browser/task_manager/common:impl",
     "//chrome/browser/ui/blocked_content",
     "//chrome/browser/ui/blocked_content:impl",
     "//chrome/browser/ui/bluetooth",
@@ -358,7 +354,6 @@ static_library("ui") {
     "//components/data_sharing/public",
     "//components/device_event_log",
     "//components/device_signals/core/browser",
-    "//components/dom_distiller/content/browser",
     "//components/domain_reliability",
     "//components/download/content/factory",
     "//components/download/content/public",
@@ -467,15 +462,12 @@ static_library("ui") {
     "//components/site_engagement/core/mojom:mojo_bindings",
     "//components/startup_metric_utils",
     "//components/strings",
-    "//components/subresource_filter/content/browser",
-    "//components/subresource_filter/core/browser",
     "//components/supervised_user/core/browser",
     "//components/sync",
     "//components/sync_preferences",
     "//components/sync_sessions",
     "//components/tab_groups",
     "//components/tracing:tracing_config",
-    "//components/ui_devtools",
     "//components/ukm",
     "//components/ukm/content",
     "//components/undo",
@@ -623,7 +615,6 @@ static_library("ui") {
     "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/prefs:impl",
 
-    "//chrome/browser/task_manager:impl",
 
     # TODO(crbug.com/364667551): includes //c/b/about_flags.h and other sources
     # from //chrome/browser/ui/webui, which are not modularized yet.
@@ -884,7 +875,6 @@ static_library("ui") {
     "//chrome/browser/ui/tabs/organization:impl",
     "//chrome/browser/ui/tabs/saved_tab_groups",
     "//chrome/browser/ui/tabs/saved_tab_groups:impl",
-    "//chrome/browser/ui/task_manager",
     "//chrome/browser/ui/thumbnails",
     "//chrome/browser/ui/waap:window_metrics_manager",
     "//chrome/browser/ui/web_applications",
@@ -1022,15 +1012,10 @@ static_library("ui") {
     "//components/history_embeddings/content",
     "//components/history_embeddings/core",
     "//components/keep_alive_registry",
-    "//components/manta",
-    "//components/manta/proto",
     "//components/media_effects",
     "//components/network_session_configurator/common",
     "//components/omnibox/browser:mojo_bindings",
     "//components/page_load_metrics/browser",
-    "//components/paint_preview/browser",
-    "//components/paint_preview/common",
-    "//components/paint_preview/public",
     "//components/performance_manager:site_data_proto",
     "//components/policy/core/common:common_constants",
     "//components/private_ai",
@@ -1250,7 +1235,6 @@ static_library("ui") {
     deps += [
       "//chrome/browser/web_applications/extensions",
       "//google_apis/common",
-      "//google_apis/drive",
     ]
   }
 
@@ -1268,10 +1252,6 @@ static_library("ui") {
       "webui/devtools/devtools_ui_data_source.cc",
       "webui/devtools/devtools_ui_data_source.h",
     ]
-  }
-
-  if (enable_paint_preview) {
-    deps += [ "//components/paint_preview/browser" ]
   }
 
   if (enable_extensions) {
@@ -2219,10 +2199,6 @@ static_library("ui") {
       "views/tabs/vertical/vertical_tab_strip_controller.h",
       "views/tabs/window_finder.h",
       "views/tabs/z_orderable_tab_container_element.h",
-      "views/task_manager_search_bar_view.cc",
-      "views/task_manager_search_bar_view.h",
-      "views/task_manager_view.cc",
-      "views/task_manager_view.h",
       "views/theme_copying_widget.cc",
       "views/theme_copying_widget.h",
       "views/title_origin_label.cc",
@@ -2380,7 +2356,6 @@ static_library("ui") {
       "//components/prefs",
       "//components/services/app_service",
       "//components/soda:constants",
-      "//components/ui_devtools/views",
       "//components/user_education/views",
       "//device/vr/buildflags",
       "//services/data_decoder/public/cpp",
@@ -2663,7 +2638,6 @@ static_library("ui") {
       "//apps",
       "//chrome/browser/apps:icon_standardizer",
       "//chrome/browser/apps/platform_apps",
-      "//chrome/browser/apps/platform_apps/api",
       "//chrome/browser/extensions/api/omnibox",
       "//chrome/browser/policy:policy_util",
       "//chrome/browser/profiles",
@@ -2675,7 +2649,6 @@ static_library("ui") {
       "//chrome/browser/web_applications/app_service",
       "//chrome/browser/web_share_target",
       "//chrome/common/extensions/api",
-      "//components/drive",
       "//components/guest_view/browser",
       "//extensions/browser",
       "//extensions/browser/api/management",
@@ -2690,7 +2663,6 @@ static_library("ui") {
     # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
     allow_circular_includes_from += [
       "//chrome/browser/apps/platform_apps",
-      "//chrome/browser/apps/platform_apps/api",
     ]
 
     sources += [

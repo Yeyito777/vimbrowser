@@ -41,8 +41,6 @@
 #include "components/captive_portal/core/buildflags.h"
 #include "components/contextual_tasks/public/features.h"
 #include "components/custom_handlers/protocol_handler_navigation_throttle.h"
-#include "components/dom_distiller/content/browser/distiller_page_web_contents.h"
-#include "components/dom_distiller/content/browser/distiller_referrer_throttle.h"
 #include "components/dom_distiller/core/url_constants.h"
 #include "components/dom_distiller/core/url_utils.h"
 #include "components/error_page/content/browser/net_error_auto_reloader.h"
@@ -59,7 +57,6 @@
 #include "components/security_interstitials/content/insecure_form_navigation_throttle.h"
 #include "components/security_interstitials/content/ssl_error_handler.h"
 #include "components/security_interstitials/content/ssl_error_navigation_throttle.h"
-#include "components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.h"
 #include "components/tabs/public/tab_interface.h"
 #include "components/user_prefs/user_prefs.h"
 #include "content/public/browser/navigation_handle.h"
@@ -297,12 +294,6 @@ void CreateAndAddChromeThrottlesForNavigation(
   SupervisedUserGoogleAuthNavigationThrottle::MaybeCreateAndAdd(registry);
   supervised_user::ClassifyUrlNavigationThrottle::MaybeCreateAndAdd(registry);
 
-  if (auto* throttle_manager =
-          subresource_filter::ContentSubresourceFilterThrottleManager::
-              FromNavigationHandle(handle)) {
-    throttle_manager->MaybeCreateAndAddNavigationThrottles(registry);
-  }
-
   LookalikeUrlNavigationThrottle::MaybeCreateAndAdd(registry);
 
   PDFIFrameNavigationThrottle::MaybeCreateAndAdd(registry);
@@ -475,11 +466,5 @@ void CreateAndAddChromeThrottlesForNavigation(
   data_sharing::DataSharingNavigationThrottle::MaybeCreateAndAdd(registry);
 
   web_app::IsolatedWebAppThrottle::MaybeCreateAndAdd(registry);
-
-
-  dom_distiller::DistillerPageWebContents::MaybeCreateAndAddNavigationThrottle(
-      registry);
-
-  dom_distiller::DistillerReferrerThrottle::MaybeCreateAndAdd(registry);
 
 }

@@ -726,7 +726,6 @@ source_set("extensions") {
     public_deps += [
       "//chrome/browser:browser_public_dependencies",
       "//chrome/browser/extensions/api:api_registration",
-      "//chrome/browser/task_manager",
       "//chrome/browser/ui:browser_list",
       "//chrome/browser/ui:browser_tab_strip",
       "//chrome/browser/ui/bookmarks",
@@ -827,7 +826,6 @@ source_set("extensions") {
       "//components/device_signals/core/common",
       "//components/dom_distiller/core",
       "//components/download/public/common:public",
-      "//components/drive",
       "//components/embedder_support:user_agent",
       "//components/enterprise",
       "//components/enterprise/buildflags",
@@ -1054,7 +1052,6 @@ source_set("chrome_extensions_browser_client") {
     "//chrome/browser/prefetch",
     "//chrome/browser/profiles/keep_alive",
     "//chrome/browser/safe_browsing",
-    "//chrome/browser/task_manager",
     "//chrome/browser/ui",
     "//chrome/browser/usb",
     "//components/content_settings/core/browser",

@@ -61,10 +61,6 @@ namespace chrome {
 class WebRtcLoggingAgentImpl;
 }  // namespace chrome
 
-namespace subresource_filter {
-class UnverifiedRulesetDealer;
-}
-
 namespace url {
 class Origin;
 }
@@ -251,8 +247,6 @@ class ChromeContentRendererClient
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   std::unique_ptr<SpellCheck> spellcheck_;
 #endif
-  std::unique_ptr<subresource_filter::UnverifiedRulesetDealer>
-      subresource_filter_ruleset_dealer_;
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   std::unique_ptr<safe_browsing::PhishingModelSetterImpl>
       phishing_model_setter_;

@@ -40,8 +40,6 @@ class WebContents;
 
 namespace page_content_annotations {
 
-class PageContentScreenshotService;
-
 enum class ScreenshotIframeRedactionScope {
   // No redaction.
   kNone,
@@ -278,10 +276,6 @@ class FetchPageProgressListener {
 using FetchPageContextResultCallback =
     base::OnceCallback<void(FetchPageContextResultCallbackArg)>;
 
-using GetScreenshotServiceCallback =
-    base::RepeatingCallback<PageContentScreenshotService*(
-        content::BrowserContext*)>;
-
 // Encodes a screenshot according to the enabled feature flags.
 std::optional<std::vector<uint8_t>> EncodeScreenshot(const SkBitmap& bitmap,
     const std::optional<ScreenshotOptions::ScreenshotCollectionOptions>&
@@ -291,7 +285,6 @@ std::optional<std::vector<uint8_t>> EncodeScreenshot(const SkBitmap& bitmap,
 class PageContextFetcher : public content::WebContentsObserver {
  public:
   explicit PageContextFetcher(
-      GetScreenshotServiceCallback get_screenshot_service_callback,
       std::unique_ptr<FetchPageProgressListener> progress_listener);
   ~PageContextFetcher() override;
 
@@ -344,7 +337,6 @@ class PageContextFetcher : public content::WebContentsObserver {
 
   base::WeakPtr<PageContextFetcher> GetWeakPtr();
 
-  const GetScreenshotServiceCallback get_screenshot_service_callback_;
   FetchPageContextResultCallback callback_;
 
   uint32_t inner_text_bytes_limit_ = 0;

@@ -187,8 +187,6 @@ class BrowserProcessImpl : public BrowserProcess,
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   safe_browsing::SafeBrowsingService* safe_browsing_service() override;
 #endif
-  subresource_filter::RulesetService* subresource_filter_ruleset_service()
-      override;
 
   StartupData* startup_data() override;
 
@@ -234,8 +232,6 @@ class BrowserProcessImpl : public BrowserProcess,
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   void CreateSafeBrowsingService();
 #endif
-  void CreateSubresourceFilterRulesetService();
-  void CreateFingerprintingProtectionRulesetService();
   void CreateOptimizationGuideService();
   void CreateStatusTray();
   void CreateBackgroundModeManager();
@@ -334,10 +330,6 @@ class BrowserProcessImpl : public BrowserProcess,
   bool created_safe_browsing_service_ = false;
   scoped_refptr<safe_browsing::SafeBrowsingService> safe_browsing_service_;
 #endif
-
-  bool created_subresource_filter_ruleset_service_ = false;
-  std::unique_ptr<subresource_filter::RulesetService>
-      subresource_filter_ruleset_service_;
 
   bool shutting_down_ = false;
 

@@ -79,10 +79,6 @@
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/continuous_search/renderer/search_result_extractor_impl.h"
 #include "components/country_codes/country_codes.h"
-#include "components/dom_distiller/content/renderer/distillability_agent.h"
-#include "components/dom_distiller/content/renderer/distiller_js_render_frame_observer.h"
-#include "components/dom_distiller/core/dom_distiller_features.h"
-#include "components/dom_distiller/core/dom_distiller_switches.h"
 #include "components/dom_distiller/core/url_constants.h"
 #include "components/error_page/common/error.h"
 #include "components/error_page/common/localized_error.h"
@@ -110,9 +106,6 @@
 #include "components/sampling_profiler/thread_profiler.h"
 #include "components/security_interstitials/content/renderer/security_interstitial_page_controller_delegate_impl.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
-#include "components/subresource_filter/content/renderer/subresource_filter_agent.h"
-#include "components/subresource_filter/content/renderer/unverified_ruleset_dealer.h"
-#include "components/subresource_filter/core/common/common_features.h"
 #include "components/surface_embed/buildflags/buildflags.h"
 #include "components/variations/net/variations_http_headers.h"
 #include "components/variations/variations_switches.h"
@@ -225,9 +218,6 @@
 #include "printing/metafile_agent.h"  // nogncheck
 #endif
 
-#if BUILDFLAG(ENABLE_PAINT_PREVIEW)
-#include "components/paint_preview/renderer/paint_preview_recorder_impl.h"  // nogncheck
-#endif
 
 #if BUILDFLAG(ENABLE_SURFACE_EMBED)
 #include "components/surface_embed/common/features.h"
@@ -384,16 +374,12 @@ void ChromeContentRendererClient::RenderThreadStarted() {
     InitSpellCheck();
 #endif
 
-  subresource_filter_ruleset_dealer_ =
-      std::make_unique<subresource_filter::UnverifiedRulesetDealer>();
-
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   phishing_model_setter_ =
       std::make_unique<safe_browsing::PhishingModelSetterImpl>();
 #endif
 
   thread->AddObserver(chrome_observer_.get());
-  thread->AddObserver(subresource_filter_ruleset_dealer_.get());
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   thread->AddObserver(phishing_model_setter_.get());
 #endif
@@ -571,9 +557,6 @@ void ChromeContentRendererClient::RenderFrameCreated(
       render_frame, std::make_unique<ChromePrintRenderFrameHelperDelegate>());
 #endif
 
-#if BUILDFLAG(ENABLE_PAINT_PREVIEW)
-  new paint_preview::PaintPreviewRecorderImpl(render_frame);
-#endif
 
 
   TrustedVaultEncryptionKeysExtension::Create(render_frame);
@@ -609,16 +592,6 @@ void ChromeContentRendererClient::RenderFrameCreated(
     }
   }
 
-  // Set up a render frame observer to test if this page is a distiller page.
-  new dom_distiller::DistillerJsRenderFrameObserver(
-      render_frame, ISOLATED_WORLD_ID_CHROME_INTERNAL);
-
-  if (dom_distiller::ShouldStartDistillabilityService()) {
-    // Create DistillabilityAgent to send distillability updates to
-    // DistillabilityDriver in the browser process.
-    new dom_distiller::DistillabilityAgent(render_frame, DCHECK_IS_ON());
-  }
-
   blink::AssociatedInterfaceRegistry* associated_interfaces =
       render_frame_observer->associated_interfaces();
 
@@ -640,15 +613,6 @@ void ChromeContentRendererClient::RenderFrameCreated(
 
   // Owned by |render_frame|.
   new page_load_metrics::MetricsRenderFrameObserver(render_frame);
-  // There is no render thread, thus no UnverifiedRulesetDealer in
-  // ChromeRenderViewTests.
-  if (subresource_filter_ruleset_dealer_) {
-    auto* subresource_filter_agent =
-        new subresource_filter::SubresourceFilterAgent(
-            render_frame, subresource_filter_ruleset_dealer_.get());
-    subresource_filter_agent->Initialize();
-  }
-
   if (process_state::IsInstantProcess() && render_frame->IsMainFrame()) {
     new SearchBox(render_frame);
   }
@@ -1304,8 +1268,8 @@ void ChromeContentRendererClient::
   blink::WebRuntimeFeatures::EnableWebShare(true);
 #endif
 
-  if (base::FeatureList::IsEnabled(subresource_filter::kAdTagging))
-    blink::WebRuntimeFeatures::EnableAdTagging(true);
+  // vimbrowser: no ad tagging; the subresource filter and the ad metrics that
+  // consumed the tags are removed.
 
   if (IsStandaloneContentExtensionProcess()) {
     // These Web API features are exposed in extensions.

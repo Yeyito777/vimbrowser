@@ -13,7 +13,6 @@
 #include "chrome/browser/accessibility/accessibility_labels_service.h"
 #include "chrome/browser/accessibility/accessibility_labels_service_factory.h"
 #include "chrome/browser/buildflags.h"
-#include "chrome/browser/dom_distiller/dom_distiller_service_factory.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
@@ -27,11 +26,6 @@
 #include "chrome/browser/ui/search_engines/search_engine_tab_helper.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
-#include "components/dom_distiller/content/browser/distillability_driver.h"
-#include "components/dom_distiller/content/browser/distiller_javascript_service_impl.h"
-#include "components/dom_distiller/content/common/mojom/distillability_service.mojom.h"
-#include "components/dom_distiller/content/common/mojom/distiller_javascript_service.mojom.h"
-#include "components/dom_distiller/core/dom_distiller_service.h"
 #include "components/language_detection/content/common/language_detection.mojom.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_processor_impl.h"
@@ -139,47 +133,6 @@ void BindImageAnnotator(
       Profile::FromBrowserContext(
           frame_host->GetProcess()->GetBrowserContext()))
       ->BindImageAnnotator(std::move(receiver));
-}
-
-void BindDistillabilityService(
-    content::RenderFrameHost* const frame_host,
-    mojo::PendingReceiver<dom_distiller::mojom::DistillabilityService>
-        receiver) {
-  auto* web_contents = content::WebContents::FromRenderFrameHost(frame_host);
-  if (!web_contents) {
-    return;
-  }
-
-  dom_distiller::DistillabilityDriver* driver =
-      dom_distiller::DistillabilityDriver::FromWebContents(web_contents);
-  if (!driver) {
-    return;
-  }
-  driver->SetIsSecureCallback(
-      base::BindRepeating([](content::WebContents* contents) {
-        // SecurityStateTabHelper uses chrome-specific
-        // GetVisibleSecurityState to determine if a page is SECURE.
-        return SecurityStateTabHelper::FromWebContents(contents)
-                   ->GetSecurityLevel() ==
-               security_state::SecurityLevel::SECURE;
-      }));
-  driver->CreateDistillabilityService(std::move(receiver));
-}
-
-void BindDistillerJavaScriptService(
-    content::RenderFrameHost* const frame_host,
-    mojo::PendingReceiver<dom_distiller::mojom::DistillerJavaScriptService>
-        receiver) {
-  auto* web_contents = content::WebContents::FromRenderFrameHost(frame_host);
-  if (!web_contents) {
-    return;
-  }
-
-  dom_distiller::DomDistillerService* dom_distiller_service =
-      dom_distiller::DomDistillerServiceFactory::GetForBrowserContext(
-          web_contents->GetBrowserContext());
-  CreateDistillerJavaScriptService(dom_distiller_service->GetWeakPtr(),
-                                   std::move(receiver));
 }
 
 void BindNoStatePrefetchCanceler(
@@ -292,12 +245,6 @@ void PopulateChromeFrameBinders(
 
   map->Add<blink::mojom::LCPCriticalPathPredictorHost>(
       &predictors::LCPCriticalPathPredictorHost::Create);
-
-  map->Add<dom_distiller::mojom::DistillabilityService>(
-      &BindDistillabilityService);
-
-  map->Add<dom_distiller::mojom::DistillerJavaScriptService>(
-      &BindDistillerJavaScriptService);
 
   map->Add<prerender::mojom::NoStatePrefetchCanceler>(
       &BindNoStatePrefetchCanceler);

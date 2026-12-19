@@ -24,8 +24,6 @@
 #include "base/time/time.h"
 #include "base/values.h"
 #include "components/google/core/common/google_util.h"
-#include "components/manta/anchovy/anchovy_requests.h"
-#include "components/manta/manta_status.h"
 #include "net/base/load_flags.h"
 #include "net/base/net_errors.h"
 #include "net/http/http_response_headers.h"
@@ -504,31 +502,6 @@ std::map<std::string, mojom::AnnotateImageResultPtr> UnpackJsonResponse(
   return out;
 }
 
-mojom::AnnotationPtr CreateAnnotationFromMantaResponse(
-    const base::DictValue& result_data) {
-  auto* text = result_data.FindString("text");
-  CHECK(text);
-
-  auto* type = result_data.FindString("type");
-  CHECK(type);
-  auto score = result_data.FindDouble("score");
-  CHECK(score.has_value());
-
-  std::optional<mojom::AnnotationType> annotation_type;
-
-  if (auto itr = annotation_types().find(*type);
-      itr != annotation_types().end()) {
-    annotation_type = itr->second;
-  }
-
-  CHECK(annotation_type.has_value());
-
-  auto annotation =
-      mojom::Annotation::New(annotation_type.value(), score.value(), *text);
-
-  return annotation;
-}
-
 }  // namespace
 
 constexpr char Annotator::kGoogApiKeyHeader[];
@@ -573,10 +546,8 @@ Annotator::Annotator(
     const int batch_size,
     const double min_ocr_confidence,
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
-    std::unique_ptr<manta::AnchovyProvider> anchovy_provider,
     std::unique_ptr<Client> client)
-    : anchovy_provider_(std::move(anchovy_provider)),
-      client_(std::move(client)),
+    : client_(std::move(client)),
       url_loader_factory_(std::move(url_loader_factory)),
       pixels_server_url_(std::move(pixels_server_url)),
       langs_server_url_(std::move(langs_server_url)),
@@ -827,124 +798,26 @@ void Annotator::SendRequestBatchToServer() {
       std::min<size_t>(server_request_queue_.size(), batch_size_);
   const auto end = server_request_queue_.end();
 
-  // Use anchovy if the flag is enabled.
-
-  if (features::IsImageDescriptionsAlternateRoutingEnabled()) {
-    CHECK(anchovy_provider_);
-    // The set of (source ID, desc lang) pairs relevant for this request.
-    std::set<RequestKey> request_keys;
-    for (std::deque<ServerRequestInfo>::iterator it = begin; it != end; it++) {
-      RequestKey key = {it->source_id, it->desc_lang_tag};
-      request_keys.insert(key);
-      manta::anchovy::ImageDescriptionRequest request = {
-          it->source_id, it->desc_lang_tag, it->image_bytes};
-      const auto now = base::Time::Now();
-      anchovy_provider_->GetImageDescription(
-          request, GetTrafficAnnotation(),
-          base::BindOnce(&Annotator::OnMantaResponseReceived,
-                         weak_factory_.GetWeakPtr(), key, now));
-    }
-  } else {
-    // The set of (source ID, desc lang) pairs relevant for this request.
-    std::set<RequestKey> request_keys;
-    for (std::deque<ServerRequestInfo>::iterator it = begin; it != end; it++) {
-      request_keys.insert({it->source_id, it->desc_lang_tag});
-    }
-
-    // Kick off server communication.
-    std::unique_ptr<network::SimpleURLLoader> url_loader =
-        MakeRequestLoader(pixels_server_url_, api_key_);
-    url_loader->AttachStringForUpload(FormatJsonRequest(begin, end),
-                                      "application/json");
-    ongoing_server_requests_.push_back(std::move(url_loader));
-    ongoing_server_requests_.back()->DownloadToString(
-        url_loader_factory_.get(),
-        base::BindOnce(&Annotator::OnServerResponseReceived,
-                       weak_factory_.GetWeakPtr(), request_keys,
-                       --ongoing_server_requests_.end()),
-        kImageAnnotationMaxResponseSize);
+  // The set of (source ID, desc lang) pairs relevant for this request.
+  std::set<RequestKey> request_keys;
+  for (std::deque<ServerRequestInfo>::iterator it = begin; it != end; it++) {
+    request_keys.insert({it->source_id, it->desc_lang_tag});
   }
+
+  // Kick off server communication.
+  std::unique_ptr<network::SimpleURLLoader> url_loader =
+      MakeRequestLoader(pixels_server_url_, api_key_);
+  url_loader->AttachStringForUpload(FormatJsonRequest(begin, end),
+                                    "application/json");
+  ongoing_server_requests_.push_back(std::move(url_loader));
+  ongoing_server_requests_.back()->DownloadToString(
+      url_loader_factory_.get(),
+      base::BindOnce(&Annotator::OnServerResponseReceived,
+                     weak_factory_.GetWeakPtr(), request_keys,
+                     --ongoing_server_requests_.end()),
+      kImageAnnotationMaxResponseSize);
 
   server_request_queue_.erase(begin, end);
-}
-
-void Annotator::OnMantaResponseReceived(const RequestKey& request_key,
-                                        const base::Time request_time,
-                                        base::DictValue dict,
-                                        manta::MantaStatus status) {
-  const auto now = base::Time::Now();
-  const auto delta = now - request_time;
-  ReportServerLatency(delta);
-
-  if (dict.empty()) {
-    ProcessResult(request_key, {});
-    return;
-  }
-
-  auto* results_list = dict.FindList("results");
-
-  if (!results_list || results_list->size() == 0) {
-    ProcessResult(request_key, {});
-    return;
-  }
-
-  if (status.status_code == manta::MantaStatusCode::kOk) {
-    // Find the result with the best score.
-    base::DictValue* best = nullptr;
-    std::optional<double> best_score;
-
-    // Store OCR values separately.
-    base::DictValue* best_ocr = nullptr;
-    std::optional<double> best_ocr_score;
-
-    for (auto& result : *results_list) {
-      auto* result_dict = result.GetIfDict();
-      CHECK(result_dict);
-      auto score = result_dict->FindDouble("score");
-      CHECK(score.has_value());
-      auto* type = result_dict->FindString("type");
-      CHECK(type);
-
-      // The better score in image descriptions is the larger number.
-      if (*type == "OCR") {
-        ReportOcrAnnotation(*score, false);
-        if (!best_ocr_score.has_value() || *score > *best_ocr_score) {
-          best_ocr_score = score;
-          best_ocr = result_dict;
-        }
-      } else {
-        if (auto itr = annotation_types().find(*type);
-            itr != annotation_types().end()) {
-          ReportDescAnnotation(itr->second, *score, false);
-        }
-        if (!best_score.has_value() || *score > *best_score) {
-          best_score = score;
-          best = result_dict;
-        }
-      }
-    }
-
-    std::vector<mojom::AnnotationPtr> annotations;
-
-    if (best) {
-      annotations.push_back(CreateAnnotationFromMantaResponse(*best));
-    }
-
-    if (best_ocr) {
-      annotations.push_back(CreateAnnotationFromMantaResponse(*best_ocr));
-    }
-
-    // Add all annotations for the image.
-    std::string image_id = MakeImageId(request_key.first, request_key.second);
-    std::map<std::string, mojom::AnnotateImageResultPtr> results;
-    results[image_id] =
-        mojom::AnnotateImageResult::NewAnnotations(std::move(annotations));
-    // Process the result from manta.
-    ProcessResult(request_key, std::move(results));
-  } else {
-    LOG(ERROR) << "\nRequest for: " << request_key.first << " Failed: \n"
-               << base::ToString(status.status_code);
-  }
 }
 
 void Annotator::OnServerResponseReceived(

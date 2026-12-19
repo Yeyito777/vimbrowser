@@ -5,9 +5,9 @@
 #include "chrome/browser/guest_view/chrome_guest_view_manager_delegate.h"
 
 #include "build/build_config.h"
-#include "chrome/browser/task_manager/web_contents_tags.h"
 #include "chrome/common/buildflags.h"
 #include "components/captive_portal/core/buildflags.h"
+#include "extensions/buildflags/buildflags.h"
 
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
@@ -26,12 +26,6 @@ ChromeGuestViewManagerDelegate::~ChromeGuestViewManagerDelegate() = default;
 void ChromeGuestViewManagerDelegate::OnGuestAdded(
     content::WebContents* guest_web_contents) const {
   ExtensionsGuestViewManagerDelegate::OnGuestAdded(guest_web_contents);
-
-  // Attaches the task-manager-specific tag for the GuestViews to its
-  // `guest_web_contents` so that their corresponding tasks show up in the task
-  // manager.
-  task_manager::WebContentsTags::CreateForGuestContents(guest_web_contents);
-
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
   // Attach Captive Portal helper to the WebView.

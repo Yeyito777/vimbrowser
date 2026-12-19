@@ -47,7 +47,6 @@
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_selections.h"
 #include "chrome/browser/safe_browsing/safe_browsing_service.h"
-#include "chrome/browser/task_manager/web_contents_tags.h"
 #include "chrome/browser/ui/simple_message_box.h"
 #include "chrome/browser/ui/webui/chrome_web_ui_controller_factory.h"
 #include "chrome/common/channel_info.h"
@@ -462,40 +461,6 @@ void ChromeExtensionsBrowserClient::ClearBackForwardCache() {
 
   if (on_clear_back_forward_cache_for_test_) {
     std::move(on_clear_back_forward_cache_for_test_).Run();
-  }
-}
-
-void ChromeExtensionsBrowserClient::AttachExtensionTaskManagerTag(
-    content::WebContents* web_contents,
-    mojom::ViewType view_type) {
-  switch (view_type) {
-    case mojom::ViewType::kAppWindow:
-    case mojom::ViewType::kComponent:
-    case mojom::ViewType::kExtensionBackgroundPage:
-    case mojom::ViewType::kExtensionPopup:
-    case mojom::ViewType::kOffscreenDocument:
-    case mojom::ViewType::kExtensionSidePanel:
-      // These are the only types that are tracked by the ExtensionTag.
-      task_manager::WebContentsTags::CreateForExtension(web_contents,
-                                                        view_type);
-      return;
-
-    case mojom::ViewType::kBackgroundContents:
-    case mojom::ViewType::kExtensionGuest:
-    case mojom::ViewType::kTabContents:
-    case mojom::ViewType::kDeveloperTools:
-      // Those types are tracked by other tags:
-      // BACKGROUND_CONTENTS --> task_manager::BackgroundContentsTag.
-      // GUEST --> ChromeGuestViewManagerDelegate.
-      // PANEL --> task_manager::PanelTag.
-      // TAB_CONTENTS --> task_manager::TabContentsTag.
-      // DEVELOPER_TOOLS --> task_manager::DevToolsTag.
-      // These tags are created and attached to the web_contents in other
-      // locations, and they must be ignored here.
-      return;
-
-    case mojom::ViewType::kInvalid:
-      NOTREACHED();
   }
 }
 

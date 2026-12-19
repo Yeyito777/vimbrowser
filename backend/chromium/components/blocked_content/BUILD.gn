@@ -17,8 +17,6 @@ source_set("blocked_content") {
     "popup_tracker.h",
     "pref_names.cc",
     "pref_names.h",
-    "safe_browsing_triggered_popup_blocker.cc",
-    "safe_browsing_triggered_popup_blocker.h",
     "url_list_manager.cc",
     "url_list_manager.h",
   ]
@@ -31,7 +29,6 @@ source_set("blocked_content") {
     "//components/pref_registry",
     "//components/prefs",
     "//components/safe_browsing/core/browser/db:util",
-    "//components/subresource_filter/content/browser",
     "//components/ukm/content",
     "//components/user_prefs",
     "//content/public/browser",

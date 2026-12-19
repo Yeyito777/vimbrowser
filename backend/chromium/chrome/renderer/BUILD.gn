@@ -143,7 +143,6 @@ static_library("renderer") {
     "//components/content_settings/renderer",
     "//components/continuous_search/renderer",
     "//components/country_codes",
-    "//components/dom_distiller/content/renderer",
     "//components/feed:feature_list",
     "//components/feed/content/renderer:feed_renderer",
     "//components/google/core/common",
@@ -181,8 +180,6 @@ static_library("renderer") {
     "//components/security_interstitials/core:",
     "//components/security_interstitials/core/common/mojom:",
     "//components/spellcheck:buildflags",
-    "//components/subresource_filter/content/renderer",
-    "//components/subresource_filter/core/common",
     "//components/supervised_user/core/common:buildflags",
     "//components/surface_embed/buildflags",
     "//components/visitedlink/renderer",
@@ -289,10 +286,6 @@ static_library("renderer") {
 
   if (enable_extensions) {
     deps += [ "//chrome/renderer/controlled_frame" ]
-  }
-
-  if (enable_paint_preview) {
-    deps += [ "//components/paint_preview/renderer" ]
   }
 
   if (enable_surface_embed) {

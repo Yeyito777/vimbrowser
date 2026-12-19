@@ -18,21 +18,16 @@
 #include "base/time/time.h"
 #include "base/timer/elapsed_timer.h"
 #include "base/types/expected.h"
-#include "base/types/expected_macros.h"
 #include "components/content_extraction/content/browser/inner_text.h"
 #include "components/optimization_guide/content/browser/page_content_proto_provider.h"
 #include "components/optimization_guide/content/browser/page_content_proto_util.h"
 #include "components/optimization_guide/content/browser/page_context_eligibility.h"
-#include "components/page_content_annotations/content/page_content_screenshot_service.h"
-#include "components/paint_preview/common/mojom/paint_preview_types.mojom.h"
-#include "components/paint_preview/common/redaction_params.h"
 #include "components/pdf/common/constants.h"
 #include "components/viz/common/frame_sinks/copy_output_result.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "mojo/public/cpp/base/proto_wrapper.h"
-#include "net/base/schemeful_site.h"
 #include "third_party/abseil-cpp/absl/strings/str_format.h"
 #include "third_party/blink/public/mojom/content_extraction/ai_page_content.mojom.h"
 #include "third_party/skia/include/core/SkBitmap.h"
@@ -96,18 +91,6 @@ gfx::Size GetScreenshotSize(
   }
 
   return gfx::Size(new_width, new_height);
-}
-
-double GetScreenshotScaleFactor(const gfx::Size& original_size,
-                                const gfx::Size& new_size) {
-  if (new_size.IsEmpty()) {
-    // When the new size is empty, that means no scaling.
-    return 1.0;
-  }
-  // The aspect ratio was preserved by GetScreenshotSize, so the ratio of the
-  // new width to old width should be the same as the ratio of new height to old
-  // height. WLOG, we'll use the widths.
-  return new_size.width() / original_size.width();
 }
 
 int GetScreenshotJpegQuality(
@@ -201,30 +184,6 @@ ScreenshotImageType GetScreenshotImageType(
     return ScreenshotImageType::kWebp;
   }
   return ScreenshotImageType::kJpeg;
-}
-
-base::expected<paint_preview::RedactionParams, std::string> GetRedactionParams(
-    content::WebContents& web_contents,
-    ScreenshotIframeRedactionScope screenshot_iframe_redaction_scope) {
-  auto* frame = web_contents.GetPrimaryMainFrame();
-  if (!frame) {
-    return base::unexpected("Could not get primary main frame.");
-  }
-
-  switch (screenshot_iframe_redaction_scope) {
-    case ScreenshotIframeRedactionScope::kNone:
-      return paint_preview::RedactionParams();
-    case ScreenshotIframeRedactionScope::kCrossSite:
-      return paint_preview::RedactionParams(
-          /*allowed_origins=*/{},
-          /*allowed_sites=*/{
-              net::SchemefulSite(frame->GetLastCommittedOrigin())});
-    case ScreenshotIframeRedactionScope::kCrossOrigin:
-      return paint_preview::RedactionParams(
-          /*allowed_origins=*/{frame->GetLastCommittedOrigin()},
-          /*allowed_sites=*/{});
-  }
-  NOTREACHED();
 }
 
 SkBitmap RedactScreenshotOnWorkerThread(
@@ -326,11 +285,8 @@ std::optional<std::vector<uint8_t>> EncodeScreenshot(
 }
 
 PageContextFetcher::PageContextFetcher(
-    GetScreenshotServiceCallback get_screenshot_service_callback,
     std::unique_ptr<FetchPageProgressListener> progress_listener)
-    : get_screenshot_service_callback_(
-          std::move(get_screenshot_service_callback)),
-      progress_listener_(std::move(progress_listener)) {}
+    : progress_listener_(std::move(progress_listener)) {}
 PageContextFetcher::~PageContextFetcher() = default;
 
 void PageContextFetcher::FetchStart(content::WebContents& aweb_contents,
@@ -463,63 +419,22 @@ void PageContextFetcher::GetTabScreenshot(
   gfx::Size view_size = view->GetViewBounds().size();
 
   if (screenshot_options.use_paint_preview()) {
-    PageContentScreenshotService* service =
-        get_screenshot_service_callback_.Run(web_contents.GetBrowserContext());
-    if (!service) {
-      ReceivedEncodedScreenshot(
-          base::unexpected("Could not get PageContentScreenshotService."));
-      return;
-    }
-
-    ASSIGN_OR_RETURN(
-        paint_preview::RedactionParams redaction_params,
-        GetRedactionParams(
-            web_contents,
-            screenshot_options.paint_preview_options()->iframe_redaction_scope),
-        [&](std::string error) {
-          ReceivedEncodedScreenshot(base::unexpected(std::move(error)));
-          return;
-        });
-
-    SetCaptureCountLock(web_contents);
-    ScheduleScreenshotTimeout();
-
-    gfx::Rect clip_rect = gfx::Rect(view_size);
-    paint_preview::mojom::ClipCoordOverride clip_coord_override =
-        paint_preview::mojom::ClipCoordOverride::kScrollOffset;
-
-    if (screenshot_options.capture_full_page()) {
-      clip_rect = gfx::Rect();
-      clip_coord_override = paint_preview::mojom::ClipCoordOverride::kNone;
-      view_size = web_contents.GetPrimaryMainFrame()->GetFrameSize().value_or(
-          gfx::Size());
-    }
-    PageContentScreenshotService::RequestParams request_params = {
-        .clip_rect = clip_rect,
-        .scale_factor = GetScreenshotScaleFactor(
-            view_size,
-            GetScreenshotSize(view_size, screenshot_collection_options_)),
-        .clip_x_coord_override = clip_coord_override,
-        .clip_y_coord_override = clip_coord_override,
-        .redaction_params = std::move(redaction_params),
-        .max_per_capture_bytes =
-            screenshot_options.paint_preview_options()->max_per_capture_bytes,
-    };
-    service->RequestScreenshot(
-        &web_contents, std::move(request_params),
-        base::BindOnce(&PageContextFetcher::ReceivedViewportBitmapOrError,
-                       GetWeakPtr()));
-  } else {
-    SetCaptureCountLock(web_contents);
-    ScheduleScreenshotTimeout();
-
-    view->CopyFromSurface(
-        gfx::Rect(),  // Copy entire surface area.
-        GetScreenshotSize(view_size, screenshot_collection_options_),
-        kScreenshotTimeout.Get(),
-        base::BindOnce(&PageContextFetcher::ReceivedViewportBitmap,
-                       GetWeakPtr()));
+    // vimbrowser: paint-preview screenshots (PageContentScreenshotService) are
+    // removed.
+    ReceivedEncodedScreenshot(
+        base::unexpected("Could not get PageContentScreenshotService."));
+    return;
   }
+
+  SetCaptureCountLock(web_contents);
+  ScheduleScreenshotTimeout();
+
+  view->CopyFromSurface(
+      gfx::Rect(),  // Copy entire surface area.
+      GetScreenshotSize(view_size, screenshot_collection_options_),
+      kScreenshotTimeout.Get(),
+      base::BindOnce(&PageContextFetcher::ReceivedViewportBitmap,
+                     GetWeakPtr()));
 }
 
 void PageContextFetcher::SetCaptureCountLock(

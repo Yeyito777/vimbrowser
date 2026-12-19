@@ -19,9 +19,6 @@
 #include "chrome/browser/ui/views/chrome_views_delegate.h"
 #include "chrome/common/chrome_paths.h"
 #include "components/constrained_window/constrained_window_views.h"
-#include "components/ui_devtools/devtools_server.h"
-#include "components/ui_devtools/switches.h"
-#include "components/ui_devtools/views/server_holder.h"
 #include "sandbox/policy/switches.h"
 
 #if defined(USE_AURA)
@@ -99,15 +96,6 @@ void ChromeBrowserMainExtraPartsViews::PreCreateThreads() {
 }
 
 void ChromeBrowserMainExtraPartsViews::PreProfileInit() {
-  if (ui_devtools::UiDevToolsServer::IsUiDevToolsEnabled(
-          ui_devtools::switches::kEnableUiDevTools)) {
-    base::FilePath output_dir;
-    bool result = base::PathService::Get(chrome::DIR_USER_DATA, &output_dir);
-    DCHECK(result);
-
-    ui_devtools::ServerHolder::GetInstance()->CreateUiDevTools(output_dir);
-  }
-
 #if BUILDFLAG(IS_LINUX)
   // On the Linux desktop, we want to prevent the user from logging in as root,
   // so that we don't destroy the profile. Now that we have some minimal ui

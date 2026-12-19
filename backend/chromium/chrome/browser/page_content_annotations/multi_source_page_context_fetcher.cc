@@ -8,8 +8,6 @@
 
 #include "base/check.h"
 #include "base/functional/bind.h"
-#include "chrome/browser/page_content_annotations/page_content_screenshot_service_factory.h"
-#include "chrome/browser/profiles/profile.h"
 
 namespace page_content_annotations {
 
@@ -19,12 +17,7 @@ void FetchPageContext(
     std::unique_ptr<FetchPageProgressListener> progress_listener,
     FetchPageContextResultCallback callback) {
   CHECK(callback);
-  auto self = std::make_unique<PageContextFetcher>(
-      base::BindRepeating([](content::BrowserContext* context) {
-        return PageContentScreenshotServiceFactory::GetForProfile(
-            Profile::FromBrowserContext(context));
-      }),
-      std::move(progress_listener));
+  auto self = std::make_unique<PageContextFetcher>(std::move(progress_listener));
   auto* raw_self = self.get();
   raw_self->FetchStart(web_contents, options,
                        base::BindOnce(

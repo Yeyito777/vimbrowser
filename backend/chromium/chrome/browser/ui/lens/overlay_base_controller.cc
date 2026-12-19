@@ -7,7 +7,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/task_traits.h"
 #include "base/task/thread_pool.h"
-#include "chrome/browser/task_manager/web_contents_tags.h"
 #include "chrome/browser/ui/browser_element_identifiers.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/lens/lens_preselection_bubble.h"
@@ -246,10 +245,6 @@ raw_ptr<views::View> OverlayBaseController::CreateViewForOverlay() {
   web_view->SetProperty(views::kElementIdentifierKey, kOverlayId);
   views::WebContentsSetBackgroundColor::CreateForWebContentsWithColor(
       web_view_contents, SK_ColorTRANSPARENT);
-
-  // Set the label for the renderer process in Chrome Task Manager.
-  task_manager::WebContentsTags::CreateForToolContents(web_view_contents,
-                                                       GetToolResourceId());
 
   // As the embedder for the lens overlay WebUI content we must set the
   // appropriate tab interface here.
