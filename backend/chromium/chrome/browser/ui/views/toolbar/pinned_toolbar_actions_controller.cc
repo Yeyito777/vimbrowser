@@ -7,28 +7,23 @@
 #include "chrome/browser/ui/views/toolbar/pinned_action_toolbar_button.h"
 #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h"
 
-PinnedToolbarActionsController::PinnedToolbarActionsController(
-    PinnedToolbarActionsContainer* container)
-    : container_(container) {
-  CHECK(container_);
-}
+// vimbrowser: gutted (PinnedToolbarActionsController::PinnedToolbarActionsController is never constructed).
 
-PinnedToolbarActionsController::~PinnedToolbarActionsController() = default;
-void PinnedToolbarActionsController::TearDown() {
-  container_ = nullptr;
+PinnedToolbarActionsController::~PinnedToolbarActionsController() {
+  NOTREACHED();
 }
+void PinnedToolbarActionsController::TearDown() {}
 
 void PinnedToolbarActionsController::ShowActionEphemerallyInToolbar(
     actions::ActionId id,
-    bool is_active) {
-  container_->ShowActionEphemerallyInToolbar(id, is_active);
-}
+    bool is_active) {}
 
 bool PinnedToolbarActionsController::IsActionPoppedOut(actions::ActionId id) {
-  return container_->IsActionPoppedOut(id);
+  return {};
 }
 
 PinnedActionToolbarButton* PinnedToolbarActionsController::GetButtonFor(
     actions::ActionId id) {
-  return container_->GetButtonFor(id);
+  return {};
 }
+

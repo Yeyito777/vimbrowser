@@ -12,7 +12,6 @@
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/enterprise/data_protection/data_protection_navigation_controller.h"
-#include "chrome/browser/enterprise/reporting/saas_usage/saas_usage_navigation_observer.h"
 #include "chrome/browser/image_fetcher/image_fetcher_service_factory.h"
 #include "chrome/browser/indigo/indigo_page_action_controller.h"
 #include "chrome/browser/loader/from_gws_navigation_and_keep_alive_request_observer.h"
@@ -102,348 +101,58 @@
 namespace tabs {
 
 TabFeatures::TabFeatures() = default;
-TabFeatures::~TabFeatures() = default;
+TabFeatures::~TabFeatures() {
+  NOTREACHED();
+}
 
 LensOverlayController* TabFeatures::lens_overlay_controller() {
-  // LensSearchController won't exist on non-normal windows.
-  return lens_search_controller_
-             ? lens_search_controller_->lens_overlay_controller()
-             : nullptr;
+  return {};
 }
 
 const LensOverlayController* TabFeatures::lens_overlay_controller() const {
-  // LensSearchController won't exist on non-normal windows.
-  return lens_search_controller_
-             ? lens_search_controller_->lens_overlay_controller()
-             : nullptr;
+  return {};
 }
 
-void TabFeatures::Init(TabInterface& tab, Profile* profile) {
-  CHECK(!initialized_);
-  initialized_ = true;
-
-  // In tests you may want to disable TabFeatures initialization.
-  // See tabs::TabModel::PreventFeatureInitializationForTesting
-  CHECK(tab.GetBrowserWindowInterface());
-
-  tab_subscriptions_.push_back(
-      tab.RegisterWillDiscardContents(base::BindRepeating(
-          &TabFeatures::WillDiscardContents, weak_factory_.GetWeakPtr())));
-  tab_subscriptions_.push_back(webui::InitEmbeddingContext(&tab));
-
-  // TODO(crbug.com/346148554): Do not create a SidePanelRegistry or
-  // dependencies for non-normal browsers.
-  side_panel_registry_ = std::make_unique<SidePanelRegistry>(&tab);
-
-  // This block instantiate the page action controllers. They do not require any
-  // pre-condition. Because some feature need them during their instantiation,
-  // therefore this block should come before the feature controllers
-  // instantiation.
-  if (base::FeatureList::IsEnabled(features::kPageActionsMigration)) {
-    auto* pinned_actions_model = PinnedToolbarActionsModel::Get(profile);
-    CHECK(pinned_actions_model);
-    auto page_action_controller =
-        std::make_unique<page_actions::PageActionControllerImpl>(
-            pinned_actions_model);
-    page_action_controller->Initialize(
-        tab,
-        std::vector<actions::ActionId>(page_actions::kActionIds.begin(),
-                                       page_actions::kActionIds.end()),
-        page_actions::PageActionPropertiesProvider());
-    page_action_controller_ = std::move(page_action_controller);
-
-    if (IsPageActionMigrated(PageActionIconType::kIntentPicker)) {
-      intent_picker_view_page_action_controller_ =
-          std::make_unique<IntentPickerViewPageActionController>(tab);
-    }
-
-    if (IsPageActionMigrated(PageActionIconType::kFileSystemAccess)) {
-      file_system_access_page_action_controller_ =
-          std::make_unique<FileSystemAccessPageActionController>(tab);
-    }
-
-    if (IsPageActionMigrated(PageActionIconType::kZoom)) {
-      zoom_view_controller_ = std::make_unique<zoom::ZoomViewController>(
-          tab, *page_action_controller_);
-    }
-
-    // vimbrowser: no PWA install page action (web apps are not built).
-
-    if (IsPageActionMigrated(PageActionIconType::kCookieControls)) {
-      cookie_controls_page_action_controller_ =
-          GetUserDataFactory()
-              .CreateInstance<CookieControlsPageActionController>(
-                  tab, tab, *profile, *page_action_controller_);
-      cookie_controls_page_action_controller_->Init();
-    }
-
-    if (IsPageActionMigrated(PageActionIconType::kLensOverlayHomework)) {
-      lens_overlay_homework_page_action_controller_ =
-          GetUserDataFactory()
-              .CreateInstance<LensOverlayHomeworkPageActionController>(
-                  tab, tab, *profile, *page_action_controller_);
-    }
-
-    // vimbrowser: no contextual tasks (not built).
-
-    if (IsPageActionMigrated(PageActionIconType::kBookmarkStar) &&
-        tab.GetBrowserWindowInterface()->GetType() ==
-            BrowserWindowInterface::TYPE_NORMAL) {
-      bookmark_page_action_controller_ =
-          GetUserDataFactory().CreateInstance<BookmarkPageActionController>(
-              tab, tab, profile->GetPrefs(), *page_action_controller_);
-    }
-
-    js_optimizations_page_action_controller_ =
-        std::make_unique<JsOptimizationsPageActionController>(
-            tab, *page_action_controller_);
-  }
-
-  // Features that are only enabled for normal browser windows. By default most
-  // features should be instantiated in this block.
-  if (tab.IsInNormalWindow()) {
-    // vimbrowser: no Lens (not built).
-
-    permission_indicators_tab_data_ =
-        std::make_unique<permissions::PermissionIndicatorsTabData>(
-            tab.GetContents());
-
-    if (!profile->IsIncognitoProfile()) {
-      // vimbrowser: no shopping/commerce tab helper.
-      roll_back_mode_b_infobar_controller_ =
-          std::make_unique<RollBackModeBInfoBarController>(tab.GetContents());
-    }
-
-    if (tab_groups::TabGroupSyncService* tab_group_sync_service =
-            tab_groups::TabGroupSyncServiceFactory::GetForProfile(profile)) {
-      saved_tab_group_web_contents_listener_ =
-          std::make_unique<tab_groups::SavedTabGroupWebContentsListener>(
-              tab_group_sync_service, &tab);
-
-      if (features::IsTabGroupMenuMoreEntryPointsEnabled()) {
-        saved_tab_group_on_close_helper_ =
-            std::make_unique<tab_groups::SavedTabGroupOnCloseHelper>(
-                tab_group_sync_service, &tab);
-      }
-    }
-
-    if (tab_groups::SavedTabGroupUtils::SupportsSharedTabGroups()) {
-      collaboration_messaging_tab_data_ =
-          GetUserDataFactory()
-              .CreateInstance<tab_groups::CollaborationMessagingTabData>(tab,
-                                                                         &tab);
-    }
-
-    if (IsPageActionMigrated(PageActionIconType::kCollaborationMessaging) &&
-        tab_groups::SavedTabGroupUtils::SupportsSharedTabGroups()) {
-      collaboration_messaging_page_action_controller_ =
-          GetUserDataFactory()
-              .CreateInstance<CollaborationMessagingPageActionController>(
-                  tab, tab, *page_action_controller_,
-                  *collaboration_messaging_tab_data_);
-    }
-
-  }  // IsInNormalWindow() end.
-
-  customize_chrome_side_panel_controller_ =
-      std::make_unique<customize_chrome::SidePanelControllerViews>(tab);
-
-  extension_side_panel_manager_ =
-      std::make_unique<extensions::ExtensionSidePanelManager>(
-          profile, &tab, side_panel_registry_.get());
-
-  tab_dialog_manager_ = std::make_unique<TabDialogManager>(&tab);
-
-  data_protection_tab_controller_ = std::make_unique<
-      enterprise_data_protection::DataProtectionNavigationController>(&tab);
-
-  // Create the HttpAuthCacheStatus to start observing resource load
-  // completions.
-  HttpAuthCacheStatus::HttpAuthCacheStatus::CreateForWebContents(
-      tab.GetContents());
-
-  if (web_app::AreWebAppsEnabled(profile)) {
-    web_app::WebAppTabHelper::Create(&tab, tab.GetContents());
-  }
-
-  sync_sessions_router_ =
-      std::make_unique<sync_sessions::SyncSessionsRouterTabHelper>(
-          tab.GetContents(),
-          sync_sessions::SyncSessionsWebContentsRouterFactory::GetForProfile(
-              profile),
-          favicon::ContentFaviconDriver::FromWebContents(tab.GetContents()));
-
-  from_gws_navigation_and_keep_alive_request_observer_ =
-      FromGWSNavigationAndKeepAliveRequestObserver::MaybeCreateForWebContents(
-          tab.GetContents());
-
-  tab_creation_metrics_controller_ =
-      std::make_unique<TabCreationMetricsController>(&tab);
-
-  tab_ui_helper_ = GetUserDataFactory().CreateInstance<TabUIHelper>(tab, tab);
-
-  task_manager::WebContentsTags::CreateForTabContents(tab.GetContents());
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  inactive_window_mouse_event_controller_ =
-      std::make_unique<InactiveWindowMouseEventController>();
-
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasksContext)) {
-    contextual_tasks_tab_visit_tracker_ =
-        std::make_unique<contextual_tasks::ContextualTasksTabVisitTracker>(
-            tab.GetContents());
-  }
-#endif
-
-  if (base::FeatureList::IsEnabled(net::features::kVerifyQWACs)) {
-    qwac_web_contents_observer_ =
-        std::make_unique<QwacWebContentsObserver>(tab);
-  }
-
-  if (base::FeatureList::IsEnabled(
-          security_interstitials::features::kHttpsFirstDialogUi)) {
-    ask_before_http_dialog_controller_ =
-        std::make_unique<AskBeforeHttpDialogController>(&tab);
-  }
-
-  bookmarkbar_preload_pipeline_manager_ =
-      std::make_unique<BookmarkBarPreloadPipelineManager>(tab.GetContents());
-
-  context_highlight_tab_feature_ =
-      GetUserDataFactory().CreateInstance<ContextHighlightTabFeature>(tab, tab);
-
-  new_tab_page_preload_pipeline_manager_ =
-      std::make_unique<NewTabPagePreloadPipelineManager>(tab.GetContents());
-
-  tab_alert_controller_ =
-      GetUserDataFactory().CreateInstance<TabAlertController>(tab, tab);
-
-  tab_contextualization_controller_ =
-      GetUserDataFactory().CreateInstance<lens::TabContextualizationController>(
-          tab, &tab);
-
-
-  // The controller is created for all tabs but only affects back button
-  // behavior for destination tabs with opener relationships.
-  if (base::FeatureList::IsEnabled(tabs::kBackToOpener)) {
-    back_to_opener_controller_ =
-        std::make_unique<back_to_opener::BackToOpenerController>(tab);
-  }
-
-  // vimbrowser: no enterprise SaaS-usage reporting (no cloud management).
-
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (base::FeatureList::IsEnabled(multistep_filter::kMultistepFilter)) {
-    filter_ui_controller_ =
-        GetUserDataFactory()
-            .CreateInstance<multistep_filter::FilterUiController>(tab, tab);
-    filter_navigation_observer_ =
-        GetUserDataFactory()
-            .CreateInstance<multistep_filter::ChromeFilterNavigationObserver>(
-                tab, tab);
-  }
-#endif
-
-  if (base::FeatureList::IsEnabled(features::kIndigo)) {
-    indigo_page_action_controller_ =
-        std::make_unique<indigo::IndigoPageActionController>(
-            tab, *page_action_controller_);
-  }
-}
+void TabFeatures::Init(TabInterface& tab, Profile* profile) {}
 
 TabUIHelper* TabFeatures::SetTabUIHelperForTesting(
     std::unique_ptr<TabUIHelper> tab_ui_helper) {
-  tab_ui_helper_ = std::move(tab_ui_helper);
-  return tab_ui_helper_.get();
+  return {};
 }
 
 lens::TabContextualizationController*
 TabFeatures::SetTabContextualizationControllerForTesting(
     std::unique_ptr<lens::TabContextualizationController>
         tab_contextualization_controller) {
-  tab_contextualization_controller_ =
-      std::move(tab_contextualization_controller);
-  return tab_contextualization_controller_.get();
+  return {};
 }
 
 void TabFeatures::WillDiscardContents(tabs::TabInterface* tab,
                                       content::WebContents* old_contents,
-                                      content::WebContents* new_contents) {
-  DCHECK_EQ(old_contents, tab->GetContents());
-
-  Profile* profile = tab->GetBrowserWindowInterface()->GetProfile();
-
-  // Deregister side-panel entries that are web-contents scoped rather than tab
-  // scoped.
-  side_panel_registry_->Deregister(
-      SidePanelEntry::Key(SidePanelEntry::Id::kAboutThisSite));
-
-  if (web_app::AreWebAppsEnabled(
-          tab->GetBrowserWindowInterface()->GetProfile())) {
-    web_app::WebAppTabHelper::Create(tab, new_contents);
-  }
-
-  sync_sessions_router_.reset();
-  sync_sessions_router_ =
-      std::make_unique<sync_sessions::SyncSessionsRouterTabHelper>(
-          new_contents,
-          sync_sessions::SyncSessionsWebContentsRouterFactory::GetForProfile(
-              profile),
-          favicon::ContentFaviconDriver::FromWebContents(new_contents));
-
-  if (permission_indicators_tab_data_) {
-    permission_indicators_tab_data_ =
-        std::make_unique<permissions::PermissionIndicatorsTabData>(
-            new_contents);
-  }
-
-  if (roll_back_mode_b_infobar_controller_) {
-    roll_back_mode_b_infobar_controller_.reset();
-    roll_back_mode_b_infobar_controller_ =
-        std::make_unique<RollBackModeBInfoBarController>(new_contents);
-  }
-
-  if (bookmarkbar_preload_pipeline_manager_) {
-    bookmarkbar_preload_pipeline_manager_.reset();
-    bookmarkbar_preload_pipeline_manager_ =
-        std::make_unique<BookmarkBarPreloadPipelineManager>(new_contents);
-  }
-
-  if (new_tab_page_preload_pipeline_manager_) {
-    new_tab_page_preload_pipeline_manager_.reset();
-    new_tab_page_preload_pipeline_manager_ =
-        std::make_unique<NewTabPagePreloadPipelineManager>(new_contents);
-  }
-
-}
+                                      content::WebContents* new_contents) {}
 
 customize_chrome::SidePanelController*
 TabFeatures::SetCustomizeChromeSidePanelControllerForTesting(
     std::unique_ptr<customize_chrome::SidePanelController>
         customize_chrome_side_panel_controller) {
-  customize_chrome_side_panel_controller_ =
-      std::move(customize_chrome_side_panel_controller);
-  return customize_chrome_side_panel_controller_.get();
+  return {};
 }
 
 TabAlertController* TabFeatures::SetTabAlertControllerForTesting(
     std::unique_ptr<TabAlertController> tab_alert_controller) {
-  tab_alert_controller_ = std::move(tab_alert_controller);
-  return tab_alert_controller_.get();
+  return {};
 }
 
 // static
 ui::UserDataFactoryWithOwner<TabInterface>& TabFeatures::GetUserDataFactory() {
-  static base::NoDestructor<ui::UserDataFactoryWithOwner<TabInterface>> factory;
-  return *factory;
+  NOTREACHED();
 }
 
 // static
 ui::UserDataFactoryWithOwner<TabInterface>&
 TabFeatures::GetUserDataFactoryForTesting() {
-  return GetUserDataFactory();
+  NOTREACHED();
 }
 
 }  // namespace tabs
+

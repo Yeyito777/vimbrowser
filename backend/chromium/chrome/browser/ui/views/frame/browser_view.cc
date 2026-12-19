@@ -346,205 +346,7 @@ using content::WebContents;
 using input::NativeWebKeyboardEvent;
 using web_modal::WebContentsModalDialogHost;
 
-namespace {
-
-// The visible height of the shadow above the tabs. Clicks in this area are
-// treated as clicks to the frame, rather than clicks to the tab.
-const int kTabShadowSize = 2;
-
-
-// See SetDisableRevealerDelayForTesting().
-bool g_disable_revealer_delay_for_testing = false;
-
-#if DCHECK_IS_ON()
-
-std::string FocusListToString(views::View* view) {
-  std::ostringstream result;
-  base::flat_set<views::View*> seen_views;
-
-  while (view) {
-    if (seen_views.contains(view)) {
-      result << "*CYCLE TO " << view->GetClassName() << "*";
-      break;
-    }
-    seen_views.insert(view);
-    result << view->GetClassName() << " ";
-
-    view = view->GetNextFocusableView();
-  }
-
-  return result.str();
-}
-
-void CheckFocusListForCycles(views::View* const start_view) {
-  views::View* view = start_view;
-
-  base::flat_set<views::View*> seen_views;
-
-  while (view) {
-    DCHECK(!seen_views.contains(view)) << FocusListToString(start_view);
-    seen_views.insert(view);
-
-    views::View* next_view = view->GetNextFocusableView();
-    if (next_view) {
-      DCHECK_EQ(view, next_view->GetPreviousFocusableView())
-          << view->GetClassName();
-    }
-
-    view = next_view;
-  }
-}
-
-#endif  // DCHECK_IS_ON()
-
-bool GetGestureCommand(ui::GestureEvent* event, int* command) {
-  DCHECK(command);
-  *command = 0;
-#if BUILDFLAG(IS_MAC)
-  if (event->details().type() == ui::EventType::kGestureSwipe) {
-    if (event->details().swipe_left()) {
-      *command = IDC_BACK;
-      return true;
-    } else if (event->details().swipe_right()) {
-      *command = IDC_FORWARD;
-      return true;
-    }
-  }
-#endif  // BUILDFLAG(IS_MAC)
-  return false;
-}
-
-bool WidgetHasChildModalDialog(views::Widget* parent_widget) {
-  views::Widget::Widgets widgets =
-      views::Widget::GetAllChildWidgets(parent_widget->GetNativeView());
-  for (views::Widget* widget : widgets) {
-    if (widget == parent_widget) {
-      continue;
-    }
-    if (widget->IsModal()) {
-      return true;
-    }
-  }
-  return false;
-}
-
-
-// Overlay view that owns TopContainerView in some cases (such as during
-// immersive fullscreen reveal).
-class TopContainerOverlayView : public views::View {
-  METADATA_HEADER(TopContainerOverlayView, views::View)
-
- public:
-  explicit TopContainerOverlayView(base::WeakPtr<BrowserView> browser_view)
-      : browser_view_(std::move(browser_view)) {}
-  ~TopContainerOverlayView() override = default;
-
-  void ChildPreferredSizeChanged(views::View* child) override {
-    // When a child of BrowserView changes its preferred size, it
-    // invalidates the BrowserView's layout as well. When a child is
-    // reparented under this overlay view, this doesn't happen since the
-    // overlay view is owned by NonClientView.
-    //
-    // BrowserView's layout logic still applies in this case. To ensure
-    // it is used, we must invalidate BrowserView's layout.
-    if (browser_view_) {
-      browser_view_->InvalidateLayout();
-    }
-  }
-
- private:
-  // The BrowserView this overlay is created for. WeakPtr is used since
-  // this view is held in a different hierarchy.
-  base::WeakPtr<BrowserView> browser_view_;
-};
-
-BEGIN_METADATA(TopContainerOverlayView)
-END_METADATA
-
-// A view targeter for the overlay view, which makes sure the overlay view
-// itself is never a target for events, but its children (i.e. top_container)
-// may be.
-class OverlayViewTargeterDelegate : public views::ViewTargeterDelegate {
- public:
-  OverlayViewTargeterDelegate() = default;
-  OverlayViewTargeterDelegate(const OverlayViewTargeterDelegate&) = delete;
-  OverlayViewTargeterDelegate& operator=(const OverlayViewTargeterDelegate&) =
-      delete;
-  ~OverlayViewTargeterDelegate() override = default;
-
-  bool DoesIntersectRect(const views::View* target,
-                         const gfx::Rect& rect) const override {
-    const auto& children = target->children();
-    const auto hits_child = [target, rect](const views::View* child) {
-      gfx::RectF child_rect(rect);
-      views::View::ConvertRectToTarget(target, child, &child_rect);
-      return child->HitTestRect(gfx::ToEnclosingRect(child_rect));
-    };
-    return std::ranges::any_of(children, hits_child);
-  }
-};
-
-bool ShouldShowWindowIcon(const Browser* browser,
-                          bool app_uses_window_controls_overlay,
-                          bool app_uses_tabbed) {
-  if (app_uses_tabbed) {
-    return false;
-  }
-  return browser->SupportsWindowFeature(
-      Browser::WindowFeature::kFeatureTitleBar);
-}
-
-#if BUILDFLAG(IS_MAC)
-
-void GetAnyTabAudioStates(const Browser* browser,
-                          bool* any_tab_playing_audio,
-                          bool* any_tab_playing_muted_audio) {
-  const TabStripModel* model = browser->tab_strip_model();
-  for (int i = 0; i < model->count(); i++) {
-    auto* contents = model->GetWebContentsAt(i);
-    auto* helper = RecentlyAudibleHelper::FromWebContents(contents);
-    if (helper && helper->WasRecentlyAudible()) {
-      if (contents->IsAudioMuted()) {
-        *any_tab_playing_muted_audio = true;
-      } else {
-        *any_tab_playing_audio = true;
-      }
-    }
-  }
-}
-
-#else  // BUILDFLAG(IS_MAC)
-
-// Calls |method| which is either WebContents::Cut, ::Copy, or ::Paste on
-// the given WebContents, returning true if it consumed the event.
-bool DoCutCopyPasteForWebContents(content::WebContents* contents,
-                                  void (content::WebContents::*method)()) {
-  // It's possible for a non-null WebContents to have a null RWHV if it's
-  // crashed or otherwise been killed.
-  content::RenderWidgetHostView* rwhv = contents->GetRenderWidgetHostView();
-  if (!rwhv || !rwhv->HasFocus()) {
-    return false;
-  }
-  // Calling |method| rather than using a fake key event is important since a
-  // fake event might be consumed by the web content.
-  (contents->*method)();
-  return true;
-}
-
-#endif  // BUILDFLAG(IS_MAC)
-
-// Combines View::ConvertPointToTarget and View::HitTest for a given |point|.
-// Converts |point| from |src| to |dst| and hit tests it against |dst|. The
-// converted |point| can then be retrieved and used for additional tests.
-bool ConvertedHitTest(views::View* src, views::View* dst, gfx::Point* point) {
-  DCHECK(src);
-  DCHECK(dst);
-  DCHECK(point);
-  views::View::ConvertPointToTarget(src, dst, point);
-  return dst->HitTestPoint(*point);
-}
-
-}  // namespace
+// vimbrowser: gutted (anonymous-namespace helpers dropped).
 
 // Implements the exclusive access context and bubble context.
 class BrowserView::ExclusiveAccessContextImpl
@@ -771,2175 +573,541 @@ class BrowserView::AccessibilityModeObserver : public ui::AXModeObserver {
 
 BrowserView::BrowserView() : BrowserView(nullptr) {}
 
-BrowserView::BrowserView(Browser* browser)
-    : views::ClientView(nullptr, nullptr),
-      exclusive_access_context_(
-          std::make_unique<ExclusiveAccessContextImpl>(*this)),
-      accessibility_mode_observer_(
-          std::make_unique<AccessibilityModeObserver>(this)) {
-  if (browser) {
-    InitBrowser(browser);
-  }
-}
+// vimbrowser: gutted (BrowserView::BrowserView is never constructed).
 
-void BrowserView::InitBrowser(Browser* browser) {
-  DCHECK(!browser_);
-  browser_ = browser;
-
-  if (auto* manager = InitialWebUIWindowMetricsManager::From(browser_.get())) {
-    manager->OnBrowserWindowCreated();
-  }
-
-  SetShowIcon(::ShouldShowWindowIcon(
-      browser_.get(), AppUsesWindowControlsOverlay(), AppUsesTabbed()));
-
-  // In forced app mode, all size controls are always disabled. Otherwise, use
-  // `create_params` to enable/disable specific size controls.
-  if (IsRunningInForcedAppMode()) {
-    SetHasWindowSizeControls(false);
-  } else if (GetIsPictureInPictureType()) {
-    // Picture in picture windows must always have a title, can never minimize,
-    // and can never maximize regardless of what the params say.
-    SetShowTitle(true);
-    SetCanMinimize(false);
-    SetCanMaximize(false);
-    SetCanFullscreen(false);
-    SetCanResize(browser_->create_params().can_resize);
-  } else {
-    SetCanResize(browser_->create_params().can_resize);
-    SetCanMaximize(browser_->create_params().can_maximize);
-    SetCanFullscreen(browser_->create_params().can_fullscreen);
-    SetCanMinimize(true);
-  }
-
-  SetProperty(views::kElementIdentifierKey, kBrowserViewElementId);
-
-  // Add any legal notices required for the user to the queue.
-  QueueLegalAndPrivacyNotices(browser_->GetProfile());
-
-  browser_->tab_strip_model()->AddObserver(this);
-
-  main_background_region_ =
-      AddChildView(std::make_unique<MainBackgroundRegionView>(*this));
-  main_background_region_->SetProperty(
-      views::kElementIdentifierKey,
-      BrowserViewLayoutViews::kMainBackgroundRegionElementId);
-
-  top_container_ = AddChildView(std::make_unique<TopContainerView>(this));
-  top_container_insertion_index_ = GetIndexOf(top_container_.get());
-
-  auto contents_container = std::make_unique<views::View>();
-
-  views::View* contents_view;
-  auto multi_contents_view = std::make_unique<MultiContentsView>(
-      this, std::make_unique<MultiContentsViewDelegateImpl>(*browser_));
-  multi_contents_view_ =
-      contents_container->AddChildView(std::move(multi_contents_view));
-  contents_view = multi_contents_view_;
-
-  // Create the view that will house the Lens overlay. This view is visible but
-  // transparent view that is used as a container for the Lens overlay WebView.
-  // It must have a higher index than contents_view so that it is drawn on top
-  // of it. Uses a fill layout so that the overlay WebView can fill the entire
-  // container.
-  auto lens_overlay_view = std::make_unique<views::View>();
-  lens_overlay_view->SetID(VIEW_ID_LENS_OVERLAY);
-  lens_overlay_view->SetProperty(views::kElementIdentifierKey,
-                                 kLensOverlayViewElementId);
-  lens_overlay_view->SetVisible(false);
-  lens_overlay_view->SetLayoutManager(std::make_unique<views::FillLayout>());
-  lens_overlay_view_ =
-      contents_container->AddChildView(std::move(lens_overlay_view));
-
-  // Create the view that will house the AI highlight overlay.
-  auto context_highlight_view = std::make_unique<views::View>();
-  context_highlight_view->SetProperty(
-      views::kElementIdentifierKey,
-      ContextHighlightWindowFeature::kContextHighlightViewElementId);
-  context_highlight_view->SetVisible(false);
-  context_highlight_view->SetLayoutManager(
-      std::make_unique<views::FillLayout>());
-  context_highlight_view_ =
-      contents_container->AddChildView(std::move(context_highlight_view));
-
-  contents_container->SetLayoutManager(std::make_unique<ContentsLayoutManager>(
-      contents_view, lens_overlay_view_, context_highlight_view_));
-
-  toolbar_ = OverrideCreateToolbar();
-  if (!toolbar_) {
-    toolbar_ = new ToolbarView(browser_.get(), this, std::nullopt);
-  } else {
-    browser_->set_toolbar_overridden(true);
-    // Update state that depends on the above flag.
-    browser_->command_controller()->FullscreenStateChanged();
-  }
-  top_container_->AddChildView(base::WrapUnique(toolbar_.get()));
-
-  top_container_separator_ = top_container_->AddChildView(
-      ContentsSeparator::CreateContentsSeparator());
-  top_container_separator_->SetProperty(views::kElementIdentifierKey,
-                                        kContentsSeparatorTopEdgeElementId);
-
-  contents_container_ = AddChildView(std::move(contents_container));
-  set_contents_view(contents_container_);
-
-  contents_height_side_panel_ = AddChildView(std::make_unique<SidePanel>(
-      this, SidePanelEntry::PanelType::kContent, /*has_border=*/true));
-
-  // InfoBarContainer needs to be added as a child here for drop-shadow, but
-  // needs to come after toolbar in focus order (see EnsureFocusOrder()).
-  infobar_container_ =
-      AddChildView(std::make_unique<InfoBarContainerView>(this));
-
-  // This frames some/all of the top container plus infobars, contents, and
-  // contents-height side panel when the toolbar-height side panel is visible.
-  // It must render after those elements.
-  main_shadow_overlay_ =
-      AddChildView(std::make_unique<ShadowOverlayView>(*this));
-  main_shadow_overlay_->SetProperty(
-      views::kElementIdentifierKey,
-      BrowserViewLayoutViews::kShadowOverlayElementId);
-
-  // TODO(crbug.com/454362874): Support dynamic horizontal alignment.
-
-  toolbar_height_side_panel_ = AddChildView(std::make_unique<SidePanel>(
-      this, SidePanelEntry::PanelType::kToolbar, /*has_border=*/false));
-
-  // Tabstrip comes basically last because it should be before toolbar in the
-  // focus order but also needs to paint on top of everything.
-  horizontal_tab_strip_region_view_ =
-      AddChildView(std::make_unique<HorizontalTabStripRegionView>(this));
-  horizontal_tab_strip_region_insertion_index_ =
-      GetIndexOf(horizontal_tab_strip_region_view_.get());
-
-  auto* const vertical_tab_strip_state_controller =
-      tabs::VerticalTabStripStateController::From(browser_);
-  if (vertical_tab_strip_state_controller) {
-    // TODO(466091787): just use BWI.
-    auto vertical_tab_strip_container =
-        std::make_unique<VerticalTabStripRegionView>(
-            vertical_tab_strip_state_controller,
-            browser_->GetActions()->root_action_item(), this);
-
-    vertical_tab_strip_region_view_ =
-        AddChildView(std::move(vertical_tab_strip_container));
-
-    vertical_tab_strip_top_corner_ =
-        AddChildView(std::make_unique<CustomFloatingCorner>(
-            *this, CustomFloatingCorner::CornerOrientation::kTopLeading,
-            views::ShapeContextTokens::kContentSeparatorRadius,
-            CustomFloatingCorner::FrameTheme(), kColorVerticalTabStripShadow,
-            /*is_vertical_window_edge=*/true));
-    vertical_tab_strip_top_corner_->SetProperty(
-        views::kElementIdentifierKey,
-        BrowserViewLayoutViews::kVerticalTabStripTopCornerElementId);
-    vertical_tab_strip_bottom_corner_ =
-        AddChildView(std::make_unique<CustomFloatingCorner>(
-            *this, CustomFloatingCorner::CornerOrientation::kBottomLeading,
-            views::ShapeContextTokens::kContentSeparatorRadius,
-            CustomFloatingCorner::FrameTheme(), kColorVerticalTabStripShadow,
-            /*is_vertical_window_edge=*/true));
-    vertical_tab_strip_bottom_corner_->SetProperty(
-        views::kElementIdentifierKey,
-        BrowserViewLayoutViews::kVerticalTabStripBottomCornerElementId);
-  } else {
-    horizontal_tab_strip_region_view_->InitializeTabStrip();
-  }
-
-  auto* const projects_panel_state_controller =
-      ProjectsPanelStateController::From(browser_);
-  if (projects_panel_state_controller) {
-    auto projects_panel_container = std::make_unique<ProjectsPanelView>(
-        browser_.get(), browser_->GetActions()->root_action_item(),
-        projects_panel_state_controller);
-    projects_panel_container_ =
-        AddChildView(std::move(projects_panel_container));
-    projects_panel_subscription_ =
-        projects_panel_state_controller->RegisterOnStateChanged(
-            base::BindRepeating(&BrowserView::OnProjectsPanelStateChanged,
-                                base::Unretained(this)));
-  }
-
-  // Create do-nothing view for the sake of controlling the z-order of the find
-  // bar widget.
-  find_bar_host_view_ = AddChildView(std::make_unique<View>());
-
-  window_scrim_view_ = AddChildView(std::make_unique<ScrimView>());
-  window_scrim_view_->layer()->SetName("WindowScrimView");
-
-
-  registrar_.Init(GetProfile()->GetPrefs());
-  registrar_.Add(
-      prefs::kFullscreenAllowed,
-      base::BindRepeating(&BrowserView::UpdateFullscreenAllowedFromPolicy,
-                          base::Unretained(this), CanFullscreen()));
-  UpdateFullscreenAllowedFromPolicy(CanFullscreen());
-
-  WebUIContentsPreloadManager::GetInstance()->WarmupForBrowser(browser_.get());
-
-  browser_->GetFeatures().InitPostBrowserViewConstruction(this);
-
-  if (vertical_tab_strip_state_controller) {
-    vertical_tab_subscription_ =
-        vertical_tab_strip_state_controller->RegisterOnModeChanged(
-            base::BindRepeating(&BrowserView::OnVerticalTabStripModeChanged,
-                                base::Unretained(this)));
-  }
-
-  GetViewAccessibility().SetRole(ax::mojom::Role::kClient);
-
-  if (GetFocusManager()) {
-    focus_manager_observation_.Observe(GetFocusManager());
-  }
-
-}
+void BrowserView::InitBrowser(Browser* browser) {}
 
 BrowserView::~BrowserView() {
-  // If the Toolbar is not overloaded it will be destroyed via
-  // RemoveAllChildViews().
-  WillDestroyToolbar();
-
-  // Remove the layout manager to avoid dangling. This needs to be earlier than
-  // other cleanups that destroy views referenced in the layout manager.
-  SetLayoutManager(nullptr);
-
-  tab_search_bubble_host_.reset();
-
-  // Destroy the top controls slide controller first as it depends on the
-  // tabstrip model and the browser frame.
-  top_controls_slide_controller_.reset();
-
-  // All the tabs should have been destroyed already. If we were closed by the
-  // OS with some tabs than the BrowserNativeWidget should have destroyed them.
-  if (browser_) {
-    DCHECK_EQ(0, browser_->tab_strip_model()->count());
-  }
-
-  // Stop the animation timer explicitly here to avoid running it in a nested
-  // message loop, which may run by Browser destructor.
-  loading_animation_timer_.Stop();
-
-  // These are raw pointers to child views, so they need to be set to null
-  // before `RemoveAllChildViews()` is called to avoid dangling.
-  browser_widget_ = nullptr;
-  main_background_region_ = nullptr;
-  top_container_ = nullptr;
-  web_app_frame_toolbar_ = nullptr;
-  web_app_window_title_ = nullptr;
-  horizontal_tab_strip_region_view_ = nullptr;
-
-  webui_tab_strip_ = nullptr;
-  toolbar_ = nullptr;
-  top_container_separator_ = nullptr;
-  loading_bar_ = nullptr;
-  find_bar_host_view_ = nullptr;
-  infobar_container_ = nullptr;
-  multi_contents_view_ = nullptr;
-  main_shadow_overlay_ = nullptr;
-  lens_overlay_view_ = nullptr;
-  context_highlight_view_ = nullptr;
-  window_scrim_view_ = nullptr;
-  contents_container_ = nullptr;
-  vertical_tab_strip_region_view_ = nullptr;
-  vertical_tab_strip_top_corner_ = nullptr;
-  vertical_tab_strip_bottom_corner_ = nullptr;
-  projects_panel_container_ = nullptr;
-  toolbar_height_side_panel_ = nullptr;
-  contents_height_side_panel_ = nullptr;
-  toolbar_button_provider_ = nullptr;
-
-  // Child views maintain PrefMember attributes that point to
-  // OffTheRecordProfile's PrefService which gets deleted by ~Browser.
-  RemoveAllChildViews();
+  NOTREACHED();
 }
 
 // static
 BrowserWindow* BrowserWindow::FindBrowserWindowWithWebContents(
     content::WebContents* web_contents) {
-  // Check first to see if the we can find a top level widget for the
-  // `web_contents`. This covers the case of searching for the browser window
-  // associated with a non-tab contents and the active tab contents. Fall back
-  // to searching the tab strip model for a tab contents match. This later
-  // search is necessary as a tab contents can be swapped out of the browser
-  // window's ContentWebView on a tab switch and may disassociate with its top
-  // level NativeView.
-  if (const auto* widget = views::Widget::GetTopLevelWidgetForNativeView(
-          web_contents->GetNativeView())) {
-    return BrowserView::GetBrowserViewForNativeWindow(
-        widget->GetNativeWindow());
-  }
-  const auto* browser = chrome::FindBrowserWithTab(web_contents);
-  return browser ? browser->window() : nullptr;
+  return {};
 }
 
 // static
 BrowserView* BrowserView::GetBrowserViewForNativeWindow(
     gfx::NativeWindow window) {
-  views::Widget* widget = views::Widget::GetWidgetForNativeWindow(window);
-  return widget ? reinterpret_cast<BrowserView*>(
-                      widget->GetNativeWindowProperty(kBrowserViewKey))
-                : nullptr;
+  return {};
 }
 
 // static
 BrowserView* BrowserView::GetBrowserViewForBrowser(
     const BrowserWindowInterface* browser) {
-  // It might look like this method should be implemented as:
-  //   return static_cast<BrowserView*>(browser->window())
-  // but in fact in unit tests browser->window() may not be a BrowserView even
-  // in Views Browser builds. Always go through the ForNativeWindow path, which
-  // is robust against being given any kind of native window.
-  //
-  // Also, tests don't always have a non-null NativeWindow backing the
-  // BrowserWindow, so be sure to check for that as well.
-  //
-  // Lastly note that this function can be called during construction of
-  // Browser, at which point browser->window() might return nullptr.
-  if (!browser->GetWindow() || !browser->GetWindow()->GetNativeWindow()) {
-    return nullptr;
-  }
-  return GetBrowserViewForNativeWindow(browser->GetWindow()->GetNativeWindow());
+  return {};
 }
 
 // static
-void BrowserView::SetDisableRevealerDelayForTesting(bool disable) {
-  g_disable_revealer_delay_for_testing = disable;
-}
+void BrowserView::SetDisableRevealerDelayForTesting(bool disable) {}
 
 gfx::Rect BrowserView::GetFindBarBoundingBoxImpl() const {
-  gfx::Rect contents_bounds = contents_container_->ConvertRectToWidget(
-      contents_container_->GetLocalBounds());
-
-  // If the location bar is visible use it to position the bounding box,
-  // otherwise use the contents container.
-  auto* const immersive_mode_controller =
-      ImmersiveModeController::From(browser());
-  if (!immersive_mode_controller->IsEnabled() ||
-      immersive_mode_controller->IsRevealed()) {
-    const gfx::Rect bounding_box =
-        toolbar_button_provider_->GetFindBarBoundingBox(
-            contents_bounds.bottom());
-    if (!bounding_box.IsEmpty()) {
-      return bounding_box;
-    }
-  }
-
-  contents_bounds.Inset(gfx::Insets::TLBR(0, 0, 0, gfx::scrollbar_size()));
-  return contents_container_->GetMirroredRect(contents_bounds);
+  return {};
 }
 
 gfx::Rect BrowserView::GetFindBarBoundingBox() const {
-  auto bounds = GetFindBarBoundingBoxImpl();
-#if BUILDFLAG(ENABLE_CEF)
-  if (browser() && browser()->cef_delegate()) {
-    browser()->cef_delegate()->UpdateFindBarBoundingBox(&bounds);
-  }
-#endif
-  return bounds;
+  return {};
 }
 
 ClientFrameElementInfo BrowserView::GetFrameElementInfo() const {
-  // We want to return tabstrip_->height(), but we might be called in the midst
-  // of layout, when that hasn't yet been updated to reflect the current state.
-  // So return what the tabstrip height _ought_ to be right now.
-  ClientFrameElementInfo info;
-  info.tabstrip_preferred_height =
-      horizontal_tab_strip_region_view_ && ShouldDrawTabStrip() &&
-              !ShouldDrawVerticalTabStrip()
-          ? horizontal_tab_strip_region_view_->GetTabStripView()
-                ->GetPreferredSize()
-                .height()
-          : 0;
-  if (toolbar_ && ShouldDrawVerticalTabStrip()) {
-    info.toolbar_minimum_height = toolbar_->GetMinimumSize().height();
-  } else if (web_app_frame_toolbar_ && ShouldDrawWebAppFrameToolbar()) {
-    info.toolbar_minimum_height =
-        web_app_frame_toolbar_->GetMinimumSize().height();
-  }
-  return info;
+  return {};
 }
 
 gfx::Size BrowserView::GetWebAppFrameToolbarPreferredSize() const {
-  return web_app_frame_toolbar_ ? web_app_frame_toolbar_->GetPreferredSize()
-                                : gfx::Size();
+  return {};
 }
 
-void BrowserView::SetSidePanelAnimationContent(views::View* content) {
-  CHECK(!content || !GetSidePanelAnimationContent());
-  if (content) {
-    AddChildView(content);
-  }
-  GetBrowserViewLayout()->set_side_panel_animation_content(content);
-}
+void BrowserView::SetSidePanelAnimationContent(views::View* content) {}
 
 views::View* BrowserView::GetSidePanelAnimationContent() {
-  return GetBrowserViewLayout()->side_panel_animation_content();
+  return {};
 }
 
 ContentsContainerView* BrowserView::GetActiveContentsContainerView() {
-  return multi_contents_view_->GetActiveContentsContainerView();
+  return {};
 }
 
 ContentsContainerView* BrowserView::GetContentsContainerViewFor(
     content::WebContents* web_contents) {
-  return multi_contents_view_->GetContentsContainerViewFor(web_contents);
+  return {};
 }
 
 std::vector<ContentsContainerView*> BrowserView::GetContentsContainerViews() {
-  return multi_contents_view_->contents_container_views();
+  return {};
 }
 
 #if BUILDFLAG(IS_MAC)
 bool BrowserView::UsesImmersiveFullscreenMode() const {
-  const bool is_pwa = GetIsWebAppType();
-  const bool is_tabbed_window = GetSupportsTabStrip();
-  return is_pwa || is_tabbed_window;
+  return {};
 }
 
 bool BrowserView::UsesImmersiveFullscreenTabbedMode() const {
-  const bool is_pwa = GetIsWebAppType();
-  const bool is_tabbed_window = GetSupportsTabStrip();
-  return is_tabbed_window && !is_pwa;
+  return {};
 }
 #endif
 
 TabStripRegionView* BrowserView::tab_strip_view() const {
-  auto* controller = tabs::VerticalTabStripStateController::From(browser_);
-  if (vertical_tab_strip_region_view_ && controller &&
-      controller->ShouldDisplayVerticalTabs()) {
-    return vertical_tab_strip_region_view_.get();
-  }
-
-  return horizontal_tab_strip_region_view_.get();
+  return {};
 }
 
 TabSearchBubbleHost* BrowserView::GetTabSearchBubbleHost() {
-  return tab_search_bubble_host_.get();
+  return {};
 }
 
 ExclusiveAccessBubbleViews* BrowserView::GetExclusiveAccessBubble() {
-  return exclusive_access_context_->exclusive_access_bubble();
+  return {};
 }
 
 ExclusiveAccessBubbleViewsContext*
 BrowserView::GetExclusiveAccessBubbleViewsContextForTesting() {
-  return exclusive_access_context_.get();
+  return {};
 }
 
 bool BrowserView::GetTabStripVisible() const {
-  if (!ShouldDrawTabStrip()) {
-    return false;
-  }
-
-  // In non-fullscreen the tabstrip should always be visible.
-  auto* const immersive_mode_controller =
-      ImmersiveModeController::From(browser());
-  if (!immersive_mode_controller || !immersive_mode_controller->IsEnabled()) {
-    return true;
-  }
-
-  return immersive_mode_controller->IsRevealed();
+  return {};
 }
 
 bool BrowserView::ShouldDrawTabStrokes() const {
-
-  if (browser()->app_controller() &&
-      !browser()->app_controller()->has_tab_strip()) {
-    // Web apps only draw strokes when there is a TabStrip.
-    return false;
-  }
-
-  if (ShouldDrawVerticalTabStrip()) {
-    // Strokes are not drawn in VerticalTabs.
-    return false;
-  }
-
-  bool using_system_theme = false;
-  if (GetProfile()) {
-    auto* theme_service = ThemeServiceFactory::GetForProfile(GetProfile());
-    using_system_theme =
-        theme_service->IsSystemThemeDistinctFromDefaultTheme() &&
-        theme_service->UsingSystemTheme();
-  }
-
-  if (!using_system_theme) {
-    // Strokes are only supported for system themes.
-    return false;
-  }
-
-  // The tabstrip normally avoids strokes and relies on the active tab
-  // contrasting sufficiently with the frame background.  When there isn't
-  // enough contrast, fall back to a stroke.  Always compute the contrast ratio
-  // against the active frame color, to avoid toggling the stroke on and off as
-  // the window activation state changes.
-  constexpr float kMinimumContrastRatioForOutlines = 1.3f;
-  const SkColor background_color = TabStyle::Get()->GetTabBackgroundColor(
-      TabStyle::TabSelectionState::kActive, /*hovered=*/false,
-      /*frame_active=*/true, GetColorProvider());
-  const SkColor frame_color =
-      GetFrameView()->GetFrameColor(BrowserFrameActiveState::kActive);
-  const float contrast_ratio =
-      color_utils::GetContrastRatio(background_color, frame_color);
-  return contrast_ratio < kMinimumContrastRatioForOutlines;
+  return {};
 }
 
 bool BrowserView::ShouldDrawTabStrip() const {
-  // Return false if this window does not normally display a tabstrip or if the
-  // tabstrip is currently hidden, e.g. because we're in fullscreen.
-  if (!browser_->SupportsWindowFeature(
-          Browser::WindowFeature::kFeatureTabStrip)) {
-    return false;
-  }
-
-#if BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-  if (WebUITabStripContainerView::UseTouchableTabStrip(browser_.get())) {
-    return false;
-  }
-#endif  // BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-
-  // Return false if the tabstrip has not yet been created (by InitViews()),
-  // since callers may otherwise try to access it. Note that we can't just check
-  // this alone, as the tabstrip is created unconditionally even for windows
-  // that won't display it.
-  return horizontal_tab_strip_region_view_->tab_strip() != nullptr;
+  return {};
 }
 
 bool BrowserView::ShouldDrawVerticalTabStrip() const {
-  auto* controller = tabs::VerticalTabStripStateController::From(browser_);
-  return ShouldDrawTabStrip() && controller &&
-         controller->ShouldDisplayVerticalTabs() && browser_->is_type_normal();
+  return {};
 }
 
 bool BrowserView::ShouldDrawWebAppFrameToolbar() const {
-  return !IsUnframedModeEnabled() &&
-         GetFrameView()->ShouldShowWebAppFrameToolbar();
+  return {};
 }
 
 bool BrowserView::IsVerticalTabStripCollapsed() const {
-  if (auto* const controller =
-          tabs::VerticalTabStripStateController::From(browser_)) {
-    return controller->IsCollapsed();
-  }
-  return false;
+  return {};
 }
 
 bool BrowserView::GetIncognito() const {
-  return browser_->GetProfile()->IsIncognitoProfile();
+  return {};
 }
 
 bool BrowserView::GetGuestSession() const {
-  return browser_->GetProfile()->IsGuestSession();
+  return {};
 }
 
 bool BrowserView::GetRegularOrGuestSession() const {
-  return profiles::IsRegularOrGuestSession(browser_.get());
+  return {};
 }
 
 bool BrowserView::GetAccelerator(int cmd_id,
                                  ui::Accelerator* accelerator) const {
-#if BUILDFLAG(IS_MAC)
-  // On macOS, most accelerators are defined in MainMenu.xib and are user
-  // configurable. Furthermore, their values and enabled state depends on the
-  // key window. Views code relies on a static mapping that is not dependent on
-  // the key window. Thus, we provide the default Mac accelerator for each
-  // CommandId, which is static. This may be inaccurate, but is at least
-  // sufficiently well defined for Views to use.
-  if (GetDefaultMacAcceleratorForCommandId(cmd_id, accelerator)) {
-    return true;
-  }
-#else
-  // We retrieve the accelerator information for standard accelerators
-  // for cut, copy and paste.
-  if (GetStandardAcceleratorForCommandId(cmd_id, accelerator)) {
-    return true;
-  }
-#endif
-  // Else, we retrieve the accelerator information from the accelerator table.
-  for (const auto& it : accelerator_table_) {
-    if (it.second == cmd_id) {
-      *accelerator = it.first;
-      return true;
-    }
-  }
-  return false;
+  return {};
 }
 
 bool BrowserView::IsAcceleratorRegistered(const ui::Accelerator& accelerator) {
-  return accelerator_table_.find(accelerator) != accelerator_table_.end();
+  return {};
 }
 
 WebContents* BrowserView::GetActiveWebContents() {
-  return browser_->tab_strip_model()->GetActiveWebContents();
+  return {};
 }
 
 bool BrowserView::GetSupportsTabStrip() const {
-  return browser_->CanSupportWindowFeature(
-      Browser::WindowFeature::kFeatureTabStrip);
+  return {};
 }
 
 bool BrowserView::GetIsNormalType() const {
-  return browser_->is_type_normal();
+  return {};
 }
 
 bool BrowserView::GetIsWebAppType() const {
-  return web_app::AppBrowserController::IsWebApp(browser_.get());
+  return {};
 }
 
 bool BrowserView::GetIsPictureInPictureType() const {
-  return browser_->is_type_picture_in_picture();
+  return {};
 }
 
 std::optional<blink::mojom::PictureInPictureWindowOptions>
 BrowserView::GetDocumentPictureInPictureOptions() const {
-  return browser_->create_params().pip_options;
+  return {};
 }
 
 bool BrowserView::GetTopControlsSlideBehaviorEnabled() const {
-  return top_controls_slide_controller_ &&
-         top_controls_slide_controller_->IsEnabled();
+  return {};
 }
 
 float BrowserView::GetTopControlsSlideBehaviorShownRatio() const {
-  if (top_controls_slide_controller_) {
-    return top_controls_slide_controller_->GetShownRatio();
-  }
-
-  return 1.f;
+  return {};
 }
 
 views::Widget* BrowserView::GetWidgetForAnchoring() {
-#if BUILDFLAG(IS_MAC)
-  if (UsesImmersiveFullscreenMode()) {
-    return IsFullscreen() ? overlay_widget_.get() : GetWidget();
-  }
-#endif
-  return GetWidget();
+  return {};
 }
 
 bool BrowserView::IsInSplitView() const {
-  return multi_contents_view_->IsInSplitView();
+  return {};
 }
 
 void BrowserView::OnVerticalTabStripModeChanged(
-    tabs::VerticalTabStripStateController* controller) {
-  if (controller->ShouldDisplayVerticalTabs()) {
-    horizontal_tab_strip_region_view_->ResetTabStrip();
-    vertical_tab_strip_region_view_->InitializeTabStrip();
-  } else {
-    vertical_tab_strip_region_view_->ResetTabStrip();
-    horizontal_tab_strip_region_view_->InitializeTabStrip();
-  }
-
-  GetFrameView()->OnTabStripStateChanged();
-
-  UpdateTabSearchBubbleHost();
-  InvalidateLayout();
-}
+    tabs::VerticalTabStripStateController* controller) {}
 
 void BrowserView::OnProjectsPanelStateChanged(
-    ProjectsPanelStateController* controller) {
-  projects_panel_container_->OnProjectsPanelStateChanged(controller);
-  InvalidateLayout();
-}
+    ProjectsPanelStateController* controller) {}
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, BrowserWindow implementation:
 
-void BrowserView::Show() {
-  // Attempts to show closed windows should no-op.
-  if (browser_widget_->IsClosed()) {
-    return;
-  }
+void BrowserView::Show() {}
 
-  if (auto* manager = InitialWebUIManager::From(browser())) {
-    if (manager->RequestDeferShow(base::BindOnce(
-            &BrowserView::Show, weak_ptr_factory_.GetWeakPtr()))) {
-      return;
-    }
-  }
+void BrowserView::ShowInactive() {}
 
-#if !BUILDFLAG(IS_WIN) && !BUILDFLAG(IS_CHROMEOS)
-  // The Browser associated with this browser window must become the active
-  // browser at the time |Show()| is called. This is the natural behavior under
-  // Windows and Chrome OS, but other platforms will not trigger
-  // OnWidgetActivationChanged() until we return to the runloop. Therefore any
-  // calls to Browser::GetLastActive() will return the wrong result if we do not
-  // explicitly set it here.
-  browser()->DidBecomeActive();
-#endif
-
-  // If the window is already visible, just activate it.
-  if (browser_widget_->IsVisible()) {
-    browser_widget_->Activate();
-    return;
-  }
-
-  // Only set |restore_focus_on_activation_| when it is not set so that restore
-  // focus on activation only happen once for the very first Show() call.
-  if (!restore_focus_on_activation_.has_value()) {
-    restore_focus_on_activation_ = true;
-  }
-
-  browser_widget_->Show();
-
-  browser()->OnWindowDidShow();
-
-  // The fullscreen transition clears out focus, but there are some cases (for
-  // example, new window in Mac fullscreen with toolbar showing) where we need
-  // restore it.
-  if (browser_widget_->IsFullscreen() &&
-      !GetFrameView()->ShouldHideTopUIInFullscreen() && GetFocusManager() &&
-      !GetFocusManager()->GetFocusedView()) {
-    SetFocusToLocationBar(false);
-  }
-
-  if (!accessibility_focus_highlight_) {
-    accessibility_focus_highlight_ =
-        std::make_unique<AccessibilityFocusHighlight>(this);
-  }
-}
-
-void BrowserView::ShowInactive() {
-  if (!browser_widget_->IsVisible()) {
-    browser_widget_->ShowInactive();
-  }
-}
-
-void BrowserView::Hide() {
-  browser_widget_->Hide();
-}
+void BrowserView::Hide() {}
 
 bool BrowserView::IsVisible() const {
-  return browser_widget_->IsVisible();
+  return {};
 }
 
-void BrowserView::SetBounds(const gfx::Rect& bounds) {
-  if (IsForceFullscreen()) {
-    return;
-  }
+void BrowserView::SetBounds(const gfx::Rect& bounds) {}
 
-  exclusive_access_context_->ExitFullscreen();
+void BrowserView::Close() {}
 
-  // If the BrowserFrameView has been created, give it a chance to handle the
-  // BrowserWidget's bounds change.
-  if (auto* const frame_view = GetFrameView()) {
-    frame_view->SetFrameBounds(bounds);
-  } else {
-    browser_widget_->SetBounds(bounds);
-  }
-}
+void BrowserView::Activate() {}
 
-void BrowserView::Close() {
-  browser_widget_->Close();
-}
-
-void BrowserView::Activate() {
-  if (browser_widget_->IsClosed()) {
-    // Since the activation is asynchronous, it's possible that the browser has
-    // been closed before the activation is ready, in this case, we don't have
-    // to continue.
-    return;
-  }
-
-  if (auto* manager = InitialWebUIManager::From(browser())) {
-    if (manager->RequestDeferShow(base::BindOnce(
-            &BrowserView::Activate, weak_ptr_factory_.GetWeakPtr()))) {
-      return;
-    }
-  }
-
-#if !BUILDFLAG(IS_WIN) && !BUILDFLAG(IS_CHROMEOS)
-  // Update the list managed by `BrowserList` synchronously the same way
-  // `BrowserView::Show()` does.
-  browser_->DidBecomeActive();
-#endif
-  browser_widget_->Activate();
-}
-
-void BrowserView::Deactivate() {
-  browser_widget_->Deactivate();
-}
+void BrowserView::Deactivate() {}
 
 bool BrowserView::IsActive() const {
-  return browser_widget_->IsActive();
+  return {};
 }
 
-void BrowserView::FlashFrame(bool flash) {
-  browser_widget_->FlashFrame(flash);
-}
+void BrowserView::FlashFrame(bool flash) {}
 
 ui::ZOrderLevel BrowserView::GetZOrderLevel() const {
-  return browser_widget_->GetZOrderLevel();
+  return {};
 }
 
-void BrowserView::SetZOrderLevel(ui::ZOrderLevel level) {
-  browser_widget_->SetZOrderLevel(level);
-}
+void BrowserView::SetZOrderLevel(ui::ZOrderLevel level) {}
 
 gfx::NativeWindow BrowserView::GetNativeWindow() const {
-  // While the browser destruction is going on, the widget can already be gone,
-  // but utility functions like FindBrowserWithWindow will still call this.
-  return GetWidget() ? GetWidget()->GetNativeWindow() : gfx::NativeWindow();
+  return {};
 }
 
 bool BrowserView::IsOnCurrentWorkspace() const {
-  // In tests, the native window can be nullptr.
-  gfx::NativeWindow native_win = GetNativeWindow();
-  if (!native_win) {
-    return true;
-  }
-
-  return true;
+  return {};
 }
 
 bool BrowserView::IsVisibleOnScreen() const {
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  // TODO(crbug.com/405283740): currently only works for mac and windows. See
-  // comments around Widget::IsVisibleOnScreen() for more details. Eventually
-  // this should work for all platforms.
-  return browser_widget_->IsVisibleOnScreen();
-#else
-  return IsOnCurrentWorkspace();
-#endif
+  return {};
 }
 
 void BrowserView::SetTopControlsShownRatio(content::WebContents* web_contents,
-                                           float ratio) {
-  if (top_controls_slide_controller_) {
-    top_controls_slide_controller_->SetShownRatio(web_contents, ratio);
-  }
-}
+                                           float ratio) {}
 
 bool BrowserView::DoBrowserControlsShrinkRendererSize(
     const content::WebContents* contents) const {
-  return top_controls_slide_controller_ &&
-         top_controls_slide_controller_->DoBrowserControlsShrinkRendererSize(
-             contents);
+  return {};
 }
 
 ui::NativeTheme* BrowserView::GetNativeTheme() {
-  return views::ClientView::GetNativeTheme();
+  return {};
 }
 
 const ui::ThemeProvider* BrowserView::GetThemeProvider() const {
-  return views::ClientView::GetThemeProvider();
+  return {};
 }
 
 const ui::ColorProvider* BrowserView::GetColorProvider() const {
-  return views::ClientView::GetColorProvider();
+  return {};
 }
 
 ui::ElementContext BrowserView::GetElementContext() {
-  return views::ElementTrackerViews::GetContextForView(this);
+  return {};
 }
 
 int BrowserView::GetTopControlsHeight() const {
-  if (top_controls_slide_controller_ &&
-      top_controls_slide_controller_->IsEnabled()) {
-    return top_container_->bounds().height();
-  }
-
-  // If the top controls slide feature is disabled, we must give the renderers
-  // a value of 0, so as they don't get confused thinking that they need to move
-  // the top controls first before the pages start scrolling.
-  return 0.f;
+  return {};
 }
 
-void BrowserView::SetTopControlsGestureScrollInProgress(bool in_progress) {
-  if (top_controls_slide_controller_) {
-    top_controls_slide_controller_->SetTopControlsGestureScrollInProgress(
-        in_progress);
-  }
-}
+void BrowserView::SetTopControlsGestureScrollInProgress(bool in_progress) {}
 
 std::vector<StatusBubble*> BrowserView::GetStatusBubbles() {
-  std::vector<StatusBubble*> status_bubbles;
-  for (auto* contents_web_view : GetAllVisibleContentsWebViews()) {
-    if (StatusBubble* bubble = contents_web_view->GetStatusBubble()) {
-      status_bubbles.push_back(bubble);
-    }
-  }
-  return status_bubbles;
+  return {};
 }
 
-void BrowserView::UpdateTitleBar() {
-  browser_widget_->UpdateWindowTitle();
-  if (web_app_window_title_) {
-    DCHECK(GetIsWebAppType());
-    web_app_window_title_->SetText(GetWindowTitle());
-    InvalidateLayout();
-  }
-  if (!IsLoadingAnimationRunning() && CanChangeWindowIcon()) {
-    browser_widget_->UpdateWindowIcon();
-  }
-}
+void BrowserView::UpdateTitleBar() {}
 
 void BrowserView::BookmarkBarStateChanged(
-    BookmarkBar::AnimateChangeType change_type) {
-  if (bookmark_bar_view_.get()) {
-    BookmarkBar::State new_state = bookmark_bar_state();
-    bookmark_bar_view_->SetBookmarkBarState(new_state, change_type);
-  }
+    BookmarkBar::AnimateChangeType change_type) {}
 
-  if (MaybeShowBookmarkBar(GetActiveWebContents())) {
-    // TODO(crbug.com/326362544): Once BrowserViewLayout extends from
-    // LayoutManagerBase we should be able to remove this call as
-    // LayoutManagerBase will handle invalidating layout when children are added
-    // and removed.
-    InvalidateLayout();
-  }
-}
+void BrowserView::TemporarilyShowBookmarkBar(base::TimeDelta duration) {}
 
-void BrowserView::TemporarilyShowBookmarkBar(base::TimeDelta duration) {
-  SetForceShowBookmarkBarFlag(
-      BookmarkBarController::ForceShowFlag::kTabGroupSaved);
-  temporary_bookmark_bar_timer_.Start(
-      FROM_HERE, duration,
-      base::BindOnce(&BrowserView::ClearForceShowBookmarkBarFlag,
-                     GetAsWeakPtr(),
-                     BookmarkBarController::ForceShowFlag::kTabGroupSaved));
-}
-
-void BrowserView::UpdateDevTools(content::WebContents* inspected_web_contents) {
-  ContentsContainerView* contents_container_view =
-      multi_contents_view_->GetContentsContainerViewFor(inspected_web_contents);
-  if (!contents_container_view) {
-    return;
-  }
-  browser_->GetFeatures().devtools_ui_controller()->UpdateDevtools(
-      contents_container_view, inspected_web_contents, true);
-  DeprecatedLayoutImmediately();
-}
+void BrowserView::UpdateDevTools(content::WebContents* inspected_web_contents) {}
 
 bool BrowserView::CanDockDevTools() const {
-  return browser_->is_type_normal();
+  return {};
 }
 
-void BrowserView::UpdateLoadingAnimations(bool is_visible) {
-  const bool should_animate =
-      is_visible && browser_->tab_strip_model()->TabsNeedLoadingUI();
-
-  if (should_animate == IsLoadingAnimationRunning()) {
-    // Early return if the loading animation state doesn't change.
-    return;
-  }
-
-  if (!loading_animation_state_change_closure_.is_null()) {
-    std::move(loading_animation_state_change_closure_).Run();
-  }
-
-  if (should_animate) {
-    static constexpr base::TimeDelta kAnimationUpdateInterval =
-        base::Milliseconds(30);
-    // Loads are happening, and the animation isn't running, so start it.
-    loading_animation_start_ = base::TimeTicks::Now();
-    loading_animation_timer_.Start(FROM_HERE, kAnimationUpdateInterval, this,
-                                   &BrowserView::LoadingAnimationTimerCallback);
-  } else {
-    loading_animation_timer_.Stop();
-    // Loads are now complete, update the state if a task was scheduled.
-    LoadingAnimationCallback(base::TimeTicks::Now());
-  }
-}
+void BrowserView::UpdateLoadingAnimations(bool is_visible) {}
 
 void BrowserView::SetLoadingAnimationStateChangeClosureForTesting(
-    base::OnceClosure closure) {
-  loading_animation_state_change_closure_ = std::move(closure);
-}
+    base::OnceClosure closure) {}
 
 gfx::Point BrowserView::GetThemeOffsetFromBrowserView() const {
-  gfx::Point browser_view_origin;
-  const views::View* root_view = this;
-  while (root_view->parent()) {
-    root_view = root_view->parent();
-  }
-  views::View::ConvertPointToTarget(this, root_view, &browser_view_origin);
-  return gfx::Point(
-      -browser_view_origin.x(),
-      ThemeProperties::kFrameHeightAboveTabs - browser_view_origin.y());
+  return {};
 }
 
-void BrowserView::WillDestroyToolbar() {
-  toolbar_button_provider_ = nullptr;
-  if (GetBrowserViewLayout()) {
-    GetBrowserViewLayout()->reset_toolbar();
-  }
-
-  if (toolbar_ && toolbar_->parent()) {
-    // Remove now instead of waiting for RemoveAllChildViews(), as there is
-    // otherwise no guarantee that the Toolbar will be removed before the
-    // BrowserView is removed (and destroyed).
-    toolbar_->parent()->RemoveChildView(toolbar_);
-    toolbar_.ClearAndDelete();
-  } else {
-    toolbar_ = nullptr;
-  }
-}
+void BrowserView::WillDestroyToolbar() {}
 
 bool BrowserView::IsLoadingAnimationRunning() const {
-  return loading_animation_timer_.IsRunning();
+  return {};
 }
 
-void BrowserView::SetStarredState(bool is_starred) {
-  if (IsPageActionMigrated(PageActionIconType::kBookmarkStar)) {
-    // `BookmarkPageActionController` directly observes for changes.
-    return;
-  }
-
-  PageActionIconView* star_icon =
-      toolbar_button_provider_->GetPageActionIconView(
-          PageActionIconType::kBookmarkStar);
-  if (star_icon) {
-    star_icon->SetActive(is_starred);
-  }
-}
+void BrowserView::SetStarredState(bool is_starred) {}
 
 void BrowserView::OnActiveTabChanged(content::WebContents* old_contents,
                                      content::WebContents* new_contents,
                                      int index,
-                                     int reason) {
-  DCHECK(new_contents);
-  TRACE_EVENT0("ui", "BrowserView::OnActiveTabChanged");
-  views::WebView* active_contents_view = GetActiveContentsWebView();
-  bool tab_change_in_split_view =
-      IsTabChangeInSplitView(old_contents, new_contents);
-
-  if (old_contents && !old_contents->IsBeingDestroyed()) {
-    // We do not store the focus when closing the tab to work-around bug 4633.
-    // Some reports seem to show that the focus manager and/or focused view can
-    // be garbage at that point, it is not clear why.
-    old_contents->StoreFocus();
-  }
-
-  WebContentsObserver::Observe(new_contents);
-
-  // If |contents_container_| already has the correct WebContents, we can save
-  // some work.  This also prevents extra events from being reported by the
-  // Visibility API under Windows, as ChangeWebContents will briefly hide
-  // the WebContents window.
-  bool change_tab_contents =
-      active_contents_view->web_contents() != new_contents &&
-      !tab_change_in_split_view;
-
-#if BUILDFLAG(IS_MAC)
-  // Widget::IsActive is inconsistent between Mac and Aura, so don't check for
-  // it on Mac. The check is also unnecessary for Mac, since restoring focus
-  // won't activate the widget on that platform.
-  bool will_restore_focus = !browser_->tab_strip_model()->closing_all() &&
-                            GetWidget()->IsVisible() &&
-                            !tab_change_in_split_view;
-#else
-  bool will_restore_focus =
-      !browser_->tab_strip_model()->closing_all() && GetWidget()->IsActive() &&
-      GetWidget()->IsVisible() && !tab_change_in_split_view;
-#endif
-  // Update various elements that are interested in knowing the current
-  // WebContents.
-
-  // When we toggle the NTP floating bookmarks bar and/or the info bar,
-  // we don't want any WebContents to be attached, so that we
-  // avoid an unnecessary resize and re-layout of a WebContents.
-  if (change_tab_contents) {
-    if (will_restore_focus) {
-      // Manually clear focus before setting focus behavior so that the focus
-      // is not temporarily advanced to an arbitrary place in the UI via
-      // SetFocusBehavior(FocusBehavior::NEVER), confusing screen readers.
-      // The saved focus for new_contents is restored after it is attached.
-      // In addition, this ensures that the next RestoreFocus() will be
-      // read out to screen readers, even if focus doesn't actually change.
-      GetWidget()->GetFocusManager()->ClearFocus();
-    }
-    if (loading_bar_) {
-      loading_bar_->SetWebContents(nullptr);
-    }
-
-    multi_contents_view_->GetInactiveContentsView()->SetWebContents(nullptr);
-    active_contents_view->SetWebContents(nullptr);
-  }
-
-  // Do this before updating InfoBarContainer as the InfoBarContainer may
-  // callback to us and trigger layout.
-  if (bookmark_bar_view_.get()) {
-    bookmark_bar_view_->SetBookmarkBarState(
-        bookmark_bar_state(), BookmarkBar::DONT_ANIMATE_STATE_CHANGE);
-  }
-
-  infobar_container_->ChangeInfoBarManager(
-      infobars::ContentInfoBarManager::FromWebContents(new_contents));
-
-  auto* app_banner_manager =
-      webapps::AppBannerManager::FromWebContents(new_contents);
-  // May be null in unit tests.
-  if (app_banner_manager) {
-    ObserveAppBannerManager(app_banner_manager);
-  }
-
-  // When switching tabs within a split, we want to layout to be done
-  // asynchronously in order to ensure the input events are triggered at the
-  // expected position.
-  UpdateUIForContents(new_contents, !tab_change_in_split_view);
-
-  if (!IsFullscreen() || !tab_change_in_split_view) {
-    RevealTabStripIfNeeded();
-  }
-
-  if (change_tab_contents) {
-    // When the location bar or other UI focus will be restored, first focus the
-    // root view so that screen readers announce the current page title. The
-    // kFocusContext event will delay the subsequent focus event so that screen
-    // readers register them as distinct events.
-    if (will_restore_focus) {
-      ChromeWebContentsViewFocusHelper* focus_helper =
-          ChromeWebContentsViewFocusHelper::FromWebContents(new_contents);
-      if (focus_helper &&
-          focus_helper->GetStoredFocus() != active_contents_view) {
-        GetWidget()->UpdateAccessibleNameForRootView();
-        GetWidget()->GetRootView()->NotifyAccessibilityEventDeprecated(
-            ax::mojom::Event::kFocusContext, true);
-      }
-    }
-
-    multi_contents_view_->ExecuteOnEachVisibleContentsView(
-        base::BindRepeating([](ContentsWebView* contents_view) {
-          contents_view->GetWebContentsCloseHandler()->ActiveTabChanged();
-        }));
-
-    if (loading_bar_) {
-      loading_bar_->SetWebContents(new_contents);
-    }
-
-      const tabs::TabInterface* active_tab =
-          tabs::TabInterface::GetFromContents(new_contents);
-      if (active_tab->IsSplit()) {
-        ShowSplitView(/*focus_active_view=*/false);
-      } else {
-        if (multi_contents_view_->IsInSplitView()) {
-          HideSplitView();
-        }
-        multi_contents_view_->GetActiveContentsView()->SetWebContents(
-            new_contents);
-      }
-
-    SadTabHelper* sad_tab_helper = SadTabHelper::FromWebContents(new_contents);
-    if (sad_tab_helper) {
-      sad_tab_helper->ReinstallInWebView();
-    }
-
-    // Temporarily disable fast resize for to ensure that the new active tab
-    // updates its layout.
-    const bool original_fast_resize =
-        multi_contents_view_->GetActiveContentsView()->GetFastResize();
-    UpdateFastResizeForContentViews(false);
-    contents_container_->DeprecatedLayoutImmediately();
-    UpdateFastResizeForContentViews(original_fast_resize);
-  } else if (tab_change_in_split_view) {
-    UpdateActiveTabInSplitView();
-  }
-
-  MaybeUpdateStoredFocusForWebContents(new_contents);
-
-  if (will_restore_focus) {
-    // We only restore focus if our window is visible, to avoid invoking blur
-    // handlers when we are eventually shown.
-    new_contents->RestoreFocus();
-  } else if (!GetWidget()->IsActive()) {
-    // When the window is inactive during tab switch, restore focus for the
-    // active web content on activation.
-    GetFocusManager()->SetStoredFocusView(nullptr);
-    restore_focus_on_activation_ = true;
-  }
-
-  // Update all the UI bits.
-  UpdateTitleBar();
-
-  // This is only done once when the app is first opened so that there is only
-  // one subscriber per web contents.
-  if (AppUsesUnframedMode() && !old_contents) {
-    SetWindowManagementPermissionSubscriptionForUnframedMode(new_contents);
-  }
-}
+                                     int reason) {}
 
 void BrowserView::OnTabDetached(content::WebContents* contents,
-                                bool was_active) {
-  DCHECK(contents);
-  if (!was_active) {
-    return;
-  }
+                                bool was_active) {}
 
-  // This is to unsubscribe the Window Management permission subscriber.
-  if (window_management_subscription_id_) {
-    contents->GetPrimaryMainFrame()
-        ->GetBrowserContext()
-        ->GetPermissionController()
-        ->UnsubscribeFromPermissionResultChange(
-            window_management_subscription_id_.value());
-    window_management_subscription_id_.reset();
-  }
-
-  // We need to reset the current tab contents to null before it gets
-  // freed. This is because the focus manager performs some operations
-  // on the selected WebContents when it is removed.
-  multi_contents_view_->ExecuteOnEachVisibleContentsView(
-      base::BindRepeating([](ContentsWebView* contents_view) {
-        contents_view->GetWebContentsCloseHandler()->ActiveTabChanged();
-      }));
-
-  if (loading_bar_) {
-    loading_bar_->SetWebContents(nullptr);
-  }
-  GetActiveContentsWebView()->SetWebContents(nullptr);
-  infobar_container_->ChangeInfoBarManager(nullptr);
-  app_banner_manager_observation_.Reset();
-}
-
-void BrowserView::ZoomChangedForActiveTab(bool can_show_bubble) {
-  const AppMenuButton* app_menu_button =
-      toolbar_button_provider()->GetAppMenuButton();
-  bool app_menu_showing = app_menu_button && app_menu_button->IsMenuShowing();
-  toolbar_button_provider()->ZoomChangedForActiveTab(can_show_bubble &&
-                                                     !app_menu_showing);
-}
+void BrowserView::ZoomChangedForActiveTab(bool can_show_bubble) {}
 
 gfx::Rect BrowserView::GetRestoredBounds() const {
-  gfx::Rect bounds;
-  ui::mojom::WindowShowState state = ui::mojom::WindowShowState::kDefault;
-  browser_widget_->GetWindowPlacement(&bounds, &state);
-  return bounds;
+  return {};
 }
 
 ui::mojom::WindowShowState BrowserView::GetRestoredState() const {
-  gfx::Rect bounds;
-  ui::mojom::WindowShowState state = ui::mojom::WindowShowState::kDefault;
-  browser_widget_->GetWindowPlacement(&bounds, &state);
-  return state;
+  return {};
 }
 
 gfx::Rect BrowserView::GetBounds() const {
-  return browser_widget_->GetWindowBoundsInScreen();
+  return {};
 }
 
 gfx::Size BrowserView::GetContentsSize() const {
-  DCHECK(initialized_);
-  return multi_contents_view_->GetActiveContentsContainerView()->size();
+  return {};
 }
 
-void BrowserView::SetContentsSize(const gfx::Size& size) {
-  DCHECK(!GetContentsSize().IsEmpty());
-
-  int width_diff = size.width() - GetContentsSize().width();
-  const int height_diff = size.height() - GetContentsSize().height();
-
-  // Resizing the window may be expensive, so only do it if the size is wrong.
-  if (width_diff == 0 && height_diff == 0) {
-    return;
-  }
-
-  // If in split view, the width diff needs to be scaled by the split ratio to
-  // account for the combined width of both contents views.
-  if (multi_contents_view_->IsInSplitView()) {
-    const double split_ratio = multi_contents_view_->GetSplitRatio();
-    CHECK(split_ratio > 0.0 && split_ratio < 1.0);
-    const double multiplier = 1.0 / (multi_contents_view_->GetActiveIndex() == 0
-                                         ? split_ratio
-                                         : (1.0 - split_ratio));
-    width_diff *= multiplier;
-  }
-
-  gfx::Rect bounds = GetBounds();
-  bounds.set_width(bounds.width() + width_diff);
-  bounds.set_height(bounds.height() + height_diff);
-
-  // Constrain the final bounds to the current screen's available area. Bounds
-  // enforcement applied earlier does not know the specific frame dimensions.
-  // Changes to the window size should not generally trigger screen changes.
-  auto display =
-      display::Screen::Get()->GetDisplayNearestWindow(GetNativeWindow());
-  bounds.AdjustToFit(display.work_area());
-  SetBounds(bounds);
-}
+void BrowserView::SetContentsSize(const gfx::Size& size) {}
 
 bool BrowserView::IsMaximized() const {
-  return browser_widget_->IsMaximized();
+  return {};
 }
 
 bool BrowserView::IsMinimized() const {
-  return browser_widget_->IsMinimized();
+  return {};
 }
 
-void BrowserView::Maximize() {
-  browser_widget_->Maximize();
-}
+void BrowserView::Maximize() {}
 
-void BrowserView::Minimize() {
-  browser_widget_->Minimize();
-}
+void BrowserView::Minimize() {}
 
-void BrowserView::Restore() {
-  browser_widget_->Restore();
-}
+void BrowserView::Restore() {}
 
 bool BrowserView::ShouldHideUIForFullscreen() const {
-  // Immersive mode needs UI for the slide-down top panel.
-  // Avoid callback into |immersive_mode_controller| during construction.
-  // See CEF issue #3527.
-  auto* const immersive_mode_controller =
-      ImmersiveModeController::From(browser());
-  if (immersive_mode_controller && immersive_mode_controller->IsEnabled()) {
-    return false;
-  }
-
-  return browser_widget_->IsFullscreen() &&
-         GetFrameView()->ShouldHideTopUIInFullscreen();
+  return {};
 }
 
 bool BrowserView::IsFullscreen() const {
-  return browser_widget_->IsFullscreen();
+  return {};
 }
 
 bool BrowserView::IsFullscreenBubbleVisible() const {
-  return exclusive_access_context_->IsFullscreenBubbleVisible();
+  return {};
 }
 
 bool BrowserView::IsForceFullscreen() const {
-  return force_fullscreen_;
+  return {};
 }
 
-void BrowserView::SetForceFullscreen(bool force_fullscreen) {
-  force_fullscreen_ = force_fullscreen;
-}
+void BrowserView::SetForceFullscreen(bool force_fullscreen) {}
 
-void BrowserView::RestoreFocus() {
-  WebContents* selected_web_contents = GetActiveWebContents();
-  if (selected_web_contents) {
-    selected_web_contents->RestoreFocus();
-  }
-}
+void BrowserView::RestoreFocus() {}
 
-void BrowserView::FullscreenStateChanging() {
-  // Skip view changes during close, especially to avoid making new OS requests.
-  if (browser_widget_->IsClosed()) {
-    return;
-  }
+void BrowserView::FullscreenStateChanging() {}
 
-  if (base::FeatureList::IsEnabled(features::kAsyncFullscreenWindowState)) {
-    PrepareFullscreen(IsFullscreen());
-  } else {
-    ProcessFullscreen(IsFullscreen(), display::kInvalidDisplayId);
-  }
-}
+void BrowserView::FullscreenStateChanged() {}
 
-void BrowserView::FullscreenStateChanged() {
+void BrowserView::SetToolbarButtonProvider(ToolbarButtonProvider* provider) {}
 
-#if BUILDFLAG(IS_MAC)
-  if (AppUsesWindowControlsOverlay()) {
-    UpdateWindowControlsOverlayEnabled();
-  }
+void BrowserView::UpdatePageActionIcon(PageActionIconType type) {}
 
-  // In mac fullscreen the toolbar view is hosted in the overlay widget that has
-  // a higher z-order level. This overlay widget should be used for anchoring
-  // secondary UIs, otherwise they will be covered by the toolbar.
-  views::Widget* widget_for_anchoring =
-      UsesImmersiveFullscreenMode() && IsFullscreen() ? overlay_widget_.get()
-                                                      : nullptr;
-  contents_container()->SetProperty(views::kWidgetForAnchoringKey,
-                                    widget_for_anchoring);
-  GetFrameView()->OnFullscreenStateChanged();
-
-#endif  // BUILDFLAG(IS_MAC)
-
-  browser_->WindowFullscreenStateChanged();
-
-  exclusive_access_context_->GetExclusiveAccessManager()
-      ->fullscreen_controller()
-      ->FullscreenTransitionCompleted();
-
-  if (base::FeatureList::IsEnabled(features::kAsyncFullscreenWindowState)) {
-    ToolbarSizeChanged(false);
-    GetFrameView()->OnFullscreenStateChanged();
-
-    // Reshow the split view after completing the toolbar sizing.
-    if (!IsFullscreen() && browser_->tab_strip_model()->IsActiveTabSplit()) {
-      ShowSplitView(GetActiveContentsWebView()->HasFocus());
-    }
-  }
-}
-
-void BrowserView::SetToolbarButtonProvider(ToolbarButtonProvider* provider) {
-  toolbar_button_provider_ = provider;
-}
-
-void BrowserView::UpdatePageActionIcon(PageActionIconType type) {
-  // When present, the intent chip replaces the intent picker page action icon.
-  if (type == PageActionIconType::kIntentPicker &&
-      toolbar_button_provider()->GetIntentChipButton()) {
-    toolbar_button_provider()->GetIntentChipButton()->Update();
-    return;
-  }
-
-  PageActionIconView* icon =
-      toolbar_button_provider_->GetPageActionIconView(type);
-  if (icon) {
-    icon->Update();
-  }
-}
-
-void BrowserView::ExecutePageActionIconForTesting(PageActionIconType type) {
-  toolbar_button_provider_->GetPageActionIconView(type)->ExecuteForTesting();
-}
+void BrowserView::ExecutePageActionIconForTesting(PageActionIconType type) {}
 
 LocationBar* BrowserView::GetLocationBar() const {
-  return toolbar_ ? toolbar_->location_bar() : nullptr;
+  return {};
 }
 
-void BrowserView::SetFocusToLocationBar(bool is_user_initiated) {
-  // On Windows, changing focus to the location bar causes the browser window to
-  // become active. This can steal focus if the user has another window open
-  // already. On Chrome OS, changing focus makes a view believe it has a focus
-  // even if the widget doens't have a focus. Either cases, we need to ignore
-  // this when the browser window isn't active.
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-  if (!IsActive()) {
-    return;
-  }
-#endif
-  if (!IsLocationBarVisible()) {
-    return;
-  }
+void BrowserView::SetFocusToLocationBar(bool is_user_initiated) {}
 
-  LocationBar* location_bar = GetLocationBar();
-  location_bar->FocusLocation(is_user_initiated,
-                              /*clear_focus_if_failed=*/true);
-}
+void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {}
 
-void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {
-  ReloadControl::Mode mode =
-      is_loading ? ReloadControl::Mode::kStop : ReloadControl::Mode::kReload;
-  ReloadControl* reload_button = toolbar_button_provider_->GetReloadButton();
-  if (reload_button) {
-    reload_button->ChangeMode(mode, force);
-  }
-}
-
-void BrowserView::UpdateToolbar(content::WebContents* contents) {
-  // We may end up here during destruction.
-  if (toolbar_) {
-    toolbar_->Update(contents);
-  }
-    for (ContentsContainerView* contents_container :
-         multi_contents_view_->contents_container_views()) {
-      contents_container->mini_toolbar()->UpdateContents();
-    }
-}
+void BrowserView::UpdateToolbar(content::WebContents* contents) {}
 
 bool BrowserView::UpdateToolbarSecurityState() {
-  // We may end up here during destruction.
-  if (toolbar_) {
-    return toolbar_->UpdateSecurityState();
-  }
-
-  return false;
+  return {};
 }
 
-void BrowserView::UpdateCustomTabBarVisibility(bool visible, bool animate) {
-  if (toolbar_) {
-    toolbar_->UpdateCustomTabBarVisibility(visible, animate);
-  }
-}
+void BrowserView::UpdateCustomTabBarVisibility(bool visible, bool animate) {}
 
-void BrowserView::SetDevToolsScrimVisibility(bool visible) {
-  GetActiveContentsContainerView()->devtools_scrim_view()->SetVisible(visible);
-}
+void BrowserView::SetDevToolsScrimVisibility(bool visible) {}
 
-void BrowserView::ResetToolbarTabState(content::WebContents* contents) {
-  // We may end up here during destruction.
-  if (toolbar_) {
-    toolbar_->ResetTabState(contents);
-  }
-}
+void BrowserView::ResetToolbarTabState(content::WebContents* contents) {}
 
-void BrowserView::FocusToolbar() {
-  // Temporarily reveal the top-of-window views (if not already revealed) so
-  // that the toolbar is visible and is considered focusable. If the
-  // toolbar gains focus, ImmersiveModeController will keep the top-of-window
-  // views revealed.
-  std::unique_ptr<ImmersiveRevealedLock> focus_reveal_lock =
-      ImmersiveModeController::From(browser())->GetRevealedLock(
-          ImmersiveModeController::ANIMATE_REVEAL_YES);
+void BrowserView::FocusToolbar() {}
 
-  // Start the traversal within the main toolbar. SetPaneFocus stores
-  // the current focused view before changing focus.
-  toolbar_button_provider_->FocusToolbar();
-}
+void BrowserView::ToolbarSizeChanged(bool is_animating) {}
 
-void BrowserView::ToolbarSizeChanged(bool is_animating) {
-  // No need to re-layout if the browser has already closed. This is unnecessary
-  // and dangerous. For tab modal, its modal dialog manager have already gone.
-  // Layout will cause CHECK failure due to missing modal dialog manager.
-  if (browser()->is_delete_scheduled()) {
-    return;
-  }
-
-  if (is_animating) {
-    UpdateFastResizeForContentViews(true);
-  }
-  UpdateUIForContents(GetActiveWebContents());
-
-  // Do nothing if we're currently participating in a tab dragging process. The
-  // fast resize bit will be reset and the web contents will get re-layed out
-  // after the tab dragging ends.
-  if (browser_widget()->tab_drag_kind() != TabDragKind::kNone) {
-    return;
-  }
-
-  if (is_animating) {
-    UpdateFastResizeForContentViews(false);
-  }
-
-  // When transitioning from animating to not animating we need to make sure the
-  // contents_container_ gets layed out. If we don't do this and the bounds
-  // haven't changed contents_container_ won't get a Layout and we'll end up
-  // with a gray rect because the clip wasn't updated.
-  if (!is_animating) {
-    for (auto* contents_web_view : GetAllVisibleContentsWebViews()) {
-      contents_web_view->InvalidateLayout();
-    }
-    contents_container_->DeprecatedLayoutImmediately();
-  }
-
-  // Web apps that use Window Controls Overlay (WCO) revert back to the
-  // standalone style title bar when infobars are visible. Update the enabled
-  // state of WCO when the size of the toolbar changes since this indicates
-  // that the visibility of the infobar may have changed.
-  if (AppUsesWindowControlsOverlay()) {
-    UpdateWindowControlsOverlayEnabled();
-  }
-
-  if (AppUsesUnframedMode()) {
-    UpdateUnframedModeEnabled();
-  }
-}
-
-void BrowserView::TabDraggingStatusChanged(bool is_dragging) {
-#if !BUILDFLAG(IS_LINUX)
-  UpdateFastResizeForContentViews(is_dragging);
-
-  if (!is_dragging) {
-    // When tab dragging is ended, we need to make sure the web contents get
-    // re-layed out. Otherwise we may see web contents get clipped to the window
-    // size that was used during dragging.
-    for (auto* contents_web_view : GetAllVisibleContentsWebViews()) {
-      contents_web_view->InvalidateLayout();
-    }
-    contents_container_->DeprecatedLayoutImmediately();
-  }
-#endif
-}
+void BrowserView::TabDraggingStatusChanged(bool is_dragging) {}
 
 TabDragTarget* BrowserView::GetTabDragTarget(
     const gfx::Point& point_in_screen) {
-  if (vertical_tab_strip_region_view_) {
-    if (auto* target = vertical_tab_strip_region_view_->GetTabDragTarget(
-            point_in_screen)) {
-      return target;
-    }
-  }
-  if (multi_contents_view_->IsInSplitView() ||
-      !multi_contents_view_->IsDragAndDropEnabled()) {
-    return nullptr;
-  }
-  if (!multi_contents_view_->GetBoundsInScreen().Contains(point_in_screen)) {
-    return nullptr;
-  }
-  return &multi_contents_view_->drop_target_controller();
+  return {};
 }
 
 
 base::CallbackListSubscription BrowserView::AddOnLinkOpeningFromGestureCallback(
     OnLinkOpeningFromGestureCallback callback) {
-  return link_opened_from_gesture_callbacks_.Add(callback);
+  return {};
 }
 
-void BrowserView::LinkOpeningFromGesture(WindowOpenDisposition disposition) {
-  link_opened_from_gesture_callbacks_.Notify(disposition);
-}
+void BrowserView::LinkOpeningFromGesture(WindowOpenDisposition disposition) {}
 
 bool BrowserView::AppUsesWindowControlsOverlay() const {
-  return browser()->app_controller() &&
-         browser()->app_controller()->AppUsesWindowControlsOverlay();
+  return {};
 }
 
 bool BrowserView::AppUsesTabbed() const {
-  return browser()->app_controller() &&
-         browser()->app_controller()->AppUsesTabbed();
+  return {};
 }
 
 bool BrowserView::IsWindowControlsOverlayEnabled() const {
-  return window_controls_overlay_enabled_;
+  return {};
 }
 
-void BrowserView::UpdateWindowControlsOverlayEnabled() {
-  UpdateWindowControlsOverlayToggleVisible();
+void BrowserView::UpdateWindowControlsOverlayEnabled() {}
 
-  // If the toggle is not visible, we can assume that Window Controls Overlay
-  // is not enabled.
-  bool enabled = should_show_window_controls_overlay_toggle_ &&
-                 browser()->app_controller() &&
-                 browser()->app_controller()->IsWindowControlsOverlayEnabled();
+void BrowserView::UpdateWindowControlsOverlayToggleVisible() {}
 
-  if (enabled == window_controls_overlay_enabled_) {
-    return;
-  }
-
-  window_controls_overlay_enabled_ = enabled;
-
-  // Clear the title-bar-area rect when window controls overlay is disabled.
-  if (!window_controls_overlay_enabled_) {
-    content::WebContents* web_contents = GetActiveWebContents();
-    // `web_contents` can be null while the window is closing, but possibly
-    // also at other times. See https://crbug.com/1467247.
-    if (web_contents) {
-      web_contents->UpdateWindowControlsOverlay(gfx::Rect());
-    }
-  }
-
-  if (web_app_frame_toolbar()) {
-    web_app_frame_toolbar()->OnWindowControlsOverlayEnabledChanged();
-  }
-
-  if (browser_widget_) {
-    if (auto* const frame_view = GetFrameView()) {
-      frame_view->WindowControlsOverlayEnabledChanged();
-    }
-  }
-
-  // When Window Controls Overlay is enabled or disabled, the browser window
-  // needs to be re-layed out to make sure the title bar and web contents appear
-  // in the correct locations.
-  InvalidateLayout();
-
-  const std::u16string& state_change_text =
-      IsWindowControlsOverlayEnabled()
-          ? l10n_util::GetStringUTF16(
-                IDS_WEB_APP_WINDOW_CONTROLS_OVERLAY_ENABLED_ALERT)
-          : l10n_util::GetStringUTF16(
-                IDS_WEB_APP_WINDOW_CONTROLS_OVERLAY_DISABLED_ALERT);
-#if BUILDFLAG(IS_MAC)
-  if (browser_widget_) {
-    browser_widget_->browser_native_widget()->AnnounceTextInInProcessWindow(
-        state_change_text);
-  }
-#else
-  GetViewAccessibility().AnnounceText(state_change_text);
-#endif
-}
-
-void BrowserView::UpdateWindowControlsOverlayToggleVisible() {
-  bool should_show = AppUsesWindowControlsOverlay();
-
-  if ((toolbar_ && toolbar_->custom_tab_bar() &&
-       toolbar_->custom_tab_bar()->GetVisible()) ||
-      (infobar_container_ && infobar_container_->GetVisible())) {
-    should_show = false;
-  }
-
-  if (ImmersiveModeController::From(browser())->IsEnabled()) {
-    should_show = false;
-  }
-
-#if BUILDFLAG(IS_MAC)
-  // On macOS, when in fullscreen mode, window controls (the menu bar, title
-  // bar, and toolbar) are attached to a separate NSView that slides down from
-  // the top of the screen, independent of, and overlapping the WebContents.
-  // Disable WCO when in fullscreen, because this space is inaccessible to
-  // WebContents. https://crbug.com/915110.
-  if (browser_widget_ && IsFullscreen()) {
-    should_show = false;
-  }
-#endif
-
-  if (should_show == should_show_window_controls_overlay_toggle_) {
-    return;
-  }
-
-  DCHECK(AppUsesWindowControlsOverlay());
-  should_show_window_controls_overlay_toggle_ = should_show;
-
-  if (web_app_frame_toolbar()) {
-    web_app_frame_toolbar()->SetWindowControlsOverlayToggleVisible(should_show);
-  }
-}
-
-void BrowserView::UpdateUnframedModeEnabled() {
-  bool unframed_mode_enabled = AppUsesUnframedMode();
-
-  // The final visibility of both the CustomTabBarView and the
-  // InfobarContainerView is determined by BrowserView::Layout() - initially
-  // they will start as visible by default. However BrowserView::Layout() is
-  // also dependent on the state of `unframed_mode_enabled_`. To ensure these
-  // visibility checks are performed once both views have reached a valid state
-  // we must wait for BrowserView::Layout() to resolve first.
-  // TODO(crbug.com/429093006): This circular dependency should be resolved and
-  // checks against the existence of the custom tab bar or infobar container
-  // should be independent of layout state.
-  if (!needs_layout() && toolbar_ && toolbar_->custom_tab_bar() &&
-      toolbar_->custom_tab_bar()->GetVisible()) {
-    unframed_mode_enabled = false;
-  } else if (!needs_layout() && infobar_container_ &&
-             infobar_container_->GetVisible()) {
-    unframed_mode_enabled = false;
-  } else if (ImmersiveModeController::From(browser())->IsEnabled()) {
-    unframed_mode_enabled = false;
-  }
-
-  if (auto* web_contents = GetActiveWebContents()) {
-    // Last committed URL is null when PWA is opened from chrome://apps.
-    url::Origin origin = url::Origin::Create(web_contents->GetVisibleURL());
-    if (!origin.opaque()) {
-      blink::mojom::PermissionStatus status =
-          web_contents->GetPrimaryMainFrame()
-              ->GetBrowserContext()
-              ->GetPermissionController()
-              ->GetPermissionResultForOriginWithoutContext(
-                  content::PermissionDescriptorUtil::
-                      CreatePermissionDescriptorForPermissionType(
-                          blink::PermissionType::WINDOW_MANAGEMENT),
-                  origin)
-              .status;
-
-      window_management_permission_granted_ =
-          status == blink::mojom::PermissionStatus::GRANTED;
-    }
-
-    if (unframed_mode_enabled && browser()->app_controller() &&
-        !browser()->app_controller()->UrlMatchesBorderlessPattern(
-            web_contents->GetVisibleURL())) {
-      unframed_mode_enabled = false;
-    }
-  } else {
-    // Defaults to the value of `unframed_mode_enabled` if web contents are
-    // null. These get overridden when the app is launched and its web contents
-    // are ready.
-    window_management_permission_granted_ = unframed_mode_enabled;
-  }
-
-  if (unframed_mode_enabled == unframed_mode_enabled_) {
-    return;
-  }
-  unframed_mode_enabled_ = unframed_mode_enabled;
-
-  if (web_app_frame_toolbar()) {
-    web_app_frame_toolbar()->UpdateBorderlessModeEnabled();
-  }
-}
+void BrowserView::UpdateUnframedModeEnabled() {}
 
 void BrowserView::UpdateWindowManagementPermission(
-    content::PermissionResult result) {
-  window_management_permission_granted_ =
-      result.status == blink::mojom::PermissionStatus::GRANTED;
-
-  // The layout has to update to reflect the unframed mode view change.
-  InvalidateLayout();
-}
+    content::PermissionResult result) {}
 
 void BrowserView::SetWindowManagementPermissionSubscriptionForUnframedMode(
-    content::WebContents* web_contents) {
-  content::RenderFrameHost* rfh = web_contents->GetPrimaryMainFrame();
-  auto* controller = rfh->GetBrowserContext()->GetPermissionController();
+    content::WebContents* web_contents) {}
 
-  // Last committed URL is null when PWA is opened from chrome://apps.
-  url::Origin origin = url::Origin::Create(web_contents->GetVisibleURL());
-  if (origin.opaque()) {
-    // Permission check should not be tied to an empty origin. This can happen
-    // when opening popups from unframed IWAs.
-    return;
-  }
-
-  UpdateWindowManagementPermission(
-      controller->GetPermissionResultForOriginWithoutContext(
-          content::PermissionDescriptorUtil::
-              CreatePermissionDescriptorForPermissionType(
-                  blink::PermissionType::WINDOW_MANAGEMENT),
-          origin));
-
-  // It is safe to bind base::Unretained(this) because WebContents is
-  // owned by BrowserView.
-  window_management_subscription_id_ =
-      controller->SubscribeToPermissionResultChange(
-          content::PermissionDescriptorUtil::
-              CreatePermissionDescriptorForPermissionType(
-                  blink::PermissionType::WINDOW_MANAGEMENT),
-          /*render_process_host*/ nullptr, rfh, origin.GetURL(),
-          /*should_include_device_status=*/false,
-          base::BindRepeating(&BrowserView::UpdateWindowManagementPermission,
-                              base::Unretained(this)));
-}
-
-void BrowserView::ToggleWindowControlsOverlayEnabled(base::OnceClosure done) {
-  browser()->app_controller()->ToggleWindowControlsOverlayEnabled(
-      base::BindOnce(&BrowserView::UpdateWindowControlsOverlayEnabled,
-                     weak_ptr_factory_.GetWeakPtr())
-          .Then(std::move(done)));
-}
+void BrowserView::ToggleWindowControlsOverlayEnabled(base::OnceClosure done) {}
 
 bool BrowserView::WidgetOwnedByAnchorContainsPoint(
     const gfx::Point& point_in_browser_view_coords) {
-  const auto point_in_screen_coords =
-      views::View::ConvertPointToScreen(this, point_in_browser_view_coords);
-
-  auto* anchor_widget = GetWidgetForAnchoring();
-
-  views::Widget::Widgets widgets =
-      views::Widget::GetAllOwnedWidgets(anchor_widget->GetNativeView());
-  return std::ranges::any_of(widgets, [point_in_screen_coords,
-                                       anchor_widget](views::Widget* widget) {
-    return widget != anchor_widget && widget->IsVisible() &&
-           widget->GetWindowBoundsInScreen().Contains(point_in_screen_coords);
-  });
+  return {};
 }
 
 bool BrowserView::IsUnframedModeEnabled() const {
-  return unframed_mode_enabled_ && window_management_permission_granted_;
+  return {};
 }
 
-void BrowserView::ShowChromeLabs() {
-  CHECK(IsChromeLabsEnabled());
-  browser_->GetFeatures().chrome_labs_coordinator()->ShowOrHide();
-}
+void BrowserView::ShowChromeLabs() {}
 
 views::WebView* BrowserView::GetActiveContentsWebView() {
-  return multi_contents_view_->GetActiveContentsView();
+  return {};
 }
 
 BrowserView* BrowserView::AsBrowserView() {
-  return this;
+  return {};
 }
 
 bool BrowserView::AppUsesUnframedMode() const {
-  return browser()->app_controller() &&
-         browser()->app_controller()->AppUsesBorderlessMode();
+  return {};
 }
 
 bool BrowserView::AreDraggableRegionsEnabled() const {
-  return IsWindowControlsOverlayEnabled() || IsUnframedModeEnabled();
+  return {};
 }
 
-void BrowserView::FocusBookmarksToolbar() {
-  DCHECK(!ImmersiveModeController::From(browser())->IsEnabled());
-  if (bookmark_bar_view_ && bookmark_bar_view_->GetVisible() &&
-      bookmark_bar_view_->GetPreferredSize().height() != 0) {
-    bookmark_bar_view_->SetPaneFocusAndFocusDefault();
-  }
-}
+void BrowserView::FocusBookmarksToolbar() {}
 
-void BrowserView::FocusInactivePopupForAccessibility() {
-  if (ActivateFirstInactiveBubbleForAccessibility()) {
-    return;
-  }
+void BrowserView::FocusInactivePopupForAccessibility() {}
 
-  if (!infobar_container_->children().empty()) {
-    infobar_container_->SetPaneFocusAndFocusDefault();
-  }
-}
+void BrowserView::FocusAppMenu() {}
 
-void BrowserView::FocusAppMenu() {
-  // Chrome doesn't have a traditional menu bar, but it has a menu button in the
-  // main toolbar that plays the same role.  If the user presses a key that
-  // would typically focus the menu bar, tell the toolbar to focus the menu
-  // button.  If the user presses the key again, return focus to the previous
-  // location.
-  //
-  // Not used on the Mac, which has a normal menu bar.
-  if (toolbar_->GetAppMenuFocused()) {
-    RestoreFocus();
-  } else {
-    DCHECK(!ImmersiveModeController::From(browser())->IsEnabled());
-    toolbar_->SetPaneFocusAndFocusAppMenu();
-  }
-}
+void BrowserView::RotatePaneFocus(bool forwards) {}
 
-void BrowserView::RotatePaneFocus(bool forwards) {
-  GetFocusManager()->RotatePaneFocus(
-      forwards ? views::FocusManager::Direction::kForward
-               : views::FocusManager::Direction::kBackward,
-      views::FocusManager::FocusCycleWrapping::kEnabled);
-}
-
-void BrowserView::FocusWebContentsPane() {
-  GetActiveContentsWebView()->RequestFocus();
-}
+void BrowserView::FocusWebContentsPane() {}
 
 bool BrowserView::ActivateFirstInactiveBubbleForAccessibility() {
-  auto* const user_education =
-      UserEducationServiceFactory::GetForBrowserContext(GetProfile());
-  if (user_education && user_education->help_bubble_factory_registry()
-                            .ToggleFocusForAccessibility(GetElementContext())) {
-    // Record that the user successfully used the accelerator to focus the
-    // bubble, reducing the need to describe the accelerator the next time a
-    // help bubble is shown.
-    feature_engagement::TrackerFactory::GetForBrowserContext(GetProfile())
-        ->NotifyEvent(
-            feature_engagement::events::kFocusHelpBubbleAcceleratorPressed);
-    return true;
-  }
-
-  // TODO: this fixes https://crbug.com/40668249 and https://crbug.com/40674460,
-  // but a more general solution should be desirable to find any bubbles
-  // anchored in the views hierarchy.
-  if (toolbar_) {
-    views::DialogDelegate* bubble = nullptr;
-    for (auto* view : std::initializer_list<views::View*>{
-             toolbar_->app_menu_button(), GetLocationBarView(),
-             toolbar_button_provider_->GetAvatarToolbarButton(),
-             toolbar_button_provider_->GetDownloadButton(), top_container_}) {
-      if (view) {
-        if (auto* dialog = view->GetProperty(views::kAnchoredDialogKey);
-            dialog && !user_education::HelpBubbleView::IsHelpBubble(dialog)) {
-          bubble = dialog;
-          break;
-        }
-      }
-    }
-
-    if (bubble) {
-      CHECK(!user_education::HelpBubbleView::IsHelpBubble(bubble));
-      View* focusable = bubble->GetInitiallyFocusedView();
-
-      // A PermissionPromptBubbleView will explicitly return nullptr due to
-      // https://crbug.com/40084558. In that case, we explicitly focus the
-      // cancel button.
-      if (!focusable) {
-        focusable = bubble->GetCancelButton();
-      }
-
-      if (focusable) {
-        focusable->RequestFocus();
-#if BUILDFLAG(IS_MAC)
-        // TODO(https://crbug.com/40486728): When a view requests focus on other
-        // platforms, its widget is activated. When doing so in FocusManager on
-        // MacOS a lot of interactive tests fail when the widget is destroyed.
-        // Activating the widget here should be safe as this happens only
-        // after explicit user action (focusing inactive dialog or rotating
-        // panes).
-        views::Widget* const widget = bubble->GetWidget();
-        if (widget && widget->IsVisible() && !widget->IsActive()) {
-          DCHECK(browser_->window()->IsActive());
-          widget->Activate();
-        }
-#endif
-        return true;
-      }
-    }
-  }
-
-  return false;
+  return {};
 }
 
-void BrowserView::TryNotifyWindowBoundsChanged(const gfx::Rect& widget_bounds) {
-  if (interactive_resize_in_progress_ || last_widget_bounds_ == widget_bounds) {
-    return;
-  }
-
-  last_widget_bounds_ = widget_bounds;
-
-  // `extensions::BrowserExtensionWindowController::From()` may be null if we
-  // are in the process of creating the Browser. In that case, skip the
-  // notification.
-  if (auto* const controller =
-          extensions::BrowserExtensionWindowController::From(browser())) {
-    controller->NotifyWindowBoundsChanged();
-  }
-}
+void BrowserView::TryNotifyWindowBoundsChanged(const gfx::Rect& widget_bounds) {}
 
 void BrowserView::OnWidgetVisibilityChanged(views::Widget* widget,
-                                            bool visible) {
-  UpdateLoadingAnimations(visible);
-}
+                                            bool visible) {}
 
 std::optional<bool> BrowserView::GetWebApiWindowResizable() const {
-  return resizable_from_web_api_;
+  return {};
 }
 
 bool BrowserView::GetCanResize() {
-  return CanResize();
+  return {};
 }
 
 // TODO(laurila, crbug.com/1466855): Map into new `ui::DisplayState` enum
 // instead of `ui::mojom::WindowShowState`.
 ui::mojom::WindowShowState BrowserView::GetWindowShowState() const {
-  if (IsMaximized()) {
-    return ui::mojom::WindowShowState::kMaximized;
-  } else if (IsMinimized()) {
-    return ui::mojom::WindowShowState::kMinimized;
-  } else if (IsFullscreen()) {
-    return ui::mojom::WindowShowState::kFullscreen;
-  } else {
-    return ui::mojom::WindowShowState::kDefault;
-  }
+  return {};
 }
 
-void BrowserView::SetResizableFromWebApi(std::optional<bool> resizable) {
-  // The API is allowed only for PWAs and IWAs
-  CHECK(browser()->app_controller());
-  if (resizable == resizable_from_web_api_) {
-    return;
-  }
-  resizable_from_web_api_ = resizable;
-  NotifyWidgetSizeConstraintsChanged();
-  InvalidateLayout();  // To show/hide the maximize button.
-}
+void BrowserView::SetResizableFromWebApi(std::optional<bool> resizable) {}
 
-void BrowserView::SynchronizeRenderWidgetHostVisualPropertiesForMainFrame() {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kDesktopPWAsAdditionalWindowingControls)) {
-    return;
-  }
-  content::WebContents* web_contents = GetActiveWebContents();
-  if (!web_contents || !web_contents->GetPrimaryMainFrame()) {
-    return;
-  }
+void BrowserView::SynchronizeRenderWidgetHostVisualPropertiesForMainFrame() {}
 
-  if (content::RenderWidgetHost* render_widget_host =
-          web_contents->GetPrimaryMainFrame()->GetRenderWidgetHost()) {
-    render_widget_host->SynchronizeVisualProperties();
-  }
-}
+void BrowserView::NotifyWidgetSizeConstraintsChanged() {}
 
-void BrowserView::NotifyWidgetSizeConstraintsChanged() {
-  if (!GetWidget()) {
-    return;
-  }
-
-  // TODO(crbug.com/40943569): Undo changes in this CL and return to use
-  // `WidgetObserver::OnWidgetSizeConstraintsChanged` once zoom levels are
-  // refactored so that visual properties can be updated during page load.
-  GetWidget()->OnSizeConstraintsChanged();
-
-  // `resizable` @media feature value in renderer needs to be updated.
-  SynchronizeRenderWidgetHostVisualPropertiesForMainFrame();
-}
-
-void BrowserView::OnWidgetShowStateChanged(views::Widget* widget) {
-  // `display-state` @media feature value in renderer needs to be updated.
-  SynchronizeRenderWidgetHostVisualPropertiesForMainFrame();
-}
+void BrowserView::OnWidgetShowStateChanged(views::Widget* widget) {}
 
 void BrowserView::OnWidgetWindowModalVisibilityChanged(views::Widget* widget,
-                                                       bool visible) {
-#if !BUILDFLAG(IS_MAC)
-  // MacOS does not need views window scrim. We use sheets to show window modals
-  // (-[NSWindow beginSheet:]), which natively draw a scrim.
-  window_scrim_view_->SetVisible(visible);
-#endif
-}
+                                                       bool visible) {}
 
-void BrowserView::TitleWasSet(content::NavigationEntry* entry) {
-  UpdateAccessibleNameForRootView();
-}
+void BrowserView::TitleWasSet(content::NavigationEntry* entry) {}
 
-void BrowserView::TouchModeChanged() {
-  MaybeInitializeWebUITabStrip();
-}
+void BrowserView::TouchModeChanged() {}
 
-void BrowserView::MaybeShowReadingListInSidePanelIPH() {
-  // TODO(dfried): This promo is potentially superfluous since the pref is never
-  // set; remove.
-  const PrefService* const pref_service = browser()->GetProfile()->GetPrefs();
-  if (pref_service &&
-      pref_service->GetBoolean(
-          reading_list::prefs::kReadingListDesktopFirstUseExperienceShown)) {
-    BrowserUserEducationInterface::From(browser())->MaybeShowFeaturePromo(
-        feature_engagement::kIPHReadingListInSidePanelFeature);
-  }
-}
+void BrowserView::MaybeShowReadingListInSidePanelIPH() {}
 
-void BrowserView::MaybeShowTabStripToolbarButtonIPH() {
-  if (!browser()->is_type_normal()) {
-    return;
-  }
-
-  bool should_show =
-      tabs::GetTabSearchPosition(browser()) ==
-          tabs::TabSearchPosition::kToolbarButton &&
-      toolbar_->pinned_toolbar_actions_container()->IsActionPinned(
-          kActionTabSearch);
-  if (should_show) {
-    BrowserUserEducationInterface::From(browser())
-        ->MaybeShowStartupFeaturePromo(
-            feature_engagement::kIPHTabSearchToolbarButtonFeature);
-  }
-}
+void BrowserView::MaybeShowTabStripToolbarButtonIPH() {}
 
 bool BrowserView::IsBookmarkBarVisible() const {
-  if (!browser_->SupportsWindowFeature(
-          Browser::WindowFeature::kFeatureBookmarkBar)) {
-    return false;
-  }
-  if (!bookmark_bar_view_) {
-    return false;
-  }
-  if (!bookmark_bar_view_->parent()) {
-    return false;
-  }
-  if (bookmark_bar_view_->GetPreferredSize().height() == 0) {
-    return false;
-  }
-  auto* const immersive_mode_controller =
-      ImmersiveModeController::From(browser());
-  if (immersive_mode_controller->IsEnabled() &&
-      !immersive_mode_controller->IsRevealed()) {
-    return false;
-  }
-  return true;
+  return {};
 }
 
 bool BrowserView::IsBookmarkBarAnimating() const {
-  return bookmark_bar_view_.get() &&
-         bookmark_bar_view_->size_animation().is_animating();
+  return {};
 }
 
 bool BrowserView::IsTabStripEditable() const {
-  return tab_strip_view()->IsTabStripEditable();
+  return {};
 }
 
-void BrowserView::DisableTabStripEditingForTesting() {
-  tab_strip_view()->DisableTabStripEditingForTesting();  // IN-TEST
-}
+void BrowserView::DisableTabStripEditingForTesting() {}
 
 bool BrowserView::IsToolbarVisible() const {
-#if BUILDFLAG(IS_MAC)
-  // Immersive full screen makes it possible to display the toolbar when
-  // kShowFullscreenToolbar is not set.
-  if (!UsesImmersiveFullscreenMode()) {
-    if (IsFullscreen() &&
-        !fullscreen_utils::IsAlwaysShowToolbarEnabled(browser())) {
-      return false;
-    }
-  }
-#endif
-
-  // It's possible to reach here before we've been notified of being added to a
-  // widget, so |toolbar_| is still null.  Return false in this case so callers
-  // don't assume they can access the toolbar yet.
-  return (browser_->SupportsWindowFeature(
-              Browser::WindowFeature::kFeatureToolbar) ||
-          browser_->SupportsWindowFeature(
-              Browser::WindowFeature::kFeatureLocationBar)) &&
-         toolbar_;
+  return {};
 }
 
 bool BrowserView::IsToolbarShowing() const {
-  return GetTabStripVisible();
+  return {};
 }
 
 bool BrowserView::IsLocationBarVisible() const {
-  return browser_->SupportsWindowFeature(
-             Browser::WindowFeature::kFeatureLocationBar) &&
-         GetLocationBar()->IsVisible();
+  return {};
 }
 
-void BrowserView::ShowUpdateChromeDialog() {
-  UpdateRecommendedMessageBox::Show(GetNativeWindow());
-}
+void BrowserView::ShowUpdateChromeDialog() {}
 
 void BrowserView::ShowIntentPickerBubble(
     std::vector<IntentPickerBubbleView::AppInfo> app_info,
@@ -2947,207 +1115,46 @@ void BrowserView::ShowIntentPickerBubble(
     bool show_remember_selection,
     apps::IntentPickerBubbleType bubble_type,
     const std::optional<url::Origin>& initiating_origin,
-    IntentPickerResponse callback) {
-  toolbar_->ShowIntentPickerBubble(std::move(app_info), show_stay_in_chrome,
-                                   show_remember_selection, bubble_type,
-                                   initiating_origin, std::move(callback));
-}
+    IntentPickerResponse callback) {}
 
-void BrowserView::ShowBookmarkBubble(const GURL& url, bool already_bookmarked) {
-  toolbar_->ShowBookmarkBubble(url, already_bookmarked);
-}
+void BrowserView::ShowBookmarkBubble(const GURL& url, bool already_bookmarked) {}
 
 DownloadBubbleUIController* BrowserView::GetDownloadBubbleUIController() {
-  if (!browser_) {
-    return nullptr;
-  }
-  if (auto* download_controller =
-          browser_->GetFeatures().download_toolbar_ui_controller()) {
-    return download_controller->bubble_controller();
-  }
-  return nullptr;
+  return {};
 }
 
 void BrowserView::ConfirmBrowserCloseWithPendingDownloads(
     int download_count,
     Browser::DownloadCloseType dialog_type,
-    base::OnceCallback<void(bool)> callback) {
-  // The dialog eats mouse events which results in the close button
-  // getting stuck in the hover state. Reset the window controls to
-  // prevent this.
-  browser_widget()->non_client_view()->ResetWindowControls();
-  DownloadInProgressDialogView::Show(GetNativeWindow(), download_count,
-                                     dialog_type, std::move(callback));
-}
+    base::OnceCallback<void(bool)> callback) {}
 
-void BrowserView::UserChangedTheme(BrowserThemeChangeType theme_change_type) {
-  browser_widget()->UserChangedTheme(theme_change_type);
-  // Because the theme change may cause the browser frame to be regenerated,
-  // which can mess with tutorials (which expect their bubble anchors to remain
-  // visible), this event is sent after the theme change. It can be used to
-  // advance a tutorial that expects a theme change.
-  if (theme_change_type == BrowserThemeChangeType::kBrowserTheme) {
-    views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
-        kBrowserThemeChangedEventId, this);
-  }
-}
+void BrowserView::UserChangedTheme(BrowserThemeChangeType theme_change_type) {}
 
-void BrowserView::ShowAppMenu() {
-  if (!toolbar_button_provider_->GetAppMenuButton()) {
-    return;
-  }
-
-  // Keep the top-of-window views revealed as long as the app menu is visible.
-  std::unique_ptr<ImmersiveRevealedLock> revealed_lock =
-      ImmersiveModeController::From(browser())->GetRevealedLock(
-          ImmersiveModeController::ANIMATE_REVEAL_NO);
-
-  toolbar_button_provider_->GetAppMenuButton()
-      ->menu_button_controller()
-      ->Activate(nullptr);
-}
+void BrowserView::ShowAppMenu() {}
 
 content::KeyboardEventProcessingResult BrowserView::PreHandleKeyboardEvent(
     const NativeWebKeyboardEvent& event) {
-  if ((event.GetType() != blink::WebInputEvent::Type::kRawKeyDown) &&
-      (event.GetType() != blink::WebInputEvent::Type::kKeyUp)) {
-    return content::KeyboardEventProcessingResult::NOT_HANDLED;
-  }
-
-  views::FocusManager* focus_manager = GetFocusManager();
-  DCHECK(focus_manager);
-
-  if (focus_manager->shortcut_handling_suspended()) {
-    return content::KeyboardEventProcessingResult::NOT_HANDLED;
-  }
-
-  ui::Accelerator accelerator =
-      ui::GetAcceleratorFromNativeWebKeyboardEvent(event);
-
-  // What we have to do here is as follows:
-  // - If the |browser_| is for an app, do nothing.
-  // - On CrOS if |accelerator| is deprecated, we allow web contents to consume
-  //   it if needed.
-  // - If the |browser_| is not for an app, and the |accelerator| is not
-  //   associated with the browser (e.g. an Ash shortcut), process it.
-  // - If the |browser_| is not for an app, and the |accelerator| is associated
-  //   with the browser, and it is a reserved one (e.g. Ctrl+w), process it.
-  // - If the |browser_| is not for an app, and the |accelerator| is associated
-  //   with the browser, and it is not a reserved one, do nothing.
-
-  if (browser_->is_type_app() || browser_->is_type_app_popup()) {
-    // Let all keys fall through to a v1 app's web content, even accelerators.
-    // We don't use NOT_HANDLED_IS_SHORTCUT here. If we do that, the app
-    // might not be able to see a subsequent Char event. See
-    // blink::WidgetBaseInputHandler::HandleInputEvent for details.
-    return content::KeyboardEventProcessingResult::NOT_HANDLED;
-  }
-
-
-  content::KeyboardEventProcessingResult result =
-      browser_widget_->PreHandleKeyboardEvent(event);
-  if (result != content::KeyboardEventProcessingResult::NOT_HANDLED) {
-    return result;
-  }
-
-  int id;
-  if (!FindCommandIdForAccelerator(accelerator, &id)) {
-    // |accelerator| is not a browser command, it may be handled by ash (e.g.
-    // F4-F10). Report if we handled it.
-    if (focus_manager->ProcessAccelerator(accelerator)) {
-      return content::KeyboardEventProcessingResult::HANDLED;
-    }
-    // Otherwise, it's not an accelerator.
-    return content::KeyboardEventProcessingResult::NOT_HANDLED;
-  }
-
-  // If it's a known browser command, we decide whether to consume it now, i.e.
-  // reserved by browser.
-  chrome::BrowserCommandController* controller = browser_->command_controller();
-  // Executing the command may cause |this| object to be destroyed.
-  if (controller->IsReservedCommandOrKey(id, event)) {
-    UpdateAcceleratorMetrics(accelerator, id);
-    return focus_manager->ProcessAccelerator(accelerator)
-               ? content::KeyboardEventProcessingResult::HANDLED
-               : content::KeyboardEventProcessingResult::NOT_HANDLED;
-  }
-
-  // BrowserView does not register RELEASED accelerators. So if we can find the
-  // command id from |accelerator_table_|, it must be a keydown event. This
-  // DCHECK ensures we won't accidentally return NOT_HANDLED for a later added
-  // RELEASED accelerator in BrowserView.
-  DCHECK_EQ(event.GetType(), blink::WebInputEvent::Type::kRawKeyDown);
-  // |accelerator| is a non-reserved browser shortcut (e.g. Ctrl+f).
-  return content::KeyboardEventProcessingResult::NOT_HANDLED_IS_SHORTCUT;
+  return {};
 }
 
 void BrowserView::PreHandleDragUpdate(const content::DropData& drop_data,
-                                      const gfx::PointF& point) {
-  if (multi_contents_view_->IsDragAndDropEnabled()) {
-    // Read the split state from the active tab because when BrowserView is in
-    // full screen it may not be rendering a split, even though the active tab
-    // is in a split.
-    const bool is_in_split_view =
-        browser_->tab_strip_model()->GetActiveTab()->IsSplit();
-    const gfx::Point point_in_multi_contents_view =
-        views::View::ConvertPointToTarget(GetActiveContentsContainerView(),
-                                          multi_contents_view_,
-                                          gfx::ToRoundedPoint(point));
-    multi_contents_view_->drop_target_controller().OnWebContentsDragUpdate(
-        drop_data, point_in_multi_contents_view, is_in_split_view);
-  }
-}
+                                      const gfx::PointF& point) {}
 
-void BrowserView::PreHandleDragExit() {
-  if (multi_contents_view_->IsDragAndDropEnabled()) {
-    multi_contents_view_->drop_target_controller().OnWebContentsDragExit();
-  }
-}
+void BrowserView::PreHandleDragExit() {}
 
-void BrowserView::HandleDragEnded() {
-  if (multi_contents_view_->IsDragAndDropEnabled()) {
-    multi_contents_view_->drop_target_controller().OnWebContentsDragEnded();
-  }
-}
+void BrowserView::HandleDragEnded() {}
 
 bool BrowserView::HandleKeyboardEvent(const NativeWebKeyboardEvent& event) {
-  if (browser_widget_->HandleKeyboardEvent(event)) {
-    return true;
-  }
-
-  return unhandled_keyboard_event_handler_.HandleKeyboardEvent(
-      event, GetFocusManager());
+  return {};
 }
 
 #if BUILDFLAG(IS_MAC)
-namespace {
-remote_cocoa::mojom::CutCopyPasteCommand CommandFromBrowserCommand(
-    int command_id) {
-  if (command_id == IDC_CUT) {
-    return remote_cocoa::mojom::CutCopyPasteCommand::kCut;
-  }
-  if (command_id == IDC_COPY) {
-    return remote_cocoa::mojom::CutCopyPasteCommand::kCopy;
-  }
-  CHECK_EQ(command_id, IDC_PASTE);
-  return remote_cocoa::mojom::CutCopyPasteCommand::kPaste;
-}
-
-}  // namespace
+// vimbrowser: gutted (anonymous-namespace helpers dropped).
 #endif
 
-void BrowserView::Cut() {
-  base::RecordAction(UserMetricsAction("Cut"));
-  CutCopyPaste(IDC_CUT);
-}
-void BrowserView::Copy() {
-  base::RecordAction(UserMetricsAction("Copy"));
-  CutCopyPaste(IDC_COPY);
-}
-void BrowserView::Paste() {
-  base::RecordAction(UserMetricsAction("Paste"));
-  CutCopyPaste(IDC_PASTE);
-}
+void BrowserView::Cut() {}
+void BrowserView::Copy() {}
+void BrowserView::Paste() {}
 
 // TODO(devint): http://b/issue?id=1117225 Cut, Copy, and Paste are always
 // enabled in the page menu regardless of whether the command will do
@@ -3156,245 +1163,49 @@ void BrowserView::Paste() {
 // to windows. The real fix to this bug is to disable the commands when they
 // won't do anything. We'll need something like an overall clipboard command
 // manager to do that.
-void BrowserView::CutCopyPaste(int command_id) {
-#if BUILDFLAG(IS_MAC)
-  auto command = CommandFromBrowserCommand(command_id);
-  auto* application_host =
-      GetWidget() ? remote_cocoa::ApplicationHost::GetForNativeView(
-                        GetWidget()->GetNativeView())
-                  : nullptr;
-  if (application_host) {
-    application_host->GetApplication()->ForwardCutCopyPaste(command);
-  } else {
-    remote_cocoa::ApplicationBridge::ForwardCutCopyPasteToNSApp(command);
-  }
-#else
-  // If a WebContents is focused, call its member method.
-  //
-  // We could make WebContents register accelerators and then just use the
-  // plumbing for accelerators below to dispatch these, but it's not clear
-  // whether that would still allow keypresses of ctrl-X/C/V to be sent as
-  // key events (and not accelerators) to the WebContents so it can give the web
-  // page a chance to override them.
-  WebContents* contents = browser_->tab_strip_model()->GetActiveWebContents();
-  if (contents) {
-    void (WebContents::*method)();
-    if (command_id == IDC_CUT) {
-      method = &content::WebContents::Cut;
-    } else if (command_id == IDC_COPY) {
-      method = &content::WebContents::Copy;
-    } else {
-      method = &content::WebContents::Paste;
-    }
-    if (DoCutCopyPasteForWebContents(contents, method)) {
-      return;
-    }
-
-    WebContents* devtools =
-        DevToolsWindow::GetInTabWebContents(contents, nullptr);
-    if (devtools && DoCutCopyPasteForWebContents(devtools, method)) {
-      return;
-    }
-  }
-
-  // Any Views which want to handle the clipboard commands in the Chrome menu
-  // should:
-  //   (a) Register ctrl-X/C/V as accelerators
-  //   (b) Implement CanHandleAccelerators() to not return true unless they're
-  //       focused, as the FocusManager will try all registered accelerator
-  //       handlers, not just the focused one.
-  // Currently, Textfield (which covers the omnibox and find bar, and likely any
-  // other native UI in the future that wants to deal with clipboard commands)
-  // does the above.
-  ui::Accelerator accelerator;
-  GetAccelerator(command_id, &accelerator);
-  GetFocusManager()->ProcessAccelerator(accelerator);
-#endif  // BUILDFLAG(IS_MAC)
-}
+void BrowserView::CutCopyPaste(int command_id) {}
 
 std::unique_ptr<FindBar> BrowserView::CreateFindBar() {
-  return std::make_unique<FindBarHost>(
-      browser_->GetFeatures().find_bar_owner());
+  return {};
 }
 
 WebContentsModalDialogHost* BrowserView::GetWebContentsModalDialogHost() {
-  return GetBrowserViewLayout()->GetWebContentsModalDialogHost();
+  return {};
 }
 
 WebContentsModalDialogHost* BrowserView::GetWebContentsModalDialogHostFor(
     content::WebContents* web_contents) {
-  ContentsContainerView* const contents_container_view =
-      multi_contents_view_->GetContentsContainerViewFor(web_contents);
-  // `contents_container_view` can be null in cases where a modal dialog is
-  // being created for a tab that was just created but isn't attached to the
-  // view yet.
-  if (contents_container_view) {
-    return contents_container_view->web_contents_modal_dialog_host();
-  } else {
-    return GetActiveContentsContainerView()->web_contents_modal_dialog_host();
-  }
+  return {};
 }
 
 BookmarkBarView* BrowserView::GetBookmarkBarView() const {
-  return bookmark_bar_view_.get();
+  return {};
 }
 
 LocationBarView* BrowserView::GetLocationBarView() const {
-  return toolbar_ ? toolbar_->location_bar_view() : nullptr;
+  return {};
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, TabStripModelObserver implementation:
 
-void BrowserView::OnSplitTabChanged(const SplitTabChange& change) {
-  switch (change.type) {
-    case SplitTabChange::Type::kAdded: {
-      const tabs::TabInterface* active_tab =
-          browser_->tab_strip_model()->GetActiveTab();
-      if (active_tab->IsSplit()) {
-        ShowSplitView(GetActiveContentsWebView()->HasFocus());
-      }
-      break;
-    }
-
-    case SplitTabChange::Type::kVisualsChanged: {
-      const tabs::TabInterface* active_tab =
-          browser_->tab_strip_model()->GetActiveTab();
-
-      if (active_tab->GetSplit() == change.split_id) {
-        if (change.GetVisualsChange()->new_visual_data().split_ratio() !=
-            change.GetVisualsChange()->old_visual_data().split_ratio()) {
-          multi_contents_view_->UpdateSplitRatio(
-              change.GetVisualsChange()->new_visual_data().split_ratio());
-        }
-      }
-      break;
-    }
-
-    case SplitTabChange::Type::kContentsChanged: {
-      const tabs::TabInterface* active_tab =
-          browser_->tab_strip_model()->GetActiveTab();
-
-      if (active_tab->GetSplit() == change.split_id) {
-        UpdateContentsInSplitView(change.GetContentsChange()->prev_tabs(),
-                                  change.GetContentsChange()->new_tabs());
-      }
-      break;
-    }
-
-    case SplitTabChange::Type::kRemoved: {
-      content::WebContents* active_web_contents =
-          multi_contents_view_->GetActiveContentsView()->web_contents();
-
-      if (std::any_of(change.GetRemovedChange()->tabs().begin(),
-                      change.GetRemovedChange()->tabs().end(),
-                      [active_web_contents](
-                          const std::pair<tabs::TabInterface*, int>& pair) {
-                        return pair.first->GetContents() == active_web_contents;
-                      })) {
-        HideSplitView();
-      }
-      break;
-    }
-  }
-
-  // TabDialogManager handles updates based on web contents resizing.
-  if (change.type != SplitTabChange::Type::kVisualsChanged) {
-    UpdateTabModalDialogHost();
-  }
-}
+void BrowserView::OnSplitTabChanged(const SplitTabChange& change) {}
 
 void BrowserView::OnTabChangedAt(tabs::TabInterface* tab,
                                  int index,
-                                 TabChangeType change_type) {
-  content::WebContents* contents = tab->GetContents();
-
-  if (change_type != TabChangeType::kLoadingOnly || contents->IsLoading()) {
-    return;
-  }
-
-  if (contents != GetActiveWebContents()) {
-    return;
-  }
-
-  UpdateAccessibleURLForRootView(contents->GetURL());
-}
+                                 TabChangeType change_type) {}
 
 void BrowserView::OnTabStripModelChanged(
     TabStripModel* tab_strip_model,
     const TabStripModelChange& change,
-    const TabStripSelectionChange& selection) {
-  // When the selected tab changes, elements in the omnibox can change, which
-  // can change its preferred size. Re-lay-out the toolbar to reflect the
-  // possible change.
-  if (selection.selection_changed()) {
-    toolbar_->InvalidateLayout();
+    const TabStripSelectionChange& selection) {}
 
-    // Update the accessible URL when the selected tab changes. This ensures
-    // that the accessibility document URL is updated for both keyboard and
-    // mouse tab switching, not just when tabs finish loading.
-    WebContents* active_contents = GetActiveWebContents();
-    if (active_contents) {
-      UpdateAccessibleURLForRootView(active_contents->GetURL());
-    }
-  }
+void BrowserView::TabStripEmpty() {}
 
-  if (loading_bar_) {
-    loading_bar_->SetWebContents(GetActiveWebContents());
-  }
-
-  if (change.type() != TabStripModelChange::kInserted) {
-    return;
-  }
-
-  for ([[maybe_unused]] const auto& contents : change.GetInsert()->contents) {
-#if defined(USE_AURA)
-    // WebContents inserted in tabs might not have been added to the root
-    // window yet. Per http://crbug/342672 add them now since drawing the
-    // WebContents requires root window specific data - information about
-    // the screen the WebContents is drawn on, for example.
-    if (!contents.contents->GetNativeView()->GetRootWindow()) {
-      aura::Window* window = contents.contents->GetNativeView();
-      aura::Window* root_window = GetNativeWindow()->GetRootWindow();
-      aura::client::ParentWindowWithContext(window, root_window,
-                                            root_window->GetBoundsInScreen(),
-                                            display::kInvalidDisplayId);
-      DCHECK(contents.contents->GetNativeView()->GetRootWindow());
-    }
-#endif
-    multi_contents_view_->ExecuteOnEachVisibleContentsView(
-        base::BindRepeating([](ContentsWebView* contents_view) {
-          contents_view->GetWebContentsCloseHandler()->TabInserted();
-        }));
-  }
-
-  UpdateAccessibleNameForRootView();
-}
-
-void BrowserView::TabStripEmpty() {
-  // Make sure all optional UI is removed before we are destroyed, otherwise
-  // there will be consequences (since our view hierarchy will still have
-  // references to freed views).
-  UpdateUIForContents(nullptr);
-}
-
-void BrowserView::WillCloseAllTabs(TabStripModel* tab_strip_model) {
-  multi_contents_view_->ExecuteOnEachVisibleContentsView(
-      base::BindRepeating([](ContentsWebView* contents_view) {
-        contents_view->GetWebContentsCloseHandler()->WillCloseAllTabs();
-      }));
-}
+void BrowserView::WillCloseAllTabs(TabStripModel* tab_strip_model) {}
 
 void BrowserView::CloseAllTabsStopped(TabStripModel* tab_strip_model,
-                                      CloseAllStoppedReason reason) {
-  if (reason != kCloseAllCanceled) {
-    return;
-  }
-  multi_contents_view_->ExecuteOnEachVisibleContentsView(
-      base::BindRepeating([](ContentsWebView* contents_view) {
-        contents_view->GetWebContentsCloseHandler()->CloseAllTabsCanceled();
-      }));
-}
+                                      CloseAllStoppedReason reason) {}
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, ui::AcceleratorProvider implementation:
@@ -3402,2097 +1213,350 @@ void BrowserView::CloseAllTabsStopped(TabStripModel* tab_strip_model,
 bool BrowserView::GetAcceleratorForCommandId(
     int command_id,
     ui::Accelerator* accelerator) const {
-  // Let's let the ToolbarView own the canonical implementation of this method.
-  return toolbar_->GetAcceleratorForCommandId(command_id, accelerator);
+  return {};
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, views::WidgetDelegate implementation:
 
 bool BrowserView::CanResize() const {
-  return WidgetDelegate::CanResize() &&
-         GetWebApiWindowResizable().value_or(true);
+  return {};
 }
 
 bool BrowserView::CanFullscreen() const {
-  return WidgetDelegate::CanFullscreen() &&
-         GetWebApiWindowResizable().value_or(true);
+  return {};
 }
 
 bool BrowserView::CanMaximize() const {
-  return WidgetDelegate::CanMaximize() &&
-         GetWebApiWindowResizable().value_or(true);
+  return {};
 }
 
 bool BrowserView::CanActivate() const {
-  javascript_dialogs::AppModalDialogQueue* queue =
-      javascript_dialogs::AppModalDialogQueue::GetInstance();
-  if (!queue->active_dialog() || !queue->active_dialog()->view() ||
-      !queue->active_dialog()->view()->IsShowing()) {
-    return true;
-  }
-
-  // If another browser is app modal, flash and activate the modal browser. This
-  // has to be done in a post task, otherwise if the user clicked on a window
-  // that doesn't have the modal dialog the windows keep trying to get the focus
-  // from each other on Windows. http://crbug.com/141650.
-  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-      FROM_HERE, base::BindOnce(&BrowserView::ActivateAppModalDialog,
-                                weak_ptr_factory_.GetWeakPtr()));
-  return false;
+  return {};
 }
 
 std::u16string BrowserView::GetWindowTitle() const {
-  std::u16string title =
-      browser_->GetWindowTitleForCurrentTab(true /* include_app_name */);
-#if BUILDFLAG(IS_MAC)
-  bool any_tab_playing_audio = false;
-  bool any_tab_playing_muted_audio = false;
-  GetAnyTabAudioStates(browser_.get(), &any_tab_playing_audio,
-                       &any_tab_playing_muted_audio);
-  if (any_tab_playing_audio) {
-    title = l10n_util::GetStringFUTF16(IDS_WINDOW_AUDIO_PLAYING_MAC, title,
-                                       u"\U0001F50A");
-  } else if (any_tab_playing_muted_audio) {
-    title = l10n_util::GetStringFUTF16(IDS_WINDOW_AUDIO_MUTING_MAC, title,
-                                       u"\U0001F507");
-  }
-#endif
-  return title;
+  return {};
 }
 
 std::u16string BrowserView::GetAccessibleWindowTitle() const {
-  // If there is a focused and visible tab-modal dialog, report the dialog's
-  // title instead of the page title.
-  views::Widget* tab_modal =
-      views::ViewAccessibilityUtils::GetFocusedChildWidgetForAccessibility(
-          this);
-  if (tab_modal) {
-    return tab_modal->widget_delegate()->GetAccessibleWindowTitle();
-  }
-
-  return GetAccessibleWindowTitleForChannelAndProfile(chrome::GetChannel(),
-                                                      browser_->GetProfile());
+  return {};
 }
 
 std::u16string BrowserView::GetAccessibleWindowTitleForChannelAndProfile(
     version_info::Channel channel,
     Profile* profile) const {
-  // Start with the tab title, which includes properties of the tab
-  // like playing audio or network error.
-  int active_index = browser_->tab_strip_model()->active_index();
-  std::u16string title;
-  if (active_index > -1) {
-    title =
-        tabs::GetAccessibleTabLabel(browser_->tab_strip_model()->GetActiveTab(),
-                                    /*is_for_tab=*/false);
-  } else {
-    title = browser_->GetWindowTitleForCurrentTab(false /* include_app_name */);
-  }
-
-  // Add the name of the browser, unless this is an app window.
-  if (browser()->is_type_normal() || browser()->is_type_popup()) {
-    int message_id;
-    switch (channel) {
-      case version_info::Channel::CANARY:
-        message_id = IDS_ACCESSIBLE_CANARY_BROWSER_WINDOW_TITLE_FORMAT;
-        break;
-      case version_info::Channel::DEV:
-        message_id = IDS_ACCESSIBLE_DEV_BROWSER_WINDOW_TITLE_FORMAT;
-        break;
-      case version_info::Channel::BETA:
-        message_id = IDS_ACCESSIBLE_BETA_BROWSER_WINDOW_TITLE_FORMAT;
-        break;
-      default:
-        // Stable or unknown.
-        message_id = IDS_ACCESSIBLE_BROWSER_WINDOW_TITLE_FORMAT;
-        break;
-    }
-    title = l10n_util::GetStringFUTF16(message_id, title);
-  }
-
-  // Finally annotate with the user - add Incognito or guest if it's an
-  // incognito or guest window, otherwise use the avatar name.
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-  if (profile->IsGuestSession()) {
-    title = l10n_util::GetStringFUTF16(IDS_ACCESSIBLE_GUEST_WINDOW_TITLE_FORMAT,
-                                       title);
-  } else if (profile->IsIncognitoProfile()) {
-    title = l10n_util::GetStringFUTF16(
-        IDS_ACCESSIBLE_INCOGNITO_WINDOW_TITLE_FORMAT, title);
-  } else if (!profile->IsOffTheRecord() &&
-             profile_manager->GetNumberOfProfiles() > 1) {
-    std::u16string profile_name =
-        profiles::GetAvatarNameForProfile(profile->GetPath());
-    if (!profile_name.empty()) {
-      title = l10n_util::GetStringFUTF16(
-          IDS_ACCESSIBLE_WINDOW_TITLE_WITH_PROFILE_FORMAT, title, profile_name);
-    }
-  }
-
-  return title;
+  return {};
 }
 
-void BrowserView::UpdateAccessibleNameForAllTabs() {
-  for (int i = 0; i < browser()->tab_strip_model()->count(); ++i) {
-    std::u16string accessible_title = tabs::GetAccessibleTabLabel(
-        browser()->tab_strip_model()->GetTabAtIndex(i), /*is_for_tab=*/true);
-    views::View* tab = tab_strip_view()->GetTabAnchorViewAt(i);
-    CHECK(tab);
-    if (accessible_title.empty()) {
-      // Under the right conditions GetAccessibleTabLabel can return an empty
-      // string.
-      tab->GetViewAccessibility().SetName(
-          std::string(), ax::mojom::NameFrom::kAttributeExplicitlyEmpty);
-    } else {
-      tab->GetViewAccessibility().SetName(accessible_title);
-    }
-  }
-}
+void BrowserView::UpdateAccessibleNameForAllTabs() {}
 
 std::vector<views::NativeViewHost*>
 BrowserView::GetNativeViewHostsForTopControlsSlide() {
-  std::vector<views::NativeViewHost*> results;
-
-  for (auto* contents_web_view : GetAllVisibleContentsWebViews()) {
-    results.push_back(contents_web_view->holder());
-  }
-
-#if BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-  if (webui_tab_strip_) {
-    results.push_back(webui_tab_strip_->GetNativeViewHost());
-  }
-#endif  // BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-
-  return results;
+  return {};
 }
 
-void BrowserView::ReparentTopContainerForStartOfImmersive() {
-  top_container()->SetPaintToLayer();
-  top_container()->layer()->SetFillsBoundsOpaquely(false);
+void BrowserView::ReparentTopContainerForStartOfImmersive() {}
 
-  ReparentTabStripAndWebAppViewsToTopContainer(
-      TabStripAndWebAppViewsReparentedState::kImmersiveMode);
-
-  CHECK(overlay_view_tracker_);
-  overlay_view_tracker_.view()->AddChildView(top_container());
-
-  overlay_view_tracker_.view()->SetVisible(true);
-}
-
-void BrowserView::ReparentTopContainerForEndOfImmersive() {
-  if (top_container()->parent() == this && tab_strip_view()->parent() == this) {
-    return;
-  }
-
-  overlay_view_tracker_.view()->SetVisible(false);
-  top_container()->DestroyLayer();
-
-  // The top container must be placed in the same position before the
-  // reparenting to maintain the correct Z-order to ensure it can receive mouse
-  // events. See crbug.com/454852658.
-  DCHECK(top_container_insertion_index_);
-  AddChildViewAt(top_container_.get(), top_container_insertion_index_.value());
-
-  ReparentTabStripAndWebAppViewsToBrowserView(
-      TabStripAndWebAppViewsReparentedState::kImmersiveMode);
-
-  EnsureFocusOrder();
-}
+void BrowserView::ReparentTopContainerForEndOfImmersive() {}
 
 void BrowserView::ReparentTabStripAndWebAppViewsToTopContainer(
-    TabStripAndWebAppViewsReparentedState mode) {
-  const bool needs_reparenting = tab_strip_web_apps_reparented_state_.empty();
-  tab_strip_web_apps_reparented_state_.Put(mode);
-
-  if (!needs_reparenting) {
-    return;
-  }
-
-#if BUILDFLAG(IS_MAC)
-  if (!UsesImmersiveFullscreenTabbedMode()) {
-    top_container()->AddChildViewAt(horizontal_tab_strip_region_view_.get(), 0);
-  }
-#endif  // BUILDFLAG(IS_MAC)
-
-
-  if (web_app_frame_toolbar_ &&
-      web_app_frame_toolbar_->parent() != top_container()) {
-    top_container()->AddChildView(web_app_frame_toolbar_);
-  }
-  if (web_app_window_title_ &&
-      web_app_window_title_->parent() != top_container()) {
-    top_container()->AddChildView(web_app_window_title_);
-  }
-}
+    TabStripAndWebAppViewsReparentedState mode) {}
 
 void BrowserView::ReparentTabStripAndWebAppViewsToBrowserView(
-    TabStripAndWebAppViewsReparentedState mode) {
-  // If nothing has moved off browser_view as a parent, no need to do any work.
-  if (tab_strip_web_apps_reparented_state_.empty()) {
-    return;
-  }
+    TabStripAndWebAppViewsReparentedState mode) {}
 
-  // Remove this mode and only continue if reparented state is empty, meaning
-  // all states requiring the reparenting have been exited.
-  tab_strip_web_apps_reparented_state_.Remove(mode);
-  if (!tab_strip_web_apps_reparented_state_.empty()) {
-    return;
-  }
-
-  // The TabStrip must be placed in the same position before the reparenting
-  // to maintain the correct Z-order to ensure it can receive mouse events.
-  // See crbug.com/454852658.
-  DCHECK(horizontal_tab_strip_region_insertion_index_);
-  AddChildViewAt(horizontal_tab_strip_region_view_.get(),
-                 horizontal_tab_strip_region_insertion_index_.value());
-
-  // Reparent PWA views that were moved for immersive and ChromeOS tablet
-  // mode.
-  if (web_app_frame_toolbar_ && web_app_frame_toolbar_->parent() != this) {
-    AddChildView(web_app_frame_toolbar_.get());
-  }
-  if (web_app_window_title_ && web_app_window_title_->parent() != this) {
-    AddChildView(web_app_window_title_.get());
-  }
-}
-
-void BrowserView::EnsureFocusOrder() {
-  // We want the infobar to come before the content pane, but after the bookmark
-  // bar (if present) or top container (i.e. toolbar, again if present).
-  if (bookmark_bar_view_ && bookmark_bar_view_->parent() == this) {
-    infobar_container_->InsertAfterInFocusList(bookmark_bar_view_.get());
-  } else if (top_container_->parent() == this) {
-    infobar_container_->InsertAfterInFocusList(top_container_);
-  }
-
-#if DCHECK_IS_ON()
-  // Make sure we didn't create any cycles in the focus order.
-  CheckFocusListForCycles(top_container_);
-#endif
-}
+void BrowserView::EnsureFocusOrder() {}
 
 bool BrowserView::CanChangeWindowIcon() const {
-  // The logic of this function needs to be same as GetWindowIcon().
-  if (browser_->is_type_devtools()) {
-    return false;
-  }
-  if (browser_->app_controller()) {
-    return true;
-  }
-  return true;
+  return {};
 }
 
 views::View* BrowserView::GetInitiallyFocusedView() {
-  return nullptr;
+  return {};
 }
 
 bool BrowserView::ShouldShowWindowTitle() const {
-
-  return browser_->SupportsWindowFeature(
-      Browser::WindowFeature::kFeatureTitleBar);
+  return {};
 }
 
 bool BrowserView::ShouldShowWindowIcon() const {
-  if (GetIsWebAppType() && !GetSupportsTabStrip()) {
-    return true;
-  }
-  return WidgetDelegate::ShouldShowWindowIcon();
+  return {};
 }
 
 ui::ImageModel BrowserView::GetWindowAppIcon() {
-  web_app::AppBrowserController* app_controller = browser()->app_controller();
-  return app_controller ? app_controller->GetWindowAppIcon() : GetWindowIcon();
+  return {};
 }
 
 ui::ImageModel BrowserView::GetWindowIcon() {
-  // Use the default icon for devtools.
-  if (browser_->is_type_devtools()) {
-    return ui::ImageModel();
-  }
-
-  // Hosted apps always show their app icon.
-  web_app::AppBrowserController* app_controller = browser()->app_controller();
-  if (app_controller) {
-    return app_controller->GetWindowIcon();
-  }
-
-
-  if (!browser_->is_type_normal()) {
-    return ui::ImageModel::FromImage(browser_->GetCurrentPageIcon());
-  }
-
-  return ui::ImageModel();
+  return {};
 }
 
 bool BrowserView::ExecuteWindowsCommand(int command_id) {
-  // Translate WM_APPCOMMAND command ids into a command id that the browser
-  // knows how to handle.
-  int command_id_from_app_command = GetCommandIDForAppCommandID(command_id);
-  if (command_id_from_app_command != -1) {
-    command_id = command_id_from_app_command;
-  }
-
-  return chrome::ExecuteCommand(browser_.get(), command_id);
+  return {};
 }
 
 std::string BrowserView::GetWindowName() const {
-  return chrome::GetWindowName(browser_.get());
+  return {};
 }
 
 bool BrowserView::ShouldSaveWindowPlacement() const {
-  // If IsFullscreen() is true, we've just changed into fullscreen mode, and
-  // we're catching the going-into-fullscreen sizing and positioning calls,
-  // which we want to ignore.
-  return !IsFullscreen() && browser_widget_->ShouldSaveWindowPlacement() &&
-         chrome::ShouldSaveWindowPlacement(browser_.get());
+  return {};
 }
 
 void BrowserView::SaveWindowPlacement(const gfx::Rect& bounds,
-                                      ui::mojom::WindowShowState show_state) {
-  DCHECK(ShouldSaveWindowPlacement());
-
-  WidgetDelegate::SaveWindowPlacement(bounds, show_state);
-  gfx::Rect saved_bounds = bounds;
-  if (chrome::SavedBoundsAreContentBounds(browser_.get())) {
-    // Invert the transformation done in GetSavedWindowPlacement().
-    gfx::Size client_size = GetFrameView()->GetBoundsForClientView().size();
-    if (IsToolbarVisible()) {
-      client_size.Enlarge(0, -toolbar_->GetPreferredSize().height());
-    }
-    saved_bounds.set_size(client_size);
-  }
-  chrome::SaveWindowPlacement(browser_.get(), saved_bounds, show_state);
-}
+                                      ui::mojom::WindowShowState show_state) {}
 
 bool BrowserView::GetSavedWindowPlacement(
     const views::Widget* widget,
     gfx::Rect* bounds,
     ui::mojom::WindowShowState* show_state) const {
-  chrome::GetSavedWindowBoundsAndShowState(browser_.get(), bounds, show_state);
-  // TODO(crbug.com/40092782): Generalize this code for app and non-app popups?
-  if (chrome::SavedBoundsAreContentBounds(browser_.get()) &&
-      browser_->is_type_popup()) {
-    // This is normal non-app popup window. The value passed in |bounds|
-    // represents two pieces of information:
-    // - the position of the window, in screen coordinates (outer position).
-    // - the size of the content area (inner size).
-    // We need to use these values to determine the appropriate size and
-    // position of the resulting window.
-    if (IsToolbarVisible()) {
-      // If we're showing the toolbar, we need to adjust |*bounds| to include
-      // its desired height, since the toolbar is considered part of the
-      // window's client area as far as GetWindowBoundsForClientBounds is
-      // concerned...
-      bounds->set_height(bounds->height() +
-                         toolbar_->GetPreferredSize().height());
-    }
-
-    gfx::Rect rect =
-        browser_widget_->non_client_view()->GetWindowBoundsForClientBounds(
-            *bounds);
-    rect.set_origin(bounds->origin());
-
-    // Set a default popup origin if the x/y coordinates are 0 and the original
-    // values were not known to be explicitly specified via window.open() in JS.
-    if (rect.origin().IsOrigin() &&
-        browser_->create_params().initial_origin_specified !=
-            Browser::ValueSpecified::kSpecified) {
-      rect.set_origin(WindowSizer::GetDefaultPopupOrigin(rect.size()));
-    }
-
-    // Constrain the final bounds to the target screen's available area. Bounds
-    // enforcement applied earlier does not know the specific frame dimensions,
-    // but generally yields bounds on the appropriate screen.
-    auto display = display::Screen::Get()->GetDisplayMatching(rect);
-    rect.AdjustToFit(display.work_area());
-
-    *bounds = rect;
-    *show_state = ui::mojom::WindowShowState::kNormal;
-  }
-
-  // We return true because we can _always_ locate reasonable bounds using the
-  // WindowSizer, and we don't want to trigger the Window's built-in "size to
-  // default" handling because the browser window has no default preferred size.
-  return true;
+  return {};
 }
 
 views::View* BrowserView::GetContentsView() {
-  if (multi_contents_view_) {
-    return multi_contents_view_->GetActiveContentsView();
-  }
-  return nullptr;
+  return {};
 }
 
 views::ClientView* BrowserView::CreateClientView(views::Widget* widget) {
-  return this;
+  return {};
 }
 
 views::View* BrowserView::CreateOverlayView() {
-  auto* overlay_view =
-      new TopContainerOverlayView(weak_ptr_factory_.GetWeakPtr());
-  overlay_view_tracker_.SetView(overlay_view);
-  overlay_view->SetVisible(false);
-  overlay_view->SetEventTargeter(std::make_unique<views::ViewTargeter>(
-      std::make_unique<OverlayViewTargeterDelegate>()));
-  return overlay_view;
+  return {};
 }
 
 #if BUILDFLAG(IS_MAC)
 views::View* BrowserView::CreateMacOverlayView() {
-  DCHECK(UsesImmersiveFullscreenMode());
-
-  // Create the toolbar overlay widget.
-  overlay_widget_ = OverlayWidgetMac::Create(this, GetWidget());
-
-  // Create a new TopContainerOverlayView. The tab strip, omnibox, bookmarks
-  // etc. will be contained within this view. Right clicking on the blank space
-  // that is not taken up by the child views should show the context menu. Set
-  // the BrowserWidget as the context menu controller to handle displaying the
-  // top container context menu.
-  std::unique_ptr<TopContainerOverlayView> overlay_view =
-      std::make_unique<TopContainerOverlayView>(weak_ptr_factory_.GetWeakPtr());
-  overlay_view->set_context_menu_controller(browser_widget());
-
-  overlay_view->SetEventTargeter(std::make_unique<views::ViewTargeter>(
-      std::make_unique<OverlayViewTargeterDelegate>()));
-  overlay_view_tracker_.SetView(overlay_view.get());
-  // crbug.com/457473745: Set the overlay view as the widget's contents view
-  // to ensure it's sized to the widget. This prevents the overlay from having
-  // empty bounds during layout, which might hide its children.
-  overlay_widget_->SetContentsView(std::move(overlay_view));
-
-  if (UsesImmersiveFullscreenTabbedMode()) {
-    // Create the tab overlay widget as a child of overlay_widget_.
-    tab_overlay_widget_ = OverlayWidgetMac::Create(this, overlay_widget_);
-    auto tab_overlay_view = std::make_unique<TabContainerOverlayViewMac>(
-        weak_ptr_factory_.GetWeakPtr());
-    tab_overlay_view->set_context_menu_controller(browser_widget());
-    tab_overlay_view->SetEventTargeter(std::make_unique<views::ViewTargeter>(
-        std::make_unique<OverlayViewTargeterDelegate>()));
-    tab_overlay_view_ = tab_overlay_view.get();
-    tab_overlay_widget_->SetContentsView(std::move(tab_overlay_view));
-  }
-
-  return overlay_view_tracker_.view();
+  return {};
 }
 #endif  // IS_MAC
 
-void BrowserView::OnWidgetDestroying(views::Widget* widget) {
-  DCHECK(widget_observation_.IsObservingSource(widget));
-  widget_observation_.Reset();
-  // Destroy any remaining WebContents early on. Doing so may result in
-  // calling back to one of the Views/LayoutManagers or supporting classes of
-  // BrowserView. By destroying here we ensure all said classes are valid.
-  // Note: The BrowserViewTest tests rely on the contents being destroyed in the
-  // order that they were present in the tab strip.
-  while (browser()->tab_strip_model()->count()) {
-    browser()->tab_strip_model()->DetachAndDeleteWebContentsAt(0);
-  }
-}
+void BrowserView::OnWidgetDestroying(views::Widget* widget) {}
 
 void BrowserView::OnWidgetActivationChanged(views::Widget* widget,
-                                            bool active) {
-  if (browser_->window()) {
-    if (active) {
-      if (restore_focus_on_activation_.has_value() &&
-          restore_focus_on_activation_.value()) {
-        restore_focus_on_activation_ = false;
-
-        // Set initial focus change on the first activation if there is no
-        // modal dialog.
-        if (!WidgetHasChildModalDialog(GetWidget())) {
-          RestoreFocus();
-        }
-      }
-    }
-  }
-
-  // vimbrowser: no extension keybinding registry is created.
-  if (auto* registry =
-          browser_->GetFeatures().extension_keybinding_registry()) {
-    registry->OnHostActivationChanged(active);
-  }
-}
+                                            bool active) {}
 
 void BrowserView::OnWidgetBoundsChanged(views::Widget* widget,
-                                        const gfx::Rect& new_bounds) {
-  TryNotifyWindowBoundsChanged(new_bounds);
-}
+                                        const gfx::Rect& new_bounds) {}
 
-void BrowserView::OnWindowBeginUserBoundsChange() {
-  if (interactive_resize_in_progress_) {
-    return;
-  }
-  WebContents* web_contents = GetActiveWebContents();
-  if (!web_contents) {
-    return;
-  }
-  interactive_resize_in_progress_ = true;
-}
+void BrowserView::OnWindowBeginUserBoundsChange() {}
 
-void BrowserView::OnWindowEndUserBoundsChange() {
-  interactive_resize_in_progress_ = false;
-  TryNotifyWindowBoundsChanged(GetWidget()->GetWindowBoundsInScreen());
-}
+void BrowserView::OnWindowEndUserBoundsChange() {}
 
-void BrowserView::OnWidgetMove() {
-  if (!initialized_) {
-    // Creating the widget can trigger a move. Ignore it until we've initialized
-    // things.
-    return;
-  }
-
-  // There may be no status bubbles if this is invoked during construction.
-  std::vector<StatusBubble*> status_bubbles = GetStatusBubbles();
-  for (StatusBubble* status_bubble : status_bubbles) {
-    static_cast<StatusBubbleViews*>(status_bubble)->Reposition();
-  }
-
-  BookmarkBubbleView::Hide();
-
-  // Close the omnibox popup, if any.
-  if (auto* popup_closer =
-          browser()->browser_window_features()->omnibox_popup_closer()) {
-    popup_closer->CloseWithReason(
-        omnibox::PopupCloseReason::kBrowserWidgetMoved);
-  }
-}
+void BrowserView::OnWidgetMove() {}
 
 views::Widget* BrowserView::GetWidget() {
-  return View::GetWidget();
+  return {};
 }
 
 const views::Widget* BrowserView::GetWidget() const {
-  return View::GetWidget();
+  return {};
 }
 
 void BrowserView::CreateTabSearchBubble(
-    const tab_search::mojom::TabSearchSection section) {
-  // Do not spawn the bubble if using the WebUITabStrip.
-#if BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-  if (WebUITabStripContainerView::UseTouchableTabStrip(browser_.get())) {
-    return;
-  }
-#endif  // BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
+    const tab_search::mojom::TabSearchSection section) {}
 
-  if (auto* tab_search_host = GetTabSearchBubbleHost()) {
-    tab_search_host->ShowTabSearchBubble(true, section);
-  }
-}
+void BrowserView::CloseTabSearchBubble() {}
 
-void BrowserView::CloseTabSearchBubble() {
-  if (auto* tab_search_host = GetTabSearchBubbleHost()) {
-    tab_search_host->CloseTabSearchBubble();
-  }
-}
-
-void BrowserView::DeleteBrowserWindow() {
-  CHECK(browser_widget_);
-
-  // Window placement is expected to be saved when the window closes.
-  // Determination for whether placement should be saved depends on the
-  // BrowserWidget object. `SaveWindowPlacementIfNeeded()` must be called here
-  // before the frame is destroyed to mitigate UAF risk.
-  browser_widget_->SaveWindowPlacementIfNeeded();
-
-  const bool views_hosted =
-#if BUILDFLAG(ENABLE_CEF)
-      browser() && browser()->cef_delegate() &&
-      browser()->cef_delegate()->IsViewsHosted();
-#else
-      false;
-#endif
-
-  if (views_hosted) {
-    // The BrowserWidget is owned by CefWindowWidgetDelegate.
-    browser_widget_.release();
-  } else {
-    browser_widget_.reset();
-    // BrowserWidget owns BrowserView in its views::View hierarchy and `this`
-    // will not be valid after this returns.
-  }
-}
+void BrowserView::DeleteBrowserWindow() {}
 
 void BrowserView::SetForceShowBookmarkBarFlag(
-    BookmarkBarController::ForceShowFlag flag) {
-  BookmarkBarController::From(browser_.get())
-      ->SetForceShowBookmarkBarFlag(flag);
-}
+    BookmarkBarController::ForceShowFlag flag) {}
 
 void BrowserView::ClearForceShowBookmarkBarFlag(
-    BookmarkBarController::ForceShowFlag flag) {
-  BookmarkBarController::From(browser_.get())
-      ->ClearForceShowBookmarkBarFlag(flag);
-}
+    BookmarkBarController::ForceShowFlag flag) {}
 
 BookmarkBar::State BrowserView::bookmark_bar_state() const {
-  return BookmarkBarController::From(browser_.get())->bookmark_bar_state();
+  return {};
 }
 
-void BrowserView::UpdateTabSearchBubbleHost() {
-  if (!GetIsNormalType()) {
-    return;
-  }
+void BrowserView::UpdateTabSearchBubbleHost() {}
 
-  auto* vertical_tab_strip_state_controller =
-      tabs::VerticalTabStripStateController::From(browser_);
-  if (vertical_tab_strip_state_controller &&
-      vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs()) {
-    auto* combo_button =
-        vertical_tab_strip_region_view_->GetTopContainer()->GetComboButton();
-    tab_search_bubble_host_ = std::make_unique<TabSearchBubbleHost>(
-        combo_button->end_button(), browser_.get());
-    combo_button->SetTabSearchBubbleHost(tab_search_bubble_host_.get());
-  } else if (base::FeatureList::IsEnabled(
-                 tabs::kHorizontalTabStripComboButton)) {
-    auto* combo_button = horizontal_tab_strip_region_view_->GetComboButton();
-    tab_search_bubble_host_ = std::make_unique<TabSearchBubbleHost>(
-        combo_button->end_button(), browser_.get());
-    combo_button->SetTabSearchBubbleHost(tab_search_bubble_host_.get());
-  } else if (tabs::GetTabSearchPosition(browser_) ==
-             tabs::TabSearchPosition::kToolbarButton) {
-    tab_search_bubble_host_ = std::make_unique<TabSearchBubbleHost>(
-        toolbar_->tab_search_button(), browser_.get());
-    auto* toolbar_button_controller =
-        browser_->GetFeatures().tab_search_toolbar_button_controller();
-    CHECK(toolbar_button_controller);
-    toolbar_button_controller->UpdateBubbleHost(tab_search_bubble_host_.get());
-  } else {
-    tab_search_bubble_host_ = std::make_unique<TabSearchBubbleHost>(
-        BrowserElementsViews::From(browser_.get())
-            ->GetViewAs<TabSearchButton>(kTabSearchButtonElementId),
-        browser_.get());
-  }
-}
+void BrowserView::ShowSplitView(bool focus_active_view) {}
 
-void BrowserView::ShowSplitView(bool focus_active_view) {
-  const int active_index = browser_->tab_strip_model()->active_index();
+void BrowserView::HideSplitView() {}
 
-  std::optional<split_tabs::SplitTabId> split_tab_id =
-      browser_->tab_strip_model()->GetTabAtIndex(active_index)->GetSplit();
-
-  CHECK(split_tab_id.has_value());
-  split_tabs::SplitTabData* split_data =
-      browser_->tab_strip_model()->GetSplitData(split_tab_id.value());
-
-  std::vector<tabs::TabInterface*> split_tabs = split_data->ListTabs();
-
-  for (size_t i = 0; tabs::TabInterface* tab : split_tabs) {
-    multi_contents_view_->SetWebContentsAtIndex(tab->GetContents(), i++);
-  }
-  const int first_split_tab_index =
-      browser_->tab_strip_model()->GetIndexOfTab(split_tabs[0]);
-  const int relative_active_position = active_index - first_split_tab_index;
-  multi_contents_view_->SetActiveIndex(relative_active_position);
-
-  multi_contents_view_->UpdateSplitRatio(
-      split_data->visual_data()->split_ratio());
-
-  // Set focus to the active contents avoid reentrency when setting the web
-  // contents within MultiContentsView. See crbug.com/458189541 and
-  // crbug.com/447369458
-  if (focus_active_view) {
-    if (!GetWidget()->IsActive()) {
-      GetFocusManager()->SetStoredFocusView(
-          multi_contents_view_->GetActiveContentsView());
-      restore_focus_on_activation_ = true;
-    } else {
-      multi_contents_view_->GetActiveContentsView()->RequestFocus();
-    }
-  }
-}
-
-void BrowserView::HideSplitView() {
-  multi_contents_view_->CloseSplitView();
-}
-
-void BrowserView::UpdateActiveTabInSplitView() {
-  CHECK(multi_contents_view_->IsInSplitView());
-  const int active_index = browser_->tab_strip_model()->active_index();
-
-  std::optional<split_tabs::SplitTabId> split_tab_id =
-      browser_->tab_strip_model()->GetTabAtIndex(active_index)->GetSplit();
-
-  CHECK(split_tab_id.has_value());
-
-  tabs::TabInterface* first_tab = browser_->tab_strip_model()
-                                      ->GetSplitData(split_tab_id.value())
-                                      ->ListTabs()[0];
-  const int first_split_tab_index =
-      browser_->tab_strip_model()->GetIndexOfTab(first_tab);
-  const int relative_active_position = active_index - first_split_tab_index;
-  multi_contents_view_->SetActiveIndex(relative_active_position);
-
-  // When active tab changes inside a split, it's generally due to focus change.
-  // However, there are cases where inactive tab can be activated without a
-  // focus change e.g. using tab shortcuts and in these cases update focus.
-  if (GetWidget()->IsActive() &&
-      multi_contents_view_->GetInactiveContentsView()->HasFocus()) {
-    multi_contents_view_->GetActiveContentsView()->RequestFocus();
-  }
-}
+void BrowserView::UpdateActiveTabInSplitView() {}
 
 void BrowserView::UpdateContentsInSplitView(
     const std::vector<std::pair<tabs::TabInterface*, int>>& prev_tabs,
-    const std::vector<std::pair<tabs::TabInterface*, int>>& new_tabs) {
-  CHECK(multi_contents_view_->IsInSplitView());
-
-  std::optional<split_tabs::SplitTabId> split_id =
-      browser_->GetActiveTabInterface()->GetSplit();
-  CHECK(split_id.has_value());
-
-  split_tabs::SplitTabData* split_data =
-      browser_->tab_strip_model()->GetSplitData(split_id.value());
-  const int first_split_tab_index =
-      browser_->tab_strip_model()->GetIndexOfTab(split_data->ListTabs()[0]);
-
-  const bool active_view_has_focus =
-      multi_contents_view_->GetActiveContentsView()->HasFocus();
-
-  // Clear web contents for prev_tabs in preparation to reset for new_tabs.
-  multi_contents_view_->GetInactiveContentsView()->SetWebContents(nullptr);
-  multi_contents_view_->GetActiveContentsView()->SetWebContents(nullptr);
-
-  // Clear focus to avoid reentrency when setting the web contents within
-  // MultiContentsView. See crbug.com/458189541 and crbug.com/447369458
-  if (!GetWidget()->IsActive()) {
-    GetFocusManager()->ClearFocus();
-  }
-
-  // Set web contents in multi_contents_view_ to match new_tabs and update the
-  // active multi_contents_view_ index.
-  for (std::pair<tabs::TabInterface*, int> split_tab_with_index : new_tabs) {
-    CHECK(split_id == split_tab_with_index.first->GetSplit());
-    int relative_index = split_tab_with_index.second - first_split_tab_index;
-    multi_contents_view_->SetWebContentsAtIndex(
-        split_tab_with_index.first->GetContents(), relative_index);
-    if (split_tab_with_index.first->IsActivated()) {
-      multi_contents_view_->SetActiveIndex(relative_index);
-    }
-  }
-  // Focus the active contents view if it previously had focus prior to swap.
-  if (active_view_has_focus) {
-    multi_contents_view_->GetActiveContentsView()->RequestFocus();
-  }
-}
+    const std::vector<std::pair<tabs::TabInterface*, int>>& new_tabs) {}
 
 bool BrowserView::IsTabChangeInSplitView(content::WebContents* old_contents,
                                          content::WebContents* new_contents) {
-  return multi_contents_view_->IsInSplitView() &&
-         multi_contents_view_->GetActiveContentsView()->web_contents() ==
-             old_contents &&
-         multi_contents_view_->GetInactiveContentsView()->web_contents() ==
-             new_contents;
+  return {};
 }
 
-void BrowserView::UpdateTabModalDialogHost() {
-  multi_contents_view_->ExecuteOnEachVisibleContentsView(
-      base::BindRepeating([](ContentsWebView* contents_view) {
-        if (contents_view->web_contents()) {
-          tabs::TabFeatures* tab_features =
-              tabs::TabInterface::GetFromContents(contents_view->web_contents())
-                  ->GetTabFeatures();
-          // When the browser is closing, TabFeatures may be destroyed.
-          if (tab_features) {
-            tab_features->tab_dialog_manager()->UpdateModalDialogHost();
-          }
-        }
-      }));
-}
+void BrowserView::UpdateTabModalDialogHost() {}
 
 void BrowserView::MaybeUpdateStoredFocusForWebContents(
-    content::WebContents* web_contents) {
-  ChromeWebContentsViewFocusHelper* focus_helper =
-      ChromeWebContentsViewFocusHelper::FromWebContents(web_contents);
-  if (!focus_helper) {
-    return;
-  }
-
-  views::View* stored_focus = focus_helper->GetStoredFocus();
-  if (!stored_focus) {
-    return;
-  }
-
-  ContentsContainerView* container = GetActiveContentsContainerView();
-
-  const MultiContentsView::FocusableViewMap* view_map =
-      multi_contents_view_->GetFocusableViewsMapFor(container);
-
-  // In the case that the last focused view of the WebContents is a
-  // focusable in the content container view, but not corresponding to the right
-  // webcontents itself, we must reset the stored focus to prevent incorrect tab
-  // activation behavior when the split view is swapped in during a tab switch.
-  auto it = view_map->find(stored_focus->GetClassName());
-  if (it != view_map->end()) {
-    views::View* current_instance = it->second;
-    if (stored_focus != current_instance) {
-      focus_helper->SetStoredFocusView(current_instance);
-    }
-  }
-}
+    content::WebContents* web_contents) {}
 
 std::vector<ContentsWebView*> BrowserView::GetAllVisibleContentsWebViews() {
-  std::vector<ContentsWebView*> contents_views;
-  contents_views.push_back(multi_contents_view_->GetActiveContentsView());
-  ContentsWebView* inactive_contents_view =
-      multi_contents_view_->GetInactiveContentsView();
-  if (multi_contents_view_->IsInSplitView()) {
-    contents_views.push_back(inactive_contents_view);
-  }
-  return contents_views;
+  return {};
 }
 
-void BrowserView::RevealTabStripIfNeeded() {
-  auto* const immersive_mode_controller =
-      ImmersiveModeController::From(browser());
-  if (!immersive_mode_controller->IsEnabled()) {
-    return;
-  }
+void BrowserView::RevealTabStripIfNeeded() {}
 
-  std::unique_ptr<ImmersiveRevealedLock> revealer =
-      immersive_mode_controller->GetRevealedLock(
-          ImmersiveModeController::ANIMATE_REVEAL_YES);
-  constexpr auto kDefaultDelay = base::Seconds(1);
-  constexpr auto kZeroDelay = base::Seconds(0);
-  base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
-      FROM_HERE, base::DoNothingWithBoundArgs(std::move(revealer)),
-      g_disable_revealer_delay_for_testing ? kZeroDelay : kDefaultDelay);
-}
-
-void BrowserView::GetAccessiblePanes(std::vector<views::View*>* panes) {
-  // This should be in the order of pane traversal of the panes using F6
-  // (Windows) or Ctrl+Back/Forward (Chrome OS).  If one of these is
-  // invisible or has no focusable children, it will be automatically
-  // skipped.
-#if BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-  if (webui_tab_strip_) {
-    panes->push_back(webui_tab_strip_);
-  }
-#endif
-  // If activity indicators or a permission request chip is visible, it must be
-  // in the first position in the pane traversal order to be easily accessible
-  // for keyboard users.
-  if (base::FeatureList::IsEnabled(
-          content_settings::features::kLeftHandSideActivityIndicators)) {
-    if (toolbar_ && toolbar_->location_bar_view() &&
-        toolbar_->location_bar_view()
-            ->permission_dashboard_controller()
-            ->permission_dashboard_view()
-            ->GetVisible()) {
-      panes->push_back(toolbar_->location_bar_view()
-                           ->permission_dashboard_controller()
-                           ->permission_dashboard_view());
-    }
-  } else if (toolbar_ && toolbar_->location_bar() &&
-             toolbar_->location_bar()->GetChipController() &&
-             toolbar_->location_bar()
-                 ->GetChipController()
-                 ->IsPermissionPromptChipVisible()) {
-    panes->push_back(toolbar_->location_bar()->GetChipController()->chip());
-  }
-
-  panes->push_back(toolbar_button_provider_->GetAsAccessiblePaneView());
-  if (horizontal_tab_strip_region_view_) {
-    panes->push_back(horizontal_tab_strip_region_view_);
-  }
-  if (vertical_tab_strip_region_view_) {
-    panes->push_back(vertical_tab_strip_region_view_);
-  }
-  if (toolbar_ && toolbar_->custom_tab_bar()) {
-    panes->push_back(toolbar_->custom_tab_bar());
-  }
-  if (bookmark_bar_view_.get()) {
-    panes->push_back(bookmark_bar_view_.get());
-  }
-  if (infobar_container_) {
-    panes->push_back(infobar_container_);
-  }
-  if (toolbar_height_side_panel_) {
-    panes->push_back(toolbar_height_side_panel_);
-  }
-  if (contents_height_side_panel_) {
-    panes->push_back(contents_height_side_panel_);
-  }
-  for (views::View* pane : multi_contents_view_->GetAccessiblePanes()) {
-    panes->push_back(pane);
-  }
-}
+void BrowserView::GetAccessiblePanes(std::vector<views::View*>* panes) {}
 
 bool BrowserView::ShouldDescendIntoChildForEventHandling(
     gfx::NativeView child,
     const gfx::Point& location) {
-#if BUILDFLAG(ENABLE_CEF)
-  const bool frameless_pip = GetIsPictureInPictureType() &&
-                             !browser_->SupportsWindowFeature(
-                                 Browser::WindowFeature::kFeatureTitleBar);
-  if (frameless_pip) {
-    int result = GetFrameView()->NonClientHitTest(location);
-    if (result == HTTOP || result == HTTOPLEFT || result == HTTOPRIGHT) {
-      // Allow resize from the top of a frameless window.
-      return false;
-    }
-  }
-#endif
-
-  std::optional<SkRegion> draggable_region;
-
-  // Window for PWAs with window-controls-overlay display override should claim
-  // mouse events that fall within the draggable region.
-  web_app::AppBrowserController* controller = browser()->app_controller();
-  if (AreDraggableRegionsEnabled() && controller) {
-    draggable_region = controller->draggable_region();
-  }
-
-#if BUILDFLAG(ENABLE_CEF)
-  // Match logic in PictureInPictureBrowserFrameView::NonClientHitTest.
-  if (!draggable_region.has_value() && frameless_pip) {
-    draggable_region = browser_->cef_delegate()->GetDraggableRegion();
-  }
-#endif
-
-  if (draggable_region.has_value()) {
-    // Draggable regions are defined relative to the web contents.
-    gfx::Point point_in_contents_web_view_coords(location);
-    views::View::ConvertPointToTarget(GetWidget()->GetRootView(),
-                                      GetActiveContentsWebView(),
-                                      &point_in_contents_web_view_coords);
-
-    // Draggable regions should be ignored for clicks into any browser view's
-    // owned widgets, for example alerts, permission prompts or find bar.
-    return !draggable_region->contains(point_in_contents_web_view_coords.x(),
-                                       point_in_contents_web_view_coords.y()) ||
-           WidgetOwnedByAnchorContainsPoint(point_in_contents_web_view_coords);
-  }
-
-  return true;
+  return {};
 }
 
 bool BrowserView::RotatePaneFocusFromView(views::View* focused_view,
                                           bool forward,
                                           bool enable_wrapping) {
-  // If an inactive bubble is showing this intentionally focuses that dialog to
-  // provide an easy access method to these dialogs without requiring additional
-  // keyboard shortcuts or commands. To get back out to pane cycling the dialog
-  // needs to be accepted or dismissed.
-  if (ActivateFirstInactiveBubbleForAccessibility()) {
-    // We only want to signal that we have performed a rotation once for an
-    // accessibility bubble. This is important for ChromeOS because the result
-    // of this operation is used to determine whether or not we should rotate
-    // focus out of the browser.
-    // |enable_wrapping| is overloaded with the start of a rotation. Therefore,
-    // we can use it to ensure that we only return that we have rotated once to
-    // the caller.
-    // TODO(crbug.com/40274273): the overloaded |enable_wrapping| is not
-    // intuitive and confusing. Refactor this so that start of rotation is more
-    // clear and not mangled up with wrapping.
-    return enable_wrapping;
-  }
-
-  return views::WidgetDelegate::RotatePaneFocusFromView(focused_view, forward,
-                                                        enable_wrapping);
+  return {};
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, views::ClientView overrides:
 
 views::CloseRequestResult BrowserView::OnWindowCloseRequested() {
-  // You cannot close a frame for which there is an active originating drag
-  // session.
-  if (tab_strip_view() && !tab_strip_view()->IsTabStripCloseable()) {
-    return views::CloseRequestResult::kCannotClose;
-  }
-
-  // Give beforeunload handlers, the user, or policy the chance to cancel the
-  // close before we hide the window below.
-  if (!browser_->HandleBeforeClose()) {
-    return views::CloseRequestResult::kCannotClose;
-  }
-
-  views::CloseRequestResult result = views::CloseRequestResult::kCanClose;
-  if (!browser_->tab_strip_model()->empty()) {
-    // Tab strip isn't empty.  Hide the frame (so it appears to have closed
-    // immediately) and close all the tabs, allowing the renderers to shut
-    // down. When the tab strip is empty we'll be called back again.
-    browser_widget_->Hide();
-    result = views::CloseRequestResult::kCannotClose;
-  }
-
-  // Layout must be suppressed during teardown. Normally, this is automatic
-  // when the layout manager is destroyed in the destructor, but it also needs
-  // to happen when the tabstrip model is being torn down.
-  base::AutoReset<bool> suppress_layout(&suppress_layout_for_teardown_, true);
-  browser_->OnWindowClosing();
-  return result;
+  return {};
 }
 
 int BrowserView::NonClientHitTest(const gfx::Point& point) {
-#if BUILDFLAG(IS_MAC)
-  // The top container while in immersive fullscreen on macOS lives in another
-  // Widget (OverlayWidgetMac). This means that BrowserView does not need to
-  // consult BrowserViewLayout::NonClientHitTest() to calculate the hit test.
-  //
-  // Note that this can occasionally be hit during teardown, so check if the
-  // controller still exists.
-  if (auto* controller = ImmersiveModeController::From(browser());
-      controller && controller->IsEnabled()) {
-    // Handle hits on the overlay widget when it is hovering overtop of the
-    // content view.
-    gfx::Point screen_point(point);
-    View::ConvertPointToScreen(this, &screen_point);
-    if (tab_overlay_widget() &&
-        tab_overlay_widget()->GetWindowBoundsInScreen().Contains(
-            screen_point)) {
-      return HTCAPTION;
-    } else if (overlay_widget()->GetWindowBoundsInScreen().Contains(
-                   screen_point)) {
-      return HTCLIENT;
-    }
-
-    // The vertical tabstrip is not part of the overlay in immersive mode and
-    // must be tested separately.
-    if (vertical_tab_strip_region_view_ &&
-        vertical_tab_strip_region_view_->GetVisible()) {
-      gfx::Point test_point(point);
-      if (ConvertedHitTest(parent(), vertical_tab_strip_region_view_,
-                           &test_point)) {
-        if (vertical_tab_strip_region_view_->IsPositionInWindowCaption(
-                test_point)) {
-          return HTCAPTION;
-        }
-        return HTCLIENT;
-      }
-    }
-
-    return views::ClientView::NonClientHitTest(point);
-  }
-#endif  // BUILDFLAG(IS_MAC)
-
-  // Since the TabStrip only renders in some parts of the top of the window,
-  // the un-obscured area is considered to be part of the non-client caption
-  // area of the window. So we need to treat hit-tests in these regions as
-  // hit-tests of the titlebar.
-  gfx::Point point_in_browser_view_coords(point);
-  views::View::ConvertPointToTarget(parent(), this,
-                                    &point_in_browser_view_coords);
-
-  // Check if the point is in the web_app_frame_toolbar_. Because this toolbar
-  // can entirely be within the window controls overlay area, this check needs
-  // to be done before the window controls overlay area check below.
-  if (web_app_frame_toolbar_) {
-    int web_app_component =
-        views::GetHitTestComponent(web_app_frame_toolbar_, point);
-    if (web_app_component != HTNOWHERE) {
-      return web_app_component;
-    }
-  }
-
-  // Let the frame handle any events that fall within the bounds of the window
-  // controls overlay.
-  if (IsWindowControlsOverlayEnabled() && GetActiveWebContents()) {
-    // The window controls overlays are to the left and/or right of the
-    // |titlebar_area_rect|.
-    gfx::Rect titlebar_area_rect =
-        GetActiveWebContents()->GetWindowsControlsOverlayRect();
-
-    // The top area rect is the same height as the |titlebar_area_rect| but
-    // fills the full width of the browser view.
-    gfx::Rect top_area_rect(0, titlebar_area_rect.y(), width(),
-                            titlebar_area_rect.height());
-
-    // If the point is within the top_area_rect but not the titlebar_area_rect,
-    // then it must be in the window controls overlay.
-    if (top_area_rect.Contains(point_in_browser_view_coords) &&
-        !titlebar_area_rect.Contains(point_in_browser_view_coords)) {
-      return HTNOWHERE;
-    }
-  }
-
-  // See if the mouse pointer is within the bounds of the
-  // ProjectsPanelView.
-  if (projects_panel_container_ && projects_panel_container_->GetVisible()) {
-    gfx::Point test_point(point);
-    if (ConvertedHitTest(parent(), projects_panel_container_, &test_point)) {
-      if (projects_panel_container_->IsPositionInWindowCaption(test_point)) {
-        return HTCAPTION;
-      }
-      return HTCLIENT;
-    }
-  }
-
-  // Determine if the TabStrip exists and is capable of being clicked on. We
-  // might be a popup window without a TabStrip. Use `GetTabStripVisible` as the
-  // tabstrip might have been hidden in immersive mode.
-  if (GetTabStripVisible()) {
-    if (vertical_tab_strip_region_view_ &&
-        vertical_tab_strip_region_view_->GetVisible()) {
-      // See if the mouse pointer is within the bounds of the
-      // VerticalTabStripRegionView.
-      gfx::Point test_point(point);
-      if (ConvertedHitTest(parent(), vertical_tab_strip_region_view_,
-                           &test_point)) {
-        if (vertical_tab_strip_region_view_->IsPositionInWindowCaption(
-                test_point)) {
-          return HTCAPTION;
-        }
-        return HTCLIENT;
-      } else {
-        gfx::Point test_point2(point);
-        if (ConvertedHitTest(parent(), top_container_, &test_point2) &&
-            top_container_->IsPositionInWindowCaption(test_point2)) {
-          return HTCAPTION;
-        }
-      }
-    } else {
-      // See if the mouse pointer is within the bounds of the
-      // HorizontalTabStripRegionView.
-      gfx::Point test_point(point);
-      if (ConvertedHitTest(parent(), horizontal_tab_strip_region_view_,
-                           &test_point)) {
-        if (horizontal_tab_strip_region_view_->IsPositionInWindowCaption(
-                test_point)) {
-          return HTCAPTION;
-        }
-        return HTCLIENT;
-      }
-
-      // The top few pixels of the TabStrip are a drop-shadow - as we're pretty
-      // starved of draggable area, let's give it to window dragging (this also
-      // makes sense visually).
-      // TODO(tluk): Investigate the impact removing this has on draggable area
-      // given the tab strip no longer uses shadows.
-      views::Widget* widget = GetWidget();
-      if (!(widget->IsMaximized() || widget->IsFullscreen()) &&
-          (point_in_browser_view_coords.y() <
-           (horizontal_tab_strip_region_view_->y() + kTabShadowSize))) {
-        // We return HTNOWHERE as this is a signal to our containing
-        // NonClientView that it should figure out what the correct hit-test
-        // code is given the mouse position...
-        return HTNOWHERE;
-      }
-    }
-  }
-
-  // For apps with window-controls-overlay or unframed display mode, see if
-  // we're in an app defined draggable region so we can return `HTCAPTION`.
-  web_app::AppBrowserController* controller = browser()->app_controller();
-
-  if (AreDraggableRegionsEnabled() && controller &&
-      controller->draggable_region().has_value()) {
-    // Draggable regions are defined relative to the web contents.
-    gfx::Point point_in_contents_web_view_coords(point_in_browser_view_coords);
-    views::View::ConvertPointToTarget(this, contents_web_view(),
-                                      &point_in_contents_web_view_coords);
-
-    if (controller->draggable_region()->contains(
-            point_in_contents_web_view_coords.x(),
-            point_in_contents_web_view_coords.y())) {
-      // Draggable regions should be ignored for clicks into any browser view's
-      // owned widgets, for example alerts, permission prompts or find bar.
-      return WidgetOwnedByAnchorContainsPoint(point_in_browser_view_coords)
-                 ? HTCLIENT
-                 : HTCAPTION;
-    }
-  }
-
-  // If the point's y coordinate is below the top of the topmost view and
-  // otherwise within the bounds of this view, the point is considered to be
-  // within the client area.
-  gfx::Rect bounds_from_toolbar_top = bounds();
-  bounds_from_toolbar_top.Inset(gfx::Insets::TLBR(GetClientAreaTop(), 0, 0, 0));
-  if (bounds_from_toolbar_top.Contains(point)) {
-    return HTCLIENT;
-  }
-
-  // If the point's y coordinate is above the top of the toolbar, but not
-  // over the tabstrip (per previous checking in this function), then we
-  // consider it in the window caption (e.g. the area to the right of the
-  // tabstrip underneath the window controls). However, note that we DO NOT
-  // return HTCAPTION here, because when the window is maximized the window
-  // controls will fall into this space (since the BrowserView is sized to
-  // entire size of the window at that point), and the HTCAPTION value will
-  // cause the window controls not to work. So we return HTNOWHERE so that the
-  // caller will hit-test the window controls before finally falling back to
-  // HTCAPTION.
-  gfx::Rect tabstrip_background_bounds = bounds();
-  gfx::Point toolbar_origin = toolbar_->origin();
-  views::View::ConvertPointToTarget(top_container_, this, &toolbar_origin);
-  tabstrip_background_bounds.set_height(toolbar_origin.y());
-  if (tabstrip_background_bounds.Contains(point)) {
-    return HTNOWHERE;
-  }
-
-  // If the point is somewhere else, delegate to the default implementation.
-  return views::ClientView::NonClientHitTest(point);
+  return {};
 }
 
 gfx::Size BrowserView::GetMinimumSize() const {
-  auto* const layout = GetBrowserViewLayout();
-  return layout ? layout->GetMinimumSize(this) : gfx::Size();
+  return {};
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, views::View overrides:
 
-void BrowserView::Layout(PassKey) {
-  TRACE_EVENT0("ui", "BrowserView::Layout");
-  if (!initialized_ || in_process_fullscreen_ ||
-      suppress_layout_for_teardown_) {
-    return;
-  }
+void BrowserView::Layout(PassKey) {}
 
-  // Allow only a single layout operation once top controls sliding begins.
-  if (top_controls_slide_controller_ &&
-      top_controls_slide_controller_->IsEnabled() &&
-      top_controls_slide_controller_->IsTopControlsSlidingInProgress()) {
-    if (did_first_layout_while_top_controls_are_sliding_) {
-      return;
-    }
-    did_first_layout_while_top_controls_are_sliding_ = true;
-  } else {
-    did_first_layout_while_top_controls_are_sliding_ = false;
-  }
-
-  LayoutSuperclass<views::View>(this);
-
-  // TODO(jamescook): Why was this in the middle of layout code?
-  toolbar_->location_bar()->UpdateFocusBehavior(IsToolbarVisible() ||
-                                                browser_->toolbar_overridden());
-  GetFrameView()->UpdateMinimumSize();
-
-  // Some of the situations when the BrowserView is laid out are:
-  // - Enter/exit immersive fullscreen mode.
-  // - Enter/exit tablet mode.
-  // - At the beginning/end of the top controls slide behavior in tablet mode.
-  // The above may result in a change in the location bar's position, to which a
-  // permission bubble may be anchored. For that we must update its anchor
-  // position.
-  WebContents* contents = browser_->tab_strip_model()->GetActiveWebContents();
-  if (contents &&
-      permissions::PermissionRequestManager::FromWebContents(contents)) {
-    permissions::PermissionRequestManager::FromWebContents(contents)
-        ->UpdateAnchor();
-  }
-
-  // Update dialog and bubble anchors.
-
-  if (dialog_anchor_) {
-    // This needs to be enough that any bubble is visually overlapping the
-    // toolbar, to keep it from rendering entirely in the contents area.
-    constexpr int kAdditionalDialogToolbarOverlap = 3;
-    gfx::Rect rect(GetBrowserViewLayout()
-                       ->GetWebContentsModalDialogHost()
-                       ->GetDialogPosition(gfx::Size()),
-                   gfx::Size());
-    // Move up and make its size nonzero.
-    rect.Outset(gfx::Outsets::TLBR(1, 1, 0, 1));
-    rect.Offset(0, -kAdditionalDialogToolbarOverlap);
-    // When the dialog anchor is still within the bounds of the contents
-    // container, it is hidden. This handles immersive fullscreen cases,
-    // including "always show toolbar" mode on Mac, where it is not possible to
-    // position the dialog safely.
-    dialog_anchor_->SetHidden(
-        contents_container_->bounds().Contains(rect.bottom_center()));
-    dialog_anchor_->MaybeUpdateAnchor(rect);
-  }
-
-  if (auto* const user_education =
-          UserEducationServiceFactory::GetForBrowserContext(GetProfile())) {
-    user_education->help_bubble_factory_registry().NotifyAnchorBoundsChanged(
-        GetElementContext());
-  }
-}
-
-void BrowserView::OnGestureEvent(ui::GestureEvent* event) {
-  int command;
-  if (GetGestureCommand(event, &command) &&
-      chrome::IsCommandEnabled(browser(), command)) {
-    chrome::ExecuteCommandWithDisposition(
-        browser(), command, ui::DispositionFromEventFlags(event->flags()));
-    return;
-  }
-
-  ClientView::OnGestureEvent(event);
-}
+void BrowserView::OnGestureEvent(ui::GestureEvent* event) {}
 
 void BrowserView::ViewHierarchyChanged(
-    const views::ViewHierarchyChangedDetails& details) {
-  // Override here in order to suppress the call to
-  // views::ClientView::ViewHierarchyChanged();
-}
+    const views::ViewHierarchyChangedDetails& details) {}
 
-void BrowserView::AddedToWidget() {
-  // BrowserView may be added to a widget more than once if the user changes
-  // themes after starting the browser. Do not re-initialize BrowserView in
-  // this case.
-  if (initialized_) {
-    return;
-  }
+void BrowserView::AddedToWidget() {}
 
-  views::ClientView::AddedToWidget();
+void BrowserView::RemovedFromWidget() {}
 
-  widget_observation_.Observe(GetWidget());
+void BrowserView::PaintChildren(const views::PaintInfo& paint_info) {}
 
-  // Stow a pointer to this object onto the window handle so that we can get at
-  // it later when all we have is a native view.
-  GetWidget()->SetNativeWindowProperty(kBrowserViewKey, this);
-
-  // Stow a pointer to the browser's profile onto the window handle so that we
-  // can get it later when all we have is a native view.
-  GetWidget()->SetNativeWindowProperty(Profile::kProfileKey,
-                                       browser_->GetProfile());
-
-#if defined(USE_AURA)
-  // Stow a pointer to the browser's profile onto the window handle so
-  // that windows will be styled with the appropriate NativeTheme.
-  SetThemeProfileForWindow(GetNativeWindow(), browser_->GetProfile());
-#endif
-
-  // This browser view may already have a custom button provider set (e.g the
-  // hosted app frame).
-  if (!toolbar_button_provider_) {
-    SetToolbarButtonProvider(toolbar_);
-  }
-
-  toolbar_->Init();
-
-  UpdateTabSearchBubbleHost();
-
-  // TODO(pbos): Investigate whether the side panels should be creatable when
-  // the ToolbarView does not create a button for them. This specifically seems
-  // to hit web apps. See https://crbug.com/1267781.
-  auto* const side_panel_coordinator = SidePanelCoordinator::From(browser_);
-  contents_height_side_panel_->AddObserver(side_panel_coordinator);
-  toolbar_height_side_panel_->AddObserver(side_panel_coordinator);
-
-
-  LoadAccelerators();
-
-  // ImmersiveModeController may depend on the presence of a Widget, so it
-  // is initialized here.
-  auto* const immersive_mode_controller =
-      ImmersiveModeController::From(browser());
-  immersive_mode_controller->Init(this);
-  immersive_mode_controller->AddObserver(this);
-
-  // WebAppFrameToolbarView depends on ImmersiveModeController so initialize it
-  // here.
-  if (GetIsWebAppType()) {
-    web_app_frame_toolbar_ =
-        AddChildView(std::make_unique<WebAppFrameToolbarView>(this));
-    if (ShouldShowWindowTitle()) {
-      web_app_window_title_ =
-          AddChildView(std::make_unique<views::Label>(GetWindowTitle()));
-      web_app_window_title_->SetID(VIEW_ID_WINDOW_TITLE);
-    }
-  }
-
-
-  UpdateWindowControlsOverlayEnabled();
-  UpdateUnframedModeEnabled();
-
-  // TODO(crbug.com/40664862): Remove BrowserViewLayout dependence on
-  // Widget and move to the constructor.
-  BrowserViewLayoutViews layout_views;
-
-  // LINT.IfChange(BrowserViewLayoutViews)
-  layout_views.browser_view = this;
-  layout_views.window_scrim = window_scrim_view_;
-  layout_views.main_shadow_overlay = main_shadow_overlay_;
-  layout_views.main_background_region = main_background_region_;
-  layout_views.top_container = top_container_;
-  layout_views.web_app_frame_toolbar = web_app_frame_toolbar_;
-  layout_views.web_app_window_title = web_app_window_title_;
-  layout_views.horizontal_tab_strip_region_view =
-      horizontal_tab_strip_region_view_;
-  layout_views.vertical_tab_strip_region_view = vertical_tab_strip_region_view_;
-  layout_views.vertical_tab_strip_bottom_corner =
-      vertical_tab_strip_bottom_corner_;
-  layout_views.vertical_tab_strip_top_corner = vertical_tab_strip_top_corner_;
-  layout_views.projects_panel_container = projects_panel_container_;
-  layout_views.toolbar = toolbar_;
-  layout_views.infobar_container = infobar_container_;
-  layout_views.contents_container = contents_container_;
-  layout_views.multi_contents_view = multi_contents_view_;
-  layout_views.toolbar_height_side_panel = toolbar_height_side_panel_;
-  layout_views.contents_height_side_panel = contents_height_side_panel_;
-  layout_views.top_container_separator = top_container_separator_;
-  // LINT.ThenChange(//chrome/browser/ui/views/frame/layout/browser_view_layout.h:BrowserViewLayoutViews)
-
-  SetLayoutManager(BrowserViewLayout::CreateLayout(
-      std::make_unique<BrowserViewLayoutDelegateImpl>(*this), browser(),
-      std::move(layout_views)));
-
-  EnsureFocusOrder();
-
-  browser_->GetFeatures().download_toolbar_ui_controller()->Init();
-
-  auto* const frame_view = GetFrameView();
-  frame_view->OnBrowserViewInitViewsComplete();
-  frame_view->UpdateMinimumSize();
-  using_native_frame_ = browser_widget_->ShouldUseNativeFrame();
-
-  MaybeInitializeWebUITabStrip();
-  MaybeShowTabStripToolbarButtonIPH();
-  MaybeShowSignInBenefitsIPH();
-
-  // Want to show this promo, but not right at startup.
-  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
-      FROM_HERE,
-      base::BindOnce(&BrowserView::MaybeShowReadingListInSidePanelIPH,
-                     GetAsWeakPtr()),
-      base::Minutes(5));
-
-  // Accessible name of the tab is dependent on the visibility state of the chip
-  // view, so it needs to be made aware of any changes.
-  if (toolbar_ && toolbar_->location_bar() &&
-      toolbar_->location_bar()->GetChipController()) {
-    chip_visibility_subscription_ =
-        toolbar_->location_bar()
-            ->GetChipController()
-            ->chip()
-            ->AddVisibleChangedCallback(base::BindRepeating(
-                &BrowserView::UpdateAccessibleNameForAllTabs,
-                weak_ptr_factory_.GetWeakPtr()));
-  }
-
-  if (auto* const vertical_tab_strip_state_controller =
-          tabs::VerticalTabStripStateController::From(browser_)) {
-    if (vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs()) {
-      vertical_tab_strip_region_view_->InitializeTabStrip();
-    } else {
-      horizontal_tab_strip_region_view_->InitializeTabStrip();
-    }
-  }
-
-  dialog_anchor_ = std::make_unique<user_education::ViewSubregionAnchor>(
-      kBrowserDialogAnchorElementId, *this);
-
-  if (browser_->window()) {
-    // Initialize the browser features that rely on the browser window now that
-    // it is initialized. This will instead be called from the Browser
-    // constructor for default Chrome UI windows.
-    browser_->GetFeatures().InitPostWindowConstruction(browser_.get());
-  }
-
-  initialized_ = true;
-}
-
-void BrowserView::RemovedFromWidget() {
-  CHECK(GetFocusManager());
-  focus_manager_observation_.Reset();
-}
-
-void BrowserView::PaintChildren(const views::PaintInfo& paint_info) {
-  if (waap::IsInitialWebUIMetricsLoggingEnabled() && GetWidget()) {
-    GetWidget()->GetCompositor()->RequestSuccessfulPresentationTimeForNextFrame(
-        base::BindOnce(&BrowserView::OnFirstPresentation,
-                       weak_ptr_factory_.GetWeakPtr()));
-  }
-
-  views::ClientView::PaintChildren(paint_info);
-
-  static bool did_first_paint = false;
-  if (!did_first_paint) {
-    did_first_paint = true;
-    startup_metric_utils::GetBrowser().RecordBrowserWindowFirstPaint(
-        base::TimeTicks::Now());
-  }
-}
-
-void BrowserView::OnThemeChanged() {
-  views::ClientView::OnThemeChanged();
-  if (!initialized_) {
-    return;
-  }
-
-  FrameColorsChanged();
-}
+void BrowserView::OnThemeChanged() {}
 
 bool BrowserView::GetDropFormats(
     int* formats,
     std::set<ui::ClipboardFormatType>* format_types) {
-  const bool parent_result =
-      views::ClientView::GetDropFormats(formats, format_types);
-#if BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-  if (webui_tab_strip_) {
-    WebUITabStripContainerView::GetDropFormatsForView(formats, format_types);
-    return true;
-  } else {
-    return parent_result;
-  }
-#else
-  return parent_result;
-#endif  // BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
+  return {};
 }
 
 bool BrowserView::AreDropTypesRequired() {
-  return true;
+  return {};
 }
 
 bool BrowserView::CanDrop(const ui::OSExchangeData& data) {
-#if BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-  if (!webui_tab_strip_) {
-    return false;
-  }
-  return WebUITabStripContainerView::IsDraggedTab(data);
-#else
-  return false;
-#endif  // BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
+  return {};
 }
 
-void BrowserView::OnDragEntered(const ui::DropTargetEvent& event) {
-#if BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-  if (!webui_tab_strip_) {
-    return;
-  }
-  if (WebUITabStripContainerView::IsDraggedTab(event.data())) {
-    webui_tab_strip_->OpenForTabDrag();
-  }
-#endif  // BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-}
+void BrowserView::OnDragEntered(const ui::DropTargetEvent& event) {}
 
 views::View* BrowserView::GetViewByElementId(ui::ElementIdentifier element_id) {
-  NOTREACHED()
-      << "Use BrowserElements isntead when searching the entire browser";
+  return {};
 }
 
 const views::View* BrowserView::GetViewByElementId(
     ui::ElementIdentifier element_id) const {
-  NOTREACHED()
-      << "Use BrowserElements isntead when searching the entire browser";
+  return {};
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, ui::AcceleratorTarget overrides:
 
 bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
-  int command_id;
-  // Though AcceleratorManager should not send unknown |accelerator| to us, it's
-  // still possible the command cannot be executed now.
-  if (!FindCommandIdForAccelerator(accelerator, &command_id)) {
-    return false;
-  }
-
-  UpdateAcceleratorMetrics(accelerator, command_id);
-  return chrome::ExecuteCommand(browser_.get(), command_id,
-                                accelerator.time_stamp());
+  return {};
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, infobars::InfoBarContainer::Delegate overrides:
 
-void BrowserView::InfoBarContainerStateChanged(bool is_animating) {
-  ToolbarSizeChanged(is_animating);
-}
+void BrowserView::InfoBarContainerStateChanged(bool is_animating) {}
 
-void BrowserView::MaybeInitializeWebUITabStrip() {
-#if BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-  TRACE_EVENT0("ui", "BrowserView::MaybeInitializeWebUITabStrip");
-  if (browser_->CanSupportWindowFeature(
-          Browser::WindowFeature::kFeatureTabStrip) &&
-      WebUITabStripContainerView::UseTouchableTabStrip(browser_.get())) {
-    if (!webui_tab_strip_) {
-      // We use |contents_container_| here so that enabling or disabling
-      // devtools won't affect the tab sizes. We still use only
-      // |contents_web_view_| for screenshotting and will adjust the
-      // screenshot accordingly. Ideally, the thumbnails should be sized
-      // based on a typical tab size, ignoring devtools or e.g. the
-      // downloads bar.
-      webui_tab_strip_ = top_container_->AddChildView(
-          std::make_unique<WebUITabStripContainerView>(
-              this, contents_container_, top_container_,
-              GetLocationBarView()->omnibox_view()));
-      loading_bar_ = top_container_->AddChildView(
-          std::make_unique<TopContainerLoadingBar>(browser_.get()));
-      loading_bar_->SetWebContents(GetActiveWebContents());
+void BrowserView::MaybeInitializeWebUITabStrip() {}
 
-      // Do not show Tab Search toolbar button when WebUI Tab Strip is enabled.
-      if (auto* tab_search_toolbar_button_controller =
-              browser_->browser_window_features()
-                  ->tab_search_toolbar_button_controller()) {
-        tab_search_toolbar_button_controller->UpdateBubbleHost(nullptr);
-      }
-    }
-  } else if (webui_tab_strip_) {
-    GetBrowserViewLayout()->set_webui_tab_strip(nullptr);
-    top_container_->RemoveChildView(webui_tab_strip_);
-    webui_tab_strip_.ClearAndDelete();
+void BrowserView::LoadingAnimationTimerCallback() {}
 
-    GetBrowserViewLayout()->set_loading_bar(nullptr);
-    top_container_->RemoveChildView(loading_bar_);
-    loading_bar_.ClearAndDelete();
-
-    // Show Tab Search pinned toolbar button when WebUI Tab Strip is disabled.
-    if (auto* tab_search_toolbar_button_controller =
-            browser_->browser_window_features()
-                ->tab_search_toolbar_button_controller()) {
-      tab_search_toolbar_button_controller->UpdateBubbleHost(
-          tab_search_bubble_host_.get());
-    }
-  }
-  GetBrowserViewLayout()->set_webui_tab_strip(webui_tab_strip_);
-  GetBrowserViewLayout()->set_loading_bar(loading_bar_);
-  if (toolbar_) {
-    toolbar_->UpdateForWebUITabStrip();
-  }
-#endif  // BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-}
-
-void BrowserView::LoadingAnimationTimerCallback() {
-  LoadingAnimationCallback(base::TimeTicks::Now());
-}
-
-void BrowserView::LoadingAnimationCallback(base::TimeTicks timestamp) {
-  // Loading callbacks may trigger during Widget destruction after it has closed
-  // (in response to visibility change callbacks for e.g.). In such cases early
-  // return to avoid dereferencing partially torn-down state.
-  if (!GetWidget() || GetWidget()->IsClosed()) {
-    return;
-  }
-
-  if (GetSupportsTabStrip()) {
-    // Loading animations are shown in the tab for tabbed windows. Update them
-    // even if the tabstrip isn't currently visible so they're in the right
-    // state when it returns.
-    tab_strip_view()->UpdateLoadingAnimations(timestamp -
-                                              loading_animation_start_);
-  }
-
-  if (ShouldShowWindowIcon()) {
-    WebContents* web_contents =
-        browser_->tab_strip_model()->GetActiveWebContents();
-    // GetActiveWebContents can return null for example under Purify when
-    // the animations are running slowly and this function is called on a timer
-    // through LoadingAnimationCallback.
-    GetFrameView()->UpdateThrobber(web_contents && web_contents->IsLoading());
-  }
-}
+void BrowserView::LoadingAnimationCallback(base::TimeTicks timestamp) {}
 
 
 bool BrowserView::ShouldShowAvatarToolbarIPH() {
-  if (GetGuestSession() || GetIncognito()) {
-    return false;
-  }
-  AvatarToolbarButton* avatar_button =
-      toolbar_button_provider_
-          ? toolbar_button_provider_->GetAvatarToolbarButton()
-          : nullptr;
-  return avatar_button != nullptr;
+  return {};
 }
 
 BrowserFrameView* BrowserView::GetFrameView() {
-  return browser_widget_ ? browser_widget_->GetFrameView() : nullptr;
+  return {};
 }
 
 const BrowserFrameView* BrowserView::GetFrameView() const {
-  return browser_widget_ ? browser_widget_->GetFrameView() : nullptr;
+  return {};
 }
 
 BrowserViewLayout* BrowserView::GetBrowserViewLayout() const {
-  return static_cast<BrowserViewLayout*>(GetLayoutManager());
+  return {};
 }
 
 ContentsLayoutManager* BrowserView::GetContentsLayoutManager() const {
-  return static_cast<ContentsLayoutManager*>(
-      contents_container_->GetLayoutManager());
+  return {};
 }
 
 bool BrowserView::MaybeShowBookmarkBar(WebContents* contents) {
-  const bool show_bookmark_bar =
-      contents && browser_->SupportsWindowFeature(
-                      Browser::WindowFeature::kFeatureBookmarkBar);
-  if (!show_bookmark_bar && !bookmark_bar_view_.get()) {
-    return false;
-  }
-
-  if (!bookmark_bar_view_.get()) {
-    bookmark_bar_view_ =
-        std::make_unique<BookmarkBarView>(browser_.get(), this);
-    bookmark_bar_view_->set_owned_by_client(OwnedByClientPassKey());
-    bookmark_bar_view_->SetBookmarkBarState(
-        bookmark_bar_state(), BookmarkBar::DONT_ANIMATE_STATE_CHANGE);
-    GetBrowserViewLayout()->set_bookmark_bar(bookmark_bar_view_.get());
-  }
-
-  bookmark_bar_view_->SetPageNavigator(GetActiveWebContents());
-
-  // BrowserViewLayout is responsible for handling the final visibility and
-  // animation of the BookmarkBar.
-  bool needs_layout = false;
-  if (show_bookmark_bar && !bookmark_bar_view_->parent()) {
-    // Add the bookmark bar to the view hierarchy if it might be shown.
-    top_container_->AddChildView(bookmark_bar_view_.get());
-    // Make sure the contents separator is painted last as the background for
-    // BookmarkVieBar may paint over it otherwise.
-    top_container_->ReorderChildView(top_container_separator_,
-                                     top_container_->children().size());
-    needs_layout = true;
-  } else if (!show_bookmark_bar && bookmark_bar_view_->parent()) {
-    // Remove the bookmark bar from the view hierarchy if it should be hidden.
-    top_container_->RemoveChildView(bookmark_bar_view_.get());
-    needs_layout = true;
-  }
-
-  // Check for updates to the desired size.
-  if (bookmark_bar_view_->GetPreferredSize().height() !=
-      bookmark_bar_view_->height()) {
-    needs_layout = true;
-  }
-
-  return needs_layout;
+  return {};
 }
 
 bool BrowserView::MaybeShowInfoBar(WebContents* contents) {
-  // TODO(beng): Remove this function once the interface between
-  //             InfoBarContainer and WebContents and this
-  //             view is sorted out.
-  return true;
+  return {};
 }
 
 bool BrowserView::MaybeUpdateSplitView(content::WebContents* contents) {
-  const bool current_state = multi_contents_view_->IsInSplitView();
-  const tabs::TabInterface* const new_tab =
-      contents ? tabs::TabInterface::GetFromContents(contents) : nullptr;
-  const bool updated_state =
-      new_tab && new_tab->IsSplit() &&
-      !exclusive_access_context_->GetExclusiveAccessManager()
-           ->fullscreen_controller()
-           ->IsTabFullscreen();
-
-  if (updated_state) {
-    split_tabs::SplitTabData* split_data =
-        browser_->tab_strip_model()->GetSplitData(new_tab->GetSplit().value());
-    multi_contents_view_->ShowSplitView(
-        split_data->visual_data()->split_ratio());
-  } else if (current_state != updated_state) {
-    multi_contents_view_->CloseSplitView();
-  } else {
-    return false;
-  }
-
-  return true;
+  return {};
 }
 
 bool BrowserView::MaybeUpdateDevtools(content::WebContents* contents) {
-  const tabs::TabInterface* const new_tab =
-      contents ? tabs::TabInterface::GetFromContents(contents) : nullptr;
-
-  bool devtools_layout_updated = false;
-  if (IsInSplitView()) {
-    std::optional<split_tabs::SplitTabId> split_tab_id = new_tab->GetSplit();
-    CHECK(split_tab_id.has_value());
-    split_tabs::SplitTabData* split_data =
-        browser_->tab_strip_model()->GetSplitData(split_tab_id.value());
-    std::vector<tabs::TabInterface*> split_tabs = split_data->ListTabs();
-    for (size_t i = 0; tabs::TabInterface* tab : split_tabs) {
-      ContentsContainerView* contents_container_view =
-          multi_contents_view_->contents_container_views()[i++];
-      bool updated =
-          browser_->GetFeatures().devtools_ui_controller()->UpdateDevtools(
-              contents_container_view, tab->GetContents(), false);
-      devtools_layout_updated |= updated;
-    }
-  } else {
-    devtools_layout_updated =
-        browser_->GetFeatures().devtools_ui_controller()->UpdateDevtools(
-            GetActiveContentsContainerView(), contents, false);
-  }
-  return devtools_layout_updated;
+  return {};
 }
 
 void BrowserView::UpdateUIForContents(WebContents* contents,
-                                      bool should_layout_immediately) {
-  TRACE_EVENT0("ui", "BrowserView::UpdateUIForContents");
-  bool needs_layout = MaybeShowBookmarkBar(contents);
+                                      bool should_layout_immediately) {}
 
-  // TODO(jamescook): This function always returns true. Remove it and figure
-  // out when layout is actually required.
-  needs_layout |= MaybeShowInfoBar(contents);
-
-  needs_layout |= MaybeUpdateSplitView(contents);
-
-  needs_layout |= MaybeUpdateDevtools(contents);
-
-  if (needs_layout) {
-    if (should_layout_immediately) {
-      DeprecatedLayoutImmediately();
-    } else {
-      InvalidateLayout();
-    }
-  }
-}
-
-void BrowserView::UpdateFastResizeForContentViews(bool fast_resize) {
-  for (auto* contents_web_view : GetAllVisibleContentsWebViews()) {
-    contents_web_view->SetFastResize(fast_resize);
-  }
-}
+void BrowserView::UpdateFastResizeForContentViews(bool fast_resize) {}
 
 int BrowserView::GetClientAreaTop() {
-  views::View* top_view = toolbar_;
-#if BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-  // If webui_tab_strip is displayed, the client area starts at its top,
-  // otherwise at the top of the toolbar.
-  if (webui_tab_strip_ && webui_tab_strip_->GetVisible()) {
-    top_view = webui_tab_strip_;
-  }
-#endif
-
-  // Get the top of the top view in browser view coordinates.
-  return views::View::ConvertPointToTarget(top_view, this, top_view->origin())
-      .y();
+  return {};
 }
 
-void BrowserView::PrepareFullscreen(bool fullscreen) {
-  if (top_controls_slide_controller_) {
-    top_controls_slide_controller_->OnBrowserFullscreenStateWillChange(
-        fullscreen);
-  }
+void BrowserView::PrepareFullscreen(bool fullscreen) {}
 
-  // Reduce jankiness during the following position changes by:
-  //   * Hiding the window until it's in the final position
-  //   * Ignoring all intervening layout attempts, which would resize the
-  //     webpage and thus are slow and look ugly (enforced via
-  //     |in_process_fullscreen_|).
-  if (fullscreen) {
-    // Move focus out of the location bar if necessary.
-    views::FocusManager* focus_manager = GetFocusManager();
-    DCHECK(focus_manager);
-    // Look for focus in the location bar itself or any child view.
-    if (GetLocationBarView()->Contains(focus_manager->GetFocusedView())) {
-      focus_manager->ClearFocus();
-    }
+void BrowserView::ProcessFullscreen(bool fullscreen, const int64_t display_id) {}
 
-    if (auto* const fullscreen_control_host =
-            browser_->GetFeatures().fullscreen_control_host()) {
-      fullscreen_control_host->OnEnterFullscreen();
-    }
-  } else {
-    // Hide the fullscreen bubble as soon as possible, since the mode toggle can
-    // take enough time for the user to notice.
-    exclusive_access_context_->DestroyAnyExclusiveAccessBubble();
+void BrowserView::RequestFullscreen(bool fullscreen, int64_t display_id) {}
 
-    if (auto* const fullscreen_control_host =
-            browser_->GetFeatures().fullscreen_control_host()) {
-      fullscreen_control_host->OnExitFullscreen();
-    }
-
-    // Clear the active web contents when exiting a tab fullscreen to prepare
-    // to reshow the split view after toolbar sizing.
-    if (!IsInSplitView() && browser_->tab_strip_model()->IsActiveTabSplit()) {
-      multi_contents_view_->GetActiveContentsView()->SetWebContents(nullptr);
-    }
-  }
-}
-
-void BrowserView::ProcessFullscreen(bool fullscreen, const int64_t display_id) {
-  CHECK(!base::FeatureList::IsEnabled(features::kAsyncFullscreenWindowState));
-
-  if (in_process_fullscreen_) {
-    return;
-  }
-  in_process_fullscreen_ = true;
-
-  PrepareFullscreen(fullscreen);
-
-  // TODO(b/40276379): Move this out from ProcessFullscreen.
-  RequestFullscreen(fullscreen, display_id);
-
-#if !BUILDFLAG(IS_MAC)
-  // On Mac platforms, FullscreenStateChanged() is invoked from
-  // BrowserNativeWidgetMac::OnWindowFullscreenTransitionComplete when the
-  // asynchronous fullscreen transition is complete. On other platforms, there
-  // is no asynchronous transition so we synchronously invoke the function.
-  FullscreenStateChanged();
-#endif
-
-  // Undo our anti-jankiness hacks and force a re-layout.
-  in_process_fullscreen_ = false;
-  ToolbarSizeChanged(false);
-  GetFrameView()->OnFullscreenStateChanged();
-
-  // Reshow the split view after completing the toolbar sizing.
-  if (!fullscreen && browser_->tab_strip_model()->IsActiveTabSplit()) {
-    ShowSplitView(GetActiveContentsWebView()->HasFocus());
-  }
-}
-
-void BrowserView::RequestFullscreen(bool fullscreen, int64_t display_id) {
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-  // Request target display fullscreen from lower layers on supported platforms.
-  browser_widget_->SetFullscreen(fullscreen, display_id);
-#else   // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-  // TODO(crbug.com/40111909): Reimplement this at lower layers on all
-  // platforms.
-  if (fullscreen && display_id != display::kInvalidDisplayId) {
-    display::Screen* screen = display::Screen::Get();
-    display::Display display;
-    display::Display current_display =
-        screen->GetDisplayNearestWindow(GetNativeWindow());
-    if (screen && screen->GetDisplayWithDisplayId(display_id, &display) &&
-        current_display.id() != display_id) {
-      // Fullscreen windows must exit fullscreen to move to another display.
-      if (IsFullscreen()) {
-        browser_widget_->SetFullscreen(false);
-
-        // Activate the window to give it input focus and bring it to the front
-        // of the z-order. This prevents an inactive fullscreen window from
-        // occluding the active window receiving key events on Linux, and also
-        // prevents an inactive fullscreen window and its exit bubble from being
-        // occluded by the active window on Chrome OS.
-        Activate();
-      }
-
-      const bool was_maximized = IsMaximized();
-      if (restore_pre_fullscreen_bounds_callback_.is_null()) {
-        // Use GetBounds(), rather than GetRestoredBounds(), when the window is
-        // not maximized, to restore snapped window bounds on fullscreen exit.
-        // TODO(crbug.com/40111909): Support lower-layer fullscreen-on-display.
-        const gfx::Rect bounds_to_restore =
-            was_maximized ? GetRestoredBounds() : GetBounds();
-        restore_pre_fullscreen_bounds_callback_ = base::BindOnce(
-            [](base::WeakPtr<BrowserView> view, const gfx::Rect& bounds,
-               bool maximize) {
-              if (view && view->browser_widget()) {
-                // Adjust restored bounds to be on-screen, in case the original
-                // screen was disconnected or repositioned during fullscreen.
-                view->browser_widget()->SetBoundsConstrained(bounds);
-                if (maximize) {
-                  view->Maximize();
-                }
-              }
-            },
-            weak_ptr_factory_.GetWeakPtr(), bounds_to_restore, was_maximized);
-      }
-
-      // Restore the window as needed, so it can be moved to the target display.
-      // TODO(crbug.com/40111909): Support lower-layer fullscreen-on-display.
-      if (was_maximized) {
-        Restore();
-      }
-      SetBounds({display.work_area().origin(),
-                 browser_widget_->GetWindowBoundsInScreen().size()});
-    }
-  }
-  browser_widget_->SetFullscreen(fullscreen);
-  if (!fullscreen && restore_pre_fullscreen_bounds_callback_) {
-    std::move(restore_pre_fullscreen_bounds_callback_).Run();
-  }
-#endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-}
-
-void BrowserView::LoadAccelerators() {
-  views::FocusManager* focus_manager = GetFocusManager();
-  DCHECK(focus_manager);
-
-  // Let's fill our own accelerator table.
-  const bool is_app_mode = IsRunningInForcedAppMode();
-  const std::vector<AcceleratorMapping> accelerator_list(GetAcceleratorList());
-  for (const auto& entry : accelerator_list) {
-    // In app mode, only allow accelerators of allowlisted commands to pass
-    // through.
-    if (is_app_mode && !IsCommandAllowedInAppMode(entry.command_id,
-                                                  browser()->is_type_popup())) {
-      continue;
-    }
-
-
-    ui::Accelerator accelerator(entry.keycode, entry.modifiers);
-    accelerator_table_[accelerator] = entry.command_id;
-
-    // Also register with the focus manager.
-    focus_manager->RegisterAccelerator(
-        accelerator, ui::AcceleratorManager::kNormalPriority, this);
-  }
-}
+void BrowserView::LoadAccelerators() {}
 
 int BrowserView::GetCommandIDForAppCommandID(int app_command_id) const {
-  // App commands are Windows-specific so there's nothing to do here.
-  return -1;
+  return {};
 }
 
 void BrowserView::UpdateAcceleratorMetrics(const ui::Accelerator& accelerator,
-                                           int command_id) {
-  const ui::KeyboardCode key_code = accelerator.key_code();
-  if (command_id == IDC_HELP_PAGE_VIA_KEYBOARD && key_code == ui::VKEY_F1) {
-    base::RecordAction(UserMetricsAction("ShowHelpTabViaF1"));
-  }
+                                           int command_id) {}
 
-  if (command_id == IDC_BOOKMARK_THIS_TAB) {
-    UMA_HISTOGRAM_ENUMERATION("Bookmarks.EntryPoint",
-                              BookmarkEntryPoint::kAccelerator);
-  }
-  if (command_id == IDC_NEW_TAB &&
-      browser_->SupportsWindowFeature(
-          Browser::WindowFeature::kFeatureTabStrip)) {
-    TabStripModel* const model = browser_->tab_strip_model();
-    const auto group_id = model->GetTabGroupForTab(model->active_index());
-    if (group_id.has_value()) {
-      base::RecordAction(base::UserMetricsAction("Accel_NewTabInGroup"));
-    }
-  }
+void BrowserView::ShowAvatarBubbleFromAvatarButton(bool is_source_accelerator) {}
 
-  if (command_id == IDC_NEW_INCOGNITO_WINDOW) {
-    base::RecordAction(base::UserMetricsAction("Accel_NewIncognitoWindow"));
-  }
+void BrowserView::MaybeShowProfileSwitchIPH() {}
 
-  if (command_id == IDC_FULLSCREEN) {
-    if (browser_->window()->IsFullscreen()) {
-      base::RecordAction(base::UserMetricsAction("ExitFullscreen_Accelerator"));
-    } else {
-      base::RecordAction(
-          base::UserMetricsAction("EnterFullscreen_Accelerator"));
-    }
-  }
+void BrowserView::MaybeShowSupervisedUserProfileSignInIPH() {}
 
-}
-
-void BrowserView::ShowAvatarBubbleFromAvatarButton(bool is_source_accelerator) {
-  // TODO(b/323362927): rename the function and equivalent shortcut ID name to
-  // be more precise -- about being the same as button being pressed instead of
-  // just showing the avatar bubble since the action can be modified within the
-  // button itself, like dismissing some other bubbles.
-  if (AvatarToolbarButton* avatar_button =
-          toolbar_button_provider_
-              ? toolbar_button_provider_->GetAvatarToolbarButton()
-              : nullptr) {
-    avatar_button->ButtonPressed(is_source_accelerator);
-    return;
-  }
-
-  // Default behavior -- show the profile menu.
-  browser()->GetFeatures().profile_menu_coordinator()->Show(
-      is_source_accelerator);
-}
-
-void BrowserView::MaybeShowProfileSwitchIPH() {
-  if (!ShouldShowAvatarToolbarIPH()) {
-    return;
-  }
-  toolbar_button_provider_->GetAvatarToolbarButton()
-      ->MaybeShowProfileSwitchIPH();
-}
-
-void BrowserView::MaybeShowSupervisedUserProfileSignInIPH() {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  if (!ShouldShowAvatarToolbarIPH()) {
-    return;
-  }
-  toolbar_button_provider_->GetAvatarToolbarButton()
-      ->MaybeShowSupervisedUserSignInIPH();
-#endif
-}
-
-void BrowserView::MaybeShowSignInBenefitsIPH() {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  if (!ShouldShowAvatarToolbarIPH()) {
-    return;
-  }
-  toolbar_button_provider_->GetAvatarToolbarButton()
-      ->MaybeShowSignInBenefitsIPH();
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-}
+void BrowserView::MaybeShowSignInBenefitsIPH() {}
 
 void BrowserView::ShowHatsDialog(
     const std::string& site_id,
@@ -5501,250 +1565,101 @@ void BrowserView::ShowHatsDialog(
     base::OnceClosure success_callback,
     base::OnceClosure failure_callback,
     const SurveyBitsData& product_specific_bits_data,
-    const SurveyStringData& product_specific_string_data) {
-  // Self deleting on close.
-  new HatsNextWebDialog(browser(), site_id, hats_histogram_name,
-                        hats_survey_ukm_id, std::move(success_callback),
-                        std::move(failure_callback), product_specific_bits_data,
-                        product_specific_string_data);
-}
+    const SurveyStringData& product_specific_string_data) {}
 
-void BrowserView::ShowIncognitoClearBrowsingDataDialog() {
-  CHECK(toolbar_button_provider_);
-  browser()
-      ->GetFeatures()
-      .incognito_clear_browsing_data_dialog_coordinator()
-      ->Show(IncognitoClearBrowsingDataDialogInterface::Type::kDefaultBubble,
-             toolbar_button_provider_->GetAvatarToolbarButton());
-}
+void BrowserView::ShowIncognitoClearBrowsingDataDialog() {}
 
-void BrowserView::ShowIncognitoHistoryDisclaimerDialog() {
-  CHECK(toolbar_button_provider_);
-  browser()
-      ->GetFeatures()
-      .incognito_clear_browsing_data_dialog_coordinator()
-      ->Show(IncognitoClearBrowsingDataDialogInterface::Type::
-                 kHistoryDisclaimerBubble,
-             toolbar_button_provider_->GetAvatarToolbarButton());
-}
+void BrowserView::ShowIncognitoHistoryDisclaimerDialog() {}
 
 bool BrowserView::IsTabModalPopupDeprecated() const {
-  return browser_->IsTabModalPopupDeprecated();
+  return {};
 }
 
 void BrowserView::SetIsTabModalPopupDeprecated(
-    bool is_tab_modal_popup_deprecated) {
-  browser_->set_is_tab_modal_popup_deprecated(is_tab_modal_popup_deprecated);
-}
+    bool is_tab_modal_popup_deprecated) {}
 
-void BrowserView::UpdateWebAppStatusIconsVisiblity() {
-  if (web_app_frame_toolbar()) {
-    web_app_frame_toolbar()->UpdateStatusIconsVisibility();
-  }
-}
+void BrowserView::UpdateWebAppStatusIconsVisiblity() {}
 
 ExclusiveAccessContext* BrowserView::GetExclusiveAccessContext() {
-  return exclusive_access_context_.get();
+  return {};
 }
 
 std::string BrowserView::GetWorkspace() const {
-  return browser_widget_->GetWorkspace();
+  return {};
 }
 
 bool BrowserView::IsVisibleOnAllWorkspaces() const {
-  return browser_widget_->IsVisibleOnAllWorkspaces();
+  return {};
 }
 
-void BrowserView::ShowEmojiPanel() {
-  GetWidget()->ShowEmojiPanel();
-}
+void BrowserView::ShowEmojiPanel() {}
 
-void BrowserView::ShowCaretBrowsingDialog() {
-  CaretBrowsingDialogDelegate::Show(GetNativeWindow(),
-                                    GetProfile()->GetPrefs());
-}
+void BrowserView::ShowCaretBrowsingDialog() {}
 
 std::unique_ptr<content::EyeDropper> BrowserView::OpenEyeDropper(
     content::RenderFrameHost* frame,
     content::EyeDropperListener* listener) {
-  return ShowEyeDropper(frame, listener);
+  return {};
 }
 
-void BrowserView::ActivateAppModalDialog() const {
-  // If another browser is app modal, flash and activate the modal browser.
-  javascript_dialogs::AppModalDialogController* active_dialog =
-      javascript_dialogs::AppModalDialogQueue::GetInstance()->active_dialog();
-  if (!active_dialog) {
-    return;
-  }
-
-  Browser* modal_browser =
-      chrome::FindBrowserWithTab(active_dialog->web_contents());
-  if (modal_browser && (browser_.get() != modal_browser)) {
-    modal_browser->window()->FlashFrame(true);
-    modal_browser->window()->Activate();
-  }
-
-  javascript_dialogs::AppModalDialogQueue::GetInstance()->ActivateModalDialog();
-}
+void BrowserView::ActivateAppModalDialog() const {}
 
 bool BrowserView::FindCommandIdForAccelerator(
     const ui::Accelerator& accelerator,
     int* command_id) const {
-  auto iter = accelerator_table_.find(accelerator);
-  if (iter == accelerator_table_.end()) {
-    return false;
-  }
-
-  *command_id = iter->second;
-  if (accelerator.IsRepeat() && !IsCommandRepeatable(*command_id)) {
-    return false;
-  }
-
-  return true;
+  return {};
 }
 
 void BrowserView::ObserveAppBannerManager(
-    webapps::AppBannerManager* new_manager) {
-  app_banner_manager_observation_.Reset();
-  app_banner_manager_observation_.Observe(new_manager);
-}
+    webapps::AppBannerManager* new_manager) {}
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, ExclusiveAccessContext implementation:
 Profile* BrowserView::GetProfile() const {
-  return browser_->GetProfile();
+  return {};
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, ImmersiveModeController::Observer implementation:
-void BrowserView::OnImmersiveFullscreenEntered() {
-  if (auto* controller =
-          tabs::VerticalTabStripStateController::From(browser())) {
-    vertical_tabs_enable_state_lock_ = controller->GetEnableStateLock();
-  }
+void BrowserView::OnImmersiveFullscreenEntered() {}
 
-  AppMenuButton* app_menu_button =
-      toolbar_button_provider()->GetAppMenuButton();
-  if (app_menu_button) {
-    app_menu_button->CloseMenu();
-  }
+void BrowserView::OnImmersiveFullscreenExited() {}
 
-  ReparentTopContainerForStartOfImmersive();
-
-  InvalidateLayout();
-  GetWidget()->GetRootView()->DeprecatedLayoutImmediately();
-}
-
-void BrowserView::OnImmersiveFullscreenExited() {
-
-  ReparentTopContainerForEndOfImmersive();
-
-  InvalidateLayout();
-  GetWidget()->GetRootView()->DeprecatedLayoutImmediately();
-
-  vertical_tabs_enable_state_lock_.reset();
-}
-
-void BrowserView::OnImmersiveModeControllerDestroyed() {
-  ReparentTopContainerForEndOfImmersive();
-
-  vertical_tabs_enable_state_lock_.reset();
-}
+void BrowserView::OnImmersiveModeControllerDestroyed() {}
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, webapps::AppBannerManager::Observer implementation:
 void BrowserView::OnInstallableWebAppStatusUpdated(
     webapps::InstallableWebAppCheckResult result,
-    const std::optional<webapps::WebAppBannerData>& data) {
-  UpdatePageActionIcon(PageActionIconType::kPwaInstall);
-}
+    const std::optional<webapps::WebAppBannerData>& data) {}
 
-void BrowserView::OnWillChangeFocus(View* focused_before, View* focused_now) {
-  UpdateAccessibleNameForRootView();
-}
-void BrowserView::OnDidChangeFocus(View* focused_before, View* focused_now) {
-  UpdateAccessibleNameForRootView();
-}
+void BrowserView::OnWillChangeFocus(View* focused_before, View* focused_now) {}
+void BrowserView::OnDidChangeFocus(View* focused_before, View* focused_now) {}
 
 WebAppFrameToolbarView* BrowserView::web_app_frame_toolbar() {
-  return web_app_frame_toolbar_;
+  return {};
 }
 
 const WebAppFrameToolbarView* BrowserView::web_app_frame_toolbar() const {
-  return web_app_frame_toolbar_;
+  return {};
 }
 
-void BrowserView::PaintAsActiveChanged() {
-  // Do not propagate Browser active state changes if the Browser has already
-  // been scheduled for destruction.
-  if (browser_->is_delete_scheduled()) {
-    return;
-  }
+void BrowserView::PaintAsActiveChanged() {}
 
-  const bool is_active = browser_widget_->ShouldPaintAsActive();
+void BrowserView::FrameColorsChanged() {}
 
-  // TODO: Unify semantics of "active" between the BrowserList and
-  // BrowserWindowInterface clients. The latter is more accurate definition
-  // where the top level window or any of its child widgets can have focus.
-  if (is_active) {
-    browser_->DidBecomeActive();
-  } else {
-    browser_->DidBecomeInactive();
-  }
+void BrowserView::UpdateAccessibleNameForRootView() {}
 
-  if (web_app_frame_toolbar()) {
-    web_app_frame_toolbar()->SetPaintAsActive(is_active);
-  }
-  FrameColorsChanged();
-}
-
-void BrowserView::FrameColorsChanged() {
-  if (web_app_window_title_) {
-    SkColor frame_color =
-        GetFrameView()->GetFrameColor(BrowserFrameActiveState::kUseCurrent);
-    SkColor caption_color =
-        GetFrameView()->GetCaptionColor(BrowserFrameActiveState::kUseCurrent);
-    web_app_window_title_->SetBackgroundColor(frame_color);
-    web_app_window_title_->SetEnabledColor(caption_color);
-  }
-  GetWidget()->SetBackgroundColor(kColorToolbar);
-}
-
-void BrowserView::UpdateAccessibleNameForRootView() {
-  if (GetWidget()) {
-    GetWidget()->UpdateAccessibleNameForRootView();
-  }
-}
-
-void BrowserView::UpdateAccessibleURLForRootView(const GURL& url) {
-  if (GetWidget()) {
-    GetWidget()->UpdateAccessibleURLForRootView(url);
-  }
-}
+void BrowserView::UpdateAccessibleURLForRootView(const GURL& url) {}
 
 void BrowserView::UpdateFullscreenAllowedFromPolicy(
-    bool allowed_without_policy) {
-  auto* fullscreen_pref_path = prefs::kFullscreenAllowed;
-  if (GetProfile()->GetPrefs()->HasPrefPath(fullscreen_pref_path)) {
-    SetCanFullscreen(
-        allowed_without_policy &&
-        GetProfile()->GetPrefs()->GetBoolean(fullscreen_pref_path));
-  }
-}
+    bool allowed_without_policy) {}
 
 void BrowserView::OnFirstPresentation(
-    const viz::FrameTimingDetails& frame_timing_details) {
-  if (auto* manager = InitialWebUIWindowMetricsManager::From(browser_)) {
-    manager->OnBrowserWindowFirstPresentation(
-        frame_timing_details.presentation_feedback.timestamp);
-  }
-}
+    const viz::FrameTimingDetails& frame_timing_details) {}
 
 #if BUILDFLAG(ENTERPRISE_SCREENSHOT_PROTECTION)
-void BrowserView::ApplyScreenshotSettings(bool allow) {
-  GetWidget()->SetAllowScreenshots(allow);
-}
+void BrowserView::ApplyScreenshotSettings(bool allow) {}
 #endif  // BUILDFLAG(ENTERPRISE_SCREENSHOT_PROTECTION)
 
 BEGIN_METADATA(BrowserView)
@@ -5759,3 +1674,4 @@ ADD_READONLY_PROPERTY_METADATA(bool, IsWebAppType)
 ADD_READONLY_PROPERTY_METADATA(bool, TopControlsSlideBehaviorEnabled)
 ADD_READONLY_PROPERTY_METADATA(float, TopControlsSlideBehaviorShownRatio)
 END_METADATA
+

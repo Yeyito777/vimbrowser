@@ -13,12 +13,12 @@ DEFINE_USER_DATA(ImmersiveModeController);
 // static
 ImmersiveModeController* ImmersiveModeController::From(
     BrowserWindowInterface* browser) {
-  return Get(browser->GetUnownedUserDataHost());
+  return {};
 }
 // static
 const ImmersiveModeController* ImmersiveModeController::From(
     const BrowserWindowInterface* browser) {
-  return Get(browser->GetUnownedUserDataHost());
+  return {};
 }
 
 ImmersiveModeController::ImmersiveModeController(
@@ -26,13 +26,10 @@ ImmersiveModeController::ImmersiveModeController(
     : scoped_unowned_user_data_(browser->GetUnownedUserDataHost(), *this) {}
 
 ImmersiveModeController::~ImmersiveModeController() {
-  observers_.Notify(&Observer::OnImmersiveModeControllerDestroyed);
+  NOTREACHED();
 }
 
-void ImmersiveModeController::AddObserver(Observer* observer) {
-  observers_.AddObserver(observer);
-}
+void ImmersiveModeController::AddObserver(Observer* observer) {}
 
-void ImmersiveModeController::RemoveObserver(Observer* observer) {
-  observers_.RemoveObserver(observer);
-}
+void ImmersiveModeController::RemoveObserver(Observer* observer) {}
+

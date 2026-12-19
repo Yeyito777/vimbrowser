@@ -219,226 +219,7 @@
 #include "chrome/browser/ui/toasts/toast_controller.h"
 #include "chrome/browser/ui/toasts/toast_features.h"
 
-namespace {
-
-const char kOsOverrideForTabletSite[] = "Linux; Android 9; Chrome tablet";
-const char kChPlatformOverrideForTabletSite[] = "Android";
-
-// Creates a new tabbed browser window, with the same size, type and profile as
-// |original_browser|'s window, inserts |contents| into it, and shows it.
-void CreateAndShowNewWindowWithContents(
-    std::unique_ptr<content::WebContents> contents,
-    const Browser* original_browser) {
-  Browser* new_browser = nullptr;
-  DCHECK(!original_browser->is_type_app_popup());
-  if (original_browser->is_type_app()) {
-    new_browser = Browser::Create(Browser::CreateParams::CreateForApp(
-        original_browser->app_name(), original_browser->is_trusted_source(),
-        gfx::Rect(), original_browser->profile(), true));
-  } else {
-    new_browser = Browser::Create(Browser::CreateParams(
-        original_browser->type(), original_browser->profile(), true));
-  }
-  // Preserve the size of the original window. The new window has already
-  // been given an offset by the OS, so we shouldn't copy the old bounds.
-  BrowserWindow* new_window = new_browser->window();
-  new_window->SetBounds(
-      gfx::Rect(new_window->GetRestoredBounds().origin(),
-                original_browser->window()->GetRestoredBounds().size()));
-
-  // We need to show the browser now.  Otherwise ContainerWin assumes the
-  // WebContents is invisible and won't size it.
-  new_browser->window()->Show();
-
-  // The page transition below is only for the purpose of inserting the tab.
-  new_browser->tab_strip_model()->AddWebContents(std::move(contents), -1,
-                                                 ui::PAGE_TRANSITION_LINK,
-                                                 AddTabTypes::ADD_ACTIVE);
-}
-
-bool GetTabURLAndTitleToSave(content::WebContents* web_contents,
-                             GURL* url,
-                             std::u16string* title) {
-  // |web_contents| can be nullptr if the last tab in the browser was closed
-  // but the browser wasn't closed yet. https://crbug.com/799668
-  if (!web_contents) {
-    return false;
-  }
-  return chrome::GetURLAndTitleToBookmark(web_contents, url, title);
-}
-
-ReadingListModel* GetReadingListModel(Browser* browser) {
-  ReadingListModel* model =
-      ReadingListModelFactory::GetForBrowserContext(browser->profile());
-  if (!model || !model->loaded()) {
-    return nullptr;  // Ignore requests until model has loaded.
-  }
-  return model;
-}
-
-bool CanMoveWebContentsToReadLater(Browser* browser,
-                                   content::WebContents* web_contents,
-                                   ReadingListModel* model,
-                                   GURL* url,
-                                   std::u16string* title) {
-  return model && GetTabURLAndTitleToSave(web_contents, url, title) &&
-         model->IsUrlSupported(*url) && !browser->profile()->IsGuestSession();
-}
-
-bool BookmarkCurrentTabHelper(Browser* browser,
-                              bookmarks::BookmarkModel* model,
-                              GURL* url,
-                              std::u16string* title) {
-  if (!model || !model->loaded()) {
-    return false;  // Ignore requests until bookmarks are loaded.
-  }
-
-  content::WebContents* const web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  // |web_contents| can be nullptr if the last tab in the browser was closed
-  // but the browser wasn't closed yet. https://crbug.com/799668
-  if (!web_contents) {
-    return false;
-  }
-  if (!chrome::GetURLAndTitleToBookmark(web_contents, url, title)) {
-    return false;
-  }
-  bool is_bookmarked_by_any = model->IsBookmarked(*url);
-  if (!is_bookmarked_by_any &&
-      web_contents->GetBrowserContext()->IsOffTheRecord()) {
-    // If we're incognito the favicon may not have been saved. Save it now
-    // so that bookmarks have an icon for the page.
-    favicon::SaveFaviconEvenIfInIncognito(web_contents);
-  }
-  return true;
-}
-
-content::WebContents* DuplicateTabAt(Browser* browser,
-                                     int index,
-                                     int dst_index) {
-  content::WebContents* contents =
-      browser->tab_strip_model()->GetWebContentsAt(index);
-  CHECK(contents);
-  std::unique_ptr<content::WebContents> contents_dupe = contents->Clone();
-  content::WebContents* raw_contents_dupe = contents_dupe.get();
-
-  bool pinned = false;
-  if (browser->CanSupportWindowFeature(
-          Browser::WindowFeature::kFeatureTabStrip)) {
-    // If this is a tabbed browser, just create a duplicate tab inside the same
-    // window next to the tab being duplicated.
-    TabStripModel* tab_strip_model = browser->tab_strip_model();
-    pinned = tab_strip_model->IsTabPinned(index);
-    int add_types = AddTabTypes::ADD_ACTIVE | AddTabTypes::ADD_INHERIT_OPENER |
-                    (pinned ? AddTabTypes::ADD_PINNED : 0);
-    const auto old_group = tab_strip_model->GetTabGroupForTab(index);
-    tab_strip_model->InsertWebContentsAt(dst_index, std::move(contents_dupe),
-                                         add_types, old_group);
-  } else {
-    CreateAndShowNewWindowWithContents(std::move(contents_dupe), browser);
-  }
-
-  SessionServiceBase* session_service =
-      GetAppropriateSessionServiceIfExisting(browser);
-  if (session_service) {
-    session_service->TabRestored(raw_contents_dupe, pinned);
-  }
-  return raw_contents_dupe;
-}
-
-void RecordTabCloseCount(int count) {
-  base::UmaHistogramCounts100("TabStrip.Tab.HotkeyClosedCount", count);
-}
-
-void CloseSelectedTabAndRecordTabCountMetric(BrowserWindowInterface* browser) {
-  const int selected_tabs_count =
-      browser->GetTabStripModel()->selection_model().size();
-  RecordTabCloseCount(selected_tabs_count);
-
-  browser->GetTabStripModel()->CloseSelectedTabs();
-}
-
-void MoveGroupToWindowImpl(Browser* source,
-                           Browser* target,
-                           tab_groups::TabGroupId group) {
-  CHECK(source->tab_strip_model()->group_model()->ContainsTabGroup(group));
-
-  tab_groups::TabGroupSyncService* tab_group_service =
-      tab_groups::TabGroupSyncServiceFactory::GetForProfile(source->profile());
-
-  std::unique_ptr<tab_groups::ScopedLocalObservationPauser> observation_pauser;
-  if (tab_group_service && tab_group_service->GetGroup(group)) {
-    observation_pauser = tab_group_service->CreateScopedLocalObserverPauser();
-  }
-
-  std::unique_ptr<DetachedTabCollection> detached_group =
-      source->tab_strip_model()->DetachTabGroupForInsertion(group);
-  target->tab_strip_model()->InsertDetachedTabGroupAt(std::move(detached_group),
-                                                      0);
-
-  target->window()->Show();
-}
-
-void MoveTabsToWindowImpl(Browser* source,
-                          Browser* target,
-                          const std::vector<int>& tab_indices) {
-  if (tab_indices.empty()) {
-    return;
-  }
-
-  TabStripModel* source_model = source->tab_strip_model();
-  TabStripModel* target_model = target->tab_strip_model();
-
-  // Store the active tab from the source tab strip since this will change as
-  // tabs are detached. If the active tab from `source_model` isn't moving,
-  // default to activating the first tab being moved.
-  const tabs::TabInterface* active_tab =
-      std::find(tab_indices.begin(), tab_indices.end(),
-                source_model->active_index()) != tab_indices.end()
-          ? source_model->GetActiveTab()
-          : source_model->GetTabAtIndex(tab_indices[0]);
-
-  for (auto& tab_or_collection :
-       source_model->DetachTabsAndCollectionsForInsertion(tab_indices)) {
-    if (auto tab =
-            std::get_if<std::unique_ptr<DetachedTab>>(&tab_or_collection)) {
-      bool active = active_tab == tab->get()->tab.get();
-      bool pinned = tab->get()->was_pinned_at_time_of_removal;
-      int add_types = (active ? AddTabTypes::ADD_ACTIVE : 0) |
-                      (pinned ? AddTabTypes::ADD_PINNED : 0);
-      target_model->InsertDetachedTabAt(target_model->count(),
-                                        std::move(tab->get()->tab), add_types);
-    } else if (auto collection =
-                   std::get_if<std::unique_ptr<DetachedTabCollection>>(
-                       &tab_or_collection)) {
-      if (std::holds_alternative<std::unique_ptr<tabs::TabGroupTabCollection>>(
-              collection->get()->collection_)) {
-        target_model->InsertDetachedTabGroupAt(std::move(*collection),
-                                               target_model->count());
-      } else {
-        bool pinned = collection->get()->pinned_;
-        target_model->InsertDetachedSplitTabAt(
-            std::move(*collection),
-            pinned ? target_model->IndexOfFirstNonPinnedTab()
-                   : target_model->count(),
-            pinned);
-      }
-    }
-  }
-  target->window()->Show();
-}
-
-Browser* CreateNewBrowser(Browser* browser, bool user_gesture) {
-  auto params = Browser::CreateParams(browser->profile(), user_gesture);
-  if (auto* controller = tabs::VerticalTabStripStateController::From(browser)) {
-    params.vertical_tab_strip_collapsed = controller->IsCollapsed();
-    params.vertical_tab_strip_uncollapsed_width =
-        controller->GetUncollapsedWidth();
-  }
-  return Browser::Create(params);
-}
-
-}  // namespace
+// vimbrowser: gutted (anonymous-namespace helpers dropped).
 
 using base::UserMetricsAction;
 using bookmarks::BookmarkModel;
@@ -449,349 +230,64 @@ using content::Referrer;
 using content::WebContents;
 
 namespace chrome {
-namespace {
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-const extensions::Extension* GetExtensionForBrowser(
-    BrowserWindowInterface* browser) {
-  return extensions::ExtensionRegistry::Get(browser->GetProfile())
-      ->GetExtensionById(web_app::GetAppIdFromApplicationName(
-                             browser->GetBrowserForMigrationOnly()->app_name()),
-                         extensions::ExtensionRegistry::EVERYTHING);
-}
-#endif
-
-// Based on |disposition|, creates a new tab as necessary, and returns the
-// appropriate tab to navigate.  If that tab is the |current_tab|, reverts the
-// location bar contents, since all browser-UI-triggered navigations should
-// revert any omnibox edits in the |current_tab|.
-WebContents* GetTabAndRevertIfNecessaryHelper(Browser* browser,
-                                              WindowOpenDisposition disposition,
-                                              WebContents* current_tab) {
-  switch (disposition) {
-    case WindowOpenDisposition::NEW_FOREGROUND_TAB:
-    case WindowOpenDisposition::NEW_BACKGROUND_TAB: {
-      std::unique_ptr<WebContents> new_tab = current_tab->Clone();
-      WebContents* raw_new_tab = new_tab.get();
-      if (disposition == WindowOpenDisposition::NEW_BACKGROUND_TAB) {
-        new_tab->WasHidden();
-      }
-      const int index =
-          browser->tab_strip_model()->GetIndexOfWebContents(current_tab);
-      const auto group = browser->tab_strip_model()->GetTabGroupForTab(index);
-      browser->tab_strip_model()->AddWebContents(
-          std::move(new_tab), -1, ui::PAGE_TRANSITION_LINK,
-          (disposition == WindowOpenDisposition::NEW_FOREGROUND_TAB)
-              ? AddTabTypes::ADD_ACTIVE
-              : AddTabTypes::ADD_NONE,
-          group);
-      return raw_new_tab;
-    }
-    case WindowOpenDisposition::NEW_WINDOW: {
-      std::unique_ptr<WebContents> new_tab = current_tab->Clone();
-      WebContents* raw_new_tab = new_tab.get();
-      Browser* new_browser =
-          Browser::Create(Browser::CreateParams(browser->profile(), true));
-      new_browser->tab_strip_model()->AddWebContents(std::move(new_tab), -1,
-                                                     ui::PAGE_TRANSITION_LINK,
-                                                     AddTabTypes::ADD_ACTIVE);
-      new_browser->window()->Show();
-      return raw_new_tab;
-    }
-    default:
-      browser->window()->GetLocationBar()->Revert();
-      return current_tab;
-  }
-}
-
-// Like the above, but auto-computes the current tab
-WebContents* GetTabAndRevertIfNecessary(Browser* browser,
-                                        WindowOpenDisposition disposition) {
-  WebContents* activate_tab =
-      browser->tab_strip_model()->GetActiveWebContents();
-  return GetTabAndRevertIfNecessaryHelper(browser, disposition, activate_tab);
-}
-
-void ReloadInternal(BrowserWindowInterface* browser,
-                    WindowOpenDisposition disposition,
-                    bool bypass_cache) {
-  TabStripModel* const tab_strip_model = browser->GetTabStripModel();
-  tabs::TabInterface* const active_tab = tab_strip_model->GetActiveTab();
-  WebContents* const active_contents = tab_strip_model->GetActiveWebContents();
-
-  std::vector<WebContents*> tabs_to_reload;
-
-  // When using split view, both tabs composing the split view are considered
-  // selected by the `selection_model` and `selection_model().size()` returns 2;
-  // even though visually, both tabs are represented by a single UI tab in the
-  // tab strip. To detect whether the user has selected multiple UI tabs,
-  // compare the number of model selected tabs wither either 2 or 1 depending on
-  // whether the active tab is split.
-  bool multiple_ui_tabs_selected =
-      active_tab && tab_strip_model->selection_model().size() >
-                        (active_tab->IsSplit() ? 2 : 1);
-
-  if (multiple_ui_tabs_selected) {
-    // Reloading a tab may change the selection (see crbug.com/339061099), so
-    // take
-    // a defensive copy into a more stable form before we begin. We take
-    // WebContents* so we can follow the tabs as they shift within the same
-    // tabstrip (e.g. if `disposition` is NEW_BACKGROUND_TAB).
-    for (tabs::TabInterface* t :
-         tab_strip_model->selection_model().selected_tabs()) {
-      tabs_to_reload.push_back(t->GetContents());
-    }
-  } else {
-    tabs_to_reload.push_back(active_contents);
-  }
-
-  base::UmaHistogramCounts100("TabStrip.Tab.ReloadCount",
-                              tabs_to_reload.size());
-
-  for (WebContents* const tab : tabs_to_reload) {
-    // Skip this tab if it is no longer part of this tabstrip. N.B. we do this
-    // instead of using WeakPtr<WebContents> because we do not want to reload
-    // tabs that move to another browser.
-    if (tab_strip_model->GetIndexOfWebContents(tab) == TabStripModel::kNoTab) {
-      continue;
-    }
-
-    WebContents* const new_tab = GetTabAndRevertIfNecessaryHelper(
-        browser->GetBrowserForMigrationOnly(), disposition, tab);
-
-    // If the `tab` is the activated page, give the focus to it, as this is
-    // caused by a user action
-    if (tab == active_contents && !new_tab->FocusLocationBarByDefault()) {
-      new_tab->Focus();
-    }
-
-    DevToolsWindow* const devtools =
-        DevToolsWindow::GetInstanceForInspectedWebContents(new_tab);
-    constexpr content::ReloadType kBypassingType =
-        content::ReloadType::BYPASSING_CACHE;
-    constexpr content::ReloadType kNormalType = content::ReloadType::NORMAL;
-    if (!devtools || !devtools->ReloadInspectedWebContents(bypass_cache)) {
-      new_tab->GetController().Reload(
-          bypass_cache ? kBypassingType : kNormalType, true);
-    }
-  }
-}
-
-bool IsShowingWebContentsModalDialog(BrowserWindowInterface* bwi) {
-  WebContents* const web_contents =
-      bwi->GetTabStripModel()->GetActiveWebContents();
-  if (!web_contents) {
-    return false;
-  }
-
-  // TODO(gbillock): This is currently called in production by the CanPrint
-  // method, and may be too restrictive if we allow print preview to overlap.
-  // Re-assess how to queue print preview after we know more about popup
-  // management policy.
-  const web_modal::WebContentsModalDialogManager* manager =
-      web_modal::WebContentsModalDialogManager::FromWebContents(web_contents);
-  return manager && manager->IsDialogActive();
-}
-
-#if BUILDFLAG(ENABLE_BASIC_PRINT_DIALOG)
-bool PrintPreviewShowing(const Browser* browser) {
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  WebContents* contents = browser->tab_strip_model()->GetActiveWebContents();
-  auto* controller = printing::PrintPreviewDialogController::GetInstance();
-  CHECK(controller);
-  return controller->GetPrintPreviewForContents(contents) ||
-         controller->is_creating_print_preview_dialog();
-#else
-  return false;
-#endif
-}
-#endif  // BUILDFLAG(ENABLE_BASIC_PRINT_DIALOG)
-
-}  // namespace
+// vimbrowser: gutted (anonymous-namespace helpers dropped).
 
 bool IsCommandEnabled(Browser* browser, int command) {
-  return browser->command_controller()->IsCommandEnabled(command);
+  return {};
 }
 
 bool SupportsCommand(Browser* browser, int command) {
-  return browser->command_controller()->SupportsCommand(command);
+  return {};
 }
 
 bool ExecuteCommand(BrowserWindowInterface* bwi,
                     int command,
                     base::TimeTicks time_stamp) {
-  return bwi->GetFeatures().browser_command_controller()->ExecuteCommand(
-      command, time_stamp);
+  return {};
 }
 
 bool ExecuteCommandWithDisposition(Browser* browser,
                                    int command,
                                    WindowOpenDisposition disposition) {
-  return browser->command_controller()->ExecuteCommandWithDisposition(
-      command, disposition);
+  return {};
 }
 
-void UpdateCommandEnabled(Browser* browser, int command, bool enabled) {
-  browser->command_controller()->UpdateCommandEnabled(command, enabled);
-}
+void UpdateCommandEnabled(Browser* browser, int command, bool enabled) {}
 
 void AddCommandObserver(Browser* browser,
                         int command,
-                        CommandObserver* observer) {
-  browser->command_controller()->AddCommandObserver(command, observer);
-}
+                        CommandObserver* observer) {}
 
 void RemoveCommandObserver(Browser* browser,
                            int command,
-                           CommandObserver* observer) {
-  browser->command_controller()->RemoveCommandObserver(command, observer);
-}
+                           CommandObserver* observer) {}
 
 int GetContentRestrictions(const BrowserWindowInterface* bwi) {
-  int content_restrictions = 0;
-  WebContents* const current_tab =
-      bwi->GetTabStripModel()->GetActiveWebContents();
-  if (current_tab) {
-    CoreTabHelper* core_tab_helper =
-        CoreTabHelper::FromWebContents(current_tab);
-    content_restrictions = core_tab_helper->content_restrictions();
-    NavigationEntry* last_committed_entry =
-        current_tab->GetController().GetLastCommittedEntry();
-    if (!content::IsSavableURL(last_committed_entry->GetURL())) {
-      content_restrictions |= CONTENT_RESTRICTION_SAVE;
-    }
-  }
-  return content_restrictions;
+  return {};
 }
 
-void NewEmptyWindow(Profile* profile, bool should_trigger_session_restore) {
-  bool off_the_record = profile->IsOffTheRecord();
-  PrefService* prefs = profile->GetPrefs();
-  if (off_the_record) {
-    if (IncognitoModePrefs::GetAvailability(prefs) ==
-        policy::IncognitoModeAvailability::kDisabled) {
-      off_the_record = false;
-    }
-  } else if (profile->IsGuestSession() ||
-             IncognitoModePrefs::ShouldOpenSubsequentBrowsersInIncognito(
-                 *base::CommandLine::ForCurrentProcess(), prefs)) {
-    off_the_record = true;
-  }
-
-  if (off_the_record) {
-    // This metric counts the Incognito and Off-The-Record Guest profiles
-    // together.
-    base::RecordAction(UserMetricsAction("NewIncognitoWindow"));
-    if (profile->IsGuestSession()) {
-      base::RecordAction(UserMetricsAction("NewGuestWindow"));
-    } else {
-      base::RecordAction(UserMetricsAction("NewIncognitoWindow2"));
-    }
-    OpenEmptyWindow(profile->GetPrimaryOTRProfile(/*create_if_needed=*/true),
-                    should_trigger_session_restore);
-  } else if (!should_trigger_session_restore) {
-    base::RecordAction(UserMetricsAction("NewWindow"));
-    OpenEmptyWindow(profile->GetOriginalProfile(),
-                    /*should_trigger_session_restore=*/false);
-  } else {
-    base::RecordAction(UserMetricsAction("NewWindow"));
-    SessionService* session_service =
-        SessionServiceFactory::GetForProfileForSessionRestore(
-            profile->GetOriginalProfile());
-    if (!session_service ||
-        !session_service->RestoreIfNecessary(StartupTabs(),
-                                             /* restore_apps */ false)) {
-      OpenEmptyWindow(profile->GetOriginalProfile());
-    }
-  }
-}
+void NewEmptyWindow(Profile* profile, bool should_trigger_session_restore) {}
 
 Browser* OpenEmptyWindow(Profile* profile,
                          bool should_trigger_session_restore) {
-  if (Browser::GetCreationStatusForProfile(profile) !=
-      Browser::CreationStatus::kOk) {
-    return nullptr;
-  }
-
-  // Don't create a new window when the profile is shutting down.
-  if (profile->ShutdownStarted()) {
-    return nullptr;
-  }
-
-  Browser::CreateParams params =
-      Browser::CreateParams(Browser::TYPE_NORMAL, profile, true);
-  params.should_trigger_session_restore = should_trigger_session_restore;
-
-  if (tabs::IsVerticalTabsFeatureEnabled()) {
-    Browser* last_active_browser = chrome::FindLastActiveWithProfile(profile);
-    if (last_active_browser) {
-      if (auto* controller = tabs::VerticalTabStripStateController::From(
-              last_active_browser)) {
-        params.vertical_tab_strip_collapsed = controller->IsCollapsed();
-        params.vertical_tab_strip_uncollapsed_width =
-            controller->GetUncollapsedWidth();
-      }
-    }
-  }
-
-  base::TimeTicks now = base::TimeTicks::Now();
-  Browser* browser = Browser::Create(params);
-  if (auto* manager = InitialWebUIWindowMetricsManager::From(browser)) {
-    manager->SetWindowCreationInfo(
-        waap::NewWindowCreationSource::kBrowserInitiated, now);
-  }
-
-  // Startup tabs could be created during browser creation. Add an empty tab
-  // only if no tabs are created.
-  if (browser->tab_strip_model()->empty()) {
-    AddTabAt(browser, GURL(), -1, true);
-  }
-
-  browser->window()->Show();
-  return browser;
+  return {};
 }
 
-void OpenWindowWithRestoredTabs(Profile* profile) {
-  sessions::TabRestoreService* service =
-      TabRestoreServiceFactory::GetForProfile(profile);
-  if (service) {
-    service->RestoreMostRecentEntry(nullptr);
-  }
-}
+void OpenWindowWithRestoredTabs(Profile* profile) {}
 
-void OpenURLOffTheRecord(Profile* profile, const GURL& url) {
-  ScopedTabbedBrowserDisplayer displayer(
-      profile->GetPrimaryOTRProfile(/*create_if_needed=*/true));
-  AddSelectedTabWithURL(displayer.browser(), url, ui::PAGE_TRANSITION_LINK);
-}
+void OpenURLOffTheRecord(Profile* profile, const GURL& url) {}
 
 
 bool CanGoBack(const Browser* browser) {
-  return CanGoBack(browser->tab_strip_model()->GetActiveWebContents());
+  return {};
 }
 
 bool CanGoBack(content::WebContents* web_contents) {
-  return web_contents &&
-         (web_contents->GetController().CanGoBack() ||
-          back_to_opener::BackToOpenerController::CanGoBackToOpener(
-              web_contents));
+  return web_contents && web_contents->GetController().CanGoBack();
 }
 
 bool ShouldEnableBackButton(const Browser* browser) {
-  content::WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  if (!web_contents) {
-    return false;
-  }
-
-  // Check for regular back navigation first.
-  if (web_contents->GetController().ShouldEnableBackButton()) {
-    return true;
-  }
-
-  // If no regular back navigation, check for back-to-opener.
-  return back_to_opener::BackToOpenerController::CanGoBackToOpener(
-      web_contents);
+  return {};
 }
 
 enum class BackNavigationMenuIPHTrigger : int {
@@ -803,44 +299,9 @@ enum class BackNavigationMenuIPHTrigger : int {
 const char kBackNavigationMenuIPHExperimentParamName[] = "x_experiment";
 
 void MaybeShowFeatureBackNavigationMenuPromo(Browser* browser,
-                                             WebContents* web_contents) {
-  if (!base::FeatureList::IsEnabled(
-          feature_engagement::kIPHBackNavigationMenuFeature)) {
-    return;
-  }
+                                             WebContents* web_contents) {}
 
-  bool should_show_feature_promo;
-  const ChainedBackNavigationTracker* tracker =
-      ChainedBackNavigationTracker::FromWebContents(web_contents);
-  CHECK(tracker);
-  switch (static_cast<BackNavigationMenuIPHTrigger>(
-      base::GetFieldTrialParamByFeatureAsInt(
-          feature_engagement::kIPHBackNavigationMenuFeature,
-          kBackNavigationMenuIPHExperimentParamName, 0))) {
-    case BackNavigationMenuIPHTrigger::kUserPerformsChainedBackNavigation:
-      should_show_feature_promo =
-          tracker->IsChainedBackNavigationRecentlyPerformed();
-      break;
-
-    case BackNavigationMenuIPHTrigger::
-        kUserPerformsChainedBackNavigationWithBackButton:
-      should_show_feature_promo =
-          tracker->IsBackButtonChainedBackNavigationRecentlyPerformed();
-      break;
-    default:
-      should_show_feature_promo = true;
-      break;
-  }
-
-  if (should_show_feature_promo) {
-    BrowserUserEducationInterface::From(browser)->MaybeShowFeaturePromo(
-        feature_engagement::kIPHBackNavigationMenuFeature);
-  }
-}
-
-void GoBack(Browser* browser, WindowOpenDisposition disposition) {
-  GoBack(GetTabAndRevertIfNecessary(browser, disposition));
-}
+void GoBack(Browser* browser, WindowOpenDisposition disposition) {}
 
 void GoBack(content::WebContents* web_contents) {
   base::RecordAction(UserMetricsAction("Back"));
@@ -858,16 +319,10 @@ void GoBack(content::WebContents* web_contents) {
     }
     return;
   }
-
-  // If no regular back navigation, try back-to-opener.
-  back_to_opener::BackToOpenerController::GoBackToOpener(web_contents);
 }
 
 bool CanGoForward(const Browser* browser) {
-  return browser->tab_strip_model()
-      ->GetActiveWebContents()
-      ->GetController()
-      .CanGoForward();
+  return {};
 }
 
 bool CanGoForward(content::WebContents* web_contents) {
@@ -875,20 +330,10 @@ bool CanGoForward(content::WebContents* web_contents) {
 }
 
 bool ShouldEnableForwardButton(const Browser* browser) {
-  return browser->tab_strip_model()
-      ->GetActiveWebContents()
-      ->GetController()
-      .ShouldEnableForwardButton();
+  return {};
 }
 
-void GoForward(Browser* browser, WindowOpenDisposition disposition) {
-  base::RecordAction(UserMetricsAction("Forward"));
-  if (CanGoForward(browser)) {
-    GetTabAndRevertIfNecessary(browser, disposition)
-        ->GetController()
-        .GoForward();
-  }
-}
+void GoForward(Browser* browser, WindowOpenDisposition disposition) {}
 
 void GoForward(content::WebContents* web_contents) {
   base::RecordAction(UserMetricsAction("Forward"));
@@ -899,289 +344,38 @@ void GoForward(content::WebContents* web_contents) {
 
 void NavigateToIndexWithDisposition(Browser* browser,
                                     int index,
-                                    WindowOpenDisposition disposition) {
-  NavigationController* controller =
-      &GetTabAndRevertIfNecessary(browser, disposition)->GetController();
-  DCHECK_GE(index, 0);
-  DCHECK_LT(index, controller->GetEntryCount());
-  controller->GoToIndex(index);
-}
+                                    WindowOpenDisposition disposition) {}
 
 void Reload(BrowserWindowInterface* browser,
-            WindowOpenDisposition disposition) {
-  base::RecordAction(UserMetricsAction("Reload"));
-  ReloadInternal(browser, disposition, false);
-}
+            WindowOpenDisposition disposition) {}
 
-void ReloadBypassingCache(Browser* browser, WindowOpenDisposition disposition) {
-  base::RecordAction(UserMetricsAction("ReloadBypassingCache"));
-  ReloadInternal(browser, disposition, true);
-}
+void ReloadBypassingCache(Browser* browser, WindowOpenDisposition disposition) {}
 
 bool CanReload(const Browser* browser) {
-  return browser && !browser->is_type_devtools() &&
-         !browser->is_type_picture_in_picture();
+  return {};
 }
 
-void Home(Browser* browser, WindowOpenDisposition disposition) {
-  base::RecordAction(UserMetricsAction("Home"));
-
-  std::string extra_headers;
-#if BUILDFLAG(ENABLE_RLZ)
-  // If the home page is a Google home page, add the RLZ header to the request.
-  PrefService* pref_service = browser->profile()->GetPrefs();
-  if (pref_service) {
-    if (google_util::IsGoogleHomePageUrl(
-            GURL(pref_service->GetString(prefs::kHomePage)))) {
-      extra_headers = rlz::RLZTracker::GetAccessPointHttpHeader(
-          rlz::RLZTracker::ChromeHomePage());
-    }
-  }
-#endif  // BUILDFLAG(ENABLE_RLZ)
-
-  GURL url = browser->profile()->GetHomePage();
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // With bookmark apps enabled, hosted apps should return to their launch page
-  // when the home button is pressed.
-  if (browser->is_type_app() || browser->is_type_app_popup()) {
-    const extensions::Extension* extension = GetExtensionForBrowser(browser);
-    if (!extension) {
-      return;
-    }
-    url = extensions::AppLaunchInfo::GetLaunchWebURL(extension);
-  }
-
-  if (disposition == WindowOpenDisposition::CURRENT_TAB ||
-      disposition == WindowOpenDisposition::NEW_FOREGROUND_TAB) {
-    extensions::MaybeShowExtensionControlledHomeNotification(
-        browser, browser->tab_strip_model()->GetActiveWebContents());
-  }
-#endif
-
-  bool is_chrome_internal = url.SchemeIs(url::kAboutScheme) ||
-                            url.SchemeIs(content::kChromeUIScheme) ||
-                            url.SchemeIs(chrome::kChromeNativeScheme);
-  base::UmaHistogramBoolean("Navigation.Home.IsChromeInternal",
-                            is_chrome_internal);
-  // Log a user action for the !is_chrome_internal case. This value is used as
-  // part of a high-level guiding metric, which is being migrated to user
-  // actions.
-  if (!is_chrome_internal) {
-    base::RecordAction(
-        base::UserMetricsAction("Navigation.Home.NotChromeInternal"));
-  }
-  OpenURLParams params(
-      url, Referrer(), disposition,
-      ui::PageTransitionFromInt(ui::PAGE_TRANSITION_AUTO_BOOKMARK |
-                                ui::PAGE_TRANSITION_HOME_PAGE),
-      false);
-  params.extra_headers = extra_headers;
-  browser->OpenURL(params, /*navigation_handle_callback=*/{});
-}
+void Home(Browser* browser, WindowOpenDisposition disposition) {}
 
 base::WeakPtr<content::NavigationHandle> OpenCurrentURL(Browser* browser) {
-  base::RecordAction(UserMetricsAction("LoadURL"));
-  // TODO(crbug.com/40820294): Eliminate extra checks once source of
-  //  bad pointer dereference is identified. See also TODO comment below.
-  CHECK(browser);
-  BrowserWindow* window = browser->window();
-  CHECK(window);
-  LocationBar* location_bar = window->GetLocationBar();
-  if (!location_bar) {
-    return nullptr;
-  }
-
-  GURL url(location_bar->navigation_params().destination_url);
-  TRACE_EVENT1("navigation", "chrome::OpenCurrentURL", "url", url);
-
-  if (ShouldInterceptChromeURLNavigationInIncognito(browser, url)) {
-    ProcessInterceptedChromeURLNavigationInIncognito(browser, url);
-    return nullptr;
-  }
-
-  NavigateParams params(browser, url,
-                        location_bar->navigation_params().transition);
-  params.disposition = location_bar->navigation_params().disposition;
-  // Use ADD_INHERIT_OPENER so that all pages opened by the omnibox at least
-  // inherit the opener. In some cases the tabstrip will determine the group
-  // should be inherited, in which case the group is inherited instead of the
-  // opener.
-  params.tabstrip_add_types =
-      AddTabTypes::ADD_FORCE_INDEX | AddTabTypes::ADD_INHERIT_OPENER;
-  params.input_start =
-      location_bar->navigation_params().match_selection_timestamp;
-  params.is_using_https_as_default_scheme =
-      location_bar->navigation_params().url_typed_without_scheme;
-  params.url_typed_with_http_scheme =
-      location_bar->navigation_params().url_typed_with_http_scheme;
-  params.extra_headers = location_bar->navigation_params().extra_headers;
-  auto result = Navigate(&params);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  DCHECK(extensions::ExtensionSystem::Get(browser->profile())
-             ->extension_service());
-  // TODO(crbug.com/40820294): Eliminate extra checks once source of
-  //  bad pointer dereference is identified. See also TODO comment above.
-  extensions::ExtensionRegistry* extension_registry =
-      extensions::ExtensionRegistry::Get(browser->profile());
-  CHECK(extension_registry);
-  const extensions::Extension* extension =
-      extension_registry->enabled_extensions().GetAppByURL(url);
-  if (extension) {
-    extensions::RecordAppLaunchType(extension_misc::APP_LAUNCH_OMNIBOX_LOCATION,
-                                    extension->GetType());
-  }
-#endif
-  return result;
+  return {};
 }
 
-void Stop(Browser* browser) {
-  base::RecordAction(UserMetricsAction("Stop"));
-  browser->tab_strip_model()->GetActiveWebContents()->Stop();
-}
+void Stop(Browser* browser) {}
 
-void NewWindow(BrowserWindowInterface* browser) {
-  Profile* const profile = browser->GetProfile();
-#if BUILDFLAG(IS_MAC)
-  // Web apps should open a window to their launch page.
-  if (auto* const app_browser_controller =
-          web_app::AppBrowserController::From(browser)) {
-    const webapps::AppId app_id = app_browser_controller->app_id();
+void NewWindow(BrowserWindowInterface* browser) {}
 
-    auto launch_container = apps::LaunchContainer::kLaunchContainerWindow;
+void NewIncognitoWindow(Profile* profile) {}
 
-    auto* provider = web_app::WebAppProvider::GetForWebApps(profile);
-    if (provider && provider->registrar_unsafe().GetAppEffectiveDisplayMode(
-                        app_id) == blink::mojom::DisplayMode::kBrowser) {
-      launch_container = apps::LaunchContainer::kLaunchContainerTab;
-    }
-    apps::AppLaunchParams params = apps::AppLaunchParams(
-        app_id, launch_container, WindowOpenDisposition::NEW_WINDOW,
-        apps::LaunchSource::kFromKeyboard);
-    web_app::LaunchExtensionOrWebApp(profile, std::move(params),
-                                     base::DoNothing());
-    return;
-  }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Hosted apps should open a window to their launch page.
-  const extensions::Extension* extension = GetExtensionForBrowser(browser);
-  if (extension && extension->is_hosted_app()) {
-    const auto app_launch_params = CreateAppLaunchParamsUserContainer(
-        profile, extension, WindowOpenDisposition::NEW_WINDOW,
-        apps::LaunchSource::kFromKeyboard);
-    OpenApplicationWindow(
-        profile, app_launch_params,
-        extensions::AppLaunchInfo::GetLaunchWebURL(extension));
-    return;
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-#endif  // BUILDFLAG(IS_MAC)
-  NewEmptyWindow(profile->GetOriginalProfile());
-}
-
-void NewIncognitoWindow(Profile* profile) {
-  NewEmptyWindow(profile->GetPrimaryOTRProfile(/*create_if_needed=*/true));
-}
-
-void CloseWindow(BrowserWindowInterface* browser) {
-  base::RecordAction(UserMetricsAction("CloseWindow"));
-  browser->GetWindow()->Close();
-}
+void CloseWindow(BrowserWindowInterface* browser) {}
 
 content::WebContents& NewTab(Browser* browser, NewTabTypes context) {
-  if (context != NewTabTypes::kNoUserAction) {
-    base::RecordAction(base::UserMetricsAction("NewTab"));
-  }
-
-  UMA_HISTOGRAM_ENUMERATION("Tab.NewTab", context,
-                            NewTabTypes::kNewTabEnumCount);
-
-  browser->profile()->SetUserData(
-      NewTabGroupingUserData::kNewTabGroupingUserDataKey,
-      std::make_unique<NewTabGroupingUserData>(
-          browser->tab_strip_model()->GetActiveTabGroupId()));
-
-  if (browser->SupportsWindowFeature(
-          Browser::WindowFeature::kFeatureTabStrip)) {
-    std::optional<tab_groups::TabGroupId> group_id = std::nullopt;
-
-    if (features::IsNewTabAddsToActiveGroupEnabled()) {
-      const int index = browser->tab_strip_model()->active_index();
-      group_id = browser->tab_strip_model()->GetTabGroupForTab(index);
-    }
-
-    return *AddAndReturnTabAt(browser, GURL(), -1, true, group_id);
-  }
-
-  ScopedTabbedBrowserDisplayer displayer(browser->profile());
-  Browser* b = displayer.browser();
-  auto* contents = AddAndReturnTabAt(b, GURL(), -1, true);
-  b->window()->Show();
-  // The call to AddBlankTabAt above did not set the focus to the tab as its
-  // window was not active, so we have to do it explicitly.
-  // See http://crbug.com/6380.
-  b->tab_strip_model()->GetActiveWebContents()->RestoreFocus();
-
-  return *contents;
+  NOTREACHED();
 }
 
-void NewTabToRight(Browser* browser) {
-  browser->tab_strip_model()->ExecuteContextMenuCommand(
-      browser->tab_strip_model()->active_index(),
-      TabStripModel::CommandNewTabToRight);
-}
+void NewTabToRight(Browser* browser) {}
 
-void CloseTab(BrowserWindowInterface* browser) {
-  base::RecordAction(UserMetricsAction("CloseTab_Accelerator"));
-
-  // If the selection model consists of only the indices of a single split tab,
-  // decide if just the active tab in the split is closed instead of all tabs in
-  // the split.
-  const bool only_active_split_tab_selected =
-      browser->GetTabStripModel()->IsActiveTabSplit() &&
-      browser->GetTabStripModel()->selection_model().size() == 2;
-  if (only_active_split_tab_selected) {
-    RecordTabCloseCount(1);
-
-    content::WebContents* active_web_contents =
-        browser->GetTabStripModel()->GetActiveWebContents();
-    active_web_contents->Close();
-
-    return;
-  }
-
-  ToastController* toast_controller = browser->GetFeatures().toast_controller();
-  if (!toast_controller) {
-    CloseSelectedTabAndRecordTabCountMetric(browser);
-    return;
-  }
-
-  tabs::TabInterface* tab = browser->GetTabStripModel()->GetActiveTab();
-  const bool single_pinned_tab_selected =
-      tab->IsPinned() &&
-      browser->GetTabStripModel()->selection_model().size() == 1;
-  if (single_pinned_tab_selected &&
-      toast_controller->GetCurrentToastId() != ToastId::kClosePinnedTab) {
-    BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser);
-    CHECK(browser_view);
-    ui::Accelerator accelerator;
-    CHECK(
-        browser_view->GetAcceleratorForCommandId(IDC_CLOSE_TAB, &accelerator));
-
-    ToastParams params(ToastId::kClosePinnedTab);
-    params.body_string_replacement_params.emplace_back(
-        accelerator.GetShortcutText());
-    toast_controller->MaybeShowToast(std::move(params));
-  } else {
-    CloseSelectedTabAndRecordTabCountMetric(browser);
-    if (single_pinned_tab_selected) {
-      base::RecordAction(
-          UserMetricsAction("Tab.PinnedTabToastClosedAfterConfirmation"));
-    }
-  }
-}
+void CloseTab(BrowserWindowInterface* browser) {}
 
 bool CanZoomIn(content::WebContents* contents) {
   return contents && !contents->IsCrashed() &&
@@ -1203,637 +397,156 @@ bool CanResetZoom(content::WebContents* contents) {
 }
 
 void SelectNextTab(Browser* browser,
-                   TabStripUserGestureDetails gesture_detail) {
-  base::RecordAction(UserMetricsAction("SelectNextTab"));
-  browser->tab_strip_model()->SelectNextTab(gesture_detail);
-}
+                   TabStripUserGestureDetails gesture_detail) {}
 
 void SelectPreviousTab(Browser* browser,
-                       TabStripUserGestureDetails gesture_detail) {
-  base::RecordAction(UserMetricsAction("SelectPrevTab"));
-  browser->tab_strip_model()->SelectPreviousTab(gesture_detail);
-}
+                       TabStripUserGestureDetails gesture_detail) {}
 
-void MoveTabNext(Browser* browser) {
-  base::RecordAction(UserMetricsAction("MoveTabNext"));
-  browser->tab_strip_model()->MoveTabNext();
-}
+void MoveTabNext(Browser* browser) {}
 
-void MoveTabPrevious(Browser* browser) {
-  base::RecordAction(UserMetricsAction("MoveTabPrevious"));
-  browser->tab_strip_model()->MoveTabPrevious();
-}
+void MoveTabPrevious(Browser* browser) {}
 
 void SelectNumberedTab(Browser* browser,
                        int index,
-                       TabStripUserGestureDetails gesture_detail) {
-  int visible_count = 0;
-  for (int i = 0; i < browser->tab_strip_model()->count(); i++) {
-    if (browser->tab_strip_model()->IsTabCollapsed(i)) {
-      continue;
-    }
-    if (visible_count == index) {
-      base::RecordAction(UserMetricsAction("SelectNumberedTab"));
-      browser->tab_strip_model()->ActivateTabAt(i, gesture_detail);
-      break;
-    }
-    visible_count += 1;
-  }
-}
+                       TabStripUserGestureDetails gesture_detail) {}
 
 void SelectLastTab(Browser* browser,
-                   TabStripUserGestureDetails gesture_detail) {
-  for (int i = browser->tab_strip_model()->count() - 1; i >= 0; i--) {
-    if (!browser->tab_strip_model()->IsTabCollapsed(i)) {
-      base::RecordAction(UserMetricsAction("SelectLastTab"));
-      browser->tab_strip_model()->ActivateTabAt(i, gesture_detail);
-      break;
-    }
-  }
-}
+                   TabStripUserGestureDetails gesture_detail) {}
 
-void DuplicateTab(Browser* browser) {
-  base::RecordAction(UserMetricsAction("Duplicate"));
-  DuplicateTabAt(browser, browser->tab_strip_model()->active_index());
-}
+void DuplicateTab(Browser* browser) {}
 
 bool CanDuplicateTab(const Browser* browser) {
-  return CanDuplicateTabAt(browser, browser->tab_strip_model()->active_index());
+  return {};
 }
 
 bool CanDuplicateKeyboardFocusedTab(const Browser* browser) {
-  if (!HasKeyboardFocusedTab(browser)) {
-    return false;
-  }
-  return CanDuplicateTabAt(browser, *GetKeyboardFocusedTabIndex(browser));
+  return {};
 }
 
 bool CanMoveActiveTabToNewWindow(Browser* browser) {
-  const ui::ListSelectionModel::SelectedIndices selection =
-      browser->tab_strip_model()
-          ->selection_model()
-          .GetListSelectionModel()
-          .selected_indices();
-  return CanMoveTabsToNewWindow(
-      browser, std::vector<int>(selection.begin(), selection.end()));
+  return {};
 }
 
 // TODO(crbug.com/435178910) Remove this usage of ListSelectionModel.
-void MoveActiveTabToNewWindow(Browser* browser) {
-  const ui::ListSelectionModel::SelectedIndices selection =
-      browser->tab_strip_model()
-          ->selection_model()
-          .GetListSelectionModel()
-          .selected_indices();
-  MoveTabsToNewWindow(browser,
-                      std::vector<int>(selection.begin(), selection.end()));
-}
+void MoveActiveTabToNewWindow(Browser* browser) {}
 
 bool CanMoveTabsToNewWindow(Browser* browser,
                             const std::vector<int>& tab_indices) {
-  if (browser->is_type_app()) {
-    for (int index : tab_indices) {
-      if (web_app::IsPinnedHomeTab(browser->tab_strip_model(), index)) {
-        return false;
-      }
-    }
-  }
-  return browser->tab_strip_model()->count() >
-         static_cast<int>(tab_indices.size());
+  return {};
 }
 
-void MoveGroupToNewWindow(Browser* browser, tab_groups::TabGroupId group) {
-  Browser* new_browser;
-  if (browser->is_type_app() && browser->app_controller()->has_tab_strip()) {
-    new_browser = Browser::Create(Browser::CreateParams::CreateForApp(
-        browser->app_name(), browser->is_trusted_source(), gfx::Rect(),
-        browser->profile(), true));
-    web_app::MaybeAddPinnedHomeTab(new_browser,
-                                   new_browser->app_controller()->app_id());
-  } else {
-    new_browser = CreateNewBrowser(browser, true);
-  }
-
-  MoveGroupToWindowImpl(browser, new_browser, group);
-}
+void MoveGroupToNewWindow(Browser* browser, tab_groups::TabGroupId group) {}
 
 void MoveTabsToNewWindow(Browser* browser,
-                         const std::vector<int>& tab_indices) {
-  if (tab_indices.empty()) {
-    return;
-  }
-
-  Browser* new_browser;
-  base::TimeTicks now = base::TimeTicks::Now();
-  if (browser->is_type_app() && browser->app_controller()->has_tab_strip()) {
-    new_browser = Browser::Create(Browser::CreateParams::CreateForApp(
-        browser->app_name(), browser->is_trusted_source(), gfx::Rect(),
-        browser->profile(), true));
-    web_app::MaybeAddPinnedHomeTab(new_browser,
-                                   new_browser->app_controller()->app_id());
-  } else {
-    new_browser = CreateNewBrowser(browser, true);
-  }
-  if (auto* manager = InitialWebUIWindowMetricsManager::From(new_browser)) {
-    manager->SetWindowCreationInfo(
-        waap::NewWindowCreationSource::kBrowserInitiated, now);
-  }
-
-  MoveTabsToWindowImpl(browser, new_browser, tab_indices);
-}
+                         const std::vector<int>& tab_indices) {}
 
 bool CanCloseTabsToRight(const Browser* browser) {
-  return browser->tab_strip_model()->IsContextMenuCommandEnabled(
-      browser->tab_strip_model()->active_index(),
-      TabStripModel::CommandCloseTabsToRight);
+  return {};
 }
 
 bool CanCloseOtherTabs(const Browser* browser) {
-  return browser->tab_strip_model()->IsContextMenuCommandEnabled(
-      browser->tab_strip_model()->active_index(),
-      TabStripModel::CommandCloseOtherTabs);
+  return {};
 }
 
 WebContents* DuplicateTabAt(Browser* browser, int index) {
-  return ::DuplicateTabAt(browser, index, index + 1);
+  return {};
 }
 
-void DuplicateSplit(Browser* browser, split_tabs::SplitTabId split) {
-  CHECK(browser->CanSupportWindowFeature(
-      Browser::WindowFeature::kFeatureTabStrip));
-
-  TabStripModel* model = browser->tab_strip_model();
-  split_tabs::SplitTabData* split_data = model->GetSplitData(split);
-  gfx::Range split_indices_range = split_data->GetIndexRange();
-
-  std::vector<int> duplicated_tab_indices;
-  for (size_t split_index = split_indices_range.GetMin();
-       split_index < split_indices_range.GetMax(); split_index++) {
-    size_t dst_index = split_index + split_indices_range.length();
-    ::DuplicateTabAt(browser, split_index, dst_index);
-    duplicated_tab_indices.push_back(dst_index);
-  }
-
-  // Activate the tab that was last active in the old split, and then
-  // create the new split with the same visual data.
-  // TODO(418015278): Revisit if we should store last active tab in the visual
-  // data, to make copying it easier.
-  int active_index = split_tabs::GetIndexOfLastActiveTab(model, split) +
-                     split_indices_range.length();
-  model->ActivateTabAt(active_index);
-  // AddToNewSplit always creates a split with the active index so remove it
-  // from the passed in indices.
-  duplicated_tab_indices.erase(std::find(duplicated_tab_indices.begin(),
-                                         duplicated_tab_indices.end(),
-                                         active_index));
-  model->AddToNewSplit(duplicated_tab_indices,
-                       split_tabs::SplitTabVisualData(
-                           *(model->GetSplitData(split)->visual_data())),
-                       split_tabs::SplitTabCreatedSource::kDuplicateSplit);
-}
+void DuplicateSplit(Browser* browser, split_tabs::SplitTabId split) {}
 
 bool CanDuplicateTabAt(const Browser* browser, int index) {
-  if (browser->is_type_picture_in_picture()) {
-    return false;
-  }
-  WebContents* contents = browser->tab_strip_model()->GetWebContentsAt(index);
-  return contents;
+  return {};
 }
 
 void MoveTabsToExistingWindow(Browser* source,
                               Browser* target,
-                              const std::vector<int>& tab_indices) {
-  MoveTabsToWindowImpl(source, target, tab_indices);
-}
+                              const std::vector<int>& tab_indices) {}
 
 void MoveGroupToExistingWindow(Browser* source,
                                Browser* target,
-                               tab_groups::TabGroupId group) {
-  MoveGroupToWindowImpl(source, target, group);
-}
+                               tab_groups::TabGroupId group) {}
 
-void PinTab(Browser* browser) {
-  browser->tab_strip_model()->ExecuteContextMenuCommand(
-      browser->tab_strip_model()->active_index(),
-      TabStripModel::ContextMenuCommand::CommandTogglePinned);
-}
+void PinTab(Browser* browser) {}
 
-void GroupTab(Browser* browser) {
-  browser->tab_strip_model()->ExecuteContextMenuCommand(
-      browser->tab_strip_model()->active_index(),
-      TabStripModel::ContextMenuCommand::CommandToggleGrouped);
-}
+void GroupTab(Browser* browser) {}
 
 void NewSplitTab(BrowserWindowInterface* browser,
-                 split_tabs::SplitTabCreatedSource source) {
-  TabStripModel* const tab_strip_model = browser->GetTabStripModel();
-  const int active_index = tab_strip_model->active_index();
-  // In Incognito mode, we can't show the regular Split View NTP so default to
-  // the regular NTP which renders special content when in Incognito.
-  const char* new_tab_url = browser->GetProfile()->IsIncognitoProfile()
-                                ? chrome::kChromeUINewTabURL
-                                : chrome::kChromeUISplitViewNewTabPageURL;
-  tab_strip_model->delegate()->AddTabAt(
-      GURL(new_tab_url), active_index + 1, true,
-      tab_strip_model->GetTabGroupForTab(active_index),
-      tab_strip_model->IsTabPinned(active_index));
-  tab_strip_model->AddToNewSplit({active_index},
-                                 split_tabs::SplitTabVisualData(), source);
-}
+                 split_tabs::SplitTabCreatedSource source) {}
 
-void AddNewTabToGroup(Browser* browser) {
-  if (!browser->tab_strip_model()->SupportsTabGroups()) {
-    return;
-  }
+void AddNewTabToGroup(Browser* browser) {}
 
-  int index = browser->tab_strip_model()->active_index();
-  std::optional<tab_groups::TabGroupId> group_id =
-      browser->tab_strip_model()->GetTabGroupForTab(index);
-  if (!group_id) {
-    return;
-  }
+void CreateNewTabGroup(Browser* browser) {}
 
-  AddTabAt(browser, GURL(), -1, true, group_id);
-}
+void CloseTabGroup(Browser* browser) {}
 
-void CreateNewTabGroup(Browser* browser) {
-  NewTab(browser);
-  browser->tab_strip_model()->ExecuteContextMenuCommand(
-      browser->tab_strip_model()->active_index(),
-      TabStripModel::ContextMenuCommand::CommandAddToNewGroupFromMenuItem);
-}
+void FocusNextTabGroup(Browser* browser) {}
 
-void CloseTabGroup(Browser* browser) {
-  const int index = browser->tab_strip_model()->active_index();
-  std::optional<tab_groups::TabGroupId> group_id =
-      browser->tab_strip_model()->GetTabGroupForTab(index);
-  if (!group_id) {
-    return;
-  }
-
-  const int num_tabs_in_group = browser->tab_strip_model()
-                                    ->group_model()
-                                    ->GetTabGroup(group_id.value())
-                                    ->tab_count();
-  if (num_tabs_in_group == browser->tab_strip_model()->count()) {
-    // If the group about to be closed has all of the tabs in the browser, add a
-    // new tab outside the group to prevent the browser from closing.
-    browser->tab_strip_model()->delegate()->AddTabAt(GURL(), -1, true);
-  }
-
-  browser->tab_strip_model()->CloseAllTabsInGroup(group_id.value());
-}
-
-void FocusNextTabGroup(Browser* browser) {
-  TabStripModel* tab_strip_model = browser->tab_strip_model();
-  if (!tab_strip_model->SupportsTabGroups()) {
-    return;
-  }
-
-  int current_index = tab_strip_model->active_index();
-  std::optional<tab_groups::TabGroupId> current_group_id =
-      tab_strip_model->GetTabGroupForTab(current_index);
-
-  // Find the next tab group and focus its first tab.
-  int count = tab_strip_model->count();
-  for (int i = 1; i < count; ++i) {
-    int new_index = (current_index + i) % count;
-    std::optional<tab_groups::TabGroupId> new_group_id =
-        tab_strip_model->GetTabGroupForTab(new_index);
-    if (new_group_id && new_group_id != current_group_id) {
-      tab_strip_model->ActivateTabAt(
-          new_index, TabStripUserGestureDetails(
-                         TabStripUserGestureDetails::GestureType::kKeyboard));
-      return;
-    }
-  }
-}
-
-void FocusPreviousTabGroup(Browser* browser) {
-  TabStripModel* tab_strip_model = browser->tab_strip_model();
-  if (!tab_strip_model->SupportsTabGroups()) {
-    return;
-  }
-
-  int current_index = tab_strip_model->active_index();
-  std::optional<tab_groups::TabGroupId> current_group_id =
-      tab_strip_model->GetTabGroupForTab(current_index);
-
-  // Find the next tab group and focus its first tab.
-  int count = tab_strip_model->count();
-  for (int i = 1; i < count; ++i) {
-    int offset = count - i;
-    int new_index = (current_index + offset) % count;
-    std::optional<tab_groups::TabGroupId> new_group_id =
-        tab_strip_model->GetTabGroupForTab(new_index);
-    if (new_group_id && new_group_id != current_group_id) {
-      tabs::TabInterface* first_tab_of_group =
-          tab_strip_model->group_model()
-              ->GetTabGroup(new_group_id.value())
-              ->GetFirstTab();
-      CHECK(first_tab_of_group);
-      tab_strip_model->ActivateTabAt(
-          tab_strip_model->GetIndexOfTab(first_tab_of_group),
-          TabStripUserGestureDetails(
-              TabStripUserGestureDetails::GestureType::kKeyboard));
-      return;
-    }
-  }
-}
+void FocusPreviousTabGroup(Browser* browser) {}
 
 bool GroupAllUngroupedTabs(Browser* browser) {
-  TabStripModel* tab_strip_model = browser->tab_strip_model();
-  if (!tab_strip_model->SupportsTabGroups()) {
-    return false;
-  }
-
-  int i = 0;
-  std::vector<int> indices;
-  for (const tabs::TabInterface* t : *tab_strip_model) {
-    if (!t->GetGroup() && !t->IsPinned()) {
-      indices.push_back(i);
-    }
-    ++i;
-  }
-  if (indices.size() == 0) {
-    return false;
-  }
-
-  tab_groups::TabGroupId group = tab_strip_model->AddToNewGroup(indices);
-  tab_strip_model->OpenTabGroupEditor(group);
-  return true;
+  return {};
 }
 
-void AddNewTabToRecentGroup(Browser* browser) {
-  if (!features::IsTabGroupMenuMoreEntryPointsEnabled()) {
-    return;
-  }
+void AddNewTabToRecentGroup(Browser* browser) {}
 
-  TabStripModel* tab_strip_model = browser->tab_strip_model();
+void UnfocusTabGroup(Browser* browser) {}
 
-  if (!tab_strip_model->SupportsTabGroups()) {
-    return;
-  }
+void MuteSite(Browser* browser) {}
 
-  std::optional<tab_groups::TabGroupId> group_id = std::nullopt;
+void MuteSiteForKeyboardFocusedTab(Browser* browser) {}
 
-  // Add the new tab to the most recently active group.
-  TabGroupModel* tab_group_model = tab_strip_model->group_model();
-  CHECK(tab_group_model);
-  group_id = tab_group_model->GetMostRecentTabGroupId();
+void PinKeyboardFocusedTab(Browser* browser) {}
 
-  if (!group_id) {
-    return;
-  }
+void GroupKeyboardFocusedTab(Browser* browser) {}
 
-  AddTabAt(browser, GURL(), -1, true, group_id);
-}
-
-void UnfocusTabGroup(Browser* browser) {
-  if (base::FeatureList::IsEnabled(features::kTabGroupsFocusing)) {
-    browser->tab_strip_model()->SetFocusedGroup(std::nullopt);
-  }
-}
-
-void MuteSite(Browser* browser) {
-  browser->tab_strip_model()->ExecuteContextMenuCommand(
-      browser->tab_strip_model()->active_index(),
-      TabStripModel::ContextMenuCommand::CommandToggleSiteMuted);
-}
-
-void MuteSiteForKeyboardFocusedTab(Browser* browser) {
-  if (!HasKeyboardFocusedTab(browser)) {
-    return;
-  }
-  browser->tab_strip_model()->ExecuteContextMenuCommand(
-      *GetKeyboardFocusedTabIndex(browser),
-      TabStripModel::ContextMenuCommand::CommandToggleSiteMuted);
-}
-
-void PinKeyboardFocusedTab(Browser* browser) {
-  if (!HasKeyboardFocusedTab(browser)) {
-    return;
-  }
-  browser->tab_strip_model()->ExecuteContextMenuCommand(
-      *GetKeyboardFocusedTabIndex(browser),
-      TabStripModel::ContextMenuCommand::CommandTogglePinned);
-}
-
-void GroupKeyboardFocusedTab(Browser* browser) {
-  if (!HasKeyboardFocusedTab(browser)) {
-    return;
-  }
-  browser->tab_strip_model()->ExecuteContextMenuCommand(
-      *GetKeyboardFocusedTabIndex(browser),
-      TabStripModel::ContextMenuCommand::CommandToggleGrouped);
-}
-
-void DuplicateKeyboardFocusedTab(Browser* browser) {
-  if (HasKeyboardFocusedTab(browser)) {
-    DuplicateTabAt(browser, *GetKeyboardFocusedTabIndex(browser));
-  }
-}
+void DuplicateKeyboardFocusedTab(Browser* browser) {}
 
 bool HasKeyboardFocusedTab(const Browser* browser) {
-  return GetKeyboardFocusedTabIndex(browser).has_value();
+  return {};
 }
 
-void ConvertPopupToTabbedBrowser(Browser* browser) {
-  base::RecordAction(UserMetricsAction("ShowAsTab"));
-  TabStripModel* tab_strip = browser->tab_strip_model();
-  // If this popup is the last browser object, removing it from the browser-list
-  // will trigger OnShutdownStarting for Window close. Create the new browser
-  // object first, before removing the existing object from the browser-list in
-  // order to avoid incorrectly triggering a shutdown.
-  Browser* b = Browser::Create(Browser::CreateParams(browser->profile(), true));
-  // This method moves a WebContents from a non-normal browser window to a
-  // normal browser window. We cannot move the Tab over directly since TabModel
-  // enforces the requirement that it cannot move between window types.
-  // https://crbug.com/334281979): Non-normal browser windows should not have a
-  // tab to begin with.
-  std::unique_ptr<content::WebContents> contents_move =
-      tab_strip->DetachWebContentsAtForInsertion(tab_strip->active_index());
+void ConvertPopupToTabbedBrowser(Browser* browser) {}
 
-  // This method moves a WebContents from a non-normal browser window to a
-  // normal browser window. We cannot move the Tab over directly since TabModel
-  // enforces the requirement that it cannot move between window types.
-  // https://crbug.com/334281979): Non-normal browser windows should not have a
-  // tab to begin with.
-  b->tab_strip_model()->AppendWebContents(std::move(contents_move), true);
-  b->window()->Show();
-}
+void CloseTabsToRight(Browser* browser) {}
 
-void CloseTabsToRight(Browser* browser) {
-  browser->tab_strip_model()->ExecuteContextMenuCommand(
-      browser->tab_strip_model()->active_index(),
-      TabStripModel::CommandCloseTabsToRight);
-}
-
-void CloseOtherTabs(Browser* browser) {
-  browser->tab_strip_model()->ExecuteContextMenuCommand(
-      browser->tab_strip_model()->active_index(),
-      TabStripModel::CommandCloseOtherTabs);
-}
+void CloseOtherTabs(Browser* browser) {}
 
 void Exit() {
   base::RecordAction(UserMetricsAction("Exit"));
   chrome::AttemptUserExit();
 }
 
-void BookmarkCurrentTab(Browser* browser) {
-  base::RecordAction(base::UserMetricsAction("Star"));
-  BookmarkModel* model =
-      BookmarkModelFactory::GetForBrowserContext(browser->profile());
-  GURL url;
-  std::u16string title;
-  if (!BookmarkCurrentTabHelper(browser, model, &url, &title)) {
-    return;
-  }
-  bool was_bookmarked_by_user = bookmarks::IsBookmarkedByUser(model, url);
-  bookmarks::AddIfNotBookmarked(model, url, title);
-  bool is_bookmarked_by_user = bookmarks::IsBookmarkedByUser(model, url);
-  // Make sure the model actually added a bookmark before showing the star. A
-  // bookmark isn't created if the url is invalid.
-  if (browser->window()->IsActive() && is_bookmarked_by_user) {
-    // Only show the bubble if the window is active, otherwise we may get into
-    // weird situations where the bubble is deleted as soon as it is shown.
-    browser->window()->ShowBookmarkBubble(url, was_bookmarked_by_user);
-  }
-
-  if (!was_bookmarked_by_user && is_bookmarked_by_user) {
-    RecordBookmarksAdded(browser->profile());
-  }
-}
+void BookmarkCurrentTab(Browser* browser) {}
 
 void BookmarkCurrentTabInFolder(Browser* browser,
                                 BookmarkModel* model,
-                                int64_t folder_id) {
-  GURL url;
-  std::u16string title;
-  if (!BookmarkCurrentTabHelper(browser, model, &url, &title)) {
-    return;
-  }
-  const bookmarks::BookmarkNode* parent =
-      bookmarks::GetBookmarkNodeByID(model, folder_id);
-  if (parent) {
-    bool was_bookmarked_by_user = bookmarks::IsBookmarkedByUser(model, url);
-    model->AddNewURL(parent, 0, title, url);
-    bool is_bookmarked_by_user = bookmarks::IsBookmarkedByUser(model, url);
-    if (!was_bookmarked_by_user && is_bookmarked_by_user) {
-      RecordBookmarksAdded(browser->profile());
-    }
-  }
-}
+                                int64_t folder_id) {}
 
 bool CanBookmarkCurrentTab(const Browser* browser) {
-  BookmarkModel* model =
-      BookmarkModelFactory::GetForBrowserContext(browser->profile());
-  return browser_defaults::bookmarks_enabled &&
-         browser->profile()->GetPrefs()->GetBoolean(
-             bookmarks::prefs::kEditBookmarksEnabled) &&
-         model && model->loaded() && browser->is_type_normal();
+  return {};
 }
 
-void BookmarkAllTabs(Browser* browser) {
-  base::RecordAction(UserMetricsAction("BookmarkAllTabs"));
-  RecordBookmarkAllTabsWithTabsCount(browser->profile(),
-                                     browser->tab_strip_model()->count());
-
-  bookmarks::ShowBookmarkAllTabsDialog(browser);
-}
+void BookmarkAllTabs(Browser* browser) {}
 
 bool CanBookmarkAllTabs(const Browser* browser) {
-  return browser->tab_strip_model()->count() > 1 &&
-         CanBookmarkCurrentTab(browser);
+  return {};
 }
 
 bool CanMoveActiveTabToReadLater(Browser* browser) {
-  GURL url;
-  std::u16string title;
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  ReadingListModel* model = GetReadingListModel(browser);
-  return CanMoveWebContentsToReadLater(browser, web_contents, model, &url,
-                                       &title);
+  return {};
 }
 
-void MoveCurrentTabToReadLater(Browser* browser) {
-  MoveTabsToReadLater(browser,
-                      {browser->tab_strip_model()->GetActiveWebContents()});
-}
+void MoveCurrentTabToReadLater(Browser* browser) {}
 
 void MoveTabsToReadLater(Browser* browser,
-                         std::vector<content::WebContents*> web_contentses) {
-  int added_to_read_later = 0;
-  for (WebContents* const web_contents : web_contentses) {
-    GURL url;
-    std::u16string title;
-    ReadingListModel* model = GetReadingListModel(browser);
-    if (!CanMoveWebContentsToReadLater(browser, web_contents, model, &url,
-                                       &title)) {
-      continue;
-    }
-    model->AddOrReplaceEntry(url, base::UTF16ToUTF8(title),
-                             reading_list::EntrySource::ADDED_VIA_CURRENT_APP,
-                             /*estimated_read_time=*/std::nullopt,
-                             /*creation_time=*/std::nullopt);
-    BrowserUserEducationInterface::From(browser)->MaybeShowFeaturePromo(
-        feature_engagement::kIPHReadingListDiscoveryFeature);
-    base::UmaHistogramEnumeration(
-        "ReadingList.BookmarkBarState.OnEveryAddToReadingList",
-        BookmarkBarController::From(browser)->bookmark_bar_state());
-    added_to_read_later += 1;
-  }
-
-  if (added_to_read_later == 0) {
-    return;
-  }
-
-  if (toast_features::IsEnabled(toast_features::kReadingListToast)) {
-    // Don't show the reading list toast if the side panel is visible.
-    if (browser->GetFeatures().side_panel_ui()->IsSidePanelEntryShowing(
-            SidePanelEntryKey(SidePanelEntryId::kReadingList))) {
-      return;
-    }
-
-    ToastController* const toast_controller =
-        browser->GetFeatures().toast_controller();
-    if (toast_controller) {
-      ToastParams params = ToastParams(ToastId::kAddedToReadingList);
-      params.body_string_cardinality_param = added_to_read_later;
-      toast_controller->MaybeShowToast(std::move(params));
-    }
-  }
-}
+                         std::vector<content::WebContents*> web_contentses) {}
 
 bool MarkCurrentTabAsReadInReadLater(Browser* browser) {
-  GURL url;
-  std::u16string title;
-  ReadingListModel* model = GetReadingListModel(browser);
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  if (!model || !GetTabURLAndTitleToSave(web_contents, &url, &title)) {
-    return false;
-  }
-  scoped_refptr<const ReadingListEntry> entry = model->GetEntryByURL(url);
-  // Mark current tab as read.
-  if (entry && !entry->IsRead()) {
-    model->SetReadStatusIfExists(url, true);
-  }
-  return entry != nullptr;
+  return {};
 }
 
 bool IsCurrentTabUnreadInReadLater(Browser* browser) {
-  GURL url;
-  std::u16string title;
-  ReadingListModel* model = GetReadingListModel(browser);
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  if (!model || !GetTabURLAndTitleToSave(web_contents, &url, &title)) {
-    return false;
-  }
-  scoped_refptr<const ReadingListEntry> entry = model->GetEntryByURL(url);
-  return entry && !entry->IsRead();
+  return {};
 }
 
 // vimbrowser: autofill and payments are removed.
@@ -1851,12 +564,7 @@ void ShowFilledCardInformationBubble(Browser* browser) {}
 
 void ShowVirtualCardEnrollBubble(Browser* browser) {}
 
-void StartTabOrganizationRequest(Browser* browser) {
-  TabOrganizationService* service =
-      TabOrganizationServiceFactory::GetForProfile(browser->profile());
-
-  service->RestartSessionAndShowUI(browser);
-}
+void StartTabOrganizationRequest(Browser* browser) {}
 
 // vimbrowser: the password manager is removed.
 void ManagePasswordsForPage(BrowserWindowInterface* bwi) {}
@@ -1864,580 +572,184 @@ void ManagePasswordsForPage(BrowserWindowInterface* bwi) {}
 // vimbrowser: send-tab-to-self, the QR code generator, the sharing hub and
 // its screenshot tool are not built.
 bool CanSendTabToSelf(BrowserWindowInterface* bwi) {
-  return false;
+  return {};
 }
 
 bool CanGenerateQrCode(const Browser* browser) {
-  return false;
+  return {};
 }
 
-void SavePage(Browser* browser) {
-  base::RecordAction(UserMetricsAction("SavePage"));
-  WebContents* current_tab = browser->tab_strip_model()->GetActiveWebContents();
-  DCHECK(current_tab);
-  if (current_tab->GetContentsMimeType() == "application/pdf") {
-    base::RecordAction(UserMetricsAction("PDF.SavePage"));
-#if BUILDFLAG(ENABLE_PDF)
-    // The PDF viewer may handle the event by itself.
-    if (chrome_pdf::features::IsOopifPdfEnabled() &&
-        pdf_extension_util::MaybeDispatchSaveEvent(
-            current_tab->GetPrimaryMainFrame())) {
-      return;
-    }
-#endif  // BUILDFLAG(ENABLE_PDF)
-  }
-  current_tab->OnSavePage();
-}
+void SavePage(Browser* browser) {}
 
 bool CanSavePage(const Browser* browser) {
-  // LocalState can be NULL in tests.
-  if (g_browser_process->local_state() &&
-      !g_browser_process->local_state()->GetBoolean(
-          prefs::kAllowFileSelectionDialogs)) {
-    return false;
-  }
-  if (static_cast<policy::DownloadRestriction>(
-          browser->profile()->GetPrefs()->GetInteger(
-              policy::policy_prefs::kDownloadRestrictions)) ==
-      policy::DownloadRestriction::ALL_FILES) {
-    return false;
-  }
-  return !browser->is_type_devtools() &&
-         !(GetContentRestrictions(browser) & CONTENT_RESTRICTION_SAVE);
+  return {};
 }
 
-void Print(BrowserWindowInterface* bwi) {
-#if BUILDFLAG(ENABLE_PRINTING)
-  auto* const web_contents = bwi->GetTabStripModel()->GetActiveWebContents();
-
-  // Launch ChromeOS print preview only if in a ChromeOS build and
-  // `kPrintPreviewCrosPrimary` enabled. Otherwise use browser print preview.
-
-  printing::StartPrint(
-      web_contents,
-      bwi->GetProfile()->GetPrefs()->GetBoolean(prefs::kPrintPreviewDisabled),
-      /*has_selection=*/false);
-#endif  // BUILDFLAG(ENABLE_PRINTING)
-}
+void Print(BrowserWindowInterface* bwi) {}
 
 bool CanPrint(BrowserWindowInterface* bwi) {
-#if BUILDFLAG(ENABLE_PRINTING)
-  // Do not print when printing is disabled via pref or policy.
-  // Do not print when a page has crashed.
-  // Do not print when a constrained window is showing. It's confusing.
-  // TODO(gbillock): Need to re-assess the call to
-  // IsShowingWebContentsModalDialog after a popup management policy is
-  // refined -- we will probably want to just queue the print request, not
-  // block it.
-  WebContents* const current_tab =
-      bwi->GetTabStripModel()->GetActiveWebContents();
-  return bwi->GetProfile()->GetPrefs()->GetBoolean(prefs::kPrintingEnabled) &&
-         (current_tab && !current_tab->IsCrashed()) &&
-         !(IsShowingWebContentsModalDialog(bwi) ||
-           GetContentRestrictions(bwi) & CONTENT_RESTRICTION_PRINT);
-#else   // BUILDFLAG(ENABLE_PRINTING)
-  return false;
-#endif  // BUILDFLAG(ENABLE_PRINTING)
+  return {};
 }
 
 #if BUILDFLAG(ENABLE_PRINTING)
-void BasicPrint(Browser* browser) {
-  printing::StartBasicPrint(browser->tab_strip_model()->GetActiveWebContents());
-}
+void BasicPrint(Browser* browser) {}
 
 bool CanBasicPrint(Browser* browser) {
-#if BUILDFLAG(ENABLE_BASIC_PRINT_DIALOG)
-  // If printing is not disabled via pref or policy, it is always possible to
-  // advanced print when the print preview is visible.
-  return browser->profile()->GetPrefs()->GetBoolean(prefs::kPrintingEnabled) &&
-         (PrintPreviewShowing(browser) || CanPrint(browser));
-#else
-  return false;  // The print dialog is disabled.
-#endif  // BUILDFLAG(ENABLE_BASIC_PRINT_DIALOG)
+  return {};
 }
 #endif  // BUILDFLAG(ENABLE_PRINTING)
 
 bool CanRouteMedia(BrowserWindowInterface* bwi) {
-  // vimbrowser: the Media Router is not built.
-  return false;
+  return {};
 }
 
-void Find(Browser* browser) {
-  base::RecordAction(UserMetricsAction("Find"));
-  FindInPage(browser, false, true);
-}
+void Find(Browser* browser) {}
 
-void FindNext(Browser* browser) {
-  base::RecordAction(UserMetricsAction("FindNext"));
-  FindInPage(browser, true, true);
-}
+void FindNext(Browser* browser) {}
 
-void FindPrevious(Browser* browser) {
-  base::RecordAction(UserMetricsAction("FindPrevious"));
-  FindInPage(browser, true, false);
-}
+void FindPrevious(Browser* browser) {}
 
-void FindInPage(Browser* browser, bool find_next, bool forward_direction) {
-  browser->GetFeatures().GetFindBarController()->Show(find_next,
-                                                      forward_direction);
-}
+void FindInPage(Browser* browser, bool find_next, bool forward_direction) {}
 
-void ShowTabSearch(BrowserWindowInterface* bwi) {
-  bwi->GetBrowserForMigrationOnly()->window()->CreateTabSearchBubble(
-      tab_search::mojom::TabSearchSection::kSearch);
-}
+void ShowTabSearch(BrowserWindowInterface* bwi) {}
 
-void CloseTabSearch(Browser* browser) {
-  browser->window()->CloseTabSearchBubble();
-}
+void CloseTabSearch(Browser* browser) {}
 
-void ToggleContextualTasksSidePanel(BrowserWindowInterface* browser) {
-  auto* controller =
-      contextual_tasks::ContextualTasksPanelController::From(browser);
-  CHECK(controller);
-  if (controller->IsPanelOpenForContextualTask()) {
-    controller->Close();
-  } else {
-    controller->Show();
-  }
-}
+void ToggleContextualTasksSidePanel(BrowserWindowInterface* browser) {}
 
-void ToggleVerticalTabs(Browser* browser) {
-  tabs::VerticalTabStripStateController* controller =
-      tabs::VerticalTabStripStateController::From(browser);
-  if (!controller) {
-    return;
-  }
-  controller->SetVerticalTabsEnabled(!controller->ShouldDisplayVerticalTabs());
-}
+void ToggleVerticalTabs(Browser* browser) {}
 
 bool CanCloseFind(Browser* browser) {
-  WebContents* current_tab = browser->tab_strip_model()->GetActiveWebContents();
-  if (!current_tab) {
-    return false;
-  }
-
-  find_in_page::FindTabHelper* find_helper =
-      find_in_page::FindTabHelper::FromWebContents(current_tab);
-  return find_helper ? find_helper->find_ui_active() : false;
+  return {};
 }
 
-void CloseFind(Browser* browser) {
-  browser->GetFeatures().GetFindBarController()->EndFindSession(
-      find_in_page::SelectionAction::kKeep, find_in_page::ResultAction::kKeep);
-}
+void CloseFind(Browser* browser) {}
 
-void Zoom(Browser* browser, content::PageZoom zoom) {
-  zoom::PageZoom::Zoom(browser->tab_strip_model()->GetActiveWebContents(),
-                       zoom);
-}
+void Zoom(Browser* browser, content::PageZoom zoom) {}
 
-void FocusToolbar(Browser* browser) {
-  base::RecordAction(UserMetricsAction("FocusToolbar"));
-  browser->window()->FocusToolbar();
-}
+void FocusToolbar(Browser* browser) {}
 
-void FocusLocationBar(Browser* browser) {
-  base::RecordAction(UserMetricsAction("FocusLocation"));
-  browser->window()->SetFocusToLocationBar(true);
-}
+void FocusLocationBar(Browser* browser) {}
 
-void FocusSearch(Browser* browser) {
-  // TODO(beng): replace this with FocusLocationBar
-  base::RecordAction(UserMetricsAction("FocusSearch"));
-  browser->window()->GetLocationBar()->FocusSearch();
-}
+void FocusSearch(Browser* browser) {}
 
-void FocusAppMenu(Browser* browser) {
-  base::RecordAction(UserMetricsAction("FocusAppMenu"));
-  browser->window()->FocusAppMenu();
-}
+void FocusAppMenu(Browser* browser) {}
 
-void FocusBookmarksToolbar(Browser* browser) {
-  base::RecordAction(UserMetricsAction("FocusBookmarksToolbar"));
-  browser->window()->FocusBookmarksToolbar();
-}
+void FocusBookmarksToolbar(Browser* browser) {}
 
-void FocusInactivePopupForAccessibility(Browser* browser) {
-  base::RecordAction(UserMetricsAction("FocusInactivePopupForAccessibility"));
-  browser->window()->FocusInactivePopupForAccessibility();
-}
+void FocusInactivePopupForAccessibility(Browser* browser) {}
 
-void FocusNextPane(Browser* browser) {
-  base::RecordAction(UserMetricsAction("FocusNextPane"));
-  browser->window()->RotatePaneFocus(true);
-}
+void FocusNextPane(Browser* browser) {}
 
-void FocusPreviousPane(Browser* browser) {
-  base::RecordAction(UserMetricsAction("FocusPreviousPane"));
-  browser->window()->RotatePaneFocus(false);
-}
+void FocusPreviousPane(Browser* browser) {}
 
-void FocusWebContentsPane(Browser* browser) {
-  base::RecordAction(UserMetricsAction("FocusWebContentsPane"));
-  browser->window()->FocusWebContentsPane();
-}
+void FocusWebContentsPane(Browser* browser) {}
 
 void ToggleDevToolsWindow(BrowserWindowInterface* bwi,
                           DevToolsToggleAction action,
-                          DevToolsOpenedByAction opened_by) {
-  if (action.type() == DevToolsToggleAction::kShowConsolePanel) {
-    base::RecordAction(UserMetricsAction("DevTools_ToggleConsole"));
-  } else {
-    base::RecordAction(UserMetricsAction("DevTools_ToggleWindow"));
-  }
-  DevToolsWindow::ToggleDevToolsWindow(bwi->GetBrowserForMigrationOnly(),
-                                       action, opened_by);
-}
+                          DevToolsOpenedByAction opened_by) {}
 
 bool CanOpenTaskManager() {
-  return true;
+  return {};
 }
 
 void OpenTaskManager(BrowserWindowInterface* bwi,
-                     task_manager::StartAction start_action) {
-  base::RecordAction(UserMetricsAction("TaskManager"));
-  chrome::ShowTaskManager(bwi ? bwi->GetBrowserForMigrationOnly() : nullptr,
-                          start_action);
-}
+                     task_manager::StartAction start_action) {}
 
 void OpenFeedbackDialog(BrowserWindowInterface* bwi,
                         feedback::FeedbackSource source,
                         const std::string& description_template,
-                        const std::string& category_tag) {
-  base::RecordAction(UserMetricsAction("Feedback"));
-  chrome::ShowFeedbackPage(bwi, source, description_template,
-                           std::string() /* description_placeholder_text */,
-                           category_tag, std::string() /* extra_diagnostics */);
-}
+                        const std::string& category_tag) {}
 
-void ToggleBookmarkBar(Browser* browser) {
-  base::RecordAction(UserMetricsAction("ShowBookmarksBar"));
-  ToggleBookmarkBarWhenVisible(browser->profile());
-}
+void ToggleBookmarkBar(Browser* browser) {}
 
-void ToggleShowFullURLs(Browser* browser) {
-  bool pref_enabled = browser->profile()->GetPrefs()->GetBoolean(
-      omnibox::kPreventUrlElisionsInOmnibox);
-  browser->profile()->GetPrefs()->SetBoolean(
-      omnibox::kPreventUrlElisionsInOmnibox, !pref_enabled);
-}
+void ToggleShowFullURLs(Browser* browser) {}
 
-void ToggleShowGoogleLensShortcut(Browser* browser) {
-  bool pref_enabled = browser->profile()->GetPrefs()->GetBoolean(
-      omnibox::kShowGoogleLensShortcut);
-  browser->profile()->GetPrefs()->SetBoolean(omnibox::kShowGoogleLensShortcut,
-                                             !pref_enabled);
-}
+void ToggleShowGoogleLensShortcut(Browser* browser) {}
 
-void ToggleShowAiModeOmniboxButton(Browser* browser) {
-  bool pref_enabled = browser->profile()->GetPrefs()->GetBoolean(
-      omnibox::kShowAiModeOmniboxButton);
-  browser->profile()->GetPrefs()->SetBoolean(omnibox::kShowAiModeOmniboxButton,
-                                             !pref_enabled);
-}
+void ToggleShowAiModeOmniboxButton(Browser* browser) {}
 
-void ToggleShowSearchTools(Browser* browser) {
-  bool pref_enabled =
-      browser->profile()->GetPrefs()->GetBoolean(omnibox::kShowSearchTools);
-  browser->profile()->GetPrefs()->SetBoolean(omnibox::kShowSearchTools,
-                                             !pref_enabled);
-}
+void ToggleShowSearchTools(Browser* browser) {}
 
-void ShowAppMenu(Browser* browser) {
-  // We record the user metric for this event in AppMenu::RunMenu.
-  browser->window()->ShowAppMenu();
-}
+void ShowAppMenu(Browser* browser) {}
 
-void ShowAvatarMenu(Browser* browser) {
-  browser->window()->ShowAvatarBubbleFromAvatarButton(
-      /*is_source_accelerator=*/true);
-}
+void ShowAvatarMenu(Browser* browser) {}
 
 // TODO(crbug.com/345770406): Rename the function name.
 // We removed the extra confirmation step in the Chrome update flow. After the
 // full rollout of the code, this name will be misleading. We will clean up the
 // code and its related source enums.
-void OpenUpdateChromeDialog(Browser* browser) {
-  UpgradeDetector* detector = UpgradeDetector::GetInstance();
-  if (detector->is_outdated_install()) {
-    ShowOutdatedUpgradeBubble(browser, browser, /*auto_update_enabled=*/true);
-  } else if (detector->is_outdated_install_no_au()) {
-    ShowOutdatedUpgradeBubble(browser, browser, /*auto_update_enabled=*/false);
-  } else {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-    if (base::FeatureList::IsEnabled(features::kFewerUpdateConfirmations)) {
-      chrome::AttemptRelaunch();
-      return;
-    }
-#endif
-    base::RecordAction(UserMetricsAction("UpdateChrome"));
-    browser->window()->ShowUpdateChromeDialog();
-  }
-}
+void OpenUpdateChromeDialog(Browser* browser) {}
 
 bool CanRequestTabletSite(WebContents* current_tab) {
-  return current_tab &&
-         current_tab->GetController().GetLastCommittedEntry() != nullptr;
+  return {};
 }
 
 bool IsRequestingTabletSite(Browser* browser) {
-  WebContents* current_tab = browser->tab_strip_model()->GetActiveWebContents();
-  if (!current_tab) {
-    return false;
-  }
-  content::NavigationEntry* entry =
-      current_tab->GetController().GetLastCommittedEntry();
-  if (!entry) {
-    return false;
-  }
-  return entry->GetIsOverridingUserAgent();
+  return {};
 }
 
-void ToggleRequestTabletSite(Browser* browser) {
-  WebContents* current_tab = browser->tab_strip_model()->GetActiveWebContents();
-  if (!current_tab) {
-    return;
-  }
-  NavigationController& controller = current_tab->GetController();
-  NavigationEntry* entry = controller.GetLastCommittedEntry();
-  if (!entry) {
-    return;
-  }
-  if (entry->GetIsOverridingUserAgent()) {
-    entry->SetIsOverridingUserAgent(false);
-  } else {
-    SetAndroidOsForTabletSite(current_tab);
-  }
-  controller.LoadOriginalRequestURL();
-}
+void ToggleRequestTabletSite(Browser* browser) {}
 
-void SetAndroidOsForTabletSite(content::WebContents* current_tab) {
-  DCHECK(current_tab);
-  NavigationEntry* entry = current_tab->GetController().GetLastCommittedEntry();
-  if (entry) {
-    entry->SetIsOverridingUserAgent(true);
-    std::string product = embedder_support::GetProductAndVersion() + " Mobile";
-    blink::UserAgentOverride ua_override;
-    ua_override.ua_string_override =
-        embedder_support::BuildUserAgentFromOSAndProduct(
-            kOsOverrideForTabletSite, product);
-    ua_override.ua_metadata_override = embedder_support::GetUserAgentMetadata();
-    ua_override.ua_metadata_override->mobile = true;
-    ua_override.ua_metadata_override->form_factors = {blink::kTabletFormFactor};
-    ua_override.ua_metadata_override->platform =
-        kChPlatformOverrideForTabletSite;
-    ua_override.ua_metadata_override->platform_version = std::string();
-    current_tab->SetUserAgentOverride(ua_override, false);
-  }
-}
+void SetAndroidOsForTabletSite(content::WebContents* current_tab) {}
 
 void ToggleFullscreenMode(BrowserWindowInterface* browser,
-                          bool user_initiated) {
-  DCHECK(browser);
-  browser->GetFeatures()
-      .exclusive_access_manager()
-      ->fullscreen_controller()
-      ->ToggleBrowserFullscreenMode(user_initiated);
-}
+                          bool user_initiated) {}
 
-void ClearCache(Browser* browser) {
-  content::BrowsingDataRemover* remover =
-      browser->profile()->GetBrowsingDataRemover();
-  remover->Remove(base::Time(), base::Time::Max(),
-                  content::BrowsingDataRemover::DATA_TYPE_CACHE,
-                  content::BrowsingDataRemover::ORIGIN_TYPE_UNPROTECTED_WEB);
-  // BrowsingDataRemover takes care of deleting itself when done.
-}
+void ClearCache(Browser* browser) {}
 
 bool IsDebuggerAttachedToCurrentTab(Browser* browser) {
-  WebContents* contents = browser->tab_strip_model()->GetActiveWebContents();
-  return contents ? content::DevToolsAgentHost::IsDebuggerAttached(contents)
-                  : false;
+  return {};
 }
 
-void CopyURL(BrowserWindowInterface* bwi, content::WebContents* web_contents) {
-  ui::ScopedClipboardWriter scw(ui::ClipboardBuffer::kCopyPaste);
-  scw.WriteText(base::UTF8ToUTF16(web_contents->GetVisibleURL().spec()));
-
-  if (toast_features::IsEnabled(toast_features::kLinkCopiedToast)) {
-    ToastController* const toast_controller =
-        bwi->GetFeatures().toast_controller();
-    if (toast_controller) {
-      toast_controller->MaybeShowToast(ToastParams(ToastId::kLinkCopied));
-    }
-  }
-}
+void CopyURL(BrowserWindowInterface* bwi, content::WebContents* web_contents) {}
 
 bool CanCopyUrl(BrowserWindowInterface* bwi) {
-  return true;
+  return {};
 }
 
 bool IsWebAppOrCustomTab(const BrowserWindowInterface* bwi) {
-  return web_app::AppBrowserController::IsWebApp(bwi);
+  return {};
 }
 
 Browser* OpenInChrome(Browser* hosted_app_browser) {
-  // Find a non-incognito browser.
-  Browser* target_browser =
-      chrome::FindTabbedBrowser(hosted_app_browser->profile(), false);
-
-  if (!target_browser) {
-    target_browser = Browser::Create(
-        Browser::CreateParams(hosted_app_browser->profile(), true));
-  }
-
-  web_app::ReparentWebContentsIntoBrowserImpl(
-      hosted_app_browser,
-      hosted_app_browser->tab_strip_model()->GetActiveWebContents(),
-      target_browser);
-  return target_browser;
+  return {};
 }
 
 bool CanViewSource(const Browser* browser) {
-  if (browser->is_type_devtools()) {
-    return false;
-  }
-
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-
-  // Disallow ViewSource if DevTools are disabled.
-  if (!DevToolsWindow::AllowDevToolsFor(browser->profile(), web_contents)) {
-    return false;
-  }
-  return web_contents->GetController().CanViewSource();
+  return {};
 }
 
 bool CanToggleCaretBrowsing(Browser* browser) {
-#if BUILDFLAG(IS_MAC)
-  // On Mac, ignore the keyboard shortcut unless web contents is focused,
-  // because the keyboard shortcut interferes with a Japenese IME when the
-  // omnibox is focused.  See https://crbug.com/1138475
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  if (!web_contents) {
-    return false;
-  }
-
-  content::RenderWidgetHostView* rwhv = web_contents->GetRenderWidgetHostView();
-  return rwhv && rwhv->HasFocus();
-#else
-  return true;
-#endif  // BUILDFLAG(IS_MAC)
+  return {};
 }
 
-void ToggleCaretBrowsing(Browser* browser) {
-  if (!CanToggleCaretBrowsing(browser)) {
-    return;
-  }
+void ToggleCaretBrowsing(Browser* browser) {}
 
-  PrefService* prefService = browser->profile()->GetPrefs();
-  bool enabled = prefService->GetBoolean(prefs::kCaretBrowsingEnabled);
-
-  if (enabled) {
-    base::RecordAction(base::UserMetricsAction(
-        "Accessibility.CaretBrowsing.DisableWithKeyboard"));
-    prefService->SetBoolean(prefs::kCaretBrowsingEnabled, false);
-    return;
-  }
-
-  // Show a confirmation dialog, unless either (1) the command-line
-  // flag was used, or (2) the user previously checked the box
-  // indicating not to ask them next time.
-  if (prefService->GetBoolean(prefs::kShowCaretBrowsingDialog) &&
-      !base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kEnableCaretBrowsing)) {
-    browser->window()->ShowCaretBrowsingDialog();
-  } else {
-    base::RecordAction(base::UserMetricsAction(
-        "Accessibility.CaretBrowsing.EnableWithKeyboard"));
-    prefService->SetBoolean(prefs::kCaretBrowsingEnabled, true);
-  }
-}
-
-void PromptToNameWindow(Browser* browser) {
-  chrome::ShowWindowNamePrompt(browser);
-}
+void PromptToNameWindow(Browser* browser) {}
 
 
 #if !defined(TOOLKIT_VIEWS)
 std::optional<int> GetKeyboardFocusedTabIndex(const Browser* browser) {
-  return std::nullopt;
+  return {};
 }
 #endif
 
-void ShowIncognitoClearBrowsingDataDialog(BrowserWindowInterface* bwi) {
-  bwi->GetBrowserForMigrationOnly()
-      ->window()
-      ->ShowIncognitoClearBrowsingDataDialog();
-}
+void ShowIncognitoClearBrowsingDataDialog(BrowserWindowInterface* bwi) {}
 
-void ShowIncognitoHistoryDisclaimerDialog(Browser* browser) {
-  browser->window()->ShowIncognitoHistoryDisclaimerDialog();
-}
+void ShowIncognitoHistoryDisclaimerDialog(Browser* browser) {}
 
 bool ShouldInterceptChromeURLNavigationInIncognito(Browser* browser,
                                                    const GURL& url) {
-  if (!browser || !browser->profile()->IsIncognitoProfile()) {
-    return false;
-  }
-
-  bool show_clear_browsing_data_dialog =
-      url == GURL(chrome::kChromeUISettingsURL)
-                 .Resolve(chrome::kClearBrowserDataSubPage);
-
-  bool show_history_disclaimer_dialog =
-      url == GURL(chrome::kChromeUIHistoryURL);
-
-  return show_clear_browsing_data_dialog || show_history_disclaimer_dialog;
+  return {};
 }
 
 void ProcessInterceptedChromeURLNavigationInIncognito(Browser* browser,
-                                                      const GURL& url) {
-  if (url == GURL(chrome::kChromeUISettingsURL)
-                 .Resolve(chrome::kClearBrowserDataSubPage)) {
-    ShowIncognitoClearBrowsingDataDialog(browser);
-  } else if (url == GURL(chrome::kChromeUIHistoryURL)) {
-    ShowIncognitoHistoryDisclaimerDialog(browser);
-  } else {
-    NOTREACHED();
-  }
-}
+                                                      const GURL& url) {}
 
-void ExecLensOverlay(Browser* browser) {
-  content::WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  CHECK(web_contents);
+void ExecLensOverlay(Browser* browser) {}
 
-  LensSearchController* const controller =
-      LensSearchController::FromTabWebContents(web_contents);
-  CHECK(controller);
-  controller->OpenLensOverlay(lens::LensOverlayInvocationSource::kAppMenu);
-  BrowserUserEducationInterface::From(browser)->NotifyNewBadgeFeatureUsed(
-      lens::features::kLensOverlay);
-}
-
-void ExecLensRegionSearch(Browser* browser) {
-#if BUILDFLAG(ENABLE_LENS_DESKTOP_GOOGLE_BRANDED_FEATURES)
-  Profile* profile = browser->profile();
-  TemplateURLService* service =
-      TemplateURLServiceFactory::GetForProfile(profile);
-  WebContents* contents = browser->tab_strip_model()->GetActiveWebContents();
-  GURL url = contents->GetController().GetLastCommittedEntry()->GetURL();
-
-  if (lens::IsRegionSearchEnabled(browser, profile, service, url)) {
-    const bool is_google_dsp = search::DefaultSearchProviderIsGoogle(profile);
-    const lens::AmbientSearchEntryPoint entry_point =
-        is_google_dsp ? lens::AmbientSearchEntryPoint::
-                            CONTEXT_MENU_SEARCH_REGION_WITH_GOOGLE_LENS
-                      : lens::AmbientSearchEntryPoint::
-                            CONTEXT_MENU_SEARCH_REGION_WITH_WEB;
-    browser->GetFeatures().lens_region_search_controller()->Start(
-        contents,
-        /*use_fullscreen_capture=*/false, is_google_dsp, entry_point);
-  }
-#endif  // BUILDFLAG(ENABLE_LENS_DESKTOP_GOOGLE_BRANDED_FEATURES)
-}
+void ExecLensRegionSearch(Browser* browser) {}
 
 }  // namespace chrome
+

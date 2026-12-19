@@ -6,84 +6,26 @@
 #include "base/functional/callback.h"
 #include "base/location.h"
 #include "base/task/single_thread_task_runner.h"
-#include "chrome/browser/browser_process.h"
-#include "chrome/browser/prefs/incognito_mode_prefs.h"
-#include "chrome/browser/profiles/nuke_profile_directory_utils.h"
-#include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_window/public/create_browser_window.h"
 
-
-namespace {
-
-BrowserWindowInterface* CreateAppBrowserWindow(
-    BrowserWindowCreateParams create_params) {
-  CHECK(create_params.type == BrowserWindowInterface::TYPE_APP ||
-        create_params.type == BrowserWindowInterface::TYPE_APP_POPUP)
-      << "Unexpected browser type with `app_name`: "
-      << static_cast<int>(create_params.type);
-  Browser::CreateParams browser_params =
-      create_params.type == BrowserWindowInterface::TYPE_APP
-          ? Browser::CreateParams::CreateForApp(
-                create_params.app_name, create_params.is_trusted_source,
-                create_params.initial_bounds, &*create_params.profile,
-                create_params.from_user_gesture)
-          : Browser::CreateParams::CreateForAppPopup(
-                create_params.app_name, create_params.is_trusted_source,
-                create_params.initial_bounds, &*create_params.profile,
-                create_params.from_user_gesture);
-
-  browser_params.initial_show_state = create_params.initial_show_state;
-
-  return Browser::Create(browser_params);
-}
-
-
-}  // namespace
+// vimbrowser: Chrome-style browser windows are never created; the embedder
+// (CEF client) owns every window and tab. Callers that check the creation
+// status first bail out; the rest get nullptr.
 
 BrowserWindowInterface* CreateBrowserWindow(
     BrowserWindowCreateParams create_params) {
-  CHECK_EQ(BrowserWindowInterface::CreationStatus::kOk,
-           GetBrowserWindowCreationStatusForProfile(*create_params.profile));
-
-  if (!create_params.app_name.empty()) {
-    return CreateAppBrowserWindow(std::move(create_params));
-  }
-
-  Browser::CreateParams browser_params(create_params.type,
-                                       &*create_params.profile,
-                                       create_params.from_user_gesture);
-  browser_params.trusted_source = create_params.is_trusted_source;
-  browser_params.initial_bounds = std::move(create_params.initial_bounds);
-  browser_params.initial_show_state = create_params.initial_show_state;
-
-  return Browser::Create(browser_params);
+  return nullptr;
 }
 
 void CreateBrowserWindow(
     BrowserWindowCreateParams create_params,
     base::OnceCallback<void(BrowserWindowInterface*)> callback) {
-  auto* browser_window = CreateBrowserWindow(std::move(create_params));
-
-  // Although browser window creation is synchronous on non-Android platforms,
-  // we still invoke the callback asynchronously, but on the same thread as the
-  // caller, to maintain the asynchronous behavior across all platforms.
+  // Keep the asynchronous behavior callers expect.
   base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-      FROM_HERE, base::BindOnce(std::move(callback), browser_window));
+      FROM_HERE, base::BindOnce(std::move(callback), nullptr));
 }
 
 BrowserWindowInterface::CreationStatus GetBrowserWindowCreationStatusForProfile(
     Profile& profile) {
-  if (!g_browser_process || g_browser_process->IsShuttingDown()) {
-    return BrowserWindowInterface::CreationStatus::kErrorShuttingDown;
-  }
-
-  if (!IncognitoModePrefs::CanOpenBrowser(&profile) ||
-      !profile.AllowsBrowserWindows() ||
-      IsProfileDirectoryMarkedForDeletion(profile.GetPath())) {
-    return BrowserWindowInterface::CreationStatus::kErrorProfileUnsuitable;
-  }
-
-
-  return BrowserWindowInterface::CreationStatus::kOk;
+  return BrowserWindowInterface::CreationStatus::kErrorProfileUnsuitable;
 }

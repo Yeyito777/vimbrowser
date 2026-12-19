@@ -21,42 +21,12 @@
 namespace customize_chrome {
 
 bool IsWallpaperSearchEnabledForProfile(Profile* profile) {
-  OptimizationGuideKeyedService* optimization_guide_keyed_service =
-      OptimizationGuideKeyedServiceFactory::GetForProfile(profile);
-  return IsEnUSLocaleOnlyFeatureEnabled(
-             ntp_features::kCustomizeChromeWallpaperSearch) &&
-         base::FeatureList::IsEnabled(
-             optimization_guide::features::kOptimizationGuideModelExecution) &&
-         (optimization_guide_keyed_service &&
-          optimization_guide_keyed_service
-              ->ShouldFeatureBeCurrentlyEnabledForUser(
-                  optimization_guide::UserVisibleFeatureKey::kWallpaperSearch));
+  return {};
 }
 
 // TODO(crbug.com/415116961): Add unit tests for this function.
 void MaybeDisableExtensionOverridingNtp(
-    content::BrowserContext* browser_context) {
-  if (!base::FeatureList::IsEnabled(ntp_features::kNtpFooter)) {
-    return;
-  }
-
-  // Ensure that the extension service has not already shut down.
-  if (!extensions::ExtensionSystem::Get(browser_context)->extension_service()) {
-    return;
-  }
-
-  extensions::ExtensionId extension_id;
-  while (const extensions::Extension* current_extension =
-             extensions::GetExtensionOverridingNewTabPage(browser_context)) {
-    if (!current_extension || extension_id == current_extension->id()) {
-      return;
-    }
-
-    extension_id = current_extension->id();
-    extensions::ExtensionRegistrar::Get(browser_context)
-        ->DisableExtension(extension_id,
-                           {extensions::disable_reason::DISABLE_USER_ACTION});
-  }
-}
+    content::BrowserContext* browser_context) {}
 
 }  // namespace customize_chrome
+

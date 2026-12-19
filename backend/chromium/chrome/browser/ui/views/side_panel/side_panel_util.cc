@@ -30,80 +30,20 @@
 #include "ui/accessibility/accessibility_features.h"
 #include "ui/actions/actions.h"
 
-namespace {
-
-}  // namespace
+// vimbrowser: gutted (anonymous-namespace helpers dropped).
 
 // static
 void SidePanelUtil::PopulateGlobalEntries(Browser* browser,
-                                          SidePanelRegistry* window_registry) {
-  // Add reading list.
-  browser->browser_window_features()
-      ->reading_list_side_panel_coordinator()
-      ->CreateAndRegisterEntry(window_registry);
-
-  // Add bookmarks.
-  browser->browser_window_features()
-      ->bookmarks_side_panel_coordinator()
-      ->CreateAndRegisterEntry(window_registry);
-
-  if (webui_browser::IsWebUIBrowserEnabled()) {
-    // TODO(webium): Consider supporting additional side panels beyond reading
-    // list and bookmarks.
-    return;
-  }
-
-  // Add history clusters.
-  if (HistoryClustersSidePanelCoordinator::IsSupported(browser->profile()) &&
-      !HistorySidePanelCoordinator::IsSupported()) {
-    browser->GetFeatures()
-        .history_clusters_side_panel_coordinator()
-        ->CreateAndRegisterEntry(window_registry);
-  }
-
-  // Add history.
-  if (HistorySidePanelCoordinator::IsSupported()) {
-    browser->browser_window_features()
-        ->history_side_panel_coordinator()
-        ->CreateAndRegisterEntry(window_registry);
-  }
-
-  // Add comments.
-  if (CommentsSidePanelCoordinator::IsSupported()) {
-    browser->browser_window_features()
-        ->comments_side_panel_coordinator()
-        ->CreateAndRegisterEntry(window_registry);
-  }
-}
+                                          SidePanelRegistry* window_registry) {}
 
 SidePanelContentProxy* SidePanelUtil::GetSidePanelContentProxy(
     views::View* content_view) {
-  if (!content_view->GetProperty(kSidePanelContentProxyKey)) {
-    content_view->SetProperty(
-        kSidePanelContentProxyKey,
-        std::make_unique<SidePanelContentProxy>(true).release());
-  }
-  return content_view->GetProperty(kSidePanelContentProxyKey);
+  return {};
 }
 
 actions::ActionItem* SidePanelUtil::GetActionItem(
     Browser* browser,
     SidePanelEntry::Key entry_key) {
-  BrowserActions* const browser_actions = browser->browser_actions();
-  if (entry_key.id() == SidePanelEntryId::kExtension) {
-    std::optional<actions::ActionId> extension_action_id =
-        actions::ActionIdMap::StringToActionId(entry_key.ToString());
-    CHECK(extension_action_id.has_value());
-    actions::ActionItem* const action_item =
-        actions::ActionManager::Get().FindAction(
-            extension_action_id.value(), browser_actions->root_action_item());
-    CHECK(action_item);
-    return action_item;
-  }
-
-  std::optional<actions::ActionId> action_id =
-      SidePanelEntryIdToActionId(entry_key.id());
-  CHECK(action_id.has_value());
-  return actions::ActionManager::Get().FindAction(
-      action_id.value(), browser_actions->root_action_item());
+  return {};
 }
+

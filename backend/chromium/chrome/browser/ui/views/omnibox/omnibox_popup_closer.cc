@@ -15,64 +15,17 @@
 
 namespace omnibox {
 
-namespace {
+// vimbrowser: gutted (anonymous-namespace helpers dropped).
 
-std::string CloseReasonToString(omnibox::PopupCloseReason reason) {
-  switch (reason) {
-    case omnibox::PopupCloseReason::kBlur:
-      return "kBlur";
-    case omnibox::PopupCloseReason::kBrowserWidgetMoved:
-      return "kBrowserWidgetMoved";
-    case omnibox::PopupCloseReason::kEscapeKeyPressed:
-      return "kEscapeKeyPressed";
-    case omnibox::PopupCloseReason::kLocationIconDragged:
-      return "kLocationIconDragged";
-    case omnibox::PopupCloseReason::kMouseClickOutside:
-      return "kMouseClickOutside";
-    case omnibox::PopupCloseReason::kRevertAll:
-      return "kRevertAll";
-    case omnibox::PopupCloseReason::kTextDrag:
-      return "kTextDrag";
-    case omnibox::PopupCloseReason::kCrash:
-      return "kCrash";
-    case omnibox::PopupCloseReason::kOther:
-      return "kOther";
-  }
+// vimbrowser: gutted (OmniboxPopupCloser::OmniboxPopupCloser is never constructed).
+
+OmniboxPopupCloser::~OmniboxPopupCloser() {
+  NOTREACHED();
 }
 
-}  // namespace
+void OmniboxPopupCloser::OnMouseEvent(ui::MouseEvent* event) {}
 
-OmniboxPopupCloser::OmniboxPopupCloser(BrowserView* browser_view)
-    : browser_view_(browser_view) {
-  // Observe UI events on `BrowserView`.
-  browser_view_observation_.Observe(browser_view_);
-}
-
-OmniboxPopupCloser::~OmniboxPopupCloser() = default;
-
-void OmniboxPopupCloser::OnMouseEvent(ui::MouseEvent* event) {
-  // Close the omnibox popup if the click is outside the omnibox view.
-  if (browser_view_->browser() &&
-      !browser_view_->browser()->is_delete_scheduled()) {
-    LocationBar* location_bar = browser_view_->GetLocationBar();
-    CHECK(location_bar);
-    if (location_bar->ShouldCloseOmniboxPopup(event)) {
-      CloseWithReason(PopupCloseReason::kMouseClickOutside);
-    }
-  }
-}
-
-void OmniboxPopupCloser::CloseWithReason(PopupCloseReason reason) {
-  VLOG(1) << "Closing omnibox popup with reason: "
-          << CloseReasonToString(reason);
-  auto* location_bar = browser_view_->GetLocationBar();
-  // Clearing the autocomplete results closes the popup.
-  location_bar->GetOmniboxController()->StopAutocomplete(
-      /*clear_result=*/true);
-  // Reset focus ring for the AIM button if it was set.
-  if (auto* omnibox_view = location_bar->GetOmniboxView()) {
-    omnibox_view->ApplyFocusRingToAimButton(false);
-  }
-}
+void OmniboxPopupCloser::CloseWithReason(PopupCloseReason reason) {}
 
 }  // namespace omnibox
+

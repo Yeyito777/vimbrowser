@@ -12,43 +12,7 @@
 namespace tabs {
 
 void RecordVerticalTabStripModeChanged(bool is_vertical,
-                                       VerticalTabStripEntryPoint entry_point) {
-  if (is_vertical) {
-    base::UmaHistogramEnumeration("TabStrip.Vertical.EnteredMode", entry_point);
-  } else {
-    base::UmaHistogramEnumeration("TabStrip.Horizontal.EnteredMode",
-                                  entry_point);
-  }
-
-  switch (entry_point) {
-    case VerticalTabStripEntryPoint::kAppMenu:
-      base::RecordAction(base::UserMetricsAction(
-          is_vertical ? "SwitchToVerticalTabStrip_FromAppMenu"
-                      : "SwitchToHorizontalTabStrip_FromAppMenu"));
-      break;
-    case VerticalTabStripEntryPoint::kSettings:
-      base::RecordAction(base::UserMetricsAction(
-          is_vertical ? "SwitchToVerticalTabStrip_FromSettings"
-                      : "SwitchToHorizontalTabStrip_FromSettings"));
-      break;
-    case VerticalTabStripEntryPoint::kSystemContextMenu:
-      base::RecordAction(base::UserMetricsAction(
-          is_vertical ? "SwitchToVerticalTabStrip_FromSystemContextMenu"
-                      : "SwitchToHorizontalTabStrip_FromSystemContextMenu"));
-      break;
-    case VerticalTabStripEntryPoint::kTabContextMenu:
-      base::RecordAction(base::UserMetricsAction(
-          is_vertical ? "SwitchToVerticalTabStrip_FromTabContextMenu"
-                      : "SwitchToHorizontalTabStrip_FromTabContextMenu"));
-      break;
-    case VerticalTabStripEntryPoint::kMacViewMenu:
-      base::RecordAction(base::UserMetricsAction(
-          is_vertical ? "SwitchToVerticalTabStrip_FromMacMenu"
-                      : "SwitchToHorizontalTabStrip_FromMacMenu"));
-      break;
-    default:
-      NOTREACHED();
-  }
-}
+                                       VerticalTabStripEntryPoint entry_point) {}
 
 }  // namespace tabs
+

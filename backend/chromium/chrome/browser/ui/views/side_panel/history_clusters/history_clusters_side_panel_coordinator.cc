@@ -43,122 +43,32 @@ BEGIN_TEMPLATE_METADATA(SidePanelWebUIViewT_HistoryClustersSidePanelUI,
                         SidePanelWebUIViewT)
 END_METADATA
 
-HistoryClustersSidePanelCoordinator::HistoryClustersSidePanelCoordinator(
-    BrowserWindowInterface* browser,
-    Profile* profile)
-    : browser_(CHECK_DEREF(browser)), profile_(CHECK_DEREF(profile)) {
-  pref_change_registrar_.Init(profile_->GetPrefs());
-  base::RepeatingClosure callback(base::BindRepeating(
-      &HistoryClustersSidePanelCoordinator::OnHistoryClustersPreferenceChanged,
-      base::Unretained(this)));
-  pref_change_registrar_.Add(history_clusters::prefs::kVisible, callback);
-}
+// vimbrowser: gutted (HistoryClustersSidePanelCoordinator::HistoryClustersSidePanelCoordinator is never constructed).
 
 HistoryClustersSidePanelCoordinator::~HistoryClustersSidePanelCoordinator() =
     default;
 
 // static
 bool HistoryClustersSidePanelCoordinator::IsSupported(Profile* profile) {
-  return side_panel::history_clusters::
-      IsHistoryClustersSidePanelSupportedForProfile(profile);
+  return {};
 }
 
 void HistoryClustersSidePanelCoordinator::CreateAndRegisterEntry(
-    SidePanelRegistry* global_registry) {
-  global_registry->Register(std::make_unique<SidePanelEntry>(
-      SidePanelEntry::Key(SidePanelEntry::Id::kHistoryClusters),
-      base::BindRepeating(
-          &HistoryClustersSidePanelCoordinator::CreateHistoryClustersWebView,
-          base::Unretained(this)),
-      base::BindRepeating(
-          &HistoryClustersSidePanelCoordinator::GetOpenInNewTabURL,
-          base::Unretained(this)),
-      /*more_info_callback=*/base::NullCallback(),
-      /*default_content_width_callback=*/base::NullCallback()));
-}
+    SidePanelRegistry* global_registry) {}
 
 std::unique_ptr<views::View>
 HistoryClustersSidePanelCoordinator::CreateHistoryClustersWebView(
     SidePanelEntryScope& scope) {
-  // Construct our URL including our initial query. Other ways of passing the
-  // initial query to the WebUI interface are mostly all racy.
-  const std::string query_string = base::StringPrintf(
-      "initial_query=%s",
-      base::EscapeQueryParamValue(initial_query_, /*use_plus=*/false));
-
-  // Side Panel WebViews created from the omnibox have a non-empty query, and
-  // ones created from the toolbar have an empty query.
-  const auto created_from_omnibox = !initial_query_.empty();
-
-  // Clear the initial query, because this is a singleton, and we want to
-  // "consume" the initial query after we create a side panel with it.
-  initial_query_.clear();
-
-  GURL::Replacements replacements;
-  replacements.SetQueryStr(query_string);
-  const GURL url = GURL(chrome::kChromeUIHistoryClustersSidePanelURL)
-                       .ReplaceComponents(replacements);
-
-  auto side_panel_ui =
-      std::make_unique<SidePanelWebUIViewT<HistoryClustersSidePanelUI>>(
-          scope, base::RepeatingClosure(), base::RepeatingClosure(),
-          std::make_unique<WebUIContentsWrapperT<HistoryClustersSidePanelUI>>(
-              url, profile(), IDS_HISTORY_TITLE,
-              /*esc_closes_ui=*/false));
-  history_clusters_ui_ =
-      side_panel_ui->contents_wrapper()->GetWebUIController()->GetWeakPtr();
-  history_clusters_ui_->SetBrowserWindowInterface(&browser_.get());
-  history_clusters_ui_->set_metrics_initial_state(
-      created_from_omnibox
-          ? history_clusters::HistoryClustersInitialState::kSidePanelFromOmnibox
-          : history_clusters::HistoryClustersInitialState::
-                kSidePanelFromToolbarButton);
-
-  return side_panel_ui;
+  return {};
 }
 
-void HistoryClustersSidePanelCoordinator::OnHistoryClustersPreferenceChanged() {
-  auto* const global_registry = SidePanelRegistry::From(&browser_.get());
-  if (IsSupported(profile())) {
-    CreateAndRegisterEntry(global_registry);
-  } else {
-    global_registry->Deregister(
-        SidePanelEntry::Key(SidePanelEntry::Id::kHistoryClusters));
-  }
-}
+void HistoryClustersSidePanelCoordinator::OnHistoryClustersPreferenceChanged() {}
 
 bool HistoryClustersSidePanelCoordinator::Show(const std::string& query) {
-  // The history clusters side panel entry may be registered / deregistered in
-  // `OnHistoryClustersPreferenceChanged()` depending on profile policies and
-  // prefs, and thus the registry must be checked before attempting to show the
-  // side panel.
-  SidePanelRegistry* const global_registry =
-      SidePanelRegistry::From(&browser_.get());
-  if (!global_registry || !global_registry->GetEntryForKey(SidePanelEntry::Key(
-                              SidePanelEntry::Id::kHistoryClusters))) {
-    return false;
-  }
-
-  if (history_clusters_ui_) {
-    history_clusters_ui_->SetQuery(query);
-  } else {
-    // If the WebUI hasn't been created yet, store it in a member, so that when
-    // it is created (by a different callsite) it receives the initial query.
-    initial_query_ = query;
-  }
-
-  browser_->GetFeatures().side_panel_ui()->Show(
-      SidePanelEntry::Id::kHistoryClusters);
-
-  return true;
+  return {};
 }
 
 GURL HistoryClustersSidePanelCoordinator::GetOpenInNewTabURL() const {
-  std::string query;
-  if (history_clusters_ui_) {
-    query = history_clusters_ui_->GetLastQueryIssued();
-  }
-
-  return query.empty() ? GURL(history_clusters::GetChromeUIHistoryClustersURL())
-                       : history_clusters::GetFullJourneysUrlForQuery(query);
+  return {};
 }
+

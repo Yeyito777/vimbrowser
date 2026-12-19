@@ -53,17 +53,7 @@
 #include "ui/views/widget/widget.h"
 #include "url/gurl.h"
 
-namespace {
-
-constexpr int kAttentionIndicatorRadius = 3;
-constexpr int kLoadingAnimationStrokeWidthDp = 2;
-
-bool NetworkStateIsAnimated(TabNetworkState network_state) {
-  return network_state != TabNetworkState::kNone &&
-         network_state != TabNetworkState::kError;
-}
-
-}  // namespace
+// vimbrowser: gutted (anonymous-namespace helpers dropped).
 
 DEFINE_CUSTOM_ELEMENT_EVENT_TYPE(kDiscardAnimationFinishes);
 
@@ -94,505 +84,95 @@ class TabIcon::CrashAnimation : public gfx::LinearAnimation,
   raw_ptr<TabIcon> target_;
 };
 
-TabIcon::TabIcon()
-    : AnimationDelegateViews(this),
-      clock_(base::DefaultTickClock::GetInstance()),
-      favicon_size_animation_(this),
-      tab_discard_animation_(this) {
-  SetCanProcessEventsWithinSubtree(false);
+// vimbrowser: gutted (TabIcon::TabIcon is never constructed).
 
-  // Add padding to avoid clipping the attention indicator and the increased
-  // discard ring radius. Padding must be symmetric on each side so that
-  // elements will anchor to the center of the favicon.
-  SetBorder(views::CreateEmptyBorder(kAttentionIndicatorRadius));
-
-  const int preferred_width = gfx::kFaviconSize + GetInsets().width();
-  SetPreferredSize(gfx::Size(preferred_width, preferred_width));
-
-  // Initial state (before any data) should not be animating.
-  DCHECK(!GetShowingLoadingAnimation());
-
-  SetProperty(views::kElementIdentifierKey, kTabIconElementId);
-
-  local_state_registrar_.Init(g_browser_process->local_state());
-  local_state_registrar_.Add(
-      performance_manager::user_tuning::prefs::kDiscardRingTreatmentEnabled,
-      base::BindRepeating(&TabIcon::OnDiscardRingTreatmentEnabledChanged,
-                          base::Unretained(this)));
-  OnDiscardRingTreatmentEnabledChanged();
+TabIcon::~TabIcon() {
+  NOTREACHED();
 }
 
-TabIcon::~TabIcon() = default;
+void TabIcon::SetData(const tabs::TabData& data) {}
 
-void TabIcon::SetData(const tabs::TabData& data) {
-  const bool was_showing_load = GetShowingLoadingAnimation();
+void TabIcon::SetActiveState(bool is_active) {}
 
-  inhibit_loading_animation_ = data.should_hide_throbber;
-  is_monochrome_favicon_ = data.is_monochrome_favicon;
-  SetIcon(data.favicon, data.should_themify_favicon);
-  SetNetworkState(data.network_state);
-  SetCrashed(data.is_crashed);
-  SetDiscarded(data.should_show_discard_status);
-  has_tab_data_ = true;
-
-  const bool showing_load = GetShowingLoadingAnimation();
-
-  RefreshLayer();
-
-  if (was_showing_load && !showing_load) {
-    // Loading animation transitioning from on to off.
-    loading_animation_start_time_ = base::TimeTicks();
-    SchedulePaint();
-  } else if (!was_showing_load && showing_load) {
-    // Loading animation transitioning from off to on. The animation painting
-    // function will lazily initialize the data.
-    SchedulePaint();
-  }
-}
-
-void TabIcon::SetActiveState(bool is_active) {
-  if (is_active_tab_ != is_active) {
-    is_active_tab_ = is_active;
-    UpdateThemedFavicon();
-  }
-}
-
-void TabIcon::SetAttention(AttentionType type, bool enabled) {
-  int previous_attention_type = attention_types_;
-  if (enabled) {
-    attention_types_ |= static_cast<int>(type);
-  } else {
-    attention_types_ &= ~static_cast<int>(type);
-  }
-
-  if (attention_types_ != previous_attention_type) {
-    SchedulePaint();
-  }
-}
+void TabIcon::SetAttention(AttentionType type, bool enabled) {}
 
 bool TabIcon::GetShowingLoadingAnimation() const {
-  if (inhibit_loading_animation_) {
-    return false;
-  }
-
-  return NetworkStateIsAnimated(network_state_);
+  return {};
 }
 
 bool TabIcon::GetShowingAttentionIndicator() const {
-  return attention_types_ > 0;
+  return {};
 }
 
 bool TabIcon::GetShowingDiscardIndicator() const {
-  return was_discard_indicator_shown_;
+  return {};
 }
 
-void TabIcon::SetCanPaintToLayer(bool can_paint_to_layer) {
-  if (can_paint_to_layer == can_paint_to_layer_) {
-    return;
-  }
-  can_paint_to_layer_ = can_paint_to_layer;
-  RefreshLayer();
-}
+void TabIcon::SetCanPaintToLayer(bool can_paint_to_layer) {}
 
-void TabIcon::StepLoadingAnimation(const base::TimeDelta& elapsed_time) {
-  if (GetShowingLoadingAnimation()) {
-    SchedulePaint();
-  }
-}
+void TabIcon::StepLoadingAnimation(const base::TimeDelta& elapsed_time) {}
 
-void TabIcon::ResizeDiscardIndicatorRadiusForWidth(int width) {
-  increased_discard_indicator_radius_ =
-      width >= gfx::kFaviconSize + 2 * kIncreasedDiscardIndicatorRadiusDp
-          ? kIncreasedDiscardIndicatorRadiusDp
-          : 0;
-}
+void TabIcon::ResizeDiscardIndicatorRadiusForWidth(int width) {}
 
-void TabIcon::OnDiscardRingTreatmentEnabledChanged() {
-  discard_ring_treatment_enabled_ =
-      g_browser_process->local_state()->GetBoolean(
-          performance_manager::user_tuning::prefs::
-              kDiscardRingTreatmentEnabled);
-  bool show_discard_indicator =
-      is_discarded_ && discard_ring_treatment_enabled_;
-  if (was_discard_indicator_shown_ != show_discard_indicator) {
-    was_discard_indicator_shown_ = show_discard_indicator;
+void TabIcon::OnDiscardRingTreatmentEnabledChanged() {}
 
-    // Directly set animations to their end states and do not animate.
-    if (show_discard_indicator) {
-      tab_discard_animation_.SetCurrentValue(1);
-      favicon_size_animation_.Reset(0);
-    } else {
-      tab_discard_animation_.SetCurrentValue(0);
-      favicon_size_animation_.Reset(1);
-    }
-    SchedulePaint();
-  }
-}
-
-void TabIcon::OnPaint(gfx::Canvas* canvas) {
-  // Compute the bounds adjusted for the hiding fraction.
-  gfx::Rect contents_bounds = GetContentsBounds();
-
-  if (contents_bounds.IsEmpty()) {
-    return;
-  }
-
-  gfx::Rect icon_bounds(
-      GetMirroredXWithWidthInView(contents_bounds.x(), gfx::kFaviconSize),
-      contents_bounds.y() +
-          static_cast<int>(contents_bounds.height() * hiding_fraction_),
-      std::min(gfx::kFaviconSize, contents_bounds.width()),
-      std::min(gfx::kFaviconSize, contents_bounds.height()));
-
-  // Don't paint the attention indicator during the loading animation.
-  if (!GetShowingLoadingAnimation() && GetShowingAttentionIndicator() &&
-      !should_display_crashed_favicon_) {
-    PaintAttentionIndicatorAndIcon(canvas, GetIconToPaint(), icon_bounds);
-  } else if (was_discard_indicator_shown_) {
-    PaintDiscardRingAndIcon(canvas, GetIconToPaint(), icon_bounds);
-  } else {
-    MaybePaintFavicon(canvas, GetIconToPaint(), icon_bounds);
-  }
-
-  if (GetShowingLoadingAnimation()) {
-    PaintLoadingAnimation(canvas, icon_bounds);
-  }
-}
+void TabIcon::OnPaint(gfx::Canvas* canvas) {}
 
 views::PaintInfo::ScaleType TabIcon::GetPaintScaleType() const {
-  return views::PaintInfo::ScaleType::kUniformScaling;
+  return {};
 }
 
-void TabIcon::OnThemeChanged() {
-  views::View::OnThemeChanged();
-  crashed_icon_ = gfx::ImageSkia();  // Force recomputation if crashed.
-  UpdateThemedFavicon();
-}
+void TabIcon::OnThemeChanged() {}
 
-void TabIcon::AnimationProgressed(const gfx::Animation* animation) {
-  SchedulePaint();
-}
+void TabIcon::AnimationProgressed(const gfx::Animation* animation) {}
 
-void TabIcon::AnimationEnded(const gfx::Animation* animation) {
-  RefreshLayer();
-  SchedulePaint();
-}
+void TabIcon::AnimationEnded(const gfx::Animation* animation) {}
 
 void TabIcon::PaintAttentionIndicatorAndIcon(gfx::Canvas* canvas,
                                              const gfx::ImageSkia& icon,
-                                             const gfx::Rect& bounds) {
-  TRACE_EVENT0("views", "TabIcon::PaintAttentionIndicatorAndIcon");
-
-  gfx::Point circle_center(
-      bounds.x() + (base::i18n::IsRTL() ? 0 : gfx::kFaviconSize),
-      bounds.y() + gfx::kFaviconSize);
-
-  // The attention indicator consists of two parts:
-  // . a clear (totally transparent) part over the bottom right (or left in rtl)
-  //   of the favicon. This is done by drawing the favicon to a layer, then
-  //   drawing the clear part on top of the favicon.
-  // . a circle in the bottom right (or left in rtl) of the favicon.
-  if (!icon.isNull()) {
-    canvas->SaveLayerAlpha(0xff);
-    canvas->DrawImageInt(icon, 0, 0, bounds.width(), bounds.height(),
-                         bounds.x(), bounds.y(), bounds.width(),
-                         bounds.height(), false);
-    cc::PaintFlags clear_flags;
-    clear_flags.setAntiAlias(true);
-    clear_flags.setBlendMode(SkBlendMode::kClear);
-    const float kIndicatorCropRadius = 4.5f;
-    canvas->DrawCircle(circle_center, kIndicatorCropRadius, clear_flags);
-    canvas->Restore();
-  }
-
-  // Draws the actual attention indicator.
-  cc::PaintFlags indicator_flags;
-  indicator_flags.setColor(views::GetCascadingAccentColor(this));
-  indicator_flags.setAntiAlias(true);
-  canvas->DrawCircle(circle_center, kAttentionIndicatorRadius, indicator_flags);
-}
+                                             const gfx::Rect& bounds) {}
 
 void TabIcon::PaintDiscardRingAndIcon(gfx::Canvas* canvas,
                                       const gfx::ImageSkia& icon,
-                                      const gfx::Rect& icon_bounds) {
-  // Fades in the discard ring and smaller favicon
-  MaybePaintFavicon(canvas, icon, icon_bounds);
+                                      const gfx::Rect& icon_bounds) {}
 
-  // Increase the bounds of the discard ring beyond the icon bounds if there is
-  // enough space in the tab. This is safe because in the constructor, we have
-  // already added insets so that the larger discard ring can expand into them
-  // and won't be clipped, and the icon bounds will be inside those insets.
-  gfx::Rect discard_ring_bounds = icon_bounds;
-  discard_ring_bounds.Outset(increased_discard_indicator_radius_);
-
-  const ui::ColorProvider* color_provider = GetColorProvider();
-  const views::Widget* widget = GetWidget();
-  SkColor ring_color =
-      color_provider->GetColor(widget && widget->ShouldPaintAsActive()
-                                   ? kColorTabDiscardRingFrameActive
-                                   : kColorTabDiscardRingFrameInactive);
-
-  // Painting Discard Ring
-  PaintRingDottedPath(
-      canvas, discard_ring_bounds, ring_color,
-      /*opacity_ratio=*/tab_discard_animation_.GetCurrentValue());
-}
-
-void TabIcon::PaintLoadingAnimation(gfx::Canvas* canvas, gfx::Rect bounds) {
-  TRACE_EVENT0("views", "TabIcon::PaintLoadingAnimation");
-
-  const SkColor spinning_color = views::GetCascadingAccentColor(this);
-  const base::TimeTicks current_time = clock_->NowTicks();
-  if (loading_animation_start_time_.is_null()) {
-    loading_animation_start_time_ = current_time;
-  }
-
-  gfx::PaintThrobberSpinningWithSweepEasedIn(
-      canvas, bounds, spinning_color,
-      current_time - loading_animation_start_time_,
-      kLoadingAnimationStrokeWidthDp);
-}
+void TabIcon::PaintLoadingAnimation(gfx::Canvas* canvas, gfx::Rect bounds) {}
 
 gfx::ImageSkia TabIcon::GetIconToPaint() {
-  CHECK(GetWidget());
-  if (should_display_crashed_favicon_) {
-    if (crashed_icon_.isNull()) {
-      // Lazily create a themed sad tab icon.
-      ui::ResourceBundle& rb = ui::ResourceBundle::GetSharedInstance();
-      crashed_icon_ =
-          ThemeFavicon(*rb.GetImageSkiaNamed(IDR_CRASH_SAD_FAVICON));
-    }
-    return crashed_icon_;
-  }
-
-  return themed_favicon_.isNull() ? favicon_.Rasterize(GetColorProvider())
-                                  : themed_favicon_;
+  return {};
 }
 
 void TabIcon::MaybePaintFavicon(gfx::Canvas* canvas,
                                 const gfx::ImageSkia& icon,
-                                const gfx::Rect& bounds) {
-  TRACE_EVENT0("views", "TabIcon::MaybePaintFavicon");
-
-  if (icon.isNull()) {
-    return;
-  }
-
-  if (GetShowingLoadingAnimation()) {
-    // Never paint the favicon during the waiting animation.
-    if (network_state_ == TabNetworkState::kWaiting) {
-      return;
-    }
-    // Don't paint the default favicon while we're still loading.
-    if (!GetNonDefaultFavicon()) {
-      return;
-    }
-  }
-
-  std::unique_ptr<gfx::ScopedCanvas> scoped_canvas;
-
-  if (GetShowingLoadingAnimation() || favicon_size_animation_.is_animating() ||
-      was_discard_indicator_shown_) {
-    scoped_canvas = std::make_unique<gfx::ScopedCanvas>(canvas);
-    // The favicon is initially inset with the width of the loading-animation
-    // stroke + an additional dp to create some visual separation.
-    const float kInitialFaviconInsetDp = 1 + kLoadingAnimationStrokeWidthDp;
-    const float kInitialFaviconDiameterDp =
-        gfx::kFaviconSize - 2 * kInitialFaviconInsetDp +
-        (was_discard_indicator_shown_ ? 2 * increased_discard_indicator_radius_
-                                      : 0);
-    // This a full outset circle of the favicon square. The animation ends with
-    // the entire favicon shown.
-    const float kFinalFaviconDiameterDp = sqrt(2) * gfx::kFaviconSize;
-
-    SkScalar diameter = kInitialFaviconDiameterDp;
-    if (was_discard_indicator_shown_ ||
-        favicon_size_animation_.is_animating()) {
-      // Animate the icon based on the favicon size animation.
-      diameter = gfx::Tween::FloatValueBetween(
-          gfx::Tween::CalculateValue(gfx::Tween::EASE_IN,
-                                     favicon_size_animation_.GetCurrentValue()),
-          kInitialFaviconDiameterDp, kFinalFaviconDiameterDp);
-    }
-    gfx::PointF center = gfx::RectF(bounds).CenterPoint();
-    const SkPath path = SkPath::Circle(center.x(), center.y(), diameter / 2);
-    canvas->ClipPath(path, true);
-    // This scales and offsets painting so that the drawn favicon is downscaled
-    // to fit in the cropping area.
-    const float offset =
-        (gfx::kFaviconSize -
-         std::min(diameter, SkFloatToScalar(gfx::kFaviconSize))) /
-        2;
-    const float scale = std::min(diameter, SkFloatToScalar(gfx::kFaviconSize)) /
-                        gfx::kFaviconSize;
-    // Translating to/from bounds offset is done to scale around the center
-    // point. This fixes RTL issues where bounds.x() is non-zero. See
-    // https://crbug.com/1147408
-    canvas->Translate(gfx::Vector2d(bounds.x(), bounds.y()));
-    canvas->Translate(gfx::Vector2d(offset, offset));
-    canvas->Scale(scale, scale);
-    canvas->Translate(gfx::Vector2d(-bounds.x(), -bounds.y()));
-  }
-
-  canvas->DrawImageInt(icon, 0, 0, bounds.width(), bounds.height(), bounds.x(),
-                       bounds.y(), bounds.width(), bounds.height(),
-                       /*filter=*/true);
-
-  // Emits a custom event when the favicon finishes shrinking and the discard
-  // ring gets painted
-  if (favicon_size_animation_.GetCurrentValue() == 0.0 &&
-      tab_discard_animation_.GetCurrentValue() == 1.0) {
-    views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
-        kDiscardAnimationFinishes, this);
-  }
-}
+                                const gfx::Rect& bounds) {}
 
 bool TabIcon::GetNonDefaultFavicon() const {
-  const auto default_favicon =
-      favicon::GetDefaultFaviconModel(kColorTabBackgroundActiveFrameActive);
-  return !favicon_.IsEmpty() && favicon_ != default_favicon;
+  return {};
 }
 
-void TabIcon::SetIcon(const ui::ImageModel& icon, bool should_themify_favicon) {
-  // Detect when updating to the same icon. This avoids re-theming and
-  // re-painting.
-  if (favicon_ == icon) {
-    return;
-  }
+void TabIcon::SetIcon(const ui::ImageModel& icon, bool should_themify_favicon) {}
 
-  favicon_ = icon;
-  should_themify_favicon_ = should_themify_favicon;
-  UpdateThemedFavicon();
-}
+void TabIcon::SetDiscarded(bool discarded) {}
 
-void TabIcon::SetDiscarded(bool discarded) {
-  is_discarded_ = discarded;
-  bool show_discard_indicator =
-      is_discarded_ && discard_ring_treatment_enabled_;
-  if (was_discard_indicator_shown_ != show_discard_indicator) {
-    was_discard_indicator_shown_ = show_discard_indicator;
-    favicon_size_animation_.SetSlideDuration(
-        gfx::Animation::RichAnimationDuration(base::Milliseconds(250)));
-    if (show_discard_indicator) {
-      tab_discard_animation_.SetDuration(
-          gfx::Animation::RichAnimationDuration(base::Seconds(1)));
-      tab_discard_animation_.Start();
-      favicon_size_animation_.Hide();
+void TabIcon::SetNetworkState(TabNetworkState network_state) {}
 
-      // Potentially show an IPH if a tab was discarded.
-      Browser* browser = chrome::FindBrowserWithUiElementContext(
-          views::ElementTrackerViews::GetInstance()->GetContextForView(this));
-      BrowserUserEducationInterface::From(browser)->MaybeShowFeaturePromo(
-          feature_engagement::kIPHDiscardRingFeature);
-    } else {
-      tab_discard_animation_.Stop();
-      favicon_size_animation_.Show();
-    }
-  }
-}
-
-void TabIcon::SetNetworkState(TabNetworkState network_state) {
-  const bool was_animated = NetworkStateIsAnimated(network_state_);
-  network_state_ = network_state;
-  const bool is_animated = NetworkStateIsAnimated(network_state_);
-  if (was_animated != is_animated) {
-    favicon_size_animation_.SetSlideDuration(
-        gfx::Animation::RichAnimationDuration(base::Milliseconds(250)));
-    if (was_animated && GetNonDefaultFavicon()) {
-      favicon_size_animation_.Show();
-    } else {
-      favicon_size_animation_.Hide();
-    }
-  }
-}
-
-void TabIcon::SetCrashed(bool crashed) {
-  if (crashed == crashed_) {
-    return;
-  }
-  crashed_ = crashed;
-
-  if (!crashed_) {
-    // Transitioned from crashed to non-crashed.
-    if (crash_animation_) {
-      crash_animation_->Stop();
-    }
-    should_display_crashed_favicon_ = false;
-    hiding_fraction_ = 0.0;
-  } else {
-    // Transitioned from non-crashed to crashed.
-    if (!has_tab_data_) {
-      // This is the initial SetData(), so show the crashed icon directly
-      // without animating.
-      should_display_crashed_favicon_ = true;
-    } else {
-      if (!crash_animation_) {
-        crash_animation_ = std::make_unique<CrashAnimation>(this);
-      }
-      if (!crash_animation_->is_animating()) {
-        crash_animation_->Start();
-      }
-    }
-  }
-  OnPropertyChanged(&crashed_, views::PropertyEffects::kPaint);
-}
+void TabIcon::SetCrashed(bool crashed) {}
 
 bool TabIcon::GetCrashed() const {
-  return crashed_;
+  return {};
 }
 
-void TabIcon::RefreshLayer() {
-  // Since the loading animation can run for a long time, paint animation to a
-  // separate layer when possible to reduce repaint overhead.
-  bool should_paint_to_layer =
-      can_paint_to_layer_ &&
-      (GetShowingLoadingAnimation() || favicon_size_animation_.is_animating() ||
-       tab_discard_animation_.is_animating());
-  if (should_paint_to_layer == !!layer()) {
-    return;
-  }
-
-  // Change layer mode.
-  if (should_paint_to_layer) {
-    SetPaintToLayer();
-    layer()->SetFillsBoundsOpaquely(false);
-  } else {
-    DestroyLayer();
-  }
-}
+void TabIcon::RefreshLayer() {}
 
 gfx::ImageSkia TabIcon::ThemeFavicon(const gfx::ImageSkia& source) {
-  const auto* cp = GetColorProvider();
-  return favicon::ThemeFavicon(
-      source, cp->GetColor(kColorToolbarButtonIcon),
-      cp->GetColor(kColorTabBackgroundActiveFrameActive),
-      cp->GetColor(kColorTabBackgroundInactiveFrameActive));
+  return {};
 }
 
 gfx::ImageSkia TabIcon::ThemeMonochromeFavicon(const gfx::ImageSkia& source) {
-  const auto* cp = GetColorProvider();
-  return favicon::ThemeMonochromeFavicon(
-      source, is_active_tab_
-                  ? cp->GetColor(kColorTabBackgroundActiveFrameActive)
-                  : cp->GetColor(kColorTabBackgroundInactiveFrameActive));
+  return {};
 }
 
-void TabIcon::UpdateThemedFavicon() {
-  if (!GetWidget()) {
-    return;
-  }
-
-  if (!GetNonDefaultFavicon() || should_themify_favicon_) {
-    themed_favicon_ = ThemeFavicon(favicon_.Rasterize(GetColorProvider()));
-  } else if (is_monochrome_favicon_) {
-    themed_favicon_ =
-        ThemeMonochromeFavicon(favicon_.Rasterize(GetColorProvider()));
-  } else {
-    themed_favicon_ = gfx::ImageSkia();
-  }
-
-  SchedulePaint();
-}
+void TabIcon::UpdateThemedFavicon() {}
 
 BEGIN_METADATA(TabIcon)
 ADD_READONLY_PROPERTY_METADATA(bool, ShowingLoadingAnimation)
@@ -600,3 +180,4 @@ ADD_READONLY_PROPERTY_METADATA(bool, ShowingAttentionIndicator)
 ADD_READONLY_PROPERTY_METADATA(bool, NonDefaultFavicon)
 ADD_PROPERTY_METADATA(bool, Crashed)
 END_METADATA
+

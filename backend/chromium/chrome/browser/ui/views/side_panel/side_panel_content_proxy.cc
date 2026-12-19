@@ -11,15 +11,11 @@ DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(SidePanelContentProxy,
 SidePanelContentProxy::SidePanelContentProxy(bool available)
     : available_(available) {}
 
-SidePanelContentProxy::~SidePanelContentProxy() = default;
-
-void SidePanelContentProxy::SetAvailable(bool available) {
-  available_ = available;
-  if (available && available_callback_) {
-    std::move(available_callback_).Run();
-  }
+SidePanelContentProxy::~SidePanelContentProxy() {
+  NOTREACHED();
 }
 
-void SidePanelContentProxy::ResetAvailableCallback() {
-  available_callback_.Reset();
-}
+void SidePanelContentProxy::SetAvailable(bool available) {}
+
+void SidePanelContentProxy::ResetAvailableCallback() {}
+
