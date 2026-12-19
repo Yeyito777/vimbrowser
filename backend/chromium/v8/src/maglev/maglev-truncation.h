@@ -112,9 +112,6 @@ class PropagateTruncationProcessor {
   ProcessResult Process(Identity* node) {
     return ProcessSingleInputSpecialNode(node);
   }
-  ProcessResult Process(ReturnedValue* node) {
-    return ProcessSingleInputSpecialNode(node);
-  }
 
   ProcessResult Process(Dead* node) { return ProcessResult::kContinue; }
 

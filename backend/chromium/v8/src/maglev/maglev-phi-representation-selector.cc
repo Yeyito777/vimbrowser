@@ -177,7 +177,7 @@ MaglevPhiRepresentationSelector::ProcessPhi(Phi* node) {
         input_reprs.RemoveAll();
         break;
       }
-    } else if (input->is_conversion() || input->Is<ReturnedValue>()) {
+    } else if (input->is_conversion()) {
       DCHECK_EQ(input->input_count(), 1);
       // The graph builder tags all Phi inputs, so this conversion should
       // produce a tagged value.
@@ -728,7 +728,7 @@ void MaglevPhiRepresentationSelector::UntagConstantInput(
 void MaglevPhiRepresentationSelector::UntagConversionInput(
     Phi* phi, ValueRepresentation repr, bool truncating, int input_index,
     ValueNode* input) {
-  DCHECK(input->is_conversion() || input->Is<ReturnedValue>());
+  DCHECK(input->is_conversion());
   // Unwrapping the conversion.
   DCHECK_EQ(input->value_representation(), ValueRepresentation::kTagged);
   // Needs to insert a new conversion.
@@ -958,7 +958,7 @@ void MaglevPhiRepresentationSelector::ConvertTaggedPhiTo(
                            input->Cast<Constant>());
         break;
       case UntaggingKind::kConversion:
-        DCHECK(input->is_conversion() || input->Is<ReturnedValue>());
+        DCHECK(input->is_conversion());
         UntagConversionInput(phi, repr, truncating, input_index, input);
         break;
       case UntaggingKind::kUntaggedPhi:
@@ -1423,8 +1423,7 @@ ProcessResult MaglevPhiRepresentationSelector::UpdateNodePhiInputForToBoolean(
 // for {node}.
 ProcessResult MaglevPhiRepresentationSelector::UpdateNodePhiInput(
     NodeBase* node, Phi* phi, int input_index, const ProcessingState* state) {
-  if (node->is_conversion() || IsTruncatingToInt32(node->opcode()) ||
-      node->Is<ReturnedValue>()) {
+  if (node->is_conversion() || IsTruncatingToInt32(node->opcode())) {
     // {node} can't be an Untagging if we reached this point (because
     // UpdateNodePhiInput is not called on untagging nodes).
     DCHECK(!IsUntagging(node->opcode()));

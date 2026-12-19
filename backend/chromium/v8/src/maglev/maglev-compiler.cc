@@ -151,8 +151,7 @@ bool MaglevCompiler::Compile(LocalIsolate* local_isolate,
     if (graph->may_have_unreachable_blocks()) {
       graph->RemoveUnreachableBlocks();
     }
-    GraphMultiProcessor<ReturnedValueRepresentationSelector,
-                        AnyUseMarkingProcessor,
+    GraphMultiProcessor<AnyUseMarkingProcessor,
                         RegallocNodeInfoAllocationProcessor>
         processor;
     processor.ProcessGraph(graph);

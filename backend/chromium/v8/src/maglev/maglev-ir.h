@@ -362,7 +362,6 @@ class ExceptionHandlerInfo;
   V(UpdateJSArrayLength)                                              \
   V(VirtualObject)                                                    \
   V(GetContinuationPreservedEmbedderData)                             \
-  V(ReturnedValue)                                                    \
   V(StringSlice)                                                      \
   CONSTANT_VALUE_NODE_LIST(V)                                         \
   CONVERSION_NODE_LIST(V)                                             \
@@ -2225,7 +2224,6 @@ class NodeBase : public ZoneObject {
 
   inline void UnwrapDeoptFrames();
   inline void OverwriteWithIdentityTo(ValueNode* node);
-  inline void OverwriteWithReturnValue(ValueNode* node);
 
   void CheckInputIs(int idx, ValueRepresentation expected) const;
   void CheckInputIs(int idx, Opcode opcode) const;
@@ -2735,8 +2733,7 @@ inline const ValueNode* ValueNode::UnwrapIdentities() const {
 
 inline ValueNode* ValueNode::Unwrap() {
   ValueNode* node = this;
-  while (node->Is<Identity>() || node->Is<ReturnedValue>() ||
-         node->is_conversion()) {
+  while (node->Is<Identity>() || node->is_conversion()) {
     node = node->input(0).node();
   }
   return node;
@@ -9891,35 +9888,6 @@ class CallKnownJSFunction : public VarargsValueNodeT<4, CallKnownJSFunction> {
   UseRepresentationSet use_repr_hints_ = {};
   compiler::FeedbackSource feedback_source_;
 };
-
-// This node overwrites CallKnownJSFunction in-place after inlining.
-// Although ReturnedValue has only a single input, it is not a
-// FixedInputValueNode, since it accepts any input type and it
-// cannot declare a kInputRepresentations.
-class ReturnedValue : public ValueNodeT<ReturnedValue> {
- public:
-  static_assert(CallKnownJSFunction::kFixedInputCount > 1);
-  explicit ReturnedValue(uint64_t bitfield) : Base(bitfield) {}
-  static constexpr OpProperties kProperties =
-      OpProperties::CanAllocate() | OpProperties::DeferredCall();
-  Range range() const { return input_node(0)->GetStaticRange(); }
-  void VerifyInputs() const {
-    // It doesn't make sense if the input is already tagged. Otherwise it can be
-    // anything.
-    DCHECK(!input(0).node()->is_tagged());
-    DCHECK_EQ(input_count(), 1);
-  }
-#ifdef V8_COMPRESS_POINTERS
-  void MarkTaggedInputsAsDecompressing() { UNREACHABLE(); }
-#endif
-  int MaxCallStackArgs() const { return 0; }
-  void SetValueLocationConstraints() { UNREACHABLE(); }
-  void GenerateCode(MaglevAssembler*, const ProcessingState&) { UNREACHABLE(); }
-  NodeType type(compiler::JSHeapBroker* broker) {
-    return input_node(0)->GetStaticType(broker);
-  }
-};
-static_assert(sizeof(ReturnedValue) <= sizeof(CallKnownJSFunction));
 
 class CallKnownApiFunction : public VarargsValueNodeT<1, CallKnownApiFunction> {
  public:
