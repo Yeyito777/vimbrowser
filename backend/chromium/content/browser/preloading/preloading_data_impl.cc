@@ -217,20 +217,6 @@ void PreloadingDataImpl::AddPreloadingPrediction(
                            std::move(url_match_predicate)});
 }
 
-void PreloadingDataImpl::AddExperimentalPreloadingPrediction(
-    std::string_view name,
-    PreloadingURLMatchCallback url_match_predicate,
-    float score,
-    float min_score,
-    float max_score,
-    size_t buckets) {
-  PredictionReservoirSample(
-      experimental_predictions_, total_seen_experimental_predictions_,
-      max_predictions_is_ten_for_testing_,
-      ExperimentalPreloadingPrediction{name, std::move(url_match_predicate),
-                                       score, min_score, max_score, buckets});
-}
-
 void PreloadingDataImpl::SetIsNavigationInDomainCallback(
     PreloadingPredictor predictor,
     PredictorDomainCallback is_navigation_in_domain_callback) {
@@ -317,20 +303,6 @@ void PreloadingDataImpl::WebContentsDestroyed() {
   // avoid the UKM associated to wrong page.
   RecordMetricsForPreloadingAttempts(ukm::kInvalidSourceId);
   RecordUKMForPreloadingPredictions(ukm::kInvalidSourceId);
-
-  for (const auto& experimental_prediction : experimental_predictions_) {
-    experimental_prediction.RecordToUMA();
-  }
-  experimental_predictions_.clear();
-  total_seen_experimental_predictions_ = 0;
-
-  const std::optional<double> sampling_likelihood = GetSamplingLikelihood(
-      max_predictions_is_ten_for_testing_, total_seen_ml_predictions_);
-  for (auto& ml_prediction : ml_predictions_) {
-    ml_prediction.Record(sampling_likelihood);
-  }
-  ml_predictions_.clear();
-  total_seen_ml_predictions_ = 0;
 
   // Delete the user data after logging.
   web_contents()->RemoveUserData(UserDataKey());
@@ -433,22 +405,6 @@ void PreloadingDataImpl::RecordRecallStatsToUMA(
 
 void PreloadingDataImpl::SetIsAccurateTriggeringAndPrediction(
     const GURL& navigated_url) {
-  for (auto& experimental_prediction : experimental_predictions_) {
-    experimental_prediction.SetIsAccuratePrediction(navigated_url);
-    experimental_prediction.RecordToUMA();
-  }
-  experimental_predictions_.clear();
-  total_seen_experimental_predictions_ = 0;
-
-  const std::optional<double> sampling_likelihood = GetSamplingLikelihood(
-      max_predictions_is_ten_for_testing_, total_seen_ml_predictions_);
-  for (auto& ml_prediction : ml_predictions_) {
-    ml_prediction.SetIsAccuratePrediction(navigated_url);
-    ml_prediction.Record(sampling_likelihood);
-  }
-  ml_predictions_.clear();
-  total_seen_ml_predictions_ = 0;
-
   for (auto& attempt : preloading_attempts_) {
     attempt->SetIsAccurateTriggering(navigated_url);
     RecordPreloadingAttemptPrecisionToUMA(*attempt);
@@ -467,16 +423,6 @@ void PreloadingDataImpl::SetHasSpeculationRulesPrerender() {
 }
 bool PreloadingDataImpl::HasSpeculationRulesPrerender() {
   return has_speculation_rules_prerender_;
-}
-
-void PreloadingDataImpl::OnPreloadingHeuristicsModelInput(
-    const GURL& url,
-    ModelPredictionTrainingData::OutcomeCallback on_record_outcome) {
-  PredictionReservoirSample(
-      ml_predictions_, total_seen_ml_predictions_,
-      max_predictions_is_ten_for_testing_,
-      ModelPredictionTrainingData{std::move(on_record_outcome),
-                                  GetSameURLMatcher(url)});
 }
 
 void PreloadingDataImpl::RecordMetricsForPreloadingAttempts(

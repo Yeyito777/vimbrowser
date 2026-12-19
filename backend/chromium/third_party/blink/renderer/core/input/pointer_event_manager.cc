@@ -163,11 +163,8 @@ WebInputEventResult PointerEventManager::DispatchPointerEvent(
   if (event_type == event_type_names::kPointerdown ||
       event_type == event_type_names::kPointerover ||
       event_type == event_type_names::kPointerout) {
-    AnchorElementInteractionTracker* tracker =
-        frame_->GetDocument()->GetAnchorElementInteractionTracker();
-    if (tracker) {
-      tracker->OnPointerEvent(*target, *pointer_event);
-    }
+    AnchorElementInteractionTracker::OnPointerEvent(
+        *frame_->GetDocument(), *target, *pointer_event);
   }
 
   if (Node* target_node = target->ToNode()) {

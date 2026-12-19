@@ -1804,26 +1804,6 @@ BASE_FEATURE_PARAM(int,
 BASE_FEATURE(kMHTML_Improvements, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Used to control the collection of anchor element metrics (crbug.com/856683).
-// If kNavigationPredictor is enabled, then metrics of anchor elements
-// in the first viewport after the page load and the metrics of the clicked
-// anchor element will be extracted and recorded.
-// Note that the desktop roll out is being done separately from android. See
-// https://crbug.com/40258405
-BASE_FEATURE(kNavigationPredictor, base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(int,
-                   kPredictorTrafficClientEnabledPercent,
-                   &kNavigationPredictor,
-                   "traffic_client_enabled_percent",
-                   5
-);
-
-// Used to control the collection of new viewport related anchor element
-// metrics. Metrics will not be recorded if either this or kNavigationPredictor
-// is disabled.
-BASE_FEATURE(kNavigationPredictorNewViewportFeatures,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
 BASE_FEATURE(kNoForcedFrameUpdatesForWebTests,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -1922,53 +1902,6 @@ BASE_FEATURE_PARAM(base::TimeDelta,
                    &kPreloadingEagerHoverHeuristics,
                    "hover_dwell_time",
                    base::Milliseconds(10));
-BASE_FEATURE(kPreloadingEagerViewportHeuristics,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kPreloadingEagerViewportHeuristicsPresentTime,
-                   &kPreloadingEagerViewportHeuristics,
-                   "viewport_present_time",
-                   base::Milliseconds(50));
-
-BASE_FEATURE(kPreloadingHeuristicsMLModel, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(int,
-                   kPreloadingModelTimerStartDelay,
-                   &kPreloadingHeuristicsMLModel,
-                   "timer_start_delay",
-                   0);
-BASE_FEATURE_PARAM(int,
-                   kPreloadingModelTimerInterval,
-                   &kPreloadingHeuristicsMLModel,
-                   "timer_interval",
-                   100);
-// The default max hover time of 10s covers the 98th percentile of hovering
-// cases that are relevant to the model.
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kPreloadingModelMaxHoverTime,
-                   &kPreloadingHeuristicsMLModel,
-                   "max_hover_time",
-                   base::Seconds(10));
-BASE_FEATURE_PARAM(bool,
-                   kPreloadingModelEnactCandidates,
-                   &kPreloadingHeuristicsMLModel,
-                   "enact_candidates",
-                   false);
-BASE_FEATURE_PARAM(int,
-                   kPreloadingModelPrefetchModerateThreshold,
-                   &kPreloadingHeuristicsMLModel,
-                   "prefetch_moderate_threshold",
-                   50);
-BASE_FEATURE_PARAM(int,
-                   kPreloadingModelPrerenderModerateThreshold,
-                   &kPreloadingHeuristicsMLModel,
-                   "prerender_moderate_threshold",
-                   50);
-
-BASE_FEATURE(kPreloadingModerateViewportHeuristics,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
 const char kPrerender2MaxNumOfRunningSpeculationRules[] =
     "max_num_of_running_speculation_rules";
 

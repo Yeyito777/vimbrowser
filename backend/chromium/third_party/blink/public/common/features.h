@@ -1344,13 +1344,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kMHTML_Improvements);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kMixedContentAutoupgrade);
 
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kNavigationPredictor);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kPredictorTrafficClientEnabledPercent);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kNavigationPredictorNewViewportFeatures);
-
 // Disables forced frame updates for web tests. Used by web test runner only.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kNoForcedFrameUpdatesForWebTests);
 
@@ -1430,52 +1423,11 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPreferCompositingToLCDText);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPrefetchFontLookupTables);
 #endif
 
-// If enabled, "eager" eagerness will use different heuristics than "immediate"
-// eagerness:
-// * Hover heuristics (for Desktop), it will use a short hover delay.
-// * Viewport heuristics (for Mobile), it will use the presence of a link in the
-// viewport (with no restrictions of the sort used by
-// kPreloadingModerateViewportHeuristics).
-//
-// Both are less eager than the "immediate" behavior and more eager than the
-// "moderate" behavior on the respective platforms.
+// Delay eager candidates until a short hover or a pointer down.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPreloadingEagerHoverHeuristics);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     base::TimeDelta,
     kPreloadingEagerHoverHeuristicsDwellTime);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPreloadingEagerViewportHeuristics);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    base::TimeDelta,
-    kPreloadingEagerViewportHeuristicsPresentTime);
-
-// If enabled, the machine learning model will be employed to predict the next
-// click for speculation-rule based pre-loadings.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPreloadingHeuristicsMLModel);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(int,
-                                               kPreloadingModelTimerStartDelay);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(int,
-                                               kPreloadingModelTimerInterval);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(base::TimeDelta,
-                                               kPreloadingModelMaxHoverTime);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(bool,
-                                               kPreloadingModelEnactCandidates);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kPreloadingModelPrefetchModerateThreshold);
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    int,
-    kPreloadingModelPrerenderModerateThreshold);
-
-// If enabled, a viewport based heuristic will be used to predict the next click
-// for speculation-rule based preloading.
-// Note: To work correctly, this also needs kNavigationPredictor enabled with
-// "random_anchor_sampling_period" set to 1, and
-// kNavigationPredictorNewViewportFeatures.
-// Note: The prediction will only be preloaded if the "enact_candidates" param
-// is set to true (false by default), otherwise it is only logged for metrics
-// purposes.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kPreloadingModerateViewportHeuristics);
-
 // The number of prerenderings that can run concurrently. This only applies for
 // prerenderings triggered by speculation rules.
 BLINK_COMMON_EXPORT extern const char

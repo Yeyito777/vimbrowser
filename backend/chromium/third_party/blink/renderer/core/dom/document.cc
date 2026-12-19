@@ -226,7 +226,6 @@
 #include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/viewport_data.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
-#include "third_party/blink/renderer/core/html/anchor_element_metrics_sender.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_font_cache.h"
 #include "third_party/blink/renderer/core/html/collection_type.h"
 #include "third_party/blink/renderer/core/html/custom/custom_element.h"
@@ -290,7 +289,6 @@
 #include "third_party/blink/renderer/core/layout/pagination_utils.h"
 #include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/lcp_critical_path_predictor/lcp_critical_path_predictor.h"
-#include "third_party/blink/renderer/core/loader/anchor_element_interaction_tracker.h"
 #include "third_party/blink/renderer/core/loader/cookie_jar.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/frame_fetch_context.h"
@@ -3319,11 +3317,6 @@ void Document::Shutdown() {
 
   probe::DocumentDetached(this);
 
-  if (AnchorElementMetricsSender* sender =
-          AnchorElementMetricsSender::GetForFrame(GetFrame())) {
-    sender->DocumentDetached(*this);
-  }
-
   if (SvgExtensions())
     AccessSVGExtensions().PauseAnimations();
 
@@ -3986,10 +3979,6 @@ DocumentParser* Document::OpenForNavigation(
   if (parser->NeedsDecoder()) {
     parser->SetDecoder(
         BuildTextResourceDecoder(GetFrame(), Url(), mime_type, encoding));
-  }
-  if (!GetFrame()->IsProvisional()) {
-    anchor_element_interaction_tracker_ =
-        MakeGarbageCollected<AnchorElementInteractionTracker>(*this);
   }
   return parser;
 }
@@ -9555,7 +9544,6 @@ void Document::Trace(Visitor* visitor) const {
   visitor->Trace(top_level_forms_);
   visitor->Trace(intrinsic_size_observer_);
   visitor->Trace(lazy_loaded_auto_sized_img_observer_);
-  visitor->Trace(anchor_element_interaction_tracker_);
   visitor->Trace(focused_element_change_observers_);
   visitor->Trace(pending_link_header_preloads_);
   visitor->Trace(elements_needing_shadow_tree_);

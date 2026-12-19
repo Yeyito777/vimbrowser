@@ -251,7 +251,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/history",
     "//chrome/browser/lookalikes",
     "//chrome/browser/media/webrtc",
-    "//chrome/browser/navigation_predictor",
     "//chrome/browser/notifications",
     "//chrome/browser/omnibox",
     "//chrome/browser/origin_trials",
