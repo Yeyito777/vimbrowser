@@ -397,7 +397,7 @@ class MaglevGraphBuilder {
 
   MergePointInterpreterFrameState* GetCatchBlockFrameState() {
     DCHECK(IsInsideTryBlock());
-    return target_at(catch_block_stack_.top().handler).merge;
+    return target_at(catch_block_stack_.back().handler).merge;
   }
   CatchBlockDetails GetCurrentTryCatchBlock();
 
