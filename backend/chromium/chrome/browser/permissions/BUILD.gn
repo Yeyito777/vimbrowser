@@ -142,7 +142,10 @@ source_set("permissions") {
     ]
   }
 
-  deps += [ "//chrome/browser/ui/permission_bubble" ]
+  deps += [
+    "//chrome/browser/ui/permission_bubble",
+    "//components/passage_embeddings/core:passage_embeddings_types",
+  ]
 
   if (safe_browsing_mode != 0) {
     sources += [
