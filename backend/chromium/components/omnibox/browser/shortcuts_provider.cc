@@ -34,7 +34,6 @@
 #include "components/omnibox/browser/autocomplete_match_classification.h"
 #include "components/omnibox/browser/autocomplete_provider_client.h"
 #include "components/omnibox/browser/autocomplete_scoring_signals_annotator.h"
-#include "components/omnibox/browser/history_cluster_provider.h"
 #include "components/omnibox/browser/history_url_provider.h"
 #include "components/omnibox/browser/omnibox_field_trial.h"
 #include "components/omnibox/browser/omnibox_triggered_feature_service.h"
@@ -386,26 +385,8 @@ void ShortcutsProvider::DoAutocomplete(const AutocompleteInput& input,
       });
 
   ResizeMatches(provider_max_matches_, ignore_provider_limit);
-  std::ranges::transform(
-      history_cluster_shortcut_matches, std::back_inserter(matches_),
-      [&](const auto& shortcut_match) {
-        auto match =
-            ShortcutMatchToACMatch(shortcut_match, shortcut_match.relevance,
-                                   input, fixed_up_input, lower_input);
-    // Guard this as `HistoryClusterProvider` doesn't exist on iOS.
-    // Though this code will never run on iOS regardless.
-        // `lower_input` is only what the user typed, e.g. "new y" instead of
-        // "new york". Use `match.description`, which is the whole string.
-        // This is a bit hacky, but accurately reflects how
-        // `HistoryClusterProvider` constructed the original match.
-        std::string matching_string = base::UTF16ToUTF8(match.description);
-        // Shortcut-generated HC matches have empty `ClusterKeywordData()`s,
-        // because it wasn't generated via an entity match in the first place.
-        HistoryClusterProvider::CompleteHistoryClustersMatch(
-            matching_string, history::ClusterKeywordData(), &match);
-
-        return match;
-      });
+  // vimbrowser: Journeys (HistoryClusterProvider) is removed, so stored
+  // HISTORY_CLUSTER shortcuts are dropped instead of completed.
 }
 
 ShortcutMatch ShortcutsProvider::CreateScoredShortcutMatch(
