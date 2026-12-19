@@ -131,6 +131,7 @@ source_set("content_settings_factory_impl") {
     "//components/content_settings/core/browser",
     "//components/content_settings/core/browser:cookie_settings",
     "//components/permissions:permissions_common",
+    "//components/pref_registry",
     "//components/supervised_user/core/browser",
     "//ui/webui",
   ]
