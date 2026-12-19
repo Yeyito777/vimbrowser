@@ -16,7 +16,7 @@
 #include "media/base/demuxer.h"
 #include "media/base/picture_in_picture_events_info.h"
 #include "media/base/pipeline_status.h"
-#include "media/base/renderer_factory_selector.h"
+#include "media/base/renderer.h"
 #include "media/base/timestamp_constants.h"
 #include "media/mojo/mojom/media_metrics_provider.mojom.h"
 #include "media/mojo/services/media_mojo_export.h"
