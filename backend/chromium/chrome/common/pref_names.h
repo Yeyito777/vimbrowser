@@ -1128,6 +1128,9 @@ inline constexpr char kDisableExtensions[] = "extensions.disabled";
 inline constexpr char kNtpCollapsedForeignSessions[] =
     "ntp.collapsed_foreign_sessions";
 
+// Legacy HistoryClustersVisible enterprise policy.
+inline constexpr char kHistoryClustersVisible[] = "history_clusters.visible";
+
 inline constexpr char kNtpCustomBackgroundDict[] =
     "ntp.custom_background_dict2";
 

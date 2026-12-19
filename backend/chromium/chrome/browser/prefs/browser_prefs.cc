@@ -89,7 +89,6 @@
 #include "components/enterprise/browser/identifiers/identifiers_prefs.h"
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/feature_engagement/public/pref_names.h"
-#include "components/history_clusters/core/history_clusters_prefs.h"
 #include "components/image_fetcher/core/cache/image_cache.h"
 #include "components/language/content/browser/geo_language_provider.h"
 #include "components/language/content/browser/ulp_language_code_locator/ulp_language_code_locator.h"
@@ -99,11 +98,8 @@
 #include "components/metrics/cloned_install_detector.h"
 #include "components/metrics/demographics/user_demographics.h"
 #include "components/network_time/network_time_tracker.h"
-#include "components/ntp_tiles/custom_links_manager_impl.h"
-#include "components/ntp_tiles/enterprise/enterprise_shortcuts_manager_impl.h"
-#include "components/ntp_tiles/most_visited_sites.h"
+#include "components/ntp_tiles/enterprise/enterprise_shortcuts_store.h"
 #include "components/ntp_tiles/pref_names.h"
-#include "components/ntp_tiles/tile_type.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
@@ -1006,7 +1002,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   enterprise_reporting::RegisterProfilePrefs(registry);
   DownloadPrefs::RegisterProfilePrefs(registry);
   permissions::PermissionHatsTriggerHelper::RegisterProfilePrefs(registry);
-  history_clusters::prefs::RegisterProfilePrefs(registry);
+  registry->RegisterBooleanPref(prefs::kHistoryClustersVisible, true);
   HostContentSettingsMap::RegisterProfilePrefs(registry);
   image_fetcher::ImageCache::RegisterProfilePrefs(registry);
   site_engagement::ImportantSitesUtil::RegisterProfilePrefs(registry);
@@ -1020,8 +1016,14 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   MediaEngagementService::RegisterProfilePrefs(registry);
   MediaStorageIdSalt::RegisterProfilePrefs(registry);
   metrics::RegisterDemographicsProfilePrefs(registry);
-  ntp_tiles::CustomLinksManagerImpl::RegisterProfilePrefs(registry);
-  ntp_tiles::MostVisitedSites::RegisterProfilePrefs(registry);
+  // Retain existing shortcut preferences without starting a Top Sites cache.
+  registry->RegisterBooleanPref(
+      ntp_tiles::prefs::kCustomLinksInitialized, false,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterListPref(ntp_tiles::prefs::kCustomLinksList,
+                             user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterBooleanPref(ntp_tiles::prefs::kMostVisitedHomeModuleEnabled,
+                                true);
   PageColorsController::RegisterProfilePrefs(registry);
   performance_manager::user_tuning::prefs::RegisterProfilePrefs(registry);
   permissions::RegisterProfilePrefs(registry);
@@ -1193,7 +1195,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
   device_signals::RegisterProfilePrefs(registry);
-  ntp_tiles::EnterpriseShortcutsManagerImpl::RegisterProfilePrefs(registry);
+  ntp_tiles::EnterpriseShortcutsStore::RegisterProfilePrefs(registry);
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 

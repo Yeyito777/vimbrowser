@@ -71,7 +71,6 @@
 #include "components/enterprise/content/pref_names.h"
 #include "components/feed/core/shared_prefs/pref_names.h"
 #include "components/history/core/common/pref_names.h"
-#include "components/history_clusters/core/history_clusters_prefs.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/live_caption/pref_names.h"
 #include "components/metrics/metrics_pref_names.h"
@@ -289,7 +288,7 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     prefs::kWindowCaptureAllowedByOrigins,
     base::Value::Type::LIST },
   { key::kHistoryClustersVisible,
-    history_clusters::prefs::kVisible,
+    prefs::kHistoryClustersVisible,
     base::Value::Type::BOOLEAN },
   { key::kHttpAllowlist,
     prefs::kHttpAllowlist,

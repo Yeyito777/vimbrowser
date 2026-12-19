@@ -311,7 +311,6 @@ static_library("ui") {
     "//components/history/content/browser",
     "//components/history/core/browser",
     "//components/history/core/common",
-    "//components/history_clusters/core",
     "//components/image_fetcher/core",
     "//components/infobars/content",
     "//components/infobars/core",
@@ -611,7 +610,6 @@ static_library("ui") {
     "webui/chrome_content_browser_client_webui_part.h",
     "webui/chrome_web_contents_handler.cc",
     "webui/chrome_web_contents_handler.h",
-    "webui/cr_components/history/history_util.h",
     "webui/downloads/downloads_list_tracker.h",
     "webui/downloads/downloads_ui.h",
     "webui/help/version_updater.h",
@@ -772,7 +770,6 @@ static_library("ui") {
     "//components/enterprise/common:files_scan_data",
     "//components/headless/console_message_logger",
     "//components/headless/policy",
-    "//components/history_embeddings/core",
     "//components/keep_alive_registry",
     "//components/media_effects",
     "//components/network_session_configurator/common",
@@ -812,9 +809,6 @@ static_library("ui") {
     "//ui/webui:buildflags",
     "//ui/webui/resources/cr_components/app_management:mojo_bindings",
     "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
-    "//ui/webui/resources/cr_components/history:mojo_bindings",
-    "//ui/webui/resources/cr_components/history_clusters:mojo_bindings",
-    "//ui/webui/resources/cr_components/history_embeddings:mojo_bindings",
     "//ui/webui/resources/js/browser_command:mojo_bindings",
     "//ui/webui/resources/js/metrics_reporter:mojo_bindings",
   ]
@@ -2200,7 +2194,6 @@ static_library("ui_public_dependencies") {
     "//ui/base/dragdrop/mojom:mojom_headers",
     "//ui/views",
     "//ui/views/controls/webview",
-    "//ui/webui/resources/cr_components/history_embeddings:mojo_bindings",
 
     # TODO: Use //chrome/browser after fixing cyclic dependency.
     "//components/feed/core/proto:proto_ios_shared_v2",

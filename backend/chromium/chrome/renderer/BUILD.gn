@@ -126,7 +126,6 @@ static_library("renderer") {
     "//components/feed:feature_list",
     "//components/feed/content/renderer:feed_renderer",
     "//components/google/core/common",
-    "//components/history_clusters/core",
     "//components/language/core/common",
     "//components/metrics:child_call_stack_profile_builder",
     "//components/network_hints/renderer",

@@ -2,113 +2,34 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//components/supervised_user/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
-import("//mojo/public/tools/bindings/mojom.gni")
-
 source_set("pref_names") {
   sources = [ "pref_names.h" ]
   public_deps = [ "//build:branding_buildflags" ]
 }
 
+# Enterprise shortcut policy still accepts the existing Chrome pref schema.
 static_library("ntp_tiles") {
   sources = [
-    "constants.cc",
-    "constants.h",
-    "custom_links_manager.h",
-    "custom_links_manager_impl.cc",
-    "custom_links_manager_impl.h",
-    "custom_links_store.cc",
-    "custom_links_store.h",
     "custom_links_util.h",
     "enterprise/enterprise_shortcut.cc",
     "enterprise/enterprise_shortcut.h",
-    "enterprise/enterprise_shortcuts_manager.h",
+    "enterprise/enterprise_shortcuts_store.cc",
+    "enterprise/enterprise_shortcuts_store.h",
+    "enterprise/ntp_shortcuts_policy_handler.cc",
+    "enterprise/ntp_shortcuts_policy_handler.h",
     "features.cc",
     "features.h",
-    "icon_cacher.h",
-    "icon_cacher_impl.cc",
-    "icon_cacher_impl.h",
-    "metrics.cc",
-    "metrics.h",
-    "most_visited_sites.cc",
-    "most_visited_sites.h",
-    "ntp_tile.cc",
-    "ntp_tile.h",
-    "ntp_tile_impression.cc",
-    "ntp_tile_impression.h",
-    "popular_sites.h",
-    "popular_sites_impl.cc",
-    "popular_sites_impl.h",
-    "section_type.h",
-    "switches.cc",
-    "switches.h",
-    "tile_source.h",
-    "tile_title_source.h",
-    "tile_type.h",
-    "tile_visual_type.h",
   ]
-
   public_deps = [
+    ":pref_names",
     "//base",
-    "//components/history/core/browser",
-    "//components/ntp_tiles/webui/resources",
+    "//components/policy/core/browser",
+    "//components/prefs",
+    "//url",
   ]
   deps = [
-    ":mojo_bindings",
-    ":pref_names",
-    "//build:branding_buildflags",
-    "//components/favicon/core",
-    "//components/favicon_base",
-    "//components/google/core/common",
-    "//components/image_fetcher/core",
-    "//components/pref_registry",
-    "//components/prefs",
-    "//components/resources",
-    "//components/search",
-    "//components/search_engines",
+    "//components/policy:generated",
+    "//components/policy/core/common",
     "//components/strings",
-    "//components/supervised_user/core/common:buildflags",
-    "//components/supervised_user/core/common:features",
-    "//components/url_formatter",
-    "//components/variations",
-    "//components/variations/service",
-    "//components/webapps/common",
-    "//extensions/buildflags",
-    "//services/data_decoder/public/cpp",
-    "//services/network/public/cpp",
-    "//third_party/re2",
-    "//ui/base",
   ]
-
-  if (enable_extensions) {
-    deps += [ "//extensions/common:common_constants" ]
-  }
-
-  if (enable_supervised_users) {
-    deps += [ "//components/supervised_user/core/browser" ]
-  }
-
-  if (is_linux || is_win || is_mac || is_chromeos) {
-    sources += [
-      "enterprise/enterprise_shortcuts_manager_impl.cc",
-      "enterprise/enterprise_shortcuts_manager_impl.h",
-      "enterprise/enterprise_shortcuts_store.cc",
-      "enterprise/enterprise_shortcuts_store.h",
-      "enterprise/ntp_shortcuts_policy_handler.cc",
-      "enterprise/ntp_shortcuts_policy_handler.h",
-    ]
-    deps += [
-      "//components/policy/core/browser",
-      "//components/policy/core/common",
-    ]
-  }
-}
-
-mojom("mojo_bindings") {
-  sources = [
-    "tile_source.mojom",
-    "tile_type.mojom",
-  ]
-  webui_module_path = "chrome://resources/mojo/components/ntp_tiles/"
 }

@@ -354,8 +354,6 @@ static_library("browser") {
     "history/history_utils.h",
     "history/profile_based_browsing_history_driver.cc",
     "history/profile_based_browsing_history_driver.h",
-    "history/top_sites_factory.cc",
-    "history/top_sites_factory.h",
     "icon_loader.cc",
     "icon_loader.h",
     "icon_manager.cc",
@@ -485,13 +483,6 @@ static_library("browser") {
     "notifications/platform_notification_service_factory.h",
     "notifications/platform_notification_service_impl.cc",
     "notifications/platform_notification_service_impl.h",
-    "ntp_tiles/chrome_custom_links_manager_factory.cc",
-    "ntp_tiles/chrome_custom_links_manager_factory.h",
-    "ntp_tiles/chrome_enterprise_shortcuts_manager_factory.cc",
-    "ntp_tiles/chrome_enterprise_shortcuts_manager_factory.h",
-    "ntp_tiles/chrome_most_visited_sites_factory.cc",
-    "ntp_tiles/chrome_most_visited_sites_factory.h",
-    "ntp_tiles/chrome_popular_sites_factory.h",
     "page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.cc",
     "page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.h",
     "page_load_metrics/observers/loading_predictor_page_load_metrics_observer.cc",
@@ -1123,7 +1114,6 @@ static_library("browser") {
     "//components/browser_apis/tab_strip:mojom",
     "//components/browser_apis/ui_controllers/toolbar:mojom",
     "//components/content_settings/browser/ui",
-    "//components/history_embeddings/core",
     "//components/page_content_annotations/core:features",
 
     # TODO(crbug.com/369436587): Remove this dependency when
@@ -1237,7 +1227,6 @@ static_library("browser") {
     "//components/history/content/browser",
     "//components/history/core/browser",
     "//components/history/core/common",
-    "//components/history_clusters/core",
     "//components/infobars/content",
     "//components/infobars/core",
     "//components/javascript_dialogs",
@@ -1599,8 +1588,6 @@ static_library("browser") {
     "new_tab_page/modules/modules_constants.h",
     "new_tab_page/modules/modules_switches.cc",
     "new_tab_page/modules/modules_switches.h",
-    "new_tab_page/new_tab_page_util.cc",
-    "new_tab_page/new_tab_page_util.h",
     "page_info/web_view_side_panel_throttle.cc",
     "page_info/web_view_side_panel_throttle.h",
     "performance_manager/execution_context_priority/side_panel_loading_voter.cc",
@@ -1763,9 +1750,6 @@ static_library("browser") {
     "//ui/webui",
     "//ui/webui/resources/cr_components/app_management:mojo_bindings",
     "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
-    "//ui/webui/resources/cr_components/history:mojo_bindings",
-    "//ui/webui/resources/cr_components/history_clusters:mojo_bindings",
-    "//ui/webui/resources/cr_components/history_embeddings:mojo_bindings",
   ]
 
   if (is_win || is_chromeos) {
@@ -1856,7 +1840,6 @@ static_library("browser") {
 
     # TODO(crbug.com/434882143): Remove this circular dependency when the following headers get
     # componentized:
-    # - c/b/history_embeddings/history_embeddings_utils.h
     # - c/b/defaults.h"
     # - c/b/translate/translate_service.h
     "//chrome/browser/ui/views/location_bar:impl",
@@ -2916,7 +2899,6 @@ static_library("browser_public_dependencies") {
     "//components/enterprise/common/proto:legacy_tech_events_proto",
     "//components/input",
     "//components/optimization_guide:machine_learning_tflite_buildflags",
-    "//components/page_image_service/mojom:mojo_bindings",
     "//components/page_info",
     "//components/page_info/core",
     "//components/paint_preview/buildflags",
