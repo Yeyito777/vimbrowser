@@ -170,6 +170,59 @@ function shapedGraphics() {
   return [metrics, points, rect(app.querySelector('math').getBoundingClientRect())];
 }
 
+// Probe UTF-16 offsets around clusters, line boundaries and auto spacing.
+async function textPositions() {
+  app.replaceChildren();
+  app.style.width = '310px';
+  const metrics = [];
+  for (const direction of ['ltr', 'rtl']) {
+    const row = document.createElement('div');
+    row.style.cssText = 'font:17px/22px serif; overflow-wrap:anywhere;' +
+      'text-autospace:normal; letter-spacing:-.125px; direction:' + direction;
+    row.lang = 'ja';
+    app.append(row);
+    for (const sample of ['A東京2日office界مرحباe\u0301🙂天地A1。'.repeat(3),
+                          'שָׁלוֹם עולם abc العربية فِهْرِس 12.3%']) {
+      row.textContent = sample;
+      const range = new Range(), text = row.firstChild;
+      const offsets = [];
+      for (let i = 0; i <= text.length; ++i) {
+        range.setStart(text, i);
+        range.collapse(true);
+        const r = range.getBoundingClientRect();
+        const hit = document.caretPositionFromPoint(r.x + 0.25, r.y + r.height / 2);
+        offsets.push([r.x, r.y, hit?.offsetNode === text, hit?.offset]);
+      }
+      metrics.push(offsets);
+    }
+  }
+  function measure() {
+    self.onmessage = ({data}) => {
+      const ctx = new OffscreenCanvas(500, 80).getContext('2d');
+      ctx.font = '16px sans-serif';
+      self.postMessage(data.map((text, i) => {
+        ctx.direction = i % 2 ? 'rtl' : 'ltr';
+        ctx.fillText(text, i % 2 ? 495 : 5, 40);
+        const m = ctx.measureText(text);
+        return [m.width, m.actualBoundingBoxRight, m.actualBoundingBoxAscent];
+      }));
+    };
+  }
+  const url = URL.createObjectURL(new Blob(['(' + measure + ')()'], {type:'text/javascript'}));
+  const worker = new Worker(url);
+  try {
+    metrics.push(await new Promise((resolve, reject) => {
+      worker.onmessage = e => resolve(e.data);
+      worker.onerror = e => reject(Error(e.message));
+      worker.postMessage(samples);
+    }));
+  } finally {
+    worker.terminate();
+    URL.revokeObjectURL(url);
+  }
+  return metrics;
+}
+
 function inbox(n) {
   const start = performance.now();
   const batch = document.createDocumentFragment();

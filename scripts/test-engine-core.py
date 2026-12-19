@@ -458,6 +458,9 @@ def test(ws, args, env, browser_pid):
             metrics = js('shapedGraphics()')
             out['graphics'] = snapshot(True)
             out['graphics']['geometry'] = metrics
+            metrics = js('textPositions()')
+            out['positions'] = snapshot(True)
+            out['positions']['geometry'] = metrics
         return out
 
     def dom_fixture():
