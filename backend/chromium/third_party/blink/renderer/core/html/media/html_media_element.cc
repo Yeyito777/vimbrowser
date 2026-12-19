@@ -4727,9 +4727,6 @@ void HTMLMediaElement::RejectScheduledPlayPromises() {
           " because the media playback is not allowed by the "
           "media-playback-while-not-visible permission policy";
       break;
-    case PlayPromiseError::kPaused_LetAudioDescriptionFinish:
-      reason = " because the audio description has not finished yet";
-      break;
     case PlayPromiseError::kNotSupported:
       NOTREACHED();
   }
