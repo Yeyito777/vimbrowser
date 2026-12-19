@@ -2506,8 +2506,6 @@ static_library("browser") {
     "resource_coordinator/tab_manager_resource_coordinator_signal_observer.h",
     "resources_integrity.cc",
     "resources_integrity.h",
-    "safe_browsing/generated_safe_browsing_pref.h",
-    "safe_browsing/generated_security_settings_bundle_pref.h",
     "sessions/restore_on_startup_policy_handler.cc",
     "sessions/restore_on_startup_policy_handler.h",
     "signin/signin_promo.cc",  # signin_promo.h is included in
@@ -2518,7 +2516,6 @@ static_library("browser") {
     "signin/signin_ui_util.h",
     "ssl/ask_before_http_dialog_controller.cc",
     "ssl/ask_before_http_dialog_controller.h",
-    "ssl/generated_https_first_mode_pref.h",
     "ssl/ssl_client_auth_observer.cc",
     "ssl/ssl_client_auth_observer.h",
     "status_icons/desktop_notification_balloon.cc",
@@ -2670,8 +2667,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
     "//chrome/browser/ui/webui/private_ai_internals:mojo_bindings",
     "//chrome/browser/ui/webui/searchbox",
-    "//chrome/browser/ui/webui/settings",
-    "//chrome/browser/ui/webui/settings:impl",
     "//chrome/browser/ui/webui/signin",
     "//chrome/browser/ui/webui/signin:login_ui_service",
     "//chrome/browser/ui/webui/signin:login_ui_service_impl",
@@ -2837,7 +2832,6 @@ static_library("browser") {
     "//chrome/browser/importer:impl",
     "//chrome/browser/ui/webui/customize_buttons",
     "//chrome/browser/ui/tabs/saved_tab_groups:impl",
-    "//chrome/browser/ui/webui/settings:impl",
     "//chrome/browser/ui/webui/new_tab_footer:impl",
     "//chrome/browser/ui/webui/signin:signin_impl",
     "//chrome/browser/ui/webui/signin:signin_utils_impl",
@@ -3257,8 +3251,6 @@ static_library("browser") {
   }
 
   if (is_mac || is_win || is_chromeos) {
-    sources += [
-    ]
   }
 
   if (enterprise_watermark) {
@@ -3646,7 +3638,6 @@ static_library("browser") {
   }
 
   if (is_win || is_linux || is_chromeos) {
-    sources += []
   }
 
   if (is_win || is_chromeos || is_mac) {
@@ -4236,7 +4227,6 @@ static_library("browser") {
 
   if (enable_chrome_notifications) {
     assert(enable_message_center)
-    sources += []
   }
 
   if (enable_offline_pages) {
@@ -4483,8 +4473,6 @@ static_library("browser") {
   }
 
   if (build_with_tflite_lib) {
-    sources += [
-    ]
   }
 
 

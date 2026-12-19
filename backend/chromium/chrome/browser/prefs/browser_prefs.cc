@@ -266,7 +266,6 @@
 #include "chrome/browser/ui/webui/new_tab_page/new_tab_page_handler.h"
 #include "chrome/browser/ui/webui/new_tab_page/new_tab_page_ui.h"
 #include "chrome/browser/ui/webui/new_tab_page/ntp_pref_names.h"
-#include "chrome/browser/ui/webui/settings/settings_ui.h"
 #include "chrome/browser/ui/webui/tab_search/tab_search_prefs.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
 #include "chrome/browser/user_education/browser_user_education_storage_service.h"
@@ -1254,7 +1253,13 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   PinnedTabCodec::RegisterProfilePrefs(registry);
   PromoService::RegisterProfilePrefs(registry);
   RegisterReadAnythingProfilePrefs(registry);
-  settings::SettingsUI::RegisterProfilePrefs(registry);
+  // vimbrowser: the settings WebUI is removed; policy still maps onto its
+  // import dialog prefs.
+  registry->RegisterBooleanPref(prefs::kImportDialogAutofillFormData, true);
+  registry->RegisterBooleanPref(prefs::kImportDialogBookmarks, true);
+  registry->RegisterBooleanPref(prefs::kImportDialogHistory, true);
+  registry->RegisterBooleanPref(prefs::kImportDialogSavedPasswords, true);
+  registry->RegisterBooleanPref(prefs::kImportDialogSearchEngine, true);
   // vimbrowser: send-tab-to-self is not built; keep its pref registered.
   registry->RegisterBooleanPref(
       send_tab_to_self::prefs::kInitialSendAnimationShown, false);

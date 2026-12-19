@@ -169,7 +169,6 @@ static_library("ui") {
   ]
 
   if (enable_session_service) {
-    sources += []
   }
 
   defines = []
@@ -815,8 +814,6 @@ static_library("ui") {
     "webui/downloads/downloads_list_tracker.h",
     "webui/downloads/downloads_ui.cc",
     "webui/downloads/downloads_ui.h",
-    "webui/extension_control_handler.cc",
-    "webui/extension_control_handler.h",
     "webui/help/version_updater.h",
     "webui/history/browsing_history_handler.cc",
     "webui/history/browsing_history_handler.h",
@@ -887,65 +884,8 @@ static_library("ui") {
     "webui/search_engine_choice/search_engine_choice_handler.h",
     "webui/search_engine_choice/search_engine_choice_ui.cc",
     "webui/search_engine_choice/search_engine_choice_ui.h",
-    "webui/settings/about_handler.cc",
-    "webui/settings/about_handler.h",
-    "webui/settings/accessibility_main_handler.cc",
-    "webui/settings/accessibility_main_handler.h",
-    "webui/settings/appearance_handler.cc",
-    "webui/settings/appearance_handler.h",
-    "webui/settings/browser_lifetime_handler.cc",
-    "webui/settings/browser_lifetime_handler.h",
-    "webui/settings/custom_home_pages_table_model.cc",
-    "webui/settings/custom_home_pages_table_model.h",
-    "webui/settings/downloads_handler.cc",
-    "webui/settings/downloads_handler.h",
-    "webui/settings/font_handler.cc",
-    "webui/settings/font_handler.h",
-    "webui/settings/hats_handler.cc",
-    "webui/settings/hats_handler.h",
-    "webui/settings/import_data_handler.cc",
-    "webui/settings/import_data_handler.h",
-    "webui/settings/languages_handler.h",
-    "webui/settings/metrics_reporting_handler.h",
-    "webui/settings/on_startup_handler.cc",
-    "webui/settings/on_startup_handler.h",
-    "webui/settings/people_handler.cc",
-    "webui/settings/people_handler.h",
-    "webui/settings/performance_handler.cc",
-    "webui/settings/performance_handler.h",
-    "webui/settings/privacy_sandbox_handler.cc",
-    "webui/settings/privacy_sandbox_handler.h",
-    "webui/settings/profile_info_handler.cc",
-    "webui/settings/profile_info_handler.h",
-    "webui/settings/protocol_handlers_handler.cc",
-    "webui/settings/protocol_handlers_handler.h",
-    "webui/settings/recent_site_settings_helper.cc",
-    "webui/settings/recent_site_settings_helper.h",
-    "webui/settings/reset_settings_handler.cc",
-    "webui/settings/reset_settings_handler.h",
-    "webui/settings/search_engines_handler.cc",
-    "webui/settings/search_engines_handler.h",
-    "webui/settings/security_settings_provider.cc",
-    "webui/settings/security_settings_provider.h",
-    "webui/settings/settings_clear_browsing_data_handler.cc",
-    "webui/settings/settings_clear_browsing_data_handler.h",
-    "webui/settings/settings_localized_strings_privacy_sandbox_provider.cc",
-    "webui/settings/settings_localized_strings_provider.cc",
-    "webui/settings/settings_localized_strings_provider.h",
-    "webui/settings/settings_media_devices_selection_handler.cc",
-    "webui/settings/settings_media_devices_selection_handler.h",
-    "webui/settings/settings_secure_dns_handler.cc",
-    "webui/settings/settings_secure_dns_handler.h",
-    "webui/settings/settings_startup_pages_handler.cc",
-    "webui/settings/settings_startup_pages_handler.h",
-    "webui/settings/settings_ui.cc",
-    "webui/settings/settings_ui.h",
     "webui/settings/settings_utils.cc",
     "webui/settings/settings_utils.h",
-    "webui/settings/shared_settings_localized_strings_provider.cc",
-    "webui/settings/shared_settings_localized_strings_provider.h",
-    "webui/settings/site_settings_handler.cc",
-    "webui/settings/site_settings_handler.h",
     "webui/settings/site_settings_helper.cc",
     "webui/settings/site_settings_helper.h",
     "webui/side_panel/bookmarks/bookmarks_page_handler.cc",
@@ -995,13 +935,9 @@ static_library("ui") {
   ]
 
   if (is_chrome_branded) {
-    sources += [
-    ]
   }
 
   if (enable_dice_support && is_chrome_branded) {
-    sources += [
-    ]
   }
 
   if (enable_dice_support) {
@@ -1152,8 +1088,6 @@ static_library("ui") {
     "//chrome/browser/ui/webui/new_tab_page/ntp_promo",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/searchbox",
-    "//chrome/browser/ui/webui/settings",
-    "//chrome/browser/ui/webui/settings:impl",
     "//chrome/browser/ui/webui/signin",
     "//chrome/browser/ui/webui/signin:login_ui_service",
     "//chrome/browser/ui/webui/signin:login_ui_service_impl",
@@ -1335,7 +1269,6 @@ static_library("ui") {
 
     "//chrome/browser/ui:browser_list_impl",
     "//chrome/browser/ui/window_sizer:impl",
-    "//chrome/browser/ui/webui/settings:impl",
     "//chrome/browser/ui/search_engine_choice:impl",
     "//chrome/browser/ui/tabs:impl",
     "//chrome/browser/ui/tabs:tab_menu_impl",
@@ -1571,13 +1504,6 @@ static_library("ui") {
       "webui/intro/intro_ui.h",
       "webui/profile_helper.cc",
       "webui/profile_helper.h",
-      "webui/settings/on_device_ai_settings_handler.h",
-      "webui/settings/settings_default_browser_handler.cc",
-      "webui/settings/settings_default_browser_handler.h",
-      "webui/settings/settings_manage_profile_handler.cc",
-      "webui/settings/settings_manage_profile_handler.h",
-      "webui/settings/system_handler.cc",
-      "webui/settings/system_handler.h",
     ]
 
     deps += [
@@ -1657,8 +1583,6 @@ static_library("ui") {
   }
 
   if (is_win || is_mac || is_chromeos) {
-    sources += [
-    ]
   }
 
   if (is_win || is_mac) {
@@ -1795,8 +1719,6 @@ static_library("ui") {
       "views/tab_contents/chrome_web_contents_view_delegate_views_mac.h",
       "views/tab_contents/chrome_web_contents_view_delegate_views_mac.mm",
       "webui/help/version_updater_mac.mm",
-      "webui/settings/mac_system_settings_handler.cc",
-      "webui/settings/mac_system_settings_handler.h",
       "webui/settings/settings_utils_mac.mm",
     ]
 
@@ -2954,7 +2876,6 @@ static_library("ui") {
     }
 
     if (structured_metrics_enabled) {
-      sources += []
       deps += [ "//components/metrics/debug/structured:debug" ]
     }
 
@@ -3173,8 +3094,6 @@ static_library("ui") {
   }
 
   if (safe_browsing_mode == 1) {
-    sources += []
-
     deps += [
       "//components/safe_browsing/core/browser/password_protection:password_protection_metrics_util",
       "//components/safe_browsing/core/common/proto:crx_info_proto",

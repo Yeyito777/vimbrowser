@@ -9,7 +9,7 @@
 
 #include "base/values.h"
 #include "chrome/browser/ui/safety_hub/safety_hub_result.h"
-#include "chrome/browser/ui/webui/settings/safety_hub_handler.h"
+#include "chrome/browser/ui/safety_hub/safety_hub_constants.h"
 
 class PrefService;
 

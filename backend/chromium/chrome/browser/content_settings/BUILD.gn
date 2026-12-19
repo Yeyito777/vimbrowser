@@ -37,13 +37,6 @@ source_set("content_settings") {
   deps = []
 
   allow_circular_includes_from = []
-
-  sources += [
-    "generated_cookie_prefs.h",
-    "generated_javascript_optimizer_pref.h",
-    "generated_permission_prompting_behavior_pref.h",
-  ]
-
   deps += [ "//components/content_settings/browser/ui" ]
 
   if (enable_extensions) {
@@ -91,11 +84,6 @@ source_set("impl") {
     "//services/metrics/public/cpp:ukm_builders",
     "//ui/webui",
   ]
-
-  sources += [
-    "generated_javascript_optimizer_pref.cc",
-  ]
-
   deps += [ "//chrome/browser/ui/tabs" ]
 
   if (enable_guest_view) {
