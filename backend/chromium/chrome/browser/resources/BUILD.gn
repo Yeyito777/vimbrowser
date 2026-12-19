@@ -75,13 +75,6 @@ group("resources") {
     "signin/profile_picker:resources",
   ]
 
-  if (enable_dice_support) {
-    public_deps += [
-      "intro:resources",
-      "signin/signout_confirmation:resources",
-    ]
-  }
-
   if (enable_webui_tab_strip) {
     public_deps += [ "tab_strip:resources" ]
   }

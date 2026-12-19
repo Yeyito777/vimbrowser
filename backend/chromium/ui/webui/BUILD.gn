@@ -45,11 +45,6 @@ static_library("webui") {
     "color_change_listener/color_change_handler.cc",
     "color_change_listener/color_change_handler.h",
   ]
-
-  if (enable_dice_support) {
-    public_deps +=
-        [ "//ui/webui/resources/js/batch_upload_promo:mojo_bindings" ]
-  }
 }
 
 buildflag_header("buildflags") {

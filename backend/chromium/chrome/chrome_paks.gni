@@ -263,15 +263,6 @@ template("chrome_extra_paks") {
     sources += [ "$root_gen_dir/chrome/certificate_viewer_resources.pak" ]
     deps += [ "//chrome/browser/resources/certificate_viewer:resources" ]
 
-    if (enable_dice_support) {
-      sources += [
-        "$root_gen_dir/chrome/signin_signout_confirmation_resources.pak",
-      ]
-      deps += [
-        "//chrome/browser/resources/signin/signout_confirmation:resources",
-      ]
-    }
-
     if (enable_webui_generate_code_cache) {
       sources += [
         "$root_gen_dir/chrome/side_panel_shared_code_cache_resources.pak",

@@ -89,12 +89,6 @@ source_set("signin") {
     "//ui/web_dialogs",
   ]
 
-  if (enable_dice_support) {
-    sources += [
-      "dice_web_signin_intercept_ui.h",
-    ]
-  }
-
   sources += [
     "signin_email_confirmation_dialog.h",
     "signin_email_confirmation_ui.h",
@@ -145,12 +139,6 @@ source_set("signin_impl") {
     "//net",
     "//ui/webui",
   ]
-
-  if (enable_dice_support) {
-    sources += [
-    ]
-    deps += [ "//chrome/browser/ui/webui" ]
-  }
 
   sources += [
   ]

@@ -83,17 +83,6 @@ source_set("identity_manager") {
     "account_fetcher_factory_gaia.h",
   ]
 
-  if (enable_dice_support) {
-    sources += [
-      "mutable_profile_oauth2_token_service_delegate.cc",
-      "mutable_profile_oauth2_token_service_delegate.h",
-      "token_binding_helper.cc",
-      "token_binding_helper.h",
-      "token_binding_oauth2_access_token_fetcher.cc",
-      "token_binding_oauth2_access_token_fetcher.h",
-    ]
-  }
-
   sources += [
     "accounts_mutator_impl.cc",
     "accounts_mutator_impl.h",

@@ -751,16 +751,6 @@ static_library("ui") {
   if (is_chrome_branded) {
   }
 
-  if (enable_dice_support && is_chrome_branded) {
-  }
-
-  if (enable_dice_support) {
-    sources += [
-      "views/search_ai_mode/signin_promo_controller.h",
-      "views/search_ai_mode/signin_promo_view.h",
-    ]
-  }
-
   # Non-android deps for "ui" target.
   deps += [
     ":browser_tab_strip",
@@ -1110,21 +1100,6 @@ static_library("ui") {
     deps += [ "//chrome/browser/win/installer_downloader:controller" ]
   }
 
-  if (enable_dice_support) {
-    deps += [
-      "//chrome/browser/profiles/batch_upload",
-      "//chrome/browser/profiles/batch_upload:impl",
-      "//chrome/browser/ui/webui/batch_upload_promo",
-      "//chrome/browser/ui/webui/signin/signout_confirmation",
-      "//chrome/browser/ui/webui/signin/signout_confirmation:signout_confirmation_impl",
-    ]
-    allow_circular_includes_from += [
-      "//chrome/browser/ui/webui/batch_upload_promo",
-      "//chrome/browser/ui/webui/signin/signout_confirmation:signout_confirmation_impl",
-      "//chrome/browser/profiles/batch_upload:impl",
-    ]
-  }
-
   if (enable_extensions) {
     deps += [
       "//chrome/browser/web_applications/extensions",
@@ -1276,23 +1251,6 @@ static_library("ui") {
       # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
       # such as browser_window.h, browser.h and other files.
     ]
-
-    if (enable_dice_support) {
-      sources += [
-        "views/profiles/batch_upload_dialog_view.cc",
-        "views/profiles/batch_upload_dialog_view.h",
-        "views/profiles/dice_web_signin_interception_bubble_view.cc",
-        "views/profiles/dice_web_signin_interception_bubble_view.h",
-        "views/profiles/first_run_flow_controller.h",
-        "views/profiles/profile_picker_glic_flow_controller.h",
-        "views/profiles/profile_picker_reauth_provider.h",
-        "views/profiles/profile_picker_sign_in_provider.h",
-        "views/profiles/profile_picker_sign_in_toolbar.h",
-        "webui/signin/batch_upload_ui.h",
-      ]
-
-      deps += [ "webui/signin/batch_upload:mojo_bindings" ]
-    }
   }
 
   if (is_win || is_mac || is_chromeos) {
@@ -2381,12 +2339,6 @@ static_library("ui") {
       "//ui/views/window/vector_icons",
     ]
 
-
-    if (enable_dice_support) {
-      sources += [
-        "views/bookmarks/bookmark_sign_in_promo_bubble_view.h",
-      ]
-    }
   }
 
   # TODO(https://crbug.com/330808104): Delete this code.

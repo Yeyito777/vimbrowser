@@ -53,12 +53,10 @@ static_library("browser") {
     "//third_party/icu",
   ]
 
-  if (!enable_dice_support) {
-    sources -= [
-      "dice_header_helper.cc",
-      "dice_header_helper.h",
-      "dice_response_params.cc",
-      "dice_response_params.h",
-    ]
-  }
+  sources -= [
+    "dice_header_helper.cc",
+    "dice_header_helper.h",
+    "dice_response_params.cc",
+    "dice_response_params.h",
+  ]
 }
