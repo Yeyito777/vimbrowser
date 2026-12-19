@@ -409,7 +409,6 @@ source_set("impl") {
     "//components/favicon/content",
     "//components/favicon/core",
     "//components/image_fetcher/core",
-    "//components/metrics:content",
     "//components/performance_manager",
     "//components/permissions",
     "//components/pref_registry",

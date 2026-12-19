@@ -63,8 +63,6 @@
 #include "cc/trees/layer_tree_frame_sink.h"
 #include "cc/trees/layer_tree_settings.h"
 #include "components/discardable_memory/client/client_discardable_shared_memory_manager.h"
-#include "components/metrics/public/mojom/single_sample_metrics.mojom.h"
-#include "components/metrics/single_sample_metrics.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/frame_sinks/copy_output_request.h"
 #include "components/viz/common/switches.h"
@@ -250,15 +248,6 @@ void UpdateForegroundCrashKey(bool foreground) {
   static auto* const crash_key = base::debug::AllocateCrashKeyString(
       "renderer_foreground", base::debug::CrashKeySize::Size32);
   base::debug::SetCrashKeyString(crash_key, base::ToString(foreground));
-}
-
-// Hook that allows single-sample metric code from //components/metrics to
-// connect from the renderer process to the browser process.
-void CreateSingleSampleMetricsProvider(
-    mojo::SharedRemote<mojom::ChildProcessHost> process_host,
-    mojo::PendingReceiver<metrics::mojom::SingleSampleMetricsProvider>
-        receiver) {
-  process_host->BindHostReceiver(std::move(receiver));
 }
 
 static bool IsSingleProcess() {
@@ -455,9 +444,6 @@ void RenderThreadImpl::Init() {
 
   // Register this object as the main thread.
   ChildProcess::current()->set_main_thread(this);
-
-  metrics::InitializeSingleSampleMetricsFactory(base::BindRepeating(
-      &CreateSingleSampleMetricsProvider, child_process_host()));
 
   mojo::PendingRemote<viz::mojom::Gpu> remote_gpu;
   BindHostReceiver(remote_gpu.InitWithNewPipeAndPassReceiver());

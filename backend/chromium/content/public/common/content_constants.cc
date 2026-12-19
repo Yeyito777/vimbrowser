@@ -25,8 +25,6 @@ const char kStatsFilename[] = "ChromiumStats2";
 const int kStatsMaxThreads = 32;
 const int kStatsMaxCounters = 3000;
 
-const int kHistogramSynchronizerReservedSequenceNumber = 0;
-
 // TODO(jkarlin): The value is high to reduce the chance of the detachable
 // request timing out, forcing a blocked second request to open a new connection
 // and start over. Reduce this value once we have a better idea of what it

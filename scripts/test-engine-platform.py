@@ -6,6 +6,7 @@ Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral ports.
 Add --renderer for scripts, layout, canvas, media and background sync.
 Add --diagnostics for CDP histograms, Perfetto, process lifecycle and clean
 shutdown. This requires websocket-client and the vimbrowser-ipc binary.
+Add --histograms to check on-demand child histograms. Includes --diagnostics.
 Add --perf for a renderer CPU comparison on the same host. Includes --diagnostics.
 Run against each Release directory or its parent. Compare the five warmed
 samples, in microseconds of renderer main-thread CPU per callback or response.
@@ -559,6 +560,89 @@ def check_prediction_database(profile):
     print('PASS persisted resource origin and LCP element learning')
 
 
+def check_histogram_import(browser, page, evaluate, page_url):
+    # Only the renderer emits this sample. Reading CDP by itself must not
+    # aggregate child histograms. The WebUI requests them asynchronously.
+    name = 'Blink.ResourceRequest.CompletionTimeOutOfRange'
+
+    def count():
+        histograms = browser.send('Browser.getHistograms', query=name)['histograms']
+        return sum(h['count'] for h in histograms if h['name'] == name)
+
+    pings = browser.send('Browser.getHistograms', query='UMA.ChildProcess.Ping.')['histograms']
+    if any(h['count'] for h in pings):
+        raise RuntimeError('Unexpected UMA child startup or periodic ping')
+    if count():
+        raise RuntimeError('Renderer histograms were imported before a local request')
+    page.send('Page.enable')
+    address = 'chrome://histograms/#' + name
+    result = page.send('Page.navigate', url=address)
+    if 'errorText' in result:
+        raise RuntimeError(result)
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        if page.receive().get('method') == 'Page.loadEventFired':
+            break
+    else:
+        raise TimeoutError(address)
+    if evaluate('location.href') != address:
+        raise RuntimeError('Histograms WebUI failed to load')
+    refresh = """(async () => {
+        const panel = document.getElementById('histograms');
+        const done = new Promise(resolve =>
+          panel.addEventListener('histograms-updated-for-test', () => resolve(), {once:true}));
+        document.getElementById('refresh').click();
+        await done;
+        return [...panel.querySelectorAll('[histogram-name]')].map(
+            item => item.getAttribute('histogram-name'));
+    })()"""
+    # The initial query and first refresh can race with renderer replies.
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if name in evaluate(refresh) and count():
+            break
+        time.sleep(0.1)
+    else:
+        raise RuntimeError('No live renderer histogram deltas')
+    initial = count()
+    evaluate("document.getElementById('subprocess_checkbox').click()")
+    evaluate("""(async () => {
+        for (let i = 0; i < 5; ++i) {
+            const sheet = document.createElement('link');
+            sheet.rel = 'stylesheet';
+            sheet.href = '/histograms_internals.css?' + i;
+            await new Promise((resolve, reject) => {
+                sheet.onload = resolve;
+                sheet.onerror = () => reject(Error('missing WebUI resource'));
+                document.head.append(sheet);
+            });
+            sheet.remove();
+        }
+    })()""")
+    evaluate(refresh)
+    if count() != initial:
+        raise RuntimeError('Renderer histogram changed with subprocesses excluded')
+    evaluate("document.getElementById('subprocess_checkbox').click()")
+    deadline = time.monotonic() + 10
+    while count() < initial + 5 and time.monotonic() < deadline:
+        evaluate(refresh)
+        time.sleep(0.1)
+    if count() < initial + 5:
+        raise RuntimeError('New samples were not imported on demand')
+    final = count()
+    if final != initial + 5:
+        raise RuntimeError(f'Duplicate samples: {initial} -> {final}')
+    # Return to a regular tab before driving the shell's keyboard shortcuts.
+    page.send('Page.navigate', url=page_url + 'activated')
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        if page.receive().get('method') == 'Page.loadEventFired':
+            break
+    if evaluate('location.href') != page_url + 'activated':
+        raise RuntimeError('WebUI teardown did not return to the ordinary renderer')
+    print(f'PASS chrome://histograms live renderer imports {initial} -> {final}')
+
+
 def measure_renderer(page, evaluate, server):
     """Compare fixed work counts without using wall time or assuming a refresh rate."""
     def cpu():
@@ -753,6 +837,8 @@ def check_diagnostics(port, page_url, server, profile_dir):
             wait_for_prediction_database(profile_dir)
             check_prediction(browser, page, evaluate, page_url, server)
             wait_for_prediction_database(profile_dir, learned=True)
+        if server.histograms:
+            check_histogram_import(browser, page, evaluate, page_url)
     finally:
         page.socket.close()
         browser.socket.close()
@@ -844,6 +930,7 @@ if __name__ == '__main__':
     parser.add_argument('build', type=Path, help='CMake build directory or its Release directory')
     parser.add_argument('--diagnostics', action='store_true')
     parser.add_argument('--renderer', action='store_true')
+    parser.add_argument('--histograms', action='store_true')
     parser.add_argument('--perf', action='store_true')
     parser.add_argument('--check-policy', action='store_true')
     parser.add_argument('--prediction', action='store_true')
@@ -858,8 +945,9 @@ if __name__ == '__main__':
         if not (release / 'vimbrowser').is_file():
             release /= 'Release'
         server.prediction = args.prediction
+        server.histograms = args.histograms
         server.perf = args.perf
-        server.diagnostics = args.diagnostics or args.prediction or args.perf
+        server.diagnostics = args.diagnostics or args.prediction or args.perf or args.histograms
         server.ipc = release / 'vimbrowser-ipc'
         if args.check_policy:
             release = build_policy_shell(release.parent, Path(tmp))

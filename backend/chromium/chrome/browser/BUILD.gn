@@ -1176,7 +1176,6 @@ static_library("browser") {
     "//components/lookalikes/core:safety_tips",
     "//components/media_device_salt",
     "//components/memory_pressure",
-    "//components/metrics:content",
     "//components/navigation_interception",
     "//components/navigation_metrics",
     "//components/net_log",

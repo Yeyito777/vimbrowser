@@ -77,7 +77,6 @@
 #include "components/embedder_support/origin_trials/component_updater_utils.h"
 #include "components/embedder_support/origin_trials/origin_trials_settings_storage.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
-#include "components/metrics/content/subprocess_metrics_provider.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
@@ -526,11 +525,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
   // ChromeOS needs ui::ResourceBundle::InitSharedInstance to be called before
   // this.
   browser_process_->PreCreateThreads();
-
-#if BUILDFLAG(IS_MAC)
-  // App shims register their shared histogram memory with this provider.
-  CHECK(metrics::SubprocessMetricsProvider::CreateInstance());
-#endif
 
   return content::RESULT_CODE_NORMAL_EXIT;
 }

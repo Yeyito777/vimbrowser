@@ -25,7 +25,6 @@
 
 namespace base {
 class CommandLine;
-class PersistentMemoryAllocator;
 }
 
 namespace content {
@@ -67,10 +66,6 @@ class CONTENT_EXPORT BrowserChildProcessHost {
   // information is necessary to retrieve accurate information. See
   // ChildProcessLauncher::GetChildTerminationInfo() for more details.
   virtual ChildProcessTerminationInfo GetTerminationInfo(bool known_dead) = 0;
-
-  // Take ownership of a "shared" metrics allocator (if one exists).
-  virtual std::unique_ptr<base::PersistentMemoryAllocator>
-  TakeMetricsAllocator() = 0;
 
   // Sets the user-visible name of the process.
   virtual void SetName(const std::u16string& name) = 0;
