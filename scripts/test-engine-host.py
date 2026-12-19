@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -70,7 +71,7 @@ def exercise(release, root, env, url, restart):
             try:
                 if condition():
                     return
-            except subprocess.CalledProcessError:
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                 pass
             time.sleep(0.1)
         raise AssertionError(f"browser unavailable or timed out ({process.poll()})")
@@ -103,13 +104,14 @@ def exercise(release, root, env, url, restart):
         if not Page.prefetched.wait(8):
             raise AssertionError("trusted link hover did not trigger moderate prefetch")
         gesture("down", "up")
+        until(lambda: url + "destination" in ipc("tabs"))
         until(lambda: "destination" in ipc("js", tab, "document.title"))
 
     def check_context(name, value):
         if name:
-            response = ipc("open-focus-context-tab", name, url)
+            response = ipc("open-focus-context-tab", name, url + value)
         else:
-            response = ipc("open-focus-tab", url)
+            response = ipc("open-focus-tab", url + value)
         tab = str(json.loads(response)["active_tabid"])
         until(lambda: "host-storage-test" in ipc("js", tab, "document.title"))
         read = ("'state=' + (localStorage.getItem('host') || '-') + '/' + "
@@ -129,6 +131,17 @@ def exercise(release, root, env, url, restart):
         check_context("host-test", "isolated")
         if not restart:
             check_links()
+        else:
+            for name in ("linked", "dormant", "invalid"):
+                attempt = subprocess.run(
+                    ["./vimbrowser-ipc", "open-focus-context-tab", name, url + name],
+                    cwd=release, env=env, capture_output=True, text=True, timeout=8)
+                response = attempt.stdout + attempt.stderr
+                if "ERR" not in response or "context" not in response:
+                    raise AssertionError(f"{name} was not explicitly rejected: {response}")
+                if url + name in ipc("tabs"):
+                    raise AssertionError(f"opened invalid context {name}")
+
         # The shell must forward a second launch to the existing owner.
         subprocess.run(args[:-1] + [url + "relaunch"], cwd=release, env=env,
                        timeout=12, check=True, stdout=subprocess.DEVNULL)
@@ -146,12 +159,110 @@ def exercise(release, root, env, url, restart):
             process.wait()
 
 
+def check_history(cache, url):
+    for profile, wanted, other in (("Default", "primary", "isolated"),
+                                   ("contexts-host-test", "isolated", "primary")):
+        history = (cache / profile / "History").resolve(strict=True)
+        with sqlite3.connect(history.as_uri() + "?mode=ro", uri=True) as db:
+            visits = {row[0] for row in db.execute("SELECT url FROM urls")}
+        if url + wanted not in visits or url + other in visits:
+            raise AssertionError(f"unexpected visits in {profile}: {visits}")
+
+
+def check_refusal(release, root, env, url):
+    process = subprocess.Popen(
+        ["./vimbrowser", "--disable-gpu", f"--profile-dir={root}", url],
+        cwd=release, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, start_new_session=True)
+    try:
+        output, _ = process.communicate(timeout=15)
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+    if process.returncode <= 0 or "CefInitialize failed" not in output:
+        raise AssertionError(f"expected clean refusal, got {process.returncode}: {output[-2500:]}")
+
+
+def check_recovery(release, root, env, url):
+    cache = (root / "cef").resolve(strict=True)
+    state = cache / "Local State"
+    primary = cache / "Default"
+    target = root.parent / "link-target"
+    link = cache / "contexts-linked"
+    sentinels = []
+    for directory in (root, cache, primary, cache / "contexts-host-test",
+                      cache / "contexts-dormant", cache / "contexts-invalid",
+                      cache / "unused", target):
+        directory.mkdir(exist_ok=True)
+        sentinel = directory / "must-survive"
+        sentinel.write_text(directory.name)
+        sentinels.append(sentinel)
+    link.symlink_to(target, target_is_directory=True)
+
+    def intact():
+        for sentinel in sentinels:
+            if sentinel.read_text() != sentinel.parent.name:
+                raise AssertionError(f"profile data was changed: {sentinel}")
+        if not link.is_symlink() or set(target.iterdir()) != {target / "must-survive"}:
+            raise AssertionError("a linked context was opened or deleted")
+        if (cache / "Decoy").exists():
+            raise AssertionError("Chrome auto-loaded a stale window profile")
+
+    # None of Chrome's saved profile selections or deletion queues are
+    # authoritative for a CEF context, including the pre-migration format.
+    data = json.loads(state.read_text())
+    data["profile"].update(last_used="Decoy", last_active_profiles=["Decoy"])
+    data["profile"]["info_cache"].update({
+        "contexts-dormant": {"is_ephemeral": True},
+        "contexts-invalid": {"is_ephemeral": "unknown"},
+        "../link-target": {"is_ephemeral": True},
+    })
+    data["profiles"] = {
+        "profiles_deleted": [str(primary), str(cache / "contexts-host-test")],
+        "profile_basenames_deleted": [
+            "Default", "contexts-host-test", "contexts-dormant", "contexts-linked",
+            "unused", ".", "../link-target", str(root), str(cache), None, 12],
+    }
+    state.write_text(json.dumps(data))
+    exercise(release, root, env, url, restart=True)
+    intact()
+    check_history(cache, url)
+
+    # Even an explicitly ephemeral or malformed primary must survive.
+    valid_state = state.read_text()
+    for ephemeral in (True, "unknown"):
+        data = json.loads(valid_state)
+        data["profile"]["info_cache"]["Default"]["is_ephemeral"] = ephemeral
+        state.write_text(json.dumps(data))
+        check_refusal(release, root, env, url)
+        intact()
+    state.write_text(valid_state)
+
+    saved = cache / "saved-primary"
+    primary.rename(saved)
+    primary.symlink_to(target, target_is_directory=True)
+    try:
+        check_refusal(release, root, env, url)
+        if not primary.is_symlink():
+            raise AssertionError("primary symlink was altered")
+    finally:
+        primary.unlink()
+        saved.rename(primary)
+    intact()
+    check_history(cache, url)
+
+
 def main():
     release = Path(sys.argv[1] if len(sys.argv) > 1 else "build-source").resolve() / "Release"
     with tempfile.TemporaryDirectory(prefix="vbhost-", dir="/tmp") as tmp, \
             http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page) as server:
-        root = Path(tmp)
-        env = dict(os.environ, VIMBROWSER_PROFILE_DIR=tmp,
+        root = Path(tmp) / "profile"
+        root.mkdir()
+        relocated = Path(tmp) / "relocated"
+        relocated.mkdir()
+        (root / "cef").symlink_to(relocated, target_is_directory=True)
+        env = dict(os.environ, VIMBROWSER_PROFILE_DIR=str(root),
                    VIMBROWSER_IPC=str(root / "ipc.sock"))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_port}/"
@@ -163,21 +274,15 @@ def main():
                      "-nolisten", "tcp"], stdout=subprocess.PIPE, text=True)
                 env["DISPLAY"] = f":{int(xvfb.stdout.readline())}"
             exercise(release, root, env, url, restart=False)
-            # Chrome's remembered window profiles must never influence the
-            # primary request context or create extra profiles on restart.
-            state = root / "cef" / "Local State"
-            data = json.loads(state.read_text())
-            data["profile"].update(last_used="Decoy", last_active_profiles=["Decoy"])
-            state.write_text(json.dumps(data))
-            exercise(release, root, env, url, restart=True)
-            if (root / "cef" / "Decoy").exists():
-                raise AssertionError("Chrome auto-loaded a stale window profile")
+            check_history(relocated, url)
+            check_recovery(release, root, env, url)
         finally:
             server.shutdown()
             if xvfb:
                 xvfb.terminate()
                 xvfb.wait()
-    print("PASS primary and named context isolation, persistence, trusted link hover and click, relaunch, shutdown")
+    print("PASS context isolation, storage, history, trusted link hover and click,"
+          " relaunch, shutdown, stale deletion lists, invalid profiles and symlinks")
 
 
 if __name__ == "__main__":
