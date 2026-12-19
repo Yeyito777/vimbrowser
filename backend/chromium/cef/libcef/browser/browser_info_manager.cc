@@ -259,11 +259,6 @@ void CefBrowserInfoManager::GetCustomWebContentsView(
   DCHECK(pending_popup.get());
   DCHECK(pending_popup->platform_delegate.get());
 
-  if (pending_popup->platform_delegate->IsWindowless()) {
-    pending_popup->platform_delegate->CreateViewForWebContents(view,
-                                                               delegate_view);
-  }
-
   pending_popup->step = PendingPopup::GET_CUSTOM_WEB_CONTENTS_VIEW;
   PushPendingPopup(std::move(pending_popup));
 }

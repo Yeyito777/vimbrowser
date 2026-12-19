@@ -13,7 +13,7 @@
 // Implementation of Views-based browser functionality.
 class CefBrowserPlatformDelegateViews
     : public CefBrowserPlatformDelegateAlloy,
-      public CefBrowserPlatformDelegateNative::WindowlessHandler {
+      public CefBrowserPlatformDelegateNative::ViewHost {
  public:
   // Platform-specific behaviors will be delegated to |native_delegate|.
   // |browser_view_getter| may be initially empty for popup browsers.
@@ -52,7 +52,6 @@ class CefBrowserPlatformDelegateViews
   void SendMouseWheelEvent(const CefMouseEvent& event,
                            int deltaX,
                            int deltaY) override;
-  void SendTouchEvent(const CefTouchEvent& event) override;
   void SetFocus(bool setFocus) override;
   gfx::Point GetScreenPoint(const gfx::Point& view,
                             bool want_dip_coords) const override;
@@ -65,7 +64,7 @@ class CefBrowserPlatformDelegateViews
   gfx::Point GetDialogPosition(const gfx::Size& size) override;
   gfx::Size GetMaximumDialogSize() override;
 
-  // CefBrowserPlatformDelegateNative::WindowlessHandler methods:
+  // CefBrowserPlatformDelegateNative::ViewHost methods:
   CefWindowHandle GetParentWindowHandle() const override;
   gfx::Point GetParentScreenPoint(const gfx::Point& view,
                                   bool want_dip_coords) const override;

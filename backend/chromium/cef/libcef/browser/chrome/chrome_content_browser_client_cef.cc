@@ -402,10 +402,8 @@ void ChromeContentBrowserClientCef::OverrideWebPreferences(
     // Set the background color for the WebView.
     base_background_color = browser->GetBackgroundColor();
   } else {
-    // We don't know for sure that the browser will be windowless but assume
-    // that the global windowless state is likely to be accurate.
     base_background_color =
-        CefContext::Get()->GetBackgroundColor(nullptr, STATE_DEFAULT);
+        CefContext::Get()->GetBackgroundColor(nullptr);
   }
 
   web_contents->SetPageBaseBackgroundColor(base_background_color);
@@ -640,9 +638,6 @@ ChromeContentBrowserClientCef::CreateLoginDelegate(
 std::unique_ptr<content::WebContentsViewDelegate>
 ChromeContentBrowserClientCef::GetWebContentsViewDelegate(
     content::WebContents* web_contents) {
-  // From ChromeContentBrowserClient::GetWebContentsViewDelegate. Windowless
-  // browsers don't call this method and use
-  // CefBrowserPlatformDelegateAlloy::AttachHelpers instead.
   if (auto* registry =
           performance_manager::PerformanceManagerRegistry::GetInstance()) {
     registry->MaybeCreatePageNodeForWebContents(web_contents);

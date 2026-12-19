@@ -55,9 +55,6 @@ struct CefBrowserCreateParams {
   static bool IsChromeStyle(const CefWindowInfo* window_info);
   bool IsChromeStyle() const;
 
-  // Returns true if parameters indicate windowless (off-screen) rendering.
-  bool IsWindowless() const;
-
   // Platform-specific window creation info. Will be nullptr for Views-hosted
   // browsers except when using Chrome style with a native parent handle.
   std::unique_ptr<CefWindowInfo> window_info;
@@ -166,9 +163,7 @@ class CefBrowserHostBase : public CefBrowserHost,
       const std::string& capability,
       VimbrowserElementHandle* handle);
 
-  // Returns the browser most likely to be focused. This may be somewhat iffy
-  // with windowless browsers as there is no guarantee that the client has only
-  // one browser focused at a time.
+  // Returns the browser most likely to be focused.
   static CefRefPtr<CefBrowserHostBase> GetLikelyFocusedBrowser();
 
   CefBrowserHostBase(
@@ -285,7 +280,6 @@ class CefBrowserHostBase : public CefBrowserHost,
   void SetAudioMuted(bool mute) override;
   bool IsAudioMuted() override;
   void NotifyMoveOrResizeStarted() override;
-  void NotifyScreenInfoChanged() override;
   bool IsFullscreen() override;
   void ExitFullscreen(bool will_cause_resize) override;
   bool IsRenderProcessUnresponsive() override;
@@ -418,9 +412,6 @@ class CefBrowserHostBase : public CefBrowserHost,
     return ax_viewport_collapse_;
   }
 
-  // Returns true if windowless rendering is enabled.
-  virtual bool IsWindowless() const = 0;
-
   // Returns the runtime style of this browser.
   virtual bool IsAlloyStyle() const = 0;
   bool IsChromeStyle() const { return !IsAlloyStyle(); }
@@ -460,22 +451,17 @@ class CefBrowserHostBase : public CefBrowserHost,
   // based browsers.
   CefRefPtr<CefBrowserView> GetBrowserView() const;
 
-  // Returns the top-level native window for this browser. With windowed
-  // browsers this will be an aura::Window* on Aura platforms (Windows/Linux)
-  // and an NSWindow wrapper object from native_ui_types.h on MacOS. With
-  // windowless browsers this method will always return an empty value.
+  // Returns the top-level native window hosting this browser.
   gfx::NativeWindow GetTopLevelNativeWindow() const;
 
   // Returns true if this browser is currently focused. A browser is considered
   // focused when the top-level RenderFrameHost is in the parent chain of the
   // currently focused RFH within the frame tree. In addition, its associated
-  // RenderWidgetHost must also be focused. With windowed browsers only one
-  // browser should be focused at a time. With windowless browsers this relies
-  // on the client to properly configure focus state.
+  // RenderWidgetHost must also be focused.
   bool IsFocused() const;
 
   // Returns true if this browser is currently visible.
-  virtual bool IsVisible() const;
+  bool IsVisible() const;
 
   // Returns the next popup ID for use with OnBeforePopup. Must be called on
   // the UI thread.

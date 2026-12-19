@@ -105,28 +105,6 @@ void CefBrowserPlatformDelegateNative::WasResized() {
   }
 }
 
-void CefBrowserPlatformDelegateNative::NotifyScreenInfoChanged() {
-  content::RenderWidgetHostImpl* render_widget_host = nullptr;
-  if (web_contents_) {
-    if (auto* rvh = web_contents_->GetRenderViewHost()) {
-      render_widget_host =
-          content::RenderWidgetHostImpl::From(rvh->GetWidget());
-    }
-  }
-  if (!render_widget_host) {
-    return;
-  }
-
-  // Send updated screen bounds information to the renderer process.
-  if (render_widget_host->delegate()) {
-    render_widget_host->delegate()->SendScreenRects();
-  } else {
-    render_widget_host->SendScreenRects();
-  }
-
-  render_widget_host->NotifyScreenInfoChanged();
-}
-
 void CefBrowserPlatformDelegateNative::SendVimbrowserBrowserCommandKeyEvent(
     const CefKeyEvent& event) {
   auto* frame = web_contents_ ? web_contents_->GetFocusedFrame() : nullptr;

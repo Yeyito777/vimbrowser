@@ -149,15 +149,6 @@ class COMPOSITOR_EXPORT ExternalBeginFrameControllerClientFactory {
   CreateExternalBeginFrameControllerClient() = 0;
 };
 
-class COMPOSITOR_EXPORT CompositorDelegate {
- public:
-  virtual std::unique_ptr<viz::HostDisplayClient> CreateHostDisplayClient() = 0;
-  virtual bool UseProxyOutputDevice() = 0;
-
- protected:
-  virtual ~CompositorDelegate() {}
-};
-
 // Compositor object to take care of GPU painting.
 // A Browser compositor object is responsible for generating the final
 // displayable form of pixels comprising a single widget's contents. It draws an
@@ -201,8 +192,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // Schedules a redraw of the layer tree associated with this compositor.
   void ScheduleDraw();
 
-  CompositorDelegate* delegate() const { return delegate_; }
-  void SetDelegate(CompositorDelegate* delegate) { delegate_ = delegate; }
 
   // Sets the root of the layer tree drawn by this Compositor. The root layer
   // must have no parent. The compositor's root layer is reset if the root layer
@@ -618,7 +607,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
       simple_begin_frame_observers_;
   std::unique_ptr<ui::HostBeginFrameObserver> host_begin_frame_observer_;
 
-  raw_ptr<CompositorDelegate> delegate_ = nullptr;
 
   // The root of the Layer tree drawn by this compositor.
   raw_ptr<Layer> root_layer_ = nullptr;

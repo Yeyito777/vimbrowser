@@ -28,48 +28,12 @@ namespace cursor_util {
 
 namespace {
 
-display::Display::Rotation OrientationAngleToRotation(
-    uint16_t orientation_angle) {
-  // The Display rotation and the ScreenInfo orientation are not the same
-  // angle. The former is the physical display rotation while the later is the
-  // rotation required by the content to be shown properly on the screen, in
-  // other words, relative to the physical display.
-  if (orientation_angle == 0) {
-    return display::Display::ROTATE_0;
-  }
-  if (orientation_angle == 90) {
-    return display::Display::ROTATE_270;
-  }
-  if (orientation_angle == 180) {
-    return display::Display::ROTATE_180;
-  }
-  if (orientation_angle == 270) {
-    return display::Display::ROTATE_90;
-  }
-  DCHECK(false);
-  return display::Display::ROTATE_0;
-}
-
-// It would be better if CursorLoader took a ScreenInfo argument.
-// See https://crbug.com/1149906#c33.
 display::Display GetDisplay(CefRefPtr<CefBrowser> browser) {
   auto browser_impl = CefBrowserHostBase::FromBrowser(browser);
   if (auto web_contents = browser_impl->GetWebContents()) {
     if (auto view = web_contents->GetRenderWidgetHostView()) {
-      // Windowless browsers always return nullptr from GetNativeView().
-      if (!browser_impl->IsWindowless()) {
-        return display::Screen::Get()->GetDisplayNearestView(
-            view->GetNativeView());
-      }
-
-      // Make a minimal-effort fake Display object to satisfy the actual usage
-      // by CursorLoader::SetDisplay.
-      display::Display fake_display;
-      auto screen_info = view->GetScreenInfo();
-      fake_display.set_device_scale_factor(screen_info.device_scale_factor);
-      fake_display.set_rotation(
-          OrientationAngleToRotation(screen_info.orientation_angle));
-      return fake_display;
+      return display::Screen::Get()->GetDisplayNearestView(
+          view->GetNativeView());
     }
   }
 

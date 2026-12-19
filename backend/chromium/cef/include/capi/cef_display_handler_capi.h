@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=02ece1aac52e67c53f30c49e82df412ad7072605$
+// $hash=0ed26913b4455db6f9abd27dec5adf473feeb5b8$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_DISPLAY_HANDLER_CAPI_H_
@@ -150,11 +150,10 @@ typedef struct _cef_display_handler_t {
   /// cef_window_t::SetBounds. With external (client-provided) parent on macOS
   /// and Windows |new_bounds| are the desired frame bounds for the containing
   /// root window. With other non-Views browsers |new_bounds| are the desired
-  /// bounds for the browser content only unless the client implements either
-  /// cef_display_handler_t::GetRootWindowScreenRect for windowed browsers or
-  /// cef_render_handler_t::GetWindowScreenRect for windowless browsers. Clients
-  /// may expand browser content bounds to window bounds using OS-specific or
-  /// cef_display_t functions.
+  /// bounds for the browser content only unless the client implements
+  /// cef_display_handler_t::GetRootWindowScreenRect. Clients may expand browser
+  /// content bounds to window bounds using OS-specific or cef_display_t
+  /// functions.
   ///
   /// Return true (1) if this function was handled or false (0) for default
   /// handling. Default move/resize behavior is only provided with Views-hosted

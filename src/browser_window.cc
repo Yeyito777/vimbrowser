@@ -414,9 +414,6 @@ void BrowserWindow::OnClientBrowserCreated(BrowserClient *client) {
     ApplyTabActivity(tab.id);
     if (*i == tabs_.active_index()) UpdateA26Chrome();
   }
-  if (client && client->browser() && client->browser()->GetHost()) {
-    client->browser()->GetHost()->NotifyScreenInfoChanged();
-  }
 }
 
 bool BrowserWindow::GetRootWindowScreenRectForClient(BrowserClient *client,
@@ -3781,14 +3778,6 @@ void BrowserWindow::Layout() {
   UpdateStatusBar();
   laid_out_content_width_ = actual_content_width;
   laid_out_content_height_ = main_height;
-  if (content_size_changed) {
-    for (const Tab &tab : tabs_) {
-      if (tab.client && tab.client->browser() &&
-          tab.client->browser()->GetHost()) {
-        tab.client->browser()->GetHost()->NotifyScreenInfoChanged();
-      }
-    }
-  }
   UpdateSidebarMouseBounds();
   UpdateA26MouseBounds();
   if (mode_indicator_panel_ && mode_indicator_panel_->GetLayout()) {

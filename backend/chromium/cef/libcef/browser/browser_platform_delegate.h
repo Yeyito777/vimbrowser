@@ -28,7 +28,6 @@ class WebGestureEvent;
 class WebMouseEvent;
 class WebMouseWheelEvent;
 class WebInputEvent;
-class WebTouchEvent;
 
 namespace mojom {
 class WindowFeatures;
@@ -38,10 +37,8 @@ class WindowFeatures;
 namespace content {
 struct DropData;
 class RenderViewHost;
-class RenderViewHostDelegateView;
 class RenderWidgetHostImpl;
 class WebContents;
-class WebContentsView;
 }  // namespace content
 
 namespace gfx {
@@ -59,7 +56,6 @@ struct NativeWebKeyboardEvent;
 namespace ui {
 class AXTreeID;
 struct AXLocationAndScrollUpdates;
-struct AXUpdatesAndEvents;
 }  // namespace ui
 
 namespace views {
@@ -95,13 +91,6 @@ class CefBrowserPlatformDelegate {
   virtual content::WebContents* CreateWebContents(
       CefBrowserCreateParams& create_params,
       bool& own_web_contents);
-
-  // Called to create the view objects for a new WebContents. Will only be
-  // called a single time per instance. May be called on multiple threads. Only
-  // used with windowless rendering.
-  virtual void CreateViewForWebContents(
-      raw_ptr<content::WebContentsView>* view,
-      raw_ptr<content::RenderViewHostDelegateView>* delegate_view);
 
   // Called after the WebContents for a browser has been created. |owned| will
   // be true if |web_contents| was created via CreateWebContents() and we should
@@ -174,10 +163,7 @@ class CefBrowserPlatformDelegate {
   // the native window has closed. Only used with windowed rendering.
   virtual void CloseHostWindow();
 
-  // Return the OS handle for the window that hosts the browser. For windowed
-  // rendering this will return the most immediate parent window handle. For
-  // windowless rendering this will return the parent window handle specified by
-  // the client, which may be NULL. May be called on multiple threads.
+  // Most immediate parent window. May be called on multiple threads.
   virtual CefWindowHandle GetHostWindowHandle() const;
 
   // Returns the Widget owner for the browser window. Only used with windowed
@@ -227,11 +213,7 @@ class CefBrowserPlatformDelegate {
   virtual CefRefPtr<CefBrowserViewDelegate>
   GetDefaultBrowserViewDelegateForPopupOpener();
 
-  // Returns the background color for the browser. The alpha component will be
-  // either SK_AlphaTRANSPARENT or SK_AlphaOPAQUE (e.g. fully transparent or
-  // fully opaque). SK_AlphaOPAQUE will always be returned for windowed
-  // browsers. SK_ColorTRANSPARENT may be returned for windowless browsers to
-  // enable transparency.
+  // Opaque background used before the first document paints.
   virtual SkColor GetBackgroundColor() const;
 
   // Notify the window that it was resized.
@@ -247,8 +229,6 @@ class CefBrowserPlatformDelegate {
   virtual void SendMouseWheelEvent(const CefMouseEvent& event,
                                    int deltaX,
                                    int deltaY);
-  virtual void SendTouchEvent(const CefTouchEvent& event);
-
   // Send focus event. The browser's WebContents may be NULL when this method is
   // called.
   virtual void SetFocus(bool setFocus);
@@ -293,10 +273,6 @@ class CefBrowserPlatformDelegate {
   // Create the platform-specific menu runner.
   virtual std::unique_ptr<CefMenuRunner> CreateMenuRunner();
 
-  // Returns true if this delegate implements windowless rendering. May be
-  // called on multiple threads.
-  virtual bool IsWindowless() const;
-
   // Returns true if this delegate implements views-hosted browser handling. May
   // be called on multiple threads.
   virtual bool IsViewsHosted() const;
@@ -310,64 +286,6 @@ class CefBrowserPlatformDelegate {
   // (client-provided) parent window. May be called on multiple threads.
   virtual bool HasExternalParent() const;
 
-  // Notify the browser that it was hidden. Only used with windowless rendering.
-  virtual void WasHidden(bool hidden);
-
-  // Returns true if the browser is currently hidden. Only used with windowless
-  // rendering.
-  virtual bool IsHidden() const;
-
-  // Notify the browser that screen information has changed. Only used with
-  // windowless rendering and external (client-provided) root window.
-  virtual void NotifyScreenInfoChanged();
-
-  // Invalidate the view. Only used with windowless rendering.
-  virtual void Invalidate(cef_paint_element_type_t type);
-
-  // Send the external begin frame message. Only used with windowless rendering.
-  virtual void SendExternalBeginFrame();
-
-  // Set the windowless frame rate. Only used with windowless rendering.
-  virtual void SetWindowlessFrameRate(int frame_rate);
-
-  // IME-related callbacks. See documentation in CefBrowser and
-  // CefRenderHandler. Only used with windowless rendering.
-  virtual void ImeSetComposition(
-      const CefString& text,
-      const std::vector<CefCompositionUnderline>& underlines,
-      const CefRange& replacement_range,
-      const CefRange& selection_range);
-  virtual void ImeCommitText(const CefString& text,
-                             const CefRange& replacement_range,
-                             int relative_cursor_pos);
-  virtual void ImeFinishComposingText(bool keep_selection);
-  virtual void ImeCancelComposition();
-
-  // Drag/drop-related callbacks. See documentation in CefRenderHandler. Only
-  // used with windowless rendering.
-  virtual void DragTargetDragEnter(CefRefPtr<CefDragData> drag_data,
-                                   const CefMouseEvent& event,
-                                   cef_drag_operations_mask_t allowed_ops);
-  virtual void DragTargetDragOver(const CefMouseEvent& event,
-                                  cef_drag_operations_mask_t allowed_ops);
-  virtual void DragTargetDragLeave();
-  virtual void DragTargetDrop(const CefMouseEvent& event);
-  virtual void StartDragging(
-      const content::DropData& drop_data,
-      blink::DragOperationsMask allowed_ops,
-      const gfx::ImageSkia& image,
-      const gfx::Vector2d& image_offset,
-      const blink::mojom::DragEventSourceInfo& event_info,
-      content::RenderWidgetHostImpl* source_rwh);
-  virtual void UpdateDragOperation(ui::mojom::DragOperation operation,
-                                   bool document_is_handling_drag);
-  virtual void DragSourceEndedAt(int x, int y, cef_drag_operations_mask_t op);
-  virtual void DragSourceSystemDragEnded();
-  virtual void AccessibilityEventReceived(
-      const ui::AXUpdatesAndEvents& details);
-  virtual void AccessibilityLocationChangesReceived(
-      const ui::AXTreeID& tree_id,
-      ui::AXLocationAndScrollUpdates& details);
   virtual gfx::Point GetDialogPosition(const gfx::Size& size);
   virtual gfx::Size GetMaximumDialogSize();
 

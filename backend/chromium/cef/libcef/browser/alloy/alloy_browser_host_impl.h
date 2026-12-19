@@ -78,45 +78,13 @@ class AlloyBrowserHostImpl : public CefBrowserHostBase,
   bool TryCloseBrowser() override;
   CefWindowHandle GetWindowHandle() override;
   CefWindowHandle GetOpenerWindowHandle() override;
-  bool IsWindowRenderingDisabled() override;
-  void WasResized() override;
-  void WasHidden(bool hidden) override;
-  void Invalidate(PaintElementType type) override;
-  void SendExternalBeginFrame() override;
-  void SendTouchEvent(const CefTouchEvent& event) override;
+  void WasResized();
   void SendCaptureLostEvent() override;
-  int GetWindowlessFrameRate() override;
-  void SetWindowlessFrameRate(int frame_rate) override;
-  void ImeSetComposition(const CefString& text,
-                         const std::vector<CefCompositionUnderline>& underlines,
-                         const CefRange& replacement_range,
-                         const CefRange& selection_range) override;
-  void ImeCommitText(const CefString& text,
-                     const CefRange& replacement_range,
-                     int relative_cursor_pos) override;
-  void ImeFinishComposingText(bool keep_selection) override;
-  void ImeCancelComposition() override;
-  void DragTargetDragEnter(CefRefPtr<CefDragData> drag_data,
-                           const CefMouseEvent& event,
-                           DragOperationsMask allowed_ops) override;
-  void DragTargetDragOver(const CefMouseEvent& event,
-                          DragOperationsMask allowed_ops) override;
-  void DragTargetDragLeave() override;
-  void DragTargetDrop(const CefMouseEvent& event) override;
-  void DragSourceSystemDragEnded() override;
-  void DragSourceEndedAt(int x, int y, DragOperationsMask op) override;
   bool CanExecuteChromeCommand(int command_id) override;
   void ExecuteChromeCommand(int command_id,
                             cef_window_open_disposition_t disposition) override;
 
-  // CefBrowserHostBase methods:
-  bool IsWindowless() const override;
   bool IsAlloyStyle() const override { return true; }
-  bool IsVisible() const override;
-
-  // Returns true if this browser supports picture-in-picture.
-  bool IsPictureInPictureSupported() const;
-
   // Called when the OS window hosting the browser is destroyed.
   void WindowDestroyed() override;
 
@@ -136,15 +104,6 @@ class AlloyBrowserHostImpl : public CefBrowserHostBase,
   // |want_dip_coords| is true return DIP instead of device (pixel) coordinates
   // on Windows/Linux.
   gfx::Point GetScreenPoint(const gfx::Point& view, bool want_dip_coords) const;
-
-  void StartDragging(const content::DropData& drop_data,
-                     blink::DragOperationsMask allowed_ops,
-                     const gfx::ImageSkia& image,
-                     const gfx::Vector2d& image_offset,
-                     const blink::mojom::DragEventSourceInfo& event_info,
-                     content::RenderWidgetHostImpl* source_rwh);
-  void UpdateDragOperation(ui::mojom::DragOperation operation,
-                           bool document_is_handling_drag);
 
   void OnSetFocus(cef_focus_source_t source) override;
 
@@ -259,11 +218,6 @@ class AlloyBrowserHostImpl : public CefBrowserHostBase,
 
   // content::WebContentsObserver methods.
   using content::WebContentsObserver::BeforeUnloadFired;
-  void AccessibilityEventReceived(
-      const ui::AXUpdatesAndEvents& details) override;
-  void AccessibilityLocationChangesReceived(
-      const ui::AXTreeID& tree_id,
-      ui::AXLocationAndScrollUpdates& details) override;
   void WebContentsDestroyed() override;
 
  private:
@@ -293,7 +247,6 @@ class AlloyBrowserHostImpl : public CefBrowserHostBase,
   bool CreateHostWindow();
 
   CefWindowHandle opener_window_handle_ = kNullWindowHandle;
-  const bool is_windowless_;
   CefWindowHandle host_window_handle_ = kNullWindowHandle;
 
   // Represents the current browser destruction state. Only accessed on the UI

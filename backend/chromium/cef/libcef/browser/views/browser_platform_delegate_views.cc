@@ -20,7 +20,7 @@ CefBrowserPlatformDelegateViews::CefBrowserPlatformDelegateViews(
   if (browser_view) {
     SetBrowserView(browser_view);
   }
-  native_delegate_->set_windowless_handler(this);
+  native_delegate_->set_view_host(this);
 }
 
 void CefBrowserPlatformDelegateViews::SetBrowserView(
@@ -172,11 +172,6 @@ void CefBrowserPlatformDelegateViews::SendMouseWheelEvent(
     int deltaX,
     int deltaY) {
   native_delegate_->SendMouseWheelEvent(event, deltaX, deltaY);
-}
-
-void CefBrowserPlatformDelegateViews::SendTouchEvent(
-    const CefTouchEvent& event) {
-  native_delegate_->SendTouchEvent(event);
 }
 
 void CefBrowserPlatformDelegateViews::SetFocus(bool setFocus) {

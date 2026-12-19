@@ -25,9 +25,9 @@ class CefBrowserPlatformDelegateNative : public CefBrowserPlatformDelegateAlloy,
                                          public ui::CompositorAnimationObserver,
                                          public ui::CompositorObserver {
  public:
-  // Used by the windowless implementation to override specific functionality
+  // Used by the Views host to override specific functionality
   // when delegating to the native implementation.
-  class WindowlessHandler {
+  class ViewHost {
    public:
     // Returns the parent window handle.
     virtual CefWindowHandle GetParentWindowHandle() const = 0;
@@ -39,7 +39,7 @@ class CefBrowserPlatformDelegateNative : public CefBrowserPlatformDelegateAlloy,
                                             bool want_dip_coords) const = 0;
 
    protected:
-    virtual ~WindowlessHandler() = default;
+    virtual ~ViewHost() = default;
   };
 
   ~CefBrowserPlatformDelegateNative() override;
@@ -49,7 +49,6 @@ class CefBrowserPlatformDelegateNative : public CefBrowserPlatformDelegateAlloy,
   void RenderViewReady() override;
   SkColor GetBackgroundColor() const override;
   void WasResized() override;
-  void NotifyScreenInfoChanged() override;
   bool HasFpsSample() const override;
   double GetCurrentFps() const override;
   double GetCompositorRefreshRate() const override;
@@ -84,17 +83,14 @@ class CefBrowserPlatformDelegateNative : public CefBrowserPlatformDelegateAlloy,
 
  protected:
   // Delegates that can wrap a native delegate.
-  friend class CefBrowserPlatformDelegateBackground;
-  friend class CefBrowserPlatformDelegateChrome;
-  friend class CefBrowserPlatformDelegateOsr;
   friend class CefBrowserPlatformDelegateViews;
 
   CefBrowserPlatformDelegateNative(const CefWindowInfo& window_info,
                                    SkColor background_color);
 
   // Methods used by delegates that can wrap a native delegate.
-  void set_windowless_handler(WindowlessHandler* handler) {
-    windowless_handler_ = handler;
+  void set_view_host(ViewHost* handler) {
+    view_host_ = handler;
     set_as_secondary();
   }
 
@@ -102,7 +98,7 @@ class CefBrowserPlatformDelegateNative : public CefBrowserPlatformDelegateAlloy,
   const SkColor background_color_;
 
   // Not owned by this object.
-  raw_ptr<WindowlessHandler> windowless_handler_ = nullptr;
+  raw_ptr<ViewHost> view_host_ = nullptr;
 
  private:
   content::RenderWidgetHostViewBase* GetHostView() const;

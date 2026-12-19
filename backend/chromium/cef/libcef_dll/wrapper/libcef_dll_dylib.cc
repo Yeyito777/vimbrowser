@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d5bf7c17f57ac34aa57adeae6eab17583e14a8ee$
+// $hash=f3bfd18ea44cd40498d0099d275547e54f841bae$
 //
 
 
@@ -134,8 +134,6 @@ decltype(&cef_post_delayed_task) cef_post_delayed_task;
 decltype(&cef_begin_tracing) cef_begin_tracing;
 decltype(&cef_end_tracing) cef_end_tracing;
 decltype(&cef_now_from_system_trace_time) cef_now_from_system_trace_time;
-decltype(&cef_browser_host_create_browser) cef_browser_host_create_browser;
-decltype(&cef_browser_host_create_browser_sync) cef_browser_host_create_browser_sync;
 decltype(&cef_browser_host_get_browser_by_identifier) cef_browser_host_get_browser_by_identifier;
 #if CEF_API_ADDED(CEF_EXPERIMENTAL)
 decltype(&cef_browser_host_vimbrowser_browser_has_fps_sample) cef_browser_host_vimbrowser_browser_has_fps_sample;
@@ -357,8 +355,6 @@ INIT_ENTRY(cef_post_delayed_task);
 INIT_ENTRY(cef_begin_tracing);
 INIT_ENTRY(cef_end_tracing);
 INIT_ENTRY(cef_now_from_system_trace_time);
-INIT_ENTRY(cef_browser_host_create_browser);
-INIT_ENTRY(cef_browser_host_create_browser_sync);
 INIT_ENTRY(cef_browser_host_get_browser_by_identifier);
 #if CEF_API_ADDED(CEF_EXPERIMENTAL)
 INIT_ENTRY(cef_browser_host_vimbrowser_browser_has_fps_sample);
@@ -745,14 +741,6 @@ NO_SANITIZE("cfi-icall") int cef_end_tracing(const cef_string_t* tracing_file, s
 
 NO_SANITIZE("cfi-icall") int64_t cef_now_from_system_trace_time() {
   return g_libcef_pointers.cef_now_from_system_trace_time();
-}
-
-NO_SANITIZE("cfi-icall") int cef_browser_host_create_browser(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
-  return g_libcef_pointers.cef_browser_host_create_browser(windowInfo, client, url, settings, request_context);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_browser_t* cef_browser_host_create_browser_sync(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
-  return g_libcef_pointers.cef_browser_host_create_browser_sync(windowInfo, client, url, settings, request_context);
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_browser_t* cef_browser_host_get_browser_by_identifier(int browser_id) {

@@ -390,7 +390,7 @@ void CefBrowserViewImpl::SetPendingBrowserCreateParams(
 
 void CefBrowserViewImpl::SetDefaults(const CefBrowserSettings& settings) {
   SetBackgroundColor(
-      CefContext::Get()->GetBackgroundColor(&settings, STATE_DISABLED));
+      CefContext::Get()->GetBackgroundColor(&settings));
 }
 
 views::View* CefBrowserViewImpl::CreateRootView() {

@@ -11,7 +11,6 @@
 #include "cef/libcef/browser/frame_host_impl.h"
 #include "chrome/browser/history/history_tab_helper.h"
 #include "chrome/browser/ui/tab_helpers.h"
-#include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "content/browser/renderer_host/render_widget_host_impl.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/render_view_host.h"
@@ -35,12 +34,6 @@ content::WebContents* CefBrowserPlatformDelegateAlloy::CreateWebContents(
   CHECK(browser_context);
 
   content::WebContents::CreateParams wc_create_params(browser_context, nullptr);
-
-  if (IsWindowless()) {
-    // Create the OSR view for the WebContents.
-    CreateViewForWebContents(&wc_create_params.view,
-                             &wc_create_params.delegate_view);
-  }
 
   auto web_contents = content::WebContents::Create(wc_create_params);
   CHECK(web_contents);
@@ -170,16 +163,6 @@ void CefBrowserPlatformDelegateAlloy::SetOwnedWebContents(
 
 void CefBrowserPlatformDelegateAlloy::AttachHelpers(
     content::WebContents* web_contents) {
-  if (IsWindowless()) {
-    // Logic from ChromeContentBrowserClientCef::GetWebContentsViewDelegate
-    // which is not called for windowless browsers. Needs to be done before
-    // calling AttachTabHelpers.
-    if (auto* registry =
-            performance_manager::PerformanceManagerRegistry::GetInstance()) {
-      registry->MaybeCreatePageNodeForWebContents(web_contents);
-    }
-  }
-
   // Install the common security and navigation observers before the first
   // request. Only an actual browser tab gets a history writer. A speculative
   // WebContents may already have the common observers when Alloy adopts it.
