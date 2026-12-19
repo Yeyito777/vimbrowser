@@ -94,8 +94,6 @@ mojom("device_service") {
     ":generic_sensor",
     ":geolocation_internals",
     ":mojom",
-    ":usb",
-    ":usb_test",
   ]
 }
 

@@ -544,8 +544,6 @@ static_library("common") {
     "//extensions/common/api",
     "//extensions/strings",
     "//net",
-    "//services/device/public/cpp/usb",
-    "//services/device/public/mojom:usb",
     "//services/network/public/mojom",
     "//third_party/blink/public/common",
     "//third_party/boringssl",

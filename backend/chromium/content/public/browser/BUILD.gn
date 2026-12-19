@@ -517,7 +517,6 @@ source_set("browser_sources") {
     "//services/cert_verifier/public/mojom",
     "//services/data_decoder/public/mojom",
     "//services/device/public/mojom:device_service",
-    "//services/device/public/mojom:usb",
     "//services/media_session/public/cpp",
     "//services/media_session/public/mojom",
     "//services/network/public/mojom",

@@ -15,8 +15,6 @@ import "services/device/public/mojom/screen_orientation.mojom";
 import "services/device/public/mojom/sensor_provider.mojom";
 import "services/device/public/mojom/serial.mojom";
 import "services/device/public/mojom/time_zone_monitor.mojom";
-import "services/device/public/mojom/usb_manager.mojom";
-import "services/device/public/mojom/usb_manager_test.mojom";
 import "services/device/public/mojom/vibration_manager.mojom";
 import "services/device/public/mojom/wake_lock_provider.mojom";
 
@@ -99,10 +97,4 @@ interface DeviceService {
 
   // Binds a WakeLockProvider endpoint.
   BindWakeLockProvider(pending_receiver<WakeLockProvider> receiver);
-
-  // Binds a UsbDeviceManager endpoint.
-  BindUsbDeviceManager(pending_receiver<UsbDeviceManager> receiver);
-
-  // Binds a UsbDeviceManagerTest endpoint.
-  BindUsbDeviceManagerTest(pending_receiver<UsbDeviceManagerTest> receiver);
 };

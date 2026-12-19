@@ -112,12 +112,6 @@ void DeviceService::OverrideTimeZoneMonitorBinderForTesting(
   internal::GetTimeZoneMonitorBinderOverride() = std::move(binder);
 }
 
-// static
-void DeviceService::OverrideUsbDeviceManagerBinderForTesting(
-    UsbDeviceManagerBinder binder) {
-  internal::GetUsbDeviceManagerBinderOverride() = std::move(binder);
-}
-
 void DeviceService::BindBatteryMonitor(
     mojo::PendingReceiver<mojom::BatteryMonitor> receiver) {
   BatteryMonitorImpl::Create(std::move(receiver));
@@ -245,21 +239,6 @@ void DeviceService::BindWakeLockProvider(
   wake_lock_provider_.AddBinding(std::move(receiver));
 }
 
-void DeviceService::BindUsbDeviceManager(
-    mojo::PendingReceiver<mojom::UsbDeviceManager> receiver) {
-  const auto& binder_override = internal::GetUsbDeviceManagerBinderOverride();
-  if (binder_override) {
-    binder_override.Run(std::move(receiver));
-    return;
-  }
-
-  // vimbrowser: no USB device access (WebUSB and chrome.usb are gone).
-}
-
-void DeviceService::BindUsbDeviceManagerTest(
-    mojo::PendingReceiver<mojom::UsbDeviceManagerTest> receiver) {
-  // vimbrowser: no USB device access.
-}
 
 
 }  // namespace device

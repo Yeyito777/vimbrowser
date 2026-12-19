@@ -33,8 +33,6 @@ source_set("lib") {
     "//services/device/public/cpp:device_features",
     "//services/device/public/cpp/compute_pressure:buildflags",
     "//services/device/public/mojom:geolocation_internals",
-    "//services/device/public/mojom:usb",
-    "//services/device/public/mojom:usb_test",
     "//services/device/screen_orientation",
     "//services/device/time_zone_monitor",
     "//services/device/vibration",
@@ -83,7 +81,6 @@ component("binder_overrides") {
     "//base",
     "//mojo/public/cpp/bindings",
     "//services/device/public/mojom",
-    "//services/device/public/mojom:usb",
   ]
   defines = [ "IS_DEVICE_SERVICE_BINDER_OVERRIDES_IMPL" ]
 }

@@ -255,7 +255,6 @@ target(link_target_type, "renderer") {
     "//services/audio/public/mojom",
     "//services/device/public/cpp/generic_sensor",
     "//services/device/public/mojom",
-    "//services/device/public/mojom:usb",
     "//services/image_annotation/public/cpp",
     "//services/image_annotation/public/mojom",
     "//services/metrics/public/cpp:metrics_cpp",
