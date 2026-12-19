@@ -52,6 +52,7 @@ cleanup() {
     kill -KILL -- "-${browser_pid}" 2>/dev/null
   fi
   [[ -n "${xvfb_pid}" ]] && kill "${xvfb_pid}" 2>/dev/null
+  [[ -n "${http_pid:-}" ]] && kill "${http_pid}" 2>/dev/null
   rm -rf "${profile}"
 }
 trap cleanup EXIT
@@ -246,6 +247,74 @@ privacy_sandbox_absent() {
   [[ "${r}" == *'"result":"absent"'* ]] || { echo "${r:-<none>}"; return 1; }
 }
 check "privacy sandbox web APIs absent" privacy_sandbox_absent
+# Keep-alive requests (fetch keepalive + sendBeacon), sent both while the page
+# is live and from a pagehide handler while it navigates away (cross-site, so
+# the old renderer may already be gone when they finish), must reach a local
+# server, and the browser and the next page's renderer must stay alive.
+keepalive_server() {
+  python3 - "${out_dir}" <<'PY' > "${out_dir}/http.log" 2>&1 &
+import http.server, sys
+out = sys.argv[1]
+pages = {
+  "/ka.html": b"""<!doctype html><title>ka page</title><script>
+const hit = id => '/hit?id=' + id;
+fetch(hit('fetch'), {method: 'POST', body: 'x', keepalive: true});
+navigator.sendBeacon(hit('beacon'), 'x');
+addEventListener('pagehide', () => {
+  fetch(hit('pagehide-fetch'), {method: 'POST', body: 'x', keepalive: true});
+  navigator.sendBeacon(hit('pagehide-beacon'), 'x');
+});
+</script>""",
+  "/next.html": b"<!doctype html><title>ka next</title>",
+}
+class H(http.server.BaseHTTPRequestHandler):
+    def _hit(self):
+        if self.path.startswith("/hit?id="):
+            with open(out + "/keepalive-hits.txt", "a") as f:
+                f.write(self.command + " " + self.path[8:] + "\n")
+            self.send_response(204); self.end_headers(); return
+        body = pages.get(self.path)
+        if body is None:
+            self.send_response(404); self.end_headers(); return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers(); self.wfile.write(body)
+    def do_GET(self): self._hit()
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0)); self._hit()
+s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+open(out + "/http.port", "w").write(str(s.server_address[1]))
+s.serve_forever()
+PY
+  http_pid=$!
+}
+# Started here, not inside check's subshell, so cleanup can stop it.
+rm -f "${out_dir}/http.port" "${out_dir}/keepalive-hits.txt"
+keepalive_server
+keepalive_requests() {
+  local port tab id
+  for _ in $(seq 1 20); do [[ -s "${out_dir}/http.port" ]] && break; sleep 0.2; done
+  port=$(<"${out_dir}/http.port") || { echo "test server did not start"; return 1; }
+  ipc open-focus-tab "http://127.0.0.1:${port}/ka.html" >/dev/null || return 1
+  sleep 1
+  tab=$(ipc tabs 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); t=d.get("tabs",d); print(t[-1]["id"])' 2>/dev/null) || return 1
+  wait_title "${tab}" "ka page" >/dev/null || { echo "ka page did not load"; return 1; }
+  ipc js-base64 "${tab}" "$(b64 "location.href='http://localhost:${port}/next.html'")" >/dev/null
+  for _ in $(seq 1 30); do
+    [[ "$(grep -c '^POST ' "${out_dir}/keepalive-hits.txt" 2>/dev/null)" -ge 4 ]] && break
+    sleep 0.5
+  done
+  for id in fetch beacon pagehide-fetch pagehide-beacon; do
+    grep -qx "POST ${id}" "${out_dir}/keepalive-hits.txt" 2>/dev/null ||
+      { echo "server never got ${id}; hits: $(tr '\n' ' ' < "${out_dir}/keepalive-hits.txt" 2>/dev/null)"; return 1; }
+  done
+  wait_title "${tab}" "ka next" >/dev/null || { echo "next page renderer did not answer"; return 1; }
+  kill -0 "${browser_pid}" || { echo "browser died"; return 1; }
+  ipc close-tab "${tab}" >/dev/null 2>&1
+  return 0
+}
+check "keepalive fetch + sendBeacon (live and on pagehide)" keepalive_requests
 ipc screenshot "${tab2}" -o "${out_dir}/tab-example.png" >/dev/null 2>&1
 check "tab screenshot (https)" test -s "${out_dir}/tab-example.png"
 command -v import >/dev/null && import -display "${DISPLAY}" -window root "${out_dir}/window.png" 2>/dev/null
