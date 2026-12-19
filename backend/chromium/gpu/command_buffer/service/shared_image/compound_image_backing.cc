@@ -338,6 +338,7 @@ class WrappedSkiaGraphiteCompoundImageRepresentation
   std::unique_ptr<SkiaGraphiteImageRepresentation> wrapped_;
 };
 
+#if BUILDFLAG(USE_DAWN)
 class WrappedDawnCompoundImageRepresentation : public DawnImageRepresentation {
  public:
   WrappedDawnCompoundImageRepresentation(
@@ -376,6 +377,7 @@ class WrappedDawnCompoundImageRepresentation : public DawnImageRepresentation {
   std::unique_ptr<DawnImageRepresentation> wrapped_;
   AccessMode access_mode_ = AccessMode::kNone;
 };
+#endif  // BUILDFLAG(USE_DAWN)
 
 class WrappedOverlayCompoundImageRepresentation
     : public OverlayImageRepresentation {
@@ -1133,6 +1135,7 @@ scoped_refptr<gfx::NativePixmap> CompoundImageBacking::GetNativePixmap() {
   return nullptr;
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> CompoundImageBacking::ProduceDawn(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
@@ -1156,6 +1159,7 @@ std::unique_ptr<DawnImageRepresentation> CompoundImageBacking::ProduceDawn(
   return std::make_unique<WrappedDawnCompoundImageRepresentation>(
       manager, this, tracker, std::move(real_rep));
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<GLTextureImageRepresentation>
 CompoundImageBacking::ProduceGLTexture(SharedImageManager* manager,

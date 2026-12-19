@@ -917,6 +917,7 @@ SharedImageRepresentationFactory::ProduceSkia(
                                context_state);
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation>
 SharedImageRepresentationFactory::ProduceDawn(
     const Mailbox& mailbox,
@@ -928,6 +929,7 @@ SharedImageRepresentationFactory::ProduceDawn(
                                backend_type, std::move(view_formats),
                                context_state);
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<OverlayImageRepresentation>
 SharedImageRepresentationFactory::ProduceOverlay(const gpu::Mailbox& mailbox) {

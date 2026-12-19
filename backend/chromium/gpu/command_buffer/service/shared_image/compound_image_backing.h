@@ -228,6 +228,7 @@ class GPU_GLES2_EXPORT CompoundImageBacking
 
  protected:
   // SharedImageBacking implementation.
+#if BUILDFLAG(USE_DAWN)
   std::unique_ptr<DawnImageRepresentation> ProduceDawn(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker,
@@ -235,6 +236,7 @@ class GPU_GLES2_EXPORT CompoundImageBacking
       wgpu::BackendType backend_type,
       std::vector<wgpu::TextureFormat> view_formats,
       scoped_refptr<SharedContextState> context_state) override;
+#endif  // BUILDFLAG(USE_DAWN)
   std::unique_ptr<GLTextureImageRepresentation> ProduceGLTexture(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker) override;

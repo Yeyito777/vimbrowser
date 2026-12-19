@@ -4,7 +4,6 @@
 
 #include "gpu/command_buffer/service/shared_image/ozone_image_backing.h"
 
-#include <dawn/webgpu.h>
 
 #include <memory>
 #include <utility>
@@ -141,6 +140,7 @@ OzoneImageBacking::GetSinglePlaneGpuMemoryBufferHandle(uint32_t index) {
   return gfx::GpuMemoryBufferHandle(std::move(native_pixmap_handle));
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> OzoneImageBacking::ProduceDawn(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
@@ -151,7 +151,6 @@ std::unique_ptr<DawnImageRepresentation> OzoneImageBacking::ProduceDawn(
   // Creating a representation in GPU is not allowed when usage is CPU only.
   CHECK(!(usage().Has(SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE)));
 
-#if BUILDFLAG(USE_DAWN)
   wgpu::TextureFormat webgpu_format = ToDawnFormat(format());
   if (webgpu_format == wgpu::TextureFormat::Undefined) {
     return nullptr;
@@ -160,10 +159,8 @@ std::unique_ptr<DawnImageRepresentation> OzoneImageBacking::ProduceDawn(
   return std::make_unique<DawnOzoneImageRepresentation>(
       manager, this, tracker, device, webgpu_format, std::move(view_formats),
       pixmap_);
-#else  // !BUILDFLAG(USE_DAWN)
-  return nullptr;
-#endif
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<SkiaGraphiteImageRepresentation>
 OzoneImageBacking::ProduceSkiaGraphite(

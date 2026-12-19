@@ -125,6 +125,7 @@ class TestSkiaImageRepresentation : public SkiaGaneshImageRepresentation {
   std::vector<sk_sp<GrPromiseImageTexture>> promise_textures_;
 };
 
+#if BUILDFLAG(USE_DAWN)
 class TestDawnImageRepresentation : public DawnImageRepresentation {
  public:
   TestDawnImageRepresentation(SharedImageManager* manager,
@@ -143,6 +144,7 @@ class TestDawnImageRepresentation : public DawnImageRepresentation {
 
   void EndAccess() override {}
 };
+#endif  // BUILDFLAG(USE_DAWN)
 
 }  // namespace
 
@@ -348,6 +350,7 @@ TestImageBacking::ProduceSkiaGanesh(
       tracker, std::move(promise_textures));
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> TestImageBacking::ProduceDawn(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
@@ -357,6 +360,7 @@ std::unique_ptr<DawnImageRepresentation> TestImageBacking::ProduceDawn(
     scoped_refptr<SharedContextState> context_state) {
   return std::make_unique<TestDawnImageRepresentation>(manager, this, tracker);
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<SkiaGraphiteImageRepresentation>
 TestImageBacking::ProduceSkiaGraphite(

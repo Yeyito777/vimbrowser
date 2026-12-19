@@ -250,6 +250,7 @@ std::unique_ptr<SkiaImageRepresentation> SharedImageManager::ProduceSkia(
   return representation;
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> SharedImageManager::ProduceDawn(
     const Mailbox& mailbox,
     MemoryTypeTracker* tracker,
@@ -281,6 +282,7 @@ std::unique_ptr<DawnImageRepresentation> SharedImageManager::ProduceDawn(
 
   return representation;
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<OverlayImageRepresentation> SharedImageManager::ProduceOverlay(
     const gpu::Mailbox& mailbox,

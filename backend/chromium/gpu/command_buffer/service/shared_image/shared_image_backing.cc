@@ -227,6 +227,7 @@ SharedImageBacking::ProduceSkiaGraphite(
   return nullptr;
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> SharedImageBacking::ProduceDawn(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
@@ -236,6 +237,7 @@ std::unique_ptr<DawnImageRepresentation> SharedImageBacking::ProduceDawn(
     scoped_refptr<SharedContextState> context_state) {
   return nullptr;
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<OverlayImageRepresentation> SharedImageBacking::ProduceOverlay(
     SharedImageManager* manager,

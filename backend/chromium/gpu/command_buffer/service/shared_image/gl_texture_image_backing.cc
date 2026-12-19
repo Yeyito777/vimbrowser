@@ -401,6 +401,7 @@ GLTextureImageBacking::ProduceGLTexturePassthrough(SharedImageManager* manager,
       manager, this, tracker, std::move(gl_textures));
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> GLTextureImageBacking::ProduceDawn(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
@@ -408,7 +409,7 @@ std::unique_ptr<DawnImageRepresentation> GLTextureImageBacking::ProduceDawn(
     wgpu::BackendType backend_type,
     std::vector<wgpu::TextureFormat> view_formats,
     scoped_refptr<SharedContextState> context_state) {
-#if BUILDFLAG(USE_DAWN) && BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
+#if BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
   if (backend_type == wgpu::BackendType::OpenGLES) {
     std::unique_ptr<GLTextureImageRepresentationBase> image;
     if (IsPassthrough()) {
@@ -430,15 +431,12 @@ std::unique_ptr<DawnImageRepresentation> GLTextureImageBacking::ProduceDawn(
                             base::NumberToString(uint32_t(usage())));
   base::debug::DumpWithoutCrashing();
 
-#if BUILDFLAG(USE_DAWN)
   // This is a slow path with a GPU<=>CPU<=>GPU copy.
   return std::make_unique<DawnFallbackImageRepresentation>(
       manager, this, tracker, device, ToDawnFormat(format()),
       std::move(view_formats));
-#else
-  return nullptr;
-#endif
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<SkiaGaneshImageRepresentation>
 GLTextureImageBacking::ProduceSkiaGanesh(

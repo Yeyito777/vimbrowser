@@ -5,8 +5,6 @@
 #ifndef GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_SHARED_IMAGE_REPRESENTATION_H_
 #define GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_SHARED_IMAGE_REPRESENTATION_H_
 
-#include <dawn/dawn_proc_table.h>
-#include <dawn/webgpu_cpp.h>
 
 #include <memory>
 
@@ -781,6 +779,7 @@ class GPU_GLES2_EXPORT SkiaGraphiteImageRepresentation
   BeginReadAccess() = 0;
 };
 
+#if BUILDFLAG(USE_DAWN)
 ///////////////////////////////////////////////////////////////////////////////
 // DawnImageRepresentation
 
@@ -853,6 +852,7 @@ class GPU_GLES2_EXPORT DawnImageRepresentation
                                     const gfx::Rect& update_rect);
   virtual void EndAccess() = 0;
 };
+#endif  // BUILDFLAG(USE_DAWN)
 
 ///////////////////////////////////////////////////////////////////////////////
 // OverlayImageRepresentation

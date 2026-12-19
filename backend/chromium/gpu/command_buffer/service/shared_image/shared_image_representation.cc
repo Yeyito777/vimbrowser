@@ -869,6 +869,7 @@ OverlayImageRepresentation::BeginScopedReadAccess() {
       std::move(acquire_fence));
 }
 
+#if BUILDFLAG(USE_DAWN)
 ///////////////////////////////////////////////////////////////////////////////
 // DawnImageRepresentation
 
@@ -945,6 +946,7 @@ wgpu::Texture DawnImageRepresentation::BeginAccess(
     const gfx::Rect& update_rect) {
   return this->BeginAccess(usage, internal_usage);
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 ///////////////////////////////////////////////////////////////////////////////
 // SharedImageRepresentationFactoryRef
