@@ -13,7 +13,6 @@ source_set("prefs") {
   sources = [
     "browser_prefs.h",
     "chrome_command_line_pref_store.h",
-    "chrome_pref_model_associator_client.h",
     "chrome_pref_service_factory.h",
     "incognito_mode_prefs.h",
     "profile_pref_store_manager.h",
@@ -44,7 +43,6 @@ source_set("impl") {
   sources = [
     "browser_prefs.cc",
     "chrome_command_line_pref_store.cc",
-    "chrome_pref_model_associator_client.cc",
     "chrome_pref_service_factory.cc",
     "incognito_mode_prefs.cc",
     "profile_pref_store_manager.cc",
@@ -106,6 +104,7 @@ source_set("impl") {
     "//components/omnibox/browser",
     "//components/performance_manager",
     "//components/permissions",
+    "//components/policy/core/browser",
     "//components/pref_registry",
     "//components/privacy_sandbox:privacy_sandbox_prefs",
     "//components/proxy_config",
@@ -174,7 +173,6 @@ source_set("impl") {
 source_set("util") {
   sources = [
     "pref_service_incognito_allowlist.h",
-    "pref_service_syncable_util.h",
     "session_startup_pref.h",
   ]
 
@@ -189,7 +187,6 @@ source_set("util_impl") {
 
   sources = [
     "pref_service_incognito_allowlist.cc",
-    "pref_service_syncable_util.cc",
     "session_startup_pref.cc",
   ]
 
@@ -202,10 +199,8 @@ source_set("util_impl") {
     "//chrome/common:constants",
     "//components/bookmarks/common",
     "//components/content_settings/core/common",
-    "//components/pref_registry",
     "//components/prefs",
     "//components/reading_list/core",
-    "//components/sync_preferences",
     "//components/url_formatter",
   ]
 }

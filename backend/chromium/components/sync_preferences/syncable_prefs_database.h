@@ -45,8 +45,8 @@ enum class MergeBehavior {
   // omitted. Any pref update overwrites both - the local value as well as the
   // account value.
   kMergeableListWithRewriteOnUpdate,
-  // A custom merge logic has been implemented for this pref.
-  kCustom
+  // Preserve the larger integer when both layers contain a high score.
+  kMaximumInteger
 };
 
 // This class represents the metadata corresponding to a syncable preference.
@@ -95,11 +95,7 @@ class SyncablePrefMetadata {
   MergeBehavior merge_behaviour_;
 };
 
-// This class provides an interface to define the list of syncable
-// preferences (and in the future, some additional metadata).
-// PrefModelAssociatorClient uses the interface to verify if a preference is
-// syncable. Platform-specific preferences should be part of individual
-// implementations of this interface.
+// Read-only rules for interpreting existing account-scoped preferences.
 class SyncablePrefsDatabase {
  public:
   SyncablePrefsDatabase() = default;

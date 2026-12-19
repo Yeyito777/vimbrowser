@@ -10,7 +10,6 @@ namespace sync_preferences {
 
 PrefServiceMockFactory::PrefServiceMockFactory() {
   set_user_prefs(base::MakeRefCounted<TestingPrefStore>());
-  SetAccountPrefStore(base::MakeRefCounted<TestingPrefStore>());
 }
 
 PrefServiceMockFactory::~PrefServiceMockFactory() = default;
