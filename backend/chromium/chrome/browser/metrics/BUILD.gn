@@ -14,7 +14,6 @@ source_set("metrics") {
     "//chrome/browser/profiles:profile",
     "//components/keyed_service/core",
     "//components/metrics",
-    "//components/metrics:net",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/network/public/cpp",
   ]

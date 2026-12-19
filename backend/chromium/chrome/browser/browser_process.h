@@ -79,11 +79,7 @@ class ComponentUpdateService;
 }
 
 namespace metrics {
-class MetricsService;
-}
-
-namespace metrics_services_manager {
-class MetricsServicesManager;
+class ClonedInstallDetector;
 }
 
 namespace network_time {
@@ -131,17 +127,13 @@ class BrowserProcess {
   // the current sequence.
   virtual void FlushLocalStateAndReply(base::OnceClosure reply) = 0;
 
-  // Gets the manager for the various metrics-related services, constructing it
-  // if necessary.
-  virtual metrics_services_manager::MetricsServicesManager*
-  GetMetricsServicesManager() = 0;
+  virtual metrics::ClonedInstallDetector& cloned_install_detector() = 0;
 
   // Gets the OriginTrialsSettingsStorage, constructing it if necessary.
   virtual embedder_support::OriginTrialsSettingsStorage*
   GetOriginTrialsSettingsStorage() = 0;
 
   // Services: any of these getters may return null.
-  virtual metrics::MetricsService* metrics_service() = 0;
   virtual ProfileManager* profile_manager() = 0;
   virtual PrefService* local_state() = 0;
   virtual scoped_refptr<network::SharedURLLoaderFactory>

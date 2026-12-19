@@ -31,7 +31,6 @@
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
 #include "components/crash/core/common/crash_key.h"
-#include "components/metrics/metrics_service.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "components/tracing/common/tracing_switches.h"
@@ -161,17 +160,6 @@ ShutdownType GetShutdownType() {
 }
 
 bool ShutdownPreThreadsStop() {
-
-  // WARNING: During logoff/shutdown (WM_ENDSESSION) we may not have enough
-  // time to get here. If you have something that *must* happen on end session,
-  // consider putting it in BrowserProcessImpl::EndSession.
-  metrics::MetricsService* metrics = g_browser_process->metrics_service();
-  if (metrics) {
-    // TODO(crbug.com/40849295): LogCleanShutdown() is called earlier on in
-    // shutdown. See whether this call can be removed.
-    metrics->LogCleanShutdown();
-  }
-
   bool restart_last_session = RecordShutdownInfoPrefs();
   g_browser_process->local_state()->CommitPendingWrite();
 

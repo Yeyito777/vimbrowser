@@ -7,53 +7,6 @@ import("//components/metrics/structured/buildflags/buildflags.gni")
 import("//testing/test.gni")
 import("//third_party/protobuf/proto_library.gni")
 
-# Structured metrics is subcomponent of UMA that gathers and reports structured
-# events with several attached metrics.
-source_set("structured") {
-  sources = [
-    "key_data_prefs_delegate.cc",
-    "key_data_prefs_delegate.h",
-    "key_data_provider_file.h",
-    "key_data_provider_prefs.cc",
-    "key_data_provider_prefs.h",
-    "reporting/structured_metrics_log_metrics.cc",
-    "reporting/structured_metrics_log_metrics.h",
-    "reporting/structured_metrics_reporting_service.cc",
-    "reporting/structured_metrics_reporting_service.h",
-    "structured_metrics_prefs.cc",
-    "structured_metrics_prefs.h",
-    "structured_metrics_recorder.cc",
-    "structured_metrics_recorder.h",
-    "structured_metrics_scheduler.cc",
-    "structured_metrics_scheduler.h",
-    "structured_metrics_service.cc",
-    "structured_metrics_service.h",
-  ]
-
-  public_deps = [
-    ":common",
-    ":events",
-    ":proto",
-    "//components/metrics/structured/buildflags",
-    "//components/metrics/structured/lib:proto",
-    "//third_party/metrics_proto",
-  ]
-
-  deps = [
-    ":structured_events",
-    ":structured_metrics_validator",
-    "//base",
-    "//components/background_task_scheduler",
-    "//components/metrics",
-    "//components/metrics/structured/lib",
-    "//components/metrics/structured/lib:proto",
-    "//components/metrics/structured/mojom",
-    "//components/prefs",
-    "//crypto",
-    "//third_party/protobuf:protobuf_lite",
-  ]
-}
-
 component("events") {
   output_name = "metrics_structured"
   defines = [ "IS_METRICS_STRUCTURED_IMPL" ]

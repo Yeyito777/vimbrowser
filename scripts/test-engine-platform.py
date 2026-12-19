@@ -134,6 +134,9 @@ def run(release, profile, server):
                         except queue.Empty:
                             continue
                         validate(result)
+                        if list(Path(profile).rglob('BrowserMetrics*')):
+                            raise RuntimeError('Unexpected persistent UMA storage')
+                        print('PASS no persistent browser histogram files')
                         return
                     raise RuntimeError(f'No result, browser exit status {browser.poll()}')
                 finally:

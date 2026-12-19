@@ -10,9 +10,7 @@
 #include "chrome/common/pref_names.h"
 #include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/content_settings/core/common/pref_names.h"
-#include "components/metrics/metrics_pref_names.h"
 #include "components/reading_list/core/reading_list_pref_names.h"
-#include "components/ukm/ukm_pref_names.h"
 
 #include "chrome/browser/accessibility/animation_policy_prefs.h"
 
@@ -75,13 +73,6 @@ const char* const kPersistentPrefNames[] = {
     // should be written to the regular profile when changed in incognito mode.
     prefs::kUseCustomChromeFrame,
 #endif
-
-    // Although UKMs are not collected in incognito, theses preferences may be
-    // changed by UMA/Sync/Unity consent, and need to be the same between
-    // incognito and regular modes.
-    ukm::prefs::kUkmClientId,
-    ukm::prefs::kUkmUnsentLogStore,
-    ukm::prefs::kUkmSessionId,
 
     // Cookie controls preference is, as in an initial release, surfaced only in
     // the incognito mode and therefore should be persisted between incognito

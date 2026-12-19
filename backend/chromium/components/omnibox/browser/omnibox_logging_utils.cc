@@ -4,11 +4,12 @@
 
 #include "components/omnibox/browser/omnibox_logging_utils.h"
 
+#include "base/containers/fixed_flat_map.h"
+
 #include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "components/omnibox/browser/autocomplete_match.h"
 #include "components/omnibox/browser/autocomplete_result.h"
-#include "components/omnibox/browser/omnibox_metrics_provider.h"
 #include "url/gurl.h"
 
 namespace {
@@ -56,6 +57,96 @@ size_t CountNumberOfIPv4Parts(const std::u16string& text,
 
 namespace omnibox {
 
+ClientSummarizedResultType GetClientSummarizedResultType(
+    metrics::OmniboxEventProto::Suggestion::ResultType type) {
+  using metrics::OmniboxEventProto;
+  static constexpr auto kResultTypesToClientSummarizedResultTypes =
+      base::MakeFixedFlatMap<OmniboxEventProto::Suggestion::ResultType,
+                             ClientSummarizedResultType>({
+          {OmniboxEventProto::Suggestion::URL_WHAT_YOU_TYPED,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::HISTORY_URL,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::HISTORY_TITLE,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::HISTORY_BODY,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::HISTORY_KEYWORD,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::NAVSUGGEST,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::BOOKMARK_TITLE,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::NAVSUGGEST_PERSONALIZED,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::CLIPBOARD_URL,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::PHYSICAL_WEB,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::PHYSICAL_WEB_OVERFLOW,
+           ClientSummarizedResultType::kUrl},  // More like a URL than a search.
+          {OmniboxEventProto::Suggestion::DOCUMENT,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::SEARCH_WHAT_YOU_TYPED,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::SEARCH_HISTORY,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::SEARCH_SUGGEST,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::SEARCH_OTHER_ENGINE,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::SEARCH_SUGGEST_ENTITY,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::SEARCH_SUGGEST_TAIL,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::SEARCH_SUGGEST_PERSONALIZED,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::SEARCH_SUGGEST_PROFILE,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::SEARCH_SUGGEST_ANSWER,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::CALCULATOR,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::CLIPBOARD_TEXT,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::CLIPBOARD_IMAGE,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::EXTENSION_APP,
+           ClientSummarizedResultType::kApp},
+          {OmniboxEventProto::Suggestion::APP,
+           ClientSummarizedResultType::kApp},
+          {OmniboxEventProto::Suggestion::CONTACT,
+           ClientSummarizedResultType::kContact},
+          {OmniboxEventProto::Suggestion::APP_RESULT,
+           ClientSummarizedResultType::kOnDevice},
+          {OmniboxEventProto::Suggestion::LEGACY_ON_DEVICE,
+           ClientSummarizedResultType::kOnDevice},
+          {OmniboxEventProto::Suggestion::TILE_SUGGESTION,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::HISTORY_CLUSTER,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::OPEN_TAB,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::STARTER_PACK,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::TAB_SWITCH,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::PEDAL,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::HISTORY_EMBEDDINGS,
+           ClientSummarizedResultType::kUrl},
+          {OmniboxEventProto::Suggestion::FEATURED_ENTERPRISE_SEARCH,
+           ClientSummarizedResultType::kSearch},
+          {OmniboxEventProto::Suggestion::HISTORY_EMBEDDINGS_ANSWER,
+           ClientSummarizedResultType::kUrl},
+      });
+
+  const auto it = kResultTypesToClientSummarizedResultTypes.find(type);
+  return it == kResultTypesToClientSummarizedResultTypes.cend()
+             ? ClientSummarizedResultType::kUnknown
+             : it->second;
+}
+
 void LogFocusToOpenTime(
     base::TimeDelta elapsed,
     bool is_zero_prefix,
@@ -65,7 +156,7 @@ void LogFocusToOpenTime(
   LogHistogramMediumTimes("Omnibox.FocusToOpenTimeAnyPopupState3", elapsed);
 
   std::string summarized_result_type;
-  switch (OmniboxMetricsProvider::GetClientSummarizedResultType(
+  switch (GetClientSummarizedResultType(
       match.GetOmniboxEventResultType(action_index))) {
     case ClientSummarizedResultType::kSearch:
       summarized_result_type = "SEARCH";

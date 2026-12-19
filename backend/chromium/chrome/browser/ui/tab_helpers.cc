@@ -90,8 +90,6 @@
 #include "components/history/core/browser/top_sites.h"
 #include "components/infobars/content/content_infobar_manager.h"
 #include "components/javascript_dialogs/tab_modal_dialog_manager.h"
-#include "components/metrics/content/metrics_services_web_contents_observer.h"
-#include "components/metrics_services_manager/metrics_services_manager.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/common/omnibox_feature_configs.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"

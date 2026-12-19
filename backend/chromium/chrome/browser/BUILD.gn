@@ -423,12 +423,6 @@ static_library("browser") {
     "metrics/chrome_feature_list_creator.h",
     "metrics/chrome_metrics_service_accessor.cc",
     "metrics/chrome_metrics_service_accessor.h",
-    "metrics/chrome_metrics_service_client.cc",
-    "metrics/chrome_metrics_service_client.h",
-    "metrics/chrome_metrics_services_manager_client.cc",
-    "metrics/chrome_metrics_services_manager_client.h",
-    "metrics/incognito_observer.cc",
-    "metrics/incognito_observer.h",
     "metrics/metrics_memory_details.cc",
     "metrics/metrics_memory_details.h",
     "metrics/metrics_reporting_state.cc",
@@ -676,12 +670,8 @@ static_library("browser") {
     "resources_util.h",
     "search_provider_logos/logo_service_factory.cc",
     "search_provider_logos/logo_service_factory.h",
-    "segmentation_platform/chrome_browser_main_extra_parts_segmentation_platform.h",
     "segmentation_platform/client_util/local_tab_handler.h",
-    "segmentation_platform/segmentation_platform_config.h",
-    "segmentation_platform/segmentation_platform_profile_observer.h",
     "segmentation_platform/segmentation_platform_service_factory.cc",
-    "segmentation_platform/ukm_database_client.h",
     "sessions/chrome_serialized_navigation_driver.cc",
     "sessions/chrome_serialized_navigation_driver.h",
     "sessions/chrome_tab_restore_service_client.cc",
@@ -1398,13 +1388,8 @@ static_library("browser") {
     "//components/media_device_salt",
     "//components/memory_pressure",
     "//components/metrics:call_stack_profile_collector",
-    "//components/metrics:component_metrics",
     "//components/metrics:content",
-    "//components/metrics:net",
-    "//components/metrics:ui",
     "//components/metrics/demographics",
-    "//components/metrics/private_metrics:private_metrics_features",
-    "//components/metrics_services_manager",
     "//components/navigation_interception",
     "//components/navigation_metrics",
     "//components/net_log",
@@ -1541,9 +1526,6 @@ static_library("browser") {
     "//components/tpcd/metadata/browser:prefs",
     "//components/tracing:background_tracing_utils",
     "//components/tracing:tracing_config",
-    "//components/tracing:tracing_metrics",
-    "//components/ukm",
-    "//components/ukm:observers",
     "//components/undo",
     "//components/update_client",
     "//components/update_client:common_impl",
@@ -1557,6 +1539,7 @@ static_library("browser") {
     "//components/user_prefs",
     "//components/variations",
     "//components/variations:variations_mojom",
+    "//components/variations/field_trial_config",
     "//components/variations/net",
     "//components/variations/service",
     "//components/vector_icons",
@@ -1759,7 +1742,6 @@ static_library("browser") {
     "metrics/desktop_session_duration/touch_ui_controller_stats_tracker.cc",
     "metrics/desktop_session_duration/touch_ui_controller_stats_tracker.h",
     "metrics/first_web_contents_profiler_base.h",
-    "metrics/incognito_observer_desktop.cc",
     "new_tab_page/modules/modules_constants.h",
     "new_tab_page/modules/modules_switches.cc",
     "new_tab_page/modules/modules_switches.h",
@@ -2368,10 +2350,6 @@ static_library("browser") {
       "mac/relauncher.h",
       "mac/relauncher.mm",
       "memory_details_mac.cc",
-      "metrics/google_update_metrics_provider_mac.cc",
-      "metrics/google_update_metrics_provider_mac.h",
-      "metrics/power/power_metrics_provider_mac.h",
-      "metrics/power/power_metrics_provider_mac.mm",
       "notifications/mac/notification_utils.cc",
       "notifications/mac/notification_utils.h",
       "platform_util_mac.mm",
@@ -2632,12 +2610,6 @@ static_library("browser") {
     ]
   }
 
-  if (is_win || (is_linux && vimbrowser_crashpad)) {
-    sources += [
-      "metrics/chrome_metrics_service_crash_reporter.cc",
-      "metrics/chrome_metrics_service_crash_reporter.h",
-    ]
-  }
   deps += [ "//components/crash/core/app:buildflags" ]
   if (vimbrowser_crashpad && !is_android) {
     deps += [ "//third_party/crashpad/crashpad/client:common" ]

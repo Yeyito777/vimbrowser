@@ -208,10 +208,6 @@ class SelectFilePolicy;
 class ClipboardFormatType;
 }  // namespace ui
 
-namespace ukm {
-class UkmService;
-}  // namespace ukm
-
 namespace url {
 class Origin;
 }  // namespace url
@@ -2731,9 +2727,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Whether Advanced Protection is enabled for Android.
   // Returns false if build is not Android.
   virtual bool IsAndroidAdvancedProtectionEnabled();
-
-  // Returns the URL-Keyed Metrics service for chrome:ukm.
-  virtual ukm::UkmService* GetUkmService();
 
   // Returns the Origin Trials Settings. If the embedder does not support Origin
   // Trials, the method will return a null

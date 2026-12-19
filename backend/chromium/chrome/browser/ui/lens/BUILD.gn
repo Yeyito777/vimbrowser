@@ -134,7 +134,6 @@ source_set("impl") {
     "//components/lens:enterprise_policy",
     "//components/lens:features",
     "//components/lens/proto/server:proto",
-    "//components/metrics_services_manager",
     "//components/prefs",
     "//components/sessions",
     "//components/signin/public/identity_manager",

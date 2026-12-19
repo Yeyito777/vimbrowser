@@ -32,7 +32,7 @@ source_set("impl") {
     "//chrome/browser/regional_capabilities",
     "//chrome/browser/search_engines",
     "//chrome/browser/signin",
-    "//components/metrics_services_manager",
+    "//components/metrics",
     "//components/regional_capabilities",
     "//components/regional_capabilities:country_access_reason",
     "//components/search_engines",

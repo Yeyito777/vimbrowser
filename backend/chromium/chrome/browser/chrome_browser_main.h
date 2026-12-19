@@ -40,10 +40,6 @@ class CommandLine;
 class RunLoop;
 }  // namespace base
 
-namespace content {
-class SyntheticTrialSyncer;
-}
-
 namespace smart_restart {
 class SmartRestartMetricsObserver;
 }  // namespace smart_restart
@@ -124,13 +120,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   class ProfileInitManager;
   friend class ChromeBrowserMainPartsTestApi;
 
-  // Constructs the metrics service and initializes metrics recording.
-  void SetupMetrics();
-
-  // Starts recording of metrics. This can only be called after we have a file
-  // thread.
-  static void StartMetricsRecording();
-
   // Record time from process startup to present time in an UMA histogram.
   void RecordBrowserStartupTime();
 
@@ -169,8 +158,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   // Vector of additional ChromeBrowserMainExtraParts.
   // Parts are deleted in the inverse order they are added.
   std::vector<std::unique_ptr<ChromeBrowserMainExtraParts>> chrome_extra_parts_;
-
-  std::unique_ptr<content::SyntheticTrialSyncer> synthetic_trial_syncer_;
 
   // Members initialized after / released before main_message_loop_ ------------
 

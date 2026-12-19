@@ -883,7 +883,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
           process_selection_user_data,
       const GURL& site_url) override;
   bool DisallowV8FeatureFlagOverridesForSite(const GURL& site_url) override;
-  ukm::UkmService* GetUkmService() override;
 
   blink::mojom::OriginTrialsSettingsPtr GetOriginTrialsSettings() override;
 

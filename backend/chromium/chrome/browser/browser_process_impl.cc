@@ -64,7 +64,6 @@
 #include "chrome/browser/media/webrtc/webrtc_log_uploader.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
 #include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
-#include "chrome/browser/metrics/chrome_metrics_services_manager_client.h"
 #include "chrome/browser/metrics/metrics_reporting_state.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/notifications/system_notification_helper.h"
@@ -103,9 +102,6 @@
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/metrics/metrics_pref_names.h"
-#include "components/metrics/metrics_service.h"
-#include "components/metrics_services_manager/metrics_services_manager.h"
-#include "components/metrics_services_manager/metrics_services_manager_client.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/os_crypt/async/browser/os_crypt_async.h"
 #include "components/permissions/permissions_client.h"
@@ -116,7 +112,6 @@
 #include "components/safe_browsing/content/browser/safe_browsing_service_interface.h"
 #include "components/sessions/core/session_id_generator.h"
 #include "components/signin/core/browser/active_primary_accounts_metrics_recorder.h"
-#include "components/ukm/ukm_service.h"
 #include "components/update_client/net/network_chromium.h"
 #include "components/update_client/update_query_params.h"
 #include "components/variations/service/country_codes.h"
@@ -411,8 +406,6 @@ void BrowserProcessImpl::StartTearDown() {
   DCHECK(IsShuttingDown());
 
   features_->PostMainMessageLoopRun();
-  metrics_services_manager_client_ = nullptr;
-  metrics_services_manager_.reset();
   intranet_redirect_detector_.reset();
   network_time_tracker_.reset();
 
@@ -508,14 +501,6 @@ void BrowserProcessImpl::PostDestroyThreads() {
   features_->PostDestroyThreads();
 }
 
-void BrowserProcessImpl::SetMetricsServices(
-    std::unique_ptr<metrics_services_manager::MetricsServicesManager> manager,
-    metrics_services_manager::MetricsServicesManagerClient* client) {
-  metrics_services_manager_ = std::move(manager);
-  metrics_services_manager_client_ =
-      static_cast<ChromeMetricsServicesManagerClient*>(client);
-}
-
 namespace {
 
 // Used at the end of session to block the UI thread for completion of sentinel
@@ -608,18 +593,8 @@ void BrowserProcessImpl::EndSession() {
     }
   }
 
-  // Tell the metrics service it was cleanly shutdown.
-  metrics::MetricsService* metrics = g_browser_process->metrics_service();
-  if (metrics) {
-    metrics->LogCleanShutdown();
-    // The MetricsService may update Local State prefs in memory without
-    // writing the updated prefs to disk, so schedule a Local State write now.
-    //
-    // Do not schedule a write on ChromeOS because writing to disk multiple
-    // times during shutdown was causing shutdown problems. See crbug/302578.
-    local_state_->CommitPendingWrite(base::OnceClosure(),
-                                     rundown_counter->GetRundownClosure());
-  }
+  local_state_->CommitPendingWrite(base::OnceClosure(),
+                                   rundown_counter->GetRundownClosure());
 
   // This wait is legitimate and necessary on Windows, since the process will
   // be terminated soon.
@@ -627,7 +602,7 @@ void BrowserProcessImpl::EndSession() {
   base::ScopedAllowBaseSyncPrimitivesOutsideBlockingScope allow_wait;
 
 
-  // We must write that the profile and metrics service shutdown cleanly,
+  // We must write that the profile shut down cleanly,
   // otherwise on startup we'll think we crashed. So we block until done and
   // then proceed with normal shutdown.
   //
@@ -651,31 +626,6 @@ void BrowserProcessImpl::EndSession() {
 #else
   NOTIMPLEMENTED();
 #endif
-}
-
-metrics_services_manager::MetricsServicesManager*
-BrowserProcessImpl::GetMetricsServicesManager() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Only create the objects if teardown hasn't started yet, as otherwise these
-  // may have already been destroyed.
-  if (!metrics_services_manager_ && !tearing_down_) {
-    auto client =
-        std::make_unique<ChromeMetricsServicesManagerClient>(local_state());
-    metrics_services_manager_client_ = client.get();
-    metrics_services_manager_ =
-        std::make_unique<metrics_services_manager::MetricsServicesManager>(
-            std::move(client));
-  }
-  return metrics_services_manager_.get();
-}
-
-metrics::MetricsService* BrowserProcessImpl::metrics_service() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  auto* metrics_services_manager = GetMetricsServicesManager();
-  if (metrics_services_manager) {
-    return metrics_services_manager->GetMetricsService();
-  }
-  return nullptr;
 }
 
 embedder_support::OriginTrialsSettingsStorage*

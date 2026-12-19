@@ -36,7 +36,6 @@
 #include "components/embedder_support/switches.h"
 #include "components/embedder_support/user_agent_utils.h"
 #include "components/metrics/client_info.h"
-#include "components/metrics/metrics_service.h"
 #include "components/network_hints/browser/simple_network_hints_handler_impl.h"
 #include "components/performance_manager/embedder/binders.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
@@ -266,7 +265,6 @@ SharedState& GetSharedState() {
 
 std::unique_ptr<PrefService> CreateLocalState() {
   auto pref_registry = base::MakeRefCounted<PrefRegistrySimple>();
-  metrics::MetricsService::RegisterPrefs(pref_registry.get());
   variations::CountryCodes::RegisterPrefs(pref_registry.get());
 
 #if BUILDFLAG(IS_IOS)

@@ -93,7 +93,6 @@ base::span<const base::cstring_view> ChromeURLHosts() {
       content::kChromeUIProcessInternalsHost,
       content::kChromeUIServiceWorkerInternalsHost,
       content::kChromeUITracingHost,
-      content::kChromeUIUkmHost,
       content::kChromeUIWebRTCInternalsHost,
 #if BUILDFLAG(ENABLE_VR)
       content::kChromeUIWebXrInternalsHost,

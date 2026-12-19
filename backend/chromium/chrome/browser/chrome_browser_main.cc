@@ -48,7 +48,6 @@
 #include "chrome/browser/media/webrtc/webrtc_log_util.h"
 #include "chrome/browser/memory/chrome_browser_main_extra_parts_memory.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
-#include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
 #include "chrome/browser/metrics/expired_histograms_array.h"
 #include "chrome/browser/metrics/shutdown_watcher_helper.h"
 #include "chrome/browser/net/system_network_context_manager.h"
@@ -80,7 +79,6 @@
 #include "chrome/common/net/net_resource_provider.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/profiler/core_unwinders.h"
-#include "chrome/common/profiler/thread_profiler_configuration.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
 #include "chrome/installer/util/google_update_settings.h"
@@ -95,8 +93,6 @@
 #include "components/language/core/common/language_util.h"
 #include "components/metrics/content/subprocess_metrics_provider.h"
 #include "components/metrics/expired_histogram_util.h"
-#include "components/metrics/metrics_service.h"
-#include "components/metrics/metrics_shutdown.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/policy/core/browser/policy_data_utils.h"
 #include "components/policy/core/common/cloud/machine_level_user_cloud_policy_manager.h"
@@ -109,12 +105,9 @@
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "components/startup_metric_utils/browser/startup_metric_utils.h"
 #include "components/tracing/common/background_tracing_utils.h"
-#include "components/variations/synthetic_trials_active_group_id_provider.h"
-#include "components/variations/variations_ids_provider.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/network_service_instance.h"
 #include "content/public/browser/network_service_util.h"
-#include "content/public/browser/synthetic_trial_syncer.h"
 #include "content/public/browser/web_ui_controller_factory.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/content_switches.h"
@@ -697,40 +690,6 @@ ChromeBrowserMainParts::~ChromeBrowserMainParts() {
   }
 }
 
-void ChromeBrowserMainParts::SetupMetrics() {
-  TRACE_EVENT0("startup", "ChromeBrowserMainParts::SetupMetrics");
-  CHECK(metrics::SubprocessMetricsProvider::CreateInstance());
-  metrics::MetricsService* metrics = browser_process_->metrics_service();
-  metrics->GetSyntheticTrialRegistry()->AddObserver(
-      variations::VariationsIdsProvider::GetInstance());
-  metrics->GetSyntheticTrialRegistry()->AddObserver(
-      variations::SyntheticTrialsActiveGroupIdProvider::GetInstance());
-  synthetic_trial_syncer_ = content::SyntheticTrialSyncer::Create(
-      metrics->GetSyntheticTrialRegistry());
-  // Now that field trials have been created, initializes metrics recording.
-  metrics->InitializeMetricsRecordingState();
-}
-
-// static
-void ChromeBrowserMainParts::StartMetricsRecording() {
-  TRACE_EVENT0("startup", "ChromeBrowserMainParts::StartMetricsRecording");
-
-  // Register synthetic field trials for the sampling profiler configurations
-  // that were already chosen.
-  std::string trial_name, group_name;
-  if (ThreadProfilerConfiguration::Get()->GetSyntheticFieldTrial(&trial_name,
-                                                                 &group_name)) {
-    ChromeMetricsServiceAccessor::RegisterSyntheticFieldTrial(trial_name,
-                                                              group_name);
-  }
-
-
-  g_browser_process->metrics_service()->CheckForClonedInstall();
-
-
-  g_browser_process->GetMetricsServicesManager()->UpdateUploadPermissions();
-}
-
 void ChromeBrowserMainParts::RecordBrowserStartupTime() {
   // Don't record any metrics if UI was displayed before this point e.g.
   // warning dialogs or browser was started in background mode.
@@ -761,23 +720,12 @@ int ChromeBrowserMainParts::PreEarlyInitialization() {
     chrome_extra_part->PreEarlyInitialization();
   }
 
-  // Create BrowserProcess in PreEarlyInitialization() so that we can load
-  // field trials (and all it depends upon).
   browser_process_ = std::make_unique<BrowserProcessImpl>(startup_data_);
 
 
   bool failed_to_load_resource_bundle = false;
   const int load_local_state_result =
       OnLocalStateLoaded(&failed_to_load_resource_bundle);
-
-  // Reuses the MetricsServicesManager and GetMetricsServicesManagerClient
-  // instances created in the FeatureListCreator so they won't be created
-  // again.
-  auto* chrome_feature_list_creator =
-      startup_data_->chrome_feature_list_creator();
-  browser_process_->SetMetricsServices(
-      chrome_feature_list_creator->TakeMetricsServicesManager(),
-      chrome_feature_list_creator->GetMetricsServicesManagerClient());
 
   if (load_local_state_result == CHROME_RESULT_CODE_MISSING_DATA &&
       failed_to_load_resource_bundle) {
@@ -893,21 +841,6 @@ int ChromeBrowserMainParts::OnLocalStateLoaded(
   platform_management_service->UsePrefServiceAsCache(
       browser_process_->local_state());
   platform_management_service->RefreshCache(base::NullCallback());
-
-#if BUILDFLAG(IS_WIN) && !BUILDFLAG(ENABLE_CEF)
-  if (first_run::IsChromeFirstRun()) {
-    bool stats_default;
-    if (GoogleUpdateSettings::GetCollectStatsConsentDefault(&stats_default)) {
-      // |stats_default| == true means that the default state of consent for the
-      // product at the time of install was to report usage statistics, meaning
-      // "opt-out".
-      metrics::RecordMetricsReportingDefaultState(
-          browser_process_->local_state(),
-          stats_default ? metrics::EnableMetricsDefault::OPT_OUT
-                        : metrics::EnableMetricsDefault::OPT_IN);
-    }
-  }
-#endif
 
   if (startup_data_->chrome_feature_list_creator()->actual_locale().empty()) {
     *failed_to_load_resource_bundle = true;
@@ -1132,11 +1065,10 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
   // this.
   browser_process_->PreCreateThreads();
 
-  // This must occur in PreCreateThreads() because it initializes global state
-  // which is then read by all threads without synchronization. It must be after
-  // browser_process_->PreCreateThreads() as that instantiates the IOThread
-  // which is used in SetupMetrics().
-  SetupMetrics();
+#if BUILDFLAG(IS_MAC)
+  // App shims register their shared histogram memory with this provider.
+  CHECK(metrics::SubprocessMetricsProvider::CreateInstance());
+#endif
 
   return content::RESULT_CODE_NORMAL_EXIT;
 }
@@ -1365,7 +1297,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   SCOPED_UMA_HISTOGRAM_LONG_TIMER("Startup.PreMainMessageLoopRunImplLongTime");
 
 
-  // Should be done before starting metrics recording.
 #if BUILDFLAG(IS_LINUX)
   // On Linux, the EULA dialog requires Views, so it is shown here rather than
   // when applying the first-run prefs.
@@ -1375,8 +1306,8 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   }
 #endif
 
-  // Now that the file thread has been started, start metrics.
-  StartMetricsRecording();
+  browser_process_->cloned_install_detector().CheckForClonedInstall(
+      browser_process_->local_state());
 
   // Do any initializing in the browser process that requires all threads
   // running.
@@ -1786,13 +1717,6 @@ void ChromeBrowserMainParts::PostMainMessageLoopRun() {
   ChromeProcessSingleton::GetInstance()->Cleanup();
 #endif
 
-  browser_process_->metrics_service()->Stop();
-
-  // BrowserProcessImpl::StartTearDown() makes SyntheticTrialRegistry
-  // unavailable. Since SyntheticTrialSyncer depends on SyntheticTrialRegistry,
-  // destroy before the tear-down.
-  synthetic_trial_syncer_.reset();
-
   restart_last_session_ = browser_shutdown::ShutdownPreThreadsStop();
   browser_process_->StartTearDown();
 
@@ -1818,16 +1742,6 @@ void ChromeBrowserMainParts::PostDestroyThreads() {
   }
 
   browser_process_->PostDestroyThreads();
-
-  // We need to do this call as late as possible, but due to modularity, this
-  // may be the last point in Chrome. This would be more effective if done at a
-  // higher level on the stack, so that it is impossible for an early return to
-  // bypass this code. Perhaps we need a *final* hook that is called on all
-  // paths from content/browser/browser_main.
-  //
-  // Since we use |browser_process_|'s local state for this call, it must be
-  // done before |browser_process_| is released.
-  metrics::Shutdown(browser_process_->local_state());
 
   profile_init_manager_.reset();
 

@@ -229,7 +229,6 @@
 #include "components/live_caption/caption_util.h"
 #include "components/media_device_salt/media_device_salt_service.h"
 #include "components/metrics/client_info.h"
-#include "components/metrics_services_manager/metrics_services_manager.h"
 #include "components/net_log/chrome_net_log.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
@@ -6116,10 +6115,6 @@ bool ChromeContentBrowserClient::DisallowV8FeatureFlagOverridesForSite(
   // Disable V8 feature flag overrides specifically for top-chrome WebUI URLs.
   return base::FeatureList::IsEnabled(features::kWebUIBundledCodeCache) &&
          ::IsTopChromeWebUIURL(site_url);
-}
-
-ukm::UkmService* ChromeContentBrowserClient::GetUkmService() {
-  return g_browser_process->GetMetricsServicesManager()->GetUkmService();
 }
 
 blink::mojom::OriginTrialsSettingsPtr

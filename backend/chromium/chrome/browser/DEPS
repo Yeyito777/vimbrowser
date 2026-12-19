@@ -209,7 +209,6 @@ include_rules = [
   "+components/memory_system",
   "+components/messages/android",
   "+components/metrics",
-  "+components/metrics_services_manager",
   "+components/metrics/ui",
   "+components/mirroring/browser",
   "+components/mirroring/mojom",

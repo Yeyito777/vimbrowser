@@ -51,7 +51,6 @@ inline constexpr char kChromeUIThemeHost[] = "theme";
 inline constexpr char kChromeUITracesHost[] = "traces";
 inline constexpr char kLegacyChromeUITracesInternalsHost[] = "traces-internals";
 inline constexpr char kChromeUITracingHost[] = "tracing";
-inline constexpr char kChromeUIUkmHost[] = "ukm";
 inline constexpr char kChromeUIUntrustedResourcesURL[] =
     "chrome-untrusted://resources/";
 inline constexpr char kChromeUIWebRTCInternalsHost[] = "webrtc-internals";

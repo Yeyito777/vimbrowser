@@ -13,13 +13,6 @@
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
 #include "chrome/browser/prefs/profile_pref_store_manager.h"
 #include "chrome/common/channel_info.h"
-#include "components/metrics/delegating_provider.h"
-#include "components/metrics/entropy_state_provider.h"
-#include "components/metrics/field_trials_provider.h"
-#include "components/metrics/metrics_log.h"
-#include "components/metrics/persistent_system_profile.h"
-#include "components/metrics/version_utils.h"
-#include "third_party/metrics_proto/system_profile.pb.h"
 
 #if BUILDFLAG(IS_ANDROID)
 #include "base/files/file_util.h"
@@ -71,36 +64,6 @@ StartupData::~StartupData() = default;
 // ChromeFeatureListCreator::GetInstance()
 ChromeFeatureListCreator* StartupData::chrome_feature_list_creator() {
   return ChromeFeatureListCreator::GetInstance();
-}
-
-void StartupData::RecordCoreSystemProfile() {
-  metrics::SystemProfileProto system_profile;
-  metrics::MetricsLog::RecordCoreSystemProfile(
-      metrics::GetVersionString(),
-      metrics::AsProtobufChannel(chrome::GetChannel()),
-      chrome::IsExtendedStableChannel(),
-      chrome_feature_list_creator()->actual_locale(),
-      metrics::GetAppPackageName(), &system_profile);
-
-  metrics::DelegatingProvider delegating_provider;
-
-  // TODO(hanxi): Create SyntheticTrialRegistry and pass it to
-  // |field_trial_provider|.
-  delegating_provider.RegisterMetricsProvider(
-      std::make_unique<variations::FieldTrialsProvider>(nullptr,
-                                                        std::string_view()));
-
-  // Persists low entropy source values.
-  delegating_provider.RegisterMetricsProvider(
-      std::make_unique<metrics::EntropyStateProvider>(
-          chrome_feature_list_creator()->local_state()));
-
-  delegating_provider.ProvideSystemProfileMetricsWithLogCreationTime(
-      base::TimeTicks(), &system_profile);
-
-  // TODO(crbug.com/374999988): Records information from other providers.
-  metrics::GlobalPersistentSystemProfile::GetInstance()->SetSystemProfile(
-      system_profile, /* complete */ false);
 }
 
 #if BUILDFLAG(IS_ANDROID)

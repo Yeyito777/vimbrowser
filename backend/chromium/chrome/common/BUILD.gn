@@ -182,7 +182,6 @@ static_library("common_lib") {
     "//components/favicon_base",
     "//components/gcm_driver/common",
     "//components/metrics",
-    "//components/metrics:net",
     "//components/net_log",
     "//components/network_session_configurator/common",
     "//components/ntp_tiles",

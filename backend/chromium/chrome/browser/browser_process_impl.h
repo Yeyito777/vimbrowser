@@ -27,7 +27,7 @@
 #include "chrome/common/buildflags.h"
 #include "components/activity_reporter/activity_reporter.h"
 #include "components/keep_alive_registry/keep_alive_state_observer.h"
-#include "components/metrics_services_manager/metrics_services_manager.h"
+#include "components/metrics/cloned_install_detector.h"
 #include "components/prefs/persistent_pref_store.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "components/safe_browsing/buildflags.h"
@@ -40,7 +40,6 @@
 #include "chrome/browser/upgrade_detector/build_state.h"
 
 
-class ChromeMetricsServicesManagerClient;
 class DevToolsAutoOpener;
 class GlobalFeatures;
 class RemoteDebuggingServer;
@@ -126,18 +125,12 @@ class BrowserProcessImpl : public BrowserProcess,
   void StartTearDown();
   void PostDestroyThreads();
 
-  // Sets |metrics_services_manager_| and |metrics_services_manager_client_|
-  // which is owned by it.
-  void SetMetricsServices(
-      std::unique_ptr<metrics_services_manager::MetricsServicesManager> manager,
-      metrics_services_manager::MetricsServicesManagerClient* client);
-
   // BrowserProcess implementation.
   void EndSession() override;
   void FlushLocalStateAndReply(base::OnceClosure reply) override;
-  metrics_services_manager::MetricsServicesManager* GetMetricsServicesManager()
-      override;
-  metrics::MetricsService* metrics_service() override;
+  metrics::ClonedInstallDetector& cloned_install_detector() override {
+    return cloned_install_detector_;
+  }
   // TODO(qinmin): Remove this method as callers can retrieve the global
   // instance from SystemNetworkContextManager directly.
   SystemNetworkContextManager* system_network_context_manager() override;
@@ -240,15 +233,7 @@ class BrowserProcessImpl : public BrowserProcess,
   std::unique_ptr<signin::ActivePrimaryAccountsMetricsRecorder>
       active_primary_accounts_metrics_recorder_;
 
-  // Must be destroyed before |local_state_| and after
-  // |metrics_services_manager_client_|.
-  std::unique_ptr<metrics_services_manager::MetricsServicesManager>
-      metrics_services_manager_;
-
-  // |metrics_services_manager_| owns this.
-  raw_ptr<ChromeMetricsServicesManagerClient> metrics_services_manager_client_ =
-      nullptr;
-
+  metrics::ClonedInstallDetector cloned_install_detector_;
 
   std::unique_ptr<network::NetworkQualityTracker> network_quality_tracker_;
 

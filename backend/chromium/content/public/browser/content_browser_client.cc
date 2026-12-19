@@ -1483,10 +1483,6 @@ bool ContentBrowserClient::IsAndroidAdvancedProtectionEnabled() {
   return false;
 }
 
-ukm::UkmService* ContentBrowserClient::GetUkmService() {
-  return nullptr;
-}
-
 blink::mojom::OriginTrialsSettingsPtr
 ContentBrowserClient::GetOriginTrialsSettings() {
   return nullptr;

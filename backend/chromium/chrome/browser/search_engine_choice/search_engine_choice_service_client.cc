@@ -8,7 +8,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/metrics/cloned_install_detector.h"
-#include "components/metrics_services_manager/metrics_services_manager.h"
 #include "components/search_engines/search_engine_choice/search_engine_choice_utils.h"
 #include "components/variations/service/country_codes.h"
 
@@ -33,17 +32,8 @@ bool SearchEngineChoiceServiceClient::
 
 bool SearchEngineChoiceServiceClient::
     IsDeviceRestoreDetectedInCurrentSession() {
-  const metrics::ClonedInstallDetector* cloned_install_detector =
-      g_browser_process->GetMetricsServicesManager()
-          ? &g_browser_process->GetMetricsServicesManager()
-                 ->GetClonedInstallDetector()
-          : nullptr;
-  if (!cloned_install_detector) {
-    CHECK_IS_TEST();
-    return false;
-  }
-
-  return cloned_install_detector->ClonedInstallDetectedInCurrentSession();
+  return g_browser_process->cloned_install_detector()
+      .ClonedInstallDetectedInCurrentSession();
 }
 
 bool SearchEngineChoiceServiceClient::DoesChoicePredateDeviceRestore(

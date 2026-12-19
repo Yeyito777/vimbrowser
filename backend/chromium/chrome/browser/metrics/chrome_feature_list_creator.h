@@ -9,12 +9,10 @@
 #include <string>
 
 #include "base/feature_list.h"
-#include "base/memory/raw_ptr.h"
 #include "base/no_destructor.h"
 #include "base/types/pass_key.h"
 #include "build/build_config.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
-#include "components/metrics_services_manager/metrics_services_manager.h"
 #include "components/prefs/pref_service.h"
 
 namespace ash {
@@ -29,7 +27,6 @@ namespace network_time {
 class NetworkTimeTracker;
 }  // namespace network_time
 
-class ChromeMetricsServicesManagerClient;
 
 // Initializes local settings and installs feature defaults before browser startup.
 class ChromeFeatureListCreator {
@@ -51,16 +48,8 @@ class ChromeFeatureListCreator {
   // Stores the application locale chosen by the resource bundle.
   void SetApplicationLocale(const std::string& locale);
 
-  // Gets the MetricsServicesManagerClient* used in this class.
-  metrics_services_manager::MetricsServicesManagerClient*
-  GetMetricsServicesManagerClient();
-
   // Passes ownership of the |local_state_| to the caller.
   std::unique_ptr<PrefService> TakePrefService();
-
-  // Passes ownership of the |metrics_services_manager_| to the caller.
-  std::unique_ptr<metrics_services_manager::MetricsServicesManager>
-  TakeMetricsServicesManager();
 
   // Passes ownership of the |browser_policy_connector_| to the caller.
   std::unique_ptr<policy::ChromeBrowserPolicyConnector>
@@ -93,11 +82,8 @@ class ChromeFeatureListCreator {
   void CreateNetworkTimeTracker();
 
   void InstallFeatureList();
-  void CreateMetricsServices();
 
-  // Imports variations initial preference any preferences (to local state)
-  // needed for first run. This is always called and early outs if not
-  // first-run.
+  // Imports initial preferences into local state on first run.
   void SetupInitialPrefs();
 
   // Must be destroyed after |local_state_|.
@@ -112,15 +98,7 @@ class ChromeFeatureListCreator {
   // ResouceBundle.
   std::string actual_locale_;
 
-  // This is owned by |metrics_services_manager_| but we need to expose it.
-  raw_ptr<ChromeMetricsServicesManagerClient, AcrossTasksDanglingUntriaged>
-      metrics_services_manager_client_;
-
   std::unique_ptr<network_time::NetworkTimeTracker> network_time_tracker_;
-
-  std::unique_ptr<metrics_services_manager::MetricsServicesManager>
-      metrics_services_manager_;
-
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
   std::unique_ptr<installer::InitialPreferences> installer_initial_prefs_;

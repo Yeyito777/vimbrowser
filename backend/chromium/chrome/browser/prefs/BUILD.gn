@@ -110,6 +110,7 @@ source_set("impl") {
     "//components/live_caption:constants",
     "//components/lookalikes/core",
     "//components/media_device_salt",
+    "//components/metrics",
     "//components/metrics/demographics",
     "//components/network_time",
     "//components/ntp_tiles:pref_names",
@@ -135,7 +136,6 @@ source_set("impl") {
     "//components/sync_preferences/cross_device_pref_tracker/prefs",
     "//components/sync_sessions",
     "//components/tpcd/metadata/browser:prefs",
-    "//components/ukm",
     "//components/update_client",
     "//components/variations/service",
     "//components/visited_url_ranking/internal:internal_url_grouping",
@@ -238,12 +238,10 @@ source_set("util_impl") {
     "//chrome/common:constants",
     "//components/bookmarks/common",
     "//components/content_settings/core/common",
-    "//components/metrics:metrics_pref_names",
     "//components/pref_registry",
     "//components/prefs",
     "//components/reading_list/core",
     "//components/sync_preferences",
-    "//components/ukm",
     "//components/url_formatter",
   ]
 }
