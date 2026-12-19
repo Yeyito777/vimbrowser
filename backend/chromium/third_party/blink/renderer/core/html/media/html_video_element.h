@@ -42,7 +42,6 @@ class ImageBitmapOptions;
 class IntersectionObserverEntry;
 class MediaCustomControlsFullscreenDetector;
 class MediaVideoVisibilityTracker;
-class MediaRemotingInterstitial;
 class PictureInPictureInterstitial;
 class StaticBitmapImage;
 class VideoWakeLock;
@@ -136,11 +135,7 @@ class CORE_EXPORT HTMLVideoElement final
 
   bool IsPersistent() const;
 
-  bool IsRemotingInterstitialVisible() const;
-
-  void MediaRemotingStarted(const WebString& remote_device_friendly_name) final;
   bool SupportsPictureInPicture() const final;
-  void MediaRemotingStopped(int error_code) final;
   WebMediaPlayer::DisplayType GetDisplayType() const final;
   bool IsInAutoPIP() const final;
   void DidPlayerMediaPositionStateChange(double playback_rate,
@@ -222,7 +217,6 @@ class CORE_EXPORT HTMLVideoElement final
   // Video-specific overrides for part of the media::mojom::MediaPlayer
   // interface, fully implemented in the parent class HTMLMediaElement.
   void RequestEnterPictureInPicture() final;
-  void RequestMediaRemoting() final;
   void RequestVisibility(
       HTMLMediaElement::RequestVisibilityCallback request_visibility_cb) final;
 
@@ -249,7 +243,6 @@ class CORE_EXPORT HTMLVideoElement final
       custom_controls_fullscreen_detector_;
   Member<VideoWakeLock> wake_lock_;
 
-  Member<MediaRemotingInterstitial> remoting_interstitial_;
   Member<PictureInPictureInterstitial> picture_in_picture_interstitial_;
 
   AtomicString default_poster_url_;

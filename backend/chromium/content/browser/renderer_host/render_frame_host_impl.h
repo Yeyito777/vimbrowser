@@ -154,7 +154,6 @@
 #include "third_party/blink/public/mojom/frame/reporting_observer.mojom-forward.h"
 #include "third_party/blink/public/mojom/image_downloader/image_downloader.mojom.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom-forward.h"
-#include "third_party/blink/public/mojom/installedapp/installed_app_provider.mojom-forward.h"
 #include "third_party/blink/public/mojom/loader/fetch_later.mojom-forward.h"
 #include "third_party/blink/public/mojom/loader/local_resource_loader_config.mojom-forward.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom-forward.h"
@@ -166,7 +165,6 @@
 #include "third_party/blink/public/mojom/payments/secure_payment_confirmation_service.mojom.h"
 #include "third_party/blink/public/mojom/peerconnection/peer_connection_tracker.mojom-forward.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom-forward.h"
-#include "third_party/blink/public/mojom/presentation/presentation.mojom-forward.h"
 #include "third_party/blink/public/mojom/render_accessibility.mojom.h"
 #include "third_party/blink/public/mojom/security_context/insecure_request_policy.mojom-forward.h"
 #include "third_party/blink/public/mojom/sensor/web_sensor_provider.mojom-forward.h"
@@ -201,10 +199,6 @@
 #endif
 
 
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-#include "media/mojo/mojom/remoting.mojom-forward.h"
-#endif
-
 namespace blink {
 class AssociatedInterfaceRegistry;
 class DocumentPolicy;
@@ -214,9 +208,7 @@ struct UntrustworthyContextMenuParams;
 
 namespace mojom {
 class CacheStorage;
-class DeviceAPIService;
 class GeolocationService;
-class ManagedConfigurationService;
 }  // namespace mojom
 }  // namespace blink
 
@@ -272,8 +264,6 @@ class PeerConnectionTrackerHost;
 class PendingNavigation;
 class PrefetchedSignedExchangeCache;
 class PrerenderCancellationReason;
-class PresentationServiceImpl;
-class PushMessagingManager;
 class RenderAccessibilityHost;
 class RenderFrameHostDelegate;
 class RenderFrameHostImpl;
@@ -581,7 +571,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   bool IsDOMContentLoaded() override;
   void UpdateIsAdFrame(bool is_ad_frame) override;
   bool IsAdFrame() const override;
-  void SetIsXrOverlaySetup() override;
   ukm::SourceId GetPageUkmSourceId() override;
   StoragePartitionImpl* GetStoragePartition() override;
   BrowserContext* GetBrowserContext() override;
@@ -2058,13 +2047,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void GetGeolocationService(
       mojo::PendingReceiver<blink::mojom::GeolocationService> receiver);
 
-  void GetDeviceInfoService(
-      mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver);
-
-  void GetManagedConfigurationService(
-      mojo::PendingReceiver<blink::mojom::ManagedConfigurationService>
-          receiver);
-
   void GetFontAccessManager(
       mojo::PendingReceiver<blink::mojom::FontAccessManager> receiver);
 
@@ -2072,11 +2054,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::PendingReceiver<blink::mojom::FileSystemAccessManager> receiver);
 
 
-
-  void GetPresentationService(
-      mojo::PendingReceiver<blink::mojom::PresentationService> receiver);
-
-  PresentationServiceImpl& GetPresentationServiceForTesting();
 
   void GetSpeechSynthesis(
       mojo::PendingReceiver<blink::mojom::SpeechSynthesis> receiver);
@@ -2096,9 +2073,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void CreatePermissionService(
       mojo::PendingReceiver<blink::mojom::PermissionService> receiver);
 
-  void GetPushMessaging(
-      mojo::PendingReceiver<blink::mojom::PushMessaging> receiver);
-
   void CreateDedicatedWorkerHostFactory(
       mojo::PendingReceiver<blink::mojom::DedicatedWorkerHostFactory> receiver);
 
@@ -2107,9 +2081,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   void CreateNotificationService(
       mojo::PendingReceiver<blink::mojom::NotificationService> receiver);
-
-  void CreateInstalledAppProvider(
-      mojo::PendingReceiver<blink::mojom::InstalledAppProvider> receiver);
 
   void CreateCodeCacheHost(
       mojo::PendingReceiver<blink::mojom::CodeCacheHost> receiver);
@@ -2184,11 +2155,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void BindVideoEncoderMetricsProviderReceiver(
       mojo::PendingReceiver<media::mojom::VideoEncoderMetricsProvider>
           receiver);
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-  void BindMediaRemoterFactoryReceiver(
-      mojo::PendingReceiver<media::mojom::RemoterFactory> receiver);
-#endif
 
   void CreateAudioInputStreamFactory(
       mojo::PendingReceiver<blink::mojom::RendererAudioInputStreamFactory>
@@ -4124,9 +4090,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
                               bool success,
                               const std::u16string& user_input);
 
-  // See |SetIsXrOverlaySetup()|
-  bool HasSeenRecentXrOverlaySetup();
-
   bool has_unload_handlers() const {
     return has_unload_handler_ || has_pagehide_handler_ ||
            has_visibilitychange_handler_ || do_not_delete_for_testing_;
@@ -4914,15 +4877,9 @@ class CONTENT_EXPORT RenderFrameHostImpl
   std::optional<RenderFrameAudioInputStreamFactory>
       audio_service_audio_input_stream_factory_;
 
-  // Hosts blink::mojom::PresentationService for the RenderFrame.
-  std::unique_ptr<PresentationServiceImpl> presentation_service_;
-
   // Hosts blink::mojom::FileSystemManager for the RenderFrame.
   std::unique_ptr<FileSystemManagerImpl, BrowserThread::DeleteOnIOThread>
       file_system_manager_;
-
-  // Hosts blink::mojom::PushMessaging for the RenderFrame.
-  std::unique_ptr<PushMessagingManager> push_messaging_manager_;
 
   // Hosts blink::mojom::SpeechSynthesis for the RenderFrame.
   std::unique_ptr<SpeechSynthesisImpl> speech_synthesis_impl_;
@@ -5162,9 +5119,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // more details). While |committed_speculative_rfh_before_navigation_commit_|
   // is true the RenderFrameHost which we commit early will be live.
   bool committed_speculative_rfh_before_navigation_commit_ = false;
-
-  // This time is used to record the last WebXR DOM Overlay setup request.
-  base::TimeTicks last_xr_overlay_setup_time_;
 
   std::unique_ptr<CrossOriginEmbedderPolicyReporter> coep_reporter_;
   std::unique_ptr<DocumentIsolationPolicyReporter> dip_reporter_;

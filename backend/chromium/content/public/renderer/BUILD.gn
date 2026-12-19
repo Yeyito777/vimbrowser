@@ -49,7 +49,6 @@ target(link_target_type, "renderer_sources") {
   configs += [ "//content:content_implementation" ]
 
   public_deps = [
-    "//build:chromecast_buildflags",
     "//media",
     "//ui/accessibility",
   ]
@@ -103,7 +102,6 @@ source_set("render_frame_media_playback_options") {
 
   public_deps = [
     "//content:export",
-    "//content/public/common:renderer_type",
   ]
 
   deps = [ "//content/public/common:common_sources" ]

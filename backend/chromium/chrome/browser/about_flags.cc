@@ -4627,10 +4627,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(chrome_pdf::features::kPdfXfaSupport)},
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-    {"enable-managed-configuration-web-api",
-     flag_descriptions::kEnableManagedConfigurationWebApiName,
-     flag_descriptions::kEnableManagedConfigurationWebApiDescription, kOsCrOS,
-     FEATURE_VALUE_TYPE(blink::features::kManagedConfiguration)},
 
 
     {"enable-global-vaapi-lock", flag_descriptions::kGlobalVaapiLockName,

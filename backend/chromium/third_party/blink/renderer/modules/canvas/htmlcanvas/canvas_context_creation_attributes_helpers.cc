@@ -73,7 +73,6 @@ bool ToCanvasContextCreationAttributes(
       result.will_read_frequently =
           CanvasContextCreationAttributesCore::WillReadFrequently::kUndefined;
   }
-  result.xr_compatible = attrs->xrCompatible();
   return true;
 }
 

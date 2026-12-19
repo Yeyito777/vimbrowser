@@ -1716,9 +1716,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetImageAnimationPolicy(prefs.animation_policy);
 
-  settings->SetPresentationRequiresUserGesture(
-      prefs.user_gesture_required_for_presentation);
-
   if (prefs.text_tracks_enabled) {
     settings->SetTextTrackKindUserPreference(
         WebSettings::TextTrackKindUserPreference::kCaptions);
@@ -1798,8 +1795,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetHideDownloadUI(prefs.hide_download_ui);
 
-  settings->SetPresentationReceiver(prefs.presentation_receiver);
-
   settings->SetMediaControlsEnabled(prefs.media_controls_enabled);
 
   settings->SetLowPriorityIframesThreshold(
@@ -1820,7 +1815,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetTouchDragDropEnabled(prefs.touch_drag_drop_enabled);
   settings->SetTouchDragEndContextMenu(prefs.touch_dragend_context_menu);
-  settings->SetWebXRImmersiveArAllowed(prefs.webxr_immersive_ar_allowed);
   settings->SetModalContextMenu(prefs.modal_context_menu);
   settings->SetRequireTransientActivationAndAuthorizationForSubAppsAPIs(
       prefs.subapps_apis_require_user_gesture_and_authorization);

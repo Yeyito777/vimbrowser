@@ -41,8 +41,6 @@
 #include "build/chromeos_buildflags.h"
 #include "cef/libcef/features/features.h"
 #include "chrome/browser/background/background_contents_service_factory.h"
-#include "chrome/browser/background_fetch/background_fetch_delegate_factory.h"
-#include "chrome/browser/background_fetch/background_fetch_delegate_impl.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/browser_features.h"
@@ -51,8 +49,6 @@
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate_factory.h"
 #include "chrome/browser/client_hints/client_hints_factory.h"
-#include "chrome/browser/content_index/content_index_provider_factory.h"
-#include "chrome/browser/content_index/content_index_provider_impl.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
@@ -983,11 +979,6 @@ ProfileImpl::GetPlatformNotificationService() {
   return nullptr;
 }
 
-content::PushMessagingService* ProfileImpl::GetPushMessagingService() {
-  // vimbrowser: no push messaging service (no GCM).
-  return nullptr;
-}
-
 content::StorageNotificationService*
 ProfileImpl::GetStorageNotificationService() {
 #if BUILDFLAG(ENABLE_CEF)
@@ -1020,16 +1011,8 @@ ProfileImpl::GetClientHintsControllerDelegate() {
   return ClientHintsFactory::GetForBrowserContext(this);
 }
 
-content::BackgroundFetchDelegate* ProfileImpl::GetBackgroundFetchDelegate() {
-  return BackgroundFetchDelegateFactory::GetForProfile(this);
-}
-
 content::BackgroundSyncController* ProfileImpl::GetBackgroundSyncController() {
   return BackgroundSyncControllerFactory::GetForProfile(this);
-}
-
-content::ContentIndexProvider* ProfileImpl::GetContentIndexProvider() {
-  return ContentIndexProviderFactory::GetForProfile(this);
 }
 
 content::FederatedIdentityApiPermissionContextDelegate*

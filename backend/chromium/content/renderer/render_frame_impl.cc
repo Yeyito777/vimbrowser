@@ -1949,9 +1949,6 @@ RenderFrameImpl::RenderFrameImpl(CreateParams params)
 
   delayed_state_sync_timer_.SetTaskRunner(
       agent_scheduling_group_->agent_group_scheduler().DefaultTaskRunner());
-
-  // Must call after binding our own remote interfaces.
-  media_factory_.SetupMojo();
 }
 
 mojom::FrameHost* RenderFrameImpl::GetFrameHost() {

@@ -190,12 +190,6 @@ void OOPVideoDecoderFactoryService::CreateAudioEncoder(
   NOTREACHED();
 }
 
-void OOPVideoDecoderFactoryService::CreateDefaultRenderer(
-    const std::string& audio_device_id,
-    mojo::PendingReceiver<mojom::Renderer> receiver) {
-  NOTREACHED();
-}
-
 void OOPVideoDecoderFactoryService::CreateCdm(const CdmConfig& cdm_config,
                                               CreateCdmCallback callback) {
   NOTREACHED();

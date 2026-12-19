@@ -38,12 +38,7 @@ CreateWebGLGraphicsContextProvider(bool prefer_low_power_gpu,
                                    Platform::WebGLContextInfo* gl_info,
                                    const KURL& url);
 
-// Synchronously creates a WebGPUGraphicsContext3DProvider on any thread.
-// Note if this method is not called on the main thread it will block waiting
-// for the main thread to allocated an offscreen context provider.
-PLATFORM_EXPORT std::unique_ptr<WebGraphicsContext3DProvider>
-CreateWebGPUGraphicsContext3DProvider(const KURL& url);
-
+#if BUILDFLAG(USE_DAWN)
 // Asynchronously creates a WebGPUGraphicsContext3DProvider on any thread.
 PLATFORM_EXPORT void CreateWebGPUGraphicsContext3DProviderAsync(
     const KURL& url,
@@ -51,6 +46,7 @@ PLATFORM_EXPORT void CreateWebGPUGraphicsContext3DProviderAsync(
     scoped_refptr<base::SingleThreadTaskRunner> current_thread_task_runner,
     CrossThreadOnceFunction<void(std::unique_ptr<WebGraphicsContext3DProvider>)>
         callback);
+#endif  // BUILDFLAG(USE_DAWN)
 
 // If the shared GPU context exists, sets whether it aggressively frees
 // resources to `value`.

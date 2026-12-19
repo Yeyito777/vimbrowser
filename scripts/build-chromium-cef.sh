@@ -118,8 +118,8 @@ ozone_platform_x11=true
 # Chromium's own build/args/headless.gn. (Web Bluetooth, H04, needs no arg:
 # nothing links //device/bluetooth any more, so use_bluez is not declared.)
 use_cups=false
-# Linux uses Ganesh/GL. macOS composites through Dawn/Metal (IOSurface
-# shared images, Skia Graphite) and needs Dawn enabled.
+# Linux uses Ganesh/GL. Blink includes WebGPU bindings and context
+# providers only with Dawn. macOS needs Dawn/Metal for Graphite too.
 use_dawn=false
 skia_use_dawn=false
 EOF

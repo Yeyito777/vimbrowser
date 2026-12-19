@@ -15,8 +15,7 @@
 #include "media/base/audio_renderer_sink.h"
 #include "media/base/demuxer.h"
 #include "media/base/media_log.h"
-#include "media/base/media_observer.h"
-#include "media/base/renderer_factory_selector.h"
+#include "media/base/renderer_factory.h"
 #include "media/mojo/mojom/media_metrics_provider.mojom-shared.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/cross_variant_mojo_util.h"
@@ -73,7 +72,7 @@ std::unique_ptr<WebMediaPlayer> WebMediaPlayerBuilder::Build(
     WebMediaPlayerClient* client,
     WebMediaPlayerEncryptedMediaClient* encrypted_client,
     WebMediaPlayerDelegate* delegate,
-    std::unique_ptr<media::RendererFactorySelector> factory_selector,
+    std::unique_ptr<media::RendererFactory> renderer_factory,
     std::unique_ptr<WebVideoFrameSubmitter> video_frame_submitter,
     std::unique_ptr<media::MediaLog> media_log,
     media::MediaPlayerLoggingID player_id,
@@ -86,7 +85,6 @@ std::unique_ptr<WebMediaPlayer> WebMediaPlayerBuilder::Build(
         video_frame_compositor_task_runner,
     WebContentDecryptionModule* initial_cdm,
     media::RequestRoutingTokenCallback request_routing_token_cb,
-    base::WeakPtr<media::MediaObserver> media_observer,
     bool embedded_media_experience_enabled,
     CrossVariantMojoRemote<media::mojom::MediaMetricsProviderInterfaceBase>
         metrics_provider,
@@ -104,13 +102,13 @@ std::unique_ptr<WebMediaPlayer> WebMediaPlayerBuilder::Build(
       video_frame_compositor_task_runner, std::move(video_frame_submitter));
   return std::make_unique<WebMediaPlayerImpl>(
       frame, static_cast<MediaPlayerClient*>(client), encrypted_client,
-      delegate, std::move(factory_selector), url_index_.get(),
+      delegate, std::move(renderer_factory), url_index_.get(),
       std::move(video_frame_compositor), std::move(media_log), player_id,
       std::move(defer_load_cb), std::move(audio_renderer_sink),
       std::move(media_task_runner), std::move(worker_task_runner),
       std::move(compositor_task_runner),
       std::move(video_frame_compositor_task_runner), initial_cdm,
-      std::move(request_routing_token_cb), std::move(media_observer),
+      std::move(request_routing_token_cb),
       embedded_media_experience_enabled, std::move(metrics_provider),
       std::move(create_bridge_callback), std::move(raster_context_provider),
       use_surface_layer, is_background_suspend_enabled,

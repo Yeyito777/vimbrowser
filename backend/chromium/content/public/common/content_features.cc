@@ -153,9 +153,6 @@ BASE_FEATURE(kAudioServiceSandbox,
 #endif
 );
 
-// Kill switch for Background Fetch.
-BASE_FEATURE(kBackgroundFetch, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enable using the BackForwardCache.
 BASE_FEATURE(kBackForwardCache, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -508,12 +505,6 @@ BASE_FEATURE_PARAM(bool,
 BASE_FEATURE(kInitialWebUISyncNavStartToCommit,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Kill switch for the GetInstalledRelatedApps API.
-BASE_FEATURE(kInstalledApp, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Allow Windows specific implementation for the GetInstalledRelatedApps API.
-BASE_FEATURE(kInstalledAppProvider, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // When enabled, derives isolate priority from the more granular process
 // priority (user-blocking, user-visible, best-effort) instead of renderer
 // visibility (visible, hidden).
@@ -681,18 +672,6 @@ BASE_FEATURE(kProcessSelectionDeferringConditions,
 // OriginAgentClusterDefaultEnable is enabled, since origin-keyed processes
 // require origin-agent-clusters.
 BASE_FEATURE(kOriginKeyedProcessesByDefault, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Fires the `pushsubscriptionchange` event defined here:
-// https://w3c.github.io/push-api/#the-pushsubscriptionchange-event
-// for subscription refreshes, revoked permissions or subscription losses
-BASE_FEATURE(kPushSubscriptionChangeEventOnInvalidation,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Fires the `pushsubscriptionchange` event defined here:
-// https://w3c.github.io/push-api/#the-pushsubscriptionchange-event
-// upon manual resubscription to previously unsubscribed notifications.
-BASE_FEATURE(kPushSubscriptionChangeEventOnResubscribe,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 // When enabled, queues navigations instead of cancelling the previous
 // navigation if the previous navigation is already waiting for commit.
@@ -1131,9 +1110,6 @@ constexpr base::FeatureParam<size_t>
         &kWebViewPrefetchHighestPrefetchPriority,
         "WebViewPrefetchHighestPrefetchPriorityBurstLimit", 1};
 
-// Controls whether the WebXR Device API is enabled.
-BASE_FEATURE(kWebXr, "WebXR", base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enable the navigator.permissions API.
 // Used for launch in WebView, but exposed in content to map to runtime-enabled
 // feature.
@@ -1221,13 +1197,5 @@ bool IsVideoCaptureServiceEnabledForBrowserProcess() {
   return GetVideoCaptureServiceConfiguration() ==
          VideoCaptureServiceConfiguration::kEnabledForBrowserProcess;
 }
-
-bool IsPushSubscriptionChangeEventEnabled() {
-  return base::FeatureList::IsEnabled(
-             features::kPushSubscriptionChangeEventOnInvalidation) ||
-         base::FeatureList::IsEnabled(
-             features::kPushSubscriptionChangeEventOnResubscribe);
-}
-
 
 }  // namespace features

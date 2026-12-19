@@ -19,7 +19,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
 #include "build/build_config.h"
-#include "build/chromecast_buildflags.h"
 #include "content/common/content_export.h"
 #include "content/public/common/alternative_error_page_override_info.mojom.h"
 #include "content/public/common/content_client.h"
@@ -64,19 +63,9 @@ struct WebURLError;
 enum class ProtocolHandlerSecurityLevel;
 }  // namespace blink
 
-#if BUILDFLAG(ENABLE_CAST_RECEIVER)
-namespace cast_streaming {
-class ResourceProvider;
-}  // namespace cast_streaming
-#endif
-
 namespace media {
-class DecoderFactory;
 class Demuxer;
 class ExternalMemoryAllocator;
-class GpuVideoAcceleratorFactories;
-class MediaLog;
-class RendererFactory;
 }
 
 namespace mojo {
@@ -464,24 +453,6 @@ class CONTENT_EXPORT ContentRendererClient {
   virtual void AppendContentSecurityPolicy(
       const blink::WebURL& url,
       std::vector<blink::WebContentSecurityPolicyHeader>* csp);
-
-  // Returns a RendererFactory to use as the "base" for a
-  // RendererFactorySelector. Returns `nullptr` to get the default behaviour.
-  // The arguments will outlive the returned factory.
-  virtual std::unique_ptr<media::RendererFactory> GetBaseRendererFactory(
-      content::RenderFrame* render_frame,
-      media::MediaLog* media_log,
-      media::DecoderFactory* decoder_factory,
-      base::RepeatingCallback<media::GpuVideoAcceleratorFactories*()>
-          get_gpu_factories_cb,
-      int element_id);
-
-#if BUILDFLAG(ENABLE_CAST_RECEIVER)
-  // Creates a new cast_streaming::ResourceProvider. Will only be called once
-  // per RenderFrame.
-  virtual std::unique_ptr<cast_streaming::ResourceProvider>
-  CreateCastStreamingResourceProvider();
-#endif
 
   // Creates a WebLinkPreviewTriggerer if an embedder wants to observe events
   // and trigger preview. It is allowed to return nullptr.

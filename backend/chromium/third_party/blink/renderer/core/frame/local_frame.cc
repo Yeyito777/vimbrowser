@@ -167,7 +167,6 @@
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/web_frame_widget_impl.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
-#include "third_party/blink/renderer/core/frame/window_controls_overlay_changed_delegate.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/fullscreen/scoped_allow_fullscreen.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
@@ -561,7 +560,6 @@ void LocalFrame::Trace(Visitor* visitor) const {
   visitor->Trace(v8_local_compile_hints_producer_);
   visitor->Trace(browser_interface_broker_proxy_);
   visitor->Trace(frame_visibility_observers_);
-  visitor->Trace(window_controls_overlay_changed_delegate_);
   Frame::Trace(visitor);
   Supplementable<LocalFrame>::Trace(visitor);
 }
@@ -1009,21 +1007,6 @@ void LocalFrame::DidAttachDocument() {
   notified_color_scheme_ = false;
   notified_initial_network_almost_idle_ = false;
   notified_initial_network_idle_ = false;
-
-  // For PWAs with display_override "window-controls-overlay", titlebar area
-  // rect bounds sent from the browser need to persist on navigation to keep the
-  // UI consistent. The titlebar area rect values are set in |LocalFrame| before
-  // the new document is attached. The css environment variables are needed to
-  // be set for the new document.
-  if (is_window_controls_overlay_visible_) {
-    DocumentStyleEnvironmentVariables& vars =
-        GetDocument()->GetStyleEngine().EnsureEnvironmentVariables();
-    DCHECK(!vars.ResolveVariable(
-        StyleEnvironmentVariables::GetVariableName(
-            UADefinedVariable::kTitlebarAreaX, document->GetExecutionContext()),
-        {}, false /* record_metrics */));
-    SetTitlebarAreaDocumentStyleEnvironmentVariables();
-  }
 }
 
 void LocalFrame::OnFirstPaint(bool text_painted, bool image_painted) {
@@ -1751,7 +1734,6 @@ void LocalFrame::SetZoomFactors(float layout_zoom_factor,
   }
 
   if (layout_zoom_changed) {
-    MaybeUpdateWindowControlsOverlayWithNewZoomLevel();
     document->LayoutViewportWasResized();
     document->MediaQueryAffectingValueChanged(MediaValueChange::kOther);
   }
@@ -3510,60 +3492,6 @@ uint32_t LocalFrame::GetCharacterIndexAtPoint(const gfx::Point& point) {
 }
 #endif
 
-void LocalFrame::UpdateWindowControlsOverlay(
-    const gfx::Rect& bounding_rect_in_dips) {
-  // The rect passed to us from content is in DIP screen space, relative to the
-  // main frame, and needs to move to CSS space. This doesn't take the page's
-  // zoom factor into account so we must scale by the inverse of the page zoom
-  // in order to get correct CSS space coordinates. Note that when
-  // use-zoom-for-dsf is enabled, WindowToViewportScalar will be the true device
-  // scale factor, and LayoutZoomFactor will be the combination of the device
-  // scale factor and the zoom percent of the page. It is preferable to compute
-  // a rect that is slightly larger than one that would render smaller than the
-  // window control overlay.
-  LocalFrame& local_frame_root = LocalFrameRoot();
-  const float window_to_viewport_factor =
-      GetPage()->GetChromeClient().WindowToViewportScalar(&local_frame_root,
-                                                          1.0f);
-  const float zoom_factor = local_frame_root.LayoutZoomFactor();
-  const float scale_factor = zoom_factor / window_to_viewport_factor;
-  gfx::Rect window_controls_overlay_rect =
-      gfx::ScaleToEnclosingRect(bounding_rect_in_dips, 1.0f / scale_factor);
-
-  bool fire_event =
-      (window_controls_overlay_rect != window_controls_overlay_rect_);
-  is_window_controls_overlay_visible_ = !window_controls_overlay_rect.IsEmpty();
-  window_controls_overlay_rect_ = window_controls_overlay_rect;
-  window_controls_overlay_rect_in_dips_ = bounding_rect_in_dips;
-
-  DocumentStyleEnvironmentVariables& vars =
-      GetDocument()->GetStyleEngine().EnsureEnvironmentVariables();
-
-  if (is_window_controls_overlay_visible_) {
-    SetTitlebarAreaDocumentStyleEnvironmentVariables();
-  } else {
-    const UADefinedVariable vars_to_remove[] = {
-        UADefinedVariable::kTitlebarAreaX,
-        UADefinedVariable::kTitlebarAreaY,
-        UADefinedVariable::kTitlebarAreaWidth,
-        UADefinedVariable::kTitlebarAreaHeight,
-    };
-    for (auto var_to_remove : vars_to_remove) {
-      vars.RemoveVariable(var_to_remove);
-    }
-  }
-
-  if (fire_event && window_controls_overlay_changed_delegate_) {
-    window_controls_overlay_changed_delegate_->WindowControlsOverlayChanged(
-        window_controls_overlay_rect_);
-  }
-}
-
-void LocalFrame::RegisterWindowControlsOverlayChangedDelegate(
-    WindowControlsOverlayChangedDelegate* delegate) {
-  window_controls_overlay_changed_delegate_ = delegate;
-}
-
 HitTestResult LocalFrame::HitTestResultForVisualViewportPos(
     const gfx::Point& pos_in_viewport) {
   gfx::Point root_frame_point(
@@ -4044,34 +3972,6 @@ LocalFrame::GetBlobUrlStorePendingRemote() {
   GetBrowserInterfaceBroker().GetInterface(
       pending_remote.InitWithNewPipeAndPassReceiver());
   return pending_remote;
-}
-
-void LocalFrame::SetTitlebarAreaDocumentStyleEnvironmentVariables() const {
-  DCHECK(is_window_controls_overlay_visible_);
-  DocumentStyleEnvironmentVariables& vars =
-      GetDocument()->GetStyleEngine().EnsureEnvironmentVariables();
-  vars.SetVariable(
-      UADefinedVariable::kTitlebarAreaX,
-      StyleEnvironmentVariables::FormatPx(window_controls_overlay_rect_.x()));
-  vars.SetVariable(
-      UADefinedVariable::kTitlebarAreaY,
-      StyleEnvironmentVariables::FormatPx(window_controls_overlay_rect_.y()));
-  vars.SetVariable(UADefinedVariable::kTitlebarAreaWidth,
-                   StyleEnvironmentVariables::FormatPx(
-                       window_controls_overlay_rect_.width()));
-  vars.SetVariable(UADefinedVariable::kTitlebarAreaHeight,
-                   StyleEnvironmentVariables::FormatPx(
-                       window_controls_overlay_rect_.height()));
-}
-
-void LocalFrame::MaybeUpdateWindowControlsOverlayWithNewZoomLevel() {
-  // |window_controls_overlay_rect_| is only set for local root.
-  if (!is_window_controls_overlay_visible_ || !IsLocalRoot())
-    return;
-
-  DCHECK(!window_controls_overlay_rect_in_dips_.IsEmpty());
-
-  UpdateWindowControlsOverlay(window_controls_overlay_rect_in_dips_);
 }
 
 void LocalFrame::SetNotRestoredReasons(

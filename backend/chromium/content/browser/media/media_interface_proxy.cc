@@ -7,16 +7,12 @@
 #include <map>
 #include <memory>
 #include <string>
-#include <tuple>
 
 #include "base/command_line.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
-#include "base/no_destructor.h"
 #include "base/strings/string_util.h"
-#include "base/time/time.h"
-#include "base/unguessable_token.h"
 #include "build/build_config.h"
 #include "content/browser/media/cdm_storage_common.h"
 #include "content/browser/renderer_host/render_frame_host_delegate.h"
@@ -84,38 +80,6 @@ bool IsValidCdmDisplayName(const std::string& cdm_name) {
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
 
-// The amount of time to allow the secondary Media Service instance to idle
-// before tearing it down. Only used if the Content embedder defines how to
-// launch a secondary Media Service instance.
-constexpr base::TimeDelta kSecondaryInstanceIdleTimeout = base::Seconds(5);
-
-void MaybeLaunchSecondaryMediaService(
-    mojo::Remote<media::mojom::MediaService>* remote) {
-  *remote = GetContentClient()->browser()->RunSecondaryMediaService();
-  if (*remote) {
-    // If the embedder provides a secondary Media Service instance, it may run
-    // out-of-process. Make sure we reset on disconnect to allow restart of
-    // crashed instances, and reset on idle to allow for release of resources
-    // when the service instance goes unused for a while.
-    remote->reset_on_disconnect();
-    remote->reset_on_idle_timeout(kSecondaryInstanceIdleTimeout);
-  } else {
-    // The embedder doesn't provide a secondary Media Service instance. Bind
-    // permanently to a disconnected pipe which discards all calls.
-    std::ignore = remote->BindNewPipeAndPassReceiver();
-  }
-}
-
-// Returns a remote handle to the secondary Media Service instance, if the
-// Content embedder defines how to create one. If not, this returns a non-null
-// but non-functioning MediaService reference which discards all calls.
-media::mojom::MediaService& GetSecondaryMediaService() {
-  static base::NoDestructor<mojo::Remote<media::mojom::MediaService>> remote;
-  if (!*remote)
-    MaybeLaunchSecondaryMediaService(remote.get());
-  return *remote->get();
-}
-
 class FrameInterfaceFactoryImpl : public media::mojom::FrameInterfaceFactory,
                                   public WebContentsObserver {
  public:
@@ -166,11 +130,9 @@ class FrameInterfaceFactoryImpl : public media::mojom::FrameInterfaceFactory,
         render_frame_host_, std::move(receiver));
   }
 
-
  private:
   const raw_ptr<RenderFrameHost> render_frame_host_;
   const media::CdmType cdm_type_;
-
 };
 
 }  // namespace
@@ -179,15 +141,10 @@ MediaInterfaceProxy::MediaInterfaceProxy(RenderFrameHost* render_frame_host)
     : DocumentUserData(render_frame_host) {
   DVLOG(1) << __func__;
 
-  media::CdmType cdm_type;
-
-  auto frame_factory_getter = base::BindRepeating(
-      &MediaInterfaceProxy::GetFrameServices, base::Unretained(this), cdm_type);
   media_interface_factory_ptr_ = std::make_unique<MediaInterfaceFactoryHolder>(
-      base::BindRepeating(&GetMediaService), frame_factory_getter);
-  secondary_interface_factory_ = std::make_unique<MediaInterfaceFactoryHolder>(
-      base::BindRepeating(&GetSecondaryMediaService), frame_factory_getter);
-
+      base::BindRepeating(&GetMediaService),
+      base::BindRepeating(&MediaInterfaceProxy::GetFrameServices,
+                          base::Unretained(this), media::CdmType()));
   // |cdm_factory_map_| will be lazily connected in GetCdmFactory().
 }
 
@@ -254,33 +211,6 @@ void MediaInterfaceProxy::CreateAudioEncoder(
     factory->CreateAudioEncoder(std::move(receiver));
 }
 
-void MediaInterfaceProxy::CreateDefaultRenderer(
-    const std::string& audio_device_id,
-    mojo::PendingReceiver<media::mojom::Renderer> receiver) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
-  InterfaceFactory* factory = media_interface_factory_ptr_->Get();
-  if (factory)
-    factory->CreateDefaultRenderer(audio_device_id, std::move(receiver));
-}
-
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-void MediaInterfaceProxy::CreateCastRenderer(
-    const base::UnguessableToken& overlay_plane_id,
-    mojo::PendingReceiver<media::mojom::Renderer> receiver) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
-  // CastRenderer is always hosted in the secondary Media Service instance.
-  // This may not be running in some test environments (e.g.
-  // content_browsertests) even though renderers may still request to bind it.
-  InterfaceFactory* factory = secondary_interface_factory_->Get();
-  if (factory)
-    factory->CreateCastRenderer(overlay_plane_id, std::move(receiver));
-}
-#endif
-
-
-
 void MediaInterfaceProxy::CreateCdm(const media::CdmConfig& cdm_config,
                                     CreateCdmCallback create_cdm_cb) {
   DCHECK(thread_checker_.CalledOnValidThread());
@@ -321,12 +251,6 @@ void MediaInterfaceProxy::CreateCdm(const media::CdmConfig& cdm_config,
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   // Fallback to use CdmFactory even if `use_hw_secure_codecs` is true.
   auto* factory = GetCdmFactory(cdm_config.key_system);
-#elif BUILDFLAG(ENABLE_CAST_RENDERER)
-  // CDM service lives together with renderer service if cast renderer is
-  // enabled, because cast renderer creates its own audio/video decoder. Note
-  // that in content_browsertests (and Content Shell in general) we don't have
-  // an a cast renderer and this interface will be unbound.
-  auto* factory = secondary_interface_factory_->Get();
 #else
   // CDM service lives together with audio/video decoder service.
   auto* factory = media_interface_factory_ptr_->Get();

@@ -11,7 +11,6 @@
 #include "media/base/audio_encoder.h"
 #include "media/base/cdm_factory.h"
 #include "media/base/media_log.h"
-#include "media/base/renderer.h"
 #include "media/base/video_decoder.h"
 
 namespace media {
@@ -64,25 +63,6 @@ std::unique_ptr<VideoDecoder> MojoMediaClient::CreateVideoDecoder(
     mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder) {
   return nullptr;
 }
-
-std::unique_ptr<Renderer> MojoMediaClient::CreateRenderer(
-    mojom::FrameInterfaceFactory* frame_interfaces,
-    scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-    MediaLog* media_log,
-    const std::string& audio_device_id) {
-  return nullptr;
-}
-
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-std::unique_ptr<Renderer> MojoMediaClient::CreateCastRenderer(
-    mojom::FrameInterfaceFactory* frame_interfaces,
-    scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-    MediaLog* media_log,
-    const base::UnguessableToken& overlay_plane_id) {
-  return nullptr;
-}
-#endif  // BUILDFLAG(ENABLE_CAST_RENDERER)
-
 
 std::unique_ptr<CdmFactory> MojoMediaClient::CreateCdmFactory(
     mojom::FrameInterfaceFactory* frame_interfaces) {

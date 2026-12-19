@@ -24,7 +24,6 @@
 #include "chrome/browser/profiles/profile_key.h"
 #include "chrome/browser/transition_manager/full_browser_transition_manager.h"
 #include "chrome/common/chrome_constants.h"
-#include "components/background_fetch/download_client.h"
 #include "components/download/content/factory/download_service_factory_helper.h"
 #include "components/download/content/factory/navigation_monitor_factory.h"
 #include "components/download/public/background_service/background_download_service.h"
@@ -46,11 +45,6 @@
 
 
 namespace {
-
-std::unique_ptr<download::Client> CreateBackgroundFetchDownloadClient(
-    Profile* profile) {
-  return std::make_unique<background_fetch::DownloadClient>(profile);
-}
 
 
 // Called on profile created to retrieve the BlobStorageContextGetter.
@@ -145,10 +139,6 @@ BackgroundDownloadServiceFactory::BuildServiceInstanceFor(
   auto clients = std::make_unique<download::DownloadClientMap>();
   ProfileKey* profile_key = ProfileKey::FromSimpleFactoryKey(key);
 
-  clients->insert(std::make_pair(
-      download::DownloadClient::BACKGROUND_FETCH,
-      std::make_unique<download::DeferredClientWrapper>(
-          base::BindOnce(&CreateBackgroundFetchDownloadClient), key)));
 
 
   // Build in memory download service for incognito profile.

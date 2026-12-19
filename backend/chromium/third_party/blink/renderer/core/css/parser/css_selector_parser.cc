@@ -2405,8 +2405,6 @@ struct PseudoElementFeatureMapEntry {
 WebFeature FeatureForWebKitCustomPseudoElement(const AtomicString& name) {
   static const PseudoElementFeatureMapEntry feature_table[] = {
       {"cue", WebFeature::kCSSSelectorCue},
-      {"-internal-media-controls-overlay-cast-button",
-       WebFeature::kCSSSelectorInternalMediaControlsOverlayCastButton},
       {"-webkit-calendar-picker-indicator",
        WebFeature::kCSSSelectorWebkitCalendarPickerIndicator},
       {"-webkit-clear-button", WebFeature::kCSSSelectorWebkitClearButton},

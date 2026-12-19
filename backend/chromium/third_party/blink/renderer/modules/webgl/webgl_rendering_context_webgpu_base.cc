@@ -2079,13 +2079,6 @@ void WebGLRenderingContextWebGPUBase::commit() {
   NOTIMPLEMENTED();
 }
 
-ScriptPromise<IDLUndefined> WebGLRenderingContextWebGPUBase::makeXRCompatible(
-    ScriptState*,
-    ExceptionState&) {
-  NOTIMPLEMENTED();
-  return {};
-}
-
 // ****************************************************************************
 // End of WebGLRenderingContextBase's IDL methods
 // ****************************************************************************

@@ -971,7 +971,6 @@ static_library("browser") {
     # headers are componentized:
     # - c/b/download/download_request_limiter.h
     # - c/b/download/background_download_service_factory.h
-    "//chrome/browser/background_fetch:impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependencies when the following
     # headers get componentized:
@@ -1038,8 +1037,6 @@ static_library("browser") {
     "//chrome/browser/autocomplete:impl",
     "//chrome/browser/background",
     "//chrome/browser/background:impl",
-    "//chrome/browser/background_fetch",
-    "//chrome/browser/background_fetch:impl",
     "//chrome/browser/background_sync",
     "//chrome/browser/background_sync:impl",
     "//chrome/browser/banners",
@@ -1058,8 +1055,6 @@ static_library("browser") {
     "//chrome/browser/complex_tasks",
     "//chrome/browser/complex_tasks:impl",
     "//chrome/browser/content_extraction",
-    "//chrome/browser/content_index",
-    "//chrome/browser/content_index:impl",
     "//chrome/browser/content_settings",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/content_settings:content_settings_factory_impl",
@@ -1271,7 +1266,6 @@ static_library("browser") {
     "//components/application_locale_storage",
     "//components/assist_ranker",
     "//components/back_forward_cache",
-    "//components/background_fetch",
     "//components/background_sync",
     "//components/background_task_scheduler",
     "//components/blocked_content",
@@ -1817,8 +1811,6 @@ static_library("browser") {
     "//chrome/browser/badging:impl",
     "//chrome/browser/contextual_tasks",
     "//chrome/browser/contextual_tasks:ui_impl",
-    "//chrome/browser/device_api",
-    "//chrome/browser/device_api:impl",
     "//chrome/browser/device_identity",
     "//chrome/browser/device_notifications",
     "//chrome/browser/feedback:feedback_enum",
@@ -2088,7 +2080,6 @@ static_library("browser") {
     # TODO(crbug.com/353332589): Remove this circular dependency when:
     # - c/b/browser_process_platform_part.h
     # - c/b/net/system_network_context_manager.h
-    "//chrome/browser/device_api:impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependency when
     # c/b/net/system_network_context_manager.h gets componentized.

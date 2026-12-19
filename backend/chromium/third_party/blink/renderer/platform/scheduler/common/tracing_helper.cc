@@ -154,8 +154,6 @@ RendererMainThreadTaskExecution::TaskType TaskTypeToProto(TaskType task_type) {
       return RendererMainThreadTaskExecution::TASK_TYPE_FONT_LOADING;
     case TaskType::kApplicationLifeCycle:
       return RendererMainThreadTaskExecution::TASK_TYPE_APPLICATION_LIFECYCLE;
-    case TaskType::kBackgroundFetch:
-      return RendererMainThreadTaskExecution::TASK_TYPE_BACKGROUND_FETCH;
     case TaskType::kPermission:
       return RendererMainThreadTaskExecution::TASK_TYPE_PERMISSION;
     case TaskType::kServiceWorkerClientMessage:

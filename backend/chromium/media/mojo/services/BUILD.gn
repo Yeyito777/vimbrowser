@@ -43,7 +43,6 @@ component("services") {
     "mojo_media_log.cc",
     "mojo_media_log.h",
     "mojo_provision_fetcher.h",
-    "mojo_renderer_service.h",
     "mojo_video_decoder_service.cc",
     "mojo_video_decoder_service.h",
     "mojo_video_encode_accelerator_provider.cc",

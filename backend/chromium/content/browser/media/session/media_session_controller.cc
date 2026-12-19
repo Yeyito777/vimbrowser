@@ -145,21 +145,6 @@ void MediaSessionController::OnSetMute(int player_id, bool mute) {
       ->RequestMute(mute);
 }
 
-void MediaSessionController::OnRequestMediaRemoting(int player_id) {
-  DCHECK_EQ(player_id_, player_id);
-
-  // Media Remoting can't start if the media is paused. So we should start
-  // playing before requesting Media Remoting.
-  if (is_paused_) {
-    web_contents_->media_web_contents_observer()
-        ->GetMediaPlayerRemote(id_)
-        ->RequestPlay();
-  }
-  web_contents_->media_web_contents_observer()
-      ->GetMediaPlayerRemote(id_)
-      ->RequestMediaRemoting();
-}
-
 void MediaSessionController::OnRequestVisibility(
     int player_id,
     RequestVisibilityCallback request_visibility_callback) {
@@ -239,12 +224,6 @@ void MediaSessionController::OnAudioOutputSinkChangingDisabled() {
   media_session_->OnAudioOutputSinkChangingDisabled();
 }
 
-void MediaSessionController::OnRemotePlaybackMetadataChanged(
-    media_session::mojom::RemotePlaybackMetadataPtr metadata) {
-  media_session_->SetRemotePlaybackMetadata(std::move(metadata));
-  AddOrRemovePlayer();
-}
-
 void MediaSessionController::OnVideoVisibilityChanged(
     bool meets_visibility_threshold) {
   has_sufficiently_visible_video_ = meets_visibility_threshold;
@@ -257,15 +236,6 @@ bool MediaSessionController::IsMediaSessionNeeded() const {
 
   if (!is_playback_in_progress_)
     return false;
-
-  // If the media content has an associated Remote Playback session started, we
-  // should request audio focus regardless of whether the tab is muted.
-  media_session::mojom::MediaSessionInfoPtr session_info =
-      media_session_->GetMediaSessionInfoSync();
-  if (session_info && session_info->remote_playback_metadata &&
-      session_info->remote_playback_metadata->remote_playback_started) {
-    return true;
-  }
 
   // We want to make sure we do not request audio focus on a muted tab as it
   // would break user expectations by pausing/ducking other playbacks.

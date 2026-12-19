@@ -1,0 +1,188 @@
+// Served from loopback so secure-context checks cannot hide leaked APIs.
+async function check({dawn, requireGL}) {
+  const errors = [], gl = [];
+  const expect = (ok, label) => { if (!ok) errors.push(label); };
+  expect(isSecureContext, "insecure test origin");
+  for (const key of ["setAppBadge", "clearAppBadge", "share", "canShare", "getInstalledRelatedApps",
+                     "managed", "lockedMode", "xr", "presentation", "install", "subApps", "windowControlsOverlay"]) {
+    expect(!(key in navigator), "navigator." + key);
+  }
+  if ("document" in self) {
+    for (const key of ["onbeforeinstallprompt", "onappinstalled", "BeforeInstallPromptEvent",
+                       "SubApps", "LaunchQueue", "LaunchParams", "launchQueue", "WindowControlsOverlay",
+                       "Presentation", "PresentationRequest", "PresentationConnection", "RemotePlayback",
+                       "LockedMode", "NavigatorManagedData", "HTMLInstallElement", "maximize", "minimize", "restore", "setResizable"]) {
+      expect(!(key in self), "window." + key);
+    }
+    expect(document.createElement("install") instanceof HTMLUnknownElement, "install tag");
+    expect("showPicker" in HTMLInputElement.prototype, "file picker");
+    expect("get" in navigator.credentials && "IdentityCredential" in self, "FedCM");
+    expect(!CSS.supports("selector(:xr-overlay)"), "XR overlay selector");
+    expect(CSS.supports("selector(:fullscreen)") && "requestFullscreen" in Element.prototype,
+           "ordinary fullscreen");
+    expect("documentPictureInPicture" in self, "document PiP");
+    const video = document.createElement("video");
+    expect(!("remote" in video || "disableRemotePlayback" in video), "remote video controls");
+    expect(!video.controlsList.supports("noremoteplayback"), "remote controlsList");
+    expect("requestPictureInPicture" in video && "disablePictureInPicture" in video, "video PiP");
+    expect("requestMediaKeySystemAccess" in navigator && "setMediaKeys" in video, "EME");
+    expect("mediaSession" in navigator, "media session");
+    video.controls = video.muted = true;
+    document.body.append(video);
+    video.preload = "metadata";
+    const metadata = new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve;
+      video.onerror = () => reject(Error(video.error.message));
+    });
+    video.src = "/clip.wav";
+    await metadata;
+    expect(video.duration === 0.5 && video.paused, "metadata-only media load");
+    await video.play();
+    expect(!video.paused, "local media playback");
+    video.pause();
+    const seek = new Promise(resolve => { video.onseeked = resolve; });
+    video.currentTime = 0.25;
+    await seek;
+    expect(Math.abs(video.currentTime - 0.25) < 0.002, "media seek got " + video.currentTime);
+    video.onerror = null;
+    video.removeAttribute("src");
+    video.load();
+
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const stream = canvas.captureStream();
+    video.srcObject = stream;
+    const frame = new Promise(resolve => video.requestVideoFrameCallback(resolve));
+    const playback = video.play();
+    ctx.fillRect(0, 0, 10, 10);
+    await Promise.all([frame, playback]);
+    expect(video.videoWidth === canvas.width && video.videoHeight === canvas.height,
+           "canvas stream video frame");
+    stream.getTracks().forEach(track => track.stop());
+    video.srcObject = null;
+    video.remove();
+    expect("getUserMedia" in navigator.mediaDevices, "media devices");
+  }
+  for (const key of ["PushManager", "PushSubscription", "PushEvent", "PushMessageData"]) {
+    expect(!(key in self), key);
+  }
+  expect(!("backgroundFetch" in ServiceWorkerRegistration.prototype), "registration.backgroundFetch");
+  for (const key of ["BackgroundFetchManager", "BackgroundFetchRegistration", "BackgroundFetchRecord"]) {
+    expect(!(key in self), key);
+  }
+  expect(!("index" in ServiceWorkerRegistration.prototype || "ContentIndex" in self), "content index");
+  expect(!("pushManager" in ServiceWorkerRegistration.prototype), "registration.pushManager");
+  if ("document" in self) {
+    expect(typeof Notification.requestPermission === "function", "notifications");
+    await navigator.serviceWorker.register("/sw.js");
+    const reg = await navigator.serviceWorker.ready;
+    const channel = new MessageChannel();
+    const response = new Promise(resolve => { channel.port1.onmessage = e => resolve(e.data); });
+    reg.active.postMessage(null, [channel.port2]);
+    const sw = await response;
+    expect(!sw.backgroundFetch, "service worker background fetch");
+    expect(sw.sync, "service worker background sync");
+    expect(!sw.index, "service worker content index");
+    expect(!sw.push && !sw.badge, "service worker push or badge");
+    expect(sw.notifications && sw.cache, "service worker notification or cache APIs");
+    await reg.unregister();
+    for (const name of ["push", "background-fetch"]) {
+      try {
+        await navigator.permissions.query({name});
+        errors.push(name + " permission descriptor");
+      } catch (error) {
+        expect(error instanceof TypeError, "wrong " + name + " permission exception");
+      }
+    }
+  }
+  expect(("gpu" in navigator) === dawn, "navigator.gpu");
+  for (const key of ["GPU", "GPUDevice", "GPUCanvasContext", "GPUTexture", "GPUBufferUsage"]) {
+    expect((key in self) === dawn, key);
+  }
+  if (dawn) {
+    const adapter = await navigator.gpu.requestAdapter({
+      get xrCompatible() { errors.push("obsolete XR adapter option"); return false; },
+    });
+    expect(adapter, "Mac WebGPU adapter");
+    if (adapter) {
+      const device = await adapter.requestDevice();
+      const buffer = device.createBuffer({size: 4, usage: GPUBufferUsage.COPY_DST});
+      device.queue.writeBuffer(buffer, 0, new Uint32Array([42]));
+      await device.queue.onSubmittedWorkDone();
+      buffer.destroy();
+      device.destroy();
+    }
+  }
+  const factories = {offscreen: () => new OffscreenCanvas(4, 4)};
+  if ("document" in self) factories.html = () => document.createElement("canvas");
+  for (const [kind, canvas] of Object.entries(factories)) {
+    const surface = canvas();
+    const gpu = surface.getContext("webgpu");
+    expect(dawn ? gpu instanceof GPUCanvasContext : gpu === null, kind + " WebGPU");
+    const two = (gpu ? canvas() : surface).getContext("2d");
+    if (!dawn) {
+      for (const op of ["transferToGPUTexture", "transferBackFromGPUTexture", "getTextureFormat"]) {
+        expect(!(op in two), kind + " leaked " + op);
+      }
+    }
+    two.fillStyle = "#123456";
+    two.fillRect(0, 0, 1, 1);
+    expect(two.getImageData(0, 0, 1, 1).data.join() === "18,52,86,255", kind + " 2D");
+    expect(canvas().getContext("bitmaprenderer") instanceof ImageBitmapRenderingContext,
+           kind + " bitmaprenderer");
+    for (const [id, type] of [["webgl", WebGLRenderingContext], ["webgl2", WebGL2RenderingContext]]) {
+      expect(!("makeXRCompatible" in type.prototype), id + " makeXRCompatible");
+      const ctx = canvas().getContext(id, {
+        get xrCompatible() { errors.push("obsolete XR context option"); return false; },
+      });
+      if (!ctx) {
+        expect(!requireGL, kind + " " + id + " driver unavailable");
+        continue;
+      }
+      expect(!("xrCompatible" in ctx.getContextAttributes()), id + " xrCompatible");
+      const pixels = new Uint8Array(4);
+      ctx.clearColor(0, 1, 0, 1);
+      ctx.clear(ctx.COLOR_BUFFER_BIT);
+      ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, pixels);
+      expect(ctx instanceof type && pixels.join() === "0,255,0,255", kind + " " + id);
+      gl.push(kind + " " + id);
+    }
+  }
+  return {errors, gl};
+}
+
+if ("document" in self) {
+  (async () => {
+    const windowResult = await check(settings);
+    const worker = new Worker("/test.js");
+    const workerResult = await new Promise((resolve, reject) => {
+      worker.onerror = e => reject(Error(e.message));
+      worker.onmessage = e => resolve(e.data);
+      worker.postMessage(settings);
+    });
+    worker.terminate();
+    return {ok: !windowResult.errors.length && !workerResult.errors.length, windowResult, workerResult};
+  })().catch(error => ({ok: false, error: String(error), stack: error.stack}))
+    .then(report => fetch("/result", {method: "POST", body: JSON.stringify(report)}));
+} else if (location.pathname === "/sw.js") {
+  onmessage = event => event.waitUntil((async () => {
+    const cache = await caches.open("blink-test");
+    await cache.put("/item", new Response("stored"));
+    event.ports[0].postMessage({
+      backgroundFetch: "backgroundFetch" in registration || "BackgroundFetchEvent" in self ||
+          ["abort", "click", "fail", "success"].some(type => ("onbackgroundfetch" + type) in self),
+      sync: "sync" in registration && "onsync" in self,
+      index: "oncontentdelete" in self || "ContentIndexEvent" in self || "index" in registration,
+      push: "onpush" in self || "onpushsubscriptionchange" in self || "PushEvent" in self ||
+          "PushSubscriptionChangeEvent" in self || "pushManager" in registration,
+      badge: "setAppBadge" in navigator || "clearAppBadge" in navigator,
+      notifications: "showNotification" in registration && "onnotificationclick" in self,
+      cache: (await (await cache.match("/item")).text()) === "stored" &&
+          (await (await caches.match("/item")).text()) === "stored" &&
+          (await cache.keys()).some(key => key.url === new URL("/item", location).href),
+    });
+  })());
+} else {
+  onmessage = e => check(e.data).then(result => postMessage(result))
+      .catch(error => postMessage({errors: [String(error), error.stack]}));
+}

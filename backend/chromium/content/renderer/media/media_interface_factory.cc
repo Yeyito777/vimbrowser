@@ -10,8 +10,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "media/mojo/mojom/content_decryption_module.mojom.h"
-#include "media/mojo/mojom/renderer.mojom.h"
-#include "media/mojo/mojom/renderer_extensions.mojom.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 
 namespace content {
@@ -92,42 +90,6 @@ void MediaInterfaceFactory::CreateAudioEncoder(
   DVLOG(1) << __func__;
   GetMediaInterfaceFactory()->CreateAudioEncoder(std::move(receiver));
 }
-
-void MediaInterfaceFactory::CreateDefaultRenderer(
-    const std::string& audio_device_id,
-    mojo::PendingReceiver<media::mojom::Renderer> receiver) {
-  if (!task_runner_->BelongsToCurrentThread()) {
-    task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&MediaInterfaceFactory::CreateDefaultRenderer,
-                       weak_this_, audio_device_id, std::move(receiver)));
-    return;
-  }
-
-  DVLOG(1) << __func__;
-  GetMediaInterfaceFactory()->CreateDefaultRenderer(audio_device_id,
-                                                    std::move(receiver));
-}
-
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-void MediaInterfaceFactory::CreateCastRenderer(
-    const base::UnguessableToken& overlay_plane_id,
-    mojo::PendingReceiver<media::mojom::Renderer> receiver) {
-  if (!task_runner_->BelongsToCurrentThread()) {
-    task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&MediaInterfaceFactory::CreateCastRenderer, weak_this_,
-                       overlay_plane_id, std::move(receiver)));
-    return;
-  }
-
-  DVLOG(1) << __func__;
-  GetMediaInterfaceFactory()->CreateCastRenderer(overlay_plane_id,
-                                                 std::move(receiver));
-}
-#endif
-
-
 
 void MediaInterfaceFactory::CreateCdm(const media::CdmConfig& cdm_config,
                                       CreateCdmCallback callback) {

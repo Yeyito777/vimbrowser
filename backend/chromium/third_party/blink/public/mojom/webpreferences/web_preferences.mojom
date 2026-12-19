@@ -235,8 +235,6 @@ struct WebPreferences {
 
   ImageAnimationPolicy animation_policy;
 
-  bool user_gesture_required_for_presentation;
-
   bool text_tracks_enabled;
 
   // These fields specify the foreground and background color for WebVTT text
@@ -392,9 +390,6 @@ struct WebPreferences {
   // Whether download UI should be hidden on this page.
   bool hide_download_ui;
 
-  // Whether it is a presentation receiver.
-  bool presentation_receiver;
-
   // If disabled, media controls should never be used.
   bool media_controls_enabled;
 
@@ -493,9 +488,6 @@ struct WebPreferences {
   // context-menu (depends on how the event is handled). Follows
   // `touch_drag_drop_enabled` in Windows.
   bool touch_dragend_context_menu = false;
-
-  // Controls whether WebXR's immersive-ar is allowed.
-  bool webxr_immersive_ar_allowed;
 
   // Whether lookup of frames in the associated WebView (e.g. lookup via
   // window.open or via <a target=...>) should be renderer-wide (i.e. going

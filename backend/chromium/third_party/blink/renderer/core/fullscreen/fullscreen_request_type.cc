@@ -17,10 +17,6 @@ std::string FullscreenRequestTypeToDebugString(FullscreenRequestType req) {
                                                     : "Unprefixed");
   if (req & FullscreenRequestType::kForCrossProcessDescendant)
     result << "|ForCrossProcessDescendant";
-  if (req & FullscreenRequestType::kForXrOverlay)
-    result << "|ForXrOverlay";
-  if (req & FullscreenRequestType::kForXrArWithCamera)
-    result << "|ForXrArWithCamera";
   return result.str();
 }
 #endif

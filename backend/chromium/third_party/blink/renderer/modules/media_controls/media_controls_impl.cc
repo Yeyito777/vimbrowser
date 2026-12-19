@@ -68,7 +68,6 @@
 #include "third_party/blink/renderer/core/resize_observer/resize_observer_entry.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_animated_arrow_container_element.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_button_panel_element.h"
-#include "third_party/blink/renderer/modules/media_controls/elements/media_control_cast_button_element.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_consts.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_current_time_display_element.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_display_cutout_fullscreen_button_element.h"
@@ -103,7 +102,6 @@
 #include "third_party/blink/renderer/modules/media_controls/media_controls_rotate_to_fullscreen_delegate.h"
 #include "third_party/blink/renderer/modules/media_controls/media_controls_shared_helper.h"
 #include "third_party/blink/renderer/modules/media_controls/media_controls_text_track_manager.h"
-#include "third_party/blink/renderer/modules/remoteplayback/remote_playback.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
@@ -202,35 +200,6 @@ bool ShouldShowPictureInPictureButton(HTMLMediaElement& media_element) {
   return media_element.SupportsPictureInPicture();
 }
 
-bool ShouldShowCastButton(HTMLMediaElement& media_element) {
-  if (media_element.FastHasAttribute(html_names::kDisableremoteplaybackAttr))
-    return false;
-
-  // Explicitly do not show cast button when the mediaControlsEnabled setting is
-  // false, to make sure the overlay does not appear.
-  Document& document = media_element.GetDocument();
-  if (document.GetSettings() &&
-      (!document.GetSettings()->GetMediaControlsEnabled())) {
-    return false;
-  }
-
-  // The page disabled the button via the attribute.
-  if (media_element.ControlsListInternal()->ShouldHideRemotePlayback() &&
-      !media_element.UserWantsControlsVisible()) {
-    UseCounter::Count(
-        media_element.GetDocument(),
-        WebFeature::kHTMLMediaElementControlsListNoRemotePlayback);
-    return false;
-  }
-
-  return RemotePlayback::From(media_element).RemotePlaybackAvailable();
-}
-
-bool ShouldShowCastOverlayButton(HTMLMediaElement& media_element) {
-  return !media_element.ShouldShowControls() &&
-         ShouldShowCastButton(media_element);
-}
-
 bool PreferHiddenVolumeControls(const Document& document) {
   return !document.GetSettings() ||
          document.GetSettings()->GetPreferHiddenVolumeControls();
@@ -311,8 +280,7 @@ class MediaControlsImpl::MediaElementMutationCallback
     init->setAttributeOldValue(true);
     init->setAttributes(true);
     init->setAttributeFilter(
-        {html_names::kDisableremoteplaybackAttr.ToString(),
-         html_names::kDisablepictureinpictureAttr.ToString(),
+        {html_names::kDisablepictureinpictureAttr.ToString(),
          html_names::kPosterAttr.ToString()});
     observer_->observe(&controls_->MediaElement(), init, ASSERT_NO_EXCEPTION);
   }
@@ -330,11 +298,6 @@ class MediaControlsImpl::MediaElementMutationCallback
       const auto* element = To<Element>(record->target());
       if (record->oldValue() == element->getAttribute(record->attributeName()))
         continue;
-
-      if (record->attributeName() ==
-          html_names::kDisableremoteplaybackAttr.ToString()) {
-        controls_->RefreshCastButtonVisibilityWithoutUpdate();
-      }
 
       if (record->attributeName() ==
               html_names::kDisablepictureinpictureAttr.ToString() &&
@@ -374,7 +337,6 @@ MediaControlsImpl::MediaControlsImpl(HTMLMediaElement& media_element)
       MediaControls(media_element),
       overlay_enclosure_(nullptr),
       overlay_play_button_(nullptr),
-      overlay_cast_button_(nullptr),
       enclosure_(nullptr),
       panel_(nullptr),
       play_button_(nullptr),
@@ -398,7 +360,6 @@ MediaControlsImpl::MediaControlsImpl(HTMLMediaElement& media_element)
       loading_panel_(nullptr),
       picture_in_picture_button_(nullptr),
       animated_arrow_container_element_(nullptr),
-      cast_button_(nullptr),
       fullscreen_button_(nullptr),
       display_cutout_fullscreen_button_(nullptr),
       download_button_(nullptr),
@@ -486,8 +447,6 @@ MediaControlsImpl* MediaControlsImpl::Create(HTMLMediaElement& media_element,
 // |    (-internal-media-controls-loading-panel)
 // +-MediaControlOverlayEnclosureElement
 // |    (-webkit-media-controls-overlay-enclosure)
-// | \-MediaControlCastButtonElement
-// |     (-internal-media-controls-overlay-cast-button)
 // \-MediaControlPanelEnclosureElement
 //   |    (-webkit-media-controls-enclosure)
 //   \-MediaControlPanelElement
@@ -555,10 +514,6 @@ void MediaControlsImpl::InitializeControls() {
         MakeGarbageCollected<MediaControlOverlayPlayButtonElement>(*this);
   }
 
-  overlay_cast_button_ =
-      MakeGarbageCollected<MediaControlCastButtonElement>(*this, true);
-  overlay_enclosure_->ParserAppendChild(overlay_cast_button_);
-
   ParserAppendChild(overlay_enclosure_);
 
   // Create an enclosing element for the panel so we can visually offset the
@@ -614,8 +569,6 @@ void MediaControlsImpl::InitializeControls() {
       MakeGarbageCollected<MediaControlFullscreenButtonElement>(*this);
   download_button_ =
       MakeGarbageCollected<MediaControlDownloadButtonElement>(*this);
-  cast_button_ =
-      MakeGarbageCollected<MediaControlCastButtonElement>(*this, false);
   toggle_closed_captions_button_ =
       MakeGarbageCollected<MediaControlToggleClosedCaptionsButtonElement>(
           *this);
@@ -674,8 +627,6 @@ void MediaControlsImpl::InitializeControls() {
       MakeGarbageCollected<MediaControlDownloadButtonElement>(*this)));
   overflow_list_->ParserAppendChild(mute_button_->CreateOverflowElement(
       MakeGarbageCollected<MediaControlMuteButtonElement>(*this)));
-  overflow_list_->ParserAppendChild(cast_button_->CreateOverflowElement(
-      MakeGarbageCollected<MediaControlCastButtonElement>(*this, false)));
   overflow_list_->ParserAppendChild(
       toggle_closed_captions_button_->CreateOverflowElement(
           MakeGarbageCollected<MediaControlToggleClosedCaptionsButtonElement>(
@@ -998,8 +949,6 @@ void MediaControlsImpl::OnControlsListUpdated() {
     fullscreen_button_->removeAttribute(html_names::kDisabledAttr);
   }
 
-  RefreshCastButtonVisibilityWithoutUpdate();
-
   download_button_->SetIsWanted(
       download_button_->ShouldDisplayDownloadButton());
 
@@ -1097,10 +1046,8 @@ void MediaControlsImpl::UpdateContainerDisplay() {
     return;
   }
 
-  // When native controls are not shown and no overlay needs the container, hide
-  // it entirely to avoid creating layers that interfere with hit-test ordering.
-  bool should_hide =
-      !MediaElement().ShouldShowControls() && !overlay_cast_button_->IsWanted();
+  // Avoid layers that interfere with hit testing when controls are hidden.
+  const bool should_hide = !MediaElement().ShouldShowControls();
   bool is_hidden = InlineStyle() && InlineStyle()->GetPropertyValue(
                                         CSSPropertyID::kDisplay) == "none";
 
@@ -1122,16 +1069,6 @@ bool MediaControlsImpl::IsVisible() const {
 void MediaControlsImpl::MaybeShowOverlayPlayButton() {
   if (overlay_play_button_)
     overlay_play_button_->SetIsDisplayed(true);
-}
-
-void MediaControlsImpl::MaybeShowOverlayCastButton() {
-  if (RuntimeEnabledFeatures::HideVideoControlsWhenUnneededEnabled()) {
-    // Ensure the container is visible before TryShowOverlay(), which needs
-    // layout to determine if the button is covered by another element.
-    RemoveInlineStyleProperty(CSSPropertyID::kDisplay);
-  }
-
-  overlay_cast_button_->TryShowOverlay();
 }
 
 void MediaControlsImpl::MakeOpaque() {
@@ -1161,14 +1098,7 @@ void MediaControlsImpl::MakeTransparent() {
 
 bool MediaControlsImpl::ShouldHideMediaControls(unsigned behavior_flags) const {
   // Never hide for a media element without visual representation.
-  auto* video_element = DynamicTo<HTMLVideoElement>(MediaElement());
-  if (!video_element || !MediaElement().HasVideo() ||
-      video_element->IsRemotingInterstitialVisible()) {
-    return false;
-  }
-
-  if (RemotePlayback::From(MediaElement()).GetState() !=
-      mojom::blink::PresentationConnectionState::CLOSED) {
+  if (!IsA<HTMLVideoElement>(MediaElement()) || !MediaElement().HasVideo()) {
     return false;
   }
 
@@ -1340,55 +1270,6 @@ MediaControlsTextTrackManager& MediaControlsImpl::GetTextTrackManager() {
   return *text_track_manager_;
 }
 
-void MediaControlsImpl::RefreshCastButtonVisibility() {
-  RefreshCastButtonVisibilityWithoutUpdate();
-  BatchedControlUpdate batch(this);
-}
-
-void MediaControlsImpl::RefreshCastButtonVisibilityWithoutUpdate() {
-  if (!ShouldShowCastButton(MediaElement())) {
-    cast_button_->SetIsWanted(false);
-    overlay_cast_button_->SetIsWanted(false);
-    UpdateContainerDisplay();
-    return;
-  }
-
-  cast_button_->SetIsWanted(MediaElement().ShouldShowControls());
-
-  // On sites with muted autoplaying videos as background, it's unlikely that
-  // users want to cast such content and showing a Cast overlay button is
-  // distracting.  If a user does want to cast a muted autoplay video then they
-  // can still do so by touching or clicking on the video, which will cause the
-  // cast button to appear.
-  if (!MediaElement().GetAutoplayPolicy().IsOrWillBeAutoplayingMuted() &&
-      ShouldShowCastOverlayButton(MediaElement())) {
-    // Note that this is a case where we add the overlay cast button
-    // without wanting the panel cast button.  We depend on the fact
-    // that computeWhichControlsFit() won't change overlay cast button
-    // visibility in the case where the cast button isn't wanted.
-    // We don't call compute...() here, but it will be called as
-    // non-cast changes (e.g., resize) occur.  If the panel button
-    // is shown, however, compute...() will take control of the
-    // overlay cast button if it needs to hide it from the panel.
-    MaybeShowOverlayCastButton();
-  } else {
-    overlay_cast_button_->SetIsWanted(false);
-  }
-  UpdateContainerDisplay();
-}
-
-void MediaControlsImpl::ShowOverlayCastButtonIfNeeded() {
-  if (!ShouldShowCastOverlayButton(MediaElement())) {
-    overlay_cast_button_->SetIsWanted(false);
-    UpdateContainerDisplay();
-    return;
-  }
-
-  MaybeShowOverlayCastButton();
-  UpdateContainerDisplay();
-  ResetHideMediaControlsTimer();
-}
-
 void MediaControlsImpl::EnterFullscreen() {
   Fullscreen::RequestFullscreen(MediaElement());
 }
@@ -1402,11 +1283,6 @@ bool MediaControlsImpl::IsFullscreenEnabled() const {
          !fullscreen_button_->FastHasAttribute(html_names::kDisabledAttr);
 }
 
-void MediaControlsImpl::RemotePlaybackStateChanged() {
-  cast_button_->UpdateDisplayType();
-  overlay_cast_button_->UpdateDisplayType();
-}
-
 void MediaControlsImpl::UpdateOverflowMenuWanted() const {
   // If the bool is true then the element is "sticky" this means that we will
   // always try and show it unless there is not room for it.
@@ -1417,7 +1293,6 @@ void MediaControlsImpl::UpdateOverflowMenuWanted() const {
       std::make_pair(current_time_display_.Get(), true),
       std::make_pair(duration_display_.Get(), true),
       std::make_pair(picture_in_picture_button_.Get(), false),
-      std::make_pair(cast_button_.Get(), false),
       std::make_pair(download_button_.Get(), false),
       std::make_pair(toggle_closed_captions_button_.Get(), false),
       std::make_pair(playback_speed_button_.Get(), false),
@@ -1867,7 +1742,6 @@ void MediaControlsImpl::HideMediaControlsTimerFired(TimerBase*) {
     return;
 
   MakeTransparent();
-  overlay_cast_button_->SetIsWanted(false);
 }
 
 void MediaControlsImpl::StartHideMediaControlsIfNecessary() {
@@ -2155,11 +2029,9 @@ void MediaControlsImpl::MaybeRecordElementsDisplayed() const {
       video_track_selector_button_.Get(),
       audio_track_selector_button_.Get(),
       picture_in_picture_button_.Get(),
-      cast_button_.Get(),
       current_time_display_.Get(),
       duration_display_.Get(),
       overlay_play_button_.Get(),
-      overlay_cast_button_.Get(),
   };
 
   // Record which controls are used.
@@ -2392,8 +2264,6 @@ void MediaControlsImpl::Trace(Visitor* visitor) const {
   visitor->Trace(playback_speed_list_);
   visitor->Trace(overflow_menu_);
   visitor->Trace(overflow_list_);
-  visitor->Trace(cast_button_);
-  visitor->Trace(overlay_cast_button_);
   visitor->Trace(media_event_listener_);
   visitor->Trace(orientation_lock_delegate_);
   visitor->Trace(rotate_to_fullscreen_delegate_);

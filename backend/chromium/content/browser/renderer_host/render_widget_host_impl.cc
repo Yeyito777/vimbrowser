@@ -1113,8 +1113,6 @@ blink::VisualProperties RenderWidgetHostImpl::GetVisualProperties() {
   if (is_topmost_widget) {
     visual_properties.compositor_viewport_pixel_rect =
         gfx::Rect(view_->GetCompositorViewportPixelSize());
-    visual_properties.window_controls_overlay_rect =
-        delegate_->GetWindowsControlsOverlayRect();
     visual_properties.virtual_keyboard_resize_height_device_px =
         delegate_->GetVirtualKeyboardResizeHeight();
     visual_properties.window_show_state = delegate_->GetWindowShowState();
@@ -3024,9 +3022,7 @@ bool RenderWidgetHostImpl::StoredVisualPropertiesNeedsUpdate(
          old_visual_properties->is_pinch_gesture_active !=
              new_visual_properties.is_pinch_gesture_active ||
          old_visual_properties->root_widget_viewport_segments !=
-             new_visual_properties.root_widget_viewport_segments ||
-         old_visual_properties->window_controls_overlay_rect !=
-             new_visual_properties.window_controls_overlay_rect;
+             new_visual_properties.root_widget_viewport_segments;
 }
 
 void RenderWidgetHostImpl::AutoscrollStart(const gfx::PointF& position) {

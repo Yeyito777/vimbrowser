@@ -1997,12 +1997,6 @@ inline constexpr char kEnableLensStandaloneDescription[] =
     "Enables Lens image and region search to learn about the visual content "
     "you see while you browse and shop on the web.";
 
-inline constexpr char kEnableManagedConfigurationWebApiName[] =
-    "Enable Managed Configuration Web API";
-inline constexpr char kEnableManagedConfigurationWebApiDescription[] =
-    "Allows website to access a managed configuration provided by the device "
-    "administrator for the origin.";
-
 inline constexpr char kEnablePixelCanvasRecordingName[] =
     "Enable pixel canvas recording";
 inline constexpr char kEnablePixelCanvasRecordingDescription[] =
@@ -7889,11 +7883,6 @@ inline constexpr char kCrosCachedLocationProviderDescription[] =
     "algorithm will be based on elapsed time and proximity information such as"
     "wifi/cellular scan data. Enabling this feature will NOT incur extra power "
     "overhead.";
-
-inline constexpr char kLockedModeName[] = "Enable the Locked Mode API.";
-inline constexpr char kLockedModeDescription[] =
-    "Enabled the Locked Mode Web API which allows admin-allowlisted sites "
-    "to enter a locked down fullscreen mode.";
 
 inline constexpr char kPlatformKeysChangesWave1Name[] =
     "Platform Keys Changes Wave 1";

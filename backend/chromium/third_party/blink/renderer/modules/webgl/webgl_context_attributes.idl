@@ -42,5 +42,4 @@ dictionary WebGLContextAttributes {
     WebGLPowerPreference powerPreference = "default";
     boolean failIfMajorPerformanceCaveat = false;
     boolean desynchronized = false;
-    [RuntimeEnabled=WebXR] boolean xrCompatible = false;
 };

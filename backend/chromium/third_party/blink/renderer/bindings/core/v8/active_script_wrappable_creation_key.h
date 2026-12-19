@@ -21,7 +21,6 @@ class ActiveScriptWrappableCreationKey final {
   friend class Animation;
   friend class AudioScheduledSourceNode;
   friend class AudioWorkletNode;
-  friend class BackgroundFetchRegistration;
   friend class BaseAudioContext;
   friend class BatteryManager;
   friend class BeforeInstallPromptEvent;

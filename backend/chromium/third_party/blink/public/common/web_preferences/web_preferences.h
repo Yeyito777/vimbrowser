@@ -200,8 +200,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   blink::mojom::ImageAnimationPolicy animation_policy =
       blink::mojom::ImageAnimationPolicy::kImageAnimationPolicyAllowed;
 
-  bool user_gesture_required_for_presentation = true;
-
   bool text_tracks_enabled = false;
 
   // These fields specify the foreground and background color for WebVTT text
@@ -272,9 +270,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
 
   // Whether download UI should be hidden on this page.
   bool hide_download_ui = false;
-
-  // Whether it is a presentation receiver.
-  bool presentation_receiver = false;
 
   // If disabled, media controls should never be used.
   bool media_controls_enabled = true;
@@ -380,10 +375,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // context-menu (depends on how the event is handled). Follows
   // `touch_drag_drop_enabled` in Windows.
   bool touch_dragend_context_menu = false;
-
-  // By default, WebXR's immersive-ar session creation is allowed, but this can
-  // change depending on the enterprise policy if the platform supports it.
-  bool webxr_immersive_ar_allowed = true;
 
   // Whether lookup of frames in the associated WebView (e.g. lookup via
   // window.open or via <a target=...>) should be renderer-wide (i.e. going

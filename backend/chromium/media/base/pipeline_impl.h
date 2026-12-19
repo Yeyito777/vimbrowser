@@ -17,7 +17,6 @@
 #include "media/base/media_export.h"
 #include "media/base/pipeline.h"
 #include "media/base/renderer.h"
-#include "media/base/renderer_factory_selector.h"
 
 namespace base {
 class SingleThreadTaskRunner;
@@ -27,14 +26,7 @@ namespace media {
 
 class MediaLog;
 
-// Callbacks used for Renderer creation. When the RendererType is nullopt, the
-// current base one will be created.
-using CreateRendererCB = base::RepeatingCallback<std::unique_ptr<Renderer>(
-    std::optional<RendererType>)>;
-using RendererCreatedCB = base::OnceCallback<void(std::unique_ptr<Renderer>)>;
-using AsyncCreateRendererCB =
-    base::RepeatingCallback<void(std::optional<RendererType>,
-                                 RendererCreatedCB)>;
+using CreateRendererCB = base::RepeatingCallback<std::unique_ptr<Renderer>()>;
 
 // Pipeline runs the media pipeline.  Filters are created and called on the
 // task runner injected into this object. Pipeline works like a state
@@ -138,11 +130,6 @@ class MEDIA_EXPORT PipelineImpl : public Pipeline {
  private:
   friend class MediaLog;
   class RendererWrapper;
-
-  // Create a Renderer asynchronously. Must be called on the main task runner
-  // and the callback will be called on the main task runner as well.
-  void AsyncCreateRenderer(std::optional<RendererType> renderer_type,
-                           RendererCreatedCB renderer_created_cb);
 
   // Notifications from RendererWrapper.
   void OnError(PipelineStatus error);

@@ -1378,17 +1378,6 @@ inline constexpr char kWebAppSettings[] = "profile.web_app.policy_settings";
 inline constexpr char kUserUninstalledPreinstalledWebAppPref[] =
     "web_app.app_id.install_url";
 
-// A list of dictionaries for managed configurations. Each dictionary
-// contains 3 strings -- origin to be configured, link to the configuration,
-// and the hashed value to that configuration.
-inline constexpr char kManagedConfigurationPerOrigin[] =
-    "profile.managed_configuration.list";
-
-// Dictionary that maps the hash of the last downloaded managed configuration
-// for a particular origin.
-inline constexpr char kLastManagedConfigurationHashForOrigin[] =
-    "profile.managed_configuration.last_hash";
-
 // Dictionary that maps web app ids to installation metrics used by UMA.
 inline constexpr char kWebAppInstallMetrics[] = "web_app_install_metrics";
 

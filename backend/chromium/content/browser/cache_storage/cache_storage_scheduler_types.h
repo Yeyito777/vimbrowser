@@ -34,7 +34,6 @@ enum class CacheStorageSchedulerMode {
 enum class CacheStorageSchedulerOp {
   kClose,
   kDelete,
-  kGetAllMatched,
   kHas,
   kInit,
   kKeys,

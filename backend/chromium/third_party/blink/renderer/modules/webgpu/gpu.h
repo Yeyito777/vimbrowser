@@ -105,7 +105,6 @@ class MODULES_EXPORT GPU final : public ScriptWrappable,
  private:
   void OnRequestAdapterCallback(
       ScriptState* script_state,
-      const GPURequestAdapterOptions* options,
       ScriptPromiseResolver<IDLNullable<GPUAdapter>>* resolver,
       wgpu::RequestAdapterStatus status,
       wgpu::Adapter adapter,

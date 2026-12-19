@@ -19,12 +19,10 @@
 #include "build/build_config.h"
 #include "cc/base/switches.h"
 #include "components/viz/host/gpu_client.h"
-#include "content/browser/background_fetch/background_fetch_service_impl.h"
 #include "content/browser/bad_message.h"
 #include "content/browser/browser_context_impl.h"
 #include "content/browser/browser_main_loop.h"
 #include "content/browser/contacts/contacts_manager_impl.h"
-#include "content/browser/content_index/content_index_service_impl.h"
 #include "content/browser/cookie_store/cookie_store_manager.h"
 #include "content/browser/device_posture/device_posture_provider_impl.h"
 #include "content/browser/eye_dropper_chooser_impl.h"
@@ -115,7 +113,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/features_generated.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
-#include "third_party/blink/public/mojom/background_fetch/background_fetch.mojom.h"
 #include "third_party/blink/public/mojom/background_sync/background_sync.mojom.h"
 #include "third_party/blink/public/mojom/blob/blob_url_store.mojom.h"
 #include "third_party/blink/public/mojom/blob/file_backed_blob_factory.mojom.h"
@@ -123,10 +120,8 @@
 #include "third_party/blink/public/mojom/cache_storage/cache_storage.mojom.h"
 #include "third_party/blink/public/mojom/choosers/color_chooser.mojom.h"
 #include "third_party/blink/public/mojom/contacts/contacts_manager.mojom.h"
-#include "third_party/blink/public/mojom/content_index/content_index.mojom.h"
 #include "third_party/blink/public/mojom/cookie_store/cookie_store.mojom.h"
 #include "third_party/blink/public/mojom/credentialmanagement/credential_manager.mojom.h"
-#include "third_party/blink/public/mojom/device/device.mojom.h"
 #include "third_party/blink/public/mojom/feature_observer/feature_observer.mojom.h"
 #include "third_party/blink/public/mojom/file/file_utilities.mojom.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_manager.mojom.h"
@@ -154,8 +149,6 @@
 #include "third_party/blink/public/mojom/picture_in_picture/picture_in_picture.mojom.h"
 #include "third_party/blink/public/mojom/preloading/anchor_element_interaction_host.mojom.h"
 #include "third_party/blink/public/mojom/prerender/prerender.mojom.h"
-#include "third_party/blink/public/mojom/presentation/presentation.mojom.h"
-#include "third_party/blink/public/mojom/push_messaging/push_messaging.mojom.h"
 #include "third_party/blink/public/mojom/quota/quota_manager_host.mojom.h"
 #include "third_party/blink/public/mojom/rtc_logging/rtc_logging.mojom.h"
 #include "third_party/blink/public/mojom/sensor/web_sensor_provider.mojom.h"
@@ -174,9 +167,7 @@
 #include "third_party/blink/public/public_buildflags.h"
 #include "url/origin.h"
 
-#include "media/mojo/mojom/renderer_extensions.mojom.h"
 #include "media/mojo/mojom/speech_recognition.mojom.h"  // nogncheck
-#include "third_party/blink/public/mojom/installedapp/installed_app_provider.mojom.h"
 
 #if BUILDFLAG(IS_P2P_ENABLED)
 #include "services/network/public/mojom/p2p.mojom.h"
@@ -190,10 +181,6 @@
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
 #include "content/browser/date_time_chooser/date_time_chooser.h"
 #endif
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-#include "media/mojo/mojom/remoting.mojom.h"
-#endif  // BUILDFLAG(ENABLE_MEDIA_REMOTING)
 
 #if BUILDFLAG(ENABLE_VR)
 #include "content/browser/xr/service/vr_service_impl.h"
@@ -652,8 +639,6 @@ void PopulateBinderMapWithContext(
   map->Add<media::mojom::SpeechRecognitionClientBrowserInterface>(
       &EmptyBinderForFrame<
           media::mojom::SpeechRecognitionClientBrowserInterface>);
-  map->Add<media::mojom::MediaFoundationRendererNotifier>(
-      &EmptyBinderForFrame<media::mojom::MediaFoundationRendererNotifier>);
   map->Add<media::mojom::MediaPlayerObserverClient>(
       &EmptyBinderForFrame<media::mojom::MediaPlayerObserverClient>);
 #if BUILDFLAG(ENABLE_UNHANDLED_TAP)
@@ -749,9 +734,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::PermissionService>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::CreatePermissionService>);
 
-  map->Add<blink::mojom::PresentationService>(
-      &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetPresentationService>);
-
   map->Add<blink::mojom::QuotaManagerHost>(&BindQuotaManagerHost);
 
   map->Add<blink::mojom::ReportingServiceProxy>(
@@ -766,12 +748,6 @@ void PopulateBinderMapWithContext(
 
   map->Add<blink::mojom::SpeechSynthesis>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetSpeechSynthesis>);
-
-  map->Add<blink::mojom::DeviceAPIService>(
-      &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetDeviceInfoService>);
-  map->Add<blink::mojom::ManagedConfigurationService>(
-      &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::GetManagedConfigurationService>);
 
   map->Add<blink::mojom::WebSocketConnector>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::CreateWebSocketConnector>);
@@ -805,8 +781,6 @@ void PopulateBinderMapWithContext(
         &BindWebNNContextProviderForRenderFrame);
   }
 
-  map->Add<blink::mojom::PushMessaging>(
-      &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetPushMessaging>);
 
   map->Add<blink::mojom::WebTransportConnector>(
       &BindRenderFrameHostImpl<
@@ -891,12 +865,6 @@ void PopulateBinderMapWithContext(
             ->BindReceiver(std::move(receiver));
       }));
 
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-  map->Add<media::mojom::RemoterFactory>(
-      &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::BindMediaRemoterFactoryReceiver>);
-#endif
-
   map->Add<blink::mojom::OneShotBackgroundSyncService>(base::BindRepeating(
       [](RenderFrameHost* host,
          mojo::PendingReceiver<blink::mojom::OneShotBackgroundSyncService>
@@ -937,10 +905,6 @@ void PopulateBinderMapWithContext(
 #if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
   map->Add<device::mojom::NFC>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::BindNFCReceiver>);
-#else
-  map->Add<blink::mojom::InstalledAppProvider>(
-      &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::CreateInstalledAppProvider>);
 #endif  // BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) &&
         // !BUILDFLAG(IS_IOS_TVOS))
 
@@ -961,14 +925,10 @@ void PopulateBinderMapWithContext(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::BindNonAssociatedLocalFrameHost>);
 
-  map->Add<blink::mojom::BackgroundFetchService>(
-      &BackgroundFetchServiceImpl::CreateForFrame);
   map->Add<blink::mojom::ColorChooserFactory>(&BindColorChooserFactoryForFrame);
   map->Add<blink::mojom::EyeDropperChooser>(&EyeDropperChooserImpl::Create);
   map->Add<blink::mojom::CookieStore>(
       &CookieStoreManager::BindReceiverForFrame);
-  map->Add<blink::mojom::ContentIndexService>(
-      &ContentIndexServiceImpl::CreateForFrame);
   map->Add<blink::mojom::KeyboardLockService>(
       &KeyboardLockServiceImpl::CreateMojoService);
   map->Add<blink::mojom::MediaSessionService>(&MediaSessionServiceImpl::Create);
@@ -1310,8 +1270,6 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
       &RenderProcessHostImpl::BindVideoDecodePerfHistory, host));
   map->Add<media::mojom::WebrtcVideoPerfHistory>(BindServiceWorkerReceiver(
       &RenderProcessHostImpl::BindWebrtcVideoPerfHistory, host));
-  map->Add<blink::mojom::PushMessaging>(BindServiceWorkerReceiver(
-      &RenderProcessHostImpl::BindPushMessaging, host));
 }
 
 void PopulateBinderMapWithContext(
@@ -1320,13 +1278,6 @@ void PopulateBinderMapWithContext(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
   // static binders
-  // Use a task runner if ServiceWorkerHost lives on the IO thread, as
-  // CreateForWorker() needs to be called on the UI thread.
-  map->Add<blink::mojom::BackgroundFetchService>(
-      base::BindRepeating(&BackgroundFetchServiceImpl::CreateForWorker,
-                          host->GetNetworkIsolationKey()));
-  map->Add<blink::mojom::ContentIndexService>(
-      &ContentIndexServiceImpl::CreateForWorker);
   map->Add<blink::mojom::CookieStore>(
       &CookieStoreManager::BindReceiverForWorker);
 

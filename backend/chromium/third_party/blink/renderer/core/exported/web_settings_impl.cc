@@ -525,10 +525,6 @@ void WebSettingsImpl::SetHideDownloadUI(bool hide) {
   settings_->SetHideDownloadUI(hide);
 }
 
-void WebSettingsImpl::SetPresentationReceiver(bool enabled) {
-  settings_->SetPresentationReceiver(enabled);
-}
-
 void WebSettingsImpl::SetHighlightAds(bool enabled) {
   settings_->SetHighlightAds(enabled);
 }
@@ -624,10 +620,6 @@ void WebSettingsImpl::SetPictureInPictureEnabled(bool enabled) {
 
 void WebSettingsImpl::SetWebAppScope(const WebString& scope) {
   settings_->SetWebAppScope(scope);
-}
-
-void WebSettingsImpl::SetPresentationRequiresUserGesture(bool required) {
-  settings_->SetPresentationRequiresUserGesture(required);
 }
 
 void WebSettingsImpl::SetEmbeddedMediaExperienceEnabled(bool enabled) {
@@ -812,11 +804,6 @@ void WebSettingsImpl::SetMiddleClickPasteAllowed(bool allowed) {
 
 void WebSettingsImpl::SetAccessibilityIncludeSvgGElement(bool include) {
   settings_->SetAccessibilityIncludeSvgGElement(include);
-}
-
-void WebSettingsImpl::SetWebXRImmersiveArAllowed(
-    bool webxr_immersive_ar_allowed) {
-  settings_->SetWebXRImmersiveArAllowed(webxr_immersive_ar_allowed);
 }
 
 void WebSettingsImpl::SetModalContextMenu(bool is_available) {

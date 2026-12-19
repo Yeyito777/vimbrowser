@@ -225,7 +225,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/autocomplete",
     "//chrome/browser/autocomplete:aim_eligibility_service",
     "//chrome/browser/background",
-    "//chrome/browser/background_fetch",
     "//chrome/browser/background_sync",
     "//chrome/browser/bitmap_fetcher",
     "//chrome/browser/bookmarks",
@@ -234,7 +233,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/client_hints",
     "//chrome/browser/collaboration",
     "//chrome/browser/collaboration/messaging",
-    "//chrome/browser/content_index",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/contextual_search",
     "//chrome/browser/contextual_tasks",
@@ -312,7 +310,6 @@ source_set("profiles_extra_parts_impl") {
   deps += [
     "//chrome/browser/apps/app_service",
     "//chrome/browser/badging",
-    "//chrome/browser/device_api",
     "//chrome/browser/devtools",
     "//chrome/browser/feedback",
     "//chrome/browser/search",
