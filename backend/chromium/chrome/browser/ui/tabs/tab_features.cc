@@ -41,9 +41,6 @@
 #include "chrome/browser/ui/lens/lens_overlay_controller.h"
 #include "chrome/browser/ui/lens/lens_search_controller.h"
 #include "chrome/browser/ui/page_action/page_action_icon_type.h"
-#include "chrome/browser/ui/performance_controls/memory_saver_chip_controller.h"
-#include "chrome/browser/ui/performance_controls/memory_saver_chip_tab_helper.h"
-#include "chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.h"
 #include "chrome/browser/ui/side_panel/side_panel_registry.h"
 #include "chrome/browser/ui/tab_ui_helper.h"
 #include "chrome/browser/ui/tabs/alert/tab_alert_controller.h"
@@ -154,10 +151,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
                                        page_actions::kActionIds.end()),
         page_actions::PageActionPropertiesProvider());
     page_action_controller_ = std::move(page_action_controller);
-
-    memory_saver_chip_controller_ =
-        std::make_unique<memory_saver::MemorySaverChipController>(
-            *page_action_controller_);
 
     if (IsPageActionMigrated(PageActionIconType::kIntentPicker)) {
       intent_picker_view_page_action_controller_ =
@@ -283,11 +276,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
   from_gws_navigation_and_keep_alive_request_observer_ =
       FromGWSNavigationAndKeepAliveRequestObserver::MaybeCreateForWebContents(
           tab.GetContents());
-
-  resource_usage_helper_ =
-      GetUserDataFactory().CreateInstance<TabResourceUsageTabHelper>(tab, tab);
-
-  memory_saver_chip_helper_ = std::make_unique<MemorySaverChipTabHelper>(tab);
 
   tab_creation_metrics_controller_ =
       std::make_unique<TabCreationMetricsController>(&tab);

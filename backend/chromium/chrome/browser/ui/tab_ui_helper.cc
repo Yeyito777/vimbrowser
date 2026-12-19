@@ -15,9 +15,7 @@
 #include "base/process/kill.h"
 #include "build/build_config.h"
 #include "chrome/browser/favicon/favicon_utils.h"
-#include "chrome/browser/resource_coordinator/lifecycle_unit_state.mojom.h"
 #include "chrome/browser/sessions/session_restore.h"
-#include "chrome/browser/ui/performance_controls/memory_saver_utils.h"
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/ui/tabs/public/tab_features.h"
 #include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_web_contents_listener.h"
@@ -327,29 +325,14 @@ bool TabUIHelper::IsDiscarded() {
   return tab().GetContents()->WasDiscarded();
 }
 
+// vimbrowser: Memory Saver and proactive tab discarding are removed, so no
+// tab shows a discard status or memory savings.
 bool TabUIHelper::ShouldShowDiscardStatus() {
-  content::WebContents* const web_contents = tab().GetContents();
-  std::optional<mojom::LifecycleUnitDiscardReason> discard_reason =
-      memory_saver::GetDiscardReason(web_contents);
-
-  // Only show discard status for tabs that were proactively discarded or
-  // suggested by the PerformanceDetectionManager to prevent confusion to users
-  // on why a tab was discarded. Also, the favicon discard animation may use
-  // resources so the animation should be limited to prevent performance issues.
-  return memory_saver::IsURLSupported(web_contents->GetURL()) &&
-         web_contents->WasDiscarded() && discard_reason.has_value() &&
-         (discard_reason.value() ==
-              mojom::LifecycleUnitDiscardReason::PROACTIVE ||
-          discard_reason.value() ==
-              mojom::LifecycleUnitDiscardReason::SUGGESTED);
+  return false;
 }
 
 std::optional<base::ByteSize> TabUIHelper::GetDiscardedMemorySavings() {
-  content::WebContents* const web_contents = tab().GetContents();
-  return web_contents->WasDiscarded()
-             ? std::make_optional(
-                   memory_saver::GetDiscardedMemorySavings(web_contents))
-             : std::nullopt;
+  return std::nullopt;
 }
 
 TabNetworkState TabUIHelper::GetTabNetworkState() {

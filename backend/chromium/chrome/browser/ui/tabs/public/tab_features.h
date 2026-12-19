@@ -24,13 +24,11 @@ class IntentPickerViewPageActionController;
 class LensOverlayController;
 class LensOverlayHomeworkPageActionController;
 class LensSearchController;
-class MemorySaverChipTabHelper;
 class Profile;
 class PwaInstallPageActionController;
 class JsOptimizationsPageActionController;
 class RollBackModeBInfoBarController;
 class SidePanelRegistry;
-class TabResourceUsageTabHelper;
 class TabUIHelper;
 class QwacWebContentsObserver;
 class BookmarkBarPreloadPipelineManager;
@@ -65,9 +63,6 @@ namespace extensions {
 class ExtensionSidePanelManager;
 }  // namespace extensions
 
-namespace memory_saver {
-class MemorySaverChipController;
-}  // namespace memory_saver
 
 namespace zoom {
 class ZoomViewController;
@@ -206,10 +201,6 @@ class TabFeatures {
     return zoom_view_controller_.get();
   }
 
-  memory_saver::MemorySaverChipController* memory_saver_chip_controller() {
-    return memory_saver_chip_controller_.get();
-  }
-
   LensOverlayController* lens_overlay_controller();
   const LensOverlayController* lens_overlay_controller() const;
 
@@ -223,10 +214,6 @@ class TabFeatures {
 
   InactiveWindowMouseEventController* inactive_window_mouse_event_controller() {
     return inactive_window_mouse_event_controller_.get();
-  }
-
-  MemorySaverChipTabHelper* memory_saver_chip_helper() {
-    return memory_saver_chip_helper_.get();
   }
 
   TabUIHelper* SetTabUIHelperForTesting(
@@ -369,18 +356,11 @@ class TabFeatures {
   std::unique_ptr<BookmarkPageActionController>
       bookmark_page_action_controller_;
 
-  std::unique_ptr<memory_saver::MemorySaverChipController>
-      memory_saver_chip_controller_;
-
   std::unique_ptr<InactiveWindowMouseEventController>
       inactive_window_mouse_event_controller_;
 
   std::unique_ptr<FromGWSNavigationAndKeepAliveRequestObserver>
       from_gws_navigation_and_keep_alive_request_observer_;
-
-  std::unique_ptr<TabResourceUsageTabHelper> resource_usage_helper_;
-
-  std::unique_ptr<MemorySaverChipTabHelper> memory_saver_chip_helper_;
 
   std::unique_ptr<TabAlertController> tab_alert_controller_;
 

@@ -507,7 +507,6 @@ void LocationBarView::Init() {
     params.types_enabled.push_back(PageActionIconType::kFileSystemAccess);
 
     params.types_enabled.push_back(PageActionIconType::kCookieControls);
-    params.types_enabled.push_back(PageActionIconType::kMemorySaver);
   }
 
   if (browser_ && lens::features::IsOmniboxEntryPointEnabled()) {

@@ -24,7 +24,6 @@ class PrefService;
 
 #if !BUILDFLAG(IS_ANDROID)
 class BatteryDischargeReporter;
-class PerformanceInterventionMetricsReporter;
 class PowerMetricsReporter;
 class ProcessMonitor;
 #endif
@@ -119,8 +118,6 @@ class ChromeBrowserMainExtraPartsMetrics : public ChromeBrowserMainExtraParts,
 
   std::unique_ptr<BatteryDischargeReporter> battery_discharge_reporter_;
 
-  std::unique_ptr<PerformanceInterventionMetricsReporter>
-      performance_intervention_metrics_reporter_;
 
   // Reports PWA metrics.
   std::unique_ptr<web_app::SamplingMetricsProvider> web_app_metrics_provider_;

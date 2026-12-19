@@ -18,7 +18,6 @@
 #include "ui/base/models/image_model.h"
 #include "url/gurl.h"
 
-class TabResourceUsage;
 class ThumbnailImage;
 
 namespace tab_groups {
@@ -66,7 +65,6 @@ struct TabData {
   bool blocked = false;
 
   scoped_refptr<ThumbnailImage> thumbnail;
-  scoped_refptr<const TabResourceUsage> tab_resource_usage;
   base::WeakPtr<tab_groups::CollaborationMessagingTabData>
       collaboration_messaging = nullptr;
 };

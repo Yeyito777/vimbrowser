@@ -21,7 +21,6 @@
 #include "chrome/app/vector_icons/vector_icons.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
-#include "chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.h"
 #include "chrome/browser/ui/tabs/alert/tab_alert_controller.h"
 #include "chrome/browser/ui/tabs/public/tab_features.h"
 #include "chrome/browser/ui/tabs/saved_tab_groups/collaboration_messaging_tab_data.h"
@@ -624,13 +623,10 @@ void TabHoverCardBubbleView::UpdateCardContent(
   // tabs.
   const bool show_discard_status =
       !show_collaboration_messaging && tab_data.should_show_discard_status;
-  const base::ByteSize tab_memory_usage =
-      tab_data.tab_resource_usage ? tab_data.tab_resource_usage->memory_usage()
-                                  : base::ByteSize(0);
-  const bool is_high_memory_usage =
-      tab_data.tab_resource_usage
-          ? tab_data.tab_resource_usage->is_high_memory_usage()
-          : false;
+  // vimbrowser: per-tab memory usage is not collected (performance controls
+  // are removed).
+  const base::ByteSize tab_memory_usage = base::ByteSize(0);
+  const bool is_high_memory_usage = false;
   // High memory usage notification is considered a tab alert. Show it even
   // if the memory usage in hover cards pref is disabled.
   // However, collaboration messaging takes precedence over memory usage for

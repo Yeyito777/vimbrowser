@@ -41,7 +41,6 @@
 #include "chrome/browser/ui/lens/lens_overlay_entry_point_controller.h"
 #include "chrome/browser/ui/lens/lens_string_utils.h"
 #include "chrome/browser/ui/omnibox/ai_mode_page_action_controller.h"
-#include "chrome/browser/ui/performance_controls/memory_saver_bubble_controller.h"
 #include "chrome/browser/ui/search/omnibox_utils.h"
 #include "chrome/browser/ui/side_panel/side_panel_action_callback.h"
 #include "chrome/browser/ui/side_panel/side_panel_entry_id.h"
@@ -331,27 +330,7 @@ void BrowserActions::InitializeBrowserActions() {
                       kActionSidePanelShowLens, bwi, false)
           .Build());
 
-  // TODO(crbug.com/435220196): Ideally this action would have
-  // MemorySaverBubbleController passed in as a dependency directly.
-  root_action_item_->AddChild(
-      actions::ActionItem::Builder(
-          base::BindRepeating(
-              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
-                 actions::ActionInvocationContext context) {
-                auto* bubble_controller =
-                    bwi->GetFeatures().memory_saver_bubble_controller();
-                bubble_controller->InvokeAction(bwi, item);
-              },
-              bwi))
-          .SetActionId(kActionShowMemorySaverChip)
-          .SetText(l10n_util::GetStringUTF16(IDS_MEMORY_SAVER_CHIP_LABEL))
-          .SetTooltipText(
-              l10n_util::GetStringUTF16(IDS_MEMORY_SAVER_CHIP_ACCNAME))
-          .SetImage(ui::ImageModel::FromVectorIcon(
-              kPerformanceSpeedometerIcon, ui::kColorIcon,
-              ui::SimpleMenuModel::kDefaultIconSize))
-          .SetEnabled(true)
-          .Build());
+  // vimbrowser: no Memory Saver chip action (memory saver is removed).
 
   if (base::FeatureList::IsEnabled(
           content_settings::features::

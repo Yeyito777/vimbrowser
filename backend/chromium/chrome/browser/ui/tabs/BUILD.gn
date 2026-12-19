@@ -440,7 +440,6 @@ source_set("impl") {
     "//chrome/browser/ui/cookie_controls",
     "//chrome/browser/ui/interaction",
     "//chrome/browser/ui/lens",
-    "//chrome/browser/ui/performance_controls",
     "//chrome/browser/ui/read_anything",
     "//chrome/browser/ui/tabs/alert:tab_alert",
     "//chrome/browser/ui/tabs/back_to_opener",

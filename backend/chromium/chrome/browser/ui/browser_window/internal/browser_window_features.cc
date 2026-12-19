@@ -52,8 +52,6 @@
 #include "chrome/browser/ui/find_bar/find_bar_controller.h"
 #include "chrome/browser/ui/lens/lens_overlay_entry_point_controller.h"
 #include "chrome/browser/ui/omnibox/ai_mode_page_action_controller.h"
-#include "chrome/browser/ui/performance_controls/memory_saver_bubble_controller.h"
-#include "chrome/browser/ui/performance_controls/memory_saver_opt_in_iph_controller.h"
 #include "chrome/browser/ui/side_panel/side_panel_registry.h"
 #include "chrome/browser/ui/signin/signin_view_controller.h"
 #include "chrome/browser/ui/sync/browser_synced_window_delegate.h"
@@ -320,9 +318,6 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
 
   tab_strip_service_feature_ =
       std::make_unique<TabStripServiceMojoHandler>(browser, tab_strip_model_);
-
-  memory_saver_bubble_controller_ =
-      std::make_unique<memory_saver::MemorySaverBubbleController>(browser);
 
   cookie_controls_bubble_coordinator_ =
       GetUserDataFactory().CreateInstance<CookieControlsBubbleCoordinator>(
@@ -687,13 +682,6 @@ void BrowserWindowFeatures::InitPostBrowserViewConstruction(
   const bool supports_toolbar = IsNormalBrowser(browser_view->browser());
 
   if (supports_toolbar) {
-    // Memory Saver mode is default off but is available to turn on.
-    // The controller relies on performance manager which isn't initialized in
-    // some unit tests without browser view.
-    memory_saver_opt_in_iph_controller_ =
-        std::make_unique<MemorySaverOptInIPHController>(
-            browser_view->browser());
-
     // vimbrowser: no Cast toolbar controller (the Media Router is not built).
 
 
@@ -785,7 +773,6 @@ void BrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
   contents_border_controller_.reset();
   live_tab_context_.reset();
   upgrade_notification_controller_.reset();
-  memory_saver_opt_in_iph_controller_.reset();
   lens_overlay_entry_point_controller_.reset();
   initial_web_ui_manager_.reset();
   tab_search_toolbar_button_controller_.reset();

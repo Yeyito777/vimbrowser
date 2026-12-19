@@ -40,7 +40,6 @@
 
 class AppMenuButton;
 class AvatarToolbarButton;
-class BatterySaverButton;
 class BrowserAppMenuButton;
 class Browser;
 class ExtensionsToolbarButton;
@@ -56,7 +55,6 @@ class AvatarToolbarButtonBrowserTest;
 class ToolbarController;
 class ToolbarDivider;
 class OverflowButton;
-class PerformanceInterventionButton;
 
 namespace views {
 class FlexLayout;
@@ -152,12 +150,6 @@ class ToolbarView : public views::AccessiblePaneView,
   LocationBarView* location_bar_view() const { return location_bar_view_; }
   LocationBar* location_bar() const { return location_bar_; }
   CustomTabBarView* custom_tab_bar() { return custom_tab_bar_; }
-  BatterySaverButton* battery_saver_button() const {
-    return battery_saver_button_;
-  }
-  PerformanceInterventionButton* performance_intervention_button() const {
-    return performance_intervention_button_;
-  }
   ToolbarButton* GetCastButton() const;
   PinnedToolbarActionsContainer* pinned_toolbar_actions_container() const {
     return pinned_toolbar_actions_container_;
@@ -293,9 +285,6 @@ class ToolbarView : public views::AccessiblePaneView,
   raw_ptr<LocationBar> location_bar_ = nullptr;
   raw_ptr<ExtensionsToolbarDesktop> extensions_container_ = nullptr;
   raw_ptr<ToolbarDivider> toolbar_divider_ = nullptr;
-  raw_ptr<BatterySaverButton> battery_saver_button_ = nullptr;
-  raw_ptr<PerformanceInterventionButton> performance_intervention_button_ =
-      nullptr;
   raw_ptr<PinnedToolbarActionsContainer> pinned_toolbar_actions_container_ =
       nullptr;
   raw_ptr<AvatarToolbarButton> avatar_ = nullptr;

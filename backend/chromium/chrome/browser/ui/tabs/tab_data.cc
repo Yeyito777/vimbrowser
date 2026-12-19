@@ -8,7 +8,6 @@
 
 #include "base/functional/bind.h"
 #include "chrome/browser/collaboration/messaging/messaging_backend_service_factory.h"
-#include "chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.h"
 #include "chrome/browser/ui/tab_ui_helper.h"
 #include "chrome/browser/ui/tabs/alert/tab_alert.h"
 #include "chrome/browser/ui/tabs/alert/tab_alert_controller.h"
@@ -82,10 +81,6 @@ TabData TabData::FromTabInterface(tabs::TabInterface* tab_interface) {
   tab_data.thumbnail =
       thumbnail_tab_helper ? thumbnail_tab_helper->thumbnail() : nullptr;
 
-  TabResourceUsageTabHelper* const tab_resource_usage_tab_helper =
-      TabResourceUsageTabHelper::From(tab_interface);
-  tab_data.tab_resource_usage = tab_resource_usage_tab_helper->resource_usage();
-
   tab_data.collaboration_messaging = GetCollaborationMessage(tab_interface);
 
   return tab_data;
@@ -116,8 +111,7 @@ bool TabData::operator==(const TabData& other) const {
          is_tab_discarded == other.is_tab_discarded &&
          last_committed_url == other.last_committed_url &&
          alert_state == other.alert_state && pinned == other.pinned &&
-         blocked == other.blocked && thumbnail == other.thumbnail &&
-         tab_resource_usage == other.tab_resource_usage;
+         blocked == other.blocked && thumbnail == other.thumbnail;
 }
 
 TabDataObserver::TabDataObserver(TabInterface* tab_interface)

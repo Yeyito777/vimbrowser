@@ -54,7 +54,6 @@ class ImmersiveModeController;
 class InitialWebUIManager;
 class InitialWebUIWindowMetricsManager;
 class LocationBarModel;
-class MemorySaverOptInIPHController;
 class PinnedToolbarActionsController;
 class ProfileMenuCoordinator;
 class ProjectsPanelStateController;
@@ -148,9 +147,6 @@ class LensOverlayEntryPointController;
 class LensRegionSearchController;
 }  // namespace lens
 
-namespace memory_saver {
-class MemorySaverBubbleController;
-}  // namespace memory_saver
 
 namespace new_tab_footer {
 class NewTabFooterController;
@@ -317,10 +313,6 @@ class BrowserWindowFeatures {
   tab_groups::MostRecentSharedTabUpdateStore*
   most_recent_shared_tab_update_store() {
     return most_recent_shared_tab_update_store_.get();
-  }
-
-  memory_saver::MemorySaverBubbleController* memory_saver_bubble_controller() {
-    return memory_saver_bubble_controller_.get();
   }
 
   tab_groups::SharedTabGroupFeedbackController*
@@ -526,9 +518,6 @@ class BrowserWindowFeatures {
   std::unique_ptr<ProjectsPanelStateController>
       projects_panel_state_controller_;
 
-  std::unique_ptr<MemorySaverOptInIPHController>
-      memory_saver_opt_in_iph_controller_;
-
   std::unique_ptr<HistorySidePanelCoordinator> history_side_panel_coordinator_;
 
   std::unique_ptr<BookmarksSidePanelCoordinator>
@@ -608,9 +597,6 @@ class BrowserWindowFeatures {
 
   std::unique_ptr<tab_groups::MostRecentSharedTabUpdateStore>
       most_recent_shared_tab_update_store_;
-
-  std::unique_ptr<memory_saver::MemorySaverBubbleController>
-      memory_saver_bubble_controller_;
 
   std::unique_ptr<tab_groups::SharedTabGroupFeedbackController>
       shared_tab_group_feedback_controller_;

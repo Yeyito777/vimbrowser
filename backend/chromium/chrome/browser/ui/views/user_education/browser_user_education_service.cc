@@ -17,7 +17,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/devtools/features.h"
 #include "chrome/browser/feature_engagement/tracker_factory.h"
-#include "chrome/browser/performance_manager/public/user_tuning/user_performance_tuning_manager.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_queue_manager.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_service.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_service_factory.h"
@@ -32,7 +31,6 @@
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/chrome_pages.h"
 #include "chrome/browser/ui/page_action/page_action_icon_type.h"
-#include "chrome/browser/ui/performance_controls/performance_controls_metrics.h"
 #include "chrome/browser/ui/singleton_tabs.h"
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/ui/tabs/saved_tab_groups/most_recent_shared_tab_update_store.h"
@@ -1010,50 +1008,7 @@ void MaybeRegisterChromeFeaturePromos(
               Metadata::FeatureSet{
                   &feature_engagement::kIPHWebUiHelpBubbleTestFeature})));
 
-  // kIPHBatterySaverModeFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForCustomAction(
-          feature_engagement::kIPHBatterySaverModeFeature,
-          kToolbarBatterySaverButtonElementId,
-          IDS_BATTERY_SAVER_MODE_PROMO_TEXT,
-          IDS_BATTERY_SAVER_MODE_PROMO_ACTION_TEXT,
-          base::BindRepeating(
-              [](ContextPtr ctx,
-                 user_education::FeaturePromoHandle promo_handle) {
-                auto* browser = GetBrowser(ctx);
-                if (browser) {
-                  chrome::ShowSettingsSubPage(browser,
-                                              chrome::kPerformanceSubPage);
-                }
-                RecordBatterySaverIPHOpenSettings(browser != nullptr);
-              }))
-          .SetBubbleTitleText(IDS_BATTERY_SAVER_MODE_PROMO_TITLE)
-          .SetBubbleArrow(HelpBubbleArrow::kTopRight)
-          .SetMetadata(108, "agale@chromium.org",
-                       "Triggered when Battery Saver Mode is active.")));
-
-  // kIPHMemorySaverModeFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForCustomAction(
-          feature_engagement::kIPHMemorySaverModeFeature,
-          kToolbarAppMenuButtonElementId, IDS_MEMORY_SAVER_MODE_PROMO_TEXT,
-          IDS_MEMORY_SAVER_MODE_PROMO_ACTION_TEXT,
-          base::BindRepeating(
-              [](ContextPtr context,
-                 user_education::FeaturePromoHandle promo_handle) {
-                performance_manager::user_tuning::UserPerformanceTuningManager::
-                    GetInstance()
-                        ->SetMemorySaverModeEnabled(true);
-                RecordMemorySaverIPHEnableMode(true);
-              }))
-          .SetCustomActionIsDefault(true)
-          .SetCustomActionDismissText(IDS_NO_THANKS)
-          .SetBubbleTitleText(IDS_MEMORY_SAVER_MODE_PROMO_TITLE)
-          .SetHighlightedMenuItem(ToolsMenuModel::kPerformanceMenuItem)
-          .SetPromoSubtype(
-              FeaturePromoSpecification::PromoSubtype::kActionableAlert)
-          .SetMetadata(108, "agale@chromium.org",
-                       "Triggered when device is low on memory.")));
+  // vimbrowser: no Battery Saver or Memory Saver promos (both are removed).
 
   // kIPHDiscardRingFeature:
   registry.RegisterFeature(std::move(
