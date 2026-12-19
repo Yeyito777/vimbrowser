@@ -6,7 +6,6 @@ source_set("projects") {
   sources = [
     "projects_panel_state_controller.h",
     "projects_prefs.h",
-    "projects_utils.h",
   ]
 
   public_deps = [

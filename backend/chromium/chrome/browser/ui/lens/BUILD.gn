@@ -8,14 +8,12 @@ source_set("lens") {
   # The public interface is intentionally minimal. There should be a small
   # number of entry points and publicly used headers.
   public = [
-    "lens_composebox_controller.h",
     "lens_keyed_service.h",
     "lens_keyed_service_factory.h",
     "lens_overlay_colors.h",
     "lens_overlay_controller.h",
     "lens_overlay_entry_point_controller.h",
     "lens_overlay_gen204_controller.h",
-    "lens_overlay_image_helper.h",
     "lens_overlay_side_panel_navigation_throttle.h",
     "lens_query_flow_router.h",
     "lens_search_controller.h",
@@ -26,30 +24,19 @@ source_set("lens") {
   ]
   friend = [ ":*" ]
   sources = [
-    "lens_composebox_handler.h",
     "lens_help_menu_utils.h",
     "lens_keyed_service.cc",
     "lens_keyed_service.h",
     "lens_keyed_service_factory.cc",
     "lens_keyed_service_factory.h",
-    "lens_media_link_handler.h",
     "lens_overlay_blur_layer_delegate.h",
-    "lens_overlay_event_handler.h",
-    "lens_overlay_image_helper.h",
     "lens_overlay_languages_controller.h",
-    "lens_overlay_proto_converter.h",
     "lens_overlay_query_controller.h",
     "lens_overlay_side_panel_coordinator.h",
-    "lens_overlay_theme_utils.h",
     "lens_overlay_translate_options.h",
-    "lens_overlay_url_builder.h",
-    "lens_permission_bubble_controller.h",
     "lens_preselection_bubble.h",
-    "lens_results_panel_router.h",
-    "lens_search_contextualization_controller.h",
     "lens_session_metrics_logger.h",
     "lens_url_matcher.h",
-    "page_content_type_conversions.h",
   ]
 
   public_deps = [

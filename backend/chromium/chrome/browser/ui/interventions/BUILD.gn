@@ -7,7 +7,6 @@ assert(is_win || is_mac || is_linux || is_chromeos)
 source_set("interventions") {
   sources = [
     "intervention_delegate.h",
-    "intervention_infobar_delegate.h",
   ]
   public_deps = [
     "//base",

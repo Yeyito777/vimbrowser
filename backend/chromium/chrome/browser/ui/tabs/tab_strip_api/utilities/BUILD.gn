@@ -4,9 +4,7 @@
 
 source_set("utilities") {
   sources = [
-    "event_filters.h",
     "tab_id_utils.h",
-    "tab_strip_api_utilities.h",
   ]
 
   deps = [
