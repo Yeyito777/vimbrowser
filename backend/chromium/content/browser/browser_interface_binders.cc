@@ -104,8 +104,6 @@
 #include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
 #include "services/network/public/mojom/restricted_cookie_manager.mojom.h"
-#include "services/webnn/public/mojom/features.mojom-features.h"
-#include "services/webnn/public/mojom/webnn_context_provider.mojom.h"
 #include "storage/browser/quota/quota_internals.mojom.h"
 #include "storage/browser/quota/quota_manager.h"
 #include "storage/browser/quota/quota_manager_proxy.h"
@@ -181,7 +179,6 @@
 
 #if BUILDFLAG(IS_MAC)
 #include "content/browser/renderer_host/text_input_host_impl.h"
-#include "services/webnn/public/cpp/coreml_initializer.h"
 #include "third_party/blink/public/mojom/input/text_input_host.mojom.h"
 #endif
 
@@ -195,41 +192,6 @@ namespace content {
 namespace internal {
 
 namespace {
-
-void BindWebNNContextProviderForRenderFrame(
-    RenderFrameHost* host,
-    mojo::PendingReceiver<webnn::mojom::WebNNContextProvider> receiver) {
-  auto* process_host = static_cast<RenderProcessHostImpl*>(host->GetProcess());
-  const bool is_incognito = host->GetBrowserContext()->IsOffTheRecord();
-#if BUILDFLAG(IS_MAC)
-  webnn::InitializeCacheDirAndRun(
-      base::BindOnce(&viz::GpuClient::BindWebNNContextProvider,
-                     process_host->GetGpuClient()->GetWeakPtr(),
-                     std::move(receiver), is_incognito));
-#else
-  process_host->GetGpuClient()->BindWebNNContextProvider(std::move(receiver),
-                                                         is_incognito);
-#endif
-}
-
-template <typename WorkerHost>
-void BindWebNNContextProviderForWorker(
-    WorkerHost* host,
-    mojo::PendingReceiver<webnn::mojom::WebNNContextProvider> receiver) {
-  auto* process_host =
-      static_cast<RenderProcessHostImpl*>(host->GetProcessHost());
-  const bool is_incognito = process_host->GetBrowserContext()->IsOffTheRecord();
-#if BUILDFLAG(IS_MAC)
-  webnn::InitializeCacheDirAndRun(
-      base::BindOnce(&viz::GpuClient::BindWebNNContextProvider,
-                     process_host->GetGpuClient()->GetWeakPtr(),
-                     std::move(receiver), is_incognito));
-#else
-  process_host->GetGpuClient()->BindWebNNContextProvider(std::move(receiver),
-                                                         is_incognito);
-#endif
-}
-
 #if BUILDFLAG(IS_MAC)
 void BindTextInputHost(
     mojo::PendingReceiver<blink::mojom::TextInputHost> receiver) {
@@ -753,13 +715,6 @@ void PopulateBinderMapWithContext(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetSensorProvider>);
 
 
-  if (base::FeatureList::IsEnabled(
-          webnn::mojom::features::kWebMachineLearningNeuralNetwork)) {
-    map->Add<webnn::mojom::WebNNContextProvider>(
-        &BindWebNNContextProviderForRenderFrame);
-  }
-
-
   map->Add<blink::mojom::WebTransportConnector>(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::CreateWebTransportConnector>);
@@ -1024,15 +979,6 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
       base::ThreadPool::CreateSequencedTaskRunner(
           {base::MayBlock(), base::TaskPriority::USER_VISIBLE}));
 
-  if (base::FeatureList::IsEnabled(
-          webnn::mojom::features::kWebMachineLearningNeuralNetwork)) {
-    // base::Unretained(host->GetProcessHost()) is safe because the map is owned
-    // by |DedicatedWorkerHost::broker_|.
-    map->Add<webnn::mojom::WebNNContextProvider>(base::BindRepeating(
-        &BindWebNNContextProviderForWorker<DedicatedWorkerHost>,
-        base::Unretained(host)));
-  }
-
   map->Add<blink::mojom::WebSocketConnector>(base::BindRepeating(
       &DedicatedWorkerHost::CreateWebSocketConnector, base::Unretained(host)));
   map->Add<blink::mojom::WebTransportConnector>(
@@ -1188,12 +1134,6 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
         &SharedWorkerHost::BindPressureService, base::Unretained(host)));
   }
 #endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  if (base::FeatureList::IsEnabled(
-          webnn::mojom::features::kWebMachineLearningNeuralNetwork)) {
-    map->Add<webnn::mojom::WebNNContextProvider>(base::BindRepeating(
-        &BindWebNNContextProviderForWorker<SharedWorkerHost>,
-        base::Unretained(host)));
-  }
   map->Add<language_detection::mojom::ContentLanguageDetectionDriver>(
       base::BindRepeating(
           [](SharedWorkerHost* host,
@@ -1289,12 +1229,6 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
   map->Add<blink::mojom::AIManager>(base::BindRepeating(
       &ServiceWorkerHost::BindAIManager, base::Unretained(host)));
 
-  if (base::FeatureList::IsEnabled(
-          webnn::mojom::features::kWebMachineLearningNeuralNetwork)) {
-    map->Add<webnn::mojom::WebNNContextProvider>(base::BindRepeating(
-        &BindWebNNContextProviderForWorker<ServiceWorkerHost>,
-        base::Unretained(host)));
-  }
   map->Add<language_detection::mojom::ContentLanguageDetectionDriver>(
       base::BindRepeating(
           [](ServiceWorkerHost* host,

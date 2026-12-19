@@ -466,7 +466,6 @@ include_rules = [
   "+services/resource_coordinator/public",
   "+services/screen_ai",
   "+services/strings",
-  "+services/webnn/public/mojom/features.mojom-features.h",
   "+services/tracing/public/cpp",
   "+services/video_capture/public",
   "+services/viz/public",

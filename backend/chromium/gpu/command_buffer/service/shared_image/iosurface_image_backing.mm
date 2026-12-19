@@ -291,27 +291,6 @@ void IOSurfaceImageBacking::DawnBufferCopyRepresentation::EndAccess() {
   device_.GetQueue().Submit(1, &command_buffer);
 }
 
-WebNNIOSurfaceTensorRepresentation::WebNNIOSurfaceTensorRepresentation(
-    SharedImageManager* manager,
-    SharedImageBacking* backing,
-    MemoryTypeTracker* tracker)
-    : WebNNTensorRepresentation(manager, backing, tracker) {}
-
-WebNNIOSurfaceTensorRepresentation::~WebNNIOSurfaceTensorRepresentation() =
-    default;
-
-IOSurfaceRef WebNNIOSurfaceTensorRepresentation::GetIOSurface() const {
-  return static_cast<IOSurfaceImageBacking*>(backing())->GetIOSurface();
-}
-
-bool WebNNIOSurfaceTensorRepresentation::BeginAccess() {
-  return static_cast<IOSurfaceImageBacking*>(backing())->BeginAccessWebNN();
-}
-
-void WebNNIOSurfaceTensorRepresentation::EndAccess() {
-  static_cast<IOSurfaceImageBacking*>(backing())->EndAccessWebNN();
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 // IOSurfaceBackingEGLState
 
@@ -1596,29 +1575,6 @@ void IOSurfaceImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
 
 gfx::GpuMemoryBufferHandle IOSurfaceImageBacking::GetGpuMemoryBufferHandle() {
   return gfx::GpuMemoryBufferHandle(io_surface_);
-}
-
-std::unique_ptr<WebNNTensorRepresentation>
-IOSurfaceImageBacking::ProduceWebNNTensor(SharedImageManager* manager,
-                                          MemoryTypeTracker* tracker) {
-  CHECK(usage().Has(SHARED_IMAGE_USAGE_WEBNN_SHARED_TENSOR));
-  return std::make_unique<WebNNIOSurfaceTensorRepresentation>(manager, this,
-                                                              tracker);
-}
-
-bool IOSurfaceImageBacking::BeginAccessWebNN() {
-  AutoLock auto_lock(this);
-  if (!BeginAccess(/*readonly=*/false)) {
-    return false;
-  }
-  WaitForCommandsToBeScheduled();
-  return true;
-}
-
-void IOSurfaceImageBacking::EndAccessWebNN() {
-  AutoLock auto_lock(this);
-
-  EndAccess(/*readonly=*/false);
 }
 
 std::unique_ptr<DawnBufferRepresentation>

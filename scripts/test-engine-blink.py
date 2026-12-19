@@ -58,6 +58,7 @@ def check_graph(out, dawn):
     missing = [item for item in required if not any(s.endswith("/" + item) for s in sources)]
     # Do not infer capability absence from a disabled runtime flag alone.
     forbidden = [
+        r"/services/webnn/|/mojom/webnn/|/webnn_internals/|/renderer/modules/ml/",
         r"/renderer/modules/(presentation|remoteplayback)/|/content/browser/presentation/",
         r"/mojo_renderer(_factory|_service|_wrapper)?\.cc$|/decrypting_renderer(_factory)?\.cc$",
         r"/media/(cast|remoting)/|/media/mojo/mojom/remoting(_common)?\.mojom",

@@ -44,7 +44,6 @@
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/config/gpu_switches.h"
 #include "gpu/vulkan/buildflags.h"
-#include "services/webnn/public/mojom/features.mojom-features.h"
 #include "skia/buildflags.h"
 #include "ui/gfx/extension_set.h"
 #include "ui/gl/buildflags.h"
@@ -238,18 +237,6 @@ GpuFeatureStatus GetSkiaGraphiteFeatureStatus(
   return kGpuFeatureStatusDisabled;
 }
 
-GpuFeatureStatus GetWebNNFeatureStatus(
-    const std::set<int>& blocklisted_features) {
-  if (!base::FeatureList::IsEnabled(
-          webnn::mojom::features::kWebMachineLearningNeuralNetwork)) {
-    return kGpuFeatureStatusDisabled;
-  }
-  if (blocklisted_features.count(GPU_FEATURE_TYPE_WEBNN)) {
-    return kGpuFeatureStatusSoftware;
-  }
-  return kGpuFeatureStatusEnabled;
-}
-
 GpuFeatureStatus GetDrDCFeatureStatus(const std::set<int>& blocklisted_features,
                                       GpuFeatureStatus graphite_status) {
   if (blocklisted_features.count(
@@ -285,26 +272,10 @@ void SetProcessGlWorkaroundsFromGpuFeatures(
 }
 
 // Adjust gpu feature status based on enabled gpu driver bug workarounds.
-void AdjustGpuFeatureStatusToWorkarounds(GpuFeatureInfo* gpu_feature_info,
-                                         const GPUInfo& gpu_info) {
+void AdjustGpuFeatureStatusToWorkarounds(GpuFeatureInfo* gpu_feature_info) {
   if (gpu_feature_info->IsWorkaroundEnabled(DISABLE_D3D11)) {
     gpu_feature_info->status_values[GPU_FEATURE_TYPE_ACCELERATED_WEBGL2] =
         kGpuFeatureStatusBlocklisted;
-  }
-  // If disable_webnn_for_gpu workaround is enabled for the GPU device, we need
-  // to check to see if there is a NPU device available before setting the WebNN
-  // gpu feature status. If there is a NPU device, check the
-  // disable_webnn_for_npu workaround.
-  if (gpu_feature_info->IsWorkaroundEnabled(DISABLE_WEBNN_FOR_GPU)) {
-    if (gpu_info.npus.size() > 0) {
-      if (gpu_feature_info->IsWorkaroundEnabled(DISABLE_WEBNN_FOR_NPU)) {
-        gpu_feature_info->status_values[GPU_FEATURE_TYPE_WEBNN] =
-            kGpuFeatureStatusSoftware;
-      }
-    } else {
-      gpu_feature_info->status_values[GPU_FEATURE_TYPE_WEBNN] =
-          kGpuFeatureStatusSoftware;
-    }
   }
 }
 
@@ -423,8 +394,6 @@ GpuFeatureInfo ComputeGpuFeatureInfoWithNoGpu() {
       kGpuFeatureStatusSoftware;
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_SKIA_GRAPHITE] =
       kGpuFeatureStatusDisabled;
-  gpu_feature_info.status_values[GPU_FEATURE_TYPE_WEBNN] =
-      kGpuFeatureStatusSoftware;
   gpu_feature_info
       .status_values[GPU_FEATURE_TYPE_DIRECT_RENDERING_DISPLAY_COMPOSITOR] =
       kGpuFeatureStatusDisabled;
@@ -460,8 +429,6 @@ GpuFeatureInfo ComputeGpuFeatureInfoForSoftwareGL() {
       kGpuFeatureStatusSoftware;
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_SKIA_GRAPHITE] =
       kGpuFeatureStatusDisabled;
-  gpu_feature_info.status_values[GPU_FEATURE_TYPE_WEBNN] =
-      kGpuFeatureStatusSoftware;
   gpu_feature_info
       .status_values[GPU_FEATURE_TYPE_DIRECT_RENDERING_DISPLAY_COMPOSITOR] =
       kGpuFeatureStatusDisabled;
@@ -562,8 +529,6 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
       GetVulkanFeatureStatus(blocklisted_features, gpu_preferences);
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_SKIA_GRAPHITE] =
       GetSkiaGraphiteFeatureStatus(blocklisted_features, gpu_preferences);
-  gpu_feature_info.status_values[GPU_FEATURE_TYPE_WEBNN] =
-      GetWebNNFeatureStatus(blocklisted_features);
   gpu_feature_info
       .status_values[GPU_FEATURE_TYPE_DIRECT_RENDERING_DISPLAY_COMPOSITOR] =
       GetDrDCFeatureStatus(
@@ -633,7 +598,7 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
         gfx::MakeExtensionString(all_disabled_extensions);
   }
 
-  AdjustGpuFeatureStatusToWorkarounds(&gpu_feature_info, gpu_info);
+  AdjustGpuFeatureStatusToWorkarounds(&gpu_feature_info);
 
   SetProcessGlWorkaroundsFromGpuFeatures(gpu_feature_info);
 

@@ -103,9 +103,6 @@ class GPU_GLES2_EXPORT SharedImageManager
       const wgpu::Device& device,
       wgpu::BackendType backend_type,
       scoped_refptr<SharedContextState> context_state);
-  std::unique_ptr<WebNNTensorRepresentation> ProduceWebNNTensor(
-      const Mailbox& mailbox,
-      MemoryTypeTracker* ref);
   std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
       const Mailbox& mailbox,
       MemoryTypeTracker* ref);

@@ -41,8 +41,7 @@ enum class SharedImageAccessStream {
   kDawnBuffer,
   kMemory,
   kVaapi,
-  kWebNNTensor,
-  kVulkan,
+  kVulkan = 8,
   kMaxValue = kVulkan
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/gpu/enums.xml:SharedImageAccessStream)
@@ -258,9 +257,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
       MemoryTypeTracker* tracker,
       scoped_refptr<SharedContextState> context_state) override;
   std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker) override;
-  std::unique_ptr<WebNNTensorRepresentation> ProduceWebNNTensor(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker) override;
   std::unique_ptr<MemoryImageRepresentation> ProduceMemory(

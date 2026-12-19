@@ -54,11 +54,6 @@ class GPU_GLES2_EXPORT SharedImageInterfaceInProcessBase
   scoped_refptr<ClientSharedImage> CreateSharedImage(
       const SharedImageInfo& si_info,
       gfx::GpuMemoryBufferHandle buffer_handle) final;
-  scoped_refptr<ClientSharedImage> CreateSharedImageForMLTensor(
-      std::string debug_label,
-      viz::SharedImageFormat format,
-      const gfx::Size& size,
-      gpu::SharedImageUsageSet usage) override;
   scoped_refptr<ClientSharedImage> CreateSharedImageForSoftwareCompositor(
       const SharedImageInfo& si_info) final;
   void UpdateSharedImage(const SyncToken& sync_token,

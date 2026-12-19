@@ -159,37 +159,6 @@ scoped_refptr<ClientSharedImage> ArcSharedImageInterface::CreateSharedImage(
     gfx::GpuMemoryBufferHandle buffer_handle) {
   NOTREACHED();
 }
-scoped_refptr<ClientSharedImage>
-ArcSharedImageInterface::CreateSharedImageForMLTensor(
-    std::string debug_label,
-    viz::SharedImageFormat format,
-    const gfx::Size& size,
-    gpu::SharedImageUsageSet usage) {
-  NOTREACHED();
-}
-scoped_refptr<ClientSharedImage>
-ArcSharedImageInterface::CreateSharedImageForSoftwareCompositor(
-    const SharedImageInfo& si_info) {
-  NOTREACHED();
-}
-void ArcSharedImageInterface::UpdateSharedImage(const SyncToken& sync_token,
-                                                const Mailbox& mailbox) {
-  NOTREACHED();
-}
-void ArcSharedImageInterface::UpdateSharedImage(
-    const SyncToken& sync_token,
-    std::unique_ptr<gfx::GpuFence> acquire_fence,
-    const Mailbox& mailbox) {
-  NOTREACHED();
-}
-void ArcSharedImageInterface::DestroySharedImage(const SyncToken& sync_token,
-                                                 const Mailbox& mailbox) {
-  gpu_task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&ArcSharedImageInterface::DestroySharedImageOnGpuThread,
-                     base::Unretained(this), mailbox));
-}
-
 void ArcSharedImageInterface::DestroySharedImageOnGpuThread(
     const Mailbox& mailbox) {
   if (!MakeContextCurrentOnGpuThread()) {

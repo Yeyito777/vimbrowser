@@ -70,7 +70,6 @@ class RasterImageRepresentation;
 class MemoryTracker;
 class VideoImageRepresentation;
 class MemoryTypeTracker;
-class WebNNTensorRepresentation;
 
 // Forward declaration for SharedImageAccessStream, which is defined in
 // gpu/command_buffer/common/shared_image_usage.h.
@@ -316,9 +315,6 @@ class GPU_GLES2_EXPORT SharedImageBacking {
       const wgpu::Device& device,
       wgpu::BackendType backend_type,
       scoped_refptr<SharedContextState> context_state);
-  virtual std::unique_ptr<WebNNTensorRepresentation> ProduceWebNNTensor(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker);
   virtual std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker);

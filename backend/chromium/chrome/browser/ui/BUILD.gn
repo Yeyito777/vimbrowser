@@ -114,8 +114,6 @@ static_library("ui") {
     "webui/version/version_handler.h",
     "webui/version/version_ui.cc",
     "webui/version/version_ui.h",
-    "webui/webnn_internals/webnn_internals_handler.h",
-    "webui/webnn_internals/webnn_internals_ui.h",
     "webui/webui_load_timer.cc",
     "webui/webui_load_timer.h",
   ]
@@ -456,7 +454,6 @@ static_library("ui") {
     "//services/network/public/mojom",
     "//services/preferences/public/cpp",
     "//services/preferences/public/cpp/tracked",
-    "//services/webnn:webnn_switches",
     "//skia",
     "//storage/browser",
     "//storage/common",
@@ -2340,7 +2337,6 @@ static_library("ui_public_dependencies") {
     "//components/sync",
     "//content/public/browser",
     "//mojo/public/cpp/bindings",
-    "//services/webnn/public/cpp",
     "//ui/webui/resources",
   ]
   if (enable_extensions_core) {

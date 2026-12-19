@@ -94,20 +94,11 @@ enum SharedImageUsage : uint32_t {
   // to create a MappableSI but that format is non-texturable.
   SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE = 1 << 22,
 
-  // Image will be used as a WebNN shared tensor
-  SHARED_IMAGE_USAGE_WEBNN_SHARED_TENSOR = 1 << 23,
-
   // Image will be used by one copy raster for raster source access.
   SHARED_IMAGE_USAGE_RASTER_COPY_SOURCE = 1 << 24,
 
   // Image will be used for CPU Reads by client.
   SHARED_IMAGE_USAGE_CPU_READ = 1 << 25,
-
-  // Image will be read by WebNN.
-  SHARED_IMAGE_USAGE_WEBNN_SHARED_TENSOR_READ = 1 << 26,
-
-  // Image will be written by WebNN.
-  SHARED_IMAGE_USAGE_WEBNN_SHARED_TENSOR_WRITE = 1 << 27,
 
   // Image will be read by a hardware video encoder.
   SHARED_IMAGE_USAGE_VIDEO_ENCODE_ACCELERATOR = 1u << 28,

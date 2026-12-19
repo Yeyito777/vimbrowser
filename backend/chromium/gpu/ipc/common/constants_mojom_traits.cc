@@ -142,8 +142,6 @@ EnumTraits<gpu::mojom::CommandBufferNamespace, gpu::CommandBufferNamespace>::
     case gpu::CommandBufferNamespace::GPU_CHANNEL_SHARED_IMAGE_INTERFACE:
       return gpu::mojom::CommandBufferNamespace::
           GPU_CHANNEL_SHARED_IMAGE_INTERFACE;
-    case gpu::CommandBufferNamespace::WEBNN_CONTEXT_INTERFACE:
-      return gpu::mojom::CommandBufferNamespace::WEBNN_CONTEXT_INTERFACE;
     case gpu::CommandBufferNamespace::NUM_COMMAND_BUFFER_NAMESPACES:
       return gpu::mojom::CommandBufferNamespace::INVALID;
   }
@@ -172,9 +170,6 @@ bool EnumTraits<gpu::mojom::CommandBufferNamespace,
       return true;
     case gpu::mojom::CommandBufferNamespace::GPU_CHANNEL_SHARED_IMAGE_INTERFACE:
       *out = gpu::CommandBufferNamespace::GPU_CHANNEL_SHARED_IMAGE_INTERFACE;
-      return true;
-    case gpu::mojom::CommandBufferNamespace::WEBNN_CONTEXT_INTERFACE:
-      *out = gpu::CommandBufferNamespace::WEBNN_CONTEXT_INTERFACE;
       return true;
   }
   return false;

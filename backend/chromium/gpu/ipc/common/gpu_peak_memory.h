@@ -13,8 +13,7 @@ enum class GpuPeakMemoryAllocationSource {
   SHARED_CONTEXT_STATE,
   SHARED_IMAGE_STUB,
   SKIA,
-  WEBNN,
-  GPU_PEAK_MEMORY_ALLOCATION_SOURCE_MAX = WEBNN,
+  GPU_PEAK_MEMORY_ALLOCATION_SOURCE_MAX = SKIA,
 };
 
 }  // namespace gpu

@@ -892,41 +892,6 @@ class GPU_GLES2_EXPORT DawnBufferRepresentation
 };
 
 ///////////////////////////////////////////////////////////////////////////////
-// WebNNTensorRepresentation
-
-class GPU_GLES2_EXPORT WebNNTensorRepresentation
-    : public SharedImageRepresentation {
- public:
-  WebNNTensorRepresentation(SharedImageManager* manager,
-                            SharedImageBacking* backing,
-                            MemoryTypeTracker* tracker)
-      : SharedImageRepresentation(manager, backing, tracker) {}
-
-  class GPU_GLES2_EXPORT ScopedAccess
-      : public ScopedAccessBase<WebNNTensorRepresentation> {
-   public:
-    ScopedAccess(base::PassKey<WebNNTensorRepresentation> pass_key,
-                 WebNNTensorRepresentation* representation,
-                 AccessMode access_mode);
-    ~ScopedAccess();
-
-  };
-
-  bool is_thread_safe() const;
-
-  std::unique_ptr<ScopedAccess> BeginScopedAccess();
-
-#if BUILDFLAG(IS_APPLE)
-  virtual IOSurfaceRef GetIOSurface() const;
-#endif  // BUILDFLAG(IS_APPLE)
- protected:
-  friend class WrappedWebNNTensorCompoundImageRepresentation;
-
-  virtual bool BeginAccess() = 0;
-  virtual void EndAccess() = 0;
-};
-
-///////////////////////////////////////////////////////////////////////////////
 // OverlayImageRepresentation
 
 class GPU_GLES2_EXPORT OverlayImageRepresentation

@@ -2891,48 +2891,9 @@ inline constexpr char kCanvas2DLayersName[] =
 inline constexpr char kCanvas2DLayersDescription[] =
     "Enables the canvas 2D methods BeginLayer and EndLayer.";
 
-inline constexpr char kWebMachineLearningNeuralNetworkName[] =
-    "Enables WebNN API";
-inline constexpr char kWebMachineLearningNeuralNetworkDescription[] =
-    "Enables the Web Machine Learning Neural Network (WebNN) API. Spec at "
-    "https://www.w3.org/TR/webnn/";
-
-inline constexpr char kExperimentalWebMachineLearningNeuralNetworkName[] =
-    "Enables experimental WebNN API features";
-inline constexpr char
-    kExperimentalWebMachineLearningNeuralNetworkDescription[] =
-        "Enables additional, experimental features in Web Machine Learning "
-        "Neural "
-        "Network (WebNN) API. Requires the \"WebNN API\" flag to be enabled.";
-
 inline constexpr char kWebMCPTestingName[] = "WebMCP for testing";
 inline constexpr char kWebMCPTestingDescription[] =
     "Enables the WebMCP API and its associated testing interfaces.";
-
-inline constexpr char kWebNNCoreMLName[] = "Core ML backend for WebNN";
-inline constexpr char kWebNNCoreMLDescription[] =
-    "Enables using Core ML for GPU and "
-    "NPU inference with the WebNN API. Disabling this flag enables a "
-    "fallback to TFLite.";
-
-inline constexpr char kWebNNCoreMLExplicitGPUOrNPUName[] =
-    "Instruct Core ML to use GPU or Neural Engine explicitly";
-inline constexpr char kWebNNCoreMLExplicitGPUOrNPUDescription[] =
-    "Maps the WebNN \"gpu\" and \"npu\" device types to "
-    "MLComputeUnitsCPUAndGPU and MLComputeUnitsCPUAndNeuralEngine instead of "
-    "MLComputeUnitsAll. Disabled by default due to crashes.";
-
-inline constexpr char kWebNNDirectMLName[] = "DirectML backend for WebNN";
-inline constexpr char kWebNNDirectMLDescription[] =
-    "Enables using DirectML for GPU and "
-    "NPU inference with the WebNN API. Disabling this flag enables a "
-    "fallback to TFLite.";
-
-inline constexpr char kWebNNOnnxRuntimeName[] =
-    "ONNX Runtime backend for WebNN";
-inline constexpr char kWebNNOnnxRuntimeDescription[] =
-    "Enables using ONNX Runtime for CPU, GPU and NPU inference with the WebNN "
-    "API. Disabling this flag enables a fallback to DirectML or TFLite.";
 
 inline constexpr char kSystemProxyForSystemServicesName[] =
     "Enable system-proxy for selected system services";

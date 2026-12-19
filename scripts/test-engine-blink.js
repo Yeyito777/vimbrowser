@@ -128,6 +128,8 @@ async function check({dawn, requireGL}) {
       }
     }
   }
+  expect(!("ml" in navigator) && !("MLContext" in self) && !("MLTensor" in self),
+         "WebNN");
   expect(("gpu" in navigator) === dawn, "navigator.gpu");
   for (const key of ["GPU", "GPUDevice", "GPUCanvasContext", "GPUTexture", "GPUBufferUsage"]) {
     expect((key in self) === dawn, key);

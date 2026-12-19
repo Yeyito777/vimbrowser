@@ -186,9 +186,6 @@ enum class TaskType : unsigned char {
   // https://www.w3.org/TR/clipboard-apis/#clipboard-task-source
   kClipboard = 85,
 
-  // https://www.w3.org/TR/webnn/#ml-task-source
-  kMachineLearning = 86,
-
   ///////////////////////////////////////
   // Not-speced tasks should use one of the following task types
   ///////////////////////////////////////

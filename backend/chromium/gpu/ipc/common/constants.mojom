@@ -13,7 +13,6 @@ enum CommandBufferNamespace {
   VIZ_SKIA_OUTPUT_SURFACE,
   VIZ_SKIA_OUTPUT_SURFACE_NON_DDL,
   GPU_CHANNEL_SHARED_IMAGE_INTERFACE,
-  WEBNN_CONTEXT_INTERFACE
 };
 
 // See gpu/command_buffer/common/constants.h
