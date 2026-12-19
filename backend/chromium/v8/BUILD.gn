@@ -9,6 +9,7 @@ import("//build/config/coverage/coverage.gni")
 import("//build/config/dcheck_always_on.gni")
 import("//build/config/host_byteorder.gni")
 import("//build/config/mips.gni")
+import("//build/config/pch.gni")
 import("//build/config/riscv.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//build_overrides/build.gni")
@@ -2528,6 +2529,10 @@ foreach(file, torque_files) {
 }
 
 v8_cluster_source_set("torque_generated_initializers") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//v8/src/codegen/code-stub-assembler.h"
+  }
+
   visibility = [ ":*" ]  # Only targets in this file can depend on this.
 
   cluster_prefix = "torque-csa"
@@ -5639,6 +5644,10 @@ v8_cluster_source_set("v8_compiler_for_mksnapshot_source_set") {
 
 # The src/compiler files with default behavior.
 v8_cluster_source_set("v8_compiler") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//v8/src/compiler/turboshaft/graph.h"
+  }
+
   visibility = [ ":*" ]  # Only targets in this file can depend on this.
 
   if (v8_enable_turbofan) {
@@ -5699,6 +5708,10 @@ group("v8_tracing") {
 }
 
 v8_cluster_source_set("v8_base_without_compiler") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//v8/src/execution/isolate.h"
+  }
+
   # Only targets in this file and gcmole can depend on this.
   visibility = [
     ":*",
