@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Isolated Blink heap and layout regression test for a Linux Vimbrowser build.
+
+Run with python3-websocket, Xvfb, xauth, and a built Release directory.
+
+  xvfb-run -a python3 scripts/test-engine-core.py build-source/Release > before.json
+  xvfb-run -a python3 scripts/test-engine-core.py build-source/Release --compare before.json
+
+Use identical fonts and display settings. Geometry, pixels and DOM counts must
+agree. Bytes are renderer Oilpan live bytes after forced GC, not process RSS.
+Timing samples include forced layout and exclude CDP round trips and GC.
+"""
+import argparse
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import signal
+import socket
+import statistics
+import subprocess
+import tempfile
+import time
+import urllib.request
+
+import websocket
+
+
+FIXTURE = r"""
+<!DOCTYPE html><meta charset=utf-8><title>core-test</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0; font:14px/20px sans-serif}
+#app {width:800px}
+section {display:grid; grid-template-columns:100px 1fr 140px; gap:8px;
+  padding:6px; border-bottom:1px solid #bbb}
+section:nth-child(2n) {background:#eee}
+section div {min-width:0}
+b {display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+small {display:block; font:12px/18px sans-serif}
+#columns {position:relative; width:720px; column-gap:0; line-height:20px}
+#columns div {position:relative}
+#columns p {margin:0}
+#columns i {position:absolute; left:1px; top:120px; width:7px; height:34px; background:red}
+#columns p::before {content:"lead "; color:teal}
+#columns p::first-line {color:navy}
+iframe {width:300px; height:80px; border:0}
+</style>
+<main id=app></main>
+<script>
+const app = document.querySelector('main');
+const verify = (test,msg) => {if(!test) throw Error(msg)};
+const paint = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(()=>done(true))));
+function rows(n) {
+  const t=performance.now();
+  const template = document.createElement("template");
+  template.innerHTML = '<section><div>Open</div><div><b></b><small>Assigned to Robin</small></div><div>Updated today</div></section>';
+  const batch = document.createDocumentFragment();
+  for(let i=0;i<n;i++) {
+    const row=template.content.firstElementChild.cloneNode(true);
+    row.querySelector('b').textContent='Ticket '+i+' — Review the latest changes before publishing this release';
+    batch.append(row);
+  }
+  app.replaceChildren(batch);
+  verify(app.offsetHeight === n*51,'row heights '+app.offsetHeight);
+  return performance.now()-t;
+}
+function resize() {
+  let times=[];
+  for (const width of [560,800,560,800,560,800]) {
+    const start=performance.now();
+    app.style.width=width+'px';
+    const row=app.lastElementChild;
+    verify(row.offsetWidth===width && row.offsetTop===(app.childElementCount-1)*51,'grid geometry');
+    times.push(performance.now()-start);
+  }
+  return times;
+}
+function mutate() {
+  for(let i=0;i<app.children.length;i+=4) {
+    const row=app.children[i];
+    row.querySelector('b').textContent="Edited "+i;
+    row.lastElementChild.replaceWith(row.lastElementChild.cloneNode(true));
+  }
+  const r=document.createRange();
+  r.selectNodeContents(app.querySelector('b'));
+  verify(r.toString()==='Edited 0' && r.getBoundingClientRect().width>0,'text range');
+  const first=app.querySelector('b').getBoundingClientRect();
+  verify(document.elementFromPoint(first.left+1,first.top+2)===app.querySelector('b'),'hit test');
+  return [app.offsetHeight,first.width,r.getBoundingClientRect().width];
+}
+function columns() {
+  app.innerHTML='<article id="columns"><div><i></i><p></p></div></article>'+
+    '<svg width="360" height="50"><text x="0" y="30" textLength="220">SVG <tspan>label</tspan></text></svg>'+
+    '<div style="writing-mode:vertical-rl;height:160px"><ruby>word<rt>annotation</rt></ruby> שלום hello</div>';
+  const host=document.querySelector('article'),p=host.querySelector('p');
+  const marks=[];
+  for(const count of [3,1,4,1,2,3]) {
+    host.style.columns=String(count);
+    host.style.height=count===1?'auto':'100px';
+    p.innerHTML='abc <strong>def</strong> ghi שלום<br>'.repeat(13);
+    const boxes=p.getClientRects();
+    verify(count===1 ? boxes.length===1 : boxes.length>=3,'fragment count '+boxes.length);
+    const range=document.createRange();
+    range.selectNodeContents(p);
+    verify(range.getClientRects().length>=13,'fragmented range');
+    marks.push([boxes.length,boxes[boxes.length-1].x,host.offsetHeight,range.getClientRects().length]);
+    p.textContent='single';
+    verify(p.getClientRects().length===1,'shrink to one fragment');
+  }
+  p.innerHTML='abc <strong>def</strong> ghi שלום<br>'.repeat(13);
+  const svg=document.querySelector('text');
+  verify(svg.getComputedTextLength()>0,'svg text');
+  return [marks,svg.getBBox().width,app.offsetHeight];
+}
+async function frames(n) {
+  const pending=[];
+  for(let i=0;i<n;i++) {
+    const f=document.createElement("iframe");
+    pending.push(new Promise(done=>f.onload=()=>done()));
+    f.srcdoc='<!doctype html><style>div{height:32px}</style><div>Frame '+i+'</div>';
+    app.append(f);
+  }
+  await Promise.all(pending);
+  for (const f of app.children) verify(f.contentDocument.querySelector("div").offsetHeight===32,'frame layout');
+  return [app.children.length,app.offsetHeight];
+}
+function detached(n) {
+  window.docs=Array.from({length:n},()=>document.implementation.createHTMLDocument(''));
+  for (const d of docs) d.body.innerHTML='<div><span>detached</span></div>';
+  return docs.length;
+}
+</script>
+"""
+
+
+def connect(port, browser, url):
+    end = time.monotonic() + 30
+    while time.monotonic() < end:
+        if browser.poll() is not None:
+            raise RuntimeError(f'browser exited {browser.returncode}')
+        try:
+            with urllib.request.urlopen(f'http://127.0.0.1:{port}/json/list', timeout=2) as r:
+                for target in json.load(r):
+                    if target.get('url') == url:
+                        return websocket.create_connection(target['webSocketDebuggerUrl'],
+                                                           suppress_origin=True, timeout=90)
+        except OSError:
+            pass
+        time.sleep(.05)
+    raise TimeoutError('no CDP target for local fixture')
+
+
+def test(ws, args):
+    serial = 0
+
+    def call(method, **params):
+        nonlocal serial
+        serial += 1
+        ws.send(json.dumps(dict(id=serial, method=method, params=params)))
+        while True:
+            message = json.loads(ws.recv())
+            if message.get('id') == serial:
+                if 'error' in message:
+                    raise RuntimeError(message)
+                return message['result']
+
+    def js(expr):
+        out = call('Runtime.evaluate', expression=expr, returnByValue=True, awaitPromise=True)
+        if 'exceptionDetails' in out:
+            raise RuntimeError(out)
+        return out['result'].get('value')
+
+    def snapshot(pixels=False):
+        js('paint()')
+        out = {}
+        if pixels:
+            data = call('Page.captureScreenshot', format='png')['data']
+            out['image'] = hashlib.sha256(base64.b64decode(data)).hexdigest()
+        for _ in range(2):
+            call('HeapProfiler.collectGarbage')
+        out['dom'] = call('Memory.getDOMCounters')
+        out['bytes'] = int(call('Runtime.getHeapUsage')['embedderHeapUsedSize'])
+        assert out['bytes'] > 0
+        return out
+
+    call('Emulation.setDeviceMetricsOverride', width=900, height=700, deviceScaleFactor=1, mobile=False)
+    js("new Promise(done=>document.readyState==='complete'?done(true):window.addEventListener('load',()=>done(true)))")
+    out = {'empty': snapshot()}
+    create = js(f'rows({args.rows})')
+    out['grid'] = snapshot(True)
+    out['grid']['create_ms'] = create
+    timings = js('resize()')
+    out['grid']['resize_ms'] = statistics.median(timings)
+    dims = js('mutate()')
+    out['edit'] = snapshot(True)
+    out['edit']['geometry'] = dims
+    dims = js('columns()')
+    out['columns'] = snapshot(True)
+    out['columns']['geometry'] = dims
+    js('app.replaceChildren()')
+    out['clear'] = snapshot()
+    dims = js(f'frames({args.frames})')
+    out['frames'] = snapshot(True)
+    out['frames']['geometry'] = dims
+    js('app.replaceChildren()')
+    out['removed'] = snapshot()
+    assert js(f'detached({args.documents})') == args.documents
+    out['detached'] = snapshot()
+    js('window.docs=null')
+    out['final'] = snapshot()
+    return out
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('release', type=Path)
+    parser.add_argument('--compare', type=Path)
+    parser.add_argument('--rows', type=int, default=5000)
+    parser.add_argument('--frames', type=int, default=64)
+    parser.add_argument('--documents', type=int, default=1000)
+    args = parser.parse_args()
+    release = args.release.resolve()
+    with tempfile.TemporaryDirectory(prefix='vb-core-') as root:
+        profile = Path(root)
+        page = profile / 'fixture.html'
+        page.write_text(FIXTURE)
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0))
+            port = sock.getsockname()[1]
+        env = dict(os.environ, VIMBROWSER_PROFILE_DIR=root, VIMBROWSER_IPC=str(profile / 'ipc.sock'))
+        browser = subprocess.Popen([release / 'vimbrowser', '--disable-gpu', f'--profile-dir={root}',
+                                    f'--remote-debugging-port={port}', page.as_uri()],
+                                   env=env, cwd=release, start_new_session=True,
+                                   stdout=subprocess.DEVNULL)
+        try:
+            ws = connect(port, browser, page.as_uri())
+            try:
+                results = test(ws, args)
+            finally:
+                ws.close()
+        finally:
+            if browser.poll() is None:
+                os.killpg(browser.pid, signal.SIGTERM)
+                try:
+                    browser.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    os.killpg(browser.pid, signal.SIGKILL)
+                    browser.wait()
+    print(json.dumps(results, indent=2))
+    if args.compare:
+        before = json.loads(args.compare.read_text())
+        for name, case in results.items():
+            for key in ('dom', 'geometry', 'image'):
+                if case.get(key) != before[name].get(key):
+                    raise AssertionError((name, key, case.get(key), before[name].get(key)))
+
+
+if __name__ == '__main__':
+    main()
