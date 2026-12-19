@@ -971,9 +971,6 @@ bool BrowserCommandController::ExecuteCommandWithDisposition(
     case IDC_FEEDBACK:
       OpenFeedbackDialog(browser_, feedback::kFeedbackSourceBrowserCommand);
       break;
-    case IDC_REPORT_UNSAFE_SITE:
-      OpenReportUnsafeSiteDialog(browser_);
-      break;
 #endif
     case IDC_SHOW_CHROME_LABS:
       window()->ShowChromeLabs();

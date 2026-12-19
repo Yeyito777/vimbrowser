@@ -28,7 +28,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/defaults.h"
 #include "chrome/browser/extensions/extension_ui_util.h"
-#include "chrome/browser/feedback/report_unsafe_site_dialog.h"
 #include "chrome/browser/glic/browser_ui/glic_vector_icon_manager.h"
 #include "chrome/browser/glic/public/glic_enabling.h"
 #include "chrome/browser/glic/resources/grit/glic_browser_resources.h"
@@ -979,15 +978,6 @@ void HelpMenuModel::Build(Browser* browser) {
     if (pref_service->GetBoolean(prefs::kUserFeedbackAllowed)) {
       AddItemWithStringIdAndVectorIcon(this, IDC_FEEDBACK, IDS_FEEDBACK,
                                        kReportIcon);
-
-      if (feedback::ReportUnsafeSiteDialog::IsEnabled(*browser->profile())) {
-        AddItemWithStringIdAndVectorIcon(this, IDC_REPORT_UNSAFE_SITE,
-                                         IDS_REPORT_UNSAFE_SITE,
-                                         vector_icons::kWarningIcon);
-        SetElementIdentifierAt(
-            GetIndexOfCommandId(IDC_REPORT_UNSAFE_SITE).value(),
-            HelpMenuModel::kReportUnsafeSiteMenuItem);
-      }
     }
 #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
 }

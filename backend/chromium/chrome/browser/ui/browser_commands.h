@@ -280,7 +280,6 @@ void OpenFeedbackDialog(BrowserWindowInterface* bwi,
                         const std::string& description_template = std::string(),
                         const std::string& category_tag = std::string());
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-void OpenReportUnsafeSiteDialog(Browser* browser);
 #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
 void ToggleBookmarkBar(Browser* browser);
 void ToggleShowFullURLs(Browser* browser);

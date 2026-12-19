@@ -224,7 +224,6 @@ source_set("impl") {
     "//components/vector_icons",
     "//components/zoom",
     "//content/public/browser",
-    "//extensions/browser/api/feedback_private",
     "//extensions/common",
     "//media",
     "//media/capture/mojom:video_capture",

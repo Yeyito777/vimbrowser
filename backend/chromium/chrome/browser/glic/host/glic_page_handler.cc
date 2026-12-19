@@ -88,10 +88,6 @@
 #include "components/autofill/core/browser/integrators/actor/actor_form_filling_types.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/feature_engagement/public/event_constants.h"
-#include "components/feedback/content/content_tracing_manager.h"
-#include "components/feedback/feedback_data.h"
-#include "components/feedback/feedback_uploader.h"
-#include "components/feedback/system_logs/system_logs_fetcher.h"
 #include "components/metrics/metrics_service.h"
 #include "components/optimization_guide/content/browser/page_content_metadata_observer.h"
 #include "components/optimization_guide/core/model_quality/model_quality_util.h"
@@ -125,9 +121,6 @@
 #include "ui/gfx/geometry/size.h"
 #include "ui/views/widget/widget.h"
 
-#include "chrome/browser/feedback/feedback_uploader_chrome.h"
-#include "chrome/browser/feedback/feedback_uploader_factory_chrome.h"
-#include "chrome/browser/feedback/system_logs/chrome_system_logs_fetcher.h"
 #include "chrome/browser/glic/glic_hotkey.h"
 #include "chrome/browser/glic/host/context/glic_focused_browser_manager.h"
 #include "chrome/browser/ui/browser.h"
@@ -537,60 +530,11 @@ class JournalHandler {
 
   void Stop() { journal_serializer_.reset(); }
 
-  void RecordFeedback(bool positive, const std::string& reason) {
-    if (base::FeatureList::IsEnabled(features::kGlicRecordActorJournal) &&
-        !positive) {
-      SendResponseFeedback(reason);
-    }
-  }
+  // vimbrowser: Chrome feedback reports are not built; negative feedback is
+  // not uploaded.
+  void RecordFeedback(bool positive, const std::string& reason) {}
 
  private:
-  void SendResponseFeedback(const std::string& reason) {
-// NEEDS_ANDROID_IMPL: FeedbackUploaderFactoryChrome
-    base::WeakPtr<feedback::FeedbackUploader> uploader =
-        feedback::FeedbackUploaderFactoryChrome::GetForBrowserContext(
-            actor_keyed_service_->GetProfile())
-            ->AsWeakPtr();
-    scoped_refptr<::feedback::FeedbackData> feedback_data =
-        base::MakeRefCounted<feedback::FeedbackData>(
-            std::move(uploader), ContentTracingManager::Get());
-    auto journal = GetSnapshot(false);
-
-    // TODO(b/430054430): Fetch and include system data to the feedback.
-    feedback_data->set_description(
-        reason + " - " + base::Uuid::GenerateRandomV4().AsLowercaseString());
-    feedback_data->set_product_id(
-        features::kGlicRecordActorJournalFeedbackProductId.Get());
-    feedback_data->set_category_tag(
-        features::kGlicRecordActorJournalFeedbackCategoryTag.Get());
-    feedback_data->set_is_offensive_or_unsafe(false);
-    feedback_data->AddFile("actor-journal", journal);
-
-    signin::IdentityManager* identity_manager =
-        IdentityManagerFactory::GetForProfile(
-            actor_keyed_service_->GetProfile());
-    if (identity_manager &&
-        identity_manager->HasPrimaryAccount(signin::ConsentLevel::kSignin)) {
-      feedback_data->set_user_email(
-          identity_manager->GetPrimaryAccountInfo(signin::ConsentLevel::kSignin)
-              .email);
-    }
-
-    system_logs::BuildChromeSystemLogsFetcher(
-        actor_keyed_service_->GetProfile(), /*scrub_data=*/false)
-        ->Fetch(base::BindOnce(
-            [](scoped_refptr<::feedback::FeedbackData> feedback_data,
-               std::unique_ptr<system_logs::SystemLogsResponse>
-                   system_logs_response) {
-              if (system_logs_response) {
-                feedback_data->AddLogs(*system_logs_response);
-              }
-              feedback_data->CompressSystemInfo();
-              feedback_data->OnFeedbackPageDataComplete();
-            },
-            std::move(feedback_data)));
-  }
-
   void FileInitDone(bool success) {
     if (!success) {
       file_journal_serializer_.reset();

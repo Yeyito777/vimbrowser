@@ -269,8 +269,6 @@ source_set("impl") {
     "//components/autofill/core/browser/integrators/actor:actor_form_filling_types",
     "//components/favicon/content",
     "//components/feature_engagement/public:feature_constants",
-    "//components/feedback",
-    "//components/feedback/content",
     "//components/language/core/common",
     "//components/metrics",
     "//components/metrics_services_manager",
