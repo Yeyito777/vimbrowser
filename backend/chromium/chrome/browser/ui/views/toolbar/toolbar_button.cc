@@ -26,7 +26,6 @@
 #include "chrome/browser/ui/views/chrome_layout_provider.h"
 #include "chrome/browser/ui/views/chrome_typography.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_ink_drop_util.h"
-#include "components/user_education/common/user_education_class_properties.h"
 #include "third_party/skia/include/core/SkPath.h"
 #include "third_party/skia/include/core/SkRRect.h"
 #include "ui/accessibility/ax_enums.mojom.h"
@@ -543,24 +542,7 @@ std::u16string ToolbarButton::GetAlternativeAccessibleName() const {
 
 void ToolbarButton::AfterPropertyChange(const void* key, int64_t old_value) {
   View::AfterPropertyChange(key, old_value);
-  if (key == user_education::kHasInProductHelpPromoKey) {
-    has_in_product_help_promo_ =
-        GetProperty(user_education::kHasInProductHelpPromoKey);
-
-    // Suppress tooltip when IPH is showing.
-    // TODO(crbug.com/40258442): Investigate if we should suppress tooltip for
-    // all Buttons rather than just ToolbarButtons when IPH is on.
-    if (has_in_product_help_promo_) {
-      suppressed_tooltip_text_ = GetTooltipText();
-      SetTooltipText(std::u16string());
-    } else {
-      if (GetTooltipText().empty()) {
-        SetTooltipText(suppressed_tooltip_text_);
-      }
-      suppressed_tooltip_text_ = std::u16string();
-    }
-    UpdateIcon();
-  }
+  // vimbrowser: no in-product-help promos (user_education is gone).
 }
 
 bool ToolbarButton::ShouldShowMenu() {

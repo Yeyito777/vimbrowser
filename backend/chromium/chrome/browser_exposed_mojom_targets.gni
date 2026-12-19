@@ -25,7 +25,6 @@ browser_exposed_mojom_targets = [
   "//chrome/browser/ui/webui/app_service_internals:mojo_bindings",
   "//chrome/browser/ui/webui/downloads:mojo_bindings",
   "//chrome/browser/ui/webui/infobar_internals:mojo_bindings",
-  "//chrome/browser/ui/webui/user_education_internals:mojo_bindings",
   "//chrome/browser/ui/webui/location_internals:mojo_bindings",
   "//chrome/browser/ui/webui/omnibox_popup/mojom:mojom",
   "//chrome/browser/ui/webui/password_manager:mojo_bindings",

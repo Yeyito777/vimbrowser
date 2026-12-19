@@ -28,7 +28,6 @@
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_ink_drop_util.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/user_education/common/user_education_class_properties.h"
 #include "components/vector_icons/vector_icons.h"
 #include "ui/aura/window.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -530,10 +529,7 @@ void WebUITabCounterButton::UpdateColors() {
 
   const SkColor normal_text_color =
       color_provider->GetColor(kColorToolbarButtonIcon);
-  const SkColor current_text_color =
-      GetProperty(user_education::kHasInProductHelpPromoKey)
-          ? color_provider->GetColor(kColorToolbarFeaturePromoHighlight)
-          : normal_text_color;
+  const SkColor current_text_color = normal_text_color;
 
   appearing_label_->SetEnabledColor(current_text_color);
   disappearing_label_->SetEnabledColor(current_text_color);
@@ -608,10 +604,6 @@ void WebUITabCounterButton::AddedToWidget() {
 void WebUITabCounterButton::AfterPropertyChange(const void* key,
                                                 int64_t old_value) {
   View::AfterPropertyChange(key, old_value);
-  if (key != user_education::kHasInProductHelpPromoKey) {
-    return;
-  }
-  UpdateColors();
 }
 
 void WebUITabCounterButton::AddLayerToRegion(ui::Layer* new_layer,

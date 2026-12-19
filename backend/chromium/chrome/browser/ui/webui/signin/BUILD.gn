@@ -220,7 +220,6 @@ source_set("profile") {
     "//chrome/browser/ui/browser_window",
     "//chrome/common",
     "//components/signin/public/identity_manager",
-    "//components/user_education/webui",
     "//content/public/browser",
     "//google_apis",
     "//mojo/public/cpp/bindings",

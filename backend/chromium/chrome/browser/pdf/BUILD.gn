@@ -39,7 +39,6 @@ source_set("pdf") {
     "//components/pdf/browser:interceptors",
     "//components/pdf/common:util",
     "//components/prefs",
-    "//components/user_education/webui",
     "//components/zoom",
     "//extensions/browser",
     "//extensions/common:common_constants",

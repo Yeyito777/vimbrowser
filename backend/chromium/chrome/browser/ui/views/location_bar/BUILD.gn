@@ -27,7 +27,6 @@ source_set("location_bar") {
       "omnibox_chip_theme.h",
       "omnibox_popup_file_selector.h",
       "selected_keyword_view.h",
-      "star_view.h",
       "webui_location_bar.h",
       "zoom_bubble_coordinator.h",
       "zoom_bubble_view.h",
@@ -99,7 +98,6 @@ source_set("impl") {
       "//chrome/browser/ui/search",
       "//chrome/browser/ui/tabs:tabs_public",
       "//chrome/browser/ui/tabs/saved_tab_groups",
-      "//chrome/browser/ui/user_education",
       "//chrome/browser/ui/views/frame:toolbar_button_provider",
       "//chrome/browser/ui/views/interaction",
       "//chrome/browser/ui/views/page_action",
@@ -128,7 +126,6 @@ source_set("impl") {
       "//components/security_state/content",
       "//components/security_state/core",
       "//components/strings:components_strings",
-      "//components/user_education/common",
       "//components/zoom",
       "//extensions:extensions_browser_resources",
       "//third_party/blink/public/common",
@@ -166,7 +163,6 @@ source_set("icon_label_bubble") {
       "//chrome/browser/ui:layout_constants",
       "//chrome/browser/ui/omnibox",
       "//components/omnibox/common",
-      "//components/user_education/common",
       "//ui/gfx",
     ]
   }

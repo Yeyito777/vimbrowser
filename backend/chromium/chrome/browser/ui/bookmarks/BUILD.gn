@@ -79,7 +79,6 @@ source_set("impl") {
     "//components/search",
     "//components/sync_preferences",
     "//components/undo",
-    "//components/user_education/common",
     "//components/user_prefs",
   ]
 

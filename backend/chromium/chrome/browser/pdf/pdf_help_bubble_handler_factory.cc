@@ -9,9 +9,7 @@
 #include <vector>
 
 #include "base/features.h"
-#include "base/functional/bind.h"
 #include "chrome/browser/ui/browser_element_identifiers.h"
-#include "components/user_education/webui/help_bubble_handler.h"
 #include "content/public/browser/document_service.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
@@ -60,16 +58,8 @@ PdfHelpBubbleHandlerFactory::~PdfHelpBubbleHandlerFactory() = default;
 void PdfHelpBubbleHandlerFactory::CreateHelpBubbleHandler(
     mojo::PendingRemote<help_bubble::mojom::HelpBubbleClient> client,
     mojo::PendingReceiver<help_bubble::mojom::HelpBubbleHandler> handler) {
-  // Normally, `WebUIController` implements `HelpBubbleHandlerFactory`. However,
-  // the PDF Viewer does not have a `WebUIController`, so this class uses a
-  // custom `HelpBubbleHandler::GetWebContentsCallback` instead.
-  auto pdf_get_web_contents_callback = base::BindRepeating(
-      [](content::WebContents* web_contents) { return web_contents; },
-      content::WebContents::FromRenderFrameHost(&render_frame_host()));
-  help_bubble_handler_ = std::make_unique<user_education::HelpBubbleHandler>(
-      std::move(handler), std::move(client),
-      std::move(pdf_get_web_contents_callback), this,
-      std::vector<ui::ElementIdentifier>{kPdfInkSignaturesDrawElementId});
+  // vimbrowser: help bubbles are gone (user_education). Keep the factory bound
+  // so the PDF viewer's request is not a bad message, and drop both pipes.
 }
 
 }  // namespace pdf

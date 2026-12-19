@@ -6,7 +6,6 @@
 
 #include <memory>
 
-#include "chrome/browser/ui/user_education/browser_user_education_interface.h"
 #include "components/feature_engagement/public/feature_constants.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
@@ -19,12 +18,7 @@ namespace {
 void OnGetExistingSelectorsComplete(
     base::WeakPtr<content::WebContents> web_contents,
     const std::vector<std::string>& selectors) {
-  if (web_contents && selectors.size() > 0) {
-    BrowserUserEducationInterface::MaybeGetForWebContentsInTab(
-        web_contents.get())
-        ->MaybeShowFeaturePromo(
-            feature_engagement::kIPHDesktopSharedHighlightingFeature);
-  }
+  // vimbrowser: no in-product help (user_education is gone).
 }
 
 }  // namespace

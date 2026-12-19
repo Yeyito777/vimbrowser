@@ -18,7 +18,6 @@ source_set("shared_highlighting") {
   ]
 
   deps = [
-    "//chrome/browser/ui/user_education",
     "//components/feature_engagement/public:feature_constants",
     "//services/service_manager/public/cpp",
   ]

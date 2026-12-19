@@ -227,7 +227,6 @@
 #include "chrome/browser/media/router/media_router_feature.h"
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/web_applications/preinstalled_app_install_features.h"
-#include "components/user_education/common/user_education_features.h"  // nogncheck
 
 #include "components/variations/net/variations_command_line.h"
 
@@ -2707,17 +2706,6 @@ const FeatureEntry::FeatureVariation
          nullptr},
         {"Search this page with Google Lens", kLensOverlayEntrypointLabelAlt3,
          nullptr},
-};
-
-const FeatureEntry::FeatureParam kEnableNtpBrowserPromosVariationSimple[] = {
-    {"promo-type", "simple"}};
-
-const FeatureEntry::FeatureParam kEnableNtpBrowserPromosVariationSetupList[] = {
-    {"promo-type", "setuplist"}};
-
-const FeatureEntry::FeatureVariation kEnableNtpBrowserPromosVariations[] = {
-    {"Single-promo", kEnableNtpBrowserPromosVariationSimple},
-    {"Setup List", kEnableNtpBrowserPromosVariationSetupList},
 };
 
 // LINT.IfChange(DataSharingVersioningChoices)
@@ -6395,14 +6383,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kLensOverlayPermissionBubbleAltDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(lens::features::kLensOverlayPermissionBubbleAlt)},
 
-
-    {"enable-ntp-browser-promos",
-     flag_descriptions::kEnableNtpBrowserPromosName,
-     flag_descriptions::kEnableNtpBrowserPromosDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         user_education::features::kEnableNtpBrowserPromos,
-         kEnableNtpBrowserPromosVariations,
-         "EnableNtpBrowserPromos")},
 
     {"enable-devtools-deep-link-via-extensibility-api",
      flag_descriptions::kEnableDevtoolsDeepLinkViaExtensibilityApiName,

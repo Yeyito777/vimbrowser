@@ -11,9 +11,7 @@
 #include "ui/base/interaction/element_identifier.h"
 #include "ui/webui/resources/cr_components/help_bubble/help_bubble.mojom.h"
 
-namespace user_education {
-class HelpBubbleHandler;
-}
+
 
 namespace pdf {
 
@@ -47,7 +45,6 @@ class PdfHelpBubbleHandlerFactory
   PdfHelpBubbleHandlerFactory(content::RenderFrameHost* render_frame_host,
                               HelpFactoryPendingReceiver receiver);
 
-  std::unique_ptr<user_education::HelpBubbleHandler> help_bubble_handler_;
 };
 
 }  // namespace pdf

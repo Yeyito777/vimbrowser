@@ -329,7 +329,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/ui/views/side_panel",
     "//chrome/browser/ui/waap",
     "//chrome/browser/ui/webui/signin",
-    "//chrome/browser/user_education",
   ]
 
   deps += [ ":profile_util" ]

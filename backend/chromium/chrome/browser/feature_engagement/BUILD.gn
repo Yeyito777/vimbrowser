@@ -23,8 +23,6 @@ source_set("impl") {
     "//content/public/browser",
   ]
 
-  deps += [ "//chrome/browser/user_education" ]
-
   public_deps = [
     "//chrome/browser/profiles",
     "//components/feature_engagement/public",

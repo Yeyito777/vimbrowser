@@ -67,7 +67,6 @@
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
 #include "chrome/browser/ui/thumbnails/thumbnail_tab_helper.h"
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/ui/user_education/browser_user_education_interface.h"
 #include "chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h"
 #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_metrics.h"
 #include "chrome/browser/ui/web_applications/web_app_dialog_utils.h"
@@ -3866,19 +3865,7 @@ TabStripSelectionChange TabStripModel::SetSelection(
         }
       }
 
-      if (base::FeatureList::IsEnabled(media::kEnableTabMuting)) {
-        // Show the in-product help dialog pointing users to the tab mute button
-        // if the user backgrounds an audible tab.
-        if (selection.old_contents &&
-            selection.old_contents->IsCurrentlyAudible()) {
-          if (auto* const user_ed =
-                  BrowserUserEducationInterface::MaybeGetForWebContentsInTab(
-                      selection.old_contents)) {
-            user_ed->MaybeShowFeaturePromo(
-                feature_engagement::kIPHTabAudioMutingFeature);
-          }
-        }
-      }
+      // vimbrowser: no in-product help for tab muting.
     }
 
     TabStripModelChange change;

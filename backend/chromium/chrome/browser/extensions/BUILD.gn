@@ -439,7 +439,6 @@ source_set("extensions") {
     "//components/app_icon_loader",
   ]
   deps += [
-    "//chrome/browser/ui/user_education",
     "//chrome/browser/ui/web_applications:launch_utils",
   ]
 

@@ -127,9 +127,6 @@
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/user_education/browser_user_education_interface.h"
-#include "chrome/browser/user_education/user_education_service.h"
-#include "chrome/browser/user_education/user_education_service_factory.h"
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "chrome/browser/extensions/extension_management.h"
@@ -2237,27 +2234,7 @@ void DevToolsUIBindings::RecordUserMetricsAction(const std::string& name) {
 }
 
 void DevToolsUIBindings::RecordNewBadgeUsage(const std::string& feature_name) {
-
-  auto* user_education_service =
-      UserEducationServiceFactory::GetForBrowserContext(profile_);
-  if (!user_education_service ||
-      !user_education_service->new_badge_registry()) {
-    return;
-  }
-
-  const base::Feature* feature_to_register = nullptr;
-  for (const auto& [feature, spec] :
-       user_education_service->new_badge_registry()->feature_data()) {
-    if (feature_name == feature->name) {
-      feature_to_register = feature;
-      break;
-    }
-  }
-
-  if (feature_to_register) {
-    UserEducationService::MaybeNotifyNewBadgeFeatureUsed(
-        web_contents()->GetBrowserContext(), *feature_to_register);
-  }
+  // vimbrowser: no "new" badges (user_education is gone).
 }
 
 // static

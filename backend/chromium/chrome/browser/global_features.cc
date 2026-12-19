@@ -29,8 +29,6 @@
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 // This causes a gn error on Android builds, because gn does not understand
 // buildflags, so we include it only on platforms where it is used.
-#include "components/user_education/common/user_education_features.h"  // nogncheck
-#include "components/user_education/webui/whats_new_registry.h"  // nogncheck
 #endif
 
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
@@ -146,14 +144,6 @@ std::unique_ptr<system_permission_settings::PlatformHandle>
 GlobalFeatures::CreateSystemPermissionsPlatformHandle() {
   return system_permission_settings::PlatformHandle::Create();
 }
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-std::unique_ptr<whats_new::WhatsNewRegistry>
-GlobalFeatures::CreateWhatsNewRegistry() {
-  // vimbrowser: no What's New page.
-  return nullptr;
-}
-#endif
 
 // static
 ui::UserDataFactoryWithOwner<BrowserProcess>&

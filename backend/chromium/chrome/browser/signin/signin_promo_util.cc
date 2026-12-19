@@ -51,7 +51,6 @@
 #include "components/sync/base/user_selectable_type.h"
 #include "components/sync/service/sync_service.h"
 #include "components/sync/service/sync_user_settings.h"
-#include "components/user_education/common/user_education_features.h"
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
 namespace signin {
@@ -59,6 +58,10 @@ namespace signin {
 namespace {
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
+// vimbrowser: the user_education new-badge defaults (show 10 times, stop
+// after 2 uses), inlined now that user_education is gone.
+constexpr int kAvatarPromoMaxShowCount = 10;
+constexpr int kAvatarPromoMaxUsedCount = 2;
 
 using signin::SignInPromoType;
 using signin_util::SignedInState;
@@ -813,7 +816,7 @@ void RecordAvatarButtonPromoAcceptedAtPromoShownCount(
       base::StrCat({kAvatarPillPromoAcceptedAtShownCountBaseHistogram,
                     promo_type_suffix}),
       promo_shown_count,
-      /*exclusive_max=*/user_education::features::GetNewBadgeShowCount() + 1);
+      /*exclusive_max=*/kAvatarPromoMaxShowCount + 1);
 }
 
 void ComputeProfileMenuAvatarButtonPromoInfo(
@@ -860,8 +863,8 @@ AvatarButtonPromoManager::AvatarButtonPromoManager(
     : AvatarButtonPromoManager(
           identity_manager,
           pref_service,
-          user_education::features::GetNewBadgeShowCount(),
-          user_education::features::GetNewBadgeFeatureUsedCount()) {}
+          kAvatarPromoMaxShowCount,
+          kAvatarPromoMaxUsedCount) {}
 
 AvatarButtonPromoManager::AvatarButtonPromoManager(
     signin::IdentityManager* identity_manager,

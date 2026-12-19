@@ -226,7 +226,6 @@
 #include "chrome/browser/ui/webui/new_tab_page/ntp_pref_names.h"
 #include "chrome/browser/ui/webui/tab_search/tab_search_prefs.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
-#include "chrome/browser/user_education/browser_user_education_storage_service.h"
 #include "components/headless/policy/headless_mode_prefs.h"
 #include "components/lens/lens_overlay_permission_utils.h"
 #include "components/live_caption/pref_names.h"
@@ -1153,7 +1152,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 
   UnifiedAutoplayConfig::RegisterProfilePrefs(registry);
 
-  BrowserUserEducationStorageService::RegisterProfilePrefs(registry);
   // vimbrowser: LiveCaptionController is not built; keep its prefs registered
   // (settings, policy and the picture-in-picture window still read them).
   registry->RegisterBooleanPref(

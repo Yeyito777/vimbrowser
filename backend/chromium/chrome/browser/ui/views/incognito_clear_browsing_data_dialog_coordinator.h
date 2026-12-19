@@ -9,7 +9,6 @@
 #include "chrome/browser/ui/incognito_clear_browsing_data_dialog_interface.h"
 #include "ui/views/view_tracker.h"
 
-class BrowserUserEducationInterface;
 class IncognitoClearBrowsingDataDialog;
 class Profile;
 

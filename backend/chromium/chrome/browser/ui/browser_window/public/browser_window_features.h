@@ -23,7 +23,6 @@ class BrowserContentSettingBubbleModelDelegate;
 class BrowserElements;
 class BrowserLiveTabContext;
 class BrowserLocationBarModelDelegate;
-class BrowserUserEducationInterface;
 class BrowserView;
 class BrowserWindowInterface;
 class CallToActionLock;

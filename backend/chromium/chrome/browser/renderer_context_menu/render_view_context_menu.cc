@@ -92,10 +92,7 @@
 #include "chrome/browser/ui/tabs/split_tab_metrics.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/ui/user_education/browser_user_education_interface.h"
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"
-#include "chrome/browser/user_education/user_education_service.h"
-#include "chrome/browser/user_education/user_education_service_factory.h"
 #include "chrome/browser/web_applications/mojom/user_display_mode.mojom.h"
 #include "chrome/browser/web_applications/web_app_helpers.h"
 #include "chrome/browser/web_applications/web_app_icon_manager.h"
@@ -877,21 +874,7 @@ void RenderViewContextMenu::IssuePreconnectionToUrl(
 
 ui::IsNewFeatureAtValue RenderViewContextMenu::GetIsNewFeatureAtValue(
     const std::string& feature_name) const {
-  Profile* profile = Profile::FromBrowserContext(browser_context_);
-  UserEducationService* user_education_service =
-      UserEducationServiceFactory::GetForBrowserContext(profile);
-  if (!user_education_service ||
-      !user_education_service->new_badge_registry()) {
-    return ui::IsNewFeatureAtValue();
-  }
-  auto& feature_data =
-      user_education_service->new_badge_registry()->feature_data();
-  for (const auto& [feature, spec] : feature_data) {
-    if (feature_name == feature->name) {
-      return UserEducationService::MaybeShowNewBadge(browser_context_,
-                                                     *feature);
-    }
-  }
+  // vimbrowser: no "new" badges (user_education is gone).
   return ui::IsNewFeatureAtValue();
 }
 
@@ -1403,10 +1386,6 @@ void RenderViewContextMenu::AppendLinkItems() {
             menu_model_
                 .GetIndexOfCommandId(IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW)
                 .value();
-        menu_model_.SetIsNewFeatureAt(
-            command_index,
-            UserEducationService::MaybeShowNewBadge(
-                GetBrowserContext(), features::kSideBySideLinkMenuNewBadge));
         menu_model_.SetElementIdentifierAt(command_index,
                                            kOpenLinkInSplitMenuItem);
       }
@@ -3544,8 +3523,6 @@ void RenderViewContextMenu::ExecRegionSearch(
       IsLensOptionEnteredThroughKeyboard(event_flags) &&
       !lens::features::IsLensOverlayKeyboardSelectionEnabled();
   if (lens_overlay_for_region_search_enabled) {
-    UserEducationService::MaybeNotifyNewBadgeFeatureUsed(
-        GetBrowserContext(), lens::features::kLensOverlay);
     if (!use_keyboard_accessibility_fallback) {
       lens::RecordAmbientSearchQuery(
           lens::AmbientSearchEntryPoint::

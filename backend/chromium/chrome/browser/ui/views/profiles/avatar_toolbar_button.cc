@@ -56,7 +56,6 @@
 #include "components/signin/public/base/signin_switches.h"
 #include "components/signin/public/identity_manager/tribool.h"
 #include "components/sync/base/features.h"
-#include "components/user_education/common/user_education_class_properties.h"
 #include "content/public/common/url_utils.h"
 #include "google_apis/gaia/gaia_id.h"
 #include "third_party/skia/include/core/SkColor.h"
