@@ -226,6 +226,10 @@ safe_browsing_mode=0
 # WebNN (off by default) loses its TFLite backend.
 build_with_tflite_lib=false
 webnn_use_tflite=false
+# debloat3 features: no enterprise watermarking or screenshot protection
+# (both are driven only by cloud-managed data-protection policies).
+enterprise_watermark=false
+enterprise_screenshot_protection=false
 EOF
 
 if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then

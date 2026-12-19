@@ -875,7 +875,6 @@ static_library("ui") {
     # No reason for this dependencies be out of alphabetical order.
     "//chrome/browser/content_extraction",
     "//chrome/browser/download",
-    "//chrome/browser/enterprise/watermark:watermark_view_lib",
     "//chrome/browser/feedback:feedback_enum",
     "//chrome/browser/headless:command_processor",
     "//chrome/browser/hid",

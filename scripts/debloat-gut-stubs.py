@@ -86,6 +86,12 @@ POST = {
     ('#include "chrome/browser/task_manager/web_contents_tags.h"\n', ''),
     # No Chrome Sync sessions router.
     ('#include "chrome/browser/sync/sessions/sync_sessions_router_tab_helper.h"\n#include "chrome/browser/sync/sessions/sync_sessions_web_contents_router_factory.h"\n', ''),
+    ('#include "chrome/browser/enterprise/data_protection/data_protection_navigation_controller.h"\n', ''),
+],
+'chrome/browser/ui/views/frame/browser_view.cc': [
+    ('#include "chrome/browser/enterprise/data_protection/data_protection_navigation_observer.h"\n'
+     '#include "chrome/browser/enterprise/watermark/settings.h"\n'
+     '#include "chrome/browser/enterprise/watermark/watermark_view.h"\n', ''),
 ],
 'chrome/browser/ui/browser_window/internal/browser_window_features.cc': [
     ('#include "chrome/browser/enterprise/data_protection/data_protection_ui_controller.h"\n', ''),

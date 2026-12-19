@@ -111,11 +111,6 @@ group("resources") {
 
   # vimbrowser: the certificate viewer is always built (see chrome/browser/ui).
   public_deps += [ "certificate_viewer:resources" ]
-
-
-  if (enterprise_watermark) {
-    public_deps += [ "watermark:resources" ]
-  }
 }
 
 if (enable_webui_generate_code_cache) {

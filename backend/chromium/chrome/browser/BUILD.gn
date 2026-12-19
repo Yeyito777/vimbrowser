@@ -1595,7 +1595,6 @@ static_library("browser") {
     "//components/enterprise/common/proto:connectors_proto",
     "//components/enterprise/common/proto:extensions_workflow_events_proto",
     "//components/enterprise/content",
-    "//components/enterprise/data_protection",
     "//components/enterprise/device_trust",
     "//components/enterprise/encryption/cache",
     "//components/enterprise/obfuscation/core:enterprise_obfuscation",
@@ -2012,15 +2011,6 @@ static_library("browser") {
     "download/offline_item_model_manager_factory.h",
     "enterprise/data_protection/data_protection_features.cc",
     "enterprise/data_protection/data_protection_features.h",
-    "enterprise/data_protection/data_protection_navigation_controller.cc",
-    "enterprise/data_protection/data_protection_navigation_controller.h",
-    "enterprise/data_protection/data_protection_navigation_observer.cc",
-    "enterprise/data_protection/data_protection_navigation_observer.h",
-    "enterprise/data_protection/data_protection_page_user_data.cc",
-    "enterprise/data_protection/data_protection_page_user_data.h",
-    "enterprise/data_protection/data_protection_ui_controller.h",
-    "enterprise/data_protection/data_protection_url_lookup_service_factory.cc",
-    "enterprise/data_protection/data_protection_url_lookup_service_factory.h",
     "enterprise/reporting/browser_report_generator_desktop.cc",
     "enterprise/reporting/browser_report_generator_desktop.h",
     "enterprise/reporting/extension_info.cc",
@@ -2938,18 +2928,6 @@ static_library("browser") {
   if (is_mac || is_win || is_chromeos) {
   }
 
-  if (enterprise_watermark) {
-    sources += [
-      "enterprise/watermark/settings.cc",
-      "enterprise/watermark/settings.h",
-    ]
-    deps += [
-      "//chrome/browser/enterprise/watermark:watermark_view_lib",
-      "//components/enterprise/watermarking",
-      "//components/enterprise/watermarking/content",
-    ]
-  }
-
   if (enterprise_data_controls) {
     sources += [
       "//chrome/browser/enterprise/data_controls/chrome_clipboard_context.cc",
@@ -3428,8 +3406,6 @@ static_library("browser") {
 
   if (enterprise_content_analysis) {
     sources += [
-      "enterprise/data_protection/print_utils.cc",
-      "enterprise/data_protection/print_utils.h",
     ]
   }
 

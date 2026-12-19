@@ -91,11 +91,6 @@ source_set("configs") {
     ]
   }
 
-  if (enterprise_watermark) {
-    deps += [
-      "//chrome/browser/enterprise/watermark:watermark_view_lib",
-    ]
-  }
 
   if (enable_dice_support) {
     deps += [ "//chrome/browser/ui/webui/signin/signout_confirmation" ]
