@@ -26,34 +26,3 @@ source_set("device_notifications") {
   ]
 }
 
-source_set("impl") {
-  sources = []
-  deps = [ ":device_notifications" ]
-
-  sources += [
-    "device_connection_tracker.cc",
-    "device_system_tray_icon.cc",
-  ]
-
-  deps += [
-    "//chrome/browser/notifications:system_notification_helper",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/ui",
-    "//content/public/browser",
-    "//url",
-  ]
-
-  sources += [ "device_status_icon_renderer.cc" ]
-  deps += [
-    "//base:i18n",
-    "//chrome/app:branded_strings",
-    "//chrome/app:command_ids",
-    "//chrome/app:generated_resources",
-    "//chrome/browser:browser_process",
-    "//ui/base",
-    "//ui/gfx",
-    "//ui/gfx:color_utils",
-  ]
-
-  public_deps = [ "//chrome/browser:browser_public_dependencies" ]
-}

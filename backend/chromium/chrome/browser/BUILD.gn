@@ -1153,7 +1153,6 @@ static_library("browser") {
     "//chrome/browser/browsing_data:constants",
     "//chrome/browser/btm",
     "//chrome/browser/btm:impl",
-    "//chrome/browser/chooser_controller",
     "//chrome/browser/client_hints",
     "//chrome/browser/collaboration",
     "//chrome/browser/collaboration/messaging",
@@ -1423,7 +1422,6 @@ static_library("browser") {
     "//components/contextual_search:public",
     "//components/contextual_search/internal",
     "//components/contextual_tasks/public:feature_list",
-    "//components/continuous_search/browser",
     "//components/cookie_config",
     "//components/country_codes",
     "//components/crash/core/browser",
@@ -1579,7 +1577,6 @@ static_library("browser") {
     "//components/safe_browsing/core/browser/realtime:policy_engine",
     "//components/safe_browsing/core/browser/realtime:url_lookup_service",
     "//components/safe_browsing/core/browser/realtime:url_lookup_service_base",
-    "//components/safe_browsing/core/browser/sync",
     "//components/safe_browsing/core/common",
     "//components/safe_browsing/core/common:safe_browsing_policy_handler",
     "//components/safe_browsing/core/common/hashprefix_realtime:hash_realtime_utils",
@@ -1975,7 +1972,6 @@ static_library("browser") {
     "//chrome/browser/device_api:impl",
     "//chrome/browser/device_identity",
     "//chrome/browser/device_notifications",
-    "//chrome/browser/device_notifications:impl",
     "//chrome/browser/feedback:feedback_enum",
     "//chrome/browser/icon_transcoder",
     "//chrome/browser/image_editor:image_editor_component_util",
@@ -2247,7 +2243,6 @@ static_library("browser") {
 
     # TODO(crbug.com/353332589): Remove this circular dependency when c/b/profiles/profile_manager.h
     # gets componentized.
-    "//chrome/browser/device_notifications:impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependency when:
     # - c/b/taskbar/taskbar_decorator_win.h

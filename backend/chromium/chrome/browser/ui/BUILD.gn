@@ -298,7 +298,6 @@ static_library("ui") {
     "//chrome/browser/ui/webui/about:impl",
     "//chrome/browser/ui/zoom",
     "//chrome/browser/vr",
-    "//chrome/browser/webnn",
     "//chrome/common",
     "//chrome/common/net",
     "//chrome/common/search:mojo_bindings",
