@@ -55,7 +55,9 @@ async function imageLoads() {
     image.onerror = () => resolve(false);
   });
   image.src = '/pixel.svg?' + performance.now();
-  return loaded;
+  // Content settings can suppress an image request without firing onerror.
+  return Promise.race([loaded, new Promise(resolve =>
+      setTimeout(() => resolve(false), 1000))]);
 }
 async function check() {
   if (await imageLoads() === CHECK_POLICY) throw Error('unexpected initial image policy');
@@ -125,6 +127,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = body.replace('CHECK_POLICY', json.dumps(bool(self.server.policy)))
             mime = 'text/html'
         elif self.path.startswith('/pixel.svg?'):
+            self.server.image_requests += 1
             body = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
             mime = 'image/svg+xml'
         elif self.path in ('/worker.js', '/service.js'):
@@ -143,6 +146,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path == '/unblock' and self.server.policy:
+            if self.server.image_requests or not self.server.policy.exists():
+                self.send_error(409, 'Image request reached server under policy')
+                return
             self.server.policy.unlink()
             self.send_response(204)
             self.end_headers()
@@ -165,7 +171,11 @@ def validate(data):
         if (result['exposed'] or not result['secure'] or not result.get('brands')
                 or result['ua'] != headers['user-agent'] or 'Chrome/' not in result['ua']
                 or result['lang'] != result['languages'][0]
-                or not headers['accept-language'] or not headers['sec-ch-ua']
+                or not headers['accept-language']
+                # The desktop baseline sends Sec-CH-UA on window requests.
+                # Worker fetches expose UAData but omit the network header.
+                or ('sec-ch-ua' in headers) != (name == 'win')
+                or (name == 'win' and 'Chromium' not in headers['sec-ch-ua'])
                 or 'platform_probe=yes' not in headers['cookie']
                 or 'x-client-data' in headers):
             raise RuntimeError(f'{name} probe failed: {result}')
@@ -264,6 +274,7 @@ if __name__ == '__main__':
         if args.check_policy:
             release = build_policy_shell(args.build.resolve(), Path(tmp))
             server.policy = Path(profile) / 'policies/managed/test.json'
+        server.image_requests = 0
         server.results = queue.Queue()
         server.other = other
         other.requests = set()
