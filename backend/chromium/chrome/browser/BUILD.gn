@@ -2006,6 +2006,7 @@ static_library("browser") {
     "//components/sqlite_proto",
     "//components/startup_metric_utils",
     "//components/storage_monitor",
+    "//components/strike_database",
     "//components/strike_database:features",
     "//components/strings",
     "//components/subresource_filter/content/browser",

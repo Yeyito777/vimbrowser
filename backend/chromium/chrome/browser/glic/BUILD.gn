@@ -129,6 +129,7 @@ source_set("glic") {
 
   deps = [
     "//chrome/common",
+    "//components/keyed_service/content",
     "//components/skills/public:mojo_bindings",
     "//components/tabs:public",
     "//components/user_education/common",

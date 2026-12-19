@@ -457,6 +457,7 @@ source_set("impl") {
   }
 
   deps = [
+    "//components/security_interstitials/core",
     ":tab_group",
     ":tab_model",
     ":tab_strip",

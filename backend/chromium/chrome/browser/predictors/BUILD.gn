@@ -88,6 +88,7 @@ source_set("impl") {
   ]
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
   deps = [
+    "//services/metrics/public/cpp:ukm_builders",
     ":config",
     ":predictors",
     "lcp_critical_path_predictor:impl",
