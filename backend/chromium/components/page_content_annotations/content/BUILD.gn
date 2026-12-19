@@ -12,8 +12,6 @@ source_set("content") {
     "page_content_annotations_web_contents_observer.h",
     "page_content_extraction_service.cc",
     "page_content_extraction_service.h",
-    "page_content_screenshot_service.cc",
-    "page_content_screenshot_service.h",
     "page_context_fetcher.cc",
     "page_context_fetcher.h",
   ]
@@ -24,10 +22,6 @@ source_set("content") {
     "//components/feature_engagement/public",
     "//components/feature_engagement/public:feature_constants",
     "//components/optimization_guide/content/browser",
-    "//components/paint_preview/browser",
-    "//components/paint_preview/common",
-    "//components/paint_preview/common/mojom",
-    "//components/paint_preview/public",
     "//content/public/browser",
     "//skia",
     "//ui/gfx/geometry",
@@ -39,7 +33,6 @@ source_set("content") {
     "//components/optimization_guide/content/browser:page_context_eligibility",
     "//components/page_content_annotations/core",
     "//components/pdf/common:constants",
-    "//components/services/paint_preview_compositor/public/mojom",
     "//components/viz/common",
     "//pdf:buildflags",
   ]

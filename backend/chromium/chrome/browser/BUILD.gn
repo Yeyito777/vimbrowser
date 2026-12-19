@@ -586,8 +586,6 @@ static_library("browser") {
     "page_content_annotations/multi_source_page_context_fetcher.cc",
     "page_content_annotations/page_content_annotations_service_factory.cc",
     "page_content_annotations/page_content_extraction_service_factory.cc",
-    "page_content_annotations/page_content_screenshot_service_factory.cc",
-    "page_content_annotations/page_content_screenshot_service_factory.h",
     "page_image_service/image_service_factory.cc",
     "page_image_service/image_service_factory.h",
     "page_info/about_this_site_service_factory.cc",
@@ -2465,7 +2463,6 @@ static_library("browser") {
     "//chrome/app/theme:chrome_unscaled_resources_grit",
     "//chrome/app/vector_icons",
     "//chrome/browser/accessibility/tree_fixing:prefs",
-    "//chrome/browser/accessibility/tree_fixing:service",
     "//chrome/browser/apps/app_service",
     "//chrome/browser/apps/app_service/publishers",
     "//chrome/browser/apps/link_capturing",
@@ -3661,15 +3658,6 @@ static_library("browser") {
       # c/b/profiles/profile_manager.h gets componentized.
       "//chrome/browser/background:impl",
     ]
-  }
-
-  if (enable_paint_preview) {
-    deps += [ "//chrome/browser/paint_preview:services" ]
-
-    # Any circular includes must depend on the target
-    # "browser_public_dependencies".
-    allow_circular_includes_from +=
-        [ "//chrome/browser/paint_preview:services" ]
   }
 
   if (enterprise_content_analysis) {

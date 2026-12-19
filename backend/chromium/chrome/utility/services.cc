@@ -78,10 +78,6 @@
 #include "components/services/print_compositor/public/mojom/print_compositor.mojom.h"  // nogncheck
 #endif  // BUILDFLAG(ENABLE_PRINTING)
 
-#if BUILDFLAG(ENABLE_PAINT_PREVIEW)
-#include "components/services/paint_preview_compositor/paint_preview_compositor_collection_impl.h"
-#include "components/services/paint_preview_compositor/public/mojom/paint_preview_compositor.mojom.h"
-#endif
 
 
 
@@ -196,16 +192,6 @@ auto RunPrintingService(
 }
 #endif
 
-#if BUILDFLAG(ENABLE_PAINT_PREVIEW)
-auto RunPaintPreviewCompositor(
-    mojo::PendingReceiver<
-        paint_preview::mojom::PaintPreviewCompositorCollection> receiver) {
-  return std::make_unique<paint_preview::PaintPreviewCompositorCollectionImpl>(
-      std::move(receiver), /*initialize_environment=*/true,
-      content::UtilityThread::Get()->GetIOTaskRunner());
-}
-#endif  // BUILDFLAG(ENABLE_PAINT_PREVIEW)
-
 #if BUILDFLAG(ENABLE_OOP_PRINTING)
 auto RunPrintingSandboxedPrintBackendHost(
     mojo::PendingReceiver<printing::mojom::SandboxedPrintBackendHost>
@@ -294,9 +280,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
   services.Add(RunPrintCompositor);
 #endif
 
-#if BUILDFLAG(ENABLE_PAINT_PREVIEW)
-  services.Add(RunPaintPreviewCompositor);
-#endif
 
 
 }

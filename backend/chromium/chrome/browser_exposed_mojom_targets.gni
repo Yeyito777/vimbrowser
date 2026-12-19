@@ -142,7 +142,6 @@ browser_exposed_mojom_targets = [
   "//components/services/filesystem/public/mojom:mojom",
   "//components/services/font/public/mojom:mojom",
   "//components/services/heap_profiling/public/mojom:mojom",
-  "//components/services/paint_preview_compositor/public/mojom:mojom",
   "//components/services/patch/public/mojom:mojom",
   "//components/services/quarantine/public/mojom:mojom",
   "//components/services/storage/privileged/mojom:mojom_webui",

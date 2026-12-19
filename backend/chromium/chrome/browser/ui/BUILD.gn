@@ -1016,9 +1016,6 @@ static_library("ui") {
     "//components/network_session_configurator/common",
     "//components/omnibox/browser:mojo_bindings",
     "//components/page_load_metrics/browser",
-    "//components/paint_preview/browser",
-    "//components/paint_preview/common",
-    "//components/paint_preview/public",
     "//components/performance_manager:site_data_proto",
     "//components/policy/core/common:common_constants",
     "//components/private_ai",
@@ -1255,10 +1252,6 @@ static_library("ui") {
       "webui/devtools/devtools_ui_data_source.cc",
       "webui/devtools/devtools_ui_data_source.h",
     ]
-  }
-
-  if (enable_paint_preview) {
-    deps += [ "//components/paint_preview/browser" ]
   }
 
   if (enable_extensions) {

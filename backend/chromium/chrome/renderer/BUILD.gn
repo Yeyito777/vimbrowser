@@ -288,10 +288,6 @@ static_library("renderer") {
     deps += [ "//chrome/renderer/controlled_frame" ]
   }
 
-  if (enable_paint_preview) {
-    deps += [ "//components/paint_preview/renderer" ]
-  }
-
   if (enable_surface_embed) {
     deps += [
       "//components/surface_embed/common",

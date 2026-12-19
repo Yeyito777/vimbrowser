@@ -257,10 +257,6 @@
 #include "components/captive_portal/content/captive_portal_tab_helper.h"
 #endif
 
-#if BUILDFLAG(ENABLE_PAINT_PREVIEW)
-#include "components/paint_preview/browser/paint_preview_client.h"  // nogncheck
-#endif
-
 #if BUILDFLAG(IS_MAC)
 #include "ui/display/display.h"
 #include "ui/display/screen.h"

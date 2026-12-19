@@ -72,6 +72,14 @@ chrome/browser/ui/views/search_engine_choice/search_engine_choice_dialog_view.cc
 # Members dropped from the headers; vimbrowser has no BackToOpenerController
 # (a TabFeatures feature).
 POST = {
+'chrome/browser/ui/browser.cc': [
+    # No paint preview browser side (and ENABLE_PAINT_PREVIEW is off).
+    ('''#if BUILDFLAG(ENABLE_PAINT_PREVIEW)
+#include "components/paint_preview/browser/paint_preview_client.h"  // nogncheck
+#endif
+
+''', ''),
+],
 'chrome/browser/ui/tabs/tab_features.cc': [
     ('#include "chrome/browser/enterprise/reporting/saas_usage/saas_usage_navigation_observer.h"\n', ''),
     # No Task Manager.

@@ -218,9 +218,6 @@
 #include "printing/metafile_agent.h"  // nogncheck
 #endif
 
-#if BUILDFLAG(ENABLE_PAINT_PREVIEW)
-#include "components/paint_preview/renderer/paint_preview_recorder_impl.h"  // nogncheck
-#endif
 
 #if BUILDFLAG(ENABLE_SURFACE_EMBED)
 #include "components/surface_embed/common/features.h"
@@ -560,9 +557,6 @@ void ChromeContentRendererClient::RenderFrameCreated(
       render_frame, std::make_unique<ChromePrintRenderFrameHelperDelegate>());
 #endif
 
-#if BUILDFLAG(ENABLE_PAINT_PREVIEW)
-  new paint_preview::PaintPreviewRecorderImpl(render_frame);
-#endif
 
 
   TrustedVaultEncryptionKeysExtension::Create(render_frame);
