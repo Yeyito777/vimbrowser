@@ -296,8 +296,9 @@
     },
     {
       // Interest Group JS API/runtimeflag.
+      // vimbrowser: Privacy Sandbox web APIs are removed.
       name: "AdInterestGroupAPI",
-      status: "stable",
+      status: "test",
       origin_trial_feature_name: "AdInterestGroupAPI",
       implied_by: ["Fledge", "Parakeet"],
       public: true,
@@ -658,8 +659,9 @@
       status: "stable",
     },
     {
+      // vimbrowser: Privacy Sandbox web APIs are removed.
       name: "AttributionReporting",
-      status: "stable",
+      status: "test",
       base_feature: "none",
       public: true,
     },
@@ -2511,6 +2513,7 @@
       status: "stable",
     },
     {
+      // vimbrowser: Privacy Sandbox web APIs are removed.
       name: "FencedFrames",
       base_feature: "none",
       // This helps enable and expose the <fencedframe> element, but note that
@@ -2518,7 +2521,7 @@
       // the support of the browser process to fully enable the feature.
       // Enabling this runtime enabled feature alone has no effect.
       public: true,
-      status: "stable",
+      status: "test",
     },
     {
       name: "FencedFramesAPIChanges",
@@ -2721,8 +2724,9 @@
       status: "stable",
     },
     {
+      // vimbrowser: Privacy Sandbox web APIs are removed.
       name: "Fledge",
-      status: "stable",
+      status: "test",
       base_feature: "none",
       public: true,
     },
@@ -2732,11 +2736,12 @@
       status: "test",
     },
     {
+      // vimbrowser: Privacy Sandbox web APIs are removed.
       name: "FledgeBiddingAndAuctionServerAPI",
       origin_trial_feature_name: "FledgeBiddingAndAuctionServer",
       origin_trial_allows_third_party: true,
       base_feature: "none",
-      status: "stable",
+      status: "test",
     },
     {
       name: "FledgeBiddingAndAuctionServerAPIMultiSeller",
@@ -4364,8 +4369,9 @@
       base_feature: "none",
     },
     {
+      // vimbrowser: Privacy Sandbox web APIs are removed.
       name: "PrivateStateTokens",
-      status: "stable",
+      status: "test",
       base_feature: "none",
       public: true,
     },
@@ -5143,10 +5149,11 @@
       public: true,
     },
     {
+      // vimbrowser: Privacy Sandbox web APIs are removed.
       name: "SharedStorageAPI",
       base_feature: "none",
       public: true,
-      status: "stable",
+      status: "test",
     },
     {
       name: "SharedStorageWebLocks",
@@ -5705,16 +5712,18 @@
       status: "experimental",
     },
     {
+      // vimbrowser: Privacy Sandbox web APIs are removed.
       name: "TopicsAPI",
       base_feature: "none",
       public: true,
-      status: "stable",
+      status: "test",
     },
     {
+      // vimbrowser: Privacy Sandbox web APIs are removed.
       name: "TopicsDocumentAPI",
       base_feature: "none",
       public: true,
-      status: "stable",
+      status: "test",
     },
     {
       // This feature allows calling the Topics API via an image

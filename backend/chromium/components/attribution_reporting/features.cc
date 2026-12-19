@@ -9,6 +9,7 @@
 namespace attribution_reporting::features {
 
 // Controls whether the Conversion Measurement API infrastructure is enabled.
-BASE_FEATURE(kConversionMeasurement, base::FEATURE_ENABLED_BY_DEFAULT);
+// vimbrowser: Privacy Sandbox web APIs are removed.
+BASE_FEATURE(kConversionMeasurement, base::FEATURE_DISABLED_BY_DEFAULT);
 
 }  // namespace attribution_reporting::features
