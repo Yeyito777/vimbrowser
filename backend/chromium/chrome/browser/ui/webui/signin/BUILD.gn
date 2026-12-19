@@ -97,7 +97,6 @@ source_set("signin") {
   public_deps += [
     ":signin_utils",
     "//chrome/browser/search_engine_choice",
-    "//chrome/browser/sync",
     "//chrome/browser/ui/webui",
   ]
 
@@ -124,7 +123,6 @@ source_set("signin_impl") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/profiles:profile_util",
     "//chrome/browser/resources/signin:resources",
-    "//chrome/browser/sync",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/profiles",
     "//chrome/browser/ui/signin",
@@ -144,7 +142,6 @@ source_set("signin_impl") {
   deps += [
     "//chrome/browser/new_tab_page/chrome_colors:selected_colors_info",
     "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/sync",
     "//chrome/browser/ui/tabs:tab_strip",
     "//components/keyed_service/content",
     "//components/policy/core/browser",

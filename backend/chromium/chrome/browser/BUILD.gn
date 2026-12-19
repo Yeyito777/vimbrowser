@@ -582,7 +582,6 @@ static_library("browser") {
     "signin/header_modification_delegate.h",
     "signin/header_modification_delegate_impl.h",
     "signin/identity_manager_factory.cc",
-    "signin/signin_promo_util.cc",
     "signin/signin_util.cc",
     "signin/signin_util.h",
     "site_isolation/about_flags.h",
@@ -743,7 +742,6 @@ static_library("browser") {
     "//chrome/browser/profiles/keep_alive:impl",
 
     # TODO(crbug.com/344921703): Remove circular dependencies.
-    "//chrome/browser/sync",
 
     # TODO(crbug.com/360599255): Remove this circular dependency when //c/b/content_settings
     # gets modularized.
@@ -791,7 +789,6 @@ static_library("browser") {
 
     # TODO(crbug.com/432421124): Remove this circular dependency when
     # supervised_user_navigation_observer.h gets componentized.
-    "//chrome/browser/ui/sync:impl",
 
     # TODO(crbug.com/437811373): Remove this circular dependency when the following
     # headers get componentized:
@@ -1005,7 +1002,6 @@ static_library("browser") {
     "//chrome/browser/storage_access_api",
     "//chrome/browser/strike_database",
     "//chrome/browser/subscription_eligibility",
-    "//chrome/browser/sync",
     "//chrome/browser/thumbnail",
     "//chrome/browser/top_level_storage_access_api:permissions",
     "//chrome/browser/touch_to_fill/password_manager",
@@ -1037,8 +1033,6 @@ static_library("browser") {
     "//chrome/browser/ui/side_search",
     "//chrome/browser/ui/startup",
     "//chrome/browser/ui/startup:impl",
-    "//chrome/browser/ui/sync",
-    "//chrome/browser/ui/sync:impl",
     "//chrome/browser/ui/webid",
     "//chrome/browser/webdata_services",
     "//chrome/browser/webdata_services:impl",
@@ -1284,7 +1278,6 @@ static_library("browser") {
     "//components/sync_preferences",
     "//components/sync_preferences:common_syncable_prefs_database",
     "//components/sync_preferences:features",
-    "//components/sync_sessions",
     "//components/tab_groups",
     "//components/touch_to_search/core/browser",
     "//components/tpcd/metadata/browser",
@@ -2632,7 +2625,6 @@ static_library("browser_public_dependencies") {
     "//components/services/storage/public/mojom",
     "//components/sharing_message",
     "//components/sync",
-    "//components/sync_device_info",
     "//components/system_cpu",
     "//components/url_deduplication",
     "//components/webapps/browser",

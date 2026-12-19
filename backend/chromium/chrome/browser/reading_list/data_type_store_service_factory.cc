@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "chrome/browser/sync/data_type_store_service_factory.h"
+#include "chrome/browser/reading_list/data_type_store_service_factory.h"
 
 #include "chrome/browser/profiles/profile.h"
 #include "components/sync/model/data_type_store_service_impl.h"

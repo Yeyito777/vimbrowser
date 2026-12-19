@@ -4,6 +4,8 @@
 
 source_set("reading_list") {
   sources = [
+    "data_type_store_service_factory.cc",
+    "data_type_store_service_factory.h",
     "reading_list_model_factory.cc",
     "reading_list_model_factory.h",
   ]
@@ -18,7 +20,7 @@ source_set("reading_list") {
 
   deps = [
     "//base",
-    "//chrome/browser/sync:factories",
+    "//chrome/browser/profiles",
     "//chrome/common:non_code_constants",
     "//components/pref_registry",
     "//components/sync/base:features",

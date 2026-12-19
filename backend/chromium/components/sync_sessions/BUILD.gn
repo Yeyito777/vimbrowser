@@ -6,8 +6,6 @@ static_library("sync_sessions") {
   sources = [
     "open_tabs_ui_delegate.cc",
     "open_tabs_ui_delegate.h",
-    "session_sync_prefs.cc",
-    "session_sync_prefs.h",
     "session_sync_service.cc",
     "session_sync_service.h",
     "synced_session.cc",

@@ -7,12 +7,9 @@ static_library("unified_consent") {
   sources = [
     "pref_names.cc",
     "pref_names.h",
-    "url_keyed_data_collection_consent_helper.cc",
-    "url_keyed_data_collection_consent_helper.h",
   ]
   deps = [
     "//base",
     "//components/prefs",
-    "//components/sync",
   ]
 }

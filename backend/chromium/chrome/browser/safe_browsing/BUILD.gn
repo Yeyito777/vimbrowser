@@ -34,7 +34,6 @@ static_library("safe_browsing") {
     "//chrome/browser/profiles:profile_io_data",
     "//chrome/browser/signin",
     "//chrome/browser/site_protection:utils",
-    "//chrome/browser/sync",
     "//chrome/common",
     "//chrome/common:constants",
     "//components/content_settings/browser/ui",

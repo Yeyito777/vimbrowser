@@ -92,7 +92,6 @@ static_library("devtools") {
     "//chrome/browser/infobars",
     "//chrome/browser/search",
     "//chrome/browser/search_engines",
-    "//chrome/browser/sync",
     "//chrome/browser/ui/dialogs",
 
     # To prevent circular GN dependencies, this target does not depend on

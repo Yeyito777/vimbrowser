@@ -15,7 +15,7 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/sync/data_type_store_service_factory.h"
+#include "chrome/browser/reading_list/data_type_store_service_factory.h"
 #include "chrome/common/chrome_switches.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/reading_list/core/dual_reading_list_model.h"

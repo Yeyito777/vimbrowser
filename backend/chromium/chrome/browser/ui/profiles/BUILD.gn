@@ -53,7 +53,6 @@ source_set("impl") {
     "//chrome/browser/new_tab_page/chrome_colors:generate_chrome_colors_info",
     "//chrome/browser/prefs",
     "//chrome/browser/signin",
-    "//chrome/browser/sync",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_navigator_params_headers",
     "//chrome/browser/ui:layout_constants",

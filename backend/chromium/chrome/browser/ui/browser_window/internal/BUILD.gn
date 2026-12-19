@@ -44,7 +44,6 @@ source_set("internal") {
     "//chrome/browser/ui/exclusive_access",
     "//chrome/browser/ui/find_bar",
     "//chrome/browser/ui/signin",
-    "//chrome/browser/ui/sync",
     "//chrome/browser/ui/tabs",
     "//chrome/browser/ui/tabs:tab_list_bridge",
     "//chrome/browser/ui/tabs:tab_strip",

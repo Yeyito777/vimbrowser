@@ -239,7 +239,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/search_engines",
     "//chrome/browser/signin",
     "//chrome/browser/storage_access_api",
-    "//chrome/browser/sync",
     "//chrome/browser/ui",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/find_bar",

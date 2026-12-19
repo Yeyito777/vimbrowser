@@ -227,7 +227,6 @@ static_library("ui") {
     "//chrome/browser/site_protection",
     "//chrome/browser/status_icons",
     "//chrome/browser/storage_access_api",
-    "//chrome/browser/sync",
     "//chrome/browser/ui/blocked_content",
     "//chrome/browser/ui/blocked_content:impl",
     "//chrome/browser/ui/browser_window",
@@ -251,8 +250,6 @@ static_library("ui") {
     "//chrome/browser/ui/profiles:impl",
     "//chrome/browser/ui/startup",
     "//chrome/browser/ui/startup:impl",
-    "//chrome/browser/ui/sync",
-    "//chrome/browser/ui/sync:impl",
     "//chrome/browser/ui/tab_contents",
     "//chrome/browser/ui/tab_contents:impl",
     "//chrome/browser/ui/toolbar",
@@ -376,7 +373,6 @@ static_library("ui") {
     "//components/supervised_user/core/browser",
     "//components/sync",
     "//components/sync_preferences",
-    "//components/sync_sessions",
     "//components/tab_groups",
     "//components/tracing:tracing_config",
     "//components/undo",
@@ -487,7 +483,6 @@ static_library("ui") {
     "//chrome/browser/search",
 
     # TODO(crbug.com/344921703): Remove circular dependencies.
-    "//chrome/browser/sync",
 
     # TODO(crbug.com/353284909): Remove this circular dependency.
     "//chrome/browser/media/webrtc",
@@ -880,7 +875,6 @@ static_library("ui") {
 
     # TODO(crbug.com/432421124): Remove when the following headers aren't included
     # or get componentized: c/b/ui/browser_dialogs.h, browser_navigation.h, browser.h.
-    "//chrome/browser/ui/sync:impl",
 
     # TODO(crbug.com/438226511): Remove this circular dependency when the following headers
     # get componentized:
@@ -1003,7 +997,6 @@ static_library("ui") {
       "views/media_preview/scroll_media_preview.h",
       "views/profiles/badged_profile_photo.cc",
       "views/profiles/badged_profile_photo.h",
-      "views/profiles/profile_menu_view.h",
       "views/profiles/profile_picker_view_stubs.cc",
       "webui/profile_helper.h",
     ]

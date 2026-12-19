@@ -55,7 +55,6 @@ source_set("impl") {
     "//chrome/browser/enterprise/browser_management:management_identity",
     "//chrome/browser/favicon",
     "//chrome/browser/history",
-    "//chrome/browser/sync",
     "//components/bookmarks/common",
     "//components/bookmarks/managed",
     "//components/favicon/core",
