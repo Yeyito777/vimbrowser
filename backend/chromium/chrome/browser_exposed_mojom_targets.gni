@@ -151,8 +151,6 @@ browser_exposed_mojom_targets = [
   "//media/mojo/mojom:media_log",
   "//media/mojo/mojom:media_types",
   "//media/mojo/mojom:mojom",
-  "//media/mojo/mojom:remoting_common",
-  "//media/mojo/mojom:remoting",
   "//media/mojo/mojom:video_encode",
   "//media/mojo/mojom/stable:native_pixmap_handle",
   "//mojo/public/interfaces/bindings:bindings",

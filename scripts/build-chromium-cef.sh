@@ -200,9 +200,6 @@ enterprise_data_controls=false
 enterprise_telomere_reporting=false
 enable_extractors=false
 enable_compute_pressure=false
-# debloat3 features: no Media Remoting (rendering media on a Cast receiver);
-# casting itself is removed, so nothing provides a remoter on any platform.
-enable_media_remoting=false
 # debloat3 services: no Crashpad. CEF only starts it when a crash_reporter.cfg
 # ships next to the binary, which vimbrowser never did, so nothing was ever
 # captured or uploaded. components/crash/core/app becomes no-op stubs and crash

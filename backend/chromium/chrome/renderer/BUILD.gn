@@ -121,7 +121,6 @@ static_library("renderer") {
     "//chrome/common/net",
     "//chrome/common/request_header_integrity:buildflags",
     "//chrome/common/search:mojo_bindings",
-    "//chrome/services/speech/buildflags",
     "//components/base32",
     "//components/cdm/renderer",
     "//components/content_capture/common",

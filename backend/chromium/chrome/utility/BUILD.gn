@@ -4,7 +4,6 @@
 
 import("//build/config/sysroot.gni")
 import("//chrome/common/features.gni")
-import("//chrome/services/speech/buildflags/buildflags.gni")
 import("//crypto/features.gni")
 import("//extensions/buildflags/buildflags.gni")
 import("//pdf/features.gni")
@@ -35,7 +34,6 @@ static_library("utility") {
     "//chrome:strings",
     "//chrome/common",
     "//chrome/common:mojo_bindings",
-    "//chrome/services/speech/buildflags",
     "//components/metrics:child_call_stack_profile_builder",
     "//components/paint_preview/buildflags",
     "//components/safe_browsing:buildflags",

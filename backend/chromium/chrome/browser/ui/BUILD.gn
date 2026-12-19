@@ -868,7 +868,6 @@ static_library("ui") {
     "//components/webapps/isolated_web_apps",
     "//device/bluetooth/strings:strings_grit",
     "//device/fido/public",
-    "//media/remoting:remoting_device_capability",
     "//pdf:buildflags",
     "//services/device/public/mojom",
     "//services/metrics/public/cpp:metrics_cpp",
