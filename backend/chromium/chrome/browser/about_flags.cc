@@ -2696,8 +2696,7 @@ const FeatureEntry::FeatureVariation
 
 
 constexpr char kWebiumFlag[] = "webium";
-constexpr char kWebiumFeatures[] =
-    "Webium,AttachUnownedInnerWebContents,ExtensionsMenuAccessControl";
+constexpr char kWebiumFeatures[] = "Webium,AttachUnownedInnerWebContents";
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
     BUILDFLAG(IS_CHROMEOS)
@@ -3296,10 +3295,6 @@ const FeatureEntry kFeatureEntries[] = {
     {"detached-tabs", flag_descriptions::kDetachedTabsName,
      flag_descriptions::kDetachedTabsDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(features::kDetachedTabs)},
-    {"enable-desktop-pwas-elided-extensions-menu",
-     flag_descriptions::kDesktopPWAsElidedExtensionsMenuName,
-     flag_descriptions::kDesktopPWAsElidedExtensionsMenuDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(features::kDesktopPWAsElidedExtensionsMenu)},
     {"enable-desktop-pwas-tab-strip",
      flag_descriptions::kDesktopPWAsTabStripName,
      flag_descriptions::kDesktopPWAsTabStripDescription, kOsDesktop,

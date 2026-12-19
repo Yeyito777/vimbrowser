@@ -111,12 +111,6 @@ BASE_FEATURE(kChromeStructuredMetrics, base::FEATURE_ENABLED_BY_DEFAULT);
 // ignores it.
 BASE_FEATURE(kCustomizeTabGroupColorPalette, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Moves the Extensions "puzzle piece" icon from the title bar into the app menu
-// for web app windows.
-BASE_FEATURE(kDesktopPWAsElidedExtensionsMenu,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
 // If enabled, allow-listed PWAs cannot be closed manually by the user.
 BASE_FEATURE(kDesktopPWAsPreventClose,
              base::FEATURE_DISABLED_BY_DEFAULT
