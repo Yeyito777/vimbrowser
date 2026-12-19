@@ -159,8 +159,7 @@ enable_nocompile_tests=false
 # local service discovery (printers/cast), GWP-ASan crash sampling,
 # touch WebUI tab strip, Google DBSC sign-in credentials, click-to-call,
 # paint previews, Chrome Apps, background hosted-app pages, captive-portal probing, WebUI certificate viewer.
-# ~140 more compile actions. (build_with_tflite_lib=false is unsupported:
-# autofill_manager.cc uses the ML model handler unconditionally.)
+# ~140 more compile actions.
 enable_vr=false
 enable_service_discovery=false
 enable_gwp_asan=false
@@ -175,9 +174,8 @@ enable_webui_certificate_viewer=false
 # Phase 2: no on-device AI model runtime (Chrome's local Gemini service and
 # its llguidance/constraint Rust crates). Linux also drops Dawn (above).
 use_on_device_model_service=false
-# TFLite (still needed by language detection, autofill, safe browsing and
-# audio) without its XNNPACK delegate: models run on TFLite's own CPU kernels.
-# WebNN's XNNPACK dependency follows this flag. -1,088 C/C++ compiles.
+# No XNNPACK (TFLite's CPU delegate; TFLite itself is off, see "debloat3
+# services" below). WebNN's XNNPACK dependency follows this flag.
 build_tflite_with_xnnpack=false
 # PDF viewing stays (incl. vimbrowser's PDF hint links); drop Ink annotation
 # editing (third_party/ink, ink_stroke_modeler, libtess2). -111 compiles.
