@@ -522,6 +522,41 @@ function liveness() {
     }
   }
 }
+// Keep objects, doubles and loop phis live across opaque calls. The caller
+// drops its references before the rare exception and optional forced GC.
+function registerPressure() {
+  const names = Array.from({length: 40}, (_, i) => "v" + i);
+  const init = names.map((v,i) => v + "=refs[" + i + "]").join(",");
+  const doubles = names.map((v,i) => "d" + i + "=" + v + ".n+0.25").join(",");
+  const load = names.map((v,i) => v + ".n+d" + i).join("+");
+  const work = new Function("refs", "call", "i", `
+    const ${init};
+    let ${doubles};
+    let x = 0;
+    for (let j = 0; j < 5; ++j) {
+      try {
+        x += call(refs, i, j);
+      } catch (e) {
+        return e + x + ${load};
+      }
+      ${names.map((_,i) => "d" + i + " += 0.25;").join("")}
+    }
+    return x + ${load};`);
+  function callback(refs, i, j) {
+    refs.length = 0;
+    if (i === 14000 && j === 3) {
+      if (typeof gc === "function") gc();
+      throw 42;
+    }
+    return j;
+  }
+  for (let i = 0; i < 18000; ++i) {
+    const refs = names.map((_, k) => ({n: i + k}));
+    const sum = names.length * (2*i + names.length - 1 + 0.25);
+    const extra = i === 14000 ? 45 + 3*10 : 10 + 5*10;
+    check(work(refs, callback, i) === sum + extra);
+  }
+}
 async function boundaries() {
   // Parser constants must have canonical identities in both source encodings.
   const chars = Array.from({length: 128}, (_, i) => String.fromCharCode(i));
@@ -642,7 +677,7 @@ def measure_ignition(client, browser):
     client.evaluate("loadMixed()")
     client.call("HeapProfiler.collectGarbage")
     client.evaluate("verifyMixed(); boundaries()")
-    client.evaluate("liveness()")
+    client.evaluate("liveness(); registerPressure()")
     return out
 
 

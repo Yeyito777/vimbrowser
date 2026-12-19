@@ -773,7 +773,6 @@ class DoubleEndedSplitVector {
 };
 
 using UseIntervalVector = DoubleEndedSplitVector<UseInterval>;
-using UsePositionVector = DoubleEndedSplitVector<UsePosition*>;
 
 // Representation of SSA values' live ranges as a collection of (continuous)
 // intervals over the instruction ordering.
@@ -945,8 +944,8 @@ class V8_EXPORT_PRIVATE LiveRange : public NON_EXPORTED_BASE(ZoneObject) {
   uint32_t bits_;
 
   UseIntervalVector intervals_;
-  // This is a view into the `positions_` owned by the `TopLevelLiveRange`.
-  // This allows cheap splitting and merging of `LiveRange`s.
+  // The top-level range builds this span in reverse instruction order.
+  // Once built, children partition the same array without copying it.
   base::Vector<UsePosition*> positions_span_;
 
   TopLevelLiveRange* top_level_;
@@ -1015,7 +1014,7 @@ class LiveRangeBundle : public ZoneObject {
 // TopLevelLiveRange.
 class V8_EXPORT_PRIVATE TopLevelLiveRange final : public LiveRange {
  public:
-  explicit TopLevelLiveRange(int vreg, MachineRepresentation rep, Zone* zone);
+  explicit TopLevelLiveRange(int vreg, MachineRepresentation rep);
   TopLevelLiveRange(const TopLevelLiveRange&) = delete;
   TopLevelLiveRange& operator=(const TopLevelLiveRange&) = delete;
 
@@ -1176,10 +1175,10 @@ class V8_EXPORT_PRIVATE TopLevelLiveRange final : public LiveRange {
 #endif
 
   // Returns the child `LiveRange` covering the given position, or `nullptr`
-  // if no such range exists. Uses a binary search.
+  // if no such range exists. Binary search only for frequently split ranges.
   LiveRange* GetChildCovers(LifetimePosition pos);
 
-  const ZoneVector<LiveRange*>& Children() const { return children_; }
+  LiveRange* LastChild();
 
   int GetNextChildId() { return ++last_child_id_; }
 
@@ -1267,11 +1266,13 @@ class V8_EXPORT_PRIVATE TopLevelLiveRange final : public LiveRange {
 
   LiveRangeBundle* bundle_ = nullptr;
 
-  UsePositionVector positions_;
+  // During construction all spare slots precede positions_span_. After
+  // splitting starts the backing storage is fixed for the entire allocation.
+  UsePosition** positions_storage_ = nullptr;
 
-  // This is a cache for the binary search in `GetChildCovers`.
-  // The `LiveRange`s are sorted by their `Start()` position.
-  ZoneVector<LiveRange*> children_;
+  // The next() chain is sufficient for short ranges. Index it once after
+  // repeated splits and keep the index in sync on subsequent splits/joins.
+  ZoneVector<LiveRange*>* children_ = nullptr;
 
   // TODO(mtrofin): generalize spilling after definition, currently specialized
   // just for spill in a single deferred block.

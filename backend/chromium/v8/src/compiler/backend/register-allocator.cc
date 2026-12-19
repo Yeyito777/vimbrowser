@@ -239,10 +239,10 @@ void LiveRange::UnsetAssignedRegister() {
 void LiveRange::AttachToNext(Zone* zone) {
   DCHECK_NOT_NULL(next_);
 
-  // Update cache for `TopLevelLiveRange::GetChildCovers()`.
-  auto& children = TopLevel()->children_;
-  children.erase(std::lower_bound(children.begin(), children.end(), next_,
-                                  LiveRangeOrdering()));
+  if (auto* children = TopLevel()->children_) {
+    children->erase(std::lower_bound(children->begin(), children->end(), next_,
+                                     LiveRangeOrdering()));
+  }
 
   // Merge use intervals.
   intervals_.Append(zone, next_->intervals_);
@@ -488,11 +488,21 @@ LiveRange* LiveRange::SplitAt(LifetimePosition position, Zone* zone) {
   result->next_ = next_;
   next_ = result;
 
-  // Update cache for `TopLevelLiveRange::GetChildCovers()`.
-  auto& children = TopLevel()->children_;
-  children.insert(std::upper_bound(children.begin(), children.end(), result,
-                                   LiveRangeOrdering()),
-                  1, result);
+  // Most values occupy a single range. Bound linear walks by the number
+  // of splits ever made, including ones subsequently undone by a join.
+  constexpr int kIndexAfterSplits = 4;
+  auto*& children = TopLevel()->children_;
+  if (new_id == kIndexAfterSplits) {
+    children = zone->New<ZoneVector<LiveRange*>>(zone);
+    children->reserve(2 * kIndexAfterSplits);
+    for (LiveRange* child = TopLevel(); child; child = child->next()) {
+      children->push_back(child);
+    }
+  } else if (children) {
+    children->insert(std::upper_bound(children->begin(), children->end(),
+                                      result, LiveRangeOrdering()),
+                     1, result);
+  }
   return result;
 }
 
@@ -685,14 +695,12 @@ struct TopLevelLiveRange::SpillMoveInsertionList : ZoneObject {
   SpillMoveInsertionList* next;
 };
 
-TopLevelLiveRange::TopLevelLiveRange(int vreg, MachineRepresentation rep,
-                                     Zone* zone)
+TopLevelLiveRange::TopLevelLiveRange(int vreg, MachineRepresentation rep)
     : LiveRange(0, rep, this),
       vreg_(vreg),
       last_child_id_(0),
       spill_operand_(nullptr),
       spill_move_insertion_locations_(nullptr),
-      children_({this}, zone),
       spilled_in_deferred_blocks_(false),
       has_preassigned_slot_(false),
       spill_start_index_(kMaxInt) {
@@ -787,11 +795,24 @@ AllocatedOperand TopLevelLiveRange::GetSpillRangeOperand() const {
   return AllocatedOperand(LocationOperand::STACK_SLOT, representation(), index);
 }
 
+LiveRange* TopLevelLiveRange::LastChild() {
+  if (children_) return children_->back();
+  LiveRange* child = this;
+  while (child->next()) child = child->next();
+  return child;
+}
+
 LiveRange* TopLevelLiveRange::GetChildCovers(LifetimePosition pos) {
+  if (!children_) {
+    LiveRange* child = this;
+    while (child && child->End() <= pos) child = child->next();
+    return child && child->Covers(pos) ? child : nullptr;
+  }
+
 #ifdef DEBUG
   // Make sure the cache contains the correct, actual children.
   LiveRange* child = this;
-  for (LiveRange* cached_child : children_) {
+  for (LiveRange* cached_child : *children_) {
     DCHECK_EQ(cached_child, child);
     child = child->next();
   }
@@ -799,12 +820,12 @@ LiveRange* TopLevelLiveRange::GetChildCovers(LifetimePosition pos) {
 #endif
 
   auto child_it =
-      std::lower_bound(children_.begin(), children_.end(), pos,
+      std::lower_bound(children_->begin(), children_->end(), pos,
                        [](const LiveRange* range, LifetimePosition pos) {
                          return range->End() <= pos;
                        });
-  return child_it == children_.end() || !(*child_it)->Covers(pos) ? nullptr
-                                                                  : *child_it;
+  return child_it == children_->end() || !(*child_it)->Covers(pos) ? nullptr
+                                                                   : *child_it;
 }
 
 #ifdef DEBUG
@@ -895,19 +916,25 @@ void TopLevelLiveRange::AddUseInterval(LifetimePosition start,
 void TopLevelLiveRange::AddUsePosition(UsePosition* use_pos, Zone* zone) {
   TRACE("Add to live range %d use position %d\n", vreg(),
         use_pos->pos().value());
-  // Since we `ProcessInstructions` in reverse, the `use_pos` is almost always
-  // inserted at the front of `positions_`, hence (i) use linear instead of
-  // binary search and (ii) grow towards the `kFront` exclusively on `insert`.
-  UsePositionVector::iterator insert_it = std::find_if(
-      positions_.begin(), positions_.end(), [=](const UsePosition* pos) {
+  // Build directly into the span used by all later passes. Only this
+  // construction phase may move the array. Splitting relies on stable slots.
+  DCHECK_EQ(last_child_id_, 0);
+  const size_t count = positions_span_.size();
+  UsePosition** begin = positions_span_.begin();
+  if (begin == positions_storage_) {
+    const size_t capacity = count == 0 ? 2 : count * 2;
+    positions_storage_ = zone->AllocateArray<UsePosition*>(capacity);
+    begin = positions_storage_ + capacity - count;
+    if (count) std::copy(positions_span_.begin(), positions_span_.end(), begin);
+  }
+  // Instructions are processed in reverse. Usually the new use goes first.
+  UsePosition** insert =
+      std::find_if(begin, begin + count, [=](const UsePosition* pos) {
         return UsePosition::Ordering()(use_pos, pos);
       });
-  positions_.insert<kFront>(zone, insert_it, use_pos);
-
-  positions_span_ = base::VectorOf(positions_);
-  // We must not have child `LiveRange`s yet (e.g. from splitting), otherwise we
-  // would have to adjust their `positions_span_` as well.
-  DCHECK_NULL(next_);
+  std::copy(begin, insert, begin - 1);
+  insert[-1] = use_pos;
+  positions_span_ = base::VectorOf(begin - 1, count + 1);
 }
 
 std::ostream& operator<<(std::ostream& os,
@@ -1262,8 +1289,7 @@ TopLevelLiveRange* RegisterAllocationData::GetLiveRangeFor(int index) {
 
 TopLevelLiveRange* RegisterAllocationData::NewLiveRange(
     int index, MachineRepresentation rep) {
-  return allocation_zone()->New<TopLevelLiveRange>(index, rep,
-                                                   allocation_zone());
+  return allocation_zone()->New<TopLevelLiveRange>(index, rep);
 }
 
 RegisterAllocationData::PhiMapValue* RegisterAllocationData::InitializePhiMap(
@@ -4800,7 +4826,7 @@ void ReferenceMapPopulator::PopulateReferenceMaps() {
   for (TopLevelLiveRange* range : candidate_ranges) {
     // Find the extent of the range and its children.
     int start = range->Start().ToInstructionIndex();
-    int end = range->Children().back()->End().ToInstructionIndex();
+    int end = range->LastChild()->End().ToInstructionIndex();
 
     // Ranges should be sorted, so that the first reference map in the current
     // live range has to be after {first_it}.
