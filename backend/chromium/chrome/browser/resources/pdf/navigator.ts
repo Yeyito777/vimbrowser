@@ -53,8 +53,8 @@ export class NavigatorDelegateImpl implements NavigatorDelegate {
     this.browserApi_.navigateInNewWindow(url);
   }
 
-  async isAllowedLocalFileAccess(_url: string): Promise<boolean> {
-    return this.browserApi_.getStreamInfo().allowLocalFiles;
+  isAllowedLocalFileAccess(_url: string): Promise<boolean> {
+    return Promise.resolve(this.browserApi_.getStreamInfo().allowLocalFiles);
   }
 }
 

@@ -106,7 +106,7 @@ export abstract class PdfViewerBaseElement extends CrLitElement {
 
     if (this.browserApi!.getStreamInfo().embedded) {
       plugin.setAttribute(
-          'top-level-url', this.browserApi!.getStreamInfo().tabUrl!);
+          'top-level-url', this.browserApi!.getStreamInfo().tabUrl);
     } else {
       plugin.toggleAttribute('full-frame', true);
     }
