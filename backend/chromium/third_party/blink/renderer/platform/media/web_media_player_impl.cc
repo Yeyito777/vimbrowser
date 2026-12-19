@@ -71,7 +71,6 @@
 #include "net/base/data_url.h"
 #include "net/http/http_request_headers.h"
 #include "net/url_request/url_request_job.h"
-#include "services/device/public/mojom/battery_monitor.mojom-blink.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/cross_variant_mojo_util.h"
 #include "third_party/blink/public/platform/web_audio_source_provider_impl.h"
@@ -95,7 +94,6 @@
 #include "third_party/blink/renderer/platform/media/buffered_data_source_host_impl.h"
 #include "third_party/blink/renderer/platform/media/media_player_util.h"
 #include "third_party/blink/renderer/platform/media/player_id_generator.h"
-#include "third_party/blink/renderer/platform/media/power_status_helper.h"
 #include "third_party/blink/renderer/platform/media/url_index.h"
 #include "third_party/blink/renderer/platform/media/video_decode_stats_reporter.h"
 #include "third_party/blink/renderer/platform/media/video_frame_compositor.h"
@@ -490,22 +488,8 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
   DCHECK(client_);
   DCHECK(delegate_);
 
-  if (base::FeatureList::IsEnabled(media::kMediaPowerExperiment)) {
-    // The battery monitor is only available through the blink provider.
-    DCHECK(remote_interfaces);
-    auto battery_monitor_cb = blink::BindRepeating(
-        [](scoped_refptr<ThreadSafeBrowserInterfaceBrokerProxy>
-               remote_interfaces) {
-          mojo::PendingRemote<device::mojom::blink::BatteryMonitor>
-              battery_monitor;
-          remote_interfaces->GetInterface(
-              battery_monitor.InitWithNewPipeAndPassReceiver());
-          return battery_monitor;
-        },
-        remote_interfaces);
-    power_status_helper_ =
-        std::make_unique<PowerStatusHelper>(std::move(battery_monitor_cb));
-  }
+  // vimbrowser: no media power experiment (it needed the Battery Status
+  // monitor, which is gone).
 
   weak_this_ = weak_factory_.GetWeakPtr();
 
@@ -814,13 +798,6 @@ void WebMediaPlayerImpl::BecameDominantVisibleContent(bool is_dominant) {
 
 void WebMediaPlayerImpl::SetIsEffectivelyFullscreen(
     WebFullscreenVideoStatus fullscreen_video_status) {
-  if (power_status_helper_) {
-    // We don't care about pip, so anything that's "not fullscreen" is good
-    // enough for us.
-    power_status_helper_->SetIsFullscreen(
-        fullscreen_video_status !=
-        WebFullscreenVideoStatus::kNotEffectivelyFullscreen);
-  }
   is_effectively_fullscreen_ =
       fullscreen_video_status !=
       WebFullscreenVideoStatus::kNotEffectivelyFullscreen;
@@ -2031,8 +2008,6 @@ void WebMediaPlayerImpl::OnMetadata(const media::PipelineMetadata& metadata) {
   MaybeSetContainerNameForMetrics();
 
   pipeline_metadata_ = metadata;
-  if (power_status_helper_)
-    power_status_helper_->SetMetadata(metadata);
 
   if (HasAudio()) {
     media_metrics_provider_->SetHasAudio(metadata.audio_decoder_config.codec());
@@ -2446,8 +2421,6 @@ void WebMediaPlayerImpl::OnVideoOpacityChange(bool opaque) {
 
 void WebMediaPlayerImpl::OnVideoFrameRateChange(std::optional<int> fps) {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
-  if (power_status_helper_)
-    power_status_helper_->SetAverageFrameRate(fps);
 }
 
 void WebMediaPlayerImpl::OnAudioConfigChange(
@@ -2698,10 +2671,7 @@ void WebMediaPlayerImpl::SetPersistentState(bool value) {
   MaybeSendOverlayInfoToDecoder();
 }
 
-void WebMediaPlayerImpl::SetPowerExperimentState(bool state) {
-  if (power_status_helper_)
-    power_status_helper_->UpdatePowerExperimentState(state);
-}
+void WebMediaPlayerImpl::SetPowerExperimentState(bool state) {}
 
 void WebMediaPlayerImpl::ScheduleRestart() {
   DVLOG(1) << __func__;
@@ -3039,12 +3009,6 @@ void WebMediaPlayerImpl::UpdatePlayState() {
   SetDelegateState(state.delegate_state, state.is_idle);
   SetMemoryReportingState(state.is_memory_reporting_enabled);
   SetSuspendState(state.is_suspended || pending_suspend_resume_cycle_);
-  if (power_status_helper_) {
-    // Make sure that we're in something like steady-state before recording.
-    power_status_helper_->SetIsPlaying(
-        !paused_ && !seeking_ && !IsPageHidden() && !state.is_suspended &&
-        ready_state_ == kReadyStateHaveEnoughData);
-  }
 }
 
 void WebMediaPlayerImpl::OnTimeUpdate() {

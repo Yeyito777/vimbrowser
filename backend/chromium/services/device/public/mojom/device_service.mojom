@@ -4,7 +4,6 @@
 
 module device.mojom;
 
-import "services/device/public/mojom/battery_monitor.mojom";
 import "services/device/public/mojom/fingerprint.mojom";
 import "services/device/public/mojom/geolocation_context.mojom";
 import "services/device/public/mojom/geolocation_control.mojom";
@@ -52,8 +51,6 @@ interface DeviceService {
   [EnableIf=enable_input_device_manager]
   BindInputDeviceManager(pending_receiver<InputDeviceManager> receiver);
 
-  // Binds a BatteryMonitor endpoint.
-  BindBatteryMonitor(pending_receiver<BatteryMonitor> receiver);
 
   // Binds a PressureManager endpoint.
   [EnableIf=enable_compute_pressure]

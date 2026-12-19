@@ -8,8 +8,6 @@ import("//services/device/public/cpp/compute_pressure/buildflags.gni")
 
 mojom("mojom") {
   sources = [
-    "battery_monitor.mojom",
-    "battery_status.mojom",
     "fingerprint.mojom",
     "geolocation.mojom",
     "geolocation_client_id.mojom",

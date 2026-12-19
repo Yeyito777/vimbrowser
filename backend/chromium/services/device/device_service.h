@@ -19,7 +19,6 @@
 #include "services/device/geolocation/geolocation_provider_impl.h"
 #include "services/device/geolocation/public_ip_address_geolocation_provider.h"
 #include "services/device/public/cpp/compute_pressure/buildflags.h"
-#include "services/device/public/mojom/battery_monitor.mojom.h"
 #include "services/device/public/mojom/device_service.mojom.h"
 #include "services/device/public/mojom/fingerprint.mojom.h"
 #include "services/device/public/mojom/geolocation.mojom.h"
@@ -146,8 +145,6 @@ class DeviceService : public mojom::DeviceService {
       mojo::PendingReceiver<mojom::InputDeviceManager> receiver) override;
 #endif
 
-  void BindBatteryMonitor(
-      mojo::PendingReceiver<mojom::BatteryMonitor> receiver) override;
 
 #if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
   void BindPressureManager(

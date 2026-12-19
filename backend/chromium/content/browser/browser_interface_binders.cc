@@ -102,7 +102,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "net/base/features.h"
 #include "services/device/public/cpp/compute_pressure/buildflags.h"
-#include "services/device/public/mojom/battery_monitor.mojom.h"
 #include "services/device/public/mojom/vibration_manager.mojom.h"
 #include "services/metrics/public/mojom/ukm_interface.mojom.h"
 #include "services/metrics/ukm_recorder_factory_impl.h"
@@ -561,20 +560,6 @@ void EmptyBinderForFrame(RenderFrameHost* host,
            << " for the frame/document scope";
 }
 
-void BindBatteryMonitor(
-    RenderFrameHost* host,
-    mojo::PendingReceiver<device::mojom::BatteryMonitor> receiver) {
-  // TODO(crbug.com/1007264, crbug.com/1290231): remove fenced frame specific
-  // code when permission policy implements the battery status API support.
-  if (host->IsNestedWithinFencedFrame()) {
-    bad_message::ReceivedBadMessage(
-        host->GetProcess(), bad_message::BadMessageReason::
-                                BIBI_BIND_BATTERY_MONITOR_FOR_FENCED_FRAME);
-    return;
-  }
-  GetDeviceService().BindBatteryMonitor(std::move(receiver));
-}
-
 #if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 void BindPressureManager(
     RenderFrameHost* host,
@@ -1009,7 +994,6 @@ void PopulateBinderMapWithContext(
 
   map->Add<blink::mojom::BackgroundFetchService>(
       &BackgroundFetchServiceImpl::CreateForFrame);
-  map->Add<device::mojom::BatteryMonitor>(&BindBatteryMonitor);
   map->Add<blink::mojom::ColorChooserFactory>(&BindColorChooserFactoryForFrame);
   map->Add<blink::mojom::EyeDropperChooser>(&EyeDropperChooserImpl::Create);
   map->Add<blink::mojom::CookieStore>(

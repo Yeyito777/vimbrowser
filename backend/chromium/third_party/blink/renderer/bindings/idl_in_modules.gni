@@ -39,8 +39,6 @@ static_idl_files_in_modules = [
   "//third_party/blink/renderer/modules/background_sync/sync_manager.idl",
   "//third_party/blink/renderer/modules/badging/navigator_badge.idl",
   "//third_party/blink/renderer/modules/badging/worker_navigator_badge.idl",
-  "//third_party/blink/renderer/modules/battery/battery_manager.idl",
-  "//third_party/blink/renderer/modules/battery/navigator_battery.idl",
   "//third_party/blink/renderer/modules/beacon/navigator_beacon.idl",
   "//third_party/blink/renderer/modules/breakout_box/media_stream_track_generator.idl",
   "//third_party/blink/renderer/modules/breakout_box/media_stream_track_generator_init.idl",

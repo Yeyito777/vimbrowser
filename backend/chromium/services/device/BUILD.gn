@@ -48,9 +48,7 @@ source_set("lib") {
     "//services/device/public/mojom:device_service",
   ]
 
-  if (!(is_ios && target_platform == "tvos")) {
-    deps += [ "//services/device/battery" ]
-  }
+  # vimbrowser: no Battery Status API, so no battery backend.
 
   if (enable_compute_pressure) {
     deps += [ "//services/device/compute_pressure" ]

@@ -93,7 +93,6 @@ class RasterContextProvider;
 namespace blink {
 
 class BufferedDataSourceHostImpl;
-class PowerStatusHelper;
 class KURL;
 class ThreadSafeBrowserInterfaceBrokerProxy;
 class UrlIndex;
@@ -1099,8 +1098,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   media::RendererType renderer_type_ = media::RendererType::kRendererImpl;
   media::SimpleWatchTimer simple_watch_timer_;
-
-  std::unique_ptr<PowerStatusHelper> power_status_helper_;
 
   // Time of the last call to GetCurrentFrameFromCompositor(). Used to prevent
   // background optimizations from being applied when capturing is active.

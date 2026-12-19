@@ -21,14 +21,10 @@
 #include "services/device/geolocation/public_ip_address_geolocator.h"
 #include "services/device/geolocation/public_ip_address_location_notifier.h"
 #include "services/device/power_monitor/power_monitor_message_broadcaster.h"
-#include "services/device/public/mojom/battery_monitor.mojom.h"
 #include "services/device/time_zone_monitor/time_zone_monitor.h"
 #include "services/device/vibration/vibration_manager_impl.h"
 #include "services/device/wake_lock/wake_lock_provider.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
-
-#include "services/device/battery/battery_monitor_impl.h"
-#include "services/device/battery/battery_status_service.h"
 
 #if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 #include "services/device/compute_pressure/pressure_manager_impl.h"
@@ -64,22 +60,10 @@ DeviceService::DeviceService(
       wake_lock_provider_(file_task_runner_,
                           params->wake_lock_context_callback) {
   receivers_.Add(this, std::move(receiver));
-
-  // Ensure that the battery backend is initialized now; otherwise it may end up
-  // getting initialized on access during destruction, when it's no longer safe
-  // to initialize.
-  device::BatteryStatusService::GetInstance();
 }
 
-DeviceService::~DeviceService() {
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_IOS_TVOS)
-  // NOTE: We don't call this on Chrome OS due to https://crbug.com/856771, as
-  // Shutdown() implicitly depends on DBusThreadManager, which may already be
-  // destroyed by the time DeviceService is destroyed. Fortunately on Chrome OS
-  // it's not really important that this runs anyway.
-  device::BatteryStatusService::GetInstance()->Shutdown();
-#endif
-}
+// vimbrowser: no Battery Status backend to shut down.
+DeviceService::~DeviceService() = default;
 
 void DeviceService::AddReceiver(
     mojo::PendingReceiver<mojom::DeviceService> receiver) {
@@ -110,11 +94,6 @@ void DeviceService::OverridePressureManagerBinderForTesting(
 void DeviceService::OverrideTimeZoneMonitorBinderForTesting(
     TimeZoneMonitorBinder binder) {
   internal::GetTimeZoneMonitorBinderOverride() = std::move(binder);
-}
-
-void DeviceService::BindBatteryMonitor(
-    mojo::PendingReceiver<mojom::BatteryMonitor> receiver) {
-  BatteryMonitorImpl::Create(std::move(receiver));
 }
 
 #if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
