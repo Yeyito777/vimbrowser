@@ -29,12 +29,6 @@ source_set("sync") {
     "prefs/chrome_syncable_prefs_database.h",
     "session_sync_service_factory.cc",
     "session_sync_service_factory.h",
-    "sessions/sync_sessions_router_tab_helper.cc",
-    "sessions/sync_sessions_router_tab_helper.h",
-    "sessions/sync_sessions_web_contents_router.cc",
-    "sessions/sync_sessions_web_contents_router.h",
-    "sessions/sync_sessions_web_contents_router_factory.cc",
-    "sessions/sync_sessions_web_contents_router_factory.h",
     "sync_invalidations_service_factory.cc",
     "sync_invalidations_service_factory.h",
     "sync_service_factory.cc",
@@ -137,10 +131,6 @@ source_set("sync") {
     ]
   }
 
-  sources += [
-    "sessions/browser_list_router_helper.cc",
-    "sessions/browser_list_router_helper.h",
-  ]
   public_deps += [
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui/tabs:tab_strip_model_observer",

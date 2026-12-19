@@ -84,9 +84,13 @@ POST = {
     ('#include "chrome/browser/enterprise/reporting/saas_usage/saas_usage_navigation_observer.h"\n', ''),
     # No Task Manager.
     ('#include "chrome/browser/task_manager/web_contents_tags.h"\n', ''),
+    # No Chrome Sync sessions router.
+    ('#include "chrome/browser/sync/sessions/sync_sessions_router_tab_helper.h"\n#include "chrome/browser/sync/sessions/sync_sessions_web_contents_router_factory.h"\n', ''),
 ],
 'chrome/browser/ui/browser_window/internal/browser_window_features.cc': [
     ('#include "chrome/browser/enterprise/data_protection/data_protection_ui_controller.h"\n', ''),
+    # No Chrome Sync sessions.
+    ('#include "chrome/browser/ui/sync/browser_synced_window_delegate.h"\n', ''),
 ],
 'chrome/browser/ui/browser_commands.cc': [
     ("""  return web_contents &&

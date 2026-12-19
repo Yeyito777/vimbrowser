@@ -68,9 +68,6 @@ namespace permissions {
 class PermissionIndicatorsTabData;
 }  // namespace permissions
 
-namespace sync_sessions {
-class SyncSessionsRouterTabHelper;
-}  // namespace sync_sessions
 
 namespace tab_groups {
 class SavedTabGroupWebContentsListener;
@@ -277,10 +274,6 @@ class TabFeatures {
   // window-scoped extension side-panel manager.
   std::unique_ptr<extensions::ExtensionSidePanelManager>
       extension_side_panel_manager_;
-
-  // Forwards tab-related events to sync.
-  std::unique_ptr<sync_sessions::SyncSessionsRouterTabHelper>
-      sync_sessions_router_;
 
   // Responsible for keeping a tab within a tab group in sync with its remote
   // tab counterpart from sync.
