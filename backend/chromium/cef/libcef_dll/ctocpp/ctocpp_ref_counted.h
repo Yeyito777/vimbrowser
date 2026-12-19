@@ -124,11 +124,7 @@ CefRefPtr<BaseName> CefCToCppRefCounted<ClassName, BaseName, StructName>::Wrap(
     LOG(FATAL) << "Cannot wrap struct with invalid base.size value (got "
                << size << ", expected " << sizeof(StructName)
                << ") at API version "
-#if defined(WRAPPING_CEF_SHARED)
                << CEF_API_VERSION;
-#else
-               << cef_api_version();
-#endif
   }
 
   // Wrap their structure with the CefCToCppRefCounted object.

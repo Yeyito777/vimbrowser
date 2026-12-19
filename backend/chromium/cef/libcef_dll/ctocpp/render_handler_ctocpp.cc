@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=774103be8cb5b2d89c8bab4a6b9b7bf2c6272aba$
+// $hash=04b62a37dcc9ec3225b78c38d0c4dc36b4fb8eba$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/drag_data_cpptoc.h"
 #include "libcef_dll/ctocpp/accessibility_handler_ctocpp.h"
@@ -20,9 +19,9 @@
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefAccessibilityHandler> CefRenderHandler_0_CToCpp::GetAccessibilityHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefAccessibilityHandler> CefRenderHandlerCToCpp::GetAccessibilityHandler() {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -39,7 +38,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefAccessibilityHandler> CefRenderHandler_0_C
   return CefAccessibilityHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") bool CefRenderHandler_0_CToCpp::GetRootScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) {
+NO_SANITIZE("cfi-icall") bool CefRenderHandlerCToCpp::GetRootScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -64,7 +63,7 @@ NO_SANITIZE("cfi-icall") bool CefRenderHandler_0_CToCpp::GetRootScreenRect(CefRe
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::GetViewRect(CefRefPtr<CefBrowser> browser, CefRect& rect) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::GetViewRect(CefRefPtr<CefBrowser> browser, CefRect& rect) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -86,7 +85,7 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::GetViewRect(CefRefPtr<C
       &rect);
 }
 
-NO_SANITIZE("cfi-icall") bool CefRenderHandler_0_CToCpp::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX, int viewY, int& screenX, int& screenY) {
+NO_SANITIZE("cfi-icall") bool CefRenderHandlerCToCpp::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX, int viewY, int& screenX, int& screenY) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -114,7 +113,7 @@ NO_SANITIZE("cfi-icall") bool CefRenderHandler_0_CToCpp::GetScreenPoint(CefRefPt
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefRenderHandler_0_CToCpp::GetScreenInfo(CefRefPtr<CefBrowser> browser, CefScreenInfo& screen_info) {
+NO_SANITIZE("cfi-icall") bool CefRenderHandlerCToCpp::GetScreenInfo(CefRefPtr<CefBrowser> browser, CefScreenInfo& screen_info) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -139,7 +138,7 @@ NO_SANITIZE("cfi-icall") bool CefRenderHandler_0_CToCpp::GetScreenInfo(CefRefPtr
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnPopupShow(CefRefPtr<CefBrowser> browser, bool show) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::OnPopupShow(CefRefPtr<CefBrowser> browser, bool show) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -161,7 +160,7 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnPopupShow(CefRefPtr<C
       show);
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -183,7 +182,7 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnPopupSize(CefRefPtr<C
       &rect);
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnPaint(CefRefPtr<CefBrowser> browser, PaintElementType type, const RectList& dirtyRects, const void* buffer, int width, int height) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::OnPaint(CefRefPtr<CefBrowser> browser, PaintElementType type, const RectList& dirtyRects, const void* buffer, int width, int height) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -233,7 +232,7 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnPaint(CefRefPtr<CefBr
   }
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnAcceleratedPaint(CefRefPtr<CefBrowser> browser, PaintElementType type, const RectList& dirtyRects, const CefAcceleratedPaintInfo& info) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::OnAcceleratedPaint(CefRefPtr<CefBrowser> browser, PaintElementType type, const RectList& dirtyRects, const CefAcceleratedPaintInfo& info) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -276,7 +275,7 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnAcceleratedPaint(CefR
   }
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::GetTouchHandleSize(CefRefPtr<CefBrowser> browser, cef_horizontal_alignment_t orientation, CefSize& size) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::GetTouchHandleSize(CefRefPtr<CefBrowser> browser, cef_horizontal_alignment_t orientation, CefSize& size) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -299,7 +298,7 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::GetTouchHandleSize(CefR
       &size);
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnTouchHandleStateChanged(CefRefPtr<CefBrowser> browser, const CefTouchHandleState& state) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::OnTouchHandleStateChanged(CefRefPtr<CefBrowser> browser, const CefTouchHandleState& state) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -321,7 +320,7 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnTouchHandleStateChang
       &state);
 }
 
-NO_SANITIZE("cfi-icall") bool CefRenderHandler_0_CToCpp::StartDragging(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDragData> drag_data, DragOperationsMask allowed_ops, int x, int y) {
+NO_SANITIZE("cfi-icall") bool CefRenderHandlerCToCpp::StartDragging(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDragData> drag_data, DragOperationsMask allowed_ops, int x, int y) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -354,7 +353,7 @@ NO_SANITIZE("cfi-icall") bool CefRenderHandler_0_CToCpp::StartDragging(CefRefPtr
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::UpdateDragCursor(CefRefPtr<CefBrowser> browser, DragOperation operation) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::UpdateDragCursor(CefRefPtr<CefBrowser> browser, DragOperation operation) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -376,7 +375,7 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::UpdateDragCursor(CefRef
       operation);
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnScrollOffsetChanged(CefRefPtr<CefBrowser> browser, double x, double y) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::OnScrollOffsetChanged(CefRefPtr<CefBrowser> browser, double x, double y) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -399,7 +398,7 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnScrollOffsetChanged(C
       y);
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnImeCompositionRangeChanged(CefRefPtr<CefBrowser> browser, const CefRange& selected_range, const RectList& character_bounds) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::OnImeCompositionRangeChanged(CefRefPtr<CefBrowser> browser, const CefRange& selected_range, const RectList& character_bounds) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -441,7 +440,7 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnImeCompositionRangeCh
   }
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnTextSelectionChanged(CefRefPtr<CefBrowser> browser, const CefString& selected_text, const CefRange& selected_range) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::OnTextSelectionChanged(CefRefPtr<CefBrowser> browser, const CefString& selected_text, const CefRange& selected_range) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -465,7 +464,7 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnTextSelectionChanged(
       &selected_range);
 }
 
-NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnVirtualKeyboardRequested(CefRefPtr<CefBrowser> browser, TextInputMode input_mode) {
+NO_SANITIZE("cfi-icall") void CefRenderHandlerCToCpp::OnVirtualKeyboardRequested(CefRefPtr<CefBrowser> browser, TextInputMode input_mode) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -487,23 +486,21 @@ NO_SANITIZE("cfi-icall") void CefRenderHandler_0_CToCpp::OnVirtualKeyboardReques
       input_mode);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefRenderHandler_0_CToCpp::CefRenderHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefRenderHandlerCToCpp::CefRenderHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefRenderHandler_0_CToCpp::~CefRenderHandler_0_CToCpp() {
+CefRenderHandlerCToCpp::~CefRenderHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_render_handler_0_t* CefCToCppRefCounted<CefRenderHandler_0_CToCpp, CefRenderHandler, cef_render_handler_0_t>::UnwrapDerived(CefWrapperType type, CefRenderHandler* c) {
+template<> cef_render_handler_t* CefCToCppRefCounted<CefRenderHandlerCToCpp, CefRenderHandler, cef_render_handler_t>::UnwrapDerived(CefWrapperType type, CefRenderHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefRenderHandler_0_CToCpp, CefRenderHandler, cef_render_handler_0_t>::kWrapperType = WT_RENDER_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefRenderHandlerCToCpp, CefRenderHandler, cef_render_handler_t>::kWrapperType = WT_RENDER_HANDLER;
 
 

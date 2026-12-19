@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4596dc508030c4c8083af50c19f241adb2487f29$
+// $hash=8c8d68f663a55d6c882ea6e9abe0067b24703aec$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_REGISTRATION_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_registration.h"
-#include "include/capi/cef_registration_capi_versions.h"
+#include "include/capi/cef_registration_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefRegistration_0_CppToC
-    : public CefCppToCRefCounted<CefRegistration_0_CppToC, CefRegistration, cef_registration_0_t> {
+class CefRegistrationCppToC
+    : public CefCppToCRefCounted<CefRegistrationCppToC, CefRegistration, cef_registration_t> {
  public:
-  CefRegistration_0_CppToC();
-  virtual ~CefRegistration_0_CppToC();
+  CefRegistrationCppToC();
+  virtual ~CefRegistrationCppToC();
 };
 
-constexpr auto CefRegistrationCppToC_Wrap = CefRegistration_0_CppToC::Wrap;
-constexpr auto CefRegistrationCppToC_Unwrap = CefRegistration_0_CppToC::Unwrap;
+constexpr auto CefRegistrationCppToC_Wrap = CefRegistrationCppToC::Wrap;
+constexpr auto CefRegistrationCppToC_Unwrap = CefRegistrationCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_REGISTRATION_CPPTOC_H_

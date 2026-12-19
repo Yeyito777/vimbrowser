@@ -18,10 +18,6 @@
 #include "cef/include/internal/cef_win.h"
 #endif
 
-namespace {
-int g_version = -1;
-}
-
 CEF_EXPORT int cef_version_info(int entry) {
   switch (entry) {
     case 0:
@@ -69,39 +65,18 @@ CEF_EXPORT void cef_version_info_all(cef_version_info_t* info) {
   }
 }
 
-#include "cef/libcef_dll/cef_api_versions.inc"
-
+// Vimbrowser ships one C layout shared by the engine and wrapper.
+// Reject incompatible clients before any method table can be used.
 CEF_EXPORT const char* cef_api_hash(int version, int entry) {
-  static const ApiVersionHash* current_version_hash = nullptr;
-
-  // Initialize on the first successful lookup.
-  if (!current_version_hash) {
-    for (const auto& version_hash : kApiVersionHashes) {
-      if (version == version_hash.version) {
-        current_version_hash = &version_hash;
-        break;
-      }
-    }
-
-    if (current_version_hash) {
-      g_version = version;
-    }
-  }
-
-  if (!current_version_hash) {
+  if (version != CEF_API_VERSION) {
     LOG(ERROR) << "Request for unsupported CEF API version " << version;
-    return nullptr;
-  }
-
-  if (version != g_version) {
-    LOG(ERROR) << "CEF API version cannot be configured multiple times";
     return nullptr;
   }
 
   switch (entry) {
     case 0:
     case 1:
-      return current_version_hash->hash;
+      return CEF_API_HASH_PLATFORM;
     case 2:
       return CEF_COMMIT_HASH;
     case 3:
@@ -112,7 +87,7 @@ CEF_EXPORT const char* cef_api_hash(int version, int entry) {
 }
 
 CEF_EXPORT int cef_api_version() {
-  return g_version;
+  return CEF_API_VERSION;
 }
 
 #include "cef/libcef_dll/cef_pack_resources.inc"

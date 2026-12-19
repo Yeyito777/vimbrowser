@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5b7bec588825ad18020e9ba5d15e489cda126b23$
+// $hash=aedb2dc637d29d5d8ae99433ab021ad31ea5a906$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/end_tracing_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefEndTracingCallback_0_CToCpp::OnEndTracingComplete(const CefString& tracing_file) {
+NO_SANITIZE("cfi-icall") void CefEndTracingCallbackCToCpp::OnEndTracingComplete(const CefString& tracing_file) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -40,23 +39,21 @@ NO_SANITIZE("cfi-icall") void CefEndTracingCallback_0_CToCpp::OnEndTracingComple
       tracing_file.GetStruct());
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefEndTracingCallback_0_CToCpp::CefEndTracingCallback_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefEndTracingCallbackCToCpp::CefEndTracingCallbackCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefEndTracingCallback_0_CToCpp::~CefEndTracingCallback_0_CToCpp() {
+CefEndTracingCallbackCToCpp::~CefEndTracingCallbackCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_end_tracing_callback_0_t* CefCToCppRefCounted<CefEndTracingCallback_0_CToCpp, CefEndTracingCallback, cef_end_tracing_callback_0_t>::UnwrapDerived(CefWrapperType type, CefEndTracingCallback* c) {
+template<> cef_end_tracing_callback_t* CefCToCppRefCounted<CefEndTracingCallbackCToCpp, CefEndTracingCallback, cef_end_tracing_callback_t>::UnwrapDerived(CefWrapperType type, CefEndTracingCallback* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefEndTracingCallback_0_CToCpp, CefEndTracingCallback, cef_end_tracing_callback_0_t>::kWrapperType = WT_END_TRACING_CALLBACK;
+template<> CefWrapperType CefCToCppRefCounted<CefEndTracingCallbackCToCpp, CefEndTracingCallback, cef_end_tracing_callback_t>::kWrapperType = WT_END_TRACING_CALLBACK;
 
 

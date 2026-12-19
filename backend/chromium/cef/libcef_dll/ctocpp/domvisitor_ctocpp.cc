@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2ca1e4f6418c5ae4ee570ec1a422e194bf363725$
+// $hash=cb08f74e4be27487048fc709f17bfb0df9f6c13b$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/domdocument_cpptoc.h"
 #include "libcef_dll/ctocpp/domvisitor_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefDOMVisitor_0_CToCpp::Visit(CefRefPtr<CefDOMDocument> document) {
+NO_SANITIZE("cfi-icall") void CefDOMVisitorCToCpp::Visit(CefRefPtr<CefDOMDocument> document) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -41,23 +40,21 @@ NO_SANITIZE("cfi-icall") void CefDOMVisitor_0_CToCpp::Visit(CefRefPtr<CefDOMDocu
       CefDOMDocumentCppToC_Wrap(document));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDOMVisitor_0_CToCpp::CefDOMVisitor_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefDOMVisitorCToCpp::CefDOMVisitorCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDOMVisitor_0_CToCpp::~CefDOMVisitor_0_CToCpp() {
+CefDOMVisitorCToCpp::~CefDOMVisitorCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_domvisitor_0_t* CefCToCppRefCounted<CefDOMVisitor_0_CToCpp, CefDOMVisitor, cef_domvisitor_0_t>::UnwrapDerived(CefWrapperType type, CefDOMVisitor* c) {
+template<> cef_domvisitor_t* CefCToCppRefCounted<CefDOMVisitorCToCpp, CefDOMVisitor, cef_domvisitor_t>::UnwrapDerived(CefWrapperType type, CefDOMVisitor* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefDOMVisitor_0_CToCpp, CefDOMVisitor, cef_domvisitor_0_t>::kWrapperType = WT_DOMVISITOR;
+template<> CefWrapperType CefCToCppRefCounted<CefDOMVisitorCToCpp, CefDOMVisitor, cef_domvisitor_t>::kWrapperType = WT_DOMVISITOR;
 
 

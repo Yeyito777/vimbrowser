@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e1c6866a8c2f84c9ed9ee745749e07a1f74fdf3b$
+// $hash=456dfd59b4081a955d653122db800c6fe84b647c$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_RESOURCE_REQUEST_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_resource_request_handler.h"
-#include "include/capi/cef_resource_request_handler_capi_versions.h"
+#include "include/capi/cef_resource_request_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefResourceRequestHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefResourceRequestHandler_0_CToCpp, CefResourceRequestHandler, cef_resource_request_handler_0_t> {
+class CefResourceRequestHandlerCToCpp
+    : public CefCToCppRefCounted<CefResourceRequestHandlerCToCpp, CefResourceRequestHandler, cef_resource_request_handler_t> {
  public:
-  CefResourceRequestHandler_0_CToCpp();
-  virtual ~CefResourceRequestHandler_0_CToCpp();
+  CefResourceRequestHandlerCToCpp();
+  virtual ~CefResourceRequestHandlerCToCpp();
 
   // CefResourceRequestHandler methods.
   CefRefPtr<CefCookieAccessFilter> GetCookieAccessFilter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request) override;
@@ -43,7 +43,7 @@ class CefResourceRequestHandler_0_CToCpp
   void OnProtocolExecution(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool& allow_os_execution) override;
 };
 
-constexpr auto CefResourceRequestHandlerCToCpp_Wrap = CefResourceRequestHandler_0_CToCpp::Wrap;
-constexpr auto CefResourceRequestHandlerCToCpp_Unwrap = CefResourceRequestHandler_0_CToCpp::Unwrap;
+constexpr auto CefResourceRequestHandlerCToCpp_Wrap = CefResourceRequestHandlerCToCpp::Wrap;
+constexpr auto CefResourceRequestHandlerCToCpp_Unwrap = CefResourceRequestHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_RESOURCE_REQUEST_HANDLER_CTOCPP_H_

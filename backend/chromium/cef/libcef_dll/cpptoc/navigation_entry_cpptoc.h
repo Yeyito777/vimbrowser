@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=0e07c84e804d54884221d51c123ecdfc208e473e$
+// $hash=4244cef062879342b5e7168f6f1d403c6aff8227$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_NAVIGATION_ENTRY_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_navigation_entry.h"
-#include "include/capi/cef_navigation_entry_capi_versions.h"
+#include "include/capi/cef_navigation_entry_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefNavigationEntry_0_CppToC
-    : public CefCppToCRefCounted<CefNavigationEntry_0_CppToC, CefNavigationEntry, cef_navigation_entry_0_t> {
+class CefNavigationEntryCppToC
+    : public CefCppToCRefCounted<CefNavigationEntryCppToC, CefNavigationEntry, cef_navigation_entry_t> {
  public:
-  CefNavigationEntry_0_CppToC();
-  virtual ~CefNavigationEntry_0_CppToC();
+  CefNavigationEntryCppToC();
+  virtual ~CefNavigationEntryCppToC();
 };
 
-constexpr auto CefNavigationEntryCppToC_Wrap = CefNavigationEntry_0_CppToC::Wrap;
-constexpr auto CefNavigationEntryCppToC_Unwrap = CefNavigationEntry_0_CppToC::Unwrap;
+constexpr auto CefNavigationEntryCppToC_Wrap = CefNavigationEntryCppToC::Wrap;
+constexpr auto CefNavigationEntryCppToC_Unwrap = CefNavigationEntryCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_NAVIGATION_ENTRY_CPPTOC_H_

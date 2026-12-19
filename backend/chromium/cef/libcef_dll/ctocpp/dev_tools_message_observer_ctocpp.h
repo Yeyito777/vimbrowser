@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=3d31944a5af8f37e4faa939ceb4926eeb55abbf3$
+// $hash=d4a596da1f863fa8cca14da8739df4c80f30d788$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DEV_TOOLS_MESSAGE_OBSERVER_CTOCPP_H_
@@ -21,18 +21,18 @@
 #endif
 
 #include "include/cef_devtools_message_observer.h"
-#include "include/capi/cef_devtools_message_observer_capi_versions.h"
+#include "include/capi/cef_devtools_message_observer_capi.h"
 #include "include/cef_browser.h"
-#include "include/capi/cef_browser_capi_versions.h"
+#include "include/capi/cef_browser_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefDevToolsMessageObserver_0_CToCpp
-    : public CefCToCppRefCounted<CefDevToolsMessageObserver_0_CToCpp, CefDevToolsMessageObserver, cef_dev_tools_message_observer_0_t> {
+class CefDevToolsMessageObserverCToCpp
+    : public CefCToCppRefCounted<CefDevToolsMessageObserverCToCpp, CefDevToolsMessageObserver, cef_dev_tools_message_observer_t> {
  public:
-  CefDevToolsMessageObserver_0_CToCpp();
-  virtual ~CefDevToolsMessageObserver_0_CToCpp();
+  CefDevToolsMessageObserverCToCpp();
+  virtual ~CefDevToolsMessageObserverCToCpp();
 
   // CefDevToolsMessageObserver methods.
   bool OnDevToolsMessage(CefRefPtr<CefBrowser> browser, const void* message, size_t message_size) override;
@@ -42,7 +42,7 @@ class CefDevToolsMessageObserver_0_CToCpp
   void OnDevToolsAgentDetached(CefRefPtr<CefBrowser> browser) override;
 };
 
-constexpr auto CefDevToolsMessageObserverCToCpp_Wrap = CefDevToolsMessageObserver_0_CToCpp::Wrap;
-constexpr auto CefDevToolsMessageObserverCToCpp_Unwrap = CefDevToolsMessageObserver_0_CToCpp::Unwrap;
+constexpr auto CefDevToolsMessageObserverCToCpp_Wrap = CefDevToolsMessageObserverCToCpp::Wrap;
+constexpr auto CefDevToolsMessageObserverCToCpp_Unwrap = CefDevToolsMessageObserverCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_DEV_TOOLS_MESSAGE_OBSERVER_CTOCPP_H_

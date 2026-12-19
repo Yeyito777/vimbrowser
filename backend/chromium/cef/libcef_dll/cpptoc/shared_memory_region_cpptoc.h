@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e53074d89bfe80425c07d93463ddcf0204f39189$
+// $hash=208216cf4c4af88d93b59c2c66a6c530da9997e9$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_SHARED_MEMORY_REGION_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_shared_memory_region.h"
-#include "include/capi/cef_shared_memory_region_capi_versions.h"
+#include "include/capi/cef_shared_memory_region_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefSharedMemoryRegion_0_CppToC
-    : public CefCppToCRefCounted<CefSharedMemoryRegion_0_CppToC, CefSharedMemoryRegion, cef_shared_memory_region_0_t> {
+class CefSharedMemoryRegionCppToC
+    : public CefCppToCRefCounted<CefSharedMemoryRegionCppToC, CefSharedMemoryRegion, cef_shared_memory_region_t> {
  public:
-  CefSharedMemoryRegion_0_CppToC();
-  virtual ~CefSharedMemoryRegion_0_CppToC();
+  CefSharedMemoryRegionCppToC();
+  virtual ~CefSharedMemoryRegionCppToC();
 };
 
-constexpr auto CefSharedMemoryRegionCppToC_Wrap = CefSharedMemoryRegion_0_CppToC::Wrap;
-constexpr auto CefSharedMemoryRegionCppToC_Unwrap = CefSharedMemoryRegion_0_CppToC::Unwrap;
+constexpr auto CefSharedMemoryRegionCppToC_Wrap = CefSharedMemoryRegionCppToC::Wrap;
+constexpr auto CefSharedMemoryRegionCppToC_Unwrap = CefSharedMemoryRegionCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_SHARED_MEMORY_REGION_CPPTOC_H_

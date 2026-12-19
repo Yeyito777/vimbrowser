@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=03bd243aa56442f4e797889d091ea9c83331939d$
+// $hash=dc32eafc1b02bad3cc8f3ab3015bdbe7055f62e5$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_LIFE_SPAN_HANDLER_CTOCPP_H_
@@ -21,18 +21,18 @@
 #endif
 
 #include "include/cef_life_span_handler.h"
-#include "include/capi/cef_life_span_handler_capi_versions.h"
+#include "include/capi/cef_life_span_handler_capi.h"
 #include "include/cef_client.h"
-#include "include/capi/cef_client_capi_versions.h"
+#include "include/capi/cef_client_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefLifeSpanHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefLifeSpanHandler_0_CToCpp, CefLifeSpanHandler, cef_life_span_handler_0_t> {
+class CefLifeSpanHandlerCToCpp
+    : public CefCToCppRefCounted<CefLifeSpanHandlerCToCpp, CefLifeSpanHandler, cef_life_span_handler_t> {
  public:
-  CefLifeSpanHandler_0_CToCpp();
-  virtual ~CefLifeSpanHandler_0_CToCpp();
+  CefLifeSpanHandlerCToCpp();
+  virtual ~CefLifeSpanHandlerCToCpp();
 
   // CefLifeSpanHandler methods.
   bool OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int popup_id, const CefString& target_url, const CefString& target_frame_name, WindowOpenDisposition target_disposition, bool user_gesture, const CefPopupFeatures& popupFeatures, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, CefRefPtr<CefDictionaryValue>& extra_info, bool* no_javascript_access) override;
@@ -43,7 +43,7 @@ class CefLifeSpanHandler_0_CToCpp
   void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
 };
 
-constexpr auto CefLifeSpanHandlerCToCpp_Wrap = CefLifeSpanHandler_0_CToCpp::Wrap;
-constexpr auto CefLifeSpanHandlerCToCpp_Unwrap = CefLifeSpanHandler_0_CToCpp::Unwrap;
+constexpr auto CefLifeSpanHandlerCToCpp_Wrap = CefLifeSpanHandlerCToCpp::Wrap;
+constexpr auto CefLifeSpanHandlerCToCpp_Unwrap = CefLifeSpanHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_LIFE_SPAN_HANDLER_CTOCPP_H_

@@ -9,16 +9,15 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=595a22e3631dfb46048e1b35ae84b0cc478cb4f2$
+// $hash=066a74caee6123265a6e5d0bc9e4026cd1483dc2$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/response_cpptoc.h"
 #include "libcef_dll/transfer_util.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_response_0_t* cef_response_create() {
+CEF_EXPORT cef_response_t* cef_response_create() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -30,9 +29,9 @@ CEF_EXPORT cef_response_0_t* cef_response_create() {
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK response_is_read_only(struct _cef_response_0_t* self) {
+int CEF_CALLBACK response_is_read_only(struct _cef_response_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -41,13 +40,13 @@ int CEF_CALLBACK response_is_read_only(struct _cef_response_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefResponse_0_CppToC::Get(self)->IsReadOnly();
+  bool _retval = CefResponseCppToC::Get(self)->IsReadOnly();
 
   // Return type: bool
   return _retval;
 }
 
-cef_errorcode_t CEF_CALLBACK response_get_error(struct _cef_response_0_t* self) {
+cef_errorcode_t CEF_CALLBACK response_get_error(struct _cef_response_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -56,13 +55,13 @@ cef_errorcode_t CEF_CALLBACK response_get_error(struct _cef_response_0_t* self) 
   }
 
   // Execute
-  cef_errorcode_t _retval = CefResponse_0_CppToC::Get(self)->GetError();
+  cef_errorcode_t _retval = CefResponseCppToC::Get(self)->GetError();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK response_set_error(struct _cef_response_0_t* self, cef_errorcode_t error) {
+void CEF_CALLBACK response_set_error(struct _cef_response_t* self, cef_errorcode_t error) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -71,11 +70,11 @@ void CEF_CALLBACK response_set_error(struct _cef_response_0_t* self, cef_errorco
   }
 
   // Execute
-  CefResponse_0_CppToC::Get(self)->SetError(
+  CefResponseCppToC::Get(self)->SetError(
       error);
 }
 
-int CEF_CALLBACK response_get_status(struct _cef_response_0_t* self) {
+int CEF_CALLBACK response_get_status(struct _cef_response_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -84,13 +83,13 @@ int CEF_CALLBACK response_get_status(struct _cef_response_0_t* self) {
   }
 
   // Execute
-  int _retval = CefResponse_0_CppToC::Get(self)->GetStatus();
+  int _retval = CefResponseCppToC::Get(self)->GetStatus();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK response_set_status(struct _cef_response_0_t* self, int status) {
+void CEF_CALLBACK response_set_status(struct _cef_response_t* self, int status) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -99,11 +98,11 @@ void CEF_CALLBACK response_set_status(struct _cef_response_0_t* self, int status
   }
 
   // Execute
-  CefResponse_0_CppToC::Get(self)->SetStatus(
+  CefResponseCppToC::Get(self)->SetStatus(
       status);
 }
 
-cef_string_userfree_t CEF_CALLBACK response_get_status_text(struct _cef_response_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK response_get_status_text(struct _cef_response_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -112,13 +111,13 @@ cef_string_userfree_t CEF_CALLBACK response_get_status_text(struct _cef_response
   }
 
   // Execute
-  CefString _retval = CefResponse_0_CppToC::Get(self)->GetStatusText();
+  CefString _retval = CefResponseCppToC::Get(self)->GetStatusText();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK response_set_status_text(struct _cef_response_0_t* self, const cef_string_t* statusText) {
+void CEF_CALLBACK response_set_status_text(struct _cef_response_t* self, const cef_string_t* statusText) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -128,11 +127,11 @@ void CEF_CALLBACK response_set_status_text(struct _cef_response_0_t* self, const
   // Unverified params: statusText
 
   // Execute
-  CefResponse_0_CppToC::Get(self)->SetStatusText(
+  CefResponseCppToC::Get(self)->SetStatusText(
       CefString(statusText));
 }
 
-cef_string_userfree_t CEF_CALLBACK response_get_mime_type(struct _cef_response_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK response_get_mime_type(struct _cef_response_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -141,13 +140,13 @@ cef_string_userfree_t CEF_CALLBACK response_get_mime_type(struct _cef_response_0
   }
 
   // Execute
-  CefString _retval = CefResponse_0_CppToC::Get(self)->GetMimeType();
+  CefString _retval = CefResponseCppToC::Get(self)->GetMimeType();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK response_set_mime_type(struct _cef_response_0_t* self, const cef_string_t* mimeType) {
+void CEF_CALLBACK response_set_mime_type(struct _cef_response_t* self, const cef_string_t* mimeType) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -157,11 +156,11 @@ void CEF_CALLBACK response_set_mime_type(struct _cef_response_0_t* self, const c
   // Unverified params: mimeType
 
   // Execute
-  CefResponse_0_CppToC::Get(self)->SetMimeType(
+  CefResponseCppToC::Get(self)->SetMimeType(
       CefString(mimeType));
 }
 
-cef_string_userfree_t CEF_CALLBACK response_get_charset(struct _cef_response_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK response_get_charset(struct _cef_response_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -170,13 +169,13 @@ cef_string_userfree_t CEF_CALLBACK response_get_charset(struct _cef_response_0_t
   }
 
   // Execute
-  CefString _retval = CefResponse_0_CppToC::Get(self)->GetCharset();
+  CefString _retval = CefResponseCppToC::Get(self)->GetCharset();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK response_set_charset(struct _cef_response_0_t* self, const cef_string_t* charset) {
+void CEF_CALLBACK response_set_charset(struct _cef_response_t* self, const cef_string_t* charset) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -186,11 +185,11 @@ void CEF_CALLBACK response_set_charset(struct _cef_response_0_t* self, const cef
   // Unverified params: charset
 
   // Execute
-  CefResponse_0_CppToC::Get(self)->SetCharset(
+  CefResponseCppToC::Get(self)->SetCharset(
       CefString(charset));
 }
 
-cef_string_userfree_t CEF_CALLBACK response_get_header_by_name(struct _cef_response_0_t* self, const cef_string_t* name) {
+cef_string_userfree_t CEF_CALLBACK response_get_header_by_name(struct _cef_response_t* self, const cef_string_t* name) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -204,14 +203,14 @@ cef_string_userfree_t CEF_CALLBACK response_get_header_by_name(struct _cef_respo
   }
 
   // Execute
-  CefString _retval = CefResponse_0_CppToC::Get(self)->GetHeaderByName(
+  CefString _retval = CefResponseCppToC::Get(self)->GetHeaderByName(
       CefString(name));
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK response_set_header_by_name(struct _cef_response_0_t* self, const cef_string_t* name, const cef_string_t* value, int overwrite) {
+void CEF_CALLBACK response_set_header_by_name(struct _cef_response_t* self, const cef_string_t* name, const cef_string_t* value, int overwrite) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -226,13 +225,13 @@ void CEF_CALLBACK response_set_header_by_name(struct _cef_response_0_t* self, co
   // Unverified params: value
 
   // Execute
-  CefResponse_0_CppToC::Get(self)->SetHeaderByName(
+  CefResponseCppToC::Get(self)->SetHeaderByName(
       CefString(name),
       CefString(value),
       overwrite?true:false);
 }
 
-void CEF_CALLBACK response_get_header_map(struct _cef_response_0_t* self, cef_string_multimap_t headerMap) {
+void CEF_CALLBACK response_get_header_map(struct _cef_response_t* self, cef_string_multimap_t headerMap) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -250,7 +249,7 @@ void CEF_CALLBACK response_get_header_map(struct _cef_response_0_t* self, cef_st
   transfer_string_multimap_contents(headerMap, headerMapMultimap);
 
   // Execute
-  CefResponse_0_CppToC::Get(self)->GetHeaderMap(
+  CefResponseCppToC::Get(self)->GetHeaderMap(
       headerMapMultimap);
 
   // Restore param: headerMap; type: string_map_multi_byref
@@ -258,7 +257,7 @@ void CEF_CALLBACK response_get_header_map(struct _cef_response_0_t* self, cef_st
   transfer_string_multimap_contents(headerMapMultimap, headerMap);
 }
 
-void CEF_CALLBACK response_set_header_map(struct _cef_response_0_t* self, cef_string_multimap_t headerMap) {
+void CEF_CALLBACK response_set_header_map(struct _cef_response_t* self, cef_string_multimap_t headerMap) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -276,11 +275,11 @@ void CEF_CALLBACK response_set_header_map(struct _cef_response_0_t* self, cef_st
   transfer_string_multimap_contents(headerMap, headerMapMultimap);
 
   // Execute
-  CefResponse_0_CppToC::Get(self)->SetHeaderMap(
+  CefResponseCppToC::Get(self)->SetHeaderMap(
       headerMapMultimap);
 }
 
-cef_string_userfree_t CEF_CALLBACK response_get_url(struct _cef_response_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK response_get_url(struct _cef_response_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -289,13 +288,13 @@ cef_string_userfree_t CEF_CALLBACK response_get_url(struct _cef_response_0_t* se
   }
 
   // Execute
-  CefString _retval = CefResponse_0_CppToC::Get(self)->GetURL();
+  CefString _retval = CefResponseCppToC::Get(self)->GetURL();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK response_set_url(struct _cef_response_0_t* self, const cef_string_t* url) {
+void CEF_CALLBACK response_set_url(struct _cef_response_t* self, const cef_string_t* url) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -305,18 +304,15 @@ void CEF_CALLBACK response_set_url(struct _cef_response_0_t* self, const cef_str
   // Unverified params: url
 
   // Execute
-  CefResponse_0_CppToC::Get(self)->SetURL(
+  CefResponseCppToC::Get(self)->SetURL(
       CefString(url));
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefResponse_0_CppToC::CefResponse_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefResponseCppToC::CefResponseCppToC() {
   GetStruct()->is_read_only = response_is_read_only;
   GetStruct()->get_error = response_get_error;
   GetStruct()->set_error = response_set_error;
@@ -336,15 +332,15 @@ CefResponse_0_CppToC::CefResponse_0_CppToC() {
   GetStruct()->set_url = response_set_url;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefResponse_0_CppToC::~CefResponse_0_CppToC() {
+CefResponseCppToC::~CefResponseCppToC() {
 }
 
-template<> CefRefPtr<CefResponse> CefCppToCRefCounted<CefResponse_0_CppToC, CefResponse, cef_response_0_t>::UnwrapDerived(CefWrapperType type, cef_response_0_t* s) {
+template<> CefRefPtr<CefResponse> CefCppToCRefCounted<CefResponseCppToC, CefResponse, cef_response_t>::UnwrapDerived(CefWrapperType type, cef_response_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefResponse_0_CppToC, CefResponse, cef_response_0_t>::kWrapperType = WT_RESPONSE;
+template<> CefWrapperType CefCppToCRefCounted<CefResponseCppToC, CefResponse, cef_response_t>::kWrapperType = WT_RESPONSE;
 
 

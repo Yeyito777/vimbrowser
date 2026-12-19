@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=b6d7c462fea1d77c21943361f7087581c445d96c$
+// $hash=7a3be0fed57f8ff66c91ad28a71ef6d1e6710d6f$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/process_message_cpptoc.h"
 #include "libcef_dll/cpptoc/shared_process_message_builder_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_shared_process_message_builder_0_t* cef_shared_process_message_builder_create(const cef_string_t* name, size_t byte_size) {
+CEF_EXPORT cef_shared_process_message_builder_t* cef_shared_process_message_builder_create(const cef_string_t* name, size_t byte_size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -41,9 +40,9 @@ CEF_EXPORT cef_shared_process_message_builder_0_t* cef_shared_process_message_bu
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK shared_process_message_builder_is_valid(struct _cef_shared_process_message_builder_0_t* self) {
+int CEF_CALLBACK shared_process_message_builder_is_valid(struct _cef_shared_process_message_builder_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -54,13 +53,13 @@ int CEF_CALLBACK shared_process_message_builder_is_valid(struct _cef_shared_proc
   }
 
   // Execute
-  bool _retval = CefSharedProcessMessageBuilder_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefSharedProcessMessageBuilderCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-size_t CEF_CALLBACK shared_process_message_builder_size(struct _cef_shared_process_message_builder_0_t* self) {
+size_t CEF_CALLBACK shared_process_message_builder_size(struct _cef_shared_process_message_builder_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -71,13 +70,13 @@ size_t CEF_CALLBACK shared_process_message_builder_size(struct _cef_shared_proce
   }
 
   // Execute
-  size_t _retval = CefSharedProcessMessageBuilder_0_CppToC::Get(self)->Size();
+  size_t _retval = CefSharedProcessMessageBuilderCppToC::Get(self)->Size();
 
   // Return type: simple
   return _retval;
 }
 
-void* CEF_CALLBACK shared_process_message_builder_memory(struct _cef_shared_process_message_builder_0_t* self) {
+void* CEF_CALLBACK shared_process_message_builder_memory(struct _cef_shared_process_message_builder_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -88,13 +87,13 @@ void* CEF_CALLBACK shared_process_message_builder_memory(struct _cef_shared_proc
   }
 
   // Execute
-  void* _retval = CefSharedProcessMessageBuilder_0_CppToC::Get(self)->Memory();
+  void* _retval = CefSharedProcessMessageBuilderCppToC::Get(self)->Memory();
 
   // Return type: simple_byaddr
   return _retval;
 }
 
-struct _cef_process_message_0_t* CEF_CALLBACK shared_process_message_builder_build(struct _cef_shared_process_message_builder_0_t* self) {
+struct _cef_process_message_t* CEF_CALLBACK shared_process_message_builder_build(struct _cef_shared_process_message_builder_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -105,7 +104,7 @@ struct _cef_process_message_0_t* CEF_CALLBACK shared_process_message_builder_bui
   }
 
   // Execute
-  CefRefPtr<CefProcessMessage> _retval = CefSharedProcessMessageBuilder_0_CppToC::Get(self)->Build();
+  CefRefPtr<CefProcessMessage> _retval = CefSharedProcessMessageBuilderCppToC::Get(self)->Build();
 
   // Return type: refptr_same
   return CefProcessMessageCppToC_Wrap(_retval);
@@ -113,28 +112,25 @@ struct _cef_process_message_0_t* CEF_CALLBACK shared_process_message_builder_bui
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefSharedProcessMessageBuilder_0_CppToC::CefSharedProcessMessageBuilder_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefSharedProcessMessageBuilderCppToC::CefSharedProcessMessageBuilderCppToC() {
   GetStruct()->is_valid = shared_process_message_builder_is_valid;
   GetStruct()->size = shared_process_message_builder_size;
   GetStruct()->memory = shared_process_message_builder_memory;
   GetStruct()->build = shared_process_message_builder_build;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefSharedProcessMessageBuilder_0_CppToC::~CefSharedProcessMessageBuilder_0_CppToC() {
+CefSharedProcessMessageBuilderCppToC::~CefSharedProcessMessageBuilderCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefSharedProcessMessageBuilder> CefCppToCRefCounted<CefSharedProcessMessageBuilder_0_CppToC, CefSharedProcessMessageBuilder, cef_shared_process_message_builder_0_t>::UnwrapDerived(CefWrapperType type, cef_shared_process_message_builder_0_t* s) {
+template<> CefRefPtr<CefSharedProcessMessageBuilder> CefCppToCRefCounted<CefSharedProcessMessageBuilderCppToC, CefSharedProcessMessageBuilder, cef_shared_process_message_builder_t>::UnwrapDerived(CefWrapperType type, cef_shared_process_message_builder_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefSharedProcessMessageBuilder_0_CppToC, CefSharedProcessMessageBuilder, cef_shared_process_message_builder_0_t>::kWrapperType = WT_SHARED_PROCESS_MESSAGE_BUILDER;
+template<> CefWrapperType CefCppToCRefCounted<CefSharedProcessMessageBuilderCppToC, CefSharedProcessMessageBuilder, cef_shared_process_message_builder_t>::kWrapperType = WT_SHARED_PROCESS_MESSAGE_BUILDER;
 
 

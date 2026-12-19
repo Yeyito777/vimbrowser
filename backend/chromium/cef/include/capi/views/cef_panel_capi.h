@@ -33,16 +33,12 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=b78941245de78ad0a021cb21b4cdb030cff6702a$
+// $hash=c02ce818ab7ec8634774acee6c2a59ad8a5a9e71$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_PANEL_CAPI_H_
 #define CEF_INCLUDE_CAPI_VIEWS_CEF_PANEL_CAPI_H_
 #pragma once
-
-#if defined(BUILDING_CEF_SHARED)
-#error This file cannot be included DLL-side
-#endif
 
 #include "include/capi/views/cef_panel_delegate_capi.h"
 #include "include/capi/views/cef_view_capi.h"

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=88fd25e27bb61c38dd273bc0bc3eb3092789e151$
+// $hash=7a5950e90bcd77f405f6ef6707a9773f6f7b3d9e$
 //
 
 
@@ -259,7 +259,6 @@ decltype(&cef_id_for_command_id_name) cef_id_for_command_id_name;
 decltype(&cef_version_info) cef_version_info;
 decltype(&cef_version_info_all) cef_version_info_all;
 decltype(&cef_dump_without_crashing) cef_dump_without_crashing;
-decltype(&cef_dump_without_crashing_unthrottled) cef_dump_without_crashing_unthrottled;
 decltype(&cef_get_min_log_level) cef_get_min_log_level;
 decltype(&cef_get_vlog_level) cef_get_vlog_level;
 decltype(&cef_log) cef_log;
@@ -510,7 +509,6 @@ INIT_ENTRY(cef_id_for_command_id_name);
 INIT_ENTRY(cef_version_info);
 INIT_ENTRY(cef_version_info_all);
 INIT_ENTRY(cef_dump_without_crashing);
-INIT_ENTRY(cef_dump_without_crashing_unthrottled);
 INIT_ENTRY(cef_get_min_log_level);
 INIT_ENTRY(cef_get_vlog_level);
 INIT_ENTRY(cef_log);
@@ -1217,10 +1215,6 @@ NO_SANITIZE("cfi-icall") void cef_version_info_all(cef_version_info_t* info) {
 
 NO_SANITIZE("cfi-icall") int cef_dump_without_crashing(long long mseconds_between_dumps, const char* function_name, const char* file_name, int line_number) {
   return g_libcef_pointers.cef_dump_without_crashing(mseconds_between_dumps, function_name, file_name, line_number);
-}
-
-NO_SANITIZE("cfi-icall") int cef_dump_without_crashing_unthrottled() {
-  return g_libcef_pointers.cef_dump_without_crashing_unthrottled();
 }
 
 NO_SANITIZE("cfi-icall") int cef_get_min_log_level() {

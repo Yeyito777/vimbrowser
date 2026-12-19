@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5c07321d3c39def9c7af5eac833572087c40835c$
+// $hash=fe7cda4bfe3c469d1db91f71277e1296d2490e3f$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/dictionary_value_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
@@ -21,9 +20,9 @@
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefLifeSpanHandler_0_CToCpp::OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int popup_id, const CefString& target_url, const CefString& target_frame_name, WindowOpenDisposition target_disposition, bool user_gesture, const CefPopupFeatures& popupFeatures, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, CefRefPtr<CefDictionaryValue>& extra_info, bool* no_javascript_access) {
+NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int popup_id, const CefString& target_url, const CefString& target_frame_name, WindowOpenDisposition target_disposition, bool user_gesture, const CefPopupFeatures& popupFeatures, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, CefRefPtr<CefDictionaryValue>& extra_info, bool* no_javascript_access) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -51,13 +50,13 @@ NO_SANITIZE("cfi-icall") bool CefLifeSpanHandler_0_CToCpp::OnBeforePopup(CefRefP
   // Unverified params: target_url, target_frame_name
 
   // Translate param: client; type: refptr_same_byref
-  cef_client_0_t* clientStruct = NULL;
+  cef_client_t* clientStruct = NULL;
   if (client.get()) {
     clientStruct = CefClientCToCpp_Unwrap(client);
   }
   auto* clientOrig = clientStruct;
   // Translate param: extra_info; type: refptr_diff_byref
-  cef_dictionary_value_0_t* extra_infoStruct = NULL;
+  cef_dictionary_value_t* extra_infoStruct = NULL;
   if (extra_info.get()) {
     extra_infoStruct = CefDictionaryValueCppToC_Wrap(extra_info);
   }
@@ -106,7 +105,7 @@ NO_SANITIZE("cfi-icall") bool CefLifeSpanHandler_0_CToCpp::OnBeforePopup(CefRefP
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefLifeSpanHandler_0_CToCpp::OnBeforePopupAborted(CefRefPtr<CefBrowser> browser, int popup_id) {
+NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforePopupAborted(CefRefPtr<CefBrowser> browser, int popup_id) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -128,7 +127,7 @@ NO_SANITIZE("cfi-icall") void CefLifeSpanHandler_0_CToCpp::OnBeforePopupAborted(
       popup_id);
 }
 
-NO_SANITIZE("cfi-icall") void CefLifeSpanHandler_0_CToCpp::OnBeforeDevToolsPopup(CefRefPtr<CefBrowser> browser, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, CefRefPtr<CefDictionaryValue>& extra_info, bool* use_default_window) {
+NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforeDevToolsPopup(CefRefPtr<CefBrowser> browser, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, CefRefPtr<CefDictionaryValue>& extra_info, bool* use_default_window) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -150,13 +149,13 @@ NO_SANITIZE("cfi-icall") void CefLifeSpanHandler_0_CToCpp::OnBeforeDevToolsPopup
   }
 
   // Translate param: client; type: refptr_same_byref
-  cef_client_0_t* clientStruct = NULL;
+  cef_client_t* clientStruct = NULL;
   if (client.get()) {
     clientStruct = CefClientCToCpp_Unwrap(client);
   }
   auto* clientOrig = clientStruct;
   // Translate param: extra_info; type: refptr_diff_byref
-  cef_dictionary_value_0_t* extra_infoStruct = NULL;
+  cef_dictionary_value_t* extra_infoStruct = NULL;
   if (extra_info.get()) {
     extra_infoStruct = CefDictionaryValueCppToC_Wrap(extra_info);
   }
@@ -195,7 +194,7 @@ NO_SANITIZE("cfi-icall") void CefLifeSpanHandler_0_CToCpp::OnBeforeDevToolsPopup
   }
 }
 
-NO_SANITIZE("cfi-icall") void CefLifeSpanHandler_0_CToCpp::OnAfterCreated(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnAfterCreated(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -216,7 +215,7 @@ NO_SANITIZE("cfi-icall") void CefLifeSpanHandler_0_CToCpp::OnAfterCreated(CefRef
       CefBrowserCppToC_Wrap(browser));
 }
 
-NO_SANITIZE("cfi-icall") bool CefLifeSpanHandler_0_CToCpp::DoClose(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::DoClose(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -240,7 +239,7 @@ NO_SANITIZE("cfi-icall") bool CefLifeSpanHandler_0_CToCpp::DoClose(CefRefPtr<Cef
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefLifeSpanHandler_0_CToCpp::OnBeforeClose(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforeClose(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -261,23 +260,21 @@ NO_SANITIZE("cfi-icall") void CefLifeSpanHandler_0_CToCpp::OnBeforeClose(CefRefP
       CefBrowserCppToC_Wrap(browser));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefLifeSpanHandler_0_CToCpp::CefLifeSpanHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefLifeSpanHandlerCToCpp::CefLifeSpanHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefLifeSpanHandler_0_CToCpp::~CefLifeSpanHandler_0_CToCpp() {
+CefLifeSpanHandlerCToCpp::~CefLifeSpanHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_life_span_handler_0_t* CefCToCppRefCounted<CefLifeSpanHandler_0_CToCpp, CefLifeSpanHandler, cef_life_span_handler_0_t>::UnwrapDerived(CefWrapperType type, CefLifeSpanHandler* c) {
+template<> cef_life_span_handler_t* CefCToCppRefCounted<CefLifeSpanHandlerCToCpp, CefLifeSpanHandler, cef_life_span_handler_t>::UnwrapDerived(CefWrapperType type, CefLifeSpanHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefLifeSpanHandler_0_CToCpp, CefLifeSpanHandler, cef_life_span_handler_0_t>::kWrapperType = WT_LIFE_SPAN_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefLifeSpanHandlerCToCpp, CefLifeSpanHandler, cef_life_span_handler_t>::kWrapperType = WT_LIFE_SPAN_HANDLER;
 
 

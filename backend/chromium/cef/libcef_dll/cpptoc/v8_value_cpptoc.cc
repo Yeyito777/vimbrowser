@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=47d4b1deba227f6538ffa63c1f03e9bee77a03e1$
+// $hash=59245f737134078750fd680d6fffc5f633ea2d2d$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/v8_backing_store_cpptoc.h"
 #include "libcef_dll/cpptoc/v8_context_cpptoc.h"
 #include "libcef_dll/cpptoc/v8_exception_cpptoc.h"
@@ -26,7 +25,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_undefined() {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_undefined() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -36,7 +35,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_undefined() {
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_null() {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_null() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -46,7 +45,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_null() {
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_bool(int value) {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_bool(int value) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -57,7 +56,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_bool(int value) {
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_int(int32_t value) {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_int(int32_t value) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -68,7 +67,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_int(int32_t value) {
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_uint(uint32_t value) {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_uint(uint32_t value) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -79,7 +78,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_uint(uint32_t value) {
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_double(double value) {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_double(double value) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -90,7 +89,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_double(double value) {
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_date(cef_basetime_t date) {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_date(cef_basetime_t date) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -101,7 +100,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_date(cef_basetime_t date) {
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_string(const cef_string_t* value) {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_string(const cef_string_t* value) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Unverified params: value
@@ -114,7 +113,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_string(const cef_string_t* valu
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_object(struct _cef_v8_accessor_0_t* accessor, struct _cef_v8_interceptor_0_t* interceptor) {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_object(struct _cef_v8_accessor_t* accessor, struct _cef_v8_interceptor_t* interceptor) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Unverified params: accessor, interceptor
@@ -128,7 +127,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_object(struct _cef_v8_accessor_
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_array(int length) {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_array(int length) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -139,7 +138,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_array(int length) {
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_array_buffer(void* buffer, size_t length, struct _cef_v8_array_buffer_release_callback_0_t* release_callback) {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_array_buffer(void* buffer, size_t length, struct _cef_v8_array_buffer_release_callback_t* release_callback) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: release_callback; type: refptr_diff
@@ -159,7 +158,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_array_buffer(void* buffer, size
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_array_buffer_with_copy(void* buffer, size_t length) {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_array_buffer_with_copy(void* buffer, size_t length) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Unverified params: buffer
@@ -173,7 +172,8 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_array_buffer_with_copy(void* bu
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_array_buffer_from_backing_store(struct _cef_v8_backing_store_14600_t* backing_store) {
+#if CEF_API_ADDED(14600)
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_array_buffer_from_backing_store(struct _cef_v8_backing_store_t* backing_store) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: backing_store; type: refptr_same
@@ -189,8 +189,9 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_array_buffer_from_backing_store
   // Return type: refptr_same
   return CefV8ValueCppToC_Wrap(_retval);
 }
+#endif  // CEF_API_ADDED(14600)
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_function(const cef_string_t* name, struct _cef_v8_handler_0_t* handler) {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_function(const cef_string_t* name, struct _cef_v8_handler_t* handler) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: name; type: string_byref_const
@@ -213,7 +214,7 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_function(const cef_string_t* na
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_promise() {
+CEF_EXPORT cef_v8_value_t* cef_v8_value_create_promise() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -225,9 +226,9 @@ CEF_EXPORT cef_v8_value_0_t* cef_v8_value_create_promise() {
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK v8_value_is_valid(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_valid(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -236,13 +237,13 @@ int CEF_CALLBACK v8_value_is_valid(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_undefined(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_undefined(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -251,13 +252,13 @@ int CEF_CALLBACK v8_value_is_undefined(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsUndefined();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsUndefined();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_null(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_null(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -266,13 +267,13 @@ int CEF_CALLBACK v8_value_is_null(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsNull();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsNull();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_bool(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_bool(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -281,13 +282,13 @@ int CEF_CALLBACK v8_value_is_bool(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsBool();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsBool();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_int(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_int(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -296,13 +297,13 @@ int CEF_CALLBACK v8_value_is_int(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsInt();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsInt();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_uint(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_uint(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -311,13 +312,13 @@ int CEF_CALLBACK v8_value_is_uint(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsUInt();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsUInt();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_double(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_double(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -326,13 +327,13 @@ int CEF_CALLBACK v8_value_is_double(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsDouble();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsDouble();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_date(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_date(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -341,13 +342,13 @@ int CEF_CALLBACK v8_value_is_date(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsDate();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsDate();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_string(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_string(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -356,13 +357,13 @@ int CEF_CALLBACK v8_value_is_string(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsString();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsString();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_object(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_object(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -371,13 +372,13 @@ int CEF_CALLBACK v8_value_is_object(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsObject();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsObject();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_array(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_array(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -386,13 +387,13 @@ int CEF_CALLBACK v8_value_is_array(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsArray();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsArray();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_array_buffer(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_array_buffer(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -401,13 +402,13 @@ int CEF_CALLBACK v8_value_is_array_buffer(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsArrayBuffer();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsArrayBuffer();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_function(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_function(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -416,13 +417,13 @@ int CEF_CALLBACK v8_value_is_function(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsFunction();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsFunction();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_promise(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_promise(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -431,13 +432,13 @@ int CEF_CALLBACK v8_value_is_promise(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsPromise();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsPromise();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_is_same(struct _cef_v8_value_0_t* self, cef_v8_value_0_t* that) {
+int CEF_CALLBACK v8_value_is_same(struct _cef_v8_value_t* self, cef_v8_value_t* that) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -451,14 +452,14 @@ int CEF_CALLBACK v8_value_is_same(struct _cef_v8_value_0_t* self, cef_v8_value_0
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsSame(
+  bool _retval = CefV8ValueCppToC::Get(self)->IsSame(
       CefV8ValueCppToC_Unwrap(that));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_get_bool_value(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_get_bool_value(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -467,13 +468,13 @@ int CEF_CALLBACK v8_value_get_bool_value(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->GetBoolValue();
+  bool _retval = CefV8ValueCppToC::Get(self)->GetBoolValue();
 
   // Return type: bool
   return _retval;
 }
 
-int32_t CEF_CALLBACK v8_value_get_int_value(struct _cef_v8_value_0_t* self) {
+int32_t CEF_CALLBACK v8_value_get_int_value(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -482,13 +483,13 @@ int32_t CEF_CALLBACK v8_value_get_int_value(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  int32_t _retval = CefV8Value_0_CppToC::Get(self)->GetIntValue();
+  int32_t _retval = CefV8ValueCppToC::Get(self)->GetIntValue();
 
   // Return type: simple
   return _retval;
 }
 
-uint32_t CEF_CALLBACK v8_value_get_uint_value(struct _cef_v8_value_0_t* self) {
+uint32_t CEF_CALLBACK v8_value_get_uint_value(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -497,13 +498,13 @@ uint32_t CEF_CALLBACK v8_value_get_uint_value(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  uint32_t _retval = CefV8Value_0_CppToC::Get(self)->GetUIntValue();
+  uint32_t _retval = CefV8ValueCppToC::Get(self)->GetUIntValue();
 
   // Return type: simple
   return _retval;
 }
 
-double CEF_CALLBACK v8_value_get_double_value(struct _cef_v8_value_0_t* self) {
+double CEF_CALLBACK v8_value_get_double_value(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -512,13 +513,13 @@ double CEF_CALLBACK v8_value_get_double_value(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  double _retval = CefV8Value_0_CppToC::Get(self)->GetDoubleValue();
+  double _retval = CefV8ValueCppToC::Get(self)->GetDoubleValue();
 
   // Return type: simple
   return _retval;
 }
 
-cef_basetime_t CEF_CALLBACK v8_value_get_date_value(struct _cef_v8_value_0_t* self) {
+cef_basetime_t CEF_CALLBACK v8_value_get_date_value(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -527,13 +528,13 @@ cef_basetime_t CEF_CALLBACK v8_value_get_date_value(struct _cef_v8_value_0_t* se
   }
 
   // Execute
-  cef_basetime_t _retval = CefV8Value_0_CppToC::Get(self)->GetDateValue();
+  cef_basetime_t _retval = CefV8ValueCppToC::Get(self)->GetDateValue();
 
   // Return type: simple
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK v8_value_get_string_value(struct _cef_v8_value_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK v8_value_get_string_value(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -542,13 +543,13 @@ cef_string_userfree_t CEF_CALLBACK v8_value_get_string_value(struct _cef_v8_valu
   }
 
   // Execute
-  CefString _retval = CefV8Value_0_CppToC::Get(self)->GetStringValue();
+  CefString _retval = CefV8ValueCppToC::Get(self)->GetStringValue();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK v8_value_is_user_created(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_is_user_created(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -557,13 +558,13 @@ int CEF_CALLBACK v8_value_is_user_created(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->IsUserCreated();
+  bool _retval = CefV8ValueCppToC::Get(self)->IsUserCreated();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_has_exception(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_has_exception(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -572,13 +573,13 @@ int CEF_CALLBACK v8_value_has_exception(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->HasException();
+  bool _retval = CefV8ValueCppToC::Get(self)->HasException();
 
   // Return type: bool
   return _retval;
 }
 
-struct _cef_v8_exception_0_t* CEF_CALLBACK v8_value_get_exception(struct _cef_v8_value_0_t* self) {
+struct _cef_v8_exception_t* CEF_CALLBACK v8_value_get_exception(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -587,13 +588,13 @@ struct _cef_v8_exception_0_t* CEF_CALLBACK v8_value_get_exception(struct _cef_v8
   }
 
   // Execute
-  CefRefPtr<CefV8Exception> _retval = CefV8Value_0_CppToC::Get(self)->GetException();
+  CefRefPtr<CefV8Exception> _retval = CefV8ValueCppToC::Get(self)->GetException();
 
   // Return type: refptr_same
   return CefV8ExceptionCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK v8_value_clear_exception(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_clear_exception(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -602,13 +603,13 @@ int CEF_CALLBACK v8_value_clear_exception(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->ClearException();
+  bool _retval = CefV8ValueCppToC::Get(self)->ClearException();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_will_rethrow_exceptions(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_will_rethrow_exceptions(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -617,13 +618,13 @@ int CEF_CALLBACK v8_value_will_rethrow_exceptions(struct _cef_v8_value_0_t* self
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->WillRethrowExceptions();
+  bool _retval = CefV8ValueCppToC::Get(self)->WillRethrowExceptions();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_set_rethrow_exceptions(struct _cef_v8_value_0_t* self, int rethrow) {
+int CEF_CALLBACK v8_value_set_rethrow_exceptions(struct _cef_v8_value_t* self, int rethrow) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -632,14 +633,14 @@ int CEF_CALLBACK v8_value_set_rethrow_exceptions(struct _cef_v8_value_0_t* self,
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->SetRethrowExceptions(
+  bool _retval = CefV8ValueCppToC::Get(self)->SetRethrowExceptions(
       rethrow?true:false);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_has_value_bykey(struct _cef_v8_value_0_t* self, const cef_string_t* key) {
+int CEF_CALLBACK v8_value_has_value_bykey(struct _cef_v8_value_t* self, const cef_string_t* key) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -649,14 +650,14 @@ int CEF_CALLBACK v8_value_has_value_bykey(struct _cef_v8_value_0_t* self, const 
   // Unverified params: key
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->HasValue(
+  bool _retval = CefV8ValueCppToC::Get(self)->HasValue(
       CefString(key));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_has_value_byindex(struct _cef_v8_value_0_t* self, int index) {
+int CEF_CALLBACK v8_value_has_value_byindex(struct _cef_v8_value_t* self, int index) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -670,14 +671,14 @@ int CEF_CALLBACK v8_value_has_value_byindex(struct _cef_v8_value_0_t* self, int 
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->HasValue(
+  bool _retval = CefV8ValueCppToC::Get(self)->HasValue(
       index);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_delete_value_bykey(struct _cef_v8_value_0_t* self, const cef_string_t* key) {
+int CEF_CALLBACK v8_value_delete_value_bykey(struct _cef_v8_value_t* self, const cef_string_t* key) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -687,14 +688,14 @@ int CEF_CALLBACK v8_value_delete_value_bykey(struct _cef_v8_value_0_t* self, con
   // Unverified params: key
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->DeleteValue(
+  bool _retval = CefV8ValueCppToC::Get(self)->DeleteValue(
       CefString(key));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_delete_value_byindex(struct _cef_v8_value_0_t* self, int index) {
+int CEF_CALLBACK v8_value_delete_value_byindex(struct _cef_v8_value_t* self, int index) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -708,14 +709,14 @@ int CEF_CALLBACK v8_value_delete_value_byindex(struct _cef_v8_value_0_t* self, i
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->DeleteValue(
+  bool _retval = CefV8ValueCppToC::Get(self)->DeleteValue(
       index);
 
   // Return type: bool
   return _retval;
 }
 
-cef_v8_value_0_t* CEF_CALLBACK v8_value_get_value_bykey(struct _cef_v8_value_0_t* self, const cef_string_t* key) {
+cef_v8_value_t* CEF_CALLBACK v8_value_get_value_bykey(struct _cef_v8_value_t* self, const cef_string_t* key) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -725,14 +726,14 @@ cef_v8_value_0_t* CEF_CALLBACK v8_value_get_value_bykey(struct _cef_v8_value_0_t
   // Unverified params: key
 
   // Execute
-  CefRefPtr<CefV8Value> _retval = CefV8Value_0_CppToC::Get(self)->GetValue(
+  CefRefPtr<CefV8Value> _retval = CefV8ValueCppToC::Get(self)->GetValue(
       CefString(key));
 
   // Return type: refptr_same
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-cef_v8_value_0_t* CEF_CALLBACK v8_value_get_value_byindex(struct _cef_v8_value_0_t* self, int index) {
+cef_v8_value_t* CEF_CALLBACK v8_value_get_value_byindex(struct _cef_v8_value_t* self, int index) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -746,14 +747,14 @@ cef_v8_value_0_t* CEF_CALLBACK v8_value_get_value_byindex(struct _cef_v8_value_0
   }
 
   // Execute
-  CefRefPtr<CefV8Value> _retval = CefV8Value_0_CppToC::Get(self)->GetValue(
+  CefRefPtr<CefV8Value> _retval = CefV8ValueCppToC::Get(self)->GetValue(
       index);
 
   // Return type: refptr_same
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK v8_value_set_value_bykey(struct _cef_v8_value_0_t* self, const cef_string_t* key, cef_v8_value_0_t* value, cef_v8_propertyattribute_t attribute) {
+int CEF_CALLBACK v8_value_set_value_bykey(struct _cef_v8_value_t* self, const cef_string_t* key, cef_v8_value_t* value, cef_v8_propertyattribute_t attribute) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -768,7 +769,7 @@ int CEF_CALLBACK v8_value_set_value_bykey(struct _cef_v8_value_0_t* self, const 
   // Unverified params: key
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->SetValue(
+  bool _retval = CefV8ValueCppToC::Get(self)->SetValue(
       CefString(key),
       CefV8ValueCppToC_Unwrap(value),
       attribute);
@@ -777,7 +778,7 @@ int CEF_CALLBACK v8_value_set_value_bykey(struct _cef_v8_value_0_t* self, const 
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_set_value_byindex(struct _cef_v8_value_0_t* self, int index, cef_v8_value_0_t* value) {
+int CEF_CALLBACK v8_value_set_value_byindex(struct _cef_v8_value_t* self, int index, cef_v8_value_t* value) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -796,7 +797,7 @@ int CEF_CALLBACK v8_value_set_value_byindex(struct _cef_v8_value_0_t* self, int 
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->SetValue(
+  bool _retval = CefV8ValueCppToC::Get(self)->SetValue(
       index,
       CefV8ValueCppToC_Unwrap(value));
 
@@ -804,7 +805,7 @@ int CEF_CALLBACK v8_value_set_value_byindex(struct _cef_v8_value_0_t* self, int 
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_set_value_byaccessor(struct _cef_v8_value_0_t* self, const cef_string_t* key, cef_v8_propertyattribute_t attribute) {
+int CEF_CALLBACK v8_value_set_value_byaccessor(struct _cef_v8_value_t* self, const cef_string_t* key, cef_v8_propertyattribute_t attribute) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -814,7 +815,7 @@ int CEF_CALLBACK v8_value_set_value_byaccessor(struct _cef_v8_value_0_t* self, c
   // Unverified params: key
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->SetValue(
+  bool _retval = CefV8ValueCppToC::Get(self)->SetValue(
       CefString(key),
       attribute);
 
@@ -822,7 +823,7 @@ int CEF_CALLBACK v8_value_set_value_byaccessor(struct _cef_v8_value_0_t* self, c
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_get_keys(struct _cef_v8_value_0_t* self, cef_string_list_t keys) {
+int CEF_CALLBACK v8_value_get_keys(struct _cef_v8_value_t* self, cef_string_list_t keys) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -840,7 +841,7 @@ int CEF_CALLBACK v8_value_get_keys(struct _cef_v8_value_0_t* self, cef_string_li
   transfer_string_list_contents(keys, keysList);
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->GetKeys(
+  bool _retval = CefV8ValueCppToC::Get(self)->GetKeys(
       keysList);
 
   // Restore param: keys; type: string_vec_byref
@@ -851,7 +852,7 @@ int CEF_CALLBACK v8_value_get_keys(struct _cef_v8_value_0_t* self, cef_string_li
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_set_user_data(struct _cef_v8_value_0_t* self, cef_base_ref_counted_t* user_data) {
+int CEF_CALLBACK v8_value_set_user_data(struct _cef_v8_value_t* self, cef_base_ref_counted_t* user_data) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -861,14 +862,14 @@ int CEF_CALLBACK v8_value_set_user_data(struct _cef_v8_value_0_t* self, cef_base
   // Unverified params: user_data
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->SetUserData(
+  bool _retval = CefV8ValueCppToC::Get(self)->SetUserData(
       CefBaseRefCountedCToCpp_Wrap(user_data));
 
   // Return type: bool
   return _retval;
 }
 
-cef_base_ref_counted_t* CEF_CALLBACK v8_value_get_user_data(struct _cef_v8_value_0_t* self) {
+cef_base_ref_counted_t* CEF_CALLBACK v8_value_get_user_data(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -877,13 +878,13 @@ cef_base_ref_counted_t* CEF_CALLBACK v8_value_get_user_data(struct _cef_v8_value
   }
 
   // Execute
-  CefRefPtr<CefBaseRefCounted> _retval = CefV8Value_0_CppToC::Get(self)->GetUserData();
+  CefRefPtr<CefBaseRefCounted> _retval = CefV8ValueCppToC::Get(self)->GetUserData();
 
   // Return type: refptr_diff
   return CefBaseRefCountedCToCpp_Unwrap(_retval);
 }
 
-int CEF_CALLBACK v8_value_get_externally_allocated_memory(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_get_externally_allocated_memory(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -892,13 +893,13 @@ int CEF_CALLBACK v8_value_get_externally_allocated_memory(struct _cef_v8_value_0
   }
 
   // Execute
-  int _retval = CefV8Value_0_CppToC::Get(self)->GetExternallyAllocatedMemory();
+  int _retval = CefV8ValueCppToC::Get(self)->GetExternallyAllocatedMemory();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_adjust_externally_allocated_memory(struct _cef_v8_value_0_t* self, int change_in_bytes) {
+int CEF_CALLBACK v8_value_adjust_externally_allocated_memory(struct _cef_v8_value_t* self, int change_in_bytes) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -907,14 +908,14 @@ int CEF_CALLBACK v8_value_adjust_externally_allocated_memory(struct _cef_v8_valu
   }
 
   // Execute
-  int _retval = CefV8Value_0_CppToC::Get(self)->AdjustExternallyAllocatedMemory(
+  int _retval = CefV8ValueCppToC::Get(self)->AdjustExternallyAllocatedMemory(
       change_in_bytes);
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_get_array_length(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_get_array_length(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -923,13 +924,13 @@ int CEF_CALLBACK v8_value_get_array_length(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  int _retval = CefV8Value_0_CppToC::Get(self)->GetArrayLength();
+  int _retval = CefV8ValueCppToC::Get(self)->GetArrayLength();
 
   // Return type: simple
   return _retval;
 }
 
-struct _cef_v8_array_buffer_release_callback_0_t* CEF_CALLBACK v8_value_get_array_buffer_release_callback(struct _cef_v8_value_0_t* self) {
+struct _cef_v8_array_buffer_release_callback_t* CEF_CALLBACK v8_value_get_array_buffer_release_callback(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -938,13 +939,13 @@ struct _cef_v8_array_buffer_release_callback_0_t* CEF_CALLBACK v8_value_get_arra
   }
 
   // Execute
-  CefRefPtr<CefV8ArrayBufferReleaseCallback> _retval = CefV8Value_0_CppToC::Get(self)->GetArrayBufferReleaseCallback();
+  CefRefPtr<CefV8ArrayBufferReleaseCallback> _retval = CefV8ValueCppToC::Get(self)->GetArrayBufferReleaseCallback();
 
   // Return type: refptr_diff
   return CefV8ArrayBufferReleaseCallbackCToCpp_Unwrap(_retval);
 }
 
-int CEF_CALLBACK v8_value_neuter_array_buffer(struct _cef_v8_value_0_t* self) {
+int CEF_CALLBACK v8_value_neuter_array_buffer(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -953,13 +954,13 @@ int CEF_CALLBACK v8_value_neuter_array_buffer(struct _cef_v8_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->NeuterArrayBuffer();
+  bool _retval = CefV8ValueCppToC::Get(self)->NeuterArrayBuffer();
 
   // Return type: bool
   return _retval;
 }
 
-size_t CEF_CALLBACK v8_value_get_array_buffer_byte_length(struct _cef_v8_value_0_t* self) {
+size_t CEF_CALLBACK v8_value_get_array_buffer_byte_length(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -968,13 +969,13 @@ size_t CEF_CALLBACK v8_value_get_array_buffer_byte_length(struct _cef_v8_value_0
   }
 
   // Execute
-  size_t _retval = CefV8Value_0_CppToC::Get(self)->GetArrayBufferByteLength();
+  size_t _retval = CefV8ValueCppToC::Get(self)->GetArrayBufferByteLength();
 
   // Return type: simple
   return _retval;
 }
 
-void* CEF_CALLBACK v8_value_get_array_buffer_data(struct _cef_v8_value_0_t* self) {
+void* CEF_CALLBACK v8_value_get_array_buffer_data(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -983,13 +984,13 @@ void* CEF_CALLBACK v8_value_get_array_buffer_data(struct _cef_v8_value_0_t* self
   }
 
   // Execute
-  void* _retval = CefV8Value_0_CppToC::Get(self)->GetArrayBufferData();
+  void* _retval = CefV8ValueCppToC::Get(self)->GetArrayBufferData();
 
   // Return type: simple_byaddr
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK v8_value_get_function_name(struct _cef_v8_value_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK v8_value_get_function_name(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -998,13 +999,13 @@ cef_string_userfree_t CEF_CALLBACK v8_value_get_function_name(struct _cef_v8_val
   }
 
   // Execute
-  CefString _retval = CefV8Value_0_CppToC::Get(self)->GetFunctionName();
+  CefString _retval = CefV8ValueCppToC::Get(self)->GetFunctionName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-struct _cef_v8_handler_0_t* CEF_CALLBACK v8_value_get_function_handler(struct _cef_v8_value_0_t* self) {
+struct _cef_v8_handler_t* CEF_CALLBACK v8_value_get_function_handler(struct _cef_v8_value_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -1013,13 +1014,13 @@ struct _cef_v8_handler_0_t* CEF_CALLBACK v8_value_get_function_handler(struct _c
   }
 
   // Execute
-  CefRefPtr<CefV8Handler> _retval = CefV8Value_0_CppToC::Get(self)->GetFunctionHandler();
+  CefRefPtr<CefV8Handler> _retval = CefV8ValueCppToC::Get(self)->GetFunctionHandler();
 
   // Return type: refptr_diff
   return CefV8HandlerCToCpp_Unwrap(_retval);
 }
 
-cef_v8_value_0_t* CEF_CALLBACK v8_value_execute_function(struct _cef_v8_value_0_t* self, cef_v8_value_0_t* object, size_t argumentsCount, cef_v8_value_0_t* const* arguments) {
+cef_v8_value_t* CEF_CALLBACK v8_value_execute_function(struct _cef_v8_value_t* self, cef_v8_value_t* object, size_t argumentsCount, cef_v8_value_t* const* arguments) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -1043,7 +1044,7 @@ cef_v8_value_0_t* CEF_CALLBACK v8_value_execute_function(struct _cef_v8_value_0_
   }
 
   // Execute
-  CefRefPtr<CefV8Value> _retval = CefV8Value_0_CppToC::Get(self)->ExecuteFunction(
+  CefRefPtr<CefV8Value> _retval = CefV8ValueCppToC::Get(self)->ExecuteFunction(
       CefV8ValueCppToC_Unwrap(object),
       argumentsList);
 
@@ -1051,7 +1052,7 @@ cef_v8_value_0_t* CEF_CALLBACK v8_value_execute_function(struct _cef_v8_value_0_
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-cef_v8_value_0_t* CEF_CALLBACK v8_value_execute_function_with_context(struct _cef_v8_value_0_t* self, struct _cef_v8_context_0_t* context, cef_v8_value_0_t* object, size_t argumentsCount, cef_v8_value_0_t* const* arguments) {
+cef_v8_value_t* CEF_CALLBACK v8_value_execute_function_with_context(struct _cef_v8_value_t* self, struct _cef_v8_context_t* context, cef_v8_value_t* object, size_t argumentsCount, cef_v8_value_t* const* arguments) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -1080,7 +1081,7 @@ cef_v8_value_0_t* CEF_CALLBACK v8_value_execute_function_with_context(struct _ce
   }
 
   // Execute
-  CefRefPtr<CefV8Value> _retval = CefV8Value_0_CppToC::Get(self)->ExecuteFunctionWithContext(
+  CefRefPtr<CefV8Value> _retval = CefV8ValueCppToC::Get(self)->ExecuteFunctionWithContext(
       CefV8ContextCppToC_Unwrap(context),
       CefV8ValueCppToC_Unwrap(object),
       argumentsList);
@@ -1089,7 +1090,7 @@ cef_v8_value_0_t* CEF_CALLBACK v8_value_execute_function_with_context(struct _ce
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK v8_value_resolve_promise(struct _cef_v8_value_0_t* self, cef_v8_value_0_t* arg) {
+int CEF_CALLBACK v8_value_resolve_promise(struct _cef_v8_value_t* self, cef_v8_value_t* arg) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -1099,14 +1100,14 @@ int CEF_CALLBACK v8_value_resolve_promise(struct _cef_v8_value_0_t* self, cef_v8
   // Unverified params: arg
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->ResolvePromise(
+  bool _retval = CefV8ValueCppToC::Get(self)->ResolvePromise(
       CefV8ValueCppToC_Unwrap(arg));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_value_reject_promise(struct _cef_v8_value_0_t* self, const cef_string_t* errorMsg) {
+int CEF_CALLBACK v8_value_reject_promise(struct _cef_v8_value_t* self, const cef_string_t* errorMsg) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -1120,7 +1121,7 @@ int CEF_CALLBACK v8_value_reject_promise(struct _cef_v8_value_0_t* self, const c
   }
 
   // Execute
-  bool _retval = CefV8Value_0_CppToC::Get(self)->RejectPromise(
+  bool _retval = CefV8ValueCppToC::Get(self)->RejectPromise(
       CefString(errorMsg));
 
   // Return type: bool
@@ -1129,12 +1130,9 @@ int CEF_CALLBACK v8_value_reject_promise(struct _cef_v8_value_0_t* self, const c
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefV8Value_0_CppToC::CefV8Value_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefV8ValueCppToC::CefV8ValueCppToC() {
   GetStruct()->is_valid = v8_value_is_valid;
   GetStruct()->is_undefined = v8_value_is_undefined;
   GetStruct()->is_null = v8_value_is_null;
@@ -1189,15 +1187,15 @@ CefV8Value_0_CppToC::CefV8Value_0_CppToC() {
   GetStruct()->reject_promise = v8_value_reject_promise;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefV8Value_0_CppToC::~CefV8Value_0_CppToC() {
+CefV8ValueCppToC::~CefV8ValueCppToC() {
 }
 
-template<> CefRefPtr<CefV8Value> CefCppToCRefCounted<CefV8Value_0_CppToC, CefV8Value, cef_v8_value_0_t>::UnwrapDerived(CefWrapperType type, cef_v8_value_0_t* s) {
+template<> CefRefPtr<CefV8Value> CefCppToCRefCounted<CefV8ValueCppToC, CefV8Value, cef_v8_value_t>::UnwrapDerived(CefWrapperType type, cef_v8_value_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefV8Value_0_CppToC, CefV8Value, cef_v8_value_0_t>::kWrapperType = WT_V8_VALUE;
+template<> CefWrapperType CefCppToCRefCounted<CefV8ValueCppToC, CefV8Value, cef_v8_value_t>::kWrapperType = WT_V8_VALUE;
 
 

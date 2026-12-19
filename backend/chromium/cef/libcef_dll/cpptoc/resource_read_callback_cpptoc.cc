@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e82d913a8c7dbe1010720f57c920d62b667742e5$
+// $hash=2a543f0a6e135f33a22707c98fd55653c84b13f3$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/resource_read_callback_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK resource_read_callback_cont(struct _cef_resource_read_callback_0_t* self, int bytes_read) {
+void CEF_CALLBACK resource_read_callback_cont(struct _cef_resource_read_callback_t* self, int bytes_read) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -31,31 +30,28 @@ void CEF_CALLBACK resource_read_callback_cont(struct _cef_resource_read_callback
   }
 
   // Execute
-  CefResourceReadCallback_0_CppToC::Get(self)->Continue(
+  CefResourceReadCallbackCppToC::Get(self)->Continue(
       bytes_read);
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefResourceReadCallback_0_CppToC::CefResourceReadCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefResourceReadCallbackCppToC::CefResourceReadCallbackCppToC() {
   GetStruct()->cont = resource_read_callback_cont;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefResourceReadCallback_0_CppToC::~CefResourceReadCallback_0_CppToC() {
+CefResourceReadCallbackCppToC::~CefResourceReadCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefResourceReadCallback> CefCppToCRefCounted<CefResourceReadCallback_0_CppToC, CefResourceReadCallback, cef_resource_read_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_resource_read_callback_0_t* s) {
+template<> CefRefPtr<CefResourceReadCallback> CefCppToCRefCounted<CefResourceReadCallbackCppToC, CefResourceReadCallback, cef_resource_read_callback_t>::UnwrapDerived(CefWrapperType type, cef_resource_read_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefResourceReadCallback_0_CppToC, CefResourceReadCallback, cef_resource_read_callback_0_t>::kWrapperType = WT_RESOURCE_READ_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefResourceReadCallbackCppToC, CefResourceReadCallback, cef_resource_read_callback_t>::kWrapperType = WT_RESOURCE_READ_CALLBACK;
 
 

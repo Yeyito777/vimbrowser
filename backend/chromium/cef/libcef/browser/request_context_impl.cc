@@ -12,7 +12,6 @@
 #include "cef/libcef/browser/prefs/pref_helper.h"
 #include "cef/libcef/browser/setting_helper.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "cef/libcef/common/api_version_util.h"
 #include "cef/libcef/common/app_manager.h"
 #include "cef/libcef/common/task_runner_impl.h"
 #include "cef/libcef/common/values_impl.h"
@@ -465,7 +464,6 @@ bool CefRequestContextImpl::SetPreference(const CefString& name,
 CefRefPtr<CefRegistration> CefRequestContextImpl::AddPreferenceObserver(
     const CefString& name,
     CefRefPtr<CefPreferenceObserver> observer) {
-  CEF_API_REQUIRE_ADDED(13401);
   if (!VerifyBrowserContext()) {
     return nullptr;
   }
@@ -611,7 +609,6 @@ void CefRequestContextImpl::SetContentSetting(
 
 CefRefPtr<CefRegistration> CefRequestContextImpl::AddSettingObserver(
     CefRefPtr<CefSettingObserver> observer) {
-  CEF_API_REQUIRE_ADDED(13401);
   if (!VerifyBrowserContext()) {
     return nullptr;
   }

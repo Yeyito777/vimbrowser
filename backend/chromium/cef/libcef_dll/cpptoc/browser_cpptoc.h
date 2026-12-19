@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1f3be8bd36a6e3c5b1f38ae3c964e62137640e9b$
+// $hash=d16d310222e0c734d9e54f4f224e44a684ceca24$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_BROWSER_CPPTOC_H_
@@ -21,21 +21,21 @@
 #endif
 
 #include "include/cef_browser.h"
-#include "include/capi/cef_browser_capi_versions.h"
+#include "include/capi/cef_browser_capi.h"
 #include "include/cef_client.h"
-#include "include/capi/cef_client_capi_versions.h"
+#include "include/capi/cef_client_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefBrowser_0_CppToC
-    : public CefCppToCRefCounted<CefBrowser_0_CppToC, CefBrowser, cef_browser_0_t> {
+class CefBrowserCppToC
+    : public CefCppToCRefCounted<CefBrowserCppToC, CefBrowser, cef_browser_t> {
  public:
-  CefBrowser_0_CppToC();
-  virtual ~CefBrowser_0_CppToC();
+  CefBrowserCppToC();
+  virtual ~CefBrowserCppToC();
 };
 
-constexpr auto CefBrowserCppToC_Wrap = CefBrowser_0_CppToC::Wrap;
-constexpr auto CefBrowserCppToC_Unwrap = CefBrowser_0_CppToC::Unwrap;
+constexpr auto CefBrowserCppToC_Wrap = CefBrowserCppToC::Wrap;
+constexpr auto CefBrowserCppToC_Unwrap = CefBrowserCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_BROWSER_CPPTOC_H_

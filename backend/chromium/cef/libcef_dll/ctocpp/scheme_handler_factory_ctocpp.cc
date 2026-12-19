@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6b7935b98a20ede6300d846b9e52ede08137e8a2$
+// $hash=2da7ebb91bc3d03068e1d5626ecc41ed4df8788a$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/cpptoc/request_cpptoc.h"
@@ -20,9 +19,9 @@
 #include "libcef_dll/ctocpp/scheme_handler_factory_ctocpp.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceHandler> CefSchemeHandlerFactory_0_CToCpp::Create(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& scheme_name, CefRefPtr<CefRequest> request) {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceHandler> CefSchemeHandlerFactoryCToCpp::Create(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& scheme_name, CefRefPtr<CefRequest> request) {
   auto* _struct = GetStruct();
   if (!_struct->create) {
     return nullptr;
@@ -53,22 +52,20 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceHandler> CefSchemeHandlerFactory_0
   return CefResourceHandlerCToCpp_Wrap(_retval);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefSchemeHandlerFactory_0_CToCpp::CefSchemeHandlerFactory_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefSchemeHandlerFactoryCToCpp::CefSchemeHandlerFactoryCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefSchemeHandlerFactory_0_CToCpp::~CefSchemeHandlerFactory_0_CToCpp() {
+CefSchemeHandlerFactoryCToCpp::~CefSchemeHandlerFactoryCToCpp() {
 }
 
-template<> cef_scheme_handler_factory_0_t* CefCToCppRefCounted<CefSchemeHandlerFactory_0_CToCpp, CefSchemeHandlerFactory, cef_scheme_handler_factory_0_t>::UnwrapDerived(CefWrapperType type, CefSchemeHandlerFactory* c) {
+template<> cef_scheme_handler_factory_t* CefCToCppRefCounted<CefSchemeHandlerFactoryCToCpp, CefSchemeHandlerFactory, cef_scheme_handler_factory_t>::UnwrapDerived(CefWrapperType type, CefSchemeHandlerFactory* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefSchemeHandlerFactory_0_CToCpp, CefSchemeHandlerFactory, cef_scheme_handler_factory_0_t>::kWrapperType = WT_SCHEME_HANDLER_FACTORY;
+template<> CefWrapperType CefCToCppRefCounted<CefSchemeHandlerFactoryCToCpp, CefSchemeHandlerFactory, cef_scheme_handler_factory_t>::kWrapperType = WT_SCHEME_HANDLER_FACTORY;
 
 

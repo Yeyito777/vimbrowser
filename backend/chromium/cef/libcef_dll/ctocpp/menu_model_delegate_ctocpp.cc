@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e0f1cd52ed72a9a4b66b50bae4be6ceb76ce2c05$
+// $hash=9db891e80f2e2ae630cd72da7e872b1d05e21f21$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/menu_model_cpptoc.h"
 #include "libcef_dll/ctocpp/menu_model_delegate_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::ExecuteCommand(CefRefPtr<CefMenuModel> menu_model, int command_id, cef_event_flags_t event_flags) {
+NO_SANITIZE("cfi-icall") void CefMenuModelDelegateCToCpp::ExecuteCommand(CefRefPtr<CefMenuModel> menu_model, int command_id, cef_event_flags_t event_flags) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -43,7 +42,7 @@ NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::ExecuteCommand(CefR
       event_flags);
 }
 
-NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::MouseOutsideMenu(CefRefPtr<CefMenuModel> menu_model, const CefPoint& screen_point) {
+NO_SANITIZE("cfi-icall") void CefMenuModelDelegateCToCpp::MouseOutsideMenu(CefRefPtr<CefMenuModel> menu_model, const CefPoint& screen_point) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -65,7 +64,7 @@ NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::MouseOutsideMenu(Ce
       &screen_point);
 }
 
-NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::UnhandledOpenSubmenu(CefRefPtr<CefMenuModel> menu_model, bool is_rtl) {
+NO_SANITIZE("cfi-icall") void CefMenuModelDelegateCToCpp::UnhandledOpenSubmenu(CefRefPtr<CefMenuModel> menu_model, bool is_rtl) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -87,7 +86,7 @@ NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::UnhandledOpenSubmen
       is_rtl);
 }
 
-NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::UnhandledCloseSubmenu(CefRefPtr<CefMenuModel> menu_model, bool is_rtl) {
+NO_SANITIZE("cfi-icall") void CefMenuModelDelegateCToCpp::UnhandledCloseSubmenu(CefRefPtr<CefMenuModel> menu_model, bool is_rtl) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -109,7 +108,7 @@ NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::UnhandledCloseSubme
       is_rtl);
 }
 
-NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::MenuWillShow(CefRefPtr<CefMenuModel> menu_model) {
+NO_SANITIZE("cfi-icall") void CefMenuModelDelegateCToCpp::MenuWillShow(CefRefPtr<CefMenuModel> menu_model) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -130,7 +129,7 @@ NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::MenuWillShow(CefRef
       CefMenuModelCppToC_Wrap(menu_model));
 }
 
-NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::MenuClosed(CefRefPtr<CefMenuModel> menu_model) {
+NO_SANITIZE("cfi-icall") void CefMenuModelDelegateCToCpp::MenuClosed(CefRefPtr<CefMenuModel> menu_model) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -151,7 +150,7 @@ NO_SANITIZE("cfi-icall") void CefMenuModelDelegate_0_CToCpp::MenuClosed(CefRefPt
       CefMenuModelCppToC_Wrap(menu_model));
 }
 
-NO_SANITIZE("cfi-icall") bool CefMenuModelDelegate_0_CToCpp::FormatLabel(CefRefPtr<CefMenuModel> menu_model, CefString& label) {
+NO_SANITIZE("cfi-icall") bool CefMenuModelDelegateCToCpp::FormatLabel(CefRefPtr<CefMenuModel> menu_model, CefString& label) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -176,23 +175,21 @@ NO_SANITIZE("cfi-icall") bool CefMenuModelDelegate_0_CToCpp::FormatLabel(CefRefP
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefMenuModelDelegate_0_CToCpp::CefMenuModelDelegate_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefMenuModelDelegateCToCpp::CefMenuModelDelegateCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefMenuModelDelegate_0_CToCpp::~CefMenuModelDelegate_0_CToCpp() {
+CefMenuModelDelegateCToCpp::~CefMenuModelDelegateCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_menu_model_delegate_0_t* CefCToCppRefCounted<CefMenuModelDelegate_0_CToCpp, CefMenuModelDelegate, cef_menu_model_delegate_0_t>::UnwrapDerived(CefWrapperType type, CefMenuModelDelegate* c) {
+template<> cef_menu_model_delegate_t* CefCToCppRefCounted<CefMenuModelDelegateCToCpp, CefMenuModelDelegate, cef_menu_model_delegate_t>::UnwrapDerived(CefWrapperType type, CefMenuModelDelegate* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefMenuModelDelegate_0_CToCpp, CefMenuModelDelegate, cef_menu_model_delegate_0_t>::kWrapperType = WT_MENU_MODEL_DELEGATE;
+template<> CefWrapperType CefCToCppRefCounted<CefMenuModelDelegateCToCpp, CefMenuModelDelegate, cef_menu_model_delegate_t>::kWrapperType = WT_MENU_MODEL_DELEGATE;
 
 

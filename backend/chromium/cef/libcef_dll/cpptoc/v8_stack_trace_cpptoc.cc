@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7dd5c52694661a894b509a64cb2cb6dca41eb213$
+// $hash=b02c44e2316e5fe2d7df86ba08bccd0016d60860$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/v8_stack_frame_cpptoc.h"
 #include "libcef_dll/cpptoc/v8_stack_trace_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_v8_stack_trace_0_t* cef_v8_stack_trace_get_current(int frame_limit) {
+CEF_EXPORT cef_v8_stack_trace_t* cef_v8_stack_trace_get_current(int frame_limit) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -34,9 +33,9 @@ CEF_EXPORT cef_v8_stack_trace_0_t* cef_v8_stack_trace_get_current(int frame_limi
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK v8_stack_trace_is_valid(struct _cef_v8_stack_trace_0_t* self) {
+int CEF_CALLBACK v8_stack_trace_is_valid(struct _cef_v8_stack_trace_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -47,13 +46,13 @@ int CEF_CALLBACK v8_stack_trace_is_valid(struct _cef_v8_stack_trace_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8StackTrace_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefV8StackTraceCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_stack_trace_get_frame_count(struct _cef_v8_stack_trace_0_t* self) {
+int CEF_CALLBACK v8_stack_trace_get_frame_count(struct _cef_v8_stack_trace_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -64,13 +63,13 @@ int CEF_CALLBACK v8_stack_trace_get_frame_count(struct _cef_v8_stack_trace_0_t* 
   }
 
   // Execute
-  int _retval = CefV8StackTrace_0_CppToC::Get(self)->GetFrameCount();
+  int _retval = CefV8StackTraceCppToC::Get(self)->GetFrameCount();
 
   // Return type: simple
   return _retval;
 }
 
-struct _cef_v8_stack_frame_0_t* CEF_CALLBACK v8_stack_trace_get_frame(struct _cef_v8_stack_trace_0_t* self, int index) {
+struct _cef_v8_stack_frame_t* CEF_CALLBACK v8_stack_trace_get_frame(struct _cef_v8_stack_trace_t* self, int index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -81,7 +80,7 @@ struct _cef_v8_stack_frame_0_t* CEF_CALLBACK v8_stack_trace_get_frame(struct _ce
   }
 
   // Execute
-  CefRefPtr<CefV8StackFrame> _retval = CefV8StackTrace_0_CppToC::Get(self)->GetFrame(
+  CefRefPtr<CefV8StackFrame> _retval = CefV8StackTraceCppToC::Get(self)->GetFrame(
       index);
 
   // Return type: refptr_same
@@ -90,27 +89,24 @@ struct _cef_v8_stack_frame_0_t* CEF_CALLBACK v8_stack_trace_get_frame(struct _ce
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefV8StackTrace_0_CppToC::CefV8StackTrace_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefV8StackTraceCppToC::CefV8StackTraceCppToC() {
   GetStruct()->is_valid = v8_stack_trace_is_valid;
   GetStruct()->get_frame_count = v8_stack_trace_get_frame_count;
   GetStruct()->get_frame = v8_stack_trace_get_frame;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefV8StackTrace_0_CppToC::~CefV8StackTrace_0_CppToC() {
+CefV8StackTraceCppToC::~CefV8StackTraceCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefV8StackTrace> CefCppToCRefCounted<CefV8StackTrace_0_CppToC, CefV8StackTrace, cef_v8_stack_trace_0_t>::UnwrapDerived(CefWrapperType type, cef_v8_stack_trace_0_t* s) {
+template<> CefRefPtr<CefV8StackTrace> CefCppToCRefCounted<CefV8StackTraceCppToC, CefV8StackTrace, cef_v8_stack_trace_t>::UnwrapDerived(CefWrapperType type, cef_v8_stack_trace_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefV8StackTrace_0_CppToC, CefV8StackTrace, cef_v8_stack_trace_0_t>::kWrapperType = WT_V8_STACK_TRACE;
+template<> CefWrapperType CefCppToCRefCounted<CefV8StackTraceCppToC, CefV8StackTrace, cef_v8_stack_trace_t>::kWrapperType = WT_V8_STACK_TRACE;
 
 

@@ -9,17 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ed2f91f4753dbe9c0ce0aad2c208bca57e09238b$
+// $hash=491c543cc2ff0829ccb6e676399bee083fb66976$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/component_update_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
+#if CEF_API_ADDED(14600)
 
-// VIRTUAL METHODS FOR VERSION 14600 - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefComponentUpdateCallback_14600_CToCpp::OnComplete(const CefString& component_id, cef_component_update_error_t error) {
+// VIRTUAL METHODS - Body may be edited by hand.
+
+NO_SANITIZE("cfi-icall") void CefComponentUpdateCallbackCToCpp::OnComplete(const CefString& component_id, cef_component_update_error_t error) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -41,23 +42,22 @@ NO_SANITIZE("cfi-icall") void CefComponentUpdateCallback_14600_CToCpp::OnComplet
       error);
 }
 
-// CONSTRUCTOR FOR VERSION 14600 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefComponentUpdateCallback_14600_CToCpp::CefComponentUpdateCallback_14600_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 14600) << __func__ << " called with invalid version " << version;
+CefComponentUpdateCallbackCToCpp::CefComponentUpdateCallbackCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 14600 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefComponentUpdateCallback_14600_CToCpp::~CefComponentUpdateCallback_14600_CToCpp() {
+CefComponentUpdateCallbackCToCpp::~CefComponentUpdateCallbackCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_component_update_callback_14600_t* CefCToCppRefCounted<CefComponentUpdateCallback_14600_CToCpp, CefComponentUpdateCallback, cef_component_update_callback_14600_t>::UnwrapDerived(CefWrapperType type, CefComponentUpdateCallback* c) {
+template<> cef_component_update_callback_t* CefCToCppRefCounted<CefComponentUpdateCallbackCToCpp, CefComponentUpdateCallback, cef_component_update_callback_t>::UnwrapDerived(CefWrapperType type, CefComponentUpdateCallback* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefComponentUpdateCallback_14600_CToCpp, CefComponentUpdateCallback, cef_component_update_callback_14600_t>::kWrapperType = WT_COMPONENT_UPDATE_CALLBACK;
+template<> CefWrapperType CefCToCppRefCounted<CefComponentUpdateCallbackCToCpp, CefComponentUpdateCallback, cef_component_update_callback_t>::kWrapperType = WT_COMPONENT_UPDATE_CALLBACK;
 
 
+#endif  // CEF_API_ADDED(14600)

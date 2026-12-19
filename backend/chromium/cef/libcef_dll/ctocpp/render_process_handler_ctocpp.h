@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=92016f1ec725652ffa78622dddbbba626c27bd7a$
+// $hash=2e67d47a970cfc8c2144ad5a9b0d2bfa1c5431b0$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_RENDER_PROCESS_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_render_process_handler.h"
-#include "include/capi/cef_render_process_handler_capi_versions.h"
+#include "include/capi/cef_render_process_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefRenderProcessHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefRenderProcessHandler_0_CToCpp, CefRenderProcessHandler, cef_render_process_handler_0_t> {
+class CefRenderProcessHandlerCToCpp
+    : public CefCToCppRefCounted<CefRenderProcessHandlerCToCpp, CefRenderProcessHandler, cef_render_process_handler_t> {
  public:
-  CefRenderProcessHandler_0_CToCpp();
-  virtual ~CefRenderProcessHandler_0_CToCpp();
+  CefRenderProcessHandlerCToCpp();
+  virtual ~CefRenderProcessHandlerCToCpp();
 
   // CefRenderProcessHandler methods.
   void OnWebKitInitialized() override;
@@ -44,7 +44,7 @@ class CefRenderProcessHandler_0_CToCpp
   bool OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefProcessId source_process, CefRefPtr<CefProcessMessage> message) override;
 };
 
-constexpr auto CefRenderProcessHandlerCToCpp_Wrap = CefRenderProcessHandler_0_CToCpp::Wrap;
-constexpr auto CefRenderProcessHandlerCToCpp_Unwrap = CefRenderProcessHandler_0_CToCpp::Unwrap;
+constexpr auto CefRenderProcessHandlerCToCpp_Wrap = CefRenderProcessHandlerCToCpp::Wrap;
+constexpr auto CefRenderProcessHandlerCToCpp_Unwrap = CefRenderProcessHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_RENDER_PROCESS_HANDLER_CTOCPP_H_

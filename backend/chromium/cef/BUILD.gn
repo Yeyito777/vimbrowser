@@ -622,7 +622,6 @@ source_set("libcef_static") {
               "libcef/browser/xml_reader_impl.h",
               "libcef/browser/zip_reader_impl.cc",
               "libcef/browser/zip_reader_impl.h",
-              "libcef/common/api_version_util.h",
               "libcef/common/app_manager.cc",
               "libcef/common/app_manager.h",
               "libcef/common/base_impl.cc",
@@ -1240,14 +1239,8 @@ make_pack_header("command_ids") {
 action("make_api_versions_header") {
   script = "tools/make_api_versions_header.py"
 
-  inputs = [
-    "cef_api_versions.json",
-    "cef_api_untracked.json",
-  ]
-  outputs = [
-    "$root_gen_dir/cef/include/cef_api_versions.h",
-    "$root_gen_dir/cef/libcef_dll/cef_api_versions.inc",
-  ]
+  inputs = [ "cef_api_untracked.json" ]
+  outputs = [ "$root_gen_dir/cef/include/cef_api_versions.h" ]
 
   args = rebase_path(outputs + inputs, root_build_dir)
 }
@@ -1318,13 +1311,11 @@ group("cef_make_headers") {
 libcef_sources_common =
     includes_common + gypi_paths.autogen_cpp_includes +
     gypi_paths2.includes_capi + gypi_paths.autogen_capi_includes +
-    gypi_paths.autogen_capi_versions_includes +
     gypi_paths2.libcef_sources_common + gypi_paths.autogen_library_side +
     [
       "$root_gen_dir/cef/libcef_dll/cef_pack_resources.inc",
       "$root_gen_dir/cef/libcef_dll/cef_pack_strings.inc",
       "$root_gen_dir/cef/libcef_dll/cef_command_ids.inc",
-      "$root_gen_dir/cef/libcef_dll/cef_api_versions.inc",
     ]
 
 libcef_deps_common = [

@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fbca609245f1a9979c8ee98e5d288a279ffdfe66$
+// $hash=35aa2162a3cbd09edf102a63b08c276463c07b7f$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/delete_cookies_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefDeleteCookiesCallback_0_CToCpp::OnComplete(int num_deleted) {
+NO_SANITIZE("cfi-icall") void CefDeleteCookiesCallbackCToCpp::OnComplete(int num_deleted) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -34,23 +33,21 @@ NO_SANITIZE("cfi-icall") void CefDeleteCookiesCallback_0_CToCpp::OnComplete(int 
       num_deleted);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDeleteCookiesCallback_0_CToCpp::CefDeleteCookiesCallback_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefDeleteCookiesCallbackCToCpp::CefDeleteCookiesCallbackCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDeleteCookiesCallback_0_CToCpp::~CefDeleteCookiesCallback_0_CToCpp() {
+CefDeleteCookiesCallbackCToCpp::~CefDeleteCookiesCallbackCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_delete_cookies_callback_0_t* CefCToCppRefCounted<CefDeleteCookiesCallback_0_CToCpp, CefDeleteCookiesCallback, cef_delete_cookies_callback_0_t>::UnwrapDerived(CefWrapperType type, CefDeleteCookiesCallback* c) {
+template<> cef_delete_cookies_callback_t* CefCToCppRefCounted<CefDeleteCookiesCallbackCToCpp, CefDeleteCookiesCallback, cef_delete_cookies_callback_t>::UnwrapDerived(CefWrapperType type, CefDeleteCookiesCallback* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefDeleteCookiesCallback_0_CToCpp, CefDeleteCookiesCallback, cef_delete_cookies_callback_0_t>::kWrapperType = WT_DELETE_COOKIES_CALLBACK;
+template<> CefWrapperType CefCToCppRefCounted<CefDeleteCookiesCallbackCToCpp, CefDeleteCookiesCallback, cef_delete_cookies_callback_t>::kWrapperType = WT_DELETE_COOKIES_CALLBACK;
 
 

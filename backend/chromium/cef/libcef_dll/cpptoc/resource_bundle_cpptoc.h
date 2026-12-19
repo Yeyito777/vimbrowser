@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=607a46740c1052b2eaabf193151b7f9565483622$
+// $hash=901443c4b7651ecfc172317320c27c15c7b73033$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_RESOURCE_BUNDLE_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_resource_bundle.h"
-#include "include/capi/cef_resource_bundle_capi_versions.h"
+#include "include/capi/cef_resource_bundle_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefResourceBundle_0_CppToC
-    : public CefCppToCRefCounted<CefResourceBundle_0_CppToC, CefResourceBundle, cef_resource_bundle_0_t> {
+class CefResourceBundleCppToC
+    : public CefCppToCRefCounted<CefResourceBundleCppToC, CefResourceBundle, cef_resource_bundle_t> {
  public:
-  CefResourceBundle_0_CppToC();
-  virtual ~CefResourceBundle_0_CppToC();
+  CefResourceBundleCppToC();
+  virtual ~CefResourceBundleCppToC();
 };
 
-constexpr auto CefResourceBundleCppToC_Wrap = CefResourceBundle_0_CppToC::Wrap;
-constexpr auto CefResourceBundleCppToC_Unwrap = CefResourceBundle_0_CppToC::Unwrap;
+constexpr auto CefResourceBundleCppToC_Wrap = CefResourceBundleCppToC::Wrap;
+constexpr auto CefResourceBundleCppToC_Unwrap = CefResourceBundleCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_RESOURCE_BUNDLE_CPPTOC_H_

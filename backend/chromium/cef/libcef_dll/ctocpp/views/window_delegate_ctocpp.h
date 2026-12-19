@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=c44c43d19616a44935cac2ae8c9333d36f3b678c$
+// $hash=72f51e1ee7b339f0421165faca9587a2cf068ab8$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_WINDOW_DELEGATE_CTOCPP_H_
@@ -21,18 +21,18 @@
 #endif
 
 #include "include/views/cef_window_delegate.h"
-#include "include/capi/views/cef_window_delegate_capi_versions.h"
+#include "include/capi/views/cef_window_delegate_capi.h"
 #include "include/views/cef_window.h"
-#include "include/capi/views/cef_window_capi_versions.h"
+#include "include/capi/views/cef_window_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefWindowDelegate_0_CToCpp
-    : public CefCToCppRefCounted<CefWindowDelegate_0_CToCpp, CefWindowDelegate, cef_window_delegate_0_t> {
+class CefWindowDelegateCToCpp
+    : public CefCToCppRefCounted<CefWindowDelegateCToCpp, CefWindowDelegate, cef_window_delegate_t> {
  public:
-  CefWindowDelegate_0_CToCpp();
-  virtual ~CefWindowDelegate_0_CToCpp();
+  CefWindowDelegateCToCpp();
+  virtual ~CefWindowDelegateCToCpp();
 
   // CefWindowDelegate methods.
   void OnWindowCreated(CefRefPtr<CefWindow> window) override;
@@ -75,7 +75,7 @@ class CefWindowDelegate_0_CToCpp
   void OnThemeChanged(CefRefPtr<CefView> view) override;
 };
 
-constexpr auto CefWindowDelegateCToCpp_Wrap = CefWindowDelegate_0_CToCpp::Wrap;
-constexpr auto CefWindowDelegateCToCpp_Unwrap = CefWindowDelegate_0_CToCpp::Unwrap;
+constexpr auto CefWindowDelegateCToCpp_Wrap = CefWindowDelegateCToCpp::Wrap;
+constexpr auto CefWindowDelegateCToCpp_Unwrap = CefWindowDelegateCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_VIEWS_WINDOW_DELEGATE_CTOCPP_H_

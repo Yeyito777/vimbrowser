@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=a0426c80580d97c9b1605ea4f8e7f93eae282f42$
+// $hash=ad0ddfb04e9d120890c9a5b4cd0b6c259673b5de$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_REQUEST_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_request_handler.h"
-#include "include/capi/cef_request_handler_capi_versions.h"
+#include "include/capi/cef_request_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefRequestHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefRequestHandler_0_CToCpp, CefRequestHandler, cef_request_handler_0_t> {
+class CefRequestHandlerCToCpp
+    : public CefCToCppRefCounted<CefRequestHandlerCToCpp, CefRequestHandler, cef_request_handler_t> {
  public:
-  CefRequestHandler_0_CToCpp();
-  virtual ~CefRequestHandler_0_CToCpp();
+  CefRequestHandlerCToCpp();
+  virtual ~CefRequestHandlerCToCpp();
 
   // CefRequestHandler methods.
   bool OnBeforeBrowse(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool user_gesture, bool is_redirect) override;
@@ -46,7 +46,7 @@ class CefRequestHandler_0_CToCpp
   void OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser> browser) override;
 };
 
-constexpr auto CefRequestHandlerCToCpp_Wrap = CefRequestHandler_0_CToCpp::Wrap;
-constexpr auto CefRequestHandlerCToCpp_Unwrap = CefRequestHandler_0_CToCpp::Unwrap;
+constexpr auto CefRequestHandlerCToCpp_Wrap = CefRequestHandlerCToCpp::Wrap;
+constexpr auto CefRequestHandlerCToCpp_Unwrap = CefRequestHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_REQUEST_HANDLER_CTOCPP_H_

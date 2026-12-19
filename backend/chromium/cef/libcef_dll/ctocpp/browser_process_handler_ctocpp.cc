@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=bdc44f58250aa9856dd7c51cfb7c9892107a043e$
+// $hash=7a9b298a1fb1224d4feafe744f063323e80b3d69$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/command_line_cpptoc.h"
 #include "libcef_dll/cpptoc/preference_registrar_cpptoc.h"
 #include "libcef_dll/ctocpp/browser_process_handler_ctocpp.h"
@@ -20,9 +19,9 @@
 #include "libcef_dll/ctocpp/request_context_handler_ctocpp.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefBrowserProcessHandler_0_CToCpp::OnRegisterCustomPreferences(cef_preferences_type_t type, CefRawPtr<CefPreferenceRegistrar> registrar) {
+NO_SANITIZE("cfi-icall") void CefBrowserProcessHandlerCToCpp::OnRegisterCustomPreferences(cef_preferences_type_t type, CefRawPtr<CefPreferenceRegistrar> registrar) {
   auto* _struct = GetStruct();
   if (!_struct->on_register_custom_preferences) {
     return;
@@ -45,7 +44,7 @@ NO_SANITIZE("cfi-icall") void CefBrowserProcessHandler_0_CToCpp::OnRegisterCusto
       registrarStruct);
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserProcessHandler_0_CToCpp::OnContextInitialized() {
+NO_SANITIZE("cfi-icall") void CefBrowserProcessHandlerCToCpp::OnContextInitialized() {
   auto* _struct = GetStruct();
   if (!_struct->on_context_initialized) {
     return;
@@ -57,7 +56,7 @@ NO_SANITIZE("cfi-icall") void CefBrowserProcessHandler_0_CToCpp::OnContextInitia
   _struct->on_context_initialized(_struct);
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserProcessHandler_0_CToCpp::OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> command_line) {
+NO_SANITIZE("cfi-icall") void CefBrowserProcessHandlerCToCpp::OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> command_line) {
   auto* _struct = GetStruct();
   if (!_struct->on_before_child_process_launch) {
     return;
@@ -76,7 +75,7 @@ NO_SANITIZE("cfi-icall") void CefBrowserProcessHandler_0_CToCpp::OnBeforeChildPr
       CefCommandLineCppToC_Wrap(command_line));
 }
 
-NO_SANITIZE("cfi-icall") bool CefBrowserProcessHandler_0_CToCpp::OnAlreadyRunningAppRelaunch(CefRefPtr<CefCommandLine> command_line, const CefString& current_directory) {
+NO_SANITIZE("cfi-icall") bool CefBrowserProcessHandlerCToCpp::OnAlreadyRunningAppRelaunch(CefRefPtr<CefCommandLine> command_line, const CefString& current_directory) {
   auto* _struct = GetStruct();
   if (!_struct->on_already_running_app_relaunch) {
     return false;
@@ -100,7 +99,7 @@ NO_SANITIZE("cfi-icall") bool CefBrowserProcessHandler_0_CToCpp::OnAlreadyRunnin
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserProcessHandler_0_CToCpp::OnScheduleMessagePumpWork(int64_t delay_ms) {
+NO_SANITIZE("cfi-icall") void CefBrowserProcessHandlerCToCpp::OnScheduleMessagePumpWork(int64_t delay_ms) {
   auto* _struct = GetStruct();
   if (!_struct->on_schedule_message_pump_work) {
     return;
@@ -113,7 +112,7 @@ NO_SANITIZE("cfi-icall") void CefBrowserProcessHandler_0_CToCpp::OnScheduleMessa
       delay_ms);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefClient> CefBrowserProcessHandler_0_CToCpp::GetDefaultClient() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefClient> CefBrowserProcessHandlerCToCpp::GetDefaultClient() {
   auto* _struct = GetStruct();
   if (!_struct->get_default_client) {
     return nullptr;
@@ -128,7 +127,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefClient> CefBrowserProcessHandler_0_CToCpp:
   return CefClientCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestContextHandler> CefBrowserProcessHandler_0_CToCpp::GetDefaultRequestContextHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestContextHandler> CefBrowserProcessHandlerCToCpp::GetDefaultRequestContextHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_default_request_context_handler) {
     return nullptr;
@@ -143,22 +142,20 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestContextHandler> CefBrowserProcessHa
   return CefRequestContextHandlerCToCpp_Wrap(_retval);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefBrowserProcessHandler_0_CToCpp::CefBrowserProcessHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefBrowserProcessHandlerCToCpp::CefBrowserProcessHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefBrowserProcessHandler_0_CToCpp::~CefBrowserProcessHandler_0_CToCpp() {
+CefBrowserProcessHandlerCToCpp::~CefBrowserProcessHandlerCToCpp() {
 }
 
-template<> cef_browser_process_handler_0_t* CefCToCppRefCounted<CefBrowserProcessHandler_0_CToCpp, CefBrowserProcessHandler, cef_browser_process_handler_0_t>::UnwrapDerived(CefWrapperType type, CefBrowserProcessHandler* c) {
+template<> cef_browser_process_handler_t* CefCToCppRefCounted<CefBrowserProcessHandlerCToCpp, CefBrowserProcessHandler, cef_browser_process_handler_t>::UnwrapDerived(CefWrapperType type, CefBrowserProcessHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefBrowserProcessHandler_0_CToCpp, CefBrowserProcessHandler, cef_browser_process_handler_0_t>::kWrapperType = WT_BROWSER_PROCESS_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefBrowserProcessHandlerCToCpp, CefBrowserProcessHandler, cef_browser_process_handler_t>::kWrapperType = WT_BROWSER_PROCESS_HANDLER;
 
 

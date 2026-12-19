@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=41c1464dfc26d9f110a5814a75839cd3464bc51e$
+// $hash=21e64644fa92b8083c84d98308f561ceceee3ec4$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/views/box_layout_cpptoc.h"
 #include "libcef_dll/cpptoc/views/fill_layout_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-struct _cef_box_layout_0_t* CEF_CALLBACK fill_layout_as_box_layout(struct _cef_layout_0_t* self) {
+struct _cef_box_layout_t* CEF_CALLBACK fill_layout_as_box_layout(struct _cef_layout_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -32,13 +31,13 @@ struct _cef_box_layout_0_t* CEF_CALLBACK fill_layout_as_box_layout(struct _cef_l
   }
 
   // Execute
-  CefRefPtr<CefBoxLayout> _retval = CefFillLayout_0_CppToC::Get(reinterpret_cast<cef_fill_layout_0_t*>(self))->AsBoxLayout();
+  CefRefPtr<CefBoxLayout> _retval = CefFillLayoutCppToC::Get(reinterpret_cast<cef_fill_layout_t*>(self))->AsBoxLayout();
 
   // Return type: refptr_same
   return CefBoxLayoutCppToC_Wrap(_retval);
 }
 
-cef_fill_layout_0_t* CEF_CALLBACK fill_layout_as_fill_layout(struct _cef_layout_0_t* self) {
+cef_fill_layout_t* CEF_CALLBACK fill_layout_as_fill_layout(struct _cef_layout_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -49,13 +48,13 @@ cef_fill_layout_0_t* CEF_CALLBACK fill_layout_as_fill_layout(struct _cef_layout_
   }
 
   // Execute
-  CefRefPtr<CefFillLayout> _retval = CefFillLayout_0_CppToC::Get(reinterpret_cast<cef_fill_layout_0_t*>(self))->AsFillLayout();
+  CefRefPtr<CefFillLayout> _retval = CefFillLayoutCppToC::Get(reinterpret_cast<cef_fill_layout_t*>(self))->AsFillLayout();
 
   // Return type: refptr_same
   return CefFillLayoutCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK fill_layout_is_valid(struct _cef_layout_0_t* self) {
+int CEF_CALLBACK fill_layout_is_valid(struct _cef_layout_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -66,7 +65,7 @@ int CEF_CALLBACK fill_layout_is_valid(struct _cef_layout_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefFillLayout_0_CppToC::Get(reinterpret_cast<cef_fill_layout_0_t*>(self))->IsValid();
+  bool _retval = CefFillLayoutCppToC::Get(reinterpret_cast<cef_fill_layout_t*>(self))->IsValid();
 
   // Return type: bool
   return _retval;
@@ -74,27 +73,24 @@ int CEF_CALLBACK fill_layout_is_valid(struct _cef_layout_0_t* self) {
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefFillLayout_0_CppToC::CefFillLayout_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefFillLayoutCppToC::CefFillLayoutCppToC() {
   GetStruct()->base.as_box_layout = fill_layout_as_box_layout;
   GetStruct()->base.as_fill_layout = fill_layout_as_fill_layout;
   GetStruct()->base.is_valid = fill_layout_is_valid;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefFillLayout_0_CppToC::~CefFillLayout_0_CppToC() {
+CefFillLayoutCppToC::~CefFillLayoutCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefFillLayout> CefCppToCRefCounted<CefFillLayout_0_CppToC, CefFillLayout, cef_fill_layout_0_t>::UnwrapDerived(CefWrapperType type, cef_fill_layout_0_t* s) {
+template<> CefRefPtr<CefFillLayout> CefCppToCRefCounted<CefFillLayoutCppToC, CefFillLayout, cef_fill_layout_t>::UnwrapDerived(CefWrapperType type, cef_fill_layout_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefFillLayout_0_CppToC, CefFillLayout, cef_fill_layout_0_t>::kWrapperType = WT_FILL_LAYOUT;
+template<> CefWrapperType CefCppToCRefCounted<CefFillLayoutCppToC, CefFillLayout, cef_fill_layout_t>::kWrapperType = WT_FILL_LAYOUT;
 
 

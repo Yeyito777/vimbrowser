@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fde5df96025e4390497e5249d3121aea819b20fe$
+// $hash=55a4aa2b0a3b2f2a7847309ba2a087810ce03b42$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_STRING_VISITOR_CTOCPP_H_
@@ -21,22 +21,22 @@
 #endif
 
 #include "include/cef_string_visitor.h"
-#include "include/capi/cef_string_visitor_capi_versions.h"
+#include "include/capi/cef_string_visitor_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefStringVisitor_0_CToCpp
-    : public CefCToCppRefCounted<CefStringVisitor_0_CToCpp, CefStringVisitor, cef_string_visitor_0_t> {
+class CefStringVisitorCToCpp
+    : public CefCToCppRefCounted<CefStringVisitorCToCpp, CefStringVisitor, cef_string_visitor_t> {
  public:
-  CefStringVisitor_0_CToCpp();
-  virtual ~CefStringVisitor_0_CToCpp();
+  CefStringVisitorCToCpp();
+  virtual ~CefStringVisitorCToCpp();
 
   // CefStringVisitor methods.
   void Visit(const CefString& string) override;
 };
 
-constexpr auto CefStringVisitorCToCpp_Wrap = CefStringVisitor_0_CToCpp::Wrap;
-constexpr auto CefStringVisitorCToCpp_Unwrap = CefStringVisitor_0_CToCpp::Unwrap;
+constexpr auto CefStringVisitorCToCpp_Wrap = CefStringVisitorCToCpp::Wrap;
+constexpr auto CefStringVisitorCToCpp_Unwrap = CefStringVisitorCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_STRING_VISITOR_CTOCPP_H_

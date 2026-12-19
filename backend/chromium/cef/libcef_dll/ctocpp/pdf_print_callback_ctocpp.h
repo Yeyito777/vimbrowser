@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e90eb06344a10dae537b3e802541186534e82158$
+// $hash=377e353692233a1bd2f4d4b04203e75fe83d7465$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_PDF_PRINT_CALLBACK_CTOCPP_H_
@@ -21,24 +21,24 @@
 #endif
 
 #include "include/cef_browser.h"
-#include "include/capi/cef_browser_capi_versions.h"
+#include "include/capi/cef_browser_capi.h"
 #include "include/cef_client.h"
-#include "include/capi/cef_client_capi_versions.h"
+#include "include/capi/cef_client_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefPdfPrintCallback_0_CToCpp
-    : public CefCToCppRefCounted<CefPdfPrintCallback_0_CToCpp, CefPdfPrintCallback, cef_pdf_print_callback_0_t> {
+class CefPdfPrintCallbackCToCpp
+    : public CefCToCppRefCounted<CefPdfPrintCallbackCToCpp, CefPdfPrintCallback, cef_pdf_print_callback_t> {
  public:
-  CefPdfPrintCallback_0_CToCpp();
-  virtual ~CefPdfPrintCallback_0_CToCpp();
+  CefPdfPrintCallbackCToCpp();
+  virtual ~CefPdfPrintCallbackCToCpp();
 
   // CefPdfPrintCallback methods.
   void OnPdfPrintFinished(const CefString& path, bool ok) override;
 };
 
-constexpr auto CefPdfPrintCallbackCToCpp_Wrap = CefPdfPrintCallback_0_CToCpp::Wrap;
-constexpr auto CefPdfPrintCallbackCToCpp_Unwrap = CefPdfPrintCallback_0_CToCpp::Unwrap;
+constexpr auto CefPdfPrintCallbackCToCpp_Wrap = CefPdfPrintCallbackCToCpp::Wrap;
+constexpr auto CefPdfPrintCallbackCToCpp_Unwrap = CefPdfPrintCallbackCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_PDF_PRINT_CALLBACK_CTOCPP_H_

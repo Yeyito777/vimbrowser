@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ee77e2bf7ed1e141d643922f6c329add63ddab5c$
+// $hash=ec487b2eef27cb6f3e546b99c0758add2366ba37$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_RENDER_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_render_handler.h"
-#include "include/capi/cef_render_handler_capi_versions.h"
+#include "include/capi/cef_render_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefRenderHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefRenderHandler_0_CToCpp, CefRenderHandler, cef_render_handler_0_t> {
+class CefRenderHandlerCToCpp
+    : public CefCToCppRefCounted<CefRenderHandlerCToCpp, CefRenderHandler, cef_render_handler_t> {
  public:
-  CefRenderHandler_0_CToCpp();
-  virtual ~CefRenderHandler_0_CToCpp();
+  CefRenderHandlerCToCpp();
+  virtual ~CefRenderHandlerCToCpp();
 
   // CefRenderHandler methods.
   CefRefPtr<CefAccessibilityHandler> GetAccessibilityHandler() override;
@@ -52,7 +52,7 @@ class CefRenderHandler_0_CToCpp
   void OnVirtualKeyboardRequested(CefRefPtr<CefBrowser> browser, TextInputMode input_mode) override;
 };
 
-constexpr auto CefRenderHandlerCToCpp_Wrap = CefRenderHandler_0_CToCpp::Wrap;
-constexpr auto CefRenderHandlerCToCpp_Unwrap = CefRenderHandler_0_CToCpp::Unwrap;
+constexpr auto CefRenderHandlerCToCpp_Wrap = CefRenderHandlerCToCpp::Wrap;
+constexpr auto CefRenderHandlerCToCpp_Unwrap = CefRenderHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_RENDER_HANDLER_CTOCPP_H_

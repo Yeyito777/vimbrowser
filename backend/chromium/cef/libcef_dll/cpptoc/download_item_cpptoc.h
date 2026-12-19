@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d4cc33201abbf2dd853f521abb0afacaf4923062$
+// $hash=fe417f9c273f3b2584526ece928f6985566edb85$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_DOWNLOAD_ITEM_CPPTOC_H_
@@ -21,29 +21,19 @@
 #endif
 
 #include "include/cef_download_item.h"
-#include "include/capi/cef_download_item_capi_versions.h"
+#include "include/capi/cef_download_item_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefDownloadItem_0_CppToC
-    : public CefCppToCRefCounted<CefDownloadItem_0_CppToC, CefDownloadItem, cef_download_item_0_t> {
+class CefDownloadItemCppToC
+    : public CefCppToCRefCounted<CefDownloadItemCppToC, CefDownloadItem, cef_download_item_t> {
  public:
-  CefDownloadItem_0_CppToC();
-  virtual ~CefDownloadItem_0_CppToC();
+  CefDownloadItemCppToC();
+  virtual ~CefDownloadItemCppToC();
 };
 
-// Wrap a C++ class with a C structure at API version 14400.
-// This class may be instantiated and accessed DLL-side only.
-class CefDownloadItem_14400_CppToC
-    : public CefCppToCRefCounted<CefDownloadItem_14400_CppToC, CefDownloadItem, cef_download_item_14400_t> {
- public:
-  CefDownloadItem_14400_CppToC();
-  virtual ~CefDownloadItem_14400_CppToC();
-};
-
-// Helpers to return objects at the globally configured API version.
-cef_download_item_0_t* CefDownloadItemCppToC_Wrap(CefRefPtr<CefDownloadItem> c);
-CefRefPtr<CefDownloadItem> CefDownloadItemCppToC_Unwrap(cef_download_item_0_t* s);
+constexpr auto CefDownloadItemCppToC_Wrap = CefDownloadItemCppToC::Wrap;
+constexpr auto CefDownloadItemCppToC_Unwrap = CefDownloadItemCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_DOWNLOAD_ITEM_CPPTOC_H_

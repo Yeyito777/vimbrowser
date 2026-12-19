@@ -60,22 +60,6 @@ CEF_EXPORT int cef_dump_without_crashing(long long mseconds_between_dumps,
                                          const char* file_name,
                                          int line_number);
 
-///
-/// This function allows for generating of crash dumps without any throttling
-/// constraints. If should also only be called after CefInitialize has been
-/// successfully called.
-///
-/// Returns true (1) if the dump was successfully generated, false otherwise.
-///
-/// For detailed behavior, usage instructions, and considerations, refer to the
-/// documentation of DumpWithoutCrashingUnthrottled in
-/// base/debug/dump_without_crashing.h.
-///
-/// This function is removed in API version 13500. Use
-/// cef_dump_without_crashing() instead.
-///
-CEF_EXPORT int cef_dump_without_crashing_unthrottled();
-
 #ifdef __cplusplus
 }
 #endif  // __cplusplus

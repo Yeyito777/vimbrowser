@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=a85626948c125b97058177009691b254ebdae977$
+// $hash=ff82211545757ce2b201b372d458caf606852b0c$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/task_runner_cpptoc.h"
 #include "libcef_dll/ctocpp/task_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_task_runner_0_t* cef_task_runner_get_for_current_thread() {
+CEF_EXPORT cef_task_runner_t* cef_task_runner_get_for_current_thread() {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -31,7 +30,7 @@ CEF_EXPORT cef_task_runner_0_t* cef_task_runner_get_for_current_thread() {
   return CefTaskRunnerCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_task_runner_0_t* cef_task_runner_get_for_thread(cef_thread_id_t threadId) {
+CEF_EXPORT cef_task_runner_t* cef_task_runner_get_for_thread(cef_thread_id_t threadId) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -46,9 +45,9 @@ CEF_EXPORT cef_task_runner_0_t* cef_task_runner_get_for_thread(cef_thread_id_t t
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK task_runner_is_same(struct _cef_task_runner_0_t* self, cef_task_runner_0_t* that) {
+int CEF_CALLBACK task_runner_is_same(struct _cef_task_runner_t* self, cef_task_runner_t* that) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -64,14 +63,14 @@ int CEF_CALLBACK task_runner_is_same(struct _cef_task_runner_0_t* self, cef_task
   }
 
   // Execute
-  bool _retval = CefTaskRunner_0_CppToC::Get(self)->IsSame(
+  bool _retval = CefTaskRunnerCppToC::Get(self)->IsSame(
       CefTaskRunnerCppToC_Unwrap(that));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK task_runner_belongs_to_current_thread(struct _cef_task_runner_0_t* self) {
+int CEF_CALLBACK task_runner_belongs_to_current_thread(struct _cef_task_runner_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -82,13 +81,13 @@ int CEF_CALLBACK task_runner_belongs_to_current_thread(struct _cef_task_runner_0
   }
 
   // Execute
-  bool _retval = CefTaskRunner_0_CppToC::Get(self)->BelongsToCurrentThread();
+  bool _retval = CefTaskRunnerCppToC::Get(self)->BelongsToCurrentThread();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK task_runner_belongs_to_thread(struct _cef_task_runner_0_t* self, cef_thread_id_t threadId) {
+int CEF_CALLBACK task_runner_belongs_to_thread(struct _cef_task_runner_t* self, cef_thread_id_t threadId) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -99,14 +98,14 @@ int CEF_CALLBACK task_runner_belongs_to_thread(struct _cef_task_runner_0_t* self
   }
 
   // Execute
-  bool _retval = CefTaskRunner_0_CppToC::Get(self)->BelongsToThread(
+  bool _retval = CefTaskRunnerCppToC::Get(self)->BelongsToThread(
       threadId);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK task_runner_post_task(struct _cef_task_runner_0_t* self, struct _cef_task_0_t* task) {
+int CEF_CALLBACK task_runner_post_task(struct _cef_task_runner_t* self, struct _cef_task_t* task) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -122,14 +121,14 @@ int CEF_CALLBACK task_runner_post_task(struct _cef_task_runner_0_t* self, struct
   }
 
   // Execute
-  bool _retval = CefTaskRunner_0_CppToC::Get(self)->PostTask(
+  bool _retval = CefTaskRunnerCppToC::Get(self)->PostTask(
       CefTaskCToCpp_Wrap(task));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK task_runner_post_delayed_task(struct _cef_task_runner_0_t* self, struct _cef_task_0_t* task, int64_t delay_ms) {
+int CEF_CALLBACK task_runner_post_delayed_task(struct _cef_task_runner_t* self, struct _cef_task_t* task, int64_t delay_ms) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -145,7 +144,7 @@ int CEF_CALLBACK task_runner_post_delayed_task(struct _cef_task_runner_0_t* self
   }
 
   // Execute
-  bool _retval = CefTaskRunner_0_CppToC::Get(self)->PostDelayedTask(
+  bool _retval = CefTaskRunnerCppToC::Get(self)->PostDelayedTask(
       CefTaskCToCpp_Wrap(task),
       delay_ms);
 
@@ -155,12 +154,9 @@ int CEF_CALLBACK task_runner_post_delayed_task(struct _cef_task_runner_0_t* self
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefTaskRunner_0_CppToC::CefTaskRunner_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefTaskRunnerCppToC::CefTaskRunnerCppToC() {
   GetStruct()->is_same = task_runner_is_same;
   GetStruct()->belongs_to_current_thread = task_runner_belongs_to_current_thread;
   GetStruct()->belongs_to_thread = task_runner_belongs_to_thread;
@@ -168,16 +164,16 @@ CefTaskRunner_0_CppToC::CefTaskRunner_0_CppToC() {
   GetStruct()->post_delayed_task = task_runner_post_delayed_task;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefTaskRunner_0_CppToC::~CefTaskRunner_0_CppToC() {
+CefTaskRunnerCppToC::~CefTaskRunnerCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefTaskRunner> CefCppToCRefCounted<CefTaskRunner_0_CppToC, CefTaskRunner, cef_task_runner_0_t>::UnwrapDerived(CefWrapperType type, cef_task_runner_0_t* s) {
+template<> CefRefPtr<CefTaskRunner> CefCppToCRefCounted<CefTaskRunnerCppToC, CefTaskRunner, cef_task_runner_t>::UnwrapDerived(CefWrapperType type, cef_task_runner_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefTaskRunner_0_CppToC, CefTaskRunner, cef_task_runner_0_t>::kWrapperType = WT_TASK_RUNNER;
+template<> CefWrapperType CefCppToCRefCounted<CefTaskRunnerCppToC, CefTaskRunner, cef_task_runner_t>::kWrapperType = WT_TASK_RUNNER;
 
 

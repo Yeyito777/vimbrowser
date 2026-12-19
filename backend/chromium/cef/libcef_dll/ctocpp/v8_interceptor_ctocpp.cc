@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=55f1260cb966daa95b430048211c875e9fb56bf4$
+// $hash=6faa3dc1a2984560f9bc6dd0a4ac8d5604044e36$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/v8_value_cpptoc.h"
 #include "libcef_dll/ctocpp/v8_interceptor_ctocpp.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefV8Interceptor_0_CToCpp::Get(const CefString& name, const CefRefPtr<CefV8Value> object, CefRefPtr<CefV8Value>& retval, CefString& exception) {
+NO_SANITIZE("cfi-icall") bool CefV8InterceptorCToCpp::Get(const CefString& name, const CefRefPtr<CefV8Value> object, CefRefPtr<CefV8Value>& retval, CefString& exception) {
   auto* _struct = GetStruct();
   if (!_struct->get_byname) {
     return false;
@@ -39,7 +38,7 @@ NO_SANITIZE("cfi-icall") bool CefV8Interceptor_0_CToCpp::Get(const CefString& na
   }
 
   // Translate param: retval; type: refptr_diff_byref
-  cef_v8_value_0_t* retvalStruct = NULL;
+  cef_v8_value_t* retvalStruct = NULL;
   if (retval.get()) {
     retvalStruct = CefV8ValueCppToC_Wrap(retval);
   }
@@ -65,7 +64,7 @@ NO_SANITIZE("cfi-icall") bool CefV8Interceptor_0_CToCpp::Get(const CefString& na
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefV8Interceptor_0_CToCpp::Get(int index, const CefRefPtr<CefV8Value> object, CefRefPtr<CefV8Value>& retval, CefString& exception) {
+NO_SANITIZE("cfi-icall") bool CefV8InterceptorCToCpp::Get(int index, const CefRefPtr<CefV8Value> object, CefRefPtr<CefV8Value>& retval, CefString& exception) {
   auto* _struct = GetStruct();
   if (!_struct->get_byindex) {
     return false;
@@ -85,7 +84,7 @@ NO_SANITIZE("cfi-icall") bool CefV8Interceptor_0_CToCpp::Get(int index, const Ce
   }
 
   // Translate param: retval; type: refptr_diff_byref
-  cef_v8_value_0_t* retvalStruct = NULL;
+  cef_v8_value_t* retvalStruct = NULL;
   if (retval.get()) {
     retvalStruct = CefV8ValueCppToC_Wrap(retval);
   }
@@ -111,7 +110,7 @@ NO_SANITIZE("cfi-icall") bool CefV8Interceptor_0_CToCpp::Get(int index, const Ce
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefV8Interceptor_0_CToCpp::Set(const CefString& name, const CefRefPtr<CefV8Value> object, const CefRefPtr<CefV8Value> value, CefString& exception) {
+NO_SANITIZE("cfi-icall") bool CefV8InterceptorCToCpp::Set(const CefString& name, const CefRefPtr<CefV8Value> object, const CefRefPtr<CefV8Value> value, CefString& exception) {
   auto* _struct = GetStruct();
   if (!_struct->set_byname) {
     return false;
@@ -146,7 +145,7 @@ NO_SANITIZE("cfi-icall") bool CefV8Interceptor_0_CToCpp::Set(const CefString& na
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefV8Interceptor_0_CToCpp::Set(int index, const CefRefPtr<CefV8Value> object, const CefRefPtr<CefV8Value> value, CefString& exception) {
+NO_SANITIZE("cfi-icall") bool CefV8InterceptorCToCpp::Set(int index, const CefRefPtr<CefV8Value> object, const CefRefPtr<CefV8Value> value, CefString& exception) {
   auto* _struct = GetStruct();
   if (!_struct->set_byindex) {
     return false;
@@ -181,22 +180,20 @@ NO_SANITIZE("cfi-icall") bool CefV8Interceptor_0_CToCpp::Set(int index, const Ce
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefV8Interceptor_0_CToCpp::CefV8Interceptor_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefV8InterceptorCToCpp::CefV8InterceptorCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefV8Interceptor_0_CToCpp::~CefV8Interceptor_0_CToCpp() {
+CefV8InterceptorCToCpp::~CefV8InterceptorCToCpp() {
 }
 
-template<> cef_v8_interceptor_0_t* CefCToCppRefCounted<CefV8Interceptor_0_CToCpp, CefV8Interceptor, cef_v8_interceptor_0_t>::UnwrapDerived(CefWrapperType type, CefV8Interceptor* c) {
+template<> cef_v8_interceptor_t* CefCToCppRefCounted<CefV8InterceptorCToCpp, CefV8Interceptor, cef_v8_interceptor_t>::UnwrapDerived(CefWrapperType type, CefV8Interceptor* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefV8Interceptor_0_CToCpp, CefV8Interceptor, cef_v8_interceptor_0_t>::kWrapperType = WT_V8_INTERCEPTOR;
+template<> CefWrapperType CefCToCppRefCounted<CefV8InterceptorCToCpp, CefV8Interceptor, cef_v8_interceptor_t>::kWrapperType = WT_V8_INTERCEPTOR;
 
 

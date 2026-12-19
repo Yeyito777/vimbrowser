@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f9b6f739c10da5f1cf8698f62fa394f6b48146fe$
+// $hash=f9dcb89ccb9a0f09df9bcee0798c2153cc34fdba$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_FRAME_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_frame_handler.h"
-#include "include/capi/cef_frame_handler_capi_versions.h"
+#include "include/capi/cef_frame_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefFrameHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefFrameHandler_0_CToCpp, CefFrameHandler, cef_frame_handler_0_t> {
+class CefFrameHandlerCToCpp
+    : public CefCToCppRefCounted<CefFrameHandlerCToCpp, CefFrameHandler, cef_frame_handler_t> {
  public:
-  CefFrameHandler_0_CToCpp();
-  virtual ~CefFrameHandler_0_CToCpp();
+  CefFrameHandlerCToCpp();
+  virtual ~CefFrameHandlerCToCpp();
 
   // CefFrameHandler methods.
   void OnFrameCreated(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) override;
@@ -40,7 +40,7 @@ class CefFrameHandler_0_CToCpp
   void OnMainFrameChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> old_frame, CefRefPtr<CefFrame> new_frame) override;
 };
 
-constexpr auto CefFrameHandlerCToCpp_Wrap = CefFrameHandler_0_CToCpp::Wrap;
-constexpr auto CefFrameHandlerCToCpp_Unwrap = CefFrameHandler_0_CToCpp::Unwrap;
+constexpr auto CefFrameHandlerCToCpp_Wrap = CefFrameHandlerCToCpp::Wrap;
+constexpr auto CefFrameHandlerCToCpp_Unwrap = CefFrameHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_FRAME_HANDLER_CTOCPP_H_

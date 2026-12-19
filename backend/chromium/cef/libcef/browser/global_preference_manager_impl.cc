@@ -9,7 +9,6 @@
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/prefs/pref_helper.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "cef/libcef/common/api_version_util.h"
 #include "chrome/browser/about_flags.h"
 #include "chrome/browser/browser_process.h"
 #include "components/variations/synthetic_trials_active_group_id_provider.h"
@@ -62,7 +61,6 @@ CefRefPtr<CefRegistration>
 CefGlobalPreferenceManagerImpl::AddPreferenceObserver(
     const CefString& name,
     CefRefPtr<CefPreferenceObserver> observer) {
-  CEF_API_REQUIRE_ADDED(13401);
   CEF_REQUIRE_UIT_RETURN(nullptr);
   return CefContext::Get()->GetPrefRegistrar()->AddObserver(name, observer);
 }
@@ -70,8 +68,6 @@ CefGlobalPreferenceManagerImpl::AddPreferenceObserver(
 // static
 void CefPreferenceManager::GetChromeVariationsAsSwitches(
     std::vector<CefString>& switches) {
-  CEF_API_REQUIRE_ADDED(13401);
-
   // Verify that the context is in a valid state.
   if (!CONTEXT_STATE_VALID()) {
     DCHECK(false) << "context not valid";
@@ -98,8 +94,6 @@ void CefPreferenceManager::GetChromeVariationsAsSwitches(
 // static
 void CefPreferenceManager::GetChromeVariationsAsStrings(
     std::vector<CefString>& strings) {
-  CEF_API_REQUIRE_ADDED(13401);
-
   // Verify that the context is in a valid state.
   if (!CONTEXT_STATE_VALID()) {
     DCHECK(false) << "context not valid";

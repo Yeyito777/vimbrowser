@@ -9,17 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=196d8f9688949896d36145e78c52293bbdc6f6a2$
+// $hash=506727966711901f6e1e5892abf466ea677ed8c3$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/vimbrowser_element_activation_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
+#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 
-// VIRTUAL METHODS FOR VERSION 999999 - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefVimbrowserElementActivationCallback_999999_CToCpp::OnComplete(int result, int match_count) {
+// VIRTUAL METHODS - Body may be edited by hand.
+
+NO_SANITIZE("cfi-icall") void CefVimbrowserElementActivationCallbackCToCpp::OnComplete(int result, int match_count) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -35,21 +36,22 @@ NO_SANITIZE("cfi-icall") void CefVimbrowserElementActivationCallback_999999_CToC
       match_count);
 }
 
-// CONSTRUCTOR FOR VERSION 999999 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefVimbrowserElementActivationCallback_999999_CToCpp::CefVimbrowserElementActivationCallback_999999_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 999999) << __func__ << " called with invalid version " << version;
+CefVimbrowserElementActivationCallbackCToCpp::CefVimbrowserElementActivationCallbackCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 999999 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefVimbrowserElementActivationCallback_999999_CToCpp::~CefVimbrowserElementActivationCallback_999999_CToCpp() {
+CefVimbrowserElementActivationCallbackCToCpp::~CefVimbrowserElementActivationCallbackCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_vimbrowser_element_activation_callback_999999_t* CefCToCppRefCounted<CefVimbrowserElementActivationCallback_999999_CToCpp, CefVimbrowserElementActivationCallback, cef_vimbrowser_element_activation_callback_999999_t>::UnwrapDerived(CefWrapperType type, CefVimbrowserElementActivationCallback* c) {
+template<> cef_vimbrowser_element_activation_callback_t* CefCToCppRefCounted<CefVimbrowserElementActivationCallbackCToCpp, CefVimbrowserElementActivationCallback, cef_vimbrowser_element_activation_callback_t>::UnwrapDerived(CefWrapperType type, CefVimbrowserElementActivationCallback* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefVimbrowserElementActivationCallback_999999_CToCpp, CefVimbrowserElementActivationCallback, cef_vimbrowser_element_activation_callback_999999_t>::kWrapperType = WT_VIMBROWSER_ELEMENT_ACTIVATION_CALLBACK;
+template<> CefWrapperType CefCToCppRefCounted<CefVimbrowserElementActivationCallbackCToCpp, CefVimbrowserElementActivationCallback, cef_vimbrowser_element_activation_callback_t>::kWrapperType = WT_VIMBROWSER_ELEMENT_ACTIVATION_CALLBACK;
+
+
+#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d13a18d4797f7750cb3905713b79ce392db07ae2$
+// $hash=4559deb99d060a2242b6f7bfa7f91d1f1ca538bc$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_JSDIALOG_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_jsdialog_handler.h"
-#include "include/capi/cef_jsdialog_handler_capi_versions.h"
+#include "include/capi/cef_jsdialog_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefJSDialogHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefJSDialogHandler_0_CToCpp, CefJSDialogHandler, cef_jsdialog_handler_0_t> {
+class CefJSDialogHandlerCToCpp
+    : public CefCToCppRefCounted<CefJSDialogHandlerCToCpp, CefJSDialogHandler, cef_jsdialog_handler_t> {
  public:
-  CefJSDialogHandler_0_CToCpp();
-  virtual ~CefJSDialogHandler_0_CToCpp();
+  CefJSDialogHandlerCToCpp();
+  virtual ~CefJSDialogHandlerCToCpp();
 
   // CefJSDialogHandler methods.
   bool OnJSDialog(CefRefPtr<CefBrowser> browser, const CefString& origin_url, JSDialogType dialog_type, const CefString& message_text, const CefString& default_prompt_text, CefRefPtr<CefJSDialogCallback> callback, bool& suppress_message) override;
@@ -39,7 +39,7 @@ class CefJSDialogHandler_0_CToCpp
   void OnDialogClosed(CefRefPtr<CefBrowser> browser) override;
 };
 
-constexpr auto CefJSDialogHandlerCToCpp_Wrap = CefJSDialogHandler_0_CToCpp::Wrap;
-constexpr auto CefJSDialogHandlerCToCpp_Unwrap = CefJSDialogHandler_0_CToCpp::Unwrap;
+constexpr auto CefJSDialogHandlerCToCpp_Wrap = CefJSDialogHandlerCToCpp::Wrap;
+constexpr auto CefJSDialogHandlerCToCpp_Unwrap = CefJSDialogHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_JSDIALOG_HANDLER_CTOCPP_H_

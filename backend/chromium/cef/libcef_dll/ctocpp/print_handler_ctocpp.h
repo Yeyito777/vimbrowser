@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=20b13523b1bd9d12d03ba4c6318f674b5ca80d6b$
+// $hash=47f1c4078f777c90598b2365304d1d040b4db071$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_PRINT_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_print_handler.h"
-#include "include/capi/cef_print_handler_capi_versions.h"
+#include "include/capi/cef_print_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefPrintHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefPrintHandler_0_CToCpp, CefPrintHandler, cef_print_handler_0_t> {
+class CefPrintHandlerCToCpp
+    : public CefCToCppRefCounted<CefPrintHandlerCToCpp, CefPrintHandler, cef_print_handler_t> {
  public:
-  CefPrintHandler_0_CToCpp();
-  virtual ~CefPrintHandler_0_CToCpp();
+  CefPrintHandlerCToCpp();
+  virtual ~CefPrintHandlerCToCpp();
 
   // CefPrintHandler methods.
   void OnPrintStart(CefRefPtr<CefBrowser> browser) override;
@@ -41,7 +41,7 @@ class CefPrintHandler_0_CToCpp
   CefSize GetPdfPaperSize(CefRefPtr<CefBrowser> browser, int device_units_per_inch) override;
 };
 
-constexpr auto CefPrintHandlerCToCpp_Wrap = CefPrintHandler_0_CToCpp::Wrap;
-constexpr auto CefPrintHandlerCToCpp_Unwrap = CefPrintHandler_0_CToCpp::Unwrap;
+constexpr auto CefPrintHandlerCToCpp_Wrap = CefPrintHandlerCToCpp::Wrap;
+constexpr auto CefPrintHandlerCToCpp_Unwrap = CefPrintHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_PRINT_HANDLER_CTOCPP_H_

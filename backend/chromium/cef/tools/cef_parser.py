@@ -3,7 +3,6 @@
 # can be found in the LICENSE file.
 
 from __future__ import absolute_import
-import bisect
 from date_util import *
 from file_util import *
 import os
@@ -60,12 +59,12 @@ def is_base_class(clsname):
   return clsname == 'CefBaseRefCounted' or clsname == 'CefBaseScoped'
 
 
-def get_capi_file_name(cppname, versions=False):
+def get_capi_file_name(cppname):
   """ Convert a C++ header file name to a C API header file name. """
-  return cppname[:-2] + ('_capi_versions.h' if versions else '_capi.h')
+  return cppname[:-2] + '_capi.h'
 
 
-def get_capi_name(cppname, isclassname, prefix=None, version=None):
+def get_capi_name(cppname, isclassname, prefix=None):
   """ Convert a C++ CamelCaps name to a C API underscore name. """
   result = ''
   lastchr = ''
@@ -78,9 +77,6 @@ def get_capi_name(cppname, isclassname, prefix=None, version=None):
       result += '_'
     result += chr.lower()
     lastchr = chr
-
-  if isclassname and not version is None:
-    result += '_%d' % version
 
   if isclassname:
     result += '_t'
@@ -280,7 +276,6 @@ def format_translation_changes(old, new):
 
 def format_translation_includes(header,
                                 body,
-                                with_versions=False,
                                 other_includes=None):
   """ Return the necessary list of includes based on the contents of the
     body.
@@ -299,19 +294,14 @@ def format_translation_includes(header,
   if body.find('template_util::has_valid_size(') > 0:
     paths.add('libcef_dll/template_util.h')
 
-  search = ((True, True, r'([A-Za-z0-9_]{1,})_[0-9]{1,}_CppToC'),
-            (True, False, r'([A-Za-z0-9_]{1,})CppToC'),
-            (False, True, r'([A-Za-z0-9_]{1,})_[0-9]{1,}_CToCpp'),
-            (False, False, r'([A-Za-z0-9_]{1,})CToCpp'))
-  for cpptoc, versioned, regex in search:
+  search = ((True, r'([A-Za-z0-9_]{1,})CppToC'),
+            (False, r'([A-Za-z0-9_]{1,})CToCpp'))
+  for cpptoc, regex in search:
     # identify what classes are being used
     p = re.compile(regex)
     items = set(p.findall(body))
     for item in items:
       if item == 'Cef':
-        continue
-      if not versioned and item[-1] == '_':
-        # skip versioned names that are picked up by the unversioned regex
         continue
       directory = ''
       if not is_base_class(item):
@@ -415,20 +405,7 @@ def get_version_surround(obj, long=False):
   return ('', '')
 
 
-def get_clsname(cls, version):
-  name = cls.get_name()
-
-  if not version is None:
-    # Select the appropriate version for this class.
-    closest_version = cls.get_closest_version(version)
-    if closest_version is None:
-      raise Exception('Cannot find version <= %d for %s' % (version, name))
-    return '%s_%d_' % (name, closest_version)
-
-  return name
-
-
-def _version_order_funcs(funcs, max_version=None):
+def _version_order_funcs(funcs):
   """ Applies version-based ordering to a list of funcs. """
   versions = {0: []}
 
@@ -444,32 +421,9 @@ def _version_order_funcs(funcs, max_version=None):
       versions[0].append(func)
 
   result = []
-  for version in sorted(versions.keys()):
-    if not max_version is None and version > max_version:
-      break
+  for version in sorted(versions):
     result.extend(versions[version])
   return result
-
-
-def _get_all_versions(funcs):
-  # Using a set to ensure uniqueness.
-  versions = set({0})
-
-  for func in funcs:
-    if func.has_version():
-      versions.add(func.get_version_added())
-      versions.add(func.get_version_removed())
-
-  return versions
-
-
-def _find_closest_not_greater(lst, target):
-  assert isinstance(lst, list), lst
-  assert isinstance(target, int), target
-  idx = bisect.bisect_right(lst, target) - 1
-  if idx < 0:
-    return None
-  return lst[idx]
 
 
 def str_to_dict(str):
@@ -1082,7 +1036,6 @@ class obj_class:
                                vfmod.strip()))
 
     self.virtualfuncs_ordered = None
-    self.allversions = None
 
   def __repr__(self):
     result = '/* ' + dict_to_str(
@@ -1123,10 +1076,10 @@ class obj_class:
             if any. """
     return self.filename
 
-  def get_capi_file_name(self, versions=False):
+  def get_capi_file_name(self):
     """ Return the CAPI header file name. Includes the directory component,
             if any. """
-    return get_capi_file_name(self.filename, versions)
+    return get_capi_file_name(self.filename)
 
   def get_file_directory(self):
     """ Return the file directory component, if any. """
@@ -1135,44 +1088,19 @@ class obj_class:
       return self.filename[:pos]
     return None
 
-  def get_name(self, version=None):
-    """ Return the class name. """
-    if not version is None:
-      # Select the appropriate version for this class.
-      closest_version = self.get_closest_version(version)
-      if closest_version is None:
-        raise Exception('Cannot find version <= %d for %s' % (version,
-                                                              self.name))
-      return '%s_%d_' % (self.name, closest_version)
+  def get_name(self):
     return self.name
 
-  def get_capi_name(self, version=None, first_version=False):
-    """ Return the CAPI structure name for this class. """
-    # Select the appropriate version for this class.
-    if first_version:
-      version = self.get_first_version()
-    elif not version is None:
-      closest_version = self.get_closest_version(version)
-      if closest_version is None:
-        raise Exception('Cannot find version <= %d for %s' % (version,
-                                                              self.name))
-      version = closest_version
-    return get_capi_name(self.name, True, version=version)
+  def get_capi_name(self):
+    return get_capi_name(self.name, True)
 
   def get_parent_name(self):
     """ Return the parent class name. """
     return self.parent_name
 
-  def get_parent_capi_name(self, version=None):
+  def get_parent_capi_name(self):
     """ Return the CAPI structure name for the parent class. """
-    if not version is None:
-      # Select the appropriate version for the parent class.
-      if is_base_class(self.parent_name):
-        version = None
-      else:
-        parent_cls = self.parent.get_class(self.parent_name)
-        version = parent_cls.get_closest_version(version)
-    return get_capi_name(self.parent_name, True, version=version)
+    return get_capi_name(self.parent_name, True)
 
   def has_parent(self, parent_name):
     """ Returns true if this class has the specified class anywhere in its
@@ -1254,17 +1182,13 @@ class obj_class:
     """ Return the array of static function objects. """
     return self.staticfuncs
 
-  def get_virtual_funcs(self, version_order=False, version=None):
+  def get_virtual_funcs(self, version_order=False):
     """ Return the array of virtual function objects. """
     if version_order and self.has_versioned_funcs:
-      if version is None:
-        # Cache the ordering result for future use.
-        if self.virtualfuncs_ordered is None:
-          self.virtualfuncs_ordered = _version_order_funcs(self.virtualfuncs)
-        return self.virtualfuncs_ordered
-
-      # Need to order each time to apply the max version.
-      return _version_order_funcs(self.virtualfuncs, version)
+      # Cache the ordering result for future use.
+      if self.virtualfuncs_ordered is None:
+        self.virtualfuncs_ordered = _version_order_funcs(self.virtualfuncs)
+      return self.virtualfuncs_ordered
     return self.virtualfuncs
 
   def get_types(self, list):
@@ -1318,60 +1242,9 @@ class obj_class:
     """ Returns the associated 'removed' version. """
     return _get_version_removed(self.attribs)
 
-  def removed_at_version(self, version):
-    """ Returns true if this class is removed at the specified version. """
-    return self.has_version_removed() and self.get_version_removed() <= version
-
-  def exists_at_version(self, version):
-    """ Returns true if this class exists at the specified version. """
-    if self.has_version_added() and self.get_version_added() > version:
-      return False
-    return not self.removed_at_version(version)
-
   def get_version_check(self):
     """ Returns the #if check for the associated version. """
     return get_version_check(self.attribs)
-
-  def get_all_versions(self):
-    """ Returns all distinct versions of this class. """
-    if not self.allversions is None:
-      return self.allversions
-
-    # Using a set to ensure uniqueness.
-    versions = set()
-
-    # Versions from class inheritance.
-    if not is_base_class(self.parent_name):
-      versions.update(
-          self.parent.get_class(self.parent_name).get_all_versions())
-
-    # Versions from virtual methods.
-    versions.update(_get_all_versions(self.virtualfuncs))
-
-    versions = list(versions)
-
-    # Clamp to class versions, if specified.
-    if self.has_version_added():
-      version_added = self.get_version_added()
-      versions = [x for x in versions if x >= version_added]
-      if not version_added in versions:
-        versions.append(version_added)
-    if self.has_version_removed():
-      versions = [x for x in versions if x < self.get_version_removed()]
-
-    assert len(versions) > 0, self.get_name()
-
-    self.allversions = sorted(versions)
-    return self.allversions
-
-  def get_first_version(self):
-    """ Returns the first version. """
-    return self.get_all_versions()[0]
-
-  def get_closest_version(self, version):
-    """ Returns the closest version to |version| that is not greater, or None. """
-    return _find_closest_not_greater(self.get_all_versions(), version)
-
 
 class obj_typedef:
   """ Class representing a typedef statement. """
@@ -1393,9 +1266,9 @@ class obj_typedef:
     """ Return the C++ header file name. """
     return self.filename
 
-  def get_capi_file_name(self, versions=False):
+  def get_capi_file_name(self):
     """ Return the CAPI header file name. """
-    return get_capi_file_name(self.filename, versions)
+    return get_capi_file_name(self.filename)
 
   def get_alias(self):
     """ Return the alias. """
@@ -1469,9 +1342,9 @@ class obj_function:
     """ Return the C++ header file name. """
     return self.filename
 
-  def get_capi_file_name(self, versions=False):
+  def get_capi_file_name(self):
     """ Return the CAPI header file name. """
-    return get_capi_file_name(self.filename, versions)
+    return get_capi_file_name(self.filename)
 
   def get_name(self):
     """ Return the function name. """
@@ -1540,12 +1413,10 @@ class obj_function:
   def get_capi_parts(self,
                      defined_structs=[],
                      isimpl=False,
-                     prefix=None,
-                     version=None,
-                     version_finder=None):
+                     prefix=None):
     """ Return the parts of the C API function definition. """
     retval = ''
-    dict = self.retval.get_type().get_capi(defined_structs, version_finder)
+    dict = self.retval.get_type().get_capi(defined_structs)
     if dict['format'] == 'single':
       retval = dict['value']
 
@@ -1554,7 +1425,7 @@ class obj_function:
 
     if isinstance(self, obj_function_virtual):
       # virtual functions get themselves as the first argument
-      str = 'struct _' + self.parent.get_capi_name(version=version) + '* self'
+      str = 'struct _' + self.parent.get_capi_name() + '* self'
       if isinstance(self, obj_function_virtual) and self.is_const():
         # const virtual functions get const self pointers
         str = 'const ' + str
@@ -1565,7 +1436,7 @@ class obj_function:
     if len(self.arguments) > 0:
       for cls in self.arguments:
         type = cls.get_type()
-        dict = type.get_capi(defined_structs, version_finder)
+        dict = type.get_capi(defined_structs)
         if dict['format'] == 'single':
           args.append(dict['value'])
         elif dict['format'] == 'multi-arg':
@@ -1584,12 +1455,9 @@ class obj_function:
   def get_capi_proto(self,
                      defined_structs=[],
                      isimpl=False,
-                     prefix=None,
-                     version=None,
-                     version_finder=None):
+                     prefix=None):
     """ Return the prototype of the C API function. """
-    parts = self.get_capi_parts(defined_structs, isimpl, prefix, version,
-                                version_finder)
+    parts = self.get_capi_parts(defined_structs, isimpl, prefix)
     result = parts['retval']+' '+parts['name']+ \
              '('+', '.join(parts['args'])+')'
     return result
@@ -1713,17 +1581,6 @@ class obj_function_virtual(obj_function):
     """ Returns the numeric 'removed' value, or 0 if unspecified.
         Used for sorting purposes only. """
     return _get_version_removed(self.attribs)
-
-  def removed_at_version(self, version):
-    """ Returns true if this function is removed at the specified version. """
-    return self.has_version_removed() and self.get_version_removed() <= version
-
-  def exists_at_version(self, version):
-    """ Returns true if this function exists at the specified version. """
-    if self.has_version_added() and self.get_version_added() > version:
-      return False
-    return not self.removed_at_version(version)
-
 
 class obj_argument:
   """ Class representing a function argument. """
@@ -2254,12 +2111,10 @@ class obj_analysis:
     """ Return the *Ptr type structure name. """
     return self.result_value[:-1]
 
-  def get_result_ptr_type(self, defined_structs=[], version_finder=None):
+  def get_result_ptr_type(self, defined_structs=[]):
     """ Return the *Ptr type. """
     result = ''
     name = self.result_value[:-1]
-    if not version_finder is None:
-      name = version_finder(name)
     if not name in defined_structs:
       result += 'struct _'
     result += name + self.result_value[-1]
@@ -2301,7 +2156,7 @@ class obj_analysis:
       return True
     return False
 
-  def get_result_struct_type(self, defined_structs=[], version_finder=None):
+  def get_result_struct_type(self, defined_structs=[]):
     """ Return the structure or enumeration type. """
     result = ''
 
@@ -2313,8 +2168,6 @@ class obj_analysis:
         result += 'const '
       if not self.result_value in defined_structs:
         result += 'struct _'
-      if not version_finder is None:
-        name = version_finder(name)
 
     result += name
     if not is_enum:
@@ -2382,7 +2235,7 @@ class obj_analysis:
     """ Return the vector structure or basic type name. """
     return self.result_value[0]['result_value']
 
-  def get_result_vector_type(self, defined_structs=[], version_finder=None):
+  def get_result_vector_type(self, defined_structs=[]):
     """ Return the vector type. """
     if not self.has_name():
       raise Exception('Cannot use vector as a return type')
@@ -2407,8 +2260,6 @@ class obj_analysis:
 
       # remove the * suffix
       name = value[:-1]
-      if not version_finder is None:
-        name = version_finder(name)
 
       if not name in defined_structs:
         str += 'struct _'
@@ -2449,16 +2300,16 @@ class obj_analysis:
         return {'value': 'cef_string_multimap_t', 'format': 'multi'}
     raise Exception('Only mappings of strings to strings are supported')
 
-  def get_capi(self, defined_structs=[], version_finder=None):
+  def get_capi(self, defined_structs=[]):
     """ Format the value for the C API. """
     result = ''
     format = 'single'
     if self.is_result_simple():
       result += self.get_result_simple_type()
     elif self.is_result_ptr():
-      result += self.get_result_ptr_type(defined_structs, version_finder)
+      result += self.get_result_ptr_type(defined_structs)
     elif self.is_result_struct():
-      result += self.get_result_struct_type(defined_structs, version_finder)
+      result += self.get_result_struct_type(defined_structs)
     elif self.is_result_string():
       result += self.get_result_string_type()
     elif self.is_result_map():
@@ -2468,7 +2319,7 @@ class obj_analysis:
       else:
         raise Exception('Unsupported map type')
     elif self.is_result_vector():
-      resdict = self.get_result_vector_type(defined_structs, version_finder)
+      resdict = self.get_result_vector_type(defined_structs)
       if resdict['format'] != 'single':
         format = resdict['format']
       result += resdict['value']

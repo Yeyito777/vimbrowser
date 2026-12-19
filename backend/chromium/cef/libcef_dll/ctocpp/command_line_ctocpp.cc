@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=90a0f362aed8494dbd18f42317fa13d64ff566e7$
+// $hash=acbeb1628838eab30ef29e0b1a72c021f654de9b$
 //
 
 #include "include/cef_api_hash.h"
@@ -21,7 +21,7 @@
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefCommandLine> CefCommandLine::CreateCommandLine() {
   const char* api_hash = cef_api_hash(CEF_API_VERSION, 0);
-  CHECK(!strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
+  CHECK(api_hash && !strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
       "API hashes for libcef and libcef_dll_wrapper do not match.";
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -35,7 +35,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefCommandLine> CefCommandLine::CreateCommand
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefCommandLine> CefCommandLine::GetGlobalCommandLine() {
   const char* api_hash = cef_api_hash(CEF_API_VERSION, 0);
-  CHECK(!strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
+  CHECK(api_hash && !strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
       "API hashes for libcef and libcef_dll_wrapper do not match.";
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING

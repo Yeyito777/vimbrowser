@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=118208357892b145dac96ab647613f9bc20ff1f2$
+// $hash=95835521e8ba32a7f6bf5aa60fa9b4fbd7d09d76$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_COOKIE_MANAGER_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_cookie.h"
-#include "include/capi/cef_cookie_capi_versions.h"
+#include "include/capi/cef_cookie_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefCookieManager_0_CppToC
-    : public CefCppToCRefCounted<CefCookieManager_0_CppToC, CefCookieManager, cef_cookie_manager_0_t> {
+class CefCookieManagerCppToC
+    : public CefCppToCRefCounted<CefCookieManagerCppToC, CefCookieManager, cef_cookie_manager_t> {
  public:
-  CefCookieManager_0_CppToC();
-  virtual ~CefCookieManager_0_CppToC();
+  CefCookieManagerCppToC();
+  virtual ~CefCookieManagerCppToC();
 };
 
-constexpr auto CefCookieManagerCppToC_Wrap = CefCookieManager_0_CppToC::Wrap;
-constexpr auto CefCookieManagerCppToC_Unwrap = CefCookieManager_0_CppToC::Unwrap;
+constexpr auto CefCookieManagerCppToC_Wrap = CefCookieManagerCppToC::Wrap;
+constexpr auto CefCookieManagerCppToC_Unwrap = CefCookieManagerCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_COOKIE_MANAGER_CPPTOC_H_

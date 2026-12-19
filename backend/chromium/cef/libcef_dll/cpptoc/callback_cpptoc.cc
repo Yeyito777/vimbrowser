@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4214b99e0d78a78bf0b42d4487d7c760b1bc08cc$
+// $hash=0fe88e5191e612addbad73dc6a19f950890ec539$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/callback_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK callback_cont(struct _cef_callback_0_t* self) {
+void CEF_CALLBACK callback_cont(struct _cef_callback_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -31,10 +30,10 @@ void CEF_CALLBACK callback_cont(struct _cef_callback_0_t* self) {
   }
 
   // Execute
-  CefCallback_0_CppToC::Get(self)->Continue();
+  CefCallbackCppToC::Get(self)->Continue();
 }
 
-void CEF_CALLBACK callback_cancel(struct _cef_callback_0_t* self) {
+void CEF_CALLBACK callback_cancel(struct _cef_callback_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -45,31 +44,28 @@ void CEF_CALLBACK callback_cancel(struct _cef_callback_0_t* self) {
   }
 
   // Execute
-  CefCallback_0_CppToC::Get(self)->Cancel();
+  CefCallbackCppToC::Get(self)->Cancel();
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefCallback_0_CppToC::CefCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefCallbackCppToC::CefCallbackCppToC() {
   GetStruct()->cont = callback_cont;
   GetStruct()->cancel = callback_cancel;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefCallback_0_CppToC::~CefCallback_0_CppToC() {
+CefCallbackCppToC::~CefCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefCallback> CefCppToCRefCounted<CefCallback_0_CppToC, CefCallback, cef_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_callback_0_t* s) {
+template<> CefRefPtr<CefCallback> CefCppToCRefCounted<CefCallbackCppToC, CefCallback, cef_callback_t>::UnwrapDerived(CefWrapperType type, cef_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefCallback_0_CppToC, CefCallback, cef_callback_0_t>::kWrapperType = WT_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefCallbackCppToC, CefCallback, cef_callback_t>::kWrapperType = WT_CALLBACK;
 
 

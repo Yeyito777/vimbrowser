@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8f5d782edf1496a205b497a8d952a99583a0e5d5$
+// $hash=845af425639f8e81ca2f3244cf8e1eca2da5fd95$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_V8_HANDLER_CTOCPP_H_
@@ -21,22 +21,22 @@
 #endif
 
 #include "include/cef_v8.h"
-#include "include/capi/cef_v8_capi_versions.h"
+#include "include/capi/cef_v8_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefV8Handler_0_CToCpp
-    : public CefCToCppRefCounted<CefV8Handler_0_CToCpp, CefV8Handler, cef_v8_handler_0_t> {
+class CefV8HandlerCToCpp
+    : public CefCToCppRefCounted<CefV8HandlerCToCpp, CefV8Handler, cef_v8_handler_t> {
  public:
-  CefV8Handler_0_CToCpp();
-  virtual ~CefV8Handler_0_CToCpp();
+  CefV8HandlerCToCpp();
+  virtual ~CefV8HandlerCToCpp();
 
   // CefV8Handler methods.
   bool Execute(const CefString& name, CefRefPtr<CefV8Value> object, const CefV8ValueList& arguments, CefRefPtr<CefV8Value>& retval, CefString& exception) override;
 };
 
-constexpr auto CefV8HandlerCToCpp_Wrap = CefV8Handler_0_CToCpp::Wrap;
-constexpr auto CefV8HandlerCToCpp_Unwrap = CefV8Handler_0_CToCpp::Unwrap;
+constexpr auto CefV8HandlerCToCpp_Wrap = CefV8HandlerCToCpp::Wrap;
+constexpr auto CefV8HandlerCToCpp_Unwrap = CefV8HandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_V8_HANDLER_CTOCPP_H_

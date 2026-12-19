@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=35e6e3c2aeddb9fccd22c92cbe8f03799f4bc6e0$
+// $hash=a32a102a56e6ba7cbd2863efbe67a4c432e0be7c$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/ctocpp/dev_tools_message_observer_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefDevToolsMessageObserver_0_CToCpp::OnDevToolsMessage(CefRefPtr<CefBrowser> browser, const void* message, size_t message_size) {
+NO_SANITIZE("cfi-icall") bool CefDevToolsMessageObserverCToCpp::OnDevToolsMessage(CefRefPtr<CefBrowser> browser, const void* message, size_t message_size) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -51,7 +50,7 @@ NO_SANITIZE("cfi-icall") bool CefDevToolsMessageObserver_0_CToCpp::OnDevToolsMes
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserver_0_CToCpp::OnDevToolsMethodResult(CefRefPtr<CefBrowser> browser, int message_id, bool success, const void* result, size_t result_size) {
+NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserverCToCpp::OnDevToolsMethodResult(CefRefPtr<CefBrowser> browser, int message_id, bool success, const void* result, size_t result_size) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -77,7 +76,7 @@ NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserver_0_CToCpp::OnDevToolsMet
       result_size);
 }
 
-NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserver_0_CToCpp::OnDevToolsEvent(CefRefPtr<CefBrowser> browser, const CefString& method, const void* params, size_t params_size) {
+NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserverCToCpp::OnDevToolsEvent(CefRefPtr<CefBrowser> browser, const CefString& method, const void* params, size_t params_size) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -107,7 +106,7 @@ NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserver_0_CToCpp::OnDevToolsEve
       params_size);
 }
 
-NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserver_0_CToCpp::OnDevToolsAgentAttached(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserverCToCpp::OnDevToolsAgentAttached(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -128,7 +127,7 @@ NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserver_0_CToCpp::OnDevToolsAge
       CefBrowserCppToC_Wrap(browser));
 }
 
-NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserver_0_CToCpp::OnDevToolsAgentDetached(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserverCToCpp::OnDevToolsAgentDetached(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -149,23 +148,21 @@ NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserver_0_CToCpp::OnDevToolsAge
       CefBrowserCppToC_Wrap(browser));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDevToolsMessageObserver_0_CToCpp::CefDevToolsMessageObserver_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefDevToolsMessageObserverCToCpp::CefDevToolsMessageObserverCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDevToolsMessageObserver_0_CToCpp::~CefDevToolsMessageObserver_0_CToCpp() {
+CefDevToolsMessageObserverCToCpp::~CefDevToolsMessageObserverCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_dev_tools_message_observer_0_t* CefCToCppRefCounted<CefDevToolsMessageObserver_0_CToCpp, CefDevToolsMessageObserver, cef_dev_tools_message_observer_0_t>::UnwrapDerived(CefWrapperType type, CefDevToolsMessageObserver* c) {
+template<> cef_dev_tools_message_observer_t* CefCToCppRefCounted<CefDevToolsMessageObserverCToCpp, CefDevToolsMessageObserver, cef_dev_tools_message_observer_t>::UnwrapDerived(CefWrapperType type, CefDevToolsMessageObserver* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefDevToolsMessageObserver_0_CToCpp, CefDevToolsMessageObserver, cef_dev_tools_message_observer_0_t>::kWrapperType = WT_DEV_TOOLS_MESSAGE_OBSERVER;
+template<> CefWrapperType CefCToCppRefCounted<CefDevToolsMessageObserverCToCpp, CefDevToolsMessageObserver, cef_dev_tools_message_observer_t>::kWrapperType = WT_DEV_TOOLS_MESSAGE_OBSERVER;
 
 

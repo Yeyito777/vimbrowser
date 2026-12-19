@@ -9,16 +9,15 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7f190036ed54c0e442bb1113873a5dfb212a6106$
+// $hash=530ad99d4826a16eb825988523a7d0c506005170$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/v8_array_buffer_release_callback_ctocpp.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefV8ArrayBufferReleaseCallback_0_CToCpp::ReleaseBuffer(void* buffer) {
+NO_SANITIZE("cfi-icall") void CefV8ArrayBufferReleaseCallbackCToCpp::ReleaseBuffer(void* buffer) {
   auto* _struct = GetStruct();
   if (!_struct->release_buffer) {
     return;
@@ -37,22 +36,20 @@ NO_SANITIZE("cfi-icall") void CefV8ArrayBufferReleaseCallback_0_CToCpp::ReleaseB
       buffer);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefV8ArrayBufferReleaseCallback_0_CToCpp::CefV8ArrayBufferReleaseCallback_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefV8ArrayBufferReleaseCallbackCToCpp::CefV8ArrayBufferReleaseCallbackCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefV8ArrayBufferReleaseCallback_0_CToCpp::~CefV8ArrayBufferReleaseCallback_0_CToCpp() {
+CefV8ArrayBufferReleaseCallbackCToCpp::~CefV8ArrayBufferReleaseCallbackCToCpp() {
 }
 
-template<> cef_v8_array_buffer_release_callback_0_t* CefCToCppRefCounted<CefV8ArrayBufferReleaseCallback_0_CToCpp, CefV8ArrayBufferReleaseCallback, cef_v8_array_buffer_release_callback_0_t>::UnwrapDerived(CefWrapperType type, CefV8ArrayBufferReleaseCallback* c) {
+template<> cef_v8_array_buffer_release_callback_t* CefCToCppRefCounted<CefV8ArrayBufferReleaseCallbackCToCpp, CefV8ArrayBufferReleaseCallback, cef_v8_array_buffer_release_callback_t>::UnwrapDerived(CefWrapperType type, CefV8ArrayBufferReleaseCallback* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefV8ArrayBufferReleaseCallback_0_CToCpp, CefV8ArrayBufferReleaseCallback, cef_v8_array_buffer_release_callback_0_t>::kWrapperType = WT_V8_ARRAY_BUFFER_RELEASE_CALLBACK;
+template<> CefWrapperType CefCToCppRefCounted<CefV8ArrayBufferReleaseCallbackCToCpp, CefV8ArrayBufferReleaseCallback, cef_v8_array_buffer_release_callback_t>::kWrapperType = WT_V8_ARRAY_BUFFER_RELEASE_CALLBACK;
 
 

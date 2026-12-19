@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e1d42980b792d8b17c556b35ae1640813a3a57bf$
+// $hash=1f7c8c97e9fa26df9698435fcc4b9a3a41b9a31d$
 //
 
 #include "libcef_dll/ctocpp/v8_backing_store_ctocpp.h"
@@ -97,4 +97,3 @@ template<> CefWrapperType CefCToCppRefCounted<CefV8BackingStoreCToCpp, CefV8Back
 
 
 #endif  // CEF_API_ADDED(14600)
-

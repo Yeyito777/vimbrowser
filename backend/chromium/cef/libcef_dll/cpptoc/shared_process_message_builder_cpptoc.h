@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fd861dd0c8e830d0d90dd1a444262e2f2d08335a$
+// $hash=1cc8992bd59bd9addf15f42a71b7164311537f63$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_SHARED_PROCESS_MESSAGE_BUILDER_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_shared_process_message_builder.h"
-#include "include/capi/cef_shared_process_message_builder_capi_versions.h"
+#include "include/capi/cef_shared_process_message_builder_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefSharedProcessMessageBuilder_0_CppToC
-    : public CefCppToCRefCounted<CefSharedProcessMessageBuilder_0_CppToC, CefSharedProcessMessageBuilder, cef_shared_process_message_builder_0_t> {
+class CefSharedProcessMessageBuilderCppToC
+    : public CefCppToCRefCounted<CefSharedProcessMessageBuilderCppToC, CefSharedProcessMessageBuilder, cef_shared_process_message_builder_t> {
  public:
-  CefSharedProcessMessageBuilder_0_CppToC();
-  virtual ~CefSharedProcessMessageBuilder_0_CppToC();
+  CefSharedProcessMessageBuilderCppToC();
+  virtual ~CefSharedProcessMessageBuilderCppToC();
 };
 
-constexpr auto CefSharedProcessMessageBuilderCppToC_Wrap = CefSharedProcessMessageBuilder_0_CppToC::Wrap;
-constexpr auto CefSharedProcessMessageBuilderCppToC_Unwrap = CefSharedProcessMessageBuilder_0_CppToC::Unwrap;
+constexpr auto CefSharedProcessMessageBuilderCppToC_Wrap = CefSharedProcessMessageBuilderCppToC::Wrap;
+constexpr auto CefSharedProcessMessageBuilderCppToC_Unwrap = CefSharedProcessMessageBuilderCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_SHARED_PROCESS_MESSAGE_BUILDER_CPPTOC_H_

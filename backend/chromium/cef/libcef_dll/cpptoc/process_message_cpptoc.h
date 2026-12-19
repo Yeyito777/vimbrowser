@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=939411b61fa4cee124cf568083e5a9b7e73dbf2f$
+// $hash=e912444507a27cb301c50f2bd0f4e1b014d1214d$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_PROCESS_MESSAGE_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_process_message.h"
-#include "include/capi/cef_process_message_capi_versions.h"
+#include "include/capi/cef_process_message_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefProcessMessage_0_CppToC
-    : public CefCppToCRefCounted<CefProcessMessage_0_CppToC, CefProcessMessage, cef_process_message_0_t> {
+class CefProcessMessageCppToC
+    : public CefCppToCRefCounted<CefProcessMessageCppToC, CefProcessMessage, cef_process_message_t> {
  public:
-  CefProcessMessage_0_CppToC();
-  virtual ~CefProcessMessage_0_CppToC();
+  CefProcessMessageCppToC();
+  virtual ~CefProcessMessageCppToC();
 };
 
-constexpr auto CefProcessMessageCppToC_Wrap = CefProcessMessage_0_CppToC::Wrap;
-constexpr auto CefProcessMessageCppToC_Unwrap = CefProcessMessage_0_CppToC::Unwrap;
+constexpr auto CefProcessMessageCppToC_Wrap = CefProcessMessageCppToC::Wrap;
+constexpr auto CefProcessMessageCppToC_Unwrap = CefProcessMessageCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_PROCESS_MESSAGE_CPPTOC_H_

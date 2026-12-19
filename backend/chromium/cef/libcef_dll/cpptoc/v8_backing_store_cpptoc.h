@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7ef4bf717a01cf655d232970b1ad1ea813448dc5$
+// $hash=30a27708016727e04e8c893441922b0bd9ff9bf4$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_V8_BACKING_STORE_CPPTOC_H_
@@ -21,19 +21,23 @@
 #endif
 
 #include "include/cef_v8.h"
-#include "include/capi/cef_v8_capi_versions.h"
+#include "include/capi/cef_v8_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 14600.
+#if CEF_API_ADDED(14600)
+
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefV8BackingStore_14600_CppToC
-    : public CefCppToCRefCounted<CefV8BackingStore_14600_CppToC, CefV8BackingStore, cef_v8_backing_store_14600_t> {
+class CefV8BackingStoreCppToC
+    : public CefCppToCRefCounted<CefV8BackingStoreCppToC, CefV8BackingStore, cef_v8_backing_store_t> {
  public:
-  CefV8BackingStore_14600_CppToC();
-  virtual ~CefV8BackingStore_14600_CppToC();
+  CefV8BackingStoreCppToC();
+  virtual ~CefV8BackingStoreCppToC();
 };
 
-constexpr auto CefV8BackingStoreCppToC_Wrap = CefV8BackingStore_14600_CppToC::Wrap;
-constexpr auto CefV8BackingStoreCppToC_Unwrap = CefV8BackingStore_14600_CppToC::Unwrap;
+constexpr auto CefV8BackingStoreCppToC_Wrap = CefV8BackingStoreCppToC::Wrap;
+constexpr auto CefV8BackingStoreCppToC_Unwrap = CefV8BackingStoreCppToC::Unwrap;
+
+#endif  // CEF_API_ADDED(14600)
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_V8_BACKING_STORE_CPPTOC_H_

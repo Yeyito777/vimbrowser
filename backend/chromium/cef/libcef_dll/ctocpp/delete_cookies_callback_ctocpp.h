@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=795521b79dc5d20716dd0212457d0b95d93ce049$
+// $hash=c51c72a1fd29e72668b237edb24a80600560d11f$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DELETE_COOKIES_CALLBACK_CTOCPP_H_
@@ -21,22 +21,22 @@
 #endif
 
 #include "include/cef_cookie.h"
-#include "include/capi/cef_cookie_capi_versions.h"
+#include "include/capi/cef_cookie_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefDeleteCookiesCallback_0_CToCpp
-    : public CefCToCppRefCounted<CefDeleteCookiesCallback_0_CToCpp, CefDeleteCookiesCallback, cef_delete_cookies_callback_0_t> {
+class CefDeleteCookiesCallbackCToCpp
+    : public CefCToCppRefCounted<CefDeleteCookiesCallbackCToCpp, CefDeleteCookiesCallback, cef_delete_cookies_callback_t> {
  public:
-  CefDeleteCookiesCallback_0_CToCpp();
-  virtual ~CefDeleteCookiesCallback_0_CToCpp();
+  CefDeleteCookiesCallbackCToCpp();
+  virtual ~CefDeleteCookiesCallbackCToCpp();
 
   // CefDeleteCookiesCallback methods.
   void OnComplete(int num_deleted) override;
 };
 
-constexpr auto CefDeleteCookiesCallbackCToCpp_Wrap = CefDeleteCookiesCallback_0_CToCpp::Wrap;
-constexpr auto CefDeleteCookiesCallbackCToCpp_Unwrap = CefDeleteCookiesCallback_0_CToCpp::Unwrap;
+constexpr auto CefDeleteCookiesCallbackCToCpp_Wrap = CefDeleteCookiesCallbackCToCpp::Wrap;
+constexpr auto CefDeleteCookiesCallbackCToCpp_Unwrap = CefDeleteCookiesCallbackCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_DELETE_COOKIES_CALLBACK_CTOCPP_H_

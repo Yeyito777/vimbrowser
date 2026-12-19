@@ -9,15 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5ea9b068b54eedf4b0c4dd28301316e79132da9e$
+// $hash=917a2e4d3d86c25d56d1d220864c2a9270917dd9$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/v8_backing_store_cpptoc.h"
+
+#if CEF_API_ADDED(14600)
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_v8_backing_store_14600_t* cef_v8_backing_store_create(size_t byte_length) {
+CEF_EXPORT cef_v8_backing_store_t* cef_v8_backing_store_create(size_t byte_length) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -30,9 +31,9 @@ CEF_EXPORT cef_v8_backing_store_14600_t* cef_v8_backing_store_create(size_t byte
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 14600 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void* CEF_CALLBACK v8_backing_store_data(struct _cef_v8_backing_store_14600_t* self) {
+void* CEF_CALLBACK v8_backing_store_data(struct _cef_v8_backing_store_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -41,13 +42,13 @@ void* CEF_CALLBACK v8_backing_store_data(struct _cef_v8_backing_store_14600_t* s
   }
 
   // Execute
-  void* _retval = CefV8BackingStore_14600_CppToC::Get(self)->Data();
+  void* _retval = CefV8BackingStoreCppToC::Get(self)->Data();
 
   // Return type: simple_byaddr
   return _retval;
 }
 
-size_t CEF_CALLBACK v8_backing_store_byte_length(struct _cef_v8_backing_store_14600_t* self) {
+size_t CEF_CALLBACK v8_backing_store_byte_length(struct _cef_v8_backing_store_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -56,13 +57,13 @@ size_t CEF_CALLBACK v8_backing_store_byte_length(struct _cef_v8_backing_store_14
   }
 
   // Execute
-  size_t _retval = CefV8BackingStore_14600_CppToC::Get(self)->ByteLength();
+  size_t _retval = CefV8BackingStoreCppToC::Get(self)->ByteLength();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK v8_backing_store_is_valid(struct _cef_v8_backing_store_14600_t* self) {
+int CEF_CALLBACK v8_backing_store_is_valid(struct _cef_v8_backing_store_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -71,7 +72,7 @@ int CEF_CALLBACK v8_backing_store_is_valid(struct _cef_v8_backing_store_14600_t*
   }
 
   // Execute
-  bool _retval = CefV8BackingStore_14600_CppToC::Get(self)->IsValid();
+  bool _retval = CefV8BackingStoreCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
@@ -79,26 +80,25 @@ int CEF_CALLBACK v8_backing_store_is_valid(struct _cef_v8_backing_store_14600_t*
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 14600 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefV8BackingStore_14600_CppToC::CefV8BackingStore_14600_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 14600) << __func__ << " called with invalid version " << version;
-
+CefV8BackingStoreCppToC::CefV8BackingStoreCppToC() {
   GetStruct()->data = v8_backing_store_data;
   GetStruct()->byte_length = v8_backing_store_byte_length;
   GetStruct()->is_valid = v8_backing_store_is_valid;
 }
 
-// DESTRUCTOR FOR VERSION 14600 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefV8BackingStore_14600_CppToC::~CefV8BackingStore_14600_CppToC() {
+CefV8BackingStoreCppToC::~CefV8BackingStoreCppToC() {
 }
 
-template<> CefRefPtr<CefV8BackingStore> CefCppToCRefCounted<CefV8BackingStore_14600_CppToC, CefV8BackingStore, cef_v8_backing_store_14600_t>::UnwrapDerived(CefWrapperType type, cef_v8_backing_store_14600_t* s) {
+template<> CefRefPtr<CefV8BackingStore> CefCppToCRefCounted<CefV8BackingStoreCppToC, CefV8BackingStore, cef_v8_backing_store_t>::UnwrapDerived(CefWrapperType type, cef_v8_backing_store_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefV8BackingStore_14600_CppToC, CefV8BackingStore, cef_v8_backing_store_14600_t>::kWrapperType = WT_V8_BACKING_STORE;
+template<> CefWrapperType CefCppToCRefCounted<CefV8BackingStoreCppToC, CefV8BackingStore, cef_v8_backing_store_t>::kWrapperType = WT_V8_BACKING_STORE;
 
+
+#endif  // CEF_API_ADDED(14600)
 
