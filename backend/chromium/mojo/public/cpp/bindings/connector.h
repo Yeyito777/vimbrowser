@@ -322,7 +322,9 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) Connector : public MessageReceiver {
 
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
   std::unique_ptr<SimpleWatcher> handle_watcher_;
-  std::optional<HandleSignalTracker> peer_remoteness_tracker_;
+  // Most pipes never carry an unserialized message. Only the first such
+  // send requires the signal tracker and its two embedded watchers.
+  std::unique_ptr<HandleSignalTracker> peer_remoteness_tracker_;
 
   std::atomic<bool> error_ GUARDED_BY_CONTEXT(sequence_checker_);
   MojoResult handle_ready_result_ = MOJO_RESULT_OK;

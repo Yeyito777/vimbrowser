@@ -466,6 +466,12 @@ void ThreadSafeInterfaceEndpointClientProxy::SendMessageWithResponder(
   }
 }
 
+struct InterfaceEndpointClient::PeerIdleTracking {
+  base::TimeDelta timeout;
+  ConnectionGroupRef group;
+  base::OneShotTimer timer;
+};
+
 InterfaceEndpointClient::InterfaceEndpointClient(
     ScopedInterfaceEndpointHandle handle,
     MessageReceiverWithResponderStatus* receiver,
@@ -837,15 +843,17 @@ bool InterfaceEndpointClient::AcceptEnableIdleTracking(
   // If this is the first time EnableIdleTracking was received, set up the
   // ConnectionGroup and give a ref to our owner.
   if (idle_tracking_enabled_callback_) {
-    idle_tracking_connection_group_ = ConnectionGroup::Create(
+    peer_idle_ = std::make_unique<PeerIdleTracking>();
+    peer_idle_->timeout = timeout;
+    peer_idle_->group = ConnectionGroup::Create(
         base::BindRepeating(&InterfaceEndpointClient::MaybeStartIdleTimer,
                             weak_ptr_factory_.GetWeakPtr()),
         task_runner_);
     std::move(idle_tracking_enabled_callback_)
-        .Run(idle_tracking_connection_group_.WeakCopy());
+        .Run(peer_idle_->group.WeakCopy());
+  } else if (peer_idle_) {
+    peer_idle_->timeout = timeout;
   }
-
-  idle_timeout_ = timeout;
   return true;
 }
 
@@ -875,25 +883,18 @@ bool InterfaceEndpointClient::AcceptNotifyIdle() {
 }
 
 void InterfaceEndpointClient::MaybeStartIdleTimer() {
-  // Something has happened to interrupt the current idle state, if any. We
-  // either restart the idle timer (if idle again) or clear it so it doesn't
-  // fire.
-  if (idle_tracking_connection_group_ &&
-      idle_tracking_connection_group_.HasZeroRefs()) {
-    DCHECK(idle_timeout_);
-    notify_idle_timer_.emplace();
-    notify_idle_timer_->Start(
-        FROM_HERE, *idle_timeout_,
+  if (peer_idle_->group.HasZeroRefs()) {
+    peer_idle_->timer.Start(
+        FROM_HERE, peer_idle_->timeout,
         base::BindOnce(&InterfaceEndpointClient::MaybeSendNotifyIdle,
                        base::Unretained(this)));
   } else {
-    notify_idle_timer_.reset();
+    peer_idle_->timer.Stop();
   }
 }
 
 void InterfaceEndpointClient::MaybeSendNotifyIdle() {
-  if (idle_tracking_connection_group_ &&
-      idle_tracking_connection_group_.HasZeroRefs()) {
+  if (peer_idle_->group.HasZeroRefs()) {
     control_message_proxy_.NotifyIdle();
   }
 }
@@ -1040,8 +1041,8 @@ bool InterfaceEndpointClient::HandleValidatedMessage(Message* message) {
       return control_message_handler_.AcceptWithResponder(message,
                                                           std::move(responder));
     } else {
-      if (idle_tracking_connection_group_) {
-        responder->set_connection_group(idle_tracking_connection_group_);
+      if (peer_idle_) {
+        responder->set_connection_group(peer_idle_->group);
       }
       accepted_interface_message = incoming_receiver_->AcceptWithResponder(
           message, std::move(responder));
@@ -1095,8 +1096,7 @@ bool InterfaceEndpointClient::HandleValidatedMessage(Message* message) {
     accepted_interface_message = incoming_receiver_->Accept(message);
   }
 
-  if (weak_self && accepted_interface_message &&
-      idle_tracking_connection_group_) {
+  if (weak_self && accepted_interface_message && peer_idle_) {
     control_message_proxy_.SendMessageAck();
     if (!has_response) {
       MaybeStartIdleTimer();

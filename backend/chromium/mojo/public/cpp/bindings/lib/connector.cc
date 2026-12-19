@@ -349,7 +349,7 @@ MojoResult Connector::AcceptAndGetResult(Message* message) {
     // yet.
     DCHECK_EQ(outgoing_serialization_mode_, OutgoingSerializationMode::kLazy);
     if (!peer_remoteness_tracker_ && task_runner_) {
-      peer_remoteness_tracker_.emplace(
+      peer_remoteness_tracker_ = std::make_unique<HandleSignalTracker>(
           message_pipe_.get(), MOJO_HANDLE_SIGNAL_PEER_REMOTE, task_runner_);
     }
   }

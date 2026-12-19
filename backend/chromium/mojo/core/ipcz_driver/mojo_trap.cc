@@ -561,8 +561,11 @@ void MojoTrap::DispatchOrQueueEvent(Trigger& trigger,
   // Block as long as any other thread is dispatching.
   while (dispatching_thread_.has_value()) {
     base::ScopedAllowBaseSyncPrimitivesOutsideBlockingScope allow_wait;
+    if (!dispatching_condition_) {
+      dispatching_condition_ = std::make_unique<base::ConditionVariable>(&lock_);
+    }
     waiters_++;
-    dispatching_condition_.Wait();
+    dispatching_condition_->Wait();
     waiters_--;
   }
 
@@ -582,7 +585,10 @@ void MojoTrap::DispatchOrQueueEvent(Trigger& trigger,
   for (size_t i = 0; i < pending_mojo_events_.size(); ++i) {
     if (!pending_mojo_events_[i].trigger->removed ||
         pending_mojo_events_[i].event.result == MOJO_RESULT_CANCELLED) {
-      DispatchEvent(pending_mojo_events_[i].event);
+      // The callback can queue more events while the lock is released.
+      // Its argument must remain valid even if that grows the vector.
+      const MojoTrapEvent pending = pending_mojo_events_[i].event;
+      DispatchEvent(pending);
     }
   }
   pending_mojo_events_.clear();
@@ -590,7 +596,7 @@ void MojoTrap::DispatchOrQueueEvent(Trigger& trigger,
   // We're done. Give other threads a chance.
   dispatching_thread_.reset();
   if (waiters_ > 0) {
-    dispatching_condition_.Signal();
+    dispatching_condition_->Signal();
   }
 }
 

@@ -318,18 +318,10 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
   // EnableIdleTracking control message.
   IdleTrackingEnabledCallback idle_tracking_enabled_callback_;
 
-  // The timeout to wait for continuous idling before notiftying our peer that
-  // we're idle.
-  std::optional<base::TimeDelta> idle_timeout_;
-
-  // The current idle timer, valid only while we're idle. If this fires, we send
-  // a NotifyIdle to our peer.
-  std::optional<base::OneShotTimer> notify_idle_timer_;
-
-  // A ref to a ConnectionGroup used to track the idle state of this endpoint,
-  // if any. Only non-null if an EnableIdleTracking message has been received.
-  // This is a weak ref to the group.
-  ConnectionGroupRef idle_tracking_connection_group_;
+  // The peer must explicitly request idle tracking before we need a timer
+  // or a connection group. Keep the timer and its cancellation state together.
+  struct PeerIdleTracking;
+  std::unique_ptr<PeerIdleTracking> peer_idle_;
 
   // Indicates the number of unacked messages that have been sent so far. Only
   // non-zero when |idle_handler_| has been set and some number of unacked
