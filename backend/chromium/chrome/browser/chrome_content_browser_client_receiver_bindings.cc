@@ -73,6 +73,7 @@
 #include "chrome/browser/ui/search/search_tab_helper.h"
 
 #if BUILDFLAG(ENABLE_PDF)
+#include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
 #include "chrome/browser/ui/pdf/chrome_pdf_document_helper_client.h"
 #include "components/pdf/browser/pdf_document_helper.h"
 #endif
@@ -338,6 +339,13 @@ void ChromeContentBrowserClient::
   associated_registry.AddInterface<pdf::mojom::PdfHost>(base::BindRepeating(
       [](content::RenderFrameHost* render_frame_host,
          mojo::PendingAssociatedReceiver<pdf::mojom::PdfHost> receiver) {
+        auto* manager =
+            pdf::PdfViewerStreamManager::FromRenderFrameHost(render_frame_host);
+        if (!manager || !render_frame_host->IsActive() ||
+            !render_frame_host->GetProcess()->IsPdf() ||
+            !manager->IsPdfContentHost(render_frame_host)) {
+          return;
+        }
         pdf::PDFDocumentHelper::BindPdfHost(
             std::move(receiver), render_frame_host,
             std::make_unique<ChromePDFDocumentHelperClient>());

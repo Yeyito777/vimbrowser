@@ -32,15 +32,17 @@ def make_pdf():
     text = b"BT /F1 26 Tf 72 700 Td (Document isolation) Tj ET"
     objects = [
         b"<</Type/Catalog/Pages 2 0 R/OpenAction 7 0 R/AcroForm"
-        b"<</Fields[6 0 R]/DR<</Font<</Helv 5 0 R>>>>/DA(/Helv 12 Tf 0 g)>>>>",
+        b"<</Fields[6 0 R 8 0 R]/DR<</Font<</Helv 5 0 R>>>>/DA(/Helv 12 Tf 0 g)>>>>",
         b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
         b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R"
-        b"/Resources<</Font<</F1 5 0 R>>>>/Annots[6 0 R]>>",
+        b"/Resources<</Font<</F1 5 0 R>>>>/Annots[6 0 R 8 0 R]>>",
         b"<</Length %d>>stream\n" % len(text) + text + b"\nendstream",
         b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
         b"<</Type/Annot/Subtype/Widget/FT/Tx/T(name)/F 4/P 3 0 R"
         b"/Rect[72 600 372 630]/DA(/Helv 12 Tf 0 g)>>",
         b"<</S/JavaScript/JS(this.getField('name').value='VB'+(200+76)+'TEST';)>>",
+        b"<</Type/Annot/Subtype/Widget/FT/Tx/T(other)/F 4/P 3 0 R"
+        b"/Rect[72 510 372 550]/DA(/Helv 12 Tf 0 g)>>",
     ]
     data = bytearray(b"%PDF-1.7\n")
     offsets = []
@@ -111,7 +113,7 @@ def exercise(release, profile, base):
     xvfb = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0",
                              "1600x1000x24", "-nolisten", "tcp"], pass_fds=[write])
     os.close(write)
-    browser = None
+    browser = tab = None
     try:
         with os.fdopen(read) as ready:
             env["DISPLAY"] = ":" + str(int(ready.readline()))
@@ -143,14 +145,17 @@ def exercise(release, profile, base):
                 assert f["out_of_process"], f
                 info = js(f"({READY}) && viewer.browserApi.getStreamInfo().originalUrl",
                           f["id"])
-                if info and any(c["parent_id"] == f["id"] and c["out_of_process"]
-                                for c in tree):
+                # CEF omits the inner PDF plugin frame from frame-tree.
+                # A fully loaded extension document requires a PDFium reply.
+                if info:
                     found.append((f["id"], info))
             return found if len(found) == count else None
 
         tab = wait("startup", lambda: json.loads(ipc("tabs"))["tabs"][0]["id"])
         pair = wait("separate cross-origin iframe and embed viewers", lambda: viewers(2))
         assert {url.rsplit("/", 1)[1] for _, url in pair} == {"one.pdf", "two.pdf"}
+        assert len({fid.split('-')[0] for fid, _ in pair} &
+                   {f["id"].split('-')[0] for f in frames() if f["url"] != VIEWER}) == 0
         for fid, _ in pair:
             assert js("viewer.browserApi.getStreamInfo().embedded", fid)
         assert js(PLAIN)
@@ -177,6 +182,38 @@ def exercise(release, profile, base):
             document.getElementById('inline').postMessage({type: 'initialize'}); 0""")
         wait("embed postMessage reaches PDF viewer",
              lambda: js("window.loadedMessage === 'success'"))
+        # Exercise page scripting with a positive same-origin control and a
+        # cross-origin document. The viewer sends 'flush' only after handling
+        # the text reply, avoiding a timeout-based assertion of non-delivery.
+        js("""window.pdfReplies = [];
+            window.addEventListener('message', e => {
+                if (e.origin !== 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai')
+                    return;
+                if (e.data === 'flush' || e.data?.type === 'getSelectedTextReply')
+                    pdfReplies.push(e.data);
+            });
+            const cross = document.createElement('embed');
+            cross.id = 'cross';
+            cross.type = 'application/pdf';
+            cross.src = document.getElementById('frame').src.replace('/one.pdf', '/cross.pdf');
+            document.body.append(cross); 0""")
+        trio = wait("cross-origin embed", lambda: viewers(3))
+        for element, path in [('inline', '/two.pdf'), ('cross', '/cross.pdf')]:
+            fid = next(fid for fid, url in trio if url.endswith(path))
+            js("viewer.overrideSendScriptingMessageForTest(); 0", fid)
+            js(f"""window.pdfReplies = [];
+                for (const type of ['initialize','selectAll','getSelectedText'])
+                    document.getElementById('{element}').postMessage({{type}});
+                0""")
+            wait(f"{element} processed text request", lambda: js("pdfReplies.at(-1) === 'flush'"))
+            replies = json.loads(js("JSON.stringify(pdfReplies)"))
+            if element == 'inline':
+                assert 'Document isolation' in replies[0]['selectedText'], replies
+            else:
+                assert replies == ['flush'], replies
+        print("PASS cross-origin PDF text withheld")
+        js("document.getElementById('cross').remove(); 0")
+        wait("cross-origin embed detached", lambda: viewers(2))
         child = next(f for f in frames() if f["url"] == base + "/child")
         assert js(PLAIN, child["id"])
         assert js("document.querySelectorAll('iframe')[1].contentDocument?.URL !== " +
@@ -192,10 +229,43 @@ def exercise(release, profile, base):
                    lambda: next((fid for fid, url in (viewers(1) or [])
                                  if url == base + "/form.pdf"), None))
         assert not js("viewer.browserApi.getStreamInfo().embedded", fid)
+        js("viewer.save_('ORIGINAL'); 0", fid)
+        original = downloads / "form.pdf"
+        wait("save unmodified PDF", lambda: original.exists() and original.read_bytes() == PDF)
+        original.unlink()
+        # Focus the second AcroForm field on the private X server.
+        # Enter insert mode and type through the real Vimbrowser key path.
+        from Xlib import display, X, XK
+        from Xlib.ext import xtest
+
+        d = display.Display(env["DISPLAY"])
+        page, plugin, width, height = json.loads(js("""JSON.stringify([
+            viewer.viewport_.getPageScreenRect(0),
+            viewer.plugin_.getBoundingClientRect(), innerWidth, innerHeight])""", fid))
+        window = d.get_input_focus().focus.get_geometry()
+        x = window.x + window.width - width + plugin["x"] + page["x"] + page["width"] * 180 / 612
+        y = window.y + window.height - height + plugin["y"] + page["y"] + page["height"] * (792 - 530) / 792
+        xtest.fake_input(d, X.MotionNotify, x=round(x), y=round(y))
+        xtest.fake_input(d, X.ButtonPress, 1)
+        xtest.fake_input(d, X.ButtonRelease, 1)
+        d.sync()
+        wait("focus", lambda: js("viewer.formFieldFocus_ === 'text'", fid),3)
+        for ch in "i12345":
+            key = d.keysym_to_keycode(XK.string_to_keysym(ch))
+            xtest.fake_input(d, X.KeyPress, key)
+            xtest.fake_input(d, X.KeyRelease, key)
+        d.sync()
+        xtest.fake_input(d, X.MotionNotify, x=round(x), y=round(y + 80))
+        xtest.fake_input(d, X.ButtonPress, 1)
+        xtest.fake_input(d, X.ButtonRelease, 1)
+        d.sync()
+        wait("user edited", lambda: js("viewer.hasEdits_", fid),4)
+        d.close()
         js("viewer.save_('EDITED'); 0", fid)
         saved = wait("edited PDF download", lambda: next(downloads.glob("*.pdf"), None))
         data = saved.read_bytes()
         marker = "VB276TEST"
+        assert b"12345" in data, "missing typed value"
         assert data.startswith(b"%PDF-") and any(
             raw in data or raw.hex().encode() in data.lower()
             for raw in (marker.encode(), marker.encode("utf-16-be"))), "missing script edit"
@@ -208,7 +278,7 @@ def exercise(release, profile, base):
         assert (downloads / "download.pdf").read_bytes() == PDF
         assert not any(f["url"] == VIEWER for f in frames())
     except Exception:
-        if browser and browser.poll() is None:
+        if tab and browser.poll() is None:
             print(frames(), file=sys.stderr)
         raise
     finally:

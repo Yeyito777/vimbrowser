@@ -85,7 +85,7 @@ import type {DocumentDimensionsMessageData} from './pdf_viewer_utils.js';
 // <if expr="enable_pdf_save_to_drive">
 import {getSaveToDriveManageStorageUrl, getSaveToDriveOpenInDriveUrl} from './pdf_viewer_utils.js';
 // </if> enable_pdf_save_to_drive
-import {hasCtrlModifier, hasCtrlModifierOnly, shouldIgnoreKeyEvents} from './pdf_viewer_utils.js';
+import {hasCtrlModifier, hasCtrlModifierOnly, shouldIgnoreKeyEvents, verifyPdfHeader} from './pdf_viewer_utils.js';
 // <if expr="enable_pdf_save_to_drive">
 import {recordSaveToDriveBubbleActionMetrics, recordSaveToDriveBubbleRetryMetrics, recordSaveToDriveMetrics, recordShowSaveToDriveBubbleMetrics} from './save_to_drive_metrics.js';
 // </if> enable_pdf_save_to_drive
@@ -1819,20 +1819,56 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     setTimeout(() => URL.revokeObjectURL(anchor.href), 0);
   }
 
+  // Preserve the original response (including POSTs and expiring URLs).
+  // Each block becomes a browser-backed Blob before requesting the next one,
+  // so no whole-document allocation is required in the JS heap.
+  private async saveOriginal_(): Promise<void> {
+    const type = SaveRequestType.ORIGINAL;
+    const controller = this.pluginController_;
+    const {fileName} = await controller.getSuggestedFileName(type);
+    const blocks: Blob[] = [];
+    let total = 0;
+    let offset = 0;
+    do {
+      // LINT.IfChange(MaxSaveBufferSize)
+      const MAX_SAVE_BUFFER_SIZE = 16 * 1000 * 1000;
+      // LINT.ThenChange(//pdf/pdf_view_web_plugin.cc:MaxSaveBufferSize)
+      const size = Math.min(total - offset, MAX_SAVE_BUFFER_SIZE);
+      const result = await controller.getSaveDataBlock(type, offset, size);
+      if (offset === 0) {
+        total = result.totalFileSize;
+        verifyPdfHeader(result.dataToSave);
+      }
+      const length = result.dataToSave.byteLength;
+      assert(total === result.totalFileSize && length > 0 &&
+             length <= total - offset && length <= MAX_SAVE_BUFFER_SIZE);
+      blocks.push(new Blob([result.dataToSave]));
+      offset += length;
+    } while (offset < total);
+    this.downloadPdf_(new Blob(blocks, {type: 'application/pdf'}), fileName);
+  }
+
+  private downloadPdf_(blob: Blob, fileName: string) {
+    this.downloadBlob_(
+        blob, fileName.toLowerCase().endsWith('.pdf') ? fileName :
+                                                      fileName + '.pdf');
+  }
+
   /**
    * Saves the current PDF document to disk.
    */
   private async save_(requestType: SaveRequestType) {
     this.recordSaveMetrics_(requestType);
-    // If we have entered annotation mode we must require the local
-    // contents to ensure annotations are saved, unless the user specifically
-    // requested the original document. Otherwise we would save the cached
-    // remote copy without annotations.
-    //
-    // Always send requests of type ORIGINAL to the plugin controller, not the
-    // ink controller. The ink controller always saves the edited document.
-    // TODO(dstockwell): Report an error to user if this fails.
     assert(this.currentController);
+    if (requestType === SaveRequestType.ORIGINAL) {
+      try {
+        await this.saveOriginal_();
+        return;
+      } catch {
+        // PDFium cannot provide blocks for all documents (e.g. > INT_MAX).
+        // Retain the native SaveFrame path for those URLs.
+      }
+    }
 
     // <if expr="enable_pdf_ink2">
     // If there is an open textbox, call commitTextAnnotation(). This will fire
@@ -1856,12 +1892,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
       return;
     }
 
-    // Make sure file extension is .pdf, avoids dangerous extensions.
-    let fileName = result.fileName;
-    if (!fileName.toLowerCase().endsWith('.pdf')) {
-      fileName = fileName + '.pdf';
-    }
-
     // <if expr="enable_pdf_ink2">
     if (result.bypassSaveFileForTesting) {
       // Only set by the mock plugin.
@@ -1870,8 +1900,9 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     }
     // </if>
 
-    this.downloadBlob_(
-        new Blob([result.dataToSave], {type: 'application/pdf'}), fileName);
+    this.downloadPdf_(
+        new Blob([result.dataToSave], {type: 'application/pdf'}),
+        result.fileName);
   }
 
   // <if expr="enable_pdf_ink2 or enable_pdf_save_to_drive">
