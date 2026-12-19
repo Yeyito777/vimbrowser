@@ -23,10 +23,6 @@
 #include "ui/views/widget/widget.h"
 #include "ui/views/widget/widget_observer.h"
 
-#if BUILDFLAG(ENABLE_CEF)
-#include "cef/libcef/browser/chrome/views/chrome_views_util.h"
-#endif
-
 using web_modal::ModalDialogHostObserver;
 using web_modal::WebContentsModalDialogHost;
 
