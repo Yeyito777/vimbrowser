@@ -45,11 +45,8 @@ class ValueStoreFactory;
 
 namespace extensions {
 
-class AppViewGuestDelegate;
 class ContentRulesRegistry;
 class DisplayInfoProvider;
-class ExtensionOptionsGuest;
-class ExtensionOptionsGuestDelegate;
 class FileSystemDelegate;
 class ManagementAPIDelegate;
 class MediaPerceptionAPIDelegate;
@@ -66,10 +63,6 @@ class SupervisedUserExtensionsDelegate;
 class ValueStoreCache;
 class VirtualKeyboardDelegate;
 struct WebRequestInfo;
-class WebViewGuest;
-class WebViewGuestDelegate;
-class WebViewPermissionHelper;
-class WebViewPermissionHelperDelegate;
 
 
 // Allows the embedder of the extensions module to customize its support for
@@ -136,14 +129,6 @@ class ExtensionsAPIClient {
                                      content::BrowserContext* browser_context);
 
 #if BUILDFLAG(ENABLE_GUEST_VIEW)
-  // Creates the AppViewGuestDelegate.
-  virtual std::unique_ptr<AppViewGuestDelegate> CreateAppViewGuestDelegate()
-      const;
-
-  // Creates a delegate for ExtensionOptionsGuest.
-  virtual std::unique_ptr<ExtensionOptionsGuestDelegate>
-  CreateExtensionOptionsGuestDelegate(ExtensionOptionsGuest* guest) const;
-
   // Creates a delegate for GuestViewManagerDelegate.
   virtual std::unique_ptr<guest_view::GuestViewManagerDelegate>
   CreateGuestViewManagerDelegate() const;
@@ -153,15 +138,6 @@ class ExtensionsAPIClient {
   virtual std::unique_ptr<MimeHandlerViewGuestDelegate>
   CreateMimeHandlerViewGuestDelegate(MimeHandlerViewGuest* guest) const;
 #endif
-
-  // Creates a delegate for some of WebViewGuest's behavior.
-  virtual std::unique_ptr<WebViewGuestDelegate> CreateWebViewGuestDelegate(
-      WebViewGuest* web_view_guest) const;
-
-  // Creates a delegate for some of WebViewPermissionHelper's behavior.
-  virtual std::unique_ptr<WebViewPermissionHelperDelegate>
-  CreateWebViewPermissionHelperDelegate(
-      WebViewPermissionHelper* web_view_permission_helper) const;
 #endif
 
 

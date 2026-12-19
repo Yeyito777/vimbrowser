@@ -29,22 +29,6 @@
       "12E618C3C6E97495AAECF2AC12DEB082353241C6"   // QO component extension
     ]
   }],
-  // The API for the *embedder* of appview. Appview has both an embedder and
-  // guest API, which are different.
-  "appViewEmbedderInternal": {
-    "internal": true,
-    "contexts": ["privileged_extension"],
-    "dependencies": ["permission:appview"]
-  },
-  // Note that exposing this doesn't necessarily expose AppView,
-  // appViewEmbedderInternal is required for that.
-  // See http://crbug.com/437891.
-  "appViewGuestInternal": {
-    "internal": true,
-    "channel": "stable",
-    "contexts": ["privileged_extension"],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  },
   "audio": {
     "dependencies": ["permission:audio"],
     "contexts": ["privileged_extension"]
@@ -71,10 +55,6 @@
     "dependencies": ["permission:declarativeNetRequestWithHostAccess"],
     "location": "unpacked"
   }],
-  "declarativeWebRequest": {
-    "dependencies": ["permission:declarativeWebRequest"],
-    "contexts": ["privileged_extension"]
-  },
   "diagnostics": {
     "dependencies": ["permission:diagnostics"],
     "extension_types": ["platform_app"],
@@ -100,58 +80,6 @@
     "contexts": ["privileged_extension"],
     "disallow_for_service_workers": true
   },
-  "guestViewInternal": [
-    {
-      "internal": true,
-      "channel": "stable",
-      "contexts": ["privileged_extension"],
-      "platforms": ["chromeos", "linux", "mac", "win"]
-    }, {
-      "internal": true,
-      "channel": "stable",
-      "contexts": ["webui"],
-      "matches": [
-        "chrome://add-supervision/*",
-        "chrome://contextual-tasks/*",
-        "chrome://extensions/*",
-        "chrome://glic/*",
-        "chrome://glic-fre/*",
-        "chrome://graduation/*",
-        "chrome://home/*",
-        "chrome://chrome-signin/*",
-        "chrome://mobilesetup/*",
-        "chrome://oobe/*",
-        "chrome://os-settings/*",
-        "chrome://parent-access/*",
-        "chrome://password-change/*",
-        "chrome://lock-reauth/*"
-      ]
-    }, {
-      "internal": true,
-      "channel": "stable",
-      "contexts": [
-        "webui_untrusted"
-      ],
-      "matches": [
-        "chrome-untrusted://boca-app/*",
-        "chrome-untrusted://lens/*"
-      ],
-      "platforms": ["chromeos", "linux", "mac", "win"]
-    }, {
-      // This feature is used by the Controlled Frame API and is specifically
-      // enabled by //chrome.
-      "internal": true,
-      "channel": "stable",
-      "contexts": ["web_page"],
-      "matches":[
-        "<all_urls>"
-      ],
-      // This feature is only enabled if the embedder's delegated check returns
-      // true.
-      "requires_delegated_availability_check": true,
-      "platforms": ["chromeos", "linux", "mac", "win"]
-    }
-  ],
   "i18n": {
     "channel": "stable",
     "extension_types": ["extension", "legacy_packaged_app", "platform_app",
@@ -619,79 +547,5 @@
     // This feature is only enabled if the embedder's delegated check returns
     // true.
     "requires_delegated_availability_check": true
-  }],
-  "webViewInternal": [{
-    "internal": true,
-    "dependencies": ["permission:webview"],
-    "contexts": ["privileged_extension"]
-  }, {
-    "internal": true,
-    "channel": "stable",
-    "contexts": ["webui"],
-    "matches": [
-      "chrome://add-supervision/*",
-      "chrome://chrome-signin/*",
-      "chrome://contextual-tasks/*",
-      "chrome://glic/*",
-      "chrome://glic-fre/*",
-      "chrome://graduation/*",
-      "chrome://home/*",
-      "chrome://mobilesetup/*",
-      "chrome://oobe/*",
-      "chrome://os-settings/*",
-      "chrome://parent-access/*",
-      "chrome://password-change/*",
-      "chrome://lock-reauth/*"
-    ]
-  }, {
-    "internal": true,
-    "channel": "stable",
-    "contexts": [
-      "webui_untrusted"
-    ],
-    "matches": [
-      "chrome-untrusted://boca-app/*",
-      "chrome-untrusted://lens/*"
-    ]
-  }, {
-    // This feature is used by the Controlled Frame API and is specifically
-    // enabled by //chrome.
-    "internal": true,
-    "channel": "stable",
-    "contexts": ["web_page"],
-    "matches":[
-      "<all_urls>"
-    ],
-    // This feature is only enabled if the embedder's delegated check returns
-    // true.
-    "requires_delegated_availability_check": true
-  }],
-  "webViewRequest": [{
-    "dependencies": ["permission:webview"],
-    "contexts": ["privileged_extension"]
-  }, {
-    "channel": "stable",
-    "contexts": ["webui"],
-    "matches": [
-      "chrome://add-supervision/*",
-      "chrome://chrome-signin/*",
-      "chrome://contextual-tasks/*",
-      "chrome://glic/*",
-      "chrome://graduation/*",
-      "chrome://home/*",
-      "chrome://mobilesetup/*",
-      "chrome://oobe/*",
-      "chrome://os-settings/*",
-      "chrome://parent-access/*"
-    ]
-  }, {
-    "channel": "stable",
-    "contexts": [
-      "webui_untrusted"
-    ],
-    "matches": [
-      "chrome-untrusted://boca-app/*",
-      "chrome-untrusted://lens/*"
-    ]
   }]
 }
