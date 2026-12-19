@@ -54,10 +54,6 @@
 #include "chrome/browser/ui/android/tab_model/tab_model_list_observer.h"
 #include "chrome/browser/ui/android/tab_model/tab_model_observer.h"
 #else
-#include "chrome/browser/resource_coordinator/lifecycle_unit.h"
-#include "chrome/browser/resource_coordinator/lifecycle_unit_observer.h"
-#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_source.h"
-#include "chrome/browser/resource_coordinator/utils.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_collection_observer.h"
@@ -490,21 +486,11 @@ TabStatsTracker::TabStatsTracker(PrefService* pref_service)
   heartbeat_timer_.Start(FROM_HERE, kTabsHeartbeatReportingInterval,
                          base::BindRepeating(&TabStatsTracker::OnHeartbeatEvent,
                                              base::Unretained(this)));
-
-#if !BUILDFLAG(IS_ANDROID)
-  // TODO(crbug.com/412634171): Enable this when discarding is supported on
-  // Android.
-  resource_coordinator::GetTabLifecycleUnitSource()->AddLifecycleObserver(this);
-#endif
 }
 
 TabStatsTracker::~TabStatsTracker() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   base::PowerMonitor::GetInstance()->RemovePowerSuspendObserver(this);
-#if !BUILDFLAG(IS_ANDROID)
-  resource_coordinator::GetTabLifecycleUnitSource()->RemoveLifecycleObserver(
-      this);
-#endif
 }
 
 // static
@@ -747,22 +733,6 @@ void TabStatsTracker::OnResume() {
   reporting_delegate_->ReportTabCountOnResume(
       tab_stats_data_store_->tab_stats().total_tab_count);
 }
-
-#if !BUILDFLAG(IS_ANDROID)
-// TODO(crbug.com/412634171): Enable this when discarding is supported on
-// Android.
-void TabStatsTracker::OnLifecycleUnitStateChanged(
-    resource_coordinator::LifecycleUnit* lifecycle_unit,
-    ::mojom::LifecycleUnitState previous_state) {
-  const ::mojom::LifecycleUnitState new_state = lifecycle_unit->GetState();
-  if (previous_state == ::mojom::LifecycleUnitState::DISCARDED ||
-      new_state == ::mojom::LifecycleUnitState::DISCARDED) {
-    tab_stats_data_store_->OnTabDiscardStateChange(
-        lifecycle_unit->GetDiscardReason(),
-        new_state == ::mojom::LifecycleUnitState::DISCARDED);
-  }
-}
-#endif  // !BUILDFLAG(IS_ANDROID)
 
 void TabStatsTracker::OnTabStripAdded() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

@@ -44,12 +44,6 @@ class ScopedGlobalScenarioMemory;
 class ExtensionWatcher;
 #endif
 
-namespace user_tuning {
-class BatterySaverModeManager;
-class PerformanceDetectionManager;
-class ProfileDiscardOptOutListHelper;
-class UserPerformanceTuningManager;
-}  // namespace user_tuning
 
 }  // namespace performance_manager
 
@@ -125,19 +119,8 @@ class ChromeBrowserMainExtraPartsPerformanceManager
   std::unique_ptr<performance_manager::ExtensionWatcher> extension_watcher_;
 #endif
 
-  std::unique_ptr<
-      performance_manager::user_tuning::ProfileDiscardOptOutListHelper>
-      profile_discard_opt_out_list_helper_;
-
 #if !BUILDFLAG(IS_ANDROID)
-  std::unique_ptr<performance_manager::user_tuning::BatterySaverModeManager>
-      battery_saver_mode_manager_;
-  std::unique_ptr<
-      performance_manager::user_tuning::UserPerformanceTuningManager>
-      user_performance_tuning_manager_;
   std::unique_ptr<base::BatteryStateSampler> battery_state_sampler_;
-  std::unique_ptr<performance_manager::user_tuning::PerformanceDetectionManager>
-      performance_detection_manager_;
 #endif  // !BUILDFLAG(IS_ANDROID)
 
   // Tracks changes to the MemoryLimitMbEnabled enterprise policy, and

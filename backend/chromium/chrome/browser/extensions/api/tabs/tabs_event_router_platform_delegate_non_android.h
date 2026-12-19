@@ -13,7 +13,6 @@
 #include "base/memory/raw_ref.h"
 #include "base/scoped_observation.h"
 #include "chrome/browser/extensions/api/tabs/tabs_api.h"
-#include "chrome/browser/resource_coordinator/lifecycle_unit_observer.h"
 #include "chrome/browser/ui/browser_tab_strip_tracker.h"
 #include "chrome/browser/ui/browser_tab_strip_tracker_delegate.h"
 #include "chrome/browser/ui/browser_window/public/browser_collection_observer.h"
@@ -23,10 +22,6 @@
 
 namespace content {
 class WebContents;
-}
-
-namespace resource_coordinator {
-class TabLifecycleUnitSource;
 }
 
 class GlobalBrowserCollection;
@@ -40,8 +35,7 @@ class TabsEventRouter;
 class TabsEventRouterPlatformDelegate
     : public TabStripModelObserver,
       public BrowserTabStripTrackerDelegate,
-      public BrowserCollectionObserver,
-      public resource_coordinator::LifecycleUnitObserver {
+      public BrowserCollectionObserver {
  public:
   TabsEventRouterPlatformDelegate(TabsEventRouter& router, Profile& profile);
 
@@ -73,11 +67,6 @@ class TabsEventRouterPlatformDelegate
   void OnTabGroupChanged(const TabGroupChange& change) override;
   void OnSplitTabChanged(const SplitTabChange& change) override;
 
-  // resource_coordinator::LifecycleUnitObserver:
-  void OnLifecycleUnitStateChanged(
-      resource_coordinator::LifecycleUnit* lifecycle_unit,
-      ::mojom::LifecycleUnitState previous_state) override;
-
  private:
   // Methods called from OnTabStripModelChanged.
   void DispatchTabInsertedAt(TabStripModel* tab_strip_model,
@@ -101,10 +90,6 @@ class TabsEventRouterPlatformDelegate
   raw_ref<Profile> profile_;
 
   BrowserTabStripTracker browser_tab_strip_tracker_;
-
-  base::ScopedObservation<resource_coordinator::TabLifecycleUnitSource,
-                          resource_coordinator::LifecycleUnitObserver>
-      tab_source_scoped_observation_{this};
 
   base::ScopedObservation<GlobalBrowserCollection, BrowserCollectionObserver>
       browser_collection_observation_{this};

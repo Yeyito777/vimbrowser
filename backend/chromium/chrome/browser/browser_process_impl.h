@@ -201,9 +201,6 @@ class BrowserProcessImpl : public BrowserProcess,
   WebRtcLogUploader* webrtc_log_uploader() override;
   network_time::NetworkTimeTracker* network_time_tracker() override;
   gcm::GCMDriver* gcm_driver() override;
-  resource_coordinator::TabManager* GetTabManager() override;
-  resource_coordinator::ResourceCoordinatorParts* resource_coordinator_parts()
-      override;
 
   SerialPolicyAllowedPorts* serial_policy_allowed_ports() override;
   HidSystemTrayIcon* hid_system_tray_icon() override;
@@ -396,8 +393,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
   std::unique_ptr<network_time::NetworkTimeTracker> network_time_tracker_;
 
-  std::unique_ptr<resource_coordinator::ResourceCoordinatorParts>
-      resource_coordinator_parts_;
 
   std::unique_ptr<SecureOriginPrefsObserver> secure_origin_prefs_observer_;
   std::unique_ptr<SiteIsolationPrefsObserver> site_isolation_prefs_observer_;

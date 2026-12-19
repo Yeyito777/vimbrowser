@@ -9,7 +9,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "chrome/browser/metrics/power/process_metrics_recorder_util.h"
-#include "chrome/browser/performance_manager/public/user_tuning/battery_saver_mode_manager.h"
 
 namespace {
 
@@ -168,11 +167,8 @@ void ReportBatteryHistograms(
     bool is_initial_interval,
     const std::vector<const char*>& scenario_suffixes) {
 
-  bool battery_saver_enabled =
-      performance_manager::user_tuning::BatterySaverModeManager::
-          GetInstance() &&
-      performance_manager::user_tuning::BatterySaverModeManager::GetInstance()
-          ->IsBatterySaverActive();
+  // vimbrowser: Battery Saver is removed.
+  const bool battery_saver_enabled = false;
 
   const char* interval_type_suffixes[] = {
       "", is_initial_interval ? ".Initial" : ".Periodic"};

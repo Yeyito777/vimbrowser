@@ -9,7 +9,6 @@
 
 #include "base/check_op.h"
 #include "base/notimplemented.h"
-#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
 #include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
@@ -187,20 +186,8 @@ tabs::TabInterface* TabListBridge::InsertWebContentsAt(
   return tab_strip_->GetTabAtIndex(new_index);
 }
 
+// vimbrowser: tab discarding is removed, so no tab can be discarded.
 content::WebContents* TabListBridge::DiscardTab(tabs::TabHandle tab) {
-  content::WebContents* contents = tab.Get()->GetContents();
-  if (!contents) {
-    return nullptr;
-  }
-
-  resource_coordinator::TabLifecycleUnitExternal* tab_lifecycle_unit_external =
-      resource_coordinator::TabLifecycleUnitExternal::FromWebContents(contents);
-  CHECK(tab_lifecycle_unit_external);
-  if (tab_lifecycle_unit_external->DiscardTab(
-          mojom::LifecycleUnitDiscardReason::EXTERNAL)) {
-    return tab_lifecycle_unit_external->GetWebContents();
-  }
-
   return nullptr;
 }
 

@@ -77,7 +77,6 @@
 #include "chrome/browser/prefs/browser_prefs.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/resource_coordinator/resource_coordinator_parts.h"
 #include "chrome/browser/serial/serial_policy_allowed_ports.h"
 #include "chrome/browser/shell_integration.h"
 #include "chrome/browser/site_isolation/prefs_observer.h"
@@ -170,7 +169,6 @@
 #include "chrome/browser/hid/hid_system_tray_icon.h"
 #include "chrome/browser/intranet_redirect_detector.h"
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
-#include "chrome/browser/resource_coordinator/tab_manager.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/usb/usb_system_tray_icon.h"
 #include "chrome/browser/web_applications/isolated_web_apps/runtime_init.h"
@@ -562,11 +560,6 @@ void BrowserProcessImpl::PostDestroyThreads() {
   // Must outlive the worker threads.
   webrtc_log_uploader_.reset();
 
-  // ResourceCoordinatorParts owns TabLifecycleUnitSource, which depends on a
-  // Global Feature (GlobalBrowserCollection). Thus, we need to make sure
-  // ResourceCoordinatorParts is destroyed before GlobalFeatures is completely
-  // shut down.
-  resource_coordinator_parts_.reset();
   features_->PostDestroyThreads();
 }
 
@@ -966,20 +959,6 @@ gcm::GCMDriver* BrowserProcessImpl::gcm_driver() {
   return gcm_driver_.get();
 }
 
-resource_coordinator::TabManager* BrowserProcessImpl::GetTabManager() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return resource_coordinator_parts()->tab_manager();
-}
-
-resource_coordinator::ResourceCoordinatorParts*
-BrowserProcessImpl::resource_coordinator_parts() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!resource_coordinator_parts_) {
-    resource_coordinator_parts_ =
-        std::make_unique<resource_coordinator::ResourceCoordinatorParts>();
-  }
-  return resource_coordinator_parts_.get();
-}
 
 SerialPolicyAllowedPorts* BrowserProcessImpl::serial_policy_allowed_ports() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

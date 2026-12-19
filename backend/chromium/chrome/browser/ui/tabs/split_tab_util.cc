@@ -7,8 +7,6 @@
 #include <algorithm>
 
 #include "base/check_op.h"
-#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
-#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_source.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "components/split_tabs/split_tab_id.h"
 #include "components/tabs/public/split_tab_data.h"
@@ -34,9 +32,9 @@ int GetIndexOfLastActiveTab(TabStripModel* tab_strip_model,
       split_tabs.begin(), split_tabs.end(),
       [](tabs::TabInterface* a, tabs::TabInterface* b) {
         auto get_last_focused_time_for_tab = [](const tabs::TabInterface* tab) {
-          return resource_coordinator::TabLifecycleUnitSource::
-              GetTabLifecycleUnitExternal(tab->GetContents())
-                  ->GetLastFocusedTime();
+          // vimbrowser: tab lifecycle units are removed; the last time the
+          // tab was made active stands in for its last focused time.
+          return tab->GetContents()->GetLastActiveTimeTicks();
         };
         return get_last_focused_time_for_tab(b) >
                get_last_focused_time_for_tab(a);

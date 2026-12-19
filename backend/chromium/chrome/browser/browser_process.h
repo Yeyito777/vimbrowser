@@ -119,11 +119,6 @@ class ChromeBrowserPolicyConnector;
 class PolicyService;
 }  // namespace policy
 
-namespace resource_coordinator {
-class ResourceCoordinatorParts;
-class TabManager;
-}  // namespace resource_coordinator
-
 namespace ui {
 class UnownedUserDataHost;
 }  // namespace ui
@@ -283,14 +278,6 @@ class BrowserProcess {
 
   // Avoid using this. Prefer using GCMProfileServiceFactory.
   virtual gcm::GCMDriver* gcm_driver() = 0;
-
-  // Returns the tab manager. On non-supported platforms, this returns null.
-  // TODO(sebmarchand): Update callers to
-  // resource_coordinator_parts()->tab_manager() and remove this.
-  virtual resource_coordinator::TabManager* GetTabManager() = 0;
-
-  virtual resource_coordinator::ResourceCoordinatorParts*
-  resource_coordinator_parts() = 0;
 
   // Returns the object which keeps track of serial port permissions configured
   // through the policy engine.

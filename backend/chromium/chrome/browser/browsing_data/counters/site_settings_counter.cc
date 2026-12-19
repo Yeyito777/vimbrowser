@@ -6,7 +6,6 @@
 
 #include "base/json/values_util.h"
 #include "build/build_config.h"
-#include "chrome/browser/performance_manager/public/user_tuning/user_performance_tuning_manager.h"
 #include "components/browsing_data/core/pref_names.h"
 #include "components/content_settings/core/browser/permission_settings_info.h"
 #include "components/content_settings/core/browser/permission_settings_registry.h"

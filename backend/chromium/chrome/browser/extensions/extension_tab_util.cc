@@ -70,7 +70,6 @@
 #include "chrome/browser/ui/android/tab_model/tab_model_list.h"
 #else
 #include "cef/libcef/features/features.h"
-#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
 #include "chrome/browser/ui/browser.h"                             // nogncheck
 #include "chrome/browser/ui/browser_finder.h"                      // nogncheck
 #include "chrome/browser/ui/browser_navigator_params.h"            // nogncheck
@@ -403,29 +402,9 @@ api::tabs::Tab ExtensionTabUtil::CreateTabObject(
 
   tab_object.audible = get_audible();
 
-#if BUILDFLAG(IS_ANDROID)
+  // vimbrowser: tab lifecycle units (discarding, auto-discardable state and
+  // frozen state tracking) are removed.
   tab_object.discarded = contents->WasDiscarded();
-  // TODO(crbug.com/371432155): Determine auto-discardable and frozen states on
-  // desktop Android where the TabLifecycleUnit is not available.
-#else
-  auto* tab_lifecycle_unit_external =
-      resource_coordinator::TabLifecycleUnitExternal::FromWebContents(contents);
-
-  // Note that while a discarded tab *must* have an unloaded status, its
-  // possible for an unloaded tab to not be discarded (session restored tabs
-  // whose loads have been deferred, for example).
-  tab_object.discarded = tab_lifecycle_unit_external &&
-                         tab_lifecycle_unit_external->GetTabState() ==
-                             ::mojom::LifecycleUnitState::DISCARDED;
-  DCHECK(!tab_object.discarded ||
-         tab_object.status == api::tabs::TabStatus::kUnloaded);
-  tab_object.auto_discardable =
-      !tab_lifecycle_unit_external ||
-      tab_lifecycle_unit_external->IsAutoDiscardable();
-  tab_object.frozen = tab_lifecycle_unit_external &&
-                      tab_lifecycle_unit_external->GetTabState() ==
-                          ::mojom::LifecycleUnitState::FROZEN;
-#endif  // BUILDFLAG(IS_ANDROID)
 
   tab_object.muted_info = CreateMutedInfo(contents);
 

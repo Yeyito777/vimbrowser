@@ -11,7 +11,6 @@
 #include "base/task/thread_pool.h"
 #include "base/threading/sequence_bound.h"
 #include "build/build_config.h"
-#include "chrome/browser/performance_manager/public/user_tuning/battery_saver_mode_manager.h"
 #include "components/metrics/metrics_provider.h"
 #include "components/prefs/pref_change_registrar.h"
 
@@ -26,9 +25,7 @@ class ScopedTimeInModeTracker;
 // A metrics provider to add some performance manager related metrics to the UMA
 // protos on each upload, such as related to memory saver, battery saver, and
 // available physical memory. Only present on desktop platforms.
-class MetricsProviderDesktop : public ::metrics::MetricsProvider,
-                               public performance_manager::user_tuning::
-                                   BatterySaverModeManager::Observer {
+class MetricsProviderDesktop : public ::metrics::MetricsProvider {
  public:
   enum class EfficiencyMode {
     // No efficiency mode for the entire upload window
@@ -61,9 +58,6 @@ class MetricsProviderDesktop : public ::metrics::MetricsProvider,
   friend class ::PerformanceManagerMetricsProviderDesktopTest;
 
   explicit MetricsProviderDesktop(PrefService* local_state);
-
-  // BatterySaverModeManager::Observer:
-  void OnBatterySaverActiveChanged(bool is_active) override;
 
   void OnMemorySaverPrefChanged();
   void OnTuningModesChanged();

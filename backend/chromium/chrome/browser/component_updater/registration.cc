@@ -48,7 +48,6 @@
 #include "chrome/browser/component_updater/screen_ai_component_installer.h"
 
 #include "chrome/browser/component_updater/iwa_key_distribution_component_installer.h"
-#include "chrome/browser/resource_coordinator/tab_manager.h"
 #include "media/base/media_switches.h"
 
 

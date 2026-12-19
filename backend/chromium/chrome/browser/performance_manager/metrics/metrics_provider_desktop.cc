@@ -17,7 +17,6 @@
 #include "base/timer/timer.h"
 #include "base/trace_event/trace_event.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/performance_manager/public/user_tuning/user_performance_tuning_manager.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
 #include "components/prefs/pref_service.h"
@@ -303,11 +302,8 @@ void MetricsProviderDesktop::Initialize() {
       kMemorySaverModeState,
       base::BindRepeating(&MetricsProviderDesktop::OnMemorySaverPrefChanged,
                           base::Unretained(this)));
-  performance_manager::user_tuning::BatterySaverModeManager::GetInstance()
-      ->AddObserver(this);
-  battery_saver_enabled_ =
-      performance_manager::user_tuning::BatterySaverModeManager::GetInstance()
-          ->IsBatterySaverActive();
+  // vimbrowser: Battery Saver is removed, so `battery_saver_enabled_` stays
+  // false.
 
   initialized_ = true;
   current_mode_ = ComputeCurrentMode();
@@ -352,12 +348,6 @@ MetricsProviderDesktop::MetricsProviderDesktop(PrefService* local_state)
 #if SHOULD_COLLECT_CPU_FREQUENCY_METRICS()
   ScheduleCpuFrequencyTask();
 #endif  // SHOULD_COLLECT_CPU_FREQUENCY_METRICS()
-}
-
-void MetricsProviderDesktop::OnBatterySaverActiveChanged(bool is_active) {
-  battery_saver_enabled_ = is_active;
-  battery_saver_mode_tracker_->ModeChanged(battery_saver_enabled_);
-  OnTuningModesChanged();
 }
 
 void MetricsProviderDesktop::OnMemorySaverPrefChanged() {

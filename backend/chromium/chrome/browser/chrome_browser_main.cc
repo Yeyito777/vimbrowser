@@ -150,7 +150,6 @@
 #include "chrome/browser/headless/chrome_browser_main_extra_parts_headless.h"
 #include "chrome/browser/lifetime/smart_restart_metrics_observer.h"
 #include "chrome/browser/profiles/delete_profile_helper.h"
-#include "chrome/browser/resource_coordinator/tab_manager.h"
 #include "chrome/browser/resources_integrity.h"
 #include "chrome/browser/ui/uma_browsing_activity_observer.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
@@ -1355,10 +1354,6 @@ void ChromeBrowserMainParts::PreBrowserStart() {
   for (auto& chrome_extra_part : chrome_extra_parts_) {
     chrome_extra_part->PreBrowserStart();
   }
-
-  // Start the tab manager here so that we give the most amount of time for the
-  // other services to start up before we start adjusting the oom priority.
-  g_browser_process->GetTabManager()->Start();
 
   if (base::FeatureList::IsEnabled(features::kReportPakFileIntegrity)) {
     CheckPakFileIntegrity();

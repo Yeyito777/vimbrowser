@@ -19,11 +19,6 @@
 #include "chrome/browser/extensions/browser_extension_window_controller.h"
 #include "chrome/browser/extensions/extension_tab_util.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/resource_coordinator/lifecycle_unit.h"
-#include "chrome/browser/resource_coordinator/lifecycle_unit_state.mojom-shared.h"
-#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
-#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_source.h"
-#include "chrome/browser/resource_coordinator/utils.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -53,8 +48,6 @@ namespace {
 
 constexpr char kGroupIdKey[] = "groupId";
 constexpr char kSplitIdKey[] = "splitViewId";
-constexpr char kFrozenKey[] = "frozen";
-constexpr char kDiscardedKey[] = "discarded";
 
 }  // namespace
 
@@ -78,9 +71,6 @@ TabsEventRouterPlatformDelegate::TabsEventRouterPlatformDelegate(
         OnBrowserCreated(browser);
         return true;  // Keep iterating.
       });
-
-  tab_source_scoped_observation_.Observe(
-      resource_coordinator::GetTabLifecycleUnitSource());
 }
 
 TabsEventRouterPlatformDelegate::~TabsEventRouterPlatformDelegate() = default;
@@ -200,37 +190,6 @@ void TabsEventRouterPlatformDelegate::TabGroupedStateChanged(
   changed_property_names.insert(kGroupIdKey);
   router_->DispatchTabUpdatedEvent(tab->GetContents(),
                                    std::move(changed_property_names));
-}
-
-void TabsEventRouterPlatformDelegate::OnLifecycleUnitStateChanged(
-    resource_coordinator::LifecycleUnit* lifecycle_unit,
-    ::mojom::LifecycleUnitState previous_state) {
-  const ::mojom::LifecycleUnitState new_state = lifecycle_unit->GetState();
-  auto previous_or_new_state_is = [&](::mojom::LifecycleUnitState state) {
-    return previous_state == state || new_state == state;
-  };
-
-  std::set<std::string> changed_property_names;
-
-  if (previous_or_new_state_is(::mojom::LifecycleUnitState::DISCARDED)) {
-    // If the "discarded" property changes, so does the "status" property:
-    // - a discarded tab has status "unloaded", and will transition to "loading"
-    //   on un-discarding; and,
-    // - a tab can only be discarded if its status is "complete" or "loading",
-    //   in which case it will transition to "unloaded".
-    changed_property_names.insert(kDiscardedKey);
-    changed_property_names.insert(tabs_constants::kStatusKey);
-  }
-
-  if (previous_or_new_state_is(::mojom::LifecycleUnitState::FROZEN)) {
-    changed_property_names.insert(kFrozenKey);
-  }
-
-  if (!changed_property_names.empty()) {
-    router_->DispatchTabUpdatedEvent(
-        lifecycle_unit->AsTabLifecycleUnitExternal()->GetWebContents(),
-        std::move(changed_property_names));
-  }
 }
 
 void TabsEventRouterPlatformDelegate::DispatchTabReplacedAt(

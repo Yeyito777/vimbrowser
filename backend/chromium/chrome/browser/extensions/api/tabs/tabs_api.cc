@@ -24,8 +24,6 @@
 #include "chrome/browser/extensions/window_controller.h"
 #include "chrome/browser/extensions/window_controller_list.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/resource_coordinator/lifecycle_unit_state.mojom-forward.h"
-#include "chrome/browser/resource_coordinator/utils.h"
 #include "chrome/browser/tab_list/tab_list_interface.h"
 #include "chrome/browser/ui/browser_navigator.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
@@ -61,8 +59,6 @@
 #include "ui/display/screen.h"
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
-#include "chrome/browser/resource_coordinator/tab_manager.h"
 #endif
 
 #include "base/strings/stringprintf.h"
@@ -1649,28 +1645,13 @@ bool TabsQueryFunction::MatchesTab(::tabs::TabInterface* candidate_tab,
     return false;
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  auto* tab_lifecycle_unit_external =
-      resource_coordinator::TabLifecycleUnitExternal::FromWebContents(
-          web_contents);
-
-  if (!MatchesBool(query_info_.frozen,
-                   tab_lifecycle_unit_external->GetTabState() ==
-                       ::mojom::LifecycleUnitState::FROZEN)) {
+  // vimbrowser: tab lifecycle units are removed: no tab is frozen or
+  // discarded, and every tab reports as auto-discardable.
+  if (!MatchesBool(query_info_.frozen, false) ||
+      !MatchesBool(query_info_.discarded, web_contents->WasDiscarded()) ||
+      !MatchesBool(query_info_.auto_discardable, true)) {
     return false;
   }
-
-  if (!MatchesBool(query_info_.discarded,
-                   tab_lifecycle_unit_external->GetTabState() ==
-                       ::mojom::LifecycleUnitState::DISCARDED)) {
-    return false;
-  }
-
-  if (!MatchesBool(query_info_.auto_discardable,
-                   tab_lifecycle_unit_external->IsAutoDiscardable())) {
-    return false;
-  }
-#endif
 
   if (!MatchesBool(query_info_.muted, web_contents->IsAudioMuted())) {
     return false;
@@ -2169,13 +2150,8 @@ ExtensionFunction::ResponseAction TabsUpdateFunction::Run() {
     }
   }
 
-  // TODO(https://crbug.com/447211263): Support on desktop android.
-  if (params->update_properties.auto_discardable) {
-    bool state = *params->update_properties.auto_discardable;
-    resource_coordinator::TabLifecycleUnitExternal::FromWebContents(
-        original_contents)
-        ->SetAutoDiscardable(state);
-  }
+  // vimbrowser: `autoDiscardable` is accepted and ignored (tab discarding is
+  // removed).
 
   if (target_tab && params->update_properties.pinned) {
     bool pinned = *params->update_properties.pinned;
@@ -3473,10 +3449,9 @@ ExtensionFunction::ResponseAction TabsDiscardFunction::Run() {
     CHECK(tab_list);
 
     contents = tab_list->DiscardTab(tab_list->GetTab(tab_index)->GetHandle());
-  } else {
-    contents = resource_coordinator::DiscardLeastImportantTab(
-        ::mojom::LifecycleUnitDiscardReason::EXTERNAL);
   }
+  // vimbrowser: with no `tab_id` there is no least important tab to discard
+  // (tab discarding is removed); `contents` stays null and this fails.
 
   if (!contents) {
     // Return appropriate error message otherwise.

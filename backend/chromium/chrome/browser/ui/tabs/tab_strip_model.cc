@@ -44,7 +44,6 @@
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/reading_list/reading_list_model_factory.h"
-#include "chrome/browser/resource_coordinator/tab_helper.h"
 #include "chrome/browser/ui/bookmarks/bookmark_utils.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_command_controller.h"
@@ -3870,10 +3869,10 @@ TabStripSelectionChange TabStripModel::SetSelection(
         const auto old_split_id =
             selection.old_tab ? selection.old_tab->GetSplit() : std::nullopt;
         if (!new_split_id || !old_split_id || new_split_id != old_split_id) {
+          // vimbrowser: the tab load tracker is removed; a tab that is not
+          // loading counts as loaded.
           selection.new_contents->SetTabSwitchStartTime(
-              base::TimeTicks::Now(),
-              resource_coordinator::ResourceCoordinatorTabHelper::IsLoaded(
-                  selection.new_contents));
+              base::TimeTicks::Now(), !selection.new_contents->IsLoading());
         }
       }
 

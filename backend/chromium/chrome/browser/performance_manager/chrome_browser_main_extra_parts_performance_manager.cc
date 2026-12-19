@@ -25,14 +25,11 @@
 #include "chrome/browser/performance_manager/policies/background_tab_loading_policy.h"
 #include "chrome/browser/performance_manager/policies/best_effort_task_inhibiting_policy.h"
 #include "chrome/browser/performance_manager/policies/frame_throttling_policy.h"
-#include "chrome/browser/performance_manager/policies/freezing_opt_out_checker.h"
 #include "chrome/browser/performance_manager/policies/keep_alive_dse_policy.h"
-#include "chrome/browser/performance_manager/policies/page_discarding_helper.h"
 #include "chrome/browser/performance_manager/policies/policy_features.h"
 #include "chrome/browser/performance_manager/policies/termination_target_policy.h"
 #include "chrome/browser/performance_manager/policies/transient_keep_alive_policy.h"
 #include "chrome/browser/performance_manager/policies/working_set_trimmer_policy.h"
-#include "chrome/browser/performance_manager/user_tuning/profile_discard_opt_out_list_helper.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/sessions/session_restore.h"
 #include "chrome/common/chrome_features.h"
@@ -51,7 +48,6 @@
 #include "components/performance_manager/public/features.h"
 #include "components/performance_manager/public/graph/graph.h"
 #include "components/performance_manager/public/metrics/page_resource_monitor.h"
-#include "components/performance_manager/public/user_tuning/tab_revisit_tracker.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -64,12 +60,6 @@
 #include "chrome/browser/performance_manager/extension_watcher.h"
 #endif
 
-#include "chrome/browser/performance_manager/policies/memory_saver_mode_policy.h"
-#include "chrome/browser/performance_manager/policies/urgent_page_discarding_policy.h"
-#include "chrome/browser/performance_manager/public/user_tuning/battery_saver_mode_manager.h"
-#include "chrome/browser/performance_manager/public/user_tuning/performance_detection_manager.h"
-#include "chrome/browser/performance_manager/public/user_tuning/user_performance_tuning_manager.h"
-#include "chrome/browser/performance_manager/user_tuning/user_performance_tuning_notifier.h"
 #include "chrome/browser/tab_contents/form_interaction_tab_helper.h"
 #include "components/performance_manager/freezing/freezer.h"
 #include "components/performance_manager/freezing/freezing_policy.h"
@@ -80,12 +70,8 @@ namespace {
 
 ChromeBrowserMainExtraPartsPerformanceManager* g_instance = nullptr;
 
-// Glue between the `PageDiscardingHelper` which is in
-// //chrome/browser/performance_manager/ and the `FreezingPolicy` which is in
-// `//components/performance_manager/`.
-//
-// TODO(crbug.com/347770670): This can be removed when discarding has fully
-// transitioned from a //chrome concept to a //content concept.
+// vimbrowser: tab discarding is removed, so frozen pages whose memory keeps
+// growing are left alone.
 class FreezingDiscarder : public performance_manager::freezing::Discarder {
  public:
   FreezingDiscarder() = default;
@@ -94,15 +80,7 @@ class FreezingDiscarder : public performance_manager::freezing::Discarder {
   // performance_manager::freezing::Discarder:
   void DiscardPages(
       performance_manager::Graph* graph,
-      std::vector<const performance_manager::PageNode*> page_nodes) override {
-    auto* const helper =
-        performance_manager::policies::PageDiscardingHelper::GetFromGraph(
-            graph);
-    CHECK(helper);
-    helper->ImmediatelyDiscardMultiplePages(
-        page_nodes,
-        ::mojom::LifecycleUnitDiscardReason::FROZEN_WITH_GROWING_MEMORY);
-  }
+      std::vector<const performance_manager::PageNode*> page_nodes) override {}
 };
 
 
@@ -138,8 +116,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::CreatePoliciesAndDecorators(
       std::make_unique<performance_manager::ProcessMetricsDecorator>());
   graph->PassToGraph(
       std::make_unique<performance_manager::PageLiveStateDecorator>());
-  graph->PassToGraph(
-      std::make_unique<performance_manager::TabRevisitTracker>());
 
   if (performance_manager::policies::WorkingSetTrimmerPolicy::
           PlatformSupportsWorkingSetTrim()) {
@@ -147,33 +123,12 @@ void ChromeBrowserMainExtraPartsPerformanceManager::CreatePoliciesAndDecorators(
                            CreatePolicyForPlatform());
   }
 
-
-  using performance_manager::policies::DiscardEligibilityPolicy;
-  auto discard_eligibility_policy =
-      std::make_unique<DiscardEligibilityPolicy>();
-  auto weak_discard_eligibility_policy =
-      discard_eligibility_policy->GetWeakPtr();
-  graph->PassToGraph(std::move(discard_eligibility_policy));
-
-
-  const bool need_page_discarding_helper = true;
-  if (need_page_discarding_helper) {
-    graph->PassToGraph(std::make_unique<
-                       performance_manager::policies::PageDiscardingHelper>());
-  }
-
-  using performance_manager::policies::FreezingOptOutChecker;
+  // vimbrowser: no discard eligibility policy or page discarding helper (tab
+  // discarding is removed).
 
   graph->PassToGraph(FormInteractionTabHelper::CreateGraphObserver());
 
-#if URGENT_DISCARDING_FROM_PERFORMANCE_MANAGER()
-  if (!base::FeatureList::IsEnabled(
-          performance_manager::features::kDisableTabDiscarding)) {
-    graph->PassToGraph(
-        std::make_unique<
-            performance_manager::policies::UrgentPageDiscardingPolicy>());
-  }
-#endif  // URGENT_DISCARDING_FROM_PERFORMANCE_MANAGER()
+  // vimbrowser: no urgent page discarding (tab discarding is removed).
 
   graph->PassToGraph(std::make_unique<
                      performance_manager::policies::BackgroundTabLoadingPolicy>(
@@ -186,18 +141,9 @@ void ChromeBrowserMainExtraPartsPerformanceManager::CreatePoliciesAndDecorators(
   // The freezing policy isn't enabled on Android yet as it doesn't play well
   // with the freezing logic already in place in renderers. This logic should be
   // moved to PerformanceManager, this is tracked in https://crbug.com/1156803.
-  std::unique_ptr<FreezingOptOutChecker> freezing_opt_out_checker;
-  if (base::FeatureList::IsEnabled(
-          performance_manager::features::kFreezingFollowsDiscardOptOut)) {
-    freezing_opt_out_checker = std::make_unique<FreezingOptOutChecker>(
-        weak_discard_eligibility_policy);
-  }
+  // vimbrowser: no discard opt-out checker (tab discarding is removed).
   graph->PassToGraph(std::make_unique<performance_manager::FreezingPolicy>(
-      std::make_unique<FreezingDiscarder>(),
-      std::move(freezing_opt_out_checker)));
-
-  graph->PassToGraph(
-      std::make_unique<performance_manager::policies::MemorySaverModePolicy>());
+      std::make_unique<FreezingDiscarder>(), /*opt_out_checker=*/nullptr));
 
   if (base::FeatureList::IsEnabled(performance_manager::features::
                                        kEnableBestEffortTaskInhibitingPolicy)) {
@@ -265,36 +211,8 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostCreateThreads() {
 
   g_browser_process->profile_manager()->AddObserver(this);
 
-  profile_discard_opt_out_list_helper_ = std::make_unique<
-      performance_manager::user_tuning::ProfileDiscardOptOutListHelper>();
-  // Create the UserPerformanceTuningManager and BatterySaverMode here so that
-  // early UI code can register observers, but only start them in
-  // PreMainMessageLoopRun because they require other systems like the
-  // HostFrameSinkManager to exist.
-  base::ByteSize system_memory = base::SysInfo::AmountOfTotalPhysicalMemory();
-  user_performance_tuning_manager_ = base::WrapUnique(
-      new performance_manager::user_tuning::UserPerformanceTuningManager(
-          g_browser_process->local_state(),
-          std::make_unique<
-              performance_manager::user_tuning::UserPerformanceTuningNotifier>(
-              base::WrapUnique(new performance_manager::user_tuning::
-                                   UserPerformanceTuningManager::
-                                       UserPerformanceTuningReceiverImpl),
-              /*resident_set_threshold=*/system_memory *
-                  performance_manager::user_tuning::
-                      UserPerformanceTuningNotifier::
-                          kMemoryPercentThresholdForPromo /
-                  100,
-              /*tab_count_threshold=*/
-              performance_manager::user_tuning::UserPerformanceTuningNotifier::
-                  kTabCountThresholdForPromo)));
-  battery_saver_mode_manager_ = base::WrapUnique(
-      new performance_manager::user_tuning::BatterySaverModeManager(
-          g_browser_process->local_state()));
-
-  performance_detection_manager_ = base::WrapUnique(
-      new performance_manager::user_tuning::PerformanceDetectionManager());
-
+  // vimbrowser: no Memory Saver, Battery Saver or performance detection
+  // (performance controls are removed).
   page_load_metrics_observer_ =
       std::make_unique<performance_manager::PageLoadMetricsObserver>();
   page_live_state_data_helper_ =
@@ -333,14 +251,8 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostBrowserStart() {
 }
 
 void ChromeBrowserMainExtraPartsPerformanceManager::PreMainMessageLoopRun() {
-  // This object requires the host frame sink manager to exist, which is
-  // created after all the extra parts have run their PostCreateThreads.
-  battery_saver_mode_manager_->Start();
-  user_performance_tuning_manager_->Start();
-
-  // This object is created by the metrics service before threads, but it
-  // needs the UserPerformanceTuningManager to exist. At this point it's
-  // instantiated, but still needs to be initialized.
+  // This object is created by the metrics service before threads, but is
+  // initialized here.
   performance_manager::MetricsProviderDesktop::GetInstance()->Initialize();
 }
 
@@ -360,10 +272,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostMainMessageLoopRun() {
   page_live_state_data_helper_.reset();
   page_load_metrics_observer_.reset();
 
-  battery_saver_mode_manager_.reset();
-  user_performance_tuning_manager_.reset();
-  performance_detection_manager_.reset();
-  profile_discard_opt_out_list_helper_.reset();
 
   if (battery_state_sampler_)
     battery_state_sampler_->Shutdown();
@@ -378,8 +286,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::OnProfileAdded(
   profile_observations_.AddObservation(profile);
   performance_manager::PerformanceManagerRegistry::GetInstance()
       ->NotifyBrowserContextAdded(profile);
-
-  profile_discard_opt_out_list_helper_->OnProfileAdded(profile);
 }
 
 void ChromeBrowserMainExtraPartsPerformanceManager::
@@ -392,6 +298,4 @@ void ChromeBrowserMainExtraPartsPerformanceManager::OnProfileWillBeDestroyed(
   profile_observations_.RemoveObservation(profile);
   performance_manager::PerformanceManagerRegistry::GetInstance()
       ->NotifyBrowserContextRemoved(profile);
-
-  profile_discard_opt_out_list_helper_->OnProfileWillBeRemoved(profile);
 }

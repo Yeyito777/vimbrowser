@@ -15,11 +15,8 @@ source_set("resource_coordinator") {
   sources = []
   public_deps = []
 
-  sources += [
-    "lifecycle_unit.h",
-    "tab_lifecycle_unit_external.h",
-    "tab_load_tracker.h",
-  ]
+  # vimbrowser: tab lifecycle units, the tab manager and the tab load tracker
+  # are removed; only the lifecycle state mojom is left.
   public_deps += [
     ":mojo_bindings",
     ":mojo_bindings__generator",

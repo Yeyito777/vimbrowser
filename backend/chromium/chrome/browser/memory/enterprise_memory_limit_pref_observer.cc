@@ -6,11 +6,8 @@
 
 #include "base/functional/bind.h"
 #include "build/build_config.h"
-#include "chrome/browser/resource_coordinator/utils.h"
 #include "chrome/common/pref_names.h"
 #include "components/memory_pressure/multi_source_memory_pressure_monitor.h"
-
-#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_source.h"
 
 namespace memory {
 
@@ -37,8 +34,6 @@ EnterpriseMemoryLimitPrefObserver::EnterpriseMemoryLimitPrefObserver(
 EnterpriseMemoryLimitPrefObserver::~EnterpriseMemoryLimitPrefObserver() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (evaluator_->IsRunning()) {
-    resource_coordinator::GetTabLifecycleUnitSource()
-        ->SetMemoryLimitEnterprisePolicyFlag(false);
     evaluator_->Stop();
   }
 }
@@ -71,9 +66,6 @@ void EnterpriseMemoryLimitPrefObserver::GetPref() {
   } else if (evaluator_->IsRunning()) {
     evaluator_->Stop();
   }
-
-  resource_coordinator::GetTabLifecycleUnitSource()
-      ->SetMemoryLimitEnterprisePolicyFlag(pref->IsManaged());
 }
 
 }  // namespace memory

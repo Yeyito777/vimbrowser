@@ -6,7 +6,6 @@
 
 #include "build/build_config.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
-#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
 #include "chrome/browser/ui/sad_tab.h"
 #include "components/performance_manager/public/mojom/lifecycle.mojom.h"
 #include "content/common/content_navigation_policy.h"
@@ -77,25 +76,8 @@ void SadTabHelper::PrimaryMainFrameRenderProcessGone(
     return;
   }
 
-  if (status == base::TERMINATION_STATUS_EVICTED_FOR_MEMORY) {
-    // If the renderer was terminated to prevent an browser OOM crash, discard
-    // the tab instead of showing a sad tab, unless the tab is visible. The tab
-    // will then be reloaded upon reactivation, which is the same user
-    // experience as if the tab had been proactively discarded in response to
-    // memory pressure. The discard is performed here because the termination
-    // point (in PartitionAlloc) cannot allocate memory to perform the discard
-    // itself.
-    if (web_contents()->GetVisibility() != content::Visibility::VISIBLE) {
-      auto* tab_lifecycle_unit_external =
-          resource_coordinator::TabLifecycleUnitExternal::FromWebContents(
-              web_contents());
-      CHECK(tab_lifecycle_unit_external);
-      if (tab_lifecycle_unit_external->DiscardTab(
-              ::mojom::LifecycleUnitDiscardReason::URGENT)) {
-        return;
-      }
-    }
-  }
+  // vimbrowser: tab discarding is removed, so a renderer evicted for memory
+  // shows the sad tab like any other renderer kill.
 
   if (sad_tab_) {
     return;

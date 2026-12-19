@@ -10,7 +10,6 @@
 #include "chrome/browser/favicon/favicon_utils.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
-#include "chrome/browser/resource_coordinator/tab_manager.h"
 #include "chrome/browser/tab_group_sync/tab_group_sync_tab_state.h"
 #include "chrome/browser/tab_group_sync/tab_group_sync_utils.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
@@ -199,8 +198,8 @@ void SavedTabGroupWebContentsListener::NavigateToUrlInternal(const GURL& url) {
             local_tab_->GetBrowserWindowInterface()->GetProfile(),
             ServiceAccessType::EXPLICIT_ACCESS);
 
-    g_browser_process->GetTabManager()->DiscardTabByExtension(
-        local_tab_->GetContents());
+    // vimbrowser: tab discarding is removed; the tab keeps its old page until
+    // the deferred navigation runs.
     deferred_tab_state_.emplace(local_tab_, url, saved_tab->title(),
                                 favicon_service);
   }

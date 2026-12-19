@@ -22,7 +22,6 @@
 #include "components/metrics/daily_event.h"
 #include "content/public/browser/web_contents_observer.h"
 
-#include "chrome/browser/resource_coordinator/lifecycle_unit_observer.h"
 
 class PrefRegistrySimple;
 class PrefService;
@@ -44,9 +43,7 @@ FORWARD_DECLARE_TEST(TabStatsTrackerBrowserTest,
 // method, e.g.:
 //     TabStatsTracker::SetInstance(
 //         std::make_unique<TabStatsTracker>(g_browser_process->local_state()));
-class TabStatsTracker :
-    public resource_coordinator::LifecycleUnitObserver,
-    public base::PowerSuspendObserver {
+class TabStatsTracker : public base::PowerSuspendObserver {
  public:
   // Abstraction of a Browser + TabStripModel (on desktop) or a TabModel (on
   // Android).
@@ -256,11 +253,6 @@ class TabStatsTracker :
 
   // base::PowerSuspendObserver:
   void OnResume() override;
-
-  // resource_coordinator::LifecycleUnitObserver:
-  void OnLifecycleUnitStateChanged(
-      resource_coordinator::LifecycleUnit* lifecycle_unit,
-      ::mojom::LifecycleUnitState previous_state) override;
 
   // Functions to call when a tab strip (or the Android equivalent) is added,
   // removed or modified.
