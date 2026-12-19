@@ -50,7 +50,6 @@ class ExtensionsToolbarDesktop;
 class HomeButton;
 class IntentChipButton;
 class ExtensionsToolbarCoordinator;
-class MediaToolbarButtonView;
 class ReloadButton;
 class WebUIToolbarWebView;
 class PinnedToolbarActionsContainer;
@@ -182,7 +181,6 @@ class ToolbarView : public views::AccessiblePaneView,
   PinnedToolbarActionsContainer* pinned_toolbar_actions_container() const {
     return pinned_toolbar_actions_container_;
   }
-  MediaToolbarButtonView* media_button() const { return media_button_; }
   BrowserAppMenuButton* app_menu_button() const { return app_menu_button_; }
   HomeButton* home_button() const { return home_; }
   PinnedActionToolbarButton* tab_search_button() const {
@@ -384,7 +382,6 @@ class ToolbarView : public views::AccessiblePaneView,
   raw_ptr<PinnedToolbarActionsContainer> pinned_toolbar_actions_container_ =
       nullptr;
   raw_ptr<AvatarToolbarButton> avatar_ = nullptr;
-  raw_ptr<MediaToolbarButtonView> media_button_ = nullptr;
   raw_ptr<BrowserAppMenuButton> app_menu_button_ = nullptr;
   raw_ptr<views::View> new_tab_button_ = nullptr;
   raw_ptr<PinnedActionToolbarButton> tab_search_button_ = nullptr;

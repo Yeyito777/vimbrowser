@@ -1124,9 +1124,6 @@ bool BrowserCommandController::ExecuteCommandWithDisposition(
     case IDC_SHOW_BETA_FORUM:
       ShowBetaForum(browser_);
       break;
-    case IDC_ROUTE_MEDIA:
-      RouteMediaInvokedFromAppMenu(browser_);
-      break;
     case IDC_WINDOW_MUTE_SITE:
       MuteSite(browser_);
       break;

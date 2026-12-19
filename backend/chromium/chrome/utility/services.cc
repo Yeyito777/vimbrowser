@@ -43,7 +43,6 @@
 
 #include "chrome/common/importer/profile_import.mojom.h"
 #include "chrome/utility/importer/profile_import_impl.h"
-#include "components/mirroring/service/mirroring_service.h"
 #include "components/private_ai/oak_session_service/oak_session_service.h"  // nogncheck
 #include "services/proxy_resolver/proxy_resolver_factory_impl.h"  // nogncheck
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
@@ -167,12 +166,6 @@ auto RunProfileImporter(
   return std::make_unique<ProfileImportImpl>(std::move(receiver));
 }
 
-auto RunMirroringService(
-    mojo::PendingReceiver<mirroring::mojom::MirroringService> receiver) {
-  return std::make_unique<mirroring::MirroringService>(
-      std::move(receiver), content::UtilityThread::Get()->GetIOTaskRunner());
-}
-
 
 auto RunPassageEmbeddingsService(
     mojo::PendingReceiver<passage_embeddings::mojom::PassageEmbeddingsService>
@@ -283,7 +276,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
 
   services.Add(RunOakSessionService);
   services.Add(RunProfileImporter);
-  services.Add(RunMirroringService);
   services.Add(RunScreenAIServiceFactory);
 
 #if BUILDFLAG(ENABLE_BROWSER_SPEECH_SERVICE)

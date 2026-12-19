@@ -518,11 +518,17 @@ void CefRequestContextImpl::ResolveHost(
                                    this, origin, callback));
 }
 
+// vimbrowser: the Media Router (Cast/DIAL) is not built, so there is no
+// CefMediaRouter. Callers get nullptr and |callback| never runs.
 CefRefPtr<CefMediaRouter> CefRequestContextImpl::GetMediaRouter(
     CefRefPtr<CefCompletionCallback> callback) {
-  CefRefPtr<CefMediaRouterImpl> media_router = new CefMediaRouterImpl();
-  InitializeMediaRouterInternal(media_router, callback);
-  return media_router.get();
+  return nullptr;
+}
+
+// static
+CefRefPtr<CefMediaRouter> CefMediaRouter::GetGlobalMediaRouter(
+    CefRefPtr<CefCompletionCallback> callback) {
+  return nullptr;
 }
 
 CefRefPtr<CefValue> CefRequestContextImpl::GetWebsiteSetting(
@@ -1076,20 +1082,6 @@ void CefRequestContextImpl::InitializeCookieManagerInternal(
                                                      callback);
                         },
                         cookie_manager, callback));
-}
-
-void CefRequestContextImpl::InitializeMediaRouterInternal(
-    CefRefPtr<CefMediaRouterImpl> media_router,
-    CefRefPtr<CefCompletionCallback> callback) {
-  GetBrowserContext(content::GetUIThreadTaskRunner({}),
-                    base::BindOnce(
-                        [](CefRefPtr<CefMediaRouterImpl> media_router,
-                           CefRefPtr<CefCompletionCallback> callback,
-                           CefBrowserContext::Getter browser_context_getter) {
-                          media_router->Initialize(browser_context_getter,
-                                                   callback);
-                        },
-                        media_router, callback));
 }
 
 CefBrowserContext* CefRequestContextImpl::browser_context() const {

@@ -250,10 +250,6 @@ void BasicPrint(Browser* browser);
 bool CanBasicPrint(Browser* browser);
 #endif  // ENABLE_PRINTING
 bool CanRouteMedia(BrowserWindowInterface* bwi);
-// NOTE: For metrics collection purposes, this method is assumed to be invoked
-// from the app menu. That will need to be changed if this is to be invoked from
-// elsewhere.
-void RouteMediaInvokedFromAppMenu(Browser* browser);
 void Find(Browser* browser);
 void FindNext(Browser* browser);
 void FindPrevious(Browser* browser);

@@ -15,7 +15,6 @@
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "cef/libcef/browser/context.h"
-#include "cef/libcef/browser/media_router/media_router_manager.h"
 #include "cef/libcef/browser/request_context_impl.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/cef_switches.h"
@@ -223,9 +222,6 @@ void CefBrowserContext::Shutdown() {
   // Unregister the context first to avoid re-entrancy during shutdown.
   g_manager.Get().RemoveImpl(this, cache_path_);
 
-  // Destroy objects that may hold references to the MediaRouter.
-  media_router_manager_.reset();
-
   // Invalidate any Getter references to this object.
   weak_ptr_factory_.InvalidateWeakPtrs();
 }
@@ -370,15 +366,6 @@ network::mojom::NetworkContext* CefBrowserContext::GetNetworkContext() {
   CEF_REQUIRE_UIT();
   auto browser_context = AsBrowserContext();
   return browser_context->GetDefaultStoragePartition()->GetNetworkContext();
-}
-
-CefMediaRouterManager* CefBrowserContext::GetMediaRouterManager() {
-  CEF_REQUIRE_UIT();
-  if (!media_router_manager_) {
-    media_router_manager_ =
-        std::make_unique<CefMediaRouterManager>(AsBrowserContext());
-  }
-  return media_router_manager_.get();
 }
 
 CefRefPtr<CefRequestContextImpl> CefBrowserContext::GetAnyRequestContext(

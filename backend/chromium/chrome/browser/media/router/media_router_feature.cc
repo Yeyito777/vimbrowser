@@ -57,12 +57,6 @@ BASE_FEATURE(kFallbackToAudioTabMirroring,
 
 
 namespace {
-const PrefService::Preference* GetMediaRouterPref(
-    content::BrowserContext* context) {
-  return user_prefs::UserPrefs::Get(context)->FindPreference(
-      ::prefs::kEnableMediaRouter);
-}
-
 base::flat_map<content::BrowserContext*, bool>& GetStoredPrefValues() {
   static base::NoDestructor<base::flat_map<content::BrowserContext*, bool>>
       stored_pref_values;
@@ -80,30 +74,10 @@ void ClearMediaRouterStoredPrefsForTesting() {
   GetStoredPrefValues().clear();
 }
 
+// vimbrowser: the Media Router (Cast, DIAL, mirroring, Presentation API
+// receivers) is not built. Prefs stay registered for existing profiles.
 bool MediaRouterEnabled(content::BrowserContext* context) {
-  if (!base::FeatureList::IsEnabled(kMediaRouter)) {
-    return false;
-  }
-
-  // If the Media Router was already enabled or disabled for |context|, then it
-  // must remain so.  The Media Router does not support dynamic
-  // enabling/disabling.
-  base::flat_map<content::BrowserContext*, bool>& pref_values =
-      GetStoredPrefValues();
-  auto const it = pref_values.find(context);
-  if (it != pref_values.end()) {
-    return it->second;
-  }
-
-  // Check the enterprise policy.
-  const PrefService::Preference* pref = GetMediaRouterPref(context);
-  if (pref->IsManaged() && !pref->IsDefaultValue()) {
-    CHECK(pref->GetValue()->is_bool());
-    bool allowed = pref->GetValue()->GetBool();
-    pref_values.insert(std::make_pair(context, allowed));
-    return allowed;
-  }
-  return true;
+  return false;
 }
 
 void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {

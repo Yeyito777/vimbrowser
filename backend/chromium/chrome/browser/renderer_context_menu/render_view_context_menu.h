@@ -287,7 +287,6 @@ class RenderViewContextMenu
   void AppendCopyItem();
   void AppendLinkToTextItems();
   void AppendPrintItem();
-  void AppendMediaRouterItem();
   void AppendReadAnythingItem();
   void AppendGlicItems();
   void AppendRotationItems();
@@ -342,7 +341,6 @@ class RenderViewContextMenu
   bool IsPasteAndMatchStyleEnabled() const;
   bool IsPrintPreviewEnabled() const;
   bool IsQRCodeGeneratorEnabled() const;
-  bool IsRouteMediaEnabled() const;
   bool IsOpenLinkAllowedByDlp(const GURL& link_url) const;
   bool IsRegionSearchEnabled() const;
   bool IsAddANoteEnabled() const;
@@ -379,7 +377,6 @@ class RenderViewContextMenu
   void ExecReloadPackagedApp();
   void ExecRestartPackagedApp();
   void ExecPrint();
-  void ExecRouteMedia();
   void ExecLanguageSettings(int event_flags);
   void ExecProtocolHandlerSettings(int event_flags);
   void ExecPictureInPicture();

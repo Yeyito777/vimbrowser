@@ -32,7 +32,6 @@
 #include "chrome/browser/glic/public/glic_keyed_service.h"
 #include "chrome/browser/glic/public/glic_keyed_service_factory.h"
 #include "chrome/browser/lens/region_search/lens_region_search_controller.h"
-#include "chrome/browser/media/router/media_router_feature.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/session_service_factory.h"
 #include "chrome/browser/skills/skills_ui_window_controller.h"
@@ -109,7 +108,6 @@
 #include "chrome/browser/ui/views/location_bar/cookie_controls/cookie_controls_bubble_coordinator.h"
 #include "chrome/browser/ui/views/location_bar/location_bar_view.h"
 #include "chrome/browser/ui/views/location_bar/zoom_bubble_coordinator.h"
-#include "chrome/browser/ui/views/media_router/cast_browser_controller.h"
 #include "chrome/browser/ui/views/new_tab_footer/footer_controller.h"
 #include "chrome/browser/ui/views/omnibox/omnibox_popup_closer.h"
 #include "chrome/browser/ui/views/profiles/profile_customization_bubble_sync_controller.h"
@@ -722,11 +720,7 @@ void BrowserWindowFeatures::InitPostBrowserViewConstruction(
         std::make_unique<MemorySaverOptInIPHController>(
             browser_view->browser());
 
-    if (media_router::MediaRouterEnabled(browser_view->browser()->profile())) {
-      cast_browser_controller_ =
-          std::make_unique<media_router::CastBrowserController>(
-              browser_view->browser());
-    }
+    // vimbrowser: no Cast toolbar controller (the Media Router is not built).
 
 
     if (features::HasTabSearchToolbarButton() ||

@@ -71,8 +71,6 @@
 #include "chrome/browser/ui/views/frame/custom_corners_background.h"
 #include "chrome/browser/ui/views/frame/top_container_view.h"
 #include "chrome/browser/ui/views/glic/glic_button_interface.h"
-#include "chrome/browser/ui/views/global_media_controls/media_toolbar_button_contextual_menu.h"
-#include "chrome/browser/ui/views/global_media_controls/media_toolbar_button_view.h"
 #include "chrome/browser/ui/views/location_bar/intent_chip_button.h"
 #include "chrome/browser/ui/views/location_bar/star_view.h"
 #include "chrome/browser/ui/views/location_bar/webui_location_bar.h"
@@ -473,14 +471,7 @@ void ToolbarView::Init() {
     toolbar_divider = std::make_unique<ToolbarDivider>();
   }
 
-  std::unique_ptr<MediaToolbarButtonView> media_button;
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  if (BUTTON_VISIBLE(kMedia)) {
-    media_button = std::make_unique<MediaToolbarButtonView>(
-        browser_view_,
-        std::make_unique<MediaToolbarButtonContextualMenu>(browser_));
-  }
-#endif
+  // vimbrowser: no global media controls toolbar button.
 
   // Always add children in order from left to right, for accessibility.
   if (!features::IsWebUIBackForwardButtonEnabled()) {
@@ -599,10 +590,6 @@ void ToolbarView::Init() {
 
   performance_intervention_button_ = AddChildView(
       std::make_unique<PerformanceInterventionButton>(browser_view_));
-
-  if (media_button) {
-    media_button_ = AddChildView(std::move(media_button));
-  }
 
   avatar_ = AddChildView(std::make_unique<AvatarToolbarButton>(browser_view_));
   bool show_avatar_toolbar_button = true;

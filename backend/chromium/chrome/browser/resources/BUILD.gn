@@ -36,7 +36,6 @@ group("resources") {
     ":app_icon_resources",
     ":dev_ui_paks",
     "about_sys:resources",
-    "access_code_cast:resources",
     "actor_overlay:resources",
     "app_service_internals:resources",
     "autofill_ml_internals:resources",
@@ -88,10 +87,6 @@ group("resources") {
     "whats_new:resources",
     "//components/browser_apis/tab_strip/resources",
   ]
-  if (is_chrome_branded) {
-    public_deps += [ "media_router/cast_feedback:resources" ]
-  }
-
   if (enable_extensions) {
     public_deps += [
       "accessibility:reading_mode_gdocs_extension_resources",
@@ -284,7 +279,6 @@ group("dev_ui_resources") {
   public_deps += [
     "color_pipeline_internals:resources",
     "infobar_internals:resources",
-    "media_router/internals:resources",
     "user_education_internals:resources",
     "webui_js_error:resources",
   ]
@@ -350,7 +344,6 @@ repack("dev_ui_paks") {
   sources += [
     "$root_gen_dir/chrome/color_pipeline_internals_resources.pak",
     "$root_gen_dir/chrome/infobar_internals_resources.pak",
-    "$root_gen_dir/chrome/media_router_internals_resources.pak",
     "$root_gen_dir/chrome/user_education_internals_resources.pak",
     "$root_gen_dir/chrome/webui_js_error_resources.pak",
   ]

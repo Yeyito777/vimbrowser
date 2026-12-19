@@ -81,7 +81,6 @@ class BrowserContext;
 struct GlobalRenderFrameHostId;
 }  // namespace content
 
-class CefMediaRouterManager;
 class CefRequestContextImpl;
 class Profile;
 
@@ -162,7 +161,6 @@ class CefBrowserContext {
 
   network::mojom::NetworkContext* GetNetworkContext();
 
-  CefMediaRouterManager* GetMediaRouterManager();
 
   // Returns any CefRequestContext associated with this object, or nullptr if
   // none exist. If |prefer_no_handler| is true this method will try to return a
@@ -213,7 +211,6 @@ class CefBrowserContext {
 
   scoped_refptr<CefIOThreadState> iothread_state_;
   CookieableSchemes cookieable_schemes_;
-  std::unique_ptr<CefMediaRouterManager> media_router_manager_;
 
   // CefRequestContextImpl objects referencing this object.
   std::set<raw_ptr<CefRequestContextImpl>> request_context_set_;

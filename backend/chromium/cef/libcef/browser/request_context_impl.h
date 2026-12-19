@@ -9,7 +9,6 @@
 #include "base/memory/raw_ptr.h"
 #include "cef/include/cef_request_context.h"
 #include "cef/libcef/browser/browser_context.h"
-#include "cef/libcef/browser/media_router/media_router_impl.h"
 #include "cef/libcef/browser/net_service/cookie_manager_impl.h"
 #include "cef/libcef/browser/thread_util.h"
 
@@ -227,8 +226,6 @@ class CefRequestContextImpl : public CefRequestContext {
   void InitializeCookieManagerInternal(
       CefRefPtr<CefCookieManagerImpl> cookie_manager,
       CefRefPtr<CefCompletionCallback> callback);
-  void InitializeMediaRouterInternal(CefRefPtr<CefMediaRouterImpl> media_router,
-                                     CefRefPtr<CefCompletionCallback> callback);
 
   CefBrowserContext* browser_context() const;
 

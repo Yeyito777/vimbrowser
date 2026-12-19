@@ -118,7 +118,6 @@
 #include "components/lens/lens_features.h"
 #include "components/manta/features.h"
 #include "components/metrics/private_metrics/private_metrics_features.h"
-#include "components/mirroring/service/mirroring_features.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "components/ntp_tiles/features.h"
 #include "components/offline_pages/core/offline_page_feature.h"
@@ -258,7 +257,6 @@
 #include "url/url_features.h"
 
 #include "chrome/browser/component_updater/iwa_key_distribution_component_installer.h"
-#include "chrome/browser/media/router/discovery/access_code/access_code_cast_sink_service.h"
 #include "chrome/browser/media/router/media_router_feature.h"
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/web_applications/preinstalled_app_install_features.h"
@@ -3593,93 +3591,7 @@ const FeatureEntry kFeatureEntries[] = {
      SINGLE_VALUE_TYPE_AND_VALUE(
          syncer::kSyncServiceURL,
          "https://chrome-sync.sandbox.google.com/chrome-sync/alpha")},
-    {"media-router-cast-allow-all-ips",
-     flag_descriptions::kMediaRouterCastAllowAllIPsName,
-     flag_descriptions::kMediaRouterCastAllowAllIPsDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(media_router::kCastAllowAllIPsFeature)},
-    {"allow-all-sites-to-initiate-mirroring",
-     flag_descriptions::kAllowAllSitesToInitiateMirroringName,
-     flag_descriptions::kAllowAllSitesToInitiateMirroringDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(media_router::kAllowAllSitesToInitiateMirroring)},
-    {"media-route-dial-provider",
-     flag_descriptions::kDialMediaRouteProviderName,
-     flag_descriptions::kDialMediaRouteProviderDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(media_router::kDialMediaRouteProvider)},
-    {"cast-message-logging", flag_descriptions::kCastMessageLoggingName,
-     flag_descriptions::kCastMessageLoggingDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(media_router::kCastMessageLogging)},
-
-    {"cast-streaming-exponential-video-bitrate-algorithm",
-     flag_descriptions::kCastStreamingExponentialVideoBitrateAlgorithmName,
-     flag_descriptions::
-         kCastStreamingExponentialVideoBitrateAlgorithmDescription,
-     kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         media::kCastStreamingExponentialVideoBitrateAlgorithm,
-         kCastStreamingExponentialVideoBitrateAlgorithmVariations,
-         "CastStreamingExponentialVideoBitrateAlgorithm")},
-
-    {"cast-streaming-hardware-h264",
-     flag_descriptions::kCastStreamingHardwareH264Name,
-     flag_descriptions::kCastStreamingHardwareH264Description, kOsDesktop,
-     ENABLE_DISABLE_VALUE_TYPE(
-         switches::kCastStreamingForceEnableHardwareH264,
-         switches::kCastStreamingForceDisableHardwareH264)},
-
-    {"cast-streaming-hardware-hevc",
-     flag_descriptions::kCastStreamingHardwareHevcName,
-     flag_descriptions::kCastStreamingHardwareHevcDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(media::kCastStreamingHardwareHevc)},
-
-    {"cast-streaming-hardware-vp8",
-     flag_descriptions::kCastStreamingHardwareVp8Name,
-     flag_descriptions::kCastStreamingHardwareVp8Description, kOsDesktop,
-     ENABLE_DISABLE_VALUE_TYPE(
-         switches::kCastStreamingForceEnableHardwareVp8,
-         switches::kCastStreamingForceDisableHardwareVp8)},
-
-    {"cast-streaming-hardware-vp9",
-     flag_descriptions::kCastStreamingHardwareVp9Name,
-     flag_descriptions::kCastStreamingHardwareVp9Description, kOsDesktop,
-     ENABLE_DISABLE_VALUE_TYPE(
-         switches::kCastStreamingForceEnableHardwareVp9,
-         switches::kCastStreamingForceDisableHardwareVp9)},
-
-    {"cast-streaming-media-video-encoder",
-     flag_descriptions::kCastStreamingMediaVideoEncoderName,
-     flag_descriptions::kCastStreamingMediaVideoEncoderDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(media::kCastStreamingMediaVideoEncoder)},
-
-    {"cast-streaming-performance-overlay",
-     flag_descriptions::kCastStreamingPerformanceOverlayName,
-     flag_descriptions::kCastStreamingPerformanceOverlayDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(media::kCastStreamingPerformanceOverlay)},
-
-    {"enable-cast-streaming-av1", flag_descriptions::kCastStreamingAv1Name,
-     flag_descriptions::kCastStreamingAv1Description, kOsDesktop,
-     FEATURE_VALUE_TYPE(media::kCastStreamingAv1)},
-
-#if BUILDFLAG(IS_MAC)
-    {"enable-cast-streaming-mac-hardware-h264",
-     flag_descriptions::kCastStreamingMacHardwareH264Name,
-     flag_descriptions::kCastStreamingMacHardwareH264Description, kOsMac,
-     FEATURE_VALUE_TYPE(media::kCastStreamingMacHardwareH264)},
-#endif
-
-
-    {"enable-cast-streaming-vp8", flag_descriptions::kCastStreamingVp8Name,
-     flag_descriptions::kCastStreamingVp8Description, kOsDesktop,
-     FEATURE_VALUE_TYPE(media::kCastStreamingVp8)},
-
-    {"enable-cast-streaming-vp9", flag_descriptions::kCastStreamingVp9Name,
-     flag_descriptions::kCastStreamingVp9Description, kOsDesktop,
-     FEATURE_VALUE_TYPE(media::kCastStreamingVp9)},
-
-    {"enable-cast-streaming-with-hidpi",
-     flag_descriptions::kCastEnableStreamingWithHiDPIName,
-     flag_descriptions::kCastEnableStreamingWithHiDPIDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(mirroring::features::kCastEnableStreamingWithHiDPI)},
+    // vimbrowser: no Cast/mirroring flags (the Media Router is not built).
 
 
 #if BUILDFLAG(IS_MAC)

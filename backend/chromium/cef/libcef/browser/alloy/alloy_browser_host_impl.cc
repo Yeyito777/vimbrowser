@@ -14,7 +14,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/notimplemented.h"
 #include "cef/libcef/browser/alloy/browser_platform_delegate_alloy.h"
-#include "cef/libcef/browser/audio_capturer.h"
 #include "cef/libcef/browser/browser_context.h"
 #include "cef/libcef/browser/browser_guest_util.h"
 #include "cef/libcef/browser/browser_info.h"
@@ -56,8 +55,6 @@
 using content::KeyboardEventProcessingResult;
 
 namespace {
-
-static constexpr base::TimeDelta kRecentlyAudibleTimeout = base::Seconds(2);
 
 // List of WebUI hosts that have been tested to work in Alloy-style browsers.
 // Do not add new hosts to this list without also manually testing all related
@@ -528,13 +525,6 @@ void AlloyBrowserHostImpl::DestroyBrowser() {
   file_dialog_manager_.reset(nullptr);
   javascript_dialog_manager_.reset(nullptr);
   menu_manager_.reset(nullptr);
-
-  // Delete the audio capturer
-  if (recently_audible_timer_) {
-    recently_audible_timer_->Stop();
-    recently_audible_timer_.reset();
-  }
-  audio_capturer_.reset(nullptr);
 
   CefBrowserHostBase::DestroyBrowser();
 }
@@ -1168,33 +1158,6 @@ void AlloyBrowserHostImpl::DraggableRegionsChanged(
 // content::WebContentsObserver methods.
 // -----------------------------------------------------------------------------
 
-void AlloyBrowserHostImpl::OnAudioStateChanged(bool audible) {
-  if (audible) {
-    if (recently_audible_timer_) {
-      recently_audible_timer_->Stop();
-    }
-
-    StartAudioCapturer();
-  } else if (audio_capturer_) {
-    if (!recently_audible_timer_) {
-      recently_audible_timer_ = std::make_unique<base::OneShotTimer>();
-    }
-
-    // If you have a media playing that has a short quiet moment, web_contents
-    // will immediately switch to non-audible state. We don't want to stop
-    // audio stream so quickly, let's give the stream some time to resume
-    // playing.
-    recently_audible_timer_->Start(
-        FROM_HERE, kRecentlyAudibleTimeout,
-        base::BindOnce(&AlloyBrowserHostImpl::OnRecentlyAudibleTimerFired,
-                       this));
-  }
-}
-
-void AlloyBrowserHostImpl::OnRecentlyAudibleTimerFired() {
-  audio_capturer_.reset();
-}
-
 void AlloyBrowserHostImpl::AccessibilityEventReceived(
     const ui::AXUpdatesAndEvents& details) {
   // Only needed in windowless mode.
@@ -1238,29 +1201,6 @@ void AlloyBrowserHostImpl::WebContentsDestroyed() {
     CEF_POST_TASK(CEF_UIT, base::BindOnce(&AlloyBrowserHostImpl::CloseBrowser,
                                           this, /*force_close=*/true));
   }
-}
-
-void AlloyBrowserHostImpl::StartAudioCapturer() {
-  if (!client_.get() || audio_capturer_) {
-    return;
-  }
-
-  CefRefPtr<CefAudioHandler> audio_handler = client_->GetAudioHandler();
-  if (!audio_handler.get()) {
-    return;
-  }
-
-  CefAudioParameters params;
-  params.channel_layout = CEF_CHANNEL_LAYOUT_STEREO;
-  params.sample_rate = media::AudioParameters::kAudioCDSampleRate;
-  params.frames_per_buffer = 1024;
-
-  if (!audio_handler->GetAudioParameters(this, params)) {
-    return;
-  }
-
-  audio_capturer_ =
-      std::make_unique<CefAudioCapturer>(params, this, audio_handler);
 }
 
 // AlloyBrowserHostImpl private methods.

@@ -164,10 +164,6 @@ class LensOverlayEntryPointController;
 class LensRegionSearchController;
 }  // namespace lens
 
-namespace media_router {
-class CastBrowserController;
-}  // namespace media_router
-
 namespace memory_saver {
 class MemorySaverBubbleController;
 }  // namespace memory_saver
@@ -271,10 +267,6 @@ class BrowserWindowFeatures {
 
   ImmersiveModeController* immersive_mode_controller() {
     return immersive_mode_controller_.get();
-  }
-
-  media_router::CastBrowserController* cast_browser_controller() {
-    return cast_browser_controller_.get();
   }
 
   HistorySidePanelCoordinator* history_side_panel_coordinator() {
@@ -620,8 +612,6 @@ class BrowserWindowFeatures {
   // and its delegate.
   std::unique_ptr<ExtensionKeybindingRegistryViews>
       extension_keybinding_registry_;
-
-  std::unique_ptr<media_router::CastBrowserController> cast_browser_controller_;
 
   std::unique_ptr<DownloadToolbarUIController> download_toolbar_ui_controller_;
 

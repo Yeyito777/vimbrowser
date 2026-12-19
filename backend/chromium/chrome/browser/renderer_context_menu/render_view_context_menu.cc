@@ -58,7 +58,6 @@
 #include "chrome/browser/glic/public/glic_passkeys.h"
 #include "chrome/browser/glic/resources/grit/glic_browser_resources.h"
 #include "chrome/browser/language/language_model_manager_factory.h"
-#include "chrome/browser/media/router/media_router_feature.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor_features.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor_keyed_service.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor_keyed_service_factory.h"
@@ -158,8 +157,6 @@
 #include "components/lens/lens_overlay_invocation_source.h"
 #include "components/live_caption/caption_util.h"
 #include "components/live_caption/pref_names.h"
-#include "components/media_router/browser/media_router_dialog_controller.h"
-#include "components/media_router/browser/media_router_metrics.h"
 #include "components/omnibox/browser/autocomplete_classifier.h"
 #include "components/omnibox/browser/autocomplete_match.h"
 #include "components/password_manager/content/browser/content_password_manager_driver.h"
@@ -1972,7 +1969,6 @@ void RenderViewContextMenu::AppendAudioItems() {
                                   IDS_CONTENT_CONTEXT_SAVEAUDIOAS);
   menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_COPYAVLOCATION,
                                   IDS_CONTENT_CONTEXT_COPYAUDIOLOCATION);
-  AppendMediaRouterItem();
 }
 
 void RenderViewContextMenu::AppendCanvasItems() {
@@ -2002,7 +1998,6 @@ void RenderViewContextMenu::AppendVideoItems() {
                                   IDS_CONTENT_CONTEXT_COPYVIDEOLOCATION);
   menu_model_.AddCheckItemWithStringId(IDC_CONTENT_CONTEXT_PICTUREINPICTURE,
                                        IDS_CONTENT_CONTEXT_PICTUREINPICTURE);
-  AppendMediaRouterItem();
 
   // Search for video frame menu item.
   if (base::FeatureList::IsEnabled(media::kContextMenuSearchForVideoFrame)) {
@@ -2094,7 +2089,6 @@ void RenderViewContextMenu::AppendPageItems() {
   menu_model_.AddItemWithStringId(IDC_SAVE_PAGE,
                                   IDS_CONTENT_CONTEXT_SAVEPAGEAS);
   AppendLiveCaptionItem();
-  AppendMediaRouterItem();
 
   if (features::IsReadAnythingMenuShuffleExperimentEnabled()) {
     // This will be set to false in AppendRegionSearchItem() if it is called.
@@ -2213,13 +2207,6 @@ void RenderViewContextMenu::AppendPrintItem() {
     menu_model_.AddItemWithStringId(IDC_PRINT, IDS_CONTENT_CONTEXT_PRINT);
   }
 #endif  // BUILDFLAG(ENABLE_PRINTING)
-}
-
-void RenderViewContextMenu::AppendMediaRouterItem() {
-  if (media_router::MediaRouterEnabled(browser_context_)) {
-    menu_model_.AddItemWithStringId(IDC_ROUTE_MEDIA,
-                                    IDS_MEDIA_ROUTER_MENU_ITEM_TITLE);
-  }
 }
 
 void RenderViewContextMenu::AppendReadAnythingItem() {
@@ -2838,9 +2825,6 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
     case IDC_CONTENT_CONTEXT_USE_PASSKEY_FROM_ANOTHER_DEVICE:
       return true;
 
-    case IDC_ROUTE_MEDIA:
-      return IsRouteMediaEnabled();
-
     case IDC_CONTENT_CONTEXT_OPEN_IN_READING_MODE:
       return navigation_allowed;
 
@@ -3244,10 +3228,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
 
     case IDC_PRINT:
       ExecPrint();
-      break;
-
-    case IDC_ROUTE_MEDIA:
-      ExecRouteMedia();
       break;
 
     case IDC_CONTENT_CONTEXT_EXIT_FULLSCREEN:
@@ -3822,31 +3802,6 @@ RenderViewContextMenu::CreateDataEndpoint(bool notify_if_restricted) const {
                 render_frame_host->GetBrowserContext()->IsOffTheRecord()});
   }
   return nullptr;
-}
-
-bool RenderViewContextMenu::IsRouteMediaEnabled() const {
-  if (!media_router::MediaRouterEnabled(browser_context_)) {
-    return false;
-  }
-
-  Browser* browser = GetBrowser();
-  if (!browser) {
-    return false;
-  }
-
-  // Disable the command if there is an active modal dialog.
-  // We don't use |source_web_contents_| here because it could be the
-  // WebContents for something that's not the current tab (e.g., WebUI
-  // modal dialog).
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  if (!web_contents) {
-    return false;
-  }
-
-  const web_modal::WebContentsModalDialogManager* manager =
-      web_modal::WebContentsModalDialogManager::FromWebContents(web_contents);
-  return !manager || !manager->IsDialogActive();
 }
 
 void RenderViewContextMenu::ExecOpenWebApp() {
@@ -4442,18 +4397,6 @@ void RenderViewContextMenu::ExecPrint() {
   printing::StartPrint(source_web_contents_,
                        print_preview_disabled, !params_.selection_text.empty());
 #endif  // BUILDFLAG(ENABLE_PRINTING)
-}
-
-void RenderViewContextMenu::ExecRouteMedia() {
-  media_router::MediaRouterDialogController* dialog_controller =
-      media_router::MediaRouterDialogController::GetOrCreateForWebContents(
-          embedder_web_contents_);
-  if (!dialog_controller) {
-    return;
-  }
-
-  dialog_controller->ShowMediaRouterDialog(
-      media_router::MediaRouterDialogActivationLocation::CONTEXTUAL_MENU);
 }
 
 void RenderViewContextMenu::ExecLanguageSettings(int event_flags) {

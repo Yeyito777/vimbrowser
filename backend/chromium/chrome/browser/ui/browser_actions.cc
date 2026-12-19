@@ -72,7 +72,6 @@
 #include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.h"
 #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
-#include "chrome/browser/ui/toolbar/cast/cast_toolbar_button_util.h"
 #include "chrome/browser/ui/toolbar/chrome_labs/chrome_labs_utils.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/user_education/browser_user_education_interface.h"
@@ -85,7 +84,6 @@
 #include "chrome/browser/ui/views/location_bar/cookie_controls/cookie_controls_page_action_controller.h"
 #include "chrome/browser/ui/views/location_bar/lens_overlay_homework_page_action_controller.h"
 #include "chrome/browser/ui/views/location_bar/record_replay_page_action_controller.h"
-#include "chrome/browser/ui/views/media_router/cast_browser_controller.h"
 #include "chrome/browser/ui/views/page_action/page_action_triggers.h"
 #include "chrome/browser/ui/views/page_info/page_info_view_factory.h"
 #include "chrome/browser/ui/views/send_tab_to_self/send_tab_to_self_toolbar_bubble_controller.h"
@@ -110,8 +108,6 @@
 #include "components/contextual_tasks/public/features.h"
 #include "components/feature_engagement/public/feature_constants.h"
 #include "components/lens/lens_features.h"
-#include "components/media_router/browser/media_router_dialog_controller.h"
-#include "components/media_router/browser/media_router_metrics.h"
 #include "components/omnibox/browser/omnibox_field_trial.h"
 #include "components/omnibox/browser/vector_icons.h"
 #include "components/policy/core/common/policy_pref_names.h"
@@ -1059,29 +1055,17 @@ void BrowserActions::InitializeBrowserActions() {
           .SetVisible(!sharing_hub::SharingIsDisabledByPolicy(profile))
           .Build());
 
-  // TODO(crbug.com/435220196): Ideally this action would have
-  // CastBrowserController passed in as a dependency directly.
-  actions::ActionItem* media_router_action;
+  // vimbrowser: the Cast action stays registered (pinned-toolbar code looks
+  // it up) but is never enabled or shown; the Media Router is not built.
   root_action_item_->AddChild(
       StatefulChromeMenuAction(
-          base::BindRepeating(
-              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
-                 actions::ActionInvocationContext context) {
-                // TODO(crbug.com/356468503): Figure out how to capture
-                // action invocation location.
-                auto* cast_browser_controller =
-                    bwi->GetFeatures().cast_browser_controller();
-                if (cast_browser_controller) {
-                  cast_browser_controller->ToggleDialog();
-                }
-              },
-              bwi),
+          base::BindRepeating([](actions::ActionItem* item,
+                                 actions::ActionInvocationContext context) {}),
           kActionRouteMedia, IDS_MEDIA_ROUTER_MENU_ITEM_TITLE,
           IDS_MEDIA_ROUTER_ICON_TOOLTIP_TEXT, kCastChromeRefreshIcon)
-          .SetEnabled(chrome::CanRouteMedia(bwi))
-          .CopyAddressTo(&media_router_action)
+          .SetEnabled(false)
+          .SetVisible(false)
           .Build());
-  CastToolbarButtonUtil::AddCastChildActions(media_router_action, bwi);
 
   // TODO(crbug.com/435220196): Ideally this action would have
   // DownloadToolbarUIController passed in as a dependency directly.
