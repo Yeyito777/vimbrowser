@@ -7,6 +7,7 @@
 
 #include <optional>
 
+#include "base/containers/span.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/platform/fonts/font_height.h"
 #include "third_party/blink/renderer/platform/geometry/layout_unit.h"
@@ -37,7 +38,7 @@ struct RubyItemIndexes {
 // Get item indexes for a ruby column starting at `start_item_index`.
 // `start_item_index` must point to kOpenRubyColumn item.
 RubyItemIndexes ParseRubyInInlineItems(
-    const HeapVector<Member<InlineItem>>& items,
+    base::span<const Member<InlineItem>> items,
     wtf_size_t start_item_index);
 
 struct AnnotationOverhang {

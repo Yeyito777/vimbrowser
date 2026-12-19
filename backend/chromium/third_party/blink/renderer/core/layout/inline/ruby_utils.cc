@@ -119,8 +119,9 @@ FontHeight ComputeEmHeight(const LogicalLineItem& line_item) {
 
 }  // anonymous namespace
 
-RubyItemIndexes ParseRubyInInlineItems(const InlineItems& items,
-                                       wtf_size_t start_item_index) {
+RubyItemIndexes ParseRubyInInlineItems(
+    base::span<const Member<InlineItem>> items,
+    wtf_size_t start_item_index) {
   CHECK_LT(start_item_index, items.size());
   CHECK_EQ(items[start_item_index]->Type(), InlineItem::kOpenRubyColumn);
   RubyItemIndexes indexes = {start_item_index, kNotFound, kNotFound, kNotFound};
