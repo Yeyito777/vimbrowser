@@ -36,7 +36,6 @@
 #include "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_context_factory.h"
 #include "chrome/browser/heavy_ad_intervention/heavy_ad_service_factory.h"
-#include "chrome/browser/k_anonymity_service/k_anonymity_service_factory.h"
 #include "chrome/browser/origin_trials/origin_trials_factory.h"
 #include "chrome/browser/permissions/permission_manager_factory.h"
 #include "chrome/browser/prefs/browser_prefs.h"
@@ -604,9 +603,4 @@ content::FederatedIdentityAutoReauthnPermissionContextDelegate*
 OffTheRecordProfileImpl::GetFederatedIdentityAutoReauthnPermissionContext() {
   return FederatedIdentityAutoReauthnPermissionContextFactory::GetForProfile(
       this);
-}
-
-content::KAnonymityServiceDelegate*
-OffTheRecordProfileImpl::GetKAnonymityServiceDelegate() {
-  return KAnonymityServiceFactory::GetForProfile(this);
 }

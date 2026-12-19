@@ -6,7 +6,6 @@
 
 #include "base/no_destructor.h"
 #include "build/build_config.h"
-#include "chrome/browser/browsing_topics/browsing_topics_service_factory.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/first_party_sets/first_party_sets_policy_service_factory.h"
@@ -57,7 +56,6 @@ PrivacySandboxServiceFactory::PrivacySandboxServiceFactory()
   DependsOn(PrivacySandboxSettingsFactory::GetInstance());
   DependsOn(CookieSettingsFactory::GetInstance());
   DependsOn(HostContentSettingsMapFactory::GetInstance());
-  DependsOn(browsing_topics::BrowsingTopicsServiceFactory::GetInstance());
   DependsOn(
       first_party_sets::FirstPartySetsPolicyServiceFactory::GetInstance());
 }
@@ -75,7 +73,7 @@ PrivacySandboxServiceFactory::BuildServiceInstanceForBrowserContext(
           ? profile->GetBrowsingDataRemover()
           : nullptr,
       HostContentSettingsMapFactory::GetForProfile(profile),
-      browsing_topics::BrowsingTopicsServiceFactory::GetForProfile(profile),
+      /*browsing_topics_service=*/nullptr,  // vimbrowser: Topics is removed.
       first_party_sets::FirstPartySetsPolicyServiceFactory::
           GetForBrowserContext(context),
       GetSingletonPrivacySandboxCountries());

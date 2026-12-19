@@ -13,11 +13,9 @@
 #include "base/functional/concurrent_closures.h"
 #include "base/memory/ref_counted.h"
 #include "base/memory/scoped_refptr.h"
-#include "chrome/browser/browsing_topics/browsing_topics_service_factory.h"
 #include "chrome/browser/media/webrtc/media_device_salt_service_factory.h"
 #include "chrome/browser/webid/federated_identity_permission_context.h"
 #include "chrome/browser/webid/federated_identity_permission_context_factory.h"
-#include "components/browsing_topics/browsing_topics_service.h"
 #include "components/content_settings/browser/page_specific_content_settings.h"
 #include "components/media_device_salt/media_device_salt_service.h"
 #include "components/permissions/permissions_client.h"
@@ -128,15 +126,7 @@ void ChromeBrowsingDataModelDelegate::RemoveDataKey(
     base::OnceClosure callback) {
   base::ConcurrentClosures concurrent;
 
-  if (storage_types.Has(
-          static_cast<BrowsingDataModel::StorageType>(StorageType::kTopics))) {
-    // Topics can be deleted but not queried from disk as the creating origins
-    // are hashed before being saved.
-    const url::Origin* origin = std::get_if<url::Origin>(&data_key);
-    auto* browsing_topics_service =
-        browsing_topics::BrowsingTopicsServiceFactory::GetForProfile(profile_);
-    browsing_topics_service->ClearTopicsDataForOrigin(*origin);
-  }
+  // vimbrowser: Topics is removed, so there is no Topics data to delete.
 
   if (storage_types.Has(static_cast<BrowsingDataModel::StorageType>(
           StorageType::kMediaDeviceSalt))) {

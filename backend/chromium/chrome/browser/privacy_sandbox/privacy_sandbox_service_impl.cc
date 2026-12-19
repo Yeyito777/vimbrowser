@@ -26,7 +26,6 @@
 #include "chrome/browser/privacy_sandbox/profile_bucket_metrics.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/chrome_switches.h"
-#include "components/browsing_topics/browsing_topics_service.h"
 #include "components/browsing_topics/common/common_types.h"
 #include "components/browsing_topics/common/semantic_tree.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
@@ -1097,14 +1096,8 @@ PrivacySandboxServiceImpl::GetCurrentTopTopics() const {
     return {fake_current_topics_.begin(), fake_current_topics_.end()};
   }
 
-  if (!browsing_topics_service_) {
-    return {};
-  }
-
-  auto topics = browsing_topics_service_->GetTopTopicsForDisplay();
-  SortAndDeduplicateTopicsForDisplay(topics);
-
-  return topics;
+  // vimbrowser: the Topics service is removed.
+  return {};
 }
 
 std::vector<privacy_sandbox::CanonicalTopic>
@@ -1192,10 +1185,6 @@ void PrivacySandboxServiceImpl::SetTopicAllowed(
       fake_blocked_topics_.insert(topic);
     }
     return;
-  }
-
-  if (!allowed && browsing_topics_service_) {
-    browsing_topics_service_->ClearTopic(topic);
   }
 
   privacy_sandbox_settings_->SetTopicAllowed(topic, allowed);
@@ -1396,10 +1385,6 @@ void PrivacySandboxServiceImpl::OnTopicsPrefChanged() {
   // be cleared.
   if (pref_service_->GetBoolean(prefs::kPrivacySandboxM1TopicsEnabled)) {
     return;
-  }
-
-  if (browsing_topics_service_) {
-    browsing_topics_service_->ClearAllTopicsData();
   }
 }
 
