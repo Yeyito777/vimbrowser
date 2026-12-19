@@ -31,11 +31,10 @@ source_set("predictors") {
     "autocomplete_action_predictor.h",
     "autocomplete_action_predictor_factory.h",
     "autocomplete_action_predictor_table.h",
-    "loading_data_collector.h",
+    "page_request_summary.h",
     "loading_predictor.h",
     "loading_predictor_factory.h",
     "loading_predictor_tab_helper.h",
-    "loading_stats_collector.h",
     "network_hints_handler_impl.h",
     "perform_network_context_prefetch.h",
     "predictor_database.h",
@@ -71,11 +70,10 @@ source_set("impl") {
     "autocomplete_action_predictor.cc",
     "autocomplete_action_predictor_factory.cc",
     "autocomplete_action_predictor_table.cc",
-    "loading_data_collector.cc",
+    "page_request_summary.cc",
     "loading_predictor.cc",
     "loading_predictor_factory.cc",
     "loading_predictor_tab_helper.cc",
-    "loading_stats_collector.cc",
     "network_hints_handler_impl.cc",
     "perform_network_context_prefetch.cc",
     "predictor_database.cc",
@@ -87,7 +85,6 @@ source_set("impl") {
   ]
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
   deps = [
-    "//services/metrics/public/cpp:ukm_builders",
     ":config",
     ":predictors",
     "lcp_critical_path_predictor:impl",

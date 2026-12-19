@@ -109,10 +109,7 @@ class SearchEnginePreconnector
   void StopPreconnecting();
 
   // PreconnectManager::Delegate:
-  void PreconnectInitiated(const GURL& url,
-                           const GURL& preconnect_url) override {}
-  void PreconnectFinished(
-      std::unique_ptr<content::PreconnectStats> stats) override {}
+  void PreconnectFinished(const GURL& url) override {}
 
   bool IsPreconnectEnabled() override;
 

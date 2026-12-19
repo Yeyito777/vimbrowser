@@ -6,6 +6,7 @@ Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral ports.
 Add --renderer for scripts, layout, canvas, media and background sync.
 Add --diagnostics for CDP histograms, Perfetto, process lifecycle and clean
 shutdown. This requires websocket-client and the vimbrowser-ipc binary.
+Add --prediction to verify local origin and LCP learning. Includes --diagnostics.
 Add --check-policy to build a throwaway copy of the shell with CEF platform
 policy enabled and check initial policy enforcement and live config reload.
 This mode needs the original CMake cache, distribution, and build tools.
@@ -214,6 +215,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = body.replace('CHECK_POLICY', json.dumps(bool(self.server.policy)))
             body = body.replace('CHECK_RENDERER', json.dumps(self.server.renderer))
             mime = 'text/html'
+        elif self.path.startswith('/train?'):
+            body = f"""<!doctype html>
+            <script src="http://static.test:{self.server.server_port}/classic.js"></script>
+            <img id="hero" width=640 height=480 src="/hero.svg">"""
+            mime = 'text/html'
+        elif self.path == '/hero.svg':
+            body = ('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480">'
+                    '<rect width="100%" height="100%" fill="red"/>'
+                    + ''.join(f'<circle cx="{i}" cy="{i//2}" r="30"/>' for i in range(640))
+                    + '</svg>')
+            mime = 'image/svg+xml'
+        elif self.path == '/activation':
+            body = """<!doctype html><h1>Before restoration</h1>
+            <script>
+            window.addEventListener('pageshow', event => {
+                if (!event.persisted) return;
+                const observer = new PerformanceObserver(list => {
+                    if (!list.getEntriesByName('first-contentful-paint').length) return;
+                    observer.disconnect();
+                    fetch('/activation-result', {method:'POST', body:JSON.stringify({
+                        restored:event.persisted, painted:true})});
+                });
+                observer.observe({type:'paint', buffered:true});
+            });
+            </script>"""
+            mime = 'text/html'
+        elif self.path == '/activated':
+            body = '<!doctype html><h1>Next page</h1>'
+            mime = 'text/html'
         elif self.path == '/child-frame':
             body = """<script>
               const worker = new Worker('/worker.js');
@@ -259,6 +289,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_error(409, 'Image request reached server under policy')
                 return
             self.server.policy.unlink()
+            self.send_response(204)
+            self.end_headers()
+            return
+        if self.path == '/activation-result':
+            self.server.activation.put(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
             self.send_response(204)
             self.end_headers()
             return
@@ -316,7 +351,105 @@ def build_policy_shell(build, tmp):
     return out / 'Release'
 
 
-def check_diagnostics(port, page_url):
+def check_prediction(browser, page, evaluate, url, server):
+    target = url.replace('127.0.0.1', 'learn.test') + 'train'
+    page.send('Page.enable')
+
+    def navigate(address):
+        result = page.send('Page.navigate', url=address)
+        if 'errorText' in result:
+            raise RuntimeError(result)
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if page.receive().get('method') == 'Page.loadEventFired':
+                break
+        else:
+            raise TimeoutError(address)
+        if evaluate('location.href') != address:
+            raise RuntimeError(f'Failed to load {address}')
+
+    for iteration in range(5):
+        navigate(f'{target}?{iteration}')
+        timing = evaluate("""(async () => {
+            const lcp = await new Promise(resolve => {
+                const observer = new PerformanceObserver(list => {
+                    for (const entry of list.getEntries()) {
+                        if (entry.element?.id === 'hero') {
+                            observer.disconnect();
+                            resolve(entry);
+                        }
+                    }
+                });
+                observer.observe({type: 'largest-contentful-paint', buffered: true});
+                setTimeout(() => resolve(null), 5000);
+            });
+            return [performance.getEntriesByType('navigation')[0]?.loadEventEnd,
+                    performance.getEntriesByName('first-contentful-paint')[0]?.startTime,
+                    performance.getEntriesByType('resource').some(
+                        e => e.name.includes('static.test') && e.duration > 0),
+                    lcp?.size, lcp?.startTime];
+        })()""")
+        if not all(timing):
+            raise RuntimeError(f'Missing paint or resource timing: {timing}')
+    navigate(url + 'activation')
+    histograms = {h['name']: h for h in browser.send(
+        'Browser.getHistograms', query='LoadingPredictor')['histograms']}
+    hints = histograms.get('LoadingPredictor.SetLCPPNavigationHint.Status', {})
+    if not any(b['low'] == 0 and b['count'] for b in hints.get('buckets', [])):
+        raise RuntimeError(f'No learned hint supplied to later navigation: {histograms}')
+    print('PASS PerformanceObserver LCP, paint/resource timing and learned navigation hints')
+    # CEF Alloy explicitly disables prerender. Exercise its supported
+    # activation path using a back-forward cache restore instead.
+    page.send('Preload.enable')
+    evaluate("""(() => {
+        const rules = document.createElement('script');
+        rules.type = 'speculationrules';
+        rules.textContent = JSON.stringify({
+            prerender: [{source:'list', urls:['/activated']}]
+        });
+        document.head.append(rules);
+    })()""")
+    deadline = time.monotonic() + 10
+    while not page.prerender and time.monotonic() < deadline:
+        page.receive()
+    if page.prerender != 'PreloadingDisabled':
+        raise RuntimeError(f'Unexpected CEF prerender status: {page.prerender}')
+    print('PASS CEF prerender remains disabled')
+    navigate(url + 'activated')
+    evaluate('history.back()')
+    report = server.activation.get(timeout=10)
+    if not report['restored'] or not report['painted']:
+        raise RuntimeError(f'No paint timing after restoration: {report}')
+    print('PASS back-forward cache activation with page state and paint timing')
+
+
+def wait_for_prediction_database(profile, learned=False):
+    deadline = time.monotonic() + (50 if learned else 20)
+    while time.monotonic() < deadline:
+        path = next(Path(profile).rglob('Network Action Predictor'), None)
+        if path and path.stat().st_size:
+            # Chromium holds an exclusive lock and coalesces writes for 30s.
+            # Wait for the rows to reach disk, then verify SQLite after exit.
+            if not learned or b'hero' in path.read_bytes():
+                return
+        time.sleep(0.25)
+    raise TimeoutError('Loading predictor database did not flush')
+
+
+def check_prediction_database(profile):
+    import sqlite3
+    path = next(Path(profile).rglob('Network Action Predictor'))
+    with sqlite3.connect(f'file:{path}?mode=ro', uri=True) as db:
+        origins = db.execute('SELECT * FROM resource_prefetch_predictor_origin').fetchall()
+        locators = db.execute('SELECT * FROM lcp_critical_path_predictor').fetchall()
+    if not any(row[0] == 'learn.test' and b'static.test' in row[1] for row in origins):
+        raise RuntimeError(f'Missing learned script origin: {origins!r}')
+    if not any('learn.test' in row[0] and b'hero' in row[1] for row in locators):
+        raise RuntimeError(f'Missing LCP locator: {locators!r}')
+    print('PASS persisted resource origin and LCP element learning')
+
+
+def check_diagnostics(port, page_url, server, profile_dir):
     import websocket
 
     def endpoint(path):
@@ -330,9 +463,12 @@ def check_diagnostics(port, page_url):
             self.events = set()
             self.finished = False
             self.breakdowns = []
+            self.prerender = None
 
         def receive(self):
             message = json.loads(self.socket.recv())
+            if message.get('method') == 'Preload.prerenderStatusUpdated':
+                self.prerender = message['params'].get('prerenderStatus')
             if message.get('method') == 'Tracing.dataCollected':
                 for item in message['params']['value']:
                     self.events.add(item.get('name'))
@@ -435,6 +571,10 @@ def check_diagnostics(port, page_url):
         })()"""):
             raise RuntimeError('Worker registration was not removed')
         print('PASS cross-site renderer and worker startup, frame removal, service worker unregister')
+        if server.prediction:
+            wait_for_prediction_database(profile_dir)
+            check_prediction(browser, page, evaluate, page_url, server)
+            wait_for_prediction_database(profile_dir, learned=True)
     finally:
         page.socket.close()
         browser.socket.close()
@@ -459,6 +599,9 @@ def run(release, profile, server):
             env['DISPLAY'] = f':{int(x.stdout.readline())}'
             url = f'http://127.0.0.1:{server.server_port}/'
             flags = []
+            if server.prediction:
+                flags += ['--enable-features=LCPCriticalPathPredictor',
+                          '--host-resolver-rules=MAP *.test 127.0.0.1']
             if server.diagnostics:
                 with socket.socket() as sock:
                     sock.bind(('127.0.0.1', 0))
@@ -493,13 +636,15 @@ def run(release, profile, server):
                             raise RuntimeError('Unexpected persistent UMA storage')
                         print('PASS no persistent browser histogram files')
                         if server.diagnostics:
-                            check_diagnostics(port, url)
+                            check_diagnostics(port, url, server, profile)
                             for key in ('escape', ':', 'q', 'enter'):
                                 subprocess.run([server.ipc, 'key', key], env=env,
                                                timeout=5, check=True, stdout=subprocess.DEVNULL)
                             if browser.wait(timeout=15) != 0:
                                 raise RuntimeError('Browser did not shut down cleanly')
                             print('PASS clean browser shutdown')
+                            if server.prediction:
+                                check_prediction_database(profile)
                         return
                     raise RuntimeError(f'No result, browser exit status {browser.poll()}')
                 finally:
@@ -521,6 +666,7 @@ if __name__ == '__main__':
     parser.add_argument('--diagnostics', action='store_true')
     parser.add_argument('--renderer', action='store_true')
     parser.add_argument('--check-policy', action='store_true')
+    parser.add_argument('--prediction', action='store_true')
     args = parser.parse_args()
     address = ('127.0.0.1', 0)
     with (tempfile.TemporaryDirectory() as profile,
@@ -529,7 +675,8 @@ if __name__ == '__main__':
           http.server.ThreadingHTTPServer(address, OtherOrigin) as other):
         server.policy = None
         release = args.build.resolve() / 'Release'
-        server.diagnostics = args.diagnostics
+        server.prediction = args.prediction
+        server.diagnostics = args.diagnostics or args.prediction
         server.ipc = release / 'vimbrowser-ipc'
         if args.check_policy:
             release = build_policy_shell(args.build.resolve(), Path(tmp))
@@ -537,6 +684,7 @@ if __name__ == '__main__':
         server.renderer = args.renderer
         server.sync_received = threading.Event()
         server.image_requests = 0
+        server.activation = queue.Queue()
         server.results = queue.Queue()
         server.other = other
         other.requests = set()

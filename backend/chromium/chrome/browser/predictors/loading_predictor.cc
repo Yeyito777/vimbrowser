@@ -14,8 +14,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_util.h"
 #include "chrome/browser/predictors/lcp_critical_path_predictor/prewarm_http_disk_cache_manager.h"
-#include "chrome/browser/predictors/loading_data_collector.h"
-#include "chrome/browser/predictors/loading_stats_collector.h"
 #include "chrome/browser/predictors/predictors_features.h"
 #include "chrome/browser/predictors/predictors_traffic_annotations.h"
 #include "chrome/browser/predictors/resource_prefetch_predictor.h"
@@ -128,13 +126,7 @@ LoadingPredictor::LoadingPredictor(const LoadingPredictorConfig& config,
     : config_(config),
       profile_(profile),
       resource_prefetch_predictor_(
-          std::make_unique<ResourcePrefetchPredictor>(config, profile)),
-      stats_collector_(std::make_unique<LoadingStatsCollector>(
-          resource_prefetch_predictor_.get())),
-      loading_data_collector_(std::make_unique<LoadingDataCollector>(
-          resource_prefetch_predictor_.get(),
-          stats_collector_.get(),
-          config)) {}
+          std::make_unique<ResourcePrefetchPredictor>(config, profile)) {}
 
 LoadingPredictor::~LoadingPredictor() {
   DCHECK(shutdown_);
@@ -144,8 +136,7 @@ bool LoadingPredictor::PrepareForPageLoad(
     const std::optional<url::Origin>& initiator_origin,
     const GURL& url,
     HintOrigin origin,
-    bool preconnectable,
-    std::optional<PreconnectPrediction> preconnect_prediction) {
+    bool preconnectable) {
   CHECK(!shutdown_);
 
   TRACE_EVENT("loading", "LoadingPredictor::PrepareForPageLoad");
@@ -195,27 +186,14 @@ bool LoadingPredictor::PrepareForPageLoad(
   }
 
   PreconnectPrediction prediction;
-  bool has_local_preconnect_prediction = false;
-  if (origin == HintOrigin::OPTIMIZATION_GUIDE) {
-    CHECK(preconnect_prediction);
-    prediction = *preconnect_prediction;
-  } else {
-    CHECK(!preconnect_prediction);
-    if (features::ShouldUseLocalPredictions()) {
-      has_local_preconnect_prediction =
-          resource_prefetch_predictor_->PredictPreconnectOrigins(url,
-                                                                 &prediction);
-    }
-    if (active_hints_.find(url) != active_hints_.end() &&
-        has_local_preconnect_prediction) {
-      // We are currently preconnecting using the local preconnect prediction.
-      // Do not proceed further.
-      return true;
-    }
-    // Try to preconnect to the |url| even if the predictor has no
-    // prediction.
-    AddInitialUrlToPreconnectPrediction(url, &prediction);
+  const bool has_local_preconnect_prediction =
+      features::ShouldUseLocalPredictions() &&
+      resource_prefetch_predictor_->PredictPreconnectOrigins(url, &prediction);
+  if (has_local_preconnect_prediction && active_hints_.contains(url)) {
+    return true;
   }
+  // Preconnect to the navigation target even without a learned prediction.
+  AddInitialUrlToPreconnectPrediction(url, &prediction);
 
   resource_prefetch_predictor()->GetPreconnectAndPrefetchRequest(
       initiator_origin, url, prediction);
@@ -229,7 +207,7 @@ bool LoadingPredictor::PrepareForPageLoad(
   if (IsPreconnectEnabled()) {
     MaybeAddPreconnect(url, std::move(prediction));
   }
-  return has_local_preconnect_prediction || preconnect_prediction;
+  return has_local_preconnect_prediction;
 }
 
 void LoadingPredictor::CancelPageLoadHint(const GURL& url) {
@@ -244,10 +222,6 @@ void LoadingPredictor::StartInitialization() {
     return;
 
   resource_prefetch_predictor_->StartInitialization();
-}
-
-LoadingDataCollector* LoadingPredictor::loading_data_collector() {
-  return loading_data_collector_.get();
 }
 
 ResourcePrefetchPredictor* LoadingPredictor::resource_prefetch_predictor() {
@@ -285,40 +259,27 @@ void LoadingPredictor::Shutdown() {
   shutdown_ = true;
 }
 
-void LoadingPredictor::OnNavigationStarted(NavigationId navigation_id,
-                                           ukm::SourceId ukm_source_id,
+void LoadingPredictor::OnNavigationStarted(int64_t navigation_id,
                                            const GURL& main_frame_url,
                                            base::TimeTicks creation_time) {
   CHECK(!shutdown_);
 
   TRACE_EVENT("loading", "LoadingPredictor::OnNavigationStarted");
 
-  loading_data_collector()->RecordStartNavigation(
-      navigation_id, ukm_source_id, main_frame_url, creation_time);
   CleanupAbandonedHintsAndNavigations(navigation_id);
   active_navigations_.emplace(navigation_id,
                               NavigationInfo{main_frame_url, creation_time});
-  active_urls_to_navigations_[main_frame_url].insert(navigation_id);
 }
 
-void LoadingPredictor::OnNavigationFinished(NavigationId navigation_id,
-                                            const GURL& old_main_frame_url,
-                                            const GURL& new_main_frame_url,
-                                            bool is_error_page) {
-  if (shutdown_)
-    return;
-
-  loading_data_collector()->RecordFinishNavigation(
-      navigation_id, new_main_frame_url, is_error_page);
-  if (auto it = active_urls_to_navigations_.find(old_main_frame_url);
-      it != active_urls_to_navigations_.end()) {
-    it->second.erase(navigation_id);
-    if (it->second.empty()) {
-      active_urls_to_navigations_.erase(it);
-    }
+std::optional<GURL> LoadingPredictor::OnNavigationFinished(int64_t navigation_id) {
+  auto it = active_navigations_.find(navigation_id);
+  if (shutdown_ || it == active_navigations_.end()) {
+    return std::nullopt;
   }
-  active_navigations_.erase(navigation_id);
-  CancelPageLoadHint(old_main_frame_url);
+  GURL initial_url = std::move(it->second.main_frame_url);
+  active_navigations_.erase(it);
+  CancelPageLoadHint(initial_url);
+  return initial_url;
 }
 
 std::map<GURL, base::TimeTicks>::iterator LoadingPredictor::CancelActiveHint(
@@ -332,7 +293,7 @@ std::map<GURL, base::TimeTicks>::iterator LoadingPredictor::CancelActiveHint(
 }
 
 void LoadingPredictor::CleanupAbandonedHintsAndNavigations(
-    NavigationId navigation_id) {
+    int64_t navigation_id) {
   base::TimeTicks time_now = base::TimeTicks::Now();
   const base::TimeDelta max_navigation_age =
       base::Seconds(config_.max_navigation_lifetime_seconds);
@@ -341,8 +302,6 @@ void LoadingPredictor::CleanupAbandonedHintsAndNavigations(
   for (auto it = active_hints_.begin(); it != active_hints_.end();) {
     base::TimeDelta prefetch_age = time_now - it->second;
     if (prefetch_age > max_navigation_age) {
-      // Will go to the last bucket in the duration reported in
-      // CancelActiveHint() meaning that the duration was unlimited.
       it = CancelActiveHint(it);
     } else {
       ++it;
@@ -443,54 +402,24 @@ bool LoadingPredictor::HandleHintByOrigin(const GURL& url,
   return false;
 }
 
-void LoadingPredictor::PreconnectInitiated(const GURL& url,
-                                           const GURL& preconnect_url) {
+void LoadingPredictor::PreconnectFinished(const GURL& url) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   if (shutdown_)
     return;
 
-  auto nav_id_set_it = active_urls_to_navigations_.find(url);
-  if (nav_id_set_it == active_urls_to_navigations_.end())
-    return;
-
-  for (const auto& nav_id : nav_id_set_it->second)
-    loading_data_collector_->RecordPreconnectInitiated(nav_id, preconnect_url);
-}
-
-void LoadingPredictor::PreconnectFinished(
-    std::unique_ptr<content::PreconnectStats> stats) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  if (shutdown_)
-    return;
-
-  DCHECK(stats);
-  active_hints_.erase(stats->url);
+  active_hints_.erase(url);
 }
 
 bool LoadingPredictor::IsPreconnectEnabled() {
   return IsPreconnectAllowed(profile_);
 }
 
-void LoadingPredictor::PrefetchInitiated(const GURL& url,
-                                         const GURL& prefetch_url) {
+void LoadingPredictor::PrefetchFinished(const GURL& url) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   if (shutdown_)
     return;
 
-  auto nav_id_set_it = active_urls_to_navigations_.find(url);
-  if (nav_id_set_it == active_urls_to_navigations_.end())
-    return;
-
-  for (const auto& nav_id : nav_id_set_it->second)
-    loading_data_collector_->RecordPrefetchInitiated(nav_id, prefetch_url);
-}
-
-void LoadingPredictor::PrefetchFinished(std::unique_ptr<PrefetchStats> stats) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  if (shutdown_)
-    return;
-
-  active_hints_.erase(stats->url);
+  active_hints_.erase(url);
 }
 
 void LoadingPredictor::PreconnectURLIfAllowed(
