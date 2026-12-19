@@ -79,10 +79,6 @@
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/continuous_search/renderer/search_result_extractor_impl.h"
 #include "components/country_codes/country_codes.h"
-#include "components/dom_distiller/content/renderer/distillability_agent.h"
-#include "components/dom_distiller/content/renderer/distiller_js_render_frame_observer.h"
-#include "components/dom_distiller/core/dom_distiller_features.h"
-#include "components/dom_distiller/core/dom_distiller_switches.h"
 #include "components/dom_distiller/core/url_constants.h"
 #include "components/error_page/common/error.h"
 #include "components/error_page/common/localized_error.h"
@@ -600,16 +596,6 @@ void ChromeContentRendererClient::RenderFrameCreated(
           render_frame,
           main_frame_no_state_prefetch_helper->histogram_prefix());
     }
-  }
-
-  // Set up a render frame observer to test if this page is a distiller page.
-  new dom_distiller::DistillerJsRenderFrameObserver(
-      render_frame, ISOLATED_WORLD_ID_CHROME_INTERNAL);
-
-  if (dom_distiller::ShouldStartDistillabilityService()) {
-    // Create DistillabilityAgent to send distillability updates to
-    // DistillabilityDriver in the browser process.
-    new dom_distiller::DistillabilityAgent(render_frame, DCHECK_IS_ON());
   }
 
   blink::AssociatedInterfaceRegistry* associated_interfaces =

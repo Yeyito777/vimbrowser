@@ -103,8 +103,6 @@ browser_exposed_mojom_targets = [
   "//components/device_signals/core/common/mojom:mojom",
   "//components/digital_goods/mojom:mojom",
   "//components/discardable_memory/public/mojom:mojom",
-  "//components/dom_distiller/content/common/mojom:mojom",
-  "//components/dom_distiller/core/mojom:mojom",
   "//components/download/public/common:interfaces",
   "//components/facilitated_payments/core/mojom:pix_code_validator_mojom",
   "//components/feed/mojom:mojo_bindings",

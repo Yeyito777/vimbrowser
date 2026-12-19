@@ -41,8 +41,6 @@
 #include "components/captive_portal/core/buildflags.h"
 #include "components/contextual_tasks/public/features.h"
 #include "components/custom_handlers/protocol_handler_navigation_throttle.h"
-#include "components/dom_distiller/content/browser/distiller_page_web_contents.h"
-#include "components/dom_distiller/content/browser/distiller_referrer_throttle.h"
 #include "components/dom_distiller/core/url_constants.h"
 #include "components/dom_distiller/core/url_utils.h"
 #include "components/error_page/content/browser/net_error_auto_reloader.h"
@@ -468,11 +466,5 @@ void CreateAndAddChromeThrottlesForNavigation(
   data_sharing::DataSharingNavigationThrottle::MaybeCreateAndAdd(registry);
 
   web_app::IsolatedWebAppThrottle::MaybeCreateAndAdd(registry);
-
-
-  dom_distiller::DistillerPageWebContents::MaybeCreateAndAddNavigationThrottle(
-      registry);
-
-  dom_distiller::DistillerReferrerThrottle::MaybeCreateAndAdd(registry);
 
 }

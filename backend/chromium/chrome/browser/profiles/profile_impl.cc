@@ -55,7 +55,6 @@
 #include "chrome/browser/content_index/content_index_provider_impl.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
-#include "chrome/browser/dom_distiller/profile_utils.h"
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
 #include "chrome/browser/download/download_core_service.h"
 #include "chrome/browser/download/download_core_service_factory.h"
@@ -617,10 +616,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
 
   auto* db_provider = GetDefaultStoragePartition()->GetProtoDatabaseProvider();
   key_->SetProtoDatabaseProvider(db_provider);
-
-  // The DomDistillerViewerSource is not a normal WebUI so it must be registered
-  // as a URLDataSource early.
-  dom_distiller::RegisterViewerSource(this);
 
 
   // Listen for bookmark model load, to bootstrap the sync service.

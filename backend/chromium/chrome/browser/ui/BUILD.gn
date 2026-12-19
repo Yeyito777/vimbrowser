@@ -354,7 +354,6 @@ static_library("ui") {
     "//components/data_sharing/public",
     "//components/device_event_log",
     "//components/device_signals/core/browser",
-    "//components/dom_distiller/content/browser",
     "//components/domain_reliability",
     "//components/download/content/factory",
     "//components/download/content/public",
