@@ -806,14 +806,9 @@ static_library("browser") {
     "signin/chrome_signin_pref_names.h",
     "signin/chrome_signin_proxying_url_loader_factory.h",
     "signin/chrome_signin_url_loader_throttle.h",
-    "signin/google_accounts_private_api_host.h",
-    "signin/google_accounts_private_api_util.cc",
-    "signin/google_accounts_private_api_util.h",
     "signin/header_modification_delegate.h",
     "signin/header_modification_delegate_impl.h",
     "signin/identity_manager_factory.cc",
-    "signin/signin_hats_util.cc",
-    "signin/signin_hats_util.h",
     "signin/signin_promo_util.cc",
     "signin/signin_util.cc",
     "signin/signin_util.h",
@@ -2429,8 +2424,6 @@ static_library("browser") {
     "profiles/profile_activity_metrics_recorder.h",
     "profiles/profile_list_desktop.cc",
     "profiles/profile_list_desktop.h",
-    "signin/force_signin_verifier.cc",
-    "signin/force_signin_verifier.h",
   ]
 
   deps += [
@@ -3623,13 +3616,6 @@ static_library("browser") {
   if (enable_builtin_search_provider_assets) {
     deps += [
       "//third_party/search_engines_data:search_engines_scaled_resources_grit",
-    ]
-  }
-
-  if (is_mac || is_linux) {
-    sources += [
-      "signin/before_fre_refresh_hats_field_trial.cc",
-      "signin/before_fre_refresh_hats_field_trial.h",
     ]
   }
 }

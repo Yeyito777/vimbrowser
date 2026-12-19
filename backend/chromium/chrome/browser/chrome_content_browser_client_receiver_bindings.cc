@@ -20,7 +20,6 @@
 #include "chrome/browser/predictors/loading_predictor.h"
 #include "chrome/browser/predictors/loading_predictor_factory.h"
 #include "chrome/browser/safe_browsing/extension_telemetry/extension_web_request_reporter_impl.h"
-#include "chrome/browser/signin/google_accounts_private_api_host.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_features.h"
 #include "components/content_capture/browser/onscreen_content_provider.h"
@@ -391,15 +390,6 @@ void ChromeContentBrowserClient::
           },
           &render_frame_host));
 #endif  // BUILDFLAG(ENABLE_PLUGINS) || BUILDFLAG(IS_ANDROID)
-  associated_registry.AddInterface<
-      chrome::mojom::GoogleAccountsPrivateApiExtension>(base::BindRepeating(
-      [](content::RenderFrameHost* render_frame_host,
-         mojo::PendingAssociatedReceiver<
-             chrome::mojom::GoogleAccountsPrivateApiExtension> receiver) {
-        // vimbrowser: no Google sign-in; the interface stays registered
-        // (so the renderer is not killed) but the receiver is dropped.
-      },
-      &render_frame_host));
   associated_registry.AddInterface<
       content_capture::mojom::ContentCaptureReceiver>(base::BindRepeating(
       [](content::RenderFrameHost* render_frame_host,

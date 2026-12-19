@@ -32,11 +32,8 @@
 #include "chrome/browser/profiles/profile_metrics.h"
 #include "chrome/browser/signin/account_consistency_mode_manager.h"
 #include "chrome/browser/signin/chrome_device_id_helper.h"
-#include "chrome/browser/signin/force_signin_verifier.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
-#include "chrome/browser/signin/signin_hats_util.h"
 #include "chrome/browser/signin/signin_util.h"
-#include "chrome/browser/ui/hats/survey_config.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_features.h"
@@ -148,32 +145,6 @@ signin_metrics::ProfileSignout kAlwaysAllowedSignoutSources[] = {
     // Allowed as the user declined the enterprise management disclaimer.
     signin_metrics::ProfileSignout::kUserDeclinedEnterpriseManagementDisclaimer,
 };
-
-// Returns the HaTS survey trigger corresponding to the given AccessPoint, or
-// the empty string if there is no such survey.
-std::string HatsSurveyTriggerForAccessPoint(
-    signin_metrics::AccessPoint access_point) {
-  switch (access_point) {
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-    case signin_metrics::AccessPoint::kAddressBubble:
-      return kHatsSurveyTriggerIdentityAddressBubbleSignin;
-    case signin_metrics::AccessPoint::kAvatarBubbleSignIn:
-    case signin_metrics::AccessPoint::kAvatarBubbleSignInWithSyncPromo:
-      return kHatsSurveyTriggerIdentityProfileMenuSignin;
-    case signin_metrics::AccessPoint::kForYouFre:
-      return kHatsSurveyTriggerIdentityFirstRunSignin;
-    case signin_metrics::AccessPoint::kPasswordBubble:
-      return kHatsSurveyTriggerIdentityPasswordBubbleSignin;
-    case signin_metrics::AccessPoint::kSigninInterceptFirstRunExperience:
-      return kHatsSurveyTriggerIdentitySigninInterceptProfileSeparation;
-    case signin_metrics::AccessPoint::kUserManager:
-      return kHatsSurveyTriggerIdentityProfilePickerAddProfileSignin;
-#endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-    default:
-      // No HaTS survey is defined for the rest of the access point.
-      return std::string();
-  }
-}
 
 class ChromeOAuthConsumerRegistry : public signin::OAuthConsumerRegistry {
  protected:
@@ -427,12 +398,6 @@ void ChromeSigninClient::OnPrimaryAccountChanged(
         signin_metrics::AccessPoint access_point =
             event_details.GetSetPrimaryAccountAccessPoint().value();
 
-        if (consent_level == signin::ConsentLevel::kSignin) {
-          std::string trigger = HatsSurveyTriggerForAccessPoint(access_point);
-          signin::LaunchHatsSurveyForProfile(trigger, profile_,
-                                             /*defer_if_no_browser=*/true);
-        }
-
         RecordOpenTabCount(access_point, consent_level);
 
         if (access_point == signin_metrics::AccessPoint::kBookmarkBubble) {
@@ -490,39 +455,9 @@ SigninClient::SignoutDecision ChromeSigninClient::GetSignoutDecision(
 }
 
 void ChromeSigninClient::VerifySyncToken() {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  // We only verify the token once when Profile is just created.
-  if (signin_util::IsForceSigninEnabled() && !force_signin_verifier_) {
-    force_signin_verifier_ = std::make_unique<ForceSigninVerifier>(
-        profile_, IdentityManagerFactory::GetForProfile(profile_),
-        base::BindOnce(&ChromeSigninClient::OnTokenFetchComplete,
-                       base::Unretained(this)));
-  }
-#endif
+  // vimbrowser: no force-signin token verification (no Chrome sign-in).
 }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-void ChromeSigninClient::OnTokenFetchComplete(bool token_is_valid) {
-  // If the token is valid we do need to do anything special and let the user
-  // proceed.
-  if (token_is_valid) {
-    return;
-  }
-
-  // Token is not valid, we close all the browsers and open the Profile
-  // Picker.
-  should_display_user_manager_ = true;
-  chrome::CloseAllBrowsersWithProfile(
-      profile_,
-      /*skip_beforeunload=*/true,
-      base::BindRepeating(
-          &ChromeSigninClient::OnCloseBrowsersSuccess, base::Unretained(this),
-          signin_metrics::ProfileSignout::kAuthenticationFailedWithForceSignin,
-          // Do not sign the user out to allow them to reauthenticate from the
-          // profile picker.
-          /*should_sign_out=*/false));
-}
-#endif
 
 void ChromeSigninClient::RecordOpenTabCount(
     signin_metrics::AccessPoint access_point,
@@ -553,12 +488,6 @@ void ChromeSigninClient::OnCloseBrowsersSuccess(
     const signin_metrics::ProfileSignout signout_source_metric,
     bool should_sign_out,
     const base::FilePath& profile_path) {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  if (signin_util::IsForceSigninEnabled() && force_signin_verifier_.get()) {
-    force_signin_verifier_->Cancel();
-  }
-#endif
-
   if (should_sign_out) {
     std::move(on_signout_decision_reached_)
         .Run(GetSignoutDecision(signout_source_metric));
