@@ -112,7 +112,6 @@ per-file third_party/emoji-segmenter/src=*
 per-file third_party/expat/src=*
 per-file third_party/farmhash/src=*
 per-file third_party/ffmpeg=*
-per-file third_party/flac=*
 per-file third_party/flatbuffers/src=*
 per-file third_party/fontconfig/src=*
 per-file third_party/fp16/src=*

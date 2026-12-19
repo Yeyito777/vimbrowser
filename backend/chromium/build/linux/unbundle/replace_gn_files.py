@@ -44,7 +44,6 @@ REPLACEMENTS = {
     'dav1d': 'third_party/dav1d/BUILD.gn',
     'double-conversion': 'base/third_party/double_conversion/BUILD.gn',
     'ffmpeg': 'third_party/ffmpeg/BUILD.gn',
-    'flac': 'third_party/flac/BUILD.gn',
     'flatbuffers': 'third_party/flatbuffers/BUILD.gn',
     'fontconfig': 'third_party/fontconfig/BUILD.gn',
     'freetype': 'build/config/freetype/freetype.gni',

@@ -118,8 +118,6 @@ source_set("audio") {
     "fake_audio_manager.h",
     "fake_audio_output_stream.cc",
     "fake_audio_output_stream.h",
-    "flac_audio_handler.cc",
-    "flac_audio_handler.h",
     "null_audio_sink.cc",
     "null_audio_sink.h",
     "power_observer_helper.cc",
@@ -137,7 +135,6 @@ source_set("audio") {
     "//base",
     "//build:chromecast_buildflags",
     "//media/base",
-    "//third_party/flac",
     "//third_party/opus",
     "//url",
   ]
@@ -274,14 +271,6 @@ if (use_pulseaudio && link_pulseaudio) {
 
 fuzzer_test("wav_audio_handler_fuzzer") {
   sources = [ "wav_audio_handler_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//media:test_support",
-  ]
-}
-
-fuzzer_test("flac_audio_handler_fuzzer") {
-  sources = [ "flac_audio_handler_fuzzer.cc" ]
   deps = [
     "//base",
     "//media:test_support",

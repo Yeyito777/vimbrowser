@@ -187,9 +187,6 @@
 [submodule "third_party/ffmpeg"]
 	path = third_party/ffmpeg
 	url = https://chromium.googlesource.com/chromium/third_party/ffmpeg
-[submodule "third_party/flac"]
-	path = third_party/flac
-	url = https://chromium.googlesource.com/chromium/deps/flac
 [submodule "third_party/flatbuffers/src"]
 	path = third_party/flatbuffers/src
 	url = https://chromium.googlesource.com/external/github.com/google/flatbuffers

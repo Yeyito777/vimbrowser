@@ -1385,8 +1385,6 @@ static_library("browser") {
     "//components/background_sync",
     "//components/background_task_scheduler",
     "//components/blocked_content",
-    "//components/blocklist/opt_out_blocklist",
-    "//components/blocklist/opt_out_blocklist/sql:opt_out_blocklist_sql",
     "//components/bookmarks/browser",
     "//components/bookmarks/managed",
     "//components/breadcrumbs/core",
