@@ -8,6 +8,7 @@
 #include "build/build_config.h"
 #include "content/browser/renderer_host/render_process_host_impl.h"
 #include "content/common/renderer.mojom.h"
+#include "content/public/browser/browser_thread.h"
 
 namespace content {
 
@@ -23,34 +24,35 @@ ThemeHelper::ThemeHelper() : theme_observation_(this) {
 
 ThemeHelper::~ThemeHelper() {}
 
-mojom::UpdateSystemColorInfoParamsPtr MakeUpdateSystemColorInfoParams(
-    ui::NativeTheme* native_theme) {
-  mojom::UpdateSystemColorInfoParamsPtr params =
-      mojom::UpdateSystemColorInfoParams::New();
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
-  params->accent_color = native_theme->user_color();
-#endif
-
-  return params;
+void ThemeHelper::SetVimbrowserShaderEnabled(bool enabled) {
+  DCHECK_CURRENTLY_ON(BrowserThread::UI);
+  if (vimbrowser_shader_enabled_ == enabled) {
+    return;
+  }
+  vimbrowser_shader_enabled_ = enabled;
+  BroadcastSystemColorInfo();
 }
 
 void ThemeHelper::OnNativeThemeUpdated(ui::NativeTheme* observed_theme) {
   DCHECK(theme_observation_.IsObservingSource(observed_theme));
+  BroadcastSystemColorInfo();
+}
 
-  mojom::UpdateSystemColorInfoParamsPtr params =
-      MakeUpdateSystemColorInfoParams(observed_theme);
+void ThemeHelper::BroadcastSystemColorInfo() {
   for (auto iter = RenderProcessHost::AllHostsIterator(); !iter.IsAtEnd();
        iter.Advance()) {
     if (iter.GetCurrentValue()->IsInitializedAndNotDead()) {
-      iter.GetCurrentValue()->GetRendererInterface()->UpdateSystemColorInfo(
-          params->Clone());
+      SendSystemColorInfo(iter.GetCurrentValue()->GetRendererInterface());
     }
   }
 }
 
 void ThemeHelper::SendSystemColorInfo(mojom::Renderer* renderer) const {
-  mojom::UpdateSystemColorInfoParamsPtr params =
-      MakeUpdateSystemColorInfoParams(ui::NativeTheme::GetInstanceForWeb());
+  auto params = mojom::UpdateSystemColorInfoParams::New();
+#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
+  params->accent_color = ui::NativeTheme::GetInstanceForWeb()->user_color();
+#endif
+  params->vimbrowser_shader_enabled = vimbrowser_shader_enabled_;
   renderer->UpdateSystemColorInfo(std::move(params));
 }
 

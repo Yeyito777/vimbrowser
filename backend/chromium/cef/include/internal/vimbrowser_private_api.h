@@ -59,6 +59,9 @@ CEF_EXPORT void vimbrowser_set_request_policy(int browser_id,
 // disabled or the WebContents is destroyed.
 CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id, bool active);
 
+// UI thread only. Applies to current and future renderers in this session.
+CEF_EXPORT void vimbrowser_set_shader_enabled(bool enabled);
+
 CEF_EXPORT bool vimbrowser_frame_is_out_of_process(
     int browser_id,
     const char* frame_identifier,

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=0fb1dc34a3b7231187141ad3bd3fca0a9898c89f$
+// $hash=49e770ba915be717f2d5bc34dc85fe4636f6774f$
 //
 
 
@@ -301,6 +301,7 @@ decltype(&vimbrowser_evaluate_frame) vimbrowser_evaluate_frame;
 decltype(&vimbrowser_capture_tab) vimbrowser_capture_tab;
 decltype(&vimbrowser_set_request_policy) vimbrowser_set_request_policy;
 decltype(&vimbrowser_set_tab_activity) vimbrowser_set_tab_activity;
+decltype(&vimbrowser_set_shader_enabled) vimbrowser_set_shader_enabled;
 decltype(&vimbrowser_frame_is_out_of_process) vimbrowser_frame_is_out_of_process;
 decltype(&vimbrowser_inspect_frame_controls) vimbrowser_inspect_frame_controls;
 decltype(&vimbrowser_activate_element_handle) vimbrowser_activate_element_handle;
@@ -523,6 +524,7 @@ INIT_ENTRY(vimbrowser_evaluate_frame);
 INIT_ENTRY(vimbrowser_capture_tab);
 INIT_ENTRY(vimbrowser_set_request_policy);
 INIT_ENTRY(vimbrowser_set_tab_activity);
+INIT_ENTRY(vimbrowser_set_shader_enabled);
 INIT_ENTRY(vimbrowser_frame_is_out_of_process);
 INIT_ENTRY(vimbrowser_inspect_frame_controls);
 INIT_ENTRY(vimbrowser_activate_element_handle);
@@ -1351,6 +1353,10 @@ NO_SANITIZE("cfi-icall") void vimbrowser_set_request_policy(int browser_id, bool
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_set_tab_activity(int browser_id, bool active) {
   return g_libcef_pointers.vimbrowser_set_tab_activity(browser_id, active);
+}
+
+NO_SANITIZE("cfi-icall") void vimbrowser_set_shader_enabled(bool enabled) {
+  g_libcef_pointers.vimbrowser_set_shader_enabled(enabled);
 }
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_frame_is_out_of_process(int browser_id, const char* frame_identifier, size_t frame_identifier_size) {

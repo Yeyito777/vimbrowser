@@ -9,6 +9,8 @@ Run with python3-websocket, Xvfb, xauth, and a built Release directory.
 Use identical fonts and display settings. Geometry, pixels and DOM counts must
 agree. Bytes are renderer Oilpan live bytes after forced GC, not process RSS.
 Timing samples include forced layout and exclude CDP round trips and GC.
+With --shader-cycle on both builds, also compare two color toggles on the grid.
+The CDP counters include the old script's second refresh at 300 ms.
 """
 import argparse
 import base64
@@ -302,7 +304,7 @@ def connect(port, browser, url):
     raise TimeoutError('no CDP target for local fixture')
 
 
-def test(ws, args):
+def test(ws, args, env):
     serial = 0
 
     def call(method, **params):
@@ -335,6 +337,43 @@ def test(ws, args):
         assert out['bytes'] > 0
         return out
 
+    def shader_cycle():
+        def metrics():
+            names = {'LayoutCount', 'RecalcStyleCount', 'LayoutDuration', 'RecalcStyleDuration'}
+            return {m['name']: m['value'] for m in call('Performance.getMetrics')['metrics']
+                    if m['name'] in names}
+
+        call('Performance.enable')
+        original = js("""(() => {
+          window.rootMutations=0;
+          window.observer=new MutationObserver(changes=>rootMutations+=changes.length);
+          observer.observe(document.documentElement,{attributes:true,attributeFilter:['style']});
+          window.sampleColor=()=>getComputedStyle(app.children[1]).backgroundColor;
+          return sampleColor();
+        })()""")
+        before = metrics()
+        colors = []
+        for target in ('off', 'on'):
+            subprocess.run([args.release.resolve()/'vimbrowser-ipc', 'shader', target],
+                           env=env, stdout=subprocess.DEVNULL, check=True, timeout=10)
+            # The previous refresh repeated after 300 ms. Include it even if
+            # style resolution of the first change was synchronous.
+            color = js("""(async () => {
+              const elapsed = performance.now();
+              while(performance.now()-elapsed<500) await paint();
+              return sampleColor();
+            })()""")
+            colors.append(color)
+        after = metrics()
+        call('Performance.disable')
+        mutations = js("observer.disconnect(), delete window.observer, rootMutations")
+        assert colors[0] == 'rgb(238, 238, 238)' and colors[1] == original != colors[0], colors
+        probe = snapshot(True)
+        probe['geometry'] = colors
+        probe['mutations'] = mutations
+        probe.update({key: after[key]-value for key, value in before.items()})
+        return probe
+
     call('Emulation.setDeviceMetricsOverride', width=900, height=700, deviceScaleFactor=1, mobile=False)
     js("new Promise(done=>document.readyState==='complete'?done(true):"
        "window.addEventListener('load',()=>done(true),{once:true}))")
@@ -342,6 +381,9 @@ def test(ws, args):
     create = js(f'rows({args.rows})')
     out['grid'] = snapshot(True)
     out['grid']['create_ms'] = create
+    if args.shader_cycle:
+        out['shader'] = shader_cycle()
+        assert out['shader']['image'] == out['grid']['image']
     timings = js('resize()')
     out['grid']['resize_ms'] = statistics.median(timings)
     dims = js('mutate()')
@@ -377,7 +419,10 @@ def main():
     parser.add_argument('--rows', type=int, default=5000)
     parser.add_argument('--frames', type=int, default=64)
     parser.add_argument('--documents', type=int, default=1000)
+    parser.add_argument('--shader-cycle', action='store_true')
     args = parser.parse_args()
+    if args.shader_cycle and args.rows < 2:
+        parser.error('--shader-cycle requires at least two rows')
     release = args.release.resolve()
     with tempfile.TemporaryDirectory(prefix='vb-core-') as root:
         profile = Path(root)
@@ -394,7 +439,7 @@ def main():
         try:
             ws = connect(port, browser, page.as_uri())
             try:
-                results = test(ws, args)
+                results = test(ws, args, env)
             finally:
                 ws.close()
         finally:
