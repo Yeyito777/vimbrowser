@@ -302,11 +302,6 @@ bool PageSpecificContentSettingsDelegate::IsBlockedOnSystemLevel(
 bool PageSpecificContentSettingsDelegate::IsFrameAllowlistedForJavaScript(
     content::RenderFrameHost* render_frame_host) {
 #if BUILDFLAG(ENABLE_PDF)
-  // OOPIF PDF viewer only.
-  if (!chrome_pdf::features::IsOopifPdfEnabled()) {
-    return false;
-  }
-
   // There should be a `pdf::PdfViewerStreamManager` if `render_frame_host`'s
   // `content::WebContents` has a PDF.
   auto* pdf_viewer_stream_manager =

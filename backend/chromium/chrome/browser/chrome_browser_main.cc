@@ -1628,12 +1628,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   // needs to read prefs that get set after that runs.
   browser_process_->intranet_redirect_detector();
 
-#if BUILDFLAG(ENABLE_PDF)
-  chrome_pdf::features::SetIsOopifPdfPolicyEnabled(
-      g_browser_process->local_state()->GetBoolean(
-          prefs::kPdfViewerOutOfProcessIframeEnabled));
-#endif
-
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW) && !defined(OFFICIAL_BUILD)
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kDebugPrint)) {

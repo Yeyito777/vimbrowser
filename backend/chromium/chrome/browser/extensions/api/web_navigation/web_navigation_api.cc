@@ -173,7 +173,7 @@ ExtensionFunction::ResponseAction WebNavigationGetAllFramesFunction::Run() {
             }
 
 #if BUILDFLAG(ENABLE_PDF)
-            if (chrome_pdf::features::IsOopifPdfEnabled()) {
+            {
               // Don't expose any child frames of the PDF extension frame, such
               // as the PDF content frame.
               content::RenderFrameHost* parent = render_frame_host->GetParent();

@@ -750,7 +750,6 @@ void ChromeContentBrowserClientExtensionsPart::SiteInstanceGotProcessAndSite(
   // appropriate API methods to it.
 #if BUILDFLAG(ENABLE_PDF)
   const bool is_oopif_pdf_extension =
-      chrome_pdf::features::IsOopifPdfEnabled() &&
       extension->id() == extension_misc::kPdfExtensionId;
 #else
   constexpr bool is_oopif_pdf_extension = false;

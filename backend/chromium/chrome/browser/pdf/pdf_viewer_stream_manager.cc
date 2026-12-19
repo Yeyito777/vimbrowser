@@ -15,6 +15,7 @@
 #include "base/memory/weak_ptr.h"
 #include "base/strings/to_string.h"
 #include "base/supports_user_data.h"
+#include "chrome/browser/pdf/pdf_stream.h"
 #include "components/crash/core/common/crash_key.h"
 #include "components/pdf/browser/pdf_frame_util.h"
 #include "components/pdf/common/pdf_util.h"
@@ -26,9 +27,7 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
-#include "extensions/browser/guest_view/mime_handler_view/mime_handler_view_guest.h"
 #include "extensions/common/api/mime_handler.mojom.h"
-#include "extensions/common/constants.h"
 #include "extensions/common/mojom/guest_view.mojom.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
@@ -147,7 +146,7 @@ bool PdfViewerStreamManager::EmbedderHostInfo::operator<(
 
 PdfViewerStreamManager::StreamInfo::StreamInfo(
     const std::string& embed_internal_id,
-    std::unique_ptr<extensions::StreamContainer> stream_container)
+    std::unique_ptr<PdfStream> stream_container)
     : internal_id_(embed_internal_id), stream_(std::move(stream_container)) {
   // Make sure 0 is never used because some APIs (particularly WebRequest) have
   // special meaning for 0 IDs.
@@ -214,7 +213,7 @@ void PdfViewerStreamManager::SetFactoryForTesting(Factory* factory) {
 void PdfViewerStreamManager::AddStreamContainer(
     content::FrameTreeNodeId frame_tree_node_id,
     const std::string& internal_id,
-    std::unique_ptr<extensions::StreamContainer> stream_container) {
+    std::unique_ptr<PdfStream> stream_container) {
   CHECK(stream_container);
 
   // If an entry with the same frame tree node ID already exists in
@@ -229,7 +228,7 @@ void PdfViewerStreamManager::AddStreamContainer(
       std::make_unique<StreamInfo>(internal_id, std::move(stream_container));
 }
 
-base::WeakPtr<extensions::StreamContainer>
+base::WeakPtr<PdfStream>
 PdfViewerStreamManager::GetStreamContainer(
     content::RenderFrameHost* embedder_host) {
   auto* stream_info = GetClaimedStreamInfo(embedder_host);
@@ -237,7 +236,7 @@ PdfViewerStreamManager::GetStreamContainer(
     return nullptr;
   }
 
-  // It's possible to have multiple `extensions::StreamContainer`s under the
+  // It's possible to have multiple `PdfStream`s under the
   // same frame tree node ID. Verify the original URL in the stream container to
   // avoid a potential URL spoof.
   if (embedder_host->GetLastCommittedURL() !=

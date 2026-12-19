@@ -5720,9 +5720,8 @@ ChromeContentBrowserClient::GetPluginMimeTypesWithExternalHandlers(
     content::BrowserContext* browser_context) {
   base::flat_set<std::string> mime_types;
 #if BUILDFLAG(ENABLE_PLUGINS)
-  auto map = PluginUtils::GetMimeTypeToExtensionIdMap(browser_context);
-  for (const auto& pair : map) {
-    mime_types.insert(pair.first);
+  if (PluginUtils::ShouldHandlePdf(browser_context)) {
+    mime_types.insert(pdf::kPDFMimeType);
   }
 #endif
 #if BUILDFLAG(ENABLE_PDF)
@@ -6725,7 +6724,7 @@ bool ChromeContentBrowserClient::ShouldDispatchPagehideDuringCommit(
 
 bool ChromeContentBrowserClient::ShouldEnableSubframeZoom() {
 #if BUILDFLAG(ENABLE_PDF)
-  return chrome_pdf::features::IsOopifPdfEnabled();
+  return true;
 #else
   return false;
 #endif
@@ -6735,8 +6734,7 @@ bool ChromeContentBrowserClient::ShouldEnableSubframeZoom() {
 std::optional<network::CrossOriginEmbedderPolicy>
 ChromeContentBrowserClient::MaybeOverrideLocalURLCrossOriginEmbedderPolicy(
     content::NavigationHandle* navigation_handle) {
-  if (!chrome_pdf::features::IsOopifPdfEnabled() ||
-      !navigation_handle->IsPdf()) {
+  if (!navigation_handle->IsPdf()) {
     return std::nullopt;
   }
 

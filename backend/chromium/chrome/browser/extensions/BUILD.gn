@@ -439,8 +439,6 @@ source_set("extensions") {
       "api/bookmark_manager_private/bookmark_manager_private_api.cc",
       "api/bookmark_manager_private/bookmark_manager_private_api.h",
       "api/management/chrome_management_api_delegate_nonandroid.cc",
-      "api/mime_handlers/dispatch_mime_handler_event.cc",
-      "api/mime_handlers/dispatch_mime_handler_event.h",
       "api/side_panel/side_panel_service.cc",
       "api/side_panel/side_panel_service.h",
       "app_tab_helper.cc",
@@ -711,13 +709,6 @@ source_set("extensions") {
       sources += [
         "system_display/display_info_provider_aura.cc",
         "system_display/display_info_provider_aura.h",
-      ]
-    }
-
-    if (enable_plugins) {
-      sources += [
-        "plugin_manager.cc",
-        "plugin_manager.h",
       ]
     }
 

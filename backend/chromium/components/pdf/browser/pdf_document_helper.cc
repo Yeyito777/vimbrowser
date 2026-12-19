@@ -93,18 +93,7 @@ void PDFDocumentHelper::SetListener(
     pdf_rwh_->RemoveObserver(this);
   }
 
-  content::RenderFrameHost* pdf_host;
-  if (chrome_pdf::features::IsOopifPdfEnabled()) {
-    pdf_host = &render_frame_host();
-  } else {
-    content::RenderFrameHost* main_frame =
-        GetWebContents().GetPrimaryMainFrame();
-    content::RenderFrameHost* pdf_frame =
-        pdf_frame_util::FindPdfChildFrame(main_frame);
-    pdf_host = pdf_frame ? pdf_frame : main_frame;
-  }
-
-  pdf_rwh_ = pdf_host->GetRenderWidgetHost();
+  pdf_rwh_ = render_frame_host().GetRenderWidgetHost();
   pdf_rwh_->AddObserver(this);
 }
 
@@ -337,16 +326,7 @@ void PDFDocumentHelper::ExecuteCommand(int command_id, int event_flags) {
 }
 
 void PDFDocumentHelper::RunContextMenu() {
-  content::RenderFrameHost* focused_frame;
-  if (chrome_pdf::features::IsOopifPdfEnabled()) {
-    focused_frame = &render_frame_host();
-  } else {
-    focused_frame = GetWebContents().GetFocusedFrame();
-    if (!focused_frame) {
-      return;
-    }
-  }
-
+  auto* focused_frame = &render_frame_host();
   content::RenderWidgetHost* widget = focused_frame->GetRenderWidgetHost();
   if (!widget || !widget->GetView()) {
     return;
@@ -427,9 +407,7 @@ void PDFDocumentHelper::SaveUrlAs(const GURL& url,
 
   // Save using the PDF embedder host.
   content::RenderFrameHost* rfh =
-      chrome_pdf::features::IsOopifPdfEnabled()
-          ? pdf_frame_util::GetEmbedderHost(&render_frame_host())
-          : GetWebContents().GetOuterWebContentsFrame();
+      pdf_frame_util::GetEmbedderHost(&render_frame_host());
   if (!rfh) {
     return;
   }

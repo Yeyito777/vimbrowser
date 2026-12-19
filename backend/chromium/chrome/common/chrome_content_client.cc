@@ -133,6 +133,16 @@ void ChromeContentClient::AddPlugins(
   pdf_info.mime_types.push_back(pdf_mime_type);
   pdf_info.type = content::WebPluginInfo::PLUGIN_TYPE_BROWSER_INTERNAL_PLUGIN;
   plugins->push_back(pdf_info);
+
+  // The public handler creates an isolated viewer frame. The internal plugin
+  // above consumes the transferred stream only in a PDF renderer.
+  content::WebPluginInfo viewer;
+  viewer.type = content::WebPluginInfo::PLUGIN_TYPE_BROWSER_PLUGIN;
+  viewer.name = u"Chromium PDF Viewer";
+  viewer.path = base::FilePath(kPDFExtensionPluginPath);
+  viewer.background_color = GetPdfBackgroundColor();
+  viewer.mime_types.emplace_back(pdf::kPDFMimeType, kPDFPluginExtension, "");
+  plugins->push_back(std::move(viewer));
 #endif  // BUILDFLAG(ENABLE_PDF)
 }
 

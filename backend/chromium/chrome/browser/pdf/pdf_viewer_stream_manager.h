@@ -31,15 +31,16 @@ namespace extensions {
 namespace mime_handler {
 class BeforeUnloadControl;
 }
-class StreamContainer;
 }  // namespace extensions
 
 namespace pdf {
 
+class PdfStream;
+
 // `PdfViewerStreamManager` is used for PDF navigation. It tracks all
 // PDF navigation events in a `content::WebContents`. It handles multiple PDF
 // viewer instances in a single `content::WebContents`. It is responsible for:
-// 1. Storing the `extensions::StreamContainer` PDF data.
+// 1. Storing the `PdfStream` PDF data.
 // 2. Observing for the PDF frames either navigating or closing (including by
 //    crashing). This is necessary to ensure that streams that aren't claimed
 //    are not leaked, by deleting the stream if any of those events occur.
@@ -50,7 +51,7 @@ namespace pdf {
 //    support.
 // `PdfViewerStreamManager` is scoped to the `content::WebContents` it tracks,
 // but it may also delete itself if all PDF streams are no longer used.
-// `extensions::StreamContainer` objects are stored from
+// `PdfStream` objects are stored from
 // `PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse()` until
 // the PDF viewer is no longer in use.
 //
@@ -120,11 +121,11 @@ class PdfViewerStreamManager
   void AddStreamContainer(
       content::FrameTreeNodeId frame_tree_node_id,
       const std::string& internal_id,
-      std::unique_ptr<extensions::StreamContainer> stream_container);
+      std::unique_ptr<PdfStream> stream_container);
 
   // Returns a pointer to a stream container that `embedder_host` has claimed or
   // nullptr if `embedder_host` hasn't claimed any stream containers.
-  base::WeakPtr<extensions::StreamContainer> GetStreamContainer(
+  base::WeakPtr<PdfStream> GetStreamContainer(
       content::RenderFrameHost* embedder_host);
 
   // Returns true if `render_frame_host` is an extension host for a PDF. During
@@ -220,7 +221,7 @@ class PdfViewerStreamManager
   class StreamInfo {
    public:
     StreamInfo(const std::string& embed_internal_id,
-               std::unique_ptr<extensions::StreamContainer> stream_container);
+               std::unique_ptr<PdfStream> stream_container);
 
     StreamInfo(const StreamInfo&) = delete;
     StreamInfo& operator=(const StreamInfo&) = delete;
@@ -229,7 +230,7 @@ class PdfViewerStreamManager
 
     const std::string& internal_id() const { return internal_id_; }
 
-    extensions::StreamContainer* stream() { return stream_.get(); }
+    PdfStream* stream() { return stream_.get(); }
 
     bool did_extension_finish_navigation() const {
       return did_extension_finish_navigation_;
@@ -287,7 +288,7 @@ class PdfViewerStreamManager
 
     // A container for the PDF stream. Holds data needed to load the PDF in the
     // PDF viewer.
-    const std::unique_ptr<extensions::StreamContainer> stream_;
+    const std::unique_ptr<PdfStream> stream_;
 
     // True if the extension host has finished navigating to the PDF extension
     // URL.

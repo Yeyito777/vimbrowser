@@ -13,6 +13,7 @@
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/pdf/pdf_extension_util.h"
 #include "chrome/browser/pdf/pdf_pref_names.h"
+#include "chrome/browser/pdf/pdf_stream.h"
 #include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
@@ -25,8 +26,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/site_instance.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/browser/guest_view/mime_handler_view/mime_handler_view_guest.h"
-#include "extensions/common/api/mime_handler.mojom.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "third_party/blink/public/common/page/page_zoom.h"
@@ -36,7 +35,7 @@ namespace pdf {
 namespace {
 
 using Frame = content::RenderFrameHost;
-using Stream = extensions::StreamContainer;
+using Stream = PdfStream;
 
 // An origin match alone is insufficient. Only the browser-created child of
 // the exact document that claimed this response can use the interface.
@@ -138,9 +137,7 @@ class ViewerHost final : public content::DocumentUserData<ViewerHost>,
 
     // Commit policy before returning the URL. The subsequent plugin navigation
     // can never race a second IPC or turn scripting on against browser policy.
-    stream_->set_pdf_plugin_attributes(
-        extensions::mime_handler::PdfPluginAttributes::New(
-            GetPdfBackgroundColor(), info->allow_javascript));
+    stream_->set_allow_javascript(info->allow_javascript);
 
     auto strings = pdf_extension_util::GetStrings();
     strings.Merge(pdf_extension_util::GetAdditionalData(profile()));

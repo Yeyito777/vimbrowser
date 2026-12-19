@@ -695,8 +695,7 @@ BrowserWindowInterface* FindNormalBrowser(const Profile* profile) {
 #if BUILDFLAG(ENABLE_PDF)
 // Returns true if the PDF viewer is handling the save, false otherwise.
 bool MaybePdfViewerHandlesSave(RenderFrameHost* frame_host) {
-  if (!chrome_pdf::features::IsOopifPdfEnabled() ||
-      !IsFrameInPdfViewer(frame_host)) {
+  if (!IsFrameInPdfViewer(frame_host)) {
     return false;
   }
 
@@ -1277,8 +1276,7 @@ void RenderViewContextMenu::AppendDeveloperItems() {
     bool should_add_reload_frame_item = true;
 #if BUILDFLAG(ENABLE_PDF)
     // Do not add the "reload frame" item for OOPIF PDF frames.
-    should_add_reload_frame_item = !chrome_pdf::features::IsOopifPdfEnabled() ||
-                                   !IsFrameInPdfViewer(GetRenderFrameHost());
+    should_add_reload_frame_item = !IsFrameInPdfViewer(GetRenderFrameHost());
 #endif  // BUILDFLAG(ENABLE_PDF)
     if (should_add_reload_frame_item) {
       menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_RELOADFRAME,
@@ -1748,7 +1746,7 @@ void RenderViewContextMenu::AppendPluginItems() {
   bool is_full_page_oopif_pdf_viewer = false;
 #if BUILDFLAG(ENABLE_PDF)
   is_full_page_oopif_pdf_viewer =
-      chrome_pdf::features::IsOopifPdfEnabled() && embedder_web_contents_ &&
+      embedder_web_contents_ &&
       embedder_web_contents_->GetContentsMimeType() == pdf::kPDFMimeType;
 #endif  // BUILDFLAG(ENABLE_PDF)
 
@@ -3339,7 +3337,7 @@ void RenderViewContextMenu::ExecSaveAs() {
   RenderFrameHost* target_frame_host = nullptr;
 
 #if BUILDFLAG(ENABLE_PDF)
-  if (chrome_pdf::features::IsOopifPdfEnabled() && is_plugin &&
+  if (is_plugin &&
       IsFrameInPdfViewer(frame_host)) {
     // Give the PDF viewer a chance to handle the save.
     if (MaybePdfViewerHandlesSave(frame_host)) {
@@ -3767,16 +3765,11 @@ void RenderViewContextMenu::PluginActionAt(
   // frame. To trigger any plugin action, detect this child frame and trigger
   // the actions from there.
   content::RenderFrameHost* rfh = GetRenderFrameHost();
-  if (chrome_pdf::features::IsOopifPdfEnabled() && IsFrameInPdfViewer(rfh)) {
+  if (IsFrameInPdfViewer(rfh)) {
     // For OOPIF PDF viewer, the current frame should be the PDF plugin frame.
     // The PDF extension frame shouldn't be performing any plugin actions.
     CHECK(rfh->GetProcess()->IsPdf());
     plugin_rfh = rfh;
-  } else {
-    // For GuestView PDF viewer, find the plugin frame by using the PDF
-    // extension frame.
-    plugin_rfh = pdf_frame_util::FindPdfChildFrame(
-        source_web_contents_->GetPrimaryMainFrame());
   }
 #endif
   if (!plugin_rfh) {

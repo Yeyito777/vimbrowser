@@ -70,8 +70,7 @@ base::DictValue GetCommonStrings() {
   }
 
   dict.Set("presetZoomFactors", zoom::GetPresetZoomFactorsAsJSON());
-  dict.Set("pdfOopifEnabled",
-           chrome_pdf::features::IsOopifPdfEnabled() ? "pdfOopifEnabled" : "");
+  dict.Set("pdfOopifEnabled", "pdfOopifEnabled");
   return dict;
 }
 
@@ -309,8 +308,6 @@ std::vector<webui::ResourcePath> GetResources() {
 }
 
 bool MaybeDispatchSaveEvent(content::RenderFrameHost* embedder_host) {
-  CHECK(chrome_pdf::features::IsOopifPdfEnabled());
-
   auto* pdf_viewer_stream_manager =
       pdf::PdfViewerStreamManager::FromRenderFrameHost(embedder_host);
   if (!pdf_viewer_stream_manager) {

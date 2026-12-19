@@ -7,6 +7,10 @@
 
 namespace pdf {
 
+// Stable origin shared with the shell's native PDF hint integration.
+inline constexpr char kViewerUrl[] =
+    "chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/index.html";
+
 // MIME type of the internal PDF plugin.
 inline constexpr char kInternalPluginMimeType[] =
     "application/x-google-chrome-pdf";

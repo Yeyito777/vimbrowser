@@ -101,17 +101,6 @@ std::string MimeHandlerViewAttachHelper::CreateTemplateMimeHandlerPage(
     const GURL& resource_url,
     const std::string& mime_type,
     const std::string& internal_id) {
-#if BUILDFLAG(ENABLE_PDF)
-  if (chrome_pdf::features::IsOopifPdfEnabled() &&
-      mime_type == pdf::kPDFMimeType) {
-    std::string pdf_embedder_html =
-        ui::ResourceBundle::GetSharedInstance().LoadDataResourceString(
-            IDR_PDF_EMBEDDER_HTML);
-    return base::ReplaceStringPlaceholders(
-        pdf_embedder_html, {internal_id, mime_type, internal_id},
-        /*offsets=*/nullptr);
-  }
-#endif
   auto color = GetBackgroundColorStringForMimeType(resource_url, mime_type);
   return base::StringPrintf(kFullPageMimeHandlerViewHTML, SkColorGetR(color),
                             SkColorGetG(color), SkColorGetB(color),
