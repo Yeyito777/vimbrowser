@@ -16,7 +16,6 @@ source_set("private_ai") {
   deps = [
     "//base",
     "//chrome/browser:browser_process",
-    "//chrome/browser/contextual_cueing",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/signin",
     "//components/keyed_service/core",

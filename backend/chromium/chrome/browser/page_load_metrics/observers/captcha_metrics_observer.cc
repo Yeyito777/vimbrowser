@@ -14,7 +14,6 @@
 #include "services/metrics/public/cpp/ukm_builders.h"
 
 #if !BUILDFLAG(IS_ANDROID)
-#include "chrome/browser/actor/actor_keyed_service.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #endif
 
@@ -23,19 +22,8 @@ using page_load_metrics::CaptchaProviderManager;
 namespace {
 
 bool IsActorActingOnWebContents(content::WebContents* web_contents) {
-#if !BUILDFLAG(IS_ANDROID)
-  auto* actor_service =
-      actor::ActorKeyedService::Get(web_contents->GetBrowserContext());
-  if (!actor_service) {
-    return false;
-  }
-
-  const auto* tab_interface =
-      tabs::TabInterface::MaybeGetFromContents(web_contents);
-  return tab_interface && actor_service->IsActiveOnTab(*tab_interface);
-#else
+  // vimbrowser: the actor is removed.
   return false;
-#endif
 }
 
 }  // namespace

@@ -11,7 +11,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/thread_pool.h"
-#include "chrome/browser/glic/host/guest_util.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/webui_url_constants.h"
 #include "components/enterprise/buildflags/buildflags.h"
@@ -156,11 +155,7 @@ void HandleOnPerformingDrop(
     content::WebContentsViewDelegate::DropCompletionCallback callback) {
   CHECK(callback);
 
-  content::WebContents* scan_target =
-      glic::GetGlicGuestWebContents(web_contents);
-  if (!scan_target) {
-    scan_target = web_contents;
-  }
+  content::WebContents* scan_target = web_contents;
 
   absl::Cleanup cleanup = [&] {
     if (scan_target->GetDelegate()) {

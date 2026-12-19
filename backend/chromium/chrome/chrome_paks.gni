@@ -7,7 +7,6 @@ import("//build/config/locales.gni")
 import("//cef/libcef/features/features.gni")
 import("//chrome/browser/buildflags.gni")
 import("//chrome/common/features.gni")
-import("//components/compose/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//extensions/buildflags/buildflags.gni")
 import("//pdf/features.gni")
@@ -101,13 +100,9 @@ template("chrome_extra_paks") {
     output = "${invoker.output_dir}/resources.pak"
     sources = [
       "$root_gen_dir/base/tracing/protos/tracing_proto_resources.pak",
-      "$root_gen_dir/chrome/browser/glic/resources/glic_browser_resources.pak",
       "$root_gen_dir/chrome/browser_resources.pak",
       "$root_gen_dir/chrome/chrome_unscaled_resources.pak",
       "$root_gen_dir/chrome/common_resources.pak",
-      "$root_gen_dir/chrome/glic_fre_resources.pak",
-      "$root_gen_dir/chrome/glic_resources.pak",
-      "$root_gen_dir/chrome/glic_shared_resources.pak",
       "$root_gen_dir/chrome/saved_tab_groups_unsupported_resources.pak",
       "$root_gen_dir/chrome/segmentation_internals_resources.pak",
       "$root_gen_dir/components/chrome_urls_resources.pak",
@@ -142,11 +137,7 @@ template("chrome_extra_paks") {
       "//base/tracing/protos:chrome_track_event_resources",
       "//chrome/app/theme:chrome_unscaled_resources",
       "//chrome/browser:resources",
-      "//chrome/browser/glic/resources:browser_resources",
       "//chrome/browser/resources",
-      "//chrome/browser/resources/glic:resources",
-      "//chrome/browser/resources/glic/fre:resources",
-      "//chrome/browser/resources/glic/shared:resources",
       "//chrome/browser/resources/saved_tab_groups_unsupported:resources",
       "//chrome/common:resources",
       "//components/enterprise/connectors/resources",
@@ -177,11 +168,8 @@ template("chrome_extra_paks") {
     # New paks should be added here by default.
     sources += [
       "$root_gen_dir/chrome/about_sys_resources.pak",
-      "$root_gen_dir/chrome/actor_overlay_resources.pak",
       "$root_gen_dir/chrome/app_service_internals_resources.pak",
       "$root_gen_dir/chrome/bookmarks_resources.pak",
-      "$root_gen_dir/chrome/browser/actor/resources/actor_browser_resources.pak",
-      "$root_gen_dir/chrome/browser/actor/resources/actor_common_resources.pak",
       "$root_gen_dir/chrome/certificate_manager_resources.pak",
       "$root_gen_dir/chrome/content_annotator_internals_resources.pak",
       "$root_gen_dir/chrome/contextual_tasks_resources.pak",
@@ -228,9 +216,7 @@ template("chrome_extra_paks") {
       "$root_gen_dir/content/traces_internals_resources.pak",
     ]
     deps += [
-      "//chrome/browser/actor/resources:browser_resources",
       "//chrome/browser/resources:dev_ui_paks",
-      "//chrome/browser/resources/actor_overlay:resources",
       "//chrome/browser/resources/contextual_tasks:resources",
       "//chrome/browser/resources/data_sharing:resources",
       "//chrome/browser/resources/lens/overlay:resources",
@@ -289,22 +275,15 @@ template("chrome_extra_paks") {
       deps += [ "//chrome/browser/resources/discards:resources" ]
     }
 
-    if (is_win || is_mac || is_linux || is_chromeos) {
-      sources += [ "$root_gen_dir/chrome/skills_resources.pak" ]
-      deps += [ "//chrome/browser/resources/skills:resources" ]
-    }
-
     if (is_win || is_mac || is_linux) {
       sources += [ "$root_gen_dir/chrome/browser_switch_resources.pak" ]
       deps += [ "//chrome/browser/resources/browser_switch:resources" ]
     }
 
     sources += [
-      "$root_gen_dir/chrome/glic_untrusted_resources.pak",
       "$root_gen_dir/components/headless/command_handler/headless_command_resources.pak",
     ]
     deps += [
-      "//chrome/browser/resources/glic/selection_overlay:resources",
       "//components/headless/command_handler",
     ]
 
@@ -337,10 +316,6 @@ template("chrome_extra_paks") {
     # vimbrowser: the certificate viewer is always built.
     sources += [ "$root_gen_dir/chrome/certificate_viewer_resources.pak" ]
     deps += [ "//chrome/browser/resources/certificate_viewer:resources" ]
-    if (enable_compose) {
-      sources += [ "$root_gen_dir/chrome/compose_resources.pak" ]
-      deps += [ "//chrome/browser/resources/compose:resources" ]
-    }
 
     if (enterprise_watermark) {
       sources += [ "$root_gen_dir/chrome/watermark_resources.pak" ]

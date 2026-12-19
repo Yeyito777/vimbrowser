@@ -406,9 +406,6 @@
 #include "sandbox/policy/mac/sandbox_mac.h"
 #endif
 
-#include "chrome/browser/actor/actor_features.h"
-#include "chrome/browser/actor/actor_keyed_service.h"
-#include "chrome/browser/actor/actor_keyed_service_factory.h"
 #include "chrome/browser/contextual_tasks/contextual_tasks_ui_service.h"
 #include "chrome/browser/contextual_tasks/contextual_tasks_ui_service_factory.h"
 #include "chrome/browser/contextual_tasks/contextual_tasks_url_loader_factory_interceptor.h"
@@ -1134,18 +1131,6 @@ bool IsDefaultSearchEngine(Profile* profile, const GURL& url) {
   }
 
   return false;
-}
-
-bool IsActorActingOnWebContents(WebContents* web_contents) {
-  auto* actor_service =
-      actor::ActorKeyedService::Get(web_contents->GetBrowserContext());
-  if (!actor_service) {
-    return false;
-  }
-
-  const auto* tab_interface =
-      tabs::TabInterface::MaybeGetFromContents(web_contents);
-  return tab_interface && actor_service->IsActiveOnTab(*tab_interface);
 }
 
 }  // namespace
@@ -7219,27 +7204,14 @@ bool ChromeContentBrowserClient::UsePrefetchPrerenderIntegration() {
 
 bool ChromeContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(
     WebContents* web_contents) {
-  if (base::FeatureList::IsEnabled(
-          actor::kGlicBlockFileSystemAccessApiFilePicker)) {
-    return !IsActorActingOnWebContents(web_contents);
-  }
+  // vimbrowser: the actor is removed.
   return true;
 }
 
 bool ChromeContentBrowserClient::ShouldSkipBeforeUnloadDialog(
     content::RenderFrameHost* rfh) {
-  if (!base::FeatureList::IsEnabled(
-          actor::kGlicSkipBeforeUnloadDialogAndNavigate)) {
-    return false;
-  }
-
-  auto* web_contents = content::WebContents::FromRenderFrameHost(rfh);
-  if (!web_contents) {
-    return false;
-  }
-
-  return IsActorActingOnWebContents(web_contents);
-
+  // vimbrowser: the actor is removed.
+  return false;
 }
 
 std::optional<bool>

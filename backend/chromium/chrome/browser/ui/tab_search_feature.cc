@@ -6,12 +6,12 @@
 
 #include <string>
 
-#include "chrome/browser/glic/public/glic_enabling.h"
 
 namespace features {
 bool HasTabSearchToolbarButton() {
   // It is important that this value not change at runtime in production. Any
   // future updates to this function must maintain that property.
-  return glic::GlicEnabling::IsEnabledByFlags();
+  // vimbrowser: Gemini in Chrome (glic) is removed.
+  return false;
 }
 }  // namespace features

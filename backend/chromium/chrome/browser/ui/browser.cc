@@ -35,8 +35,6 @@
 #include "build/build_config.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/app/chrome_command_ids.h"
-#include "chrome/browser/actor/actor_keyed_service.h"
-#include "chrome/browser/actor/execution_engine.h"
 #include "chrome/browser/app_mode/app_mode_utils.h"
 #include "chrome/browser/background/background_contents.h"
 #include "chrome/browser/background/background_contents_service.h"
@@ -59,8 +57,6 @@
 #include "chrome/browser/extensions/tab_helper.h"
 #include "chrome/browser/file_select_helper.h"
 #include "chrome/browser/first_run/first_run.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
-#include "chrome/browser/glic/public/glic_keyed_service.h"
 #include "chrome/browser/headless/headless_mode_util.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
@@ -407,37 +403,6 @@ base::FunctionRef<bool(const Browser*)> MaybeLazyIsFullscreen(
   // In the control branch, eagerly evaluate ShouldHideUIForFullscreen.
   return browser->ShouldHideUIForFullscreen() ? &AlwaysReturnTrue
                                               : &AlwaysReturnFalse;
-}
-
-// The actor framework is currently fixed to a single tab (see
-// https://crbug.com/420669167 ). We mostly prevent new WebContents creation in
-// favour of forcing navigations to happen in the same tab, despite the breakage
-// this causes, while an actor task is operating on the tab. Though there are
-// some special cases where the actor task still allows regular new WebContents
-// creation.
-bool HasActorTaskPreventingNewWebContents(Profile* profile,
-                                          content::RenderFrameHost* rfh) {
-  auto* actor_service = actor::ActorKeyedService::Get(profile);
-  if (!actor_service) {
-    return false;
-  }
-
-  auto* wc = content::WebContents::FromRenderFrameHost(rfh);
-  if (!wc) {
-    return false;
-  }
-
-  const auto* tab_interface = tabs::TabInterface::MaybeGetFromContents(wc);
-  if (!tab_interface) {
-    return false;
-  }
-
-  const actor::ActorTask* task = actor_service->GetTaskFromTab(*tab_interface);
-  if (!task) {
-    return false;
-  }
-
-  return !task->GetExecutionEngine().TabsCanOpenNewWebContents();
 }
 
 }  // namespace
@@ -2359,15 +2324,6 @@ bool Browser::IsWebContentsCreationOverridden(
     const GURL& opener_url,
     const std::string& frame_name,
     const GURL& target_url) {
-  if (HasActorTaskPreventingNewWebContents(profile(), opener)) {
-    // If an ExecutionEngine is acting on the opener, prevent it from creating a
-    // new WebContents. We'll instead force the navigation to happen in the same
-    // tab. Note, we do this even if the task isn't active (e.g. paused) so that
-    // a user action on behalf of the actor has the same behavior since the
-    // resumed task will still be fixed to the tab.
-    return true;
-  }
-
   return (window_container_type ==
               content::mojom::WindowContainerType::BACKGROUND &&
           ShouldCreateBackgroundContents(source_site_instance, opener_url,
@@ -2385,23 +2341,6 @@ WebContents* Browser::CreateCustomWebContents(
     const blink::mojom::WindowFeatures& window_features,
     const content::StoragePartitionConfig& partition_config,
     content::SessionStorageNamespace* session_storage_namespace) {
-  if (auto* opener_contents = content::WebContents::FromRenderFrameHost(opener);
-      HasActorTaskPreventingNewWebContents(profile(), opener)) {
-    // If an ExecutionEngine is acting on the opener, we force the navigation
-    // to happen in the same tab.
-    content::NavigationController::LoadURLParams params(target_url);
-    params.initiator_frame_token = opener->GetFrameToken();
-    params.initiator_process_id = opener->GetProcess()->GetDeprecatedID();
-    params.initiator_origin = opener->GetLastCommittedOrigin();
-    params.source_site_instance = source_site_instance;
-    params.transition_type = ui::PAGE_TRANSITION_LINK;
-    params.is_renderer_initiated = true;
-    opener_contents->GetController().LoadURLWithParams(params);
-    VLOG(1) << "Actor treated window open as same tab navigation. "
-            << target_url;
-    return nullptr;
-  }
-
   BackgroundContents* background_contents = CreateBackgroundContents(
       source_site_instance, opener, opener_url, is_new_browsing_instance,
       frame_name, target_url, partition_config, session_storage_namespace);

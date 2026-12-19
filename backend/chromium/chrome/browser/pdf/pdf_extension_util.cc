@@ -14,7 +14,6 @@
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
 #include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/extensions/api/pdf_viewer_private.h"
@@ -369,23 +368,7 @@ void DispatchShouldUpdateViewportEvent(content::RenderFrameHost* embedder_host,
 }
 
 bool ShouldShowGlicSummarizeButton(content::BrowserContext* context) {
-  Profile* profile = Profile::FromBrowserContext(context);
-  if (!glic::GlicEnabling::IsEnabledForProfile(profile)) {
-    return false;
-  }
-
-  if (!base::FeatureList::IsEnabled(features::kPdfGlicSummarize)) {
-    return false;
-  }
-
-  if (glic::GlicEnabling::HasConsentedForProfile(profile)) {
-    return true;
-  }
-
-  if (glic::GlicEnabling::IsTrustFirstOnboardingEnabledForProfile(profile)) {
-    return true;
-  }
-
+  // vimbrowser: Gemini in Chrome (glic) is removed.
   return false;
 }
 

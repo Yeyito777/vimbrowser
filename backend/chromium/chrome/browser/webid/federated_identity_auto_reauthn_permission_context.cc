@@ -5,7 +5,6 @@
 #include "chrome/browser/webid/federated_identity_auto_reauthn_permission_context.h"
 
 #include "base/metrics/histogram_macros.h"
-#include "chrome/browser/actor/actor_keyed_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings_types.h"
@@ -43,16 +42,8 @@ bool FederatedIdentityAutoReauthnPermissionContext::IsAutoReauthnEmbargoed(
 
 bool FederatedIdentityAutoReauthnPermissionContext::
     IsAutoReauthnDisabledByEmbedder(content::WebContents* web_contents) {
-  if (!web_contents) {
-    return false;
-  }
-  Profile* profile =
-      Profile::FromBrowserContext(web_contents->GetBrowserContext());
-  const auto* tab_interface =
-      tabs::TabInterface::MaybeGetFromContents(web_contents);
-  auto* actor_service = actor::ActorKeyedService::Get(profile);
-  return tab_interface && actor_service &&
-         actor_service->IsActiveOnTab(*tab_interface);
+  // vimbrowser: the actor is removed, so no embedder ever disables it.
+  return false;
 }
 
 base::Time

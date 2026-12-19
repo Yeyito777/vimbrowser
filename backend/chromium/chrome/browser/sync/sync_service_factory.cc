@@ -88,7 +88,6 @@
 
 
 #include "chrome/browser/contextual_tasks/contextual_tasks_service_factory.h"
-#include "chrome/browser/skills/skills_service_factory.h"
 
 namespace {
 
@@ -155,9 +154,6 @@ syncer::DataTypeController::TypeVector CreateCommonControllers(
 #endif  // BUILDFLAG(ENABLE_SUPERVISED_USERS)
   builder.SetUserEventService(
       browser_sync::UserEventServiceFactory::GetForProfile(profile));
-  builder.SetSkillsService(
-      skills::SkillsServiceFactory::GetForProfile(profile)
-  );
 
   return builder.Build(/*disabled_types=*/{}, sync_service,
                        chrome::GetChannel());
@@ -286,7 +282,6 @@ SyncServiceFactory::SyncServiceFactory()
   DependsOn(LocalOrSyncableBookmarkSyncServiceFactory::GetInstance());
 
   DependsOn(SecurityEventRecorderFactory::GetInstance());
-  DependsOn(skills::SkillsServiceFactory::GetInstance());
   DependsOn(SyncInvalidationsServiceFactory::GetInstance());
   DependsOn(supervised_user::FamilyLinkSettingsServiceFactory::GetInstance());
   DependsOn(SessionSyncServiceFactory::GetInstance());

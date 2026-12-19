@@ -149,13 +149,12 @@ enable_pseudolocales=false
 enable_nocompile_tests=false
 # Aggressive pass (owner-approved: keep vimbrowser + its Chromium patches,
 # cut the rest). Chrome product features vimbrowser does not use: WebXR/VR,
-# Compose, local service discovery (printers/cast), GWP-ASan crash sampling,
+# local service discovery (printers/cast), GWP-ASan crash sampling,
 # touch WebUI tab strip, Google DBSC sign-in credentials, click-to-call,
 # paint previews, Chrome Apps, background hosted-app pages, captive-portal probing, WebUI certificate viewer.
 # ~140 more compile actions. (build_with_tflite_lib=false is unsupported:
 # autofill_manager.cc uses the ML model handler unconditionally.)
 enable_vr=false
-enable_compose=false
 enable_service_discovery=false
 enable_gwp_asan=false
 enable_webui_tab_strip=false

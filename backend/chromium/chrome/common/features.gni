@@ -7,7 +7,6 @@ import("//build/config/compiler/compiler.gni")
 import("//build/config/dcheck_always_on.gni")
 import("//build/config/features.gni")
 import("//cef/libcef/features/features.gni")
-import("//components/compose/features.gni")
 import("//components/safe_browsing/buildflags.gni")
 import("//components/sharing_message/buildflags.gni")
 import("//components/signin/features.gni")
@@ -88,7 +87,7 @@ use_brlapi = is_chromeos
 chrome_grit_defines = [
   "enable_arcore=$enable_arcore",
   "enable_cardboard=$enable_cardboard",
-  "enable_compose=$enable_compose",
+  "enable_compose=false",  # vimbrowser: Compose is removed.
   "enable_openxr=$enable_openxr",
   "enable_printing=$enable_printing",
   "enable_extensions=$enable_extensions",

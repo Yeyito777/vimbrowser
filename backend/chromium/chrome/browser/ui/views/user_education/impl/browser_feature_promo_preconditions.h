@@ -193,7 +193,8 @@ class ActorNotActuatingActiveTabPrecondition
       user_education::UnownedTypedDataCollection& data) const override;
 
  private:
-  const raw_ref<BrowserWindowInterface> browser_window_interface_;
+  // vimbrowser: unused now that the actor is removed.
+  [[maybe_unused]] const raw_ref<BrowserWindowInterface> browser_window_interface_;
 };
 
 #endif  // CHROME_BROWSER_UI_VIEWS_USER_EDUCATION_IMPL_BROWSER_FEATURE_PROMO_PRECONDITIONS_H_

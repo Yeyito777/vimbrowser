@@ -5,11 +5,10 @@
 #include "chrome/browser/ui/tabs/alert/tab_alert_icon.h"
 
 #include "chrome/app/vector_icons/vector_icons.h"
-#include "chrome/browser/actor/resources/grit/actor_browser_resources.h"
-#include "chrome/browser/glic/browser_ui/glic_vector_icon_manager.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/layout_constants.h"
 #include "chrome/browser/ui/tabs/alert/tab_alert.h"
+#include "base/notreached.h"
 #include "components/vector_icons/vector_icons.h"
 #include "ui/base/models/image_model.h"
 
@@ -93,12 +92,10 @@ const gfx::VectorIcon& GetAlertIcon(TabAlert alert_state) {
       return vector_icons::kCardboardIcon;
     case TabAlert::kActorWaitingOnUser:
     case TabAlert::kActorAccessing:
-      return glic::GlicVectorIconManager::GetVectorIcon(
-          IDR_ACTOR_AUTO_BROWSE_ICON);
     case TabAlert::kGlicAccessing:
     case TabAlert::kGlicSharing:
-      return glic::GlicVectorIconManager::GetVectorIcon(
-          IDR_GLIC_ACCESSING_ICON);
+      // vimbrowser: glic and the actor are removed; these are never raised.
+      NOTREACHED();
   }
 }
 

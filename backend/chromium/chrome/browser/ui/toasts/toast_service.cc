@@ -10,10 +10,7 @@
 #include "base/functional/bind.h"
 #include "build/branding_buildflags.h"
 #include "chrome/app/vector_icons/vector_icons.h"
-#include "chrome/browser/actor/resources/grit/actor_browser_resources.h"
-#include "chrome/browser/glic/browser_ui/glic_vector_icon_manager.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/skills/skills_ui_window_controller.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/chrome_pages.h"
@@ -41,12 +38,6 @@
 #include "components/tabs/public/tab_interface.h"
 #include "components/vector_icons/vector_icons.h"
 #include "ui/menus/simple_menu_model.h"
-
-namespace {
-const gfx::VectorIcon& GetTaskInProgressIcon() {
-  return glic::GlicVectorIconManager::GetVectorIcon(IDR_ACTOR_AUTO_BROWSE_ICON);
-}
-}  // namespace
 
 ToastService::ToastService(BrowserWindowInterface* browser_window_interface) {
   toast_registry_ = std::make_unique<ToastRegistry>();
@@ -237,17 +228,6 @@ void ToastService::RegisterToasts(
           .SetToastAsActionable()
           .Build());
 
-  if (base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-      features::kGlicActorUiToast.Get()) {
-    toast_registry_->RegisterToast(
-        ToastId::kGeminiWorkingOnTask,
-        ToastSpecification::Builder(GetTaskInProgressIcon(),
-                                    IDS_TASK_IN_PROGRESS_TOAST_BODY)
-            .AddGlobalScoped()
-            .AddCloseButton()
-            .Build());
-  }
-
   toast_registry_->RegisterToast(
       ToastId::kDiceUserMigrated,
       ToastSpecification::Builder(vector_icons::kCelebrationIcon,
@@ -267,13 +247,6 @@ void ToastService::RegisterToasts(
   toast_registry_->RegisterToast(
       ToastId::kEmailVerified,
       ToastSpecification::Builder(vector_icons::kEmailIcon, IDS_EMAIL_VERIFIED)
-          .AddCloseButton()
-          .Build());
-
-  toast_registry_->RegisterToast(
-      ToastId::kGlicShareImageFailed,
-      ToastSpecification::Builder(vector_icons::kInfoRefreshIcon,
-                                  IDS_GLIC_SHARE_IMAGE_FAILED_TOAST_BODY)
           .AddCloseButton()
           .Build());
 
@@ -301,37 +274,6 @@ void ToastService::RegisterToasts(
                   },
                   base::Unretained(browser_window_interface)))
           .AddCloseButton()
-          .Build());
-
-  toast_registry_->RegisterToast(
-      ToastId::kSkillSaved,
-      ToastSpecification::Builder(kCheckIcon, IDS_SKILL_SAVED_TOAST_BODY)
-          .AddCloseButton()
-          .AddActionButton(IDS_SKILL_SAVED_TOAST_BUTTON,
-                           base::BindRepeating(
-                               [](BrowserWindowInterface* window) {
-                                 skills::SkillsUiWindowController::From(window)
-                                     ->InvokeLastSavedSkill();
-                               },
-                               base::Unretained(browser_window_interface)))
-          .Build());
-
-  toast_registry_->RegisterToast(
-      ToastId::kSkillSavedWithoutInvokeButton,
-      ToastSpecification::Builder(kCheckIcon, IDS_SKILL_SAVED_TOAST_BODY)
-          .Build());
-
-  toast_registry_->RegisterToast(
-      ToastId::kSkillDeleted,
-      ToastSpecification::Builder(kDeleteIcon, IDS_SKILL_DELETED_TOAST_BODY)
-          .AddCloseButton()
-          .AddActionButton(IDS_SKILL_UNDO_TOAST_BUTTON,
-                           base::BindRepeating(
-                               [](BrowserWindowInterface* window) {
-                                 skills::SkillsUiWindowController::From(window)
-                                     ->UndoLastSkillRemoval();
-                               },
-                               base::Unretained(browser_window_interface)))
           .Build());
 
   toast_registry_->RegisterToast(

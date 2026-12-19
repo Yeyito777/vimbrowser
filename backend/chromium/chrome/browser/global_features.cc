@@ -14,9 +14,6 @@
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/glic/glic_profile_manager.h"               // nogncheck
-#include "chrome/browser/glic/host/glic_synthetic_trial_manager.h"  // nogncheck
-#include "chrome/browser/glic/public/glic_enabling.h"               // nogncheck
 #include "chrome/browser/local_network_access/ip_address_space_overrides_prefs_observer.h"
 #include "chrome/browser/media/audio_process_ml_model_forwarder.h"
 #include "chrome/browser/optimization_guide/model_execution/optimization_guide_global_state.h"
@@ -31,7 +28,6 @@
 
 // This causes a gn error on Android builds, because gn does not understand
 // buildflags, so we include it only on platforms where it is used.
-#include "chrome/browser/background/glic/glic_background_mode_manager.h"  // nogncheck
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 // This causes a gn error on Android builds, because gn does not understand
@@ -97,8 +93,6 @@ void GlobalFeatures::PreBrowserProcessInit() {
 void GlobalFeatures::PostBrowserProcessInit() {
 
   PostBrowserProcessInitCore();
-
-  // vimbrowser: Gemini in Chrome (glic) is not built.
 
 #if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
   if (unexportable_keys::UnexportableKeyServiceImpl::
@@ -171,15 +165,6 @@ void GlobalFeatures::PostBrowserProcessInitCore() {
 void GlobalFeatures::PostMainMessageLoopRun() {
   profile_launch_observer_.reset();
 
-  if (glic_background_mode_manager_) {
-    glic_background_mode_manager_->Shutdown();
-    glic_background_mode_manager_.reset();
-  }
-  if (glic_profile_manager_) {
-    glic_profile_manager_->Shutdown();
-    glic_profile_manager_.reset();
-  }
-  synthetic_trial_manager_.reset();
   audio_process_ml_model_forwarder_.reset();
   optimization_guide_global_feature_.reset();
 

@@ -20,10 +20,6 @@
 #include "chrome/app/vector_icons/vector_icons.h"
 #include "chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.h"
 #include "chrome/browser/devtools/devtools_window.h"
-#include "chrome/browser/glic/browser_ui/glic_vector_icon_manager.h"
-#include "chrome/browser/glic/host/glic.mojom.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
-#include "chrome/browser/glic/public/glic_keyed_service.h"
 #include "chrome/browser/indigo/indigo_page_action_controller.h"
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
 #include "chrome/browser/profiles/profile.h"
@@ -1208,67 +1204,6 @@ void BrowserActions::InitializeBrowserActions() {
                     IDS_TAB_GROUP_HEADER_CXMENU_UNFOCUS_GROUP)))
             .SetImage(ui::ImageModel::FromVectorIcon(
                 vector_icons::kArrowBackIcon, ui::kColorIcon))
-            .Build());
-  }
-
-// TODO(crbug.com/454112198): Delete this after Multi Instance launches. This
-// is currently only used in the experimental single instance side panel.
-  auto* glic_service = glic::GlicKeyedService::Get(bwi->GetProfile());
-  if (glic_service && !glic::GlicEnabling::IsMultiInstanceEnabled()) {
-    actions::ActionItem::InvokeActionCallback toggle_glic_callback =
-        base::BindRepeating(
-            [](base::WeakPtr<BrowserWindowInterface> bwi,
-               actions::ActionItem* item,
-               actions::ActionInvocationContext context) {
-              if (!bwi) {
-                return;
-              }
-              if (auto* glic_service =
-                      glic::GlicKeyedService::Get(bwi->GetProfile())) {
-                // TODO: create a new invocation source if we end up
-                // keeping toolbar icon
-                glic_service->ToggleUI(
-                    bwi.get(), /*prevent_close=*/false,
-                    glic::mojom::InvocationSource::kTopChromeButton);
-              }
-            },
-            bwi->GetWeakPtr());
-
-    root_action_item_->AddChild(
-        actions::ActionItem::Builder(toggle_glic_callback)
-            .SetActionId(kActionSidePanelShowGlic)
-            .SetText(l10n_util::GetStringUTF16(IDS_SETTINGS_GLIC_PAGE_TITLE))
-            .SetTooltipText(
-                l10n_util::GetStringUTF16(IDS_SETTINGS_GLIC_PAGE_TITLE))
-            .SetImage(ui::ImageModel::FromVectorIcon(
-                glic::GlicVectorIconManager::GetVectorIcon(
-                    IDR_GLIC_BUTTON_VECTOR_ICON),
-                ui::kColorIcon))
-            .SetProperty(actions::kActionItemPinnableKey, true)
-            .Build());
-  }
-
-  // Registration of Gemini in Chrome Anchored Cues, but requires call-time
-  // configuration to update the label, button text, and suggested prompt. As
-  // such, this action is disabled upon registration, and enabled at call time
-  // by OnTriggerAnchoredMessage().
-  if (glic_service) {
-    root_action_item_->AddChild(
-        actions::ActionItem::Builder(
-            base::BindRepeating([](actions::ActionItem* item,
-                                   actions::ActionInvocationContext context) {
-              DUMP_WILL_BE_NOTREACHED()
-                  << "Contextual cueing action invoked without being "
-                     "configured by OnTriggerAnchoredMessage";
-            }))
-            .SetActionId(kActionGlicContextualCueing)
-            .SetEnabled(false)
-            .SetVisible(false)
-            .SetText(l10n_util::GetStringUTF16(IDS_SETTINGS_GLIC_PAGE_TITLE))
-            .SetImage(ui::ImageModel::FromVectorIcon(
-                glic::GlicVectorIconManager::GetVectorIcon(
-                    IDR_GLIC_BUTTON_VECTOR_ICON),
-                ui::kColorIcon))
             .Build());
   }
 

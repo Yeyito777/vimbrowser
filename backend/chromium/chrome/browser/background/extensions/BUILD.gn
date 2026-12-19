@@ -57,7 +57,6 @@ source_set("impl") {
     "//chrome/browser:browser_public_dependencies",
     "//chrome/browser/background",
     "//chrome/browser/extensions",
-    "//chrome/browser/glic",
     "//chrome/browser/lifetime:termination_notification",
     "//chrome/browser/profiles/keep_alive",
     "//chrome/browser/status_icons",

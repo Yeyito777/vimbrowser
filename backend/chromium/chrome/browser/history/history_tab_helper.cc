@@ -260,11 +260,8 @@ history::HistoryAddPageArgs HistoryTabHelper::CreateHistoryAddPageArgs(
   // If the visit was initiated by an actor, it should not contribute to the
   // Most Visited tiles in the NTP.
   bool visit_source_qualifies_for_ntp_most_visited = true;
+  // vimbrowser: the actor is removed; no visit comes from an actor task.
   std::optional<int32_t> actor_task_id;
-  actor_task_id =
-      chrome_ui_data && chrome_ui_data->actor_task_id()
-          ? std::make_optional(chrome_ui_data->actor_task_id().value())
-          : std::nullopt;
   visit_source_qualifies_for_ntp_most_visited =
       !history::IsBrowsingHistoryActorIntegrationM2Enabled() ||
       !actor_task_id.has_value();

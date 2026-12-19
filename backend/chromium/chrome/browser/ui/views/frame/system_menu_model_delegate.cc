@@ -8,8 +8,6 @@
 #include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/command_updater.h"
-#include "chrome/browser/glic/glic_pref_names.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
 #include "chrome/browser/ui/browser_commands.h"
@@ -45,10 +43,6 @@ bool SystemMenuModelDelegate::IsCommandIdChecked(int command_id) const {
 }
 
 bool SystemMenuModelDelegate::IsCommandIdEnabled(int command_id) const {
-  // Disable the glic toggle pin if it is showing and glic is not enabled.
-  if (command_id == IDC_GLIC_TOGGLE_PIN) {
-    return glic::GlicEnabling::IsEnabledForProfile(browser_->profile());
-  }
   return chrome::IsCommandEnabled(browser_, command_id);
 }
 
@@ -62,9 +56,6 @@ bool SystemMenuModelDelegate::IsCommandIdVisible(int command_id) const {
       return is_maximized;
   }
 #endif
-  if (command_id == IDC_GLIC_TOGGLE_PIN) {
-    return glic::GlicEnabling::IsEnabledForProfile(browser_->profile());
-  }
   return true;
 }
 
@@ -75,8 +66,7 @@ bool SystemMenuModelDelegate::GetAcceleratorForCommandId(
 }
 
 bool SystemMenuModelDelegate::IsItemForCommandIdDynamic(int command_id) const {
-  return std::set{IDC_RESTORE_TAB, IDC_GLIC_TOGGLE_PIN,
-                  IDC_TOGGLE_VERTICAL_TABS}
+  return std::set{IDC_RESTORE_TAB, IDC_TOGGLE_VERTICAL_TABS}
       .contains(command_id);
 }
 
@@ -112,12 +102,6 @@ std::u16string SystemMenuModelDelegate::GetLabelForCommandId(
                       : IDS_SWITCH_TO_VERTICAL_TAB;
       break;
     }
-    case IDC_GLIC_TOGGLE_PIN:
-      string_id = browser_->profile()->GetPrefs()->GetBoolean(
-                      glic::prefs::kGlicPinnedToTabstrip)
-                      ? IDS_GLIC_UNPIN
-                      : IDS_GLIC_PIN;
-      break;
     default:
       NOTREACHED();
   }

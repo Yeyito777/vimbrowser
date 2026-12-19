@@ -14,13 +14,9 @@
 #include "base/time/time.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
-#include "chrome/browser/background/glic/glic_launcher_configuration.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/devtools/features.h"
 #include "chrome/browser/feature_engagement/tracker_factory.h"
-#include "chrome/browser/glic/host/glic.mojom.h"
-#include "chrome/browser/glic/public/features.h"
-#include "chrome/browser/glic/public/glic_keyed_service.h"
 #include "chrome/browser/performance_manager/public/user_tuning/user_performance_tuning_manager.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_queue_manager.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_service.h"
@@ -79,8 +75,6 @@
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/compose/buildflags.h"
-#include "components/compose/core/browser/compose_features.h"
 #include "components/data_sharing/public/features.h"
 #include "components/feature_engagement/public/event_constants.h"
 #include "components/feature_engagement/public/feature_constants.h"
@@ -136,9 +130,6 @@
 
 namespace {
 
-using Platforms = user_education::Metadata::Platforms;
-constexpr std::initializer_list<Platforms> kComposePlatforms{
-    Platforms::kWindows, Platforms::kMac, Platforms::kLinux};
 
 constexpr char kTabGroupHeaderElementName[] = "TabGroupHeader";
 constexpr char kChromeThemeBackElementName[] = "ChromeThemeBackElement";
@@ -477,81 +468,6 @@ void MaybeRegisterChromeFeaturePromos(
           IDS_LIVE_CAPTION_PROMO_SCREENREADER,
           FeaturePromoSpecification::AcceleratorInfo())
           .SetBubbleArrow(HelpBubbleArrow::kTopCenter)));
-
-  // kIPHGlicPromoFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForSnoozePromo(
-          feature_engagement::kIPHGlicPromoFeature, kGlicButtonElementId,
-          IDS_GLIC_PROMO_BODY)
-          .SetBubbleArrow(HelpBubbleArrow::kTopRight)
-          .SetBubbleTitleText(IDS_GLIC_PROMO_TITLE)
-          // Since this can appear randomly, we do not want to steal focus from
-          // the user; see https://crbug.com/418579754
-          .OverrideFocusOnShow(false)
-          .SetMetadata(
-              133, "dfried@chromium.org",
-              "Attempts to trigger when the user is on a supported page.")));
-
-  // kIPHGlicTryItFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForCustomAction(
-          feature_engagement::kIPHGlicTryItFeature, kGlicButtonElementId,
-          IDS_GLIC_TRYIT_BODY, IDS_GLIC_PROMO_CONFIRM,
-          base::BindRepeating(
-              [](ContextPtr ctx,
-                 user_education::FeaturePromoHandle promo_handle) {
-                auto* browser = GetBrowser(ctx);
-                if (!browser) {
-                  return;
-                }
-                if (auto* glic_service =
-                        glic::GlicKeyedService::Get(browser->GetProfile())) {
-                  glic_service->ToggleUI(browser, /*prevent_close=*/true,
-                                         glic::mojom::InvocationSource::kIph);
-                }
-              }))
-          .SetBubbleTitleText(IDS_GLIC_TRYIT_TITLE)
-          .SetBubbleArrow(HelpBubbleArrow::kTopRight)
-          .SetCustomActionIsDefault(true)
-          // Since this can appear randomly, we do not want to steal focus from
-          // the user; see https://crbug.com/418579754
-          .OverrideFocusOnShow(false)
-          .SetMetadata(
-              142, "dewittj@chromium.org",
-              "Attempts to trigger when the user is on a supported page.")));
-
-  // kGlicTrustFirstOnboarding shortcut toast IPH:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::
-              kIPHGlicTrustFirstOnboardingShortcutToastPromoFeature,
-          kGlicButtonElementId, IDS_GLIC_SHORTCUT_IPH_TEXT_TEMPLATE,
-          IDS_GLIC_SHORTCUT_IPH_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo(
-              glic::GlicLauncherConfiguration::GetGlobalHotkey()))
-          .SetAdditionalConditions(std::move(
-              AdditionalConditions().AddAdditionalCondition(AdditionalCondition{
-                  feature_engagement::events::kGlicOnboardingCompleted,
-                  AdditionalConditions::Constraint::kAtLeast, 1})))
-          .SetBubbleArrow(HelpBubbleArrow::kTopRight)
-          .SetMetadata(144, "zalmashni@google.com",
-                       "Triggered after the Glic side panel is closed or the "
-                       "user navigates to a new tab.")));
-
-  // kGlicTrustFirstOnboarding shortcut snooze IPH:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForSnoozePromo(
-          feature_engagement::
-              kIPHGlicTrustFirstOnboardingShortcutSnoozePromoFeature,
-          kGlicButtonElementId, IDS_GLIC_SHORTCUT_IPH_TEXT_TEMPLATE)
-          .SetAdditionalConditions(std::move(
-              AdditionalConditions().AddAdditionalCondition(AdditionalCondition{
-                  feature_engagement::events::kGlicOnboardingCompleted,
-                  AdditionalConditions::Constraint::kAtLeast, 1})))
-          .SetBubbleArrow(HelpBubbleArrow::kTopRight)
-          .SetMetadata(144, "zalmashni@google.com",
-                       "Triggered after the Glic side panel is closed or the "
-                       "user navigates to a new tab.")));
 
   // kIPHGMCCastStartStopFeature:
   registry.RegisterFeature(FeaturePromoSpecification::CreateForLegacyPromo(
@@ -1349,17 +1265,6 @@ void MaybeRegisterChromeFeaturePromos(
 
 #endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-  // kIPHComposeMSBBSettingsFeature:
-  registry.RegisterFeature(
-      std::move(FeaturePromoSpecification::CreateForToastPromo(
-                    feature_engagement::kIPHComposeMSBBSettingsFeature,
-                    kAnonymizedUrlCollectionPersonalizationSettingId,
-                    IDS_COMPOSE_MSBB_IPH_BUBBLE_TEXT,
-                    IDS_COMPOSE_MSBB_IPH_BUBBLE_TEXT_SCREENREADER,
-                    FeaturePromoSpecification::AcceleratorInfo())
-                    .SetBubbleArrow(HelpBubbleArrow::kBottomRight)));
-#endif  // BUILDFLAG(ENABLE_COMPOSE)
 
   // kIPHVerticalTabstripTutorialFeature:
   registry.RegisterFeature(std::move(
@@ -1685,50 +1590,9 @@ void MaybeRegisterChromeNewBadges(user_education::NewBadgeRegistry& registry) {
                                "Used to test \"New\" Badge logic.")));
 
   registry.RegisterFeature(user_education::NewBadgeSpecification(
-      compose::features::kEnableCompose,
-      user_education::Metadata(124, "dewittj@chromium.org",
-                               "Shown in Help Me Write context menu item.", {},
-                               kComposePlatforms)));
-  registry.RegisterFeature(user_education::NewBadgeSpecification(
-      compose::features::kEnableComposeSavedStateNudge,
-      user_education::Metadata(124, "dewittj@chromium.org",
-                               "Shown in autofill-style suggestion UI to "
-                               "resume an ongoing Compose session.",
-                               {}, kComposePlatforms)));
-  registry.RegisterFeature(user_education::NewBadgeSpecification(
-      compose::features::kEnableComposeProactiveNudge,
-      user_education::Metadata(126, "dewittj@chromium.org",
-                               "Shown in autofill-style suggestion UI when "
-                               "Compose proactive nudge is shown.",
-                               {}, kComposePlatforms)));
-
-  registry.RegisterFeature(user_education::NewBadgeSpecification(
       lens::features::kLensOverlay,
       user_education::Metadata(126, "jdonnelly@google.com, dfried@google.com",
                                "Shown in app and web context menus.")));
-
-  // This is a custom UI new badge that uses a small help bubble to annotate the
-  // element instead of a badge.
-  registry.RegisterFeature(user_education::NewBadgeSpecification(
-      features::kGlic,
-      // TODO(crbug.com/391699323): fill in launch milestone
-      user_education::Metadata(136, "agale@chromium.org",
-                               "Shown in the glic settings page when the user "
-                               "wants to change the toggle value.")));
-
-  // This is a custom UI new badge that uses a small help bubble to annotate the
-  // element instead of a badge.
-  registry.RegisterFeature(user_education::NewBadgeSpecification(
-      features::kGlicKeyboardShortcutNewBadge,
-      // TODO(crbug.com/391699323): fill in launch milestone
-      user_education::Metadata(136, "agale@chromium.org",
-                               "Shown in the glic settings page when the user "
-                               "wants to change the keyboard shortcut.")));
-
-  registry.RegisterFeature(user_education::NewBadgeSpecification(
-      features::kGlicAppMenuNewBadge,
-      user_education::Metadata(136, "sophey@chromium.org",
-                               "Shown in the three dot menu.")));
 
   registry.RegisterFeature(user_education::NewBadgeSpecification(
       features::kSideBySide,
@@ -1742,10 +1606,6 @@ void MaybeRegisterChromeNewBadges(user_education::NewBadgeRegistry& registry) {
       user_education::Metadata(141, "emshack@chromium.org",
                                "Shown in the link context menu to open the "
                                "link in a new split tab.")));
-registry.RegisterFeature(user_education::NewBadgeSpecification(
-      features::kGlicContextMenu,
-      user_education::Metadata(146, "basiaz@google.com",
-                               "Shown in the contextual menu.")));
 
   registry.RegisterFeature(user_education::NewBadgeSpecification(
       tabs::kVerticalTabsPreviewBadge,

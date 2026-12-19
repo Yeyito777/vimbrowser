@@ -111,11 +111,6 @@ class SettingsUI
   // Makes a request to show a HaTS survey.
   void TryShowHatsSurveyWithTimeout();
 
-  // Updates, based on account and profile state, the loadTimeData values that
-  // control whether the glic settings page should be shown. Returns the enabled
-  // value.
-  void UpdateShowGlicState();
-
   // theme_color_picker::mojom::ThemeColorPickerHandlerFactory:
   void CreateThemeColorPickerHandler(
       mojo::PendingReceiver<theme_color_picker::mojom::ThemeColorPickerHandler>
@@ -162,8 +157,6 @@ class SettingsUI
   mojo::Receiver<customize_color_scheme_mode::mojom::
                      CustomizeColorSchemeModeHandlerFactory>
       customize_color_scheme_mode_handler_factory_receiver_{this};
-
-  base::CallbackListSubscription glic_settings_state_subscription_;
 
   WEB_UI_CONTROLLER_TYPE_DECL();
 };

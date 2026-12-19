@@ -47,7 +47,6 @@
 
 #include "chrome/browser/component_updater/screen_ai_component_installer.h"
 
-#include "chrome/browser/component_updater/actor_safety_lists_component_installer.h"
 #include "chrome/browser/component_updater/iwa_key_distribution_component_installer.h"
 #include "chrome/browser/resource_coordinator/tab_manager.h"
 #include "media/base/media_switches.h"
@@ -147,7 +146,6 @@ void RegisterComponentsForUpdate() {
 #endif
 
   RegisterIwaKeyDistributionComponent(cus);
-  RegisterActorSafetyListsComponent(cus, base::OnceClosure());
 
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)

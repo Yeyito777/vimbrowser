@@ -17,7 +17,6 @@
 #include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/common/chrome_render_frame.mojom.h"
-#include "components/compose/buildflags.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
 #include "components/lens/buildflags.h"
 #include "components/lens/lens_overlay_invocation_source.h"
@@ -45,9 +44,6 @@
 
 class AccessibilityLabelsMenuObserver;
 class Browser;
-#if BUILDFLAG(ENABLE_COMPOSE)
-class ChromeComposeClient;
-#endif
 class LinkToTextMenuObserver;
 class PrintPreviewContextMenuObserver;
 class Profile;
@@ -83,11 +79,6 @@ class RenderViewContextMenu
       public custom_handlers::ProtocolHandlerRegistry::Observer {
  public:
   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kExitFullscreenMenuItem);
-  DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kComposeMenuItem);
-  DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kGlicCloseMenuItem);
-  DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kGlicReloadMenuItem);
-  DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kGlicArchiveConversationMenuItem);
-  DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kGlicShareImageMenuItem);
   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kOpenLinkInSplitMenuItem);
   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kRegionSearchItem);
   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kSearchForImageItem);
@@ -196,9 +187,6 @@ class RenderViewContextMenu
   bool IsPressAndHoldEscRequiredToExitFullscreen() const;
 
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-  virtual ChromeComposeClient* GetChromeComposeClient() const;
-#endif
 
   // RenderViewContextMenuBase:
   // The |initiator| parameter is the origin that supplied the URL being
@@ -213,8 +201,6 @@ class RenderViewContextMenu
                                bool started_from_context_menu) override;
 
  private:
-  void ExecGlic();
-
   friend class RenderViewContextMenuTest;
   friend class TestRenderViewContextMenu;
   friend class FormatUrlForClipboardTest;
@@ -286,7 +272,6 @@ class RenderViewContextMenu
   void AppendLinkToTextItems();
   void AppendPrintItem();
   void AppendReadAnythingItem();
-  void AppendGlicItems();
   void AppendRotationItems();
   void AppendSpellingAndSearchSuggestionItems();
   void AppendOtherEditableItems();
@@ -299,7 +284,6 @@ class RenderViewContextMenu
 #endif
   void AppendPrintPreviewItems();
   void AppendSearchWebForImageItems();
-  void AppendGlicShareImageItem();
   void AppendProtocolHandlerSubMenu();
   void AppendSharingItems();
   void AppendRegionSearchItem();
@@ -352,7 +336,6 @@ class RenderViewContextMenu
   void ExecInspectBackgroundPage();
   void ExecSaveLinkAs();
   void ExecSaveAs();
-  void ExecGlicShareImage();
   void ExecExitFullscreen();
   void ExecCopyLinkText();
   void ExecCopyImageAt();
@@ -376,9 +359,6 @@ class RenderViewContextMenu
   void ExecLanguageSettings(int event_flags);
   void ExecProtocolHandlerSettings(int event_flags);
   void ExecPictureInPicture();
-#if BUILDFLAG(ENABLE_COMPOSE)
-  void ExecOpenCompose();
-#endif
 
   void MediaPlayerAction(const blink::mojom::MediaPlayerAction& action);
   void SearchForVideoFrame(int event_flags,
@@ -406,7 +386,6 @@ class RenderViewContextMenu
   void OnSupervisedUserURLFilterChecked(
       supervised_user::WebFilteringResult result);
 
-  void MaybeAppendOpenGlicItem();
 
   // Opens the Lens overlay to search a region defined by the given bounds of
   // the view and the image to be searched. Tab bounds and view bounds are
@@ -537,10 +516,6 @@ class RenderViewContextMenu
            // Autofill commands.
            IDC_CONTENT_CONTEXT_AUTOFILL_FALLBACK_AT_MEMORY});
   // LINT.ThenChange(//chrome/app/chrome_command_ids.h:ChromeCommandIds)
-
-  //  Used for CTR metrics of menu item for opening Glic.
-  bool glic_item_shown_ = false;
-  bool glic_item_executed_ = false;
 
   base::WeakPtrFactory<RenderViewContextMenu> weak_pointer_factory_{this};
 };

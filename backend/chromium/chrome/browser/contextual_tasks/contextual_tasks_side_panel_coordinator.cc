@@ -49,7 +49,6 @@
 #include "chrome/browser/ui/side_panel/side_panel_enums.h"
 #include "chrome/browser/ui/side_panel/side_panel_registry.h"
 #include "chrome/browser/ui/side_panel/side_panel_ui.h"
-#include "chrome/browser/ui/tabs/glic_nudge_controller.h"
 #include "chrome/browser/ui/views/interaction/browser_elements_views.h"
 #include "chrome/browser/ui/webui/new_tab_page/composebox/variations/composebox_fieldtrial.h"
 #include "chrome/browser/ui/webui/webui_embedding_context.h"
@@ -294,16 +293,6 @@ void ContextualTasksSidePanelCoordinator::Show(
   UpdateContextualTaskUI();
   ObserveWebContentsOnActiveTab();
   NotifyActiveTaskContextProvider();
-
-  // Hide the GLIC nudge when the panel is opened.
-  if (auto* glic_nudge_controller =
-          browser_window_->GetFeatures().glic_nudge_controller()) {
-    glic_nudge_controller->UpdateNudgeLabel(
-        active_tab_interface->GetContents(), "", std::nullopt,
-        /*anchored_message_text=*/std::string(),
-        tabs::GlicNudgeActivity::kNudgeIgnoredOpenedContextualTasksSidePanel,
-        base::DoNothing());
-  }
 }
 
 void ContextualTasksSidePanelCoordinator::Close() {

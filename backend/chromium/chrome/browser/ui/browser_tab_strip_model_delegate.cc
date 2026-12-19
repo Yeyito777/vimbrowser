@@ -12,7 +12,6 @@
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "build/build_config.h"
-#include "chrome/browser/glic/public/glic_keyed_service.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/reading_list/reading_list_model_factory.h"
@@ -65,46 +64,25 @@ BrowserTabStripModelDelegate::BrowserTabStripModelDelegate(Browser* browser)
 
 BrowserTabStripModelDelegate::~BrowserTabStripModelDelegate() = default;
 
+// vimbrowser: Gemini in Chrome (glic) is removed; no tab is ever glic-pinned.
 bool BrowserTabStripModelDelegate::IsTabGlicPinned(tabs::TabHandle tab_handle) {
-  auto* service =
-      glic::GlicKeyedServiceFactory::GetGlicKeyedService(browser_->profile());
-
-  return service->sharing_manager().IsTabPinned(tab_handle);
+  return false;
 }
 
 bool BrowserTabStripModelDelegate::GlicPinTabs(
     base::span<const tabs::TabHandle> tab_handles) {
-  auto* service =
-      glic::GlicKeyedServiceFactory::GetGlicKeyedService(browser_->profile());
-
-  return service->sharing_manager().PinTabs(tab_handles);
+  return false;
 }
 
 bool BrowserTabStripModelDelegate::GlicUnpinTabs(
     base::span<const tabs::TabHandle> tab_handles) {
-  auto* service =
-      glic::GlicKeyedServiceFactory::GetGlicKeyedService(browser_->profile());
-
-  return service->sharing_manager().UnpinTabs(tab_handles);
+  return false;
 }
 
-void BrowserTabStripModelDelegate::OpenGlicWindowFromSharedTab() {
-  auto* service =
-      glic::GlicKeyedServiceFactory::GetGlicKeyedService(browser_->profile());
-
-  if (!service->IsWindowOrFreShowing()) {
-    service->ToggleUI(/*bwi=*/nullptr, /*prevent_close=*/true,
-                      glic::mojom::InvocationSource::kSharedTab);
-  }
-}
+void BrowserTabStripModelDelegate::OpenGlicWindowFromSharedTab() {}
 
 void BrowserTabStripModelDelegate::GlicUnpinTabsFromAllConversations(
-    base::span<const tabs::TabHandle> tab_handles) {
-  auto* service =
-      glic::GlicKeyedServiceFactory::GetGlicKeyedService(browser_->profile());
-  service->UnpinTabsFromAllInstances(tab_handles,
-                                     glic::GlicUnpinTrigger::kContextMenu);
-}
+    base::span<const tabs::TabHandle> tab_handles) {}
 
 ////////////////////////////////////////////////////////////////////////////////
 // BrowserTabStripModelDelegate, TabStripModelDelegate implementation:

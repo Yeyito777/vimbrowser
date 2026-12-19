@@ -16,10 +16,6 @@ namespace actions {
 class ActionItem;
 }  // namespace actions
 
-namespace glic {
-class GlicEnabling;
-}
-
 class AimEligibilityService;
 
 class ProjectsPanelStateController {
@@ -29,8 +25,7 @@ class ProjectsPanelStateController {
   explicit ProjectsPanelStateController(
       BrowserWindowInterface* browser_window,
       actions::ActionItem* root_action_item,
-      AimEligibilityService* aim_eligibility_service,
-      glic::GlicEnabling* glic_enabling);
+      AimEligibilityService* aim_eligibility_service);
   ProjectsPanelStateController(const ProjectsPanelStateController&) = delete;
   ProjectsPanelStateController& operator=(const ProjectsPanelStateController&) =
       delete;
@@ -71,9 +66,8 @@ class ProjectsPanelStateController {
   // Notifies subscribers when AIM/Gemini thread eligibility changes.
   void NotifyThreadEligibilityChanged();
 
-  // Called when either AI Mode or Gemini eligibility changes.
+  // Called when AI Mode eligibility changes.
   void OnAimEligibilityChanged();
-  void OnGeminiEligibilityChanged();
 
   // Controls whether the ProjectPanelView is visible.
   bool is_visible_ = false;
@@ -82,11 +76,9 @@ class ProjectsPanelStateController {
   bool can_show_gemini_threads_ = false;
 
   base::CallbackListSubscription aim_eligibility_changed_subcription_;
-  base::CallbackListSubscription gemini_eligibility_changed_subcription_;
 
   const raw_ptr<actions::ActionItem> root_action_item_;
   const raw_ptr<AimEligibilityService> aim_eligibility_service_;
-  const raw_ptr<glic::GlicEnabling> glic_enabling_;
 
   // Callback list for state changes to the visibility.
   base::RepeatingCallbackList<void(ProjectsPanelStateController*)>

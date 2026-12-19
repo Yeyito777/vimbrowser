@@ -9,7 +9,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 #include "chrome/app/chrome_command_ids.h"
-#include "chrome/browser/glic/resources/grit/glic_browser_resources.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/tabs/organization/tab_organization_service_factory.h"
 #include "chrome/browser/ui/tabs/organization/tab_organization_utils.h"
@@ -186,9 +185,6 @@ TabSearchUI::TabSearchUI(content::WebUI* web_ui)
       base::FeatureList::IsEnabled(features::kTabOrganizationUserInstruction));
 
   source->AddBoolean("showTabOrganizationFRE", ShowTabOrganizationFRE());
-
-  source->AddResourcePath("alert_indicators/tab_media_glic_active.svg",
-                          IDR_GLIC_TAB_MEDIA_GLIC_ACTIVE);
 
   ui::Accelerator accelerator(ui::VKEY_A,
                               ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR);

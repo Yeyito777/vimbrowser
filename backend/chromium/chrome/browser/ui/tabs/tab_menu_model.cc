@@ -13,12 +13,6 @@
 #include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/app/vector_icons/vector_icons.h"
-#include "chrome/browser/glic/browser_ui/glic_vector_icon_manager.h"
-#include "chrome/browser/glic/host/glic_features.mojom.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
-#include "chrome/browser/glic/public/glic_keyed_service.h"
-#include "chrome/browser/glic/public/glic_keyed_service_factory.h"
-#include "chrome/browser/glic/resources/grit/glic_browser_resources.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -26,7 +20,6 @@
 #include "chrome/browser/ui/tabs/existing_tab_group_sub_menu_model.h"
 #include "chrome/browser/ui/tabs/existing_window_sub_menu_model.h"
 #include "chrome/browser/ui/tabs/features.h"
-#include "chrome/browser/ui/tabs/glic_tab_sub_menu_model.h"
 #include "chrome/browser/ui/tabs/organization/tab_organization_service_factory.h"
 #include "chrome/browser/ui/tabs/organization/tab_organization_utils.h"
 #include "chrome/browser/ui/tabs/split_tab_menu_model.h"
@@ -259,28 +252,6 @@ void TabMenuModel::Build(TabStripModel* tab_strip, int index) {
                                        ui::kColorMenuIcon, kTabMenuIconSize));
     SetEnabledAt(GetItemCount() - 1,
                  tab_strip->IsReadLaterSupportedForAny(indices));
-  }
-
-  if (glic::GlicEnabling::IsReadyForProfile(tab_strip->profile()) &&
-      glic::GlicEnabling::IsMultiInstanceEnabled() &&
-      base::FeatureList::IsEnabled(features::kGlicMITabContextMenu)) {
-    glic_tab_sub_menu_model_ =
-        std::make_unique<glic::GlicTabSubMenuModel>(tab_strip, index);
-    AddSubMenu(TabStripModel::CommandGlicShare,
-               l10n_util::GetPluralStringFUTF16(IDS_TAB_CXMENU_GLIC_START_SHARE,
-                                                num_tabs),
-               glic_tab_sub_menu_model_.get());
-
-    auto* service = glic::GlicKeyedServiceFactory::GetGlicKeyedService(
-        tab_strip->profile());
-    CHECK(service);
-    if (std::ranges::any_of(indices, [&](int index) {
-          return service->IsTabPinnedToAnyInstance(
-              tab_strip->GetTabAtIndex(index)->GetHandle());
-        })) {
-      AddItem(TabStripModel::CommandGlicUnshare,
-              l10n_util::GetStringUTF16(IDS_TAB_CXMENU_GLIC_UNSHARE));
-    }
   }
 
   if (tabs::kVerticalTabsToggleInTabContextMenu.Get() && controller) {

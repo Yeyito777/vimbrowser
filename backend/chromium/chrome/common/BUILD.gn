@@ -111,15 +111,6 @@ static_library("common_lib") {
     "//chrome/common/win:eventlog_messages",
   ]
   sources = [
-    "actor/action_result.cc",
-    "actor/action_result.h",
-    "actor/actor_constants.h",
-    "actor/actor_logging.h",
-    "actor/journal_details_builder.cc",
-    "actor/journal_details_builder.h",
-    "actor/page_stability_metrics_common.cc",
-    "actor/page_stability_metrics_common.h",
-    "actor/task_id.h",
     "chrome_content_client.cc",
     "chrome_content_client.h",
     "chrome_content_client_constants.cc",
@@ -485,7 +476,6 @@ static_library("constants") {
     ":buildflags",
     ":chrome_features",
     ":non_code_constants",
-    "//components/compose:buildflags",
     "//components/signin/public/base:signin_buildflags",
     "//content/public/common:buildflags",
     "//content/public/common:result_codes",
@@ -550,7 +540,6 @@ mojom("mojo_bindings") {
   disable_variants = true
 
   sources = [
-    "actor.mojom",
     "chrome_render_frame.mojom",
     "google_accounts_private_api_extension.mojom",
     "media/webrtc_logging.mojom",
@@ -566,21 +555,8 @@ mojom("mojo_bindings") {
 
   deps = [ "//components/lens:lens_mojo" ]
 
-  cpp_typemaps = [
-    {
-      types = [
-        {
-          mojom = "actor.mojom.TaskId"
-          cpp = "::actor::TaskId"
-        },
-      ]
-      traits_headers = [
-        "actor_mojom_traits.h",
-        "actor/task_id.h",
-      ]
-      traits_public_deps = [ "//base" ]
-    },
-  ]
+  cpp_typemaps = []
+
 
   if (is_mac) {
     sources += [ "mac/app_shim.mojom" ]
@@ -603,10 +579,6 @@ mojom("mojo_bindings") {
   }
 
   enabled_features = []
-
-  if (skip_android_unmigrated_actor_files) {
-    enabled_features += [ "skip_android_unmigrated_actor_files" ]
-  }
 
   public_deps = [
     "//components/content_settings/common:mojom",
@@ -654,22 +626,6 @@ mojom("mojo_bindings") {
   if (enable_bound_session_credentials) {
     enabled_features += [ "enable_bound_session_credentials" ]
   }
-}
-
-mojom("actor_webui_mojom") {
-  disable_variants = true
-
-  sources = [ "actor_webui.mojom" ]
-
-  webui_module_path = "/"
-
-  generate_legacy_js_bindings = true
-
-  public_deps = [
-    "//mojo/public/mojom/base",
-    "//skia/public/mojom",
-    "//url/mojom:url_mojom_origin",
-  ]
 }
 
 mojom("supervised_user_commands_mojom") {

@@ -20,8 +20,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
-#include "chrome/browser/glic/public/glic_keyed_service.h"
 #include "chrome/browser/history_embeddings/history_embeddings_utils.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
@@ -60,7 +58,6 @@
 #include "chrome/browser/ui/webui/settings/browser_lifetime_handler.h"
 #include "chrome/browser/ui/webui/settings/downloads_handler.h"
 #include "chrome/browser/ui/webui/settings/font_handler.h"
-#include "chrome/browser/ui/webui/settings/glic_handler.h"
 #include "chrome/browser/ui/webui/settings/hats_handler.h"
 #include "chrome/browser/ui/webui/settings/import_data_handler.h"
 #include "chrome/browser/ui/webui/settings/metrics_reporting_handler.h"
@@ -93,8 +90,6 @@
 #include "components/account_manager_core/account_manager_facade.h"
 #include "components/browsing_data/core/features.h"
 #include "components/commerce/core/commerce_feature_list.h"
-#include "components/compose/buildflags.h"
-#include "components/compose/core/browser/compose_features.h"
 #include "components/content_settings/core/common/features.h"
 #include "components/favicon_base/favicon_url_parser.h"
 #include "components/history/core/browser/features.h"
@@ -160,9 +155,6 @@
 #include "chrome/browser/ui/webui/batch_upload_promo/batch_upload_promo_handler.h"
 #endif
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-#include "chrome/browser/compose/compose_enabling.h"
-#endif
 
 namespace settings {
 
@@ -293,18 +285,9 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
       "enableKeyboardLockPrompt",
       base::FeatureList::IsEnabled(permissions::features::kKeyboardLockPrompt));
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-  const bool compose_enabled = ComposeEnabling::IsEnabledForProfile(profile);
-  const bool compose_visible = ComposeEnabling::IsSettingVisible(profile);
-#else
-  const bool compose_enabled = false;
+  // vimbrowser: Compose is removed.
   const bool compose_visible = false;
-#endif  // BUILDFLAG(ENABLE_COMPOSE)
-
-  html_source->AddBoolean(
-      "enableComposeProactiveNudge",
-      compose_enabled && base::FeatureList::IsEnabled(
-                             compose::features::kEnableComposeProactiveNudge));
+  html_source->AddBoolean("enableComposeProactiveNudge", false);
 
   auto* subscription_service = subscription_eligibility::
       SubscriptionEligibilityServiceFactory::GetForProfile(profile);
@@ -482,26 +465,9 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
       /*vimbrowser: no autofill*/ false);
 
   // AI
-  bool show_glic_section = false;
-  bool glic_disallowed_by_admin = false;
-
-  auto glic_enablement = glic::GlicEnabling::EnablementForProfile(profile);
-  show_glic_section = glic_enablement.ShouldShowSettingsPage();
-  glic_disallowed_by_admin = glic_enablement.DisallowedByAdmin();
-
-  if (glic_enablement.IsProfileEligible()) {
-    AddSettingsPageUIHandler(std::make_unique<GlicHandler>());
-
-    auto* glic_service = glic::GlicKeyedService::Get(profile);
-    CHECK(glic_service);
-
-    // `this` unretained because the subscription is owned by this and will
-    // unregister the callback on destruction.
-    glic_settings_state_subscription_ =
-        glic_service->enabling().RegisterOnShowSettingsPageChanged(
-            base::BindRepeating(&SettingsUI::UpdateShowGlicState,
-                                base::Unretained(this)));
-  }
+  // vimbrowser: Glic is removed.
+  const bool show_glic_section = false;
+  const bool glic_disallowed_by_admin = false;
 
   html_source->AddBoolean("showGlicSettings", show_glic_section);
   html_source->AddBoolean("glicDisallowedByAdmin", glic_disallowed_by_admin);
@@ -683,26 +649,6 @@ void SettingsUI::BindInterface(
   }
   customize_color_scheme_mode_handler_factory_receiver_.Bind(
       std::move(pending_receiver));
-}
-
-void SettingsUI::UpdateShowGlicState() {
-  // The visibility of the Glic page can change based on the user accepting the
-  // FRE. Propagate this state to the WebUI value used to display the settings
-  // page.
-  Profile* profile = Profile::FromWebUI(web_ui());
-  auto enablement = glic::GlicEnabling::EnablementForProfile(profile);
-  const bool show_glic = enablement.ShouldShowSettingsPage();
-
-  base::DictValue update;
-  update.Set("showGlicSettings", show_glic);
-  update.Set("glicDisallowedByAdmin", enablement.DisallowedByAdmin());
-  if (show_glic) {
-    update.Set("showAiPage", true);
-  }
-
-  content::WebUIDataSource::Update(
-      web_ui()->GetWebContents()->GetBrowserContext(),
-      chrome::kChromeUISettingsHost, std::move(update));
 }
 
 WEB_UI_CONTROLLER_TYPE_IMPL(SettingsUI)

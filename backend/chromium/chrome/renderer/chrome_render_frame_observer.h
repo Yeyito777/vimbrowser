@@ -11,11 +11,8 @@
 
 #include "base/memory/raw_ptr.h"
 #include "build/build_config.h"
-#include "chrome/common/actor.mojom.h"
-#include "chrome/common/actor/task_id.h"  // nogncheck
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_render_frame.mojom.h"
-#include "chrome/renderer/actor/tool_executor.h"
 #include "components/safe_browsing/buildflags.h"
 #include "content/public/renderer/render_frame_observer.h"
 #include "mojo/public/cpp/bindings/associated_receiver_set.h"
@@ -24,11 +21,6 @@
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 
 class SkBitmap;
-
-namespace actor {
-class Journal;
-class PageStabilityMonitor;
-}  // namespace actor
 
 namespace gfx {
 class Size;
@@ -85,8 +77,6 @@ class ChromeRenderFrameObserver : public content::RenderFrameObserver,
       mojo::ScopedInterfaceEndpointHandle* handle) override;
   void ReadyToCommitNavigation(
       blink::WebDocumentLoader* document_loader) override;
-  void DidSetPageLifecycleState(
-      blink::BFCacheStateChange bfcache_change) override;
   void DidFinishLoad() override;
   void DidCreateNewDocument() override;
   void DidCommitProvisionalLoad(ui::PageTransition transition) override;
@@ -120,31 +110,6 @@ class ChromeRenderFrameObserver : public content::RenderFrameObserver,
   void GetMediaFeedURL(GetMediaFeedURLCallback callback) override;
   void LoadBlockedPlugins(const std::string& identifier) override;
   void SetShouldDeferMediaLoad(bool should_defer) override;
-
-  // TODO(crbug.com/471252374): Move actor mojom methods to its own interface.
-  void InitializeTool(actor::mojom::ToolInvocationPtr request,
-                      InitializeToolCallback callback) override;
-  void ExecuteTool(const actor::TaskId& task_id,
-                   ExecuteToolCallback callback) override;
-  void InvokeTool(actor::mojom::ToolInvocationPtr request,
-                  InvokeToolCallback callback) override;
-  void CancelTool(const actor::TaskId& task_id) override;
-  void StartActorJournal(
-      mojo::PendingAssociatedRemote<actor::mojom::JournalClient> client)
-      override;
-  void GetCrossDocumentScriptToolResult(
-      GetCrossDocumentScriptToolResultCallback callback) override;
-  // Multiple calls will clobber a PageStabilityMonitor previously created and
-  // it's the caller's responsibility to ensure the monitor is unneeded before
-  // creating a new one.
-  //
-  // `task_id` identifies the ID of the active actor tool.
-  // `supports_paint_stability` indicates whether to include paint stability in
-  // page stability heuristics.
-  void CreatePageStabilityMonitor(
-      mojo::PendingReceiver<actor::mojom::PageStabilityMonitor> monitor,
-      const actor::TaskId& task_id,
-      bool supports_paint_stability) override;
 
   // Initialize a |phishing_classifier_delegate_|.
   void SetClientSidePhishingDetection();
@@ -193,8 +158,6 @@ class ChromeRenderFrameObserver : public content::RenderFrameObserver,
       phishing_image_embedder_ = nullptr;
 #endif
 
-  std::unique_ptr<actor::Journal> actor_journal_;
-
   // Owned by ChromeContentRendererClient and outlive us.
   raw_ptr<web_cache::WebCacheImpl> web_cache_impl_;
 
@@ -202,9 +165,6 @@ class ChromeRenderFrameObserver : public content::RenderFrameObserver,
   // Save the JavaScript to preload if ExecuteWebUIJavaScript is invoked.
   std::vector<std::u16string> webui_javascript_;
 #endif
-
-  std::unique_ptr<actor::ToolExecutor> tool_executor_;
-  std::unique_ptr<actor::PageStabilityMonitor> page_stability_monitor_;
 
   mojo::AssociatedReceiverSet<chrome::mojom::ChromeRenderFrame> receivers_;
 

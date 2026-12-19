@@ -24,7 +24,6 @@ class Button;
 class LabelButton;
 }
 class NewTabButton;
-class TabStripActionContainer;
 class TabSearchButton;
 class TabStripComboButton;
 class TabStrip;
@@ -88,7 +87,6 @@ class HorizontalTabStripRegionView final : public TabStripRegionView {
   TabStripFlatEdgeButton* GetTabSearchButton();
   TabStripComboButton* GetComboButton() { return combo_button_; }
 
-  views::LabelButton* GetGlicButton();
 
   // TabStripRegionView:
   void InitializeTabStrip() override;
@@ -144,7 +142,6 @@ class HorizontalTabStripRegionView final : public TabStripRegionView {
   bool tab_strip_set_ = false;
 
   raw_ptr<const Profile> profile_ = nullptr;
-  raw_ptr<TabStripActionContainer> tab_strip_action_container_ = nullptr;
   raw_ptr<views::View> tab_strip_container_ = nullptr;
   raw_ptr<views::View> reserved_grab_handle_space_ = nullptr;
   raw_ptr<TabStrip> tab_strip_ = nullptr;

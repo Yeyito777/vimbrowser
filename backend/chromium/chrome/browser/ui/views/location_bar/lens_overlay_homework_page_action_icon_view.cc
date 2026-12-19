@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/views/location_bar/lens_overlay_homework_page_action_icon_view.h"
 
 #include "build/branding_buildflags.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
 #include "chrome/browser/lens/region_search/lens_region_search_controller.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search/search.h"
@@ -84,12 +83,6 @@ bool LensOverlayHomeworkPageActionIconView::ShouldShow() {
   }
 
   if (browser_->GetProfile()->IsOffTheRecord()) {
-    return false;
-  }
-
-  if (lens::features::IsLensOverlayEduActionChipDisabledByGlic() &&
-      glic::GlicEnabling::IsEligibleForGlicTieredRollout(
-          browser_->GetProfile())) {
     return false;
   }
 

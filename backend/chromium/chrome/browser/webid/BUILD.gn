@@ -47,7 +47,6 @@ source_set("impl") {
   deps = [
     ":webid",
     "//base",
-    "//chrome/browser/actor",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/permissions",
     "//chrome/browser/profiles:profile",

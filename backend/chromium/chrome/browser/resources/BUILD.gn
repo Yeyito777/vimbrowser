@@ -4,7 +4,6 @@
 
 import("//chrome/browser/buildflags.gni")
 import("//chrome/common/features.gni")
-import("//components/compose/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//content/browser/devtools/features.gni")
 import("//pdf/features.gni")
@@ -20,9 +19,6 @@ assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 group("resources") {
   public_deps = [
     "contextual_tasks:resources",
-    "glic:resources",
-    "glic/fre:resources",
-    "glic/shared:resources",
     "saved_tab_groups_unsupported:resources",
     "segmentation_internals:resources",
     "//components/enterprise/connectors/resources",
@@ -36,7 +32,6 @@ group("resources") {
     ":app_icon_resources",
     ":dev_ui_paks",
     "about_sys:resources",
-    "actor_overlay:resources",
     "app_service_internals:resources",
     "bookmarks:resources",
     "certificate_manager:resources",
@@ -44,7 +39,6 @@ group("resources") {
     "data_sharing:resources",
     "downloads:resources",
     "gaia_auth_host:resources",
-    "glic/selection_overlay:resources",
     "history:resources",
     "inspect:resources",
     "key_value_pair_viewer_shared:resources",
@@ -101,10 +95,6 @@ group("resources") {
     public_deps += [ "discards:resources" ]
   }
 
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    public_deps += [ "skills:resources" ]
-  }
-
   if (is_win || is_mac || is_linux) {
     public_deps += [
       "app_home:resources",
@@ -147,9 +137,6 @@ group("resources") {
   # vimbrowser: the certificate viewer is always built (see chrome/browser/ui).
   public_deps += [ "certificate_viewer:resources" ]
 
-  if (enable_compose) {
-    public_deps += [ "compose:resources" ]
-  }
 
   if (enterprise_watermark) {
     public_deps += [ "watermark:resources" ]
@@ -230,7 +217,6 @@ if (is_chrome_branded) {
 group("dev_ui_resources") {
   public_deps = [
     "accessibility:resources",
-    "actor_internals:resources",
     "bluetooth_internals:resources",
     "browsing_topics:resources",
     "chrome_finds_internals:resources",
@@ -296,7 +282,6 @@ repack("dev_ui_paks") {
 
   sources = [
     "$root_gen_dir/chrome/accessibility_resources.pak",
-    "$root_gen_dir/chrome/actor_internals_resources.pak",
     "$root_gen_dir/chrome/bluetooth_internals_resources.pak",
     "$root_gen_dir/chrome/browsing_topics_internals_resources.pak",
     "$root_gen_dir/chrome/chrome_finds_internals_resources.pak",

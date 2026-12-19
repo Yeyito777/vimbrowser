@@ -14,7 +14,6 @@
 #include "base/time/time.h"
 #include "base/types/strong_alias.h"
 #include "build/build_config.h"
-#include "chrome/browser/background/glic/glic_background_mode_manager.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browser_process_platform_part.h"
 #include "chrome/browser/download/download_core_service.h"
@@ -97,11 +96,6 @@ void ShutdownIfNoBrowsers() {
   // Tell everyone that we are shutting down.
   browser_shutdown::SetTryingToQuit(true);
 
-  auto* glic_background_mode_manager =
-      glic::GlicBackgroundModeManager::GetInstance();
-  if (glic_background_mode_manager) {
-    glic_background_mode_manager->ExitBackgroundMode();
-  }
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
   // If ShuttingDownWithoutClosingBrowsers() returns true, the session

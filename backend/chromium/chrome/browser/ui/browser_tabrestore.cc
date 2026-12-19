@@ -11,7 +11,6 @@
 #include "base/containers/span.h"
 #include "build/build_config.h"
 #include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"
-#include "chrome/browser/glic/glic_tab_restore_helper.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/session_restore.h"
 #include "chrome/browser/sessions/session_service_base.h"
@@ -83,8 +82,6 @@ std::unique_ptr<WebContents> CreateRestoredTab(
                                             session_storage_namespace_map);
   apps::SetAppIdForWebContents(browser->profile(), web_contents.get(),
                                extension_app_id);
-
-  glic::RestoreGlicStateFromExtraData(web_contents.get(), extra_data);
 
   std::vector<std::unique_ptr<NavigationEntry>> entries =
       ContentSerializedNavigationBuilder::ToNavigationEntries(

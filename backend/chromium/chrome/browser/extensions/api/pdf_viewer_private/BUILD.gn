@@ -18,7 +18,6 @@ source_set("pdf_viewer_private") {
 
   deps = [
     "//base",
-    "//chrome/browser/glic",
     "//chrome/browser/pdf",
     "//chrome/browser/pdf:pdf_pref_names",
     "//chrome/browser/profiles:profile",

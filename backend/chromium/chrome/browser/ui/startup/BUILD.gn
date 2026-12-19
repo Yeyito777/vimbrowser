@@ -98,7 +98,6 @@ source_set("impl") {
     "//chrome/app:branded_strings",
     "//chrome/app:generated_resources",
     "//chrome/browser:browser_process",
-    "//chrome/browser/actor",
     "//chrome/browser/devtools",
     "//chrome/browser/infobars",
     "//chrome/browser/profiles",

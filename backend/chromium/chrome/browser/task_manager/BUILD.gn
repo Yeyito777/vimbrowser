@@ -142,7 +142,6 @@ source_set("impl") {
     "//chrome/app/theme:theme_resources_grit",
     "//chrome/browser:browser_process",
     "//chrome/browser/favicon",
-    "//chrome/browser/glic",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/task_manager",
     "//chrome/browser/task_manager/common",

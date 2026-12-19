@@ -9,16 +9,11 @@
 #include "base/feature_list.h"
 #include "base/memory/ptr_util.h"
 #include "base/no_destructor.h"
-#include "chrome/browser/actor/actor_keyed_service.h"
-#include "chrome/browser/actor/actor_tab_data.h"
-#include "chrome/browser/actor/ui/actor_ui_tab_controller.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/browsing_topics/browsing_topics_service_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
-#include "chrome/browser/contextual_cueing/contextual_cueing_helper.h"
 #include "chrome/browser/enterprise/data_protection/data_protection_navigation_controller.h"
 #include "chrome/browser/enterprise/reporting/saas_usage/saas_usage_navigation_observer.h"
-#include "chrome/browser/glic/host/context/glic_page_features_manager.h"
 #include "chrome/browser/image_fetcher/image_fetcher_service_factory.h"
 #include "chrome/browser/indigo/indigo_page_action_controller.h"
 #include "chrome/browser/loader/from_gws_navigation_and_keep_alive_request_observer.h"
@@ -86,22 +81,12 @@
 #include "components/enterprise/browser/reporting/reporting_features.h"
 
 #include "components/multistep_filter/core/features.h"
-#include "components/skills/features.h"
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
 #include "chrome/browser/contextual_tasks/contextual_tasks_tab_visit_tracker.h"
 #endif
-#include "chrome/browser/glic/browser_ui/glic_tab_indicator_helper.h"
-#include "chrome/browser/glic/glic_selection_observer.h"
-#include "chrome/browser/glic/public/features.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
-#include "chrome/browser/glic/public/glic_keyed_service.h"
-#include "chrome/browser/glic/selection/selection_overlay_controller.h"
-#include "chrome/browser/glic/service/glic_instance_helper.h"
-#include "chrome/browser/skills/skills_ui_tab_controller.h"
 #include "chrome/browser/ui/contextual_search/tab_contextualization_controller.h"
 #include "chrome/browser/ui/tabs/features.h"
-#include "chrome/browser/ui/views/side_panel/glic/glic_side_panel_coordinator_impl.h"
 #include "chrome/browser/web_applications/web_app_tab_helper.h"
 #include "chrome/browser/web_applications/web_app_utils.h"
 #include "chrome/common/chrome_features.h"
@@ -117,8 +102,6 @@
 #include "ui/accessibility/accessibility_features.h"
 #include "ui/base/unowned_user_data/user_data_factory.h"
 
-#include "chrome/browser/skills/skills_update_observer.h"
-#include "components/skills/features.h"
 
 
 namespace tabs {
@@ -248,9 +231,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
           std::make_unique<RollBackModeBInfoBarController>(tab.GetContents());
     }
 
-    contextual_cueing::ContextualCueingHelper::MaybeCreateForWebContents(
-        tab.GetContents());
-
     if (tab_groups::TabGroupSyncService* tab_group_sync_service =
             tab_groups::TabGroupSyncServiceFactory::GetForProfile(profile)) {
       saved_tab_group_web_contents_listener_ =
@@ -278,16 +258,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
               .CreateInstance<CollaborationMessagingPageActionController>(
                   tab, tab, *page_action_controller_,
                   *collaboration_messaging_tab_data_);
-    }
-
-    // vimbrowser: Gemini in Chrome (glic) and the actor agent are not built.
-    actor_tab_data_ =
-        GetUserDataFactory().CreateInstance<actor::ActorTabData>(tab, &tab);
-
-    if (base::FeatureList::IsEnabled(features::kSkillsEnabled)) {
-      skills_ui_tab_controller_ =
-          GetUserDataFactory().CreateInstance<skills::SkillsUiTabController>(
-              tab, tab);
     }
 
   }  // IsInNormalWindow() end.
@@ -398,10 +368,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
   }
 #endif
 
-  if (base::FeatureList::IsEnabled(features::kSkillsEnabled)) {
-    skills_update_observer_ =
-        std::make_unique<skills::SkillsUpdateObserver>(tab);
-  }
   if (base::FeatureList::IsEnabled(features::kIndigo)) {
     indigo_page_action_controller_ =
         std::make_unique<indigo::IndigoPageActionController>(

@@ -251,7 +251,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/consent_auditor",
     "//chrome/browser/content_index",
     "//chrome/browser/content_settings:content_settings_factory",
-    "//chrome/browser/contextual_cueing",
     "//chrome/browser/contextual_search",
     "//chrome/browser/contextual_tasks",
     "//chrome/browser/contextual_tasks:ui",
@@ -264,7 +263,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/feature_engagement",
     "//chrome/browser/file_system_access",
     "//chrome/browser/finds",
-    "//chrome/browser/glic",
     "//chrome/browser/heavy_ad_intervention",
     "//chrome/browser/history",
     "//chrome/browser/history_clusters",
@@ -419,7 +417,6 @@ source_set("profiles_extra_parts_impl") {
   }
 
   deps += [
-    "//chrome/browser/ui/tabs:glic",
   ]
 }
 

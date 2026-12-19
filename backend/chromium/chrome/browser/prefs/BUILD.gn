@@ -57,11 +57,8 @@ source_set("impl") {
     "//chrome/browser:browser_process",
     "//chrome/browser:flags",
     "//chrome/browser/autocomplete:aim_eligibility_service",
-    "//chrome/browser/background/glic",
-    "//chrome/browser/contextual_cueing",
     "//chrome/browser/devtools",
     "//chrome/browser/gcm",
-    "//chrome/browser/glic",
     "//chrome/browser/gpu",
     "//chrome/browser/media/prefs",
     "//chrome/browser/media/router:media_router_feature",
@@ -181,7 +178,6 @@ source_set("impl") {
   }
 
   deps += [
-    "//chrome/browser/actor/ui",
     "//chrome/browser/device_identity",
     "//chrome/browser/screen_ai:prefs",
     "//chrome/browser/search_engine_choice",

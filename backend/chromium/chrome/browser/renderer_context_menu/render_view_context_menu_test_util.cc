@@ -16,9 +16,6 @@
 #include "chrome/browser/chromeos/policy/dlp/dlp_rules_manager.h"
 #endif
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-#include "chrome/browser/compose/chrome_compose_client.h"
-#endif
 
 TestRenderViewContextMenu::TestRenderViewContextMenu(
     content::RenderFrameHost& render_frame_host,
@@ -125,13 +122,3 @@ void TestRenderViewContextMenu::set_dlp_rules_manager(
 }
 #endif
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-ChromeComposeClient* TestRenderViewContextMenu::GetChromeComposeClient() const {
-  return compose_client_;
-}
-
-void TestRenderViewContextMenu::SetChromeComposeClient(
-    ChromeComposeClient* compose_client) {
-  compose_client_ = compose_client;
-}
-#endif  // BUILDFLAG(ENABLE_COMPOSE)

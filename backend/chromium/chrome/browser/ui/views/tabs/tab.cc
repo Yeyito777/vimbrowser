@@ -25,9 +25,6 @@
 #include "cc/paint/paint_flags.h"
 #include "cc/paint/paint_recorder.h"
 #include "cc/paint/paint_shader.h"
-#include "chrome/browser/glic/browser_ui/tab_underline_view.h"
-#include "chrome/browser/glic/browser_ui/tab_underline_view_controller_impl.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
 #include "chrome/browser/themes/theme_properties.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_element_identifiers.h"
@@ -262,8 +259,6 @@ Tab::Tab(tabs::TabHandle handle, TabSlotController* controller)
 
   BrowserWindowInterface* const browser_window_interface =
       controller_->GetBrowserWindowInterface();
-  // vimbrowser: no glic tab underline (not built).
-
   // Unretained is safe here because this class outlives its close button, and
   // the controller outlives this Tab.
   close_button_ = AddChildView(std::make_unique<TabCloseButton>(
@@ -343,29 +338,6 @@ void Tab::Layout(PassKey) {
   UpdateIconVisibility();
 
   const int start = contents_rect.x();
-
-  // Position the underline under the tab contents.
-  constexpr int kGlicUnderlineYOffset = 8;
-  if (glic_tab_underline_view_) {
-    gfx::Rect glic_bounds =
-        contents_rect + gfx::Vector2d(0, kGlicUnderlineYOffset);
-    if (base::FeatureList::IsEnabled(features::kDetachedTabs)) {
-      // For detached tabs, the glow should align with the bottom of the tab
-      // body.
-      const int tab_bottom =
-          GetLayoutConstant(LayoutConstant::kTabHeight) -
-          GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap);
-      const int glow_height = 8;
-      glic_bounds =
-          gfx::Rect(0, tab_bottom - glow_height, size().width(), glow_height);
-    } else {
-      // Use the full width of the tab in order to accommodate small tab sizes
-      // where the width of the contents bounds is 0.
-      glic_bounds.set_x(0);
-      glic_bounds.set_width(size().width());
-    }
-    glic_tab_underline_view_->SetBoundsRect(glic_bounds);
-  }
 
   // The bounds for the favicon will include extra width for the attention
   // indicator, but visually it will be smaller at kFaviconSize wide.
@@ -1073,14 +1045,6 @@ void Tab::UpdateIconVisibility() {
           .has_value();
   std::optional<tabs::TabAlert> current_alert_state =
       alert_indicator_button_->showing_alert_state();
-  if (glic_tab_underline_view_ &&
-      (current_alert_state == tabs::TabAlert::kGlicAccessing ||
-       current_alert_state == tabs::TabAlert::kGlicSharing)) {
-    // Tab underlines for glic multitab replace `alert_indicator_button` as the
-    // UI indicator for sharing. In this case, ensure the alert indicator is
-    // hidden.
-    has_alert_icon = false;
-  }
 
   is_animating_from_pinned_ &= animating();
 

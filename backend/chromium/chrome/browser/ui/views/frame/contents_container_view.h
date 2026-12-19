@@ -21,15 +21,10 @@ class ContentsContainerOutline;
 class ContentsWebView;
 class MultiContentsViewMiniToolbar;
 class ScrimView;
-class ActorOverlayWebView;
 
 namespace gfx {
 class Rect;
 }  // namespace gfx
-
-namespace glic {
-class ContextSharingBorderView;
-}  // namespace glic
 
 namespace new_tab_footer {
 class NewTabFooterWebView;
@@ -78,10 +73,6 @@ class ContentsContainerView : public views::View,
   DevToolsDockedPlacement devtools_docked_placement() {
     return current_devtools_docked_placement_;
   }
-  ActorOverlayWebView* actor_overlay_web_view() {
-    return actor_overlay_web_view_;
-  }
-  glic::ContextSharingBorderView* glic_border_view() { return glic_border_; }
   new_tab_footer::NewTabFooterWebView* new_tab_footer_view() {
     return new_tab_footer_view_;
   }
@@ -184,17 +175,6 @@ class ContentsContainerView : public views::View,
   // The scrim view that covers the content area when a tab-modal dialog is
   // open.
   raw_ptr<ScrimView> contents_scrim_view_ = nullptr;
-
-  // The view that contains the Glic Actor Overlay. The Actor Overlay is a UI
-  // overlay that is shown on top of the web contents.
-  raw_ptr<ActorOverlayWebView> actor_overlay_web_view_ = nullptr;
-
-  // Contains glic selection overlay. The overlay renders a static screenshot
-  // of the WebContents and is drawn on top of the WebContents.
-  raw_ptr<views::WebView> glic_selection_overlay_view_ = nullptr;
-
-  // The glic browser view that renders around the web contents area.
-  raw_ptr<glic::ContextSharingBorderView> glic_border_ = nullptr;
 
   raw_ptr<MultiContentsViewMiniToolbar> mini_toolbar_ = nullptr;
 

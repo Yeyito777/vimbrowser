@@ -57,7 +57,6 @@ source_set("features") {
 
 source_set("tab_menu") {
   sources = [
-    "glic_tab_sub_menu_model.h",
     "tab_menu_model.h",
     "tab_menu_model_delegate.h",
     "tab_menu_model_factory.h",
@@ -65,7 +64,6 @@ source_set("tab_menu") {
 
   public_deps = [
     "//base",
-    "//chrome/browser/glic",
     "//ui/base/interaction",
     "//ui/menus",
   ]
@@ -93,7 +91,6 @@ source_set("tab_menu_impl") {
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 
   sources = [
-    "glic_tab_sub_menu_model.cc",
     "tab_menu_model.cc",
     "tab_menu_model_factory.cc",
   ]
@@ -104,7 +101,6 @@ source_set("tab_menu_impl") {
     ":tab_strip",
     ":tabs",
     "//chrome/app/vector_icons",
-    "//chrome/browser/glic",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/tabs/organization",
@@ -290,7 +286,6 @@ source_set("tab_strip_impl") {
     "//chrome/app:command_ids",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/extensions",
-    "//chrome/browser/glic",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/reading_list",
     "//chrome/browser/ui:browser_list",
@@ -317,53 +312,6 @@ source_set("tab_strip_impl") {
   # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
   # enable the diagnostic by removing this line.
   configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-source_set("glic") {
-  sources = [
-    "glic_actor_nudge_controller.h",
-    "glic_actor_task_icon_manager.h",
-    "glic_actor_task_icon_manager_factory.h",
-    "glic_nudge_controller.h",
-    "glic_nudge_delegate.h",
-  ]
-  public_deps = [
-    "//base",
-    "//chrome/browser/actor",
-    "//chrome/browser/actor:types",
-    "//chrome/browser/actor/ui",
-    "//chrome/browser/glic",
-    "//chrome/browser/glic:mojo_bindings",
-    "//components/keyed_service/core",
-    "//ui/base/unowned_user_data",
-  ]
-
-  deps = [ "//chrome/browser/actor" ]
-}
-
-source_set("glic_impl") {
-  sources = [
-    "glic_actor_nudge_controller.cc",
-    "glic_actor_task_icon_manager.cc",
-    "glic_actor_task_icon_manager_factory.cc",
-    "glic_nudge_controller.cc",
-    "glic_nudge_delegate.cc",
-  ]
-  deps = [
-    ":glic",
-    "//base",
-    "//chrome/browser/actor",
-    "//chrome/browser/actor/ui/task_list_bubble:controller",
-    "//chrome/browser/glic",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/call_to_action",
-    "//chrome/browser/ui/views/toolbar",
-    "//chrome/common:buildflags",
-    "//chrome/common:chrome_features",
-    "//components/prefs",
-    "//content/public/browser",
-  ]
 }
 
 source_set("tabs") {
@@ -465,15 +413,11 @@ source_set("impl") {
     ":utils",
     "//chrome/app:command_ids",
     "//chrome/app/vector_icons",
-    "//chrome/browser/actor",
-    "//chrome/browser/actor/ui",
     "//chrome/browser/bookmarks",
     "//chrome/browser/collaboration/messaging",
     "//chrome/browser/content_settings:content_settings_factory",
-    "//chrome/browser/contextual_cueing",
     "//chrome/browser/contextual_tasks",
     "//chrome/browser/favicon",
-    "//chrome/browser/glic",
     "//chrome/browser/image_fetcher",
     "//chrome/browser/indigo",
     "//chrome/browser/media/webrtc",
@@ -482,8 +426,6 @@ source_set("impl") {
     "//chrome/browser/search",
     "//chrome/browser/sessions",
     "//chrome/browser/signin",
-    "//chrome/browser/skills:public",
-    "//chrome/browser/skills:ui",
     "//chrome/browser/sync",
     "//chrome/browser/sync:factories",
     "//chrome/browser/tab_group_sync:factories",
@@ -539,7 +481,6 @@ source_set("impl") {
     "//components/privacy_sandbox:features",
     "//components/security_interstitials/content:security_interstitial_page",
     "//components/sessions",
-    "//components/skills:features",
     "//components/sync_sessions",
     "//components/tab_groups",
     "//components/tabs",
@@ -554,7 +495,6 @@ source_set("impl") {
   }
 
   deps += [
-    "//chrome/browser/glic/selection",
     "//chrome/browser/ui/views/js_optimization:impl",
     "//chrome/browser/ui/views/zoom",
   ]

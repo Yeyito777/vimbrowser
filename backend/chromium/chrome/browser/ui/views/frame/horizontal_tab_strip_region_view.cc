@@ -10,7 +10,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "build/buildflag.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
 #include "chrome/browser/themes/theme_properties.h"
 #include "chrome/browser/ui/actions/chrome_action_id.h"
 #include "chrome/browser/ui/browser_actions.h"
@@ -36,7 +35,6 @@
 #include "chrome/browser/ui/views/tabs/tab_search_button.h"
 #include "chrome/browser/ui/views/tabs/tab_search_container.h"
 #include "chrome/browser/ui/views/tabs/tab_strip.h"
-#include "chrome/browser/ui/views/tabs/tab_strip_action_container.h"
 #include "chrome/browser/ui/views/tabs/tab_strip_control_button.h"
 #include "chrome/browser/ui/views/tabs/tab_strip_controller.h"
 #include "chrome/browser/ui/views/tabs/tab_strip_nudge_button.h"
@@ -276,15 +274,8 @@ HorizontalTabStripRegionView::HorizontalTabStripRegionView(
 
   // Add and configure the TabSearchContainer and TabStripComboButton.
   std::unique_ptr<TabSearchContainer> tab_search_container;
-  std::unique_ptr<TabStripActionContainer> tab_strip_action_container;
   if (browser && browser->IsNormalBrowser()) {
-    if (glic::GlicEnabling::IsEnabledByFlags()) {
-      tab_strip_action_container = std::make_unique<TabStripActionContainer>(
-          browser, browser->GetFeatures().glic_nudge_controller());
-
-      tab_strip_action_container->SetProperty(views::kCrossAxisAlignmentKey,
-                                              views::LayoutAlignment::kStart);
-    } else if (!base::FeatureList::IsEnabled(
+    if (!base::FeatureList::IsEnabled(
                    tabs::kHorizontalTabStripComboButton)) {
       tab_search_container = std::make_unique<TabSearchContainer>(
           render_tab_search_before_tab_strip_, this, tab_strip.get());
@@ -346,18 +337,11 @@ HorizontalTabStripRegionView::HorizontalTabStripRegionView(
         gfx::Insets::TLBR(0, 0, 0,
                           GetLayoutConstant(LayoutConstant::kTabStripPadding)));
   }
-  if (tab_strip_action_container) {
-    tab_strip_action_container_ =
-        AddChildView(std::move(tab_strip_action_container));
-  }
   UpdateTabStripMargin();
 }
 HorizontalTabStripRegionView::~HorizontalTabStripRegionView() {
   // These objects have pointers to TabStripController, which is also destoroyed
   // by this class. Remove child views that hold raw_ptr to TabStripController.
-  if (tab_strip_action_container_) {
-    RemoveChildViewT(std::exchange(tab_strip_action_container_, nullptr));
-  }
   if (combo_button_) {
     RemoveChildViewT(std::exchange(combo_button_, nullptr));
   }
@@ -435,10 +419,6 @@ views::View::Views HorizontalTabStripRegionView::GetChildrenInZOrder() {
 
   if (tab_search_container_) {
     children.emplace_back(tab_search_container_.get());
-  }
-
-  if (tab_strip_action_container_) {
-    children.emplace_back(tab_strip_action_container_.get());
   }
 
   if (reserved_grab_handle_space_) {
@@ -575,10 +555,6 @@ TabStripFlatEdgeButton* HorizontalTabStripRegionView::GetTabSearchButton() {
     return combo_button_->end_button();
   }
   return nullptr;
-}
-
-views::LabelButton* HorizontalTabStripRegionView::GetGlicButton() {
-  return tab_strip_action_container_->GetGlicButton();
 }
 
 void HorizontalTabStripRegionView::InitializeTabStrip() {
@@ -723,9 +699,6 @@ void HorizontalTabStripRegionView::UpdateButtonBorders() {
   // should be improved, likely by taking the scroll state of the tabstrip into
   // account.
   const auto border_insets = gfx::Insets::TLBR(top_inset, 0, bottom_inset, 0);
-  if (tab_strip_action_container_) {
-    tab_strip_action_container_->UpdateButtonBorders(border_insets);
-  }
   if (combo_button_) {
     UpdateBorderInsetsIfNeeded(combo_button_, border_insets);
   }

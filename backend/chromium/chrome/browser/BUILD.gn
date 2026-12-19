@@ -18,7 +18,6 @@ import("//chrome/common/features.gni")
 import("//chrome/common/request_header_integrity/buildflags.gni")
 import("//chrome/services/speech/buildflags/buildflags.gni")
 import("//components/captive_portal/core/features.gni")
-import("//components/compose/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//components/guest_view/buildflags/buildflags.gni")
 import("//components/lens/features.gni")
@@ -122,7 +121,6 @@ source_set("flags") {
     "//build:branding_buildflags",
     "//build:buildflag_header_h",
     "//chrome/common:buildflags",
-    "//components/compose:buildflags",
     "//components/enterprise/buildflags",
     "//components/paint_preview/buildflags",
     "//components/signin/public/base:signin_buildflags",
@@ -261,10 +259,6 @@ static_library("browser") {
     "component_updater/subresource_filter_component_installer.h",
     "component_updater/trust_token_key_commitments_component_installer.cc",
     "component_updater/trust_token_key_commitments_component_installer.h",
-    "contextual_cueing/contextual_cueing_helper.cc",
-    "contextual_cueing/contextual_cueing_service.cc",
-    "contextual_cueing/contextual_cueing_service.h",
-    "contextual_cueing/contextual_cueing_service_factory.cc",
     "data_sharing/data_sharing_navigation_throttle.cc",
     "data_sharing/data_sharing_navigation_throttle.h",
     "data_sharing/data_sharing_navigation_utils.cc",
@@ -1349,10 +1343,6 @@ static_library("browser") {
     # gets componentized.
     "//chrome/browser/subscription_eligibility",
 
-    "//chrome/browser/glic:impl",
-    "//chrome/browser/glic/actor",
-    "//chrome/browser/glic/fre",
-    "//chrome/browser/background/glic:impl",
   ]
 
   public_deps = [
@@ -1409,8 +1399,6 @@ static_library("browser") {
     "//chrome/browser/autocomplete:impl",
     "//chrome/browser/background",
     "//chrome/browser/background:impl",
-    "//chrome/browser/background/glic",
-    "//chrome/browser/background/glic:impl",
     "//chrome/browser/background_fetch",
     "//chrome/browser/background_fetch:impl",
     "//chrome/browser/background_sync",
@@ -1446,8 +1434,6 @@ static_library("browser") {
     "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/content_settings:impl",
     "//chrome/browser/contextmenu",
-    "//chrome/browser/contextual_cueing",
-    "//chrome/browser/contextual_cueing:impl",
     "//chrome/browser/contextual_tasks",
     "//chrome/browser/contextual_tasks:impl",
     "//chrome/browser/contextual_tasks:ui",
@@ -1482,10 +1468,6 @@ static_library("browser") {
     "//chrome/browser/gcm",
     "//chrome/browser/geolocation",
     "//chrome/browser/geolocation:impl",
-    "//chrome/browser/glic",
-    "//chrome/browser/glic:impl",
-    "//chrome/browser/glic/actor",
-    "//chrome/browser/glic/fre",
     "//chrome/browser/gpu",
     "//chrome/browser/gpu:impl",
     "//chrome/browser/hang_monitor",
@@ -1593,7 +1575,6 @@ static_library("browser") {
     "//chrome/browser/signin:signin_promo",
     "//chrome/browser/site_protection",
     "//chrome/browser/site_protection:utils",
-    "//chrome/browser/skills",
     "//chrome/browser/status_icons",
     "//chrome/browser/status_icons:impl",
     "//chrome/browser/storage_access_api",
@@ -1675,8 +1656,6 @@ static_library("browser") {
 
     # TODO(crbug.com/417228688): Remove this dependency when c/b/profiles/profile_manager.h gets
     # modularized.
-    "//chrome/browser/actor",
-    "//chrome/browser/actor:impl",
     "//chrome/browser/assist_ranker",
     "//chrome/browser/assist_ranker:impl",
     "//chrome/browser/infobars",
@@ -1693,7 +1672,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui:configs",
     "//chrome/browser/ui/webui/about",
     "//chrome/browser/ui/webui/about:impl",
-    "//chrome/browser/ui/webui/actor_internals",
     "//chrome/browser/ui/webui/bluetooth_internals",
     "//chrome/browser/ui/webui/bluetooth_internals:mojo_bindings",
     "//chrome/browser/ui/webui/internal_debug_pages_disabled",
@@ -1745,9 +1723,6 @@ static_library("browser") {
     "//components/commerce/core:pref_names",
     "//components/component_updater",
     "//components/component_updater/installer_policies",
-    "//components/compose:buildflags",
-    "//components/compose/core/browser",
-    "//components/compose/core/browser:features",
     "//components/content_capture/browser",
     "//components/content_relationship_verification",
     "//components/content_settings/browser",
@@ -2001,7 +1976,6 @@ static_library("browser") {
     "//components/site_engagement/content",
     "//components/site_engagement/core/mojom:mojo_bindings",
     "//components/site_isolation",
-    "//components/skills:features",
     "//components/spellcheck:buildflags",
     "//components/sqlite_proto",
     "//components/startup_metric_utils",
@@ -2218,7 +2192,6 @@ static_library("browser") {
     "chrome_process_singleton.cc",
     "chrome_process_singleton.h",
     "component_updater/actor_safety_lists_component_installer.cc",
-    "component_updater/actor_safety_lists_component_installer.h",
     "component_updater/iwa_key_distribution_component_installer.cc",
     "component_updater/iwa_key_distribution_component_installer.h",
     "data_sharing/desktop/data_sharing_conversion_utils.cc",
@@ -2586,12 +2559,6 @@ static_library("browser") {
     "//chrome/app/vector_icons",
     "//chrome/browser/accessibility/tree_fixing:prefs",
     "//chrome/browser/accessibility/tree_fixing:service",
-    "//chrome/browser/actor/ui",
-    "//chrome/browser/actor/ui:actor_overlay",
-    "//chrome/browser/actor/ui:window_controller_impl",
-    "//chrome/browser/actor/ui/task_list_bubble:controller",
-    "//chrome/browser/actor/ui/task_list_bubble:controller_impl",
-    "//chrome/browser/actor/ui/task_list_bubble:ui",
     "//chrome/browser/apps/app_service",
     "//chrome/browser/apps/app_service/publishers",
     "//chrome/browser/apps/link_capturing",
@@ -2607,8 +2574,6 @@ static_library("browser") {
     "//chrome/browser/direct_sockets:impl",
     "//chrome/browser/error_reporting",
     "//chrome/browser/feedback:feedback_enum",
-    "//chrome/browser/glic/media",
-    "//chrome/browser/glic/selection",
     "//chrome/browser/hid",
     "//chrome/browser/icon_transcoder",
     "//chrome/browser/image_editor:image_editor_component_util",
@@ -2654,7 +2619,6 @@ static_library("browser") {
     "//chrome/browser/ui/signin:impl",
     "//chrome/browser/ui/tab_sharing",
     "//chrome/browser/ui/tabs",
-    "//chrome/browser/ui/tabs:glic",
     "//chrome/browser/ui/tabs:impl",
     "//chrome/browser/ui/tabs:tab_group",
     "//chrome/browser/ui/tabs:tab_group_impl",
@@ -2933,7 +2897,6 @@ static_library("browser") {
     # - c/b/net/system_network_context_manager.h
     "//chrome/browser/device_api:impl",
 
-    "//chrome/browser/glic/media",
 
     # TODO(crbug.com/353332589): Remove this circular dependency when
     # c/b/net/system_network_context_manager.h gets componentized.
@@ -3415,8 +3378,6 @@ static_library("browser") {
       "//chrome/browser/enterprise/connectors/device_trust/common",
       "//chrome/browser/enterprise/connectors/device_trust/signals",
       "//chrome/browser/enterprise/connectors/device_trust/signals/decorators/common",
-      "//chrome/browser/ui/webui/skills",
-      "//chrome/browser/ui/webui/skills:mojo_bindings",
       "//components/device_signals/core/browser",
       "//components/device_signals/core/common",
       "//components/enterprise/core",
@@ -4527,12 +4488,6 @@ static_library("browser") {
     ]
   }
 
-  if (enable_compose) {
-    deps += [
-      "//chrome/browser/compose",
-      "//chrome/browser/compose:impl",
-    ]
-  }
 
   if (is_chrome_for_testing) {
     deps += [ "//chrome/browser/chrome_for_testing" ]
@@ -4592,10 +4547,8 @@ static_library("browser_public_dependencies") {
     "//chrome/common",
     "//chrome/common:buildflags",
     "//chrome/common:constants",
-    "//chrome/common/compose:mojo_bindings",
     "//chrome/services/file_util/public/mojom",
     "//components/account_id",
-    "//components/compose/core/browser:mojo_bindings",
     "//components/cross_device/logging",
     "//components/enterprise/buildflags",
     "//components/enterprise/common:files_scan_data",
@@ -4753,7 +4706,6 @@ static_library("browser_generated_files") {
   }
   if (is_win || is_mac || is_linux || is_chromeos) {
     public_deps += [
-      "//chrome/browser/ui/webui/skills:mojo_bindings",
       "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
     ]
   }
@@ -4764,9 +4716,6 @@ static_library("browser_generated_files") {
     ]
   }
 
-  if (enable_compose) {
-    public_deps += [ "//chrome/browser:compose_optimization_guide_proto" ]
-  }
 
   if (is_win || is_mac || is_linux) {
     public_deps +=
@@ -4829,12 +4778,6 @@ source_set("font_pref") {
   deps = [ "//chrome/common" ]
 }
 
-if (enable_compose) {
-  proto_library("compose_optimization_guide_proto") {
-    sources = [ "compose/proto/compose_optimization_guide.proto" ]
-    cc_generator_options = "lite=true:"
-  }
-}
 
 # This source set is built into both //chrome:chrome_initial (chrome.exe) and
 # //chrome:main_dll (chrome.dll). It must not pull in additional dependencies

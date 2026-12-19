@@ -6,7 +6,6 @@
 
 #include "base/functional/bind.h"
 #include "build/build_config.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
 #include "chrome/browser/lens/region_search/lens_region_search_controller.h"
 #include "chrome/browser/ui/actions/chrome_action_id.h"
 #include "chrome/browser/ui/browser_element_identifiers.h"
@@ -121,12 +120,6 @@ bool LensOverlayHomeworkPageActionController::ShouldShow() {
   }
 
   if (profile_->IsOffTheRecord()) {
-    return false;
-  }
-
-  if (lens::features::IsLensOverlayEduActionChipDisabledByGlic() &&
-      glic::GlicEnabling::IsEligibleForGlicTieredRollout(
-          base::to_address(profile_))) {
     return false;
   }
 

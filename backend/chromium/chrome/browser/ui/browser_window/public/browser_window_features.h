@@ -12,20 +12,8 @@
 #include "extensions/buildflags/buildflags.h"
 #include "ui/base/unowned_user_data/user_data_factory.h"
 
-namespace glic {
-class GlicButtonController;
-class GlicIphController;
-}  // namespace glic
-
-namespace tabs {
-class GlicActorNudgeController;
-}  // namespace tabs
-
-class ActorUiWindowController;
 class ContextHighlightWindowFeature;
 
-class ActorBorderViewController;
-class ActorTaskListBubbleController;
 class BookmarkBarController;
 class BookmarksSidePanelCoordinator;
 class BreadcrumbManagerBrowserAgent;
@@ -147,10 +135,6 @@ class ContextualTasksSidePanelCoordinator;
 class EntryPointEligibilityManager;
 }  // namespace contextual_tasks
 
-namespace tabs {
-class GlicNudgeController;
-}  // namespace tabs
-
 namespace enterprise_data_protection {
 class DataProtectionUIController;
 }  // namespace enterprise_data_protection
@@ -194,10 +178,6 @@ namespace omnibox {
 class AiModePageActionController;
 class OmniboxPopupCloser;
 }  // namespace omnibox
-
-namespace skills {
-class SkillsUiWindowController;
-}  // namespace skills
 
 // This class owns the core controllers for features that are scoped to a given
 // browser window on desktop.
@@ -281,10 +261,6 @@ class BrowserWindowFeatures {
     return extension_installed_watcher_.get();
   }
 
-  glic::GlicIphController* glic_iph_controller() {
-    return glic_iph_controller_.get();
-  }
-
   PinnedToolbarActionsController* pinned_toolbar_actions_controller() {
     return pinned_toolbar_actions_controller_.get();
   }
@@ -312,10 +288,6 @@ class BrowserWindowFeatures {
 
   lens::LensRegionSearchController* lens_region_search_controller() {
     return lens_region_search_controller_.get();
-  }
-
-  tabs::GlicNudgeController* glic_nudge_controller() {
-    return glic_nudge_controller_.get();
   }
 
   TabStripModel* tab_strip_model() { return tab_strip_model_; }
@@ -605,10 +577,6 @@ class BrowserWindowFeatures {
 
   std::unique_ptr<ZoomBubbleCoordinator> zoom_bubble_coordinator_;
 
-  std::unique_ptr<ActorUiWindowController> actor_ui_window_controller_;
-
-  std::unique_ptr<ActorBorderViewController> actor_border_view_controller_;
-
   std::unique_ptr<CallToActionLock> call_to_action_lock_;
 
   std::unique_ptr<BrowserSelectFileDialogController>
@@ -631,13 +599,6 @@ class BrowserWindowFeatures {
   std::unique_ptr<ContextualTasksCloseButtonController>
       contextual_tasks_close_button_controller_;
 
-  std::unique_ptr<tabs::GlicNudgeController> glic_nudge_controller_;
-
-  std::unique_ptr<tabs::GlicActorNudgeController> glic_actor_nudge_controller_;
-  std::unique_ptr<ActorTaskListBubbleController>
-      actor_task_list_bubble_controller_;
-  std::unique_ptr<glic::GlicButtonController> glic_button_controller_;
-  std::unique_ptr<glic::GlicIphController> glic_iph_controller_;
 
   std::unique_ptr<contextual_tasks::ActiveTaskContextProvider>
       contextual_tasks_active_task_context_provider_;
@@ -771,8 +732,6 @@ class BrowserWindowFeatures {
 
   std::unique_ptr<omnibox::OmniboxPopupCloser> omnibox_popup_closer_;
 
-  std::unique_ptr<skills::SkillsUiWindowController>
-      skills_ui_window_controller_;
 
 
   std::unique_ptr<ContextHighlightWindowFeature>

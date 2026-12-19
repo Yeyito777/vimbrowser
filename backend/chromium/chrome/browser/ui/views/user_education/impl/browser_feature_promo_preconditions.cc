@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/views/user_education/impl/browser_feature_promo_preconditions.h"
 
 #include "base/time/default_clock.h"
-#include "chrome/browser/actor/actor_keyed_service.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_service.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
@@ -284,14 +283,6 @@ ActorNotActuatingActiveTabPrecondition::
 user_education::FeaturePromoResult
 ActorNotActuatingActiveTabPrecondition::CheckPrecondition(
     user_education::UnownedTypedDataCollection&) const {
-  auto* tab = browser_window_interface_->GetActiveTabInterface();
-  if (!tab) {
-    return user_education::FeaturePromoResult::Success();
-  }
-  auto* actor_service =
-      actor::ActorKeyedService::Get(browser_window_interface_->GetProfile());
-  if (actor_service && actor_service->IsActiveOnTab(*tab)) {
-    return user_education::FeaturePromoResult::kBlockedByUi;
-  }
+  // vimbrowser: the actor is removed; no tab is ever actuated.
   return user_education::FeaturePromoResult::Success();
 }

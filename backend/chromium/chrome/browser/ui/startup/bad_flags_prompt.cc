@@ -47,7 +47,6 @@
 #include "ui/views/views_switches.h"
 
 
-#include "chrome/browser/actor/actor_switches.h"
 #include "services/device/public/cpp/hid/hid_switches.h"
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
@@ -159,10 +158,6 @@ const char* const kBadFlags[] = {
     // This flag ignores potential bad mojo messages received in network
     // service process instead of collecting dump about their occurrence.
     network::switches::kIgnoreBadMessageForTesting,
-
-    // This flag bypasses several safety checks in the glic actor (e.g. an
-    // origin blocklist) for testing purposes.
-    actor::switches::kDisableActorSafetyChecks,
 };
 
 // Dangerous flags that can be enabled in about:flags, for which to display a

@@ -13,9 +13,6 @@
 #include "base/metrics/user_metrics_action.h"
 #include "base/notimplemented.h"
 #include "base/strings/utf_string_conversions.h"
-#include "chrome/browser/glic/browser_ui/tab_underline_view.h"
-#include "chrome/browser/glic/browser_ui/tab_underline_view_controller_impl.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
 #include "chrome/browser/themes/theme_properties.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_element_identifiers.h"
@@ -153,8 +150,6 @@ VerticalTabView::VerticalTabView(TabCollectionNode* collection_node)
                             : nullptr) {
   tabs::TabInterface* tab = const_cast<tabs::TabInterface*>(GetTabInterface());
   BrowserWindowInterface* browser_window = tab->GetBrowserWindowInterface();
-  // vimbrowser: no glic tab underline (not built).
-
   // Ordered vector of children to be rendered in the tab.
   tab_children_configs_ = {
       TabChildConfig(close_button_, kIconDesignWidth, kDefaultPadding,
@@ -658,12 +653,6 @@ VerticalTabView::CalculateChildVisibilities() const {
 
   child_visibility_map[alert_indicator_] =
       alert_indicator_->showing_alert_state().has_value();
-  if (glic_tab_underline_view_ && (alert_indicator_->showing_alert_state() ==
-                                       tabs::TabAlert::kGlicAccessing ||
-                                   alert_indicator_->showing_alert_state() ==
-                                       tabs::TabAlert::kGlicSharing)) {
-    child_visibility_map[alert_indicator_] = false;
-  }
 
   child_visibility_map[icon_] =
       !pinned_ || !child_visibility_map[alert_indicator_];

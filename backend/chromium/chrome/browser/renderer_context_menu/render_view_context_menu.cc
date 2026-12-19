@@ -49,14 +49,6 @@
 #include "chrome/browser/devtools/views/devtools_floaty.h"
 #include "chrome/browser/download/download_prefs.h"
 #include "chrome/browser/download/download_stats.h"
-#include "chrome/browser/glic/browser_ui/glic_vector_icon_manager.h"
-#include "chrome/browser/glic/public/features.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
-#include "chrome/browser/glic/public/glic_invoke_options.h"
-#include "chrome/browser/glic/public/glic_keyed_service.h"
-#include "chrome/browser/glic/public/glic_keyed_service_factory.h"
-#include "chrome/browser/glic/public/glic_passkeys.h"
-#include "chrome/browser/glic/resources/grit/glic_browser_resources.h"
 #include "chrome/browser/language/language_model_manager_factory.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor_features.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor_keyed_service.h"
@@ -123,8 +115,6 @@
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/compose/buildflags.h"
-#include "components/compose/core/browser/compose_features.h"
 #include "components/custom_handlers/protocol_handler.h"
 #include "components/download/public/common/download_url_parameters.h"
 #include "components/google/core/common/google_util.h"
@@ -222,11 +212,6 @@
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-#include "chrome/browser/compose/chrome_compose_client.h"
-#include "components/compose/core/browser/compose_manager.h"
-#include "components/compose/core/browser/compose_metrics.h"
-#endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "chrome/browser/extensions/context_menu_helpers.h"
@@ -310,25 +295,6 @@ base::OnceCallback<void(RenderViewContextMenu*)>* GetMenuShownCallback() {
   static base::NoDestructor<base::OnceCallback<void(RenderViewContextMenu*)>>
       callback;
   return callback.get();
-}
-
-// LINT.IfChange(GlicWebContentsContextMenuResult)
-enum class GlicWebContentsContextMenuResult {
-  kShownAndIgnored = 0,
-  kExecuted = 1,
-  kMaxValue = kExecuted,
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/glic/enums.xml:GlicWebContentsContextMenuResult)
-
-std::string GetGlicWebContentsContextToken(
-    const content::ContextMenuParams& params) {
-  if (params.selection_text.empty() && params.link_url.is_empty()) {
-    return "Page";
-  }
-  if (!params.selection_text.empty() && !params.link_url.is_empty()) {
-    return "TextSelectionWithLink";
-  }
-  return "TextSelection";
 }
 
 RenderViewContextMenu::MenuCreatedCallback* GetMenuCreatedCallback() {
@@ -786,17 +752,6 @@ bool IsLensOptionEnteredThroughKeyboard(int event_flags) {
 #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
 }
 
-bool IsGlicWindow(const RenderViewContextMenu* menu,
-                  content::BrowserContext* browser_context) {
-  if (glic::GlicEnabling::IsEnabledByFlags()) {
-    auto* glic_service =
-        glic::GlicKeyedServiceFactory::GetGlicKeyedService(browser_context);
-    return glic_service && glic_service->IsActiveWebContents(
-                               menu->GetWebContents()->GetOuterWebContents());
-  }
-  return false;
-}
-
 bool IsPrintPreviewContent(const GURL& current_url) {
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW)
   return printing::PrintPreviewDialogController::IsPrintPreviewContentURL(
@@ -815,15 +770,6 @@ bool RenderViewContextMenu::IsDevToolsURL(const GURL& url) {
 
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu,
                                       kExitFullscreenMenuItem);
-DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu, kComposeMenuItem);
-DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu,
-                                      kGlicCloseMenuItem);
-DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu,
-                                      kGlicReloadMenuItem);
-DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu,
-                                      kGlicArchiveConversationMenuItem);
-DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu,
-                                      kGlicShareImageMenuItem);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu,
                                       kOpenLinkInSplitMenuItem);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu, kRegionSearchItem);
@@ -877,20 +823,6 @@ RenderViewContextMenu::~RenderViewContextMenu() = default;
 
 void RenderViewContextMenu::MenuClosed(ui::SimpleMenuModel* source) {
   if (source == &menu_model_) {
-    if (glic_item_shown_) {
-      std::string token = GetGlicWebContentsContextToken(params_);
-      if (glic_item_executed_) {
-        base::UmaHistogramEnumeration(
-            base::StrCat({"Glic.WebContentsContextMenu.", token}),
-            GlicWebContentsContextMenuResult::kExecuted);
-      } else {
-        base::UmaHistogramEnumeration(
-            base::StrCat({"Glic.WebContentsContextMenu.", token}),
-            GlicWebContentsContextMenuResult::kShownAndIgnored);
-      }
-    }
-    glic_item_shown_ = false;
-    glic_item_executed_ = false;
   }
   RenderViewContextMenuBase::MenuClosed(source);
 }
@@ -1041,15 +973,6 @@ void RenderViewContextMenu::InitMenu() {
     if (params_.media_type != ContextMenuDataMediaType::kNone) {
       menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
     }
-  } else {
-    // Add "Copy Link Address" menu option for Glic Multi instance. Link
-    // options are not supported by default (since Glic uses WebView's context
-    // menu).
-    if (glic::GlicEnabling::IsMultiInstanceEnabled() &&
-        IsGlicWindow(this, browser_context_) && !params_.link_url.is_empty()) {
-      AppendCopyLinkLocationItem();
-      menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
-    }
   }
 
   bool media_image = content_type_->SupportsGroup(
@@ -1061,11 +984,6 @@ void RenderViewContextMenu::InitMenu() {
   if (content_type_->SupportsGroup(
           ContextMenuContentType::ITEM_GROUP_SEARCHWEBFORIMAGE)) {
     AppendSearchWebForImageItems();
-  }
-
-  if (content_type_->SupportsGroup(
-          ContextMenuContentType::ITEM_GROUP_GLICSHAREIMAGE)) {
-    AppendGlicShareImageItem();
   }
 
   if (content_type_->SupportsGroup(
@@ -1101,8 +1019,6 @@ void RenderViewContextMenu::InitMenu() {
     AppendOtherEditableItems();
   }
 
-  AppendGlicItems();
-
   if (content_type_->SupportsGroup(ContextMenuContentType::ITEM_GROUP_COPY)) {
     DCHECK(!editable);
     AppendCopyItem();
@@ -1124,19 +1040,9 @@ void RenderViewContextMenu::InitMenu() {
     AppendSearchProvider();
   }
 
-  if (!params_.selection_text.empty()) {
-    MaybeAppendOpenGlicItem();
-  }
-
   if (!media_image &&
       content_type_->SupportsGroup(ContextMenuContentType::ITEM_GROUP_PRINT)) {
     AppendPrintItem();
-  } else {
-    if (IsGlicWindow(this, browser_context_) &&
-        base::FeatureList::IsEnabled(features::kGlicPrintMenuItem) &&
-        glic::GlicEnabling::IsMultiInstanceEnabled()) {
-      AppendPrintItem();
-    }
   }
 
   // ITEM_GROUP_SMART_SELECTION is for selected text that is not a link.
@@ -1476,11 +1382,6 @@ const Extension* RenderViewContextMenu::GetExtension() const {
       ->GetExtensionForWebContents(source_web_contents_);
 }
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-ChromeComposeClient* RenderViewContextMenu::GetChromeComposeClient() const {
-  return ChromeComposeClient::FromWebContents(source_web_contents_);
-}
-#endif  // BUILDFLAG(ENABLE_COMPOSE)
 
 void RenderViewContextMenu::AppendDeveloperItems() {
   // Do not Show Inspect Element for DevTools unless DevTools runs with the
@@ -1824,11 +1725,8 @@ void RenderViewContextMenu::AppendImageItems() {
     menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_LOAD_IMAGE,
                                     IDS_CONTENT_CONTEXT_LOAD_IMAGE);
   }
-  if (!IsGlicWindow(this, browser_context_)) {
-    // Glic doesn't have tabs, to this option doesn't make sense there.
-    menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_OPENIMAGENEWTAB,
-                                    IDS_CONTENT_CONTEXT_OPENIMAGENEWTAB);
-  }
+  menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_OPENIMAGENEWTAB,
+                                  IDS_CONTENT_CONTEXT_OPENIMAGENEWTAB);
   menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_SAVEIMAGEAS,
                                   IDS_CONTENT_CONTEXT_SAVEIMAGEAS);
   menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_COPYIMAGE,
@@ -1886,30 +1784,6 @@ void RenderViewContextMenu::AppendSearchWebForImageItems() {
   menu_model_.SetElementIdentifierAt(command_index, kSearchForImageItem);
 
   MaybePrepareForLensQuery();
-}
-
-void RenderViewContextMenu::AppendGlicShareImageItem() {
-  if (glic::GlicEnabling::IsShareImageEnabledForProfile(GetProfile()) &&
-      !IsGlicWindow(this, browser_context_)) {
-    tabs::TabInterface* tab =
-        tabs::TabInterface::MaybeGetFromContents(source_web_contents_);
-    // Ensure we're in a tab for these items.
-    if (tab) {
-      menu_model_.AddItemWithIcon(
-          IDC_CONTENT_CONTEXT_GLICSHAREIMAGE,
-          l10n_util::GetStringUTF16(IDS_CONTENT_CONTEXT_GLICSHAREIMAGE),
-          ui::ImageModel::FromImageSkia(
-              gfx::ImageSkiaOperations::CreateResizedImage(
-                  *ui::ResourceBundle::GetSharedInstance().GetImageSkiaNamed(
-                      IDR_GLIC_SHARE_IMAGE_ICON),
-                  skia::ImageOperations::RESIZE_BEST,
-                  gfx::Size(gfx::kFaviconSize, gfx::kFaviconSize))));
-      menu_model_.SetElementIdentifierAt(
-          menu_model_.GetIndexOfCommandId(IDC_CONTENT_CONTEXT_GLICSHAREIMAGE)
-              .value(),
-          kGlicShareImageMenuItem);
-    }
-  }
 }
 
 void RenderViewContextMenu::AppendAudioItems() {
@@ -2037,7 +1911,6 @@ void RenderViewContextMenu::AppendPageItems() {
   menu_model_.AddItemWithStringId(IDC_FORWARD, IDS_CONTENT_CONTEXT_FORWARD);
   menu_model_.AddItemWithStringId(IDC_RELOAD, IDS_CONTENT_CONTEXT_RELOAD);
   menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
-  MaybeAppendOpenGlicItem();
   menu_model_.AddItemWithStringId(IDC_SAVE_PAGE,
                                   IDS_CONTENT_CONTEXT_SAVEPAGEAS);
   AppendLiveCaptionItem();
@@ -2120,11 +1993,6 @@ void RenderViewContextMenu::AppendLinkToTextItems() {
     return;
   }
 
-  // Disable for glic.
-  if (IsGlicWindow(this, browser_context_)) {
-    return;
-  }
-
   // Only show copy link to highlight for publicly accessible web pages.
   if (!params_.page_url.SchemeIsHTTPOrHTTPS()) {
     return;
@@ -2158,35 +2026,6 @@ void RenderViewContextMenu::AppendPrintItem() {
 void RenderViewContextMenu::AppendReadAnythingItem() {
   // vimbrowser: Reading mode is not built, so there is no "Open in reading
   // mode" item.
-}
-
-void RenderViewContextMenu::AppendGlicItems() {
-  if (IsGlicWindow(this, browser_context_)) {
-    menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_RELOAD_GLIC,
-                                    IDS_CONTENT_CONTEXT_RELOAD);
-    menu_model_.SetElementIdentifierAt(
-        menu_model_.GetIndexOfCommandId(IDC_CONTENT_CONTEXT_RELOAD_GLIC)
-            .value(),
-        kGlicReloadMenuItem);
-    if (!glic::GlicEnabling::IsMultiInstanceEnabled()) {
-      menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_CLOSE_GLIC,
-                                      IDS_CONTENT_CONTEXT_CLOSE_GLIC);
-      menu_model_.SetElementIdentifierAt(
-          menu_model_.GetIndexOfCommandId(IDC_CONTENT_CONTEXT_CLOSE_GLIC)
-              .value(),
-          kGlicCloseMenuItem);
-    }
-    if (glic::GlicEnabling::IsMultiInstanceEnabled() &&
-        base::FeatureList::IsEnabled(features::kGlicArchiveConversation)) {
-      // Archive  Glic conversation.
-      menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_ARCHIVE_GLIC,
-                                      IDS_CONTENT_CONTEXT_ARCHIVE_GLIC);
-      menu_model_.SetElementIdentifierAt(
-          menu_model_.GetIndexOfCommandId(IDC_CONTENT_CONTEXT_ARCHIVE_GLIC)
-              .value(),
-          kGlicArchiveConversationMenuItem);
-    }
-  }
 }
 
 void RenderViewContextMenu::AppendRotationItems() {
@@ -2276,31 +2115,6 @@ void RenderViewContextMenu::AppendSpellingAndSearchSuggestionItems() {
                                       IDS_CONTENT_CONTEXT_EMOJI);
     }
   }
-#if BUILDFLAG(ENABLE_COMPOSE)
-  RenderFrameHost* render_frame_host = GetRenderFrameHost();
-  if (render_frame_host) {
-    auto* compose_client = GetChromeComposeClient();
-    if (compose_client &&
-        compose_client->ShouldTriggerContextMenu(render_frame_host, params_)) {
-      compose::LogComposeContextMenuCtr(
-          compose::ComposeContextMenuCtrEvent::kMenuItemDisplayed);
-      base::RecordAction(
-          base::UserMetricsAction("Compose.ContextMenu.ItemSeen"));
-      menu_model_.AddItemWithStringId(IDC_CONTEXT_COMPOSE,
-                                      IDS_COMPOSE_CONTEXT_MENU_TEXT);
-      menu_model_.SetElementIdentifierAt(
-          menu_model_.GetIndexOfCommandId(IDC_CONTEXT_COMPOSE).value(),
-          kComposeMenuItem);
-
-      // TODO(b/303646344): Remove new feature tag when no longer new.
-      menu_model_.SetIsNewFeatureAt(
-          menu_model_.GetItemCount() - 1,
-          UserEducationService::MaybeShowNewBadge(
-              GetBrowserContext(), compose::features::kEnableCompose));
-      render_separator = true;
-    }
-  }
-#endif  // BUILDFLAG(ENABLE_COMPOSE)
   if (render_separator) {
     menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
   }
@@ -2608,7 +2422,6 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
     case IDC_CONTENT_CONTEXT_OPENIMAGENEWTAB:
     case IDC_CONTENT_CONTEXT_SEARCHWEBFORIMAGE:
     case IDC_CONTENT_CONTEXT_SEARCHLENSFORIMAGE:
-    case IDC_CONTENT_CONTEXT_GLICSHAREIMAGE:
       return navigation_allowed && params_.src_url.is_valid() &&
              (params_.src_url.GetScheme() != content::kChromeUIScheme);
 
@@ -2740,12 +2553,6 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
     case IDC_CONTENT_CONTEXT_OPEN_IN_READING_MODE:
       return navigation_allowed;
 
-    case IDC_CONTENT_CONTEXT_RELOAD_GLIC:
-    case IDC_CONTENT_CONTEXT_CLOSE_GLIC:
-    case IDC_CONTENT_CONTEXT_ARCHIVE_GLIC:
-    case IDC_CONTENT_CONTEXT_GLIC:
-      return true;
-
     case IDC_CONTENT_CONTEXT_EXIT_FULLSCREEN:
       return true;
 
@@ -2754,8 +2561,6 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
                 ContextMenuData::kMediaCanPictureInPicture);
 
     case IDC_CONTENT_CONTEXT_EMOJI:
-      return params_.is_editable;
-    case IDC_CONTEXT_COMPOSE:
       return params_.is_editable;
 
     case IDC_CONTENT_CONTEXT_START_SMART_SELECTION_ACTION1:
@@ -2792,7 +2597,7 @@ bool RenderViewContextMenu::IsCommandIdChecked(int id) const {
     return (params_.media_flags & ContextMenuData::kMediaPictureInPicture) != 0;
   }
 
-  if (id == IDC_CONTENT_CONTEXT_EMOJI || id == IDC_CONTENT_CONTEXT_GLIC) {
+  if (id == IDC_CONTENT_CONTEXT_EMOJI) {
     return false;
   }
 
@@ -2980,59 +2785,14 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
       ExecSearchForVideoFrame(event_flags, /*is_lens_query=*/false);
       break;
 
-    case IDC_CONTENT_CONTEXT_GLIC:
-      ExecGlic();
-      break;
-
     case IDC_CONTENT_CONTEXT_SEARCHWEBFORIMAGE:
       ExecSearchWebForImage();
-      break;
-
-    case IDC_CONTENT_CONTEXT_GLICSHAREIMAGE:
-      ExecGlicShareImage();
       break;
 
     case IDC_CONTENT_CONTEXT_SEARCHLENSFORIMAGE:
       ExecSearchLensForImage(event_flags);
       break;
 
-
-    case IDC_CONTENT_CONTEXT_RELOAD_GLIC:
-      if (glic::GlicEnabling::IsEnabledByFlags()) {
-        auto* glic_service = glic::GlicKeyedService::Get(browser_context_);
-        if (glic_service) {
-          glic_service->Reload(GetRenderFrameHost());
-        }
-      }
-      break;
-
-    case IDC_CONTENT_CONTEXT_CLOSE_GLIC:
-      if (glic::GlicEnabling::IsEnabledByFlags() &&
-          !glic::GlicEnabling::IsMultiInstanceEnabled()) {
-        auto* glic_service = glic::GlicKeyedService::Get(browser_context_);
-        if (glic_service) {
-          // TODO(crbug.com/454112198): Clean up after multi-instance launches.
-          if (glic::GlicEnabling::IsMultiInstanceEnabled()) {
-            if (auto* rfh = GetRenderFrameHost()) {
-              glic_service->Close(rfh->GetOutermostMainFrame());
-            }
-          } else {
-            glic_service->CloseAndShutdown();
-          }
-        }
-      }
-      break;
-
-    case IDC_CONTENT_CONTEXT_ARCHIVE_GLIC:  // Added for archive conversation
-      if (glic::GlicEnabling::IsMultiInstanceEnabled() &&
-          base::FeatureList::IsEnabled(features::kGlicArchiveConversation)) {
-        auto* glic_service = glic::GlicKeyedService::Get(browser_context_);
-        if (glic_service) {
-          // Call the Archive method on the Glic service.
-          glic_service->Archive(GetRenderFrameHost()->GetOutermostMainFrame());
-        }
-      }
-      break;
 
     case IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH:
       ExecRegionSearch(event_flags, true);
@@ -3248,12 +3008,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
       break;
     }
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-    case IDC_CONTEXT_COMPOSE: {
-      ExecOpenCompose();
-      break;
-    }
-#endif  // BUILDFLAG(ENABLE_COMPOSE)
 
     default:
       DUMP_WILL_BE_NOTREACHED() << "Unhandled id: " << id;
@@ -3542,13 +3296,6 @@ bool RenderViewContextMenu::IsPasteAndMatchStyleEnabled() const {
 
 bool RenderViewContextMenu::IsPrintPreviewEnabled() const {
 #if BUILDFLAG(ENABLE_PRINTING)
-  if (IsGlicWindow(this, browser_context_) &&
-      base::FeatureList::IsEnabled(features::kGlicPrintMenuItem) &&
-      glic::GlicEnabling::IsMultiInstanceEnabled()) {
-    return GetPrefs(browser_context_)->GetBoolean(prefs::kPrintingEnabled) &&
-           (source_web_contents_ && !source_web_contents_->IsCrashed());
-  }
-
   if (params_.media_type != ContextMenuDataMediaType::kNone &&
       !(params_.media_flags & ContextMenuData::kMediaCanPrint)) {
     return false;
@@ -3706,36 +3453,6 @@ void RenderViewContextMenu::ExecOpenLinkInProfile(int profile_index) {
                           params_.frame_origin));
 }
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-void RenderViewContextMenu::ExecOpenCompose() {
-  ChromeComposeClient* client = GetChromeComposeClient();
-  if (!client) {
-    compose::LogOpenComposeDialogResult(
-        compose::OpenComposeDialogResult::kNoChromeComposeClient);
-    return;
-  }
-  RenderFrameHost* render_frame_host = GetRenderFrameHost();
-  if (!render_frame_host) {
-    compose::LogOpenComposeDialogResult(
-        compose::OpenComposeDialogResult::kNoRenderFrameHost);
-    return;
-  }
-  if (auto* driver = autofill::ContentAutofillDriver::GetForRenderFrameHost(
-          render_frame_host)) {
-    autofill::LocalFrameToken frame_token = driver->GetFrameToken();
-    client->GetManager().OpenCompose(
-        *driver,
-        autofill::FieldGlobalId(
-            frame_token, autofill::FieldRendererId(params_.field_renderer_id)),
-        compose::ComposeManagerImpl::UiEntryPoint::kContextMenu);
-    BrowserUserEducationInterface::From(GetBrowser())
-        ->NotifyNewBadgeFeatureUsed(compose::features::kEnableCompose);
-  } else {
-    compose::LogOpenComposeDialogResult(
-        compose::OpenComposeDialogResult::kNoContentAutofillDriver);
-  }
-}
-#endif
 
 void RenderViewContextMenu::ExecInspectElement() {
   base::RecordAction(UserMetricsAction("DevTools_InspectElement"));
@@ -3888,45 +3605,6 @@ void RenderViewContextMenu::ExecSaveAs() {
   source_web_contents_->SaveFrameWithHeaders(url, referrer, headers.ToString(),
                                              params_.suggested_filename,
                                              target_frame_host, is_subresource);
-}
-
-void RenderViewContextMenu::ExecGlic() {
-  if (glic::GlicEnabling::IsContextualMenuItemEnabled(GetProfile())) {
-    glic::GlicKeyedService* glic_service =
-        glic::GlicKeyedServiceFactory::GetGlicKeyedService(browser_context_);
-    if (glic_service) {
-      tabs::TabInterface* tab =
-          tabs::TabInterface::MaybeGetFromContents(source_web_contents_);
-      if (tab) {
-        glic_item_executed_ = true;
-        glic::GlicInvokeOptions options(
-            glic::mojom::InvocationSource::kWebContentsContextMenu);
-        options.fre_override = glic::mojom::FreOverride::kTrustFirstInline;
-        std::string arm = features::kGlicContextMenuArm.Get();
-        if (arm == "arm2") {
-          options.prompts.push_back(
-              l10n_util::GetStringUTF8(IDS_GLIC_SUMMARIZE_PAGE_PROMPT));
-          glic_service->InvokeWithAutoSubmit(
-              glic::InvokeWithAutoSubmitPasskeyProvider::GetPassKey(), tab,
-              std::move(options));
-        } else {
-          glic_service->Invoke(tab, std::move(options));
-        }
-      }
-    }
-  }
-}
-
-void RenderViewContextMenu::ExecGlicShareImage() {
-  if (!glic::GlicEnabling::IsShareImageEnabledForProfile(GetProfile())) {
-    // If this has changed since the context menu was summoned, bail early.
-    return;
-  }
-  if (auto* glic_service = glic::GlicKeyedService::Get(browser_context_)) {
-    glic_service->ShareContextImage(
-        tabs::TabInterface::MaybeGetFromContents(source_web_contents_),
-        GetRenderFrameHost(), params().src_url);
-  }
 }
 
 void RenderViewContextMenu::ExecExitFullscreen() {
@@ -4252,30 +3930,6 @@ void RenderViewContextMenu::ExecProtocolHandlerSettings(int event_flags) {
       event_flags, WindowOpenDisposition::NEW_FOREGROUND_TAB);
   GURL url = chrome::GetSettingsUrl(chrome::kHandlerSettingsSubPage);
   OpenURL(url, GURL(), {}, disposition, ui::PAGE_TRANSITION_LINK);
-}
-
-void RenderViewContextMenu::MaybeAppendOpenGlicItem() {
-  // Append an item for opening Glic
-  if (glic::GlicEnabling::IsContextualMenuItemEnabled(GetProfile())) {
-    std::string arm = features::kGlicContextMenuArm.Get();
-    bool show_summarize_page = (arm == "arm2");
-    menu_model_.AddItemWithStringIdAndIcon(
-        IDC_CONTENT_CONTEXT_GLIC,
-        show_summarize_page ? IDS_GLIC_CONTEXT_MENU_SUMMARIZE_PAGE_WITH_GEMINI
-                            : IDS_GLIC_BUTTON_ENTRYPOINT_ASK_GEMINI_LABEL,
-        ui::ImageModel::FromImageSkia(
-            gfx::ImageSkiaOperations::CreateResizedImage(
-                *ui::ResourceBundle::GetSharedInstance().GetImageSkiaNamed(
-                    IDR_GLIC_BUTTON_ALT_ICON),
-                skia::ImageOperations::RESIZE_BEST,
-                gfx::Size(kTabMenuIconSize, kTabMenuIconSize))));
-    menu_model_.SetIsNewFeatureAt(
-        menu_model_.GetItemCount() - 1,
-        UserEducationService::MaybeShowNewBadge(GetBrowserContext(),
-                                                features::kGlicContextMenu));
-    menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
-    glic_item_shown_ = true;
-  }
 }
 
 void RenderViewContextMenu::ExecPictureInPicture() {

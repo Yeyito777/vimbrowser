@@ -10,9 +10,6 @@
 #include "base/feature_list.h"
 #include "base/memory/ptr_util.h"
 #include "base/no_destructor.h"
-#include "chrome/browser/actor/ui/actor_border_view_controller.h"
-#include "chrome/browser/actor/ui/actor_ui_window_controller.h"
-#include "chrome/browser/actor/ui/task_list_bubble/actor_task_list_bubble_controller.h"
 #include "chrome/browser/autocomplete/aim_eligibility_service_factory.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/collaboration/collaboration_service_factory.h"
@@ -25,15 +22,9 @@
 #include "chrome/browser/extensions/browser_extension_window_controller.h"
 #include "chrome/browser/extensions/manifest_v2_experiment_manager.h"
 #include "chrome/browser/extensions/mv2_experiment_stage.h"
-#include "chrome/browser/glic/browser_ui/glic_button_controller.h"
-#include "chrome/browser/glic/browser_ui/glic_iph_controller.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
-#include "chrome/browser/glic/public/glic_keyed_service.h"
-#include "chrome/browser/glic/public/glic_keyed_service_factory.h"
 #include "chrome/browser/lens/region_search/lens_region_search_controller.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/session_service_factory.h"
-#include "chrome/browser/skills/skills_ui_window_controller.h"
 #include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
 #include "chrome/browser/ui/bookmarks/bookmark_bar_controller.h"
 #include "chrome/browser/ui/breadcrumb_manager_browser_agent.h"
@@ -68,8 +59,6 @@
 #include "chrome/browser/ui/sync/browser_synced_window_delegate.h"
 #include "chrome/browser/ui/tab_search_feature.h"
 #include "chrome/browser/ui/tabs/features.h"
-#include "chrome/browser/ui/tabs/glic_actor_nudge_controller.h"
-#include "chrome/browser/ui/tabs/glic_nudge_controller.h"
 #include "chrome/browser/ui/tabs/projects/projects_panel_state_controller.h"
 #include "chrome/browser/ui/tabs/saved_tab_groups/most_recent_shared_tab_update_store.h"
 #include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.h"
@@ -120,7 +109,6 @@
 #include "chrome/browser/ui/views/side_panel/side_panel_coordinator.h"
 #include "chrome/browser/ui/views/tabs/projects/projects_panel_utils.h"
 #include "chrome/browser/ui/views/tabs/recent_activity_bubble_dialog_view.h"
-#include "chrome/browser/ui/views/tabs/tab_strip_action_container.h"
 #include "chrome/browser/ui/views/toolbar/chrome_labs/chrome_labs_coordinator.h"
 #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_controller.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
@@ -291,8 +279,6 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
           std::make_unique<tab_groups::MostRecentSharedTabUpdateStore>(browser);
     }
 
-    // vimbrowser: no Gemini in Chrome (glic) IPH/nudges.
-
     if (tabs::IsVerticalTabsFeatureEnabled()) {
       const std::optional<bool>& restored_state_collapsed =
           browser->GetBrowserForMigrationOnly()
@@ -312,13 +298,10 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
     }
 
     if (projects_panel::IsProjectsPanelVisibleForProfile(profile)) {
-      glic::GlicKeyedService* glic_service =
-          glic::GlicKeyedServiceFactory::GetGlicKeyedService(profile);
       projects_panel_state_controller_ =
           GetUserDataFactory().CreateInstance<ProjectsPanelStateController>(
               *browser, browser, browser_actions_->root_action_item(),
-              AimEligibilityServiceFactory::GetForProfile(profile),
-              glic_service ? &glic_service->enabling() : nullptr);
+              AimEligibilityServiceFactory::GetForProfile(profile));
     }
   }
 
@@ -704,8 +687,6 @@ void BrowserWindowFeatures::InitPostBrowserViewConstruction(
   const bool supports_toolbar = IsNormalBrowser(browser_view->browser());
 
   if (supports_toolbar) {
-    // vimbrowser: no Gemini in Chrome (glic) button or actor task UI.
-
     // Memory Saver mode is default off but is available to turn on.
     // The controller relies on performance manager which isn't initialized in
     // some unit tests without browser view.
@@ -757,9 +738,6 @@ void BrowserWindowFeatures::InitPostBrowserViewConstruction(
 
   omnibox_popup_closer_ =
       std::make_unique<omnibox::OmniboxPopupCloser>(browser_view);
-
-  skills_ui_window_controller_ =
-      std::make_unique<skills::SkillsUiWindowController>(browser_);
 
   // Initialize post-BrowserView-dependent embedder features last.
   embedder_browser_window_features_->InitPostBrowserViewConstruction(
@@ -814,10 +792,6 @@ void BrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
   profile_menu_coordinator_.reset();
   toast_service_.reset();
   extension_window_controller_.reset();
-  actor_border_view_controller_.reset();
-  glic_button_controller_.reset();
-  glic_actor_nudge_controller_.reset();
-  actor_task_list_bubble_controller_.reset();
 
   contextual_tasks_close_button_controller_.reset();
   contextual_tasks_side_panel_coordinator_.reset();
@@ -865,10 +839,6 @@ void BrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
     devtools_ui_controller_->TearDown();
   }
 
-  if (actor_ui_window_controller_) {
-    actor_ui_window_controller_->TearDown();
-  }
-
   data_protection_ui_controller_.reset();
 
   desktop_browser_window_capabilities_.reset();
@@ -912,7 +882,6 @@ void BrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
 
   ai_mode_page_action_controller_.reset();
 
-  skills_ui_window_controller_.reset();
 
   context_highlight_window_feature_.reset();
 }

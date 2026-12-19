@@ -36,21 +36,9 @@ class QwacWebContentsObserver;
 class BookmarkBarPreloadPipelineManager;
 class NewTabPagePreloadPipelineManager;
 
-namespace skills {
-class SkillsUiTabControllerInterface;
-}  // namespace skills
-
 namespace back_to_opener {
 class BackToOpenerController;
 }  // namespace back_to_opener
-
-namespace actor {
-class ActorTabData;
-}  // namespace actor
-
-namespace actor::ui {
-class ActorUiTabControllerInterface;
-}  // namespace actor::ui
 
 
 namespace enterprise_data_protection {
@@ -65,10 +53,6 @@ namespace content {
 class WebContents;
 }  // namespace content
 
-namespace contextual_cueing {
-class ContextualCueingHelper;
-}  // namespace contextual_cueing
-
 namespace contextual_tasks {
 class ContextualTasksTabVisitTracker;
 }  // namespace contextual_tasks
@@ -81,15 +65,6 @@ namespace extensions {
 class ExtensionSidePanelManager;
 }  // namespace extensions
 
-namespace glic {
-class GlicInstanceHelper;
-class GlicTabIndicatorHelper;
-class GlicSidePanelCoordinator;
-class GlicSelectionObserver;
-class SelectionOverlayController;
-class GlicPageFeaturesManager;
-}  // namespace glic
-
 namespace memory_saver {
 class MemorySaverChipController;
 }  // namespace memory_saver
@@ -101,10 +76,6 @@ class ZoomViewController;
 namespace permissions {
 class PermissionIndicatorsTabData;
 }  // namespace permissions
-
-namespace skills {
-class SkillsUpdateObserver;
-}  // namespace skills
 
 namespace sync_sessions {
 class SyncSessionsRouterTabHelper;
@@ -398,15 +369,6 @@ class TabFeatures {
   std::unique_ptr<BookmarkPageActionController>
       bookmark_page_action_controller_;
 
-  std::unique_ptr<glic::GlicInstanceHelper> glic_instance_helper_;
-  std::unique_ptr<glic::GlicTabIndicatorHelper> glic_tab_indicator_helper_;
-  std::unique_ptr<glic::GlicSidePanelCoordinator> glic_side_panel_coordinator_;
-  std::unique_ptr<glic::GlicSelectionObserver> glic_selection_observer_;
-  std::unique_ptr<glic::SelectionOverlayController>
-      glic_selection_overlay_controller_;
-
-  std::unique_ptr<glic::GlicPageFeaturesManager> glic_page_features_manager_;
-
   std::unique_ptr<memory_saver::MemorySaverChipController>
       memory_saver_chip_controller_;
 
@@ -428,16 +390,11 @@ class TabFeatures {
 
   std::unique_ptr<QwacWebContentsObserver> qwac_web_contents_observer_;
 
-  std::unique_ptr<actor::ui::ActorUiTabControllerInterface>
-      actor_ui_tab_controller_;
-
   std::unique_ptr<TabCreationMetricsController>
       tab_creation_metrics_controller_;
 
   std::unique_ptr<AskBeforeHttpDialogController>
       ask_before_http_dialog_controller_;
-
-  std::unique_ptr<actor::ActorTabData> actor_tab_data_;
 
   std::unique_ptr<lens::TabContextualizationController>
       tab_contextualization_controller_;
@@ -454,13 +411,8 @@ class TabFeatures {
   std::unique_ptr<back_to_opener::BackToOpenerController>
       back_to_opener_controller_;
 
-  std::unique_ptr<skills::SkillsUiTabControllerInterface>
-      skills_ui_tab_controller_;
-
   std::unique_ptr<contextual_tasks::ContextualTasksTabVisitTracker>
       contextual_tasks_tab_visit_tracker_;
-
-  std::unique_ptr<skills::SkillsUpdateObserver> skills_update_observer_;
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
   std::unique_ptr<enterprise_reporting::SaasUsageNavigationObserver>

@@ -41,15 +41,11 @@ source_set("configs") {
 
   deps = [
     ":webui",
-    "//chrome/browser/actor/ui:actor_overlay",
-    "//chrome/browser/glic",
     "//chrome/browser/optimization_guide",
     "//chrome/browser/ui",
     "//chrome/browser/ui/webui/about",
     "//chrome/browser/ui/webui/accessibility",
-    "//chrome/browser/ui/webui/actor_internals",
     "//chrome/browser/ui/webui/internal_debug_pages_disabled",
-    "//components/compose:buildflags",
     "//components/lens:buildflags",
     "//components/security_interstitials/content:security_interstitial_page",
     "//content/public/browser",
@@ -64,10 +60,7 @@ source_set("configs") {
   }
 
   deps += [
-    "//chrome/browser/actor/ui",
-    "//chrome/browser/actor/ui:actor_overlay_web_view",
     "//chrome/browser/contextual_tasks:ui",
-    "//chrome/browser/glic/selection",
     "//chrome/browser/ui/webui/app_service_internals",
     "//chrome/browser/ui/webui/infobar_internals",
     "//chrome/browser/ui/webui/new_tab_footer",
@@ -90,7 +83,6 @@ source_set("configs") {
       "//chrome/browser/ui/lens",
       "//chrome/browser/ui/views/side_panel",
       "//chrome/browser/ui/webui/signin",
-      "//chrome/browser/ui/webui/skills",
     ]
 
     deps += [

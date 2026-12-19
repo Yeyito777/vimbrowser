@@ -15,5 +15,4 @@ source_set("sessions") {
     "//ui/base:types",
   ]
 
-  deps = [ "//chrome/browser/glic" ]
 }

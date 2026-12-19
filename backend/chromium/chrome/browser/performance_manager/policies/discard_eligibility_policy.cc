@@ -6,8 +6,6 @@
 
 #include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
-#include "chrome/browser/glic/public/glic_keyed_service.h"
-#include "chrome/browser/glic/public/glic_keyed_service_factory.h"
 #include "chrome/common/buildflags.h"
 #include "components/performance_manager/graph/page_node_impl.h"
 #include "components/performance_manager/public/decorators/page_live_state_decorator.h"
@@ -293,24 +291,6 @@ CanDiscardResult DiscardEligibilityPolicy::CanDiscard(
     }
   }
 #endif  // !BUILDFLAG(IS_ANDROID)
-
-  {
-    content::WebContents* web_contents = page_node->GetWebContents().get();
-    // Do not discard pages that are pin-shared with Glic.
-    if (web_contents && is_proactive_or_suggested) {
-      auto* tab_interface =
-          tabs::TabInterface::MaybeGetFromContents(web_contents);
-      if (tab_interface) {
-        auto* glic_service = glic::GlicKeyedServiceFactory::GetGlicKeyedService(
-            web_contents->GetBrowserContext());
-        if (glic_service && glic_service->sharing_manager().IsTabPinned(
-                                tab_interface->GetHandle())) {
-          add_reason_and_update_result(CannotDiscardReason::kGlicShared,
-                                       CanDiscardResult::kProtected);
-        }
-      }
-    }
-  }
 
   // Only discard http(s) pages and internal pages to make sure that we don't
   // discard extensions or other PageNode that don't correspond to a tab.

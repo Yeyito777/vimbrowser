@@ -30,8 +30,6 @@ source_set("ai") {
   ]
   public_deps = [
     "//base",
-    "//chrome/browser/actor",
-    "//chrome/browser/glic",
     "//chrome/browser/profiles:profile",
     "//components/component_updater",
     "//components/on_device_ai",

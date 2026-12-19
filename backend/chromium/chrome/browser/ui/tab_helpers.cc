@@ -106,7 +106,6 @@
 #include "components/captive_portal/core/buildflags.h"
 #include "components/client_hints/browser/client_hints_web_contents_observer.h"
 #include "components/commerce/core/commerce_feature_list.h"
-#include "components/compose/buildflags.h"
 #include "components/content_settings/browser/page_specific_content_settings.h"
 #include "components/dom_distiller/core/dom_distiller_features.h"
 #include "components/download/content/factory/navigation_monitor_factory.h"
@@ -212,9 +211,6 @@
 #include "chrome/browser/printing/printing_init.h"
 #endif
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-#include "chrome/browser/compose/chrome_compose_client.h"
-#endif
 
 #if BUILDFLAG(ENABLE_RLZ)
 #include "chrome/browser/rlz/chrome_rlz_tracker_web_contents_observer.h"
@@ -454,13 +450,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   UMABrowsingActivityObserver::TabHelper::CreateForWebContents(web_contents);
   web_modal::WebContentsModalDialogManager::CreateForWebContents(web_contents);
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-  // We need to create the ChromeComposeClient to listen for the feature
-  // being turned on, even if it is not enabled yet.
-  if (!profile->IsOffTheRecord()) {
-    ChromeComposeClient::CreateForWebContents(web_contents);
-  }
-#endif
 
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)

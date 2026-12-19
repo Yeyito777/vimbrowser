@@ -14,7 +14,6 @@
 #include "build/build_config.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_font_webkit_names.h"
-#include "components/compose/buildflags.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/signin/public/base/signin_buildflags.h"
 #include "content/public/common/buildflags.h"
@@ -901,29 +900,6 @@ inline constexpr char kVerticalTabsEnabled[] = "vertical_tabs.enabled";
 inline constexpr char kVerticalTabsEnabledFirstTime[] =
     "vertical_tabs.enabled_first_time";
 
-#if BUILDFLAG(ENABLE_COMPOSE)
-// Boolean indicating whether or not the Compose FRE has been completed.
-inline constexpr char kPrefHasCompletedComposeFRE[] =
-    "compose_has_completed_fre";
-
-// Boolean that is true when the writing help proactive nudge UI is globally
-// enabled. When false, the UI will never be shown.
-inline constexpr char kEnableProactiveNudge[] =
-    "compose.proactive_nudge_enabled";
-
-// Dictionary of domains mapped to the time that they are added. A domain can be
-// added through the proactive nudge UI, and can be removed through the "Offer
-// writing help" settings page. When a domain is on the disabled list, the
-// proactive nudge is prevented from being shown on all pages under that domain.
-// The recorded time tracks when the domain was added to the disabled list and
-// is used for integrating with the Chrome settings "Clear browsing data"
-// feature.
-// TODO(b/339524210): Refactor the stored dictionary value to track a second
-// timestamp, `last_visit`, that can be used for re-surfacing the nudge after an
-// elapsed time.
-inline constexpr char kProactiveNudgeDisabledSitesWithTime[] =
-    "compose.proactive_nudge_disabled_sites_with_time";
-#endif
 
 // Integer value controlling the data region to store covered data from Chrome.
 // By default, no preference is selected.

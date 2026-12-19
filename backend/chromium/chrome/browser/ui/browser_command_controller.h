@@ -31,10 +31,6 @@ namespace input {
 struct NativeWebKeyboardEvent;
 }
 
-namespace glic::mojom {
-enum class FreWebUiState;
-}
-
 namespace chrome {
 
 // This class needs to expose the internal command_updater_ in some way, hence
@@ -64,8 +60,6 @@ class BrowserCommandController : public CommandUpdater,
   void ContentRestrictionsChanged();
   void FullscreenStateChanged();
   void PrintingStateChanged();
-  void GlicWindowActivationChanged(bool active);
-  void GlicFreStateChanged(glic::mojom::FreWebUiState new_state);
   void LoadingStateChanged(bool is_loading, bool force);
   void FindBarVisibilityChanged();
   void ExtensionStateChanged();
@@ -171,8 +165,6 @@ class BrowserCommandController : public CommandUpdater,
   // Updates the printing command state.
   void UpdatePrintingState();
 
-  // Updates the Glic command state.
-  void UpdateGlicState();
 
   // Updates the SHOW_SYNC_SETUP menu entry.
   void OnSigninAllowedPrefChange();
@@ -207,8 +199,6 @@ class BrowserCommandController : public CommandUpdater,
   // Updates commands that depend on the state of the tab strip model.
   void UpdateCommandsForTabStripStateChanged();
 
-  // Updates commands that depend on the enabled state of glic.
-  void UpdateCommandsForEnableGlicChanged();
 
   // Returns the relevant action for the current browser for a given
   // `action_id`.
@@ -230,7 +220,6 @@ class BrowserCommandController : public CommandUpdater,
 
   PrefChangeRegistrar profile_pref_registrar_;
   PrefChangeRegistrar local_pref_registrar_;
-  std::unique_ptr<base::CallbackListSubscription> glic_enabling_subscription_;
 
   // In locked fullscreen mode disallow enabling/disabling commands.
   bool is_locked_fullscreen_ = false;
@@ -239,12 +228,6 @@ class BrowserCommandController : public CommandUpdater,
   // display.
   CustomizeChromeSection customize_chrome_section_ =
       CustomizeChromeSection::kUnspecified;
-
-  // Callback subscription for listening to changes to the Glic window
-  // activation changes.
-  base::CallbackListSubscription glic_window_activation_subscription_;
-  // Callback subscription for listening to changes to the Glic FRE
-  base::CallbackListSubscription glic_fre_state_change_subscription_;
 
   // Observes for extension state changes (load/unload).
   class ExtensionStateObserver;

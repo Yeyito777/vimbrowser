@@ -12,9 +12,6 @@
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/values.h"
-#include "chrome/browser/glic/public/glic_enabling.h"
-#include "chrome/browser/glic/public/glic_keyed_service.h"
-#include "chrome/browser/glic/public/glic_keyed_service_factory.h"
 #include "chrome/browser/pdf/pdf_pref_names.h"
 #include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
 #include "chrome/browser/profiles/profile.h"
@@ -51,8 +48,6 @@ namespace SetPdfPluginAttributes =
     api::pdf_viewer_private::SetPdfPluginAttributes;
 
 namespace SetPdfDocumentTitle = api::pdf_viewer_private::SetPdfDocumentTitle;
-
-constexpr char kSummarizePrompt[] = "Summarize this document";
 
 // Check if the current URL is allowed based on a list of allowlisted domains.
 bool IsUrlAllowedToEmbedLocalFiles(const GURL& current_url,
@@ -292,59 +287,8 @@ PdfViewerPrivateGlicSummarizeFunction::
     ~PdfViewerPrivateGlicSummarizeFunction() = default;
 
 ExtensionFunction::ResponseAction PdfViewerPrivateGlicSummarizeFunction::Run() {
-  bool success = false;
-  auto cleanup = absl::MakeCleanup([&success] {
-    base::UmaHistogramBoolean("PDF.GlicSummarizeButtonClicked", success);
-  });
-
-  content::WebContents* contents = GetSenderWebContents();
-  if (!contents) {
-    return RespondNow(Error("No web contents."));
-  }
-
-  tabs::TabInterface* tab_interface =
-      tabs::TabInterface::MaybeGetFromContents(contents);
-  if (!tab_interface) {
-    return RespondNow(Error("No tab."));
-  }
-
-  if (!glic::GlicEnabling::IsEnabledForProfile(
-          Profile::FromBrowserContext(contents->GetBrowserContext()))) {
-    return RespondNow(Error("Glic is not enabled."));
-  }
-
-  glic::GlicKeyedService* glic_service =
-      glic::GlicKeyedServiceFactory::GetGlicKeyedService(
-          contents->GetBrowserContext());
-  CHECK(glic_service);
-
-  int arm = features::kPdfGlicSummarizeArm.Get();
-  bool has_consented = glic::GlicEnabling::HasConsentedForProfile(
-      Profile::FromBrowserContext(contents->GetBrowserContext()));
-
-  glic::GlicInvokeOptions options{
-      glic::mojom::InvocationSource::kPdfSummarizeButton};
-  options.prompts.push_back(kSummarizePrompt);
-  options.conversation = glic::NewConversation();
-
-  if (has_consented) {
-    glic_service->InvokeWithAutoSubmit(
-        glic::InvokeWithAutoSubmitPasskeyProvider::GetPassKey(), tab_interface,
-        std::move(options));
-  } else {
-    if (arm == 3) {
-      options.fre_override = glic::mojom::FreOverride::kTrustFirstInline;
-      glic_service->InvokeWithAutoSubmit(
-          glic::InvokeWithAutoSubmitPasskeyProvider::GetPassKey(),
-          tab_interface, std::move(options));
-    } else {
-      options.fre_override = glic::mojom::FreOverride::kTrustFirstText;
-      glic_service->Invoke(tab_interface, std::move(options));
-    }
-  }
-
-  success = true;
-  return RespondNow(NoArguments());
+  // vimbrowser: Gemini in Chrome (glic) is removed.
+  return RespondNow(Error("Glic is not enabled."));
 }
 
 }  // namespace extensions
