@@ -169,7 +169,6 @@
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/api/messaging/native_messaging_policy_handler.h"
 #include "extensions/common/manifest.h"
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
@@ -1860,14 +1859,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
           key::kOverrideSecurityRestrictionsOnInsecureOrigin, chrome_schema)));
 
   handlers->AddHandler(std::make_unique<DiskCacheDirPolicyHandler>());
-  handlers->AddHandler(
-      std::make_unique<extensions::NativeMessagingHostListPolicyHandler>(
-          key::kNativeMessagingAllowlist,
-          extensions::pref_names::kNativeMessagingAllowlist, false));
-  handlers->AddHandler(
-      std::make_unique<extensions::NativeMessagingHostListPolicyHandler>(
-          key::kNativeMessagingBlocklist,
-          extensions::pref_names::kNativeMessagingBlocklist, true));
   handlers->AddHandler(
       std::make_unique<AutoLaunchProtocolsPolicyHandler>(chrome_schema));
   handlers->AddHandler(std::make_unique<FileSelectionDialogsPolicyHandler>());

@@ -13,7 +13,6 @@
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/extensions/shared_module_service.h"
-#include "chrome/browser/extensions/sync/extension_sync_service.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/webui/extensions/extension_icon_source.h"
 #include "chrome/common/extensions/api/url_handlers/url_handlers_parser.h"
@@ -148,14 +147,7 @@ void SetIsIncognitoEnabled(const std::string& extension_id,
 
   extension_prefs->SetIsIncognitoEnabled(extension_id, enabled);
 
-  std::string id = ReloadExtensionIfEnabled(extension_id, context);
-
-  // Reloading the extension invalidates the |extension| pointer.
-  extension = registry->GetExtensionById(id, ExtensionRegistry::EVERYTHING);
-  if (extension) {
-    Profile* profile = Profile::FromBrowserContext(context);
-    ExtensionSyncService::Get(profile)->SyncExtensionChangeIfNeeded(*extension);
-  }
+  ReloadExtensionIfEnabled(extension_id, context);
 }
 
 void SetAllowFileAccess(const std::string& extension_id,

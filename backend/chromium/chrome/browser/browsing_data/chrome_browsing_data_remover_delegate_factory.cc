@@ -20,7 +20,6 @@
 #include "extensions/buildflags/buildflags.h"
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/activity_log/activity_log.h"
 #include "extensions/browser/extension_prefs_factory.h"
 #endif
 
@@ -72,7 +71,6 @@ ChromeBrowsingDataRemoverDelegateFactory::
   DependsOn(WebHistoryServiceFactory::GetInstance());
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-  DependsOn(extensions::ActivityLog::GetFactoryInstance());
   DependsOn(extensions::ExtensionPrefsFactory::GetInstance());
 #endif
 

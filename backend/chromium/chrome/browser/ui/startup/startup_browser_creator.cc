@@ -95,7 +95,6 @@
 #include "extensions/common/switches.h"
 #include "printing/buildflags/buildflags.h"
 
-#include "chrome/browser/extensions/api/messaging/native_messaging_launch_from_native.h"
 #include "chrome/browser/ui/profiles/profile_picker.h"
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
@@ -864,37 +863,7 @@ bool StartupBrowserCreator::ProcessCmdLineImpl(
   }
 #endif  //  BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
-  if (base::FeatureList::IsEnabled(features::kOnConnectNative) &&
-      command_line.HasSwitch(switches::kNativeMessagingConnectHost) &&
-      command_line.HasSwitch(switches::kNativeMessagingConnectExtension)) {
-    // These flags are expected to be set together with `--no-startup-window`
-    // and `switches::kProfileDirectory` which suppress the profile picker.
-    if (profile_info.mode == StartupProfileMode::kProfilePicker) {
-      // TODO(http://crbug.com/1293024): Refactor command line processing logic
-      // to validate the flag sets and reliably determine the startup mode.
-      NOTREACHED()
-          << "Failed to launch a native message host: couldn't pick a profile";
-    } else {
-      extensions::LaunchNativeMessageHostFromNativeApp(
-          command_line.GetSwitchValueASCII(
-              switches::kNativeMessagingConnectExtension),
-          command_line.GetSwitchValueASCII(
-              switches::kNativeMessagingConnectHost),
-          command_line.GetSwitchValueASCII(switches::kNativeMessagingConnectId),
-          privacy_safe_profile);
-
-      // Chrome's lifetime, if the specified extension and native messaging host
-      // are both valid and a connection is established, is prolonged by
-      // BackgroundModeManager. If `process_startup` is true,
-      // --no-startup-window must be set or a browser window must be created for
-      // BackgroundModeManager to start background mode. Without this, nothing
-      // will take the first keep-alive and the browser process will not
-      // terminate. To avoid this situation, don't set `silent_launch` in
-      // response to the native messaging connect switches; require the client
-      // to pass --no-startup-window if suppressing the creation of a window is
-      // desired.
-    }
-  }
+  // vimbrowser: no native messaging hosts (no extensions).
 
   if (web_app::IsolatedWebAppDevInstallManager::HasIwaInstallSwitch(
           command_line)) {

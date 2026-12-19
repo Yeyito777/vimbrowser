@@ -22,9 +22,6 @@ namespace extensions {
 class ChromeAutomationInternalApiDelegate;
 class ChromeMetricsPrivateDelegate;
 class ClipboardExtensionHelper;
-class NativeMessageHost;
-class NativeMessagePort;
-class NativeMessagePortDispatcher;
 
 // Extra support for extensions APIs in Chrome.
 class ChromeExtensionsAPIClient : public ExtensionsAPIClient {
@@ -99,7 +96,6 @@ class ChromeExtensionsAPIClient : public ExtensionsAPIClient {
   std::unique_ptr<DisplayInfoProvider> CreateDisplayInfoProvider()
       const override;
   MetricsPrivateDelegate* GetMetricsPrivateDelegate() override;
-  MessagingDelegate* GetMessagingDelegate() override;
 
   FileSystemDelegate* GetFileSystemDelegate() override;
   AutomationInternalApiDelegate* GetAutomationInternalApiDelegate() override;
@@ -107,15 +103,8 @@ class ChromeExtensionsAPIClient : public ExtensionsAPIClient {
 
   std::vector<KeyedServiceBaseFactory*> GetFactoryDependencies() override;
 
-  std::unique_ptr<NativeMessagePortDispatcher>
-  CreateNativeMessagePortDispatcher(std::unique_ptr<NativeMessageHost> host,
-                                    base::WeakPtr<NativeMessagePort> port,
-                                    scoped_refptr<base::SingleThreadTaskRunner>
-                                        message_service_task_runner) override;
-
  private:
   std::unique_ptr<ChromeMetricsPrivateDelegate> metrics_private_delegate_;
-  std::unique_ptr<MessagingDelegate> messaging_delegate_;
 
   // Desktop Android does not support these APIs.
   std::unique_ptr<FileSystemDelegate> file_system_delegate_;
