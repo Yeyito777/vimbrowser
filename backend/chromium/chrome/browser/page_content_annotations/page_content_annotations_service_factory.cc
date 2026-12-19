@@ -28,9 +28,8 @@
 #include "components/leveldb_proto/public/proto_database_provider.h"
 #include "components/omnibox/browser/zero_suggest_cache_service.h"
 #include "components/optimization_guide/core/optimization_guide_features.h"
-#include "components/page_content_annotations/content/page_category_classifier_bridge_impl.h"
+#include "components/optimization_guide/machine_learning_tflite_buildflags.h"
 #include "components/page_content_annotations/content/page_embeddings_service.h"
-#include "components/page_content_annotations/core/on_device_category_classifier.h"
 #include "components/page_content_annotations/core/page_category_classifier_bridge.h"
 #include "components/page_content_annotations/core/page_content_annotations_features.h"
 #include "components/page_content_annotations/core/page_content_annotations_service.h"
@@ -40,6 +39,10 @@
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/storage_partition.h"
 
+#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
+#include "components/page_content_annotations/content/page_category_classifier_bridge_impl.h"
+#include "components/page_content_annotations/core/on_device_category_classifier.h"
+#endif
 
 namespace {
 
@@ -155,6 +158,7 @@ PageContentAnnotationsServiceFactory::BuildServiceInstanceForBrowserContext(
         base::ThreadPool::CreateSequencedTaskRunner(
             {base::MayBlock(), base::TaskPriority::BEST_EFFORT}));
 
+#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
     page_content_annotations::OnDeviceCategoryClassifier* category_classifier =
         service->on_device_category_classifier();
     if (category_classifier && page_embeddings_service) {
@@ -163,6 +167,7 @@ PageContentAnnotationsServiceFactory::BuildServiceInstanceForBrowserContext(
               page_content_annotations::PageCategoryClassifierBridgeImpl>(
               *page_embeddings_service, *category_classifier));
     }
+#endif
 
     return service;
   }
