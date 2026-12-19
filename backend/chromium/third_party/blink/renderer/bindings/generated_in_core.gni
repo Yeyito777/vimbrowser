@@ -2,7 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//ui/gl/features.gni")
+import("//third_party/blink/renderer/bindings/module_manifest.gni")
 
 # Generated sources for production
 
@@ -2128,13 +2128,13 @@ generated_union_sources_in_core = [
   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_union_usvstring_usvstringsequencesequence_usvstringusvstringrecord.h",
 ]
 
-# GPUDeviceDescriptor.requiredLimits uses this primitive-only union.
-if (use_dawn) {
-  generated_union_sources_in_core += [
-    "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_union_undefined_unsignedlonglongenforcerange.cc",
-    "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_union_undefined_unsignedlonglongenforcerange.h",
-  ]
-}
+# Primitive-only unions belong to core even when all their users are modules.
+generated_union_sources_in_core += process_file_template(
+    blink_module_core_unions,
+    [
+      "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_{{source_name_part}}.cc",
+      "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_{{source_name_part}}.h",
+    ])
 
 # Generated sources for testing
 

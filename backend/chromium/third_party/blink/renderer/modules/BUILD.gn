@@ -5,12 +5,11 @@
 import("//build/config/cast.gni")
 import("//build/config/python.gni")
 import("//media/media_options.gni")
-import("//services/device/public/cpp/compute_pressure/buildflags.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/blink/renderer/bindings/bindings.gni")
+import("//third_party/blink/renderer/bindings/module_manifest.gni")
 import("//third_party/blink/renderer/build/scripts/scripts.gni")
 import("//third_party/blink/renderer/modules/modules.gni")
-import("//ui/gl/features.gni")
 
 visibility = [ "//third_party/blink/renderer/*" ]
 
@@ -48,91 +47,9 @@ component("modules") {
   sub_modules = [
     ":modules_generated",
     "//third_party/blink/renderer/bindings/modules/v8",
-    "//third_party/blink/renderer/modules/accessibility",
-    "//third_party/blink/renderer/modules/animationworklet",
-    "//third_party/blink/renderer/modules/audio_output_devices",
-    "//third_party/blink/renderer/modules/background_fetch",
-    "//third_party/blink/renderer/modules/background_sync",
-    "//third_party/blink/renderer/modules/managed_device",
-    "//third_party/blink/renderer/modules/beacon",
-    "//third_party/blink/renderer/modules/broadcastchannel",
-    "//third_party/blink/renderer/modules/buckets",
-    "//third_party/blink/renderer/modules/breakout_box",
-    "//third_party/blink/renderer/modules/mojo",
-    "//third_party/blink/renderer/modules/cache_storage",
-    "//third_party/blink/renderer/modules/canvas",
-    "//third_party/blink/renderer/modules/clipboard",
-    "//third_party/blink/renderer/modules/content_extraction",
-    "//third_party/blink/renderer/modules/content_index",
-    "//third_party/blink/renderer/modules/cookie_store",
-    "//third_party/blink/renderer/modules/credentialmanagement",
-    "//third_party/blink/renderer/modules/crypto",
-    "//third_party/blink/renderer/modules/csspaint",
-    "//third_party/blink/renderer/modules/compression",
-    "//third_party/blink/renderer/modules/delegated_ink",
-    "//third_party/blink/renderer/modules/device_orientation",
-    "//third_party/blink/renderer/modules/document_metadata",
-    "//third_party/blink/renderer/modules/document_picture_in_picture",
-    "//third_party/blink/renderer/modules/donottrack",
-    "//third_party/blink/renderer/modules/encoding",
-    "//third_party/blink/renderer/modules/encryptedmedia",
-    "//third_party/blink/renderer/modules/eventsource",
-    "//third_party/blink/renderer/modules/exported",
-    "//third_party/blink/renderer/modules/eyedropper",
-    "//third_party/blink/renderer/modules/filesystem",
-    "//third_party/blink/renderer/modules/file_system_access",
-    "//third_party/blink/renderer/modules/font_access",
-    "//third_party/blink/renderer/modules/gamepad",
-    "//third_party/blink/renderer/modules/imagecapture",
-    "//third_party/blink/renderer/modules/image_downloader",
-    "//third_party/blink/renderer/modules/indexeddb",
-    "//third_party/blink/renderer/modules/keyboard",
-    "//third_party/blink/renderer/modules/locked_mode",
-    "//third_party/blink/renderer/modules/locks",
-    "//third_party/blink/renderer/modules/manifest",
-    "//third_party/blink/renderer/modules/media_capabilities",
-    "//third_party/blink/renderer/modules/media_controls",
-    "//third_party/blink/renderer/modules/mediacapturefromelement",
-    "//third_party/blink/renderer/modules/mediarecorder",
-    "//third_party/blink/renderer/modules/mediasession",
-    "//third_party/blink/renderer/modules/mediasource",
-    "//third_party/blink/renderer/modules/mediastream",
-    "//third_party/blink/renderer/modules/media",
-    "//third_party/blink/renderer/modules/navigatorcontentutils",
-    "//third_party/blink/renderer/modules/netinfo",
-    "//third_party/blink/renderer/modules/notifications",
-    "//third_party/blink/renderer/modules/peerconnection",
-    "//third_party/blink/renderer/modules/permissions",
-    "//third_party/blink/renderer/modules/picture_in_picture",
-    "//third_party/blink/renderer/modules/plugins",
-    "//third_party/blink/renderer/modules/quota",
-    "//third_party/blink/renderer/modules/screen_details",
-    "//third_party/blink/renderer/modules/screen_orientation",
-    "//third_party/blink/renderer/modules/sensor",
-    "//third_party/blink/renderer/modules/service_worker",
-    "//third_party/blink/renderer/modules/speech",
-    "//third_party/blink/renderer/modules/srcobject",
-    "//third_party/blink/renderer/modules/storage",
-    "//third_party/blink/renderer/modules/storage_access",
-    "//third_party/blink/renderer/modules/vibration",
-    "//third_party/blink/renderer/modules/video_rvfc",
-    "//third_party/blink/renderer/modules/virtualkeyboard",
-    "//third_party/blink/renderer/modules/wake_lock",
-    "//third_party/blink/renderer/modules/webaudio",
-    "//third_party/blink/renderer/modules/webcodecs",
-    "//third_party/blink/renderer/modules/webgl",
-    "//third_party/blink/renderer/modules/webrtc",
-    "//third_party/blink/renderer/modules/websockets",
-    "//third_party/blink/renderer/modules/webtransport",
-    "//third_party/blink/renderer/modules/worklet",
   ]
-
-  if (use_dawn) {
-    sub_modules += [ "//third_party/blink/renderer/modules/webgpu" ]
-  }
-
-  if (enable_compute_pressure) {
-    sub_modules += [ "//third_party/blink/renderer/modules/compute_pressure" ]
+  foreach(_module, blink_module_manifest) {
+    sub_modules += [ "//third_party/blink/renderer/modules/${_module.name}" ]
   }
 
   deps = [
