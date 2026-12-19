@@ -103,7 +103,6 @@ source_set("impl") {
   sources += [
     "app_menu_icon_controller.cc",
     "app_menu_model.cc",
-    "back_forward_menu_model.cc",
     "bookmark_sub_menu_model.cc",
     "reading_list_sub_menu_model.cc",
   ]

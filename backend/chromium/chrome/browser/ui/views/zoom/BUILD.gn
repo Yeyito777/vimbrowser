@@ -9,7 +9,7 @@ source_set("zoom") {
 }
 
 source_set("impl") {
-  sources = [ "zoom_view_controller.cc" ]
+  sources = []
 
   deps = [
     ":zoom",

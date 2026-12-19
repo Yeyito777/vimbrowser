@@ -37,7 +37,6 @@ source_set("search") {
 source_set("impl") {
   sources = [
     "chrome_search_navigation_throttle.cc",
-    "instant_controller.cc",
     "new_tab_page_navigation_throttle.cc",
     "search_ipc_router.cc",
     "search_ipc_router_policy_impl.cc",

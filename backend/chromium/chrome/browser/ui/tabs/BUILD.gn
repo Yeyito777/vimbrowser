@@ -91,8 +91,6 @@ source_set("tab_menu_impl") {
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 
   sources = [
-    "tab_menu_model.cc",
-    "tab_menu_model_factory.cc",
   ]
 
   deps = [
@@ -214,11 +212,7 @@ source_set("tab_model_impl") {
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 
   sources = [
-    "existing_base_sub_menu_model.cc",
-    "existing_tab_group_sub_menu_model.cc",
-    "existing_window_sub_menu_model.cc",
     "split_tab_menu_model.cc",
-    "split_tab_swap_menu_model.cc",
     "tab_model.cc",
   ]
 
@@ -270,7 +264,6 @@ source_set("tab_strip_impl") {
 
   sources = [
     "tab_strip_model.cc",
-    "tab_strip_model_delegate.cc",
     "tab_strip_model_selection_state.cc",
     "tab_strip_model_stats_recorder.cc",
     "tab_strip_prefs.cc",
@@ -381,22 +374,16 @@ source_set("impl") {
 
   sources = [
     "contents_observing_tab_feature.cc",
-    "hover_tab_selector.cc",
     "pinned_tab_codec.cc",
     "recent_tabs_sub_menu_model.cc",
-    "split_tab_highlight_controller.cc",
-    "split_tab_highlight_delegate.cc",
     "split_tab_metrics.cc",
     "split_tab_util.cc",
     "split_view_iph_controller.cc",
-    "tab_creation_metrics_controller.cc",
-    "tab_data.cc",
     "tab_dialog_manager.cc",
     "tab_features.cc",
     "tab_metrics_provider.cc",
     "tab_style.cc",
     "tab_utils.cc",
-    "vertical_tab_iph_controller.cc",
     "vertical_tab_strip_state_controller.cc",
   ]
 

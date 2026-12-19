@@ -48,7 +48,6 @@ source_set("impl") {
 
   sources = [
     "bookmark_bar_controller.cc",
-    "bookmark_context_menu_controller.cc",
     "bookmark_drag_drop.cc",
     "bookmark_editor.cc",
     "bookmark_stats.cc",
@@ -57,7 +56,6 @@ source_set("impl") {
     "bookmark_ui_operations_helper.cc",
     "bookmark_utils.cc",
     "bookmark_utils_desktop.cc",
-    "recently_used_folders_combo_model.cc",
   ]
 
   deps = [

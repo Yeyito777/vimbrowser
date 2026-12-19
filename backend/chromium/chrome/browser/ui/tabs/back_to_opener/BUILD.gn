@@ -21,7 +21,7 @@ source_set("back_to_opener") {
 }
 
 source_set("impl") {
-  sources = [ "back_to_opener_controller.cc" ]
+  sources = []
 
   deps = [
     ":back_to_opener",

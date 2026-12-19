@@ -34,8 +34,6 @@ source_set("tab_alert") {
 
 source_set("impl") {
   sources = [
-    "tab_alert_controller.cc",
-    "tab_alert_icon.cc",
   ]
 
   deps = [

@@ -71,26 +71,9 @@ source_set("impl") {
 
   if (toolkit_views) {
     sources += [
-      "ai_mode_page_action_icon_view.cc",
-      "content_setting_image_view.cc",
-      "custom_tab_bar_view.cc",
       "find_bar_icon.cc",
-      "intent_chip_button.cc",
-      "intent_picker_view.cc",
-      "lens_overlay_homework_page_action_controller.cc",
-      "lens_overlay_homework_page_action_icon_view.cc",
       "location_bar_bubble_delegate_view.cc",
-      "location_bar_layout.cc",
       "location_bar_view.cc",
-      "location_icon_view.cc",
-      "merchant_trust_chip_button_controller.cc",
-      "omnibox_chip_button.cc",
-      "omnibox_popup_file_selector.cc",
-      "selected_keyword_view.cc",
-      "star_view.cc",
-      "webui_location_bar.cc",
-      "zoom_bubble_coordinator.cc",
-      "zoom_bubble_view.cc",
     ]
 
     public_deps = [ "//chrome/browser:browser_public_dependencies" ]
@@ -170,7 +153,6 @@ source_set("icon_label_bubble") {
 
   if (toolkit_views) {
     sources += [
-      "icon_label_bubble_view.cc",
       "icon_label_bubble_view.h",
       "location_bar_util.cc",
       "location_bar_util.h",

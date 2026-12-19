@@ -20,9 +20,7 @@ source_set("adapters") {
 
 source_set("impl") {
   sources = [
-    "browser_adapter_impl.cc",
     "browser_adapter_impl.h",
-    "tab_strip_model_adapter_impl.cc",
     "tab_strip_model_adapter_impl.h",
   ]
 

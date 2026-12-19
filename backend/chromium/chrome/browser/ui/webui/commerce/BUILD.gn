@@ -30,7 +30,6 @@ source_set("impl") {
     "price_insights_handler.cc",
     "price_tracking_handler.cc",
     "shopping_insights_side_panel_ui.cc",
-    "shopping_list_context_menu_controller.cc",
     "shopping_ui_handler_delegate.cc",
   ]
 

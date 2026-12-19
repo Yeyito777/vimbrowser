@@ -33,11 +33,7 @@ source_set("webui_toolbar") {
 
 source_set("impl") {
   sources = [
-    "browser_controls_service.cc",
-    "toolbar_ui_service.cc",
-    "webui_toolbar_layout_css_helper.cc",
     "webui_toolbar_layout_css_helper.h",
-    "webui_toolbar_ui.cc",
   ]
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
   deps = [

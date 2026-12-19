@@ -45,13 +45,6 @@ source_set("impl") {
 
   if (toolkit_views) {
     sources += [
-      "cookie_controls_bubble_coordinator.cc",
-      "cookie_controls_bubble_view.cc",
-      "cookie_controls_bubble_view_controller.cc",
-      "cookie_controls_bubble_view_impl.cc",
-      "cookie_controls_content_view.cc",
-      "cookie_controls_icon_view.cc",
-      "cookie_controls_page_action_controller.cc",
     ]
 
     deps += [

@@ -29,7 +29,6 @@ source_set("impl") {
   sources += [
     "pinned_toolbar_actions_model.cc",
     "pinned_toolbar_actions_model_factory.cc",
-    "tab_search_toolbar_button_controller.cc",
   ]
   deps = [
     "//chrome/browser:primitives",

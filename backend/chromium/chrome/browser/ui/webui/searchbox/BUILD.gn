@@ -8,11 +8,9 @@ source_set("searchbox") {
   sources = [
     "lens_searchbox_client.h",
     "lens_searchbox_handler.h",
-    "omnibox_composebox_handler.cc",
     "omnibox_composebox_handler.h",
     "realbox_handler.cc",
     "realbox_handler.h",
-    "webui_omnibox_handler.cc",
     "webui_omnibox_handler.h",
   ]
   public_deps = [

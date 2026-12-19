@@ -37,7 +37,6 @@ source_set("impl") {
     "toast_controller.cc",
     "toast_features.cc",
     "toast_metrics.cc",
-    "toast_service.cc",
     "toast_view.cc",
   ]
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]

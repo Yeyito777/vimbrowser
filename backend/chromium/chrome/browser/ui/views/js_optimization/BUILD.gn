@@ -17,8 +17,6 @@ source_set("js_optimization") {
 
 source_set("impl") {
   sources = [
-    "js_optimizations_infobar_delegate.cc",
-    "js_optimizations_page_action_controller.cc",
   ]
 
   public_deps = [

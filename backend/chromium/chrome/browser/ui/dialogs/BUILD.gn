@@ -12,7 +12,7 @@ source_set("dialogs") {
 }
 
 source_set("impl") {
-  sources = [ "outdated_upgrade_bubble.cc" ]
+  sources = []
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 

@@ -5,9 +5,7 @@
 source_set("events") {
   sources = [
     "event.h",
-    "event_transformation.cc",
     "event_transformation.h",
-    "tab_strip_event_recorder.cc",
     "tab_strip_event_recorder.h",
   ]
 

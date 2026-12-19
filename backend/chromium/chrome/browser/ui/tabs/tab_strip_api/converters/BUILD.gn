@@ -4,7 +4,6 @@
 
 source_set("converters") {
   sources = [
-    "tab_converters.cc",
     "tab_converters.h",
   ]
 

@@ -32,18 +32,6 @@ source_set("projects") {
 
 source_set("impl") {
   sources = [
-    "projects_panel_controller.cc",
-    "projects_panel_controls_view.cc",
-    "projects_panel_no_tab_groups_view.cc",
-    "projects_panel_recent_threads_expand_button.cc",
-    "projects_panel_recent_threads_view.cc",
-    "projects_panel_tab_groups_drag_scroll_handler.cc",
-    "projects_panel_tab_groups_item_view.cc",
-    "projects_panel_tab_groups_view.cc",
-    "projects_panel_thread_item_view.cc",
-    "projects_panel_utils.cc",
-    "projects_panel_view.cc",
-    "projects_panel_view_layout.cc",
   ]
 
   public_deps = [ ":projects" ]

@@ -45,8 +45,6 @@ source_set("impl") {
     "untrusted_top_chrome_web_ui_controller.cc",
     "webui_contents_preload_manager.cc",
     "webui_contents_preload_state.cc",
-    "webui_contents_warmup_level.cc",
-    "webui_contents_warmup_level_recorder.cc",
     "webui_contents_wrapper.cc",
   ]
 

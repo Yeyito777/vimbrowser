@@ -26,8 +26,6 @@ source_set("impl") {
   deps = []
 
   sources += [
-    "roll_back_mode_b_infobar_controller.cc",
-    "roll_back_mode_b_infobar_delegate.cc",
   ]
   deps += [
     ":cookie_controls",

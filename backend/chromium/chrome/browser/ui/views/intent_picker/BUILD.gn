@@ -5,7 +5,7 @@
 source_set("intent_picker_page_action") {
   public = [ "intent_picker_view_page_action_controller.h" ]
 
-  sources = [ "intent_picker_view_page_action_controller.cc" ]
+  sources = []
 
   public_deps = [
     "//base",

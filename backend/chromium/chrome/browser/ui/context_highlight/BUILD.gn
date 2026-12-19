@@ -7,11 +7,8 @@ import("//chrome/common/features.gni")
 
 static_library("context_highlight") {
   sources = [
-    "context_highlight_overlay_view.cc",
     "context_highlight_overlay_view.h",
-    "context_highlight_tab_feature.cc",
     "context_highlight_tab_feature.h",
-    "context_highlight_window_feature.cc",
     "context_highlight_window_feature.h",
   ]
 

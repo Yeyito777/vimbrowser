@@ -3,13 +3,9 @@
 # found in the LICENSE file.
 source_set("tree_builder") {
   sources = [
-    "mojo_tree_builder.cc",
     "mojo_tree_builder.h",
-    "tab_collection_walker.cc",
     "tab_collection_walker.h",
-    "tab_walker.cc",
     "tab_walker.h",
-    "walker_factory.cc",
     "walker_factory.h",
   ]
 

@@ -2200,7 +2200,6 @@ static_library("browser") {
     "enterprise/data_protection/data_protection_navigation_observer.h",
     "enterprise/data_protection/data_protection_page_user_data.cc",
     "enterprise/data_protection/data_protection_page_user_data.h",
-    "enterprise/data_protection/data_protection_ui_controller.cc",
     "enterprise/data_protection/data_protection_ui_controller.h",
     "enterprise/data_protection/data_protection_url_lookup_service_factory.cc",
     "enterprise/data_protection/data_protection_url_lookup_service_factory.h",
@@ -4671,7 +4670,6 @@ source_set("primitives") {
   deps = [ "//chrome/common:buildflags" ]
 
   sources += [
-    "ui/chrome_web_modal_dialog_manager_delegate.cc",
     "ui/chrome_web_modal_dialog_manager_delegate.h",
   ]
   public_deps += [ "//components/web_modal" ]

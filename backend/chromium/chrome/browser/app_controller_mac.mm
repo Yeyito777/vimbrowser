@@ -102,7 +102,6 @@
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/ui/views/color_provider_browser_helper.h"
 #include "chrome/browser/web_applications/web_app_helpers.h"
 #include "chrome/common/chrome_paths_internal.h"
 #include "chrome/common/chrome_switches.h"
@@ -2147,17 +2146,7 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 }
 
 - (const ui::ColorProvider&)lastActiveColorProvider {
-  BrowserWindowInterface* browser = _lastActiveBrowser.get();
-  if (browser) {
-    auto* helper = ColorProviderBrowserHelper::From(browser);
-    if (helper) {
-      const auto* color_provider =
-          helper->color_provider_source()->GetColorProvider();
-      if (color_provider) {
-        return *color_provider;
-      }
-    }
-  }
+  // vimbrowser: no Chrome browser windows (ColorProviderBrowserHelper is gone).
   return *ui::ColorProviderManager::Get().GetColorProviderFor(
       ui::NativeTheme::GetInstanceForNativeUi()->GetColorProviderKey(nullptr));
 }

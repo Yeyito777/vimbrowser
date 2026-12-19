@@ -68,24 +68,10 @@ source_set("page_action") {
 
 source_set("impl") {
   sources = [
-    "anchored_message_view.cc",
-    "chip_selector.cc",
-    "collaboration_messaging_page_action_icon_view.cc",
-    "page_action_container_view.cc",
     "page_action_controller.cc",
-    "page_action_icon_container.cc",
-    "page_action_icon_controller.cc",
-    "page_action_icon_loading_indicator_view.cc",
-    "page_action_icon_params.cc",
-    "page_action_icon_view.cc",
-    "page_action_metrics_recorder.cc",
-    "page_action_model.cc",
     "page_action_observer.cc",
-    "page_action_page_metrics_recorder.cc",
     "page_action_properties_provider.cc",
     "page_action_triggers.cc",
-    "page_action_view.cc",
-    "zoom_view.cc",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]

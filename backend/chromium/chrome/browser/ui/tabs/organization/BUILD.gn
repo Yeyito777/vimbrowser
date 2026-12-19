@@ -45,7 +45,6 @@ source_set("organization") {
 source_set("impl") {
   sources = [
     "logging_util.cc",
-    "metrics.cc",
     "prefs.cc",
     "request_factory.cc",
     "tab_data.cc",

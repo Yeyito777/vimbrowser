@@ -88,19 +88,11 @@ source_set("impl") {
   ]
 
   sources += [
-    "ai_mode_page_action_controller.cc",
-    "alternate_nav_infobar_delegate.cc",
-    "chrome_omnibox_client.cc",
-    "chrome_omnibox_navigation_observer.cc",
-    "clipboard_utils.cc",
-    "omnibox_context_menu_controller.cc",
     "omnibox_controller.cc",
     "omnibox_edit_model.cc",
     "omnibox_next_features.cc",
     "omnibox_popup_state_manager.cc",
-    "omnibox_popup_view.cc",
     "omnibox_tab_helper.cc",
-    "omnibox_view.cc",
   ]
   deps += [
     "//chrome/app:command_ids",

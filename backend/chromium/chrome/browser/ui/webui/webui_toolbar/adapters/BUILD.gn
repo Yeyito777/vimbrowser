@@ -18,9 +18,7 @@ source_set("adapters") {
 
 source_set("impl") {
   sources = [
-    "browser_controls_adapter_impl.cc",
     "browser_controls_adapter_impl.h",
-    "navigation_controls_state_fetcher_impl.cc",
     "navigation_controls_state_fetcher_impl.h",
   ]
   deps = [

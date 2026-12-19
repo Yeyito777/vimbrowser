@@ -274,7 +274,6 @@ static_library("devtools") {
     "devtools_remote_server_infobar_delegate.h",
     "devtools_targets_ui.cc",
     "devtools_targets_ui.h",
-    "devtools_ui_controller.cc",
     "devtools_ui_controller.h",
     "devtools_window_views.cc",
     "process_sharing_infobar_delegate.cc",

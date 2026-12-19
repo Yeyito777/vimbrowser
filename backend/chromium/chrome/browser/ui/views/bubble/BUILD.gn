@@ -10,7 +10,6 @@ source_set("bubble") {
   sources = [
     "webui_bubble_dialog_view.cc",
     "webui_bubble_dialog_view.h",
-    "webui_bubble_manager.cc",
     "webui_bubble_manager.h",
     "webui_bubble_manager_observer.h",
   ]

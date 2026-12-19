@@ -13,7 +13,6 @@ source_set("contextual_search") {
   ]
 
   sources += [
-    "searchbox_context_data.cc",
     "searchbox_context_data.h",
   ]
 

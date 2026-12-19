@@ -22,10 +22,6 @@ source_set("shared") {
 
 source_set("impl") {
   sources = [
-    "drop_arrow.cc",
-    "rounded_scroll_bar.cc",
-    "tab_strip_combo_button.cc",
-    "tab_strip_flat_edge_button.cc",
   ]
 
   deps = [

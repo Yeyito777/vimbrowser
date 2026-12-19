@@ -35,10 +35,7 @@ source_set("impl_header") {
 
 source_set("impl") {
   sources = [
-    "event_broadcaster.cc",
     "event_broadcaster.h",
-    "tab_strip_service_impl.cc",
-    "tab_strip_service_mojo_handler.cc",
     "tab_strip_service_mojo_handler.h",
   ]
 
