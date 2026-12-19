@@ -33,15 +33,8 @@ class MODULES_EXPORT WaitUntilObserver final
     kNotificationClick,
     kNotificationClose,
     kPaymentRequest,
-    kPush,
-    kPushSubscriptionChange,
     kSync,
     kPeriodicSync,
-    kBackgroundFetchAbort,
-    kBackgroundFetchClick,
-    kBackgroundFetchFail,
-    kBackgroundFetchSuccess,
-    kContentDelete,
   };
 
   WaitUntilObserver(ExecutionContext*, EventType, int event_id);

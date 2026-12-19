@@ -53,7 +53,6 @@
 #include "content/public/common/url_utils.h"
 #include "media/audio/audio_manager.h"
 #include "media/capture/content/screen_enumerator.h"
-#include "media/mojo/mojom/media_service.mojom.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "net/base/isolation_info.h"
 #include "net/cookies/cookie_setting_override.h"
@@ -921,34 +920,9 @@ bool ContentBrowserClient::IsSystemWideTracingEnabled() {
   return false;
 }
 
-mojo::Remote<media::mojom::MediaService>
-ContentBrowserClient::RunSecondaryMediaService() {
-  return mojo::Remote<media::mojom::MediaService>();
-}
-
 void ContentBrowserClient::RegisterAssociatedInterfaceBindersForRenderFrameHost(
     RenderFrameHost& render_frame_host,
     blink::AssociatedInterfaceRegistry& associated_registry) {}
-
-ControllerPresentationServiceDelegate*
-ContentBrowserClient::GetControllerPresentationServiceDelegate(
-    WebContents* web_contents) {
-  return nullptr;
-}
-
-ReceiverPresentationServiceDelegate*
-ContentBrowserClient::GetReceiverPresentationServiceDelegate(
-    WebContents* web_contents) {
-  return nullptr;
-}
-
-void ContentBrowserClient::AddPresentationObserver(
-    PresentationObserver* observer,
-    WebContents* web_contents) {}
-
-void ContentBrowserClient::RemovePresentationObserver(
-    PresentationObserver* observer,
-    WebContents* web_contents) {}
 
 void ContentBrowserClient::OpenURL(
     content::SiteInstance* site_instance,
@@ -1146,15 +1120,6 @@ bool ContentBrowserClient::ShouldForceDownloadResource(
     const GURL& url,
     const std::string& mime_type) {
   return false;
-}
-
-void ContentBrowserClient::CreateDeviceInfoService(
-    RenderFrameHost* render_frame_host,
-    mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver) {}
-
-void ContentBrowserClient::CreateManagedConfigurationService(
-    RenderFrameHost* render_frame_host,
-    mojo::PendingReceiver<blink::mojom::ManagedConfigurationService> receiver) {
 }
 
 SerialDelegate* ContentBrowserClient::GetSerialDelegate() {

@@ -26,7 +26,6 @@
 #include "content/public/common/content_switches.h"
 #include "device/base/features.h"
 #include "device/gamepad/public/cpp/gamepad_features.h"
-#include "device/vr/buildflags/buildflags.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
 #include "media/audio/audio_features.h"
@@ -49,10 +48,6 @@
 #include "ui/native_theme/features/native_theme_features.h"
 #include "ui/native_theme/native_theme.h"
 
-
-#if BUILDFLAG(ENABLE_VR)
-#include "device/vr/public/cpp/features.h"
-#endif
 
 using blink::WebRuntimeFeatures;
 
@@ -146,7 +141,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kEnableAccessibilityAriaVirtualContent)},
           {wf::EnableAccessibilityUseAXPositionForDocumentMarkers,
            raw_ref(features::kUseAXPositionForDocumentMarkers)},
-          {wf::EnableBackgroundFetch, raw_ref(features::kBackgroundFetch)},
           {wf::EnableBoundaryEventDispatchTracksNodeRemoval,
            raw_ref(blink::features::kBoundaryEventDispatchTracksNodeRemoval)},
           {wf::EnableCompositeBGColorAnimation,
@@ -192,7 +186,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kFractionalScrollOffsets)},
           {wf::EnableSensorExtraClasses,
            raw_ref(features::kGenericSensorExtraClasses)},
-          {wf::EnableInstalledApp, raw_ref(features::kInstalledApp)},
           {wf::EnableIntegrityPolicyScript,
            raw_ref(network::features::kIntegrityPolicyScript)},
           {wf::EnableMediaEngagementBypassAutoplayPolicies,
@@ -228,24 +221,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kWebOTPAssertionFeaturePolicy),
            kSetOnlyIfOverridden},
           {wf::EnableWebUSB, raw_ref(features::kWebUsb)},
-          {wf::EnableWebXR, raw_ref(features::kWebXr)},
-#if BUILDFLAG(ENABLE_VR)
-          {wf::EnableWebXRFrontFacing,
-           raw_ref(device::features::kWebXRIncubations)},
-          {wf::EnableWebXRFrameRate,
-           raw_ref(device::features::kWebXRIncubations)},
-          {wf::EnableWebXRGPUBinding,
-           raw_ref(device::features::kWebXRWebGPUBinding)},
-          {wf::EnableWebXRImageTracking,
-           raw_ref(device::features::kWebXRIncubations)},
-          {wf::EnableWebXRLayers, raw_ref(device::features::kWebXRLayers)},
-          {wf::EnableWebXRPlaneDetection,
-           raw_ref(device::features::kWebXRPlaneDetection)},
-          {wf::EnableWebXRPoseMotionData,
-           raw_ref(device::features::kWebXRIncubations)},
-          {wf::EnableWebXRSpecParity,
-           raw_ref(device::features::kWebXRIncubations)},
-#endif
           {wf::EnableXSLT, raw_ref(blink::features::kXSLT)},
           {wf::EnablePermissions, raw_ref(features::kWebPermissionsApi),
            kSetOnlyIfOverridden},
@@ -253,10 +228,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
   for (const auto& mapping : blinkFeatureToBaseFeatureMapping) {
     SetRuntimeFeatureFromChromiumFeature(
         *mapping.chromium_feature, mapping.option, mapping.feature_enabler);
-  }
-
-  if (features::IsPushSubscriptionChangeEventEnabled()) {
-    wf::EnablePushMessagingSubscriptionChange(true);
   }
 
   // TODO(crbug.com/40571563): Cleanup the inconsistency between custom WRF
@@ -375,8 +346,6 @@ void SetRuntimeFeaturesFromCommandLine(const base::CommandLine& command_line) {
   using wrf = WebRuntimeFeatures;
   const SwitchToFeatureMap switchToFeatureMapping[] = {
       // Stable Features
-      {wrf::EnablePresentation, switches::kDisablePresentationAPI, false},
-      {wrf::EnableRemotePlayback, switches::kDisableRemotePlaybackAPI, false},
       {wrf::EnableTimerThrottlingForBackgroundTabs,
        switches::kDisableBackgroundTimerThrottling, false},
       // End of Stable Features

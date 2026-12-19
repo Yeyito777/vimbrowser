@@ -271,7 +271,6 @@ class DownloadRequestLimiter
       ContentSettingBubbleModelUnusedPermissionRevocationForAllSurfacesTest,
       AutomaticDownloads_LastVisited);
   friend class base::RefCountedThreadSafe<DownloadRequestLimiter>;
-  friend class BackgroundFetchBrowserTest;
   friend class ContentSettingBubbleDialogTest;
   friend class DownloadRequestLimiterTest;
   friend class TabDownloadState;

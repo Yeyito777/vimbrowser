@@ -598,7 +598,6 @@ void WorkerThread::InitializeOnWorkerThread(
   // new task type, add it here.
   static constexpr TaskType kAvailableTaskTypes[] = {
       TaskType::kBackForwardCachePostedMessage,
-      TaskType::kBackgroundFetch,
       TaskType::kCanvasBlobSerialization,
       TaskType::kDatabaseAccess,
       TaskType::kDOMManipulation,

@@ -96,18 +96,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
   std::unique_ptr<blink::URLLoaderThrottleProvider>
   CreateURLLoaderThrottleProviderForWorker(
       blink::URLLoaderThrottleProviderType provider_type) override;
-  void CreateWebGPUGraphicsContext3DProviderAsync(
-      const blink::WebURL& document_url,
-      WebGPUReplyThread reply_thread,
-      base::OnceCallback<
-          void(std::unique_ptr<blink::WebGraphicsContext3DProvider>)> callback)
-      override;
-  void OnGpuChannelEstablished(
-      const blink::WebURL& document_url,
-      WebGPUReplyThread reply_thread,
-      base::OnceCallback<
-          void(std::unique_ptr<blink::WebGraphicsContext3DProvider>)> callback,
-      scoped_refptr<gpu::GpuChannelHost> gpu_channel_host);
   std::unique_ptr<blink::WebSocketHandshakeThrottleProvider>
   CreateWebSocketHandshakeThrottleProvider() override;
   bool ShouldUseCodeCacheWithHashing(
@@ -182,10 +170,24 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
       blink::Platform::RasterContextType context_type) override;
   std::unique_ptr<blink::WebGraphicsContext3DProvider>
   CreateSharedOffscreenGraphicsContext3DProvider() override;
+#if BUILDFLAG(USE_DAWN)
   std::unique_ptr<blink::WebGraphicsContext3DProvider>
   CreateWebGPUGraphicsContext3DProvider(
       const blink::WebURL& document_url,
       WebGPUReplyThread reply_thread) override;
+  void CreateWebGPUGraphicsContext3DProviderAsync(
+      const blink::WebURL& document_url,
+      WebGPUReplyThread reply_thread,
+      base::OnceCallback<
+          void(std::unique_ptr<blink::WebGraphicsContext3DProvider>)> callback)
+      override;
+  void OnGpuChannelEstablished(
+      const blink::WebURL& document_url,
+      WebGPUReplyThread reply_thread,
+      base::OnceCallback<
+          void(std::unique_ptr<blink::WebGraphicsContext3DProvider>)> callback,
+      scoped_refptr<gpu::GpuChannelHost> gpu_channel_host);
+#endif  // BUILDFLAG(USE_DAWN)
   blink::WebString ConvertIDNToUnicode(const blink::WebString& host) override;
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
   void SetThreadType(base::PlatformThreadId thread_id,
@@ -304,8 +306,10 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
 
   THREAD_CHECKER(main_thread_checker_);
 
+#if BUILDFLAG(USE_DAWN)
   // Used for callbacks.
   base::WeakPtrFactory<RendererBlinkPlatformImpl> weak_factory_{this};
+#endif  // BUILDFLAG(USE_DAWN)
 };
 
 }  // namespace content

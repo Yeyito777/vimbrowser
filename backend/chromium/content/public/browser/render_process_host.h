@@ -208,13 +208,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   virtual void OnBoostForLoadingAdded() = 0;
   virtual void OnBoostForLoadingRemoved() = 0;
 
-  // Called when an Immersive WebXR session is started or stopped. This is used
-  // to prevent a process from being unnecessarily backgrounded when it is
-  // responsible for a WebXR session. Such sessions can take over fullscreen
-  // rendering and may be backgrounded unnecessarily without this call.
-  virtual void OnImmersiveXrSessionStarted() = 0;
-  virtual void OnImmersiveXrSessionStopped() = 0;
-
   // Returns true if the process is hosting a Top Chrome WebUI, e.g., Tab
   // Search, Side Panel, Initial WebUI. High-privilege WebUIs that share
   // processes use this to ensure they don't share with non-Top Chrome WebUIs.

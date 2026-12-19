@@ -42,7 +42,6 @@
 #include "content/browser/cache_storage/cache_storage_quota_client.h"
 #include "content/browser/cache_storage/cache_storage_scheduler.h"
 #include "content/browser/cache_storage/cache_storage_trace_utils.h"
-#include "content/common/background_fetch/background_fetch_types.h"
 #include "crypto/hmac.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "net/base/completion_repeating_callback.h"
@@ -58,6 +57,7 @@
 #include "storage/browser/quota/quota_manager_proxy.h"
 #include "storage/common/quota/padding_key.h"
 #include "third_party/abseil-cpp/absl/container/inlined_vector.h"
+#include "third_party/blink/public/mojom/blob/blob.mojom.h"
 #include "third_party/blink/public/common/cache_storage/cache_storage_utils.h"
 #include "third_party/blink/public/common/fetch/fetch_api_request_headers_map.h"
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
@@ -70,6 +70,16 @@ using blink::mojom::CacheStorageVerboseError;
 namespace content {
 
 namespace {
+
+blink::mojom::SerializedBlobPtr CloneSerializedBlob(
+    const blink::mojom::SerializedBlobPtr& blob) {
+  if (blob.is_null())
+    return nullptr;
+  mojo::Remote<blink::mojom::Blob> blob_remote(std::move(blob->blob));
+  blob_remote->Clone(blob->blob.InitWithNewPipeAndPassReceiver());
+  return blink::mojom::SerializedBlob::New(blob->uuid, blob->content_type,
+                                           blob->size, blob_remote.Unbind());
+}
 
 using ResponseHeaderMap = base::flat_map<std::string, std::string>;
 
@@ -1055,8 +1065,7 @@ CacheStorageCache::CacheStorageCache(
       max_query_size_bytes_(kMaxQueryCacheResultBytes),
       cache_observer_(nullptr),
       cache_entry_handler_(
-          CacheStorageCacheEntryHandler::CreateCacheEntryHandler(
-              owner,
+          std::make_unique<CacheStorageCacheEntryHandler>(
               std::move(blob_storage_context))),
       memory_only_(path.empty()) {
   DCHECK(!bucket_locator_.storage_key.origin().opaque());
@@ -1083,8 +1092,7 @@ void CacheStorageCache::QueryCache(blink::mojom::FetchAPIRequestPtr request,
     return;
   }
 
-  if (owner_ != storage::mojom::CacheStorageOwner::kBackgroundFetch &&
-      (!options || !options->ignore_method) && request &&
+  if ((!options || !options->ignore_method) && request &&
       !request->method.empty() &&
       request->method != net::HttpRequestHeaders::kGetMethod) {
     std::move(callback).Run(CacheStorageError::kSuccess,
@@ -1314,8 +1322,6 @@ void CacheStorageCache::QueryCacheDidReadMetadata(
           .Run(CacheStorageError::kErrorQueryTooLarge, nullptr);
       return;
     }
-
-    cache_entry_handler_->PopulateRequestBody(blob_entry, match->request.get());
   } else {
     match->request.reset();
   }
@@ -1885,8 +1891,7 @@ void CacheStorageCache::PutDidCreateEntry(
   }
 
   proto::CacheResponse* response_metadata = metadata.mutable_response();
-  if (owner_ != storage::mojom::CacheStorageOwner::kBackgroundFetch &&
-      put_context->response->response_type !=
+  if (put_context->response->response_type !=
           network::mojom::FetchResponseType::kOpaque &&
       put_context->response->response_type !=
           network::mojom::FetchResponseType::kOpaqueRedirect) {
@@ -2207,85 +2212,24 @@ void CacheStorageCache::UpdateCacheSizeNotifiedStorageModified(
   std::move(callback).Run();
 }
 
-void CacheStorageCache::GetAllMatchedEntries(
-    blink::mojom::FetchAPIRequestPtr request,
-    blink::mojom::CacheQueryOptionsPtr options,
-    int64_t trace_id,
-    CacheEntriesCallback callback) {
-  if (backend_state_ == BACKEND_CLOSED) {
-    std::move(callback).Run(
-        MakeErrorStorage(ErrorStorageType::kKeysBackendClosed), {});
-    return;
-  }
-
-  auto id = scheduler_->CreateId();
-  scheduler_->ScheduleOperation(
-      id, CacheStorageSchedulerMode::kShared,
-      CacheStorageSchedulerOp::kGetAllMatched,
-      CacheStorageSchedulerPriority::kNormal,
-      base::BindOnce(
-          &CacheStorageCache::GetAllMatchedEntriesImpl,
-          weak_ptr_factory_.GetWeakPtr(), std::move(request),
-          std::move(options), trace_id,
-          scheduler_->WrapCallbackToRunNext(id, std::move(callback))));
-}
-
-void CacheStorageCache::GetAllMatchedEntriesImpl(
-    blink::mojom::FetchAPIRequestPtr request,
-    blink::mojom::CacheQueryOptionsPtr options,
-    int64_t trace_id,
-    CacheEntriesCallback callback) {
-  DCHECK_NE(BACKEND_UNINITIALIZED, backend_state_);
-  TRACE_EVENT("CacheStorage", "CacheStorageCache::GetAllMatchedEntriesImpl",
-              perfetto::Flow::Global(trace_id), "request",
-              CacheStorageTracedValue(request), "options",
-              CacheStorageTracedValue(options));
-  if (backend_state_ != BACKEND_OPEN) {
-    std::move(callback).Run(
-        MakeErrorStorage(
-            ErrorStorageType::kStorageGetAllMatchedEntriesBackendClosed),
-        {});
-    return;
-  }
-
-  // Hold the cache alive while performing any operation touching the
-  // disk_cache backend.
-  callback = WrapCallbackWithHandle(std::move(callback));
-
-  QueryCache(
-      std::move(request), std::move(options),
-      QUERY_CACHE_REQUESTS | QUERY_CACHE_RESPONSES_WITH_BODIES,
-      CacheStorageSchedulerPriority::kNormal,
-      base::BindOnce(&CacheStorageCache::GetAllMatchedEntriesDidQueryCache,
-                     weak_ptr_factory_.GetWeakPtr(), trace_id,
-                     std::move(callback)));
-}
-
-void CacheStorageCache::GetAllMatchedEntriesDidQueryCache(
-    int64_t trace_id,
-    CacheEntriesCallback callback,
-    blink::mojom::CacheStorageError error,
-    std::unique_ptr<QueryCacheResults> query_cache_results) {
-  TRACE_EVENT("CacheStorage",
-              "CacheStorageCache::GetAllMatchedEntriesDidQueryCache",
-              perfetto::Flow::Global(trace_id));
-
-  if (error != CacheStorageError::kSuccess) {
-    std::move(callback).Run(error, {});
-    return;
-  }
-
-  std::vector<blink::mojom::CacheEntryPtr> entries;
-  entries.reserve(query_cache_results->size());
-
-  for (auto& result : *query_cache_results) {
-    auto entry = blink::mojom::CacheEntry::New();
-    entry->request = std::move(result.request);
-    entry->response = std::move(result.response);
-    entries.push_back(std::move(entry));
-  }
-
-  std::move(callback).Run(CacheStorageError::kSuccess, std::move(entries));
+// static
+blink::mojom::FetchAPIRequestPtr CacheStorageCache::CloneRequest(
+    const blink::mojom::FetchAPIRequestPtr& request) {
+  if (request.is_null())
+    return nullptr;
+  return blink::mojom::FetchAPIRequest::New(
+      request->mode, request->is_main_resource_load, request->destination,
+      request->frame_type, request->url, request->method, request->headers,
+      CloneSerializedBlob(request->blob), request->body,
+      request->request_initiator, request->navigation_redirect_chain,
+      request->referrer.Clone(), request->credentials_mode, request->cache_mode,
+      request->redirect_mode, request->integrity, request->priority,
+      request->fetch_window_id, request->keepalive, request->is_reload,
+      request->is_history_navigation, request->devtools_stack_id,
+      request->trust_token_params.Clone(), request->target_address_space,
+      request->attribution_reporting_eligibility,
+      request->attribution_reporting_support,
+      /*service_worker_race_network_request_token=*/std::nullopt);
 }
 
 CacheStorageCache::InitState CacheStorageCache::GetInitState() const {

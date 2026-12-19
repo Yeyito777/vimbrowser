@@ -34,14 +34,6 @@ enum class FullscreenRequestType {
   // has requested and is about to enter fullscreen.
   kForCrossProcessDescendant = 2,
 
-  // For WebXR DOM Overlay, in this mode the element and parent iframes use a
-  // transparent background.
-  kForXrOverlay = 4,
-
-  // For WebXR Immersive AR sessions with access to the camera, in this mode,
-  // the status bar should stay visible.
-  kForXrArWithCamera = 8,
-
   // Convenience value for "no flags".
   kUnprefixed = kNull,
 };

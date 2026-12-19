@@ -259,9 +259,6 @@ void MediaSessionImpl::WebContentsDestroyed() {
   ambient_players_.clear();
 
   AbandonSystemAudioFocusIfNeeded();
-
-  GetContentClient()->browser()->RemovePresentationObserver(this,
-                                                            web_contents());
 }
 
 void MediaSessionImpl::RenderFrameDeleted(RenderFrameHost* rfh) {
@@ -994,13 +991,6 @@ void MediaSessionImpl::Initialize() {
   DCHECK(web_contents());
   DidUpdateFaviconURL(web_contents()->GetPrimaryMainFrame(),
                       web_contents()->GetFaviconURLs());
-
-  GetContentClient()->browser()->AddPresentationObserver(this, web_contents());
-}
-
-void MediaSessionImpl::OnPresentationsChanged(bool has_presentation) {
-  has_presentation_ = has_presentation;
-  RebuildAndNotifyMediaSessionInfoChanged();
 }
 
 AudioFocusDelegate::AudioFocusResult MediaSessionImpl::RequestSystemAudioFocus(
@@ -1123,14 +1113,6 @@ MediaSessionImpl::GetMediaSessionInfoSync() {
   }
 
   info->muted = is_muted_;
-  info->has_presentation = has_presentation_;
-
-  // Disable Remote Playback by passing empty RemotePlaybackMetadata when there
-  // are multiple media players.
-  info->remote_playback_metadata = remote_playback_metadata_.Clone();
-  if (normal_players_.size() > 1u && info->remote_playback_metadata) {
-    info->remote_playback_metadata->remote_playback_disabled = true;
-  }
 
   MediaSessionClient* media_session_client = MediaSessionClient::Get();
   info->hide_metadata = media_session_client
@@ -1342,16 +1324,9 @@ void MediaSessionImpl::SetMute(bool mute) {
       normal_players_.begin()->first.player_id, mute);
 }
 
-void MediaSessionImpl::RequestMediaRemoting() {
-  // The RequestMediaRemoting action should only be available when there is one
-  // normal player, though due to the asynchronous nature of mojo, we may no
-  // longer have 1 normal player. In that case, just return.
-  if (normal_players_.size() != 1u) {
-    return;
-  }
-  normal_players_.begin()->first.observer->OnRequestMediaRemoting(
-      normal_players_.begin()->first.player_id);
-}
+// Reserved by the stable media_session.mojom interface. There is no
+// remoting command on the renderer-facing MediaPlayer interface.
+void MediaSessionImpl::RequestMediaRemoting() {}
 
 void MediaSessionImpl::GetMediaImageBitmap(
     const media_session::MediaImage& image,
@@ -1732,12 +1707,6 @@ void MediaSessionImpl::OnVideoVisibilityChanged() {
   if (normal_players_.size() == 0) {
     return;
   }
-  RebuildAndNotifyMediaSessionInfoChanged();
-}
-
-void MediaSessionImpl::SetRemotePlaybackMetadata(
-    media_session::mojom::RemotePlaybackMetadataPtr metadata) {
-  remote_playback_metadata_ = std::move(metadata);
   RebuildAndNotifyMediaSessionInfoChanged();
 }
 

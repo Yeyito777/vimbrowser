@@ -56,8 +56,6 @@ std::string_view OpToName(CacheStorageSchedulerOp op_type) {
       RETURN_LITERAL_STRING_PIECE("Close");
     case CacheStorageSchedulerOp::kDelete:
       RETURN_LITERAL_STRING_PIECE("Delete");
-    case CacheStorageSchedulerOp::kGetAllMatched:
-      RETURN_LITERAL_STRING_PIECE("GetAllMatched");
     case CacheStorageSchedulerOp::kHas:
       RETURN_LITERAL_STRING_PIECE("Has");
     case CacheStorageSchedulerOp::kInit:

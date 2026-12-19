@@ -9,7 +9,23 @@ can use the “media” target without having to pull in mojo dependency.
 
 [TOC]
 
-## Media Player
+## Vimbrowser playback
+
+The Linux and macOS builds create one local `RendererImplFactory` per
+player. The main thread supplies a renderer at start or resume. For a
+metadata-only load, it waits until resume. On the media sequence the pipeline
+waits for demuxer metadata and the CDM for encrypted streams before publishing
+and initializing that renderer.
+
+The Mojo boundary is at decoders, encoders, CDMs and the decryptor. Platform
+decoder selection, CDM isolation and per-frame interface authorization still
+apply. There is no media renderer service, secondary service, factory selector
+or remote playback IPC. See `media/media_options.gni` for available services.
+
+## Upstream Media Player reference
+
+The following describes Chromium upstream, including product configurations
+and interfaces that Vimbrowser has removed.
 
 ### Media Components
 

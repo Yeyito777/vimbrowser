@@ -13,7 +13,6 @@
 #include "chrome/browser/accessibility/page_colors_controller_factory.h"
 #include "chrome/browser/autocomplete/aim_eligibility_service_factory.h"
 #include "chrome/browser/background/background_contents_service_factory.h"
-#include "chrome/browser/background_fetch/background_fetch_delegate_factory.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
 #include "chrome/browser/bitmap_fetcher/bitmap_fetcher_service_factory.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
@@ -25,7 +24,6 @@
 #include "chrome/browser/client_hints/client_hints_factory.h"
 #include "chrome/browser/collaboration/collaboration_service_factory.h"
 #include "chrome/browser/collaboration/messaging/messaging_backend_service_factory.h"
-#include "chrome/browser/content_index/content_index_provider_factory.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/contextual_search/contextual_search_service_factory.h"
@@ -144,7 +142,6 @@
 // Per-platform #include blocks, in alphabetical order.
 
 #include "chrome/browser/apps/app_service/app_service_proxy_factory.h"
-#include "chrome/browser/device_api/managed_configuration_api_factory.h"
 #include "chrome/browser/download/offline_item_model_manager_factory.h"
 #include "chrome/browser/new_tab_page/chrome_colors/chrome_colors_factory.h"
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager_factory.h"
@@ -300,7 +297,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   BackgroundContentsServiceFactory::GetInstance();
 #endif
   BackgroundDownloadServiceFactory::GetInstance();
-  BackgroundFetchDelegateFactory::GetInstance();
   BackgroundSyncControllerFactory::GetInstance();
   BitmapFetcherServiceFactory::GetInstance();
 #if defined(TOOLKIT_VIEWS)
@@ -334,7 +330,6 @@ void ChromeBrowserMainExtraPartsProfiles::
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_WIN)
 #endif
-  ContentIndexProviderFactory::GetInstance();
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 #endif
   ContextualSearchServiceFactory::GetInstance();
@@ -381,7 +376,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   LensKeyedServiceFactory::GetInstance();
   LogoServiceFactory::GetInstance();
   LookalikeUrlServiceFactory::GetInstance();
-  ManagedConfigurationAPIFactory::GetInstance();
   MediaDeviceSaltServiceFactory::GetInstance();
   if (MediaEngagementService::IsEnabled()) {
     MediaEngagementServiceFactory::GetInstance();

@@ -27,8 +27,6 @@ constexpr char kUserInteractionHistogramPattern[] =
 const char* GetCapabilityNameForHistogram(const QualifiedName& tag_name) {
   if (tag_name == html_names::kGeolocationTag) {
     return "Geolocation";
-  } else if (tag_name == html_names::kInstallTag) {
-    return "Install";
   } else if (tag_name == html_names::kUsermediaTag) {
     return "UserMedia";
   } else {
@@ -41,8 +39,6 @@ void RecordPermissionElementUseCounter(Document& document,
                                        const QualifiedName& tag_name) {
   if (tag_name == html_names::kGeolocationTag) {
     UseCounter::Count(document, WebFeature::kHTMLGeolocationElement);
-  } else if (tag_name == html_names::kInstallTag) {
-    UseCounter::Count(document, WebFeature::kHTMLInstallElement);
   } else if (tag_name == html_names::kUsermediaTag) {
     UseCounter::Count(document, WebFeature::kHTMLUserMediaElement);
   } else {

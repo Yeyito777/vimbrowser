@@ -2525,10 +2525,6 @@ BASE_FEATURE(kWebviewAccelerateSmallCanvases,
 // WorkerThread termination respects the current thread termination request.
 BASE_FEATURE(kWorkerThreadRespectTermRequest, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Indicates that renderer is running on an Android XR (AR/VR) device.
-// Enables certain features which are not needed on other platforms.
-BASE_FEATURE(kXrDevice, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enable the 'unframed' display override for IWAs. go/unframed-explainer-doc.
 BASE_FEATURE(kUnframedIwa, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -2592,10 +2588,6 @@ bool IsKeepAliveURLLoaderServiceEnabled() {
 bool IsLinkPreviewTriggerTypeEnabled(LinkPreviewTriggerType type) {
   return base::FeatureList::IsEnabled(blink::features::kLinkPreview) &&
          type == blink::features::kLinkPreviewTriggerType.Get();
-}
-
-bool IsXrDevice() {
-  return base::FeatureList::IsEnabled(blink::features::kXrDevice);
 }
 
 // DO NOT ADD NEW FEATURES HERE.

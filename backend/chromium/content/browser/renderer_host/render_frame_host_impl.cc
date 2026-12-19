@@ -99,7 +99,6 @@
 #include "content/browser/generic_sensor/frame_sensor_provider_proxy.h"
 #include "content/browser/geolocation/geolocation_service_impl.h"
 #include "content/browser/guest_page_holder_impl.h"
-#include "content/browser/installedapp/installed_app_provider_impl.h"
 #include "content/browser/loader/file_url_loader_factory.h"
 #include "content/browser/loader/keep_alive_url_loader_service.h"
 #include "content/browser/loader/navigation_early_hints_manager.h"
@@ -118,9 +117,7 @@
 #include "content/browser/preloading/prerender/prerender_final_status.h"
 #include "content/browser/preloading/prerender/prerender_host_registry.h"
 #include "content/browser/preloading/prerender/prerender_metrics.h"
-#include "content/browser/presentation/presentation_service_impl.h"
 #include "content/browser/process_lock.h"
-#include "content/browser/push_messaging/push_messaging_manager.h"
 #include "content/browser/renderer_host/agent_scheduling_group_host.h"
 #include "content/browser/renderer_host/back_forward_cache_disable.h"
 #include "content/browser/renderer_host/back_forward_cache_impl.h"
@@ -224,7 +221,6 @@
 #include "ipc/constants.mojom.h"
 #include "media/base/media_switches.h"
 #include "media/media_buildflags.h"
-#include "media/mojo/mojom/remoting.mojom.h"
 #include "media/mojo/services/media_metrics_provider.h"
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "mojo/public/cpp/bindings/message.h"
@@ -500,34 +496,6 @@ void GrantFileAccess(ChildProcessId child_id,
     }
   }
 }
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-// RemoterFactory that delegates Create() calls to the ContentBrowserClient.
-//
-// Since Create() could be called at any time, perhaps by a stray task being run
-// after a RenderFrameHost has been destroyed, the RemoterFactoryImpl uses the
-// process/routing IDs as a weak reference to the RenderFrameHostImpl.
-class RemoterFactoryImpl final : public media::mojom::RemoterFactory {
- public:
-  RemoterFactoryImpl(int process_id, int routing_id)
-      : process_id_(process_id), routing_id_(routing_id) {}
-
-  RemoterFactoryImpl(const RemoterFactoryImpl&) = delete;
-  RemoterFactoryImpl& operator=(const RemoterFactoryImpl&) = delete;
-
- private:
-  void Create(mojo::PendingRemote<media::mojom::RemotingSource> source,
-              mojo::PendingReceiver<media::mojom::Remoter> receiver) final {
-    if (auto* host = RenderFrameHostImpl::FromID(process_id_, routing_id_)) {
-      GetContentClient()->browser()->CreateMediaRemoter(host, std::move(source),
-                                                        std::move(receiver));
-    }
-  }
-
-  const int process_id_;
-  const int routing_id_;
-};
-#endif  // BUILDFLAG(ENABLE_MEDIA_REMOTING)
 
 RenderFrameHostOrProxy LookupRenderFrameHostOrProxy(int process_id,
                                                     int routing_id) {
@@ -8974,18 +8942,6 @@ void RenderFrameHostImpl::
       BackForwardCacheDisablingFeature::kDummy);
 }
 
-bool RenderFrameHostImpl::HasSeenRecentXrOverlaySetup() {
-  static constexpr base::TimeDelta kMaxInterval = base::Seconds(1);
-  base::TimeDelta delta = base::TimeTicks::Now() - last_xr_overlay_setup_time_;
-  DVLOG(2) << __func__ << ": return " << (delta <= kMaxInterval);
-  return delta <= kMaxInterval;
-}
-
-void RenderFrameHostImpl::SetIsXrOverlaySetup() {
-  DVLOG(2) << __func__;
-  last_xr_overlay_setup_time_ = base::TimeTicks::Now();
-}
-
 // TODO(alexmos): When the allowFullscreen flag is known in the browser
 // process, use it to double-check that fullscreen can be entered here.
 void RenderFrameHostImpl::EnterFullscreen(
@@ -9002,8 +8958,7 @@ void RenderFrameHostImpl::EnterFullscreen(
 
   // Entering fullscreen generally requires a transient user activation signal,
   // or another feature-specific transient allowance.
-  if (delegate_->IsTransientActivationRequiredForHtmlFullscreen() &&
-      !HasSeenRecentXrOverlaySetup()) {
+  if (delegate_->IsTransientActivationRequiredForHtmlFullscreen()) {
     // Reject requests made without transient user activation or a token.
     // TODO(lanwei): Investigate whether we can terminate the renderer when
     // transient user activation and the delegated token are both inactive.
@@ -9015,7 +8970,7 @@ void RenderFrameHostImpl::EnterFullscreen(
     const bool consumed_token = fullscreen_request_token_.ConsumeIfActive();
     if (!consumed_activation && !consumed_token) {
       DLOG(ERROR) << "Cannot enter fullscreen without a transient activation, "
-                  << "orientation change, XR overlay, or delegated capability.";
+                  << "orientation change, or delegated capability.";
       std::move(callback).Run(/*granted=*/false);
       return;
     }
@@ -14493,15 +14448,6 @@ void RenderFrameHostImpl::BindVideoEncoderMetricsProviderReceiver(
                                                         std::move(receiver));
 }
 
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-void RenderFrameHostImpl::BindMediaRemoterFactoryReceiver(
-    mojo::PendingReceiver<media::mojom::RemoterFactory> receiver) {
-  mojo::MakeSelfOwnedReceiver(std::make_unique<RemoterFactoryImpl>(
-                                  GetProcess()->GetDeprecatedID(), routing_id_),
-                              std::move(receiver));
-}
-#endif
-
 void RenderFrameHostImpl::CreateWebSocketConnector(
     mojo::PendingReceiver<blink::mojom::WebSocketConnector> receiver) {
   mojo::MakeSelfOwnedReceiver(
@@ -14527,11 +14473,6 @@ void RenderFrameHostImpl::CreateNotificationService(
       GetGlobalId(),
       RenderProcessHost::NotificationServiceCreatorType::kDocument,
       GetStorageKey(), std::move(receiver));
-}
-
-void RenderFrameHostImpl::CreateInstalledAppProvider(
-    mojo::PendingReceiver<blink::mojom::InstalledAppProvider> receiver) {
-  InstalledAppProviderImpl::Create(*this, std::move(receiver));
 }
 
 void RenderFrameHostImpl::CreateCodeCacheHostWithKeys(
@@ -14580,20 +14521,6 @@ void RenderFrameHostImpl::BindNFCReceiver(
 }
 #endif
 
-
-void RenderFrameHostImpl::GetPresentationService(
-    mojo::PendingReceiver<blink::mojom::PresentationService> receiver) {
-  if (!presentation_service_) {
-    presentation_service_ = PresentationServiceImpl::Create(this);
-  }
-  presentation_service_->Bind(std::move(receiver));
-}
-
-PresentationServiceImpl&
-RenderFrameHostImpl::GetPresentationServiceForTesting() {
-  DCHECK(presentation_service_);
-  return *presentation_service_.get();
-}
 
 void RenderFrameHostImpl::GetSpeechSynthesis(
     mojo::PendingReceiver<blink::mojom::SpeechSynthesis> receiver) {
@@ -14739,18 +14666,6 @@ void RenderFrameHostImpl::GetGeolocationService(
   geolocation_service_->Bind(std::move(receiver));
 }
 
-void RenderFrameHostImpl::GetDeviceInfoService(
-    mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver) {
-  GetContentClient()->browser()->CreateDeviceInfoService(this,
-                                                         std::move(receiver));
-}
-
-void RenderFrameHostImpl::GetManagedConfigurationService(
-    mojo::PendingReceiver<blink::mojom::ManagedConfigurationService> receiver) {
-  GetContentClient()->browser()->CreateManagedConfigurationService(
-      this, std::move(receiver));
-}
-
 void RenderFrameHostImpl::GetFontAccessManager(
     mojo::PendingReceiver<blink::mojom::FontAccessManager> receiver) {
   GetStoragePartition()->GetFontAccessManager()->BindReceiver(
@@ -14790,18 +14705,6 @@ void RenderFrameHostImpl::CreatePermissionService(
     mojo::PendingReceiver<blink::mojom::PermissionService> receiver) {
   PermissionServiceContext::GetOrCreateForCurrentDocument(this)->CreateService(
       std::move(receiver));
-}
-
-void RenderFrameHostImpl::GetPushMessaging(
-    mojo::PendingReceiver<blink::mojom::PushMessaging> receiver) {
-  if (!push_messaging_manager_) {
-    auto* rph = GetProcess();
-    push_messaging_manager_ = std::make_unique<PushMessagingManager>(
-        *rph, routing_id_,
-        base::WrapRefCounted(GetStoragePartition()->GetServiceWorkerContext()));
-  }
-
-  push_messaging_manager_->AddPushMessagingReceiver(std::move(receiver));
 }
 
 bool IsInitialSynchronousAboutBlankCommit(const GURL& url,

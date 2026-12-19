@@ -6,7 +6,6 @@
 
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
-#include "chrome/browser/background_fetch/background_fetch_permission_context.h"
 #include "chrome/browser/background_sync/periodic_background_sync_permission_context.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/display_capture/captured_surface_control_permission_context.h"
@@ -102,9 +101,6 @@ permissions::PermissionManager::PermissionContextMap CreatePermissionContexts(
       std::make_unique<permissions::AutomaticFullscreenPermissionContext>(
           profile);
 
-  // Depends on Chrome-only DownloadRequestLimiter.
-  permission_contexts[ContentSettingsType::BACKGROUND_FETCH] =
-      std::make_unique<BackgroundFetchPermissionContext>(profile);
 
   permission_contexts[ContentSettingsType::DISPLAY_CAPTURE] =
       std::make_unique<DisplayCapturePermissionContext>(profile);

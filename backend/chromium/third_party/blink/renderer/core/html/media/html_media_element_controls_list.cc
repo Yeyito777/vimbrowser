@@ -18,8 +18,7 @@ bool HTMLMediaElementControlsList::ValidateTokenValue(
     ExceptionState&) const {
   return token_value == keywords::kNodownload ||
          token_value == keywords::kNofullscreen ||
-         token_value == keywords::kNoplaybackrate ||
-         token_value == keywords::kNoremoteplayback;
+         token_value == keywords::kNoplaybackrate;
 }
 
 bool HTMLMediaElementControlsList::ShouldHideDownload() const {
@@ -34,13 +33,9 @@ bool HTMLMediaElementControlsList::ShouldHidePlaybackRate() const {
   return contains(keywords::kNoplaybackrate);
 }
 
-bool HTMLMediaElementControlsList::ShouldHideRemotePlayback() const {
-  return contains(keywords::kNoremoteplayback);
-}
-
 bool HTMLMediaElementControlsList::CanShowAllControls() const {
   return ShouldHideDownload() || ShouldHideFullscreen() ||
-         ShouldHidePlaybackRate() || ShouldHideRemotePlayback();
+         ShouldHidePlaybackRate();
 }
 
 }  // namespace blink

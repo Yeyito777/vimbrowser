@@ -10,12 +10,16 @@
 #include "third_party/blink/renderer/core/html/canvas/canvas_context_creation_attributes_core.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
 #include "third_party/blink/renderer/modules/webgl/webgl2_rendering_context.h"
-#include "third_party/blink/renderer/modules/webgl/webgl2_rendering_context_webgpu.h"
 #include "third_party/blink/renderer/modules/webgl/webgl_context_event.h"
 #include "third_party/blink/renderer/modules/webgl/webgl_rendering_context.h"
-#include "third_party/blink/renderer/modules/webgl/webgl_rendering_context_webgpu.h"
 #include "third_party/blink/renderer/platform/graphics/predefined_color_space.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
+#include "ui/gl/buildflags.h"
+
+#if BUILDFLAG(USE_DAWN)
+#include "third_party/blink/renderer/modules/webgl/webgl2_rendering_context_webgpu.h"
+#include "third_party/blink/renderer/modules/webgl/webgl_rendering_context_webgpu.h"
+#endif
 
 namespace blink {
 
@@ -36,38 +40,23 @@ CanvasRenderingContext* WebGLContextFactory::Create(
     ExecutionContext* execution_context,
     CanvasRenderingContextHost* host,
     const CanvasContextCreationAttributesCore& attrs) {
+#if BUILDFLAG(USE_DAWN)
   if (RuntimeEnabledFeatures::WebGLOnWebGPUEnabled()) {
     return CreateInternalWebGPU(execution_context, host, attrs);
-  } else {
-    return CreateInternal(execution_context, host, attrs);
   }
+#endif  // BUILDFLAG(USE_DAWN)
+  return CreateInternal(execution_context, host, attrs);
 }
 
 CanvasRenderingContext* WebGLContextFactory::CreateInternal(
     ExecutionContext* execution_context,
     CanvasRenderingContextHost* host,
     const CanvasContextCreationAttributesCore& attrs) {
-  // Create a copy of attrs so flags can be modified if needed before passing
-  // into the WebGLRenderingContext constructor.
-  CanvasContextCreationAttributesCore attribs = attrs;
-
-  // The xr_compatible attribute needs to be handled before creating the context
-  // because the GPU process may potentially be restarted in order to be XR
-  // compatible. This scenario occurs if the GPU process is not using the GPU
-  // that the VR headset is plugged into. If the GPU process is restarted, the
-  // WebGraphicsContext3DProvider must be created using the new one.
-  if (attribs.xr_compatible &&
-      !WebGLRenderingContextBase::MakeXrCompatibleSync(host)) {
-    // If xr compatibility is requested and we can't be xr compatible, return a
-    // context with the flag set to false.
-    attribs.xr_compatible = false;
-  }
-
   // Create the Context3DProvider
   Platform::WebGLContextInfo context_info;
   std::unique_ptr<WebGraphicsContext3DProvider> context_provider(
       WebGLRenderingContextBase::CreateWebGraphicsContext3DProvider(
-          host, attribs, GetContextType(), &context_info));
+          host, attrs, GetContextType(), &context_info));
   if (!context_provider) {
     // CreateWebGraphicsContext3DProvider already dispatches a
     // webglcontextcreationerror so we don't skip generating one here.
@@ -104,7 +93,7 @@ CanvasRenderingContext* WebGLContextFactory::CreateInternal(
   };
 
   // Report WebDXFeatures and use counters.
-  if (attribs.desynchronized) {
+  if (attrs.desynchronized) {
     UseCounter::Count(execution_context,
                       WebFeature::kHTMLCanvasElementLowLatency_WebGL);
     UseCounter::CountWebDXFeature(
@@ -112,20 +101,21 @@ CanvasRenderingContext* WebGLContextFactory::CreateInternal(
                                       : WebDXFeature::kWebglDesynchronized);
     UseCounter::Count(
         execution_context,
-        attribs.preserve_drawing_buffer
+        attrs.preserve_drawing_buffer
             ? WebFeature::kHTMLCanvasElementLowLatency_WebGL_Preserve
             : WebFeature::kHTMLCanvasElementLowLatency_WebGL_Discard);
   }
 
   if (is_webgl2_) {
     return Initialize(MakeGarbageCollected<WebGL2RenderingContext>(
-        host, std::move(context_provider), context_info, attribs));
+        host, std::move(context_provider), context_info, attrs));
   } else {
     return Initialize(MakeGarbageCollected<WebGLRenderingContext>(
-        host, std::move(context_provider), context_info, attribs));
+        host, std::move(context_provider), context_info, attrs));
   }
 }
 
+#if BUILDFLAG(USE_DAWN)
 CanvasRenderingContext* WebGLContextFactory::CreateInternalWebGPU(
     ExecutionContext* execution_context,
     CanvasRenderingContextHost* host,
@@ -148,6 +138,7 @@ CanvasRenderingContext* WebGLContextFactory::CreateInternalWebGPU(
 
   return context;
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 CanvasRenderingContext::CanvasRenderingAPI
 WebGLContextFactory::GetRenderingAPI() const {

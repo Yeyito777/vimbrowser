@@ -268,11 +268,6 @@
     },
 
     {
-      name: "presentationRequiresUserGesture",
-      initial: true,
-    },
-
-    {
       name: "embeddedMediaExperienceEnabled",
       initial: false,
     },
@@ -953,13 +948,6 @@
       initial: false,
     },
 
-    // Whether the frame is a presentation receiver and should expose
-    // `navigator.presentation.receiver`.
-    {
-      name: "presentationReceiver",
-      initial: false,
-    },
-
     // Whether Blink should show media controls when `controls` attribute is used.
     {
       name: "mediaControlsEnabled",
@@ -1252,11 +1240,6 @@
       invalidate: ["TextAutosizing"],
       type: "gfx::Size",
       include_paths: ["ui/gfx/geometry/size.h"],
-    },
-    {
-      name: "WebXRImmersiveArAllowed",
-      initial: true,
-      type: "bool",
     },
     {
       name: "modalContextMenu",

@@ -581,8 +581,7 @@ WebMediaPlayer::LoadTiming WebMediaPlayerMS::Load(
   }
 
   client_->DidMediaMetadataChange(
-      HasAudio(), HasVideo(), media::AudioCodec::kUnknown,
-      media::VideoCodec::kUnknown, media::MediaContentType::kOneShot,
+      HasAudio(), HasVideo(), media::MediaContentType::kOneShot,
       /* is_encrypted_media */ false);
   delegate_->DidMediaMetadataChange(delegate_id_, HasAudio(), HasVideo(),
                                     media::MediaContentType::kOneShot);
@@ -743,8 +742,7 @@ void WebMediaPlayerMS::ReloadVideo() {
   // audio focus once it starts, and then will not respond to further audio
   // focus changes. See https://crbug.com/596516 for more details.
   client_->DidMediaMetadataChange(
-      HasAudio(), HasVideo(), media::AudioCodec::kUnknown,
-      media::VideoCodec::kUnknown, media::MediaContentType::kOneShot,
+      HasAudio(), HasVideo(), media::MediaContentType::kOneShot,
       /* is_encrypted_media */ false);
   delegate_->DidMediaMetadataChange(delegate_id_, HasAudio(), HasVideo(),
                                     media::MediaContentType::kOneShot);
@@ -805,8 +803,7 @@ void WebMediaPlayerMS::ReloadAudio() {
   // audio focus once it starts, and then will not respond to further audio
   // focus changes. See https://crbug.com/596516 for more details.
   client_->DidMediaMetadataChange(
-      HasAudio(), HasVideo(), media::AudioCodec::kUnknown,
-      media::VideoCodec::kUnknown, media::MediaContentType::kOneShot,
+      HasAudio(), HasVideo(), media::MediaContentType::kOneShot,
       /* is_encrypted_media */ false);
   delegate_->DidMediaMetadataChange(delegate_id_, HasAudio(), HasVideo(),
                                     media::MediaContentType::kOneShot);

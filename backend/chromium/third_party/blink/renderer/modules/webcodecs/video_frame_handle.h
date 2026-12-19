@@ -13,6 +13,7 @@
 #include "third_party/blink/renderer/platform/wtf/functional.h"
 #include "third_party/blink/renderer/platform/wtf/thread_safe_ref_counted.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
+#include "ui/gl/buildflags.h"
 
 // Note: Don't include "media/base/video_frame.h" here without good reason,
 // since it includes a lot of non-blink types which can pollute the namespace.
@@ -67,10 +68,12 @@ class MODULES_EXPORT VideoFrameHandle
   VideoFrameHandle(const VideoFrameHandle&) = delete;
   VideoFrameHandle& operator=(const VideoFrameHandle&) = delete;
 
+#if BUILDFLAG(USE_DAWN)
   // Expire all GPUExternalTextures which are generated from
   // importExternalTexture and using VideoFrame as source. This callback should
   // be called when VideoFrameHandle is destroyed/Invalidate.
   using WebGPUExternalTextureExpireCallback = CrossThreadOnceFunction<void()>;
+#endif  // BUILDFLAG(USE_DAWN)
 
   // Returns a copy of |frame_|, which should be re-used throughout the scope
   // of a function call, instead of calling frame() multiple times. Otherwise
@@ -98,12 +101,14 @@ class MODULES_EXPORT VideoFrameHandle
   // close auditor so warning messages aren't created for unclosed frames.
   scoped_refptr<VideoFrameHandle> CloneForInternalUse();
 
+#if BUILDFLAG(USE_DAWN)
   // GPUExternalTexture generated with VideoFrame source needs to listen to
   // the VideoFrameHandle to expire themselves. Return false if the
   // VideoFrameHandle has been destroyed.
   bool WebGPURegisterExternalTextureExpireCallback(
       WebGPUExternalTextureExpireCallback
           webgpu_external_texture_expire_callback);
+#endif  // BUILDFLAG(USE_DAWN)
 
   base::TimeDelta timestamp() const { return timestamp_; }
   std::optional<base::TimeDelta> duration() const { return duration_; }
@@ -114,9 +119,11 @@ class MODULES_EXPORT VideoFrameHandle
 
   void InvalidateLocked() EXCLUSIVE_LOCKS_REQUIRED(lock_);
 
+#if BUILDFLAG(USE_DAWN)
   // Inform the GPUExternalTexture that VideoFrame is closed and expire the
   // external texture. |mutex_| must be held before calling into this.
   void NotifyExpiredLocked() EXCLUSIVE_LOCKS_REQUIRED(lock_);
+#endif  // BUILDFLAG(USE_DAWN)
 
   void MaybeMonitorOpenFrame() EXCLUSIVE_LOCKS_REQUIRED(lock_);
   void MaybeMonitorCloseFrame() EXCLUSIVE_LOCKS_REQUIRED(lock_);
@@ -129,8 +136,10 @@ class MODULES_EXPORT VideoFrameHandle
   sk_sp<SkImage> sk_image_ GUARDED_BY(lock_);
   scoped_refptr<media::VideoFrame> frame_ GUARDED_BY(lock_);
   scoped_refptr<WebCodecsLogger::VideoFrameCloseAuditor> close_auditor_;
+#if BUILDFLAG(USE_DAWN)
   Vector<WebGPUExternalTextureExpireCallback>
       webgpu_external_texture_expire_callbacks_;
+#endif  // BUILDFLAG(USE_DAWN)
   std::string monitoring_source_id_;
 
   // Timestamp and duration must remain valid after close(). If the timestamp or

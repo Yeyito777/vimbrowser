@@ -286,8 +286,6 @@ source_set("base") {
     "renderer_client.h",
     "renderer_factory.cc",
     "renderer_factory.h",
-    "renderer_factory_selector.cc",
-    "renderer_factory_selector.h",
     "routing_token_callback.h",
     "sample_format.cc",
     "sample_format.h",

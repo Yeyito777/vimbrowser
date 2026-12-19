@@ -50,8 +50,8 @@
 #include "services/network/public/mojom/url_loader_factory.mojom-blink.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
+#include "third_party/blink/public/mojom/fetch/fetch_api_response.mojom-blink.h"
 #include "third_party/blink/public/mojom/notifications/notification.mojom-blink.h"
-#include "third_party/blink/public/mojom/push_messaging/push_messaging.mojom-blink.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_fetch_response_callback.mojom-blink.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_stream_handle.mojom-blink.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
@@ -64,8 +64,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/core/v8/worker_or_worklet_script_controller.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_background_fetch_event_init.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_content_index_event_init.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_notification_event_init.h"
 #include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
@@ -91,20 +89,13 @@
 #include "third_party/blink/renderer/core/workers/worker_clients.h"
 #include "third_party/blink/renderer/core/workers/worker_navigator.h"
 #include "third_party/blink/renderer/core/workers/worker_reporting_proxy.h"
-#include "third_party/blink/renderer/modules/background_fetch/background_fetch_event.h"
-#include "third_party/blink/renderer/modules/background_fetch/background_fetch_registration.h"
-#include "third_party/blink/renderer/modules/background_fetch/background_fetch_update_ui_event.h"
 #include "third_party/blink/renderer/modules/background_sync/periodic_sync_event.h"
 #include "third_party/blink/renderer/modules/background_sync/sync_event.h"
-#include "third_party/blink/renderer/modules/content_index/content_index_event.h"
 #include "third_party/blink/renderer/modules/cookie_store/cookie_change_event.h"
 #include "third_party/blink/renderer/modules/cookie_store/extendable_cookie_change_event.h"
 #include "third_party/blink/renderer/modules/event_target_modules.h"
 #include "third_party/blink/renderer/modules/notifications/notification.h"
 #include "third_party/blink/renderer/modules/notifications/notification_event.h"
-#include "third_party/blink/renderer/modules/push_messaging/push_event.h"
-#include "third_party/blink/renderer/modules/push_messaging/push_message_data.h"
-#include "third_party/blink/renderer/modules/push_messaging/push_subscription_change_event.h"
 #include "third_party/blink/renderer/modules/service_worker/cross_origin_resource_policy_checker.h"
 #include "third_party/blink/renderer/modules/service_worker/extendable_event.h"
 #include "third_party/blink/renderer/modules/service_worker/extendable_message_event.h"
@@ -928,57 +919,6 @@ void ServiceWorkerGlobalScope::DidHandleActivateEvent(
                    status);
 }
 
-void ServiceWorkerGlobalScope::DidHandleBackgroundFetchAbortEvent(
-    int event_id,
-    mojom::ServiceWorkerEventStatus status) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DidHandleBackgroundFetchAbortEvent",
-              perfetto::TerminatingFlow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope),
-              "status", MojoEnumToString(status));
-  RunEventCallback(&background_fetch_abort_event_callbacks_, event_queue_.get(),
-                   event_id, status);
-}
-
-void ServiceWorkerGlobalScope::DidHandleBackgroundFetchClickEvent(
-    int event_id,
-    mojom::ServiceWorkerEventStatus status) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DidHandleBackgroundFetchClickEvent",
-              perfetto::TerminatingFlow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope),
-              "status", MojoEnumToString(status));
-  RunEventCallback(&background_fetch_click_event_callbacks_, event_queue_.get(),
-                   event_id, status);
-}
-
-void ServiceWorkerGlobalScope::DidHandleBackgroundFetchFailEvent(
-    int event_id,
-    mojom::ServiceWorkerEventStatus status) {
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DidHandleBackgroundFetchFailEvent",
-              perfetto::TerminatingFlow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope),
-              "status", MojoEnumToString(status));
-  RunEventCallback(&background_fetch_fail_event_callbacks_, event_queue_.get(),
-                   event_id, status);
-}
-
-void ServiceWorkerGlobalScope::DidHandleBackgroundFetchSuccessEvent(
-    int event_id,
-    mojom::ServiceWorkerEventStatus status) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DidHandleBackgroundFetchSuccessEvent",
-              perfetto::TerminatingFlow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope),
-              "status", MojoEnumToString(status));
-  RunEventCallback(&background_fetched_event_callbacks_, event_queue_.get(),
-                   event_id, status);
-}
-
 void ServiceWorkerGlobalScope::DidHandleExtendableMessageEvent(
     int event_id,
     mojom::ServiceWorkerEventStatus status) {
@@ -1138,38 +1078,6 @@ void ServiceWorkerGlobalScope::DidHandleNotificationCloseEvent(
                    event_id, status);
 }
 
-void ServiceWorkerGlobalScope::DidHandlePushEvent(
-    int event_id,
-    mojom::ServiceWorkerEventStatus status) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker", "ServiceWorkerGlobalScope::DidHandlePushEvent",
-              perfetto::TerminatingFlow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope),
-              "status", MojoEnumToString(status));
-  if (should_record_network_requests_ ==
-      RecordNetworkRequestsDuringPushEvent::kRecord) {
-    RunEventCallback(&push_event_recording_network_requests_callback_,
-                     event_queue_.get(), event_id, status,
-                     std::make_optional(push_event_network_request_urls_));
-  } else {
-    RunEventCallback(&push_event_callbacks_, event_queue_.get(), event_id,
-                     status);
-  }
-}
-
-void ServiceWorkerGlobalScope::DidHandlePushSubscriptionChangeEvent(
-    int event_id,
-    mojom::ServiceWorkerEventStatus status) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DidHandlePushSubscriptionChangeEvent",
-              perfetto::TerminatingFlow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope),
-              "status", MojoEnumToString(status));
-  RunEventCallback(&push_subscription_change_event_callbacks_,
-                   event_queue_.get(), event_id, status);
-}
-
 void ServiceWorkerGlobalScope::DidHandleSyncEvent(
     int event_id,
     mojom::ServiceWorkerEventStatus status) {
@@ -1206,19 +1114,6 @@ void ServiceWorkerGlobalScope::DidHandleCookieChangeEvent(
               "status", MojoEnumToString(status));
   RunEventCallback(&cookie_change_event_callbacks_, event_queue_.get(),
                    event_id, status);
-}
-
-void ServiceWorkerGlobalScope::DidHandleContentDeleteEvent(
-    int event_id,
-    mojom::ServiceWorkerEventStatus status) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DidHandleContentDeleteEvent",
-              perfetto::TerminatingFlow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope),
-              "status", MojoEnumToString(status));
-  RunEventCallback(&content_delete_callbacks_, event_queue_.get(), event_id,
-                   status);
 }
 
 void ServiceWorkerGlobalScope::SetIsInstalling(bool is_installing) {
@@ -1711,170 +1606,6 @@ void ServiceWorkerGlobalScope::StartActivateEvent(int event_id) {
   DispatchExtendableEvent(event, observer);
 }
 
-void ServiceWorkerGlobalScope::DispatchBackgroundFetchAbortEvent(
-    mojom::blink::BackgroundFetchRegistrationPtr registration,
-    DispatchBackgroundFetchAbortEventCallback callback) {
-  DCHECK(IsContextThread());
-  const int event_id = event_queue_->NextEventId();
-  background_fetch_abort_event_callbacks_.Set(event_id, std::move(callback));
-
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartBackgroundFetchAbortEvent,
-               WrapWeakPersistent(this), std::move(registration)),
-      CreateAbortCallback(&background_fetch_abort_event_callbacks_),
-      std::nullopt);
-}
-
-void ServiceWorkerGlobalScope::StartBackgroundFetchAbortEvent(
-    mojom::blink::BackgroundFetchRegistrationPtr registration,
-    int event_id) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DispatchBackgroundFetchAbortEvent",
-              perfetto::Flow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope));
-
-  auto* observer = MakeGarbageCollected<WaitUntilObserver>(
-      this, WaitUntilObserver::kBackgroundFetchAbort, event_id);
-  ScriptState* script_state = ScriptController()->GetScriptState();
-
-  // Do not remove this, |scope| is needed by
-  // BackgroundFetchEvent::Create which eventually calls ToV8.
-  ScriptState::Scope scope(script_state);
-
-  BackgroundFetchEventInit* init = BackgroundFetchEventInit::Create();
-  init->setRegistration(MakeGarbageCollected<BackgroundFetchRegistration>(
-      registration_, std::move(registration)));
-
-  BackgroundFetchEvent* event = BackgroundFetchEvent::Create(
-      event_type_names::kBackgroundfetchabort, init, observer);
-
-  DispatchExtendableEvent(event, observer);
-}
-
-void ServiceWorkerGlobalScope::DispatchBackgroundFetchClickEvent(
-    mojom::blink::BackgroundFetchRegistrationPtr registration,
-    DispatchBackgroundFetchClickEventCallback callback) {
-  DCHECK(IsContextThread());
-  const int event_id = event_queue_->NextEventId();
-  background_fetch_click_event_callbacks_.Set(event_id, std::move(callback));
-
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartBackgroundFetchClickEvent,
-               WrapWeakPersistent(this), std::move(registration)),
-      CreateAbortCallback(&background_fetch_click_event_callbacks_),
-      std::nullopt);
-}
-
-void ServiceWorkerGlobalScope::StartBackgroundFetchClickEvent(
-    mojom::blink::BackgroundFetchRegistrationPtr registration,
-    int event_id) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DispatchBackgroundFetchClickEvent",
-              perfetto::Flow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope));
-
-  auto* observer = MakeGarbageCollected<WaitUntilObserver>(
-      this, WaitUntilObserver::kBackgroundFetchClick, event_id);
-
-  BackgroundFetchEventInit* init = BackgroundFetchEventInit::Create();
-  init->setRegistration(MakeGarbageCollected<BackgroundFetchRegistration>(
-      registration_, std::move(registration)));
-
-  BackgroundFetchEvent* event = BackgroundFetchEvent::Create(
-      event_type_names::kBackgroundfetchclick, init, observer);
-
-  DispatchExtendableEvent(event, observer);
-}
-
-void ServiceWorkerGlobalScope::DispatchBackgroundFetchFailEvent(
-    mojom::blink::BackgroundFetchRegistrationPtr registration,
-    DispatchBackgroundFetchFailEventCallback callback) {
-  DCHECK(IsContextThread());
-  const int event_id = event_queue_->NextEventId();
-  background_fetch_fail_event_callbacks_.Set(event_id, std::move(callback));
-
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartBackgroundFetchFailEvent,
-               WrapWeakPersistent(this), std::move(registration)),
-      CreateAbortCallback(&background_fetch_fail_event_callbacks_),
-      std::nullopt);
-}
-
-void ServiceWorkerGlobalScope::StartBackgroundFetchFailEvent(
-    mojom::blink::BackgroundFetchRegistrationPtr registration,
-    int event_id) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DispatchBackgroundFetchFailEvent",
-              perfetto::Flow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope));
-
-  auto* observer = MakeGarbageCollected<WaitUntilObserver>(
-      this, WaitUntilObserver::kBackgroundFetchFail, event_id);
-
-  ScriptState* script_state = ScriptController()->GetScriptState();
-
-  // Do not remove this, |scope| is needed by
-  // BackgroundFetchSettledEvent::Create which eventually calls ToV8.
-  ScriptState::Scope scope(script_state);
-
-  BackgroundFetchEventInit* init = BackgroundFetchEventInit::Create();
-  init->setRegistration(MakeGarbageCollected<BackgroundFetchRegistration>(
-      registration_, std::move(registration)));
-
-  BackgroundFetchUpdateUIEvent* event = BackgroundFetchUpdateUIEvent::Create(
-      event_type_names::kBackgroundfetchfail, init, observer, registration_);
-
-  DispatchExtendableEvent(event, observer);
-}
-
-void ServiceWorkerGlobalScope::DispatchBackgroundFetchSuccessEvent(
-    mojom::blink::BackgroundFetchRegistrationPtr registration,
-    DispatchBackgroundFetchSuccessEventCallback callback) {
-  DCHECK(IsContextThread());
-  const int event_id = event_queue_->NextEventId();
-  background_fetched_event_callbacks_.Set(event_id, std::move(callback));
-
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartBackgroundFetchSuccessEvent,
-               WrapWeakPersistent(this), std::move(registration)),
-      CreateAbortCallback(&background_fetched_event_callbacks_), std::nullopt);
-}
-
-void ServiceWorkerGlobalScope::StartBackgroundFetchSuccessEvent(
-    mojom::blink::BackgroundFetchRegistrationPtr registration,
-    int event_id) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DispatchBackgroundFetchSuccessEvent",
-              perfetto::Flow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope));
-
-  auto* observer = MakeGarbageCollected<WaitUntilObserver>(
-      this, WaitUntilObserver::kBackgroundFetchSuccess, event_id);
-
-  ScriptState* script_state = ScriptController()->GetScriptState();
-
-  // Do not remove this, |scope| is needed by
-  // BackgroundFetchSettledEvent::Create which eventually calls ToV8.
-  ScriptState::Scope scope(script_state);
-
-  BackgroundFetchEventInit* init = BackgroundFetchEventInit::Create();
-  init->setRegistration(MakeGarbageCollected<BackgroundFetchRegistration>(
-      registration_, std::move(registration)));
-
-  BackgroundFetchUpdateUIEvent* event = BackgroundFetchUpdateUIEvent::Create(
-      event_type_names::kBackgroundfetchsuccess, init, observer, registration_);
-
-  DispatchExtendableEvent(event, observer);
-}
-
 void ServiceWorkerGlobalScope::DispatchExtendableMessageEvent(
     mojom::blink::ExtendableMessageEventPtr event,
     DispatchExtendableMessageEventCallback callback) {
@@ -2009,100 +1740,6 @@ void ServiceWorkerGlobalScope::StartNotificationCloseEvent(
   DispatchExtendableEvent(event, observer);
 }
 
-void ServiceWorkerGlobalScope::DispatchPushEvent(
-    const String& payload,
-    DispatchPushEventCallback callback) {
-  DCHECK(IsContextThread());
-  const int event_id = event_queue_->NextEventId();
-  push_event_callbacks_.Set(event_id, std::move(callback));
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartPushEvent,
-               WrapWeakPersistent(this), std::move(payload)),
-      CreateAbortCallback(&push_event_callbacks_),
-      base::Seconds(mojom::blink::kPushEventTimeoutSeconds));
-}
-
-void ServiceWorkerGlobalScope::DispatchPushEventRecordingNetworkRequests(
-    const String& payload,
-    DispatchPushEventRecordingNetworkRequestsCallback callback) {
-  DCHECK(IsContextThread());
-  should_record_network_requests_ =
-      RecordNetworkRequestsDuringPushEvent::kRecord;
-  const int event_id = event_queue_->NextEventId();
-  push_event_recording_network_requests_callback_.Set(event_id,
-                                                      std::move(callback));
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartPushEvent,
-               WrapWeakPersistent(this), std::move(payload)),
-      CreateAbortCallback(&push_event_recording_network_requests_callback_,
-                          std::nullopt),
-      base::Seconds(mojom::blink::kPushEventTimeoutSeconds));
-}
-
-void ServiceWorkerGlobalScope::MaybeRecordNetworkRequestUrlForPushEvents(
-    const KURL& url) {
-  if (should_record_network_requests_ ==
-      RecordNetworkRequestsDuringPushEvent::kRecord) {
-    push_event_network_request_urls_.push_back(url);
-  }
-}
-
-void ServiceWorkerGlobalScope::StartPushEvent(String payload, int event_id) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker", "ServiceWorkerGlobalScope::DispatchPushEvent",
-              perfetto::Flow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope));
-
-  auto* observer = MakeGarbageCollected<WaitUntilObserver>(
-      this, WaitUntilObserver::kPush, event_id);
-  Event* event = PushEvent::Create(event_type_names::kPush,
-                                   PushMessageData::Create(payload), observer);
-  DispatchExtendableEvent(event, observer);
-}
-
-void ServiceWorkerGlobalScope::DispatchPushSubscriptionChangeEvent(
-    mojom::blink::PushSubscriptionPtr old_subscription,
-    mojom::blink::PushSubscriptionPtr new_subscription,
-    DispatchPushSubscriptionChangeEventCallback callback) {
-  DCHECK(IsContextThread());
-  const int event_id = event_queue_->NextEventId();
-  push_subscription_change_event_callbacks_.Set(event_id, std::move(callback));
-
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartPushSubscriptionChangeEvent,
-               WrapWeakPersistent(this), std::move(old_subscription),
-               std::move(new_subscription)),
-      CreateAbortCallback(&push_subscription_change_event_callbacks_),
-      base::Seconds(mojom::blink::kPushEventTimeoutSeconds));
-}
-
-void ServiceWorkerGlobalScope::StartPushSubscriptionChangeEvent(
-    mojom::blink::PushSubscriptionPtr old_subscription,
-    mojom::blink::PushSubscriptionPtr new_subscription,
-    int event_id) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DispatchPushSubscriptionChangeEvent",
-              perfetto::Flow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope));
-
-  auto* observer = MakeGarbageCollected<WaitUntilObserver>(
-      this, WaitUntilObserver::kPushSubscriptionChange, event_id);
-  Event* event = PushSubscriptionChangeEvent::Create(
-      event_type_names::kPushsubscriptionchange,
-      (new_subscription)
-          ? PushSubscription::Create(std::move(new_subscription), registration_)
-          : nullptr /* new_subscription*/,
-      (old_subscription)
-          ? PushSubscription::Create(std::move(old_subscription), registration_)
-          : nullptr /* old_subscription*/,
-      observer);
-  DispatchExtendableEvent(event, observer);
-}
-
 void ServiceWorkerGlobalScope::DispatchSyncEvent(
     const String& tag,
     bool last_chance,
@@ -2225,39 +1862,6 @@ void ServiceWorkerGlobalScope::StartCookieChangeEvent(
   //               (changed.empty() && deleted.empty()).
 
   // TODO(pwnall): Investigate dispatching this on cookieStore.
-  DispatchExtendableEvent(event, observer);
-}
-
-void ServiceWorkerGlobalScope::DispatchContentDeleteEvent(
-    const String& id,
-    DispatchContentDeleteEventCallback callback) {
-  const int event_id = event_queue_->NextEventId();
-  content_delete_callbacks_.Set(event_id, std::move(callback));
-
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartContentDeleteEvent,
-               WrapWeakPersistent(this), id),
-      CreateAbortCallback(&content_delete_callbacks_), std::nullopt);
-}
-
-void ServiceWorkerGlobalScope::StartContentDeleteEvent(String id,
-                                                       int event_id) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DispatchContentDeleteEvent",
-              perfetto::Flow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope));
-
-  auto* observer = MakeGarbageCollected<WaitUntilObserver>(
-      this, WaitUntilObserver::kContentDelete, event_id);
-
-  auto* init = ContentIndexEventInit::Create();
-  init->setId(id);
-
-  auto* event = MakeGarbageCollected<ContentIndexEvent>(
-      event_type_names::kContentdelete, init, observer);
-
   DispatchExtendableEvent(event, observer);
 }
 

@@ -749,12 +749,6 @@
       name: "BackgroundClipTextDecoration",
       status: "stable",
     },
-    {
-      name: "BackgroundFetch",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
     // A developer opt-out for background page freezing.
     {
       name: "BackgroundPageFreezeOptOut",
@@ -1248,10 +1242,6 @@
       name: "ContainerTiming",
       origin_trial_feature_name: "ContainerTiming",
       status: "experimental",
-    },
-    {
-      name: "ContentIndex",
-      status:  {"Android": "stable", "default": "experimental"},
     },
     {
       name: "ContextMenu",
@@ -1962,13 +1952,6 @@
     {
       name: "DesktopPWAsAdditionalWindowingControls",
       status: "test",
-    },
-    {
-      name: "DeviceAttributes",
-      status: {
-        "ChromeOS": "stable",
-        "default": "experimental",
-      },
     },
     {
       name: "DeviceBoundSessionCredentials",
@@ -3220,12 +3203,6 @@
       status: "stable",
     },
     {
-      name: "InstalledApp",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
       // https://chromestatus.com/feature/5152834368700416
       name: "InstallElement",
       status: {"Android": "", "default": "test"},
@@ -3426,12 +3403,6 @@
       // network::features::kLocalNetworkAccessChecksWebRTC.
     },
     {
-      name: "LockedMode",
-      status: "test",
-      // Enabled by features::kLockedMode.
-      public: true,
-    },
-    {
       // When the start-of-line position cannot be determined (e.g., because
       // the caret is in an empty inline element with no layout information),
       // fall back to the start of the enclosing block rather than the start
@@ -3501,10 +3472,6 @@
       // settings in System Settings > Privacy & Security > Clipboard.
       name: "MacSystemClipboardPermissionCheck",
       status: {"Mac": "stable", "default": ""},
-    },
-    {
-      name: "ManagedConfiguration",
-      status: "stable",
     },
     {
       name: "ManualText",
@@ -4284,12 +4251,6 @@
       status: "experimental",
     },
     {
-      name: "Presentation",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
       // When enabled, preserves dropEffect in drag event set during dragover
       // events. See https://crbug.com/434151262
       name: "PreserveDropEffect",
@@ -4412,25 +4373,6 @@
       status: "experimental",
     },
     {
-      name: "PushMessageDataBytes",
-      depends_on: ["PushMessaging"],
-      status: "stable",
-      base_feature: "none",
-    },
-    {
-      // vimbrowser: no push service (it needs GCM and Google API keys), so the
-      // Push API is absent.
-      name: "PushMessaging",
-      public: true,
-      base_feature: "none",
-    },
-    {
-      name: "PushMessagingSubscriptionChange",
-      public: true,
-      status: "experimental",
-      base_feature: "none",
-    },
-    {
       // ChromeStatus: https://chromestatus.com/feature/6194847180128256
       name: "QuotaExceededErrorUpdate",
       status: "stable",
@@ -4500,22 +4442,6 @@
     {
       name: "RelOpenerBcgDependencyHint",
       status: "experimental",
-    },
-    {
-      name: "RemotePlayback",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
-      name: "RemotePlaybackBackend",
-      settable_from_internals: true,
-      status: {
-        "Android": "stable",
-        "Win": "stable",
-        "Mac": "stable",
-        "Linux": "stable",
-        "default": "experimental"},
     },
     {
       // This feature acts as a kill switch for ISO-2022-JP auto-detection.
@@ -6045,12 +5971,6 @@
       copied_from_base_feature_if: "overridden",
     },
     {
-      // This needs to be kept as a runtime flag
-      // in order to disable the API in WebView.
-      name: "WebAppLaunchQueue",
-      status: "stable",
-    },
-    {
       name: "WebAppScopeExtensions",
       origin_trial_feature_name: "WebAppScopeExtensions",
       origin_trial_os: ["win", "mac", "linux", "chromeos"],
@@ -6448,91 +6368,6 @@
     {
       name: "WebVTTRegions",
       status: "experimental",
-    },
-    {
-      name: "WebXR",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
-      name: "WebXREnabledFeatures",
-      depends_on: ["WebXR"],
-      status: "stable",
-    },
-    {
-      name: "WebXRFrameRate",
-      depends_on: ["WebXR"],
-      public: true,
-      status: "experimental",
-      base_feature: "none",
-    },
-    {
-      name: "WebXRFrontFacing",
-      depends_on: ["WebXR"],
-      public: true,
-      status: "experimental",
-      base_feature: "none",
-    },
-    {
-      name: "WebXRGPUBinding",
-      depends_on: ["WebXR"],
-      public: true,
-      status: "experimental",
-      base_feature: "none",
-    },
-    {
-      name: "WebXRHitTestEntityTypes",
-      depends_on: ["WebXR"],
-      status: "experimental",
-    },
-    {
-      name: "WebXRImageTracking",
-      depends_on: ["WebXR"],
-      origin_trial_feature_name: "WebXRImageTracking",
-      public: true,
-      status: "experimental",
-      base_feature: "none",
-    },
-    {
-      name: "WebXRLayers",
-      depends_on: ["WebXR"],
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
-      name: "WebXRLayersCommon",
-      implied_by: ["WebXRLayers", "WebXRGPUBinding"],
-      public: true,
-      status: "experimental",
-      base_feature: "none",
-    },
-    {
-      name: "WebXRPlaneDetection",
-      depends_on: ["WebXR"],
-      origin_trial_feature_name: "WebXRPlaneDetection",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
-      name: "WebXRPoseMotionData",
-      depends_on: ["WebXR"],
-      public: true,
-      status: "experimental",
-      base_feature: "none",
-    },
-    {
-      name: "WebXRSpecParity",
-      depends_on: ["WebXR"],
-      public: true,
-      status: "experimental",
-    },
-    {
-      name: "WebXRVisibilityMask",
-      depends_on: ["WebXR"],
-      status: "stable",
     },
     {
       name: "WidthAndHeightAsPresentationAttributesOnNestedSvg",

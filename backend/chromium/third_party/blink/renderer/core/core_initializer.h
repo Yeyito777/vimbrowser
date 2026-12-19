@@ -60,9 +60,7 @@ class LocalFrame;
 class MediaControls;
 class Page;
 class PictureInPictureController;
-class RemotePlaybackClient;
 class ServiceWorkerGlobalScope;
-class Settings;
 class ShadowRoot;
 class WebLocalFrameClient;
 class WebMediaPlayer;
@@ -114,17 +112,13 @@ class CORE_EXPORT CoreInitializer {
   virtual void InitWorkerInspectorAgentSession(DevToolsSession*,
                                                WorkerGlobalScope*) const = 0;
 
-  virtual void OnClearWindowObjectInMainWorld(Document&,
-                                              const Settings&) const = 0;
+  virtual void OnClearWindowObjectInMainWorld(Document&) const = 0;
 
   virtual std::unique_ptr<WebMediaPlayer> CreateWebMediaPlayer(
       WebLocalFrameClient*,
       HTMLMediaElement&,
       const WebMediaPlayerSource&,
       WebMediaPlayerClient*) const = 0;
-
-  virtual RemotePlaybackClient* CreateRemotePlaybackClient(
-      HTMLMediaElement&) const = 0;
 
   virtual void ProvideModulesToPage(Page&,
                                     const SessionStorageNamespaceId&) const = 0;

@@ -288,6 +288,7 @@ Platform::CreateSharedOffscreenGraphicsContext3DProvider() {
   return nullptr;
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<WebGraphicsContext3DProvider>
 Platform::CreateWebGPUGraphicsContext3DProvider(
     const WebURL& document_url,
@@ -300,6 +301,7 @@ void Platform::CreateWebGPUGraphicsContext3DProviderAsync(
     WebGPUReplyThread reply_thread,
     base::OnceCallback<
         void(std::unique_ptr<blink::WebGraphicsContext3DProvider>)> callback) {}
+#endif  // BUILDFLAG(USE_DAWN)
 
 scoped_refptr<viz::RasterContextProvider>
 Platform::SharedMainThreadContextProvider() {

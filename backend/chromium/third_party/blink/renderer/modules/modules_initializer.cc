@@ -26,7 +26,6 @@
 #include "third_party/blink/renderer/core/event_type_names.h"
 #include "third_party/blink/renderer/core/exported/web_shared_worker_impl.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
@@ -39,7 +38,6 @@
 #include "third_party/blink/renderer/core/scheduler/task_attribution_tracker_impl.h"
 #include "third_party/blink/renderer/modules/accessibility/ax_object_cache_impl.h"
 #include "third_party/blink/renderer/modules/accessibility/inspector_accessibility_agent.h"
-#include "third_party/blink/renderer/modules/app_banner/app_banner_controller.h"
 #include "third_party/blink/renderer/modules/audio_output_devices/html_media_element_audio_output_device.h"
 #include "third_party/blink/renderer/modules/cache_storage/inspector_cache_storage_agent.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d.h"
@@ -70,17 +68,11 @@
 #include "third_party/blink/renderer/modules/image_downloader/image_downloader_impl.h"
 #include "third_party/blink/renderer/modules/indexed_db_names.h"
 #include "third_party/blink/renderer/modules/indexeddb/inspector_indexed_db_agent.h"
-#include "third_party/blink/renderer/modules/installation/installation_service_impl.h"
-#include "third_party/blink/renderer/modules/launch/web_launch_service_impl.h"
 #include "third_party/blink/renderer/modules/manifest/manifest_manager.h"
 #include "third_party/blink/renderer/modules/media/audio/audio_renderer_sink_cache.h"
 #include "third_party/blink/renderer/modules/media_controls/media_controls_impl.h"
 #include "third_party/blink/renderer/modules/mediasource/media_source_registry_impl.h"
 #include "third_party/blink/renderer/modules/peerconnection/peer_connection_tracker.h"
-#include "third_party/blink/renderer/modules/presentation/presentation.h"
-#include "third_party/blink/renderer/modules/push_messaging/push_messaging_client.h"
-#include "third_party/blink/renderer/modules/remoteplayback/html_media_element_remote_playback.h"
-#include "third_party/blink/renderer/modules/remoteplayback/remote_playback.h"
 #include "third_party/blink/renderer/modules/screen_details/screen_details.h"
 #include "third_party/blink/renderer/modules/screen_details/window_screen_details.h"
 #include "third_party/blink/renderer/modules/screen_orientation/screen_orientation_controller.h"
@@ -94,7 +86,6 @@
 #include "third_party/blink/renderer/modules/webaudio/inspector_web_audio_agent.h"
 #include "third_party/blink/renderer/modules/webgl/webgl_context_factory.h"
 #include "third_party/blink/renderer/modules/webgl/webgl_rendering_context.h"
-#include "third_party/blink/renderer/modules/webgpu/gpu_canvas_context.h"
 #include "third_party/blink/renderer/modules/worklet/animation_and_paint_worklet_thread.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
@@ -107,6 +98,7 @@
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 #include "third_party/webrtc_overrides/init_webrtc.h"
 #include "ui/accessibility/accessibility_features.h"
+#include "ui/gl/buildflags.h"
 
 #if BUILDFLAG(IS_ANDROID)
 #include "third_party/blink/public/platform/modules/video_capture/web_video_capture_impl_manager.h"
@@ -114,6 +106,10 @@
 #include "third_party/blink/public/web/modules/mediastream/web_media_stream_device_observer.h"
 #include "third_party/blink/renderer/core/page/page_visibility_observer.h"
 #include "third_party/blink/renderer/modules/remote_objects/remote_object_gateway_impl.h"
+#endif
+
+#if BUILDFLAG(USE_DAWN)
+#include "third_party/blink/renderer/modules/webgpu/gpu_canvas_context.h"
 #endif
 
 namespace blink {
@@ -199,8 +195,10 @@ void ModulesInitializer::Initialize() {
       WebGLContextFactory::MakeWebGL2());
   HTMLCanvasElement::RegisterRenderingContextFactory(
       std::make_unique<ImageBitmapRenderingContext::Factory>());
+#if BUILDFLAG(USE_DAWN)
   HTMLCanvasElement::RegisterRenderingContextFactory(
       std::make_unique<GPUCanvasContext::Factory>());
+#endif  // BUILDFLAG(USE_DAWN)
 
   // OffscreenCanvas context types must be registered with the OffscreenCanvas.
   OffscreenCanvas::RegisterRenderingContextFactory(
@@ -211,8 +209,10 @@ void ModulesInitializer::Initialize() {
       WebGLContextFactory::MakeWebGL2());
   OffscreenCanvas::RegisterRenderingContextFactory(
       std::make_unique<ImageBitmapRenderingContext::Factory>());
+#if BUILDFLAG(USE_DAWN)
   OffscreenCanvas::RegisterRenderingContextFactory(
       std::make_unique<GPUCanvasContext::Factory>());
+#endif  // BUILDFLAG(USE_DAWN)
 
   V8PerIsolateData::SetTaskAttributionTrackerFactory(
       &scheduler::TaskAttributionTrackerImpl::Create);
@@ -229,16 +229,6 @@ void ModulesInitializer::InitLocalFrame(LocalFrame& frame) const {
     frame.GetInterfaceRegistry()->AddInterface(BindRepeating(
         &AIPageContentAgent::BindReceiver, WrapWeakPersistent(&frame)));
   }
-  frame.GetInterfaceRegistry()->AddAssociatedInterface(BindRepeating(
-      &WebLaunchServiceImpl::BindReceiver, WrapWeakPersistent(&frame)));
-
-  frame.GetInterfaceRegistry()->AddInterface(BindRepeating(
-      &InstallationServiceImpl::BindReceiver, WrapWeakPersistent(&frame)));
-  // TODO(dominickn): This interface should be document-scoped rather than
-  // frame-scoped, as the resulting banner event is dispatched to
-  // frame()->document().
-  frame.GetInterfaceRegistry()->AddInterface(BindRepeating(
-      &AppBannerController::BindReceiver, WrapWeakPersistent(&frame)));
   frame.GetInterfaceRegistry()->AddInterface(BindRepeating(
       &TextSuggestionBackendImpl::Bind, WrapWeakPersistent(&frame)));
 #if BUILDFLAG(IS_ANDROID)
@@ -311,9 +301,7 @@ void ModulesInitializer::InitWorkerInspectorAgentSession(
       /*inspected_frames=*/nullptr, worker_global_scope, session->V8Session());
 }
 
-void ModulesInitializer::OnClearWindowObjectInMainWorld(
-    Document& document,
-    const Settings& settings) const {
+void ModulesInitializer::OnClearWindowObjectInMainWorld(Document& document) const {
   LocalDOMWindow& window = *document.domWindow();
   DeviceMotionController::From(window);
   DeviceOrientationController::From(window);
@@ -326,13 +314,6 @@ void ModulesInitializer::OnClearWindowObjectInMainWorld(
     NavigatorServiceWorker::From(window);
 
   DOMWindowStorageController::From(window);
-  if (RuntimeEnabledFeatures::PresentationEnabled() &&
-      settings.GetPresentationReceiver()) {
-    // We eagerly create Presentation and associated PresentationReceiver so
-    // that the frame creating the presentation can offer a connection to the
-    // presentation receiver.
-    Presentation::presentation(*window.navigator());
-  }
   ManifestManager::From(window);
 
 #if BUILDFLAG(IS_ANDROID)
@@ -363,11 +344,6 @@ std::unique_ptr<WebMediaPlayer> ModulesInitializer::CreateWebMediaPlayer(
       base::ThreadPool::CreateTaskRunner(base::TaskTraits{
           base::InheritThreadType(),
           base::MaxThreadType(base::ThreadType::kPresentation)}));
-}
-
-RemotePlaybackClient* ModulesInitializer::CreateRemotePlaybackClient(
-    HTMLMediaElement& html_media_element) const {
-  return &RemotePlayback::From(html_media_element);
 }
 
 void ModulesInitializer::ProvideModulesToPage(

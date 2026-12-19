@@ -152,8 +152,6 @@ class WebMediaPlayer {
     // The player has been backgrounded for too long and will be paused to save
     // resources.
     kSuspendedPlayerIdleTimeout,
-    // The remote cast device has requested to pause the media.
-    kRemotePlayStateChange,
     kEndOfPlayback,
     // HTMLMediaElement::pause() was called.
     kPauseCalled,
@@ -235,11 +233,6 @@ class WebMediaPlayer {
   // time, playback rate, and duration. During uninterrupted playback, the
   // calls are still made periodically.
   virtual void OnTimeUpdate() {}
-
-  virtual void RequestRemotePlaybackDisabled(bool disabled) {}
-  virtual void RequestMediaRemoting() {}
-  virtual void FlingingStarted() {}
-  virtual void FlingingStopped() {}
 
   virtual void SetPreload(Preload) {}
   virtual WebTimeRanges Buffered() const = 0;

@@ -349,7 +349,6 @@ source_set("web_applications") {
     "//components/webapps/common:mojo_bindings",
     "//components/webapps/isolated_web_apps",
     "//components/webapps/services/web_app_origin_association:lib",
-    "//content/browser/background_fetch:background_fetch_proto",
     "//content/public/browser",
     "//mojo/core/embedder",
     "//mojo/core/embedder:features",

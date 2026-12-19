@@ -611,7 +611,6 @@ class CONTENT_EXPORT WebContentsImpl
   const std::vector<blink::mojom::FaviconURLPtr>& GetFaviconURLs() override;
   void Resize(const gfx::Rect& new_bounds) override;
   gfx::Size GetSize() override;
-  void UpdateWindowControlsOverlay(const gfx::Rect& bounding_rect) override;
   bool HasRecentInteraction() override;
   base::TimeTicks GetLastInteractionTimeTicks() override;
   // TODO(crbug.com/452693512): Remove this 'using' declaration when the
@@ -1149,7 +1148,6 @@ class CONTENT_EXPORT WebContentsImpl
       RenderWidgetHostImpl* render_widget_host) override;
   bool IsShowingContextMenuOnPage() const override;
   void DidChangeScreenOrientation() override;
-  gfx::Rect GetWindowsControlsOverlayRect() const override;
   VisibleTimeRequestTrigger& GetVisibleTimeRequestTrigger() final;
   gfx::mojom::DelegatedInkPointRenderer* GetDelegatedInkRenderer(
       ui::Compositor* compositor) override;
@@ -2540,12 +2538,6 @@ class CONTENT_EXPORT WebContentsImpl
   // DidStartNavigation/DidFinishNavigation and only set for an initial
   // navigation triggered by the browser going to about:blank.
   bool should_focus_location_bar_by_default_ = false;
-
-  // Stores the rect of the Windows Control Overlay, which contains system UX
-  // affordances (e.g. close), for installed desktop Progress Web Apps (PWAs),
-  // if the app specifies the 'window-controls-overlay' DisplayMode in its
-  // manifest. This is in frame space coordinates.
-  gfx::Rect window_controls_overlay_rect_;
 
   // Observe native theme for changes to dark mode, forced_colors, preferred
   // color scheme, and preferred contrast. Used to notify the renderer of

@@ -72,8 +72,6 @@
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
 #include "chrome/browser/data_saver/data_saver.h"
 #include "chrome/browser/defaults.h"
-#include "chrome/browser/device_api/device_service_impl.h"
-#include "chrome/browser/device_api/managed_configuration_service.h"
 #include "chrome/browser/devtools/features.h"
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
 #include "chrome/browser/download/download_prefs.h"
@@ -4461,21 +4459,6 @@ bool ChromeContentBrowserClient::ShouldForceDownloadResource(
 
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
   return false;
-}
-
-void ChromeContentBrowserClient::CreateDeviceInfoService(
-    content::RenderFrameHost* render_frame_host,
-    mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver) {
-  DCHECK(render_frame_host);
-  DeviceServiceImpl::Create(render_frame_host, std::move(receiver));
-}
-
-void ChromeContentBrowserClient::CreateManagedConfigurationService(
-    content::RenderFrameHost* render_frame_host,
-    mojo::PendingReceiver<blink::mojom::ManagedConfigurationService> receiver) {
-  DCHECK(render_frame_host);
-  ManagedConfigurationServiceImpl::Create(render_frame_host,
-                                          std::move(receiver));
 }
 
 std::unique_ptr<net::ClientCertStore>

@@ -45,7 +45,6 @@
 #include "third_party/blink/renderer/core/html/html_geolocation_element.h"
 #include "third_party/blink/renderer/core/html/html_html_element.h"
 #include "third_party/blink/renderer/core/html/html_image_element.h"
-#include "third_party/blink/renderer/core/html/html_install_element.h"
 #include "third_party/blink/renderer/core/html/html_user_media_element.h"
 #include "third_party/blink/renderer/core/html/media/html_audio_element.h"
 #include "third_party/blink/renderer/core/html/media/html_video_element.h"
@@ -366,10 +365,7 @@ bool CSSDefaultStyleSheets::EnsureDefaultStyleSheetsForElement(
            IsA<HTMLUserMediaElement>(element)) ||
           (RuntimeEnabledFeatures::GeolocationElementEnabled(
                element.GetExecutionContext()) &&
-           IsA<HTMLGeolocationElement>(element)) ||
-          (RuntimeEnabledFeatures::InstallElementEnabled(
-               element.GetExecutionContext()) &&
-           IsA<HTMLInstallElement>(element)));
+           IsA<HTMLGeolocationElement>(element)));
     permission_element_style_sheet_ = ParseUASheet(
         UncompressResourceAsASCIIString(IDR_UASTYLE_CAPABILITY_ELEMENT_CSS));
     AddRulesToDefaultStyleSheets(permission_element_style_sheet_,

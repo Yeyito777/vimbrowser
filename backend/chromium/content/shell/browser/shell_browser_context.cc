@@ -119,10 +119,6 @@ ShellBrowserContext::GetPlatformNotificationService() {
   return nullptr;
 }
 
-PushMessagingService* ShellBrowserContext::GetPushMessagingService() {
-  return nullptr;
-}
-
 StorageNotificationService*
 ShellBrowserContext::GetStorageNotificationService() {
   return nullptr;
@@ -142,10 +138,6 @@ ShellBrowserContext::GetPermissionControllerDelegate() {
 ClientHintsControllerDelegate*
 ShellBrowserContext::GetClientHintsControllerDelegate() {
   return client_hints_controller_delegate_;
-}
-
-BackgroundFetchDelegate* ShellBrowserContext::GetBackgroundFetchDelegate() {
-  return nullptr;
 }
 
 BackgroundSyncController* ShellBrowserContext::GetBackgroundSyncController() {

@@ -244,10 +244,6 @@ class CONTENT_EXPORT RenderWidgetHostDelegate {
   // desktopOSs and false for mobileOSs.
   virtual bool GetResizable();
 
-  // Returns the Window Control Overlay rectangle. Only applies to an
-  // outermost main frame's widget. Other widgets always returns an empty rect.
-  virtual gfx::Rect GetWindowsControlsOverlayRect() const;
-
   // Notification that the widget has lost the pointer lock.
   virtual void LostPointerLock(RenderWidgetHostImpl* render_widget_host) {}
 

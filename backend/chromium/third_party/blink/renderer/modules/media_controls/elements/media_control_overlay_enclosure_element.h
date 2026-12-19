@@ -8,16 +8,12 @@
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_div_element.h"
 
 namespace blink {
-
-class Event;
 class MediaControlsImpl;
 
 class MediaControlOverlayEnclosureElement final
     : public MediaControlDivElement {
  public:
   explicit MediaControlOverlayEnclosureElement(MediaControlsImpl&);
-
-  void DefaultEventHandler(Event&) override;
 };
 
 }  // namespace blink

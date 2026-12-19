@@ -25,8 +25,6 @@
 
 #include "third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.h"
 
-#include "device/vr/public/mojom/vr_service.mojom-blink.h"
-
 #include <memory>
 #include <utility>
 
@@ -43,8 +41,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "device/vr/buildflags/buildflags.h"
-#include "device/vr/public/mojom/vr_service.mojom-blink-forward.h"
 #include "gpu/GLES2/gl2extchromium.h"
 #include "gpu/command_buffer/client/gles2_interface.h"
 #include "gpu/command_buffer/client/shared_image_interface.h"
@@ -875,115 +871,6 @@ scoped_refptr<StaticBitmapImage> WebGLRenderingContextBase::GetImage() {
   }
 }
 
-ScriptPromise<IDLUndefined> WebGLRenderingContextBase::makeXRCompatible(
-    ScriptState* script_state,
-    ExceptionState& exception_state) {
-  if (isContextLost()) {
-    exception_state.ThrowDOMException(DOMExceptionCode::kInvalidStateError,
-                                      "Context lost.");
-    return EmptyPromise();
-  }
-
-  // Return a resolved promise if we're already xr compatible. Once we're
-  // compatible, we should always be compatible unless a context lost occurs.
-  // DispatchContextLostEvent() resets this flag to false.
-  if (xr_compatible_)
-    return ToResolvedUndefinedPromise(script_state);
-
-  // If there's a request currently in progress, return the same promise.
-  if (make_xr_compatible_resolver_)
-    return make_xr_compatible_resolver_->Promise();
-
-  make_xr_compatible_resolver_ =
-      MakeGarbageCollected<ScriptPromiseResolver<IDLUndefined>>(
-          script_state, exception_state.GetContext());
-  auto promise = make_xr_compatible_resolver_->Promise();
-
-  MakeXrCompatibleAsync();
-
-  return promise;
-}
-
-bool WebGLRenderingContextBase::IsXRCompatible() const {
-  return xr_compatible_;
-}
-
-bool WebGLRenderingContextBase::IsXrCompatibleFromResult(
-    device::mojom::blink::XrCompatibleResult result) {
-  return result ==
-             device::mojom::blink::XrCompatibleResult::kAlreadyCompatible ||
-         result ==
-             device::mojom::blink::XrCompatibleResult::kCompatibleAfterRestart;
-}
-
-bool WebGLRenderingContextBase::DidGpuRestart(
-    device::mojom::blink::XrCompatibleResult result) {
-  return result == device::mojom::blink::XrCompatibleResult::
-                       kCompatibleAfterRestart ||
-         result == device::mojom::blink::XrCompatibleResult::
-                       kNotCompatibleAfterRestart;
-}
-
-// vimbrowser: WebXR is not built, so there is never an XR device.
-XRSystem* WebGLRenderingContextBase::GetXrSystemFromHost(
-    CanvasRenderingContextHost* host) {
-  return nullptr;
-}
-
-bool WebGLRenderingContextBase::MakeXrCompatibleSync(
-    CanvasRenderingContextHost* host) {
-  return IsXrCompatibleFromResult(
-      device::mojom::blink::XrCompatibleResult::kNoDeviceAvailable);
-}
-
-void WebGLRenderingContextBase::MakeXrCompatibleAsync() {
-  xr_compatible_ = false;
-  CompleteXrCompatiblePromiseIfPending(DOMExceptionCode::kAbortError);
-}
-
-void WebGLRenderingContextBase::OnMakeXrCompatibleFinished(
-    device::mojom::blink::XrCompatibleResult xr_compatible_result) {
-  xr_compatible_ = IsXrCompatibleFromResult(xr_compatible_result);
-
-  // If the gpu process is restarted, MaybeRestoreContext will resolve the
-  // promise on the subsequent restore.
-  if (!DidGpuRestart(xr_compatible_result)) {
-    DOMExceptionCode exception_code = DOMExceptionCode::kUnknownError;
-    switch (xr_compatible_result) {
-      case device::mojom::blink::XrCompatibleResult::kAlreadyCompatible:
-        exception_code = DOMExceptionCode::kNoError;
-        break;
-      case device::mojom::blink::XrCompatibleResult::kNoDeviceAvailable:
-        // Per WebXR spec, reject with an InvalidStateError if device is null.
-        exception_code = DOMExceptionCode::kInvalidStateError;
-        break;
-      case device::mojom::blink::XrCompatibleResult::kWebXrFeaturePolicyBlocked:
-        exception_code = DOMExceptionCode::kSecurityError;
-        break;
-      case device::mojom::blink::XrCompatibleResult::kCompatibleAfterRestart:
-      case device::mojom::blink::XrCompatibleResult::kNotCompatibleAfterRestart:
-        NOTREACHED();
-    }
-    CompleteXrCompatiblePromiseIfPending(exception_code);
-  }
-}
-
-void WebGLRenderingContextBase::CompleteXrCompatiblePromiseIfPending(
-    DOMExceptionCode exception_code) {
-  if (make_xr_compatible_resolver_) {
-    if (xr_compatible_) {
-      DCHECK(exception_code == DOMExceptionCode::kNoError);
-      make_xr_compatible_resolver_->Resolve();
-    } else {
-      DCHECK(exception_code != DOMExceptionCode::kNoError);
-      make_xr_compatible_resolver_->Reject(
-          MakeGarbageCollected<DOMException>(exception_code));
-    }
-
-    make_xr_compatible_resolver_ = nullptr;
-  }
-}
-
 void WebGLRenderingContextBase::
     UpdateNumberOfUserAllocatedMultisampledRenderbuffers(int delta) {
   DCHECK(delta >= -1 && delta <= 1);
@@ -1217,8 +1104,6 @@ WebGLRenderingContextBase::WebGLRenderingContextBase(
       context_type_(context_type),
       number_of_user_allocated_multisampled_renderbuffers_(0) {
   DCHECK(context_provider);
-
-  xr_compatible_ = requested_attributes.xr_compatible;
 
   max_viewport_dims_ = {};
   context_provider->ContextGL()->GetIntegerv(GL_MAX_VIEWPORT_DIMS,
@@ -3543,7 +3428,6 @@ WebGLContextAttributes* WebGLRenderingContextBase::getContextAttributes()
   if (CreationAttributes().stencil && !GetDrawingBuffer()->HasStencilBuffer())
     result->setStencil(false);
   result->setAntialias(GetDrawingBuffer()->Multisample());
-  result->setXrCompatible(xr_compatible_);
   result->setDesynchronized(Host()->LowLatencyEnabled());
   return result;
 }
@@ -7386,13 +7270,6 @@ void WebGLRenderingContextBase::ForceLostContext(
     tracker->LoseExtension(false);
   }
 
-  // This resolver is non-null during a makeXRCompatible call, while waiting
-  // for a response from the browser and XR process. If the WebGL context is
-  // lost before we get a response, the resolver has to be rejected to be
-  // be properly disposed of.
-  xr_compatible_ = false;
-  CompleteXrCompatiblePromiseIfPending(DOMExceptionCode::kInvalidStateError);
-
   RemoveAllCompressedTextureFormats();
 
   if (mode == kRealLostContext) {
@@ -8711,10 +8588,6 @@ void WebGLRenderingContextBase::OnBeforeDrawCall(
 }
 
 void WebGLRenderingContextBase::DispatchContextLostEvent(TimerBase*) {
-  // WebXR spec: When the WebGL context is lost, set the xr compatible boolean
-  // to false prior to firing the webglcontextlost event.
-  xr_compatible_ = false;
-
   WebGLContextEvent* event =
       WebGLContextEvent::Create(event_type_names::kWebglcontextlost, "");
   Host()->HostDispatchEvent(event);
@@ -8724,14 +8597,6 @@ void WebGLRenderingContextBase::DispatchContextLostEvent(TimerBase*) {
     // notifications time to propagate through the system: in
     // particular, to the browser process.
     restore_timer_.StartOneShot(kDurationBetweenRestoreAttempts, FROM_HERE);
-  }
-
-  if (!restore_allowed_) {
-    // Per WebXR spec, reject the promise with an AbortError if the default
-    // behavior wasn't prevented. CompleteXrCompatiblePromiseIfPending rejects
-    // the promise if xr_compatible_ is false, which was set at the beginning of
-    // this method.
-    CompleteXrCompatiblePromiseIfPending(DOMExceptionCode::kAbortError);
   }
 }
 
@@ -8835,12 +8700,6 @@ void WebGLRenderingContextBase::MaybeRestoreContext(TimerBase*) {
   WebGLContextEvent* event =
       WebGLContextEvent::Create(event_type_names::kWebglcontextrestored, "");
   Host()->HostDispatchEvent(event);
-
-  if (xr_compatible_) {
-    CompleteXrCompatiblePromiseIfPending(DOMExceptionCode::kNoError);
-  } else {
-    CompleteXrCompatiblePromiseIfPending(DOMExceptionCode::kAbortError);
-  }
 }
 
 String WebGLRenderingContextBase::EnsureNotNull(const String& text) const {
@@ -9099,7 +8958,6 @@ void WebGLRenderingContextBase::Trace(Visitor* visitor) const {
   visitor->Trace(renderbuffer_binding_);
   visitor->Trace(texture_units_);
   visitor->Trace(extensions_);
-  visitor->Trace(make_xr_compatible_resolver_);
   visitor->Trace(program_completion_query_list_);
   visitor->Trace(program_completion_query_map_);
   WebGLContextObjectSupport::Trace(visitor);

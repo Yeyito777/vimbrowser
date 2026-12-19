@@ -309,11 +309,6 @@
       depends_on: ["FetchLaterAPI"],
     },
     {
-      name: "DeviceAttributes",
-      permissions_policy_name: "device-attributes",
-      depends_on: ["DeviceAttributes"],
-    },
-    {
       name: "DigitalCredentialsCreate",
       permissions_policy_name: "digital-credentials-create",
       depends_on: ["WebIdentityDigitalCredentialsCreation"],
@@ -658,7 +653,7 @@
     {
       name: "WebXr",
       permissions_policy_name: "xr-spatial-tracking",
-      depends_on: ["WebXR"],
+      // Keep the browser policy for VR, AR and hand-tracking permissions.
     },
     {
       name: "WindowManagement",

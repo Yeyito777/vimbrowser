@@ -47,7 +47,6 @@
 #include "components/services/storage/public/mojom/filesystem/directory.mojom.h"
 #include "components/services/storage/public/mojom/storage_service.mojom.h"
 #include "components/services/storage/storage_service_impl.h"
-#include "content/browser/background_fetch/background_fetch_context.h"
 #include "content/browser/blob_storage/blob_registry_wrapper.h"
 #include "content/browser/blob_storage/chrome_blob_storage_context.h"
 #include "content/browser/broadcast_channel/broadcast_channel_service.h"
@@ -79,7 +78,6 @@
 #include "content/browser/network_service_instance_impl.h"
 #include "content/browser/notifications/platform_notification_context_impl.h"
 #include "content/browser/preloading/prerender/prerender_final_status.h"
-#include "content/browser/push_messaging/push_messaging_context.h"
 #include "content/browser/quota/quota_context.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigation_request.h"
@@ -1148,10 +1146,6 @@ StoragePartitionImpl::~StoragePartitionImpl() {
     GetBackgroundSyncContext()->Shutdown();
   }
 
-  if (GetBackgroundFetchContext()) {
-    GetBackgroundFetchContext()->Shutdown();
-  }
-
   if (GetGeneratedCodeCacheContext()) {
     GetGeneratedCodeCacheContext()->Shutdown();
   }
@@ -1172,10 +1166,6 @@ void StoragePartitionImpl::OnBrowserContextWillBeDestroyed() {
   // this object is destroyed. Shut them down now to avoid dangling pointers.
   if (GetFileSystemAccessManager()) {
     GetFileSystemAccessManager()->Shutdown();
-  }
-
-  if (GetContentIndexContext()) {
-    GetContentIndexContext()->Shutdown();
   }
 
   if (GetPlatformNotificationContext()) {
@@ -1369,9 +1359,6 @@ void StoragePartitionImpl::Initialize(
   shared_worker_service_ =
       std::make_unique<SharedWorkerServiceImpl>(this, service_worker_context_);
 
-  push_messaging_context_ = std::make_unique<PushMessagingContext>(
-      browser_context_, service_worker_context_);
-
   host_zoom_level_context_.reset(new HostZoomLevelContext(
       browser_context_->CreateZoomLevelDelegate(partition_path_)));
 
@@ -1382,13 +1369,6 @@ void StoragePartitionImpl::Initialize(
   devtools_background_services_context_ =
       std::make_unique<DevToolsBackgroundServicesContextImpl>(
           browser_context_, service_worker_context_);
-
-  content_index_context_ = base::MakeRefCounted<ContentIndexContextImpl>(
-      browser_context_, service_worker_context_);
-
-  background_fetch_context_ = base::MakeRefCounted<BackgroundFetchContext>(
-      weak_factory_.GetWeakPtr(), service_worker_context_, quota_manager_proxy,
-      *devtools_background_services_context_.get());
 
   background_sync_context_ = base::MakeRefCounted<BackgroundSyncContextImpl>();
   background_sync_context_->Init(service_worker_context_,
@@ -1671,11 +1651,6 @@ StoragePartitionImpl::GetPlatformNotificationContext() {
   return platform_notification_context_.get();
 }
 
-BackgroundFetchContext* StoragePartitionImpl::GetBackgroundFetchContext() {
-  DCHECK(initialized_);
-  return background_fetch_context_.get();
-}
-
 BroadcastChannelService* StoragePartitionImpl::GetBroadcastChannelService() {
   DCHECK(initialized_);
   return broadcast_channel_service_.get();
@@ -1782,11 +1757,6 @@ BrowsingTopicsSiteDataManager*
 StoragePartitionImpl::GetBrowsingTopicsSiteDataManager() {
   // vimbrowser: Topics is removed.
   return nullptr;
-}
-
-ContentIndexContextImpl* StoragePartitionImpl::GetContentIndexContext() {
-  DCHECK(initialized_);
-  return content_index_context_.get();
 }
 
 leveldb_proto::ProtoDatabaseProvider*
