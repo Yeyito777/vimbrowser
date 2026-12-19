@@ -5700,7 +5700,7 @@ v8_cluster_source_set("v8_compiler_for_mksnapshot_source_set") {
 # The src/compiler files with default behavior.
 v8_cluster_source_set("v8_compiler") {
   if (vimbrowser_use_engine_pch) {
-    precompiled_source = "//v8/src/compiler/graph.h"
+    precompiled_source = "//v8/src/compiler/turboshaft/graph.h"
   }
 
   visibility = [ ":*" ]  # Only targets in this file can depend on this.
