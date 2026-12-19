@@ -19,7 +19,6 @@
 #include "base/timer/elapsed_timer.h"
 #include "build/blink_buildflags.h"
 #include "build/build_config.h"
-#include "components/facilitated_payments/core/mojom/pix_code_validator.mojom.h"
 #include "net/http/structured_headers.h"
 #include "services/data_decoder/public/mojom/cbor_parser.mojom.h"
 #include "services/data_decoder/public/mojom/gzipper.mojom.h"
@@ -426,22 +425,6 @@ void DataDecoder::ParseCbor(base::span<const uint8_t> data,
       base::BindOnce(&ValueParseRequest<mojom::CborParser,
                                         base::Value>::OnServiceValueOrError,
                      request));
-}
-
-void DataDecoder::ValidatePixCode(const std::string& pix_code,
-                                  ValidationCallback callback) {
-  auto request = base::MakeRefCounted<
-      ValueParseRequest<payments::facilitated::mojom::PixCodeValidator,
-                        payments::facilitated::mojom::PixQrCodeType>>(
-      std::move(callback), cancel_requests_);
-  GetService()->BindPixCodeValidator(request->BindRemote());
-  request->remote()->ValidatePixCode(
-      pix_code,
-      base::BindOnce(
-          &ValueParseRequest<
-              payments::facilitated::mojom::PixCodeValidator,
-              payments::facilitated::mojom::PixQrCodeType>::OnServiceValue,
-          request));
 }
 
 }  // namespace data_decoder
