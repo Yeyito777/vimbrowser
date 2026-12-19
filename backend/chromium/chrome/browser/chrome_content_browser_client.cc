@@ -433,6 +433,7 @@
 #include "chrome/browser/contextual_tasks/contextual_tasks_ui_service_factory.h"
 #include "chrome/browser/contextual_tasks/contextual_tasks_url_loader_factory_interceptor.h"
 #include "chrome/browser/devtools/chrome_devtools_manager_delegate.h"
+#include "chrome/browser/devtools/devtools_availability_checker.h"
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/digital_credentials/digital_identity_provider_desktop.h"
 #include "chrome/browser/direct_sockets/chrome_direct_sockets_delegate.h"
@@ -6329,9 +6330,16 @@ bool ChromeContentBrowserClient::ShouldBlockRendererDebugURL(
   Profile* profile = Profile::FromBrowserContext(context);
   content::WebContents* web_contents =
       content::WebContents::FromRenderFrameHost(render_frame_host);
+#if BUILDFLAG(ENABLE_CEF)
+  // vimbrowser: DevToolsWindow is not used; same checks minus kiosk mode.
+  if (!IsInspectionAllowed(profile, web_contents)) {
+    return true;
+  }
+#else
   if (!DevToolsWindow::AllowDevToolsFor(profile, web_contents)) {
     return true;
   }
+#endif
 
   // If the debug URL being visited is listed in the URLBlocklist policy it
   // should be blocked.

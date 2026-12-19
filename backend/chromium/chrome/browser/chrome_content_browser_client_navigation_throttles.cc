@@ -8,6 +8,7 @@
 #include "base/feature_list.h"
 #include "build/build_config.h"
 #include "build/buildflag.h"
+#include "cef/libcef/features/features.h"
 #include "chrome/browser/actor/actor_navigation_throttle.h"
 #include "chrome/browser/autocomplete/aim_eligibility_refresh_navigation_throttle.h"
 #include "chrome/browser/browser_process.h"
@@ -377,7 +378,10 @@ void CreateAndAddChromeThrottlesForNavigation(
         registry);
   }
 
+#if !BUILDFLAG(ENABLE_CEF)
+  // vimbrowser: DevToolsWindow is not used (DevTools is docked by the client).
   DevToolsWindow::MaybeCreateAndAddNavigationThrottle(registry);
+#endif
 
   if (base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
     ChromeSearchNavigationThrottle::MaybeCreateAndAdd(registry);

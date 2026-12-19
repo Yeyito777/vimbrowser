@@ -49,6 +49,12 @@ class CefDevToolsFrontend : public content::WebContentsObserver {
                                    const CefPoint& inspect_element_at,
                                    base::OnceClosure destroyed_callback);
 
+  // Returns the frontend inspecting |inspected|, if any.
+  static CefDevToolsFrontend* ForInspectedContents(
+      content::WebContents* inspected);
+
+  content::WebContents* frontend_contents() const { return web_contents(); }
+
   void InspectElementAt(int x, int y);
   void Focus();
   void Close();

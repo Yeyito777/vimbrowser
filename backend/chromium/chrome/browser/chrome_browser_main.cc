@@ -1603,10 +1603,14 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   // Needs to be done before PostProfileInit, to allow connecting DevTools
   // before WebUI for the CrOS login that can be called inside PostProfileInit
   g_browser_process->CreateDevToolsProtocolHandler();
+#if !BUILDFLAG(ENABLE_CEF)
+  // vimbrowser: DevTools only opens docked in the client, which the auto
+  // opener (a DevToolsWindow per new tab) can't do.
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
           ::switches::kAutoOpenDevToolsForTabs)) {
     g_browser_process->CreateDevToolsAutoOpener();
   }
+#endif
 
   // Needs to be done before PostProfileInit, since the SODA Installer setup is
   // called inside PostProfileInit and depends on it.

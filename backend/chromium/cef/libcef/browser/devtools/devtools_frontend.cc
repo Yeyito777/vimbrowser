@@ -4,6 +4,7 @@
 
 #include "cef/libcef/browser/devtools/devtools_frontend.h"
 
+#include <set>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -11,6 +12,7 @@
 #include "base/base64.h"
 #include "base/command_line.h"
 #include "base/json/json_reader.h"
+#include "base/no_destructor.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/values.h"
 #include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
@@ -43,6 +45,11 @@
 namespace {
 
 constexpr char kFrontendURL[] = "devtools://devtools/bundled/devtools_app.html";
+
+std::set<CefDevToolsFrontend*>& Frontends() {
+  static base::NoDestructor<std::set<CefDevToolsFrontend*>> frontends;
+  return *frontends;
+}
 
 // Based on DevToolsWindow::GetDevToolsURL (default frontend, tab target, not
 // dockable: the client positions the frontend) and DecorateFrontendURL.
@@ -223,12 +230,29 @@ CefDevToolsFrontend::CefDevToolsFrontend(
       agent_host_(
           content::DevToolsAgentHost::GetOrCreateForTab(inspected_contents)),
       destroyed_callback_(std::move(destroyed_callback)) {
+  Frontends().insert(this);
   if (!inspect_element_at.IsEmpty()) {
     InspectElementAt(inspect_element_at.x, inspect_element_at.y);
   }
 }
 
-CefDevToolsFrontend::~CefDevToolsFrontend() = default;
+CefDevToolsFrontend::~CefDevToolsFrontend() {
+  Frontends().erase(this);
+}
+
+// static
+CefDevToolsFrontend* CefDevToolsFrontend::ForInspectedContents(
+    content::WebContents* inspected) {
+  if (!inspected) {
+    return nullptr;
+  }
+  for (CefDevToolsFrontend* frontend : Frontends()) {
+    if (frontend->inspected_contents() == inspected) {
+      return frontend;
+    }
+  }
+  return nullptr;
+}
 
 content::WebContents* CefDevToolsFrontend::inspected_contents() const {
   return inspected_contents_.get();

@@ -66,7 +66,7 @@
 
 #if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/browser/chrome/extensions/chrome_extension_util.h"
-#include "cef/libcef/browser/devtools/devtools_new_target.h"
+#include "cef/libcef/browser/devtools/devtools_chrome_hooks.h"
 #endif
 
 using content::DevToolsAgentHost;
@@ -218,13 +218,27 @@ ChromeDevToolsManagerDelegate::~ChromeDevToolsManagerDelegate() {
 
 void ChromeDevToolsManagerDelegate::Inspect(
     content::DevToolsAgentHost* agent_host) {
+#if BUILDFLAG(ENABLE_CEF)
+  // vimbrowser: DevTools only opens docked in the client (see
+  // devtools_chrome_hooks.h); focus it if the client already opened it.
+  if (!cef::FocusDevToolsFrontend(agent_host->GetWebContents())) {
+    LOG(WARNING) << "DevTools for " << agent_host->GetURL().spec()
+                 << " can only be opened from vimbrowser";
+  }
+#else
   DevToolsWindow::OpenDevToolsWindow(agent_host, nullptr,
                                      DevToolsOpenedByAction::kInspectLink);
+#endif
 }
 
 scoped_refptr<content::DevToolsAgentHost>
 ChromeDevToolsManagerDelegate::GetDevToolsAgentHost(
     content::DevToolsAgentHost* agent_host) {
+#if BUILDFLAG(ENABLE_CEF)
+  content::WebContents* frontend =
+      cef::GetDevToolsFrontend(agent_host->GetWebContents());
+  return frontend ? DevToolsAgentHost::GetOrCreateFor(frontend) : nullptr;
+#else
   scoped_refptr<content::DevToolsAgentHost> tab_agent_host(
       content::DevToolsAgentHost::GetForTab(agent_host->GetWebContents()));
   DevToolsWindow* window =
@@ -233,12 +247,23 @@ ChromeDevToolsManagerDelegate::GetDevToolsAgentHost(
     return nullptr;
   }
   return DevToolsAgentHost::GetOrCreateFor(window->GetDevToolsWebContents());
+#endif
 }
 
 scoped_refptr<content::DevToolsAgentHost>
 ChromeDevToolsManagerDelegate::OpenDevTools(
     content::DevToolsAgentHost* agent_host,
     const content::DevToolsManagerDelegate::DevToolsOptions& devtools_options) {
+#if BUILDFLAG(ENABLE_CEF)
+  // vimbrowser: returns the DevTools the client already opened for the tab;
+  // fails (Target.openDevTools reports an error) if it has none.
+  content::WebContents* inspected = agent_host->GetWebContents();
+  if (!cef::FocusDevToolsFrontend(inspected)) {
+    return nullptr;
+  }
+  return DevToolsAgentHost::GetOrCreateFor(
+      cef::GetDevToolsFrontend(inspected));
+#else
   scoped_refptr<content::DevToolsAgentHost> tab_agent_host(
       content::DevToolsAgentHost::GetOrCreateForTab(
           agent_host->GetWebContents()));
@@ -252,6 +277,7 @@ ChromeDevToolsManagerDelegate::OpenDevTools(
   }
 
   return DevToolsAgentHost::GetOrCreateFor(window->GetDevToolsWebContents());
+#endif
 }
 
 void ChromeDevToolsManagerDelegate::Activate(
@@ -266,6 +292,9 @@ void ChromeDevToolsManagerDelegate::Activate(
   // the foreground.
   web_contents->GetDelegate()->ActivateContents(web_contents);
 
+#if BUILDFLAG(ENABLE_CEF)
+  cef::FocusDevToolsFrontend(web_contents);
+#else
   // Brings a undocked devtools window to the foreground.
   DevToolsWindow* devtools_window =
       DevToolsWindow::GetInstanceForInspectedWebContents(
@@ -274,6 +303,7 @@ void ChromeDevToolsManagerDelegate::Activate(
     return;
   }
   devtools_window->ActivateWindow();
+#endif
 }
 
 void ChromeDevToolsManagerDelegate::HandleCommand(

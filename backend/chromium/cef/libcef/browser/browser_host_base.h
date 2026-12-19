@@ -77,7 +77,7 @@ struct CefBrowserCreateParams {
   // vimbrowser: opener of an Alloy-style popup created by the browser itself:
   // the inspected browser for a DevTools frontend (|is_devtools_popup|, see
   // CefDevToolsFrontend) or the tab that hosts a CDP Target.createTarget tab
-  // (see devtools_new_target.cc). The opener's BrowserView delegate places the
+  // (see devtools_chrome_hooks.cc). The opener's BrowserView delegate places the
   // new BrowserView, as for renderer-created popups.
   CefRefPtr<CefBrowserHostBase> opener;
   bool is_devtools_popup = false;

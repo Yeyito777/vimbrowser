@@ -2,13 +2,14 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "cef/libcef/browser/devtools/devtools_new_target.h"
+#include "cef/libcef/browser/devtools/devtools_chrome_hooks.h"
 
 #include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/browser_info.h"
 #include "cef/libcef/browser/browser_info_manager.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
+#include "cef/libcef/browser/devtools/devtools_frontend.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/web_contents.h"
@@ -108,6 +109,22 @@ content::WebContents* CreateDevToolsNewTarget(
     return nullptr;
   }
   return browser->GetWebContents();
+}
+
+content::WebContents* GetDevToolsFrontend(content::WebContents* inspected) {
+  CefDevToolsFrontend* frontend =
+      CefDevToolsFrontend::ForInspectedContents(inspected);
+  return frontend ? frontend->frontend_contents() : nullptr;
+}
+
+bool FocusDevToolsFrontend(content::WebContents* inspected) {
+  CefDevToolsFrontend* frontend =
+      CefDevToolsFrontend::ForInspectedContents(inspected);
+  if (!frontend) {
+    return false;
+  }
+  frontend->Focus();
+  return true;
 }
 
 }  // namespace cef
