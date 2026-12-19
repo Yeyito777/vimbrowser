@@ -42,8 +42,7 @@
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
 #include "chrome/browser/ui/session_crashed_bubble.h"
-#include "chrome/browser/ui/startup/profile_launch_observer.h"
-#include "chrome/browser/ui/startup/startup_browser_creator.h"
+#include "chrome/browser/ui/startup/session_startup.h"
 #include "chrome/browser/ui/startup/startup_tab.h"
 #include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
@@ -118,8 +117,13 @@ SessionService::SessionService(Profile* profile)
           SessionServiceBase::SessionServiceType::kSessionRestore),
       is_first_session_service_(
           InstanceTracker::RegisterNewSessionService(profile)) {
-  if (is_first_session_service_)
-    LogSessionServiceStartEvent(profile, HasPendingUncleanExit(profile));
+  if (is_first_session_service_) {
+    LogSessionServiceStartEvent(
+        profile, ExitTypeService::GetLastSessionExitType(profile) ==
+                         ExitType::kCrashed &&
+                     !base::CommandLine::ForCurrentProcess()->HasSwitch(
+                         switches::kHideCrashRestoreBubble));
+  }
   closing_all_browsers_subscription_ = chrome::AddClosingAllBrowsersCallback(
       base::BindRepeating(&SessionService::OnClosingAllBrowsersChanged,
                           base::Unretained(this)));
@@ -162,7 +166,6 @@ bool SessionService::ShouldRestore(Browser* browser) {
   // the other platforms.
   // On ChromeOS opening a new window should never start a new session.
   if (!has_open_trackable_browsers_ &&
-      !StartupBrowserCreator::InSynchronousProfileLaunch() &&
       !SessionRestore::IsRestoring(profile())
 #if BUILDFLAG(IS_MAC)
       // On OSX, a new window should not start a new session if it was opened
@@ -519,7 +522,7 @@ bool SessionService::RestoreIfNecessary(const StartupTabs& startup_tabs,
       MoveCurrentSessionToLastSession();
       move_on_new_browser_ = false;
     }
-    SessionStartupPref pref = StartupBrowserCreator::GetSessionStartupPref(
+    SessionStartupPref pref = startup::GetSessionStartupPref(
         *base::CommandLine::ForCurrentProcess(), profile());
     sessions::TabRestoreService* tab_restore_service =
         TabRestoreServiceFactory::GetForProfileIfExisting(profile());

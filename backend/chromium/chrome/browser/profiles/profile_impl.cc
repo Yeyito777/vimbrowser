@@ -95,7 +95,7 @@
 #include "chrome/browser/sync/sync_service_factory.h"
 #include "chrome/browser/transition_manager/full_browser_transition_manager.h"
 #include "chrome/browser/ui/signin/dice_migration_service.h"
-#include "chrome/browser/ui/startup/startup_browser_creator.h"
+#include "chrome/browser/ui/startup/session_startup.h"
 #include "chrome/browser/ui/webui/prefs_internals_source.h"
 #include "chrome/browser/webid/federated_identity_api_permission_context.h"
 #include "chrome/browser/webid/federated_identity_api_permission_context_factory.h"
@@ -946,7 +946,7 @@ bool ProfileImpl::WasCreatedByVersionOrLater(const std::string& version) {
 
 bool ProfileImpl::ShouldRestoreOldSessionCookies() {
   SessionStartupPref startup_pref =
-      StartupBrowserCreator::GetSessionStartupPref(
+      startup::GetSessionStartupPref(
           *base::CommandLine::ForCurrentProcess(), this);
   return ExitTypeService::GetLastSessionExitType(this) == ExitType::kCrashed ||
          startup_pref.ShouldRestoreLastSession();

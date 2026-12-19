@@ -21,12 +21,10 @@
 #include "cef/libcef/common/crash_reporting.h"
 #include "cef/libcef/common/resource_util.h"
 #include "cef/libcef/renderer/chrome/chrome_content_renderer_client_cef.h"
-#include "chrome/browser/metrics/chrome_feature_list_creator.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
-#include "chrome/common/pref_names.h"
 #include "components/embedder_support/switches.h"
 #include "components/lens/lens_features.h"
 #include "components/variations/service/buildflags.h"
@@ -455,23 +453,7 @@ std::optional<int> ChromeMainDelegateCef::PostEarlyInitialization(
         CefString(&settings_->chrome_policy_id).ToString());
   }
 
-  const auto result = ChromeMainDelegate::PostEarlyInitialization(invoked_in);
-  if (!result) {
-    const auto* invoked_in_browser =
-        std::get_if<InvokedInBrowserProcess>(&invoked_in);
-    if (invoked_in_browser) {
-      // At this point local_state has been created but ownership has not yet
-      // been passed to BrowserProcessImpl (g_browser_process is nullptr).
-      auto* local_state = chrome_content_browser_client_->startup_data()
-                              ->chrome_feature_list_creator()
-                              ->local_state();
-
-      // Don't show the profile picker on startup (see issue #3440).
-      local_state->SetBoolean(prefs::kBrowserShowProfilePickerOnStartup, false);
-    }
-  }
-
-  return result;
+  return ChromeMainDelegate::PostEarlyInitialization(invoked_in);
 }
 
 std::variant<int, content::MainFunctionParams>

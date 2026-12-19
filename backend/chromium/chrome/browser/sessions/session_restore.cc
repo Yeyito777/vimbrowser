@@ -65,9 +65,7 @@
 #include "chrome/browser/ui/browser_window/public/browser_collection_observer.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
-#include "chrome/browser/ui/startup/startup_browser_creator.h"
 #include "chrome/browser/ui/startup/startup_tab.h"
-#include "chrome/browser/ui/startup/startup_types.h"
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
@@ -1261,20 +1259,6 @@ void SessionRestore::RestoreSessionAfterCrash(Browser* browser) {
   // apps are not restored in Chrome OS.
   behavior |= SessionRestore::RESTORE_APPS;
   SessionRestore::RestoreSession(profile, browser, behavior, StartupTabs());
-}
-
-// static
-void SessionRestore::OpenStartupPagesAfterCrash(Browser* browser) {
-  WebContents* tab_to_clobber = nullptr;
-  if (HasSingleNewTabPage(browser)) {
-    tab_to_clobber = browser->tab_strip_model()->GetActiveWebContents();
-  }
-
-  StartupBrowserCreator::OpenStartupPages(
-      browser, chrome::startup::IsProcessStartup::kYes);
-  if (tab_to_clobber && browser->tab_strip_model()->count() > 1) {
-    chrome::CloseWebContents(browser, tab_to_clobber, true);
-  }
 }
 
 // static

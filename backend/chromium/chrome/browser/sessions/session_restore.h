@@ -80,9 +80,6 @@ class SessionRestore {
   // of function RestoreSession.
   static void RestoreSessionAfterCrash(Browser* browser);
 
-  // Opens the startup pages when the last session crashed.
-  static void OpenStartupPagesAfterCrash(Browser* browser);
-
   // Specifically used in the restoration of a foreign session.  This function
   // restores the given session windows to multiple browsers. Takes a callback
   // that receives the created BrowserWindowInterfaces.
