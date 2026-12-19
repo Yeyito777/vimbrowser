@@ -888,7 +888,6 @@ static_library("browser") {
     "//chrome/browser/ui/page_info:impl",
     "//chrome/browser/ui/startup:impl",
     "//chrome/browser/ui/prefs:impl",
-    "//chrome/browser/ui/safety_hub:impl",
     "//chrome/browser/ui/toolbar:impl",
     "//chrome/browser/tab_group_sync:factories_impl",
 
@@ -1244,8 +1243,6 @@ static_library("browser") {
     "//chrome/browser/ui/prefs",
     "//chrome/browser/ui/prefs:impl",
     "//chrome/browser/ui/profiles",
-    "//chrome/browser/ui/safety_hub",
-    "//chrome/browser/ui/safety_hub:impl",
     "//chrome/browser/ui/search_engines",
     "//chrome/browser/ui/side_search",
     "//chrome/browser/ui/startup",
