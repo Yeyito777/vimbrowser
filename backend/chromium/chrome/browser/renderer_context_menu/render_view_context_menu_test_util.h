@@ -88,7 +88,6 @@ class TestRenderViewContextMenu : public RenderViewContextMenu {
   int GetCommandIDByProfilePath(const base::FilePath& path) const;
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions::ContextMenuMatcher& extension_items() { return extension_items_; }
 #endif
 
   void set_protocol_handler_registry(

@@ -36,11 +36,6 @@
 #include "ui/gfx/geometry/vector2d.h"
 #include "ui/menus/simple_menu_model.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/context_menu_matcher.h"
-#include "chrome/browser/extensions/menu_manager.h"
-#endif
-
 class Browser;
 class LinkToTextMenuObserver;
 class PrintPreviewContextMenuObserver;
@@ -171,9 +166,6 @@ class RenderViewContextMenu
   // Helper function to escape "&" as "&&".
   void EscapeAmpersands(std::u16string* text);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions::ContextMenuMatcher extension_items_;
-#endif
   void RecordUsedItem(int id) override;
 
   // Returns true if the browser is in HTML fullscreen mode, initiated by the
@@ -276,9 +268,6 @@ class RenderViewContextMenu
   // Returns true if the items were appended. This might not happen in all
   // cases, e.g. these are only appended if a screen reader is enabled.
   void AppendSearchProvider();
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  void AppendCurrentExtensionItems();
-#endif
   void AppendPrintPreviewItems();
   void AppendSearchWebForImageItems();
   void AppendProtocolHandlerSubMenu();
