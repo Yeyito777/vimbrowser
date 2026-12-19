@@ -1012,7 +1012,6 @@ static_library("ui") {
     "//components/wallet/core/common:features",
     "//components/web_modal",
     "//components/webapps/isolated_web_apps",
-    "//device/bluetooth",
     "//device/bluetooth/strings:strings_grit",
     "//device/fido/public",
     "//media/remoting:remoting_device_capability",

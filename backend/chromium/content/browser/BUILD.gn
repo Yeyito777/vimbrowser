@@ -172,7 +172,6 @@ source_set("browser") {
     "//content/services/auction_worklet/public/mojom",
     "//crypto",
     "//device/base",
-    "//device/bluetooth",
     "//device/bluetooth/public/cpp",
     "//device/gamepad",
     "//google_apis",

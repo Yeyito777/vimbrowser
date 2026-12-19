@@ -551,7 +551,6 @@ static_library("common") {
     "//components/url_matcher",
     "//components/version_info",
     "//crypto",
-    "//device/bluetooth",
     "//device/bluetooth/public/cpp",
     "//extensions:extensions_resources",
     "//extensions/common/api",

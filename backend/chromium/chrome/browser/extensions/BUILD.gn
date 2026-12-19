@@ -732,7 +732,6 @@ source_set("extensions") {
       "//components/zoom",
       "//content/public/common",
       "//crypto",
-      "//device/bluetooth",
       "//device/fido/public",
       "//extensions:extensions_resources",
       "//extensions/browser/api:extensions_api_client",
