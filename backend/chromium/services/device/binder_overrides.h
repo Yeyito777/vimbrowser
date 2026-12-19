@@ -12,7 +12,6 @@
 #include "services/device/public/mojom/geolocation_context.mojom.h"
 #include "services/device/public/mojom/pressure_manager.mojom.h"
 #include "services/device/public/mojom/time_zone_monitor.mojom.h"
-#include "services/device/public/mojom/usb_manager.mojom.h"
 
 #if BUILDFLAG(IS_ANDROID)
 #include "services/device/public/mojom/nfc_provider.mojom.h"
@@ -42,11 +41,6 @@ using NFCProviderBinder = base::RepeatingCallback<void(
 COMPONENT_EXPORT(DEVICE_SERVICE_BINDER_OVERRIDES)
 NFCProviderBinder& GetNFCProviderBinderOverride();
 #endif
-
-using UsbDeviceManagerBinder = base::RepeatingCallback<void(
-    mojo::PendingReceiver<device::mojom::UsbDeviceManager>)>;
-COMPONENT_EXPORT(DEVICE_SERVICE_BINDER_OVERRIDES)
-UsbDeviceManagerBinder& GetUsbDeviceManagerBinderOverride();
 
 }  // namespace internal
 }  // namespace device

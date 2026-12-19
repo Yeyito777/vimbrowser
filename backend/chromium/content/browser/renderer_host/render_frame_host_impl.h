@@ -117,7 +117,6 @@
 #include "net/base/network_isolation_key.h"
 #include "net/cookies/cookie_setting_override.h"
 #include "net/net_buildflags.h"
-#include "services/device/public/mojom/vibration_manager.mojom.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
 #include "services/network/public/cpp/cross_origin_opener_policy.h"
@@ -153,7 +152,6 @@
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/blink/public/mojom/frame/frame_owner_properties.mojom-forward.h"
 #include "third_party/blink/public/mojom/frame/reporting_observer.mojom-forward.h"
-#include "third_party/blink/public/mojom/idle/idle_manager.mojom-forward.h"
 #include "third_party/blink/public/mojom/image_downloader/image_downloader.mojom.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom-forward.h"
 #include "third_party/blink/public/mojom/installedapp/installed_app_provider.mojom-forward.h"
@@ -268,7 +266,6 @@ class FrameTree;
 class FrameTreeNode;
 class GeolocationServiceImpl;
 class GuestPageHolderImpl;
-class IdleManagerImpl;
 class NavigationEarlyHintsManager;
 class NavigationRequest;
 class PeerConnectionTrackerHost;
@@ -317,7 +314,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       public blink::mojom::NonAssociatedLocalFrameHost,
       public blink::mojom::LocalMainFrameHost,
       public ui::AXActionHandlerBase,
-      public device::mojom::VibrationManagerListener,
       public network::mojom::TrustTokenAccessObserver,
       public network::mojom::SharedDictionaryAccessObserver,
       public network::mojom::DeviceBoundSessionAccessObserver,
@@ -2076,10 +2072,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::PendingReceiver<blink::mojom::FileSystemAccessManager> receiver);
 
 
-  IdleManagerImpl* GetIdleManager();
-
-  void BindIdleManager(
-      mojo::PendingReceiver<blink::mojom::IdleManager> receiver);
 
   void GetPresentationService(
       mojo::PendingReceiver<blink::mojom::PresentationService> receiver);
@@ -2750,9 +2742,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
   CreateSharedDictionaryAccessObserver();
 
-  mojo::PendingRemote<device::mojom::VibrationManagerListener>
-  CreateVibrationManagerListener();
-
   mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
   CreateDeviceBoundSessionObserver();
 
@@ -2771,9 +2760,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // network::mojom::SharedDictionaryAccessObserver:
   void OnSharedDictionaryAccessed(
       network::mojom::SharedDictionaryAccessDetailsPtr details) override;
-
-  // device::mojom::VibrationManagerListener:
-  void OnVibrate() override;
 
   // network::mojom::DeviceBoundSessionAccessObserver
   void OnDeviceBoundSessionAccessed(
@@ -4737,8 +4723,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // GeolocationService which provides Geolocation.
   std::unique_ptr<GeolocationServiceImpl> geolocation_service_;
 
-  // IdleManager which provides Idle status.
-  std::unique_ptr<IdleManagerImpl> idle_manager_;
 
   std::unique_ptr<blink::AssociatedInterfaceRegistry> associated_registry_;
 
@@ -5251,8 +5235,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   mojo::ReceiverSet<network::mojom::SharedDictionaryAccessObserver>
       shared_dictionary_observers_;
 
-  mojo::ReceiverSet<device::mojom::VibrationManagerListener>
-      vibration_manager_listeners_;
 
   // Observers listening to device bound session access notifications
   // (https://github.com/WICG/dbsc/blob/main/README.md) for the current

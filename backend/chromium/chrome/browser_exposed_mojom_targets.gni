@@ -230,7 +230,6 @@ browser_exposed_mojom_targets = [
   "//services/resource_coordinator/public/mojom:mojom",
   "//services/service_manager/public/mojom:constants",
   "//services/service_manager/public/mojom:mojom",
-  "//services/shape_detection/public/mojom:mojom",
   "//services/tracing/public/mojom:mojom",
   "//services/video_capture/public/mojom:constants",
   "//services/video_capture/public/mojom:mojom",

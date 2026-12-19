@@ -81,12 +81,7 @@ target(link_target_type, "gpu_sources") {
     "//ui/latency/ipc",
   ]
 
-  if (!is_chromeos || !is_chrome_branded) {
-    deps += [
-      "//services/shape_detection:lib",
-      "//services/shape_detection/public/mojom",
-    ]
-  }
+  # vimbrowser: the Shape Detection API (BarcodeDetector etc.) is gone.
 
   if (mojo_media_host == "gpu") {
     deps += [ "//media/mojo/services" ]

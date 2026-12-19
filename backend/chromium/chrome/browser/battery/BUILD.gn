@@ -4,8 +4,6 @@
 
 source_set("battery") {
   sources = [
-    "battery_metrics.cc",
-    "battery_metrics.h",
     "battery_saver.cc",
     "battery_saver.h",
   ]

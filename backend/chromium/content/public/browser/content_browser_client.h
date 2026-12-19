@@ -240,7 +240,6 @@ class ClientCertificateDelegate;
 class ControllerPresentationServiceDelegate;
 class DevToolsManagerDelegate;
 class BtmService;
-class DirectSocketsDelegate;
 class FeatureObserverClient;
 class FontAccessDelegate;
 class GuestPageHolder;
@@ -1464,10 +1463,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // provided render_frame_host.
   virtual void MaybeOverrideManifest(RenderFrameHost* render_frame_host,
                                      blink::mojom::ManifestPtr& manifest) {}
-
-  // Allows the embedder to return a DirectSocketsDelegate
-  // implementation.
-  virtual DirectSocketsDelegate* GetDirectSocketsDelegate();
 
   // Called by WebContents to override the web preferences that are used by
   // the renderer. The content layer will add its own settings, and then it's up

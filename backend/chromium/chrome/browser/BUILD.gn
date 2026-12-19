@@ -393,8 +393,6 @@ static_library("browser") {
     "icon_loader.h",
     "icon_manager.cc",
     "icon_manager.h",
-    "idle/idle_detection_permission_context.cc",
-    "idle/idle_detection_permission_context.h",
     "language/language_model_manager_factory.cc",
     "language/language_model_manager_factory.h",
     "language/url_language_histogram_factory.cc",
@@ -1238,7 +1236,6 @@ static_library("browser") {
     "//chrome/browser/metrics:expired_histograms_array",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/navigation_predictor:impl",
-    "//chrome/browser/nfc",
     "//chrome/browser/notifications",
     "//chrome/browser/notifications:system_notification_helper",
     "//chrome/browser/notifications:system_notification_helper_impl",
@@ -1747,9 +1744,7 @@ static_library("browser") {
     "//services/device/public/cpp:device_features",
     "//services/device/public/cpp/bluetooth",
     "//services/device/public/cpp/geolocation",
-    "//services/device/public/cpp/usb",
     "//services/device/public/mojom",
-    "//services/device/public/mojom:usb",
     "//services/media_session/public/mojom",
     "//services/metrics",
     "//services/metrics/public/cpp:metrics_cpp",
@@ -1768,7 +1763,6 @@ static_library("browser") {
     "//services/resource_coordinator/public/cpp:resource_coordinator_cpp",
     "//services/resource_coordinator/public/cpp/memory_instrumentation:browser",
     "//services/service_manager/public/cpp",
-    "//services/shape_detection/public/mojom",
     "//services/strings",
     "//services/webnn/public/mojom",
     "//skia",
@@ -2065,7 +2059,6 @@ static_library("browser") {
     "//chrome/browser/device_identity",
     "//chrome/browser/device_notifications",
     "//chrome/browser/device_notifications:impl",
-    "//chrome/browser/direct_sockets:impl",
     "//chrome/browser/feedback:feedback_enum",
     "//chrome/browser/icon_transcoder",
     "//chrome/browser/image_editor:image_editor_component_util",
@@ -2206,7 +2199,6 @@ static_library("browser") {
     "//components/vector_icons",
     "//components/web_modal",
     "//components/webapps/isolated_web_apps",
-    "//services/device/public/cpp/hid",
     "//ui/views",
     "//ui/web_dialogs",
     "//ui/webui",
@@ -2410,14 +2402,19 @@ static_library("browser") {
     "policy/cloud/user_policy_signin_service.h",
     "policy/file_selection_dialogs_policy_handler.cc",
     "policy/file_selection_dialogs_policy_handler.h",
-    "profiles/avatar_menu.cc",
-    "profiles/avatar_menu.h",
-    "profiles/avatar_menu_observer.h",
-    "profiles/profile_activity_metrics_recorder.cc",
-    "profiles/profile_activity_metrics_recorder.h",
-    "profiles/profile_list_desktop.cc",
-    "profiles/profile_list_desktop.h",
   ]
+
+  # vimbrowser: only the macOS Profiles menu-bar menu and app shims list
+  # profiles through AvatarMenu; Linux has no profile switcher UI.
+  if (is_mac) {
+    sources += [
+      "profiles/avatar_menu.cc",
+      "profiles/avatar_menu.h",
+      "profiles/avatar_menu_observer.h",
+      "profiles/profile_list_desktop.cc",
+      "profiles/profile_list_desktop.h",
+    ]
+  }
 
   deps += [
     "//chrome/browser/default_browser",

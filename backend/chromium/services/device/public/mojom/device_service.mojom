@@ -4,7 +4,6 @@
 
 module device.mojom;
 
-import "services/device/public/mojom/battery_monitor.mojom";
 import "services/device/public/mojom/fingerprint.mojom";
 import "services/device/public/mojom/geolocation_context.mojom";
 import "services/device/public/mojom/geolocation_control.mojom";
@@ -15,9 +14,6 @@ import "services/device/public/mojom/screen_orientation.mojom";
 import "services/device/public/mojom/sensor_provider.mojom";
 import "services/device/public/mojom/serial.mojom";
 import "services/device/public/mojom/time_zone_monitor.mojom";
-import "services/device/public/mojom/usb_manager.mojom";
-import "services/device/public/mojom/usb_manager_test.mojom";
-import "services/device/public/mojom/vibration_manager.mojom";
 import "services/device/public/mojom/wake_lock_provider.mojom";
 
 [EnableIfNot=is_android]
@@ -54,8 +50,6 @@ interface DeviceService {
   [EnableIf=enable_input_device_manager]
   BindInputDeviceManager(pending_receiver<InputDeviceManager> receiver);
 
-  // Binds a BatteryMonitor endpoint.
-  BindBatteryMonitor(pending_receiver<BatteryMonitor> receiver);
 
   // Binds a PressureManager endpoint.
   [EnableIf=enable_compute_pressure]
@@ -65,9 +59,6 @@ interface DeviceService {
   [EnableIf=is_android]
   BindNFCProvider(pending_receiver<NFCProvider> receiver);
 
-  // Binds a VibrationManager endpoint and a VibrationManagerListener endpoint.
-  BindVibrationManager(pending_receiver<VibrationManager> receiver,
-                       pending_remote<VibrationManagerListener> listener);
 
   // Binds a HidManager endpoint.
   [EnableIfNot=is_android]
@@ -99,10 +90,4 @@ interface DeviceService {
 
   // Binds a WakeLockProvider endpoint.
   BindWakeLockProvider(pending_receiver<WakeLockProvider> receiver);
-
-  // Binds a UsbDeviceManager endpoint.
-  BindUsbDeviceManager(pending_receiver<UsbDeviceManager> receiver);
-
-  // Binds a UsbDeviceManagerTest endpoint.
-  BindUsbDeviceManagerTest(pending_receiver<UsbDeviceManagerTest> receiver);
 };

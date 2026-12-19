@@ -398,7 +398,6 @@
 #include "chrome/browser/devtools/chrome_devtools_manager_delegate.h"
 #include "chrome/browser/devtools/devtools_availability_checker.h"
 #include "chrome/browser/devtools/devtools_window.h"
-#include "chrome/browser/direct_sockets/chrome_direct_sockets_delegate.h"
 #include "chrome/browser/new_tab_page/new_tab_page_util.h"
 #include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
 #include "chrome/browser/search/instant_service.h"
@@ -5441,14 +5440,6 @@ void ChromeContentBrowserClient::CreateManagedConfigurationService(
   DCHECK(render_frame_host);
   ManagedConfigurationServiceImpl::Create(render_frame_host,
                                           std::move(receiver));
-}
-
-content::DirectSocketsDelegate*
-ChromeContentBrowserClient::GetDirectSocketsDelegate() {
-  if (!direct_sockets_delegate_) {
-    direct_sockets_delegate_ = std::make_unique<ChromeDirectSocketsDelegate>();
-  }
-  return direct_sockets_delegate_.get();
 }
 
 std::unique_ptr<net::ClientCertStore>

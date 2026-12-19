@@ -43,7 +43,6 @@
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "build/config/linux/dbus/buildflags.h"
-#include "chrome/browser/battery/battery_metrics.h"
 #include "chrome/browser/browser_process_platform_part.h"
 #include "chrome/browser/buildflags.h"
 #include "chrome/browser/chrome_browser_main.h"
@@ -455,7 +454,6 @@ void BrowserProcessImpl::StartTearDown() {
   remote_debugging_server_.reset();
   devtools_auto_opener_.reset();
 
-  battery_metrics_.reset();
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   // The Extensions Browser Client needs to teardown some members while the
@@ -1103,8 +1101,6 @@ void BrowserProcessImpl::PreCreateThreads() {
   ChildProcessSecurityPolicy::GetInstance()->RegisterWebSafeIsolatedScheme(
       extensions::kExtensionScheme);
 #endif
-
-  battery_metrics_ = std::make_unique<BatteryMetrics>();
 
 
   secure_origin_prefs_observer_ =

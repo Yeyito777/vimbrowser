@@ -797,7 +797,6 @@ class CONTENT_EXPORT WebContentsImpl
   void NotifyStorageAccessed(RenderFrameHostImpl*,
                              blink::mojom::StorageTypeAccessed storage_type,
                              bool blocked) override;
-  void OnVibrate(RenderFrameHostImpl*) override;
 
   // Called when WebAudio starts or stops playing audible audio in an
   // AudioContext.

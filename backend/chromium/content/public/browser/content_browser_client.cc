@@ -868,10 +868,6 @@ ContentBrowserClient::CreateModelBrokerClient(BrowserContext* browser_context) {
   return nullptr;
 }
 
-DirectSocketsDelegate* ContentBrowserClient::GetDirectSocketsDelegate() {
-  return nullptr;
-}
-
 base::FilePath ContentBrowserClient::GetDefaultDownloadDirectory() {
   return base::FilePath();
 }

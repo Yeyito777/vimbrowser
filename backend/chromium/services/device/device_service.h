@@ -19,7 +19,6 @@
 #include "services/device/geolocation/geolocation_provider_impl.h"
 #include "services/device/geolocation/public_ip_address_geolocation_provider.h"
 #include "services/device/public/cpp/compute_pressure/buildflags.h"
-#include "services/device/public/mojom/battery_monitor.mojom.h"
 #include "services/device/public/mojom/device_service.mojom.h"
 #include "services/device/public/mojom/fingerprint.mojom.h"
 #include "services/device/public/mojom/geolocation.mojom.h"
@@ -31,9 +30,6 @@
 #include "services/device/public/mojom/sensor_provider.mojom.h"
 #include "services/device/public/mojom/serial.mojom.h"
 #include "services/device/public/mojom/time_zone_monitor.mojom.h"
-#include "services/device/public/mojom/usb_manager.mojom.h"
-#include "services/device/public/mojom/usb_manager_test.mojom.h"
-#include "services/device/public/mojom/vibration_manager.mojom.h"
 #include "services/device/public/mojom/wake_lock_provider.mojom.h"
 #include "services/device/wake_lock/wake_lock_context.h"
 #include "services/device/wake_lock/wake_lock_provider.h"
@@ -132,13 +128,6 @@ class DeviceService : public mojom::DeviceService {
   static void OverrideTimeZoneMonitorBinderForTesting(
       TimeZoneMonitorBinder binder);
 
-
-  // Supports global override of UsbDeviceManager binding within the service.
-  using UsbDeviceManagerBinder = base::RepeatingCallback<void(
-      mojo::PendingReceiver<mojom::UsbDeviceManager>)>;
-  static void OverrideUsbDeviceManagerBinderForTesting(
-      UsbDeviceManagerBinder binder);
-
  private:
   // mojom::DeviceService implementation:
   void BindFingerprint(
@@ -155,8 +144,6 @@ class DeviceService : public mojom::DeviceService {
       mojo::PendingReceiver<mojom::InputDeviceManager> receiver) override;
 #endif
 
-  void BindBatteryMonitor(
-      mojo::PendingReceiver<mojom::BatteryMonitor> receiver) override;
 
 #if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
   void BindPressureManager(
@@ -164,9 +151,6 @@ class DeviceService : public mojom::DeviceService {
 #endif
 
 
-  void BindVibrationManager(
-      mojo::PendingReceiver<mojom::VibrationManager> receiver,
-      mojo::PendingRemote<mojom::VibrationManagerListener> listener) override;
 
   void BindHidManager(
       mojo::PendingReceiver<mojom::HidManager> receiver) override;
@@ -194,13 +178,6 @@ class DeviceService : public mojom::DeviceService {
 
   void BindWakeLockProvider(
       mojo::PendingReceiver<mojom::WakeLockProvider> receiver) override;
-
-  void BindUsbDeviceManager(
-      mojo::PendingReceiver<mojom::UsbDeviceManager> receiver) override;
-
-  void BindUsbDeviceManagerTest(
-      mojo::PendingReceiver<mojom::UsbDeviceManagerTest> receiver) override;
-
   mojo::ReceiverSet<mojom::DeviceService> receivers_;
   std::unique_ptr<PowerMonitorMessageBroadcaster>
       power_monitor_message_broadcaster_;

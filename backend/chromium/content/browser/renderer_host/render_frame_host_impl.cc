@@ -99,7 +99,6 @@
 #include "content/browser/generic_sensor/frame_sensor_provider_proxy.h"
 #include "content/browser/geolocation/geolocation_service_impl.h"
 #include "content/browser/guest_page_holder_impl.h"
-#include "content/browser/idle/idle_manager_impl.h"
 #include "content/browser/installedapp/installed_app_provider_impl.h"
 #include "content/browser/loader/file_url_loader_factory.h"
 #include "content/browser/loader/keep_alive_url_loader_service.h"
@@ -2731,9 +2730,6 @@ RenderFrameHostImpl::RenderFrameHostImpl(
       CrossOriginOpenerPolicyAccessReportManager::
           NextVirtualBrowsingContextGroup();
 
-  // IdleManager should be unique per RenderFrame to provide proper isolation
-  // of overrides.
-  idle_manager_ = std::make_unique<IdleManagerImpl>(this);
 
 
   SiteInstanceGroupId sig_id = site_instance_->group()->GetId();
@@ -14594,24 +14590,6 @@ void RenderFrameHostImpl::BindNFCReceiver(
 #endif
 
 
-IdleManagerImpl* RenderFrameHostImpl::GetIdleManager() {
-  return idle_manager_.get();
-}
-
-void RenderFrameHostImpl::BindIdleManager(
-    mojo::PendingReceiver<blink::mojom::IdleManager> receiver) {
-  if (!IsFeatureEnabled(
-          network::mojom::PermissionsPolicyFeature::kIdleDetection)) {
-    mojo::ReportBadMessage(
-        "Permissions policy blocks access to IdleDetection.");
-    return;
-  }
-
-  idle_manager_->CreateService(std::move(receiver));
-  OnBackForwardCacheDisablingStickyFeatureUsed(
-      BackForwardCacheDisablingFeature::kIdleManager);
-}
-
 void RenderFrameHostImpl::GetPresentationService(
     mojo::PendingReceiver<blink::mojom::PresentationService> receiver) {
   if (!presentation_service_) {
@@ -18581,14 +18559,6 @@ RenderFrameHostImpl::CreateSharedDictionaryAccessObserver() {
   return remote;
 }
 
-mojo::PendingRemote<device::mojom::VibrationManagerListener>
-RenderFrameHostImpl::CreateVibrationManagerListener() {
-  mojo::PendingRemote<device::mojom::VibrationManagerListener> remote;
-  vibration_manager_listeners_.Add(this,
-                                   remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
 mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
 RenderFrameHostImpl::CreateDeviceBoundSessionObserver() {
   mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver> remote;
@@ -18663,10 +18633,6 @@ void RenderFrameHostImpl::OnTrustTokensAccessed(
 void RenderFrameHostImpl::OnSharedDictionaryAccessed(
     network::mojom::SharedDictionaryAccessDetailsPtr details) {
   delegate_->OnSharedDictionaryAccessed(this, *details);
-}
-
-void RenderFrameHostImpl::OnVibrate() {
-  delegate_->OnVibrate(this);
 }
 
 void RenderFrameHostImpl::OnDeviceBoundSessionAccessed(

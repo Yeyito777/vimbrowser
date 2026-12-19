@@ -224,8 +224,6 @@ source_set("browser") {
     "//services/screen_ai/buildflags",
     "//services/service_manager/public/cpp",
     "//services/service_manager/public/mojom",
-    "//services/shape_detection:lib",
-    "//services/shape_detection/public/mojom",
     "//services/tracing:lib",
     "//services/tracing/public/cpp",
     "//services/tracing/public/cpp:traced_process",
@@ -977,18 +975,10 @@ source_set("browser") {
     "gpu/peak_gpu_memory_tracker_impl.h",
     "guest_page_holder_impl.cc",
     "guest_page_holder_impl.h",
-    "handwriting/handwriting_recognition_service_factory.cc",
-    "handwriting/handwriting_recognition_service_factory.h",
-    "handwriting/handwriting_recognition_service_impl.cc",
-    "handwriting/handwriting_recognition_service_impl.h",
-    "handwriting/handwriting_recognizer_impl.cc",
-    "handwriting/handwriting_recognizer_impl.h",
     "host_zoom_level_context.cc",
     "host_zoom_level_context.h",
     "host_zoom_map_impl.cc",
     "host_zoom_map_impl.h",
-    "idle/idle_manager_impl.cc",
-    "idle/idle_manager_impl.h",
     "image_capture/image_capture_impl.cc",
     "image_capture/image_capture_impl.h",
     "in_memory_federated_permission_context.cc",
@@ -1875,7 +1865,6 @@ source_set("browser") {
     "service_worker/service_worker_version.h",
     "service_worker/url_loader_client_checker.cc",
     "service_worker/url_loader_client_checker.h",
-    "shape_detection/shape_detection_service.cc",
     "shared_storage/shared_storage_features.cc",
     "shared_storage/shared_storage_features.h",
     "shared_storage/shared_storage_saved_query_data.cc",
@@ -2263,10 +2252,6 @@ source_set("browser") {
       "$target_gen_dir/devtools/protocol/smart_card_emulation.h",
       "devtools/protocol/smart_card_emulation_handler.cc",
       "devtools/protocol/smart_card_emulation_handler.h",
-      "handwriting/handwriting_recognition_service_impl_cros.cc",
-      "handwriting/handwriting_recognition_service_impl_cros.h",
-      "handwriting/handwriting_recognizer_impl_cros.cc",
-      "handwriting/handwriting_recognizer_impl_cros.h",
       "lock_screen/lock_screen_service_impl.cc",
       "lock_screen/lock_screen_service_impl.h",
       "lock_screen/lock_screen_storage_impl.cc",
@@ -2587,10 +2572,6 @@ source_set("browser") {
   # Not Android.
   sources += [
     "media/session/audio_focus_delegate_default.cc",
-
-    # The Direct Sockets API is not implemented on Android.
-    "direct_sockets/direct_sockets_service_impl.cc",
-    "direct_sockets/direct_sockets_service_impl.h",
 
     # WebHID is non-Android
 

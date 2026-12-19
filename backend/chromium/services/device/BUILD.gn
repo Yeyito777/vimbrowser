@@ -33,11 +33,8 @@ source_set("lib") {
     "//services/device/public/cpp:device_features",
     "//services/device/public/cpp/compute_pressure:buildflags",
     "//services/device/public/mojom:geolocation_internals",
-    "//services/device/public/mojom:usb",
-    "//services/device/public/mojom:usb_test",
     "//services/device/screen_orientation",
     "//services/device/time_zone_monitor",
-    "//services/device/vibration",
     "//services/device/wake_lock",
     "//services/service_manager/public/cpp",
     "//ui/gfx",
@@ -50,9 +47,7 @@ source_set("lib") {
     "//services/device/public/mojom:device_service",
   ]
 
-  if (!(is_ios && target_platform == "tvos")) {
-    deps += [ "//services/device/battery" ]
-  }
+  # vimbrowser: no Battery Status API, so no battery backend.
 
   if (enable_compute_pressure) {
     deps += [ "//services/device/compute_pressure" ]
@@ -83,7 +78,6 @@ component("binder_overrides") {
     "//base",
     "//mojo/public/cpp/bindings",
     "//services/device/public/mojom",
-    "//services/device/public/mojom:usb",
   ]
   defines = [ "IS_DEVICE_SERVICE_BINDER_OVERRIDES_IMPL" ]
 }

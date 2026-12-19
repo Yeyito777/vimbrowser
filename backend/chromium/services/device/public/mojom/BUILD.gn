@@ -8,8 +8,6 @@ import("//services/device/public/cpp/compute_pressure/buildflags.gni")
 
 mojom("mojom") {
   sources = [
-    "battery_monitor.mojom",
-    "battery_status.mojom",
     "fingerprint.mojom",
     "geolocation.mojom",
     "geolocation_client_id.mojom",
@@ -28,7 +26,6 @@ mojom("mojom") {
     "serial.mojom",
     "smart_card.mojom",
     "time_zone_monitor.mojom",
-    "vibration_manager.mojom",
     "wake_lock.mojom",
     "wake_lock_context.mojom",
     "wake_lock_provider.mojom",
@@ -94,8 +91,6 @@ mojom("device_service") {
     ":generic_sensor",
     ":geolocation_internals",
     ":mojom",
-    ":usb",
-    ":usb_test",
   ]
 }
 

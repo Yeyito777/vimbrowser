@@ -385,7 +385,6 @@ source_set("browser_sources") {
     "session_storage_namespace.cc",
     "session_storage_namespace.h",
     "session_storage_usage_info.h",
-    "shape_detection_service.h",
     "shared_cors_origin_access_list.h",
     "shared_worker_instance.cc",
     "shared_worker_instance.h",
@@ -517,7 +516,6 @@ source_set("browser_sources") {
     "//services/cert_verifier/public/mojom",
     "//services/data_decoder/public/mojom",
     "//services/device/public/mojom:device_service",
-    "//services/device/public/mojom:usb",
     "//services/media_session/public/cpp",
     "//services/media_session/public/mojom",
     "//services/network/public/mojom",
@@ -525,7 +523,6 @@ source_set("browser_sources") {
     "//services/on_device_model/public/mojom",
     "//services/resource_coordinator/public/cpp:resource_coordinator_cpp",
     "//services/service_manager/public/cpp",
-    "//services/shape_detection/public/mojom",
     "//services/tracing/public/cpp",
     "//services/tracing/public/mojom",
     "//services/video_capture/public/mojom",
@@ -613,7 +610,6 @@ source_set("browser_sources") {
   }
 
   sources += [
-    "direct_sockets_delegate.h",
 
     # Some Web Authentication related targets only apply to desktop because
     # Android provides its own native implementation of that API.

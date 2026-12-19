@@ -68,7 +68,6 @@
 #include "third_party/blink/public/mojom/script_source_location.mojom.h"
 
 #if !BUILDFLAG(IS_ANDROID)
-#include "content/browser/direct_sockets/direct_sockets_service_impl.h"
 #endif
 
 namespace content {
@@ -736,23 +735,6 @@ bool DedicatedWorkerHost::CheckCOEP() {
   return false;
 }
 
-#if !BUILDFLAG(IS_ANDROID)
-void DedicatedWorkerHost::CreateDirectSocketsService(
-    mojo::PendingReceiver<blink::mojom::DirectSocketsService> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  RenderFrameHostImpl* ancestor_render_frame_host =
-      RenderFrameHostImpl::FromID(ancestor_render_frame_host_id_);
-  // The ancestor frame may have already been closed. In that case, the worker
-  // will soon be terminated too, so abort the connection.
-  if (!ancestor_render_frame_host) {
-    return;
-  }
-
-  DirectSocketsServiceImpl::CreateForFrame(ancestor_render_frame_host,
-                                           std::move(receiver));
-}
-#endif
-
 void DedicatedWorkerHost::CreateWebSocketConnector(
     mojo::PendingReceiver<blink::mojom::WebSocketConnector> receiver) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -827,20 +809,6 @@ void DedicatedWorkerHost::CreateNestedDedicatedWorker(
           worker_client_security_state_->Clone(), creator_policies_,
           creator_coep_reporter, network_restrictions_id_),
       std::move(receiver));
-}
-
-void DedicatedWorkerHost::CreateIdleManager(
-    mojo::PendingReceiver<blink::mojom::IdleManager> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  RenderFrameHostImpl* ancestor_render_frame_host =
-      RenderFrameHostImpl::FromID(ancestor_render_frame_host_id_);
-  if (!ancestor_render_frame_host) {
-    // The ancestor frame may have already been closed. In that case, the worker
-    // will soon be terminated too, so abort the connection.
-    return;
-  }
-
-  ancestor_render_frame_host->BindIdleManager(std::move(receiver));
 }
 
 void DedicatedWorkerHost::CreateBroadcastChannelProvider(

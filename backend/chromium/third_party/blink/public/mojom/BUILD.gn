@@ -114,10 +114,8 @@ mojom("mojom_platform") {
     "forms/form_control_type.mojom",
     "frame/policy_container.mojom",
     "geolocation/geolocation_service.mojom",
-    "handwriting/handwriting.mojom",
     "hid/hid.mojom",
     "hyphenation/hyphenation.mojom",
-    "idle/idle_manager.mojom",
     "image_downloader/image_downloader.mojom",
     "input/focus_type.mojom",
     "input/gesture_event.mojom",
@@ -339,7 +337,6 @@ mojom("mojom_platform") {
     "//third_party/blink/public/mojom/service_worker:storage",
     "//third_party/blink/public/mojom/storage_key",
     "//third_party/blink/public/mojom/tokens",
-    "//third_party/blink/public/mojom/usb",
     "//ui/accessibility/mojom",
     "//ui/base/cursor/mojom",
     "//ui/base/dragdrop/mojom",
@@ -357,8 +354,6 @@ mojom("mojom_platform") {
     "//url/mojom:url_mojom_origin",
     "//url/mojom:url_mojom_scheme_host_port",
   ]
-
-  sources += [ "direct_sockets/direct_sockets.mojom" ]
 
   if (is_mac) {
     public_deps += [

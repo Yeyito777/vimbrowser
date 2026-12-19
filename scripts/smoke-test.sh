@@ -309,6 +309,30 @@ push_absent_notifications_kept() {
   [[ "${r}" == *'"result":"ok"'* ]] || { echo "${r:-<none>}"; return 1; }
 }
 check "push API absent, notifications kept" push_absent_notifications_kept
+# Battery Status, Vibration, Idle Detection, Device Posture, Shape Detection,
+# Handwriting Recognition and Web NFC are removed and must feature-detect as
+# absent (so sites fall back or polyfill), while gamepad and the device
+# orientation/motion and Generic Sensor APIs stay.
+device_apis_absent_sensors_kept() {
+  local r
+  r=$(ipc js-base64 "${tab2}" "$(b64 "(()=>{const n=navigator,w=window;
+    if (!isSecureContext) return 'insecure';
+    const bad=[['getBattery',n],['vibrate',n],['devicePosture',n],
+      ['createHandwritingRecognizer',n],['queryHandwritingRecognizer',n],
+      ['BatteryManager',w],['IdleDetector',w],['DevicePosture',w],
+      ['BarcodeDetector',w],['FaceDetector',w],['TextDetector',w],
+      ['HandwritingRecognizer',w],['NDEFReader',w]]
+      .filter(([k,o])=>k in o).map(([k])=>'present:'+k);
+    for (const k of ['Accelerometer','Gyroscope','LinearAccelerationSensor',
+        'GravitySensor','AbsoluteOrientationSensor','RelativeOrientationSensor',
+        'DeviceOrientationEvent','DeviceMotionEvent','Gamepad','GamepadEvent'])
+      if (typeof w[k] !== 'function') bad.push('missing:'+k);
+    if (typeof n.getGamepads !== 'function') bad.push('missing:getGamepads');
+    else if (!Array.isArray(n.getGamepads())) bad.push('getGamepads not an array');
+    return bad.length ? 'bad:'+bad.join(',') : 'ok';})()")")
+  [[ "${r}" == *'"result":"ok"'* ]] || { echo "${r:-<none>}"; return 1; }
+}
+check "removed device APIs absent, gamepad + sensors kept" device_apis_absent_sensors_kept
 # Keep-alive requests (fetch keepalive + sendBeacon), sent both while the page
 # is live and from a pagehide handler while it navigates away (cross-site, so
 # the old renderer may already be gone when they finish), must reach a local

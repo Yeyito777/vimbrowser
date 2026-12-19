@@ -582,7 +582,6 @@ source_set("browser_sources") {
     "//extensions/common:mojom",
     "//ipc",
     "//mojo/public/cpp/bindings",
-    "//services/device/public/cpp/usb",
     "//third_party/re2",
   ]
 

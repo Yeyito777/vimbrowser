@@ -30,7 +30,6 @@
 #include "content/browser/cookie_store/cookie_store_manager.h"
 #include "content/browser/device_posture/device_posture_provider_impl.h"
 #include "content/browser/eye_dropper_chooser_impl.h"
-#include "content/browser/handwriting/handwriting_recognition_service_factory.h"
 #include "content/browser/image_capture/image_capture_impl.h"
 #include "content/browser/indexed_db/indexed_db_internals.mojom.h"
 #include "content/browser/indexed_db/indexed_db_internals_ui.h"
@@ -74,7 +73,6 @@
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/service_worker_context.h"
 #include "content/public/browser/service_worker_version_base_info.h"
-#include "content/public/browser/shape_detection_service.h"
 #include "content/public/browser/shared_worker_instance.h"
 #include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/storage_partition.h"
@@ -104,8 +102,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "net/base/features.h"
 #include "services/device/public/cpp/compute_pressure/buildflags.h"
-#include "services/device/public/mojom/battery_monitor.mojom.h"
-#include "services/device/public/mojom/vibration_manager.mojom.h"
 #include "services/metrics/public/mojom/ukm_interface.mojom.h"
 #include "services/metrics/ukm_recorder_factory_impl.h"
 #include "services/network/public/cpp/features.h"
@@ -113,10 +109,6 @@
 #include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
 #include "services/network/public/mojom/restricted_cookie_manager.mojom.h"
-#include "services/shape_detection/public/mojom/barcodedetection_provider.mojom.h"
-#include "services/shape_detection/public/mojom/facedetection_provider.mojom.h"
-#include "services/shape_detection/public/mojom/shape_detection_service.mojom.h"
-#include "services/shape_detection/public/mojom/textdetection.mojom.h"
 #include "services/webnn/public/mojom/features.mojom-features.h"
 #include "services/webnn/public/mojom/webnn_context_provider.mojom.h"
 #include "storage/browser/quota/quota_internals.mojom.h"
@@ -145,7 +137,6 @@
 #include "third_party/blink/public/mojom/font_access/font_access.mojom.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/blink/public/mojom/geolocation/geolocation_service.mojom.h"
-#include "third_party/blink/public/mojom/idle/idle_manager.mojom.h"
 #include "third_party/blink/public/mojom/indexeddb/indexeddb.mojom.h"
 #include "third_party/blink/public/mojom/input/input_host.mojom.h"
 #include "third_party/blink/public/mojom/keyboard_lock/keyboard_lock.mojom.h"
@@ -186,7 +177,6 @@
 #include "third_party/blink/public/public_buildflags.h"
 #include "url/origin.h"
 
-#include "content/browser/direct_sockets/direct_sockets_service_impl.h"
 #include "media/mojo/mojom/renderer_extensions.mojom.h"
 #include "media/mojo/mojom/speech_recognition.mojom.h"  // nogncheck
 #include "third_party/blink/public/mojom/installedapp/installed_app_provider.mojom.h"
@@ -230,23 +220,6 @@ namespace content {
 namespace internal {
 
 namespace {
-
-void BindBarcodeDetectionProvider(
-    mojo::PendingReceiver<shape_detection::mojom::BarcodeDetectionProvider>
-        receiver) {
-  GetShapeDetectionService()->BindBarcodeDetectionProvider(std::move(receiver));
-}
-
-void BindFaceDetectionProvider(
-    mojo::PendingReceiver<shape_detection::mojom::FaceDetectionProvider>
-        receiver) {
-  GetShapeDetectionService()->BindFaceDetectionProvider(std::move(receiver));
-}
-
-void BindTextDetection(
-    mojo::PendingReceiver<shape_detection::mojom::TextDetection> receiver) {
-  GetShapeDetectionService()->BindTextDetection(std::move(receiver));
-}
 
 void BindWebNNContextProviderForRenderFrame(
     RenderFrameHost* host,
@@ -585,20 +558,6 @@ void EmptyBinderForFrame(RenderFrameHost* host,
            << " for the frame/document scope";
 }
 
-void BindBatteryMonitor(
-    RenderFrameHost* host,
-    mojo::PendingReceiver<device::mojom::BatteryMonitor> receiver) {
-  // TODO(crbug.com/1007264, crbug.com/1290231): remove fenced frame specific
-  // code when permission policy implements the battery status API support.
-  if (host->IsNestedWithinFencedFrame()) {
-    bad_message::ReceivedBadMessage(
-        host->GetProcess(), bad_message::BadMessageReason::
-                                BIBI_BIND_BATTERY_MONITOR_FOR_FENCED_FRAME);
-    return;
-  }
-  GetDeviceService().BindBatteryMonitor(std::move(receiver));
-}
-
 #if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 void BindPressureManager(
     RenderFrameHost* host,
@@ -691,8 +650,6 @@ void PopulateBinderMapWithContext(
       &EmptyBinderForFrame<blink::mojom::CredentialManager>);
   map->Add<blink::mojom::LCPCriticalPathPredictorHost>(
       &EmptyBinderForFrame<blink::mojom::LCPCriticalPathPredictorHost>);
-  map->Add<blink::mojom::DirectSocketsService>(
-      &DirectSocketsServiceImpl::CreateForFrame);
   map->Add<media::mojom::SpeechRecognitionContext>(
       &EmptyBinderForFrame<media::mojom::SpeechRecognitionContext>);
   map->Add<media::mojom::SpeechRecognitionClientBrowserInterface>(
@@ -762,9 +719,6 @@ void PopulateBinderMapWithContext(
 
   map->Add<blink::mojom::GeolocationService>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetGeolocationService>);
-
-  map->Add<blink::mojom::IdleManager>(
-      &BindRenderFrameHostImpl<&RenderFrameHostImpl::BindIdleManager>);
 
 #if BUILDFLAG(ENABLE_MDNS)
   map->Add<network::mojom::MdnsResponder>(
@@ -847,9 +801,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::WebSensorProvider>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetSensorProvider>);
 
-
-  map->Add<handwriting::mojom::HandwritingRecognitionService>(
-      &CreateHandwritingRecognitionService);
 
   if (base::FeatureList::IsEnabled(
           webnn::mojom::features::kWebMachineLearningNeuralNetwork)) {
@@ -979,24 +930,6 @@ void PopulateBinderMapWithContext(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::BindTrustTokenQueryAnswerer>);
 
-  map->Add<shape_detection::mojom::BarcodeDetectionProvider>(
-      base::BindRepeating(
-          [](RenderFrameHost* host,
-             mojo::PendingReceiver<
-                 shape_detection::mojom::BarcodeDetectionProvider> receiver) {
-            BindBarcodeDetectionProvider(std::move(receiver));
-          }));
-
-  map->Add<shape_detection::mojom::FaceDetectionProvider>(base::BindRepeating(
-      [](RenderFrameHost* host,
-         mojo::PendingReceiver<shape_detection::mojom::FaceDetectionProvider>
-             receiver) { BindFaceDetectionProvider(std::move(receiver)); }));
-
-  map->Add<shape_detection::mojom::TextDetection>(base::BindRepeating(
-      [](RenderFrameHost* host,
-         mojo::PendingReceiver<shape_detection::mojom::TextDetection>
-             receiver) { BindTextDetection(std::move(receiver)); }));
-
   auto* command_line = base::CommandLine::ForCurrentProcess();
   if (command_line->HasSwitch(switches::kEnableGpuBenchmarking)) {
     map->Add<mojom::InputInjector>(
@@ -1056,7 +989,6 @@ void PopulateBinderMapWithContext(
 
   map->Add<blink::mojom::BackgroundFetchService>(
       &BackgroundFetchServiceImpl::CreateForFrame);
-  map->Add<device::mojom::BatteryMonitor>(&BindBatteryMonitor);
   map->Add<blink::mojom::ColorChooserFactory>(&BindColorChooserFactoryForFrame);
   map->Add<blink::mojom::EyeDropperChooser>(&EyeDropperChooserImpl::Create);
   map->Add<blink::mojom::CookieStore>(
@@ -1113,13 +1045,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::AnchorElementInteractionHost>(
       &AnchorElementInteractionHostImpl::Create);
 
-  map->Add<device::mojom::VibrationManager>(
-      [](RenderFrameHost* host,
-         mojo::PendingReceiver<device::mojom::VibrationManager> receiver) {
-        GetDeviceService().BindVibrationManager(
-            std::move(receiver), static_cast<RenderFrameHostImpl*>(host)
-                                     ->CreateVibrationManagerListener());
-      });
 
 
 
@@ -1157,18 +1082,11 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
   map->Add<blink::mojom::FeatureObserver>(base::DoNothing());
 
   // static binders
-  map->Add<shape_detection::mojom::BarcodeDetectionProvider>(
-      &BindBarcodeDetectionProvider);
-  map->Add<shape_detection::mojom::FaceDetectionProvider>(
-      &BindFaceDetectionProvider);
-  map->Add<shape_detection::mojom::TextDetection>(&BindTextDetection);
   map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders
   // base::Unretained(host) is safe because the map is owned by
   // |DedicatedWorkerHost::broker_|.
-  map->Add<blink::mojom::IdleManager>(base::BindRepeating(
-      &DedicatedWorkerHost::CreateIdleManager, base::Unretained(host)));
   map->Add<blink::mojom::DedicatedWorkerHostFactory>(
       base::BindRepeating(&DedicatedWorkerHost::CreateNestedDedicatedWorker,
                           base::Unretained(host)));
@@ -1190,9 +1108,6 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
         base::Unretained(host)));
   }
 
-  map->Add<blink::mojom::DirectSocketsService>(
-      base::BindRepeating(&DedicatedWorkerHost::CreateDirectSocketsService,
-                          base::Unretained(host)));
   map->Add<blink::mojom::WebSocketConnector>(base::BindRepeating(
       &DedicatedWorkerHost::CreateWebSocketConnector, base::Unretained(host)));
   map->Add<blink::mojom::WebTransportConnector>(
@@ -1306,11 +1221,6 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
   map->Add<blink::mojom::ContentSecurityNotifier>(base::DoNothing());
 
   // static binders
-  map->Add<shape_detection::mojom::BarcodeDetectionProvider>(
-      &BindBarcodeDetectionProvider);
-  map->Add<shape_detection::mojom::FaceDetectionProvider>(
-      &BindFaceDetectionProvider);
-  map->Add<shape_detection::mojom::TextDetection>(&BindTextDetection);
   map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders
@@ -1371,13 +1281,6 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
           },
           base::Unretained(host)));
 
-  map->Add<blink::mojom::DirectSocketsService>(base::BindRepeating(
-      [](SharedWorkerHost* host,
-         mojo::PendingReceiver<blink::mojom::DirectSocketsService> receiver) {
-        DirectSocketsServiceImpl::CreateForSharedWorker(*host,
-                                                        std::move(receiver));
-      },
-      base::Unretained(host)));
 
   // RenderProcessHost binders
   map->Add<media::mojom::VideoDecodePerfHistory>(BindWorkerReceiver(
@@ -1438,11 +1341,6 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
   // static binders
   map->Add<blink::mojom::FileUtilitiesHost>(
       base::BindRepeating(&BindFileUtilitiesHost, host));
-  map->Add<shape_detection::mojom::BarcodeDetectionProvider>(
-      &BindBarcodeDetectionProvider);
-  map->Add<shape_detection::mojom::FaceDetectionProvider>(
-      &BindFaceDetectionProvider);
-  map->Add<shape_detection::mojom::TextDetection>(&BindTextDetection);
   map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders
@@ -1461,13 +1359,6 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
       &ServiceWorkerHost::CreateBlobUrlStoreProvider, base::Unretained(host)));
   map->Add<blink::mojom::ReportingServiceProxy>(base::BindRepeating(
       &CreateReportingServiceProxyForServiceWorker, base::Unretained(host)));
-  map->Add<blink::mojom::DirectSocketsService>(base::BindRepeating(
-      [](ServiceWorkerHost* host,
-         mojo::PendingReceiver<blink::mojom::DirectSocketsService> receiver) {
-        DirectSocketsServiceImpl::CreateForServiceWorker(*host->version(),
-                                                         std::move(receiver));
-      },
-      base::Unretained(host)));
   map->Add<blink::mojom::BucketManagerHost>(base::BindRepeating(
       &ServiceWorkerHost::CreateBucketManagerHost, base::Unretained(host)));
   map->Add<blink::mojom::AIManager>(base::BindRepeating(

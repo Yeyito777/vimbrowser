@@ -58,8 +58,6 @@ component("media") {
     "multi_buffer_reader.h",
     "new_session_cdm_result_promise.cc",
     "new_session_cdm_result_promise.h",
-    "power_status_helper.cc",
-    "power_status_helper.h",
     "resource_fetch_context.h",
     "resource_multi_buffer_data_provider.cc",
     "resource_multi_buffer_data_provider.h",
