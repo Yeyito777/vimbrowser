@@ -3,13 +3,5 @@
 # found in the LICENSE file.
 
 source_set("prefs") {
-  sources = [
-    "pref_names.cc",
-    "pref_names.h",
-  ]
-
-  deps = [
-    "//chrome/browser/profiles:profile",
-    "//components/prefs",
-  ]
+  sources = [ "pref_names.h" ]
 }

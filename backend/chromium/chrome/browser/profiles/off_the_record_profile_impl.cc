@@ -85,7 +85,6 @@
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "net/http/transport_security_state.h"
 
-#include "chrome/browser/accessibility/tree_fixing/pref_names.h"
 
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
@@ -191,10 +190,6 @@ void OffTheRecordProfileImpl::Init() {
   ChromePluginServiceFilter::GetInstance()->RegisterProfile(this);
 #endif
 
-
-  // To avoid using any server-side tree fixing service, it is disabled in
-  // Incognito profiles.
-  tree_fixing::InitOffTheRecordPrefs(this);
 
   key_->SetProtoDatabaseProvider(
       GetDefaultStoragePartition()->GetProtoDatabaseProvider());
