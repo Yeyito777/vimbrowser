@@ -157,10 +157,6 @@ public:
       CefRefPtr<CefRequest> request, bool is_navigation, bool is_download,
       const CefString &request_initiator,
       bool &disable_default_handling) override;
-  ReturnValue OnBeforeResourceLoad(CefRefPtr<CefBrowser> browser,
-                                   CefRefPtr<CefFrame> frame,
-                                   CefRefPtr<CefRequest> request,
-                                   CefRefPtr<CefCallback> callback) override;
   bool OnResourceResponse(CefRefPtr<CefBrowser> browser,
                           CefRefPtr<CefFrame> frame,
                           CefRefPtr<CefRequest> request,
@@ -201,6 +197,7 @@ public:
 
 private:
   friend class BrowserWindow;
+  void UpdateRequestPolicy();
   // Zero until a pending popup is adopted into the tab strip. Never an index.
   uint64_t tab_id_ = 0;
 

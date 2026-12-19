@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7a5950e90bcd77f405f6ef6707a9773f6f7b3d9e$
+// $hash=526712787901fb3f54268484150e1715db63b847$
 //
 
 
@@ -332,6 +332,7 @@ decltype(&cef_trace_event_async_step_into) cef_trace_event_async_step_into;
 decltype(&cef_trace_event_async_step_past) cef_trace_event_async_step_past;
 decltype(&cef_trace_event_async_end) cef_trace_event_async_end;
 decltype(&vimbrowser_capture_tab) vimbrowser_capture_tab;
+decltype(&vimbrowser_set_request_policy) vimbrowser_set_request_policy;
 decltype(&vimbrowser_set_tab_activity) vimbrowser_set_tab_activity;
 decltype(&vimbrowser_frame_is_out_of_process) vimbrowser_frame_is_out_of_process;
 decltype(&vimbrowser_inspect_frame_controls) vimbrowser_inspect_frame_controls;
@@ -582,6 +583,7 @@ INIT_ENTRY(cef_trace_event_async_step_into);
 INIT_ENTRY(cef_trace_event_async_step_past);
 INIT_ENTRY(cef_trace_event_async_end);
 INIT_ENTRY(vimbrowser_capture_tab);
+INIT_ENTRY(vimbrowser_set_request_policy);
 INIT_ENTRY(vimbrowser_set_tab_activity);
 INIT_ENTRY(vimbrowser_frame_is_out_of_process);
 INIT_ENTRY(vimbrowser_inspect_frame_controls);
@@ -1507,6 +1509,10 @@ NO_SANITIZE("cfi-icall") void cef_trace_event_async_end(const char* category, co
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_capture_tab(int browser_id, vimbrowser_snapshot_callback_t callback, void* user_data) {
   return g_libcef_pointers.vimbrowser_capture_tab(browser_id, callback, user_data);
+}
+
+NO_SANITIZE("cfi-icall") void vimbrowser_set_request_policy(int browser_id, bool block_trackers, bool capture) {
+  g_libcef_pointers.vimbrowser_set_request_policy(browser_id, block_trackers, capture);
 }
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_set_tab_activity(int browser_id, bool active) {

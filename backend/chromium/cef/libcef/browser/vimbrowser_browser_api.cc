@@ -522,6 +522,14 @@ extern "C" CEF_EXPORT bool vimbrowser_capture_tab(
   return true;
 }
 
+extern "C" CEF_EXPORT void vimbrowser_set_request_policy(int browser_id,
+                                                         bool block_trackers,
+                                                         bool capture) {
+  if (auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id)) {
+    browser->SetRequestPolicy({block_trackers, capture});
+  }
+}
+
 extern "C" CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id,
                                                         bool active) {
   auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id);

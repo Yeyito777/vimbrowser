@@ -21,6 +21,7 @@
 #include "include/cef_parser.h"
 #include "include/cef_response.h"
 #include "include/cef_response_filter.h"
+#include "include/internal/vimbrowser_private_api.h"
 
 namespace vimbrowser {
 
@@ -359,87 +360,6 @@ bool StripChatgptAutosubmitQueryParams(std::string_view url,
     *stripped_url = std::move(out);
   }
   return true;
-}
-
-bool IsTrackerHost(std::string_view host) {
-  // Native lightweight request blocking. Monkeytype is a good stress test here:
-  // accepting the consent dialog otherwise pulls in multiple ad auctions,
-  // identity-sync pixels, and analytics loops which run long main-thread tasks
-  // while the user is typing. Keep this list focused on ad/auction/analytics
-  // infrastructure and leave first-party app/CDN/auth resources alone.
-  static constexpr std::string_view kBlockedDomains[] = {
-      "2mdn.net",
-      "3lift.com",
-      "ad-delivery.net",
-      "ad.doubleclick.net",
-      "adnxs.com",
-      "adservice.google.com",
-      "adservice.google.com.pa",
-      "adsrvr.org",
-      "amazon-adsystem.com",
-      "analytics.yahoo.com",
-      "api.btloader.com",
-      "btloader.com",
-      "ccgateway.net",
-      "cdn.intergi.com",
-      "cdn.intergient.com",
-      "criteo.com",
-      "crwdcntrl.net",
-      "dns-finder.com",
-      "doubleclick.net",
-      "everesttech.net",
-      "eyeota.net",
-      "fixedfold.com",
-      "google-analytics.com",
-      "googlesyndication.com",
-      "googletagmanager.com",
-      "id5-sync.com",
-      "intergi.com",
-      "intergient.com",
-      "lijit.com",
-      "pubmatic.com",
-      "rubiconproject.com",
-      "scorecardresearch.com",
-      "tapad.com",
-  };
-  constexpr size_t kBlockedDomainCount =
-      sizeof(kBlockedDomains) / sizeof(kBlockedDomains[0]);
-  auto is_blocked_domain = [](std::string_view domain) {
-    return std::binary_search(kBlockedDomains,
-                              kBlockedDomains + kBlockedDomainCount, domain);
-  };
-
-  if (is_blocked_domain(host)) {
-    return true;
-  }
-
-  size_t dot = host.find('.');
-  while (dot != std::string_view::npos) {
-    const std::string_view parent = host.substr(dot + 1);
-    if (!parent.empty() && is_blocked_domain(parent)) {
-      return true;
-    }
-    dot = host.find('.', dot + 1);
-  }
-  return false;
-}
-
-bool ShouldBlockRequest(CefRefPtr<CefRequest> request) {
-  if (!NativeContentBlockingEnabled()) {
-    return false;
-  }
-  if (!request) {
-    return false;
-  }
-  const cef_resource_type_t resource_type = request->GetResourceType();
-  if (resource_type == RT_MAIN_FRAME) {
-    return false;
-  }
-  if (resource_type == RT_STYLESHEET || resource_type == RT_FONT_RESOURCE) {
-    return false;
-  }
-  const std::string host = HostFromUrl(request->GetURL().ToString());
-  return !host.empty() && IsTrackerHost(host);
 }
 
 bool ShouldOpenDispositionInTab(
@@ -962,6 +882,9 @@ bool BrowserClient::OnBeforeUnloadDialog(
 
 void BrowserClient::OnAfterCreated(CefRefPtr<CefBrowser> browser) {
   browser_ = browser;
+  // Publish settings before any navigation, including popup adoption. Network
+  // capture can already be armed when materializing a dormant tab.
+  UpdateRequestPolicy();
   if (owner_) {
     owner_->OnClientBrowserCreated(this);
   }
@@ -1354,7 +1277,7 @@ CefRefPtr<CefResourceRequestHandler> BrowserClient::GetResourceRequestHandler(
     return nullptr;
   }
 
-  const std::string request_url = request->GetURL().ToString();
+  std::string request_url = request->GetURL().ToString();
   bool capture_request = NativeNetworkCaptureEnabled();
   if (!capture_request) {
     std::lock_guard<std::mutex> lock(network_mutex_);
@@ -1364,12 +1287,12 @@ CefRefPtr<CefResourceRequestHandler> BrowserClient::GetResourceRequestHandler(
                            dynamic_network_capture_url_prefix_));
   }
   if (!capture_request) {
-    return ShouldBlockRequest(request) ? this : nullptr;
+    return nullptr;
   }
 
   auto record = std::make_shared<NetworkRequestRecord>();
   record->cef_request_id = request->GetIdentifier();
-  record->url = request_url;
+  record->url = std::move(request_url);
   record->method = request->GetMethod().ToString();
   record->resource_type = request->GetResourceType();
   record->is_navigation = is_navigation;
@@ -1397,15 +1320,6 @@ CefRefPtr<CefResourceRequestHandler> BrowserClient::GetResourceRequestHandler(
   }
 
   return this;
-}
-
-BrowserClient::ReturnValue BrowserClient::OnBeforeResourceLoad(
-    CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
-    CefRefPtr<CefRequest> request, CefRefPtr<CefCallback> callback) {
-  if (ShouldBlockRequest(request)) {
-    return RV_CANCEL;
-  }
-  return RV_CONTINUE;
 }
 
 bool BrowserClient::OnResourceResponse(CefRefPtr<CefBrowser> browser,
@@ -1590,12 +1504,22 @@ bool BrowserClient::NetworkBody(uint64_t request_id, std::string *body,
   return true;
 }
 
+void BrowserClient::UpdateRequestPolicy() {
+  if (browser_) {
+    vimbrowser_set_request_policy(browser_->GetIdentifier(),
+                                  NativeContentBlockingEnabled(),
+                                  NativeNetworkCaptureEnabled() ||
+                                      dynamic_network_capture_enabled_);
+  }
+}
+
 std::string BrowserClient::SetNetworkCapture(bool enabled,
                                              std::string url_prefix) {
   std::lock_guard<std::mutex> lock(network_mutex_);
   dynamic_network_capture_enabled_ = enabled;
   dynamic_network_capture_url_prefix_ =
       enabled ? std::move(url_prefix) : std::string();
+  UpdateRequestPolicy();
   std::ostringstream out;
   out << "{\"enabled\":"
       << (dynamic_network_capture_enabled_ ? "true" : "false")
