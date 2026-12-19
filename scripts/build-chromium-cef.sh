@@ -199,6 +199,9 @@ enterprise_data_controls=false
 enterprise_telomere_reporting=false
 enable_extractors=false
 enable_compute_pressure=false
+# debloat3 features: no Media Remoting (rendering media on a Cast receiver);
+# casting itself is removed.
+enable_media_remoting=false
 EOF
 fi
 
