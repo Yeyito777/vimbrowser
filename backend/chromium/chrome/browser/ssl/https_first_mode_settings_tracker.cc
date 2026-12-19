@@ -18,8 +18,6 @@
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/safe_browsing/advanced_protection_status_manager.h"
-#include "chrome/browser/safe_browsing/advanced_protection_status_manager_factory.h"
 #include "chrome/browser/ssl/chrome_security_blocking_page_factory.h"
 #include "chrome/browser/ssl/https_upgrades_interceptor.h"
 #include "chrome/browser/ssl/https_upgrades_util.h"
@@ -506,16 +504,6 @@ void HttpsFirstModeService::ProcessEngagedSitesList(
 }
 
 HttpsFirstModeSetting HttpsFirstModeService::GetCurrentSetting() const {
-  if (base::FeatureList::IsEnabled(
-          features::kHttpsFirstModeForAdvancedProtectionUsers)) {
-    auto* advanced_protection_manager =
-        safe_browsing::AdvancedProtectionStatusManagerFactory::GetForProfile(
-            profile_);
-    if (advanced_protection_manager &&
-        advanced_protection_manager->IsUnderAdvancedProtection()) {
-      return HttpsFirstModeSetting::kEnabledFull;
-    }
-  }
 
   if (profile_->GetPrefs()->GetBoolean(prefs::kHttpsOnlyModeEnabled)) {
     return HttpsFirstModeSetting::kEnabledFull;
@@ -635,8 +623,6 @@ HttpsFirstModeServiceFactory::HttpsFirstModeServiceFactory()
               // Ash Internals.
               .WithAshInternals(ProfileSelection::kOriginalOnly)
               .Build()) {
-  DependsOn(
-      safe_browsing::AdvancedProtectionStatusManagerFactory::GetInstance());
 }
 
 HttpsFirstModeServiceFactory::~HttpsFirstModeServiceFactory() = default;

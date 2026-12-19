@@ -471,63 +471,6 @@ static_library("safe_browsing") {
   }
 }
 
-source_set("verdict_cache_manager_factory") {
-  sources = [
-    "verdict_cache_manager_factory.cc",
-    "verdict_cache_manager_factory.h",
-  ]
-
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-  deps = [
-    "//chrome/browser:browser_process",
-    "//chrome/browser/content_settings:content_settings_factory",
-    "//chrome/browser/history",
-    "//chrome/browser/profiles",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/sync",
-    "//chrome/common",
-    "//components/content_settings/core/browser",
-    "//components/history/core/browser",
-    "//components/keyed_service/content",
-    "//components/prefs",
-    "//components/safe_browsing/core/browser:verdict_cache_manager",
-    "//components/safe_browsing/core/browser/sync",
-    "//content/public/browser",
-  ]
-}
-
-static_library("advanced_protection") {
-  sources = [
-    "advanced_protection_status_manager.cc",
-    "advanced_protection_status_manager.h",
-    "advanced_protection_status_manager_factory.cc",
-    "advanced_protection_status_manager_factory.h",
-    "application_advanced_protection_status_detector.cc",
-    "application_advanced_protection_status_detector.h",
-  ]
-
-  sources += [
-    "advanced_protection_status_manager_desktop.cc",
-    "advanced_protection_status_manager_desktop.h",
-  ]
-
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-  deps = [
-    "//chrome/browser:browser_process",
-    "//chrome/browser/profiles",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/signin",
-    "//components/keyed_service/content",
-    "//components/prefs",
-    "//components/safe_browsing/core/common",
-    "//components/safe_browsing/core/common:safe_browsing_prefs",
-    "//components/signin/public/identity_manager",
-    "//content/public/browser",
-  ]
-}
-
 source_set("metrics_collector") {
   sources = [
     "safe_browsing_metrics_collector_factory.cc",
