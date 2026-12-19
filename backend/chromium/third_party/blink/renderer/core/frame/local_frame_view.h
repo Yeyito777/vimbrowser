@@ -835,9 +835,6 @@ class CORE_EXPORT LocalFrameView final
 
   bool HasDominantVideoElement() const;
 
-  // Gets the xr overlay layer if present, or nullptr if there is none.
-  PaintLayer* GetXROverlayLayer() const;
-
   void SetCullRectNeedsUpdateForFrames(bool disable_expansion);
 
   void RunPaintBenchmark(int repeat_count, cc::PaintBenchmarkResult& result);
@@ -1380,10 +1377,6 @@ class CORE_EXPORT LocalFrameView final
 #if DCHECK_IS_ON()
   bool is_updating_descendant_dependent_flags_;
   bool is_updating_layout_;
-#endif
-
-#if BUILDFLAG(IS_ANDROID)
-  bool needs_accessibility_xr_hit_test_update_ = false;
 #endif
 
   FRIEND_TEST_ALL_PREFIXES(FrameThrottlingTest, ForAllThrottledLocalFrameViews);

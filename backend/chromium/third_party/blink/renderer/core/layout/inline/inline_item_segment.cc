@@ -230,11 +230,12 @@ void InlineItemSegments::Split(unsigned index, unsigned offset) {
                    InlineItemSegment(end_offset, segment.segment_data_));
 }
 
-void InlineItemSegments::ComputeItemIndex(const InlineItems& items) {
+void InlineItemSegments::ComputeItemIndex(
+    base::span<const Member<InlineItem>> items) {
   DCHECK_EQ(items.back()->EndOffset(), EndOffset());
   unsigned segment_index = 0;
   unsigned item_index = 0;
-  items_to_segments_.resize(items.size());
+  items_to_segments_.resize(base::checked_cast<wtf_size_t>(items.size()));
   for (const Member<InlineItem>& item_ptr : items) {
     const InlineItem& item = *item_ptr;
     while (segment_index < segments_.size() &&

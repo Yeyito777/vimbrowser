@@ -118,7 +118,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   // ExecutionContext overrides:
   bool IsServiceWorkerGlobalScope() const override { return true; }
   bool ShouldInstallV8Extensions() const final;
-  void MaybeRecordNetworkRequestUrlForPushEvents(const KURL& url) override;
   bool IsInFencedFrame() const override;
   void NotifyWebSocketActivity() override;
 
@@ -225,14 +224,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   void DidHandleInstallEvent(int install_event_id,
                              mojom::ServiceWorkerEventStatus);
   void DidHandleActivateEvent(int event_id, mojom::ServiceWorkerEventStatus);
-  void DidHandleBackgroundFetchAbortEvent(int event_id,
-                                          mojom::ServiceWorkerEventStatus);
-  void DidHandleBackgroundFetchClickEvent(int event_id,
-                                          mojom::ServiceWorkerEventStatus);
-  void DidHandleBackgroundFetchFailEvent(int event_id,
-                                         mojom::ServiceWorkerEventStatus);
-  void DidHandleBackgroundFetchSuccessEvent(int event_id,
-                                            mojom::ServiceWorkerEventStatus);
   void DidHandleExtendableMessageEvent(int event_id,
                                        mojom::ServiceWorkerEventStatus);
 
@@ -276,17 +267,11 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
                                        mojom::ServiceWorkerEventStatus);
   void DidHandleNotificationCloseEvent(int event_id,
                                        mojom::ServiceWorkerEventStatus);
-  void DidHandlePushEvent(int push_event_id, mojom::ServiceWorkerEventStatus);
-  void DidHandlePushSubscriptionChangeEvent(
-      int event_id,
-      mojom::ServiceWorkerEventStatus status);
   void DidHandleSyncEvent(int sync_event_id, mojom::ServiceWorkerEventStatus);
   void DidHandlePeriodicSyncEvent(int event_id,
                                   mojom::ServiceWorkerEventStatus status);
   void DidHandleCookieChangeEvent(int event_id,
                                   mojom::ServiceWorkerEventStatus);
-  void DidHandleContentDeleteEvent(int event_id,
-                                   mojom::ServiceWorkerEventStatus);
 
   mojo::PendingRemote<mojom::blink::CacheStorage> TakeCacheStorage();
 
@@ -452,18 +437,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   void AbortInstallEvent(int event_id,
                          mojom::blink::ServiceWorkerEventStatus status);
   void DispatchActivateEvent(DispatchActivateEventCallback callback) override;
-  void DispatchBackgroundFetchAbortEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      DispatchBackgroundFetchAbortEventCallback callback) override;
-  void DispatchBackgroundFetchClickEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      DispatchBackgroundFetchClickEventCallback callback) override;
-  void DispatchBackgroundFetchFailEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      DispatchBackgroundFetchFailEventCallback callback) override;
-  void DispatchBackgroundFetchSuccessEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      DispatchBackgroundFetchSuccessEventCallback callback) override;
   void DispatchExtendableMessageEvent(
       mojom::blink::ExtendableMessageEventPtr event,
       DispatchExtendableMessageEventCallback callback) override;
@@ -482,15 +455,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
       const String& notification_id,
       mojom::blink::NotificationDataPtr notification_data,
       DispatchNotificationCloseEventCallback callback) override;
-  void DispatchPushEvent(const String& payload,
-                         DispatchPushEventCallback callback) override;
-  void DispatchPushEventRecordingNetworkRequests(
-      const String& payload,
-      DispatchPushEventRecordingNetworkRequestsCallback callback) override;
-  void DispatchPushSubscriptionChangeEvent(
-      mojom::blink::PushSubscriptionPtr old_subscription,
-      mojom::blink::PushSubscriptionPtr new_subscription,
-      DispatchPushSubscriptionChangeEventCallback callback) override;
   void DispatchSyncEvent(const String& tag,
                          bool last_chance,
                          base::TimeDelta timeout,
@@ -499,29 +463,9 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
       const String& tag,
       base::TimeDelta timeout,
       DispatchPeriodicSyncEventCallback callback) override;
-  void DispatchAbortPaymentEvent(
-      mojo::PendingRemote<
-          payments::mojom::blink::PaymentHandlerResponseCallback>
-          response_callback,
-      DispatchAbortPaymentEventCallback callback) override;
-  void DispatchCanMakePaymentEvent(
-      payments::mojom::blink::CanMakePaymentEventDataPtr event_data,
-      mojo::PendingRemote<
-          payments::mojom::blink::PaymentHandlerResponseCallback>
-          response_callback,
-      DispatchCanMakePaymentEventCallback callback) override;
-  void DispatchPaymentRequestEvent(
-      payments::mojom::blink::PaymentRequestEventDataPtr event_data,
-      mojo::PendingRemote<
-          payments::mojom::blink::PaymentHandlerResponseCallback>
-          response_callback,
-      DispatchPaymentRequestEventCallback callback) override;
   void DispatchCookieChangeEvent(
       network::mojom::blink::CookieChangeInfoPtr change,
       DispatchCookieChangeEventCallback callback) override;
-  void DispatchContentDeleteEvent(
-      const String& id,
-      DispatchContentDeleteEventCallback callback) override;
   void Ping(PingCallback callback) override;
   void SetIdleDelay(base::TimeDelta delay) override;
   void AddKeepAlive() override;
@@ -548,18 +492,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
       int event_id);
   void StartInstallEvent(int event_id);
   void StartActivateEvent(int event_id);
-  void StartBackgroundFetchAbortEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      int event_id);
-  void StartBackgroundFetchClickEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      int event_id);
-  void StartBackgroundFetchFailEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      int event_id);
-  void StartBackgroundFetchSuccessEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      int event_id);
   void StartExtendableMessageEvent(
       mojom::blink::ExtendableMessageEventPtr event,
       int event_id);
@@ -573,12 +505,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
       String notification_id,
       mojom::blink::NotificationDataPtr notification_data,
       int event_id);
-  void StartPushEvent(String payload,
-                      int event_id);
-  void StartPushSubscriptionChangeEvent(
-      mojom::blink::PushSubscriptionPtr old_subscription,
-      mojom::blink::PushSubscriptionPtr new_subscription,
-      int event_id);
   void StartSyncEvent(String tag,
                       bool last_chance,
                       int event_id);
@@ -586,8 +512,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
                               int event_id);
   void StartCookieChangeEvent(network::mojom::blink::CookieChangeInfoPtr change,
                               int event_id);
-  void StartContentDeleteEvent(String id,
-                               int event_id);
 
   // Records the time that a fetch event was queued in the
   // ServiceWorker.FetchEvent.QueuingTime histogram.
@@ -642,14 +566,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   // the Mojo callback to notify the end of the event.
   HashMap<int, DispatchInstallEventCallback> install_event_callbacks_;
   HashMap<int, DispatchActivateEventCallback> activate_event_callbacks_;
-  HashMap<int, DispatchBackgroundFetchAbortEventCallback>
-      background_fetch_abort_event_callbacks_;
-  HashMap<int, DispatchBackgroundFetchClickEventCallback>
-      background_fetch_click_event_callbacks_;
-  HashMap<int, DispatchBackgroundFetchFailEventCallback>
-      background_fetch_fail_event_callbacks_;
-  HashMap<int, DispatchBackgroundFetchSuccessEventCallback>
-      background_fetched_event_callbacks_;
   HashMap<int, DispatchSyncEventCallback> sync_event_callbacks_;
   HashMap<int, DispatchPeriodicSyncEventCallback>
       periodic_sync_event_callbacks_;
@@ -657,16 +573,10 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
       notification_click_event_callbacks_;
   HashMap<int, DispatchNotificationCloseEventCallback>
       notification_close_event_callbacks_;
-  HashMap<int, DispatchPushEventCallback> push_event_callbacks_;
-  HashMap<int, DispatchPushEventRecordingNetworkRequestsCallback>
-      push_event_recording_network_requests_callback_;
-  HashMap<int, DispatchPushSubscriptionChangeEventCallback>
-      push_subscription_change_event_callbacks_;
   HashMap<int, DispatchFetchEventInternalCallback> fetch_event_callbacks_;
   HashMap<int, DispatchCookieChangeEventCallback>
       cookie_change_event_callbacks_;
   HashMap<int, DispatchExtendableMessageEventCallback> message_event_callbacks_;
-  HashMap<int, DispatchContentDeleteEventCallback> content_delete_callbacks_;
 
   // Maps for response callbacks.
   // These are mapped from an event id to the Mojo interface pointer which is
@@ -706,19 +616,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
 
   // Whether `PrepareForEvaluation` should be deferred.
   bool defer_prepare_for_evaluation_ = false;
-
-  // Whether network requests made during a push event should be recorded for
-  // later forwarding to the browser process.
-  enum class RecordNetworkRequestsDuringPushEvent {
-    kDoNotRecord,
-    kRecord,
-  };
-  RecordNetworkRequestsDuringPushEvent should_record_network_requests_ =
-      RecordNetworkRequestsDuringPushEvent::kDoNotRecord;
-
-  // The collection of network request urls contacted during the life of a push
-  // event.
-  Vector<KURL> push_event_network_request_urls_;
 
   // Connected by the ServiceWorkerHost in the browser process and by the
   // controllees. |controller_bindings_| should be destroyed before

@@ -114,12 +114,6 @@ AccountConsistencyModeManager::AccountConsistencyModeManager(Profile* profile)
   bool signin_allowed = IsDiceSignInAllowed(entry) &&
                         prefs->GetBoolean(prefs::kSigninAllowedOnNextStartup);
 
-  // Disable sign-in if experimental-ai is enabled, regardless of channel.
-  auto* command_line = base::CommandLine::ForCurrentProcess();
-  if (command_line->HasSwitch(::switches::kExperimentalAiStableChannel)) {
-    signin_allowed = false;
-  }
-
   prefs->SetBoolean(prefs::kSigninAllowed, signin_allowed);
 
   UMA_HISTOGRAM_BOOLEAN("Signin.SigninAllowed", signin_allowed);

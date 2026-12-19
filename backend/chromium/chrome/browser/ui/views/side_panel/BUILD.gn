@@ -5,7 +5,6 @@
 assert(is_win || is_mac || is_linux || is_chromeos)
 
 import("//chrome/common/features.gni")
-import("//extensions/buildflags/buildflags.gni")
 
 source_set("side_panel") {
   sources = [
@@ -14,9 +13,6 @@ source_set("side_panel") {
     "customize_chrome/customize_chrome_utils.cc",
     "customize_chrome/customize_chrome_utils.h",
     "customize_chrome/side_panel_controller_views.h",
-    "extensions/extension_side_panel_coordinator.h",
-    "extensions/extension_side_panel_manager.h",
-    "extensions/extension_side_panel_utils.cc",
     "history/history_side_panel_coordinator.h",
     "reading_list/reading_list_side_panel_coordinator.h",
     "side_panel.h",
@@ -77,8 +73,6 @@ source_set("side_panel") {
     "//chrome/browser/favicon",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/profiles",
-    "//chrome/browser/resources:component_extension_resources",
-    "//chrome/browser/resources:component_extension_resources_grit",
     "//chrome/browser/search",
     "//chrome/browser/search/background",
     "//chrome/browser/search_engines",
@@ -89,7 +83,6 @@ source_set("side_panel") {
     "//chrome/browser/ui/actions",
     "//chrome/browser/ui/bookmarks",
     "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/extensions",
     "//chrome/browser/ui/side_panel",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/tabs:tabs_public",
@@ -118,7 +111,6 @@ source_set("side_panel") {
     "//components/strings:components_strings_grit",
     "//components/vector_icons",
     "//components/web_modal",
-    "//extensions/buildflags",
     "//net",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/metrics/public/cpp:ukm_builders",
@@ -133,14 +125,6 @@ source_set("side_panel") {
     "//ui/gfx/geometry:geometry_skia",
     "//ui/webui",
   ]
-
-  if (enable_extensions) {
-    public_deps += [
-      "//extensions/browser",
-      "//extensions/common",
-    ]
-    deps += [ "//chrome/common/extensions/api" ]
-  }
 
   allow_circular_includes_from = [
     "//chrome/browser/ui/views/toolbar",

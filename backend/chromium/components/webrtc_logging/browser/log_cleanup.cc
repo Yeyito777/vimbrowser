@@ -157,7 +157,9 @@ void DeleteOldAndRecentWebRtcLogFiles(const base::FilePath& log_dir,
   base::ScopedBlockingCall scoped_blocking_call(FROM_HERE,
                                                 base::BlockingType::MAY_BLOCK);
 
-  if (!base::PathExists(log_dir)) {
+  // Do not traverse a linked profile, log directory or log index.
+  if (base::IsLink(log_dir.DirName()) || base::IsLink(log_dir) ||
+      !base::PathExists(log_dir)) {
     // This will happen if no logs have been stored or uploaded.
     DVLOG(3) << "Could not find directory: " << log_dir.value();
     return;
@@ -167,6 +169,9 @@ void DeleteOldAndRecentWebRtcLogFiles(const base::FilePath& log_dir,
 
   base::FilePath log_list_path =
       TextLogList::GetWebRtcLogListFileForDirectory(log_dir);
+  if (base::IsLink(log_list_path)) {
+    return;
+  }
   std::string log_list;
   const bool update_log_list = base::PathExists(log_list_path);
   if (update_log_list) {
@@ -182,10 +187,12 @@ void DeleteOldAndRecentWebRtcLogFiles(const base::FilePath& log_dir,
   }
 
   // Delete relevant logs files (and their associated entries in the index).
-  base::FileEnumerator log_files(log_dir, false, base::FileEnumerator::FILES);
+  base::FileEnumerator log_files(log_dir, false,
+                                 base::FileEnumerator::FILES |
+                                     base::FileEnumerator::SHOW_SYM_LINKS);
   for (base::FilePath name = log_files.Next(); !name.empty();
        name = log_files.Next()) {
-    if (name == log_list_path) {
+    if (name == log_list_path || base::IsLink(name)) {
       continue;
     }
     base::FileEnumerator::FileInfo file_info(log_files.GetInfo());

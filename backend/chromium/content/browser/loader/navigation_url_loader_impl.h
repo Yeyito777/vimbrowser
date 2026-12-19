@@ -211,12 +211,6 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
       std::vector<std::unique_ptr<blink::URLLoaderThrottle>>
           additional_throttles);
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-  void CheckPluginAndCallOnReceiveResponse(
-      network::mojom::URLResponseHeadPtr head,
-      network::mojom::URLLoaderClientEndpointsPtr url_loader_client_endpoints);
-#endif
-
   void CallOnReceivedResponse(
       network::mojom::URLResponseHeadPtr head,
       network::mojom::URLLoaderClientEndpointsPtr url_loader_client_endpoints,

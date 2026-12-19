@@ -129,7 +129,6 @@
 #include "third_party/blink/public/web/web_associated_url_loader_options.h"
 #include "third_party/blink/public/web/web_autofill_client.h"
 #include "third_party/blink/public/web/web_console_message.h"
-#include "third_party/blink/public/web/web_content_capture_client.h"
 #include "third_party/blink/public/web/web_document.h"
 #include "third_party/blink/public/web/web_form_element.h"
 #include "third_party/blink/public/web/web_frame_owner_properties.h"
@@ -2662,15 +2661,6 @@ WebRecordReplayClient* WebLocalFrameImpl::RecordReplayClient() {
   return record_replay_client_;
 }
 
-void WebLocalFrameImpl::SetContentCaptureClient(
-    WebContentCaptureClient* content_capture_client) {
-  content_capture_client_ = content_capture_client;
-}
-
-WebContentCaptureClient* WebLocalFrameImpl::ContentCaptureClient() const {
-  return content_capture_client_;
-}
-
 bool WebLocalFrameImpl::IsProvisional() const {
   return frame_->IsProvisional();
 }
@@ -2699,11 +2689,6 @@ bool WebLocalFrameImpl::IsInFencedFrameTree() const {
   bool result = frame_->IsInFencedFrameTree();
   DCHECK(!result || blink::features::IsFencedFramesEnabled());
   return result;
-}
-
-const std::optional<base::UnguessableToken>&
-WebLocalFrameImpl::GetEmbeddingToken() const {
-  return frame_->GetEmbeddingToken();
 }
 
 void WebLocalFrameImpl::SendPings(const WebURL& destination_url) {

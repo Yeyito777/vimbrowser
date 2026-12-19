@@ -32,7 +32,7 @@ std::unique_ptr<PrefService> PrefServiceFactory::Create(
     scoped_refptr<PrefRegistry> pref_registry) {
   auto pref_notifier = std::make_unique<PrefNotifierImpl>();
   auto pref_value_store = std::make_unique<PrefValueStore>(
-      managed_prefs_, supervised_user_prefs_, extension_prefs_,
+      managed_prefs_, supervised_user_prefs_,
       command_line_prefs_, user_prefs_, recommended_prefs_,
       pref_registry->defaults(), pref_notifier.get());
   return std::make_unique<PrefService>(

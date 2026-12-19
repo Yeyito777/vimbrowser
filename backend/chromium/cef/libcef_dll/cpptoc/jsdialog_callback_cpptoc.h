@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=144da1a60fd882b2642f1204679ab23184169c66$
+// $hash=15c8e6ae4eee5419dc21c1869c6b13a223e33bd2$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_JSDIALOG_CALLBACK_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_jsdialog_handler.h"
-#include "include/capi/cef_jsdialog_handler_capi_versions.h"
+#include "include/capi/cef_jsdialog_handler_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefJSDialogCallback_0_CppToC
-    : public CefCppToCRefCounted<CefJSDialogCallback_0_CppToC, CefJSDialogCallback, cef_jsdialog_callback_0_t> {
+class CefJSDialogCallbackCppToC
+    : public CefCppToCRefCounted<CefJSDialogCallbackCppToC, CefJSDialogCallback, cef_jsdialog_callback_t> {
  public:
-  CefJSDialogCallback_0_CppToC();
-  virtual ~CefJSDialogCallback_0_CppToC();
+  CefJSDialogCallbackCppToC();
+  virtual ~CefJSDialogCallbackCppToC();
 };
 
-constexpr auto CefJSDialogCallbackCppToC_Wrap = CefJSDialogCallback_0_CppToC::Wrap;
-constexpr auto CefJSDialogCallbackCppToC_Unwrap = CefJSDialogCallback_0_CppToC::Unwrap;
+constexpr auto CefJSDialogCallbackCppToC_Wrap = CefJSDialogCallbackCppToC::Wrap;
+constexpr auto CefJSDialogCallbackCppToC_Unwrap = CefJSDialogCallbackCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_JSDIALOG_CALLBACK_CPPTOC_H_

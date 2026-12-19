@@ -26,10 +26,6 @@ std::unique_ptr<MediaService> MEDIA_MOJO_EXPORT
 CreateGpuMediaService(mojo::PendingReceiver<mojom::MediaService> receiver,
                       std::unique_ptr<GpuMojoMediaClient> client);
 
-// Creates a MediaService instance using the TestMojoMediaClient.
-std::unique_ptr<MediaService> MEDIA_MOJO_EXPORT CreateMediaServiceForTesting(
-    mojo::PendingReceiver<mojom::MediaService> receiver);
-
 }  // namespace media
 
 #endif  // MEDIA_MOJO_SERVICES_MEDIA_SERVICE_FACTORY_H_

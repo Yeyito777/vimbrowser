@@ -35,10 +35,8 @@
 #include "base/memory/raw_ptr_exclusion.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/numerics/checked_math.h"
-#include "device/vr/public/mojom/vr_service.mojom-blink-forward.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/web_graphics_context_3d_provider.h"
-#include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_value.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_webgl_context_attributes.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_context_creation_attributes_core.h"
@@ -107,7 +105,6 @@ class WebGLRenderingContextBase;
 class WebGLShader;
 class WebGLShaderPrecisionFormat;
 class WebGLVertexArrayObjectBase;
-class XRSystem;
 
 using GLenumHashSet = HashSet<GLenum, AlreadyHashedWithZeroKeyTraits>;
 
@@ -711,9 +708,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
 
   void drawingBufferStorage(GLenum sizedformat, GLsizei width, GLsizei height);
 
-  ScriptPromise<IDLUndefined> makeXRCompatible(ScriptState*, ExceptionState&);
-  bool IsXRCompatible() const;
-
   void UpdateNumberOfUserAllocatedMultisampledRenderbuffers(int delta);
 
   // The maximum supported size of an ArrayBuffer is the maximum size that can
@@ -940,18 +934,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   Member<WebGLProgram> current_program_;
   Member<WebGLFramebuffer> framebuffer_binding_;
   Member<WebGLRenderbuffer> renderbuffer_binding_;
-
-  static bool MakeXrCompatibleSync(CanvasRenderingContextHost* host);
-  static bool IsXrCompatibleFromResult(
-      device::mojom::blink::XrCompatibleResult result);
-  static bool DidGpuRestart(device::mojom::blink::XrCompatibleResult result);
-  static XRSystem* GetXrSystemFromHost(CanvasRenderingContextHost* host);
-  void MakeXrCompatibleAsync();
-  void OnMakeXrCompatibleFinished(
-      device::mojom::blink::XrCompatibleResult xr_compatible_result);
-  void CompleteXrCompatiblePromiseIfPending(DOMExceptionCode exception_code);
-  bool xr_compatible_;
-  Member<ScriptPromiseResolver<IDLUndefined>> make_xr_compatible_resolver_;
 
   HeapVector<TextureUnitState> texture_units_;
   wtf_size_t active_texture_unit_;

@@ -112,9 +112,6 @@ class CefBrowserContentsDelegate : public content::WebContentsDelegate,
       const input::NativeWebKeyboardEvent& event) override;
   bool HandleKeyboardEvent(content::WebContents* source,
                            const input::NativeWebKeyboardEvent& event) override;
-  void DraggableRegionsChanged(
-      const std::vector<blink::mojom::DraggableRegionPtr>& regions,
-      content::WebContents* contents) override;
 
   // WebContentsObserver methods:
   void RenderFrameCreated(content::RenderFrameHost* render_frame_host) override;
@@ -133,6 +130,7 @@ class CefBrowserContentsDelegate : public content::WebContentsDelegate,
   void OnFrameFocused(content::RenderFrameHost* render_frame_host) override;
   void PrimaryMainDocumentElementAvailable() override;
   void LoadProgressChanged(double progress) override;
+  void OnAudioStateChanged(bool audible) override;
   void DidStopLoading() override;
   void DidFinishNavigation(
       content::NavigationHandle* navigation_handle) override;

@@ -89,7 +89,6 @@ class MediaFeatureOverrides;
 class PageAnimator;
 struct PageScaleConstraints;
 class PageScaleConstraintsSet;
-class PluginData;
 class PointerLockController;
 class PreferenceOverrides;
 class ScopedPagePauser;
@@ -188,13 +187,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   void UpdateAcceleratedCompositingSettings();
 
   ViewportDescription GetViewportDescription() const;
-
-  // Returns the plugin data.
-  PluginData* GetPluginData();
-
-  // Resets the plugin data for all pages in the renderer process and notifies
-  // PluginsChangedObservers.
-  static void ResetPluginData();
 
   // When this method is called, page_scheduler_->SetIsMainFrameLocal should
   // also be called to update accordingly.
@@ -589,8 +581,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   const Member<LinkHighlight> link_highlight_;
   Member<SpatialNavigationController> spatial_navigation_controller_;
   Member<SVGDocumentResourceTracker> svg_document_resource_tracker_;
-
-  Member<PluginData> plugin_data_;
 
   Member<ValidationMessageClient> validation_message_client_;
 

@@ -9,7 +9,6 @@
 #include "src/common/globals.h"
 #include "src/compiler/compiler-source-position-table.h"
 #include "src/compiler/node-marker.h"
-#include "src/compiler/node-origin-table.h"
 #include "src/compiler/node-properties.h"
 #include "src/compiler/node.h"
 #include "src/compiler/turbofan-graph.h"
@@ -26,7 +25,6 @@ namespace compiler {
 static const int kAssumedLoopEntryIndex = 0;  // assume loops are entered here.
 
 class LoopFinderImpl;
-class AllNodes;
 
 using NodeRange = base::iterator_range<Node**>;
 
@@ -179,88 +177,41 @@ class V8_EXPORT_PRIVATE LoopFinder {
                                  Zone* temp_zone);
 
   static bool HasMarkedExits(LoopTree* loop_tree, const LoopTree::Loop* loop);
-
-#if V8_ENABLE_WEBASSEMBLY
-  enum class Purpose { kLoopPeeling, kLoopUnrolling };
-
-  // Find all nodes in the loop headed by {loop_header} if it contains no nested
-  // loops.
-  // Assumption: *if* this loop has no nested loops, all exits from the loop are
-  // marked with LoopExit, LoopExitEffect, LoopExitValue, or End nodes.
-  // Returns {nullptr} if
-  // 1) the loop size (in graph nodes) exceeds {max_size},
-  // 2) {calls_are_large} and a function call is found in the loop, excluding
-  //    calls to a set of wasm builtins,
-  // 3) a nested loop is found in the loop.
-  static ZoneUnorderedSet<Node*>* FindSmallInnermostLoopFromHeader(
-      Node* loop_header, AllNodes& all_nodes, Zone* zone, size_t max_size,
-      Purpose purpose);
-#endif
 };
 
-// Copies a range of nodes any number of times.
+// The peeled iteration has exactly one copy of each loop body node.
 class NodeCopier {
  public:
-  // {max}: The maximum number of nodes that this copier will track, including
-  //        the original nodes and all copies.
-  // {p}: A vector that holds the original nodes and all copies.
-  // {copy_count}: How many times the nodes should be copied.
-  NodeCopier(TFGraph* graph, uint32_t max, NodeVector* p, uint32_t copy_count)
-      : node_map_(graph, max), copies_(p), copy_count_(copy_count) {
-    DCHECK_GT(copy_count, 0);
-  }
+  NodeCopier(TFGraph* graph, uint32_t max, NodeVector* copies)
+      : node_map_(graph, max), copies_(copies) {}
 
-  // Returns the mapping of {node} in the {copy_index}'th copy, or {node} itself
-  // if it is not present in the mapping. The copies are 0-indexed.
-  Node* map(Node* node, uint32_t copy_index);
-
-  // Helper version of {map} for one copy.
-  V8_INLINE Node* map(Node* node) { return map(node, 0); }
-
-  // Insert a new mapping from {original} to {new_copies} into the copier.
-  void Insert(Node* original, const NodeVector& new_copies);
-
-  // Helper version of {Insert} for one copy.
+  Node* map(Node* node);
   void Insert(Node* original, Node* copy);
 
   template <typename InputIterator>
-  void CopyNodes(TFGraph* graph, Zone* tmp_zone_, Node* dead,
-                 base::iterator_range<InputIterator> nodes,
-                 SourcePositionTable* source_positions,
-                 NodeOriginTable* node_origins) {
+  void CopyNodes(TFGraph* graph, base::iterator_range<InputIterator> nodes,
+                 SourcePositionTable* source_positions) {
     // Copy all the nodes first.
     for (Node* original : nodes) {
       SourcePositionTable::Scope position(
           source_positions, source_positions->GetSourcePosition(original));
-      NodeOriginTable::Scope origin_scope(node_origins, "copy nodes", original);
-      node_map_.Set(original, copies_->size() + 1);
-      copies_->push_back(original);
-      for (uint32_t copy_index = 0; copy_index < copy_count_; copy_index++) {
-        Node* copy = graph->CloneNode(original);
-        copies_->push_back(copy);
-      }
+      Insert(original, graph->CloneNode(original));
     }
 
     // Fix inputs of the copies.
     for (Node* original : nodes) {
-      for (uint32_t copy_index = 0; copy_index < copy_count_; copy_index++) {
-        Node* copy = map(original, copy_index);
-        for (int i = 0; i < copy->InputCount(); i++) {
-          copy->ReplaceInput(i, map(original->InputAt(i), copy_index));
-        }
+      Node* copy = map(original);
+      for (int i = 0; i < copy->InputCount(); i++) {
+        copy->ReplaceInput(i, map(original->InputAt(i)));
       }
     }
   }
-
-  bool Marked(Node* node) { return node_map_.Get(node) > 0; }
 
  private:
   // Maps a node to its index in the {copies_} vector.
   NodeMarker<size_t> node_map_;
   // The vector which contains the mapped nodes.
   NodeVector* copies_;
-  // How many copies of the nodes should be generated.
-  const uint32_t copy_count_;
 };
 
 }  // namespace compiler

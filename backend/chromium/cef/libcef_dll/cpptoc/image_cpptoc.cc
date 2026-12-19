@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5736b7055a1bbc9046e1eb7f9a1f2420dd29a72d$
+// $hash=2b1b68c55ea9a9053d9bd90476f37b8c7e1992f9$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/binary_value_cpptoc.h"
 #include "libcef_dll/cpptoc/image_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_image_0_t* cef_image_create() {
+CEF_EXPORT cef_image_t* cef_image_create() {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -33,9 +32,9 @@ CEF_EXPORT cef_image_0_t* cef_image_create() {
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK image_is_empty(struct _cef_image_0_t* self) {
+int CEF_CALLBACK image_is_empty(struct _cef_image_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -46,13 +45,13 @@ int CEF_CALLBACK image_is_empty(struct _cef_image_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefImage_0_CppToC::Get(self)->IsEmpty();
+  bool _retval = CefImageCppToC::Get(self)->IsEmpty();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK image_is_same(struct _cef_image_0_t* self, cef_image_0_t* that) {
+int CEF_CALLBACK image_is_same(struct _cef_image_t* self, cef_image_t* that) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -68,14 +67,14 @@ int CEF_CALLBACK image_is_same(struct _cef_image_0_t* self, cef_image_0_t* that)
   }
 
   // Execute
-  bool _retval = CefImage_0_CppToC::Get(self)->IsSame(
+  bool _retval = CefImageCppToC::Get(self)->IsSame(
       CefImageCppToC_Unwrap(that));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK image_add_bitmap(struct _cef_image_0_t* self, float scale_factor, int pixel_width, int pixel_height, cef_color_type_t color_type, cef_alpha_type_t alpha_type, const void* pixel_data, size_t pixel_data_size) {
+int CEF_CALLBACK image_add_bitmap(struct _cef_image_t* self, float scale_factor, int pixel_width, int pixel_height, cef_color_type_t color_type, cef_alpha_type_t alpha_type, const void* pixel_data, size_t pixel_data_size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -91,7 +90,7 @@ int CEF_CALLBACK image_add_bitmap(struct _cef_image_0_t* self, float scale_facto
   }
 
   // Execute
-  bool _retval = CefImage_0_CppToC::Get(self)->AddBitmap(
+  bool _retval = CefImageCppToC::Get(self)->AddBitmap(
       scale_factor,
       pixel_width,
       pixel_height,
@@ -104,7 +103,7 @@ int CEF_CALLBACK image_add_bitmap(struct _cef_image_0_t* self, float scale_facto
   return _retval;
 }
 
-int CEF_CALLBACK image_add_png(struct _cef_image_0_t* self, float scale_factor, const void* png_data, size_t png_data_size) {
+int CEF_CALLBACK image_add_png(struct _cef_image_t* self, float scale_factor, const void* png_data, size_t png_data_size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -120,7 +119,7 @@ int CEF_CALLBACK image_add_png(struct _cef_image_0_t* self, float scale_factor, 
   }
 
   // Execute
-  bool _retval = CefImage_0_CppToC::Get(self)->AddPNG(
+  bool _retval = CefImageCppToC::Get(self)->AddPNG(
       scale_factor,
       png_data,
       png_data_size);
@@ -129,7 +128,7 @@ int CEF_CALLBACK image_add_png(struct _cef_image_0_t* self, float scale_factor, 
   return _retval;
 }
 
-int CEF_CALLBACK image_add_jpeg(struct _cef_image_0_t* self, float scale_factor, const void* jpeg_data, size_t jpeg_data_size) {
+int CEF_CALLBACK image_add_jpeg(struct _cef_image_t* self, float scale_factor, const void* jpeg_data, size_t jpeg_data_size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -145,7 +144,7 @@ int CEF_CALLBACK image_add_jpeg(struct _cef_image_0_t* self, float scale_factor,
   }
 
   // Execute
-  bool _retval = CefImage_0_CppToC::Get(self)->AddJPEG(
+  bool _retval = CefImageCppToC::Get(self)->AddJPEG(
       scale_factor,
       jpeg_data,
       jpeg_data_size);
@@ -154,7 +153,7 @@ int CEF_CALLBACK image_add_jpeg(struct _cef_image_0_t* self, float scale_factor,
   return _retval;
 }
 
-size_t CEF_CALLBACK image_get_width(struct _cef_image_0_t* self) {
+size_t CEF_CALLBACK image_get_width(struct _cef_image_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -165,13 +164,13 @@ size_t CEF_CALLBACK image_get_width(struct _cef_image_0_t* self) {
   }
 
   // Execute
-  size_t _retval = CefImage_0_CppToC::Get(self)->GetWidth();
+  size_t _retval = CefImageCppToC::Get(self)->GetWidth();
 
   // Return type: simple
   return _retval;
 }
 
-size_t CEF_CALLBACK image_get_height(struct _cef_image_0_t* self) {
+size_t CEF_CALLBACK image_get_height(struct _cef_image_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -182,13 +181,13 @@ size_t CEF_CALLBACK image_get_height(struct _cef_image_0_t* self) {
   }
 
   // Execute
-  size_t _retval = CefImage_0_CppToC::Get(self)->GetHeight();
+  size_t _retval = CefImageCppToC::Get(self)->GetHeight();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK image_has_representation(struct _cef_image_0_t* self, float scale_factor) {
+int CEF_CALLBACK image_has_representation(struct _cef_image_t* self, float scale_factor) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -199,14 +198,14 @@ int CEF_CALLBACK image_has_representation(struct _cef_image_0_t* self, float sca
   }
 
   // Execute
-  bool _retval = CefImage_0_CppToC::Get(self)->HasRepresentation(
+  bool _retval = CefImageCppToC::Get(self)->HasRepresentation(
       scale_factor);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK image_remove_representation(struct _cef_image_0_t* self, float scale_factor) {
+int CEF_CALLBACK image_remove_representation(struct _cef_image_t* self, float scale_factor) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -217,14 +216,14 @@ int CEF_CALLBACK image_remove_representation(struct _cef_image_0_t* self, float 
   }
 
   // Execute
-  bool _retval = CefImage_0_CppToC::Get(self)->RemoveRepresentation(
+  bool _retval = CefImageCppToC::Get(self)->RemoveRepresentation(
       scale_factor);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK image_get_representation_info(struct _cef_image_0_t* self, float scale_factor, float* actual_scale_factor, int* pixel_width, int* pixel_height) {
+int CEF_CALLBACK image_get_representation_info(struct _cef_image_t* self, float scale_factor, float* actual_scale_factor, int* pixel_width, int* pixel_height) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -257,7 +256,7 @@ int CEF_CALLBACK image_get_representation_info(struct _cef_image_0_t* self, floa
   int pixel_heightVal = pixel_height?*pixel_height:0;
 
   // Execute
-  bool _retval = CefImage_0_CppToC::Get(self)->GetRepresentationInfo(
+  bool _retval = CefImageCppToC::Get(self)->GetRepresentationInfo(
       scale_factor,
       actual_scale_factorVal,
       pixel_widthVal,
@@ -280,7 +279,7 @@ int CEF_CALLBACK image_get_representation_info(struct _cef_image_0_t* self, floa
   return _retval;
 }
 
-struct _cef_binary_value_0_t* CEF_CALLBACK image_get_as_bitmap(struct _cef_image_0_t* self, float scale_factor, cef_color_type_t color_type, cef_alpha_type_t alpha_type, int* pixel_width, int* pixel_height) {
+struct _cef_binary_value_t* CEF_CALLBACK image_get_as_bitmap(struct _cef_image_t* self, float scale_factor, cef_color_type_t color_type, cef_alpha_type_t alpha_type, int* pixel_width, int* pixel_height) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -306,7 +305,7 @@ struct _cef_binary_value_0_t* CEF_CALLBACK image_get_as_bitmap(struct _cef_image
   int pixel_heightVal = pixel_height?*pixel_height:0;
 
   // Execute
-  CefRefPtr<CefBinaryValue> _retval = CefImage_0_CppToC::Get(self)->GetAsBitmap(
+  CefRefPtr<CefBinaryValue> _retval = CefImageCppToC::Get(self)->GetAsBitmap(
       scale_factor,
       color_type,
       alpha_type,
@@ -326,7 +325,7 @@ struct _cef_binary_value_0_t* CEF_CALLBACK image_get_as_bitmap(struct _cef_image
   return CefBinaryValueCppToC_Wrap(_retval);
 }
 
-struct _cef_binary_value_0_t* CEF_CALLBACK image_get_as_png(struct _cef_image_0_t* self, float scale_factor, int with_transparency, int* pixel_width, int* pixel_height) {
+struct _cef_binary_value_t* CEF_CALLBACK image_get_as_png(struct _cef_image_t* self, float scale_factor, int with_transparency, int* pixel_width, int* pixel_height) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -352,7 +351,7 @@ struct _cef_binary_value_0_t* CEF_CALLBACK image_get_as_png(struct _cef_image_0_
   int pixel_heightVal = pixel_height?*pixel_height:0;
 
   // Execute
-  CefRefPtr<CefBinaryValue> _retval = CefImage_0_CppToC::Get(self)->GetAsPNG(
+  CefRefPtr<CefBinaryValue> _retval = CefImageCppToC::Get(self)->GetAsPNG(
       scale_factor,
       with_transparency?true:false,
       pixel_widthVal,
@@ -371,7 +370,7 @@ struct _cef_binary_value_0_t* CEF_CALLBACK image_get_as_png(struct _cef_image_0_
   return CefBinaryValueCppToC_Wrap(_retval);
 }
 
-struct _cef_binary_value_0_t* CEF_CALLBACK image_get_as_jpeg(struct _cef_image_0_t* self, float scale_factor, int quality, int* pixel_width, int* pixel_height) {
+struct _cef_binary_value_t* CEF_CALLBACK image_get_as_jpeg(struct _cef_image_t* self, float scale_factor, int quality, int* pixel_width, int* pixel_height) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -397,7 +396,7 @@ struct _cef_binary_value_0_t* CEF_CALLBACK image_get_as_jpeg(struct _cef_image_0
   int pixel_heightVal = pixel_height?*pixel_height:0;
 
   // Execute
-  CefRefPtr<CefBinaryValue> _retval = CefImage_0_CppToC::Get(self)->GetAsJPEG(
+  CefRefPtr<CefBinaryValue> _retval = CefImageCppToC::Get(self)->GetAsJPEG(
       scale_factor,
       quality,
       pixel_widthVal,
@@ -418,12 +417,9 @@ struct _cef_binary_value_0_t* CEF_CALLBACK image_get_as_jpeg(struct _cef_image_0
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefImage_0_CppToC::CefImage_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefImageCppToC::CefImageCppToC() {
   GetStruct()->is_empty = image_is_empty;
   GetStruct()->is_same = image_is_same;
   GetStruct()->add_bitmap = image_add_bitmap;
@@ -439,16 +435,16 @@ CefImage_0_CppToC::CefImage_0_CppToC() {
   GetStruct()->get_as_jpeg = image_get_as_jpeg;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefImage_0_CppToC::~CefImage_0_CppToC() {
+CefImageCppToC::~CefImageCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefImage> CefCppToCRefCounted<CefImage_0_CppToC, CefImage, cef_image_0_t>::UnwrapDerived(CefWrapperType type, cef_image_0_t* s) {
+template<> CefRefPtr<CefImage> CefCppToCRefCounted<CefImageCppToC, CefImage, cef_image_t>::UnwrapDerived(CefWrapperType type, cef_image_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefImage_0_CppToC, CefImage, cef_image_0_t>::kWrapperType = WT_IMAGE;
+template<> CefWrapperType CefCppToCRefCounted<CefImageCppToC, CefImage, cef_image_t>::kWrapperType = WT_IMAGE;
 
 

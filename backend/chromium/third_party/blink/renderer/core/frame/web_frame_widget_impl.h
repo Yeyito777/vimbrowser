@@ -800,7 +800,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void SetCursorVisibilityState(bool is_visible) override;
   blink::FrameWidget* FrameWidget() override { return this; }
   void FocusChanged(mojom::blink::FocusState focus_state) override;
-  bool ShouldAckSyntheticInputImmediately() override;
   void UpdateVisualProperties(
       const VisualProperties& visual_properties) override;
   bool UpdateScreenRects(const gfx::Rect& widget_screen_rect,

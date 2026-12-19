@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f8412b96beea0152db06698ba915f485685845c0$
+// $hash=2f3b24f89868ab81794d6de94cc61db3cd10f8dd$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_COOKIE_ACCESS_FILTER_CTOCPP_H_
@@ -21,23 +21,23 @@
 #endif
 
 #include "include/cef_resource_request_handler.h"
-#include "include/capi/cef_resource_request_handler_capi_versions.h"
+#include "include/capi/cef_resource_request_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefCookieAccessFilter_0_CToCpp
-    : public CefCToCppRefCounted<CefCookieAccessFilter_0_CToCpp, CefCookieAccessFilter, cef_cookie_access_filter_0_t> {
+class CefCookieAccessFilterCToCpp
+    : public CefCToCppRefCounted<CefCookieAccessFilterCToCpp, CefCookieAccessFilter, cef_cookie_access_filter_t> {
  public:
-  CefCookieAccessFilter_0_CToCpp();
-  virtual ~CefCookieAccessFilter_0_CToCpp();
+  CefCookieAccessFilterCToCpp();
+  virtual ~CefCookieAccessFilterCToCpp();
 
   // CefCookieAccessFilter methods.
   bool CanSendCookie(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, const CefCookie& cookie) override;
   bool CanSaveCookie(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefResponse> response, const CefCookie& cookie) override;
 };
 
-constexpr auto CefCookieAccessFilterCToCpp_Wrap = CefCookieAccessFilter_0_CToCpp::Wrap;
-constexpr auto CefCookieAccessFilterCToCpp_Unwrap = CefCookieAccessFilter_0_CToCpp::Unwrap;
+constexpr auto CefCookieAccessFilterCToCpp_Wrap = CefCookieAccessFilterCToCpp::Wrap;
+constexpr auto CefCookieAccessFilterCToCpp_Unwrap = CefCookieAccessFilterCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_COOKIE_ACCESS_FILTER_CTOCPP_H_

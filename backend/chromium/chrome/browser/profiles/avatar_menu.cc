@@ -24,7 +24,6 @@
 #include "chrome/browser/ui/chrome_pages.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/ui/profiles/profile_picker.h"
-#include "chrome/browser/ui/startup/startup_browser_creator.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
@@ -179,7 +178,7 @@ std::optional<size_t> AvatarMenu::GetActiveProfileIndex() const {
   if (browser_) {
     active_profile = browser_->GetProfile();
   } else {
-    active_profile = ProfileManager::GetLastUsedProfileIfLoaded();
+    active_profile = ProfileManager::GetPrimaryProfileIfLoaded();
     // Only fall back to the last used profile if it has actually been active
     // in a browser window. This prevents background-loaded profiles (like
     // those for InitialWebUI) from appearing as "active" prematurely.

@@ -155,9 +155,7 @@ class CORE_EXPORT AnnotationAgentImpl final
 
   bool IsRemoved() const;
 
-  mojom::blink::ScrollBehavior ComputeScrollIntoViewBehavior(
-      const PhysicalRect& bounding_box,
-      const mojom::blink::ScrollIntoViewParams& params) const;
+  mojom::blink::ScrollBehavior ComputeScrollIntoViewBehavior() const;
 
   // Mojo bindings to the remote host and this' remote. These are always
   // connected as a pair and disconnecting one will cause the other to be

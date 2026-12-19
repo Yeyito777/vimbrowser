@@ -12,14 +12,6 @@
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/ui/webui/extensions/extension_basic_info.h"
-#include "extensions/browser/extension_registrar.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/common/extension_set.h"
-#endif
 
 
 namespace chrome_browser_net {
@@ -39,21 +31,6 @@ base::DictValue GetPrerenderInfo(Profile* profile) {
 
 base::ListValue GetExtensionInfo(Profile* profile) {
   base::ListValue extension_list;
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  auto* extension_registrar = extensions::ExtensionRegistrar::Get(profile);
-  if (extension_registrar) {
-    const extensions::ExtensionSet extensions =
-        extensions::ExtensionRegistry::Get(profile)
-            ->GenerateInstalledExtensionsSet();
-    for (const auto& extension : extensions) {
-      base::DictValue extension_info;
-      bool enabled = extension_registrar->IsExtensionEnabled(extension->id());
-      extensions::GetExtensionBasicInfo(extension.get(), enabled,
-                                        &extension_info);
-      extension_list.Append(std::move(extension_info));
-    }
-  }
-#endif
   return extension_list;
 }
 

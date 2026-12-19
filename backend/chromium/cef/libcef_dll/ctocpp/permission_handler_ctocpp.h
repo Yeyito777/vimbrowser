@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=12f99327e5f398edc22c98cb5bee13e34f63c43a$
+// $hash=ef9481714dc0a60fc9726a46009d164a958f158d$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_PERMISSION_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_permission_handler.h"
-#include "include/capi/cef_permission_handler_capi_versions.h"
+#include "include/capi/cef_permission_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefPermissionHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefPermissionHandler_0_CToCpp, CefPermissionHandler, cef_permission_handler_0_t> {
+class CefPermissionHandlerCToCpp
+    : public CefCToCppRefCounted<CefPermissionHandlerCToCpp, CefPermissionHandler, cef_permission_handler_t> {
  public:
-  CefPermissionHandler_0_CToCpp();
-  virtual ~CefPermissionHandler_0_CToCpp();
+  CefPermissionHandlerCToCpp();
+  virtual ~CefPermissionHandlerCToCpp();
 
   // CefPermissionHandler methods.
   bool OnRequestMediaAccessPermission(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& requesting_origin, uint32_t requested_permissions, CefRefPtr<CefMediaAccessCallback> callback) override;
@@ -38,7 +38,7 @@ class CefPermissionHandler_0_CToCpp
   void OnDismissPermissionPrompt(CefRefPtr<CefBrowser> browser, uint64_t prompt_id, cef_permission_request_result_t result) override;
 };
 
-constexpr auto CefPermissionHandlerCToCpp_Wrap = CefPermissionHandler_0_CToCpp::Wrap;
-constexpr auto CefPermissionHandlerCToCpp_Unwrap = CefPermissionHandler_0_CToCpp::Unwrap;
+constexpr auto CefPermissionHandlerCToCpp_Wrap = CefPermissionHandlerCToCpp::Wrap;
+constexpr auto CefPermissionHandlerCToCpp_Unwrap = CefPermissionHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_PERMISSION_HANDLER_CTOCPP_H_

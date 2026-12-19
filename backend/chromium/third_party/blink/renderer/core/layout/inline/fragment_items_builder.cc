@@ -444,12 +444,15 @@ std::optional<PhysicalSize> FragmentItemsBuilder::ToFragmentItems(
     const PhysicalSize& outer_size,
     void* data) {
   DCHECK(text_content_);
+  const wtf_size_t allocated_items = Size();
   ConvertToPhysical(outer_size);
   std::optional<PhysicalSize> new_size;
   if (node_.IsSvgText()) {
     new_size = SvgTextLayoutAlgorithm(node_, GetWritingMode())
                    .Layout(TextContent(false), items_);
   }
+  // The enclosing fragment reserved exactly this many trailing slots.
+  CHECK_EQ(allocated_items, Size());
   new (data) FragmentItems(this);
   return new_size;
 }

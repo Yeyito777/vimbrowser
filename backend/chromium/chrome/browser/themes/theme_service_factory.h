@@ -11,10 +11,6 @@
 class Profile;
 class ThemeService;
 
-namespace extensions {
-class Extension;
-}
-
 // Singleton that owns all ThemeServices and associates them with
 // Profiles. Listens for the Profile's destruction notification and cleans up
 // the associated ThemeService.
@@ -28,11 +24,6 @@ class ThemeServiceFactory : public ProfileKeyedServiceFactory {
   // Same as GetForProfile(), but returns nullptr if the service does not
   // already exist.
   static ThemeService* GetForProfileIfExists(Profile* profile);
-
-  // Returns the Extension that implements the theme associated with
-  // |profile|. Returns NULL if the theme is no longer installed, if there is
-  // no installed theme, or the theme was cleared.
-  static const extensions::Extension* GetThemeForProfile(Profile* profile);
 
   static ThemeServiceFactory* GetInstance();
 

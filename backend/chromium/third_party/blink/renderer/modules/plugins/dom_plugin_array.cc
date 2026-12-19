@@ -39,9 +39,7 @@ DOMPlugin* MakeFakePlugin(String plugin_name, LocalDOMWindow* window) {
   String description = "Portable Document Format";
   String filename = "internal-pdf-viewer";
   auto* plugin_info =
-      MakeGarbageCollected<PluginInfo>(plugin_name, filename, description,
-                                       /*background_color=*/Color::kTransparent,
-                                       /*may_use_external_handler=*/false);
+      MakeGarbageCollected<PluginInfo>(plugin_name, filename, description);
   Vector<String> extensions{"pdf"};
   for (const char* mime_type : {"application/pdf", "text/pdf"}) {
     auto* mime_info = MakeGarbageCollected<MimeClassInfo>(
@@ -111,17 +109,9 @@ void DOMPluginArray::refresh(bool reload) {
   if (!window_) {
     return;
   }
-  if (PluginData* data = GetPluginData()) {
-    data->ResetPluginData();
-  }
   if (reload && window_->GetFrame()) {
     window_->GetFrame()->Reload(WebFrameLoadType::kReload);
   }
-}
-
-PluginData* DOMPluginArray::GetPluginData() const {
-  return (window_ && window_->GetFrame()) ? window_->GetFrame()->GetPluginData()
-                                          : nullptr;
 }
 
 HeapVector<Member<DOMMimeType>> DOMPluginArray::GetFixedMimeTypeArray() {
@@ -135,14 +125,7 @@ HeapVector<Member<DOMMimeType>> DOMPluginArray::GetFixedMimeTypeArray() {
 }
 
 bool DOMPluginArray::IsPdfViewerAvailable() {
-  auto* data = GetPluginData();
-  if (!data)
-    return false;
-  for (const Member<MimeClassInfo>& mime_info : data->Mimes()) {
-    if (mime_info->Type() == "application/pdf")
-      return true;
-  }
-  return false;
+  return window_ && SupportsPdfMimeType(window_->GetFrame(), "application/pdf");
 }
 
 }  // namespace blink

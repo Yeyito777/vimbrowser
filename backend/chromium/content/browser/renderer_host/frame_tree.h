@@ -578,6 +578,14 @@ class CONTENT_EXPORT FrameTree {
 
   bool IsHidden() const { return delegate_->IsHidden(); }
 
+  // A lease belongs to the tab's primary frame tree, across renderer swaps.
+  // Popups, guests and prerenders have independent trees.
+  bool has_vimbrowser_activity() const { return has_vimbrowser_activity_; }
+  void set_has_vimbrowser_activity(bool active) {
+    DCHECK(is_primary());
+    has_vimbrowser_activity_ = active;
+  }
+
   // LoadingTree returns the following for different frame trees to direct
   // loading related events. Please see FrameTree::Delegate::LoadingTree for
   // more comments.
@@ -691,6 +699,7 @@ class CONTENT_EXPORT FrameTree {
   // unsafe to show the pending URL. Usually false unless another window tries
   // to modify the blank page.  Always false after the first commit.
   bool has_accessed_initial_main_document_ = false;
+  bool has_vimbrowser_activity_ = false;
 
   bool is_being_destroyed_ = false;
 

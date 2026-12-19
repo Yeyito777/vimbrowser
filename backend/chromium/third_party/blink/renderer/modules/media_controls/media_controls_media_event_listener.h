@@ -5,8 +5,6 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_MODULES_MEDIA_CONTROLS_MEDIA_CONTROLS_MEDIA_EVENT_LISTENER_H_
 #define THIRD_PARTY_BLINK_RENDERER_MODULES_MEDIA_CONTROLS_MEDIA_CONTROLS_MEDIA_EVENT_LISTENER_H_
 
-#include <optional>
-
 #include "third_party/blink/renderer/core/dom/events/native_event_listener.h"
 #include "third_party/blink/renderer/platform/heap/member.h"
 
@@ -35,10 +33,7 @@ class MediaControlsMediaEventListener final : public NativeEventListener {
  private:
   HTMLMediaElement& GetMediaElement();
 
-  void OnRemotePlaybackAvailabilityChanged();
-
   Member<MediaControlsImpl> media_controls_;
-  std::optional<int> remote_playback_availability_callback_id_;
 };
 
 }  // namespace blink

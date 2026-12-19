@@ -10,10 +10,7 @@
 #include <string_view>
 #include <utility>
 
-#include "chrome/browser/ui/omnibox/omnibox_controller.h"
 #include "chrome/browser/ui/views/bubble_anchor_util_views.h"
-#include "chrome/browser/ui/views/location_bar/omnibox_popup_file_selector.h"
-#include "chrome/browser/ui/views/omnibox/omnibox_view_views.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 
 #if BUILDFLAG(IS_MAC)
@@ -396,13 +393,6 @@ bool LocationBarView::CanStartDragForView(View* sender,
                                           const gfx::Point& p) {
   return {};
 }
-
-void LocationBarView::OnPopupStateChanged(OmniboxPopupState old_state,
-                                          OmniboxPopupState new_state) {}
-
-void LocationBarView::ValidatePopupState(OmniboxPopupState state) {}
-
-void LocationBarView::ClearInPopupStateTransition() {}
 
 void LocationBarView::AnimationProgressed(const gfx::Animation* animation) {}
 

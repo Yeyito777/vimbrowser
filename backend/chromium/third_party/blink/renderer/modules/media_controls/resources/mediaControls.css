@@ -190,8 +190,6 @@ video::-internal-media-controls-cast-icon,
 video::-webkit-media-controls-fullscreen-button,
 audio::-webkit-media-controls-fullscreen-button,
 video::-internal-media-controls-display-cutout-fullscreen-button,
-video::-internal-media-controls-cast-button,
-audio::-internal-media-controls-cast-button,
 video::-internal-media-controls-overflow-button,
 audio::-internal-media-controls-overflow-button,
 video::-webkit-media-controls-toggle-closed-captions-button,
@@ -410,16 +408,6 @@ video::-webkit-media-controls-fullscreen-button:disabled {
   opacity: 0.3;
 
   cursor: default;
-}
-
-audio::-internal-media-controls-cast-button,
-video::-internal-media-controls-cast-button {
-  background-image: light-dark(url(ic_cast_off.svg), url(ic_cast_off_white.svg));
-}
-
-audio::-internal-media-controls-cast-button.on,
-video::-internal-media-controls-cast-button.on {
-  background-image: light-dark(url(ic_cast_on.svg), url(ic_cast_on_white.svg));
 }
 
 audio::-webkit-media-controls-toggle-closed-captions-button {
@@ -1399,34 +1387,6 @@ video::cue(ruby) {
  */
 audio::-webkit-media-text-track-container {
     overflow: hidden;
-}
-
-/**
- * Overlay cast button
- */
-
-video::-internal-media-controls-overlay-cast-button {
-    appearance: none;
-    background-image: url(default_100_percent/mediaplayer_overlay_cast_off.png);
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: center center;
-    display: flex;
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    margin-left: 0px;
-    margin-top: 0px;
-    border-width: 0px;
-    background-color: transparent;
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    transition: opacity 0.3s;
-}
-
-video::-internal-media-controls-overlay-cast-button.on {
-    background-image: url(default_100_percent/mediaplayer_overlay_cast_on.png);
 }
 
 /**

@@ -9,20 +9,21 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1df137590bb0d8bb4938dbbe15da78a06dcc6afd$
+// $hash=bff2307d51fa842c05746910328e4833d205c3b4$
 //
 
 #include <algorithm>
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/component_cpptoc.h"
 #include "libcef_dll/cpptoc/component_updater_cpptoc.h"
 #include "libcef_dll/ctocpp/component_update_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
+#if CEF_API_ADDED(14600)
+
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_component_updater_14600_t* cef_component_updater_get() {
+CEF_EXPORT cef_component_updater_t* cef_component_updater_get() {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -36,9 +37,9 @@ CEF_EXPORT cef_component_updater_14600_t* cef_component_updater_get() {
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 14600 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-size_t CEF_CALLBACK component_updater_get_component_count(struct _cef_component_updater_14600_t* self) {
+size_t CEF_CALLBACK component_updater_get_component_count(struct _cef_component_updater_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -49,13 +50,13 @@ size_t CEF_CALLBACK component_updater_get_component_count(struct _cef_component_
   }
 
   // Execute
-  size_t _retval = CefComponentUpdater_14600_CppToC::Get(self)->GetComponentCount();
+  size_t _retval = CefComponentUpdaterCppToC::Get(self)->GetComponentCount();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK component_updater_get_components(struct _cef_component_updater_14600_t* self, size_t* componentsCount, struct _cef_component_14600_t** components) {
+void CEF_CALLBACK component_updater_get_components(struct _cef_component_updater_t* self, size_t* componentsCount, struct _cef_component_t** components) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -79,7 +80,7 @@ void CEF_CALLBACK component_updater_get_components(struct _cef_component_updater
   }
 
   // Execute
-  CefComponentUpdater_14600_CppToC::Get(self)->GetComponents(
+  CefComponentUpdaterCppToC::Get(self)->GetComponents(
       componentsList);
 
   // Restore param: components; type: refptr_vec_same_byref
@@ -93,7 +94,7 @@ void CEF_CALLBACK component_updater_get_components(struct _cef_component_updater
   }
 }
 
-struct _cef_component_14600_t* CEF_CALLBACK component_updater_get_component_by_id(struct _cef_component_updater_14600_t* self, const cef_string_t* component_id) {
+struct _cef_component_t* CEF_CALLBACK component_updater_get_component_by_id(struct _cef_component_updater_t* self, const cef_string_t* component_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -109,14 +110,14 @@ struct _cef_component_14600_t* CEF_CALLBACK component_updater_get_component_by_i
   }
 
   // Execute
-  CefRefPtr<CefComponent> _retval = CefComponentUpdater_14600_CppToC::Get(self)->GetComponentByID(
+  CefRefPtr<CefComponent> _retval = CefComponentUpdaterCppToC::Get(self)->GetComponentByID(
       CefString(component_id));
 
   // Return type: refptr_same
   return CefComponentCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK component_updater_update(struct _cef_component_updater_14600_t* self, const cef_string_t* component_id, cef_component_update_priority_t priority, struct _cef_component_update_callback_14600_t* callback) {
+void CEF_CALLBACK component_updater_update(struct _cef_component_updater_t* self, const cef_string_t* component_id, cef_component_update_priority_t priority, struct _cef_component_update_callback_t* callback) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -133,7 +134,7 @@ void CEF_CALLBACK component_updater_update(struct _cef_component_updater_14600_t
   // Unverified params: callback
 
   // Execute
-  CefComponentUpdater_14600_CppToC::Get(self)->Update(
+  CefComponentUpdaterCppToC::Get(self)->Update(
       CefString(component_id),
       priority,
       CefComponentUpdateCallbackCToCpp_Wrap(callback));
@@ -141,28 +142,27 @@ void CEF_CALLBACK component_updater_update(struct _cef_component_updater_14600_t
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 14600 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefComponentUpdater_14600_CppToC::CefComponentUpdater_14600_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 14600) << __func__ << " called with invalid version " << version;
-
+CefComponentUpdaterCppToC::CefComponentUpdaterCppToC() {
   GetStruct()->get_component_count = component_updater_get_component_count;
   GetStruct()->get_components = component_updater_get_components;
   GetStruct()->get_component_by_id = component_updater_get_component_by_id;
   GetStruct()->update = component_updater_update;
 }
 
-// DESTRUCTOR FOR VERSION 14600 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefComponentUpdater_14600_CppToC::~CefComponentUpdater_14600_CppToC() {
+CefComponentUpdaterCppToC::~CefComponentUpdaterCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefComponentUpdater> CefCppToCRefCounted<CefComponentUpdater_14600_CppToC, CefComponentUpdater, cef_component_updater_14600_t>::UnwrapDerived(CefWrapperType type, cef_component_updater_14600_t* s) {
+template<> CefRefPtr<CefComponentUpdater> CefCppToCRefCounted<CefComponentUpdaterCppToC, CefComponentUpdater, cef_component_updater_t>::UnwrapDerived(CefWrapperType type, cef_component_updater_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefComponentUpdater_14600_CppToC, CefComponentUpdater, cef_component_updater_14600_t>::kWrapperType = WT_COMPONENT_UPDATER;
+template<> CefWrapperType CefCppToCRefCounted<CefComponentUpdaterCppToC, CefComponentUpdater, cef_component_updater_t>::kWrapperType = WT_COMPONENT_UPDATER;
 
+
+#endif  // CEF_API_ADDED(14600)
 

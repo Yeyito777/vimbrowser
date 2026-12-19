@@ -151,15 +151,6 @@
       ],
     },
     {
-      name: "CSSSelectorInternalMediaControlsOverlayCastButton",
-      message: "The `disableRemotePlayback` attribute should be used in order to disable the default Cast integration instead of using `-internal-media-controls-overlay-cast-button` selector.",
-      translation_note: "Warning displayed to developers when they hide the Cast button on a video element using the deprecated CSS selector instead of using the disableRemotePlayback attribute on the element.",
-      web_features: [
-        "kCSSSelectorInternalMediaControlsOverlayCastButton",
-      ],
-      chrome_status_feature: 5714245488476160,
-    },
-    {
       name: "CSSValueAppearanceSliderVertical",
       message: "CSS appearance value `slider-vertical` is not standardized and will be removed.",
       translation_note: "Warning displayed to developers to let them know the CSS appearance property value they used is not standard and will be removed.",

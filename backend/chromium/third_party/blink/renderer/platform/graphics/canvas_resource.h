@@ -147,7 +147,6 @@ class PLATFORM_EXPORT CanvasResource
   gpu::InterfaceBase* InterfaceBase() const;
   gpu::gles2::GLES2Interface* ContextGL() const;
   gpu::raster::RasterInterface* RasterInterface() const;
-  gpu::webgpu::WebGPUInterface* WebGPUInterface() const;
   virtual base::WeakPtr<WebGraphicsContext3DProviderWrapper>
   ContextProviderWrapper() const = 0;
 

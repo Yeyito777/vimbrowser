@@ -15,6 +15,7 @@
 #include "base/memory/weak_ptr.h"
 #include "base/strings/to_string.h"
 #include "base/supports_user_data.h"
+#include "chrome/browser/pdf/pdf_stream.h"
 #include "components/crash/core/common/crash_key.h"
 #include "components/pdf/browser/pdf_frame_util.h"
 #include "components/pdf/common/pdf_util.h"
@@ -26,10 +27,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
-#include "extensions/browser/guest_view/mime_handler_view/mime_handler_view_guest.h"
-#include "extensions/common/api/mime_handler.mojom.h"
-#include "extensions/common/constants.h"
-#include "extensions/common/mojom/guest_view.mojom.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
@@ -64,19 +61,6 @@ content::RenderFrameHost* GetEmbedderHostFromPdfContentNavigation(
   CHECK(extension_host);
 
   return extension_host->GetParent();
-}
-
-// Gets the `extensions::mojom::MimeHandlerViewContainerManager` from the
-// `container_host`.
-mojo::AssociatedRemote<extensions::mojom::MimeHandlerViewContainerManager>
-GetMimeHandlerViewContainerManager(content::RenderFrameHost* container_host) {
-  CHECK(container_host);
-
-  mojo::AssociatedRemote<extensions::mojom::MimeHandlerViewContainerManager>
-      container_manager;
-  container_host->GetRemoteAssociatedInterfaces()->GetInterface(
-      &container_manager);
-  return container_manager;
 }
 
 // Debugging data for crbug.com/391459596.
@@ -146,16 +130,33 @@ bool PdfViewerStreamManager::EmbedderHostInfo::operator<(
 }
 
 PdfViewerStreamManager::StreamInfo::StreamInfo(
-    const std::string& embed_internal_id,
-    std::unique_ptr<extensions::StreamContainer> stream_container)
-    : internal_id_(embed_internal_id), stream_(std::move(stream_container)) {
-  // Make sure 0 is never used because some APIs (particularly WebRequest) have
-  // special meaning for 0 IDs.
-  static int32_t next_instance_id = 0;
-  instance_id_ = ++next_instance_id;
+    std::unique_ptr<PdfStream> stream_container)
+    : stream_(std::move(stream_container)) {}
+
+PdfViewerStreamManager::StreamInfo::~StreamInfo() {
+  if (embeds_) {
+    embeds_->Destroy(*embedder_token_);
+  }
 }
 
-PdfViewerStreamManager::StreamInfo::~StreamInfo() = default;
+void PdfViewerStreamManager::StreamInfo::ContentDidLoad(
+    content::RenderFrameHost* embedder) {
+  did_content_navigate_ = true;
+  // Only plugin elements have a scriptable object. Main-frame and iframe
+  // viewers have no renderer-side container or beforeunload pipe.
+  auto type = embedder->GetFrameOwnerElementType();
+  if (type == blink::FrameOwnerElementType::kEmbed ||
+      type == blink::FrameOwnerElementType::kObject) {
+    auto* owner = embedder->GetParent();
+    CHECK(owner);
+    embedder_token_ = embedder->GetEmbeddingToken();
+    if (!embedder_token_) {
+      return;
+    }
+    owner->GetRemoteAssociatedInterfaces()->GetInterface(&embeds_);
+    embeds_->DidLoad(*embedder_token_);
+  }
+}
 
 void PdfViewerStreamManager::StreamInfo::SetDidExtensionFinishNavigation() {
   CHECK(!did_extension_finish_navigation_);
@@ -168,7 +169,7 @@ bool PdfViewerStreamManager::StreamInfo::DidPdfExtensionStartNavigation()
 }
 
 bool PdfViewerStreamManager::StreamInfo::DidPdfContentNavigate() const {
-  return container_manager_.is_bound();
+  return did_content_navigate_;
 }
 
 PdfViewerStreamManager::PdfViewerStreamManager(content::WebContents* contents)
@@ -213,8 +214,7 @@ void PdfViewerStreamManager::SetFactoryForTesting(Factory* factory) {
 
 void PdfViewerStreamManager::AddStreamContainer(
     content::FrameTreeNodeId frame_tree_node_id,
-    const std::string& internal_id,
-    std::unique_ptr<extensions::StreamContainer> stream_container) {
+    std::unique_ptr<PdfStream> stream_container) {
   CHECK(stream_container);
 
   // If an entry with the same frame tree node ID already exists in
@@ -226,18 +226,17 @@ void PdfViewerStreamManager::AddStreamContainer(
   // viewer refreshes or navigates to another PDF URL.
   auto embedder_host_info = GetUnclaimedEmbedderHostInfo(frame_tree_node_id);
   stream_infos_[embedder_host_info] =
-      std::make_unique<StreamInfo>(internal_id, std::move(stream_container));
+      std::make_unique<StreamInfo>(std::move(stream_container));
 }
 
-base::WeakPtr<extensions::StreamContainer>
-PdfViewerStreamManager::GetStreamContainer(
+base::WeakPtr<PdfStream> PdfViewerStreamManager::GetStreamContainer(
     content::RenderFrameHost* embedder_host) {
   auto* stream_info = GetClaimedStreamInfo(embedder_host);
   if (!stream_info) {
     return nullptr;
   }
 
-  // It's possible to have multiple `extensions::StreamContainer`s under the
+  // It's possible to have multiple `PdfStream`s under the
   // same frame tree node ID. Verify the original URL in the stream container to
   // avoid a potential URL spoof.
   if (embedder_host->GetLastCommittedURL() !=
@@ -420,11 +419,6 @@ void PdfViewerStreamManager::FrameDeleted(
         frame_tree_node_id ==
             stream_info->extension_host_frame_tree_node_id() ||
         frame_tree_node_id == stream_info->content_host_frame_tree_node_id()) {
-      if (stream_info->mime_handler_view_container_manager()) {
-        stream_info->mime_handler_view_container_manager()
-            ->DestroyFrameContainer(stream_info->instance_id());
-      }
-
       iter = stream_infos_.erase(iter);
     } else {
       ++iter;
@@ -483,12 +477,7 @@ void PdfViewerStreamManager::ReadyToCommitNavigation(
     return;
   }
 
-  StreamInfo* claimed_stream_info = ClaimStreamInfo(embedder_host);
-
-  // Set the internal ID to set up postMessage later, when the PDF content host
-  // finishes navigating.
-  auto container_manager = GetMimeHandlerViewContainerManager(embedder_host);
-  container_manager->SetInternalId(claimed_stream_info->internal_id());
+  ClaimStreamInfo(embedder_host);
 }
 
 void PdfViewerStreamManager::DidFinishNavigation(
@@ -668,12 +657,6 @@ void PdfViewerStreamManager::DeleteClaimedStreamInfo(
   auto iter = stream_infos_.find(GetEmbedderHostInfo(embedder_host));
   CHECK(iter != stream_infos_.end());
 
-  StreamInfo* stream_info = iter->second.get();
-  if (stream_info->mime_handler_view_container_manager()) {
-    stream_info->mime_handler_view_container_manager()->DestroyFrameContainer(
-        stream_info->instance_id());
-  }
-
   stream_infos_.erase(iter);
 
   if (stream_infos_.empty()) {
@@ -776,37 +759,7 @@ bool PdfViewerStreamManager::MaybeSetUpPostMessage(
       GetEmbedderHostFromPdfContentNavigation(navigation_handle);
   CHECK(embedder_host);
 
-  // If `owner_type` is kEmbed or kObject, then the PDF is embedded onto another
-  // HTML page. `container_host` should be the PDF embedder host's parent.
-  // Otherwise, the PDF is full-page, in which `container_host` should be the
-  // PDF embedder host itself.
-  auto owner_type = embedder_host->GetFrameOwnerElementType();
-  bool is_full_page = owner_type != blink::FrameOwnerElementType::kEmbed &&
-                      owner_type != blink::FrameOwnerElementType::kObject;
-  auto* container_host =
-      is_full_page ? embedder_host : embedder_host->GetParent();
-  CHECK(container_host);
-
-  auto container_manager = GetMimeHandlerViewContainerManager(container_host);
-
-  // Set up beforeunload support for full page PDF viewer, which will also help
-  // set up postMessage support.
-  if (is_full_page) {
-    container_manager->CreateBeforeUnloadControl(
-        base::BindOnce(&PdfViewerStreamManager::SetUpBeforeUnloadControl,
-                       weak_factory_.GetWeakPtr()));
-  }
-
-  // Enable postMessage support.
-  // The first parameter for DidLoad() is
-  // mime_handler_view_guest_element_instance_id, which is used to identify and
-  // delete `extensions::MimeHandlerViewFrameContainer` objects. However, OOPIF
-  // PDF viewer doesn't have a guest element instance ID. Use the instance ID
-  // instead, which is a unique ID for `StreamInfo`.
-  container_manager->DidLoad(claimed_stream_info->instance_id(),
-                             claimed_stream_info->stream()->original_url());
-  claimed_stream_info->set_mime_handler_view_container_manager(
-      std::move(container_manager));
+  claimed_stream_info->ContentDidLoad(embedder_host);
 
   // Now that postMessage is set up, the PDF viewer has finished loading, so
   // update metrics.
@@ -826,12 +779,6 @@ void PdfViewerStreamManager::SetStreamContentHostFrameTreeNodeId(
   CHECK(claimed_stream_info);
   claimed_stream_info->set_content_host_frame_tree_node_id(
       navigation_handle->GetFrameTreeNodeId());
-}
-
-void PdfViewerStreamManager::SetUpBeforeUnloadControl(
-    mojo::PendingRemote<extensions::mime_handler::BeforeUnloadControl>
-        before_unload_control_remote) {
-  // TODO(crbug.com/40268279): Currently a no-op. Support the beforeunload API.
 }
 
 WEB_CONTENTS_USER_DATA_KEY_IMPL(PdfViewerStreamManager);

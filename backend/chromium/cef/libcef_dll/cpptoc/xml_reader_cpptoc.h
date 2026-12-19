@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=617f4ab9c60a047b361d38bef87c190a51416bea$
+// $hash=76ad4b242547cf15217d3a808e8e9f75c26eb463$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_XML_READER_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_xml_reader.h"
-#include "include/capi/cef_xml_reader_capi_versions.h"
+#include "include/capi/cef_xml_reader_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefXmlReader_0_CppToC
-    : public CefCppToCRefCounted<CefXmlReader_0_CppToC, CefXmlReader, cef_xml_reader_0_t> {
+class CefXmlReaderCppToC
+    : public CefCppToCRefCounted<CefXmlReaderCppToC, CefXmlReader, cef_xml_reader_t> {
  public:
-  CefXmlReader_0_CppToC();
-  virtual ~CefXmlReader_0_CppToC();
+  CefXmlReaderCppToC();
+  virtual ~CefXmlReaderCppToC();
 };
 
-constexpr auto CefXmlReaderCppToC_Wrap = CefXmlReader_0_CppToC::Wrap;
-constexpr auto CefXmlReaderCppToC_Unwrap = CefXmlReader_0_CppToC::Unwrap;
+constexpr auto CefXmlReaderCppToC_Wrap = CefXmlReaderCppToC::Wrap;
+constexpr auto CefXmlReaderCppToC_Unwrap = CefXmlReaderCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_XML_READER_CPPTOC_H_

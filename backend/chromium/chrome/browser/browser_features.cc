@@ -12,26 +12,9 @@
 namespace features {
 
 
-// This is used to enable an experiment for modifying confidence cutoff of
-// prerender and preconnect for autocomplete action predictor.
-BASE_FEATURE(kAutocompleteActionPredictorConfidenceCutoff,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // This is used to enable an experiment for the bookmarks tree view in the
 // side panel, providing users with a hierarchical view of their bookmarks.
 BASE_FEATURE(kBookmarksTreeView, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// This is used as a kill switch for Bookmark triggered prerendering. See
-// crbug.com/40259793 for more details of Bookmark triggered prerendering.
-BASE_FEATURE(kBookmarkTriggerForPrerender2KillSwitch,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// This flag is used for enabling BookmarkBar triggered preconnect.
-BASE_FEATURE(kBookmarkTriggerForPreconnect, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// This flag is used for enabling BookmarkBar triggered prefetch.  See
-// crbug.com/413259638 for more details of Bookmark triggered prefetching.
-BASE_FEATURE(kBookmarkTriggerForPrefetch, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables Certificate Transparency on Desktop and Android Browser (CT is
 // disabled in Android Webview, see aw_browser_context.cc).
@@ -88,10 +71,6 @@ BASE_FEATURE(kFlexOrgManagementDisclosure,
 BASE_FEATURE(kIncomingCallNotifications,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-BASE_FEATURE(kInitialExternalExtensions, base::FEATURE_ENABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 // Adds a "Snooze" action to mute notifications during screen sharing sessions.
 BASE_FEATURE(kMuteNotificationSnoozeAction, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -99,14 +78,6 @@ BASE_FEATURE(kMuteNotificationSnoozeAction, base::FEATURE_DISABLED_BY_DEFAULT);
 // find possible violations. Example: A Chrome policy is set to disabled but the
 // network request controlled by that policy is observed.
 BASE_FEATURE(kNetworkAnnotationMonitoring, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// This flag is used for enabling New Tab Page triggered prerendering. See
-// crbug.com/1462832 for more details of New Tab Page triggered prerendering.
-BASE_FEATURE(kNewTabPageTriggerForPrerender2, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// This flag is used for enabling New Tab Page triggered prefetch. See
-// crbug.com/421941586 for more details of New Tab Page triggered prefetching.
-BASE_FEATURE(kNewTabPageTriggerForPrefetch, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Adds an "Unsubscribe" action to web push notifications that allows stopping
 // notifications from a given origin with a single tap (with an option to undo).

@@ -186,7 +186,6 @@ scoped_refptr<base::SingleThreadTaskRunner> WorkerSchedulerImpl::GetTaskRunner(
     case TaskType::kMiscPlatformAPI:
     case TaskType::kFontLoading:
     case TaskType::kApplicationLifeCycle:
-    case TaskType::kBackgroundFetch:
     case TaskType::kPermission:
     case TaskType::kInternalDefault:
     case TaskType::kInternalWebCrypto:
@@ -243,7 +242,6 @@ scoped_refptr<base::SingleThreadTaskRunner> WorkerSchedulerImpl::GetTaskRunner(
     case TaskType::kWorkerThreadTaskQueueCompositor:
     case TaskType::kInternalTranslation:
     case TaskType::kServiceWorkerClientMessage:
-    case TaskType::kInternalContentCapture:
     case TaskType::kWebSchedulingPostedTask:
     case TaskType::kInternalFrameLifecycleControl:
     case TaskType::kInternalFindInPage:

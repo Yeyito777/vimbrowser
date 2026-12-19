@@ -33,16 +33,12 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=0a98554bc7e283eb17c36f52d3f9c341a21b5a71$
+// $hash=3e7587988d773781e916bdd52fd7f9d9382918f8$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_BROWSER_CAPI_H_
 #define CEF_INCLUDE_CAPI_CEF_BROWSER_CAPI_H_
 #pragma once
-
-#if defined(BUILDING_CEF_SHARED)
-#error This file cannot be included DLL-side
-#endif
 
 #include "include/capi/cef_base_capi.h"
 #include "include/capi/cef_devtools_message_observer_capi.h"
@@ -974,22 +970,16 @@ typedef struct _cef_browser_host_t {
 /// All values will be copied internally and the actual window (if any) will be
 /// created on the UI thread. If |request_context| is NULL the global request
 /// context will be used. This function can be called on any browser process
-/// thread and will not block. The optional |extra_info| parameter provides an
-/// opportunity to specify extra information specific to the created browser
-/// that will be passed to cef_render_process_handler_t::on_browser_created() in
-/// the render process.
+/// thread and will not block.
 ///
-CEF_EXPORT int cef_browser_host_create_browser(const cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context);
+CEF_EXPORT int cef_browser_host_create_browser(const cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context);
 
 ///
 /// Create a new browser using the window parameters specified by |windowInfo|.
 /// If |request_context| is NULL the global request context will be used. This
-/// function can only be called on the browser process UI thread. The optional
-/// |extra_info| parameter provides an opportunity to specify extra information
-/// specific to the created browser that will be passed to
-/// cef_render_process_handler_t::on_browser_created() in the render process.
+/// function can only be called on the browser process UI thread.
 ///
-CEF_EXPORT cef_browser_t* cef_browser_host_create_browser_sync(const cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context);
+CEF_EXPORT cef_browser_t* cef_browser_host_create_browser_sync(const cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context);
 
 ///
 /// Returns the browser (if any) with the specified identifier.

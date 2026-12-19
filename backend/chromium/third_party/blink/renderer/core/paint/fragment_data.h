@@ -27,8 +27,14 @@ struct StickyPositionScrollingConstraints;
 
 // Represents the data for a particular fragment of a LayoutObject.
 // See README.md.
-class CORE_EXPORT FragmentData : public GarbageCollected<FragmentData> {
+class CORE_EXPORT FragmentData {
+  DISALLOW_NEW();
+
  public:
+  FragmentData() = default;
+  FragmentData(const FragmentData&) = delete;
+  FragmentData& operator=(const FragmentData&) = delete;
+
   // Physical offset of this fragment's local border box's top-left position
   // from the origin of the transform node of the fragment's property tree
   // state.
@@ -193,6 +199,8 @@ class CORE_EXPORT FragmentData : public GarbageCollected<FragmentData> {
 
  protected:
   friend class FragmentDataTest;
+  friend class OverriddenCullRectScope;
+  struct AdditionalFragment;
 
   NOINLINE PropertyTreeStateOrAlias LocalBorderBoxPropertiesFallback() const;
 
@@ -223,7 +231,7 @@ class CORE_EXPORT FragmentData : public GarbageCollected<FragmentData> {
         x_sticky_constraints;
     Member<StickyPositionScrollingConstraints::PerAxisData>
         y_sticky_constraints;
-    HeapVector<Member<FragmentData>> additional_fragments;
+    HeapVector<Member<AdditionalFragment>> additional_fragments;
 
     // Fragment specific data.
     Member<ObjectPaintProperties> paint_properties;
@@ -248,9 +256,8 @@ class CORE_EXPORT FragmentData : public GarbageCollected<FragmentData> {
 // list functionality, to manipulate the list of FragmentData entries.
 // Invariant: There's always at least one FragmentData entry. As such, Shrink(0)
 // is forbidden, for instance. It's very common to have just one FragmentData
-// entry. So the the first one is stored directly in FragmentData(Head). Any
-// additional entries are stored in the first FragmentData's
-// rare_data_.additional_fragments.
+// entry. The head lives directly inside LayoutObject. Only additional
+// entries need separate allocations to keep their addresses stable.
 class CORE_EXPORT FragmentDataList final : public FragmentData {
  public:
   FragmentData& AppendNewFragment();

@@ -3,12 +3,6 @@
 # found in the LICENSE file.
 
 blink_core_sources_html = [
-  "anchor_element_metrics.cc",
-  "anchor_element_metrics.h",
-  "anchor_element_metrics_sender.cc",
-  "anchor_element_metrics_sender.h",
-  "anchor_element_viewport_position_tracker.h",
-  "anchor_element_viewport_position_tracker.cc",
   "anchor_element_utils.cc",
   "anchor_element_utils.h",
   "blocking_attribute.cc",
@@ -340,8 +334,6 @@ blink_core_sources_html = [
   "html_image_fallback_helper.h",
   "html_image_loader.cc",
   "html_image_loader.h",
-  "html_install_element.cc",
-  "html_install_element.h",
   "html_li_element.cc",
   "html_li_element.h",
   "html_link_element.cc",
@@ -496,8 +488,6 @@ blink_core_sources_html = [
   "media/media_error.h",
   "media/media_fragment_uri_parser.cc",
   "media/media_fragment_uri_parser.h",
-  "media/media_remoting_interstitial.cc",
-  "media/media_remoting_interstitial.h",
   "media/media_source_attachment.cc",
   "media/media_source_attachment.h",
   "media/media_source_handle.h",
@@ -508,9 +498,6 @@ blink_core_sources_html = [
   "media/media_video_visibility_tracker.h",
   "media/picture_in_picture_interstitial.cc",
   "media/picture_in_picture_interstitial.h",
-  "media/remote_playback_controller.cc",
-  "media/remote_playback_controller.h",
-  "media/remote_playback_observer.h",
   "media/video_frame_callback_requester.cc",
   "media/video_frame_callback_requester.h",
   "media/video_wake_lock.cc",
@@ -667,8 +654,6 @@ blink_core_hot_sources_html = [
 ]
 
 blink_core_tests_html = [
-  "anchor_element_metrics_sender_test.cc",
-  "anchor_element_metrics_test.cc",
   "blocking_attribute_test.cc",
   "canvas/canvas_async_blob_creator_test.cc",
   "canvas/canvas_font_cache_test.cc",
@@ -729,7 +714,6 @@ blink_core_tests_html = [
   "html_geolocation_element_test.cc",
   "html_iframe_element_test.cc",
   "html_image_element_test.cc",
-  "html_install_element_test.cc",
   "html_link_element_sizes_attribute_test.cc",
   "html_link_element_test.cc",
   "html_login_element_test.cc",

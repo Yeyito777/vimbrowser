@@ -33,20 +33,15 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=146d002de995737b314d4de8508b770cae757f49$
+// $hash=68f39386aa78c28de92094a9eb5370e025b664d8$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_FOCUS_HANDLER_CAPI_H_
 #define CEF_INCLUDE_CAPI_CEF_FOCUS_HANDLER_CAPI_H_
 #pragma once
 
-#if defined(BUILDING_CEF_SHARED)
-#error This file cannot be included DLL-side
-#endif
-
 #include "include/capi/cef_base_capi.h"
 #include "include/capi/cef_browser_capi.h"
-#include "include/capi/cef_dom_capi.h"
 #include "include/capi/cef_frame_capi.h"
 
 #ifdef __cplusplus
@@ -86,6 +81,13 @@ typedef struct _cef_focus_handler_t {
   /// Called when the browser component has received focus.
   ///
   void (CEF_CALLBACK *on_got_focus)(struct _cef_focus_handler_t* self, struct _cef_browser_t* browser);
+
+  ///
+  /// Called when focus changes in a page. |purpose| is a keyboard hint (text,
+  /// password, number, search or url), NULL for non-editable focus. No field
+  /// contents are exposed.
+  ///
+  void (CEF_CALLBACK *on_editable_focus_changed)(struct _cef_focus_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, const cef_string_t* purpose);
 } cef_focus_handler_t;
 
 

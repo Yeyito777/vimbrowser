@@ -22,8 +22,6 @@ namespace v8::internal {
 void PretenuringHandler::UpdateAllocationSite(
     Heap* heap, Tagged<Map> map, Tagged<HeapObject> object, int object_size,
     PretenuringFeedbackMap* pretenuring_feedback) {
-  DCHECK_NE(pretenuring_feedback,
-            &heap->pretenuring_handler()->global_pretenuring_feedback_);
 #ifdef DEBUG
   MemoryChunk* chunk = MemoryChunk::FromHeapObject(object);
   // MemoryChunk::IsToPage() is not available with sticky mark-bits.

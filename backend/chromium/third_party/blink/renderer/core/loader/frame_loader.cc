@@ -1045,9 +1045,7 @@ static void FillStaticResponseIfNeeded(WebNavigationParams* params,
   if (MIMETypeRegistry::IsSupportedMIMEType(mime_type))
     return;
 
-  PluginData* plugin_data = frame->GetPluginData();
-  if (!mime_type.empty() && plugin_data &&
-      plugin_data->SupportsMimeType(mime_type)) {
+  if (SupportsPdfMimeType(frame, mime_type)) {
     return;
   }
 

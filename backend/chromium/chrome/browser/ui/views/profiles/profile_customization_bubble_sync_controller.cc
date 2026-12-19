@@ -5,6 +5,7 @@
 #include "chrome/browser/ui/views/profiles/profile_customization_bubble_sync_controller.h"
 
 #include "base/check_deref.h"
+#include "base/notreached.h"
 
 // vimbrowser: gutted (anonymous-namespace helpers dropped).
 
@@ -47,12 +48,6 @@ void ProfileCustomizationBubbleSyncController::
         syncer::SyncService* sync_service,
         ThemeService* theme_service,
         NtpCustomBackgroundService* ntp_custom_background_service) {}
-
-void ProfileCustomizationBubbleSyncController::OnSyncedThemeReady(
-    SkColor suggested_profile_color,
-    ThemeService* theme_service,
-    NtpCustomBackgroundService* ntp_custom_background_service,
-    ProfileCustomizationSyncedThemeWaiter::Outcome outcome) {}
 
 void ProfileCustomizationBubbleSyncController::ApplyDefaultColorAndShowBubble(
     SkColor suggested_profile_color,

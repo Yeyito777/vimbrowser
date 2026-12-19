@@ -17,7 +17,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/time/time.h"
-#include "base/timer/timer.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/profiles/profile.h"
@@ -26,7 +25,6 @@
 #include "components/keyed_service/core/simple_factory_key.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "content/public/browser/host_zoom_map.h"
-#include "extensions/buildflags/buildflags.h"
 
 class PrefService;
 
@@ -54,6 +52,9 @@ class ProfileImpl : public Profile {
   ProfileImpl& operator=(const ProfileImpl&) = delete;
   ~ProfileImpl() override;
 
+  // The configured parent may be relocated. Never follow a profile leaf.
+  static bool IsUsableProfileDirectory(const base::FilePath& path);
+
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
   // content::BrowserContext implementation:
@@ -64,7 +65,6 @@ class ProfileImpl : public Profile {
   storage::SpecialStoragePolicy* GetSpecialStoragePolicy() override;
   content::PlatformNotificationService* GetPlatformNotificationService()
       override;
-  content::PushMessagingService* GetPushMessagingService() override;
   content::StorageNotificationService* GetStorageNotificationService() override;
   content::SSLHostStateDelegate* GetSSLHostStateDelegate() override;
   content::BrowsingDataRemoverDelegate* GetBrowsingDataRemoverDelegate()
@@ -73,7 +73,6 @@ class ProfileImpl : public Profile {
       override;
   content::ClientHintsControllerDelegate* GetClientHintsControllerDelegate()
       override;
-  content::BackgroundFetchDelegate* GetBackgroundFetchDelegate() override;
   content::BackgroundSyncController* GetBackgroundSyncController() override;
   content::ReduceAcceptLanguageControllerDelegate*
   GetReduceAcceptLanguageControllerDelegate() override;
@@ -81,7 +80,6 @@ class ProfileImpl : public Profile {
   RetrieveInProgressDownloadManager() override;
   content::FileSystemAccessPermissionContext*
   GetFileSystemAccessPermissionContext() override;
-  content::ContentIndexProvider* GetContentIndexProvider() override;
   content::FederatedIdentityApiPermissionContextDelegate*
   GetFederatedIdentityApiPermissionContext() override;
   content::FederatedIdentityAutoReauthnPermissionContextDelegate*
@@ -109,7 +107,6 @@ class ProfileImpl : public Profile {
   Profile* GetOriginalProfile() override;
   const Profile* GetOriginalProfile() const override;
   bool IsChild() const override;
-  ExtensionSpecialStoragePolicy* GetExtensionSpecialStoragePolicy() override;
   PrefService* GetPrefs() override;
   const PrefService* GetPrefs() const override;
   ChromeZoomLevelPrefs* GetZoomLevelPrefs() override;
@@ -167,12 +164,6 @@ class ProfileImpl : public Profile {
   // Does final prefs initialization and calls Init().
   void OnLocaleReady(CreateMode create_mode);
 
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  void StopCreateSessionServiceTimer();
-
-  void EnsureSessionServiceCreated();
-#endif
-
   // Updates the ProfileAttributesStorage with the data from this profile.
   void UpdateSupervisedUserIdInStorage();
   void UpdateNameInStorage();
@@ -208,14 +199,6 @@ class ProfileImpl : public Profile {
   std::unique_ptr<sync_preferences::PrefServiceSyncable> prefs_;
   std::unique_ptr<sync_preferences::PrefServiceSyncable> dummy_otr_prefs_;
   PrefChangeRegistrar pref_change_registrar_;
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  scoped_refptr<ExtensionSpecialStoragePolicy>
-      extension_special_storage_policy_;
-#endif
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  base::OneShotTimer create_session_service_timer_;
-#endif
 
   std::map<OTRProfileID, std::unique_ptr<Profile>> otr_profiles_;
 

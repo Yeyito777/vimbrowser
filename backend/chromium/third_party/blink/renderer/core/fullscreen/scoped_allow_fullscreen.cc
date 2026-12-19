@@ -8,24 +8,23 @@
 
 namespace blink {
 
-std::optional<ScopedAllowFullscreen::Reason> ScopedAllowFullscreen::reason_;
+bool ScopedAllowFullscreen::in_orientation_change_ = false;
 
-ScopedAllowFullscreen::ScopedAllowFullscreen(Reason reason) {
+ScopedAllowFullscreen::ScopedAllowFullscreen()
+    : previous_(in_orientation_change_) {
   DCHECK(IsMainThread());
-  previous_reason_ = reason_;
-  reason_ = reason;
+  in_orientation_change_ = true;
 }
 
 ScopedAllowFullscreen::~ScopedAllowFullscreen() {
   DCHECK(IsMainThread());
-  reason_ = previous_reason_;
+  in_orientation_change_ = previous_;
 }
 
 // static
-std::optional<ScopedAllowFullscreen::Reason>
-ScopedAllowFullscreen::FullscreenAllowedReason() {
+bool ScopedAllowFullscreen::IsOrientationChange() {
   DCHECK(IsMainThread());
-  return reason_;
+  return in_orientation_change_;
 }
 
 }  // namespace blink

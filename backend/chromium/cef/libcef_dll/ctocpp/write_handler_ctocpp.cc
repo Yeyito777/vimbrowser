@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=91cb691ff501c2ce7f5eab3af36528f2fba70d61$
+// $hash=8cb555fb949d809db32969fc9a6c1d54ed1cb300$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/write_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") size_t CefWriteHandler_0_CToCpp::Write(const void* ptr, size_t size, size_t n) {
+NO_SANITIZE("cfi-icall") size_t CefWriteHandlerCToCpp::Write(const void* ptr, size_t size, size_t n) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -45,7 +44,7 @@ NO_SANITIZE("cfi-icall") size_t CefWriteHandler_0_CToCpp::Write(const void* ptr,
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") int CefWriteHandler_0_CToCpp::Seek(int64_t offset, int whence) {
+NO_SANITIZE("cfi-icall") int CefWriteHandlerCToCpp::Seek(int64_t offset, int whence) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -64,7 +63,7 @@ NO_SANITIZE("cfi-icall") int CefWriteHandler_0_CToCpp::Seek(int64_t offset, int 
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") int64_t CefWriteHandler_0_CToCpp::Tell() {
+NO_SANITIZE("cfi-icall") int64_t CefWriteHandlerCToCpp::Tell() {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -81,7 +80,7 @@ NO_SANITIZE("cfi-icall") int64_t CefWriteHandler_0_CToCpp::Tell() {
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") int CefWriteHandler_0_CToCpp::Flush() {
+NO_SANITIZE("cfi-icall") int CefWriteHandlerCToCpp::Flush() {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -98,7 +97,7 @@ NO_SANITIZE("cfi-icall") int CefWriteHandler_0_CToCpp::Flush() {
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") bool CefWriteHandler_0_CToCpp::MayBlock() {
+NO_SANITIZE("cfi-icall") bool CefWriteHandlerCToCpp::MayBlock() {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -115,23 +114,21 @@ NO_SANITIZE("cfi-icall") bool CefWriteHandler_0_CToCpp::MayBlock() {
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefWriteHandler_0_CToCpp::CefWriteHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefWriteHandlerCToCpp::CefWriteHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefWriteHandler_0_CToCpp::~CefWriteHandler_0_CToCpp() {
+CefWriteHandlerCToCpp::~CefWriteHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_write_handler_0_t* CefCToCppRefCounted<CefWriteHandler_0_CToCpp, CefWriteHandler, cef_write_handler_0_t>::UnwrapDerived(CefWrapperType type, CefWriteHandler* c) {
+template<> cef_write_handler_t* CefCToCppRefCounted<CefWriteHandlerCToCpp, CefWriteHandler, cef_write_handler_t>::UnwrapDerived(CefWrapperType type, CefWriteHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefWriteHandler_0_CToCpp, CefWriteHandler, cef_write_handler_0_t>::kWrapperType = WT_WRITE_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefWriteHandlerCToCpp, CefWriteHandler, cef_write_handler_t>::kWrapperType = WT_WRITE_HANDLER;
 
 

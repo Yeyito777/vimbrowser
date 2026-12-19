@@ -20,9 +20,6 @@
 #include "ui/aura/window.h"
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/common/constants.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 // vimbrowser: helpers below are only used by gutted code.
 #pragma clang diagnostic ignored "-Wunused-function"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
@@ -471,4 +468,3 @@ gfx::Size PictureInPictureBrowserFrameView::ComputeDialogPadding() const {
 
 BEGIN_METADATA(PictureInPictureBrowserFrameView)
 END_METADATA
-

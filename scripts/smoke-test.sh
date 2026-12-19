@@ -405,7 +405,7 @@ ipc screenshot "${tab2}" -o "${out_dir}/tab-example.png" >/dev/null 2>&1
 check "tab screenshot (https)" test -s "${out_dir}/tab-example.png"
 command -v import >/dev/null && import -display "${DISPLAY}" -window root "${out_dir}/window.png" 2>/dev/null
 
-# Built-in PDF viewer (a component extension behind MimeHandlerView): the
+# Built-in OOPIF PDF viewer: the
 # document must become the PDF embedder, and the viewer must paint (its grey
 # background, not a blank or download page).
 pdf="${out_dir}/smoke.pdf"
@@ -468,9 +468,8 @@ PY
   echo "no rendered PDF page in ${out_dir}/window-pdf.png"; return 1
 }
 check "pdf page rendered" pdf_painted
-# The viewer itself (chrome-extension:// frame of the PDF component extension):
-# its extension APIs, the vimbrowser PDF link-hint targets, zoom through the
-# tabs API, and find-in-PDF through the plugin.
+# The isolated viewer must use its document-scoped host. Check loaded
+# translations, plugin policy, hints, two-way zoom and find-in-PDF.
 pdf_viewer_frame() {
   ipc frame-tree "${tab3}" 2>/dev/null | python3 -c '
 import json, sys
@@ -495,23 +494,23 @@ pdf_poll() { # javascript returning true when done, tries
 pdf_v='document.querySelector("pdf-viewer")'
 check "pdf viewer APIs + document loaded" pdf_poll "(()=>{const v=${pdf_v};
   return !!v && v.loadProgress_ === 100 &&
-    typeof chrome.pdfViewerPrivate.isAllowedLocalFileAccess === 'function' &&
-    typeof chrome.mimeHandlerPrivate.getStreamInfo === 'function' &&
-    typeof chrome.resourcesPrivate.getStrings === 'function' &&
-    typeof chrome.tabs.getZoom === 'function' &&
+    v.browserApi.getStreamInfo().originalUrl.endsWith('/smoke.pdf') &&
+    v.browserApi.getStreamInfo().allowJavascript &&
+    v.browserApi.getStrings().tooltipZoomIn.length > 0 &&
+    v.shadowRoot.querySelector('#plugin').getAttribute('javascript') === 'allow' &&
+    !['tabs','pdfViewerPrivate','mimeHandlerPrivate','fileSystem','resourcesPrivate',
+      'contentSettings'].some(k => window.chrome?.[k]) &&
     typeof window.__vimbrowserPdfScrollBy === 'function';})()"
 check "pdf link hint targets" pdf_poll "${pdf_v}.shadowRoot.querySelectorAll('.vimbrowser-pdf-link-hint-target').length >= 1"
-# The viewer's zoom buttons go through chrome.tabs.setZoom: the viewer and the
-# tab must end up at the same new zoom.
+# Capture an actual browser ZoomController notification after viewer zoom.
 pdf_zoom() {
   pdf_js "(()=>{const v=${pdf_v}; window.__vbZ0=v.viewport_.getZoom();
+    window.__vbTabZ = null;
+    v.browserApi.addZoomEventListener(z => window.__vbTabZ = z);
     v.viewport_.zoomIn(); return 0;})()" >/dev/null || return 1
   local r
   for _ in $(seq 1 20); do
     sleep 0.5
-    pdf_js "chrome.tabs.getZoom(${pdf_v}.browserApi.getStreamInfo().tabId,
-      z => window.__vbTabZ = z), 0" >/dev/null
-    sleep 0.2
     r=$(pdf_js "(()=>{const z=${pdf_v}.viewport_.getZoom();
       return z > window.__vbZ0 + 0.01 && Math.abs(z - window.__vbTabZ) < 0.01;})()")
     [[ "${r}" == *'"result":true'* ]] && { pdf_js "${pdf_v}.viewport_.zoomOut(), 0" >/dev/null; return 0; }
@@ -519,9 +518,9 @@ pdf_zoom() {
   echo "${r:-<none>}; $(pdf_js '[window.__vbZ0, document.querySelector("pdf-viewer").viewport_.getZoom(), window.__vbTabZ].join(" ")')"
   return 1
 }
-check "pdf zoom (viewer <-> tabs API)" pdf_zoom
+check "pdf zoom (viewer <-> browser)" pdf_zoom
 # vimbrowser's own zoom (keys, ipc zoom) is CEF page zoom: the viewer manages
-# the tab's zoom and must follow it through tabs.onZoomChange.
+# the tab's zoom and must follow it through the document channel.
 pdf_browser_zoom() {
   pdf_js "window.__vbZ1 = ${pdf_v}.viewport_.getZoom(), 0" >/dev/null || return 1
   ipc zoom "${tab3}" in >/dev/null || return 1

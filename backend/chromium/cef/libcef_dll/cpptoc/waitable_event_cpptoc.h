@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9688546f44b65a15e2290f819160829f564b3f00$
+// $hash=4274112a63e2f334f96ffdba4b5a958ddcc34c92$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_WAITABLE_EVENT_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_waitable_event.h"
-#include "include/capi/cef_waitable_event_capi_versions.h"
+#include "include/capi/cef_waitable_event_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefWaitableEvent_0_CppToC
-    : public CefCppToCRefCounted<CefWaitableEvent_0_CppToC, CefWaitableEvent, cef_waitable_event_0_t> {
+class CefWaitableEventCppToC
+    : public CefCppToCRefCounted<CefWaitableEventCppToC, CefWaitableEvent, cef_waitable_event_t> {
  public:
-  CefWaitableEvent_0_CppToC();
-  virtual ~CefWaitableEvent_0_CppToC();
+  CefWaitableEventCppToC();
+  virtual ~CefWaitableEventCppToC();
 };
 
-constexpr auto CefWaitableEventCppToC_Wrap = CefWaitableEvent_0_CppToC::Wrap;
-constexpr auto CefWaitableEventCppToC_Unwrap = CefWaitableEvent_0_CppToC::Unwrap;
+constexpr auto CefWaitableEventCppToC_Wrap = CefWaitableEventCppToC::Wrap;
+constexpr auto CefWaitableEventCppToC_Unwrap = CefWaitableEventCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_WAITABLE_EVENT_CPPTOC_H_

@@ -9,19 +9,16 @@
 
 #include "base/memory/raw_ptr.h"
 #include "chrome/common/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/base/unowned_user_data/user_data_factory.h"
 
 class ContextHighlightWindowFeature;
 
 class BookmarkBarController;
 class BookmarksSidePanelCoordinator;
-class BreadcrumbManagerBrowserAgent;
 class Browser;
 class BrowserActions;
 class BrowserContentSettingBubbleModelDelegate;
 class BrowserElements;
-class BrowserLiveTabContext;
 class BrowserLocationBarModelDelegate;
 class BrowserView;
 class BrowserWindowInterface;
@@ -93,14 +90,8 @@ class DownloadToolbarUIController;
 class OverscrollPrefManager;
 #endif  // defined(USE_AURA)
 
-#if BUILDFLAG(ENABLE_EXTENSIONS) && (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC))
-#endif
-
 namespace extensions {
 class BrowserExtensionWindowController;
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-class ExtensionBrowserWindowHelper;
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 class ExtensionSidePanelManager;
 class Mv2DisabledDialogController;
 }  // namespace extensions
@@ -131,7 +122,6 @@ class LensOverlayEntryPointController;
 }  // namespace lens
 
 namespace tab_groups {
-class SessionServiceTabGroupSyncObserver;
 class SharedTabGroupFeedbackController;
 class MostRecentSharedTabUpdateStore;
 }  // namespace tab_groups
@@ -387,7 +377,6 @@ class BrowserWindowFeatures {
     return nullptr;
   }
 
-  BrowserLiveTabContext* live_tab_context() { return nullptr; }
 
   ui::AcceleratorProvider* accelerator_provider() {
     return accelerator_provider_;

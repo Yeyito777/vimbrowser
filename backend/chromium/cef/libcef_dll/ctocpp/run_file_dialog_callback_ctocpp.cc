@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=33a88685a65f4b3f62d53813def231137d5ae461$
+// $hash=bcee6286d857617c784932939ddde5d49005f1e1$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/run_file_dialog_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 #include "libcef_dll/transfer_util.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefRunFileDialogCallback_0_CToCpp::OnFileDialogDismissed(const std::vector<CefString>& file_paths) {
+NO_SANITIZE("cfi-icall") void CefRunFileDialogCallbackCToCpp::OnFileDialogDismissed(const std::vector<CefString>& file_paths) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -49,23 +48,21 @@ NO_SANITIZE("cfi-icall") void CefRunFileDialogCallback_0_CToCpp::OnFileDialogDis
   }
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefRunFileDialogCallback_0_CToCpp::CefRunFileDialogCallback_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefRunFileDialogCallbackCToCpp::CefRunFileDialogCallbackCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefRunFileDialogCallback_0_CToCpp::~CefRunFileDialogCallback_0_CToCpp() {
+CefRunFileDialogCallbackCToCpp::~CefRunFileDialogCallbackCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_run_file_dialog_callback_0_t* CefCToCppRefCounted<CefRunFileDialogCallback_0_CToCpp, CefRunFileDialogCallback, cef_run_file_dialog_callback_0_t>::UnwrapDerived(CefWrapperType type, CefRunFileDialogCallback* c) {
+template<> cef_run_file_dialog_callback_t* CefCToCppRefCounted<CefRunFileDialogCallbackCToCpp, CefRunFileDialogCallback, cef_run_file_dialog_callback_t>::UnwrapDerived(CefWrapperType type, CefRunFileDialogCallback* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefRunFileDialogCallback_0_CToCpp, CefRunFileDialogCallback, cef_run_file_dialog_callback_0_t>::kWrapperType = WT_RUN_FILE_DIALOG_CALLBACK;
+template<> CefWrapperType CefCToCppRefCounted<CefRunFileDialogCallbackCToCpp, CefRunFileDialogCallback, cef_run_file_dialog_callback_t>::kWrapperType = WT_RUN_FILE_DIALOG_CALLBACK;
 
 

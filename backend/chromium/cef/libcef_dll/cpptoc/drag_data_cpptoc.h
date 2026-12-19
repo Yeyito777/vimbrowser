@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=57aa2e15b7a680fd72bdde8b7422b1afa8a35498$
+// $hash=9a203dfb6077daf056a5b341bb1c4b30687fc453$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_DRAG_DATA_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_drag_data.h"
-#include "include/capi/cef_drag_data_capi_versions.h"
+#include "include/capi/cef_drag_data_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefDragData_0_CppToC
-    : public CefCppToCRefCounted<CefDragData_0_CppToC, CefDragData, cef_drag_data_0_t> {
+class CefDragDataCppToC
+    : public CefCppToCRefCounted<CefDragDataCppToC, CefDragData, cef_drag_data_t> {
  public:
-  CefDragData_0_CppToC();
-  virtual ~CefDragData_0_CppToC();
+  CefDragDataCppToC();
+  virtual ~CefDragDataCppToC();
 };
 
-constexpr auto CefDragDataCppToC_Wrap = CefDragData_0_CppToC::Wrap;
-constexpr auto CefDragDataCppToC_Unwrap = CefDragData_0_CppToC::Unwrap;
+constexpr auto CefDragDataCppToC_Wrap = CefDragDataCppToC::Wrap;
+constexpr auto CefDragDataCppToC_Unwrap = CefDragDataCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_DRAG_DATA_CPPTOC_H_

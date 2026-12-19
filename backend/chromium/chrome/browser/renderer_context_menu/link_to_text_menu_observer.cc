@@ -7,8 +7,6 @@
 #include <memory>
 
 #include "base/memory/ptr_util.h"
-#include "base/metrics/user_metrics.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/no_destructor.h"
 #include "base/notimplemented.h"
 #include "base/strings/utf_string_conversions.h"
@@ -20,6 +18,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/feature_engagement/public/tracker.h"
+#include "components/pdf/common/constants.h"
 #include "components/renderer_context_menu/render_view_context_menu_proxy.h"
 #include "components/shared_highlighting/core/common/disabled_sites.h"
 #include "components/shared_highlighting/core/common/fragment_directives_constants.h"
@@ -31,7 +30,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/browser/process_manager.h"
 #include "third_party/blink/public/mojom/annotation/annotation.mojom.h"
 #include "ui/base/clipboard/scoped_clipboard_writer.h"
 #include "ui/base/data_transfer_policy/data_transfer_endpoint.h"
@@ -85,10 +83,7 @@ std::unique_ptr<LinkToTextMenuObserver> LinkToTextMenuObserver::Create(
     content::GlobalRenderFrameHostId render_frame_host_id) {
   // WebContents can be null in tests.
   content::WebContents* web_contents = proxy->GetWebContents();
-  if (web_contents && extensions::ProcessManager::Get(
-                          proxy->GetWebContents()->GetBrowserContext())
-                          ->GetExtensionForWebContents(web_contents)) {
-    // Do not show menu item for extensions, such as the PDF viewer.
+  if (web_contents && web_contents->GetContentsMimeType() == pdf::kPDFMimeType) {
     return nullptr;
   }
 
@@ -131,11 +126,6 @@ void LinkToTextMenuObserver::InitMenu(
         proxy_->AddMenuItem(
             IDC_CONTENT_CONTEXT_RESHARELINKTOTEXT,
             l10n_util::GetStringUTF16(IDS_CONTENT_CONTEXT_RESHARELINKTOTEXT));
-        proxy_->AddMenuItem(
-            IDC_CONTENT_CONTEXT_REMOVELINKTOTEXT,
-            l10n_util::GetStringUTF16(IDS_CONTENT_CONTEXT_REMOVELINKTOTEXT));
-        break;
-      case blink::mojom::AnnotationType::kGlic:
         proxy_->AddMenuItem(
             IDC_CONTENT_CONTEXT_REMOVELINKTOTEXT,
             l10n_util::GetStringUTF16(IDS_CONTENT_CONTEXT_REMOVELINKTOTEXT));
@@ -386,19 +376,6 @@ void LinkToTextMenuObserver::RemoveHighlights() {
       proxy_->GetWebContents()->GetPrimaryMainFrame()->ForEachRenderFrameHost(
           &RemoveHighlightsInFrame);
       return;
-    case blink::mojom::AnnotationType::kGlic: {
-      mojo::Remote<blink::mojom::AnnotationAgentContainer>
-          annotation_agent_container;
-      proxy_->GetWebContents()
-          ->GetPrimaryMainFrame()
-          ->GetRemoteInterfaces()
-          ->GetInterface(
-              annotation_agent_container.BindNewPipeAndPassReceiver());
-      annotation_agent_container->RemoveAgentsOfType(
-          blink::mojom::AnnotationType::kGlic);
-      base::RecordAction(base::UserMetricsAction("GlicRemoveHighlight"));
-      return;
-    }
     case blink::mojom::AnnotationType::kTextFinder:
     case blink::mojom::AnnotationType::kUserNote:
     case blink::mojom::AnnotationType::kScrollOnly:

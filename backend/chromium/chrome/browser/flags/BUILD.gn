@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/android/rules.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//third_party/jni_zero/jni_zero.gni")
 
 android_library("java") {
@@ -51,7 +50,6 @@ static_library("flags_android") {
     "//components/prefs",
     "//content/public/browser",
     "//content/public/common",
-    "//extensions/buildflags",
   ]
 }
 
@@ -71,13 +69,11 @@ static_library("flags_android_impl") {
     "//chrome/common:chrome_features",
     "//components/android_autofill/browser:features",
     "//components/autofill/core/common:features",
-    "//components/browser_sync:switches",
     "//components/browser_ui/accessibility/android",
     "//components/browser_ui/photo_picker/android",
     "//components/browsing_data/core",
     "//components/collaboration/public:features",
     "//components/commerce/core:feature_list",
-    "//components/content_capture/common",
     "//components/content_settings/core/common:features",
     "//components/contextual_tasks/public:feature_list",
     "//components/credential_management/android:features",
@@ -121,16 +117,12 @@ static_library("flags_android_impl") {
     "//components/viz/common",
     "//components/webapps/browser",
     "//content/public/common",
-    "//extensions/buildflags",
     "//media",
     "//services/device/public/cpp:device_features",
     "//services/network/public/cpp:flags_and_switches",
     "//third_party/blink/public/common:headers",
     "//ui/base:features",
   ]
-  if (enable_extensions_core) {
-    deps += [ "//extensions/common:extension_features" ]
-  }
 }
 
 java_cpp_strings("chrome_android_java_switches_srcjar") {

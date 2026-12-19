@@ -193,6 +193,10 @@ class BLINK_EXPORT WebFrame {
   // RemoteFrame <--> RenderFrameProxyHost in the browser process.
   const FrameToken& GetFrameToken() const { return frame_token_; }
 
+  // Identifies the committed document, including on a child proxy in its
+  // parent frame's process. Empty before commit or on unrelated proxies.
+  const std::optional<base::UnguessableToken>& GetEmbeddingToken() const;
+
 #if INSIDE_BLINK
   static WebFrame* FromCoreFrame(Frame*);
   static Frame* ToCoreFrame(const WebFrame&);

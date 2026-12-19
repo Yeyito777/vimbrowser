@@ -170,8 +170,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
 
   virtual bool ShouldInstallV8Extensions() const { return false; }
 
-  virtual void MaybeRecordNetworkRequestUrlForPushEvents(const KURL& url) {}
-
   virtual void CountUseOnlyInCrossSiteIframe(mojom::blink::WebFeature feature) {
   }
 

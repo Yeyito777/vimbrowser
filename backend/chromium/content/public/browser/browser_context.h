@@ -27,8 +27,6 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/http/http_request_headers.h"
 #include "third_party/blink/public/mojom/blob/blob.mojom-forward.h"
-#include "third_party/blink/public/mojom/push_messaging/push_messaging.mojom-forward.h"
-#include "third_party/blink/public/mojom/push_messaging/push_messaging_status.mojom-forward.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_value_forward.h"
 
 class GURL;
@@ -74,8 +72,6 @@ class ChromeBrowserContext;
 }  // namespace perfetto
 
 namespace content {
-
-class BackgroundFetchDelegate;
 class BackgroundSyncController;
 class BlobHandle;
 class BrowserContextImpl;
@@ -83,7 +79,6 @@ class BrowserPluginGuestManager;
 class BrowsingDataRemover;
 class BrowsingDataRemoverDelegate;
 class ClientHintsControllerDelegate;
-class ContentIndexProvider;
 class DownloadManager;
 class DownloadManagerDelegate;
 class FederatedIdentityPermissionContextDelegate;
@@ -94,7 +89,6 @@ class OriginTrialsControllerDelegate;
 class PermissionController;
 class PermissionControllerDelegate;
 class PlatformNotificationService;
-class PushMessagingService;
 class ReduceAcceptLanguageControllerDelegate;
 class ResourceContext;
 class SSLHostStateDelegate;
@@ -261,28 +255,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   mojo::PendingRemote<blink::mojom::Blob> GetBlobRemote(
       const std::string& uuid);
 
-  // Delivers a push message with |data| to the Service Worker identified by
-  // |origin| and |service_worker_registration_id|. |record_network_requests|
-  // indicates whether network request urls should be recorded during the push
-  // event.
-  void DeliverPushMessage(
-      const GURL& origin,
-      int64_t service_worker_registration_id,
-      const std::string& message_id,
-      std::optional<std::string> payload,
-      bool record_network_requests,
-      base::OnceCallback<void(blink::mojom::PushEventStatus)> callback);
-
-  // Fires a push subscription change event to the Service Worker identified by
-  // |origin| and |service_worker_registration_id| with |new_subscription| and
-  // |old_subscription| as event information.
-  void FirePushSubscriptionChangeEvent(
-      const GURL& origin,
-      int64_t service_worker_registration_id,
-      blink::mojom::PushSubscriptionPtr new_subscription,
-      blink::mojom::PushSubscriptionPtr old_subscription,
-      base::OnceCallback<void(blink::mojom::PushEventStatus)> callback);
-
   void NotifyWillBeDestroyed();
 
   // Ensures that the corresponding ResourceContext is initialized. Normally the
@@ -392,11 +364,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // support this functionality. Must be called on the UI thread.
   virtual PlatformNotificationService* GetPlatformNotificationService() = 0;
 
-  // Returns a push messaging service. The embedder owns the service, and is
-  // responsible for ensuring that it outlives RenderProcessHost. It's valid to
-  // return nullptr.
-  virtual PushMessagingService* GetPushMessagingService() = 0;
-
   // Returns a storage notification service associated with that context,
   // nullptr otherwise. In the case that nullptr is returned, QuotaManager
   // and the rest of the storage layer will have no connection to the Chrome
@@ -423,10 +390,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // any, nullptr otherwise.
   virtual ClientHintsControllerDelegate* GetClientHintsControllerDelegate() = 0;
 
-  // Returns the BackgroundFetchDelegate associated with that context if any,
-  // nullptr otherwise.
-  virtual BackgroundFetchDelegate* GetBackgroundFetchDelegate() = 0;
-
   // Returns the BackgroundSyncController associated with that context if any,
   // nullptr otherwise.
   virtual BackgroundSyncController* GetBackgroundSyncController() = 0;
@@ -439,10 +402,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // if any, nullptr otherwise.
   virtual FileSystemAccessPermissionContext*
   GetFileSystemAccessPermissionContext();
-
-  // Returns the ContentIndexProvider associated with that context if any,
-  // nullptr otherwise.
-  virtual ContentIndexProvider* GetContentIndexProvider();
 
   // Returns true iff the sandboxed file system implementation should be disk
   // backed, even if this browser context is off the record. By default this

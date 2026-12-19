@@ -265,7 +265,6 @@ int OptimizedCompilationInfo::AddInlinedFunction(
 
 void OptimizedCompilationInfo::SetTracingFlags(bool passes_filter) {
   if (!passes_filter) return;
-  if (v8_flags.trace_turbo) set_trace_turbo_json();
   if (v8_flags.trace_turbo_graph) set_trace_turbo_graph();
   if (v8_flags.trace_turbo_scheduled) set_trace_turbo_scheduled();
   if (v8_flags.trace_turbo_alloc) set_trace_turbo_allocation();

@@ -15,7 +15,6 @@ static_library("media_router_feature") {
   ]
   public_deps = [
     "//base",
-    "//extensions/buildflags",
   ]
   deps = [
     "//chrome/browser/profiles",

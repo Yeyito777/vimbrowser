@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6f753b00462d0d37ebc445b9793d38aed911a667$
+// $hash=c0eac036cc2aae3ac4ce2fc9da9432745935735b$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_COMMAND_LINE_CPPTOC_H_
@@ -21,29 +21,19 @@
 #endif
 
 #include "include/cef_command_line.h"
-#include "include/capi/cef_command_line_capi_versions.h"
+#include "include/capi/cef_command_line_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefCommandLine_0_CppToC
-    : public CefCppToCRefCounted<CefCommandLine_0_CppToC, CefCommandLine, cef_command_line_0_t> {
+class CefCommandLineCppToC
+    : public CefCppToCRefCounted<CefCommandLineCppToC, CefCommandLine, cef_command_line_t> {
  public:
-  CefCommandLine_0_CppToC();
-  virtual ~CefCommandLine_0_CppToC();
+  CefCommandLineCppToC();
+  virtual ~CefCommandLineCppToC();
 };
 
-// Wrap a C++ class with a C structure at API version 14100.
-// This class may be instantiated and accessed DLL-side only.
-class CefCommandLine_14100_CppToC
-    : public CefCppToCRefCounted<CefCommandLine_14100_CppToC, CefCommandLine, cef_command_line_14100_t> {
- public:
-  CefCommandLine_14100_CppToC();
-  virtual ~CefCommandLine_14100_CppToC();
-};
-
-// Helpers to return objects at the globally configured API version.
-cef_command_line_0_t* CefCommandLineCppToC_Wrap(CefRefPtr<CefCommandLine> c);
-CefRefPtr<CefCommandLine> CefCommandLineCppToC_Unwrap(cef_command_line_0_t* s);
+constexpr auto CefCommandLineCppToC_Wrap = CefCommandLineCppToC::Wrap;
+constexpr auto CefCommandLineCppToC_Unwrap = CefCommandLineCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_COMMAND_LINE_CPPTOC_H_

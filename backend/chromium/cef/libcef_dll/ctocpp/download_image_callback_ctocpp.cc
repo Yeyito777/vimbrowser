@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=24f5b31d3273cd587a240ffbe811a4f2460bda8c$
+// $hash=a69edda94e65825fe348046215b3e301aebf98a4$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/image_cpptoc.h"
 #include "libcef_dll/ctocpp/download_image_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefDownloadImageCallback_0_CToCpp::OnDownloadImageFinished(const CefString& image_url, int http_status_code, CefRefPtr<CefImage> image) {
+NO_SANITIZE("cfi-icall") void CefDownloadImageCallbackCToCpp::OnDownloadImageFinished(const CefString& image_url, int http_status_code, CefRefPtr<CefImage> image) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -44,23 +43,21 @@ NO_SANITIZE("cfi-icall") void CefDownloadImageCallback_0_CToCpp::OnDownloadImage
       CefImageCppToC_Wrap(image));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDownloadImageCallback_0_CToCpp::CefDownloadImageCallback_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefDownloadImageCallbackCToCpp::CefDownloadImageCallbackCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDownloadImageCallback_0_CToCpp::~CefDownloadImageCallback_0_CToCpp() {
+CefDownloadImageCallbackCToCpp::~CefDownloadImageCallbackCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_download_image_callback_0_t* CefCToCppRefCounted<CefDownloadImageCallback_0_CToCpp, CefDownloadImageCallback, cef_download_image_callback_0_t>::UnwrapDerived(CefWrapperType type, CefDownloadImageCallback* c) {
+template<> cef_download_image_callback_t* CefCToCppRefCounted<CefDownloadImageCallbackCToCpp, CefDownloadImageCallback, cef_download_image_callback_t>::UnwrapDerived(CefWrapperType type, CefDownloadImageCallback* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefDownloadImageCallback_0_CToCpp, CefDownloadImageCallback, cef_download_image_callback_0_t>::kWrapperType = WT_DOWNLOAD_IMAGE_CALLBACK;
+template<> CefWrapperType CefCToCppRefCounted<CefDownloadImageCallbackCToCpp, CefDownloadImageCallback, cef_download_image_callback_t>::kWrapperType = WT_DOWNLOAD_IMAGE_CALLBACK;
 
 

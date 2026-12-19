@@ -144,14 +144,6 @@ void MediaSessionControllersManager::OnAudioOutputSinkChangingDisabled(
   controller->OnAudioOutputSinkChangingDisabled();
 }
 
-void MediaSessionControllersManager::OnRemotePlaybackMetadataChange(
-    const MediaPlayerId& id,
-    media_session::mojom::RemotePlaybackMetadataPtr remote_playback_metadata) {
-  MediaSessionController* const controller = FindOrCreateController(id);
-  controller->OnRemotePlaybackMetadataChanged(
-      std::move(remote_playback_metadata));
-}
-
 void MediaSessionControllersManager::OnVideoVisibilityChanged(
     const MediaPlayerId& id,
     bool meets_visibility_threshold) {

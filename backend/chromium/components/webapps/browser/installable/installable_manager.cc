@@ -15,7 +15,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
 #include "components/webapps/browser/installable/installable_metrics.h"
-#include "components/webapps/browser/webapps_client.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/navigation_handle.h"

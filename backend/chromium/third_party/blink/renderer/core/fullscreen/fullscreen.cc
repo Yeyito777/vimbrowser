@@ -254,17 +254,6 @@ void Unfullscreen(Element& element) {
   document.ScheduleForTopLayerRemoval(&element,
                                       Document::TopLayerReason::kFullscreen);
 
-  // WebXR DOM Overlay mode doesn't allow changing the fullscreen element, this
-  // is enforced in AllowedToRequestFullscreen. In this mode, unfullscreening
-  // should only be happening via ExitFullscreen. This may involve previous
-  // nested fullscreen elements being unfullscreened first, ignore those. This
-  // matches kPseudoXrOverlay rules in SelectorChecker::CheckPseudoClass().
-  if (document.IsXrOverlay() && element == old_element) {
-    // If this was the active fullscreen element, we're exiting fullscreen mode,
-    // and this also ends WebXR DOM Overlay mode.
-    document.SetIsXrOverlay(false, &element);
-  }
-
   Element* new_element = Fullscreen::FullscreenElementFrom(document);
   if (old_element != new_element) {
     FullscreenRequestType new_request_type;
@@ -707,38 +696,6 @@ void Fullscreen::EnforceRequestFullscreenConditions(
     return;
   }
 
-  //  WebXR DOM Overlay integration, cf.
-  //  https://immersive-web.github.io/dom-overlays/
-  //
-  // The current implementation of WebXR's "dom-overlay" mode internally uses
-  // the Fullscreen API to show a single DOM element based on configuration at
-  // XR session start. In addition, for WebXR sessions without "dom-overlay"
-  // the renderer may need to force the page to fullscreen to ensure that
-  // browser UI hides/responds accordingly. In either case, requesting a WebXR
-  // Session does require a user gesture, but it has likely expired by the time
-  // the renderer actually gets the XR session from the device and attempts
-  // to fullscreen the page.
-  if (ScopedAllowFullscreen::FullscreenAllowedReason() ==
-          ScopedAllowFullscreen::kXrOverlay ||
-      ScopedAllowFullscreen::FullscreenAllowedReason() ==
-          ScopedAllowFullscreen::kXrSession) {
-    DVLOG(1) << __func__ << ": allowing fullscreen element setup for XR";
-    std::move(callback).Run(RequestFullscreenError::kNone);
-    return;
-  }
-
-  // The WebXR API doesn't support changing elements during the session if the
-  // dom-overlay feature is in use (indicated by the IsXrOverlay property). To
-  // avoid inconsistencies between implementations we need to block changes via
-  // Fullscreen API while the XR session is active, while still allowing the XR
-  // code to set up fullscreen mode on session start.
-  if (document.IsXrOverlay()) {
-    DVLOG(1) << __func__
-             << ": rejecting change of fullscreen element for XR DOM overlay";
-    std::move(callback).Run(RequestFullscreenError::kPermissionCheckFailed);
-    return;
-  }
-
   // An algorithm is allowed to request fullscreen if one of the following is
   // true:
 
@@ -755,8 +712,7 @@ void Fullscreen::EnforceRequestFullscreenConditions(
   }
 
   // The algorithm is triggered by a user-generated orientation change.
-  if (ScopedAllowFullscreen::FullscreenAllowedReason() ==
-      ScopedAllowFullscreen::kOrientationChange) {
+  if (ScopedAllowFullscreen::IsOrientationChange()) {
     UseCounter::Count(document,
                       WebFeature::kFullscreenAllowedByOrientationChange);
     std::move(callback).Run(RequestFullscreenError::kNone);
@@ -954,18 +910,6 @@ void Fullscreen::ContinueRequestFullscreen(
   for (Element* element : fullscreen_elements) {
     // 13.1. Let |doc| be |element|'s node document.
     Document& doc = element->GetDocument();
-
-    // If this fullscreen request is for WebXR DOM Overlay mode, apply that
-    // property to the document. This updates styling (setting the background
-    // transparent) and adds the :xr-overlay pseudoclass.
-    if (request_type & FullscreenRequestType::kForXrOverlay) {
-      // There's never more than one overlay element per document. (It's either
-      // the actual overlay element, or a containing iframe element if the
-      // actual element is in a different document.) It can't be changed during
-      // the session, that's enforced by AllowedToRequestFullscreen().
-      DCHECK(!doc.IsXrOverlay());
-      doc.SetIsXrOverlay(true, element);
-    }
 
     // 13.2. If |element| is |doc|'s fullscreen element, continue.
     if (element == FullscreenElementFrom(doc))

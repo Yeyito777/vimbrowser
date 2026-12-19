@@ -22,6 +22,7 @@
 #include "cef/libcef/common/cef_switches.h"
 #include "chrome/browser/browser_process_impl.h"
 #include "chrome/browser/chrome_process_singleton.h"
+#include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/common/chrome_result_codes.h"
 #include "components/crash/core/app/crash_switches.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
@@ -279,7 +280,12 @@ void CefMainRunner::BeforeMainInitialize(const CefMainArgs& args) {
 }
 
 bool CefMainRunner::HandleMainMessageLoopQuit() {
-  // May be called multiple times. See comments in RunMainMessageLoopBefore.
+  // No Chrome window closes for an Alloy tab. Start configured profile
+  // cleanup once, before dropping the keep-alive that lets the UI loop quit.
+  // The remover takes its own keep-alive until the asynchronous work finishes.
+  if (initialized_ && keep_alive_) {
+    g_browser_process->profile_manager()->ClearBrowsingDataOnExit();
+  }
   keep_alive_.reset();
 
   // If we're initialized it means that the BrowserProcessImpl was created and

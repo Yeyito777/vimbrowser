@@ -31,7 +31,7 @@ Profile* CachedMetricsProfile::GetMetricsProfile() {
 
   // Find a suitable profile to use, and cache it so that we continue to report
   // statistics on the same profile.
-  cached_profile_ = profile_manager->GetLastUsedProfileIfLoaded();
+  cached_profile_ = profile_manager->GetPrimaryProfileIfLoaded();
   if (cached_profile_) {
     // Ensure that the returned profile is not an incognito profile.
     cached_profile_ = cached_profile_->GetOriginalProfile();

@@ -16,8 +16,6 @@ source_set("webrtc") {
     "audio_debug_recordings_handler.h",
     "capture_policy_utils.cc",
     "capture_policy_utils.h",
-    "chrome_camera_pan_tilt_zoom_permission_context_delegate.cc",
-    "chrome_camera_pan_tilt_zoom_permission_context_delegate.h",
     "chrome_screen_enumerator.cc",
     "chrome_screen_enumerator.h",
     "delegated_source_list_capturer.h",
@@ -175,15 +173,6 @@ source_set("webrtc") {
     "//ui/snapshot",
   ]
 
-  if (enable_extensions_core) {
-    sources += [
-      "desktop_capture_access_handler.cc",
-      "desktop_capture_access_handler.h",
-      "tab_capture_access_handler.cc",
-      "tab_capture_access_handler.h",
-    ]
-  }
-
   sources += [
     "current_tab_desktop_media_list.cc",
     "current_tab_desktop_media_list.h",
@@ -196,15 +185,11 @@ source_set("webrtc") {
   ]
   public_deps += [
     "//chrome/browser/ui/tabs:tab_strip_model_observer",
-    "//extensions/buildflags",
   ]
   deps += [
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/web_applications",
-    "//extensions/browser",
-    "//extensions/browser/kiosk",
-    "//extensions/common",
   ]
 
   if (enable_screen_capture) {

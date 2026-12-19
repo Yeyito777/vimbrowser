@@ -30,8 +30,6 @@
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
-#include "third_party/blink/renderer/core/content_capture/content_capture_manager.h"
-#include "third_party/blink/renderer/core/dom/dom_node_ids.h"
 #include "third_party/blink/renderer/core/dom/text.h"
 #include "third_party/blink/renderer/core/dom/text_diff_range.h"
 #include "third_party/blink/renderer/core/editing/bidi_adjustment.h"
@@ -83,11 +81,10 @@ namespace {
 
 struct SameSizeAsLayoutText : public LayoutObject {
   uint32_t bitfields : 4;
-  DOMNodeId node_id;
+  wtf_size_t first_fragment_item_index_;
   String text;
   LogicalOffset previous_starting_point;
   InlineItemSpan inline_items;
-  wtf_size_t first_fragment_item_index_;
 };
 
 ASSERT_SIZE(LayoutText, SameSizeAsLayoutText);
@@ -280,12 +277,6 @@ void LayoutText::WillBeDestroyed() {
     timer->Stop();
 
   GetSelectionDisplayItemClientMap().erase(this);
-
-  if (node_id_ != kInvalidDOMNodeId) {
-    if (auto* manager = GetOrResetContentCaptureManager())
-      manager->OnLayoutTextWillBeDestroyed(*GetNode());
-    node_id_ = kInvalidDOMNodeId;
-  }
 
   RemoveAndDestroyTextBoxes();
 
@@ -1075,11 +1066,6 @@ void LayoutText::TextDidChangeWithoutInvalidation() {
   if (text_autosizer)
     text_autosizer->Record(this);
 
-  if (HasNodeId()) {
-    if (auto* content_capture_manager = GetOrResetContentCaptureManager())
-      content_capture_manager->OnNodeTextChanged(*GetNode());
-  }
-
   valid_ng_items_ = false;
   ClearHasNoControlItems();
   SetNeedsCollectInlines();
@@ -1435,29 +1421,6 @@ const DisplayItemClient* LayoutText::GetSelectionDisplayItemClient() const {
 PhysicalRect LayoutText::DebugRect() const {
   NOT_DESTROYED();
   return PhysicalRect(ToEnclosingRect(PhysicalLinesBoundingBox()));
-}
-
-DOMNodeId LayoutText::EnsureNodeId() {
-  NOT_DESTROYED();
-  if (node_id_ == kInvalidDOMNodeId) {
-    if (auto* content_capture_manager = GetOrResetContentCaptureManager()) {
-      if (auto* node = GetNode()) {
-        content_capture_manager->ScheduleTaskIfNeeded(*node);
-        node_id_ = node->GetDomNodeId();
-      }
-    }
-  }
-  return node_id_;
-}
-
-ContentCaptureManager* LayoutText::GetOrResetContentCaptureManager() {
-  NOT_DESTROYED();
-  if (auto* node = GetNode()) {
-    if (auto* frame = node->GetDocument().GetFrame()) {
-      return frame->LocalFrameRoot().GetOrResetContentCaptureManager();
-    }
-  }
-  return nullptr;
 }
 
 void LayoutText::SetInlineItems(InlineItemsData* data,

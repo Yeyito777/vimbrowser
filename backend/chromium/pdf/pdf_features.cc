@@ -11,10 +11,6 @@
 
 namespace chrome_pdf::features {
 
-namespace {
-bool g_is_oopif_pdf_policy_enabled = true;
-}  // namespace
-
 BASE_FEATURE(kAccessiblePDFForm, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Reuse buffers in PaintManager.
@@ -23,8 +19,6 @@ BASE_FEATURE(kPdfBufferedPaintManager, base::FEATURE_DISABLED_BY_DEFAULT);
 // "Incremental loading" refers to loading the PDF as it arrives.
 // TODO(crbug.com/40123601): Remove this once incremental loading is fixed.
 BASE_FEATURE(kPdfIncrementalLoading, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kPdfOopif, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // "Partial loading" refers to loading only specific parts of the PDF.
 // TODO(crbug.com/40123601): Remove this once partial loading is fixed.
@@ -78,14 +72,5 @@ const base::FeatureParam<std::string> kPdfSaveToDriveSurveyConsumerTriggerId{
 const base::FeatureParam<std::string> kPdfSaveToDriveSurveyEnterpriseTriggerId{
     &kPdfSaveToDriveSurvey, "enterprise-trigger-id", ""};
 #endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-
-void SetIsOopifPdfPolicyEnabled(bool is_oopif_pdf_policy_enabled) {
-  g_is_oopif_pdf_policy_enabled = is_oopif_pdf_policy_enabled;
-}
-
-bool IsOopifPdfEnabled() {
-  return g_is_oopif_pdf_policy_enabled &&
-         base::FeatureList::IsEnabled(kPdfOopif);
-}
 
 }  // namespace chrome_pdf::features

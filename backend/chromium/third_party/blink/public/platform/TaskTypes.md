@@ -40,7 +40,6 @@ pausable. Some internal task queues are not.
 | WorkerAnimation                   | No          | No                      |  No        | Yes       | Yes      | Yes          |
 | FontLoading                       | No          | No                      |  Yes       | Yes       | Yes      | Yes          |
 | ApplicationLifeCycle              | No          | No                      |  Yes       | Yes       | Yes      | Yes          |
-| BackgroundFetch                   | No          | No                      |  Yes       | Yes       | Yes      | Yes          |
 | Permission                        | No          | No                      |  Yes       | Yes       | Yes      | Yes          |
 | ServiceWorkerClientMessage        | No          | No                      |  No        | Yes       | Yes      | Yes          |
 | WebLocks                          | No          | No                      |  No        | No        | No       | Yes          |
@@ -59,7 +58,6 @@ pausable. Some internal task queues are not.
 | InternalInspector                 | No          | No                      |  No        | No        | No       | No           |
 | InternalTranslation               | Yes         | No                      |  Yes       | Yes       | Yes      | Yes          |
 | InternalIntersectionObserver      | No          | No                      |  No        | Yes       | Yes      | Yes          |
-| InternalContentCapture            | Yes         | No                      |  Yes       | Yes       | Yes      | Yes          |
 | InternalNavigationAssociated      | No          | No                      |  No        | No        | No       | No           |
 | InternalFreezableIPC              | No          | No                      |  No        | Yes       | No       | No           |
 | InternalContinueScriptLoading     | No          | No                      |  No        | Yes       | Yes      | Yes          |

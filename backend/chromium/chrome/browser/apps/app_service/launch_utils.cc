@@ -36,7 +36,6 @@
 #include "components/sessions/core/session_id.h"
 #include "components/tabs/public/tab_interface.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/common/constants.h"
 #include "mojo/public/cpp/bindings/struct_ptr.h"
 #include "storage/browser/file_system/file_system_url.h"
 #include "ui/base/page_transition_types.h"
@@ -145,79 +144,6 @@ AppLaunchParams CreateAppLaunchParamsForIntent(
   params.intent = std::move(intent);
 
   return params;
-}
-
-extensions::AppLaunchSource GetAppLaunchSource(LaunchSource launch_source) {
-  switch (launch_source) {
-    case LaunchSource::kUnknown:
-    case LaunchSource::kFromAppListGrid:
-    case LaunchSource::kFromAppListGridContextMenu:
-    case LaunchSource::kFromAppListQuery:
-    case LaunchSource::kFromAppListQueryContextMenu:
-    case LaunchSource::kFromAppListRecommendation:
-    case LaunchSource::kFromParentalControls:
-    case LaunchSource::kFromShelf:
-    case LaunchSource::kFromLink:
-    case LaunchSource::kFromOmnibox:
-    case LaunchSource::kFromOtherApp:
-    case LaunchSource::kFromSharesheet:
-      return extensions::AppLaunchSource::kSourceAppLauncher;
-    case LaunchSource::kFromMenu:
-      return extensions::AppLaunchSource::kSourceContextMenu;
-    case LaunchSource::kFromKeyboard:
-      return extensions::AppLaunchSource::kSourceKeyboard;
-    case LaunchSource::kFromFileManager:
-      return extensions::AppLaunchSource::kSourceFileHandler;
-    case LaunchSource::kFromChromeInternal:
-    case LaunchSource::kFromReleaseNotesNotification:
-    case LaunchSource::kFromFullRestore:
-    case LaunchSource::kFromSmartTextContextMenu:
-    case LaunchSource::kFromDiscoverTabNotification:
-    case LaunchSource::kFromFirstRun:
-    case LaunchSource::kFromWelcomeTour:
-      return extensions::AppLaunchSource::kSourceChromeInternal;
-    case LaunchSource::kFromInstalledNotification:
-      return extensions::AppLaunchSource::kSourceInstalledNotification;
-    case LaunchSource::kFromTest:
-      return extensions::AppLaunchSource::kSourceTest;
-    case LaunchSource::kFromArc:
-      return extensions::AppLaunchSource::kSourceArc;
-    case LaunchSource::kFromManagementApi:
-      return extensions::AppLaunchSource::kSourceManagementApi;
-    case LaunchSource::kFromKiosk:
-      return extensions::AppLaunchSource::kSourceKiosk;
-    case LaunchSource::kFromCommandLine:
-      return extensions::AppLaunchSource::kSourceCommandLine;
-    case LaunchSource::kFromBackgroundMode:
-      return extensions::AppLaunchSource::kSourceBackground;
-    case LaunchSource::kFromNewTabPage:
-      return extensions::AppLaunchSource::kSourceNewTabPage;
-    case LaunchSource::kFromIntentUrl:
-      return extensions::AppLaunchSource::kSourceIntentUrl;
-    case LaunchSource::kFromOsLogin:
-      return extensions::AppLaunchSource::kSourceRunOnOsLogin;
-    case LaunchSource::kFromProtocolHandler:
-      return extensions::AppLaunchSource::kSourceProtocolHandler;
-    case LaunchSource::kFromUrlHandler:
-      return extensions::AppLaunchSource::kSourceUrlHandler;
-    case LaunchSource::kFromLockScreen:
-      return extensions::AppLaunchSource::kSourceUntracked;
-    case LaunchSource::kFromAppHomePage:
-      return extensions::AppLaunchSource::kSourceAppHomePage;
-    case LaunchSource::kFromFocusMode:
-      return extensions::AppLaunchSource::kSourceFocusMode;
-    case LaunchSource::kFromSparky:
-      return extensions::AppLaunchSource::kSourceSparky;
-    // No equivalent extensions launch source or not needed in extensions:
-    case LaunchSource::kFromReparenting:
-    case LaunchSource::kFromProfileMenu:
-    case LaunchSource::kFromSysTrayCalendar:
-    case LaunchSource::kFromInstaller:
-    case LaunchSource::kFromNavigationCapturing:
-    case LaunchSource::kFromWebInstallApi:
-    case LaunchSource::kFromMigration:
-      return extensions::AppLaunchSource::kSourceNone;
-  }
 }
 
 int GetEventFlags(WindowOpenDisposition disposition, bool prefer_container) {

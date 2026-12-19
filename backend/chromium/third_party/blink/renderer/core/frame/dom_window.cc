@@ -1050,9 +1050,7 @@ void DOMWindow::DoPostMessage(scoped_refptr<SerializedScriptValue> message,
   if (options->hasDelegate()) {
     Vector<StringView> capability_list =
         StringView(options->delegate()).SplitSkippingEmpty(' ');
-    if (capability_list.Contains("payment")) {
-      delegated_capability = mojom::blink::DelegatedCapability::kPaymentRequest;
-    } else if (capability_list.Contains("fullscreen")) {
+    if (capability_list.Contains("fullscreen")) {
       delegated_capability =
           mojom::blink::DelegatedCapability::kFullscreenRequest;
     } else if (capability_list.Contains("display-capture")) {

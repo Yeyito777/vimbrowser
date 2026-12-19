@@ -38,7 +38,6 @@
 #include "content/public/common/content_switches.h"
 #include "content/public/common/resource_usage_reporter_type_converters.h"
 #include "content/public/renderer/render_thread.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/base/localized_strings.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "net/base/net_errors.h"
@@ -51,7 +50,6 @@
 #include "third_party/blink/public/web/web_frame.h"
 #include "third_party/blink/public/web/web_security_policy.h"
 #include "third_party/blink/public/web/web_view.h"
-
 
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 #include "chrome/renderer/bound_session_credentials/bound_session_request_throttled_handler_renderer_impl.h"
@@ -66,9 +64,7 @@ using blink::WebString;
 
 namespace {
 
-
 }  // namespace
-
 
 ChromeRenderThreadObserver::ChromeRenderThreadObserver()
     : visited_link_reader_(new visitedlink::VisitedLinkReader) {
@@ -147,13 +143,6 @@ void ChromeRenderThreadObserver::SetConfiguration(
   dynamic_params_ = std::move(params);
 }
 
-void ChromeRenderThreadObserver::SetConfigurationOnProcessLockUpdate(
-    chrome::mojom::StaticParamsPtr params) {
-  // Ensure static renderer configuration parameters are set once.
-  CHECK(!static_renderer_params_set_);
-  static_renderer_params_set_ = true;
-  process_state::SetIsInstantProcess(params->is_instant_process);
-}
 
 void ChromeRenderThreadObserver::OnRendererConfigurationAssociatedRequest(
     mojo::PendingAssociatedReceiver<chrome::mojom::RendererConfiguration>

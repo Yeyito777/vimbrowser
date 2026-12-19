@@ -2,12 +2,17 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//third_party/blink/renderer/bindings/generated_in_modules.gni")
+import("//build/config/pch.gni")
+import("//third_party/blink/renderer/bindings/module_bindings.gni")
 import("//third_party/blink/renderer/modules/modules.gni")
 
 visibility = [ "//third_party/blink/renderer/*" ]
 
 blink_modules_sources("v8") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//third_party/blink/renderer/bindings/core/v8/precompile_bindings.h"
+  }
+
   visibility = []
   visibility = [ "//third_party/blink/renderer/modules" ]
 

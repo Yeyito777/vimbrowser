@@ -17,24 +17,6 @@
 #include "components/tabs/public/tab_interface.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/browser/guest_view/mime_handler_view/mime_handler_view_guest.h"
-#include "pdf/pdf_features.h"
-
-namespace {
-
-content::WebContents* GetWebContentsToUse(
-    content::RenderFrameHost* render_frame_host) {
-  // If we're viewing the PDF in a MimeHandlerViewGuest, use its embedder
-  // WebContents.
-  auto* guest_view =
-      extensions::MimeHandlerViewGuest::FromRenderFrameHost(render_frame_host);
-  return guest_view
-             ? guest_view->embedder_web_contents()
-             : content::WebContents::FromRenderFrameHost(render_frame_host);
-}
-
-
-}  // namespace
 
 ChromePDFDocumentHelperClient::ChromePDFDocumentHelperClient() = default;
 
@@ -51,7 +33,7 @@ void ChromePDFDocumentHelperClient::UpdateContentRestrictions(
   // Speculative short-term-fix while we get at the root of
   // https://crbug.com/752822 .
   content::WebContents* web_contents_to_use =
-      GetWebContentsToUse(render_frame_host);
+      content::WebContents::FromRenderFrameHost(render_frame_host);
   if (!web_contents_to_use) {
     return;
   }
@@ -71,25 +53,16 @@ void ChromePDFDocumentHelperClient::OnSaveURL() {
 void ChromePDFDocumentHelperClient::SetPluginCanSave(
     content::RenderFrameHost* render_frame_host,
     bool can_save) {
-  if (chrome_pdf::features::IsOopifPdfEnabled()) {
-    auto* pdf_viewer_stream_manager =
-        pdf::PdfViewerStreamManager::FromWebContents(
-            content::WebContents::FromRenderFrameHost(render_frame_host));
-    if (!pdf_viewer_stream_manager) {
-      return;
-    }
-
-    content::RenderFrameHost* embedder_host =
-        pdf_frame_util::GetEmbedderHost(render_frame_host);
-    CHECK(embedder_host);
-
-    pdf_viewer_stream_manager->SetPluginCanSave(embedder_host, can_save);
+  auto* pdf_viewer_stream_manager =
+      pdf::PdfViewerStreamManager::FromWebContents(
+          content::WebContents::FromRenderFrameHost(render_frame_host));
+  if (!pdf_viewer_stream_manager) {
     return;
   }
 
-  auto* guest_view =
-      extensions::MimeHandlerViewGuest::FromRenderFrameHost(render_frame_host);
-  if (guest_view) {
-    guest_view->SetPluginCanSave(can_save);
-  }
+  content::RenderFrameHost* embedder_host =
+      pdf_frame_util::GetEmbedderHost(render_frame_host);
+  CHECK(embedder_host);
+
+  pdf_viewer_stream_manager->SetPluginCanSave(embedder_host, can_save);
 }

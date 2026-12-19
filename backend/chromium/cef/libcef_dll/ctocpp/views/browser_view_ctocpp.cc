@@ -9,14 +9,13 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=04a9834eaa43ff5255b30f23e5e215ce245b6ca4$
+// $hash=d299f9be783ae9f2bb08092224229bb07f6e2d70$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
 #include "libcef_dll/cpptoc/views/browser_view_delegate_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_delegate_cpptoc.h"
 #include "libcef_dll/ctocpp/browser_ctocpp.h"
-#include "libcef_dll/ctocpp/dictionary_value_ctocpp.h"
 #include "libcef_dll/ctocpp/request_context_ctocpp.h"
 #include "libcef_dll/ctocpp/views/browser_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/button_ctocpp.h"
@@ -30,19 +29,18 @@
 
 // STATIC METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserView> CefBrowserView::CreateBrowserView(CefRefPtr<CefClient> client, const CefString& url, const CefBrowserSettings& settings, CefRefPtr<CefDictionaryValue> extra_info, CefRefPtr<CefRequestContext> request_context, CefRefPtr<CefBrowserViewDelegate> delegate) {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserView> CefBrowserView::CreateBrowserView(CefRefPtr<CefClient> client, const CefString& url, const CefBrowserSettings& settings, CefRefPtr<CefRequestContext> request_context, CefRefPtr<CefBrowserViewDelegate> delegate) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
-  // Unverified params: client, url, extra_info, request_context, delegate
+  // Unverified params: client, url, request_context, delegate
 
   // Execute
   auto* _retval = cef_browser_view_create(
       CefClientCppToC_Wrap(client),
       url.GetStruct(),
       &settings,
-      CefDictionaryValueCToCpp_Unwrap(extra_info),
       CefRequestContextCToCpp_Unwrap(request_context),
       CefBrowserViewDelegateCppToC_Wrap(delegate));
 

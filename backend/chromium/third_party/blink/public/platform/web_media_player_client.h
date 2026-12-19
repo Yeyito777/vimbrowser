@@ -33,20 +33,9 @@
 
 #include "third_party/blink/public/platform/web_common.h"
 
-namespace media {
-class RemotePlaybackClientWrapper;
-}  // namespace media
-
 namespace blink {
-
 class BLINK_PLATFORM_EXPORT WebMediaPlayerClient {
  public:
-  // Returns the remote playback client associated with the media element, if
-  // any.
-  virtual media::RemotePlaybackClientWrapper* RemotePlaybackClientWrapper() {
-    return nullptr;
-  }
-
   // Returns the DOMNodeId of the DOM element hosting this media player.
   virtual int GetElementId() = 0;
 

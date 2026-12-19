@@ -6,10 +6,9 @@
 
 #include <optional>
 
-#include "chrome/browser/themes/theme_syncable_service.h"
+#include "base/values.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/pref_service.h"
-#include "components/sync/protocol/proto_value_conversions.h"
 #include "third_party/skia/include/core/SkColor.h"
 
 bool CurrentThemeIsGrayscale(const PrefService* pref_service) {
@@ -22,64 +21,30 @@ std::optional<SkColor> CurrentThemeUserColor(const PrefService* pref_service) {
                                            : std::make_optional(user_color);
 }
 
-sync_pb::UserColorTheme::BrowserColorVariant BrowserColorVariantToProtoEnum(
-    ui::mojom::BrowserColorVariant color_variant) {
-  switch (color_variant) {
-    case ui::mojom::BrowserColorVariant::kSystem:
-      return sync_pb::UserColorTheme_BrowserColorVariant_SYSTEM;
-    case ui::mojom::BrowserColorVariant::kTonalSpot:
-      return sync_pb::UserColorTheme_BrowserColorVariant_TONAL_SPOT;
-    case ui::mojom::BrowserColorVariant::kNeutral:
-      return sync_pb::UserColorTheme_BrowserColorVariant_NEUTRAL;
-    case ui::mojom::BrowserColorVariant::kVibrant:
-      return sync_pb::UserColorTheme_BrowserColorVariant_VIBRANT;
-    case ui::mojom::BrowserColorVariant::kExpressive:
-      return sync_pb::UserColorTheme_BrowserColorVariant_EXPRESSIVE;
+void MigrateSyncingThemePrefsToNonSyncingIfNeeded(PrefService* prefs) {
+  if (!prefs->FindPreference(prefs::kSyncingThemePrefsMigratedToNonSyncing) ||
+      prefs->GetBoolean(prefs::kSyncingThemePrefsMigratedToNonSyncing)) {
+    return;
   }
-}
-
-ui::mojom::BrowserColorVariant ProtoEnumToBrowserColorVariant(
-    sync_pb::UserColorTheme::BrowserColorVariant color_variant) {
-  switch (color_variant) {
-    case sync_pb::UserColorTheme_BrowserColorVariant_SYSTEM:
-      return ui::mojom::BrowserColorVariant::kSystem;
-    case sync_pb::UserColorTheme_BrowserColorVariant_TONAL_SPOT:
-      return ui::mojom::BrowserColorVariant::kTonalSpot;
-    case sync_pb::UserColorTheme_BrowserColorVariant_NEUTRAL:
-      return ui::mojom::BrowserColorVariant::kNeutral;
-    case sync_pb::UserColorTheme_BrowserColorVariant_VIBRANT:
-      return ui::mojom::BrowserColorVariant::kVibrant;
-    case sync_pb::UserColorTheme_BrowserColorVariant_EXPRESSIVE:
-      return ui::mojom::BrowserColorVariant::kExpressive;
-    case sync_pb::
-        UserColorTheme_BrowserColorVariant_BROWSER_COLOR_VARIANT_UNSPECIFIED:
-      return ui::mojom::BrowserColorVariant::kSystem;
+  static constexpr struct {
+    const char* old_name;
+    const char* new_name;
+  } kThemePrefs[] = {
+      {prefs::kDeprecatedBrowserColorSchemeDoNotUse,
+       prefs::kBrowserColorScheme},
+      {prefs::kDeprecatedUserColorDoNotUse, prefs::kUserColor},
+      {prefs::kDeprecatedBrowserColorVariantDoNotUse,
+       prefs::kBrowserColorVariant},
+      {prefs::kDeprecatedGrayscaleThemeEnabledDoNotUse,
+       prefs::kGrayscaleThemeEnabled},
+      {prefs::kDeprecatedNtpCustomBackgroundDictDoNotUse,
+       prefs::kNtpCustomBackgroundDict},
+  };
+  for (const auto& [old_name, new_name] : kThemePrefs) {
+    if (const auto* value = prefs->GetUserPrefValue(old_name);
+        value && prefs->FindPreference(new_name)) {
+      prefs->Set(new_name, value->Clone());
+    }
   }
-}
-
-sync_pb::ThemeSpecifics::BrowserColorScheme BrowserColorSchemeToProtoEnum(
-    ThemeService::BrowserColorScheme color_scheme) {
-  switch (color_scheme) {
-    case ThemeService::BrowserColorScheme::kSystem:
-      return sync_pb::ThemeSpecifics_BrowserColorScheme_SYSTEM;
-    case ThemeService::BrowserColorScheme::kLight:
-      return sync_pb::ThemeSpecifics_BrowserColorScheme_LIGHT;
-    case ThemeService::BrowserColorScheme::kDark:
-      return sync_pb::ThemeSpecifics_BrowserColorScheme_DARK;
-  }
-}
-
-ThemeService::BrowserColorScheme ProtoEnumToBrowserColorScheme(
-    sync_pb::ThemeSpecifics::BrowserColorScheme color_scheme) {
-  switch (color_scheme) {
-    case sync_pb::ThemeSpecifics_BrowserColorScheme_SYSTEM:
-      return ThemeService::BrowserColorScheme::kSystem;
-    case sync_pb::ThemeSpecifics_BrowserColorScheme_LIGHT:
-      return ThemeService::BrowserColorScheme::kLight;
-    case sync_pb::ThemeSpecifics_BrowserColorScheme_DARK:
-      return ThemeService::BrowserColorScheme::kDark;
-    case sync_pb::
-        ThemeSpecifics_BrowserColorScheme_BROWSER_COLOR_SCHEME_UNSPECIFIED:
-      return ThemeService::BrowserColorScheme::kSystem;
-  }
+  prefs->SetBoolean(prefs::kSyncingThemePrefsMigratedToNonSyncing, true);
 }

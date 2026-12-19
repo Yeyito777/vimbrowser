@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f990de4a9a6029bb532dede0c0c3990c283fc41c$
+// $hash=2e2dc316322dc38ca9f3071980c2d897b88fa8af$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/file_dialog_callback_cpptoc.h"
 #include "libcef_dll/ctocpp/dialog_handler_ctocpp.h"
@@ -20,9 +19,9 @@
 #include "libcef_dll/transfer_util.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefDialogHandler_0_CToCpp::OnFileDialog(CefRefPtr<CefBrowser> browser, FileDialogMode mode, const CefString& title, const CefString& default_file_path, const std::vector<CefString>& accept_filters, const std::vector<CefString>& accept_extensions, const std::vector<CefString>& accept_descriptions, CefRefPtr<CefFileDialogCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefDialogHandlerCToCpp::OnFileDialog(CefRefPtr<CefBrowser> browser, FileDialogMode mode, const CefString& title, const CefString& default_file_path, const std::vector<CefString>& accept_filters, const std::vector<CefString>& accept_extensions, const std::vector<CefString>& accept_descriptions, CefRefPtr<CefFileDialogCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -92,23 +91,21 @@ NO_SANITIZE("cfi-icall") bool CefDialogHandler_0_CToCpp::OnFileDialog(CefRefPtr<
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDialogHandler_0_CToCpp::CefDialogHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefDialogHandlerCToCpp::CefDialogHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDialogHandler_0_CToCpp::~CefDialogHandler_0_CToCpp() {
+CefDialogHandlerCToCpp::~CefDialogHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_dialog_handler_0_t* CefCToCppRefCounted<CefDialogHandler_0_CToCpp, CefDialogHandler, cef_dialog_handler_0_t>::UnwrapDerived(CefWrapperType type, CefDialogHandler* c) {
+template<> cef_dialog_handler_t* CefCToCppRefCounted<CefDialogHandlerCToCpp, CefDialogHandler, cef_dialog_handler_t>::UnwrapDerived(CefWrapperType type, CefDialogHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefDialogHandler_0_CToCpp, CefDialogHandler, cef_dialog_handler_0_t>::kWrapperType = WT_DIALOG_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefDialogHandlerCToCpp, CefDialogHandler, cef_dialog_handler_t>::kWrapperType = WT_DIALOG_HANDLER;
 
 

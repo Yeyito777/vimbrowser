@@ -9,6 +9,7 @@ import("//build/config/coverage/coverage.gni")
 import("//build/config/dcheck_always_on.gni")
 import("//build/config/host_byteorder.gni")
 import("//build/config/mips.gni")
+import("//build/config/pch.gni")
 import("//build/config/riscv.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//build_overrides/build.gni")
@@ -216,11 +217,6 @@ declare_args() {
   # of basic blocks in builtins, including the schedule and disassembly of all
   # used builtins.
   v8_enable_builtins_profiling_verbose = false
-
-  # This build flag is used to input a builtin pgo file containing raw
-  # execution counts (as opposed to branch hints), which are embedded into
-  # the `--trace-turbo` .json file from `mksnapshot`.
-  v8_log_builtins_block_count_input = ""
 
   # This build flag is used to control whether reorder builtins according to
   # the call graph with C3 algorithm based builtin PGO profiling.
@@ -1244,11 +1240,8 @@ config("features") {
   if (v8_embedder_string != "") {
     defines += [ "V8_EMBEDDER_STRING=\"$v8_embedder_string\"" ]
   }
-  if (v8_enable_disassembler || v8_log_builtins_block_count_input != "") {
+  if (v8_enable_disassembler) {
     defines += [ "ENABLE_DISASSEMBLER" ]
-  }
-  if (v8_log_builtins_block_count_input != "") {
-    defines += [ "LOG_BUILTIN_BLOCK_COUNT" ]
   }
   if (v8_enable_future) {
     defines += [ "V8_ENABLE_FUTURE" ]
@@ -2536,6 +2529,10 @@ foreach(file, torque_files) {
 }
 
 v8_cluster_source_set("torque_generated_initializers") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//v8/src/codegen/code-stub-assembler.h"
+  }
+
   visibility = [ ":*" ]  # Only targets in this file can depend on this.
 
   cluster_prefix = "torque-csa"
@@ -2769,15 +2766,6 @@ template("run_mksnapshot") {
     if (v8_verify_deterministic_mksnapshot) {
       # Flags that help debugging snapshot determinism.
       args += [ "--trace-read-only-promotion" ]
-    }
-
-    if (v8_log_builtins_block_count_input != "") {
-      args += [
-        "--trace-turbo",
-
-        "--turbo-log-builtins-count-input",
-        v8_log_builtins_block_count_input,
-      ]
     }
 
     if (v8_enable_builtins_frame_elision) {
@@ -3718,6 +3706,7 @@ v8_header_set("v8_internal_headers") {
     "src/common/segmented-table.h",
     "src/common/simd128.h",
     "src/common/thread-local-storage.h",
+    "src/compiler-dispatcher/compilation-queue.h",
     "src/compiler-dispatcher/lazy-compile-dispatcher.h",
     "src/compiler-dispatcher/optimizing-compile-dispatcher.h",
     "src/compiler/access-builder.h",
@@ -3795,7 +3784,6 @@ v8_header_set("v8_internal_headers") {
     "src/compiler/load-elimination.h",
     "src/compiler/loop-analysis.h",
     "src/compiler/loop-peeling.h",
-    "src/compiler/loop-unrolling.h",
     "src/compiler/loop-variable-optimizer.h",
     "src/compiler/machine-graph-verifier.h",
     "src/compiler/machine-graph.h",
@@ -3809,7 +3797,6 @@ v8_header_set("v8_internal_headers") {
     "src/compiler/node-marker.h",
     "src/compiler/node-matchers.h",
     "src/compiler/node-observer.h",
-    "src/compiler/node-origin-table.h",
     "src/compiler/node-properties.h",
     "src/compiler/node.h",
     "src/compiler/opcodes.h",
@@ -3876,13 +3863,11 @@ v8_header_set("v8_internal_headers") {
     "src/compiler/turboshaft/fast-hash.h",
     "src/compiler/turboshaft/field-macro.inc",
     "src/compiler/turboshaft/graph-builder.h",
-    "src/compiler/turboshaft/graph-visualizer.h",
     "src/compiler/turboshaft/graph.h",
     "src/compiler/turboshaft/if-else-cascade-to-switch-reducer.h",
     "src/compiler/turboshaft/index.h",
     "src/compiler/turboshaft/instruction-selection-normalization-reducer.h",
     "src/compiler/turboshaft/instruction-selection-phase.h",
-    "src/compiler/turboshaft/js-generic-lowering-reducer.h",
     "src/compiler/turboshaft/late-escape-analysis-reducer.h",
     "src/compiler/turboshaft/late-load-elimination-reducer.h",
     "src/compiler/turboshaft/layered-hash-map.h",
@@ -3897,7 +3882,6 @@ v8_header_set("v8_internal_headers") {
     "src/compiler/turboshaft/machine-lowering-phase.h",
     "src/compiler/turboshaft/machine-lowering-reducer-inl.h",
     "src/compiler/turboshaft/machine-optimization-reducer.h",
-    "src/compiler/turboshaft/maglev-assert-types-reducer.h",
     "src/compiler/turboshaft/memory-optimization-phase.h",
     "src/compiler/turboshaft/memory-optimization-reducer.h",
     "src/compiler/turboshaft/operation-matcher.h",
@@ -3921,10 +3905,6 @@ v8_header_set("v8_internal_headers") {
     "src/compiler/turboshaft/store-store-elimination-reducer-inl.h",
     "src/compiler/turboshaft/string-escape-analysis-reducer.h",
     "src/compiler/turboshaft/string-view.h",
-    "src/compiler/turboshaft/tracing.h",
-    "src/compiler/turboshaft/turbolev-early-lowering-reducer-inl.h",
-    "src/compiler/turboshaft/turbolev-frontend-pipeline.h",
-    "src/compiler/turboshaft/turbolev-graph-builder.h",
     "src/compiler/turboshaft/type-assertions-phase.h",
     "src/compiler/turboshaft/type-inference-analysis.h",
     "src/compiler/turboshaft/type-inference-reducer.h",
@@ -4716,12 +4696,10 @@ v8_header_set("v8_internal_headers") {
       "src/maglev/maglev-deopt-frame-visitor.h",
       "src/maglev/maglev-graph-builder.h",
       "src/maglev/maglev-graph-labeller.h",
-      "src/maglev/maglev-graph-optimizer.h",
       "src/maglev/maglev-graph-printer.h",
       "src/maglev/maglev-graph-processor.h",
       "src/maglev/maglev-graph-verifier.h",
       "src/maglev/maglev-graph.h",
-      "src/maglev/maglev-inlining.h",
       "src/maglev/maglev-interpreter-frame-state.h",
       "src/maglev/maglev-ir-inl.h",
       "src/maglev/maglev-ir.h",
@@ -4733,8 +4711,6 @@ v8_header_set("v8_internal_headers") {
       "src/maglev/maglev-pipeline-statistics.h",
       "src/maglev/maglev-post-hoc-optimizations-processors.h",
       "src/maglev/maglev-pre-regalloc-codegen-processors.h",
-      "src/maglev/maglev-range-analysis.h",
-      "src/maglev/maglev-range-verification.h",
       "src/maglev/maglev-range.h",
       "src/maglev/maglev-reducer-inl.h",
       "src/maglev/maglev-reducer.h",
@@ -4777,8 +4753,6 @@ v8_header_set("v8_internal_headers") {
       "src/compiler/turboshaft/wasm-debug-memory-lowering-phase.h",
       "src/compiler/turboshaft/wasm-gc-optimize-phase.h",
       "src/compiler/turboshaft/wasm-gc-typed-optimization-reducer.h",
-      "src/compiler/turboshaft/wasm-in-js-inlining-phase.h",
-      "src/compiler/turboshaft/wasm-in-js-inlining-reducer-inl.h",
       "src/compiler/turboshaft/wasm-js-lowering-reducer.h",
       "src/compiler/turboshaft/wasm-load-elimination-reducer.h",
       "src/compiler/turboshaft/wasm-lowering-phase.h",
@@ -4902,8 +4876,6 @@ v8_header_set("v8_internal_headers") {
 
   if (v8_enable_wasm_simd256_revec) {
     sources += [
-      "src/compiler/linear-scheduler.h",
-      "src/compiler/revectorizer.h",
       "src/compiler/turboshaft/wasm-revec-phase.h",
       "src/compiler/turboshaft/wasm-revec-reducer.h",
     ]
@@ -5408,7 +5380,6 @@ v8_compiler_sources = [
   "src/compiler/load-elimination.cc",
   "src/compiler/loop-analysis.cc",
   "src/compiler/loop-peeling.cc",
-  "src/compiler/loop-unrolling.cc",
   "src/compiler/loop-variable-optimizer.cc",
   "src/compiler/machine-graph-verifier.cc",
   "src/compiler/machine-graph.cc",
@@ -5420,7 +5391,6 @@ v8_compiler_sources = [
   "src/compiler/node-marker.cc",
   "src/compiler/node-matchers.cc",
   "src/compiler/node-observer.cc",
-  "src/compiler/node-origin-table.cc",
   "src/compiler/node-properties.cc",
   "src/compiler/node.cc",
   "src/compiler/opcodes.cc",
@@ -5467,7 +5437,6 @@ v8_compiler_sources = [
   "src/compiler/turboshaft/decompression-optimization-phase.cc",
   "src/compiler/turboshaft/decompression-optimization.cc",
   "src/compiler/turboshaft/graph-builder.cc",
-  "src/compiler/turboshaft/graph-visualizer.cc",
   "src/compiler/turboshaft/graph.cc",
   "src/compiler/turboshaft/instruction-selection-phase.cc",
   "src/compiler/turboshaft/late-escape-analysis-reducer.cc",
@@ -5488,12 +5457,7 @@ v8_compiler_sources = [
   "src/compiler/turboshaft/sidetable.cc",
   "src/compiler/turboshaft/simplify-tf-loops.cc",
   "src/compiler/turboshaft/string-escape-analysis-reducer.cc",
-  "src/compiler/turboshaft/turbolev-frontend-pipeline.cc",
-  "src/compiler/turboshaft/turbolev-graph-builder.cc",
-  "src/compiler/turboshaft/type-assertions-phase.cc",
   "src/compiler/turboshaft/type-parser.cc",
-  "src/compiler/turboshaft/typed-optimizations-phase.cc",
-  "src/compiler/turboshaft/typer.cc",
   "src/compiler/turboshaft/types.cc",
   "src/compiler/turboshaft/use-map.cc",
   "src/compiler/turboshaft/utils.cc",
@@ -5505,24 +5469,13 @@ v8_compiler_sources = [
   "src/compiler/zone-stats.cc",
 ]
 
-if (!v8_enable_maglev) {
-  # When Maglev is not enabled, Turboshaft still needs Maglev's graph builder.
+# Only verification builds instantiate the two experimental type-driven
+# graph copies. Standard optimization uses the TurboFan typer.
+if (v8_enable_debug_code) {
   v8_compiler_sources += [
-    "src/maglev/maglev-compilation-info.cc",
-    "src/maglev/maglev-compilation-unit.cc",
-    "src/maglev/maglev-graph-builder.cc",
-    "src/maglev/maglev-graph-labeller.cc",
-    "src/maglev/maglev-graph-optimizer.cc",
-    "src/maglev/maglev-graph-printer.cc",
-    "src/maglev/maglev-graph.cc",
-    "src/maglev/maglev-inlining.cc",
-    "src/maglev/maglev-interpreter-frame-state.cc",
-    "src/maglev/maglev-ir.cc",
-    "src/maglev/maglev-known-node-aspects.cc",
-    "src/maglev/maglev-node-type.cc",
-    "src/maglev/maglev-phi-representation-selector.cc",
-    "src/maglev/maglev-range-verification.cc",
-    "src/maglev/maglev-truncation.cc",
+    "src/compiler/turboshaft/type-assertions-phase.cc",
+    "src/compiler/turboshaft/typed-optimizations-phase.cc",
+    "src/compiler/turboshaft/typer.cc",
   ]
 }
 
@@ -5611,7 +5564,6 @@ if (v8_enable_webassembly) {
     "src/compiler/turboshaft/wasm-debug-memory-lowering-phase.cc",
     "src/compiler/turboshaft/wasm-gc-optimize-phase.cc",
     "src/compiler/turboshaft/wasm-gc-typed-optimization-reducer.cc",
-    "src/compiler/turboshaft/wasm-in-js-inlining-phase.cc",
     "src/compiler/turboshaft/wasm-lowering-phase.cc",
     "src/compiler/turboshaft/wasm-optimize-phase.cc",
     "src/compiler/turboshaft/wasm-shuffle-reducer.cc",
@@ -5634,8 +5586,6 @@ if (v8_enable_webassembly) {
 
 if (v8_enable_wasm_simd256_revec) {
   v8_compiler_sources += [
-    "src/compiler/linear-scheduler.cc",
-    "src/compiler/revectorizer.cc",
     "src/compiler/turboshaft/wasm-revec-phase.cc",
     "src/compiler/turboshaft/wasm-revec-reducer.cc",
   ]
@@ -5694,6 +5644,10 @@ v8_cluster_source_set("v8_compiler_for_mksnapshot_source_set") {
 
 # The src/compiler files with default behavior.
 v8_cluster_source_set("v8_compiler") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//v8/src/compiler/turboshaft/graph.h"
+  }
+
   visibility = [ ":*" ]  # Only targets in this file can depend on this.
 
   if (v8_enable_turbofan) {
@@ -5754,6 +5708,10 @@ group("v8_tracing") {
 }
 
 v8_cluster_source_set("v8_base_without_compiler") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//v8/src/execution/isolate.h"
+  }
+
   # Only targets in this file and gcmole can depend on this.
   visibility = [
     ":*",
@@ -6309,17 +6267,14 @@ v8_cluster_source_set("v8_base_without_compiler") {
       "src/maglev/maglev-concurrent-dispatcher.cc",
       "src/maglev/maglev-graph-builder.cc",
       "src/maglev/maglev-graph-labeller.cc",
-      "src/maglev/maglev-graph-optimizer.cc",
       "src/maglev/maglev-graph-printer.cc",
       "src/maglev/maglev-graph.cc",
-      "src/maglev/maglev-inlining.cc",
       "src/maglev/maglev-interpreter-frame-state.cc",
       "src/maglev/maglev-ir.cc",
       "src/maglev/maglev-known-node-aspects.cc",
       "src/maglev/maglev-node-type.cc",
       "src/maglev/maglev-phi-representation-selector.cc",
       "src/maglev/maglev-pipeline-statistics.cc",
-      "src/maglev/maglev-range-verification.cc",
       "src/maglev/maglev-regalloc.cc",
       "src/maglev/maglev-truncation.cc",
       "src/maglev/maglev.cc",

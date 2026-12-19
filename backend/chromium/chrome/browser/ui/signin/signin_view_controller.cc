@@ -46,13 +46,11 @@
 #include "components/sync/base/features.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/buildflags/buildflags.h"
 #include "google_apis/gaia/core_account_id.h"
 #include "google_apis/gaia/gaia_id.h"
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 #include "base/strings/utf_string_conversions.h"
-#include "chrome/browser/search/search.h"
 #include "chrome/browser/search_engines/ui_thread_search_terms_data.h"
 #include "chrome/browser/signin/account_consistency_mode_manager.h"
 #include "chrome/browser/signin/dice_tab_helper.h"
@@ -82,12 +80,6 @@
 #include "ui/base/models/dialog_model.h"
 #include "url/url_constants.h"
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/sync/account_extension_tracker.h"
-#include "chrome/browser/extensions/sync/extension_sync_util.h"
-#include "extensions/common/extension.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 namespace {
 
@@ -140,7 +132,7 @@ void ShowTabOverwritingNTP(BrowserWindowInterface* browser,
   if (contents) {
     const GURL& contents_url = contents->GetVisibleURL();
     if (contents_url == chrome::kChromeUINewTabURL ||
-        search::IsInstantNTP(contents) || contents_url == url::kAboutBlankURL) {
+        contents_url == url::kAboutBlankURL) {
       params.disposition = WindowOpenDisposition::CURRENT_TAB;
     }
   }
@@ -175,14 +167,6 @@ signin_metrics::PromoAction GetPromoActionForNewAccount(
 // Returns if account extensions should be shown in the signout confirmation
 // prompt. If true, this will force the prompt to show before signing out.
 bool ShowAccountExtensionsOnSignout(Profile* profile) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Do not sign out immediately if the user has account extensions.
-  if (extensions::AccountExtensionTracker* tracker =
-          extensions::AccountExtensionTracker::Get(profile)) {
-    return !tracker->GetSignedInAccountExtensions().empty();
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
   return false;
 }
 
@@ -208,12 +192,6 @@ void HandleSignoutConfirmationChoice(
           profile, reauth_access_point);
       return;
     case ChromeSignoutConfirmationChoice::kSignout: {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-      extensions::AccountExtensionTracker::Get(profile)
-          ->set_uninstall_account_extensions_on_signout(
-              uninstall_account_extensions_on_signout);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
       signin::IdentityManager* identity_manager =
           IdentityManagerFactory::GetForProfile(profile);
       // Sign out from all accounts on the web if needed.
@@ -357,7 +335,7 @@ bool SigninViewController::IsNTPTab(content::WebContents* contents) {
   }
   const GURL& contents_url = contents->GetVisibleURL();
   return contents_url == chrome::kChromeUINewTabURL ||
-         search::IsInstantNTP(contents) || contents_url == url::kAboutBlankURL;
+         contents_url == url::kAboutBlankURL;
 }
 
 void SigninViewController::ShowSignin(signin_metrics::AccessPoint access_point,

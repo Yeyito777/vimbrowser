@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8f71cd769a86f0c821f1a2f1c2b81a38961724a7$
+// $hash=15ae733c88847d4c56c05bf069ae973d83380175$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/ctocpp/load_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefLoadHandler_0_CToCpp::OnLoadingStateChange(CefRefPtr<CefBrowser> browser, bool isLoading, bool canGoBack, bool canGoForward) {
+NO_SANITIZE("cfi-icall") void CefLoadHandlerCToCpp::OnLoadingStateChange(CefRefPtr<CefBrowser> browser, bool isLoading, bool canGoBack, bool canGoForward) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -45,7 +44,7 @@ NO_SANITIZE("cfi-icall") void CefLoadHandler_0_CToCpp::OnLoadingStateChange(CefR
       canGoForward);
 }
 
-NO_SANITIZE("cfi-icall") void CefLoadHandler_0_CToCpp::OnLoadStart(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, TransitionType transition_type) {
+NO_SANITIZE("cfi-icall") void CefLoadHandlerCToCpp::OnLoadStart(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, TransitionType transition_type) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -73,7 +72,7 @@ NO_SANITIZE("cfi-icall") void CefLoadHandler_0_CToCpp::OnLoadStart(CefRefPtr<Cef
       transition_type);
 }
 
-NO_SANITIZE("cfi-icall") void CefLoadHandler_0_CToCpp::OnLoadEnd(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int httpStatusCode) {
+NO_SANITIZE("cfi-icall") void CefLoadHandlerCToCpp::OnLoadEnd(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int httpStatusCode) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -101,7 +100,7 @@ NO_SANITIZE("cfi-icall") void CefLoadHandler_0_CToCpp::OnLoadEnd(CefRefPtr<CefBr
       httpStatusCode);
 }
 
-NO_SANITIZE("cfi-icall") void CefLoadHandler_0_CToCpp::OnLoadError(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, ErrorCode errorCode, const CefString& errorText, const CefString& failedUrl) {
+NO_SANITIZE("cfi-icall") void CefLoadHandlerCToCpp::OnLoadError(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, ErrorCode errorCode, const CefString& errorText, const CefString& failedUrl) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -137,23 +136,21 @@ NO_SANITIZE("cfi-icall") void CefLoadHandler_0_CToCpp::OnLoadError(CefRefPtr<Cef
       failedUrl.GetStruct());
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefLoadHandler_0_CToCpp::CefLoadHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefLoadHandlerCToCpp::CefLoadHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefLoadHandler_0_CToCpp::~CefLoadHandler_0_CToCpp() {
+CefLoadHandlerCToCpp::~CefLoadHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_load_handler_0_t* CefCToCppRefCounted<CefLoadHandler_0_CToCpp, CefLoadHandler, cef_load_handler_0_t>::UnwrapDerived(CefWrapperType type, CefLoadHandler* c) {
+template<> cef_load_handler_t* CefCToCppRefCounted<CefLoadHandlerCToCpp, CefLoadHandler, cef_load_handler_t>::UnwrapDerived(CefWrapperType type, CefLoadHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefLoadHandler_0_CToCpp, CefLoadHandler, cef_load_handler_0_t>::kWrapperType = WT_LOAD_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefLoadHandlerCToCpp, CefLoadHandler, cef_load_handler_t>::kWrapperType = WT_LOAD_HANDLER;
 
 

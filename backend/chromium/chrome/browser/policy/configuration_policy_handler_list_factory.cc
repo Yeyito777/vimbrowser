@@ -114,7 +114,6 @@
 #include "components/unified_consent/pref_names.h"
 #include "components/version_info/channel.h"
 #include "content/public/common/content_switches.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/media_buildflags.h"
 #include "pdf/buildflags.h"
 #include "printing/buildflags/buildflags.h"
@@ -122,7 +121,6 @@
 #include "chrome/browser/download/default_download_dir_policy_handler.h"
 #include "chrome/browser/download/download_auto_open_policy_handler.h"
 #include "chrome/browser/download/download_dir_policy_handler.h"
-#include "chrome/browser/enterprise/reporting/extension_request/extension_request_policy_handler.h"
 #include "chrome/browser/media/router/discovery/access_code/access_code_cast_feature.h"
 #include "chrome/browser/policy/battery_saver_policy_handler.h"
 #include "chrome/browser/policy/local_sync_policy_handler.h"
@@ -145,18 +143,6 @@
 
 #include "chrome/browser/policy/browser_signin_policy_handler.h"
 #include "components/enterprise/idle/idle_timeout_policy_handler.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/extension_management_constants.h"
-#include "chrome/browser/extensions/policy_handlers.h"
-#include "chrome/browser/policy/extension_developer_mode_policy_handler.h"
-#include "extensions/browser/pref_names.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/common/manifest.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/pdf_pref_names.h"
@@ -577,9 +563,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kPdfUseSkiaRendererEnabled,
     prefs::kPdfUseSkiaRendererEnabled,
     base::Value::Type::BOOLEAN },
-  { key::kPdfViewerOutOfProcessIframeEnabled,
-    prefs::kPdfViewerOutOfProcessIframeEnabled,
-    base::Value::Type::BOOLEAN },
 #endif  // BUILDFLAG(ENABLE_PDF)
 #if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
   { key::kRestrictPdfSaveToGoogleDriveAccountsToPattern,
@@ -624,9 +607,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kSandboxExternalProtocolBlocked,
     prefs::kSandboxExternalProtocolBlocked,
     base::Value::Type::BOOLEAN },
-  { key::kSecurityKeyPermitAttestation,
-    prefs::kSecurityKeyPermitAttestation,
-    base::Value::Type::LIST },
   { key::kSharedArrayBufferUnrestrictedAccessAllowed,
     prefs::kSharedArrayBufferUnrestrictedAccessAllowed,
     base::Value::Type::BOOLEAN },
@@ -761,11 +741,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kGeolocationBlockedForUrls,
     prefs::kManagedGeolocationBlockedForUrls,
     base::Value::Type::LIST },
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  { key::kMandatoryExtensionsForIncognitoNavigation,
-    prefs::kMandatoryExtensionsForIncognitoNavigation,
-    base::Value::Type::LIST },
-#endif // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) \
      || BUILDFLAG(IS_MAC)
   { key::kRequireOnlineRevocationChecksForLocalAnchors,
@@ -1022,9 +997,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kAlwaysOpenPdfExternally,
     prefs::kPluginsAlwaysOpenPdfExternally,
     base::Value::Type::BOOLEAN },
-  { key::kNativeMessagingUserLevelHosts,
-    extensions::pref_names::kNativeMessagingUserLevelHosts,
-    base::Value::Type::BOOLEAN },
   { key::kPrintPreviewUseSystemDefaultPrinter,
     prefs::kPrintPreviewUseSystemDefaultPrinter,
     base::Value::Type::BOOLEAN },
@@ -1081,30 +1053,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     prefs::kAuthNegotiateDelegateByKdcPolicy,
     base::Value::Type::BOOLEAN },
 #endif // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_CHROMEOS)
-
-#if !BUILDFLAG(IS_MAC) && BUILDFLAG(ENABLE_EXTENSIONS)
-  { key::kFullscreenAllowed,
-    extensions::pref_names::kAppFullscreenAllowed,
-    base::Value::Type::BOOLEAN },
-#endif  // !BUILDFLAG(IS_MAC) && BUILDFLAG(ENABLE_EXTENSIONS)
-
-#if !BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  { key::kBlockExternalExtensions,
-    extensions::pref_names::kBlockExternalExtensions,
-    base::Value::Type::BOOLEAN },
-#endif // !BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  { key::kExtensionDOMActivityLoggingEnabled,
-    prefs::kExtensionDOMActivityLoggingEnabled,
-    base::Value::Type::BOOLEAN },
-#endif // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  { key::kExtensionExtendedBackgroundLifetimeForPortConnectionsToUrls,
-    extensions::pref_names::kExtendedBackgroundLifetimeForPortConnectionsToUrls,
-    base::Value::Type::LIST },
-#endif // BUILDFLAG(ENABLE_EXTENSIONS)
 
   { key::kScrollToTextFragmentEnabled,
     prefs::kScrollToTextFragmentEnabled,
@@ -1192,13 +1140,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kDevToolsGoogleDeveloperProgramProfileAvailability,
     prefs::kDevToolsGoogleDeveloperProgramProfileAvailability,
     base::Value::Type::INTEGER },
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  { key::kExtensionInstallTypeBlocklist,
-    extensions::pref_names::kExtensionInstallTypeBlocklist,
-    base::Value::Type::LIST},
-#endif // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-#endif // BUILDFLAG(ENABLE_EXTENSIONS)
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
   { key::kChromeForTestingAllowed,
     prefs::kChromeForTestingAllowed,
@@ -1294,20 +1235,6 @@ const SchemaValidatingPolicyToPreferenceMapEntry kSchemaValidatingPolicyMap[] =
   // Policies for ChromeOS - End.
 };
 // clang-format on
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-void GetExtensionAllowedTypesMap(
-    std::vector<std::unique_ptr<StringMappingListPolicyHandler::MappingEntry>>*
-        result) {
-  // Mapping from extension type names to Manifest::Type.
-  for (const auto& [name, manifest_type] :
-       extensions::schema_constants::kAllowedTypesMap) {
-    result->push_back(
-        std::make_unique<StringMappingListPolicyHandler::MappingEntry>(
-            name, std::make_unique<base::Value>(manifest_type)));
-  }
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 // Future policies are not supported on Stable and Beta by default.
 bool AreFuturePoliciesEnabledByDefault() {
@@ -1423,8 +1350,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
   handlers->AddHandler(std::make_unique<BrowsingDataLifetimePolicyHandler>(
       key::kClearBrowsingDataOnExitList,
       browsing_data::prefs::kClearBrowsingDataOnExitList, chrome_schema));
-  handlers->AddHandler(
-      std::make_unique<enterprise_reporting::ExtensionRequestPolicyHandler>());
   handlers->AddHandler(std::make_unique<CopyPreventionSettingsPolicyHandler>(
       key::kCopyPreventionSettings,
       enterprise::content::kCopyPreventionSettings, chrome_schema));
@@ -1454,12 +1379,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
           SimpleSchemaValidatingPolicyHandler::MANDATORY_ALLOWED));
 
 
-  handlers->AddHandler(std::make_unique<SimpleSchemaValidatingPolicyHandler>(
-      key::kManagedConfigurationPerOrigin,
-      prefs::kManagedConfigurationPerOrigin, chrome_schema,
-      SCHEMA_ALLOW_UNKNOWN,
-      SimpleSchemaValidatingPolicyHandler::RECOMMENDED_PROHIBITED,
-      SimpleSchemaValidatingPolicyHandler::MANDATORY_ALLOWED));
 
 
   handlers->AddHandler(
@@ -1713,30 +1632,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
       SimpleSchemaValidatingPolicyHandler::RECOMMENDED_PROHIBITED,
       SimpleSchemaValidatingPolicyHandler::MANDATORY_ALLOWED));
 #endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  handlers->AddHandler(
-      std::make_unique<extensions::ExtensionSettingsPolicyHandler>(
-          chrome_schema));
-  handlers->AddHandler(std::make_unique<extensions::ExtensionListPolicyHandler>(
-      key::kExtensionInstallAllowlist,
-      extensions::pref_names::kInstallAllowList, false));
-  handlers->AddHandler(
-      std::make_unique<extensions::ExtensionInstallBlockListPolicyHandler>());
-  handlers->AddHandler(
-      std::make_unique<extensions::ExtensionInstallForceListPolicyHandler>());
-  handlers->AddHandler(
-      std::make_unique<extensions::ExtensionURLPatternListPolicyHandler>(
-          key::kExtensionInstallSources,
-          extensions::pref_names::kAllowedInstallSites));
-  handlers->AddHandler(std::make_unique<StringMappingListPolicyHandler>(
-      key::kExtensionAllowedTypes, extensions::pref_names::kAllowedTypes,
-      base::BindRepeating(GetExtensionAllowedTypesMap)));
-  handlers->AddHandler(std::make_unique<IntRangePolicyHandler>(
-      key::kExtensionUnpublishedAvailability,
-      extensions::pref_names::kExtensionUnpublishedAvailability,
-      /*min=*/0, /*max=*/1, /*clamp=*/false));
-  handlers->AddHandler(std::make_unique<ExtensionDeveloperModePolicyHandler>());
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW)
   handlers->AddHandler(std::make_unique<PrintPdfAsImageDefaultPolicyHandler>());
 #endif

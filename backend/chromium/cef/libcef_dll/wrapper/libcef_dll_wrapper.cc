@@ -9,14 +9,13 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e4c6f746500ecc1102b135ed26e70967159d9589$
+// $hash=bcefca4f2ceafe020779d1fc863c896ca5d85f13$
 //
 
 #include "include/capi/cef_app_capi.h"
 #include "include/capi/cef_crash_util_capi.h"
 #include "include/capi/cef_file_util_capi.h"
 #include "include/capi/cef_i18n_util_capi.h"
-#include "include/capi/cef_origin_whitelist_capi.h"
 #include "include/capi/cef_parser_capi.h"
 #include "include/capi/cef_path_util_capi.h"
 #include "include/capi/cef_process_util_capi.h"
@@ -24,13 +23,11 @@
 #include "include/capi/cef_ssl_info_capi.h"
 #include "include/capi/cef_task_capi.h"
 #include "include/capi/cef_trace_capi.h"
-#include "include/capi/cef_v8_capi.h"
 #include "include/cef_api_hash.h"
 #include "include/cef_app.h"
 #include "include/cef_crash_util.h"
 #include "include/cef_file_util.h"
 #include "include/cef_i18n_util.h"
-#include "include/cef_origin_whitelist.h"
 #include "include/cef_parser.h"
 #include "include/cef_path_util.h"
 #include "include/cef_process_util.h"
@@ -38,13 +35,11 @@
 #include "include/cef_ssl_info.h"
 #include "include/cef_task.h"
 #include "include/cef_trace.h"
-#include "include/cef_v8.h"
 #include "libcef_dll/cpptoc/app_cpptoc.h"
 #include "libcef_dll/cpptoc/completion_callback_cpptoc.h"
 #include "libcef_dll/cpptoc/end_tracing_callback_cpptoc.h"
 #include "libcef_dll/cpptoc/scheme_handler_factory_cpptoc.h"
 #include "libcef_dll/cpptoc/task_cpptoc.h"
-#include "libcef_dll/cpptoc/v8_handler_cpptoc.h"
 #include "libcef_dll/ctocpp/binary_value_ctocpp.h"
 #include "libcef_dll/ctocpp/command_line_ctocpp.h"
 #include "libcef_dll/ctocpp/value_ctocpp.h"
@@ -59,7 +54,7 @@
 
 NO_SANITIZE("cfi-icall") NO_STACK_PROTECTOR CEF_GLOBAL int CefExecuteProcess(const CefMainArgs& args, CefRefPtr<CefApp> application, void* windows_sandbox_info) {
   const char* api_hash = cef_api_hash(CEF_API_VERSION, 0);
-  CHECK(!strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
+  CHECK(api_hash && !strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
       "API hashes for libcef and libcef_dll_wrapper do not match.";
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -78,7 +73,7 @@ NO_SANITIZE("cfi-icall") NO_STACK_PROTECTOR CEF_GLOBAL int CefExecuteProcess(con
 
 NO_SANITIZE("cfi-icall") CEF_GLOBAL bool CefInitialize(const CefMainArgs& args, const CefSettings& settings, CefRefPtr<CefApp> application, void* windows_sandbox_info) {
   const char* api_hash = cef_api_hash(CEF_API_VERSION, 0);
-  CHECK(!strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
+  CHECK(api_hash && !strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
       "API hashes for libcef and libcef_dll_wrapper do not match.";
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -315,68 +310,6 @@ NO_SANITIZE("cfi-icall") CEF_GLOBAL bool CefIsRTL() {
 
   // Execute
   int _retval = cef_is_rtl();
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CEF_GLOBAL bool CefAddCrossOriginWhitelistEntry(const CefString& source_origin, const CefString& target_protocol, const CefString& target_domain, bool allow_target_subdomains) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: source_origin; type: string_byref_const
-  DCHECK(!source_origin.empty());
-  if (source_origin.empty()) {
-    return false;
-  }
-  // Verify param: target_protocol; type: string_byref_const
-  DCHECK(!target_protocol.empty());
-  if (target_protocol.empty()) {
-    return false;
-  }
-  // Unverified params: target_domain
-
-  // Execute
-  int _retval = cef_add_cross_origin_whitelist_entry(
-      source_origin.GetStruct(),
-      target_protocol.GetStruct(),
-      target_domain.GetStruct(),
-      allow_target_subdomains);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CEF_GLOBAL bool CefRemoveCrossOriginWhitelistEntry(const CefString& source_origin, const CefString& target_protocol, const CefString& target_domain, bool allow_target_subdomains) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: source_origin; type: string_byref_const
-  DCHECK(!source_origin.empty());
-  if (source_origin.empty()) {
-    return false;
-  }
-  // Verify param: target_protocol; type: string_byref_const
-  DCHECK(!target_protocol.empty());
-  if (target_protocol.empty()) {
-    return false;
-  }
-  // Unverified params: target_domain
-
-  // Execute
-  int _retval = cef_remove_cross_origin_whitelist_entry(
-      source_origin.GetStruct(),
-      target_protocol.GetStruct(),
-      target_domain.GetStruct(),
-      allow_target_subdomains);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CEF_GLOBAL bool CefClearCrossOriginWhitelist() {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = cef_clear_cross_origin_whitelist();
 
   // Return type: bool
   return _retval?true:false;
@@ -811,30 +744,5 @@ NO_SANITIZE("cfi-icall") CEF_GLOBAL int64_t CefNowFromSystemTraceTime() {
 
   // Return type: simple
   return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CEF_GLOBAL bool CefRegisterExtension(const CefString& extension_name, const CefString& javascript_code, CefRefPtr<CefV8Handler> handler) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: extension_name; type: string_byref_const
-  DCHECK(!extension_name.empty());
-  if (extension_name.empty()) {
-    return false;
-  }
-  // Verify param: javascript_code; type: string_byref_const
-  DCHECK(!javascript_code.empty());
-  if (javascript_code.empty()) {
-    return false;
-  }
-  // Unverified params: handler
-
-  // Execute
-  int _retval = cef_register_extension(
-      extension_name.GetStruct(),
-      javascript_code.GetStruct(),
-      CefV8HandlerCppToC_Wrap(handler));
-
-  // Return type: bool
-  return _retval?true:false;
 }
 

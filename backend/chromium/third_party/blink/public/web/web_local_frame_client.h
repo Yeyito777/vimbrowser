@@ -42,7 +42,6 @@
 #include "base/unguessable_token.h"
 #include "media/base/audio_processing.h"
 #include "media/base/output_device_info.h"
-#include "media/base/speech_recognition_client.h"
 #include "media/mojo/mojom/audio_processing.mojom-shared.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
@@ -134,7 +133,6 @@ class WebMediaStreamDeviceObserver;
 class WebNavigationControl;
 class WebPlugin;
 class WebPrescientNetworking;
-class WebRelatedAppsFetcher;
 class WebServiceWorkerProvider;
 class WebSocketHandshakeThrottle;
 class WebString;
@@ -214,12 +212,6 @@ class BLINK_EXPORT WebLocalFrameClient {
   // May return null.
   virtual std::unique_ptr<WebContentSettingsClient>
   CreateWorkerContentSettingsClient() {
-    return nullptr;
-  }
-
-  // May return null if speech recognition is not supported.
-  virtual std::unique_ptr<media::SpeechRecognitionClient>
-  CreateSpeechRecognitionClient() {
     return nullptr;
   }
 
@@ -509,11 +501,6 @@ class BLINK_EXPORT WebLocalFrameClient {
   // new navigation, since a document should only have one navigation in-flight
   // at a time.
   virtual void AbortClientNavigation(bool for_new_navigation) {}
-
-  // InstalledApp API ----------------------------------------------------
-
-  // Used to access the embedder for the InstalledApp API.
-  virtual WebRelatedAppsFetcher* GetRelatedAppsFetcher() { return nullptr; }
 
   // Editing -------------------------------------------------------------
 

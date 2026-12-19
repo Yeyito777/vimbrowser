@@ -17,7 +17,6 @@
 #include "components/vector_icons/vector_icons.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
-#include "extensions/common/constants.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/models/image_model.h"
 #include "ui/base/mojom/dialog_button.mojom.h"
@@ -92,7 +91,7 @@ void DevToolsPolicyDialog::Show(content::WebContents* web_contents) {
                         gfx::Insets::TLBR(kIconPadding, 0, 0, 0)));
                     icon->SetImage(ui::ImageModel::FromVectorIcon(
                         vector_icons::kBusinessIcon, ui::kColorIcon,
-                        extension_misc::EXTENSION_ICON_BITTY));
+                        16));
 
                     auto label = std::make_unique<views::Label>(
                         l10n_util::GetStringUTF16(

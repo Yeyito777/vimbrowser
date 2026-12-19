@@ -81,7 +81,6 @@
 #include "content/public/common/referrer.h"
 #include "content/public/common/url_constants.h"
 #include "content/public/common/url_utils.h"
-#include "content/public/common/webplugininfo.h"
 #include "media/media_buildflags.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -121,10 +120,6 @@
 
 #if BUILDFLAG(IS_ANDROID)
 #include "content/browser/android/content_url_loader_factory.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "content/public/browser/plugin_service.h"
 #endif
 
 namespace content {
@@ -1515,38 +1510,18 @@ void NavigationURLLoaderImpl::OnReceiveResponse(
       browser_context_, url_, head->headers.get(), head->mime_type);
   bool known_mime_type = blink::IsSupportedMimeType(head->mime_type);
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-  if (!head->intercepted_by_plugin && !must_download && !known_mime_type) {
-    // No plugin throttles intercepted the response. Ask if the plugin
-    // registered to PluginService wants to handle the request.
-    CheckPluginAndCallOnReceiveResponse(std::move(head),
-                                        std::move(url_loader_client_endpoints));
-    return;
-  }
-#endif
-
-  // When a plugin intercepted the response, we don't want to download it.
-  bool is_download =
-      !head->intercepted_by_plugin && (must_download || !known_mime_type);
+  // Never override an attachment or a response already claimed by the PDF
+  // stream interceptor. Only otherwise unsupported types need a policy query.
+  const bool is_download =
+      !head->intercepted_by_plugin &&
+      (must_download ||
+       (!known_mime_type && !GetContentClient()->browser()->CanHandlePdfResponse(
+                                browser_context_, resource_request_->url,
+                                head->mime_type)));
 
   CallOnReceivedResponse(std::move(head),
                          std::move(url_loader_client_endpoints), is_download);
 }
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-void NavigationURLLoaderImpl::CheckPluginAndCallOnReceiveResponse(
-    network::mojom::URLResponseHeadPtr head,
-    network::mojom::URLLoaderClientEndpointsPtr url_loader_client_endpoints) {
-  // Refresh the plugins.
-  PluginService::GetInstance()->GetPlugins();
-  bool has_plugin = PluginService::GetInstance()->HasPlugin(
-      browser_context_, resource_request_->url, head->mime_type);
-
-  bool is_download = !has_plugin;
-  CallOnReceivedResponse(std::move(head),
-                         std::move(url_loader_client_endpoints), is_download);
-}
-#endif
 
 void NavigationURLLoaderImpl::CallOnReceivedResponse(
     network::mojom::URLResponseHeadPtr head,

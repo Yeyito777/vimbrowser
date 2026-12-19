@@ -7,11 +7,10 @@
 
 #include "base/functional/callback.h"
 #include "base/memory/raw_ref.h"
-#include "chrome/browser/search/background/ntp_custom_background_service.h"
-#include "chrome/browser/ui/profiles/profile_customization_synced_theme_waiter.h"
 #include "third_party/skia/include/core/SkColor.h"
 
 class BrowserWindowInterface;
+class NtpCustomBackgroundService;
 class Profile;
 class ThemeService;
 
@@ -70,12 +69,6 @@ class ProfileCustomizationBubbleSyncController {
       syncer::SyncService* sync_service,
       ThemeService* theme_service,
       NtpCustomBackgroundService* ntp_custom_background_service);
-  void OnSyncedThemeReady(
-      SkColor suggested_profile_color,
-      ThemeService* theme_service,
-      NtpCustomBackgroundService* ntp_custom_background_service,
-      ProfileCustomizationSyncedThemeWaiter::Outcome outcome);
-
   // Functions that finalize the control logic by either showing or skipping the
   // bubble (or aborting completely).
   void ApplyDefaultColorAndShowBubble(SkColor suggested_profile_color,
@@ -84,7 +77,6 @@ class ProfileCustomizationBubbleSyncController {
 
   const raw_ref<BrowserWindowInterface> bwi_;
   const raw_ref<Profile> profile_;
-  std::unique_ptr<ProfileCustomizationSyncedThemeWaiter> theme_waiter_;
   ShowBubbleCallback show_bubble_callback_;
 };
 

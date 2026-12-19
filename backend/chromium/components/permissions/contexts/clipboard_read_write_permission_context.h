@@ -7,7 +7,6 @@
 
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/permissions/content_setting_permission_context_base.h"
-#include "components/permissions/contexts/clipboard_permission_context_delegate.h"
 #include "components/permissions/permission_request_data.h"
 
 namespace permissions {
@@ -18,8 +17,7 @@ class ClipboardReadWritePermissionContext
     : public ContentSettingPermissionContextBase {
  public:
   explicit ClipboardReadWritePermissionContext(
-      content::BrowserContext* browser_context,
-      std::unique_ptr<ClipboardPermissionContextDelegate> delegate);
+      content::BrowserContext* browser_context);
   ~ClipboardReadWritePermissionContext() override;
 
   ClipboardReadWritePermissionContext(
@@ -29,20 +27,8 @@ class ClipboardReadWritePermissionContext
 
  private:
   // PermissionContextBase:
-  void DecidePermission(std::unique_ptr<PermissionRequestData> request_data,
-                        BrowserPermissionCallback callback) override;
-
-  // PermissionContextBase:
   void UpdateTabContext(const PermissionRequestData& request_data,
                         bool allowed) override;
-
-  // ContentSettingPermissionContextBase:
-  ContentSetting GetContentSettingStatusInternal(
-      content::RenderFrameHost* render_frame_host,
-      const GURL& requesting_origin,
-      const GURL& embedding_origin) const override;
-
-  std::unique_ptr<ClipboardPermissionContextDelegate> delegate_;
 };
 
 }  // namespace permissions

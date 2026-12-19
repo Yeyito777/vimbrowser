@@ -185,8 +185,6 @@ void WorkerFetchContext::PrepareRequest(
     ResourceLoaderOptions& options,
     WebScopedVirtualTimePauser& virtual_time_pauser,
     ResourceType resource_type) {
-  GetExecutionContext()->MaybeRecordNetworkRequestUrlForPushEvents(
-      request.Url());
 
   String user_agent = global_scope_->UserAgent();
   probe::ApplyUserAgentOverride(Probe(), &user_agent);

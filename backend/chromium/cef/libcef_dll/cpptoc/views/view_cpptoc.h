@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2dfb95354a954698faecfe0d6170eb18b40a1613$
+// $hash=68f7f8a232a76ca0cf89c9224efd5c0ab4bddf2f$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_VIEWS_VIEW_CPPTOC_H_
@@ -21,31 +21,31 @@
 #endif
 
 #include "include/views/cef_view.h"
-#include "include/capi/views/cef_view_capi_versions.h"
+#include "include/capi/views/cef_view_capi.h"
 #include "include/views/cef_browser_view.h"
-#include "include/capi/views/cef_browser_view_capi_versions.h"
+#include "include/capi/views/cef_browser_view_capi.h"
 #include "include/views/cef_button.h"
-#include "include/capi/views/cef_button_capi_versions.h"
+#include "include/capi/views/cef_button_capi.h"
 #include "include/views/cef_panel.h"
-#include "include/capi/views/cef_panel_capi_versions.h"
+#include "include/capi/views/cef_panel_capi.h"
 #include "include/views/cef_scroll_view.h"
-#include "include/capi/views/cef_scroll_view_capi_versions.h"
+#include "include/capi/views/cef_scroll_view_capi.h"
 #include "include/views/cef_textfield.h"
-#include "include/capi/views/cef_textfield_capi_versions.h"
+#include "include/capi/views/cef_textfield_capi.h"
 #include "include/views/cef_window.h"
-#include "include/capi/views/cef_window_capi_versions.h"
+#include "include/capi/views/cef_window_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefView_0_CppToC
-    : public CefCppToCRefCounted<CefView_0_CppToC, CefView, cef_view_0_t> {
+class CefViewCppToC
+    : public CefCppToCRefCounted<CefViewCppToC, CefView, cef_view_t> {
  public:
-  CefView_0_CppToC();
-  virtual ~CefView_0_CppToC();
+  CefViewCppToC();
+  virtual ~CefViewCppToC();
 };
 
-constexpr auto CefViewCppToC_Wrap = CefView_0_CppToC::Wrap;
-constexpr auto CefViewCppToC_Unwrap = CefView_0_CppToC::Unwrap;
+constexpr auto CefViewCppToC_Wrap = CefViewCppToC::Wrap;
+constexpr auto CefViewCppToC_Unwrap = CefViewCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_VIEWS_VIEW_CPPTOC_H_

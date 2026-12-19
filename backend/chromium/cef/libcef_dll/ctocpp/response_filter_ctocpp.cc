@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=eb00111a1366458b771a28643f9274d4a0f6693e$
+// $hash=91848e800689beb47acff1d2e72df2ff05765d01$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/response_filter_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefResponseFilter_0_CToCpp::InitFilter() {
+NO_SANITIZE("cfi-icall") bool CefResponseFilterCToCpp::InitFilter() {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -36,7 +35,7 @@ NO_SANITIZE("cfi-icall") bool CefResponseFilter_0_CToCpp::InitFilter() {
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") CefResponseFilter::FilterStatus CefResponseFilter_0_CToCpp::Filter(void* data_in, size_t data_in_size, size_t& data_in_read, void* data_out, size_t data_out_size, size_t& data_out_written) {
+NO_SANITIZE("cfi-icall") CefResponseFilter::FilterStatus CefResponseFilterCToCpp::Filter(void* data_in, size_t data_in_size, size_t& data_in_read, void* data_out, size_t data_out_size, size_t& data_out_written) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -66,23 +65,21 @@ NO_SANITIZE("cfi-icall") CefResponseFilter::FilterStatus CefResponseFilter_0_CTo
   return _retval;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefResponseFilter_0_CToCpp::CefResponseFilter_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefResponseFilterCToCpp::CefResponseFilterCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefResponseFilter_0_CToCpp::~CefResponseFilter_0_CToCpp() {
+CefResponseFilterCToCpp::~CefResponseFilterCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_response_filter_0_t* CefCToCppRefCounted<CefResponseFilter_0_CToCpp, CefResponseFilter, cef_response_filter_0_t>::UnwrapDerived(CefWrapperType type, CefResponseFilter* c) {
+template<> cef_response_filter_t* CefCToCppRefCounted<CefResponseFilterCToCpp, CefResponseFilter, cef_response_filter_t>::UnwrapDerived(CefWrapperType type, CefResponseFilter* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefResponseFilter_0_CToCpp, CefResponseFilter, cef_response_filter_0_t>::kWrapperType = WT_RESPONSE_FILTER;
+template<> CefWrapperType CefCToCppRefCounted<CefResponseFilterCToCpp, CefResponseFilter, cef_response_filter_t>::kWrapperType = WT_RESPONSE_FILTER;
 
 

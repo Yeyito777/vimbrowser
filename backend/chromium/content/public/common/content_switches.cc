@@ -126,10 +126,6 @@ const char kDisableWebGL2[] = "disable-webgl2";
 // Disable FileSystem API.
 const char kDisableFileSystem[]             = "disable-file-system";
 
-// Disable user gesture requirement for presentation.
-const char kDisableGestureRequirementForPresentation[] =
-    "disable-gesture-requirement-for-presentation";
-
 // Disables GPU hardware acceleration.  If software renderer is not in place,
 // then the GPU process won't launch.
 const char kDisableGpu[]                    = "disable-gpu";
@@ -218,9 +214,6 @@ const char kDisableNotifications[]          = "disable-notifications";
 const char kDisablePlatformAccessibilityIntegration[] =
     "disable-platform-accessibility-integration";
 
-// Disables the Presentation API.
-const char kDisablePresentationAPI[]        = "disable-presentation-api";
-
 // Disables throttling of history.pushState/replaceState calls.
 const char kDisablePushStateThrottle[] = "disable-pushstate-throttle";
 
@@ -230,9 +223,6 @@ const char kDisableReadingFromCanvas[]      = "disable-reading-from-canvas";
 // Disables remote web font support. SVG font should always work whether this
 // option is specified or not.
 const char kDisableRemoteFonts[]            = "disable-remote-fonts";
-
-// Disables the RemotePlayback API.
-const char kDisableRemotePlaybackAPI[]      = "disable-remote-playback-api";
 
 // Prevent renderer process backgrounding when set.
 const char kDisableRendererBackgrounding[]  = "disable-renderer-backgrounding";
@@ -253,12 +243,6 @@ const char kDisableSmoothScrolling[]        = "disable-smooth-scrolling";
 
 // Disables the use of a 3D software rasterizer.
 const char kDisableSoftwareRasterizer[]     = "disable-software-rasterizer";
-
-// Disables the Web Speech API (both speech recognition and synthesis).
-const char kDisableSpeechAPI[]              = "disable-speech-api";
-
-// Disables the speech synthesis part of Web Speech API.
-const char kDisableSpeechSynthesisAPI[]     = "disable-speech-synthesis-api";
 
 // Disable multithreaded GPU compositing of web content.
 const char kDisableThreadedCompositing[]    = "disable-threaded-compositing";
@@ -882,14 +866,6 @@ const char kEnableAggressiveDOMStorageFlushing[] =
 
 // Enable indication that browser is controlled by automation.
 const char kEnableAutomation[] = "enable-automation";
-
-
-#if BUILDFLAG(IS_LINUX)
-// Allows sending text-to-speech requests to speech-dispatcher, a common
-// Linux speech service. Because it's buggy, the user must explicitly
-// enable it so that visiting a random webpage can't cause instability.
-const char kEnableSpeechDispatcher[] = "enable-speech-dispatcher";
-#endif
 
 
 #if defined(ENABLE_IPC_FUZZER)

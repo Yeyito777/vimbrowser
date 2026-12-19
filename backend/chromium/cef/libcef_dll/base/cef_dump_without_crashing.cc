@@ -14,9 +14,3 @@ bool CefDumpWithoutCrashing(long long mseconds_between_dumps,
   return cef_dump_without_crashing(mseconds_between_dumps, function_name,
                                    file_name, line_number);
 }
-
-#if CEF_API_REMOVED(13500)
-bool CefDumpWithoutCrashingUnthrottled() {
-  return cef_dump_without_crashing_unthrottled();
-}
-#endif

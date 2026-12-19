@@ -472,11 +472,8 @@ FrameScheduler::FrameType FrameSchedulerImpl::GetFrameType() const {
 // static
 QueueTraits FrameSchedulerImpl::CreateQueueTraitsForTaskType(TaskType type) {
   // TODO(sreejakshetty): Clean up the PrioritisationType QueueTrait and
-  // QueueType for kInternalContinueScriptLoading and kInternalContentCapture.
+  // QueueType for kInternalContinueScriptLoading.
   switch (type) {
-    case TaskType::kInternalContentCapture:
-      return ThrottleableTaskQueueTraits().SetPrioritisationType(
-          QueueTraits::PrioritisationType::kBestEffort);
     case TaskType::kJavascriptTimerDelayedLowNesting:
       return ThrottleableTaskQueueTraits();
     case TaskType::kJavascriptTimerDelayedHighNesting:
@@ -534,7 +531,6 @@ QueueTraits FrameSchedulerImpl::CreateQueueTraitsForTaskType(TaskType type) {
     case TaskType::kMiscPlatformAPI:
     case TaskType::kFontLoading:
     case TaskType::kApplicationLifeCycle:
-    case TaskType::kBackgroundFetch:
     case TaskType::kPermission:
     case TaskType::kWakeLock:
     case TaskType::kStorage:

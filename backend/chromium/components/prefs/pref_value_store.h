@@ -25,7 +25,7 @@ class PrefNotifier;
 class PrefStore;
 
 // The PrefValueStore manages various sources of values for Preferences
-// (e.g., configuration policies, extensions, and user settings). It returns
+// (e.g., configuration policies and user settings). It returns
 // the value of a Preference from the source with the highest priority, and
 // allows setting user-defined values for preferences that are not managed.
 //
@@ -39,11 +39,6 @@ class COMPONENTS_PREFS_EXPORT PrefValueStore {
   //   MANAGED contains all managed preferences that are provided by
   //      mandatory policies (e.g. Windows Group Policy or cloud policy).
   //   SUPERVISED_USER contains preferences that are valid for supervised users.
-  //   EXTENSION contains preferences set by extensions.
-  //   STANDALONE_BROWSER contains system preferences inherited from a separate
-  //      Chrome instance. One relevant source is extension prefs in lacros
-  //      passed to ash, so these prefs have similar precedence to extension
-  //      prefs.
   //   COMMAND_LINE contains preferences set by command-line switches.
   //   USER contains all user-set preferences.
   //   RECOMMENDED contains all preferences that are provided by recommended
@@ -55,7 +50,6 @@ class COMPONENTS_PREFS_EXPORT PrefValueStore {
     INVALID_STORE = -1,
     MANAGED_STORE = 0,
     SUPERVISED_USER_STORE,
-    EXTENSION_STORE,
     COMMAND_LINE_STORE,
     USER_STORE,
     RECOMMENDED_STORE,
@@ -68,7 +62,6 @@ class COMPONENTS_PREFS_EXPORT PrefValueStore {
   //   |supervised_user_prefs| contains all preferences from supervised user
   //        settings, i.e. settings configured for a supervised user by their
   //        custodian.
-  //   |extension_prefs| contains preference values set by extensions.
   //   |command_line_prefs| contains preference values set by command-line
   //        switches.
   //   |user_prefs| contains all user-set preference values.
@@ -80,7 +73,6 @@ class COMPONENTS_PREFS_EXPORT PrefValueStore {
   // to the world.
   PrefValueStore(scoped_refptr<PrefStore> managed_prefs,
                  scoped_refptr<PrefStore> supervised_user_prefs,
-                 scoped_refptr<PrefStore> extension_prefs,
                  scoped_refptr<PrefStore> command_line_prefs,
                  scoped_refptr<PrefStore> user_prefs,
                  scoped_refptr<PrefStore> recommended_prefs,
@@ -92,19 +84,12 @@ class COMPONENTS_PREFS_EXPORT PrefValueStore {
 
   virtual ~PrefValueStore();
 
-  // Creates a clone of this PrefValueStore with PrefStores overwritten
-  // by the parameters passed, if unequal NULL.
-  //
-  // The new PrefValueStore is passed the |delegate| in its constructor.
-  std::unique_ptr<PrefValueStore> CloneAndSpecialize(
-      scoped_refptr<PrefStore> managed_prefs,
-      scoped_refptr<PrefStore> supervised_user_prefs,
-      scoped_refptr<PrefStore> extension_prefs,
-      scoped_refptr<PrefStore> command_line_prefs,
+  // Share policy, command-line and recommended stores with an OTR profile.
+  // Its user overlay and forked defaults belong to the new profile.
+  std::unique_ptr<PrefValueStore> CloneForIncognito(
       scoped_refptr<PrefStore> user_prefs,
-      scoped_refptr<PrefStore> recommended_prefs,
       scoped_refptr<PrefStore> default_prefs,
-      PrefNotifier* pref_notifier);
+      PrefNotifier* pref_notifier) const;
 
   // Returns the pref store type identifying the source that controls the
   // Preference identified by |name|. If none of the sources has a value,
@@ -136,13 +121,11 @@ class COMPONENTS_PREFS_EXPORT PrefValueStore {
   // a higher-priority source.
   bool PrefValueInManagedStore(const std::string& name) const;
   bool PrefValueInSupervisedStore(const std::string& name) const;
-  bool PrefValueInExtensionStore(const std::string& name) const;
   bool PrefValueInUserStore(const std::string& name) const;
 
   // These methods return true if a preference with the given name is actually
   // being controlled by the indicated pref store and not being overridden by
   // a higher-priority source.
-  bool PrefValueFromExtensionStore(const std::string& name) const;
   bool PrefValueFromUserStore(const std::string& name) const;
   bool PrefValueFromRecommendedStore(const std::string& name) const;
   bool PrefValueFromDefaultStore(const std::string& name) const;
@@ -151,15 +134,8 @@ class COMPONENTS_PREFS_EXPORT PrefValueStore {
   // there is no higher-priority source controlling it.
   bool PrefValueUserModifiable(const std::string& name) const;
 
-  // Check whether a Preference value is modifiable by an extension, i.e.
-  // whether there is no higher-priority source controlling it.
-  bool PrefValueExtensionModifiable(const std::string& name) const;
-
   // Update the command line PrefStore with |command_line_prefs|.
   void UpdateCommandLinePrefStore(scoped_refptr<PrefStore> command_line_prefs);
-
-  // Updates the extension PrefStore with `extension_prefs`.
-  void UpdateExtensionPrefStore(scoped_refptr<PrefStore> extension_prefs);
 
   bool IsInitializationComplete() const;
 

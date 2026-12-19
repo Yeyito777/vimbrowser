@@ -36,7 +36,6 @@ class PrefRegistrySyncable;
 class PrefRegistry;
 class PrefService;
 
-class PrefStore;
 class Profile;
 
 namespace os_crypt_async {
@@ -53,8 +52,6 @@ extern const char kAccountPreferencesPrefix[];
 // PrefService for Chrome with the applicable PrefStores. The
 // |pref_filename| points to the user preference file. This is the
 // usual way to create a new PrefService.
-// |extension_pref_store| is used as the source for extension-controlled
-// preferences and may be NULL.
 // |policy_service| is used as the source for mandatory or recommended
 // policies.
 // |pref_registry| keeps the list of registered prefs and their default values.
@@ -74,7 +71,6 @@ std::unique_ptr<sync_preferences::PrefServiceSyncable> CreateProfilePrefs(
     mojo::PendingRemote<prefs::mojom::TrackedPreferenceValidationDelegate>
         validation_delegate,
     policy::PolicyService* policy_service,
-    scoped_refptr<PrefStore> extension_prefs,
     scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry,
     policy::BrowserPolicyConnector* connector,
     bool async,

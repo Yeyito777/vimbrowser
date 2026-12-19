@@ -87,7 +87,6 @@
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_url_request.h"
 #include "third_party/blink/public/web/web_autofill_client.h"
-#include "third_party/blink/public/web/web_content_capture_client.h"
 #include "third_party/blink/public/web/web_frame.h"
 #include "third_party/blink/public/web/web_link_preview_triggerer.h"
 #include "third_party/blink/public/web/web_local_frame_client.h"
@@ -96,7 +95,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_local_compile_hints_producer.h"
 #include "third_party/blink/renderer/bindings/core/v8/window_proxy_manager.h"
 #include "third_party/blink/renderer/core/clipboard/system_clipboard.h"
-#include "third_party/blink/renderer/core/content_capture/content_capture_manager.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/core_probe_sink.h"
@@ -167,7 +165,6 @@
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/web_frame_widget_impl.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
-#include "third_party/blink/renderer/core/frame/window_controls_overlay_changed_delegate.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/fullscreen/scoped_allow_fullscreen.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
@@ -205,7 +202,6 @@
 #include "third_party/blink/renderer/core/page/focus_controller.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/page_animator.h"
-#include "third_party/blink/renderer/core/page/plugin_data.h"
 #include "third_party/blink/renderer/core/page/plugin_script_forbidden_scope.h"
 #include "third_party/blink/renderer/core/page/pointer_lock_controller.h"
 #include "third_party/blink/renderer/core/page/scrolling/scrolling_coordinator.h"
@@ -543,7 +539,6 @@ void LocalFrame::Trace(Visitor* visitor) const {
   visitor->Trace(selection_);
   visitor->Trace(event_handler_);
   visitor->Trace(console_);
-  visitor->Trace(content_capture_manager_);
   visitor->Trace(system_clipboard_);
   visitor->Trace(virtual_keyboard_overlay_changed_observers_);
   visitor->Trace(widget_creation_observers_);
@@ -560,7 +555,6 @@ void LocalFrame::Trace(Visitor* visitor) const {
   visitor->Trace(v8_local_compile_hints_producer_);
   visitor->Trace(browser_interface_broker_proxy_);
   visitor->Trace(frame_visibility_observers_);
-  visitor->Trace(window_controls_overlay_changed_delegate_);
   Frame::Trace(visitor);
   Supplementable<LocalFrame>::Trace(visitor);
 }
@@ -820,11 +814,6 @@ bool LocalFrame::DetachImpl(FrameDetachType type) {
     probe_sink_->RemoveInspectorTraceEvents(inspector_trace_events_);
   inspector_task_runner_->Dispose();
 
-  if (content_capture_manager_) {
-    content_capture_manager_->Shutdown();
-    content_capture_manager_ = nullptr;
-  }
-
   if (text_fragment_handler_)
     text_fragment_handler_->DidDetachDocumentOrFrame();
 
@@ -1008,21 +997,6 @@ void LocalFrame::DidAttachDocument() {
   notified_color_scheme_ = false;
   notified_initial_network_almost_idle_ = false;
   notified_initial_network_idle_ = false;
-
-  // For PWAs with display_override "window-controls-overlay", titlebar area
-  // rect bounds sent from the browser need to persist on navigation to keep the
-  // UI consistent. The titlebar area rect values are set in |LocalFrame| before
-  // the new document is attached. The css environment variables are needed to
-  // be set for the new document.
-  if (is_window_controls_overlay_visible_) {
-    DocumentStyleEnvironmentVariables& vars =
-        GetDocument()->GetStyleEngine().EnsureEnvironmentVariables();
-    DCHECK(!vars.ResolveVariable(
-        StyleEnvironmentVariables::GetVariableName(
-            UADefinedVariable::kTitlebarAreaX, document->GetExecutionContext()),
-        {}, false /* record_metrics */));
-    SetTitlebarAreaDocumentStyleEnvironmentVariables();
-  }
 }
 
 void LocalFrame::OnFirstPaint(bool text_painted, bool image_painted) {
@@ -1750,7 +1724,6 @@ void LocalFrame::SetZoomFactors(float layout_zoom_factor,
   }
 
   if (layout_zoom_changed) {
-    MaybeUpdateWindowControlsOverlayWithNewZoomLevel();
     document->LayoutViewportWasResized();
     document->MediaQueryAffectingValueChanged(MediaValueChange::kOther);
   }
@@ -2338,29 +2311,6 @@ void LocalFrame::MaybeStartOutermostMainFrameNavigation(
       .MaybeStartOutermostMainFrameNavigation(urls);
 }
 
-ContentCaptureManager* LocalFrame::GetOrResetContentCaptureManager() {
-  DCHECK(Client());
-  if (!IsLocalRoot())
-    return nullptr;
-
-  // WebContentCaptureClient is set on each navigation and it could become null
-  // because the url is in disallowed list, so ContentCaptureManager
-  // is created or released as needed to save the resources.
-  // It is a little bit odd that ContentCaptureManager is created or released on
-  // demand, and that this is something that could be improved with an explicit
-  // signal for creating / destroying content capture managers.
-  if (Client()->GetWebContentCaptureClient()) {
-    if (!content_capture_manager_) {
-      content_capture_manager_ =
-          MakeGarbageCollected<ContentCaptureManager>(*this);
-    }
-  } else if (content_capture_manager_) {
-    content_capture_manager_->Shutdown();
-    content_capture_manager_ = nullptr;
-  }
-  return content_capture_manager_.Get();
-}
-
 BrowserInterfaceBrokerProxy& LocalFrame::GetBrowserInterfaceBroker() {
   if (!browser_interface_broker_proxy_.is_bound()) {
     // This branch is taken in unit tests.
@@ -2403,12 +2353,6 @@ WebAutofillClient* LocalFrame::GetAutofillClient() {
     return nullptr;
   }
   return web_frame->AutofillClient();
-}
-
-PluginData* LocalFrame::GetPluginData() const {
-  if (!Loader().AllowPlugins())
-    return nullptr;
-  return GetPage()->GetPluginData();
 }
 
 void LocalFrame::SetAdTrackerForTesting(AdTracker* ad_tracker) {
@@ -2489,10 +2433,6 @@ void LocalFrame::WasHidden() {
     return;
   hidden_ = true;
 
-  if (auto* content_capture_manager = GetOrResetContentCaptureManager()) {
-    content_capture_manager->OnFrameWasHidden();
-  }
-
   // An iframe may get a "was hidden" notification before it has been attached
   // to the frame tree; in that case, skip further processing.
   if (!Owner() || IsProvisional())
@@ -2530,10 +2470,6 @@ void LocalFrame::WasShown() {
   hidden_ = false;
   if (LocalFrameView* frame_view = View())
     frame_view->ScheduleAnimation();
-
-  if (auto* content_capture_manager = GetOrResetContentCaptureManager()) {
-    content_capture_manager->OnFrameWasShown();
-  }
 }
 
 bool LocalFrame::ClipsContent() const {
@@ -3500,60 +3436,6 @@ uint32_t LocalFrame::GetCharacterIndexAtPoint(const gfx::Point& point) {
 }
 #endif
 
-void LocalFrame::UpdateWindowControlsOverlay(
-    const gfx::Rect& bounding_rect_in_dips) {
-  // The rect passed to us from content is in DIP screen space, relative to the
-  // main frame, and needs to move to CSS space. This doesn't take the page's
-  // zoom factor into account so we must scale by the inverse of the page zoom
-  // in order to get correct CSS space coordinates. Note that when
-  // use-zoom-for-dsf is enabled, WindowToViewportScalar will be the true device
-  // scale factor, and LayoutZoomFactor will be the combination of the device
-  // scale factor and the zoom percent of the page. It is preferable to compute
-  // a rect that is slightly larger than one that would render smaller than the
-  // window control overlay.
-  LocalFrame& local_frame_root = LocalFrameRoot();
-  const float window_to_viewport_factor =
-      GetPage()->GetChromeClient().WindowToViewportScalar(&local_frame_root,
-                                                          1.0f);
-  const float zoom_factor = local_frame_root.LayoutZoomFactor();
-  const float scale_factor = zoom_factor / window_to_viewport_factor;
-  gfx::Rect window_controls_overlay_rect =
-      gfx::ScaleToEnclosingRect(bounding_rect_in_dips, 1.0f / scale_factor);
-
-  bool fire_event =
-      (window_controls_overlay_rect != window_controls_overlay_rect_);
-  is_window_controls_overlay_visible_ = !window_controls_overlay_rect.IsEmpty();
-  window_controls_overlay_rect_ = window_controls_overlay_rect;
-  window_controls_overlay_rect_in_dips_ = bounding_rect_in_dips;
-
-  DocumentStyleEnvironmentVariables& vars =
-      GetDocument()->GetStyleEngine().EnsureEnvironmentVariables();
-
-  if (is_window_controls_overlay_visible_) {
-    SetTitlebarAreaDocumentStyleEnvironmentVariables();
-  } else {
-    const UADefinedVariable vars_to_remove[] = {
-        UADefinedVariable::kTitlebarAreaX,
-        UADefinedVariable::kTitlebarAreaY,
-        UADefinedVariable::kTitlebarAreaWidth,
-        UADefinedVariable::kTitlebarAreaHeight,
-    };
-    for (auto var_to_remove : vars_to_remove) {
-      vars.RemoveVariable(var_to_remove);
-    }
-  }
-
-  if (fire_event && window_controls_overlay_changed_delegate_) {
-    window_controls_overlay_changed_delegate_->WindowControlsOverlayChanged(
-        window_controls_overlay_rect_);
-  }
-}
-
-void LocalFrame::RegisterWindowControlsOverlayChangedDelegate(
-    WindowControlsOverlayChangedDelegate* delegate) {
-  window_controls_overlay_changed_delegate_ = delegate;
-}
-
 HitTestResult LocalFrame::HitTestResultForVisualViewportPos(
     const gfx::Point& pos_in_viewport) {
   gfx::Point root_frame_point(
@@ -4034,34 +3916,6 @@ LocalFrame::GetBlobUrlStorePendingRemote() {
   GetBrowserInterfaceBroker().GetInterface(
       pending_remote.InitWithNewPipeAndPassReceiver());
   return pending_remote;
-}
-
-void LocalFrame::SetTitlebarAreaDocumentStyleEnvironmentVariables() const {
-  DCHECK(is_window_controls_overlay_visible_);
-  DocumentStyleEnvironmentVariables& vars =
-      GetDocument()->GetStyleEngine().EnsureEnvironmentVariables();
-  vars.SetVariable(
-      UADefinedVariable::kTitlebarAreaX,
-      StyleEnvironmentVariables::FormatPx(window_controls_overlay_rect_.x()));
-  vars.SetVariable(
-      UADefinedVariable::kTitlebarAreaY,
-      StyleEnvironmentVariables::FormatPx(window_controls_overlay_rect_.y()));
-  vars.SetVariable(UADefinedVariable::kTitlebarAreaWidth,
-                   StyleEnvironmentVariables::FormatPx(
-                       window_controls_overlay_rect_.width()));
-  vars.SetVariable(UADefinedVariable::kTitlebarAreaHeight,
-                   StyleEnvironmentVariables::FormatPx(
-                       window_controls_overlay_rect_.height()));
-}
-
-void LocalFrame::MaybeUpdateWindowControlsOverlayWithNewZoomLevel() {
-  // |window_controls_overlay_rect_| is only set for local root.
-  if (!is_window_controls_overlay_visible_ || !IsLocalRoot())
-    return;
-
-  DCHECK(!window_controls_overlay_rect_in_dips_.IsEmpty());
-
-  UpdateWindowControlsOverlay(window_controls_overlay_rect_in_dips_);
 }
 
 void LocalFrame::SetNotRestoredReasons(

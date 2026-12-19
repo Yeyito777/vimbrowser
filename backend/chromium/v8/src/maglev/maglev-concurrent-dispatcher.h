@@ -11,11 +11,12 @@
 
 #include "src/codegen/compiler.h"  // For OptimizedCompilationJob.
 #include "src/maglev/maglev-pipeline-statistics.h"
-#include "src/utils/locked-queue.h"
 
 namespace v8 {
 namespace internal {
 
+template <class Job>
+class CompilationQueue;
 class Isolate;
 
 namespace maglev {
@@ -56,6 +57,9 @@ class MaglevCompilationJob final : public OptimizedCompilationJob {
   BailoutReason bailout_reason_ = BailoutReason::kNoReason;
 
  private:
+  friend class v8::internal::CompilationQueue<MaglevCompilationJob>;
+  std::unique_ptr<MaglevCompilationJob> next_in_queue_;
+
   explicit MaglevCompilationJob(Isolate* isolate,
                                 std::unique_ptr<MaglevCompilationInfo>&& info);
   void BeginPhaseKind(const char* name);
@@ -76,10 +80,7 @@ class MaglevCompilationJob final : public OptimizedCompilationJob {
 // Keep this as minimal as possible.
 class V8_EXPORT_PRIVATE MaglevConcurrentDispatcher final {
   class JobTask;
-
-  // TODO(jgruber): There's no reason to use locking queues here, we only use
-  // them for simplicity - consider replacing with lock-free data structures.
-  using QueueT = LockedQueue<std::unique_ptr<MaglevCompilationJob>>;
+  struct Queues;
 
  public:
   explicit MaglevConcurrentDispatcher(Isolate* isolate);
@@ -95,14 +96,14 @@ class V8_EXPORT_PRIVATE MaglevConcurrentDispatcher final {
 
   void Flush(BlockingBehavior blocking_behavior);
 
-  bool is_enabled() const { return static_cast<bool>(job_handle_); }
+  bool is_enabled() const { return enabled_; }
 
  private:
+  void NotifyWork();
   Isolate* const isolate_;
+  bool enabled_;
+  std::unique_ptr<Queues> queues_;
   std::unique_ptr<JobHandle> job_handle_;
-  QueueT incoming_queue_;
-  QueueT outgoing_queue_;
-  QueueT destruction_queue_;
 };
 
 }  // namespace maglev

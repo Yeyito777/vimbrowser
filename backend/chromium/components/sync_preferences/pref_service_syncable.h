@@ -73,13 +73,9 @@ class PrefServiceSyncable : public PrefService,
 
   ~PrefServiceSyncable() override;
 
-  // Creates an incognito copy of the pref service that shares most pref stores
-  // but uses a fresh non-persistent overlay for the user pref store and an
-  // individual extension pref store (to cache the effective extension prefs for
-  // incognito windows). |persistent_pref_names| is a list of preference names
-  // whose changes will be persisted by the returned incognito pref service.
+  // Incognito windows have an overlay for user preferences. Only changes to
+  // entries listed in |persistent_pref_names| are written to the parent.
   std::unique_ptr<PrefServiceSyncable> CreateIncognitoPrefService(
-      scoped_refptr<PrefStore> incognito_extension_pref_store,
       const std::vector<const char*>& persistent_pref_names);
 
   // Returns true if preferences state has synchronized with the remote

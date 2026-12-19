@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=dcfa543ac3a5e159b33b564c06f000c649a08ed3$
+// $hash=f28a88507cc880445e5db606ecc42f4445f09123$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/cpptoc/request_context_cpptoc.h"
@@ -21,9 +20,9 @@
 #include "libcef_dll/ctocpp/resource_request_handler_ctocpp.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefRequestContextHandler_0_CToCpp::OnRequestContextInitialized(CefRefPtr<CefRequestContext> request_context) {
+NO_SANITIZE("cfi-icall") void CefRequestContextHandlerCToCpp::OnRequestContextInitialized(CefRefPtr<CefRequestContext> request_context) {
   auto* _struct = GetStruct();
   if (!_struct->on_request_context_initialized) {
     return;
@@ -42,7 +41,7 @@ NO_SANITIZE("cfi-icall") void CefRequestContextHandler_0_CToCpp::OnRequestContex
       CefRequestContextCppToC_Wrap(request_context));
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceRequestHandler> CefRequestContextHandler_0_CToCpp::GetResourceRequestHandler(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool is_navigation, bool is_download, const CefString& request_initiator, bool& disable_default_handling) {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceRequestHandler> CefRequestContextHandlerCToCpp::GetResourceRequestHandler(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool is_navigation, bool is_download, const CefString& request_initiator, bool& disable_default_handling) {
   auto* _struct = GetStruct();
   if (!_struct->get_resource_request_handler) {
     return nullptr;
@@ -77,22 +76,20 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceRequestHandler> CefRequestContextH
   return CefResourceRequestHandlerCToCpp_Wrap(_retval);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefRequestContextHandler_0_CToCpp::CefRequestContextHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefRequestContextHandlerCToCpp::CefRequestContextHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefRequestContextHandler_0_CToCpp::~CefRequestContextHandler_0_CToCpp() {
+CefRequestContextHandlerCToCpp::~CefRequestContextHandlerCToCpp() {
 }
 
-template<> cef_request_context_handler_0_t* CefCToCppRefCounted<CefRequestContextHandler_0_CToCpp, CefRequestContextHandler, cef_request_context_handler_0_t>::UnwrapDerived(CefWrapperType type, CefRequestContextHandler* c) {
+template<> cef_request_context_handler_t* CefCToCppRefCounted<CefRequestContextHandlerCToCpp, CefRequestContextHandler, cef_request_context_handler_t>::UnwrapDerived(CefWrapperType type, CefRequestContextHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefRequestContextHandler_0_CToCpp, CefRequestContextHandler, cef_request_context_handler_0_t>::kWrapperType = WT_REQUEST_CONTEXT_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefRequestContextHandlerCToCpp, CefRequestContextHandler, cef_request_context_handler_t>::kWrapperType = WT_REQUEST_CONTEXT_HANDLER;
 
 

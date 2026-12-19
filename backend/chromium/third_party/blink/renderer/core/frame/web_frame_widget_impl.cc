@@ -71,7 +71,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_focus_options.h"
 #include "third_party/blink/renderer/core/accessibility/histogram_macros.h"
 #include "third_party/blink/renderer/core/clipboard/data_transfer_access_policy.h"
-#include "third_party/blink/renderer/core/content_capture/content_capture_manager.h"
 #include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/css/media_value_change.h"
 #include "third_party/blink/renderer/core/css/properties/longhands.h"
@@ -107,7 +106,6 @@
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
-#include "third_party/blink/renderer/core/html/anchor_element_viewport_position_tracker.h"
 #include "third_party/blink/renderer/core/html/fenced_frame/document_fenced_frames.h"
 #include "third_party/blink/renderer/core/html/fenced_frame/html_fenced_frame_element.h"
 #include "third_party/blink/renderer/core/html/forms/text_control_element.h"
@@ -1310,20 +1308,10 @@ void WebFrameWidgetImpl::DragTargetDragEnterOrOver(
 
 void WebFrameWidgetImpl::SendEndOfScrollEvents(
     const cc::CompositorCommitData& commit_data) {
-  HeapHashSet<Member<AnchorElementViewportPositionTracker>> handled_trackers;
   for (const cc::ElementId& id : commit_data.scroll_end_data.done_containers) {
     Node* target_node = View()->FindNodeFromScrollableCompositorElementId(id);
     if (!target_node) {
       continue;
-    }
-
-    if (auto* viewport_position_tracker =
-            AnchorElementViewportPositionTracker::MaybeGetOrCreateFor(
-                target_node->GetDocument())) {
-      if (!handled_trackers.Contains(viewport_position_tracker)) {
-        viewport_position_tracker->OnScrollEnd();
-        handled_trackers.insert(viewport_position_tracker);
-      }
     }
 
     if (ScrollableArea* scrollable_area =
@@ -1685,15 +1673,6 @@ void WebFrameWidgetImpl::FocusChanged(mojom::blink::FocusState focus_state) {
   View()->SetPageFocus(focus_state == mojom::blink::FocusState::kFocused);
 }
 
-bool WebFrameWidgetImpl::ShouldAckSyntheticInputImmediately() {
-  // TODO(bokan): The RequestPresentation API appears not to function in VR. As
-  // a short term workaround for https://crbug.com/940063, ACK input
-  // immediately rather than using RequestPresentation.
-  if (GetPage()->GetSettings().GetImmersiveModeEnabled())
-    return true;
-  return false;
-}
-
 void WebFrameWidgetImpl::UpdateVisualProperties(
     const VisualProperties& properties) {
   VisualProperties visual_properties(properties);
@@ -1890,10 +1869,6 @@ void WebFrameWidgetImpl::ApplyVisualPropertiesSizing(
           size_.value(), widget_base_->VisibleViewportSize(),
           visual_properties.browser_controls_params);
     }
-
-    LocalRootImpl()->GetFrame()->UpdateWindowControlsOverlay(
-        visual_properties.window_controls_overlay_rect);
-
   } else {
     // Widgets in a WebView's frame tree without a local main frame
     // set the size of the WebView to be the |visible_viewport_size_device_px|,
@@ -2963,12 +2938,6 @@ WebInputEventResult WebFrameWidgetImpl::HandleInputEvent(
   // notified as input is only handled by the focused frame.
   Frame* frame = FocusedCoreFrame();
   if (auto* local_frame = DynamicTo<LocalFrame>(frame)) {
-    if (auto* content_capture_manager =
-            local_frame->LocalFrameRoot().GetOrResetContentCaptureManager()) {
-      content_capture_manager->NotifyInputEvent(input_event.GetType(),
-                                                *local_frame);
-    }
-
     if (animation_frame_timing_monitor_) {
       animation_frame_timing_monitor_->WillHandleInput(local_frame);
     }

@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=842ef67bbd954a2815f332e4e3cac70c7ad7cd1c$
+// $hash=e90e2971e66b8bd6d09f6504e57f44232fed2288$
 //
 
 #include <algorithm>
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/views/display_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_display_0_t* cef_display_get_primary() {
+CEF_EXPORT cef_display_t* cef_display_get_primary() {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -32,7 +31,7 @@ CEF_EXPORT cef_display_0_t* cef_display_get_primary() {
   return CefDisplayCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_display_0_t* cef_display_get_nearest_point(const cef_point_t* point, int input_pixel_coords) {
+CEF_EXPORT cef_display_t* cef_display_get_nearest_point(const cef_point_t* point, int input_pixel_coords) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -55,7 +54,7 @@ CEF_EXPORT cef_display_0_t* cef_display_get_nearest_point(const cef_point_t* poi
   return CefDisplayCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_display_0_t* cef_display_get_matching_bounds(const cef_rect_t* bounds, int input_pixel_coords) {
+CEF_EXPORT cef_display_t* cef_display_get_matching_bounds(const cef_rect_t* bounds, int input_pixel_coords) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -90,7 +89,7 @@ CEF_EXPORT size_t cef_display_get_count() {
   return _retval;
 }
 
-CEF_EXPORT void cef_display_get_alls(size_t* displaysCount, cef_display_0_t** displays) {
+CEF_EXPORT void cef_display_get_alls(size_t* displaysCount, cef_display_t** displays) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -214,9 +213,9 @@ CEF_EXPORT cef_rect_t cef_display_convert_screen_rect_from_pixels(const cef_rect
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int64_t CEF_CALLBACK display_get_id(struct _cef_display_0_t* self) {
+int64_t CEF_CALLBACK display_get_id(struct _cef_display_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -227,13 +226,13 @@ int64_t CEF_CALLBACK display_get_id(struct _cef_display_0_t* self) {
   }
 
   // Execute
-  int64_t _retval = CefDisplay_0_CppToC::Get(self)->GetID();
+  int64_t _retval = CefDisplayCppToC::Get(self)->GetID();
 
   // Return type: simple
   return _retval;
 }
 
-float CEF_CALLBACK display_get_device_scale_factor(struct _cef_display_0_t* self) {
+float CEF_CALLBACK display_get_device_scale_factor(struct _cef_display_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -244,13 +243,13 @@ float CEF_CALLBACK display_get_device_scale_factor(struct _cef_display_0_t* self
   }
 
   // Execute
-  float _retval = CefDisplay_0_CppToC::Get(self)->GetDeviceScaleFactor();
+  float _retval = CefDisplayCppToC::Get(self)->GetDeviceScaleFactor();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK display_convert_point_to_pixels(struct _cef_display_0_t* self, cef_point_t* point) {
+void CEF_CALLBACK display_convert_point_to_pixels(struct _cef_display_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -269,7 +268,7 @@ void CEF_CALLBACK display_convert_point_to_pixels(struct _cef_display_0_t* self,
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  CefDisplay_0_CppToC::Get(self)->ConvertPointToPixels(
+  CefDisplayCppToC::Get(self)->ConvertPointToPixels(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -278,7 +277,7 @@ void CEF_CALLBACK display_convert_point_to_pixels(struct _cef_display_0_t* self,
   }
 }
 
-void CEF_CALLBACK display_convert_point_from_pixels(struct _cef_display_0_t* self, cef_point_t* point) {
+void CEF_CALLBACK display_convert_point_from_pixels(struct _cef_display_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -297,7 +296,7 @@ void CEF_CALLBACK display_convert_point_from_pixels(struct _cef_display_0_t* sel
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  CefDisplay_0_CppToC::Get(self)->ConvertPointFromPixels(
+  CefDisplayCppToC::Get(self)->ConvertPointFromPixels(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -306,7 +305,7 @@ void CEF_CALLBACK display_convert_point_from_pixels(struct _cef_display_0_t* sel
   }
 }
 
-cef_rect_t CEF_CALLBACK display_get_bounds(struct _cef_display_0_t* self) {
+cef_rect_t CEF_CALLBACK display_get_bounds(struct _cef_display_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -317,13 +316,13 @@ cef_rect_t CEF_CALLBACK display_get_bounds(struct _cef_display_0_t* self) {
   }
 
   // Execute
-  cef_rect_t _retval = CefDisplay_0_CppToC::Get(self)->GetBounds();
+  cef_rect_t _retval = CefDisplayCppToC::Get(self)->GetBounds();
 
   // Return type: simple
   return _retval;
 }
 
-cef_rect_t CEF_CALLBACK display_get_work_area(struct _cef_display_0_t* self) {
+cef_rect_t CEF_CALLBACK display_get_work_area(struct _cef_display_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -334,13 +333,13 @@ cef_rect_t CEF_CALLBACK display_get_work_area(struct _cef_display_0_t* self) {
   }
 
   // Execute
-  cef_rect_t _retval = CefDisplay_0_CppToC::Get(self)->GetWorkArea();
+  cef_rect_t _retval = CefDisplayCppToC::Get(self)->GetWorkArea();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK display_get_rotation(struct _cef_display_0_t* self) {
+int CEF_CALLBACK display_get_rotation(struct _cef_display_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -351,7 +350,7 @@ int CEF_CALLBACK display_get_rotation(struct _cef_display_0_t* self) {
   }
 
   // Execute
-  int _retval = CefDisplay_0_CppToC::Get(self)->GetRotation();
+  int _retval = CefDisplayCppToC::Get(self)->GetRotation();
 
   // Return type: simple
   return _retval;
@@ -359,12 +358,9 @@ int CEF_CALLBACK display_get_rotation(struct _cef_display_0_t* self) {
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDisplay_0_CppToC::CefDisplay_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefDisplayCppToC::CefDisplayCppToC() {
   GetStruct()->get_id = display_get_id;
   GetStruct()->get_device_scale_factor = display_get_device_scale_factor;
   GetStruct()->convert_point_to_pixels = display_convert_point_to_pixels;
@@ -374,16 +370,16 @@ CefDisplay_0_CppToC::CefDisplay_0_CppToC() {
   GetStruct()->get_rotation = display_get_rotation;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDisplay_0_CppToC::~CefDisplay_0_CppToC() {
+CefDisplayCppToC::~CefDisplayCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefDisplay> CefCppToCRefCounted<CefDisplay_0_CppToC, CefDisplay, cef_display_0_t>::UnwrapDerived(CefWrapperType type, cef_display_0_t* s) {
+template<> CefRefPtr<CefDisplay> CefCppToCRefCounted<CefDisplayCppToC, CefDisplay, cef_display_t>::UnwrapDerived(CefWrapperType type, cef_display_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefDisplay_0_CppToC, CefDisplay, cef_display_0_t>::kWrapperType = WT_DISPLAY;
+template<> CefWrapperType CefCppToCRefCounted<CefDisplayCppToC, CefDisplay, cef_display_t>::kWrapperType = WT_DISPLAY;
 
 

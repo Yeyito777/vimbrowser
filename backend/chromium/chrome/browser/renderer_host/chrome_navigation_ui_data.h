@@ -5,6 +5,8 @@
 #ifndef CHROME_BROWSER_RENDERER_HOST_CHROME_NAVIGATION_UI_DATA_H_
 #define CHROME_BROWSER_RENDERER_HOST_CHROME_NAVIGATION_UI_DATA_H_
 
+#include <stdint.h>
+
 #include <memory>
 #include <optional>
 #include <string>
@@ -13,11 +15,6 @@
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/offline_pages/core/request_header/offline_page_navigation_ui_data.h"
 #include "content/public/browser/navigation_ui_data.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/extension_navigation_ui_data.h"
-#endif
 
 namespace content {
 class NavigationHandle;
@@ -54,15 +51,6 @@ class ChromeNavigationUIData : public content::NavigationUIData {
   // reflected in the clone.  All owned data members are deep copied.
   std::unique_ptr<content::NavigationUIData> Clone() override;
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  void SetExtensionNavigationUIData(
-      std::unique_ptr<extensions::ExtensionNavigationUIData> extension_data);
-
-  extensions::ExtensionNavigationUIData* GetExtensionNavigationUIData() const {
-    return extension_data_.get();
-  }
-#endif
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   void SetOfflinePageNavigationUIData(
       std::unique_ptr<offline_pages::OfflinePageNavigationUIData>
@@ -91,10 +79,6 @@ class ChromeNavigationUIData : public content::NavigationUIData {
   }
 
  private:
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Manages the lifetime of optional ExtensionNavigationUIData information.
-  std::unique_ptr<extensions::ExtensionNavigationUIData> extension_data_;
-#endif
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   // Manages the lifetime of optional OfflinePageNavigationUIData information.

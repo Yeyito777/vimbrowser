@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=36a1c91d7d5a98f825e3995f746b7e95aa25331e$
+// $hash=4c75c2a4d1cf34a3630e0cd59d18008c04f66f8b$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_X509_CERTIFICATE_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_x509_certificate.h"
-#include "include/capi/cef_x509_certificate_capi_versions.h"
+#include "include/capi/cef_x509_certificate_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefX509Certificate_0_CppToC
-    : public CefCppToCRefCounted<CefX509Certificate_0_CppToC, CefX509Certificate, cef_x509_certificate_0_t> {
+class CefX509CertificateCppToC
+    : public CefCppToCRefCounted<CefX509CertificateCppToC, CefX509Certificate, cef_x509_certificate_t> {
  public:
-  CefX509Certificate_0_CppToC();
-  virtual ~CefX509Certificate_0_CppToC();
+  CefX509CertificateCppToC();
+  virtual ~CefX509CertificateCppToC();
 };
 
-constexpr auto CefX509CertificateCppToC_Wrap = CefX509Certificate_0_CppToC::Wrap;
-constexpr auto CefX509CertificateCppToC_Unwrap = CefX509Certificate_0_CppToC::Unwrap;
+constexpr auto CefX509CertificateCppToC_Wrap = CefX509CertificateCppToC::Wrap;
+constexpr auto CefX509CertificateCppToC_Unwrap = CefX509CertificateCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_X509_CERTIFICATE_CPPTOC_H_

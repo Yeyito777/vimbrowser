@@ -198,11 +198,6 @@ WebLocalFrameImpl* LocalFrameClientImpl::GetWebFrame() const {
   return web_frame_.Get();
 }
 
-WebContentCaptureClient* LocalFrameClientImpl::GetWebContentCaptureClient()
-    const {
-  return web_frame_->ContentCaptureClient();
-}
-
 void LocalFrameClientImpl::DidCommitDocumentReplacementNavigation(
     DocumentLoader* loader) {
   if (web_frame_->Client()) {
@@ -220,9 +215,7 @@ void LocalFrameClientImpl::DispatchDidClearWindowObjectInMainWorld(
     }
     Document* document = web_frame_->GetFrame()->GetDocument();
     if (document) {
-      const Settings* const settings = web_frame_->GetFrame()->GetSettings();
-      CoreInitializer::GetInstance().OnClearWindowObjectInMainWorld(*document,
-                                                                    *settings);
+      CoreInitializer::GetInstance().OnClearWindowObjectInMainWorld(*document);
     }
   }
 }
@@ -964,12 +957,6 @@ std::unique_ptr<WebMediaPlayer> LocalFrameClientImpl::CreateWebMediaPlayer(
 
   return CoreInitializer::GetInstance().CreateWebMediaPlayer(
       web_frame->Client(), html_media_element, source, client);
-}
-
-RemotePlaybackClient* LocalFrameClientImpl::CreateRemotePlaybackClient(
-    HTMLMediaElement& html_media_element) {
-  return CoreInitializer::GetInstance().CreateRemotePlaybackClient(
-      html_media_element);
 }
 
 void LocalFrameClientImpl::DidChangeName(const String& name) {

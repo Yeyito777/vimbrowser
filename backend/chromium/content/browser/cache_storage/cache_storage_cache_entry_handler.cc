@@ -10,7 +10,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/uuid.h"
 #include "components/services/storage/public/mojom/blob_storage_context.mojom.h"
-#include "content/browser/cache_storage/background_fetch_cache_entry_handler_impl.h"
 #include "content/browser/cache_storage/cache_storage.h"
 #include "content/browser/cache_storage/cache_storage_manager.h"
 #include "content/public/browser/browser_thread.h"
@@ -252,68 +251,48 @@ PutContext::PutContext(blink::mojom::FetchAPIRequestPtr request,
 
 PutContext::~PutContext() = default;
 
-// Default implementation of CacheStorageCacheEntryHandler.
-class CacheStorageCacheEntryHandlerImpl : public CacheStorageCacheEntryHandler {
- public:
-  CacheStorageCacheEntryHandlerImpl(
-      scoped_refptr<BlobStorageContextWrapper> blob_storage_context)
-      : CacheStorageCacheEntryHandler(std::move(blob_storage_context)) {}
-  ~CacheStorageCacheEntryHandlerImpl() override = default;
+std::unique_ptr<PutContext> CacheStorageCacheEntryHandler::CreatePutContext(
+    blink::mojom::FetchAPIRequestPtr request,
+    blink::mojom::FetchAPIResponsePtr response,
+    int64_t trace_id) {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+  mojo::PendingRemote<blink::mojom::Blob> blob;
+  uint64_t blob_size = blink::BlobUtils::kUnknownSize;
+  mojo::PendingRemote<blink::mojom::Blob> side_data_blob;
+  uint64_t side_data_blob_size = blink::BlobUtils::kUnknownSize;
 
-  std::unique_ptr<PutContext> CreatePutContext(
-      blink::mojom::FetchAPIRequestPtr request,
-      blink::mojom::FetchAPIResponsePtr response,
-      int64_t trace_id) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    mojo::PendingRemote<blink::mojom::Blob> blob;
-    uint64_t blob_size = blink::BlobUtils::kUnknownSize;
-    mojo::PendingRemote<blink::mojom::Blob> side_data_blob;
-    uint64_t side_data_blob_size = blink::BlobUtils::kUnknownSize;
-
-    if (response->blob) {
-      blob = std::move(response->blob->blob);
-      blob_size = response->blob->size;
-    }
-    if (response->side_data_blob_for_cache_put) {
-      side_data_blob = std::move(response->side_data_blob_for_cache_put->blob);
-      side_data_blob_size = response->side_data_blob_for_cache_put->size;
-    }
-
-    return std::make_unique<PutContext>(
-        std::move(request), std::move(response), std::move(blob), blob_size,
-        std::move(side_data_blob), side_data_blob_size, trace_id);
+  if (response->blob) {
+    blob = std::move(response->blob->blob);
+    blob_size = response->blob->size;
+  }
+  if (response->side_data_blob_for_cache_put) {
+    side_data_blob = std::move(response->side_data_blob_for_cache_put->blob);
+    side_data_blob_size = response->side_data_blob_for_cache_put->size;
   }
 
-  void PopulateResponseBody(scoped_refptr<DiskCacheBlobEntry> blob_entry,
-                            blink::mojom::FetchAPIResponse* response) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+  return std::make_unique<PutContext>(
+      std::move(request), std::move(response), std::move(blob), blob_size,
+      std::move(side_data_blob), side_data_blob_size, trace_id);
+}
 
-    // First create the blob and store it in the field for the main body
-    // loading.
-    response->blob = CreateBlobWithSideData(
-        std::move(blob_entry), CacheStorageCache::INDEX_RESPONSE_BODY,
-        CacheStorageCache::INDEX_SIDE_DATA);
+void CacheStorageCacheEntryHandler::PopulateResponseBody(
+    scoped_refptr<DiskCacheBlobEntry> blob_entry,
+    blink::mojom::FetchAPIResponse* response) {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-    // Then clone the blob to the |side_data_blob| field for loading code_cache.
-    mojo::Remote<blink::mojom::Blob> blob_remote(
-        std::move(response->blob->blob));
-    blob_remote->Clone(response->blob->blob.InitWithNewPipeAndPassReceiver());
-    response->side_data_blob = blink::mojom::SerializedBlob::New(
-        response->blob->uuid, response->blob->content_type,
-        response->blob->size, blob_remote.Unbind());
-  }
+  // First create the blob and store it in the field for the main body
+  // loading.
+  response->blob = CreateBlobWithSideData(
+      std::move(blob_entry), CacheStorageCache::INDEX_RESPONSE_BODY,
+      CacheStorageCache::INDEX_SIDE_DATA);
 
-  void PopulateRequestBody(scoped_refptr<DiskCacheBlobEntry> blob_entry,
-                           blink::mojom::FetchAPIRequest* request) override {}
-
- private:
-  base::WeakPtr<CacheStorageCacheEntryHandler> GetWeakPtr() override {
-    return weak_ptr_factory_.GetWeakPtr();
-  }
-
-  base::WeakPtrFactory<CacheStorageCacheEntryHandlerImpl> weak_ptr_factory_{
-      this};
-};
+  // Then clone the blob to the |side_data_blob| field for loading code_cache.
+  mojo::Remote<blink::mojom::Blob> blob_remote(std::move(response->blob->blob));
+  blob_remote->Clone(response->blob->blob.InitWithNewPipeAndPassReceiver());
+  response->side_data_blob = blink::mojom::SerializedBlob::New(
+      response->blob->uuid, response->blob->content_type, response->blob->size,
+      blob_remote.Unbind());
+}
 
 CacheStorageCacheEntryHandler::CacheStorageCacheEntryHandler(
     scoped_refptr<BlobStorageContextWrapper> blob_storage_context)
@@ -326,8 +305,9 @@ CacheStorageCacheEntryHandler::CreateDiskCacheBlobEntry(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   auto blob_entry =
       base::MakeRefCounted<CacheStorageCacheEntryHandler::DiskCacheBlobEntry>(
-          base::PassKey<CacheStorageCacheEntryHandler>(), GetWeakPtr(),
-          std::move(cache_handle), std::move(disk_cache_entry));
+          base::PassKey<CacheStorageCacheEntryHandler>(),
+          weak_factory_.GetWeakPtr(), std::move(cache_handle),
+          std::move(disk_cache_entry));
   DCHECK_EQ(blob_entries_.count(blob_entry.get()), 0u);
   blob_entries_.insert(blob_entry.get());
   return blob_entry;
@@ -351,30 +331,6 @@ void CacheStorageCacheEntryHandler::EraseDiskCacheBlobEntry(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK_NE(blob_entries_.count(blob_entry), 0u);
   blob_entries_.erase(blob_entry);
-}
-
-// static
-std::unique_ptr<CacheStorageCacheEntryHandler>
-CacheStorageCacheEntryHandler::CreateCacheEntryHandler(
-    storage::mojom::CacheStorageOwner owner,
-    scoped_refptr<BlobStorageContextWrapper> blob_storage_context) {
-  switch (owner) {
-    case storage::mojom::CacheStorageOwner::kCacheAPI:
-      return std::make_unique<CacheStorageCacheEntryHandlerImpl>(
-          std::move(blob_storage_context));
-    case storage::mojom::CacheStorageOwner::kBackgroundFetch:
-      return std::make_unique<BackgroundFetchCacheEntryHandlerImpl>(
-          std::move(blob_storage_context));
-  }
-  NOTREACHED();
-}
-
-blink::mojom::SerializedBlobPtr CacheStorageCacheEntryHandler::CreateBlob(
-    scoped_refptr<DiskCacheBlobEntry> blob_entry,
-    CacheStorageCache::EntryIndex disk_cache_index) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return CreateBlobWithSideData(std::move(blob_entry), disk_cache_index,
-                                CacheStorageCache::INDEX_INVALID);
 }
 
 blink::mojom::SerializedBlobPtr

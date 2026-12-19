@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1473a194d5d7a65679ef232abcef4820a3f20ebb$
+// $hash=51e225a1b304e0d028d73d8ff716b3f57b66a30c$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/ctocpp/find_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefFindHandler_0_CToCpp::OnFindResult(CefRefPtr<CefBrowser> browser, int identifier, int count, const CefRect& selectionRect, int activeMatchOrdinal, bool finalUpdate) {
+NO_SANITIZE("cfi-icall") void CefFindHandlerCToCpp::OnFindResult(CefRefPtr<CefBrowser> browser, int identifier, int count, const CefRect& selectionRect, int activeMatchOrdinal, bool finalUpdate) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -46,23 +45,21 @@ NO_SANITIZE("cfi-icall") void CefFindHandler_0_CToCpp::OnFindResult(CefRefPtr<Ce
       finalUpdate);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefFindHandler_0_CToCpp::CefFindHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefFindHandlerCToCpp::CefFindHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefFindHandler_0_CToCpp::~CefFindHandler_0_CToCpp() {
+CefFindHandlerCToCpp::~CefFindHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_find_handler_0_t* CefCToCppRefCounted<CefFindHandler_0_CToCpp, CefFindHandler, cef_find_handler_0_t>::UnwrapDerived(CefWrapperType type, CefFindHandler* c) {
+template<> cef_find_handler_t* CefCToCppRefCounted<CefFindHandlerCToCpp, CefFindHandler, cef_find_handler_t>::UnwrapDerived(CefWrapperType type, CefFindHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefFindHandler_0_CToCpp, CefFindHandler, cef_find_handler_0_t>::kWrapperType = WT_FIND_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefFindHandlerCToCpp, CefFindHandler, cef_find_handler_t>::kWrapperType = WT_FIND_HANDLER;
 
 

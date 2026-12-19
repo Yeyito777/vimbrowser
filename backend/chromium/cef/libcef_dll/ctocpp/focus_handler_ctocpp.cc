@@ -9,18 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=07708a63bd9b3abaea5960a38a5b70c27e697487$
+// $hash=af8195bd3bf5cc72ac43e09d0bb6b96c12e65969$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
+#include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/ctocpp/focus_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefFocusHandler_0_CToCpp::OnTakeFocus(CefRefPtr<CefBrowser> browser, bool next) {
+NO_SANITIZE("cfi-icall") void CefFocusHandlerCToCpp::OnTakeFocus(CefRefPtr<CefBrowser> browser, bool next) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -42,7 +42,7 @@ NO_SANITIZE("cfi-icall") void CefFocusHandler_0_CToCpp::OnTakeFocus(CefRefPtr<Ce
       next);
 }
 
-NO_SANITIZE("cfi-icall") bool CefFocusHandler_0_CToCpp::OnSetFocus(CefRefPtr<CefBrowser> browser, FocusSource source) {
+NO_SANITIZE("cfi-icall") bool CefFocusHandlerCToCpp::OnSetFocus(CefRefPtr<CefBrowser> browser, FocusSource source) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -67,7 +67,7 @@ NO_SANITIZE("cfi-icall") bool CefFocusHandler_0_CToCpp::OnSetFocus(CefRefPtr<Cef
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefFocusHandler_0_CToCpp::OnGotFocus(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefFocusHandlerCToCpp::OnGotFocus(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -88,23 +88,50 @@ NO_SANITIZE("cfi-icall") void CefFocusHandler_0_CToCpp::OnGotFocus(CefRefPtr<Cef
       CefBrowserCppToC_Wrap(browser));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+NO_SANITIZE("cfi-icall") void CefFocusHandlerCToCpp::OnEditableFocusChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& purpose) {
+  shutdown_checker::AssertNotShutdown();
 
-CefFocusHandler_0_CToCpp::CefFocusHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+  auto* _struct = GetStruct();
+  if (!_struct->on_editable_focus_changed) {
+    return;
+  }
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  // Verify param: browser; type: refptr_diff
+  DCHECK(browser.get());
+  if (!browser.get()) {
+    return;
+  }
+  // Verify param: frame; type: refptr_diff
+  DCHECK(frame.get());
+  if (!frame.get()) {
+    return;
+  }
+  // Unverified params: purpose
+
+  // Execute
+  _struct->on_editable_focus_changed(_struct,
+      CefBrowserCppToC_Wrap(browser),
+      CefFrameCppToC_Wrap(frame),
+      purpose.GetStruct());
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefFocusHandler_0_CToCpp::~CefFocusHandler_0_CToCpp() {
+CefFocusHandlerCToCpp::CefFocusHandlerCToCpp() {
+}
+
+// DESTRUCTOR - Do not edit by hand.
+
+CefFocusHandlerCToCpp::~CefFocusHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_focus_handler_0_t* CefCToCppRefCounted<CefFocusHandler_0_CToCpp, CefFocusHandler, cef_focus_handler_0_t>::UnwrapDerived(CefWrapperType type, CefFocusHandler* c) {
+template<> cef_focus_handler_t* CefCToCppRefCounted<CefFocusHandlerCToCpp, CefFocusHandler, cef_focus_handler_t>::UnwrapDerived(CefWrapperType type, CefFocusHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefFocusHandler_0_CToCpp, CefFocusHandler, cef_focus_handler_0_t>::kWrapperType = WT_FOCUS_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefFocusHandlerCToCpp, CefFocusHandler, cef_focus_handler_t>::kWrapperType = WT_FOCUS_HANDLER;
 
 

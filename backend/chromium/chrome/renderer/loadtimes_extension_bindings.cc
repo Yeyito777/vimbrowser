@@ -5,7 +5,6 @@
 #include "chrome/renderer/loadtimes_extension_bindings.h"
 
 #include "base/time/time.h"
-#include "extensions/renderer/v8_helpers.h"
 #include "net/http/http_connection_info.h"
 #include "third_party/blink/public/platform/web_url_response.h"
 #include "third_party/blink/public/web/web_local_frame.h"

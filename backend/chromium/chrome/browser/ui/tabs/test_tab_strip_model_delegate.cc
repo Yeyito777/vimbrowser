@@ -6,7 +6,6 @@
 
 #include <vector>
 
-#include "chrome/browser/extensions/tab_helper.h"
 #include "chrome/browser/ui/tab_contents/core_tab_helper.h"
 #include "chrome/browser/ui/tabs/split_tab_metrics.h"
 #include "components/tab_groups/tab_group_id.h"
@@ -34,7 +33,6 @@ void TestTabStripModelDelegate::WillAddWebContents(
   // Required to determine reloadability of tabs.
   CoreTabHelper::CreateForWebContents(contents);
   // Required to determine if tabs are app tabs.
-  extensions::TabHelper::CreateForWebContents(contents);
 }
 
 int TestTabStripModelDelegate::GetDragActions() const {

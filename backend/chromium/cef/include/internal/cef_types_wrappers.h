@@ -448,7 +448,6 @@ struct CefSettingsTraits {
     cef_string_set(src->locales_dir_path.str, src->locales_dir_path.length,
                    &target->locales_dir_path, copy);
     target->remote_debugging_port = src->remote_debugging_port;
-    target->uncaught_exception_stack_size = src->uncaught_exception_stack_size;
     target->background_color = src->background_color;
 
     cef_string_set(src->accept_language_list.str,

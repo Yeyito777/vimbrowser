@@ -214,16 +214,6 @@ void RendererImpl::SetRenderMutedAudio(bool render_muted_audio) {
   }
 }
 
-void RendererImpl::SetWasPlayedWithUserActivationAndHighMediaEngagement(
-    bool was_played_with_user_activation_and_high_media_engagement) {
-  DVLOG(1) << __func__;
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-
-  if (audio_renderer_)
-    audio_renderer_->SetWasPlayedWithUserActivationAndHighMediaEngagement(
-        was_played_with_user_activation_and_high_media_engagement);
-}
-
 void RendererImpl::Flush(base::OnceClosure flush_cb) {
   DVLOG(1) << __func__;
   DCHECK(task_runner_->RunsTasksInCurrentSequence());

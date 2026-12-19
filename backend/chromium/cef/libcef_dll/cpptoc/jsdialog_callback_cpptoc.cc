@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=b759b72d87b95ebe9850dfbb072f34b64b46349c$
+// $hash=1ded1b1ca77f5ec5aa67ce59383b22fb4dfca581$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/jsdialog_callback_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK jsdialog_callback_cont(struct _cef_jsdialog_callback_0_t* self, int success, const cef_string_t* user_input) {
+void CEF_CALLBACK jsdialog_callback_cont(struct _cef_jsdialog_callback_t* self, int success, const cef_string_t* user_input) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -32,32 +31,29 @@ void CEF_CALLBACK jsdialog_callback_cont(struct _cef_jsdialog_callback_0_t* self
   // Unverified params: user_input
 
   // Execute
-  CefJSDialogCallback_0_CppToC::Get(self)->Continue(
+  CefJSDialogCallbackCppToC::Get(self)->Continue(
       success?true:false,
       CefString(user_input));
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefJSDialogCallback_0_CppToC::CefJSDialogCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefJSDialogCallbackCppToC::CefJSDialogCallbackCppToC() {
   GetStruct()->cont = jsdialog_callback_cont;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefJSDialogCallback_0_CppToC::~CefJSDialogCallback_0_CppToC() {
+CefJSDialogCallbackCppToC::~CefJSDialogCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefJSDialogCallback> CefCppToCRefCounted<CefJSDialogCallback_0_CppToC, CefJSDialogCallback, cef_jsdialog_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_jsdialog_callback_0_t* s) {
+template<> CefRefPtr<CefJSDialogCallback> CefCppToCRefCounted<CefJSDialogCallbackCppToC, CefJSDialogCallback, cef_jsdialog_callback_t>::UnwrapDerived(CefWrapperType type, cef_jsdialog_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefJSDialogCallback_0_CppToC, CefJSDialogCallback, cef_jsdialog_callback_0_t>::kWrapperType = WT_JSDIALOG_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefJSDialogCallbackCppToC, CefJSDialogCallback, cef_jsdialog_callback_t>::kWrapperType = WT_JSDIALOG_CALLBACK;
 
 

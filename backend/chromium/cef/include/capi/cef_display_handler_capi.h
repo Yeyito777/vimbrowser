@@ -33,16 +33,12 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=1413dc54fa3a474ed895bf2857e1e80e9158ba08$
+// $hash=02ece1aac52e67c53f30c49e82df412ad7072605$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_DISPLAY_HANDLER_CAPI_H_
 #define CEF_INCLUDE_CAPI_CEF_DISPLAY_HANDLER_CAPI_H_
 #pragma once
-
-#if defined(BUILDING_CEF_SHARED)
-#error This file cannot be included DLL-side
-#endif
 
 #include "include/capi/cef_base_capi.h"
 #include "include/capi/cef_browser_capi.h"
@@ -177,6 +173,14 @@ typedef struct _cef_display_handler_t {
   /// cef_browser_host_t::NotifyScreenInfoChanged.
   ///
   int (CEF_CALLBACK *get_root_window_screen_rect)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, cef_rect_t* rect);
+#endif
+
+#if CEF_API_ADDED(CEF_EXPERIMENTAL)
+  ///
+  /// Called on the UI thread when the page starts or stops emitting audio. This
+  /// reflects the combined output of all frames and embedded pages.
+  ///
+  void (CEF_CALLBACK *on_audio_state_changed)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, int audible);
 #endif
 } cef_display_handler_t;
 

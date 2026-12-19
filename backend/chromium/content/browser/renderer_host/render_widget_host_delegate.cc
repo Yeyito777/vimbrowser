@@ -115,10 +115,6 @@ bool RenderWidgetHostDelegate::GetResizable() {
 #endif
 }
 
-gfx::Rect RenderWidgetHostDelegate::GetWindowsControlsOverlayRect() const {
-  return gfx::Rect();
-}
-
 bool RenderWidgetHostDelegate::HasPointerLock(
     RenderWidgetHostImpl* render_widget_host) {
   return false;

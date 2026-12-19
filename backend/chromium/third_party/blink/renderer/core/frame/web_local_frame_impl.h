@@ -131,8 +131,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebAutofillClient* AutofillClient() override;
   void SetRecordReplayClient(WebRecordReplayClient*) override;
   WebRecordReplayClient* RecordReplayClient() override;
-  void SetContentCaptureClient(WebContentCaptureClient*) override;
-  WebContentCaptureClient* ContentCaptureClient() const override;
   BrowserInterfaceBrokerProxy& GetBrowserInterfaceBroker() override;
   WebDocument GetDocument() const override;
   WebString AssignedName() const override;
@@ -145,8 +143,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebFrame* FindFrameByName(const WebString& name) override;
   void SetEmbeddingToken(
       const base::UnguessableToken& embedding_token) override;
-  const std::optional<base::UnguessableToken>& GetEmbeddingToken()
-      const override;
   bool IsInFencedFrameTree() const override;
   void SendPings(const WebURL& destination_url) override;
   void SendAttributionSrc(const std::optional<Impression>&,
@@ -691,8 +687,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebAutofillClient* autofill_client_ = nullptr;
 
   WebRecordReplayClient* record_replay_client_ = nullptr;
-
-  WebContentCaptureClient* content_capture_client_ = nullptr;
 
   WebContentSettingsClient* content_settings_client_ = nullptr;
 

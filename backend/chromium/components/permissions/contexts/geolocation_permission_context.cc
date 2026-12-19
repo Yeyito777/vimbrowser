@@ -30,27 +30,13 @@
 namespace permissions {
 
 GeolocationPermissionContext::GeolocationPermissionContext(
-    content::BrowserContext* browser_context,
-    std::unique_ptr<Delegate> delegate)
+    content::BrowserContext* browser_context)
     : PermissionContextBase(
           browser_context,
           content_settings::GeolocationContentSettingsType(),
-          network::mojom::PermissionsPolicyFeature::kGeolocation),
-      delegate_(std::move(delegate)) {}
+          network::mojom::PermissionsPolicyFeature::kGeolocation) {}
 
 GeolocationPermissionContext::~GeolocationPermissionContext() = default;
-
-void GeolocationPermissionContext::DecidePermission(
-    std::unique_ptr<permissions::PermissionRequestData> request_data,
-    BrowserPermissionCallback callback) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  if (!delegate_->DecidePermission(*request_data, &callback, this)) {
-    DCHECK(callback);
-    PermissionContextBase::DecidePermission(std::move(request_data),
-                                            std::move(callback));
-  }
-}
 
 base::WeakPtr<GeolocationPermissionContext>
 GeolocationPermissionContext::GetWeakPtr() {
@@ -77,8 +63,7 @@ void GeolocationPermissionContext::UpdateTabContext(
       content_settings::PageSpecificContentSettings::GetForFrame(
           request_data.id.global_render_frame_host_id());
 
-  // WebContents might not exist (extensions) or no longer exist. In which
-  // case, PageSpecificContentSettings will be null.
+  // The WebContents may already have been destroyed.
   if (content_settings) {
     if (allowed) {
       content_settings->OnContentAllowed(content_settings_type());

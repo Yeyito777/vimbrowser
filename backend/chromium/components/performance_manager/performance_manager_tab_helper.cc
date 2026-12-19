@@ -13,7 +13,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/observer_list.h"
 #include "base/supports_user_data.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/performance_manager/graph/frame_node_impl.h"
 #include "components/performance_manager/graph/graph_impl.h"
 #include "components/performance_manager/graph/page_node_impl.h"
@@ -35,10 +34,6 @@
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/public/mojom/frame/viewport_intersection_state.mojom.h"
 #include "url/origin.h"
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "components/guest_view/browser/guest_view_base.h"
-#endif
 
 namespace performance_manager {
 
@@ -205,17 +200,6 @@ void PerformanceManagerTabHelper::RenderFrameCreated(
     CHECK(outer_document);
     outer_document_for_inner_frame_root = GetExistingFrameNode(outer_document);
   }
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  else if (auto* guest = guest_view::GuestViewBase::FromRenderFrameHost(
-               render_frame_host)) {
-    if (base::FeatureList::IsEnabled(::features::kGuestViewMPArch)) {
-      content::RenderFrameHost* outer_document = guest->owner_rfh();
-      CHECK(outer_document);
-      outer_document_for_inner_frame_root =
-          GetExistingFrameNode(outer_document);
-    }
-  }
-#endif
 
   // Ideally, creation would not be required here, but it is possible in tests
   // for the RenderProcessUserData to not have attached at this point.

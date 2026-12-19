@@ -6,13 +6,10 @@
 
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
-#include "chrome/browser/background_fetch/background_fetch_permission_context.h"
 #include "chrome/browser/background_sync/periodic_background_sync_permission_context.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/display_capture/captured_surface_control_permission_context.h"
 #include "chrome/browser/display_capture/display_capture_permission_context.h"
-#include "chrome/browser/geolocation/geolocation_permission_context_delegate.h"
-#include "chrome/browser/media/webrtc/chrome_camera_pan_tilt_zoom_permission_context_delegate.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
 #include "chrome/browser/media/webrtc/media_stream_device_permission_context.h"
 #include "chrome/browser/notifications/notification_permission_context.h"
@@ -36,14 +33,6 @@
 #include "components/permissions/contexts/web_app_installation_permission_context.h"
 #include "components/permissions/contexts/window_management_permission_context.h"
 #include "components/permissions/permission_manager.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/clipboard/chrome_clipboard_permission_context_delegate.h"
-#endif
-
-#include "services/device/public/cpp/device_features.h"
-#include "services/device/public/cpp/geolocation/buildflags.h"
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
 #include "chrome/browser/media/protected_media_identifier_permission_context.h"
@@ -54,45 +43,13 @@
 #include "chrome/browser/printing/web_api/web_printing_permission_context.h"
 #endif  // BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CUPS)
 
-#if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
-#include "services/device/public/cpp/geolocation/geolocation_system_permission_manager.h"
-#endif  // BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
-
 namespace {
 
 
 permissions::PermissionManager::PermissionContextMap CreatePermissionContexts(
     Profile* profile) {
-  embedder_support::PermissionContextDelegates delegates;
-
-  delegates.geolocation_permission_context_delegate =
-      std::make_unique<GeolocationPermissionContextDelegate>(profile);
-#if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
-  if (features::IsOsLevelGeolocationPermissionSupportEnabled()) {
-    delegates.geolocation_system_permission_manager =
-        device::GeolocationSystemPermissionManager::GetInstance();
-    DCHECK(delegates.geolocation_system_permission_manager);
-  }
-#endif
-  delegates.media_stream_device_enumerator =
-      MediaCaptureDevicesDispatcher::GetInstance();
-  delegates.camera_pan_tilt_zoom_permission_context_delegate =
-      std::make_unique<ChromeCameraPanTiltZoomPermissionContextDelegate>(
-          profile);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  delegates.clipboard_read_write_permission_context_delegate =
-      std::make_unique<ChromeClipboardPermissionContextDelegate>(
-          ChromeClipboardPermissionContextDelegate::Type::kReadWrite);
-  delegates.clipboard_sanitized_write_permission_context_delegate =
-      std::make_unique<ChromeClipboardPermissionContextDelegate>(
-          ChromeClipboardPermissionContextDelegate::Type::kSanitizedWrite);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
-  // Create default permission contexts initially.
-  permissions::PermissionManager::PermissionContextMap permission_contexts =
-      embedder_support::CreateDefaultPermissionContexts(
-          profile, profile->IsRegularProfile(), std::move(delegates));
+  auto permission_contexts = embedder_support::CreateDefaultPermissionContexts(
+      profile, MediaCaptureDevicesDispatcher::GetInstance());
 
   // Add additional Chrome specific permission contexts. Please add a comment
   // when adding new contexts here explaining why it can't be shared with other
@@ -102,9 +59,6 @@ permissions::PermissionManager::PermissionContextMap CreatePermissionContexts(
       std::make_unique<permissions::AutomaticFullscreenPermissionContext>(
           profile);
 
-  // Depends on Chrome-only DownloadRequestLimiter.
-  permission_contexts[ContentSettingsType::BACKGROUND_FETCH] =
-      std::make_unique<BackgroundFetchPermissionContext>(profile);
 
   permission_contexts[ContentSettingsType::DISPLAY_CAPTURE] =
       std::make_unique<DisplayCapturePermissionContext>(profile);

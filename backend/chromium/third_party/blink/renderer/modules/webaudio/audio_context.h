@@ -176,7 +176,6 @@ class MODULES_EXPORT AudioContext final
   void SetPowerExperimentState(bool enabled) override {}
   void SetAudioSinkId(const String&) override {}
   void SuspendForFrameClosed() override {}
-  void RequestMediaRemoting() override {}
   void RequestVisibility(
       RequestVisibilityCallback request_visibility_cb) override {}
   void RecordAutoPictureInPictureInfo(

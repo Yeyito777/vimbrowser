@@ -12,28 +12,20 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "build/buildflag.h"
-#include "build/chromecast_buildflags.h"
 #include "components/viz/common/surfaces/surface_id.h"
 #include "media/base/key_system_info.h"
 #include "media/base/key_systems.h"
 #include "media/base/key_systems_support_registration.h"
 #include "media/base/media_player_logging_id.h"
-#include "media/base/renderer_factory_selector.h"
 #include "media/base/routing_token_callback.h"
 #include "media/media_buildflags.h"
 #include "media/mojo/buildflags.h"
-#include "media/mojo/clients/mojo_renderer_factory.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "third_party/blink/public/platform/web_media_player_source.h"
 #include "third_party/blink/public/platform/web_set_sink_id_callbacks.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/web/web_media_inspector.h"
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-// Needed by remoting sender.
-#include "media/mojo/mojom/remoting.mojom.h"  // nogncheck
-#endif  // BUILDFLAG(ENABLE_MEDIA_REMOTING)
 
 namespace blink {
 class BrowserInterfaceBrokerProxy;
@@ -47,12 +39,6 @@ class WebMediaPlayerClient;
 class WebMediaPlayerEncryptedMediaClient;
 }  // namespace blink
 
-#if BUILDFLAG(ENABLE_CAST_RECEIVER)
-namespace cast_streaming {
-class ResourceProvider;
-}  // namespace cast_streaming
-#endif
-
 namespace cc {
 class LayerTreeSettings;
 }  // namespace cc
@@ -62,8 +48,6 @@ class CdmFactory;
 class DecoderFactory;
 class DefaultDecoderFactory;
 class MediaLog;
-class MediaObserver;
-class RemotePlaybackClientWrapper;
 class RendererWebMediaPlayerDelegate;
 }  // namespace media
 
@@ -71,7 +55,6 @@ namespace content {
 
 class RenderFrameImpl;
 class MediaInterfaceFactory;
-struct RenderFrameMediaPlaybackOptions;
 
 // Assist to RenderFrameImpl in creating various media clients.
 class MediaFactory {
@@ -82,11 +65,6 @@ class MediaFactory {
   MediaFactory(RenderFrameImpl* render_frame,
                media::RequestRoutingTokenCallback request_routing_token_cb);
   ~MediaFactory();
-
-  // Instruct MediaFactory to establish Mojo channels as needed to perform its
-  // factory duties. This should be called by RenderFrameImpl as soon as its own
-  // interface provider is bound.
-  void SetupMojo();
 
   // Creates a new WebMediaPlayer for the given |source| (either a stream or
   // URL). All pointers other than |initial_cdm| are required to be non-null.
@@ -123,16 +101,6 @@ class MediaFactory {
   // Initializes `decoder_factory_` if it hasn't been initialized yet.
   void EnsureDecoderFactory();
 
-  std::unique_ptr<media::RendererFactorySelector> CreateRendererFactorySelector(
-      media::MediaPlayerLoggingID player_id,
-      media::MediaLog* media_log,
-      blink::WebURL url,
-      const RenderFrameMediaPlaybackOptions& renderer_media_playback_options,
-      media::DecoderFactory* decoder_factory,
-      media::RemotePlaybackClientWrapper* client_wrapper,
-      base::WeakPtr<media::MediaObserver>* out_media_observer,
-      int element_id);
-
   std::unique_ptr<blink::WebMediaPlayer> CreateWebMediaPlayerForMediaStream(
       blink::WebMediaPlayerClient* client,
       blink::MediaInspectorContext* inspector_context,
@@ -148,10 +116,6 @@ class MediaFactory {
   // |media_player_delegate_| is NULL, one is created.
   media::RendererWebMediaPlayerDelegate* GetWebMediaPlayerDelegate();
 
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-  media::mojom::RemoterFactory* GetRemoterFactory();
-#endif
-
   // Initializes the key systems remote and receivers.
   std::unique_ptr<media::KeySystemSupportRegistration> GetSupportedKeySystems(
       media::GetSupportedKeySystemsCB cb);
@@ -161,8 +125,6 @@ class MediaFactory {
   media::CdmFactory* GetCdmFactory();
 
   media::mojom::InterfaceFactory* GetMediaInterfaceFactory();
-
-  std::unique_ptr<media::MojoRendererFactory> CreateMojoRendererFactory();
 
   const blink::BrowserInterfaceBrokerProxy& GetInterfaceBroker() const;
 
@@ -197,17 +159,6 @@ class MediaFactory {
   // EncryptedMediaClient attached to this frame; lazily initialized.
   std::unique_ptr<blink::WebEncryptedMediaClientImpl>
       web_encrypted_media_client_;
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-  // Lazy-bound remote for the RemoterFactory service in the browser
-  // process. Always use the GetRemoterFactory() accessor instead of this.
-  mojo::Remote<media::mojom::RemoterFactory> remoter_factory_;
-#endif
-
-#if BUILDFLAG(ENABLE_CAST_RECEIVER)
-  std::unique_ptr<cast_streaming::ResourceProvider>
-      cast_streaming_resource_provider_;
-#endif
 };
 
 }  // namespace content

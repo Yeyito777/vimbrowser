@@ -134,8 +134,6 @@ class DevToolsEmbedderMessageDispatcher {
     virtual void ReadyForTest() = 0;
     virtual void ConnectionReady() = 0;
     virtual void SetOpenNewWindowForPopups(bool value) = 0;
-    virtual void RegisterExtensionsAPI(const std::string& origin,
-                                       const std::string& script) = 0;
     virtual void ShowSurvey(DispatchCallback callback,
                             const std::string& trigger) = 0;
     virtual void CanShowSurvey(DispatchCallback callback,

@@ -95,11 +95,6 @@ BLINK_EXPORT void SetBrowserCanHandleFocusForWebTest(bool);
 BLINK_EXPORT void SetFontAntialiasingEnabledForTest(bool);
 BLINK_EXPORT bool FontAntialiasingEnabledForTest();
 
-// Purge the plugin list cache. This can cause a web-visible and out-of-spec
-// change to `navigator.plugins` if the plugin list has changed (see
-// https://crbug.com/735854).
-BLINK_EXPORT void ResetPluginCache();
-
 // Send memory pressure notification to isolates.
 // This should be use as last resort only to prevent an OOM. Avoid using this
 // as a general way of reducing memory footprint.

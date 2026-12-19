@@ -134,10 +134,6 @@ class WidgetBaseClient {
   // Call to request an animation frame from the compositor.
   virtual void ScheduleAnimation(bool urgent) {}
 
-  // TODO(bokan): Temporary to unblock synthetic gesture events running under
-  // VR. https://crbug.com/940063
-  virtual bool ShouldAckSyntheticInputImmediately() { return false; }
-
   // Apply the visual properties.
   virtual void UpdateVisualProperties(
       const VisualProperties& visual_properties) = 0;

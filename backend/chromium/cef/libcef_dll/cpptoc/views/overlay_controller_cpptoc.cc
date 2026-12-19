@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=3d7357b3ff4d2713254e8016e8f2256759f428a6$
+// $hash=09668b81fd18b6214b77edea069e77d4d412617a$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/views/overlay_controller_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/window_cpptoc.h"
@@ -20,9 +19,9 @@
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK overlay_controller_is_valid(struct _cef_overlay_controller_0_t* self) {
+int CEF_CALLBACK overlay_controller_is_valid(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -33,13 +32,13 @@ int CEF_CALLBACK overlay_controller_is_valid(struct _cef_overlay_controller_0_t*
   }
 
   // Execute
-  bool _retval = CefOverlayController_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefOverlayControllerCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK overlay_controller_is_same(struct _cef_overlay_controller_0_t* self, cef_overlay_controller_0_t* that) {
+int CEF_CALLBACK overlay_controller_is_same(struct _cef_overlay_controller_t* self, cef_overlay_controller_t* that) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -55,14 +54,14 @@ int CEF_CALLBACK overlay_controller_is_same(struct _cef_overlay_controller_0_t* 
   }
 
   // Execute
-  bool _retval = CefOverlayController_0_CppToC::Get(self)->IsSame(
+  bool _retval = CefOverlayControllerCppToC::Get(self)->IsSame(
       CefOverlayControllerCppToC_Unwrap(that));
 
   // Return type: bool
   return _retval;
 }
 
-struct _cef_view_0_t* CEF_CALLBACK overlay_controller_get_contents_view(struct _cef_overlay_controller_0_t* self) {
+struct _cef_view_t* CEF_CALLBACK overlay_controller_get_contents_view(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -73,13 +72,13 @@ struct _cef_view_0_t* CEF_CALLBACK overlay_controller_get_contents_view(struct _
   }
 
   // Execute
-  CefRefPtr<CefView> _retval = CefOverlayController_0_CppToC::Get(self)->GetContentsView();
+  CefRefPtr<CefView> _retval = CefOverlayControllerCppToC::Get(self)->GetContentsView();
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
 }
 
-struct _cef_window_0_t* CEF_CALLBACK overlay_controller_get_window(struct _cef_overlay_controller_0_t* self) {
+struct _cef_window_t* CEF_CALLBACK overlay_controller_get_window(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -90,13 +89,13 @@ struct _cef_window_0_t* CEF_CALLBACK overlay_controller_get_window(struct _cef_o
   }
 
   // Execute
-  CefRefPtr<CefWindow> _retval = CefOverlayController_0_CppToC::Get(self)->GetWindow();
+  CefRefPtr<CefWindow> _retval = CefOverlayControllerCppToC::Get(self)->GetWindow();
 
   // Return type: refptr_same
   return CefWindowCppToC_Wrap(_retval);
 }
 
-cef_docking_mode_t CEF_CALLBACK overlay_controller_get_docking_mode(struct _cef_overlay_controller_0_t* self) {
+cef_docking_mode_t CEF_CALLBACK overlay_controller_get_docking_mode(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -107,13 +106,13 @@ cef_docking_mode_t CEF_CALLBACK overlay_controller_get_docking_mode(struct _cef_
   }
 
   // Execute
-  cef_docking_mode_t _retval = CefOverlayController_0_CppToC::Get(self)->GetDockingMode();
+  cef_docking_mode_t _retval = CefOverlayControllerCppToC::Get(self)->GetDockingMode();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK overlay_controller_destroy(struct _cef_overlay_controller_0_t* self) {
+void CEF_CALLBACK overlay_controller_destroy(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -124,10 +123,10 @@ void CEF_CALLBACK overlay_controller_destroy(struct _cef_overlay_controller_0_t*
   }
 
   // Execute
-  CefOverlayController_0_CppToC::Get(self)->Destroy();
+  CefOverlayControllerCppToC::Get(self)->Destroy();
 }
 
-void CEF_CALLBACK overlay_controller_set_bounds(struct _cef_overlay_controller_0_t* self, const cef_rect_t* bounds) {
+void CEF_CALLBACK overlay_controller_set_bounds(struct _cef_overlay_controller_t* self, const cef_rect_t* bounds) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -146,11 +145,11 @@ void CEF_CALLBACK overlay_controller_set_bounds(struct _cef_overlay_controller_0
   CefRect boundsVal = bounds?*bounds:CefRect();
 
   // Execute
-  CefOverlayController_0_CppToC::Get(self)->SetBounds(
+  CefOverlayControllerCppToC::Get(self)->SetBounds(
       boundsVal);
 }
 
-cef_rect_t CEF_CALLBACK overlay_controller_get_bounds(struct _cef_overlay_controller_0_t* self) {
+cef_rect_t CEF_CALLBACK overlay_controller_get_bounds(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -161,13 +160,13 @@ cef_rect_t CEF_CALLBACK overlay_controller_get_bounds(struct _cef_overlay_contro
   }
 
   // Execute
-  cef_rect_t _retval = CefOverlayController_0_CppToC::Get(self)->GetBounds();
+  cef_rect_t _retval = CefOverlayControllerCppToC::Get(self)->GetBounds();
 
   // Return type: simple
   return _retval;
 }
 
-cef_rect_t CEF_CALLBACK overlay_controller_get_bounds_in_screen(struct _cef_overlay_controller_0_t* self) {
+cef_rect_t CEF_CALLBACK overlay_controller_get_bounds_in_screen(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -178,13 +177,13 @@ cef_rect_t CEF_CALLBACK overlay_controller_get_bounds_in_screen(struct _cef_over
   }
 
   // Execute
-  cef_rect_t _retval = CefOverlayController_0_CppToC::Get(self)->GetBoundsInScreen();
+  cef_rect_t _retval = CefOverlayControllerCppToC::Get(self)->GetBoundsInScreen();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK overlay_controller_set_size(struct _cef_overlay_controller_0_t* self, const cef_size_t* size) {
+void CEF_CALLBACK overlay_controller_set_size(struct _cef_overlay_controller_t* self, const cef_size_t* size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -203,11 +202,11 @@ void CEF_CALLBACK overlay_controller_set_size(struct _cef_overlay_controller_0_t
   CefSize sizeVal = size?*size:CefSize();
 
   // Execute
-  CefOverlayController_0_CppToC::Get(self)->SetSize(
+  CefOverlayControllerCppToC::Get(self)->SetSize(
       sizeVal);
 }
 
-cef_size_t CEF_CALLBACK overlay_controller_get_size(struct _cef_overlay_controller_0_t* self) {
+cef_size_t CEF_CALLBACK overlay_controller_get_size(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -218,13 +217,13 @@ cef_size_t CEF_CALLBACK overlay_controller_get_size(struct _cef_overlay_controll
   }
 
   // Execute
-  cef_size_t _retval = CefOverlayController_0_CppToC::Get(self)->GetSize();
+  cef_size_t _retval = CefOverlayControllerCppToC::Get(self)->GetSize();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK overlay_controller_set_position(struct _cef_overlay_controller_0_t* self, const cef_point_t* position) {
+void CEF_CALLBACK overlay_controller_set_position(struct _cef_overlay_controller_t* self, const cef_point_t* position) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -243,11 +242,11 @@ void CEF_CALLBACK overlay_controller_set_position(struct _cef_overlay_controller
   CefPoint positionVal = position?*position:CefPoint();
 
   // Execute
-  CefOverlayController_0_CppToC::Get(self)->SetPosition(
+  CefOverlayControllerCppToC::Get(self)->SetPosition(
       positionVal);
 }
 
-cef_point_t CEF_CALLBACK overlay_controller_get_position(struct _cef_overlay_controller_0_t* self) {
+cef_point_t CEF_CALLBACK overlay_controller_get_position(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -258,13 +257,13 @@ cef_point_t CEF_CALLBACK overlay_controller_get_position(struct _cef_overlay_con
   }
 
   // Execute
-  cef_point_t _retval = CefOverlayController_0_CppToC::Get(self)->GetPosition();
+  cef_point_t _retval = CefOverlayControllerCppToC::Get(self)->GetPosition();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK overlay_controller_set_insets(struct _cef_overlay_controller_0_t* self, const cef_insets_t* insets) {
+void CEF_CALLBACK overlay_controller_set_insets(struct _cef_overlay_controller_t* self, const cef_insets_t* insets) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -283,11 +282,11 @@ void CEF_CALLBACK overlay_controller_set_insets(struct _cef_overlay_controller_0
   CefInsets insetsVal = insets?*insets:CefInsets();
 
   // Execute
-  CefOverlayController_0_CppToC::Get(self)->SetInsets(
+  CefOverlayControllerCppToC::Get(self)->SetInsets(
       insetsVal);
 }
 
-cef_insets_t CEF_CALLBACK overlay_controller_get_insets(struct _cef_overlay_controller_0_t* self) {
+cef_insets_t CEF_CALLBACK overlay_controller_get_insets(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -298,13 +297,13 @@ cef_insets_t CEF_CALLBACK overlay_controller_get_insets(struct _cef_overlay_cont
   }
 
   // Execute
-  cef_insets_t _retval = CefOverlayController_0_CppToC::Get(self)->GetInsets();
+  cef_insets_t _retval = CefOverlayControllerCppToC::Get(self)->GetInsets();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK overlay_controller_size_to_preferred_size(struct _cef_overlay_controller_0_t* self) {
+void CEF_CALLBACK overlay_controller_size_to_preferred_size(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -315,10 +314,10 @@ void CEF_CALLBACK overlay_controller_size_to_preferred_size(struct _cef_overlay_
   }
 
   // Execute
-  CefOverlayController_0_CppToC::Get(self)->SizeToPreferredSize();
+  CefOverlayControllerCppToC::Get(self)->SizeToPreferredSize();
 }
 
-void CEF_CALLBACK overlay_controller_set_visible(struct _cef_overlay_controller_0_t* self, int visible) {
+void CEF_CALLBACK overlay_controller_set_visible(struct _cef_overlay_controller_t* self, int visible) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -329,11 +328,11 @@ void CEF_CALLBACK overlay_controller_set_visible(struct _cef_overlay_controller_
   }
 
   // Execute
-  CefOverlayController_0_CppToC::Get(self)->SetVisible(
+  CefOverlayControllerCppToC::Get(self)->SetVisible(
       visible?true:false);
 }
 
-int CEF_CALLBACK overlay_controller_is_visible(struct _cef_overlay_controller_0_t* self) {
+int CEF_CALLBACK overlay_controller_is_visible(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -344,13 +343,13 @@ int CEF_CALLBACK overlay_controller_is_visible(struct _cef_overlay_controller_0_
   }
 
   // Execute
-  bool _retval = CefOverlayController_0_CppToC::Get(self)->IsVisible();
+  bool _retval = CefOverlayControllerCppToC::Get(self)->IsVisible();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK overlay_controller_is_drawn(struct _cef_overlay_controller_0_t* self) {
+int CEF_CALLBACK overlay_controller_is_drawn(struct _cef_overlay_controller_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -361,7 +360,7 @@ int CEF_CALLBACK overlay_controller_is_drawn(struct _cef_overlay_controller_0_t*
   }
 
   // Execute
-  bool _retval = CefOverlayController_0_CppToC::Get(self)->IsDrawn();
+  bool _retval = CefOverlayControllerCppToC::Get(self)->IsDrawn();
 
   // Return type: bool
   return _retval;
@@ -369,12 +368,9 @@ int CEF_CALLBACK overlay_controller_is_drawn(struct _cef_overlay_controller_0_t*
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefOverlayController_0_CppToC::CefOverlayController_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefOverlayControllerCppToC::CefOverlayControllerCppToC() {
   GetStruct()->is_valid = overlay_controller_is_valid;
   GetStruct()->is_same = overlay_controller_is_same;
   GetStruct()->get_contents_view = overlay_controller_get_contents_view;
@@ -396,16 +392,16 @@ CefOverlayController_0_CppToC::CefOverlayController_0_CppToC() {
   GetStruct()->is_drawn = overlay_controller_is_drawn;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefOverlayController_0_CppToC::~CefOverlayController_0_CppToC() {
+CefOverlayControllerCppToC::~CefOverlayControllerCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefOverlayController> CefCppToCRefCounted<CefOverlayController_0_CppToC, CefOverlayController, cef_overlay_controller_0_t>::UnwrapDerived(CefWrapperType type, cef_overlay_controller_0_t* s) {
+template<> CefRefPtr<CefOverlayController> CefCppToCRefCounted<CefOverlayControllerCppToC, CefOverlayController, cef_overlay_controller_t>::UnwrapDerived(CefWrapperType type, cef_overlay_controller_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefOverlayController_0_CppToC, CefOverlayController, cef_overlay_controller_0_t>::kWrapperType = WT_OVERLAY_CONTROLLER;
+template<> CefWrapperType CefCppToCRefCounted<CefOverlayControllerCppToC, CefOverlayController, cef_overlay_controller_t>::kWrapperType = WT_OVERLAY_CONTROLLER;
 
 

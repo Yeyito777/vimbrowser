@@ -31,7 +31,6 @@
 #include "components/safe_browsing/content/common/proto/download_file_types.pb.h"
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/download_manager_delegate.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/gfx/native_ui_types.h"
 #include "ui/shell_dialogs/selected_file_info.h"
 
@@ -44,14 +43,6 @@ class Profile;
 namespace content {
 class DownloadManager;
 }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-namespace extensions {
-class CrxInstaller;
-class CrxInstallError;
-}
-#endif
-
 
 
 #if BUILDFLAG(ENABLE_CEF)

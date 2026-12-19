@@ -81,7 +81,6 @@
 #include "content/public/common/main_function_params.h"
 #include "content/public/common/profiling.h"
 #include "content/public/common/url_constants.h"
-#include "extensions/buildflags/buildflags.h"
 #include "net/http/http_cache.h"
 #include "net/url_request/url_request.h"
 #include "pdf/buildflags.h"
@@ -136,10 +135,6 @@
 #include "components/crash/core/app/crashpad.h"
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/common/constants.h"
-#endif
-
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/child/pdf_child_init.h"
 #endif
@@ -159,9 +154,6 @@ base::LazyInstance<ChromeContentRendererClient>::DestructorAtExit
     g_chrome_content_renderer_client = LAZY_INSTANCE_INITIALIZER;
 
 const char* const ChromeMainDelegate::kNonWildcardDomainNonPortSchemes[] = {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-    extensions::kExtensionScheme,
-#endif
     chrome::kChromeSearchScheme,
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
     BUILDFLAG(IS_MAC)
@@ -323,16 +315,6 @@ void SetUpProfilingShutdownHandler() {
 // Returns true if the browser will exit before feature list initialization
 // happens in the browser process.
 bool WillExitBeforeBrowserFeatureListInitialization() {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-
-  // Note: empty value for --process-type indicates its the browser process.
-  CHECK_EQ("", command_line->GetSwitchValueASCII(switches::kProcessType))
-      << "This should only be invoked in the browser process.";
-
-  // vimbrowser: --pack-extension is ignored (no extension packing).
-#endif
-
   return false;
 }
 

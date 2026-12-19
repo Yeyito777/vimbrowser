@@ -1357,12 +1357,6 @@ void LocalDOMWindow::DispatchMessageEventWithOriginCheck(
   }
 
   if (event->delegatedCapability() ==
-      mojom::blink::DelegatedCapability::kPaymentRequest) {
-    UseCounter::Count(this, WebFeature::kCapabilityDelegationOfPaymentRequest);
-    payment_request_token_.Activate();
-  }
-
-  if (event->delegatedCapability() ==
       mojom::blink::DelegatedCapability::kFullscreenRequest) {
     UseCounter::Count(this,
                       WebFeature::kCapabilityDelegationOfFullscreenRequest);
@@ -2580,14 +2574,6 @@ ukm::SourceId LocalDOMWindow::UkmSourceID() const {
 
 void LocalDOMWindow::SetStorageKey(const BlinkStorageKey& storage_key) {
   storage_key_ = storage_key;
-}
-
-bool LocalDOMWindow::IsPaymentRequestTokenActive() const {
-  return payment_request_token_.IsActive();
-}
-
-bool LocalDOMWindow::ConsumePaymentRequestToken() {
-  return payment_request_token_.ConsumeIfActive();
 }
 
 bool LocalDOMWindow::IsFullscreenRequestTokenActive() const {

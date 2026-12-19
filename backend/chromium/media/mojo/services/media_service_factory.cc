@@ -11,8 +11,6 @@
 #include "media/mojo/buildflags.h"
 #include "media/mojo/services/gpu_mojo_media_client.h"
 #include "media/mojo/services/media_service.h"
-#include "media/mojo/services/test_mojo_media_client.h"
-
 
 namespace media {
 
@@ -25,12 +23,6 @@ std::unique_ptr<MediaService> CreateGpuMediaService(
     mojo::PendingReceiver<mojom::MediaService> receiver,
     std::unique_ptr<GpuMojoMediaClient> client) {
   return std::make_unique<MediaService>(std::move(client), std::move(receiver));
-}
-
-std::unique_ptr<MediaService> CreateMediaServiceForTesting(
-    mojo::PendingReceiver<mojom::MediaService> receiver) {
-  return std::make_unique<MediaService>(std::make_unique<TestMojoMediaClient>(),
-                                        std::move(receiver));
 }
 
 }  // namespace media

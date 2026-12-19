@@ -26,6 +26,7 @@ AccessMainThreadForWebGraphicsContext3DProvider() {
   return {};
 }
 
+#if BUILDFLAG(USE_DAWN)
 namespace {
 
 void CreateWebGPUGraphicsContextOnMainThreadAsync(
@@ -44,6 +45,7 @@ void CreateWebGPUGraphicsContextOnMainThreadAsync(
 }
 
 }  // namespace
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<WebGraphicsContext3DProvider>
 CreateRasterGraphicsContextProvider(const KURL& url,
@@ -120,6 +122,7 @@ CreateWebGLGraphicsContextProvider(bool prefer_low_power_gpu,
   }
 }
 
+#if BUILDFLAG(USE_DAWN)
 void CreateWebGPUGraphicsContext3DProviderAsync(
     const KURL& url,
     Platform::WebGPUReplyThread reply_thread,
@@ -147,6 +150,7 @@ void CreateWebGPUGraphicsContext3DProviderAsync(
                             std::move(callback)));
   }
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 void SetAggressivelyFreeSharedGpuContextResourcesIfPossible(bool value) {
   base::WeakPtr<WebGraphicsContext3DProviderWrapper> context_provider_wrapper =

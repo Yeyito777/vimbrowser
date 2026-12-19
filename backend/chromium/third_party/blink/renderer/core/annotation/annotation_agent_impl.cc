@@ -5,11 +5,9 @@
 #include "third_party/blink/renderer/core/annotation/annotation_agent_impl.h"
 
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/typed_macros.h"
-#include "cc/base/features.h"
 #include "third_party/blink/public/mojom/annotation/annotation.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/scroll/scroll_into_view_params.mojom-blink.h"
@@ -38,7 +36,6 @@
 #include "third_party/blink/renderer/core/layout/layout_object.h"
 #include "third_party/blink/renderer/core/layout/layout_text.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/scroll/scroll_alignment.h"
 #include "third_party/blink/renderer/core/scroll/scroll_into_view_util.h"
 #include "third_party/blink/renderer/core/scroll/scrollable_area.h"
@@ -46,8 +43,6 @@
 #include "third_party/blink/renderer/platform/heap/visitor.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/wtf/casting.h"
-#include "ui/display/screen_info.h"
-#include "ui/gfx/geometry/vector2d_f.h"
 
 namespace blink {
 
@@ -165,7 +160,6 @@ bool IsValidRangeAndMarkable(const RangeInFlatTree* range) {
 bool ShouldUseIsValidRangeAndMarkable(mojom::blink::AnnotationType type) {
   switch (type) {
     case mojom::blink::AnnotationType::kTextFinder:
-    case mojom::blink::AnnotationType::kGlic:
       return true;
     case mojom::blink::AnnotationType::kSharedHighlight:
     case mojom::blink::AnnotationType::kScrollOnly:
@@ -174,24 +168,12 @@ bool ShouldUseIsValidRangeAndMarkable(mojom::blink::AnnotationType type) {
   }
 }
 
-// The maximum scroll distance for which an AnnotationAgent of type kGlic should
-// use a smooth (animated) scroll. For longer distances, the scroll will be
-// instant.
-int GetGlicSmoothScrollThresholdInDIPs() {
-  const base::FeatureParam<int> glic_smooth_scroll_threshold_in_dips{
-      &features::kProgrammaticScrollAnimationOverride,
-      "glic_smooth_scroll_threshold_in_dips", 15000};
-  return glic_smooth_scroll_threshold_in_dips.Get();
-}
-
 std::optional<DocumentMarker::MarkerTypes> GetMarkerTypesForAnnotationType(
     mojom::blink::AnnotationType annotation_type) {
   switch (annotation_type) {
     case mojom::blink::AnnotationType::kSharedHighlight:
     case mojom::blink::AnnotationType::kUserNote:
       return DocumentMarker::MarkerTypes::TextFragment();
-    case mojom::blink::AnnotationType::kGlic:
-      return DocumentMarker::MarkerTypes::Glic();
     case mojom::blink::AnnotationType::kTextFinder:
     case mojom::blink::AnnotationType::kScrollOnly:
       return std::nullopt;
@@ -206,36 +188,18 @@ bool HasMarkerAroundPosition(const HitTestResult& result,
   DCHECK_GE(result.InnerNodeFrame()->GetDocument()->Lifecycle().GetState(),
             DocumentLifecycle::kPrePaintClean);
 
-  DocumentMarkerController& marker_controller =
-      result.InnerNodeFrame()->GetDocument()->Markers();
+  auto* marker_controller =
+      result.InnerNodeFrame()->GetDocument()->ExistingMarkers();
+  if (!marker_controller) {
+    return false;
+  }
   PositionWithAffinity pos_with_affinity = result.GetPosition();
   const Position marker_position = pos_with_affinity.GetPosition();
 
-  auto markers = marker_controller.MarkersAroundPosition(
+  auto markers = marker_controller->MarkersAroundPosition(
       ToPositionInFlatTree(marker_position),
       DocumentMarker::MarkerTypes(marker_type));
   return !markers.empty();
-}
-
-float CalculateMaxScrollOffsetPx(
-    LocalFrameView* view,
-    const PhysicalRect& bounding_box,
-    const mojom::blink::ScrollIntoViewParams& params) {
-  CHECK(view);
-  CHECK(view->GetScrollableArea());
-  ScrollOffset scroll_offset_px =
-      scroll_into_view_util::GetScrollOffsetToExpose(
-          *view->GetScrollableArea(), bounding_box, PhysicalBoxStrut(),
-          *params.align_x, *params.align_y);
-  // Removes any potential negative offset from the
-  // `ScrollAlignment::CenterAlways()`.
-  scroll_offset_px =
-      view->GetScrollableArea()->ClampScrollOffset(scroll_offset_px);
-  ScrollOffset scroll_distance_px =
-      scroll_offset_px - view->GetScrollableArea()->GetScrollOffset();
-
-  return std::max(std::abs(scroll_distance_px.x()),
-                  std::abs(scroll_distance_px.y()));
 }
 
 }  // namespace
@@ -419,7 +383,7 @@ void AnnotationAgentImpl::ScrollIntoView(bool applies_focus) const {
           ScrollAlignment::CenterAlways(), ScrollAlignment::CenterAlways(),
           mojom::blink::ScrollType::kProgrammatic);
   params->cross_origin_boundaries = false;
-  params->behavior = ComputeScrollIntoViewBehavior(bounding_box, *params);
+  params->behavior = ComputeScrollIntoViewBehavior();
 
   if (applies_focus) {
     // If the first node accepts keyboard focus, move focus there to aid users
@@ -442,24 +406,6 @@ void AnnotationAgentImpl::ScrollIntoView(bool applies_focus) const {
   document.SetSequentialFocusNavigationStartingPoint(
       first_node_with_layout_object);
 
-  if (type_ == mojom::blink::AnnotationType::kGlic) {
-    float max_distance_px = CalculateMaxScrollOffsetPx(
-        first_node_with_layout_object->GetLayoutObject()->GetFrameView(),
-        bounding_box, *params);
-    if (max_distance_px <= 1.f) {
-      document.Markers().StartGlicMarkerAnimationIfNeeded();
-    } else {
-      // Scroll is guaranteed to happen. `ScrollableArea::OnScrollFinished()`
-      // will call `StartGlicMarkerAnimation()`. This is a near-term solution
-      // due to the re-arch work in crbug.com/41406914. It means in the nested
-      // multiple scollers case, the first ever `OnScrollFinished()` starts the
-      // animation, regardless if the actual scroll has finished or not.
-      //
-      // TODO(https://crbug.com/41406914): Migrate from `OnScrollFinished()` to
-      // the scroll-promises.
-    }
-  }
-
   scroll_into_view_util::ScrollRectToVisible(
       *first_node_with_layout_object->GetLayoutObject(), bounding_box,
       std::move(params));
@@ -469,12 +415,6 @@ std::optional<mojom::blink::AnnotationType>
 AnnotationAgentImpl::IsOverAnnotation(const HitTestResult& result) {
   if (!result.InnerNode() || !result.InnerNodeFrame()) {
     return std::nullopt;
-  }
-
-  if (HasMarkerAroundPosition(result, DocumentMarker::MarkerType::kGlic)) {
-    // Note: We could also have a marker of type kTextFragment around the
-    // position as well, but we treat kGlic as topmost.
-    return mojom::blink::AnnotationType::kGlic;
   }
 
   if (HasMarkerAroundPosition(result,
@@ -592,10 +532,6 @@ void AnnotationAgentImpl::ProcessAttachmentFinished() {
             DocumentMarker::kTextFragment);
         break;
       }
-      case mojom::blink::AnnotationType::kGlic: {
-        document->Markers().AddGlicMarker(dom_range);
-        break;
-      }
       case mojom::blink::AnnotationType::kTextFinder:
       case mojom::blink::AnnotationType::kScrollOnly: {
         // TextFinder and ScrollOnly types are used only to determine whether a
@@ -656,9 +592,8 @@ bool AnnotationAgentImpl::IsRemoved() const {
   return !owning_container_;
 }
 
-mojom::blink::ScrollBehavior AnnotationAgentImpl::ComputeScrollIntoViewBehavior(
-    const PhysicalRect& bounding_box,
-    const mojom::blink::ScrollIntoViewParams& params) const {
+mojom::blink::ScrollBehavior
+AnnotationAgentImpl::ComputeScrollIntoViewBehavior() const {
   using mojom::blink::AnnotationType;
   using mojom::blink::ScrollBehavior;
 
@@ -677,27 +612,6 @@ mojom::blink::ScrollBehavior AnnotationAgentImpl::ComputeScrollIntoViewBehavior(
     case AnnotationType::kScrollOnly:
       // Use kInstant to match the behavior of browser-initiated scroll
       // restoration.
-      return ScrollBehavior::kInstant;
-    case AnnotationType::kGlic:
-      // Use kInstant for long scroll distances, kSmooth otherwise.
-      if (LocalFrameView* view = document->GetFrame()->View()) {
-        float max_distance_in_dips =
-            CalculateMaxScrollOffsetPx(view, bounding_box, params);
-        if (ChromeClient* client = view->GetChromeClient()) {
-          // Note: We explicitly don't use `LocalFrame::DevicePixelRatio` or
-          // `LocalFrame::LayoutZoomFactor` as both are affected by browser
-          // zoom, and we don't want to allow longer scrolls (in physical
-          // pixels) when content is zoomed.
-          const float device_scale_factor =
-              client->GetScreenInfo(view->GetFrame()).device_scale_factor;
-          max_distance_in_dips = max_distance_in_dips / device_scale_factor;
-        }
-        base::UmaHistogramCustomCounts("Glic.ScrollTo.ScrollDistance",
-                                       max_distance_in_dips, 1, 500000, 50);
-        if (max_distance_in_dips < GetGlicSmoothScrollThresholdInDIPs()) {
-          return ScrollBehavior::kSmooth;
-        }
-      }
       return ScrollBehavior::kInstant;
   }
 }

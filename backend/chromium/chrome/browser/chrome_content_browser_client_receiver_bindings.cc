@@ -21,7 +21,6 @@
 #include "chrome/browser/predictors/loading_predictor_factory.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_features.h"
-#include "components/content_capture/browser/onscreen_content_provider.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "chrome/browser/predictors/paint_observer.h"
 #include "chrome/common/predictor_paint.mojom.h"
@@ -45,17 +44,6 @@
 
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "content/public/browser/site_instance.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/extension_web_contents_observer.h"
-#include "extensions/browser/extensions_browser_client.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/chrome_extensions_browser_interface_binders.h"
-#endif
-
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS) || BUILDFLAG(IS_WIN)
 #include "chrome/browser/media/cdm_document_service_impl.h"
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS) || BUILDFLAG(IS_WIN)
@@ -69,10 +57,9 @@
 #endif
 
 
-#include "chrome/browser/badging/badge_manager.h"
-#include "chrome/browser/ui/search/search_tab_helper.h"
 
 #if BUILDFLAG(ENABLE_PDF)
+#include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
 #include "chrome/browser/ui/pdf/chrome_pdf_document_helper_client.h"
 #include "components/pdf/browser/pdf_document_helper.h"
 #endif
@@ -86,33 +73,13 @@
 #endif  // BUILDFLAG(ENABLE_PRINTING)
 
 #if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/plugin_observer.h"
+#include "chrome/browser/plugins/pdf_placeholder_host.h"
 #include "chrome/common/plugin.mojom.h"
 #endif
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_tab_helper.h"
 #endif
-
-namespace {
-
-
-// BadgeManager is not used for Android.
-void BindBadgeServiceForServiceWorker(
-    const content::ServiceWorkerVersionBaseInfo& info,
-    mojo::PendingReceiver<blink::mojom::BadgeService> receiver) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  content::RenderProcessHost* render_process_host =
-      content::RenderProcessHost::FromID(info.process_id);
-  if (!render_process_host)
-    return;
-
-  badging::BadgeManager::BindServiceWorkerReceiverIfAllowed(
-      render_process_host, info, std::move(receiver));
-}
-
-}  // namespace
 
 void ChromeContentBrowserClient::ExposeInterfacesToRenderer(
     service_manager::BinderRegistry* registry,
@@ -177,25 +144,8 @@ void ChromeContentBrowserClient::BindMediaServiceReceiver(
 void ChromeContentBrowserClient::RegisterBrowserInterfaceBindersForFrame(
     content::RenderFrameHost* render_frame_host,
     mojo::BinderMapWithContext<content::RenderFrameHost*>* map) {
-  chrome::internal::PopulateChromeFrameBinders(map, render_frame_host);
+  chrome::internal::PopulateChromeFrameBinders(map);
   chrome::internal::PopulateChromeWebUIFrameBinders(map, render_frame_host);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  const GURL& site = render_frame_host->GetSiteInstance()->GetSiteURL();
-  if (!site.SchemeIs(extensions::kExtensionScheme))
-    return;
-
-  content::BrowserContext* browser_context =
-      render_frame_host->GetProcess()->GetBrowserContext();
-  auto* extension = extensions::ExtensionRegistry::Get(browser_context)
-                        ->enabled_extensions()
-                        .GetByID(site.GetHost());
-  if (!extension)
-    return;
-  extensions::ExtensionsBrowserClient::Get()
-      ->RegisterBrowserInterfaceBindersForFrame(map, render_frame_host,
-                                                extension);
-#endif
 }
 
 void ChromeContentBrowserClient::RegisterTrustedWebUIInterfaceBrokers(
@@ -215,23 +165,7 @@ void ChromeContentBrowserClient::
             service_worker_version_info,
         mojo::BinderMapWithContext<
             const content::ServiceWorkerVersionBaseInfo&>* map) {
-  map->Add<blink::mojom::BadgeService>(&BindBadgeServiceForServiceWorker);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  const GURL& site = service_worker_version_info.scope;
-  if (!site.SchemeIs(extensions::kExtensionScheme)) {
-    return;
-  }
-
-  auto* extension = extensions::ExtensionRegistry::Get(browser_context)
-                        ->enabled_extensions()
-                        .GetByID(site.GetHost());
-  if (!extension) {
-    return;
-  }
-  extensions::PopulateChromeServiceWorkerBindersForExtension(
-      map, browser_context, extension);
-#endif
 }
 
 void ChromeContentBrowserClient::
@@ -282,45 +216,9 @@ void ChromeContentBrowserClient::
           },
           &render_frame_host));
 #if BUILDFLAG(ENABLE_PLUGINS)
-  // vimbrowser: there are no <webview> embedders to ask for plugin
-  // permission; drop the receiver so the renderer is never killed for asking.
-  associated_registry.AddInterface<chrome::mojom::PluginAuthHost>(
-      base::BindRepeating(
-          [](mojo::PendingAssociatedReceiver<chrome::mojom::PluginAuthHost>) {
-          }));
+  associated_registry.AddInterface<chrome::mojom::PdfPlaceholderHost>(
+      base::BindRepeating(&PdfPlaceholderHost::Bind, &render_frame_host));
 #endif
-#if BUILDFLAG(ENABLE_PLUGINS) || BUILDFLAG(IS_ANDROID)
-    using PluginObserverImpl = PluginObserver;
-  associated_registry.AddInterface<chrome::mojom::PluginHost>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<chrome::mojom::PluginHost>
-                 receiver) {
-            PluginObserverImpl::BindPluginHost(std::move(receiver),
-                                               render_frame_host);
-          },
-          &render_frame_host));
-#endif  // BUILDFLAG(ENABLE_PLUGINS) || BUILDFLAG(IS_ANDROID)
-  associated_registry.AddInterface<
-      content_capture::mojom::ContentCaptureReceiver>(base::BindRepeating(
-      [](content::RenderFrameHost* render_frame_host,
-         mojo::PendingAssociatedReceiver<
-             content_capture::mojom::ContentCaptureReceiver> receiver) {
-        content_capture::OnscreenContentProvider::BindContentCaptureReceiver(
-            std::move(receiver), render_frame_host);
-      },
-      &render_frame_host));
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  associated_registry.AddInterface<extensions::mojom::LocalFrameHost>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<extensions::mojom::LocalFrameHost>
-                 receiver) {
-            extensions::ExtensionWebContentsObserver::BindLocalFrameHost(
-                std::move(receiver), render_frame_host);
-          },
-          &render_frame_host));
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   associated_registry.AddInterface<offline_pages::mojom::MhtmlPageNotifier>(
       base::BindRepeating(
@@ -338,21 +236,19 @@ void ChromeContentBrowserClient::
   associated_registry.AddInterface<pdf::mojom::PdfHost>(base::BindRepeating(
       [](content::RenderFrameHost* render_frame_host,
          mojo::PendingAssociatedReceiver<pdf::mojom::PdfHost> receiver) {
+        auto* manager =
+            pdf::PdfViewerStreamManager::FromRenderFrameHost(render_frame_host);
+        if (!manager || !render_frame_host->IsActive() ||
+            !render_frame_host->GetProcess()->IsPdf() ||
+            !manager->IsPdfContentHost(render_frame_host)) {
+          return;
+        }
         pdf::PDFDocumentHelper::BindPdfHost(
             std::move(receiver), render_frame_host,
             std::make_unique<ChromePDFDocumentHelperClient>());
       },
       &render_frame_host));
 #endif  // BUILDFLAG(ENABLE_PDF)
-  associated_registry.AddInterface<search::mojom::EmbeddedSearchConnector>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<
-                 search::mojom::EmbeddedSearchConnector> receiver) {
-            SearchTabHelper::BindEmbeddedSearchConnecter(std::move(receiver),
-                                                         render_frame_host);
-          },
-          &render_frame_host));
 #if BUILDFLAG(ENABLE_PRINTING)
   associated_registry.AddInterface<printing::mojom::PrintManagerHost>(
       base::BindRepeating(

@@ -4,7 +4,9 @@
 
 #include "cef/libcef/browser/net_service/resource_request_handler_wrapper.h"
 
+#include <algorithm>
 #include <memory>
+#include <string_view>
 
 #include "base/memory/raw_ptr.h"
 #include "cef/libcef/browser/browser_host_base.h"
@@ -46,6 +48,69 @@ namespace {
 
 const int kLoadNoCookiesFlags =
     net::LOAD_DO_NOT_SEND_COOKIES | net::LOAD_DO_NOT_SAVE_COOKIES;
+
+bool IsTracker(const network::ResourceRequest& request) {
+  const auto type = static_cast<cef_resource_type_t>(request.resource_type);
+  if (type == RT_MAIN_FRAME || type == RT_STYLESHEET ||
+      type == RT_FONT_RESOURCE) {
+    return false;
+  }
+
+  // GURL already parsed and canonicalized the authority. Never scan the
+  // path, query, credentials or port, or transcode the URL to UTF-16.
+  std::string_view host = request.url.host();
+  while (host.ends_with('.')) {
+    host.remove_suffix(1);
+  }
+  if (host.empty()) {
+    return false;
+  }
+
+  // Check labels from the full host down to its parents. Keep the default
+  // list limited to advertising, auctions and analytics.
+  static constexpr std::string_view kBlockedDomains[] = {
+      "2mdn.net",
+      "3lift.com",
+      "ad-delivery.net",
+      "adnxs.com",
+      "adservice.google.com",
+      "adservice.google.com.pa",
+      "adsrvr.org",
+      "amazon-adsystem.com",
+      "analytics.yahoo.com",
+      "btloader.com",
+      "ccgateway.net",
+      "criteo.com",
+      "crwdcntrl.net",
+      "dns-finder.com",
+      "doubleclick.net",
+      "everesttech.net",
+      "eyeota.net",
+      "fixedfold.com",
+      "google-analytics.com",
+      "googlesyndication.com",
+      "googletagmanager.com",
+      "id5-sync.com",
+      "intergi.com",
+      "intergient.com",
+      "lijit.com",
+      "pubmatic.com",
+      "rubiconproject.com",
+      "scorecardresearch.com",
+      "tapad.com",
+  };
+  static_assert(std::ranges::is_sorted(kBlockedDomains));
+  for (;;) {
+    if (std::ranges::binary_search(kBlockedDomains, host)) {
+      return true;
+    }
+    const size_t dot = host.find('.');
+    if (dot == std::string_view::npos) {
+      return false;
+    }
+    host.remove_prefix(dot + 1);
+  }
+}
 
 class RequestCallbackWrapper : public CefCallback {
  public:
@@ -583,9 +648,23 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     // External requests will not have a default handler.
     bool intercept_only = is_external;
 
+    // Decide from the native request, before copying headers/body or creating
+    // a CEF wrapper. Redirects re-enter here with the new URL. When capture
+    // is active, the client still sees a blocked entry and its completion.
+    const auto policy = init_state_->browser_
+                            ? init_state_->browser_->request_policy()
+                            : CefBrowserHostBase::RequestPolicy{};
+    const bool blocked = policy.block_trackers && IsTracker(*request);
     CefRefPtr<CefRequestImpl> requestPtr;
     CefRefPtr<CefResourceRequestHandler> handler =
-        GetHandler(request_id, request, &intercept_only, requestPtr);
+        GetHandler(request_id, request, policy.capture, &intercept_only,
+                   requestPtr);
+    if (blocked) {
+      state->Reset(handler, nullptr, requestPtr, request, request_was_redirected,
+                   std::move(cancel_callback));
+      std::move(state->cancel_callback_).Run(net::ERR_ABORTED);
+      return;
+    }
 
     CefRefPtr<CefSchemeHandlerFactory> scheme_factory =
         init_state_->iothread_state_->GetSchemeHandlerFactory(request->url);
@@ -1188,11 +1267,12 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
   CefRefPtr<CefResourceRequestHandler> GetHandler(
       int32_t request_id,
       network::ResourceRequest* request,
+      bool dispatch_client,
       bool* intercept_only,
       CefRefPtr<CefRequestImpl>& requestPtr) const {
     CefRefPtr<CefResourceRequestHandler> handler;
 
-    if (init_state_->browser_) {
+    if (dispatch_client && init_state_->browser_) {
       // Maybe the browser's client wants to handle it?
       CefRefPtr<CefClient> client =
           init_state_->browser_->GetHost()->GetClient();

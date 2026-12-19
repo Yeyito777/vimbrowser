@@ -15,7 +15,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "build/build_config.h"
-#include "content/browser/media/audio_stream_monitor.h"
 #include "content/browser/media/media_devices_util.h"
 #include "content/browser/media/media_power_experiment_manager.h"
 #include "content/browser/media/session/media_session_controllers_manager.h"
@@ -217,16 +216,11 @@ class CONTENT_EXPORT MediaWebContentsObserver
     void OnMediaSizeChanged(const ::gfx::Size& size) override;
     void OnPictureInPictureAvailabilityChanged(bool available) override;
     void OnAudioOutputSinkChanged(const std::string& hashed_device_id) override;
-    void OnUseAudioServiceChanged(bool uses_audio_service) override;
     void OnAudioOutputSinkChangingDisabled() override;
-    void OnRemotePlaybackMetadataChange(
-        media_session::mojom::RemotePlaybackMetadataPtr
-            remote_playback_metadata) override;
     void OnVideoVisibilityChanged(bool meets_visibility_threshold) override;
 
    private:
     PlayerInfo* GetPlayerInfo();
-    void NotifyAudioStreamMonitorIfNeeded();
 
     void OnReceivedMediaDeviceSalt(
         const std::string& hashed_device_id,
@@ -239,11 +233,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
 
     mojo::AssociatedReceiver<media::mojom::MediaPlayerObserver>
         media_player_observer_receiver_{this};
-
-    // Helps monitor audio stream when not using AudioService.
-    bool uses_audio_service_ = true;
-    std::unique_ptr<AudioStreamMonitor::AudibleClientRegistration>
-        audio_client_registration_;
 
     base::WeakPtrFactory<MediaPlayerObserverHostImpl> weak_factory_{this};
   };
@@ -283,9 +272,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
   void OnAudioOutputSinkChangedWithRawDeviceId(
       const MediaPlayerId& player_id,
       const std::string& raw_device_id);
-  void OnRemotePlaybackMetadataChange(
-      const MediaPlayerId& player_id,
-      media_session::mojom::RemotePlaybackMetadataPtr remote_playback_metadata);
 
   // Used to notify when the renderer -> browser mojo connection via the
   // interface media::mojom::MediaPlayerObserver gets disconnected.

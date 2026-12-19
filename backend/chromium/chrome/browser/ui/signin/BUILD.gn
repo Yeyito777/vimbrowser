@@ -5,7 +5,6 @@
 import("//build/config/chromeos/args.gni")
 import("//build/config/ui.gni")
 import("//components/signin/features.gni")
-import("//extensions/buildflags/buildflags.gni")
 
 assert(!is_fuchsia)
 
@@ -77,8 +76,4 @@ source_set("impl") {
     "//ui/base/interaction",
     "//url",
   ]
-
-  if (enable_extensions) {
-    deps += [ "//chrome/browser/extensions" ]
-  }
 }

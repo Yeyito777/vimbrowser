@@ -113,7 +113,6 @@
 #include "content/browser/permissions/permission_service_context.h"
 #include "content/browser/process_lock.h"
 #include "content/browser/process_reuse_policy.h"
-#include "content/browser/push_messaging/push_messaging_manager.h"
 #include "content/browser/quota/quota_context.h"
 #include "content/browser/renderer_host/embedded_frame_sink_provider_impl.h"
 #include "content/browser/renderer_host/indexed_db_client_state_checker_factory.h"
@@ -203,7 +202,6 @@
 #include "third_party/blink/public/mojom/blob/file_backed_blob_factory.mojom.h"
 #include "third_party/blink/public/mojom/disk_allocator.mojom.h"
 #include "third_party/blink/public/mojom/origin_trials/origin_trials_settings.mojom.h"
-#include "third_party/blink/public/mojom/plugins/plugin_registry.mojom.h"
 #include "third_party/blink/public/public_buildflags.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_proto.h"
 #include "ui/accessibility/accessibility_switches.h"
@@ -246,10 +244,6 @@
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS) || BUILDFLAG(IS_WIN)
 #include "content/browser/media/key_system_support_impl.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "content/browser/renderer_host/plugin_registry_impl.h"
 #endif
 
 #if BUILDFLAG(IS_OZONE)
@@ -1565,7 +1559,6 @@ RenderProcessHostImpl::RenderProcessHostImpl(
     bool is_spare_renderer)
     : priority_(!blink::kLaunchingProcessIsBackgrounded,
                 false /* has_media_stream */,
-                false /* has_immersive_xr_session */,
                 false /* has_foreground_service_worker */,
                 frame_depth_,
                 false /* intersects_viewport */,
@@ -1604,15 +1597,6 @@ RenderProcessHostImpl::RenderProcessHostImpl(
   GetAllHosts().set_check_on_null_data(true);
   // Initialize |child_process_activity_time_| to a reasonable value.
   mark_child_process_activity_time();
-
-  // This instance of PushMessagingManager is only used from clients
-  // bound to service workers (i.e. PushProvider), since frame-bound
-  // clients will rely on BrowserInterfaceBroker instead. Therefore,
-  // pass an invalid frame ID here.
-  push_messaging_manager_ = std::make_unique<PushMessagingManager>(
-      *this,
-      /* render_frame_id= */ ChildProcessHost::kInvalidUniqueID,
-      base::WrapRefCounted(storage_partition_impl_->GetServiceWorkerContext()));
 
   InitializeChannelProxy();
 
@@ -2590,12 +2574,6 @@ void RenderProcessHostImpl::CreatePeriodicSyncService(
       ->CreatePeriodicSyncService(origin, this, std::move(receiver));
 }
 
-void RenderProcessHostImpl::BindPushMessaging(
-    mojo::PendingReceiver<blink::mojom::PushMessaging> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  push_messaging_manager_->AddPushMessagingReceiver(std::move(receiver));
-}
-
 #if BUILDFLAG(IS_P2P_ENABLED)
 void RenderProcessHostImpl::BindP2PSocketManager(
     net::NetworkAnonymizationKey anonymization_key,
@@ -2611,13 +2589,6 @@ void RenderProcessHostImpl::CreateMediaLogRecordHost(
   content::MediaInternals::CreateMediaLogRecords(GetDeprecatedID(),
                                                  std::move(receiver));
 }
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-void RenderProcessHostImpl::BindPluginRegistry(
-    mojo::PendingReceiver<blink::mojom::PluginRegistry> receiver) {
-  plugin_registry_->Bind(std::move(receiver));
-}
-#endif
 
 
 void RenderProcessHostImpl::BindDomStorage(
@@ -3106,18 +3077,6 @@ void RenderProcessHostImpl::OnBoostForLoadingRemoved() {
   }
 }
 
-void RenderProcessHostImpl::OnImmersiveXrSessionStarted() {
-  // TODO(https://crbug.com/397907158): Evaluate upgrading to CHECK.
-  DUMP_WILL_BE_CHECK(!has_immersive_xr_session_);
-  has_immersive_xr_session_ = true;
-}
-
-void RenderProcessHostImpl::OnImmersiveXrSessionStopped() {
-  // TODO(https://crbug.com/397907158): Evaluate upgrading to CHECK.
-  DUMP_WILL_BE_CHECK(has_immersive_xr_session_);
-  has_immersive_xr_session_ = false;
-}
-
 // static
 void RenderProcessHostImpl::set_render_process_host_factory_for_testing(
     RenderProcessHostFactory* rph_factory) {
@@ -3532,12 +3491,10 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kDisableBackgroundMediaSuspend,
       switches::kDisableNotifications,
       switches::kDisableOriginTrialControlledBlinkFeatures,
-      switches::kDisablePresentationAPI,
       switches::kDisableRTCSmoothnessAlgorithm,
       switches::kDisableScrollToTextFragment,
       switches::kDisableSharedWorkers,
       switches::kDisableSkiaRuntimeOpts,
-      switches::kDisableSpeechAPI,
       switches::kDisableThreadedCompositing,
       switches::kDisableV8IdleTasks,
       switches::kDisableVideoCaptureUseGpuMemoryBuffer,
@@ -5452,8 +5409,8 @@ void RenderProcessHostImpl::UpdateProcessPriority() {
   RenderProcessPriority priority(
       visible_clients_ > 0 || base::CommandLine::ForCurrentProcess()->HasSwitch(
                                   switches::kDisableRendererBackgrounding),
-      media_stream_count_ > 0, has_immersive_xr_session_,
-      foreground_service_worker_count_ > 0, frame_depth_, intersects_viewport_,
+      media_stream_count_ > 0, foreground_service_worker_count_ > 0,
+      frame_depth_, intersects_viewport_,
       pending_views_ > 0, /* boost_for_pending_views */
       boost_for_loading_count_ > 0, is_discarding_,
       priority_override_

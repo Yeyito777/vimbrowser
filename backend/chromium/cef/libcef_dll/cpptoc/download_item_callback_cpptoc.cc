@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2a116a2968e8becdbae5dc01566970d724f12859$
+// $hash=73b3ca938c90847920a64a2aece3e535acca32d1$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/download_item_callback_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK download_item_callback_cancel(struct _cef_download_item_callback_0_t* self) {
+void CEF_CALLBACK download_item_callback_cancel(struct _cef_download_item_callback_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -31,10 +30,10 @@ void CEF_CALLBACK download_item_callback_cancel(struct _cef_download_item_callba
   }
 
   // Execute
-  CefDownloadItemCallback_0_CppToC::Get(self)->Cancel();
+  CefDownloadItemCallbackCppToC::Get(self)->Cancel();
 }
 
-void CEF_CALLBACK download_item_callback_pause(struct _cef_download_item_callback_0_t* self) {
+void CEF_CALLBACK download_item_callback_pause(struct _cef_download_item_callback_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -45,10 +44,10 @@ void CEF_CALLBACK download_item_callback_pause(struct _cef_download_item_callbac
   }
 
   // Execute
-  CefDownloadItemCallback_0_CppToC::Get(self)->Pause();
+  CefDownloadItemCallbackCppToC::Get(self)->Pause();
 }
 
-void CEF_CALLBACK download_item_callback_resume(struct _cef_download_item_callback_0_t* self) {
+void CEF_CALLBACK download_item_callback_resume(struct _cef_download_item_callback_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -59,32 +58,29 @@ void CEF_CALLBACK download_item_callback_resume(struct _cef_download_item_callba
   }
 
   // Execute
-  CefDownloadItemCallback_0_CppToC::Get(self)->Resume();
+  CefDownloadItemCallbackCppToC::Get(self)->Resume();
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDownloadItemCallback_0_CppToC::CefDownloadItemCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefDownloadItemCallbackCppToC::CefDownloadItemCallbackCppToC() {
   GetStruct()->cancel = download_item_callback_cancel;
   GetStruct()->pause = download_item_callback_pause;
   GetStruct()->resume = download_item_callback_resume;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDownloadItemCallback_0_CppToC::~CefDownloadItemCallback_0_CppToC() {
+CefDownloadItemCallbackCppToC::~CefDownloadItemCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefDownloadItemCallback> CefCppToCRefCounted<CefDownloadItemCallback_0_CppToC, CefDownloadItemCallback, cef_download_item_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_download_item_callback_0_t* s) {
+template<> CefRefPtr<CefDownloadItemCallback> CefCppToCRefCounted<CefDownloadItemCallbackCppToC, CefDownloadItemCallback, cef_download_item_callback_t>::UnwrapDerived(CefWrapperType type, cef_download_item_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefDownloadItemCallback_0_CppToC, CefDownloadItemCallback, cef_download_item_callback_0_t>::kWrapperType = WT_DOWNLOAD_ITEM_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefDownloadItemCallbackCppToC, CefDownloadItemCallback, cef_download_item_callback_t>::kWrapperType = WT_DOWNLOAD_ITEM_CALLBACK;
 
 

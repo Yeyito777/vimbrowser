@@ -93,7 +93,7 @@ const LayoutResult* LayoutBox::CachedLayoutResult(
 
   const bool use_layout_cache_slot =
       new_space.CacheSlot() == LayoutResultCacheSlot::kLayout &&
-      !layout_results_.empty();
+      PhysicalFragmentCount() != 0;
   const LayoutResult* cached_layout_result =
       use_layout_cache_slot
           ? GetCachedLayoutResult(break_token)
@@ -570,7 +570,7 @@ const LayoutResult* LayoutBox::CachedLayoutResult(
 
 const PhysicalBoxFragment* LayoutBox::GetPhysicalFragment(wtf_size_t i) const {
   NOT_DESTROYED();
-  return &To<PhysicalBoxFragment>(layout_results_[i]->GetPhysicalFragment());
+  return &To<PhysicalBoxFragment>(GetLayoutResults()[i]->GetPhysicalFragment());
 }
 
 }  // namespace blink

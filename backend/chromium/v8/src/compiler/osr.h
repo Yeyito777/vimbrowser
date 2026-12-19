@@ -37,7 +37,6 @@ class OsrHelper {
   }
 
  private:
-  size_t parameter_count_;
   size_t stack_slot_count_;
 };
 

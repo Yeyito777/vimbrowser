@@ -1,0 +1,1761 @@
+# Copyright 2026 The Chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//services/device/public/cpp/compute_pressure/buildflags.gni")
+import("//ui/gl/features.gni")
+
+# Each entry selects the implementation target and its Web IDL surface.
+# Paths are relative to modules/<name>, without .idl. Interfaces, dictionaries,
+# namespaces, enumerations and callbacks also produce a same-named V8 binding.
+# Supplements contribute IDL only (partials, mixins, typedefs). Use extra_* for
+# bindings defined inside another IDL file. Iterators, observable arrays and
+# unions name generated bindings only. Shared outputs live in module_bindings.gni.
+#
+# The GN lists stay explicit. No IDL parsing or directory scanning at gn gen.
+# Check against the actual IDL database with the bindings:check_generated_file_list
+# Ninja target after changing the surface.
+blink_module_manifest = [
+  {
+    name = "accessibility"
+    test_idls = [ "testing/internals_accessibility" ]
+  },
+  {
+    name = "animationworklet"
+    interfaces = [
+      "animation_worklet_global_scope",
+      "worklet_animation",
+      "worklet_animation_effect",
+      "worklet_group_effect",
+    ]
+    supplements = [ "css_animation_worklet" ]
+    extra_callback_functions = [
+      "animate_callback",
+      "animator_constructor",
+      "state_callback",
+    ]
+    unions = [ "union_workletanimationeffect_workletgroupeffect" ]
+  },
+  {
+    name = "audio_output_devices"
+    supplements = [ "html_media_element_audio_output_device" ]
+  },
+  {
+    name = "background_sync"
+    interfaces = [
+      "periodic_sync_event",
+      "periodic_sync_manager",
+      "sync_event",
+      "sync_manager",
+    ]
+    dictionaries = [
+      "background_sync_options",
+      "periodic_sync_event_init",
+      "sync_event_init",
+    ]
+    supplements = [
+      "service_worker_global_scope_sync",
+      "service_worker_registration_sync",
+    ]
+  },
+  {
+    name = "beacon"
+    supplements = [ "navigator_beacon" ]
+  },
+  {
+    name = "broadcastchannel"
+    interfaces = [ "broadcast_channel" ]
+  },
+  {
+    name = "buckets"
+    interfaces = [
+      "storage_bucket",
+      "storage_bucket_manager",
+    ]
+    dictionaries = [ "storage_bucket_options" ]
+    supplements = [ "navigator_storage_buckets" ]
+    extra_enumerations = [ "storage_bucket_durability" ]
+  },
+  {
+    name = "breakout_box"
+    interfaces = [
+      "media_stream_track_generator",
+      "media_stream_track_processor",
+      "video_track_generator",
+    ]
+    dictionaries = [
+      "media_stream_track_generator_init",
+      "media_stream_track_processor_init",
+    ]
+  },
+  {
+    name = "mojo"
+    supplements = [ "mojo_file_system_access" ]
+    extra_interfaces = [ "mojo" ]
+  },
+  {
+    name = "cache_storage"
+    interfaces = [
+      "cache",
+      "cache_storage",
+    ]
+    dictionaries = [
+      "cache_query_options",
+      "multi_cache_query_options",
+    ]
+    supplements = [ "window_or_worker_global_scope_cache_storage" ]
+  },
+  {
+    name = "canvas"
+    interfaces = [
+      "canvas2d/canvas_filter",
+      "canvas2d/canvas_gradient",
+      "canvas2d/canvas_pattern",
+      "canvas2d/canvas_rendering_context_2d",
+      "canvas2d/mesh_2d_index_buffer",
+      "canvas2d/mesh_2d_uv_buffer",
+      "canvas2d/mesh_2d_vertex_buffer",
+      "canvas2d/path_2d",
+      "imagebitmap/image_bitmap_rendering_context",
+      "offscreencanvas2d/offscreen_canvas_rendering_context_2d",
+    ]
+    dictionaries = [
+      "canvas2d/canvas_filter_dictionary",
+      "canvas2d/canvas_rendering_context_2d_settings",
+      "htmlcanvas/canvas_context_creation_attributes_module",
+    ]
+    supplements = [
+      "canvas2d/base_rendering_context_2d",
+      "canvas2d/canvas_2d_recorder_context",
+      "canvas2d/canvas_path",
+      "htmlcanvas/html_canvas_element_module",
+      "imagebitmap/window_or_worker_global_scope_create_image_bitmap",
+      "offscreencanvas/offscreen_canvas_module",
+    ]
+    extra_interfaces = [ "offscreen_canvas" ]
+    extra_dictionaries = [
+      "begin_layer_options",
+      "canvas_tone_mapping",
+    ]
+    extra_enumerations = [
+      "canvas_direction",
+      "canvas_fill_rule",
+      "canvas_font_kerning",
+      "canvas_font_stretch",
+      "canvas_font_variant_caps",
+      "canvas_pixel_format",
+      "canvas_power_preference",
+      "canvas_text_rendering",
+      "canvas_tone_mapping_mode",
+      "canvas_will_read_frequently",
+      "color_interpolation_method",
+      "hue_interpolation_method",
+      "image_smoothing_quality",
+      "offscreen_rendering_context_type",
+    ]
+    unions = [
+      "union_canvasfilter_string",
+      "union_offscreen_rendering_context",
+      "union_path2d_string",
+      "union_rendering_context",
+    ]
+  },
+  {
+    name = "clipboard"
+    interfaces = [
+      "clipboard",
+      "clipboard_change_event",
+      "clipboard_item",
+    ]
+    dictionaries = [ "clipboard_change_event_init" ]
+    supplements = [ "navigator_clipboard" ]
+    extra_dictionaries = [ "clipboard_read_options" ]
+  },
+  {
+    name = "content_extraction"
+    test_idls = [ "testing/internals_content_extraction" ]
+  },
+  {
+    name = "cookie_store"
+    interfaces = [
+      "cookie_change_event",
+      "cookie_store",
+      "cookie_store_manager",
+      "extendable_cookie_change_event",
+    ]
+    dictionaries = [
+      "cookie_change_event_init",
+      "cookie_init",
+      "cookie_list_item",
+      "cookie_store_delete_options",
+      "cookie_store_get_options",
+      "extendable_cookie_change_event_init",
+    ]
+    supplements = [
+      "service_worker_global_scope_cookie_store",
+      "service_worker_registration_cookies",
+      "window_cookie_store",
+    ]
+    extra_enumerations = [ "cookie_same_site" ]
+  },
+  {
+    name = "credentialmanagement"
+    interfaces = [
+      "credential",
+      "credentials_container",
+      "digital_credential",
+      "federated_credential",
+      "identity_credential",
+      "identity_credential_error",
+      "identity_provider",
+      "navigator_login",
+      "otp_credential",
+      "password_credential",
+    ]
+    dictionaries = [
+      "credential_creation_options",
+      "credential_data",
+      "credential_request_options",
+      "digital_credential_creation_options",
+      "digital_credential_request_options",
+      "federated_credential_init",
+      "federated_credential_request_options",
+      "identity_credential_logout_r_ps_request",
+      "identity_credential_request_options",
+      "identity_provider_account",
+      "identity_provider_config",
+      "otp_credential_request_options",
+      "password_credential_data",
+    ]
+    supplements = [
+      "credential_user_data",
+      "navigator_credentials",
+    ]
+    extra_dictionaries = [
+      "digital_credential_create_request",
+      "digital_credential_get_request",
+      "identity_credential_disconnect_options",
+      "identity_credential_error_init",
+      "identity_provider_field",
+      "identity_provider_request_options",
+      "identity_provider_token",
+      "identity_resolve_options",
+      "identity_user_info",
+      "login_status_options",
+    ]
+    extra_enumerations = [
+      "credential_mediation_requirement",
+      "credential_ui_mode_requirement",
+      "identity_credential_request_options_context",
+      "identity_credential_request_options_mode",
+      "identity_provider_request_options_format",
+      "login_status",
+      "otp_credential_transport_type",
+      "resolve_redirect_request_method",
+    ]
+    unions = [
+      "union_htmlformelement_passwordcredentialdata",
+      "union_identityproviderfield_usvstring",
+    ]
+    test_idls = [ "testing/internals_fed_cm" ]
+  },
+  {
+    name = "crypto"
+    interfaces = [
+      "crypto",
+      "crypto_key",
+      "subtle_crypto",
+    ]
+    dictionaries = [
+      "json_web_key",
+      "rsa_other_primes_info",
+    ]
+    supplements = [ "window_or_worker_global_scope_crypto" ]
+    unions = [ "union_arraybuffer_arraybufferview_jsonwebkey" ]
+  },
+  {
+    name = "csspaint"
+    interfaces = [
+      "paint_rendering_context_2d",
+      "paint_size",
+      "paint_worklet_global_scope",
+    ]
+    dictionaries = [ "paint_rendering_context_2d_settings" ]
+    supplements = [ "css_paint_worklet" ]
+    extra_callback_functions = [ "paint_callback" ]
+  },
+  {
+    name = "compression"
+    interfaces = [
+      "compression_stream",
+      "decompression_stream",
+    ]
+  },
+  {
+    name = "delegated_ink"
+    interfaces = [
+      "delegated_ink_trail_presenter",
+      "ink",
+    ]
+    dictionaries = [
+      "ink_presenter_param",
+      "ink_trail_style",
+    ]
+    supplements = [ "navigator_ink" ]
+  },
+  {
+    name = "device_orientation"
+    interfaces = [
+      "device_motion_event",
+      "device_motion_event_acceleration",
+      "device_motion_event_rotation_rate",
+      "device_orientation_event",
+    ]
+    dictionaries = [
+      "device_motion_event_acceleration_init",
+      "device_motion_event_init",
+      "device_motion_event_rotation_rate_init",
+      "device_orientation_event_init",
+    ]
+    supplements = [
+      "window_device_motion",
+      "window_device_orientation",
+    ]
+  },
+  {
+    name = "document_metadata"
+  },
+  {
+    name = "document_picture_in_picture"
+    interfaces = [
+      "document_picture_in_picture",
+      "document_picture_in_picture_event",
+    ]
+    dictionaries = [
+      "document_picture_in_picture_event_init",
+      "document_picture_in_picture_options",
+    ]
+    supplements = [ "window_document_picture_in_picture" ]
+    extra_dictionaries = [
+      "document_picture_in_picture_cef_options",
+      "document_picture_in_picture_position",
+    ]
+  },
+  {
+    name = "donottrack"
+    supplements = [ "navigator_do_not_track" ]
+  },
+  {
+    name = "encoding"
+    interfaces = [
+      "text_decoder",
+      "text_decoder_stream",
+      "text_encoder",
+      "text_encoder_stream",
+    ]
+    dictionaries = [
+      "text_decode_options",
+      "text_decoder_options",
+      "text_encoder_encode_into_result",
+    ]
+  },
+  {
+    name = "encryptedmedia"
+    interfaces = [
+      "media_encrypted_event",
+      "media_key_message_event",
+      "media_key_session",
+      "media_key_status_map",
+      "media_key_system_access",
+      "media_keys",
+    ]
+    dictionaries = [
+      "media_encrypted_event_init",
+      "media_key_message_event_init",
+      "media_key_system_configuration",
+      "media_key_system_media_capability",
+      "media_keys_policy",
+    ]
+    supplements = [
+      "html_media_element_encrypted_media",
+      "media_keys_get_status_for_policy",
+      "navigator_request_media_key_system_access",
+    ]
+    extra_enumerations = [
+      "media_key_message_type",
+      "media_key_session_closed_reason",
+      "media_key_session_type",
+      "media_key_status",
+      "media_keys_requirement",
+    ]
+    sync_iterators = [ "sync_iterator_media_key_status_map" ]
+    unions = [ "union_mediakeystatus_undefined" ]
+  },
+  {
+    name = "eventsource"
+    interfaces = [ "event_source" ]
+    dictionaries = [ "event_source_init" ]
+  },
+  {
+    name = "exported"
+  },
+  {
+    name = "eyedropper"
+    interfaces = [ "eye_dropper" ]
+    dictionaries = [
+      "color_selection_options",
+      "color_selection_result",
+    ]
+  },
+  {
+    name = "filesystem"
+    interfaces = [
+      "directory_entry",
+      "directory_entry_sync",
+      "directory_reader",
+      "directory_reader_sync",
+      "dom_file_system",
+      "dom_file_system_sync",
+      "entry",
+      "entry_sync",
+      "file_entry",
+      "file_entry_sync",
+      "file_writer",
+      "file_writer_sync",
+      "metadata",
+    ]
+    dictionaries = [ "file_system_flags" ]
+    callback_interfaces = [
+      "entries_callback",
+      "entry_callback",
+      "error_callback",
+      "file_callback",
+      "file_system_callback",
+      "file_writer_callback",
+      "metadata_callback",
+    ]
+    supplements = [
+      "data_transfer_item_file_system",
+      "dedicated_worker_global_scope_file_system",
+      "dev_tools_host_file_system",
+      "html_input_element_file_system",
+      "shared_worker_global_scope_file_system",
+      "window_file_system",
+    ]
+    extra_interfaces = [
+      "dev_tools_host",
+      "html_input_element",
+      "shared_worker_global_scope",
+    ]
+  },
+  {
+    name = "file_system_access"
+    interfaces = [
+      "file_system_directory_handle",
+      "file_system_file_handle",
+      "file_system_handle",
+      "file_system_observer",
+      "file_system_sync_access_handle",
+      "file_system_writable_file_stream",
+    ]
+    dictionaries = [
+      "directory_picker_options",
+      "file_picker_accept_type",
+      "file_picker_options",
+      "file_system_change_record",
+      "file_system_cloud_identifier",
+      "file_system_create_sync_access_handle_options",
+      "file_system_create_writable_options",
+      "file_system_get_directory_options",
+      "file_system_get_file_options",
+      "file_system_handle_permission_descriptor",
+      "file_system_observer_observe_options",
+      "file_system_read_write_options",
+      "file_system_remove_options",
+      "open_file_picker_options",
+      "save_file_picker_options",
+      "write_params",
+    ]
+    callback_functions = [ "file_system_observer_callback" ]
+    supplements = [
+      "data_transfer_item_file_system_access",
+      "storage_manager_file_system_access",
+      "window_file_system_access",
+    ]
+    extra_enumerations = [
+      "file_system_change_type",
+      "file_system_handle_kind",
+      "file_system_permission_mode",
+      "file_system_sync_access_handle_mode",
+      "file_system_writable_file_stream_mode",
+      "well_known_directory",
+      "write_command_type",
+    ]
+    async_iterators = [ "async_iterator_file_system_directory_handle" ]
+    unions = [
+      "union_arraybuffer_arraybufferview_blob_usvstring_writeparams",
+      "union_filesystemhandle_wellknowndirectory",
+    ]
+  },
+  {
+    name = "font_access"
+    interfaces = [ "font_data" ]
+    dictionaries = [ "query_options" ]
+    supplements = [ "window_font_access" ]
+  },
+  {
+    name = "gamepad"
+    interfaces = [
+      "gamepad",
+      "gamepad_button",
+      "gamepad_event",
+      "gamepad_haptic_actuator",
+      "gamepad_raw_input_change_event",
+      "gamepad_touch",
+    ]
+    dictionaries = [
+      "gamepad_effect_parameters",
+      "gamepad_event_init",
+      "gamepad_raw_input_change_event_init",
+    ]
+    supplements = [
+      "navigator_gamepad",
+      "window_gamepad",
+    ]
+    extra_enumerations = [
+      "gamepad_haptic_actuator_type",
+      "gamepad_haptic_effect_type",
+      "gamepad_haptics_result",
+      "gamepad_mapping_type",
+    ]
+  },
+  {
+    name = "imagecapture"
+    interfaces = [ "image_capture" ]
+    dictionaries = [
+      "constrain_point_2d_parameters",
+      "media_settings_range",
+      "photo_capabilities",
+      "photo_settings",
+      "point_2d",
+    ]
+    extra_enumerations = [
+      "fill_light_mode",
+      "metering_mode",
+      "red_eye_reduction",
+    ]
+    unions = [ "union_constrainpoint2dparameters_point2dsequence" ]
+  },
+  {
+    name = "image_downloader"
+  },
+  {
+    name = "indexeddb"
+    interfaces = [
+      "idb_cursor",
+      "idb_cursor_with_value",
+      "idb_database",
+      "idb_factory",
+      "idb_index",
+      "idb_key_range",
+      "idb_object_store",
+      "idb_open_db_request",
+      "idb_record",
+      "idb_request",
+      "idb_transaction",
+      "idb_version_change_event",
+    ]
+    dictionaries = [
+      "idb_database_info",
+      "idb_get_all_options",
+      "idb_index_parameters",
+      "idb_object_store_parameters",
+      "idb_transaction_options",
+      "idb_version_change_event_init",
+    ]
+    supplements = [ "window_or_worker_global_scope_indexed_database" ]
+    extra_enumerations = [
+      "idb_cursor_direction",
+      "idb_data_loss_amount",
+      "idb_request_ready_state",
+      "idb_transaction_durability",
+      "idb_transaction_mode",
+    ]
+    unions = [
+      "union_idbcursor_idbindex_idbobjectstore",
+      "union_idbindex_idbobjectstore",
+    ]
+  },
+  {
+    name = "keyboard"
+    interfaces = [
+      "keyboard",
+      "keyboard_layout_map",
+    ]
+    supplements = [ "navigator_keyboard" ]
+    sync_iterators = [ "sync_iterator_keyboard_layout_map" ]
+  },
+  {
+    name = "locks"
+    interfaces = [
+      "lock",
+      "lock_manager",
+    ]
+    dictionaries = [
+      "lock_info",
+      "lock_manager_snapshot",
+      "lock_options",
+    ]
+    supplements = [ "navigator_locks" ]
+    extra_enumerations = [ "lock_mode" ]
+    extra_callback_functions = [ "lock_granted_callback" ]
+  },
+  {
+    name = "manifest"
+    dictionaries = [ "image_resource" ]
+  },
+  {
+    name = "media_capabilities"
+    interfaces = [ "media_capabilities" ]
+    dictionaries = [
+      "audio_configuration",
+      "key_system_track_configuration",
+      "media_capabilities_decoding_info",
+      "media_capabilities_info",
+      "media_capabilities_key_system_configuration",
+      "media_configuration",
+      "media_decoding_configuration",
+      "media_encoding_configuration",
+      "video_configuration",
+    ]
+    supplements = [
+      "navigator_media_capabilities",
+      "worker_navigator_media_capabilities",
+    ]
+    extra_enumerations = [
+      "color_gamut",
+      "hdr_metadata_type",
+      "media_decoding_type",
+      "media_encoding_type",
+      "transfer_function",
+    ]
+  },
+  {
+    name = "media_controls"
+  },
+  {
+    name = "mediacapturefromelement"
+    interfaces = [ "canvas_capture_media_stream_track" ]
+    supplements = [
+      "html_canvas_element_capture",
+      "html_media_element_capture",
+    ]
+  },
+  {
+    name = "mediarecorder"
+    interfaces = [
+      "blob_event",
+      "media_recorder",
+    ]
+    dictionaries = [
+      "blob_event_init",
+      "media_recorder_options",
+    ]
+    extra_enumerations = [
+      "bitrate_mode",
+      "recording_state",
+    ]
+  },
+  {
+    name = "mediasession"
+    interfaces = [
+      "chapter_information",
+      "media_metadata",
+      "media_session",
+    ]
+    dictionaries = [
+      "chapter_information_init",
+      "media_image",
+      "media_metadata_init",
+      "media_position_state",
+      "media_session_action_details",
+      "media_session_enter_picture_in_picture_action_details",
+      "media_session_seek_to_action_details",
+    ]
+    supplements = [ "navigator_media_session" ]
+    extra_enumerations = [
+      "media_session_action",
+      "media_session_enter_picture_in_picture_reason",
+      "media_session_playback_state",
+    ]
+    extra_callback_functions = [ "media_session_action_handler" ]
+  },
+  {
+    name = "mediasource"
+    interfaces = [
+      "media_source",
+      "media_source_handle",
+      "source_buffer",
+      "source_buffer_list",
+      "track_default",
+      "track_default_list",
+      "video_playback_quality",
+    ]
+    dictionaries = [ "source_buffer_config" ]
+    supplements = [
+      "audio_track_source_buffer",
+      "html_video_element_media_source",
+      "url_media_source",
+      "video_track_source_buffer",
+    ]
+    extra_interfaces = [
+      "audio_track",
+      "url",
+      "video_track",
+    ]
+    extra_enumerations = [
+      "append_mode",
+      "end_of_stream_error",
+      "track_default_type",
+    ]
+    unions = [
+      "union_encodedaudiochunk_encodedaudiochunkorencodedvideochunksequence_encodedvideochunk",
+      "union_encodedaudiochunk_encodedvideochunk",
+    ]
+  },
+  {
+    name = "mediastream"
+    interfaces = [
+      "browser_capture_media_stream_track",
+      "capture_controller",
+      "captured_mouse_event",
+      "crop_target",
+      "input_device_info",
+      "media_device_info",
+      "media_devices",
+      "media_stream",
+      "media_stream_event",
+      "media_stream_track",
+      "media_stream_track_audio_stats",
+      "media_stream_track_event",
+      "media_stream_track_video_stats",
+      "overconstrained_error",
+      "restriction_target",
+      "screen_capture_media_stream_track",
+    ]
+    dictionaries = [
+      "capture_handle",
+      "capture_handle_config",
+      "captured_mouse_event_init",
+      "captured_wheel_action",
+      "constrain_boolean_parameters",
+      "constrain_dom_string_parameters",
+      "constrain_double_range",
+      "constrain_long_range",
+      "double_range",
+      "long_range",
+      "media_stream_constraints",
+      "media_stream_event_init",
+      "media_stream_track_event_init",
+      "media_track_capabilities",
+      "media_track_constraint_set",
+      "media_track_constraints",
+      "media_track_settings",
+      "media_track_supported_constraints",
+    ]
+    supplements = [
+      "media_stream_track_content_hint",
+      "navigator_media_stream",
+      "navigator_user_media",
+    ]
+    extra_dictionaries = [
+      "audio_output_options",
+      "constrain_boolean_or_dom_string_parameters",
+      "display_media_stream_options",
+      "user_media_stream_constraints",
+    ]
+    extra_enumerations = [
+      "capture_start_focus_behavior",
+      "display_media_include_or_exclude",
+      "display_media_system_window_or_exclude",
+      "media_device_kind",
+      "media_stream_track_state",
+    ]
+    extra_callback_functions = [
+      "navigator_user_media_error_callback",
+      "navigator_user_media_success_callback",
+    ]
+    unions = [
+      "union_boolean_constrainbooleanordomstringparameters_string",
+      "union_boolean_constrainbooleanparameters",
+      "union_boolean_constraindoublerange_double",
+      "union_boolean_mediatrackconstraints",
+      "union_constraindomstringparameters_string_stringsequence",
+      "union_constraindoublerange_double",
+      "union_constrainlongrange_long",
+      "union_domexception_overconstrainederror",
+      "union_mediastreamtrack_string",
+      "union_mediastreamtrackaudiostats_mediastreamtrackvideostats",
+    ]
+    test_idls = [ "testing/internals_media_stream" ]
+  },
+  {
+    name = "media"
+  },
+  {
+    name = "navigatorcontentutils"
+    supplements = [ "navigator_content_utils" ]
+  },
+  {
+    name = "netinfo"
+    interfaces = [ "network_information" ]
+    supplements = [ "navigator_network_information" ]
+    extra_enumerations = [
+      "connection_type",
+      "effective_connection_type",
+    ]
+    test_idls = [ "testing/internals_net_info" ]
+  },
+  {
+    name = "notifications"
+    interfaces = [
+      "notification",
+      "notification_event",
+      "timestamp_trigger",
+    ]
+    dictionaries = [
+      "get_notification_options",
+      "notification_action",
+      "notification_event_init",
+      "notification_options",
+    ]
+    supplements = [
+      "service_worker_global_scope_notifications",
+      "service_worker_registration_notifications",
+    ]
+    extra_enumerations = [
+      "notification_action_type",
+      "notification_direction",
+      "notification_permission",
+      "notification_scenario",
+    ]
+    extra_callback_functions = [ "notification_permission_callback" ]
+  },
+  {
+    name = "peerconnection"
+    interfaces = [
+      "rtc_certificate",
+      "rtc_data_channel",
+      "rtc_data_channel_event",
+      "rtc_dtls_transport",
+      "rtc_dtmf_sender",
+      "rtc_dtmf_tone_change_event",
+      "rtc_encoded_audio_frame",
+      "rtc_encoded_video_frame",
+      "rtc_error",
+      "rtc_error_event",
+      "rtc_ice_candidate",
+      "rtc_ice_transport",
+      "rtc_peer_connection",
+      "rtc_peer_connection_ice_error_event",
+      "rtc_peer_connection_ice_event",
+      "rtc_rtp_receiver",
+      "rtc_rtp_script_transform",
+      "rtc_rtp_script_transformer",
+      "rtc_rtp_sender",
+      "rtc_rtp_transceiver",
+      "rtc_sctp_transport",
+      "rtc_session_description",
+      "rtc_stats_report",
+      "rtc_track_event",
+      "rtc_transform_event",
+      "rtc_transport/rtc_received_packet",
+      "rtc_transport/rtc_transport",
+      "rtc_transport/rtc_transport_ice_candidate",
+      "rtc_transport/rtc_transport_ice_event",
+    ]
+    dictionaries = [
+      "rtc_answer_options",
+      "rtc_configuration",
+      "rtc_data_channel_event_init",
+      "rtc_data_channel_init",
+      "rtc_dtls_fingerprint",
+      "rtc_dtmf_tone_change_event_init",
+      "rtc_encoded_audio_frame_metadata",
+      "rtc_encoded_audio_frame_options",
+      "rtc_encoded_frame_metadata",
+      "rtc_encoded_video_frame_metadata",
+      "rtc_encoded_video_frame_options",
+      "rtc_encoding_options",
+      "rtc_error_event_init",
+      "rtc_error_init",
+      "rtc_ice_candidate_init",
+      "rtc_ice_candidate_pair",
+      "rtc_ice_parameters",
+      "rtc_ice_server",
+      "rtc_insertable_streams",
+      "rtc_offer_answer_options",
+      "rtc_offer_options",
+      "rtc_peer_connection_ice_error_event_init",
+      "rtc_peer_connection_ice_event_init",
+      "rtc_rtcp_parameters",
+      "rtc_rtp_capabilities",
+      "rtc_rtp_codec",
+      "rtc_rtp_codec_capability",
+      "rtc_rtp_codec_parameters",
+      "rtc_rtp_coding_parameters",
+      "rtc_rtp_contributing_source",
+      "rtc_rtp_decoding_parameters",
+      "rtc_rtp_encoding_parameters",
+      "rtc_rtp_header_extension_capability",
+      "rtc_rtp_header_extension_parameters",
+      "rtc_rtp_parameters",
+      "rtc_rtp_receive_parameters",
+      "rtc_rtp_send_parameters",
+      "rtc_rtp_synchronization_source",
+      "rtc_rtp_transceiver_init",
+      "rtc_session_description_init",
+      "rtc_set_parameter_options",
+      "rtc_track_event_init",
+    ]
+    supplements = [
+      "dedicated_worker_global_scope_rtc_transform",
+      "rtc_codec_specifics",
+    ]
+    extra_dictionaries = [
+      "rtc_audio_playout_stats",
+      "rtc_audio_source_stats",
+      "rtc_certificate_stats",
+      "rtc_codec_specifics_vp_8",
+      "rtc_codec_stats",
+      "rtc_data_channel_stats",
+      "rtc_dtls_parameters",
+      "rtc_ice_candidate_pair_stats",
+      "rtc_ice_candidate_stats",
+      "rtc_inbound_rtp_stream_stats",
+      "rtc_media_source_stats",
+      "rtc_outbound_rtp_stream_stats",
+      "rtc_peer_connection_stats",
+      "rtc_received_rtp_stream_stats",
+      "rtc_remote_inbound_rtp_stream_stats",
+      "rtc_remote_outbound_rtp_stream_stats",
+      "rtc_resolution_restriction",
+      "rtc_rtp_stream_stats",
+      "rtc_send_packet_parameters",
+      "rtc_sent_rtp_stream_stats",
+      "rtc_stats",
+      "rtc_transport_config",
+      "rtc_transport_ice_candidate_init",
+      "rtc_transport_stats",
+      "rtc_video_source_stats",
+    ]
+    extra_enumerations = [
+      "rtc_bundle_policy",
+      "rtc_data_channel_state",
+      "rtc_degradation_preference",
+      "rtc_dtls_role",
+      "rtc_dtls_transport_state",
+      "rtc_encoded_video_frame_type",
+      "rtc_error_detail_type",
+      "rtc_ice_candidate_type",
+      "rtc_ice_component",
+      "rtc_ice_connection_state",
+      "rtc_ice_gathering_state",
+      "rtc_ice_protocol",
+      "rtc_ice_role",
+      "rtc_ice_server_transport_protocol",
+      "rtc_ice_tcp_candidate_type",
+      "rtc_ice_transport_policy",
+      "rtc_ice_transport_state",
+      "rtc_network_type",
+      "rtc_peer_connection_state",
+      "rtc_priority_type",
+      "rtc_quality_limitation_reason",
+      "rtc_rtcp_mux_policy",
+      "rtc_rtp_transceiver_direction",
+      "rtc_sctp_transport_state",
+      "rtc_sdp_type",
+      "rtc_signaling_state",
+      "rtc_stats_ice_candidate_pair_state",
+      "rtc_stats_type",
+      "rtc_transport_ssl_role",
+      "rtc_transport_wire_protocol",
+    ]
+    extra_callback_functions = [
+      "rtc_peer_connection_error_callback",
+      "rtc_session_description_callback",
+    ]
+    sync_iterators = [ "sync_iterator_rtc_stats_report" ]
+    test_idls = [
+      "testing/internals_rtc_certificate",
+      "testing/internals_rtc_peer_connection",
+    ]
+  },
+  {
+    name = "permissions"
+    interfaces = [
+      "permission_status",
+      "permissions",
+    ]
+    dictionaries = [
+      "camera_device_permission_descriptor",
+      "clipboard_permission_descriptor",
+      "fullscreen_permission_descriptor",
+      "midi_permission_descriptor",
+      "permission_descriptor",
+      "top_level_storage_access_permission_descriptor",
+    ]
+    supplements = [
+      "navigator_permissions",
+      "worker_navigator_permissions",
+    ]
+    extra_enumerations = [ "permission_name" ]
+    test_idls = [ "testing/internals_permission" ]
+  },
+  {
+    name = "picture_in_picture"
+    interfaces = [
+      "picture_in_picture_event",
+      "picture_in_picture_window",
+    ]
+    dictionaries = [ "picture_in_picture_event_init" ]
+    supplements = [
+      "document_picture_in_picture",
+      "html_video_element_picture_in_picture",
+    ]
+  },
+  {
+    name = "plugins"
+    interfaces = [
+      "mime_type",
+      "mime_type_array",
+      "plugin",
+      "plugin_array",
+    ]
+    supplements = [ "navigator_plugins" ]
+  },
+  {
+    name = "quota"
+    interfaces = [
+      "deprecated_storage_quota",
+      "dom_error",
+      "storage_manager",
+    ]
+    dictionaries = [
+      "storage_estimate",
+      "storage_usage_details",
+    ]
+    supplements = [
+      "deprecated_storage_callbacks",
+      "navigator_storage",
+      "navigator_storage_quota",
+    ]
+    extra_callback_functions = [
+      "storage_error_callback",
+      "storage_quota_callback",
+      "storage_usage_callback",
+    ]
+  },
+  {
+    name = "screen_details"
+    interfaces = [
+      "screen_detailed",
+      "screen_details",
+    ]
+    supplements = [ "window_screen_details" ]
+  },
+  {
+    name = "screen_orientation"
+    interfaces = [ "screen_orientation" ]
+    supplements = [ "screen_screen_orientation" ]
+    extra_interfaces = [ "screen" ]
+    extra_enumerations = [
+      "orientation_lock_type",
+      "orientation_type",
+    ]
+  },
+  {
+    name = "sensor"
+    interfaces = [
+      "absolute_orientation_sensor",
+      "accelerometer",
+      "ambient_light_sensor",
+      "gravity_sensor",
+      "gyroscope",
+      "linear_acceleration_sensor",
+      "magnetometer",
+      "orientation_sensor",
+      "relative_orientation_sensor",
+      "sensor",
+      "sensor_error_event",
+    ]
+    dictionaries = [
+      "sensor_error_event_init",
+      "sensor_options",
+      "spatial_sensor_options",
+    ]
+    extra_enumerations = [ "local_coordinate_system" ]
+    test_idls = [
+      "testing/create_virtual_sensor_options",
+      "testing/internals_sensor",
+      "testing/virtual_sensor_information",
+      "testing/virtual_sensor_reading",
+    ]
+  },
+  {
+    name = "service_worker"
+    interfaces = [
+      "client",
+      "clients",
+      "extendable_event",
+      "extendable_message_event",
+      "fetch_event",
+      "install_event",
+      "navigation_preload_manager",
+      "service_worker",
+      "service_worker_container",
+      "service_worker_global_scope",
+      "service_worker_registration",
+      "window_client",
+    ]
+    dictionaries = [
+      "client_query_options",
+      "extendable_event_init",
+      "extendable_message_event_init",
+      "fetch_event_init",
+      "navigation_preload_state",
+      "registration_options",
+      "router_condition",
+      "router_rule",
+      "router_source",
+    ]
+    supplements = [
+      "navigator_service_worker",
+      "worker_navigator_service_worker",
+    ]
+    extra_enumerations = [
+      "client_lifecycle_state",
+      "client_lifecycle_state_query",
+      "client_type",
+      "context_frame_type",
+      "router_source_enum",
+      "running_status_enum",
+      "service_worker_state",
+      "service_worker_update_via_cache",
+    ]
+    unions = [
+      "union_client_messageport_serviceworker",
+      "union_routerrule_routerrulesequence",
+      "union_routersource_routersourceenum",
+    ]
+    test_idls = [ "testing/internals_service_worker" ]
+  },
+  {
+    name = "srcobject"
+    supplements = [ "html_media_element_src_object" ]
+    unions = [ "union_mediasourcehandle_mediastream" ]
+  },
+  {
+    name = "storage"
+    interfaces = [
+      "storage",
+      "storage_event",
+    ]
+    dictionaries = [ "storage_event_init" ]
+    supplements = [
+      "window_local_storage",
+      "window_session_storage",
+    ]
+  },
+  {
+    name = "storage_access"
+    interfaces = [ "storage_access_handle" ]
+    dictionaries = [ "storage_access_types" ]
+    supplements = [ "document_storage_access" ]
+  },
+  {
+    name = "vibration"
+  },
+  {
+    name = "video_rvfc"
+    dictionaries = [ "video_frame_callback_metadata" ]
+    callback_functions = [ "video_frame_request_callback" ]
+    supplements = [ "html_video_element_request_video_frame_callback" ]
+  },
+  {
+    name = "virtualkeyboard"
+    interfaces = [
+      "virtual_keyboard",
+      "virtual_keyboard_geometry_change_event",
+    ]
+    supplements = [ "navigator_virtual_keyboard" ]
+  },
+  {
+    name = "wake_lock"
+    interfaces = [
+      "wake_lock",
+      "wake_lock_sentinel",
+    ]
+    supplements = [
+      "navigator_wake_lock",
+      "worker_navigator_wake_lock",
+    ]
+    extra_enumerations = [ "wake_lock_type" ]
+  },
+  {
+    name = "webaudio"
+    interfaces = [
+      "analyser_node",
+      "audio_buffer",
+      "audio_buffer_source_node",
+      "audio_context",
+      "audio_destination_node",
+      "audio_listener",
+      "audio_node",
+      "audio_param",
+      "audio_param_map",
+      "audio_playback_stats",
+      "audio_playout_stats",
+      "audio_processing_event",
+      "audio_scheduled_source_node",
+      "audio_sink_info",
+      "audio_worklet",
+      "audio_worklet_global_scope",
+      "audio_worklet_node",
+      "audio_worklet_processor",
+      "base_audio_context",
+      "biquad_filter_node",
+      "channel_merger_node",
+      "channel_splitter_node",
+      "constant_source_node",
+      "convolver_node",
+      "delay_node",
+      "dynamics_compressor_node",
+      "gain_node",
+      "iir_filter_node",
+      "media_element_audio_source_node",
+      "media_stream_audio_destination_node",
+      "media_stream_audio_source_node",
+      "offline_audio_completion_event",
+      "offline_audio_context",
+      "oscillator_node",
+      "panner_node",
+      "periodic_wave",
+      "script_processor_node",
+      "stereo_panner_node",
+      "wave_shaper_node",
+    ]
+    dictionaries = [
+      "analyser_options",
+      "audio_buffer_options",
+      "audio_buffer_source_options",
+      "audio_context_options",
+      "audio_node_options",
+      "audio_param_descriptor",
+      "audio_processing_event_init",
+      "audio_timestamp",
+      "audio_worklet_node_options",
+      "biquad_filter_options",
+      "channel_merger_options",
+      "channel_splitter_options",
+      "constant_source_options",
+      "convolver_options",
+      "delay_options",
+      "dynamics_compressor_options",
+      "gain_options",
+      "iir_filter_options",
+      "media_element_audio_source_options",
+      "media_stream_audio_source_options",
+      "offline_audio_completion_event_init",
+      "offline_audio_context_options",
+      "oscillator_options",
+      "panner_options",
+      "periodic_wave_constraints",
+      "periodic_wave_options",
+      "stereo_panner_options",
+      "wave_shaper_options",
+    ]
+    enumerations = [ "audio_context_render_size_category" ]
+    extra_dictionaries = [ "audio_sink_options" ]
+    extra_enumerations = [
+      "audio_context_latency_category",
+      "audio_context_state",
+      "audio_sink_type",
+      "automation_rate",
+      "biquad_filter_type",
+      "channel_count_mode",
+      "channel_interpretation",
+      "distance_model_type",
+      "oscillator_type",
+      "over_sample_type",
+      "panning_model_type",
+    ]
+    extra_callback_functions = [
+      "blink_audio_worklet_process_callback",
+      "blink_audio_worklet_processor_constructor",
+      "decode_error_callback",
+      "decode_success_callback",
+    ]
+    sync_iterators = [ "sync_iterator_audio_param_map" ]
+    unions = [
+      "union_audiocontextlatencycategory_double",
+      "union_audiocontextrendersizecategory_unsignedlong",
+      "union_audiosinkinfo_string",
+      "union_audiosinkoptions_string",
+    ]
+    test_idls = [ "testing/internals_web_audio" ]
+  },
+  {
+    name = "webcodecs"
+    interfaces = [
+      "audio_data",
+      "audio_decoder",
+      "audio_encoder",
+      "encoded_audio_chunk",
+      "encoded_video_chunk",
+      "image_decoder",
+      "image_track",
+      "image_track_list",
+      "video_color_space",
+      "video_decoder",
+      "video_encoder",
+      "video_encoder_buffer",
+      "video_frame",
+    ]
+    dictionaries = [
+      "aac_encoder_config",
+      "audio_data_copy_to_options",
+      "audio_data_init",
+      "audio_decoder_config",
+      "audio_decoder_init",
+      "audio_decoder_support",
+      "audio_encoder_config",
+      "audio_encoder_init",
+      "audio_encoder_support",
+      "avc_encoder_config",
+      "decrypt_config",
+      "encoded_audio_chunk_init",
+      "encoded_audio_chunk_metadata",
+      "encoded_video_chunk_init",
+      "encoded_video_chunk_metadata",
+      "encryption_pattern",
+      "hevc_encoder_config",
+      "image_decode_options",
+      "image_decode_result",
+      "image_decoder_init",
+      "media_effect_info",
+      "opus_encoder_config",
+      "plane_layout",
+      "subsample_entry",
+      "svc_output_metadata",
+      "video_color_space_init",
+      "video_decoder_config",
+      "video_decoder_init",
+      "video_decoder_support",
+      "video_encoder_config",
+      "video_encoder_encode_options",
+      "video_encoder_encode_options_for_avc",
+      "video_encoder_encode_options_for_hevc",
+      "video_encoder_init",
+      "video_encoder_support",
+      "video_frame_buffer_init",
+      "video_frame_copy_to_options",
+      "video_frame_init",
+      "video_frame_metadata",
+    ]
+    enumerations = [
+      "audio_sample_format",
+      "codec_state",
+      "hardware_preference",
+      "latency_mode",
+      "video_color_primaries",
+      "video_matrix_coefficients",
+      "video_pixel_format",
+      "video_transfer_characteristics",
+    ]
+    callback_functions = [
+      "audio_data_output_callback",
+      "encoded_audio_chunk_output_callback",
+      "encoded_video_chunk_output_callback",
+      "video_frame_output_callback",
+      "webcodecs_error_callback",
+    ]
+    supplements = [
+      "video_encoder_encode_options_for_av1",
+      "video_encoder_encode_options_for_vp9",
+    ]
+    extra_dictionaries = [
+      "background_blur",
+      "video_encoder_encode_options_for_av_1",
+      "video_encoder_encode_options_for_vp_9",
+    ]
+    extra_enumerations = [
+      "aac_bitstream_format",
+      "alpha_option",
+      "avc_bitstream_format",
+      "encoded_audio_chunk_type",
+      "encoded_video_chunk_type",
+      "hevc_bitstream_format",
+      "opus_application",
+      "opus_bitstream_format",
+      "opus_signal",
+      "video_encoder_bitrate_mode",
+    ]
+  },
+  {
+    name = "webgl"
+    interfaces = [
+      "angle_instanced_arrays",
+      "ext_blend_min_max",
+      "ext_clip_control",
+      "ext_color_buffer_float",
+      "ext_color_buffer_half_float",
+      "ext_conservative_depth",
+      "ext_depth_clamp",
+      "ext_disjoint_timer_query",
+      "ext_disjoint_timer_query_webgl2",
+      "ext_float_blend",
+      "ext_frag_depth",
+      "ext_polygon_offset_clamp",
+      "ext_render_snorm",
+      "ext_shader_texture_lod",
+      "ext_srgb",
+      "ext_texture_compression_bptc",
+      "ext_texture_compression_rgtc",
+      "ext_texture_filter_anisotropic",
+      "ext_texture_mirror_clamp_to_edge",
+      "ext_texture_norm_16",
+      "khr_parallel_shader_compile",
+      "nv_shader_noperspective_interpolation",
+      "oes_draw_buffers_indexed",
+      "oes_element_index_uint",
+      "oes_fbo_render_mipmap",
+      "oes_sample_variables",
+      "oes_shader_multisample_interpolation",
+      "oes_standard_derivatives",
+      "oes_texture_float",
+      "oes_texture_float_linear",
+      "oes_texture_half_float",
+      "oes_texture_half_float_linear",
+      "oes_vertex_array_object",
+      "ovr_multiview_2",
+      "webgl2_rendering_context",
+      "webgl_active_info",
+      "webgl_blend_func_extended",
+      "webgl_buffer",
+      "webgl_clip_cull_distance",
+      "webgl_color_buffer_float",
+      "webgl_compressed_texture_astc",
+      "webgl_compressed_texture_etc",
+      "webgl_compressed_texture_etc1",
+      "webgl_compressed_texture_pvrtc",
+      "webgl_compressed_texture_s3tc",
+      "webgl_compressed_texture_s3tc_srgb",
+      "webgl_context_event",
+      "webgl_debug_renderer_info",
+      "webgl_debug_shaders",
+      "webgl_depth_texture",
+      "webgl_draw_buffers",
+      "webgl_draw_instanced_base_vertex_base_instance",
+      "webgl_framebuffer",
+      "webgl_lose_context",
+      "webgl_multi_draw",
+      "webgl_multi_draw_instanced_base_vertex_base_instance",
+      "webgl_object",
+      "webgl_polygon_mode",
+      "webgl_program",
+      "webgl_provoking_vertex",
+      "webgl_query",
+      "webgl_render_shared_exponent",
+      "webgl_renderbuffer",
+      "webgl_rendering_context",
+      "webgl_sampler",
+      "webgl_shader",
+      "webgl_shader_pixel_local_storage",
+      "webgl_shader_precision_format",
+      "webgl_stencil_texturing",
+      "webgl_sync",
+      "webgl_texture",
+      "webgl_timer_query_ext",
+      "webgl_transform_feedback",
+      "webgl_uniform_location",
+      "webgl_vertex_array_object",
+      "webgl_vertex_array_object_oes",
+    ]
+    dictionaries = [
+      "webgl_context_attributes",
+      "webgl_context_event_init",
+    ]
+    supplements = [
+      "webgl2_rendering_context_base",
+      "webgl_rendering_context_base",
+    ]
+    extra_enumerations = [ "webgl_power_preference" ]
+  },
+  {
+    name = "webrtc"
+    interfaces = [ "rtc" ]
+    dictionaries = [ "rtc_diagnostic_logging_options" ]
+    supplements = [ "navigator_rtc" ]
+  },
+  {
+    name = "websockets"
+    interfaces = [
+      "close_event",
+      "websocket",
+      "websocket_error",
+      "websocket_stream",
+    ]
+    dictionaries = [
+      "close_event_init",
+      "websocket_close_info",
+      "websocket_open_info",
+      "websocket_stream_options",
+    ]
+    extra_enumerations = [ "binary_type" ]
+  },
+  {
+    name = "webtransport"
+    interfaces = [
+      "web_transport",
+      "web_transport_bidirectional_stream",
+      "web_transport_datagram_duplex_stream",
+      "web_transport_error",
+    ]
+    dictionaries = [
+      "web_transport_close_info",
+      "web_transport_connection_stats",
+      "web_transport_datagram_stats",
+      "web_transport_error_init",
+      "web_transport_hash",
+      "web_transport_options",
+    ]
+    extra_enumerations = [ "web_transport_error_source" ]
+  },
+  {
+    name = "worklet"
+  },
+]
+
+if (enable_compute_pressure) {
+  blink_module_manifest += [
+    {
+      name = "compute_pressure"
+      interfaces = [
+        "pressure_observer",
+        "pressure_record",
+      ]
+      dictionaries = [ "pressure_observer_options" ]
+      callback_functions = [ "pressure_update_callback" ]
+      extra_enumerations = [
+        "pressure_source",
+        "pressure_state",
+      ]
+      test_idls = [
+        "testing/create_virtual_pressure_source_options",
+        "testing/internals_compute_pressure",
+      ]
+    },
+  ]
+}
+
+# The context typedefs are mutually exclusive inputs. They give the generated
+# union wrappers the same names with or without GPUCanvasContext.
+blink_module_extra_idls = []
+blink_module_core_unions = []
+if (use_dawn) {
+  blink_module_manifest += [
+    {
+      name = "webgpu"
+
+      # This capability spans canvas, WebGL interop and WebGPU.
+      idl_root = "//third_party/blink/renderer/modules"
+      interfaces = [
+        "webgl/webgl2_rendering_context_webgpu",
+        "webgl/webgl_rendering_context_webgpu",
+        "webgpu/gpu",
+        "webgpu/gpu_adapter",
+        "webgpu/gpu_adapter_info",
+        "webgpu/gpu_bind_group",
+        "webgpu/gpu_bind_group_layout",
+        "webgpu/gpu_buffer",
+        "webgpu/gpu_canvas_context",
+        "webgpu/gpu_command_buffer",
+        "webgpu/gpu_command_encoder",
+        "webgpu/gpu_compilation_info",
+        "webgpu/gpu_compilation_message",
+        "webgpu/gpu_compute_pass_encoder",
+        "webgpu/gpu_compute_pipeline",
+        "webgpu/gpu_device",
+        "webgpu/gpu_device_lost_info",
+        "webgpu/gpu_error",
+        "webgpu/gpu_external_texture",
+        "webgpu/gpu_internal_error",
+        "webgpu/gpu_memory_heap_info",
+        "webgpu/gpu_out_of_memory_error",
+        "webgpu/gpu_pipeline_error",
+        "webgpu/gpu_pipeline_layout",
+        "webgpu/gpu_query_set",
+        "webgpu/gpu_queue",
+        "webgpu/gpu_render_bundle",
+        "webgpu/gpu_render_bundle_encoder",
+        "webgpu/gpu_render_pass_encoder",
+        "webgpu/gpu_render_pipeline",
+        "webgpu/gpu_sampler",
+        "webgpu/gpu_shader_module",
+        "webgpu/gpu_subgroup_matrix_config",
+        "webgpu/gpu_supported_features",
+        "webgpu/gpu_supported_limits",
+        "webgpu/gpu_texture",
+        "webgpu/gpu_texture_view",
+        "webgpu/gpu_uncaptured_error_event",
+        "webgpu/gpu_validation_error",
+        "webgpu/wgsl_language_features",
+      ]
+      dictionaries = [
+        "canvas/canvas2d/canvas_2d_gpu_transfer_option",
+        "webgpu/gpu_bind_group_descriptor",
+        "webgpu/gpu_bind_group_entry",
+        "webgpu/gpu_bind_group_layout_descriptor",
+        "webgpu/gpu_bind_group_layout_entry",
+        "webgpu/gpu_blend_component",
+        "webgpu/gpu_blend_state",
+        "webgpu/gpu_buffer_binding",
+        "webgpu/gpu_buffer_binding_layout",
+        "webgpu/gpu_buffer_descriptor",
+        "webgpu/gpu_canvas_configuration",
+        "webgpu/gpu_color_dict",
+        "webgpu/gpu_color_state_descriptor",
+        "webgpu/gpu_color_target_state",
+        "webgpu/gpu_command_buffer_descriptor",
+        "webgpu/gpu_command_encoder_descriptor",
+        "webgpu/gpu_compute_pass_descriptor",
+        "webgpu/gpu_compute_pass_timestamp_writes",
+        "webgpu/gpu_compute_pipeline_descriptor",
+        "webgpu/gpu_depth_stencil_state",
+        "webgpu/gpu_device_descriptor",
+        "webgpu/gpu_extent_3d_dict",
+        "webgpu/gpu_external_texture_binding_layout",
+        "webgpu/gpu_external_texture_descriptor",
+        "webgpu/gpu_fragment_state",
+        "webgpu/gpu_image_copy_external_image",
+        "webgpu/gpu_image_copy_image_bitmap",
+        "webgpu/gpu_image_copy_texture_tagged",
+        "webgpu/gpu_multisample_state",
+        "webgpu/gpu_object_descriptor_base",
+        "webgpu/gpu_origin_2d_dict",
+        "webgpu/gpu_origin_3d_dict",
+        "webgpu/gpu_pipeline_descriptor_base",
+        "webgpu/gpu_pipeline_layout_descriptor",
+        "webgpu/gpu_primitive_state",
+        "webgpu/gpu_programmable_stage",
+        "webgpu/gpu_query_set_descriptor",
+        "webgpu/gpu_queue_descriptor",
+        "webgpu/gpu_rasterization_state_descriptor",
+        "webgpu/gpu_render_bundle_descriptor",
+        "webgpu/gpu_render_bundle_encoder_descriptor",
+        "webgpu/gpu_render_pass_color_attachment",
+        "webgpu/gpu_render_pass_depth_stencil_attachment",
+        "webgpu/gpu_render_pass_descriptor",
+        "webgpu/gpu_render_pass_layout",
+        "webgpu/gpu_render_pass_timestamp_writes",
+        "webgpu/gpu_render_pipeline_descriptor",
+        "webgpu/gpu_request_adapter_options",
+        "webgpu/gpu_sampler_binding_layout",
+        "webgpu/gpu_sampler_descriptor",
+        "webgpu/gpu_shader_module_compilation_hint",
+        "webgpu/gpu_shader_module_descriptor",
+        "webgpu/gpu_stencil_face_state",
+        "webgpu/gpu_storage_texture_binding_layout",
+        "webgpu/gpu_texel_copy_buffer_info",
+        "webgpu/gpu_texel_copy_buffer_layout",
+        "webgpu/gpu_texel_copy_texture_info",
+        "webgpu/gpu_texture_binding_layout",
+        "webgpu/gpu_texture_descriptor",
+        "webgpu/gpu_texture_view_descriptor",
+        "webgpu/gpu_uncaptured_error_event_init",
+        "webgpu/gpu_vertex_attribute",
+        "webgpu/gpu_vertex_buffer_layout",
+        "webgpu/gpu_vertex_state",
+      ]
+      namespaces = [
+        "webgpu/gpu_buffer_usage",
+        "webgpu/gpu_color_write",
+        "webgpu/gpu_heap_property",
+        "webgpu/gpu_map_mode",
+        "webgpu/gpu_shader_stage",
+        "webgpu/gpu_texture_usage",
+      ]
+      supplements = [
+        "canvas/canvas2d/canvas_2d_gpu_transfer",
+        "webgpu/gpu_object_base",
+        "webgpu/gpu_pipeline_base",
+        "webgpu/gpu_programmable_pass_encoder",
+        "webgpu/gpu_render_encoder_base",
+        "webgpu/navigator_gpu",
+        "webgpu/rendering_contexts",
+      ]
+      extra_dictionaries = [ "gpu_pipeline_error_init" ]
+      extra_enumerations = [
+        "gpu_address_mode",
+        "gpu_auto_layout_mode",
+        "gpu_binding_type",
+        "gpu_blend_factor",
+        "gpu_blend_operation",
+        "gpu_buffer_binding_type",
+        "gpu_buffer_map_state",
+        "gpu_canvas_alpha_mode",
+        "gpu_compare_function",
+        "gpu_compilation_message_type",
+        "gpu_cull_mode",
+        "gpu_device_lost_reason",
+        "gpu_error_filter",
+        "gpu_feature_name",
+        "gpu_filter_mode",
+        "gpu_front_face",
+        "gpu_index_format",
+        "gpu_load_op",
+        "gpu_mipmap_filter_mode",
+        "gpu_pipeline_error_reason",
+        "gpu_power_preference",
+        "gpu_primitive_topology",
+        "gpu_query_type",
+        "gpu_sampler_binding_type",
+        "gpu_stencil_operation",
+        "gpu_storage_texture_access",
+        "gpu_store_op",
+        "gpu_subgroup_matrix_component_type",
+        "gpu_texture_aspect",
+        "gpu_texture_dimension",
+        "gpu_texture_format",
+        "gpu_texture_sample_type",
+        "gpu_texture_view_dimension",
+        "gpu_vertex_format",
+        "gpu_vertex_step_mode",
+      ]
+      sync_iterators = [
+        "sync_iterator_gpu_supported_features",
+        "sync_iterator_wgsl_language_features",
+      ]
+      unions = [
+        "union_arraybuffer_gpubuffer",
+        "union_doublesequence_gpucolordict",
+        "union_gpuautolayoutmode_gpupipelinelayout",
+        "union_gpubuffer_gpubufferbinding_gpuexternaltexture_gpusampler_gputexture_gputextureview",
+        "union_gpuextent3ddict_unsignedlongenforcerangesequence",
+        "union_gpuorigin2ddict_unsignedlongenforcerangesequence",
+        "union_gpuorigin3ddict_unsignedlongenforcerangesequence",
+        "union_gputexture_gputextureview",
+        "union_gputextureviewdimension_undefined",
+        "union_htmlcanvaselement_htmlimageelement_htmlvideoelement_imagebitmap_imagedata_offscreencanvas_videoframe",
+        "union_htmlvideoelement_videoframe",
+      ]
+    },
+  ]
+
+  # GPUDeviceDescriptor.requiredLimits uses a primitive-only union.
+  blink_module_core_unions = [ "union_undefined_unsignedlonglongenforcerange" ]
+} else {
+  blink_module_extra_idls +=
+      [ "//third_party/blink/renderer/modules/canvas/rendering_contexts.idl" ]
+}

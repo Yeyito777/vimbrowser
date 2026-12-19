@@ -14,7 +14,6 @@
 #include "third_party/blink/renderer/core/frame/picture_in_picture_controller.h"
 #include "third_party/blink/renderer/core/geometry/dom_rect_read_only.h"
 #include "third_party/blink/renderer/core/html/media/html_video_element.h"
-#include "third_party/blink/renderer/core/html/media/remote_playback_controller.h"
 #include "third_party/blink/renderer/core/intersection_observer/intersection_observer_entry.h"
 #include "third_party/blink/renderer/core/page/page.h"
 
@@ -51,11 +50,6 @@ VideoWakeLock::VideoWakeLock(HTMLVideoElement& video)
                                   this, true);
   VideoElement().addEventListener(event_type_names::kVolumechange, this, true);
   StartIntersectionObserver();
-
-  RemotePlaybackController* remote_playback_controller =
-      RemotePlaybackController::From(VideoElement());
-  if (remote_playback_controller)
-    remote_playback_controller->AddObserver(this);
 
   UpdateStateIfNeeded();
 }
@@ -112,12 +106,6 @@ void VideoWakeLock::Invoke(ExecutionContext*, Event* event) {
   Update();
 }
 
-void VideoWakeLock::OnRemotePlaybackStateChanged(
-    mojom::blink::PresentationConnectionState state) {
-  remote_playback_state_ = state;
-  Update();
-}
-
 void VideoWakeLock::ContextLifecycleStateChanged(mojom::FrameLifecycleState) {
   Update();
 }
@@ -169,12 +157,8 @@ bool VideoWakeLock::ShouldBeActive() const {
   //  - it's playing;
   //  - it has video frames;
   //  - the visibility requirements are met (see above);
-  //  - it's *not* playing in Remote Playback;
   //  - the document is not paused nor destroyed.
-  return playing_ && visibility_requirements_met &&
-         remote_playback_state_ !=
-             mojom::blink::PresentationConnectionState::CONNECTED &&
-         context_is_running;
+  return playing_ && visibility_requirements_met && context_is_running;
 }
 
 void VideoWakeLock::EnsureWakeLockService() {

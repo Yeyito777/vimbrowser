@@ -1101,12 +1101,16 @@ void LayoutView::InvalidateLayoutForCounterStyleChanges() {
 
 bool LayoutView::HasTickmarks() const {
   NOT_DESTROYED();
-  return GetDocument().Markers().PossiblyHasTextMatchMarkers();
+  auto* markers = GetDocument().ExistingMarkers();
+  return markers && markers->PossiblyHasTextMatchMarkers();
 }
 
 Vector<gfx::Rect> LayoutView::GetTickmarks() const {
   NOT_DESTROYED();
-  return GetDocument().Markers().LayoutRectsForTextMatchMarkers();
+  if (auto* markers = GetDocument().ExistingMarkers()) {
+    return markers->LayoutRectsForTextMatchMarkers();
+  }
+  return {};
 }
 
 bool LayoutView::IsFragmentationContextRoot() const {

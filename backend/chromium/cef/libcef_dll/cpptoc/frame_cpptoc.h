@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f08051afe43fef97d907c549e54da5170e98994b$
+// $hash=2e1747af3afe6c9e74e75a610f1d774703d3117e$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_FRAME_CPPTOC_H_
@@ -21,27 +21,25 @@
 #endif
 
 #include "include/cef_frame.h"
-#include "include/capi/cef_frame_capi_versions.h"
+#include "include/capi/cef_frame_capi.h"
 #include "include/cef_browser.h"
-#include "include/capi/cef_browser_capi_versions.h"
+#include "include/capi/cef_browser_capi.h"
 #include "include/cef_urlrequest.h"
-#include "include/capi/cef_urlrequest_capi_versions.h"
+#include "include/capi/cef_urlrequest_capi.h"
 #include "include/cef_urlrequest.h"
-#include "include/capi/cef_urlrequest_capi_versions.h"
-#include "include/cef_v8.h"
-#include "include/capi/cef_v8_capi_versions.h"
+#include "include/capi/cef_urlrequest_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefFrame_0_CppToC
-    : public CefCppToCRefCounted<CefFrame_0_CppToC, CefFrame, cef_frame_0_t> {
+class CefFrameCppToC
+    : public CefCppToCRefCounted<CefFrameCppToC, CefFrame, cef_frame_t> {
  public:
-  CefFrame_0_CppToC();
-  virtual ~CefFrame_0_CppToC();
+  CefFrameCppToC();
+  virtual ~CefFrameCppToC();
 };
 
-constexpr auto CefFrameCppToC_Wrap = CefFrame_0_CppToC::Wrap;
-constexpr auto CefFrameCppToC_Unwrap = CefFrame_0_CppToC::Unwrap;
+constexpr auto CefFrameCppToC_Wrap = CefFrameCppToC::Wrap;
+constexpr auto CefFrameCppToC_Unwrap = CefFrameCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_FRAME_CPPTOC_H_

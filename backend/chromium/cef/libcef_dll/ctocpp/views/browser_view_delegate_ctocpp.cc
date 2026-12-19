@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=0dc52af1f301d514661e76e2f36576c8a4a663ad$
+// $hash=6b03e85f4803a988119c6a5186cfe50a38b65636$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
@@ -20,40 +19,10 @@
 #include "libcef_dll/ctocpp/views/browser_view_delegate_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
-// HELPER FUNCTIONS - Do not edit by hand.
 
-CefRefPtr<CefBrowserViewDelegate> CefBrowserViewDelegateCToCpp_Wrap(cef_browser_view_delegate_0_t* s) {
-  const int version = cef_api_version();
-  if (version >= 14400) {
-    return CefBrowserViewDelegate_14400_CToCpp::Wrap(reinterpret_cast<cef_browser_view_delegate_14400_t*>(s));
-  }
-  if (version >= 13601) {
-    return CefBrowserViewDelegate_13601_CToCpp::Wrap(reinterpret_cast<cef_browser_view_delegate_13601_t*>(s));
-  }
-  if (version >= 0) {
-    return CefBrowserViewDelegate_0_CToCpp::Wrap(s);
-  }
-  NOTREACHED() << __func__ << " called with invalid version " << version;
-}
+// VIRTUAL METHODS - Body may be edited by hand.
 
-cef_browser_view_delegate_0_t* CefBrowserViewDelegateCToCpp_Unwrap(CefRefPtr<CefBrowserViewDelegate> c) {
-  const int version = cef_api_version();
-  if (version >= 14400) {
-    return reinterpret_cast<cef_browser_view_delegate_0_t*>(CefBrowserViewDelegate_14400_CToCpp::Unwrap(c));
-  }
-  if (version >= 13601) {
-    return reinterpret_cast<cef_browser_view_delegate_0_t*>(CefBrowserViewDelegate_13601_CToCpp::Unwrap(c));
-  }
-  if (version >= 0) {
-    return CefBrowserViewDelegate_0_CToCpp::Unwrap(c);
-  }
-  NOTREACHED() << __func__ << " called with invalid version " << version;
-}
-
-
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_0_CToCpp::OnBrowserCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefBrowserViewDelegateCToCpp::OnBrowserCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -80,7 +49,7 @@ NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_0_CToCpp::OnBrowserCreated(
       CefBrowserCppToC_Wrap(browser));
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_0_CToCpp::OnBrowserDestroyed(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefBrowserViewDelegateCToCpp::OnBrowserDestroyed(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -107,7 +76,7 @@ NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_0_CToCpp::OnBrowserDestroye
       CefBrowserCppToC_Wrap(browser));
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserViewDelegate> CefBrowserViewDelegate_0_CToCpp::GetDelegateForPopupBrowserView(CefRefPtr<CefBrowserView> browser_view, const CefBrowserSettings& settings, CefRefPtr<CefClient> client, bool is_devtools) {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserViewDelegate> CefBrowserViewDelegateCToCpp::GetDelegateForPopupBrowserView(CefRefPtr<CefBrowserView> browser_view, const CefBrowserSettings& settings, CefRefPtr<CefClient> client, bool is_devtools) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -135,7 +104,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserViewDelegate> CefBrowserViewDelegat
   return CefBrowserViewDelegateCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_0_CToCpp::OnPopupBrowserViewCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowserView> popup_browser_view, bool is_devtools) {
+NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegateCToCpp::OnPopupBrowserViewCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowserView> popup_browser_view, bool is_devtools) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -166,7 +135,7 @@ NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_0_CToCpp::OnPopupBrowserVie
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") CefBrowserViewDelegate::ChromeToolbarType CefBrowserViewDelegate_0_CToCpp::GetChromeToolbarType(CefRefPtr<CefBrowserView> browser_view) {
+NO_SANITIZE("cfi-icall") CefBrowserViewDelegate::ChromeToolbarType CefBrowserViewDelegateCToCpp::GetChromeToolbarType(CefRefPtr<CefBrowserView> browser_view) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -190,7 +159,7 @@ NO_SANITIZE("cfi-icall") CefBrowserViewDelegate::ChromeToolbarType CefBrowserVie
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_0_CToCpp::UseFramelessWindowForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) {
+NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegateCToCpp::UseFramelessWindowForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -214,502 +183,8 @@ NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_0_CToCpp::UseFramelessWindo
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_0_CToCpp::AllowMoveForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) {
-  // AUTO-GENERATED CONTENT
-  NOTREACHED() << __func__ << " should not be called at version 0";
-}
-
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_0_CToCpp::AllowPictureInPictureWithoutUserActivation(CefRefPtr<CefBrowserView> browser_view) {
-  // AUTO-GENERATED CONTENT
-  NOTREACHED() << __func__ << " should not be called at version 0";
-}
-
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_0_CToCpp::OnGestureCommand(CefRefPtr<CefBrowserView> browser_view, cef_gesture_command_t gesture_command) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_gesture_command) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->on_gesture_command(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view),
-      gesture_command);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") cef_runtime_style_t CefBrowserViewDelegate_0_CToCpp::GetBrowserRuntimeStyle() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_browser_runtime_style) {
-    return CEF_RUNTIME_STYLE_DEFAULT;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_runtime_style_t _retval = _struct->get_browser_runtime_style(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_0_CToCpp::GetPreferredSize(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->get_preferred_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = _struct->get_preferred_size(_struct,
-      CefViewCppToC_Wrap(view));
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_0_CToCpp::GetMinimumSize(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->get_minimum_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = _struct->get_minimum_size(_struct,
-      CefViewCppToC_Wrap(view));
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_0_CToCpp::GetMaximumSize(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->get_maximum_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = _struct->get_maximum_size(_struct,
-      CefViewCppToC_Wrap(view));
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") int CefBrowserViewDelegate_0_CToCpp::GetHeightForWidth(CefRefPtr<CefView> view, int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->get_height_for_width) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = _struct->get_height_for_width(_struct,
-      CefViewCppToC_Wrap(view),
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_0_CToCpp::OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_parent_view_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-  // Verify param: parent; type: refptr_diff
-  DCHECK(parent.get());
-  if (!parent.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_parent_view_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added,
-      CefViewCppToC_Wrap(parent));
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_0_CToCpp::OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_child_view_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-  // Verify param: child; type: refptr_diff
-  DCHECK(child.get());
-  if (!child.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_child_view_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added,
-      CefViewCppToC_Wrap(child));
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_0_CToCpp::OnWindowChanged(CefRefPtr<CefView> view, bool added) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_window_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_window_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_0_CToCpp::OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_layout_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_layout_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      &new_bounds);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_0_CToCpp::OnFocus(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_focus) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_focus(_struct,
-      CefViewCppToC_Wrap(view));
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_0_CToCpp::OnBlur(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_blur) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_blur(_struct,
-      CefViewCppToC_Wrap(view));
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_0_CToCpp::OnThemeChanged(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_theme_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_theme_changed(_struct,
-      CefViewCppToC_Wrap(view));
-}
-
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
-
-CefBrowserViewDelegate_0_CToCpp::CefBrowserViewDelegate_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0 || version >= 13601) << __func__ << " called with invalid version " << version;
-}
-
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
-
-CefBrowserViewDelegate_0_CToCpp::~CefBrowserViewDelegate_0_CToCpp() {
-  shutdown_checker::AssertNotShutdown();
-}
-
-template<> cef_browser_view_delegate_0_t* CefCToCppRefCounted<CefBrowserViewDelegate_0_CToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_0_t>::UnwrapDerived(CefWrapperType type, CefBrowserViewDelegate* c) {
-  NOTREACHED() << __func__ << " called with unexpected class type " << type;
-}
-
-template<> CefWrapperType CefCToCppRefCounted<CefBrowserViewDelegate_0_CToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_0_t>::kWrapperType = WT_BROWSER_VIEW_DELEGATE;
-
-
-// VIRTUAL METHODS FOR VERSION 13601 - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_13601_CToCpp::OnBrowserCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_browser_created) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_browser_created(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view),
-      CefBrowserCppToC_Wrap(browser));
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_13601_CToCpp::OnBrowserDestroyed(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_browser_destroyed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_browser_destroyed(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view),
-      CefBrowserCppToC_Wrap(browser));
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserViewDelegate> CefBrowserViewDelegate_13601_CToCpp::GetDelegateForPopupBrowserView(CefRefPtr<CefBrowserView> browser_view, const CefBrowserSettings& settings, CefRefPtr<CefClient> client, bool is_devtools) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_delegate_for_popup_browser_view) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return nullptr;
-  }
-  // Unverified params: client
-
-  // Execute
-  auto* _retval = _struct->get_delegate_for_popup_browser_view(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view),
-      &settings,
-      CefClientCToCpp_Unwrap(client),
-      is_devtools);
-
-  // Return type: refptr_same
-  return CefBrowserViewDelegateCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_13601_CToCpp::OnPopupBrowserViewCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowserView> popup_browser_view, bool is_devtools) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_popup_browser_view_created) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return false;
-  }
-  // Verify param: popup_browser_view; type: refptr_diff
-  DCHECK(popup_browser_view.get());
-  if (!popup_browser_view.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->on_popup_browser_view_created(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view),
-      CefBrowserViewCppToC_Wrap(popup_browser_view),
-      is_devtools);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CefBrowserViewDelegate::ChromeToolbarType CefBrowserViewDelegate_13601_CToCpp::GetChromeToolbarType(CefRefPtr<CefBrowserView> browser_view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_chrome_toolbar_type) {
-    return CEF_CTT_NONE;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return CEF_CTT_NONE;
-  }
-
-  // Execute
-  cef_chrome_toolbar_type_t _retval = _struct->get_chrome_toolbar_type(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view));
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_13601_CToCpp::UseFramelessWindowForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->use_frameless_window_for_picture_in_picture) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->use_frameless_window_for_picture_in_picture(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_13601_CToCpp::AllowMoveForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) {
+#if CEF_API_ADDED(13601)
+NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegateCToCpp::AllowMoveForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -732,522 +207,10 @@ NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_13601_CToCpp::AllowMoveForP
   // Return type: bool
   return _retval?true:false;
 }
+#endif  // CEF_API_ADDED(13601)
 
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_13601_CToCpp::AllowPictureInPictureWithoutUserActivation(CefRefPtr<CefBrowserView> browser_view) {
-  // AUTO-GENERATED CONTENT
-  NOTREACHED() << __func__ << " should not be called at version 13601";
-}
-
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_13601_CToCpp::OnGestureCommand(CefRefPtr<CefBrowserView> browser_view, cef_gesture_command_t gesture_command) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_gesture_command) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->on_gesture_command(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view),
-      gesture_command);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") cef_runtime_style_t CefBrowserViewDelegate_13601_CToCpp::GetBrowserRuntimeStyle() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_browser_runtime_style) {
-    return CEF_RUNTIME_STYLE_DEFAULT;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_runtime_style_t _retval = _struct->get_browser_runtime_style(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_13601_CToCpp::GetPreferredSize(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->get_preferred_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = _struct->get_preferred_size(_struct,
-      CefViewCppToC_Wrap(view));
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_13601_CToCpp::GetMinimumSize(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->get_minimum_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = _struct->get_minimum_size(_struct,
-      CefViewCppToC_Wrap(view));
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_13601_CToCpp::GetMaximumSize(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->get_maximum_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = _struct->get_maximum_size(_struct,
-      CefViewCppToC_Wrap(view));
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") int CefBrowserViewDelegate_13601_CToCpp::GetHeightForWidth(CefRefPtr<CefView> view, int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->get_height_for_width) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = _struct->get_height_for_width(_struct,
-      CefViewCppToC_Wrap(view),
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_13601_CToCpp::OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_parent_view_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-  // Verify param: parent; type: refptr_diff
-  DCHECK(parent.get());
-  if (!parent.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_parent_view_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added,
-      CefViewCppToC_Wrap(parent));
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_13601_CToCpp::OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_child_view_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-  // Verify param: child; type: refptr_diff
-  DCHECK(child.get());
-  if (!child.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_child_view_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added,
-      CefViewCppToC_Wrap(child));
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_13601_CToCpp::OnWindowChanged(CefRefPtr<CefView> view, bool added) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_window_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_window_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_13601_CToCpp::OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_layout_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_layout_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      &new_bounds);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_13601_CToCpp::OnFocus(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_focus) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_focus(_struct,
-      CefViewCppToC_Wrap(view));
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_13601_CToCpp::OnBlur(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_blur) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_blur(_struct,
-      CefViewCppToC_Wrap(view));
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_13601_CToCpp::OnThemeChanged(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
-  if (!_struct->on_theme_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_theme_changed(_struct,
-      CefViewCppToC_Wrap(view));
-}
-
-// CONSTRUCTOR FOR VERSION 13601 - Do not edit by hand.
-
-CefBrowserViewDelegate_13601_CToCpp::CefBrowserViewDelegate_13601_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 13601 || version >= 14400) << __func__ << " called with invalid version " << version;
-}
-
-// DESTRUCTOR FOR VERSION 13601 - Do not edit by hand.
-
-CefBrowserViewDelegate_13601_CToCpp::~CefBrowserViewDelegate_13601_CToCpp() {
-  shutdown_checker::AssertNotShutdown();
-}
-
-template<> cef_browser_view_delegate_13601_t* CefCToCppRefCounted<CefBrowserViewDelegate_13601_CToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_13601_t>::UnwrapDerived(CefWrapperType type, CefBrowserViewDelegate* c) {
-  NOTREACHED() << __func__ << " called with unexpected class type " << type;
-}
-
-template<> CefWrapperType CefCToCppRefCounted<CefBrowserViewDelegate_13601_CToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_13601_t>::kWrapperType = WT_BROWSER_VIEW_DELEGATE;
-
-
-// VIRTUAL METHODS FOR VERSION 14400 - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnBrowserCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_browser_created) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_browser_created(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view),
-      CefBrowserCppToC_Wrap(browser));
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnBrowserDestroyed(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_browser_destroyed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_browser_destroyed(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view),
-      CefBrowserCppToC_Wrap(browser));
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserViewDelegate> CefBrowserViewDelegate_14400_CToCpp::GetDelegateForPopupBrowserView(CefRefPtr<CefBrowserView> browser_view, const CefBrowserSettings& settings, CefRefPtr<CefClient> client, bool is_devtools) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_delegate_for_popup_browser_view) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return nullptr;
-  }
-  // Unverified params: client
-
-  // Execute
-  auto* _retval = _struct->get_delegate_for_popup_browser_view(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view),
-      &settings,
-      CefClientCToCpp_Unwrap(client),
-      is_devtools);
-
-  // Return type: refptr_same
-  return CefBrowserViewDelegateCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_14400_CToCpp::OnPopupBrowserViewCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowserView> popup_browser_view, bool is_devtools) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_popup_browser_view_created) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return false;
-  }
-  // Verify param: popup_browser_view; type: refptr_diff
-  DCHECK(popup_browser_view.get());
-  if (!popup_browser_view.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->on_popup_browser_view_created(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view),
-      CefBrowserViewCppToC_Wrap(popup_browser_view),
-      is_devtools);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CefBrowserViewDelegate::ChromeToolbarType CefBrowserViewDelegate_14400_CToCpp::GetChromeToolbarType(CefRefPtr<CefBrowserView> browser_view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_chrome_toolbar_type) {
-    return CEF_CTT_NONE;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return CEF_CTT_NONE;
-  }
-
-  // Execute
-  cef_chrome_toolbar_type_t _retval = _struct->get_chrome_toolbar_type(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view));
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_14400_CToCpp::UseFramelessWindowForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->use_frameless_window_for_picture_in_picture) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->use_frameless_window_for_picture_in_picture(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_14400_CToCpp::AllowMoveForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->allow_move_for_picture_in_picture) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view.get());
-  if (!browser_view.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->allow_move_for_picture_in_picture(_struct,
-      CefBrowserViewCppToC_Wrap(browser_view));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_14400_CToCpp::AllowPictureInPictureWithoutUserActivation(CefRefPtr<CefBrowserView> browser_view) {
+#if CEF_API_ADDED(14400)
+NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegateCToCpp::AllowPictureInPictureWithoutUserActivation(CefRefPtr<CefBrowserView> browser_view) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -1270,8 +233,9 @@ NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_14400_CToCpp::AllowPictureI
   // Return type: bool
   return _retval?true:false;
 }
+#endif  // CEF_API_ADDED(14400)
 
-NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_14400_CToCpp::OnGestureCommand(CefRefPtr<CefBrowserView> browser_view, cef_gesture_command_t gesture_command) {
+NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegateCToCpp::OnGestureCommand(CefRefPtr<CefBrowserView> browser_view, cef_gesture_command_t gesture_command) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -1296,7 +260,7 @@ NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegate_14400_CToCpp::OnGestureComm
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") cef_runtime_style_t CefBrowserViewDelegate_14400_CToCpp::GetBrowserRuntimeStyle() {
+NO_SANITIZE("cfi-icall") cef_runtime_style_t CefBrowserViewDelegateCToCpp::GetBrowserRuntimeStyle() {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -1313,10 +277,10 @@ NO_SANITIZE("cfi-icall") cef_runtime_style_t CefBrowserViewDelegate_14400_CToCpp
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_14400_CToCpp::GetPreferredSize(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegateCToCpp::GetPreferredSize(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->get_preferred_size) {
     return CefSize();
   }
@@ -1337,10 +301,10 @@ NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_14400_CToCpp::GetPreferr
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_14400_CToCpp::GetMinimumSize(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegateCToCpp::GetMinimumSize(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->get_minimum_size) {
     return CefSize();
   }
@@ -1361,10 +325,10 @@ NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_14400_CToCpp::GetMinimum
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_14400_CToCpp::GetMaximumSize(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegateCToCpp::GetMaximumSize(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->get_maximum_size) {
     return CefSize();
   }
@@ -1385,10 +349,10 @@ NO_SANITIZE("cfi-icall") CefSize CefBrowserViewDelegate_14400_CToCpp::GetMaximum
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") int CefBrowserViewDelegate_14400_CToCpp::GetHeightForWidth(CefRefPtr<CefView> view, int width) {
+NO_SANITIZE("cfi-icall") int CefBrowserViewDelegateCToCpp::GetHeightForWidth(CefRefPtr<CefView> view, int width) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->get_height_for_width) {
     return 0;
   }
@@ -1410,10 +374,10 @@ NO_SANITIZE("cfi-icall") int CefBrowserViewDelegate_14400_CToCpp::GetHeightForWi
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) {
+NO_SANITIZE("cfi-icall") void CefBrowserViewDelegateCToCpp::OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_parent_view_changed) {
     return;
   }
@@ -1438,10 +402,10 @@ NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnParentViewC
       CefViewCppToC_Wrap(parent));
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) {
+NO_SANITIZE("cfi-icall") void CefBrowserViewDelegateCToCpp::OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_child_view_changed) {
     return;
   }
@@ -1466,10 +430,10 @@ NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnChildViewCh
       CefViewCppToC_Wrap(child));
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnWindowChanged(CefRefPtr<CefView> view, bool added) {
+NO_SANITIZE("cfi-icall") void CefBrowserViewDelegateCToCpp::OnWindowChanged(CefRefPtr<CefView> view, bool added) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_window_changed) {
     return;
   }
@@ -1488,10 +452,10 @@ NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnWindowChang
       added);
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) {
+NO_SANITIZE("cfi-icall") void CefBrowserViewDelegateCToCpp::OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_layout_changed) {
     return;
   }
@@ -1510,10 +474,10 @@ NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnLayoutChang
       &new_bounds);
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnFocus(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") void CefBrowserViewDelegateCToCpp::OnFocus(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_focus) {
     return;
   }
@@ -1531,10 +495,10 @@ NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnFocus(CefRe
       CefViewCppToC_Wrap(view));
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnBlur(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") void CefBrowserViewDelegateCToCpp::OnBlur(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_blur) {
     return;
   }
@@ -1552,10 +516,10 @@ NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnBlur(CefRef
       CefViewCppToC_Wrap(view));
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnThemeChanged(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") void CefBrowserViewDelegateCToCpp::OnThemeChanged(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_theme_changed) {
     return;
   }
@@ -1573,23 +537,21 @@ NO_SANITIZE("cfi-icall") void CefBrowserViewDelegate_14400_CToCpp::OnThemeChange
       CefViewCppToC_Wrap(view));
 }
 
-// CONSTRUCTOR FOR VERSION 14400 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefBrowserViewDelegate_14400_CToCpp::CefBrowserViewDelegate_14400_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 14400) << __func__ << " called with invalid version " << version;
+CefBrowserViewDelegateCToCpp::CefBrowserViewDelegateCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 14400 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefBrowserViewDelegate_14400_CToCpp::~CefBrowserViewDelegate_14400_CToCpp() {
+CefBrowserViewDelegateCToCpp::~CefBrowserViewDelegateCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_browser_view_delegate_14400_t* CefCToCppRefCounted<CefBrowserViewDelegate_14400_CToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_14400_t>::UnwrapDerived(CefWrapperType type, CefBrowserViewDelegate* c) {
+template<> cef_browser_view_delegate_t* CefCToCppRefCounted<CefBrowserViewDelegateCToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_t>::UnwrapDerived(CefWrapperType type, CefBrowserViewDelegate* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefBrowserViewDelegate_14400_CToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_14400_t>::kWrapperType = WT_BROWSER_VIEW_DELEGATE;
+template<> CefWrapperType CefCToCppRefCounted<CefBrowserViewDelegateCToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_t>::kWrapperType = WT_BROWSER_VIEW_DELEGATE;
 
 

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=13c28321eac32d4700a0f65424cfd9c09c410e03$
+// $hash=7c3599d6807e5ad1287ad73164f90f7f05bac0a3$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_DICTIONARY_VALUE_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_values.h"
-#include "include/capi/cef_values_capi_versions.h"
+#include "include/capi/cef_values_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefDictionaryValue_0_CppToC
-    : public CefCppToCRefCounted<CefDictionaryValue_0_CppToC, CefDictionaryValue, cef_dictionary_value_0_t> {
+class CefDictionaryValueCppToC
+    : public CefCppToCRefCounted<CefDictionaryValueCppToC, CefDictionaryValue, cef_dictionary_value_t> {
  public:
-  CefDictionaryValue_0_CppToC();
-  virtual ~CefDictionaryValue_0_CppToC();
+  CefDictionaryValueCppToC();
+  virtual ~CefDictionaryValueCppToC();
 };
 
-constexpr auto CefDictionaryValueCppToC_Wrap = CefDictionaryValue_0_CppToC::Wrap;
-constexpr auto CefDictionaryValueCppToC_Unwrap = CefDictionaryValue_0_CppToC::Unwrap;
+constexpr auto CefDictionaryValueCppToC_Wrap = CefDictionaryValueCppToC::Wrap;
+constexpr auto CefDictionaryValueCppToC_Unwrap = CefDictionaryValueCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_DICTIONARY_VALUE_CPPTOC_H_

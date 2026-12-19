@@ -8,7 +8,6 @@
 #include <array>
 #include <memory>
 
-#include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_value.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_predefined_color_space.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_webgl_context_attributes.h"
@@ -446,7 +445,6 @@ class MODULES_EXPORT WebGLRenderingContextWebGPUBase
 
   void commit();
 
-  ScriptPromise<IDLUndefined> makeXRCompatible(ScriptState*, ExceptionState&);
   // **************************************************************************
   // End of WebGLRenderingContextBase's IDL methods
   // **************************************************************************

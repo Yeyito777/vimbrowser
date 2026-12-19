@@ -12,14 +12,12 @@ import("//components/offline_pages/buildflags/features.gni")
 import("//components/signin/features.gni")
 import("//content/public/common/features.gni")
 import("//device/vr/buildflags/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//media/media_options.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 import("//pdf/features.gni")
 import("//printing/buildflags/buildflags.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/widevine/cdm/widevine.gni")
-import("//tools/grit/grit_rule.gni")
 
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
@@ -33,16 +31,6 @@ fuzzer_test("ini_parser_fuzzer") {
   # Large ini files can cause test cases to timeout
   libfuzzer_options = [ "max_len=100000" ]
 }
-grit("resources") {
-  source = "common_resources.grd"
-  defines = chrome_grit_defines
-  output_dir = "$root_gen_dir/chrome"
-  output_name = "common_resources"
-  outputs = [
-    "grit/common_resources.h",
-    "common_resources.pak",
-  ]
-}
 
 buildflag_header("buildflags") {
   header = "buildflags.h"
@@ -50,11 +38,8 @@ buildflag_header("buildflags") {
     "CHROME_ENABLE_LOGGING_BY_DEFAULT=$chrome_enable_logging_by_default",
     "CHROME_ROOT_STORE_CERT_MANAGEMENT_UI=$chrome_root_store_cert_management_ui",
     "SKIP_ANDROID_UNMIGRATED_ACTOR_FILES=$skip_android_unmigrated_actor_files",
-    "ENABLE_BACKGROUND_MODE=$enable_background_mode",
-    "ENABLE_BACKGROUND_CONTENTS=$enable_background_contents",
     "ENABLE_CHROME_NOTIFICATIONS=$enable_chrome_notifications",
     "ENABLE_DOWNGRADE_PROCESSING=$enable_downgrade_processing",
-    "ENABLE_HANGOUT_SERVICES_EXTENSION=$enable_hangout_services_extension",
     "ENABLE_PDF_SAVE_TO_DRIVE=$enable_pdf_save_to_drive",
     "ENABLE_SERVICE_DISCOVERY=$enable_service_discovery",
     "ENABLE_SESSION_SERVICE=$enable_session_service",
@@ -112,7 +97,6 @@ static_library("common_lib") {
   sources = [
     "chrome_content_client.cc",
     "chrome_content_client.h",
-    "chrome_content_client_constants.cc",
     "chrome_isolated_world_ids.h",
     "chrome_result_codes.cc",
     "chrome_result_codes.h",
@@ -134,10 +118,6 @@ static_library("common_lib") {
     "pref_names_util.cc",
     "pref_names_util.h",
     "ref_counted_util.h",
-    "search/instant_mojom_traits.h",
-    "search/instant_types.cc",
-    "search/instant_types.h",
-    "search/ntp_logging_events.h",
     "secure_origin_allowlist.cc",
     "secure_origin_allowlist.h",
     "webui_url_utils.cc",
@@ -168,7 +148,6 @@ static_library("common_lib") {
     "//chrome/app/theme:theme_resources",
     "//chrome/common:constants",
     "//chrome/common/net",
-    "//chrome/common/search:mojo_bindings",
     "//chrome/installer/util:with_no_strings",
     "//components/client_hints/common",
     "//components/component_updater",
@@ -244,43 +223,7 @@ static_library("common_lib") {
     public_deps += [ "//components/cdm/common" ]
   }
 
-  if (enable_extensions_core) {
-    public_deps += [
-      "//chrome/common/extensions",
-      "//extensions:extensions_resources",
-      "//extensions/common",
-      "//extensions/common:common_constants",
-      "//extensions/common:core_api_provider",
-    ]
-
-    sources += [
-      "initialize_extensions_client.cc",
-      "initialize_extensions_client.h",
-    ]
-
-    # TODO(https://crbug.com/356905053): Gradually include more of these sources
-    # in the desktop-android build (taking them out of this enable_extensions
-    # block), or put them behind more specific build flags.
-    if (enable_extensions) {
-      deps += [
-        "//chrome/common/apps/platform_apps",
-        "//components/app_constants",
-      ]
-      public_deps += [
-        "//chrome/common/extensions/api",
-        "//chrome/common/extensions/api:extensions_features",
-        "//extensions/common/api",
-        "//extensions/strings",
-      ]
-    }  # if (enable_extensions)
-  }
-
   if (is_mac) {
-    assert(enable_extensions)
-    sources += [
-      "extensions/image_writer/image_writer_util_mac.cc",
-      "extensions/image_writer/image_writer_util_mac.h",
-    ]
     public_deps += [ ":app_mode_app_support" ]
   }
 
@@ -373,7 +316,6 @@ static_library("non_code_constants") {
 
   public_deps = [
     "//build:branding_buildflags",
-    "//extensions/buildflags",
     "//printing/buildflags",
     "//ui/base:buildflags",
   ]
@@ -395,7 +337,6 @@ component("chrome_features") {
     "//components/offline_pages/buildflags",
     "//content/public/common:buildflags",
     "//device/vr/buildflags",
-    "//extensions/buildflags",
     "//media:media_buildflags",
     "//net:buildflags",
     "//pdf:buildflags",
@@ -422,7 +363,6 @@ static_library("url_constants") {
     "//components/signin/public/base:signin_buildflags",
     "//components/supervised_user/core/common:buildflags",
     "//content/public/common",
-    "//extensions/buildflags",
     "//net:buildflags",
     "//printing/buildflags",
   ]
@@ -468,7 +408,6 @@ static_library("constants") {
     "//components/offline_pages/buildflags",
     "//components/policy/core/common:policy_path_constants",
     "//content/public/common:buildflags",
-    "//extensions/buildflags",
     "//media:media_buildflags",
     "//printing/buildflags",
     "//third_party/widevine/cdm:buildflags",
@@ -521,7 +460,6 @@ mojom("mojo_bindings") {
     "net_benchmarking.mojom",
     "network_diagnostics.mojom",
     "network_easter_egg.mojom",
-    "open_search_description_document_handler.mojom",
     "plugin.mojom",
     "predictor_paint.mojom",
     "renderer_configuration.mojom",

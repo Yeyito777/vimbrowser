@@ -46,7 +46,6 @@
 #include "content/public/common/gpu_stream_constants.h"
 #include "content/public/common/origin_util.h"
 #include "content/public/common/url_utils.h"
-#include "content/public/common/webplugininfo.h"
 #include "content/public/renderer/content_renderer_client.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/renderer/media/audio_decoder.h"
@@ -788,6 +787,7 @@ RendererBlinkPlatformImpl::CreateSharedOffscreenGraphicsContext3DProvider() {
 
 //------------------------------------------------------------------------------
 
+#if BUILDFLAG(USE_DAWN)
 static std::unique_ptr<blink::WebGraphicsContext3DProvider>
 CreateWebGPUGraphicsContext3DImpl(
     const blink::WebURL& document_url,
@@ -824,9 +824,6 @@ std::unique_ptr<blink::WebGraphicsContext3DProvider>
 RendererBlinkPlatformImpl::CreateWebGPUGraphicsContext3DProvider(
     const blink::WebURL& document_url,
     WebGPUReplyThread reply_thread) {
-#if !BUILDFLAG(USE_DAWN)
-  return nullptr;
-#else
   scoped_refptr<gpu::GpuChannelHost> gpu_channel_host(
       RenderThreadImpl::current()->EstablishGpuChannelSync());
   if (!gpu_channel_host) {
@@ -837,7 +834,6 @@ RendererBlinkPlatformImpl::CreateWebGPUGraphicsContext3DProvider(
 
   return CreateWebGPUGraphicsContext3DImpl(document_url, reply_thread,
                                            gpu_channel_host);
-#endif
 }
 
 void RendererBlinkPlatformImpl::CreateWebGPUGraphicsContext3DProviderAsync(
@@ -845,15 +841,11 @@ void RendererBlinkPlatformImpl::CreateWebGPUGraphicsContext3DProviderAsync(
     WebGPUReplyThread reply_thread,
     base::OnceCallback<
         void(std::unique_ptr<blink::WebGraphicsContext3DProvider>)> callback) {
-#if !BUILDFLAG(USE_DAWN)
-  std::move(callback).Run(nullptr);
-#else
   // Initiate the asynchronous call to establish the GPU channel
   RenderThreadImpl::current()->EstablishGpuChannel(
       base::BindOnce(&RendererBlinkPlatformImpl::OnGpuChannelEstablished,
                      weak_factory_.GetWeakPtr(), document_url, reply_thread,
                      std::move(callback)));
-#endif
 }
 
 void RendererBlinkPlatformImpl::OnGpuChannelEstablished(
@@ -870,6 +862,7 @@ void RendererBlinkPlatformImpl::OnGpuChannelEstablished(
   std::move(callback).Run(CreateWebGPUGraphicsContext3DImpl(
       document_url, reply_thread, gpu_channel_host));
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 //------------------------------------------------------------------------------
 

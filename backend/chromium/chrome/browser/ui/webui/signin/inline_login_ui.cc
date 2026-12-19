@@ -13,7 +13,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
-#include "chrome/browser/extensions/tab_helper.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/session_tab_helper_factory.h"
 #include "chrome/browser/signin/signin_promo.h"
@@ -300,10 +299,6 @@ InlineLoginUI::InlineLoginUI(content::WebUI* web_ui) : WebDialogUI(web_ui) {
   web_ui->AddMessageHandler(std::make_unique<MetricsHandler>());
 
   content::WebContents* contents = web_ui->GetWebContents();
-  extensions::TabHelper::CreateForWebContents(contents);
-  // Ensure that the login UI has a tab ID, which will allow the GAIA auth
-  // extension's background script to tell it apart from iframes injected by
-  // other extensions.
   CreateSessionServiceTabHelper(contents);
 }
 

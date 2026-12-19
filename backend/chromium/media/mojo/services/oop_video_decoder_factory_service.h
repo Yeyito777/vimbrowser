@@ -75,9 +75,6 @@ class MEDIA_MOJO_EXPORT OOPVideoDecoderFactoryService
       mojo::PendingRemote<mojom::VideoDecoder> dst_video_decoder) override;
   void CreateAudioEncoder(
       mojo::PendingReceiver<mojom::AudioEncoder> receiver) override;
-  void CreateDefaultRenderer(
-      const std::string& audio_device_id,
-      mojo::PendingReceiver<mojom::Renderer> receiver) override;
   void CreateCdm(const CdmConfig& cdm_config,
                  CreateCdmCallback callback) override;
 

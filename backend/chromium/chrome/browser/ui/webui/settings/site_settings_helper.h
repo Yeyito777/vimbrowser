@@ -18,7 +18,6 @@
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/prefs/pref_service.h"
-#include "extensions/common/extension.h"
 
 class HostContentSettingsMap;
 class Profile;
@@ -183,11 +182,6 @@ base::DictValue GetExceptionForPage(
     const base::Time& expiration,
     bool incognito,
     bool is_embargoed = false);
-
-// Helper function to construct a dictionary for a hosted app exception.
-void AddExceptionForHostedApp(const std::string& url_pattern,
-                              const extensions::Extension& app,
-                              base::ListValue* exceptions);
 
 // Fills in |exceptions| with Values for the given |type| from |profile|.
 void GetExceptionsForContentType(ContentSettingsType type,

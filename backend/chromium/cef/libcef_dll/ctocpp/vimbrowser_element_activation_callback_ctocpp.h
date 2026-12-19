@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=b647082c6fef5f2e54796c62678d8b3117d7817a$
+// $hash=601ddd824ba9b6f69a5ab1164b0674167e4303d0$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIMBROWSER_ELEMENT_ACTIVATION_CALLBACK_CTOCPP_H_
@@ -21,24 +21,28 @@
 #endif
 
 #include "include/cef_browser.h"
-#include "include/capi/cef_browser_capi_versions.h"
+#include "include/capi/cef_browser_capi.h"
 #include "include/cef_client.h"
-#include "include/capi/cef_client_capi_versions.h"
+#include "include/capi/cef_client_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 999999.
+#if CEF_API_ADDED(CEF_EXPERIMENTAL)
+
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefVimbrowserElementActivationCallback_999999_CToCpp
-    : public CefCToCppRefCounted<CefVimbrowserElementActivationCallback_999999_CToCpp, CefVimbrowserElementActivationCallback, cef_vimbrowser_element_activation_callback_999999_t> {
+class CefVimbrowserElementActivationCallbackCToCpp
+    : public CefCToCppRefCounted<CefVimbrowserElementActivationCallbackCToCpp, CefVimbrowserElementActivationCallback, cef_vimbrowser_element_activation_callback_t> {
  public:
-  CefVimbrowserElementActivationCallback_999999_CToCpp();
-  virtual ~CefVimbrowserElementActivationCallback_999999_CToCpp();
+  CefVimbrowserElementActivationCallbackCToCpp();
+  virtual ~CefVimbrowserElementActivationCallbackCToCpp();
 
   // CefVimbrowserElementActivationCallback methods.
   void OnComplete(int result, int match_count) override;
 };
 
-constexpr auto CefVimbrowserElementActivationCallbackCToCpp_Wrap = CefVimbrowserElementActivationCallback_999999_CToCpp::Wrap;
-constexpr auto CefVimbrowserElementActivationCallbackCToCpp_Unwrap = CefVimbrowserElementActivationCallback_999999_CToCpp::Unwrap;
+constexpr auto CefVimbrowserElementActivationCallbackCToCpp_Wrap = CefVimbrowserElementActivationCallbackCToCpp::Wrap;
+constexpr auto CefVimbrowserElementActivationCallbackCToCpp_Unwrap = CefVimbrowserElementActivationCallbackCToCpp::Unwrap;
+
+#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_VIMBROWSER_ELEMENT_ACTIVATION_CALLBACK_CTOCPP_H_

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d1fbe9379aebb7fc1296b91538b8414dd524707d$
+// $hash=20bf5583d7405bc4dbb2973acf0cbdd20341ff26$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_BEFORE_DOWNLOAD_CALLBACK_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_download_handler.h"
-#include "include/capi/cef_download_handler_capi_versions.h"
+#include "include/capi/cef_download_handler_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefBeforeDownloadCallback_0_CppToC
-    : public CefCppToCRefCounted<CefBeforeDownloadCallback_0_CppToC, CefBeforeDownloadCallback, cef_before_download_callback_0_t> {
+class CefBeforeDownloadCallbackCppToC
+    : public CefCppToCRefCounted<CefBeforeDownloadCallbackCppToC, CefBeforeDownloadCallback, cef_before_download_callback_t> {
  public:
-  CefBeforeDownloadCallback_0_CppToC();
-  virtual ~CefBeforeDownloadCallback_0_CppToC();
+  CefBeforeDownloadCallbackCppToC();
+  virtual ~CefBeforeDownloadCallbackCppToC();
 };
 
-constexpr auto CefBeforeDownloadCallbackCppToC_Wrap = CefBeforeDownloadCallback_0_CppToC::Wrap;
-constexpr auto CefBeforeDownloadCallbackCppToC_Unwrap = CefBeforeDownloadCallback_0_CppToC::Unwrap;
+constexpr auto CefBeforeDownloadCallbackCppToC_Wrap = CefBeforeDownloadCallbackCppToC::Wrap;
+constexpr auto CefBeforeDownloadCallbackCppToC_Unwrap = CefBeforeDownloadCallbackCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_BEFORE_DOWNLOAD_CALLBACK_CPPTOC_H_

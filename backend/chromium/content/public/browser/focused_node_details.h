@@ -5,6 +5,7 @@
 #ifndef CONTENT_PUBLIC_BROWSER_FOCUSED_NODE_DETAILS_H_
 #define CONTENT_PUBLIC_BROWSER_FOCUSED_NODE_DETAILS_H_
 
+#include "content/public/browser/global_routing_id.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom.h"
 #include "ui/gfx/geometry/rect.h"
 
@@ -14,6 +15,8 @@ struct FocusedNodeDetails {
   bool is_editable_node;
   gfx::Rect node_bounds_in_screen;
   blink::mojom::FocusType focus_type;
+  blink::mojom::EditablePurpose purpose = blink::mojom::EditablePurpose::kNone;
+  GlobalRenderFrameHostId frame_id;
 };
 
 }  // namespace content

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e76f89ab6b900e8f3c04d307be4c7bca2289c1e3$
+// $hash=1d746ec1f7343883e91c78a8cabd5142247dc556$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_URLREQUEST_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_urlrequest.h"
-#include "include/capi/cef_urlrequest_capi_versions.h"
+#include "include/capi/cef_urlrequest_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefURLRequest_0_CppToC
-    : public CefCppToCRefCounted<CefURLRequest_0_CppToC, CefURLRequest, cef_urlrequest_0_t> {
+class CefURLRequestCppToC
+    : public CefCppToCRefCounted<CefURLRequestCppToC, CefURLRequest, cef_urlrequest_t> {
  public:
-  CefURLRequest_0_CppToC();
-  virtual ~CefURLRequest_0_CppToC();
+  CefURLRequestCppToC();
+  virtual ~CefURLRequestCppToC();
 };
 
-constexpr auto CefURLRequestCppToC_Wrap = CefURLRequest_0_CppToC::Wrap;
-constexpr auto CefURLRequestCppToC_Unwrap = CefURLRequest_0_CppToC::Unwrap;
+constexpr auto CefURLRequestCppToC_Wrap = CefURLRequestCppToC::Wrap;
+constexpr auto CefURLRequestCppToC_Unwrap = CefURLRequestCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_URLREQUEST_CPPTOC_H_

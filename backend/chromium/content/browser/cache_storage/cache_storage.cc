@@ -46,7 +46,6 @@
 #include "content/browser/cache_storage/cache_storage_quota_client.h"
 #include "content/browser/cache_storage/cache_storage_scheduler.h"
 #include "content/browser/cache_storage/cache_storage_trace_utils.h"
-#include "content/common/background_fetch/background_fetch_types.h"
 #include "net/base/directory_lister.h"
 #include "net/base/net_errors.h"
 #include "storage/browser/blob/blob_storage_context.h"
@@ -1329,7 +1328,7 @@ void CacheStorage::MatchAllCachesImpl(
 
     CacheStorageCache* cache_ptr = cache_handle.value();
     cache_ptr->Match(
-        BackgroundFetchSettledFetch::CloneRequest(request),
+        CacheStorageCache::CloneRequest(request),
         match_options ? match_options->Clone() : nullptr, priority, trace_id,
         base::BindOnce(&CacheStorage::MatchAllCachesDidMatch,
                        weak_factory_.GetWeakPtr(), std::move(cache_handle),

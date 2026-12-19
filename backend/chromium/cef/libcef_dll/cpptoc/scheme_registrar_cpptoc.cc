@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=3ca582cb19982bb0a2c7ff3aae1ddcb477f1afb2$
+// $hash=a5c7c693ea75faf91800db0608f5d0e3998c9ee6$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/scheme_registrar_cpptoc.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK scheme_registrar_add_custom_scheme(struct _cef_scheme_registrar_0_t* self, const cef_string_t* scheme_name, int options) {
+int CEF_CALLBACK scheme_registrar_add_custom_scheme(struct _cef_scheme_registrar_t* self, const cef_string_t* scheme_name, int options) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -33,7 +32,7 @@ int CEF_CALLBACK scheme_registrar_add_custom_scheme(struct _cef_scheme_registrar
   }
 
   // Execute
-  bool _retval = CefSchemeRegistrar_0_CppToC::Get(self)->AddCustomScheme(
+  bool _retval = CefSchemeRegistrarCppToC::Get(self)->AddCustomScheme(
       CefString(scheme_name),
       options);
 
@@ -43,28 +42,25 @@ int CEF_CALLBACK scheme_registrar_add_custom_scheme(struct _cef_scheme_registrar
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefSchemeRegistrar_0_CppToC::CefSchemeRegistrar_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefSchemeRegistrarCppToC::CefSchemeRegistrarCppToC() {
   GetStruct()->add_custom_scheme = scheme_registrar_add_custom_scheme;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefSchemeRegistrar_0_CppToC::~CefSchemeRegistrar_0_CppToC() {
+CefSchemeRegistrarCppToC::~CefSchemeRegistrarCppToC() {
 }
 
-template<> CefOwnPtr<CefSchemeRegistrar> CefCppToCScoped<CefSchemeRegistrar_0_CppToC, CefSchemeRegistrar, cef_scheme_registrar_0_t>::UnwrapDerivedOwn(CefWrapperType type, cef_scheme_registrar_0_t* s) {
+template<> CefOwnPtr<CefSchemeRegistrar> CefCppToCScoped<CefSchemeRegistrarCppToC, CefSchemeRegistrar, cef_scheme_registrar_t>::UnwrapDerivedOwn(CefWrapperType type, cef_scheme_registrar_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefRawPtr<CefSchemeRegistrar> CefCppToCScoped<CefSchemeRegistrar_0_CppToC, CefSchemeRegistrar, cef_scheme_registrar_0_t>::UnwrapDerivedRaw(CefWrapperType type, cef_scheme_registrar_0_t* s) {
+template<> CefRawPtr<CefSchemeRegistrar> CefCppToCScoped<CefSchemeRegistrarCppToC, CefSchemeRegistrar, cef_scheme_registrar_t>::UnwrapDerivedRaw(CefWrapperType type, cef_scheme_registrar_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCScoped<CefSchemeRegistrar_0_CppToC, CefSchemeRegistrar, cef_scheme_registrar_0_t>::kWrapperType = WT_SCHEME_REGISTRAR;
+template<> CefWrapperType CefCppToCScoped<CefSchemeRegistrarCppToC, CefSchemeRegistrar, cef_scheme_registrar_t>::kWrapperType = WT_SCHEME_REGISTRAR;
 
 

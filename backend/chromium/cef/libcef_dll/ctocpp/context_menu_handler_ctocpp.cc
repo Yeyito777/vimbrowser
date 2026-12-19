@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=3a4573763df73fa750de5791bdf1c55331077691$
+// $hash=880b8aefdfb8c4540598ea8597e6f441232a619d$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/context_menu_params_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
@@ -23,9 +22,9 @@
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefContextMenuHandler_0_CToCpp::OnBeforeContextMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params, CefRefPtr<CefMenuModel> model) {
+NO_SANITIZE("cfi-icall") void CefContextMenuHandlerCToCpp::OnBeforeContextMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params, CefRefPtr<CefMenuModel> model) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -64,7 +63,7 @@ NO_SANITIZE("cfi-icall") void CefContextMenuHandler_0_CToCpp::OnBeforeContextMen
       CefMenuModelCppToC_Wrap(model));
 }
 
-NO_SANITIZE("cfi-icall") bool CefContextMenuHandler_0_CToCpp::RunContextMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params, CefRefPtr<CefMenuModel> model, CefRefPtr<CefRunContextMenuCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefContextMenuHandlerCToCpp::RunContextMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params, CefRefPtr<CefMenuModel> model, CefRefPtr<CefRunContextMenuCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -112,7 +111,7 @@ NO_SANITIZE("cfi-icall") bool CefContextMenuHandler_0_CToCpp::RunContextMenu(Cef
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefContextMenuHandler_0_CToCpp::OnContextMenuCommand(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params, int command_id, EventFlags event_flags) {
+NO_SANITIZE("cfi-icall") bool CefContextMenuHandlerCToCpp::OnContextMenuCommand(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params, int command_id, EventFlags event_flags) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -150,7 +149,7 @@ NO_SANITIZE("cfi-icall") bool CefContextMenuHandler_0_CToCpp::OnContextMenuComma
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefContextMenuHandler_0_CToCpp::OnContextMenuDismissed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) {
+NO_SANITIZE("cfi-icall") void CefContextMenuHandlerCToCpp::OnContextMenuDismissed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -177,7 +176,7 @@ NO_SANITIZE("cfi-icall") void CefContextMenuHandler_0_CToCpp::OnContextMenuDismi
       CefFrameCppToC_Wrap(frame));
 }
 
-NO_SANITIZE("cfi-icall") bool CefContextMenuHandler_0_CToCpp::RunQuickMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefPoint& location, const CefSize& size, QuickMenuEditStateFlags edit_state_flags, CefRefPtr<CefRunQuickMenuCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefContextMenuHandlerCToCpp::RunQuickMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefPoint& location, const CefSize& size, QuickMenuEditStateFlags edit_state_flags, CefRefPtr<CefRunQuickMenuCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -216,7 +215,7 @@ NO_SANITIZE("cfi-icall") bool CefContextMenuHandler_0_CToCpp::RunQuickMenu(CefRe
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefContextMenuHandler_0_CToCpp::OnQuickMenuCommand(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int command_id, EventFlags event_flags) {
+NO_SANITIZE("cfi-icall") bool CefContextMenuHandlerCToCpp::OnQuickMenuCommand(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int command_id, EventFlags event_flags) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -248,7 +247,7 @@ NO_SANITIZE("cfi-icall") bool CefContextMenuHandler_0_CToCpp::OnQuickMenuCommand
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefContextMenuHandler_0_CToCpp::OnQuickMenuDismissed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) {
+NO_SANITIZE("cfi-icall") void CefContextMenuHandlerCToCpp::OnQuickMenuDismissed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -275,23 +274,21 @@ NO_SANITIZE("cfi-icall") void CefContextMenuHandler_0_CToCpp::OnQuickMenuDismiss
       CefFrameCppToC_Wrap(frame));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefContextMenuHandler_0_CToCpp::CefContextMenuHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefContextMenuHandlerCToCpp::CefContextMenuHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefContextMenuHandler_0_CToCpp::~CefContextMenuHandler_0_CToCpp() {
+CefContextMenuHandlerCToCpp::~CefContextMenuHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_context_menu_handler_0_t* CefCToCppRefCounted<CefContextMenuHandler_0_CToCpp, CefContextMenuHandler, cef_context_menu_handler_0_t>::UnwrapDerived(CefWrapperType type, CefContextMenuHandler* c) {
+template<> cef_context_menu_handler_t* CefCToCppRefCounted<CefContextMenuHandlerCToCpp, CefContextMenuHandler, cef_context_menu_handler_t>::UnwrapDerived(CefWrapperType type, CefContextMenuHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefContextMenuHandler_0_CToCpp, CefContextMenuHandler, cef_context_menu_handler_0_t>::kWrapperType = WT_CONTEXT_MENU_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefContextMenuHandlerCToCpp, CefContextMenuHandler, cef_context_menu_handler_t>::kWrapperType = WT_CONTEXT_MENU_HANDLER;
 
 

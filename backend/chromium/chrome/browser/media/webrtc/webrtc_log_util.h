@@ -7,9 +7,9 @@
 
 class WebRtcLogUtil {
  public:
-  // Calls webrtc_logging::DeleteOldWebRtcLogFiles() for all profiles. Must be
+  // Calls webrtc_logging::DeleteOldWebRtcLogFiles() for loaded profiles. Must be
   // called on the UI thread.
-  static void DeleteOldWebRtcLogFilesForAllProfiles();
+  static void DeleteOldWebRtcLogFilesForLoadedProfiles();
 };
 
 #endif  // CHROME_BROWSER_MEDIA_WEBRTC_WEBRTC_LOG_UTIL_H_

@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8b12e85378c3819f61b9dfa02876905992f06815$
+// $hash=72b0a6eb599c3f29e475065fd9e9cefc60a3aca8$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/print_dialog_callback_cpptoc.h"
 #include "libcef_dll/cpptoc/print_job_callback_cpptoc.h"
@@ -21,9 +20,9 @@
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefPrintHandler_0_CToCpp::OnPrintStart(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefPrintHandlerCToCpp::OnPrintStart(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -44,7 +43,7 @@ NO_SANITIZE("cfi-icall") void CefPrintHandler_0_CToCpp::OnPrintStart(CefRefPtr<C
       CefBrowserCppToC_Wrap(browser));
 }
 
-NO_SANITIZE("cfi-icall") void CefPrintHandler_0_CToCpp::OnPrintSettings(CefRefPtr<CefBrowser> browser, CefRefPtr<CefPrintSettings> settings, bool get_defaults) {
+NO_SANITIZE("cfi-icall") void CefPrintHandlerCToCpp::OnPrintSettings(CefRefPtr<CefBrowser> browser, CefRefPtr<CefPrintSettings> settings, bool get_defaults) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -72,7 +71,7 @@ NO_SANITIZE("cfi-icall") void CefPrintHandler_0_CToCpp::OnPrintSettings(CefRefPt
       get_defaults);
 }
 
-NO_SANITIZE("cfi-icall") bool CefPrintHandler_0_CToCpp::OnPrintDialog(CefRefPtr<CefBrowser> browser, bool has_selection, CefRefPtr<CefPrintDialogCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefPrintHandlerCToCpp::OnPrintDialog(CefRefPtr<CefBrowser> browser, bool has_selection, CefRefPtr<CefPrintDialogCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -103,7 +102,7 @@ NO_SANITIZE("cfi-icall") bool CefPrintHandler_0_CToCpp::OnPrintDialog(CefRefPtr<
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefPrintHandler_0_CToCpp::OnPrintJob(CefRefPtr<CefBrowser> browser, const CefString& document_name, const CefString& pdf_file_path, CefRefPtr<CefPrintJobCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefPrintHandlerCToCpp::OnPrintJob(CefRefPtr<CefBrowser> browser, const CefString& document_name, const CefString& pdf_file_path, CefRefPtr<CefPrintJobCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -145,7 +144,7 @@ NO_SANITIZE("cfi-icall") bool CefPrintHandler_0_CToCpp::OnPrintJob(CefRefPtr<Cef
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefPrintHandler_0_CToCpp::OnPrintReset(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefPrintHandlerCToCpp::OnPrintReset(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -166,7 +165,7 @@ NO_SANITIZE("cfi-icall") void CefPrintHandler_0_CToCpp::OnPrintReset(CefRefPtr<C
       CefBrowserCppToC_Wrap(browser));
 }
 
-NO_SANITIZE("cfi-icall") CefSize CefPrintHandler_0_CToCpp::GetPdfPaperSize(CefRefPtr<CefBrowser> browser, int device_units_per_inch) {
+NO_SANITIZE("cfi-icall") CefSize CefPrintHandlerCToCpp::GetPdfPaperSize(CefRefPtr<CefBrowser> browser, int device_units_per_inch) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -191,23 +190,21 @@ NO_SANITIZE("cfi-icall") CefSize CefPrintHandler_0_CToCpp::GetPdfPaperSize(CefRe
   return _retval;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefPrintHandler_0_CToCpp::CefPrintHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefPrintHandlerCToCpp::CefPrintHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefPrintHandler_0_CToCpp::~CefPrintHandler_0_CToCpp() {
+CefPrintHandlerCToCpp::~CefPrintHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_print_handler_0_t* CefCToCppRefCounted<CefPrintHandler_0_CToCpp, CefPrintHandler, cef_print_handler_0_t>::UnwrapDerived(CefWrapperType type, CefPrintHandler* c) {
+template<> cef_print_handler_t* CefCToCppRefCounted<CefPrintHandlerCToCpp, CefPrintHandler, cef_print_handler_t>::UnwrapDerived(CefWrapperType type, CefPrintHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefPrintHandler_0_CToCpp, CefPrintHandler, cef_print_handler_0_t>::kWrapperType = WT_PRINT_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefPrintHandlerCToCpp, CefPrintHandler, cef_print_handler_t>::kWrapperType = WT_PRINT_HANDLER;
 
 

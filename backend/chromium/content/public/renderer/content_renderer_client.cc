@@ -10,10 +10,8 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
-#include "build/chromecast_buildflags.h"
 #include "content/public/common/content_switches.h"
 #include "media/base/demuxer.h"
-#include "media/base/renderer_factory.h"
 #include "third_party/blink/public/common/security/protocol_handler_security_level.h"
 #include "third_party/blink/public/platform/web_audio_device.h"
 #include "third_party/blink/public/platform/web_prescient_networking.h"
@@ -234,12 +232,6 @@ ContentRendererClient::CreateWorkerContentSettingsClient(
   return nullptr;
 }
 
-std::unique_ptr<media::SpeechRecognitionClient>
-ContentRendererClient::CreateSpeechRecognitionClient(
-    RenderFrame* render_frame) {
-  return nullptr;
-}
-
 bool ContentRendererClient::AllowScriptExtensionForServiceWorker(
     const url::Origin& script_origin) {
   return false;
@@ -287,24 +279,6 @@ ContentRendererClient::GetAudioRendererAlgorithmParameters(
 void ContentRendererClient::AppendContentSecurityPolicy(
     const blink::WebURL& url,
     std::vector<blink::WebContentSecurityPolicyHeader>* csp) {}
-
-std::unique_ptr<media::RendererFactory>
-ContentRendererClient::GetBaseRendererFactory(
-    content::RenderFrame* render_frame,
-    media::MediaLog* media_log,
-    media::DecoderFactory* decoder_factory,
-    base::RepeatingCallback<media::GpuVideoAcceleratorFactories*()>
-        get_gpu_factories_cb,
-    int element_id) {
-  return nullptr;
-}
-
-#if BUILDFLAG(ENABLE_CAST_RECEIVER)
-std::unique_ptr<cast_streaming::ResourceProvider>
-ContentRendererClient::CreateCastStreamingResourceProvider() {
-  return nullptr;
-}
-#endif
 
 std::unique_ptr<blink::WebLinkPreviewTriggerer>
 ContentRendererClient::CreateLinkPreviewTriggerer() {

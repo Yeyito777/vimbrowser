@@ -1638,9 +1638,8 @@ const Operator* CommonOperatorBuilder::Call(
               Operator::ZeroIfNoThrow(call_descriptor->properties()),
               call_descriptor) {}
 
-    void PrintParameter(std::ostream& os,
-                        PrintVerbosity verbose) const override {
-      os << "[" << *parameter() << "]";
+    void PrintTo(std::ostream& os) const override {
+      os << mnemonic() << "[" << *parameter() << "]";
     }
   };
   return zone()->New<CallOperator>(call_descriptor);
@@ -1658,9 +1657,8 @@ const Operator* CommonOperatorBuilder::TailCall(
                   call_descriptor->FrameStateCount(),
               1, 1, 0, 0, 1, call_descriptor) {}
 
-    void PrintParameter(std::ostream& os,
-                        PrintVerbosity verbose) const override {
-      os << "[" << *parameter() << "]";
+    void PrintTo(std::ostream& os) const override {
+      os << mnemonic() << "[" << *parameter() << "]";
     }
   };
   return zone()->New<TailCallOperator>(call_descriptor);

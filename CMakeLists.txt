@@ -85,6 +85,7 @@ set(VIMBROWSER_COMMON_SRCS
   src/shortcuts.c
   src/shortcuts.h
   src/tab.h
+  src/tab_strip.h
   src/theme.h
   src/vim.cc
   src/vim.h
@@ -271,15 +272,20 @@ add_executable(vimbrowser-ipc
 )
 
 if(BUILD_TESTING)
-  add_executable(vimbrowser-config-state-test
-    tests/config_state_test.cc
-    src/config.cc
-    src/config.h
-  )
-  target_include_directories(vimbrowser-config-state-test PRIVATE
+  add_library(vimbrowser-test-config STATIC src/config.cc src/config.h)
+  target_include_directories(vimbrowser-test-config PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
   )
-  add_test(NAME vimbrowser-config-state COMMAND vimbrowser-config-state-test)
+  add_executable(vimbrowser-tab-strip-test tests/tab_strip_test.cc)
+  target_include_directories(vimbrowser-tab-strip-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  target_compile_options(vimbrowser-tab-strip-test PRIVATE -UNDEBUG)
+  add_test(NAME vimbrowser-tab-strip COMMAND vimbrowser-tab-strip-test)
+  foreach(kind config context)
+    add_executable(vimbrowser-${kind}-state-test tests/${kind}_state_test.cc)
+    target_link_libraries(vimbrowser-${kind}-state-test PRIVATE vimbrowser-test-config)
+    target_compile_options(vimbrowser-${kind}-state-test PRIVATE -UNDEBUG)
+    add_test(NAME vimbrowser-${kind}-state COMMAND vimbrowser-${kind}-state-test)
+  endforeach()
 endif()
 
 target_compile_definitions(vimbrowser-ipc PRIVATE

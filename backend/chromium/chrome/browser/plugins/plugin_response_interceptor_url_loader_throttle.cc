@@ -4,37 +4,34 @@
 
 #include "chrome/browser/plugins/plugin_response_interceptor_url_loader_throttle.h"
 
+#include <memory>
 #include <tuple>
 #include <utility>
 
 #include "base/containers/span.h"
-#include "base/functional/bind.h"
 #include "base/numerics/safe_conversions.h"
+#include "base/strings/string_util.h"
 #include "base/unguessable_token.h"
 #include "base/uuid.h"
-#include "chrome/browser/extensions/api/mime_handlers/dispatch_mime_handler_event.h"
-#include "chrome/browser/plugins/plugin_utils.h"
-#include "content/public/browser/browser_task_traits.h"
+#include "chrome/browser/pdf/pdf_stream.h"
+#include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
+#include "chrome/browser/plugins/pdf_viewer_policy.h"
+#include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
+#include "components/grit/components_resources.h"
+#include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
+#include "components/pdf/common/constants.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/download_utils.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/browser/guest_view/mime_handler_view/mime_handler_view_attach_helper.h"
-#include "extensions/common/constants.h"
-#include "extensions/common/extension.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/system/data_pipe.h"
-#include "pdf/buildflags.h"
 #include "services/network/public/mojom/content_security_policy.mojom.h"
 #include "services/network/public/mojom/url_loader.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "third_party/blink/public/mojom/loader/transferrable_url_loader.mojom.h"
-
-#if BUILDFLAG(ENABLE_PDF)
-#include "components/pdf/common/constants.h"
-#include "pdf/pdf_features.h"
-#endif  // BUILDFLAG(ENABLE_PDF)
+#include "ui/base/resource/resource_bundle.h"
 
 namespace {
 
@@ -42,8 +39,9 @@ void ClearAllButFrameAncestors(network::mojom::URLResponseHead* response_head) {
   response_head->headers->RemoveHeader("Content-Security-Policy");
   response_head->headers->RemoveHeader("Content-Security-Policy-Report-Only");
 
-  if (!response_head->parsed_headers)
+  if (!response_head->parsed_headers) {
     return;
+  }
 
   std::vector<network::mojom::ContentSecurityPolicyPtr>& csp =
       response_head->parsed_headers->content_security_policy;
@@ -52,8 +50,9 @@ void ClearAllButFrameAncestors(network::mojom::URLResponseHead* response_head) {
   for (auto& policy : csp) {
     auto frame_ancestors = policy->directives.find(
         network::mojom::CSPDirectiveName::FrameAncestors);
-    if (frame_ancestors == policy->directives.end())
+    if (frame_ancestors == policy->directives.end()) {
       continue;
+    }
 
     auto cleared_policy = network::mojom::ContentSecurityPolicy::New();
     cleared_policy->self_origin = std::move(policy->self_origin);
@@ -105,10 +104,15 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
     bool* defer) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
 
+  if (response_head->mime_type != pdf::kPDFMimeType) {
+    return;
+  }
+
   content::WebContents* web_contents =
       content::WebContents::FromFrameTreeNodeId(frame_tree_node_id_);
-  if (!web_contents)
+  if (!web_contents) {
     return;
+  }
 
   if (content::download_utils::MustDownload(
           web_contents->GetBrowserContext(), response_url,
@@ -116,34 +120,31 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
     return;
   }
 
-  std::string extension_id = PluginUtils::GetExtensionIdForMimeType(
-      web_contents->GetBrowserContext(), response_head->mime_type);
-
-  if (extension_id.empty())
+  if (!pdf::ShouldHandlePdf(web_contents->GetBrowserContext())) {
     return;
+  }
 
-  // TODO(crbug.com/40180674): Support prerendering of MimeHandlerViews.
   if (web_contents->IsPrerenderedFrame(frame_tree_node_id_)) {
-    delegate_->CancelWithError(
-        net::Error::ERR_BLOCKED_BY_CLIENT,
-        "MimeHandler prerendering support not implemented.");
+    delegate_->CancelWithError(net::ERR_BLOCKED_BY_CLIENT,
+                               "PDF prerendering is unsupported.");
+    return;
+  }
+
+  if (auto* prefetch =
+          prerender::ChromeNoStatePrefetchContentsDelegate::FromWebContents(
+              web_contents)) {
+    prefetch->Destroy(prerender::FINAL_STATUS_DOWNLOAD);
     return;
   }
 
   // Chrome's PDF Extension does not work properly in the face of a restrictive
   // Content-Security-Policy, and does not currently respect the policy anyway.
   // Ignore CSP served on a PDF response. https://crbug.com/40328564
-  if (extension_id == extension_misc::kPdfExtensionId &&
-      response_head->headers) {
+  if (response_head->headers) {
     // We still want to honor the frame-ancestors directive in the
     // AncestorThrottle.
     ClearAllButFrameAncestors(response_head);
   }
-
-  // TODO(mcnee): Could this id just be an int instead? This is only used
-  // internally.
-  const std::string stream_id =
-      base::Uuid::GenerateRandomV4().AsLowercaseString();
 
   mojo::PendingRemote<network::mojom::URLLoader> dummy_new_loader;
   std::ignore = dummy_new_loader.InitWithNewPipeAndPassReceiver();
@@ -151,32 +152,11 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
   mojo::PendingReceiver<network::mojom::URLLoaderClient> new_client_receiver =
       new_client.BindNewPipeAndPassReceiver();
 
-  std::string payload;
   const std::string internal_id = base::UnguessableToken::Create().ToString();
-
-#if BUILDFLAG(ENABLE_PDF)
-  const bool is_for_oopif_pdf = chrome_pdf::features::IsOopifPdfEnabled() &&
-                                response_head->mime_type == pdf::kPDFMimeType;
-#else
-  constexpr bool is_for_oopif_pdf = false;
-#endif
-  if (is_for_oopif_pdf) {
-    // For the PDF viewer, set the payload without creating a MimeHandlerView.
-    payload =
-        extensions::MimeHandlerViewAttachHelper::CreateTemplateMimeHandlerPage(
-            response_url, response_head->mime_type, internal_id);
-  } else {
-    // The resource is handled by frame-based MimeHandlerView, so let the
-    // MimeHandlerView code set the payload.
-    payload = extensions::MimeHandlerViewAttachHelper::
-        OverrideBodyForInterceptedResponse(
-            frame_tree_node_id_, response_url, response_head->mime_type,
-            stream_id, internal_id,
-            base::BindOnce(
-                &PluginResponseInterceptorURLLoaderThrottle::ResumeLoad,
-                weak_factory_.GetWeakPtr()));
-  }
-  *defer = true;
+  const std::string payload = base::ReplaceStringPlaceholders(
+      ui::ResourceBundle::GetSharedInstance().LoadDataResourceString(
+          IDR_PDF_EMBEDDER_HTML),
+      {internal_id, pdf::kPDFMimeType, internal_id}, nullptr);
 
   mojo::ScopedDataPipeProducerHandle producer_handle;
   mojo::ScopedDataPipeConsumerHandle consumer_handle;
@@ -210,37 +190,23 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
   response_head->client_side_content_decoding_types.clear();
 
   auto transferrable_loader = blink::mojom::TransferrableURLLoader::New();
-  transferrable_loader->url = GURL(
-      extensions::Extension::GetBaseURLFromExtensionId(extension_id).spec() +
-      base::Uuid::GenerateRandomV4().AsLowercaseString());
+  transferrable_loader->url =
+      GURL(pdf::kViewerUrl)
+          .Resolve(base::Uuid::GenerateRandomV4().AsLowercaseString());
   transferrable_loader->url_loader = std::move(original_loader);
   transferrable_loader->url_loader_client = std::move(original_client);
   transferrable_loader->head = std::move(deep_copied_response);
   transferrable_loader->head->intercepted_by_plugin = true;
   transferrable_loader->body = std::move(consumer_handle);
 
-  bool embedded =
+  // We already run on the UI thread. Publish the stream before returning
+  // to the loader so ReadyToCommitNavigation cannot race a posted task.
+  const bool embedded =
       request_destination_ != network::mojom::RequestDestination::kDocument;
-  content::GetUIThreadTaskRunner({})->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          &extensions::mime_handlers::SendExecuteMimeTypeHandlerEvent,
-          extension_id, stream_id, embedded, frame_tree_node_id_,
-          std::move(transferrable_loader), response_url, internal_id));
-
-#if BUILDFLAG(ENABLE_PDF)
-  if (is_for_oopif_pdf) {
-    // Schedule `ResumeLoad()` for after the SendExecuteMimeTypeHandlerEvent()
-    // call, to ensure the work in SendExecuteMimeTypeHandlerEvent() does not
-    // race against subsequent network events.
-    content::GetUIThreadTaskRunner({})->PostTask(
-        FROM_HERE,
-        base::BindOnce(&PluginResponseInterceptorURLLoaderThrottle::ResumeLoad,
-                       weak_factory_.GetWeakPtr()));
-  }
-#endif
-}
-
-void PluginResponseInterceptorURLLoaderThrottle::ResumeLoad() {
-  delegate_->Resume();
+  pdf::PdfViewerStreamManager::Create(web_contents);
+  pdf::PdfViewerStreamManager::FromWebContents(web_contents)
+      ->AddStreamContainer(
+          frame_tree_node_id_,
+          std::make_unique<pdf::PdfStream>(
+              embedded, std::move(transferrable_loader), response_url));
 }

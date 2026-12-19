@@ -133,7 +133,6 @@ class DownloadItemModel : public DownloadUIModel,
       const base::FilePath& target_path,
       bool is_filetype_handled_safely) override;
   bool IsTopLevelEncryptedArchive() const override;
-  bool IsExtensionDownload() const override;
 
   // download::DownloadItem::Observer implementation.
   void OnDownloadUpdated(download::DownloadItem* download) override;

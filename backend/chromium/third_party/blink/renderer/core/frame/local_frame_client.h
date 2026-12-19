@@ -94,12 +94,10 @@ class KURL;
 class LocalDOMWindow;
 class LocalFrame;
 class RemoteFrame;
-class RemotePlaybackClient;
 class ResourceError;
 class ResourceRequest;
 class ResourceResponse;
 class SourceLocation;
-class WebContentCaptureClient;
 class WebDedicatedWorkerHostFactoryClient;
 class WebLocalFrame;
 class WebMediaPlayer;
@@ -121,10 +119,6 @@ class TaskAttributionId;
 class CORE_EXPORT LocalFrameClient : public FrameClient {
  public:
   ~LocalFrameClient() override = default;
-
-  virtual WebContentCaptureClient* GetWebContentCaptureClient() const {
-    return nullptr;
-  }
 
   virtual WebLocalFrame* GetWebFrame() const { return nullptr; }
 
@@ -248,8 +242,6 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
       HTMLMediaElement&,
       const WebMediaPlayerSource&,
       WebMediaPlayerClient*) = 0;
-  virtual RemotePlaybackClient* CreateRemotePlaybackClient(
-      HTMLMediaElement&) = 0;
 
   virtual void DidCommitDocumentReplacementNavigation(DocumentLoader*) = 0;
   virtual void DispatchDidClearWindowObjectInMainWorld(LocalDOMWindow*) = 0;

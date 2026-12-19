@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=83ebc7bd8642a8c349031269d5318c6809959aeb$
+// $hash=604b741e34d0ec44611cef2dc8275d93cc195707$
 //
 
 #include <algorithm>
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/post_data_cpptoc.h"
 #include "libcef_dll/cpptoc/post_data_element_cpptoc.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_post_data_0_t* cef_post_data_create() {
+CEF_EXPORT cef_post_data_t* cef_post_data_create() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -32,9 +31,9 @@ CEF_EXPORT cef_post_data_0_t* cef_post_data_create() {
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK post_data_is_read_only(struct _cef_post_data_0_t* self) {
+int CEF_CALLBACK post_data_is_read_only(struct _cef_post_data_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -43,13 +42,13 @@ int CEF_CALLBACK post_data_is_read_only(struct _cef_post_data_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefPostData_0_CppToC::Get(self)->IsReadOnly();
+  bool _retval = CefPostDataCppToC::Get(self)->IsReadOnly();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK post_data_has_excluded_elements(struct _cef_post_data_0_t* self) {
+int CEF_CALLBACK post_data_has_excluded_elements(struct _cef_post_data_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -58,13 +57,13 @@ int CEF_CALLBACK post_data_has_excluded_elements(struct _cef_post_data_0_t* self
   }
 
   // Execute
-  bool _retval = CefPostData_0_CppToC::Get(self)->HasExcludedElements();
+  bool _retval = CefPostDataCppToC::Get(self)->HasExcludedElements();
 
   // Return type: bool
   return _retval;
 }
 
-size_t CEF_CALLBACK post_data_get_element_count(struct _cef_post_data_0_t* self) {
+size_t CEF_CALLBACK post_data_get_element_count(struct _cef_post_data_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -73,13 +72,13 @@ size_t CEF_CALLBACK post_data_get_element_count(struct _cef_post_data_0_t* self)
   }
 
   // Execute
-  size_t _retval = CefPostData_0_CppToC::Get(self)->GetElementCount();
+  size_t _retval = CefPostDataCppToC::Get(self)->GetElementCount();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK post_data_get_elements(struct _cef_post_data_0_t* self, size_t* elementsCount, struct _cef_post_data_element_0_t** elements) {
+void CEF_CALLBACK post_data_get_elements(struct _cef_post_data_t* self, size_t* elementsCount, struct _cef_post_data_element_t** elements) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -101,7 +100,7 @@ void CEF_CALLBACK post_data_get_elements(struct _cef_post_data_0_t* self, size_t
   }
 
   // Execute
-  CefPostData_0_CppToC::Get(self)->GetElements(
+  CefPostDataCppToC::Get(self)->GetElements(
       elementsList);
 
   // Restore param: elements; type: refptr_vec_same_byref
@@ -115,7 +114,7 @@ void CEF_CALLBACK post_data_get_elements(struct _cef_post_data_0_t* self, size_t
   }
 }
 
-int CEF_CALLBACK post_data_remove_element(struct _cef_post_data_0_t* self, struct _cef_post_data_element_0_t* element) {
+int CEF_CALLBACK post_data_remove_element(struct _cef_post_data_t* self, struct _cef_post_data_element_t* element) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -129,14 +128,14 @@ int CEF_CALLBACK post_data_remove_element(struct _cef_post_data_0_t* self, struc
   }
 
   // Execute
-  bool _retval = CefPostData_0_CppToC::Get(self)->RemoveElement(
+  bool _retval = CefPostDataCppToC::Get(self)->RemoveElement(
       CefPostDataElementCppToC_Unwrap(element));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK post_data_add_element(struct _cef_post_data_0_t* self, struct _cef_post_data_element_0_t* element) {
+int CEF_CALLBACK post_data_add_element(struct _cef_post_data_t* self, struct _cef_post_data_element_t* element) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -150,14 +149,14 @@ int CEF_CALLBACK post_data_add_element(struct _cef_post_data_0_t* self, struct _
   }
 
   // Execute
-  bool _retval = CefPostData_0_CppToC::Get(self)->AddElement(
+  bool _retval = CefPostDataCppToC::Get(self)->AddElement(
       CefPostDataElementCppToC_Unwrap(element));
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK post_data_remove_elements(struct _cef_post_data_0_t* self) {
+void CEF_CALLBACK post_data_remove_elements(struct _cef_post_data_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -166,17 +165,14 @@ void CEF_CALLBACK post_data_remove_elements(struct _cef_post_data_0_t* self) {
   }
 
   // Execute
-  CefPostData_0_CppToC::Get(self)->RemoveElements();
+  CefPostDataCppToC::Get(self)->RemoveElements();
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefPostData_0_CppToC::CefPostData_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefPostDataCppToC::CefPostDataCppToC() {
   GetStruct()->is_read_only = post_data_is_read_only;
   GetStruct()->has_excluded_elements = post_data_has_excluded_elements;
   GetStruct()->get_element_count = post_data_get_element_count;
@@ -186,15 +182,15 @@ CefPostData_0_CppToC::CefPostData_0_CppToC() {
   GetStruct()->remove_elements = post_data_remove_elements;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefPostData_0_CppToC::~CefPostData_0_CppToC() {
+CefPostDataCppToC::~CefPostDataCppToC() {
 }
 
-template<> CefRefPtr<CefPostData> CefCppToCRefCounted<CefPostData_0_CppToC, CefPostData, cef_post_data_0_t>::UnwrapDerived(CefWrapperType type, cef_post_data_0_t* s) {
+template<> CefRefPtr<CefPostData> CefCppToCRefCounted<CefPostDataCppToC, CefPostData, cef_post_data_t>::UnwrapDerived(CefWrapperType type, cef_post_data_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefPostData_0_CppToC, CefPostData, cef_post_data_0_t>::kWrapperType = WT_POST_DATA;
+template<> CefWrapperType CefCppToCRefCounted<CefPostDataCppToC, CefPostData, cef_post_data_t>::kWrapperType = WT_POST_DATA;
 
 

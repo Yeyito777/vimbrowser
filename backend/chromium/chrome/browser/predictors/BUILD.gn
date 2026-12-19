@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//extensions/buildflags/buildflags.gni")
 import("//third_party/protobuf/proto_library.gni")
 
 assert(is_win || is_mac || is_linux || is_chromeos)
@@ -28,9 +27,6 @@ source_set("config") {
 
 source_set("predictors") {
   sources = [
-    "autocomplete_action_predictor.h",
-    "autocomplete_action_predictor_factory.h",
-    "autocomplete_action_predictor_table.h",
     "loading_predictor.h",
     "loading_predictor_factory.h",
     "loading_predictor_tab_helper.h",
@@ -70,9 +66,6 @@ source_set("predictors") {
 
 source_set("impl") {
   sources = [
-    "autocomplete_action_predictor.cc",
-    "autocomplete_action_predictor_factory.cc",
-    "autocomplete_action_predictor_table.cc",
     "loading_predictor.cc",
     "loading_predictor_factory.cc",
     "loading_predictor_tab_helper.cc",
@@ -95,7 +88,6 @@ source_set("impl") {
     "lcp_critical_path_predictor:impl",
     "//chrome/browser:browser_process",
     "//chrome/browser/history",
-    "//chrome/browser/preloading",
     "//chrome/browser/preloading:prefs",
     "//chrome/browser/preloading/prefetch/no_state_prefetch",
     "//chrome/browser/profiles:profile",
@@ -108,7 +100,6 @@ source_set("impl") {
     "//components/omnibox/browser",
     "//components/omnibox/common",
     "//components/prefs",
-    "//extensions/buildflags",
     "//services/network/public/cpp",
     "//sql",
     "//third_party/blink/public/common:headers",

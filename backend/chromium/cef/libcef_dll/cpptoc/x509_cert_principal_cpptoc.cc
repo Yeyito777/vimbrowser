@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=983d4c836ea1086e4f0a0051fb451929796ff5e4$
+// $hash=2eb80aef45c0591d3fa8a2a753f461a0389b2ae0$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/x509_cert_principal_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 #include "libcef_dll/transfer_util.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_display_name(struct _cef_x509_cert_principal_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_display_name(struct _cef_x509_cert_principal_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -32,13 +31,13 @@ cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_display_name(struct _
   }
 
   // Execute
-  CefString _retval = CefX509CertPrincipal_0_CppToC::Get(self)->GetDisplayName();
+  CefString _retval = CefX509CertPrincipalCppToC::Get(self)->GetDisplayName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_common_name(struct _cef_x509_cert_principal_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_common_name(struct _cef_x509_cert_principal_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -49,13 +48,13 @@ cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_common_name(struct _c
   }
 
   // Execute
-  CefString _retval = CefX509CertPrincipal_0_CppToC::Get(self)->GetCommonName();
+  CefString _retval = CefX509CertPrincipalCppToC::Get(self)->GetCommonName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_locality_name(struct _cef_x509_cert_principal_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_locality_name(struct _cef_x509_cert_principal_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -66,13 +65,13 @@ cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_locality_name(struct 
   }
 
   // Execute
-  CefString _retval = CefX509CertPrincipal_0_CppToC::Get(self)->GetLocalityName();
+  CefString _retval = CefX509CertPrincipalCppToC::Get(self)->GetLocalityName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_state_or_province_name(struct _cef_x509_cert_principal_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_state_or_province_name(struct _cef_x509_cert_principal_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -83,13 +82,13 @@ cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_state_or_province_nam
   }
 
   // Execute
-  CefString _retval = CefX509CertPrincipal_0_CppToC::Get(self)->GetStateOrProvinceName();
+  CefString _retval = CefX509CertPrincipalCppToC::Get(self)->GetStateOrProvinceName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_country_name(struct _cef_x509_cert_principal_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_country_name(struct _cef_x509_cert_principal_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -100,13 +99,13 @@ cef_string_userfree_t CEF_CALLBACK x509_cert_principal_get_country_name(struct _
   }
 
   // Execute
-  CefString _retval = CefX509CertPrincipal_0_CppToC::Get(self)->GetCountryName();
+  CefString _retval = CefX509CertPrincipalCppToC::Get(self)->GetCountryName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK x509_cert_principal_get_organization_names(struct _cef_x509_cert_principal_0_t* self, cef_string_list_t names) {
+void CEF_CALLBACK x509_cert_principal_get_organization_names(struct _cef_x509_cert_principal_t* self, cef_string_list_t names) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -126,7 +125,7 @@ void CEF_CALLBACK x509_cert_principal_get_organization_names(struct _cef_x509_ce
   transfer_string_list_contents(names, namesList);
 
   // Execute
-  CefX509CertPrincipal_0_CppToC::Get(self)->GetOrganizationNames(
+  CefX509CertPrincipalCppToC::Get(self)->GetOrganizationNames(
       namesList);
 
   // Restore param: names; type: string_vec_byref
@@ -134,7 +133,7 @@ void CEF_CALLBACK x509_cert_principal_get_organization_names(struct _cef_x509_ce
   transfer_string_list_contents(namesList, names);
 }
 
-void CEF_CALLBACK x509_cert_principal_get_organization_unit_names(struct _cef_x509_cert_principal_0_t* self, cef_string_list_t names) {
+void CEF_CALLBACK x509_cert_principal_get_organization_unit_names(struct _cef_x509_cert_principal_t* self, cef_string_list_t names) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -154,7 +153,7 @@ void CEF_CALLBACK x509_cert_principal_get_organization_unit_names(struct _cef_x5
   transfer_string_list_contents(names, namesList);
 
   // Execute
-  CefX509CertPrincipal_0_CppToC::Get(self)->GetOrganizationUnitNames(
+  CefX509CertPrincipalCppToC::Get(self)->GetOrganizationUnitNames(
       namesList);
 
   // Restore param: names; type: string_vec_byref
@@ -164,12 +163,9 @@ void CEF_CALLBACK x509_cert_principal_get_organization_unit_names(struct _cef_x5
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefX509CertPrincipal_0_CppToC::CefX509CertPrincipal_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefX509CertPrincipalCppToC::CefX509CertPrincipalCppToC() {
   GetStruct()->get_display_name = x509_cert_principal_get_display_name;
   GetStruct()->get_common_name = x509_cert_principal_get_common_name;
   GetStruct()->get_locality_name = x509_cert_principal_get_locality_name;
@@ -179,16 +175,16 @@ CefX509CertPrincipal_0_CppToC::CefX509CertPrincipal_0_CppToC() {
   GetStruct()->get_organization_unit_names = x509_cert_principal_get_organization_unit_names;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefX509CertPrincipal_0_CppToC::~CefX509CertPrincipal_0_CppToC() {
+CefX509CertPrincipalCppToC::~CefX509CertPrincipalCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefX509CertPrincipal> CefCppToCRefCounted<CefX509CertPrincipal_0_CppToC, CefX509CertPrincipal, cef_x509_cert_principal_0_t>::UnwrapDerived(CefWrapperType type, cef_x509_cert_principal_0_t* s) {
+template<> CefRefPtr<CefX509CertPrincipal> CefCppToCRefCounted<CefX509CertPrincipalCppToC, CefX509CertPrincipal, cef_x509_cert_principal_t>::UnwrapDerived(CefWrapperType type, cef_x509_cert_principal_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefX509CertPrincipal_0_CppToC, CefX509CertPrincipal, cef_x509_cert_principal_0_t>::kWrapperType = WT_X509_CERT_PRINCIPAL;
+template<> CefWrapperType CefCppToCRefCounted<CefX509CertPrincipalCppToC, CefX509CertPrincipal, cef_x509_cert_principal_t>::kWrapperType = WT_X509_CERT_PRINCIPAL;
 
 

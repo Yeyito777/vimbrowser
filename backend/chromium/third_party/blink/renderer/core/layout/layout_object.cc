@@ -328,7 +328,8 @@ struct SameSizeAsLayoutObject : public GarbageCollected<SameSizeAsLayoutObject>,
   unsigned bitfields_;
   unsigned bitfields2_;
   unsigned bitfields3_;
-  Member<void*> members[6];
+  Member<void*> members[5];
+  FragmentDataList fragment;
 #if DCHECK_IS_ON()
   bool is_destroyed_;
 #endif
@@ -475,10 +476,9 @@ LayoutObject::LayoutObject(Node* node)
       node_(node),
       parent_(nullptr),
       previous_(nullptr),
-      next_(nullptr),
-      fragment_(MakeGarbageCollected<FragmentDataList>()) {
+      next_(nullptr) {
 #if DCHECK_IS_ON()
-  fragment_->SetIsFirst();
+  fragment_.SetIsFirst();
 #endif
 
   InstanceCounters::IncrementCounter(InstanceCounters::kLayoutObjectCounter);

@@ -46,8 +46,6 @@ class Layer;
 
 namespace media {
 enum class MediaContentType;
-enum class VideoCodec;
-enum class AudioCodec;
 }  // namespace media
 
 namespace blink {
@@ -77,8 +75,6 @@ class PLATFORM_EXPORT MediaPlayerClient : public WebMediaPlayerClient,
     kAudioTrackKindCommentary
   };
 
-  static const int kMediaRemotingStopNoText = -1;
-
   virtual void NetworkStateChanged() = 0;
   virtual void ReadyStateChanged() = 0;
   virtual void TimeChanged() = 0;
@@ -88,8 +84,6 @@ class PLATFORM_EXPORT MediaPlayerClient : public WebMediaPlayerClient,
   virtual void SetCcLayer(cc::Layer*) = 0;
 
   virtual void MediaSourceOpened(std::unique_ptr<WebMediaSource>) = 0;
-  virtual void RemotePlaybackCompatibilityChanged(const KURL&,
-                                                  bool is_compatible) = 0;
 
   // Returns whether the media element has always been muted. This is used to
   // avoid take audio focus for elements that the user is not aware is playing.
@@ -100,18 +94,6 @@ class PLATFORM_EXPORT MediaPlayerClient : public WebMediaPlayerClient,
 
   // Returns the selected video track id (or an empty id if there's none).
   virtual WebMediaPlayer::TrackId GetSelectedVideoTrackId() = 0;
-
-  // Informs that media starts being rendered and played back remotely.
-  // |remote_device_friendly_name| will be shown in the remoting UI to indicate
-  // which device the content is rendered on. An empty name indicates an unknown
-  // remote device. A default message will be shown in this case.
-  virtual void MediaRemotingStarted(
-      const WebString& remote_device_friendly_name) = 0;
-
-  // Informs that media stops being rendered remotely. |error_code| corresponds
-  // to a localized string that explains the reason as user-readable text.
-  // |error_code| should be IDS_FOO or kMediaRemotingStopNoText.
-  virtual void MediaRemotingStopped(int error_code) = 0;
 
   // Returns whether the media element has native controls. It does not mean
   // that the controls are currently visible.
@@ -162,8 +144,6 @@ class PLATFORM_EXPORT MediaPlayerClient : public WebMediaPlayerClient,
   virtual void DidMediaMetadataChange(
       bool has_audio,
       bool has_video,
-      media::AudioCodec audio_codec,
-      media::VideoCodec video_codec,
       media::MediaContentType media_content_type,
       bool is_encrypted_media) = 0;
 
@@ -175,9 +155,6 @@ class PLATFORM_EXPORT MediaPlayerClient : public WebMediaPlayerClient,
 
   // Notify the client that the audio sink cannot be changed.
   virtual void DidDisableAudioOutputSinkChanges() = 0;
-
-  // Notify the client that the playback starts/stops to use AudioService.
-  virtual void DidUseAudioServiceChange(bool uses_audio_service) = 0;
 
   // Notify the client that the size of the media player has changed.
   // TODO(crbug.com/40113516): Remove by merging this method into SizeChanged().
@@ -199,9 +176,6 @@ class PLATFORM_EXPORT MediaPlayerClient : public WebMediaPlayerClient,
   // request was initiated via WebMediaPlayer::RequestVideoFrameCallback().
   // See https://wicg.github.io/video-rvfc/.
   virtual void OnRequestVideoFrameCallback() {}
-
-  // Notify the client that the RemotePlayback has been disabled/enabled.
-  virtual void OnRemotePlaybackDisabled(bool disabled) = 0;
 
  protected:
   ~MediaPlayerClient() override = default;

@@ -13,20 +13,16 @@
 #include "base/strings/to_string.h"
 #include "chrome/app/vector_icons/vector_icons.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/sessions/session_service.h"
-#include "chrome/browser/sessions/session_service_factory.h"
 #include "chrome/browser/ui/actions/chrome_action_id.h"
 #include "chrome/browser/ui/browser_actions.h"
 #include "chrome/browser/ui/browser_element_identifiers.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/ui/views/interaction/browser_elements_views.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/prefs/pref_notifier_impl.h"
 #include "components/prefs/pref_service.h"
-#include "components/sessions/core/session_id.h"
 #include "ui/actions/actions.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/views/vector_icons.h"
@@ -38,15 +34,9 @@ DEFINE_USER_DATA(VerticalTabStripStateController);
 VerticalTabStripStateController::VerticalTabStripStateController(
     BrowserWindowInterface* browser_window,
     PrefService* pref_service,
-    actions::ActionItem* root_action_item,
-    SessionService* session_service,
-    SessionID session_id,
-    std::optional<bool> restored_state_collapsed,
-    std::optional<int> restored_state_uncollapsed_width)
+    actions::ActionItem* root_action_item)
     : pref_service_(pref_service),
       root_action_item_(root_action_item),
-      session_service_(session_service),
-      session_id_(session_id),
       browser_window_(browser_window),
       scoped_unowned_user_data_(browser_window->GetUnownedUserDataHost(),
                                 *this) {
@@ -60,39 +50,7 @@ VerticalTabStripStateController::VerticalTabStripStateController(
       base::BindRepeating(&VerticalTabStripStateController::OnModeChanged,
                           base::Unretained(this)));
 
-  if (restored_state_collapsed.has_value()) {
-    SetCollapsed(restored_state_collapsed.value());
-  }
-  if (restored_state_uncollapsed_width.has_value()) {
-    SetUncollapsedWidth(restored_state_uncollapsed_width.value());
-  }
-
   UpdateCollapseActionItem();
-
-  if (session_service_) {
-    session_service_->AddObserver(this);
-
-    bool is_browser_ready = false;
-    GlobalBrowserCollection::GetInstance()->ForEach(
-        [&is_browser_ready, this](BrowserWindowInterface* browser) {
-          if (browser->GetSessionID() == session_id_) {
-            is_browser_ready = true;
-          }
-          return !is_browser_ready;
-        });
-
-    if (!is_browser_ready) {
-      browser_collection_observation_.Observe(
-          GlobalBrowserCollection::GetInstance());
-    }
-  }
-}
-
-VerticalTabStripStateController::~VerticalTabStripStateController() {
-  if (session_service_) {
-    session_service_->RemoveObserver(this);
-    session_service_ = nullptr;
-  }
 }
 
 VerticalTabStripStateController::ScopedEnableStateLock::ScopedEnableStateLock(
@@ -195,7 +153,6 @@ VerticalTabStripStateController::RegisterOnModeChanged(
 }
 
 void VerticalTabStripStateController::NotifyCollapseChanged() {
-  UpdateSessionService();
   UpdateCollapseActionItem();
   on_collapse_changed_callback_list_.Notify(this);
 }
@@ -243,16 +200,6 @@ void VerticalTabStripStateController::OnLockDestroyed() {
   }
 }
 
-void VerticalTabStripStateController::UpdateSessionService() {
-  if (session_service_ && !browser_collection_observation_.IsObserving()) {
-    session_service_->AddWindowExtraData(session_id_, kCollapsedKey,
-                                         base::ToString(state_.collapsed));
-    session_service_->AddWindowExtraData(
-        session_id_, kUncollapsedWidthKey,
-        base::NumberToString(state_.uncollapsed_width));
-  }
-}
-
 void VerticalTabStripStateController::UpdateCollapseActionItem() {
   const gfx::VectorIcon& icon = (IsCollapsed() == base::i18n::IsRTL())
                                     ? views::kMenuOpenIcon
@@ -271,22 +218,6 @@ void VerticalTabStripStateController::UpdateCollapseActionItem() {
         l10n_util::GetStringUTF16(text)));
     collapse_action->SetTooltipText(BrowserActions::GetCleanTitleAndTooltipText(
         l10n_util::GetStringUTF16(text)));
-  }
-}
-
-void VerticalTabStripStateController::OnDestroying(
-    SessionServiceBase* service) {
-  if (service == session_service_) {
-    session_service_->RemoveObserver(this);
-    session_service_ = nullptr;
-  }
-}
-
-void VerticalTabStripStateController::OnBrowserCreated(
-    BrowserWindowInterface* browser) {
-  if (browser == browser_window_) {
-    browser_collection_observation_.Reset();
-    UpdateSessionService();
   }
 }
 

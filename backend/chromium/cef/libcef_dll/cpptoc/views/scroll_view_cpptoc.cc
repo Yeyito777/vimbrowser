@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6e36000bb5a4043b30d653d78af4de907829fca6$
+// $hash=79c1d0b4a4dfd7b535eb2272706c0e1c4b35ea39$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/button_cpptoc.h"
 #include "libcef_dll/cpptoc/views/panel_cpptoc.h"
@@ -25,7 +24,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_scroll_view_0_t* cef_scroll_view_create(struct _cef_view_delegate_0_t* delegate) {
+CEF_EXPORT cef_scroll_view_t* cef_scroll_view_create(struct _cef_view_delegate_t* delegate) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -42,9 +41,9 @@ CEF_EXPORT cef_scroll_view_0_t* cef_scroll_view_create(struct _cef_view_delegate
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK scroll_view_set_content_view(struct _cef_scroll_view_0_t* self, cef_view_0_t* view) {
+void CEF_CALLBACK scroll_view_set_content_view(struct _cef_scroll_view_t* self, cef_view_t* view) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -60,11 +59,11 @@ void CEF_CALLBACK scroll_view_set_content_view(struct _cef_scroll_view_0_t* self
   }
 
   // Execute
-  CefScrollView_0_CppToC::Get(self)->SetContentView(
+  CefScrollViewCppToC::Get(self)->SetContentView(
       CefViewCppToC_Unwrap(view));
 }
 
-cef_view_0_t* CEF_CALLBACK scroll_view_get_content_view(struct _cef_scroll_view_0_t* self) {
+cef_view_t* CEF_CALLBACK scroll_view_get_content_view(struct _cef_scroll_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -75,13 +74,13 @@ cef_view_0_t* CEF_CALLBACK scroll_view_get_content_view(struct _cef_scroll_view_
   }
 
   // Execute
-  CefRefPtr<CefView> _retval = CefScrollView_0_CppToC::Get(self)->GetContentView();
+  CefRefPtr<CefView> _retval = CefScrollViewCppToC::Get(self)->GetContentView();
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
 }
 
-cef_rect_t CEF_CALLBACK scroll_view_get_visible_content_rect(struct _cef_scroll_view_0_t* self) {
+cef_rect_t CEF_CALLBACK scroll_view_get_visible_content_rect(struct _cef_scroll_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -92,13 +91,13 @@ cef_rect_t CEF_CALLBACK scroll_view_get_visible_content_rect(struct _cef_scroll_
   }
 
   // Execute
-  cef_rect_t _retval = CefScrollView_0_CppToC::Get(self)->GetVisibleContentRect();
+  cef_rect_t _retval = CefScrollViewCppToC::Get(self)->GetVisibleContentRect();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_has_horizontal_scrollbar(struct _cef_scroll_view_0_t* self) {
+int CEF_CALLBACK scroll_view_has_horizontal_scrollbar(struct _cef_scroll_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -109,13 +108,13 @@ int CEF_CALLBACK scroll_view_has_horizontal_scrollbar(struct _cef_scroll_view_0_
   }
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(self)->HasHorizontalScrollbar();
+  bool _retval = CefScrollViewCppToC::Get(self)->HasHorizontalScrollbar();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_get_horizontal_scrollbar_height(struct _cef_scroll_view_0_t* self) {
+int CEF_CALLBACK scroll_view_get_horizontal_scrollbar_height(struct _cef_scroll_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -126,13 +125,13 @@ int CEF_CALLBACK scroll_view_get_horizontal_scrollbar_height(struct _cef_scroll_
   }
 
   // Execute
-  int _retval = CefScrollView_0_CppToC::Get(self)->GetHorizontalScrollbarHeight();
+  int _retval = CefScrollViewCppToC::Get(self)->GetHorizontalScrollbarHeight();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_has_vertical_scrollbar(struct _cef_scroll_view_0_t* self) {
+int CEF_CALLBACK scroll_view_has_vertical_scrollbar(struct _cef_scroll_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -143,13 +142,13 @@ int CEF_CALLBACK scroll_view_has_vertical_scrollbar(struct _cef_scroll_view_0_t*
   }
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(self)->HasVerticalScrollbar();
+  bool _retval = CefScrollViewCppToC::Get(self)->HasVerticalScrollbar();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_get_vertical_scrollbar_width(struct _cef_scroll_view_0_t* self) {
+int CEF_CALLBACK scroll_view_get_vertical_scrollbar_width(struct _cef_scroll_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -160,13 +159,13 @@ int CEF_CALLBACK scroll_view_get_vertical_scrollbar_width(struct _cef_scroll_vie
   }
 
   // Execute
-  int _retval = CefScrollView_0_CppToC::Get(self)->GetVerticalScrollbarWidth();
+  int _retval = CefScrollViewCppToC::Get(self)->GetVerticalScrollbarWidth();
 
   // Return type: simple
   return _retval;
 }
 
-struct _cef_browser_view_0_t* CEF_CALLBACK scroll_view_as_browser_view(struct _cef_view_0_t* self) {
+struct _cef_browser_view_t* CEF_CALLBACK scroll_view_as_browser_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -177,13 +176,13 @@ struct _cef_browser_view_0_t* CEF_CALLBACK scroll_view_as_browser_view(struct _c
   }
 
   // Execute
-  CefRefPtr<CefBrowserView> _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->AsBrowserView();
+  CefRefPtr<CefBrowserView> _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->AsBrowserView();
 
   // Return type: refptr_same
   return CefBrowserViewCppToC_Wrap(_retval);
 }
 
-struct _cef_button_0_t* CEF_CALLBACK scroll_view_as_button(struct _cef_view_0_t* self) {
+struct _cef_button_t* CEF_CALLBACK scroll_view_as_button(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -194,13 +193,13 @@ struct _cef_button_0_t* CEF_CALLBACK scroll_view_as_button(struct _cef_view_0_t*
   }
 
   // Execute
-  CefRefPtr<CefButton> _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->AsButton();
+  CefRefPtr<CefButton> _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->AsButton();
 
   // Return type: refptr_same
   return CefButtonCppToC_Wrap(_retval);
 }
 
-struct _cef_panel_0_t* CEF_CALLBACK scroll_view_as_panel(struct _cef_view_0_t* self) {
+struct _cef_panel_t* CEF_CALLBACK scroll_view_as_panel(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -211,13 +210,13 @@ struct _cef_panel_0_t* CEF_CALLBACK scroll_view_as_panel(struct _cef_view_0_t* s
   }
 
   // Execute
-  CefRefPtr<CefPanel> _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->AsPanel();
+  CefRefPtr<CefPanel> _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->AsPanel();
 
   // Return type: refptr_same
   return CefPanelCppToC_Wrap(_retval);
 }
 
-cef_scroll_view_0_t* CEF_CALLBACK scroll_view_as_scroll_view(struct _cef_view_0_t* self) {
+cef_scroll_view_t* CEF_CALLBACK scroll_view_as_scroll_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -228,13 +227,13 @@ cef_scroll_view_0_t* CEF_CALLBACK scroll_view_as_scroll_view(struct _cef_view_0_
   }
 
   // Execute
-  CefRefPtr<CefScrollView> _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->AsScrollView();
+  CefRefPtr<CefScrollView> _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->AsScrollView();
 
   // Return type: refptr_same
   return CefScrollViewCppToC_Wrap(_retval);
 }
 
-struct _cef_textfield_0_t* CEF_CALLBACK scroll_view_as_textfield(struct _cef_view_0_t* self) {
+struct _cef_textfield_t* CEF_CALLBACK scroll_view_as_textfield(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -245,13 +244,13 @@ struct _cef_textfield_0_t* CEF_CALLBACK scroll_view_as_textfield(struct _cef_vie
   }
 
   // Execute
-  CefRefPtr<CefTextfield> _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->AsTextfield();
+  CefRefPtr<CefTextfield> _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->AsTextfield();
 
   // Return type: refptr_same
   return CefTextfieldCppToC_Wrap(_retval);
 }
 
-cef_string_userfree_t CEF_CALLBACK scroll_view_get_type_string(struct _cef_view_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK scroll_view_get_type_string(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -262,13 +261,13 @@ cef_string_userfree_t CEF_CALLBACK scroll_view_get_type_string(struct _cef_view_
   }
 
   // Execute
-  CefString _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetTypeString();
+  CefString _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetTypeString();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK scroll_view_to_string(struct _cef_view_0_t* self, int include_children) {
+cef_string_userfree_t CEF_CALLBACK scroll_view_to_string(struct _cef_view_t* self, int include_children) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -279,14 +278,14 @@ cef_string_userfree_t CEF_CALLBACK scroll_view_to_string(struct _cef_view_0_t* s
   }
 
   // Execute
-  CefString _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->ToString(
+  CefString _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->ToString(
       include_children?true:false);
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK scroll_view_is_valid(struct _cef_view_0_t* self) {
+int CEF_CALLBACK scroll_view_is_valid(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -297,13 +296,13 @@ int CEF_CALLBACK scroll_view_is_valid(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->IsValid();
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_is_attached(struct _cef_view_0_t* self) {
+int CEF_CALLBACK scroll_view_is_attached(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -314,13 +313,13 @@ int CEF_CALLBACK scroll_view_is_attached(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->IsAttached();
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->IsAttached();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_is_same(struct _cef_view_0_t* self, cef_view_0_t* that) {
+int CEF_CALLBACK scroll_view_is_same(struct _cef_view_t* self, cef_view_t* that) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -336,14 +335,14 @@ int CEF_CALLBACK scroll_view_is_same(struct _cef_view_0_t* self, cef_view_0_t* t
   }
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->IsSame(
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->IsSame(
       CefViewCppToC_Unwrap(that));
 
   // Return type: bool
   return _retval;
 }
 
-struct _cef_view_delegate_0_t* CEF_CALLBACK scroll_view_get_delegate(struct _cef_view_0_t* self) {
+struct _cef_view_delegate_t* CEF_CALLBACK scroll_view_get_delegate(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -354,13 +353,13 @@ struct _cef_view_delegate_0_t* CEF_CALLBACK scroll_view_get_delegate(struct _cef
   }
 
   // Execute
-  CefRefPtr<CefViewDelegate> _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetDelegate();
+  CefRefPtr<CefViewDelegate> _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetDelegate();
 
   // Return type: refptr_diff
   return CefViewDelegateCToCpp_Unwrap(_retval);
 }
 
-struct _cef_window_0_t* CEF_CALLBACK scroll_view_get_window(struct _cef_view_0_t* self) {
+struct _cef_window_t* CEF_CALLBACK scroll_view_get_window(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -371,13 +370,13 @@ struct _cef_window_0_t* CEF_CALLBACK scroll_view_get_window(struct _cef_view_0_t
   }
 
   // Execute
-  CefRefPtr<CefWindow> _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetWindow();
+  CefRefPtr<CefWindow> _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetWindow();
 
   // Return type: refptr_same
   return CefWindowCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK scroll_view_get_id(struct _cef_view_0_t* self) {
+int CEF_CALLBACK scroll_view_get_id(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -388,13 +387,13 @@ int CEF_CALLBACK scroll_view_get_id(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  int _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetID();
+  int _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetID();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK scroll_view_set_id(struct _cef_view_0_t* self, int id) {
+void CEF_CALLBACK scroll_view_set_id(struct _cef_view_t* self, int id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -405,11 +404,11 @@ void CEF_CALLBACK scroll_view_set_id(struct _cef_view_0_t* self, int id) {
   }
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->SetID(
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->SetID(
       id);
 }
 
-int CEF_CALLBACK scroll_view_get_group_id(struct _cef_view_0_t* self) {
+int CEF_CALLBACK scroll_view_get_group_id(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -420,13 +419,13 @@ int CEF_CALLBACK scroll_view_get_group_id(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  int _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetGroupID();
+  int _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetGroupID();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK scroll_view_set_group_id(struct _cef_view_0_t* self, int group_id) {
+void CEF_CALLBACK scroll_view_set_group_id(struct _cef_view_t* self, int group_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -437,11 +436,11 @@ void CEF_CALLBACK scroll_view_set_group_id(struct _cef_view_0_t* self, int group
   }
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->SetGroupID(
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->SetGroupID(
       group_id);
 }
 
-cef_view_0_t* CEF_CALLBACK scroll_view_get_parent_view(struct _cef_view_0_t* self) {
+cef_view_t* CEF_CALLBACK scroll_view_get_parent_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -452,13 +451,13 @@ cef_view_0_t* CEF_CALLBACK scroll_view_get_parent_view(struct _cef_view_0_t* sel
   }
 
   // Execute
-  CefRefPtr<CefView> _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetParentView();
+  CefRefPtr<CefView> _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetParentView();
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
 }
 
-cef_view_0_t* CEF_CALLBACK scroll_view_get_view_for_id(struct _cef_view_0_t* self, int id) {
+cef_view_t* CEF_CALLBACK scroll_view_get_view_for_id(struct _cef_view_t* self, int id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -469,14 +468,14 @@ cef_view_0_t* CEF_CALLBACK scroll_view_get_view_for_id(struct _cef_view_0_t* sel
   }
 
   // Execute
-  CefRefPtr<CefView> _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetViewForID(
+  CefRefPtr<CefView> _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetViewForID(
       id);
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK scroll_view_set_bounds(struct _cef_view_0_t* self, const cef_rect_t* bounds) {
+void CEF_CALLBACK scroll_view_set_bounds(struct _cef_view_t* self, const cef_rect_t* bounds) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -495,11 +494,11 @@ void CEF_CALLBACK scroll_view_set_bounds(struct _cef_view_0_t* self, const cef_r
   CefRect boundsVal = bounds?*bounds:CefRect();
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->SetBounds(
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->SetBounds(
       boundsVal);
 }
 
-cef_rect_t CEF_CALLBACK scroll_view_get_bounds(struct _cef_view_0_t* self) {
+cef_rect_t CEF_CALLBACK scroll_view_get_bounds(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -510,13 +509,13 @@ cef_rect_t CEF_CALLBACK scroll_view_get_bounds(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_rect_t _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetBounds();
+  cef_rect_t _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetBounds();
 
   // Return type: simple
   return _retval;
 }
 
-cef_rect_t CEF_CALLBACK scroll_view_get_bounds_in_screen(struct _cef_view_0_t* self) {
+cef_rect_t CEF_CALLBACK scroll_view_get_bounds_in_screen(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -527,13 +526,13 @@ cef_rect_t CEF_CALLBACK scroll_view_get_bounds_in_screen(struct _cef_view_0_t* s
   }
 
   // Execute
-  cef_rect_t _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetBoundsInScreen();
+  cef_rect_t _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetBoundsInScreen();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK scroll_view_set_size(struct _cef_view_0_t* self, const cef_size_t* size) {
+void CEF_CALLBACK scroll_view_set_size(struct _cef_view_t* self, const cef_size_t* size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -552,11 +551,11 @@ void CEF_CALLBACK scroll_view_set_size(struct _cef_view_0_t* self, const cef_siz
   CefSize sizeVal = size?*size:CefSize();
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->SetSize(
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->SetSize(
       sizeVal);
 }
 
-cef_size_t CEF_CALLBACK scroll_view_get_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK scroll_view_get_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -567,13 +566,13 @@ cef_size_t CEF_CALLBACK scroll_view_get_size(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_size_t _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetSize();
+  cef_size_t _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetSize();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK scroll_view_set_position(struct _cef_view_0_t* self, const cef_point_t* position) {
+void CEF_CALLBACK scroll_view_set_position(struct _cef_view_t* self, const cef_point_t* position) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -592,11 +591,11 @@ void CEF_CALLBACK scroll_view_set_position(struct _cef_view_0_t* self, const cef
   CefPoint positionVal = position?*position:CefPoint();
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->SetPosition(
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->SetPosition(
       positionVal);
 }
 
-cef_point_t CEF_CALLBACK scroll_view_get_position(struct _cef_view_0_t* self) {
+cef_point_t CEF_CALLBACK scroll_view_get_position(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -607,13 +606,13 @@ cef_point_t CEF_CALLBACK scroll_view_get_position(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_point_t _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetPosition();
+  cef_point_t _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetPosition();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK scroll_view_set_insets(struct _cef_view_0_t* self, const cef_insets_t* insets) {
+void CEF_CALLBACK scroll_view_set_insets(struct _cef_view_t* self, const cef_insets_t* insets) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -632,11 +631,11 @@ void CEF_CALLBACK scroll_view_set_insets(struct _cef_view_0_t* self, const cef_i
   CefInsets insetsVal = insets?*insets:CefInsets();
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->SetInsets(
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->SetInsets(
       insetsVal);
 }
 
-cef_insets_t CEF_CALLBACK scroll_view_get_insets(struct _cef_view_0_t* self) {
+cef_insets_t CEF_CALLBACK scroll_view_get_insets(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -647,13 +646,13 @@ cef_insets_t CEF_CALLBACK scroll_view_get_insets(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_insets_t _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetInsets();
+  cef_insets_t _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetInsets();
 
   // Return type: simple
   return _retval;
 }
 
-cef_size_t CEF_CALLBACK scroll_view_get_preferred_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK scroll_view_get_preferred_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -664,13 +663,13 @@ cef_size_t CEF_CALLBACK scroll_view_get_preferred_size(struct _cef_view_0_t* sel
   }
 
   // Execute
-  cef_size_t _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetPreferredSize();
+  cef_size_t _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetPreferredSize();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK scroll_view_size_to_preferred_size(struct _cef_view_0_t* self) {
+void CEF_CALLBACK scroll_view_size_to_preferred_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -681,10 +680,10 @@ void CEF_CALLBACK scroll_view_size_to_preferred_size(struct _cef_view_0_t* self)
   }
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->SizeToPreferredSize();
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->SizeToPreferredSize();
 }
 
-cef_size_t CEF_CALLBACK scroll_view_get_minimum_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK scroll_view_get_minimum_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -695,13 +694,13 @@ cef_size_t CEF_CALLBACK scroll_view_get_minimum_size(struct _cef_view_0_t* self)
   }
 
   // Execute
-  cef_size_t _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetMinimumSize();
+  cef_size_t _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetMinimumSize();
 
   // Return type: simple
   return _retval;
 }
 
-cef_size_t CEF_CALLBACK scroll_view_get_maximum_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK scroll_view_get_maximum_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -712,13 +711,13 @@ cef_size_t CEF_CALLBACK scroll_view_get_maximum_size(struct _cef_view_0_t* self)
   }
 
   // Execute
-  cef_size_t _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetMaximumSize();
+  cef_size_t _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetMaximumSize();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_get_height_for_width(struct _cef_view_0_t* self, int width) {
+int CEF_CALLBACK scroll_view_get_height_for_width(struct _cef_view_t* self, int width) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -729,14 +728,14 @@ int CEF_CALLBACK scroll_view_get_height_for_width(struct _cef_view_0_t* self, in
   }
 
   // Execute
-  int _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetHeightForWidth(
+  int _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetHeightForWidth(
       width);
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK scroll_view_invalidate_layout(struct _cef_view_0_t* self) {
+void CEF_CALLBACK scroll_view_invalidate_layout(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -747,10 +746,10 @@ void CEF_CALLBACK scroll_view_invalidate_layout(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->InvalidateLayout();
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->InvalidateLayout();
 }
 
-void CEF_CALLBACK scroll_view_set_visible(struct _cef_view_0_t* self, int visible) {
+void CEF_CALLBACK scroll_view_set_visible(struct _cef_view_t* self, int visible) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -761,11 +760,11 @@ void CEF_CALLBACK scroll_view_set_visible(struct _cef_view_0_t* self, int visibl
   }
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->SetVisible(
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->SetVisible(
       visible?true:false);
 }
 
-int CEF_CALLBACK scroll_view_is_visible(struct _cef_view_0_t* self) {
+int CEF_CALLBACK scroll_view_is_visible(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -776,13 +775,13 @@ int CEF_CALLBACK scroll_view_is_visible(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->IsVisible();
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->IsVisible();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_is_drawn(struct _cef_view_0_t* self) {
+int CEF_CALLBACK scroll_view_is_drawn(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -793,13 +792,13 @@ int CEF_CALLBACK scroll_view_is_drawn(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->IsDrawn();
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->IsDrawn();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK scroll_view_set_enabled(struct _cef_view_0_t* self, int enabled) {
+void CEF_CALLBACK scroll_view_set_enabled(struct _cef_view_t* self, int enabled) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -810,11 +809,11 @@ void CEF_CALLBACK scroll_view_set_enabled(struct _cef_view_0_t* self, int enable
   }
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->SetEnabled(
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->SetEnabled(
       enabled?true:false);
 }
 
-int CEF_CALLBACK scroll_view_is_enabled(struct _cef_view_0_t* self) {
+int CEF_CALLBACK scroll_view_is_enabled(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -825,13 +824,13 @@ int CEF_CALLBACK scroll_view_is_enabled(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->IsEnabled();
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->IsEnabled();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK scroll_view_set_focusable(struct _cef_view_0_t* self, int focusable) {
+void CEF_CALLBACK scroll_view_set_focusable(struct _cef_view_t* self, int focusable) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -842,11 +841,11 @@ void CEF_CALLBACK scroll_view_set_focusable(struct _cef_view_0_t* self, int focu
   }
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->SetFocusable(
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->SetFocusable(
       focusable?true:false);
 }
 
-int CEF_CALLBACK scroll_view_is_focusable(struct _cef_view_0_t* self) {
+int CEF_CALLBACK scroll_view_is_focusable(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -857,13 +856,13 @@ int CEF_CALLBACK scroll_view_is_focusable(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->IsFocusable();
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->IsFocusable();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_is_accessibility_focusable(struct _cef_view_0_t* self) {
+int CEF_CALLBACK scroll_view_is_accessibility_focusable(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -874,13 +873,13 @@ int CEF_CALLBACK scroll_view_is_accessibility_focusable(struct _cef_view_0_t* se
   }
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->IsAccessibilityFocusable();
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->IsAccessibilityFocusable();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_has_focus(struct _cef_view_0_t* self) {
+int CEF_CALLBACK scroll_view_has_focus(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -891,13 +890,13 @@ int CEF_CALLBACK scroll_view_has_focus(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->HasFocus();
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->HasFocus();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK scroll_view_request_focus(struct _cef_view_0_t* self) {
+void CEF_CALLBACK scroll_view_request_focus(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -908,10 +907,10 @@ void CEF_CALLBACK scroll_view_request_focus(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->RequestFocus();
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->RequestFocus();
 }
 
-void CEF_CALLBACK scroll_view_set_background_color(struct _cef_view_0_t* self, cef_color_t color) {
+void CEF_CALLBACK scroll_view_set_background_color(struct _cef_view_t* self, cef_color_t color) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -922,11 +921,11 @@ void CEF_CALLBACK scroll_view_set_background_color(struct _cef_view_0_t* self, c
   }
 
   // Execute
-  CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->SetBackgroundColor(
+  CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->SetBackgroundColor(
       color);
 }
 
-cef_color_t CEF_CALLBACK scroll_view_get_background_color(struct _cef_view_0_t* self) {
+cef_color_t CEF_CALLBACK scroll_view_get_background_color(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -937,13 +936,13 @@ cef_color_t CEF_CALLBACK scroll_view_get_background_color(struct _cef_view_0_t* 
   }
 
   // Execute
-  cef_color_t _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetBackgroundColor();
+  cef_color_t _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetBackgroundColor();
 
   // Return type: simple
   return _retval;
 }
 
-cef_color_t CEF_CALLBACK scroll_view_get_theme_color(struct _cef_view_0_t* self, int color_id) {
+cef_color_t CEF_CALLBACK scroll_view_get_theme_color(struct _cef_view_t* self, int color_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -954,14 +953,14 @@ cef_color_t CEF_CALLBACK scroll_view_get_theme_color(struct _cef_view_0_t* self,
   }
 
   // Execute
-  cef_color_t _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->GetThemeColor(
+  cef_color_t _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->GetThemeColor(
       color_id);
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_convert_point_to_screen(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK scroll_view_convert_point_to_screen(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -980,7 +979,7 @@ int CEF_CALLBACK scroll_view_convert_point_to_screen(struct _cef_view_0_t* self,
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->ConvertPointToScreen(
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->ConvertPointToScreen(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -992,7 +991,7 @@ int CEF_CALLBACK scroll_view_convert_point_to_screen(struct _cef_view_0_t* self,
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_convert_point_from_screen(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK scroll_view_convert_point_from_screen(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1011,7 +1010,7 @@ int CEF_CALLBACK scroll_view_convert_point_from_screen(struct _cef_view_0_t* sel
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->ConvertPointFromScreen(
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->ConvertPointFromScreen(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -1023,7 +1022,7 @@ int CEF_CALLBACK scroll_view_convert_point_from_screen(struct _cef_view_0_t* sel
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_convert_point_to_window(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK scroll_view_convert_point_to_window(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1042,7 +1041,7 @@ int CEF_CALLBACK scroll_view_convert_point_to_window(struct _cef_view_0_t* self,
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->ConvertPointToWindow(
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->ConvertPointToWindow(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -1054,7 +1053,7 @@ int CEF_CALLBACK scroll_view_convert_point_to_window(struct _cef_view_0_t* self,
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_convert_point_from_window(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK scroll_view_convert_point_from_window(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1073,7 +1072,7 @@ int CEF_CALLBACK scroll_view_convert_point_from_window(struct _cef_view_0_t* sel
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->ConvertPointFromWindow(
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->ConvertPointFromWindow(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -1085,7 +1084,7 @@ int CEF_CALLBACK scroll_view_convert_point_from_window(struct _cef_view_0_t* sel
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_convert_point_to_view(struct _cef_view_0_t* self, cef_view_0_t* view, cef_point_t* point) {
+int CEF_CALLBACK scroll_view_convert_point_to_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1109,7 +1108,7 @@ int CEF_CALLBACK scroll_view_convert_point_to_view(struct _cef_view_0_t* self, c
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->ConvertPointToView(
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->ConvertPointToView(
       CefViewCppToC_Unwrap(view),
       pointVal);
 
@@ -1122,7 +1121,7 @@ int CEF_CALLBACK scroll_view_convert_point_to_view(struct _cef_view_0_t* self, c
   return _retval;
 }
 
-int CEF_CALLBACK scroll_view_convert_point_from_view(struct _cef_view_0_t* self, cef_view_0_t* view, cef_point_t* point) {
+int CEF_CALLBACK scroll_view_convert_point_from_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1146,7 +1145,7 @@ int CEF_CALLBACK scroll_view_convert_point_from_view(struct _cef_view_0_t* self,
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefScrollView_0_CppToC::Get(reinterpret_cast<cef_scroll_view_0_t*>(self))->ConvertPointFromView(
+  bool _retval = CefScrollViewCppToC::Get(reinterpret_cast<cef_scroll_view_t*>(self))->ConvertPointFromView(
       CefViewCppToC_Unwrap(view),
       pointVal);
 
@@ -1161,12 +1160,9 @@ int CEF_CALLBACK scroll_view_convert_point_from_view(struct _cef_view_0_t* self,
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefScrollView_0_CppToC::CefScrollView_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefScrollViewCppToC::CefScrollViewCppToC() {
   GetStruct()->set_content_view = scroll_view_set_content_view;
   GetStruct()->get_content_view = scroll_view_get_content_view;
   GetStruct()->get_visible_content_rect = scroll_view_get_visible_content_rect;
@@ -1228,16 +1224,16 @@ CefScrollView_0_CppToC::CefScrollView_0_CppToC() {
   GetStruct()->base.convert_point_from_view = scroll_view_convert_point_from_view;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefScrollView_0_CppToC::~CefScrollView_0_CppToC() {
+CefScrollViewCppToC::~CefScrollViewCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefScrollView> CefCppToCRefCounted<CefScrollView_0_CppToC, CefScrollView, cef_scroll_view_0_t>::UnwrapDerived(CefWrapperType type, cef_scroll_view_0_t* s) {
+template<> CefRefPtr<CefScrollView> CefCppToCRefCounted<CefScrollViewCppToC, CefScrollView, cef_scroll_view_t>::UnwrapDerived(CefWrapperType type, cef_scroll_view_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefScrollView_0_CppToC, CefScrollView, cef_scroll_view_0_t>::kWrapperType = WT_SCROLL_VIEW;
+template<> CefWrapperType CefCppToCRefCounted<CefScrollViewCppToC, CefScrollView, cef_scroll_view_t>::kWrapperType = WT_SCROLL_VIEW;
 
 

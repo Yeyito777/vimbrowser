@@ -20,7 +20,6 @@
 #include "base/strings/to_string.h"
 #include "base/values.h"
 #include "build/build_config.h"
-#include "chrome/browser/extensions/chrome_test_extension_loader.h"
 #include "chrome/browser/media/webrtc/webrtc_browsertest_common.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser.h"
@@ -31,7 +30,6 @@
 #include "components/permissions/permission_request_manager.h"
 #include "components/permissions/test/permission_request_observer.h"
 #include "content/public/test/browser_test_utils.h"
-#include "extensions/browser/extension_registry.h"
 #include "net/test/embedded_test_server/embedded_test_server.h"
 
 const char WebRtcTestBase::kAudioVideoCallConstraints[] =
@@ -549,33 +547,4 @@ void WebRtcTestBase::SetDefaultVideoCodec(content::WebContents* tab,
 
 void WebRtcTestBase::EnableOpusDtx(content::WebContents* tab) const {
   EXPECT_EQ("ok-forced", ExecuteJavascript("forceOpusDtx()", tab));
-}
-
-std::string WebRtcTestBase::GetDesktopMediaStream(content::WebContents* tab) {
-  DCHECK(static_cast<bool>(LoadDesktopCaptureExtension()));
-
-  // Post a task to the extension, opening a desktop media stream.
-  return ExecuteJavascript("openDesktopMediaStream()", tab);
-}
-
-std::optional<std::string> WebRtcTestBase::LoadDesktopCaptureExtension() {
-  std::optional<std::string> extension_id;
-  if (!desktop_capture_extension_.get()) {
-    extensions::ChromeTestExtensionLoader loader(browser()->profile());
-    base::FilePath extension_path;
-    EXPECT_TRUE(base::PathService::Get(chrome::DIR_TEST_DATA, &extension_path));
-    extension_path = extension_path.AppendASCII("extensions/desktop_capture");
-    desktop_capture_extension_ = loader.LoadExtension(extension_path);
-    LOG(INFO) << "Loaded desktop capture extension, id = "
-              << desktop_capture_extension_->id();
-
-    extensions::ExtensionRegistry* registry =
-        extensions::ExtensionRegistry::Get(browser()->profile());
-
-    EXPECT_TRUE(registry->enabled_extensions().GetByID(
-        desktop_capture_extension_->id()));
-  }
-  if (desktop_capture_extension_)
-    extension_id.emplace(desktop_capture_extension_->id());
-  return extension_id;
 }

@@ -9,18 +9,19 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=dd89cc933ffd34fdc5988d86de321c68aaa8735f$
+// $hash=167e4783a4566ad319ca575c60e332a3f9621e6b$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/component_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
+#if CEF_API_ADDED(14600)
+
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 14600 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-cef_string_userfree_t CEF_CALLBACK component_get_id(struct _cef_component_14600_t* self) {
+cef_string_userfree_t CEF_CALLBACK component_get_id(struct _cef_component_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -31,13 +32,13 @@ cef_string_userfree_t CEF_CALLBACK component_get_id(struct _cef_component_14600_
   }
 
   // Execute
-  CefString _retval = CefComponent_14600_CppToC::Get(self)->GetID();
+  CefString _retval = CefComponentCppToC::Get(self)->GetID();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK component_get_name(struct _cef_component_14600_t* self) {
+cef_string_userfree_t CEF_CALLBACK component_get_name(struct _cef_component_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -48,13 +49,13 @@ cef_string_userfree_t CEF_CALLBACK component_get_name(struct _cef_component_1460
   }
 
   // Execute
-  CefString _retval = CefComponent_14600_CppToC::Get(self)->GetName();
+  CefString _retval = CefComponentCppToC::Get(self)->GetName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK component_get_version(struct _cef_component_14600_t* self) {
+cef_string_userfree_t CEF_CALLBACK component_get_version(struct _cef_component_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -65,13 +66,13 @@ cef_string_userfree_t CEF_CALLBACK component_get_version(struct _cef_component_1
   }
 
   // Execute
-  CefString _retval = CefComponent_14600_CppToC::Get(self)->GetVersion();
+  CefString _retval = CefComponentCppToC::Get(self)->GetVersion();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_component_state_t CEF_CALLBACK component_get_state(struct _cef_component_14600_t* self) {
+cef_component_state_t CEF_CALLBACK component_get_state(struct _cef_component_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -82,7 +83,7 @@ cef_component_state_t CEF_CALLBACK component_get_state(struct _cef_component_146
   }
 
   // Execute
-  cef_component_state_t _retval = CefComponent_14600_CppToC::Get(self)->GetState();
+  cef_component_state_t _retval = CefComponentCppToC::Get(self)->GetState();
 
   // Return type: simple
   return _retval;
@@ -90,28 +91,27 @@ cef_component_state_t CEF_CALLBACK component_get_state(struct _cef_component_146
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 14600 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefComponent_14600_CppToC::CefComponent_14600_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 14600) << __func__ << " called with invalid version " << version;
-
+CefComponentCppToC::CefComponentCppToC() {
   GetStruct()->get_id = component_get_id;
   GetStruct()->get_name = component_get_name;
   GetStruct()->get_version = component_get_version;
   GetStruct()->get_state = component_get_state;
 }
 
-// DESTRUCTOR FOR VERSION 14600 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefComponent_14600_CppToC::~CefComponent_14600_CppToC() {
+CefComponentCppToC::~CefComponentCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefComponent> CefCppToCRefCounted<CefComponent_14600_CppToC, CefComponent, cef_component_14600_t>::UnwrapDerived(CefWrapperType type, cef_component_14600_t* s) {
+template<> CefRefPtr<CefComponent> CefCppToCRefCounted<CefComponentCppToC, CefComponent, cef_component_t>::UnwrapDerived(CefWrapperType type, cef_component_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefComponent_14600_CppToC, CefComponent, cef_component_14600_t>::kWrapperType = WT_COMPONENT;
+template<> CefWrapperType CefCppToCRefCounted<CefComponentCppToC, CefComponent, cef_component_t>::kWrapperType = WT_COMPONENT;
 
+
+#endif  // CEF_API_ADDED(14600)
 

@@ -4,7 +4,6 @@
 
 import("//chrome/common/features.gni")
 import("//components/offline_pages/buildflags/features.gni")
-import("//extensions/buildflags/buildflags.gni")
 
 source_set("toolbar") {
   sources = [
@@ -15,7 +14,6 @@ source_set("toolbar") {
   deps = [
     "//base",
     "//chrome/browser/autocomplete",
-    "//chrome/browser/contextual_tasks",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/search",
     "//chrome/browser/search_engines",
@@ -59,8 +57,6 @@ source_set("toolbar") {
     "//components/prefs",
     "//components/tabs:public",
     "//content/public/browser",
-    "//extensions/browser",
-    "//extensions/common",
     "//ui/base:types",
     "//ui/base/interaction",
     "//ui/base/mojom:ui_base_types",
@@ -72,24 +68,6 @@ source_set("toolbar") {
     "//chrome/browser/ui/actions:actions_headers",
     "//chrome/browser/ui/tabs:tab_strip",
   ]
-
-  if (enable_extensions_core) {
-    sources += [
-      "toolbar_action_hover_card_types.h",
-      "toolbar_action_view_model.h",
-      "toolbar_actions_model.h",
-      "toolbar_actions_model_factory.h",
-    ]
-    public_deps += [
-      "//chrome/browser/profiles:profile",
-      "//chrome/browser/ui/extensions:extension_popup_types",
-      "//components/keyed_service/core",
-      "//components/prefs",
-      "//extensions/browser",
-      "//ui/base",
-    ]
-    deps += [ "//extensions/common:common_constants" ]
-  }
 }
 
 source_set("impl") {
@@ -175,7 +153,6 @@ source_set("impl") {
     "//components/webapps/common",
     "//content/public/browser",
     "//content/public/common",
-    "//extensions/common:extension_features",
     "//media",
     "//net",
     "//ui/actions:actions_headers",
@@ -193,34 +170,10 @@ source_set("impl") {
     "//chrome/browser/ui/webui/signin:signin_utils",
   ]
 
-  if (enable_extensions_core) {
-    sources += [
-      "toolbar_actions_model.cc",
-      "toolbar_actions_model_factory.cc",
-    ]
-
-    deps += [
-      "//chrome/browser/extensions",
-      "//chrome/browser/ui/extensions",
-    ]
-  }
-
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }
 
 source_set("test_support") {
   sources = []
   deps = []
-
-  if (enable_extensions) {
-    sources += [
-      "test_toolbar_action_view_model.cc",
-      "test_toolbar_action_view_model.h",
-    ]
-    deps += [
-      ":toolbar",
-      "//chrome/browser/extensions",
-      "//extensions/browser",
-    ]
-  }
 }

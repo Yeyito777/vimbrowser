@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/singleton_tabs.h"
 
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/search/search.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_list.h"
@@ -81,7 +80,7 @@ void ShowSingletonTabOverwritingNTP(NavigateParams* params) {
   if (contents) {
     const GURL& contents_url = contents->GetVisibleURL();
     if (contents_url == chrome::kChromeUINewTabURL ||
-        search::IsInstantNTP(contents) || contents_url == url::kAboutBlankURL) {
+        contents_url == url::kAboutBlankURL) {
       int tab_index = GetIndexOfExistingTab(params->browser, *params);
       if (tab_index < 0) {
         params->disposition = WindowOpenDisposition::CURRENT_TAB;

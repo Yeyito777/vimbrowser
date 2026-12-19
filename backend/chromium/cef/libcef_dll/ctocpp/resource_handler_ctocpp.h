@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=28ccea3eadf24ba88b85b93c72ab65410ff0dfd0$
+// $hash=1a8340db464a1517b66b469333ca45ac4645544c$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_RESOURCE_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_resource_handler.h"
-#include "include/capi/cef_resource_handler_capi_versions.h"
+#include "include/capi/cef_resource_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefResourceHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefResourceHandler_0_CToCpp, CefResourceHandler, cef_resource_handler_0_t> {
+class CefResourceHandlerCToCpp
+    : public CefCToCppRefCounted<CefResourceHandlerCToCpp, CefResourceHandler, cef_resource_handler_t> {
  public:
-  CefResourceHandler_0_CToCpp();
-  virtual ~CefResourceHandler_0_CToCpp();
+  CefResourceHandlerCToCpp();
+  virtual ~CefResourceHandlerCToCpp();
 
   // CefResourceHandler methods.
   bool Open(CefRefPtr<CefRequest> request, bool& handle_request, CefRefPtr<CefCallback> callback) override;
@@ -42,7 +42,7 @@ class CefResourceHandler_0_CToCpp
   void Cancel() override;
 };
 
-constexpr auto CefResourceHandlerCToCpp_Wrap = CefResourceHandler_0_CToCpp::Wrap;
-constexpr auto CefResourceHandlerCToCpp_Unwrap = CefResourceHandler_0_CToCpp::Unwrap;
+constexpr auto CefResourceHandlerCToCpp_Wrap = CefResourceHandlerCToCpp::Wrap;
+constexpr auto CefResourceHandlerCToCpp_Unwrap = CefResourceHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_RESOURCE_HANDLER_CTOCPP_H_

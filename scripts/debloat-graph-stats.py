@@ -55,6 +55,8 @@ def classify(cmd: str):
     if " -c " in cmd and re.search(r"(^|/)clang(\+\+)?(\s|$)", cmd.split(" -c ")[0]):
         m = re.search(r" -c (\S+)", cmd)
         src = m.group(1) if m else ""
+        if " -x c++-header " in cmd or " -x c-header " in cmd:
+            return "pch", src
         if src.endswith(CXX_EXT):
             return "cxx", src
     if re.search(r"(^|/|\s)rustc(\s|$)", cmd) or "rustc_wrapper.py" in cmd:

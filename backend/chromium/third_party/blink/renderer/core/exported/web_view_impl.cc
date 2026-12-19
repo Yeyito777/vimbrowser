@@ -89,7 +89,6 @@
 #include "third_party/blink/public/web/web_view_client.h"
 #include "third_party/blink/public/web/web_window_features.h"
 #include "third_party/blink/renderer/core/clipboard/data_object.h"
-#include "third_party/blink/renderer/core/content_capture/content_capture_manager.h"
 #include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/css_value_keywords.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -1715,9 +1714,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetImageAnimationPolicy(prefs.animation_policy);
 
-  settings->SetPresentationRequiresUserGesture(
-      prefs.user_gesture_required_for_presentation);
-
   if (prefs.text_tracks_enabled) {
     settings->SetTextTrackKindUserPreference(
         WebSettings::TextTrackKindUserPreference::kCaptions);
@@ -1797,8 +1793,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetHideDownloadUI(prefs.hide_download_ui);
 
-  settings->SetPresentationReceiver(prefs.presentation_receiver);
-
   settings->SetMediaControlsEnabled(prefs.media_controls_enabled);
 
   settings->SetLowPriorityIframesThreshold(
@@ -1819,7 +1813,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetTouchDragDropEnabled(prefs.touch_drag_drop_enabled);
   settings->SetTouchDragEndContextMenu(prefs.touch_dragend_context_menu);
-  settings->SetWebXRImmersiveArAllowed(prefs.webxr_immersive_ar_allowed);
   settings->SetModalContextMenu(prefs.modal_context_menu);
   settings->SetRequireTransientActivationAndAuthorizationForSubAppsAPIs(
       prefs.subapps_apis_require_user_gesture_and_authorization);
@@ -1839,9 +1832,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   if (!prefs.strict_mime_type_check_for_worker_scripts_enabled) {
     RuntimeEnabledFeatures::SetStrictMimeTypesForWorkersEnabled(false);
   }
-
-  RuntimeEnabledFeatures::SetPaymentRequestEnabled(
-      prefs.payment_request_enabled);
 
   if (prefs.ai_ot_apis_enabled) {
     RuntimeEnabledFeatures::SetAIPromptAPIEnabled(true);
@@ -2387,6 +2377,7 @@ void WebViewImpl::SetPageLifecycleStateFromNewPageCommit(
       GetPage()->GetPageLifecycleState().Clone();
   state->visibility = visibility;
   state->pagehide_dispatch = pagehide_dispatch;
+  state->vimbrowser_activity = false;
   SetPageLifecycleStateInternal(std::move(state),
                                 /*page_restore_params=*/nullptr);
 }
@@ -2462,6 +2453,12 @@ void WebViewImpl::SetPageLifecycleStateInternal(
   bool eviction_changed =
       new_state->eviction_enabled != old_state->eviction_enabled;
 
+  // A focus change may dispatch script. Release before freezing and acquire
+  // only after the page has resumed, before its pageshow handlers run.
+  if (old_state->vimbrowser_activity && !new_state->vimbrowser_activity) {
+    page->GetFocusController().SetFocusEmulationEnabled(
+        false, FocusController::FocusSource::kVimbrowser);
+  }
   if (dispatching_pagehide) {
     RemoveFocusAndTextInputState();
   }
@@ -2512,6 +2509,10 @@ void WebViewImpl::SetPageLifecycleStateInternal(
   }
   if (showing_page) {
     SetVisibilityState(new_state->visibility, /*is_initial_state=*/false);
+  }
+  if (new_state->vimbrowser_activity && !old_state->vimbrowser_activity) {
+    page->GetFocusController().SetFocusEmulationEnabled(
+        true, FocusController::FocusSource::kVimbrowser);
   }
   if (restoring_from_bfcache) {
     DCHECK(dispatching_pageshow);

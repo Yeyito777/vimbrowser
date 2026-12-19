@@ -10,10 +10,8 @@
 #include "base/command_line.h"
 #include "base/path_service.h"
 #include "cef/include/wrapper/cef_library_loader.h"
-#include "cef/libcef/browser/browser_frame.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/browser_info_manager.h"
-#include "cef/libcef/browser/browser_manager.h"
 #include "cef/libcef/browser/certificate_query.h"
 #include "cef/libcef/browser/chrome/chrome_browser_main_extra_parts_cef.h"
 #include "cef/libcef/browser/context.h"
@@ -217,11 +215,9 @@ void ChromeContentBrowserClientCef::AppendExtraCommandLineSwitches(
     command_line->CopySwitchesFrom(*browser_cmd, kSwitchNames);
   }
 
-
+#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
   const std::string& process_type =
       command_line->GetSwitchValueASCII(switches::kProcessType);
-
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
   if (process_type == switches::kZygoteProcess &&
       browser_cmd->HasSwitch(switches::kBrowserSubprocessPath)) {
     // Force use of the sub-process executable path for the zygote process.
@@ -232,15 +228,6 @@ void ChromeContentBrowserClientCef::AppendExtraCommandLineSwitches(
     }
   }
 #endif
-
-  if (process_type == switches::kRendererProcess) {
-    // Propagate the following switches to the renderer command line (along with
-    // any associated values) if present in the browser command line.
-    static const char* const kSwitchNames[] = {
-        switches::kUncaughtExceptionStackSize,
-    };
-    command_line->CopySwitchesFrom(*browser_cmd, kSwitchNames);
-  }
 
   CefRefPtr<CefApp> app = CefAppManager::Get()->GetApplication();
   if (app.get()) {
@@ -638,27 +625,6 @@ ChromeContentBrowserClientCef::CreateLoginDelegate(
       is_request_for_primary_main_frame_navigation, is_request_for_navigation,
       url, response_headers, first_auth_attempt, guest,
       std::move(auth_required_callback));
-}
-
-void ChromeContentBrowserClientCef::ExposeInterfacesToRenderer(
-    service_manager::BinderRegistry* registry,
-    blink::AssociatedInterfaceRegistry* associated_registry,
-    content::RenderProcessHost* host) {
-  ChromeContentBrowserClient::ExposeInterfacesToRenderer(
-      registry, associated_registry, host);
-
-  CefBrowserManager::ExposeInterfacesToRenderer(registry, associated_registry,
-                                                host);
-}
-
-void ChromeContentBrowserClientCef::RegisterBrowserInterfaceBindersForFrame(
-    content::RenderFrameHost* render_frame_host,
-    mojo::BinderMapWithContext<content::RenderFrameHost*>* map) {
-  ChromeContentBrowserClient::RegisterBrowserInterfaceBindersForFrame(
-      render_frame_host, map);
-
-  CefBrowserFrame::RegisterBrowserInterfaceBindersForFrame(render_frame_host,
-                                                           map);
 }
 
 std::unique_ptr<content::WebContentsViewDelegate>

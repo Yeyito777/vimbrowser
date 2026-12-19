@@ -117,12 +117,15 @@ class CORE_EXPORT FocusController final
   bool SetFocusedElement(Element*, Frame*);
 
   void SetActive(bool);
-  bool IsActive() const { return is_active_ || is_emulating_focus_; }
+  bool IsActive() const { return is_active_ || IsEmulatingFocus(); }
 
   void SetFocused(bool);
-  bool IsFocused() const { return is_focused_ || is_emulating_focus_; }
+  bool IsFocused() const { return is_focused_ || IsEmulatingFocus(); }
 
-  void SetFocusEmulationEnabled(bool);
+  // DevTools and a tab activity lease can overlap. Releasing one must
+  // preserve the other's focus state.
+  enum class FocusSource { kDevTools, kVimbrowser };
+  void SetFocusEmulationEnabled(bool, FocusSource = FocusSource::kDevTools);
 
   void UpdateFocusOnNavigationCommit(Frame*, bool was_focused);
 
@@ -153,7 +156,11 @@ class CORE_EXPORT FocusController final
   bool is_active_;
   bool is_focused_;
   bool is_changing_focused_frame_;
-  bool is_emulating_focus_;
+  bool IsEmulatingFocus() const {
+    return devtools_focus_ || vimbrowser_focus_;
+  }
+  bool devtools_focus_ = false;
+  bool vimbrowser_focus_ = false;
   HeapHashSet<WeakMember<FocusChangedObserver>> focus_changed_observers_;
 };
 

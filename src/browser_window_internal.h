@@ -19,49 +19,6 @@ namespace vimbrowser {
 
 inline constexpr const char kIpcProtocolName[] = "vimbrowser-ipc";
 inline constexpr int kIpcProtocolVersion = 1;
-inline constexpr const char kShaderRefreshScript[] = R"JS(
-(() => {
-  const refresh = () => {
-    const root = document.documentElement;
-    if (!root) return;
-    const scroller = document.scrollingElement || root;
-    const scrollLeft = scroller.scrollLeft;
-    const scrollTop = scroller.scrollTop;
-    const oldDisplay = root.style.getPropertyValue('display');
-    const oldDisplayPriority = root.style.getPropertyPriority('display');
-    const restoreProperty = (style, name, value, priority) => {
-      if (value) {
-        style.setProperty(name, value, priority);
-      } else {
-        style.removeProperty(name);
-      }
-    };
-    const restoreScroll = () => {
-      window.scrollTo({
-        left: scrollLeft,
-        top: scrollTop,
-        behavior: 'instant',
-      });
-    };
-
-    // Collapsing the root forces Blink to resolve every computed style against
-    // the updated native shader state. It also temporarily reduces the
-    // document's scroll range to zero, so preserve and synchronously restore
-    // the frame's scroll offset around that refresh.
-    root.style.setProperty('display', 'none', 'important');
-    void root.offsetHeight;
-    restoreProperty(root.style, 'display', oldDisplay, oldDisplayPriority);
-    void root.offsetHeight;
-    restoreScroll();
-  };
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', refresh, {once: true});
-  } else {
-    refresh();
-    setTimeout(refresh, 300);
-  }
-})();
-)JS";
 inline constexpr const char kBlurActiveElementScript[] = R"JS(
 (() => {
   const element = document.activeElement;
@@ -189,16 +146,11 @@ inline constexpr int kA26ReloadButtonWidth = 60;
 inline constexpr int kA26TabsButtonWidth = 76;
 inline constexpr size_t kLazyRestoreBackgroundTabThreshold = 8;
 inline constexpr int kVirtualSidebarRefreshDelayMs = 250;
-inline constexpr int kTabContentActivationDelayMs = 0;
 inline constexpr int kTabStateSaveDelayMs = 250;
 inline constexpr int kSidebarDeleteConfirmationMs = 3000;
 inline constexpr size_t kOpenHistoryCompletionNameMax = 140;
 inline constexpr size_t kTabFocusCompletionDescriptionMax = 140;
 inline constexpr size_t kNoTabIndex = std::numeric_limits<size_t>::max();
-inline constexpr const char kJsEvalMessage[] = "__vimbrowser_ipc_js_eval__";
-inline constexpr const char kJsResultMessage[] = "__vimbrowser_ipc_js_result__";
-inline constexpr const char kFocusedEditableMessage[] =
-    "__vimbrowser_focused_editable_changed__";
 inline constexpr uint32_t kVimbrowserHintScrollTargetCefModifier = 1u << 29;
 inline constexpr uint32_t kVimbrowserScrollTargetElementCefModifier = 1u << 30;
 inline constexpr uint32_t kVimbrowserInstantScrollCefModifier = 1u << 31;
@@ -214,7 +166,6 @@ struct OpenAutocompleteContext {
   bool search_engine_token_is_current = false;
 };
 
-size_t IndexAfterVectorMove(size_t index, size_t from, size_t to);
 bool InIdRange(int id, int base, int count);
 void StyleTextfield(CefRefPtr<CefTextfield> field, cef_color_t text,
                     cef_color_t background,
@@ -251,7 +202,6 @@ bool ShouldForwardFocusedEditableKey(const CefKeyEvent &event,
                                      bool focus_on_editable_field);
 std::string Trim(std::string value);
 std::string ToLowerAscii(std::string value);
-bool IsValidRequestContextName(std::string_view name);
 std::vector<std::string> SplitArgs(const std::string &value);
 std::string JoinArgs(const std::vector<std::string> &args, size_t start);
 bool ParseUint64Arg(const std::string &text, uint64_t *out);
@@ -291,8 +241,6 @@ void AppendJsonNumber(std::string &out, Integer value) {
 
 void AppendJsonNumber(std::string &out, double value);
 void AppendJsonBool(std::string &out, bool value);
-void SetTabUrl(Tab &tab, std::string url);
-void SetTabId(Tab &tab, uint64_t id);
 std::string IpcSocketPathForStatePath(const std::string &state_path);
 std::string IpcVersionJson();
 std::string IpcCommandsJson();

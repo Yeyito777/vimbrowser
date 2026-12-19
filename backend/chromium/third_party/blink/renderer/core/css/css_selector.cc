@@ -44,7 +44,6 @@
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/html/forms/html_select_element.h"
 #include "third_party/blink/renderer/core/html/html_document.h"
-#include "third_party/blink/renderer/core/html/html_install_element.h"
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/hash_map.h"
@@ -528,7 +527,6 @@ PseudoId CSSSelector::GetPseudoId(PseudoType type) {
     case kPseudoWebkitAnyLink:
     case kPseudoWhere:
     case kPseudoWindowInactive:
-    case kPseudoXrOverlay:
       return kPseudoIdNone;
   }
 
@@ -576,8 +574,6 @@ constexpr static NameToPseudoStruct kPseudoTypeWithoutArgumentsMap[] = {
     {"-internal-has-datalist", CSSSelector::kPseudoHasDatalist},
     {"-internal-is-html", CSSSelector::kPseudoIsHtml},
     {"-internal-list-box", CSSSelector::kPseudoListBox},
-    {"-internal-media-controls-overlay-cast-button",
-     CSSSelector::kPseudoWebKitCustomElement},
     {"-internal-menulist-popover-with-menubar-anchor",
      CSSSelector::kPseudoMenulistPopoverWithMenubarAnchor},
     {"-internal-menulist-popover-with-menulist-anchor",
@@ -708,7 +704,6 @@ constexpr static NameToPseudoStruct kPseudoTypeWithoutArgumentsMap[] = {
     {"view-transition", CSSSelector::kPseudoViewTransition},
     {"visited", CSSSelector::kPseudoVisited},
     {"window-inactive", CSSSelector::kPseudoWindowInactive},
-    {"xr-overlay", CSSSelector::kPseudoXrOverlay},
 };
 
 constexpr static NameToPseudoStruct kPseudoTypeWithArgumentsMap[] = {
@@ -802,8 +797,6 @@ CSSSelector::PseudoType CSSSelector::NameToPseudoType(
       !RuntimeEnabledFeatures::GeolocationElementEnabled(
           document ? document->GetExecutionContext() : nullptr) &&
       !RuntimeEnabledFeatures::UserMediaElementEnabled(
-          document ? document->GetExecutionContext() : nullptr) &&
-      !RuntimeEnabledFeatures::InstallElementEnabled(
           document ? document->GetExecutionContext() : nullptr)) {
     return CSSSelector::kPseudoUnknown;
   }
@@ -1111,7 +1104,6 @@ void CSSSelector::UpdatePseudoType(const AtomicString& value,
     case kPseudoWebkitAnyLink:
     case kPseudoWhere:
     case kPseudoWindowInactive:
-    case kPseudoXrOverlay:
       if (Match() != kPseudoClass) {
         bits_.set<PseudoTypeField>(kPseudoUnknown);
       }
@@ -1861,7 +1853,6 @@ bool CSSSelector::IsAllowedAfterPart() const {
     case kPseudoPaused:
     case kPseudoPictureInPicture:
     case kPseudoPlaying:
-    case kPseudoXrOverlay:
     case kPseudoDefined:
     case kPseudoDir:
     case kPseudoFutureCue:
@@ -2241,7 +2232,6 @@ bool CSSSelector::SupportsPseudoStateChange(PseudoType type) {
     case CSSSelector::kPseudoVisited:
     case CSSSelector::kPseudoWebKitAutofill:
     case CSSSelector::kPseudoWebkitAnyLink:
-    case CSSSelector::kPseudoXrOverlay:
       return true;
     default:
       return false;

@@ -41,6 +41,8 @@ class CONTENT_EXPORT PageLifecycleStateManager {
       blink::mojom::PageVisibilityState frame_tree_visibility);
   ~PageLifecycleStateManager();
 
+  // A new renderer knows the initial visibility, but has no activity lease.
+  void DidCreateView();
   void SetIsFrozen(bool frozen);
   void SetFrameTreeVisibility(
       blink::mojom::PageVisibilityState visibility_state);

@@ -9,26 +9,21 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fb32f106800826cf29c21d9d782417c88d6aa1d2$
+// $hash=ab2188080cc4b0fcfafa066d760fa65b8ec96ed4$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
-#include "libcef_dll/cpptoc/process_message_cpptoc.h"
 #include "libcef_dll/cpptoc/request_cpptoc.h"
 #include "libcef_dll/cpptoc/urlrequest_cpptoc.h"
-#include "libcef_dll/cpptoc/v8_context_cpptoc.h"
-#include "libcef_dll/ctocpp/domvisitor_ctocpp.h"
-#include "libcef_dll/ctocpp/string_visitor_ctocpp.h"
 #include "libcef_dll/ctocpp/urlrequest_client_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK frame_is_valid(struct _cef_frame_0_t* self) {
+int CEF_CALLBACK frame_is_valid(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -39,13 +34,13 @@ int CEF_CALLBACK frame_is_valid(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefFrame_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefFrameCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK frame_undo(struct _cef_frame_0_t* self) {
+void CEF_CALLBACK frame_undo(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -56,10 +51,10 @@ void CEF_CALLBACK frame_undo(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->Undo();
+  CefFrameCppToC::Get(self)->Undo();
 }
 
-void CEF_CALLBACK frame_redo(struct _cef_frame_0_t* self) {
+void CEF_CALLBACK frame_redo(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -70,10 +65,10 @@ void CEF_CALLBACK frame_redo(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->Redo();
+  CefFrameCppToC::Get(self)->Redo();
 }
 
-void CEF_CALLBACK frame_cut(struct _cef_frame_0_t* self) {
+void CEF_CALLBACK frame_cut(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -84,10 +79,10 @@ void CEF_CALLBACK frame_cut(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->Cut();
+  CefFrameCppToC::Get(self)->Cut();
 }
 
-void CEF_CALLBACK frame_copy(struct _cef_frame_0_t* self) {
+void CEF_CALLBACK frame_copy(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -98,10 +93,10 @@ void CEF_CALLBACK frame_copy(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->Copy();
+  CefFrameCppToC::Get(self)->Copy();
 }
 
-void CEF_CALLBACK frame_paste(struct _cef_frame_0_t* self) {
+void CEF_CALLBACK frame_paste(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -112,10 +107,10 @@ void CEF_CALLBACK frame_paste(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->Paste();
+  CefFrameCppToC::Get(self)->Paste();
 }
 
-void CEF_CALLBACK frame_paste_and_match_style(struct _cef_frame_0_t* self) {
+void CEF_CALLBACK frame_paste_and_match_style(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -126,10 +121,10 @@ void CEF_CALLBACK frame_paste_and_match_style(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->PasteAndMatchStyle();
+  CefFrameCppToC::Get(self)->PasteAndMatchStyle();
 }
 
-void CEF_CALLBACK frame_del(struct _cef_frame_0_t* self) {
+void CEF_CALLBACK frame_del(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -140,10 +135,10 @@ void CEF_CALLBACK frame_del(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->Delete();
+  CefFrameCppToC::Get(self)->Delete();
 }
 
-void CEF_CALLBACK frame_select_all(struct _cef_frame_0_t* self) {
+void CEF_CALLBACK frame_select_all(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -154,10 +149,10 @@ void CEF_CALLBACK frame_select_all(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->SelectAll();
+  CefFrameCppToC::Get(self)->SelectAll();
 }
 
-void CEF_CALLBACK frame_view_source(struct _cef_frame_0_t* self) {
+void CEF_CALLBACK frame_view_source(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -168,50 +163,10 @@ void CEF_CALLBACK frame_view_source(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->ViewSource();
+  CefFrameCppToC::Get(self)->ViewSource();
 }
 
-void CEF_CALLBACK frame_get_source(struct _cef_frame_0_t* self, struct _cef_string_visitor_0_t* visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor);
-  if (!visitor) {
-    return;
-  }
-
-  // Execute
-  CefFrame_0_CppToC::Get(self)->GetSource(
-      CefStringVisitorCToCpp_Wrap(visitor));
-}
-
-void CEF_CALLBACK frame_get_text(struct _cef_frame_0_t* self, struct _cef_string_visitor_0_t* visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor);
-  if (!visitor) {
-    return;
-  }
-
-  // Execute
-  CefFrame_0_CppToC::Get(self)->GetText(
-      CefStringVisitorCToCpp_Wrap(visitor));
-}
-
-void CEF_CALLBACK frame_load_request(struct _cef_frame_0_t* self, struct _cef_request_0_t* request) {
+void CEF_CALLBACK frame_load_request(struct _cef_frame_t* self, struct _cef_request_t* request) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -227,11 +182,11 @@ void CEF_CALLBACK frame_load_request(struct _cef_frame_0_t* self, struct _cef_re
   }
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->LoadRequest(
+  CefFrameCppToC::Get(self)->LoadRequest(
       CefRequestCppToC_Unwrap(request));
 }
 
-void CEF_CALLBACK frame_load_url(struct _cef_frame_0_t* self, const cef_string_t* url) {
+void CEF_CALLBACK frame_load_url(struct _cef_frame_t* self, const cef_string_t* url) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -247,11 +202,11 @@ void CEF_CALLBACK frame_load_url(struct _cef_frame_0_t* self, const cef_string_t
   }
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->LoadURL(
+  CefFrameCppToC::Get(self)->LoadURL(
       CefString(url));
 }
 
-void CEF_CALLBACK frame_execute_java_script(struct _cef_frame_0_t* self, const cef_string_t* code, const cef_string_t* script_url, int start_line) {
+void CEF_CALLBACK frame_execute_java_script(struct _cef_frame_t* self, const cef_string_t* code, const cef_string_t* script_url, int start_line) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -268,13 +223,13 @@ void CEF_CALLBACK frame_execute_java_script(struct _cef_frame_0_t* self, const c
   // Unverified params: script_url
 
   // Execute
-  CefFrame_0_CppToC::Get(self)->ExecuteJavaScript(
+  CefFrameCppToC::Get(self)->ExecuteJavaScript(
       CefString(code),
       CefString(script_url),
       start_line);
 }
 
-int CEF_CALLBACK frame_is_main(struct _cef_frame_0_t* self) {
+int CEF_CALLBACK frame_is_main(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -285,13 +240,13 @@ int CEF_CALLBACK frame_is_main(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefFrame_0_CppToC::Get(self)->IsMain();
+  bool _retval = CefFrameCppToC::Get(self)->IsMain();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK frame_is_focused(struct _cef_frame_0_t* self) {
+int CEF_CALLBACK frame_is_focused(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -302,13 +257,13 @@ int CEF_CALLBACK frame_is_focused(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefFrame_0_CppToC::Get(self)->IsFocused();
+  bool _retval = CefFrameCppToC::Get(self)->IsFocused();
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK frame_get_name(struct _cef_frame_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK frame_get_name(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -319,13 +274,13 @@ cef_string_userfree_t CEF_CALLBACK frame_get_name(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefString _retval = CefFrame_0_CppToC::Get(self)->GetName();
+  CefString _retval = CefFrameCppToC::Get(self)->GetName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK frame_get_identifier(struct _cef_frame_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK frame_get_identifier(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -336,13 +291,13 @@ cef_string_userfree_t CEF_CALLBACK frame_get_identifier(struct _cef_frame_0_t* s
   }
 
   // Execute
-  CefString _retval = CefFrame_0_CppToC::Get(self)->GetIdentifier();
+  CefString _retval = CefFrameCppToC::Get(self)->GetIdentifier();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_frame_0_t* CEF_CALLBACK frame_get_parent(struct _cef_frame_0_t* self) {
+cef_frame_t* CEF_CALLBACK frame_get_parent(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -353,13 +308,13 @@ cef_frame_0_t* CEF_CALLBACK frame_get_parent(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefRefPtr<CefFrame> _retval = CefFrame_0_CppToC::Get(self)->GetParent();
+  CefRefPtr<CefFrame> _retval = CefFrameCppToC::Get(self)->GetParent();
 
   // Return type: refptr_same
   return CefFrameCppToC_Wrap(_retval);
 }
 
-cef_string_userfree_t CEF_CALLBACK frame_get_url(struct _cef_frame_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK frame_get_url(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -370,13 +325,13 @@ cef_string_userfree_t CEF_CALLBACK frame_get_url(struct _cef_frame_0_t* self) {
   }
 
   // Execute
-  CefString _retval = CefFrame_0_CppToC::Get(self)->GetURL();
+  CefString _retval = CefFrameCppToC::Get(self)->GetURL();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-struct _cef_browser_0_t* CEF_CALLBACK frame_get_browser(struct _cef_frame_0_t* self) {
+struct _cef_browser_t* CEF_CALLBACK frame_get_browser(struct _cef_frame_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -387,50 +342,13 @@ struct _cef_browser_0_t* CEF_CALLBACK frame_get_browser(struct _cef_frame_0_t* s
   }
 
   // Execute
-  CefRefPtr<CefBrowser> _retval = CefFrame_0_CppToC::Get(self)->GetBrowser();
+  CefRefPtr<CefBrowser> _retval = CefFrameCppToC::Get(self)->GetBrowser();
 
   // Return type: refptr_same
   return CefBrowserCppToC_Wrap(_retval);
 }
 
-struct _cef_v8_context_0_t* CEF_CALLBACK frame_get_v8_context(struct _cef_frame_0_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefV8Context> _retval = CefFrame_0_CppToC::Get(self)->GetV8Context();
-
-  // Return type: refptr_same
-  return CefV8ContextCppToC_Wrap(_retval);
-}
-
-void CEF_CALLBACK frame_visit_dom(struct _cef_frame_0_t* self, struct _cef_domvisitor_0_t* visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor);
-  if (!visitor) {
-    return;
-  }
-
-  // Execute
-  CefFrame_0_CppToC::Get(self)->VisitDOM(
-      CefDOMVisitorCToCpp_Wrap(visitor));
-}
-
-struct _cef_urlrequest_0_t* CEF_CALLBACK frame_create_urlrequest(struct _cef_frame_0_t* self, struct _cef_request_0_t* request, struct _cef_urlrequest_client_0_t* client) {
+struct _cef_urlrequest_t* CEF_CALLBACK frame_create_urlrequest(struct _cef_frame_t* self, struct _cef_request_t* request, struct _cef_urlrequest_client_t* client) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -451,7 +369,7 @@ struct _cef_urlrequest_0_t* CEF_CALLBACK frame_create_urlrequest(struct _cef_fra
   }
 
   // Execute
-  CefRefPtr<CefURLRequest> _retval = CefFrame_0_CppToC::Get(self)->CreateURLRequest(
+  CefRefPtr<CefURLRequest> _retval = CefFrameCppToC::Get(self)->CreateURLRequest(
       CefRequestCppToC_Unwrap(request),
       CefURLRequestClientCToCpp_Wrap(client));
 
@@ -459,35 +377,11 @@ struct _cef_urlrequest_0_t* CEF_CALLBACK frame_create_urlrequest(struct _cef_fra
   return CefURLRequestCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK frame_send_process_message(struct _cef_frame_0_t* self, cef_process_id_t target_process, struct _cef_process_message_0_t* message) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: message; type: refptr_same
-  DCHECK(message);
-  if (!message) {
-    return;
-  }
-
-  // Execute
-  CefFrame_0_CppToC::Get(self)->SendProcessMessage(
-      target_process,
-      CefProcessMessageCppToC_Unwrap(message));
-}
-
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefFrame_0_CppToC::CefFrame_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefFrameCppToC::CefFrameCppToC() {
   GetStruct()->is_valid = frame_is_valid;
   GetStruct()->undo = frame_undo;
   GetStruct()->redo = frame_redo;
@@ -498,8 +392,6 @@ CefFrame_0_CppToC::CefFrame_0_CppToC() {
   GetStruct()->del = frame_del;
   GetStruct()->select_all = frame_select_all;
   GetStruct()->view_source = frame_view_source;
-  GetStruct()->get_source = frame_get_source;
-  GetStruct()->get_text = frame_get_text;
   GetStruct()->load_request = frame_load_request;
   GetStruct()->load_url = frame_load_url;
   GetStruct()->execute_java_script = frame_execute_java_script;
@@ -510,22 +402,19 @@ CefFrame_0_CppToC::CefFrame_0_CppToC() {
   GetStruct()->get_parent = frame_get_parent;
   GetStruct()->get_url = frame_get_url;
   GetStruct()->get_browser = frame_get_browser;
-  GetStruct()->get_v8_context = frame_get_v8_context;
-  GetStruct()->visit_dom = frame_visit_dom;
   GetStruct()->create_urlrequest = frame_create_urlrequest;
-  GetStruct()->send_process_message = frame_send_process_message;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefFrame_0_CppToC::~CefFrame_0_CppToC() {
+CefFrameCppToC::~CefFrameCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefFrame> CefCppToCRefCounted<CefFrame_0_CppToC, CefFrame, cef_frame_0_t>::UnwrapDerived(CefWrapperType type, cef_frame_0_t* s) {
+template<> CefRefPtr<CefFrame> CefCppToCRefCounted<CefFrameCppToC, CefFrame, cef_frame_t>::UnwrapDerived(CefWrapperType type, cef_frame_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefFrame_0_CppToC, CefFrame, cef_frame_0_t>::kWrapperType = WT_FRAME;
+template<> CefWrapperType CefCppToCRefCounted<CefFrameCppToC, CefFrame, cef_frame_t>::kWrapperType = WT_FRAME;
 
 

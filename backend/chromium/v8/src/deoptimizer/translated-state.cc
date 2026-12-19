@@ -2209,8 +2209,7 @@ void TranslatedState::MaterializeHeapNumber(TranslatedFrame* frame,
   DirectHandle<Object> value = frame->values_[*value_index].GetValue();
   Handle<HeapNumber> box;
   if (value.is_identical_to(isolate()->factory()->the_hole_value())) {
-    // See is_hole_nan conversions in maglev-code-generator.cc and
-    // turbolev-graph-builder.cc.
+    // See is_hole_nan conversions in maglev-code-generator.cc.
     box = isolate()->factory()->NewHeapNumber(
         std::numeric_limits<double>::quiet_NaN());
   } else {

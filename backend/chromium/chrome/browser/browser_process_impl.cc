@@ -127,8 +127,7 @@
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/buildflags.h"
 #include "content/public/common/content_switches.h"
-#include "extensions/buildflags/buildflags.h"
-#include "extensions/common/constants.h"
+#include "components/pdf/common/constants.h"
 #include "media/media_buildflags.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "services/network/public/cpp/features.h"
@@ -149,32 +148,7 @@
 #include "chrome/browser/intranet_redirect_detector.h"
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
 #include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/web_applications/isolated_web_apps/runtime_init.h"
-#include "chrome/browser/webapps/webapps_client_desktop.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
-
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-#include "chrome/browser/background/extensions/background_mode_manager.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/chrome_extensions_browser_client.h"
-#include "chrome/common/initialize_extensions_client.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/apps/platform_apps/chrome_apps_browser_api_provider.h"
-#include "chrome/browser/ui/apps/chrome_app_window_client.h"
-#include "chrome/common/extensions/chrome_extensions_client.h"
-#include "components/storage_monitor/storage_monitor.h"
-#include "extensions/common/context_data.h"
-#include "extensions/common/extension_l10n_util.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/chrome_plugin_service_filter.h"
-#include "content/public/browser/plugin_service.h"
-#endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 #include "chrome/browser/sessions/exit_type_service.h"
@@ -266,44 +240,9 @@ void BrowserProcessImpl::Init() {
 
   download_status_updater_ = std::make_unique<DownloadStatusUpdater>();
 
-  if (!base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    ChildProcessSecurityPolicy::GetInstance()->RegisterWebSafeScheme(
-        chrome::kChromeSearchScheme);
-  } else {
-    ChildProcessSecurityPolicy::GetInstance()->RegisterWebSafeIsolatedScheme(
-        chrome::kChromeSearchScheme);
-  }
-
 #if BUILDFLAG(IS_MAC)
   ui::InitIdleMonitor();
 #endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  EnsureExtensionsClientInitialized();
-
-  // Initialize the ExtensionsBrowserClient. This isn't in extension-specific
-  // code because a number of external concepts that extensions shouldn't know
-  // about leverage the extensions system, such as platform apps and controlled
-  // frame. On Android the ExtensionsBrowserClient is created elsewhere,
-  // as BrowserContextKeyedServices are initialized earlier on Android. However,
-  // ownership is transferred here, as this object lives long into shutdown, and
-  // ExtensionsBrowserClient must also live during most of shutdown.
-  // TODO(devlin): Move this block out of BrowserProcessImpl to somewhere like
-  // //chrome/browser/initialize_extensions_browser_client, analogous to
-  // `EnsureExtensionsClientInitialized()` above?
-  extensions_browser_client_ =
-      std::make_unique<extensions::ChromeExtensionsBrowserClient>();
-
-  extensions_browser_client_->Init();
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions_browser_client_->AddAPIProvider(
-      std::make_unique<chrome_apps::ChromeAppsBrowserAPIProvider>());
-  extensions::AppWindowClient::Set(ChromeAppWindowClient::GetInstance());
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
-  extensions::ExtensionsBrowserClient::Set(extensions_browser_client_.get());
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 #if BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
   message_center::MessageCenter::Initialize();
@@ -326,10 +265,6 @@ void BrowserProcessImpl::Init() {
   // Make sure media session client has been set.
   ChromeMediaSessionClient::GetInstance();
 
-  // Make sure webapps client has been set.
-  webapps::WebappsClientDesktop::CreateSingleton();
-
-  web_app::InitializeIsolatedWebAppRuntime(base::PassKey<BrowserProcessImpl>());
 
   KeepAliveRegistry::GetInstance()->SetIsShuttingDown(false);
   KeepAliveRegistry::GetInstance()->AddObserver(this);
@@ -387,10 +322,6 @@ void BrowserProcessImpl::ClearQuitClosure() {
 
 BrowserProcessImpl::~BrowserProcessImpl() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions::ExtensionsBrowserClient::Set(nullptr);
-  extensions::AppWindowClient::Set(nullptr);
-#endif
 
   KeepAliveRegistry::GetInstance()->RemoveObserver(this);
 
@@ -404,7 +335,6 @@ void BrowserProcessImpl::StartTearDown() {
   tearing_down_ = true;
   DCHECK(IsShuttingDown());
 
-  features_->PostMainMessageLoopRun();
   intranet_redirect_detector_.reset();
   network_time_tracker_.reset();
 
@@ -422,12 +352,6 @@ void BrowserProcessImpl::StartTearDown() {
   devtools_auto_opener_.reset();
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // The Extensions Browser Client needs to teardown some members while the
-  // profile manager is still alive.
-  extensions_browser_client_->StartTearDown();
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
   // Need to clear profiles (download managers) before the IO thread.
   {
     TRACE_EVENT0("shutdown",
@@ -435,21 +359,9 @@ void BrowserProcessImpl::StartTearDown() {
     // The desktop profile picker needs to be closed before the guest profile
     // can be destroyed.
     ProfilePicker::Hide();
-    // `profile_manager_` must be destroyed before `background_mode_manager_`,
-    // because the background mode manager does not stop observing profile
-    // changes at destruction (notifying the observers would cause a use-after-
-    // free).
     profile_manager_.reset();
   }
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Remove the global instance of the Storage Monitor now. Otherwise the
-  // FILE thread would be gone when we try to release it in the dtor and
-  // Valgrind would report a leak on almost every single browser_test.
-  // TODO(gbillock): Make this unnecessary.
-  storage_monitor::StorageMonitor::Destroy();
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 #if BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
   if (message_center::MessageCenter::Get()) {
@@ -865,21 +777,6 @@ DownloadRequestLimiter* BrowserProcessImpl::download_request_limiter() {
   return download_request_limiter_.get();
 }
 
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-BackgroundModeManager* BrowserProcessImpl::background_mode_manager() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!background_mode_manager_) {
-    CreateBackgroundModeManager();
-  }
-  return background_mode_manager_.get();
-}
-
-void BrowserProcessImpl::set_background_mode_manager_for_test(
-    std::unique_ptr<BackgroundModeManager> manager) {
-  background_mode_manager_ = std::move(manager);
-}
-#endif
-
 StatusTray* BrowserProcessImpl::status_tray() {
   // vimbrowser: no status-area (tray) icons.
   return nullptr;
@@ -967,13 +864,9 @@ void BrowserProcessImpl::CreateProfileManager() {
 }
 
 void BrowserProcessImpl::PreCreateThreads() {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // chrome-extension:// URLs are safe to request anywhere, but may only
-  // commit (including in iframes) in extension processes.
+  // Embedded viewer URLs require both a dedicated process and a stream.
   ChildProcessSecurityPolicy::GetInstance()->RegisterWebSafeIsolatedScheme(
-      extensions::kExtensionScheme);
-#endif
-
+      pdf::kViewerScheme);
 
   secure_origin_prefs_observer_ =
       std::make_unique<SecureOriginPrefsObserver>(local_state());
@@ -1063,13 +956,6 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
 
   ApplyMetricsReportingPolicy();
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-  content::PluginService::GetInstance()->SetFilter(
-      ChromePluginServiceFilter::GetInstance());
-#endif  // BUILDFLAG(ENABLE_PLUGINS)
-
-  storage_monitor::StorageMonitor::Create();
-
   platform_part_->PreMainMessageLoopRun();
 
   InitializeNetworkTimeTracker();
@@ -1109,16 +995,6 @@ void BrowserProcessImpl::CreateNotificationUIManager() {
   created_notification_ui_manager_ = !!notification_ui_manager_;
 #endif
 }
-
-void BrowserProcessImpl::CreateBackgroundModeManager() {
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-  DCHECK(!background_mode_manager_);
-  background_mode_manager_ = std::make_unique<BackgroundModeManager>(
-      *base::CommandLine::ForCurrentProcess(),
-      &profile_manager()->GetProfileAttributesStorage());
-#endif
-}
-
 
 void BrowserProcessImpl::InitializeNetworkTimeTracker() {
   CHECK(!network_time_tracker_->is_initialized());

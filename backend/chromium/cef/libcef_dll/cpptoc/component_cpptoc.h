@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8b6fb313f0df0127b5dcfeca70fa3d1510ca3952$
+// $hash=aaef9636d58c77dc93d5a5652675113658d77a63$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_COMPONENT_CPPTOC_H_
@@ -21,19 +21,23 @@
 #endif
 
 #include "include/cef_component_updater.h"
-#include "include/capi/cef_component_updater_capi_versions.h"
+#include "include/capi/cef_component_updater_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 14600.
+#if CEF_API_ADDED(14600)
+
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefComponent_14600_CppToC
-    : public CefCppToCRefCounted<CefComponent_14600_CppToC, CefComponent, cef_component_14600_t> {
+class CefComponentCppToC
+    : public CefCppToCRefCounted<CefComponentCppToC, CefComponent, cef_component_t> {
  public:
-  CefComponent_14600_CppToC();
-  virtual ~CefComponent_14600_CppToC();
+  CefComponentCppToC();
+  virtual ~CefComponentCppToC();
 };
 
-constexpr auto CefComponentCppToC_Wrap = CefComponent_14600_CppToC::Wrap;
-constexpr auto CefComponentCppToC_Unwrap = CefComponent_14600_CppToC::Unwrap;
+constexpr auto CefComponentCppToC_Wrap = CefComponentCppToC::Wrap;
+constexpr auto CefComponentCppToC_Unwrap = CefComponentCppToC::Unwrap;
+
+#endif  // CEF_API_ADDED(14600)
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_COMPONENT_CPPTOC_H_

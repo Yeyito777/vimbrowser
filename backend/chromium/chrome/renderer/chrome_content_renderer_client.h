@@ -17,13 +17,11 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "chrome/common/media/webrtc_logging.mojom.h"
-#include "chrome/services/speech/buildflags/buildflags.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "content/public/common/buildflags.h"
 #include "content/public/renderer/content_renderer_client.h"
 #include "content/public/renderer/render_thread.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/base/key_systems_support_registration.h"
 #include "media/media_buildflags.h"
 #include "mojo/public/cpp/bindings/generic_pending_receiver.h"
@@ -32,12 +30,6 @@
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "v8/include/v8-forward.h"
-
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/common/plugin.mojom.h"
-#endif
-
 
 class ChromeRenderThreadObserver;
 #if BUILDFLAG(ENABLE_SPELLCHECK)
@@ -113,12 +105,6 @@ class ChromeContentRendererClient
   void PostSandboxInitialized() override;
   void PostCompositorThreadCreated(
       base::SingleThreadTaskRunner* compositor_thread_task_runner) override;
-  bool RunIdleHandlerWhenWidgetsHidden() override;
-  bool AllowPopup() override;
-  bool ShouldNotifyServiceWorkerOnWebSocketActivity(
-      v8::Local<v8::Context> context) override;
-  blink::ProtocolHandlerSecurityLevel GetProtocolHandlerSecurityLevel(
-      const url::Origin& origin) override;
   void WillSendRequest(blink::WebLocalFrame* frame,
                        ui::PageTransition transition_type,
                        const blink::WebURL& upstream_url,
@@ -141,49 +127,17 @@ class ChromeContentRendererClient
   CreateWebSocketHandshakeThrottleProvider() override;
   bool ShouldUseCodeCacheWithHashing(
       const blink::WebURL& request_url) const override;
-  bool ShouldReportDetailedMessageForSource(
-      const std::u16string& source) override;
   std::unique_ptr<blink::WebContentSettingsClient>
   CreateWorkerContentSettingsClient(
       content::RenderFrame* render_frame) override;
   std::unique_ptr<media::KeySystemSupportRegistration> GetSupportedKeySystems(
       content::RenderFrame* render_frame,
       media::GetSupportedKeySystemsCB cb) override;
-  void RunScriptsAtDocumentStart(content::RenderFrame* render_frame) override;
-  void RunScriptsAtDocumentEnd(content::RenderFrame* render_frame) override;
-  void RunScriptsAtDocumentIdle(content::RenderFrame* render_frame) override;
   void SetRuntimeFeaturesDefaultsBeforeBlinkInitialization() override;
-  bool AllowScriptExtensionForServiceWorker(
-      const url::Origin& script_origin) override;
-  void DidInitializeServiceWorkerContextOnWorkerThread(
-      blink::WebServiceWorkerContextProxy* context_proxy,
-      const GURL& service_worker_scope,
-      const GURL& script_url) override;
-  void WillEvaluateServiceWorkerOnWorkerThread(
-      blink::WebServiceWorkerContextProxy* context_proxy,
-      v8::Local<v8::Context> v8_context,
-      int64_t service_worker_version_id,
-      const GURL& service_worker_scope,
-      const GURL& script_url,
-      const blink::ServiceWorkerToken& service_worker_token) override;
-  void DidStartServiceWorkerContextOnWorkerThread(
-      int64_t service_worker_version_id,
-      const GURL& service_worker_scope,
-      const GURL& script_url,
-      const blink::ServiceWorkerToken& service_worker_token) override;
-  void WillDestroyServiceWorkerContextOnWorkerThread(
-      v8::Local<v8::Context> context,
-      int64_t service_worker_version_id,
-      const GURL& service_worker_scope,
-      const GURL& script_url,
-      const blink::ServiceWorkerToken& service_worker_token) override;
-  bool ShouldEnforceWebRTCRoutingPreferences() override;
   GURL OverrideFlashEmbedWithHTML(const GURL& url) override;
   std::unique_ptr<blink::URLLoaderThrottleProvider>
   CreateURLLoaderThrottleProvider(
       blink::URLLoaderThrottleProviderType provider_type) override;
-  blink::WebFrame* FindFrame(blink::WebLocalFrame* relative_to_frame,
-                             const std::string& name) override;
   bool IsSafeRedirectTarget(
       const GURL& from_url,
       const GURL& to_url,
@@ -194,13 +148,6 @@ class ChromeContentRendererClient
       std::vector<blink::WebContentSecurityPolicyHeader>* csp) override;
   std::unique_ptr<blink::WebLinkPreviewTriggerer> CreateLinkPreviewTriggerer()
       override;
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  static blink::WebPlugin* CreatePlugin(
-      content::RenderFrame* render_frame,
-      const blink::WebPluginParams& params,
-      const chrome::mojom::PluginInfo& plugin_info);
-#endif
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   void InitSpellCheck();

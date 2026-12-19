@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=05a0da338c42220ad3cc667701a5b97c9a3d8313$
+// $hash=6e6b4720244be210cf8dfa9e5b20d4e68ee319ea$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_REQUEST_CONTEXT_HANDLER_CTOCPP_H_
@@ -21,23 +21,23 @@
 #endif
 
 #include "include/cef_request_context_handler.h"
-#include "include/capi/cef_request_context_handler_capi_versions.h"
+#include "include/capi/cef_request_context_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefRequestContextHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefRequestContextHandler_0_CToCpp, CefRequestContextHandler, cef_request_context_handler_0_t> {
+class CefRequestContextHandlerCToCpp
+    : public CefCToCppRefCounted<CefRequestContextHandlerCToCpp, CefRequestContextHandler, cef_request_context_handler_t> {
  public:
-  CefRequestContextHandler_0_CToCpp();
-  virtual ~CefRequestContextHandler_0_CToCpp();
+  CefRequestContextHandlerCToCpp();
+  virtual ~CefRequestContextHandlerCToCpp();
 
   // CefRequestContextHandler methods.
   void OnRequestContextInitialized(CefRefPtr<CefRequestContext> request_context) override;
   CefRefPtr<CefResourceRequestHandler> GetResourceRequestHandler(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool is_navigation, bool is_download, const CefString& request_initiator, bool& disable_default_handling) override;
 };
 
-constexpr auto CefRequestContextHandlerCToCpp_Wrap = CefRequestContextHandler_0_CToCpp::Wrap;
-constexpr auto CefRequestContextHandlerCToCpp_Unwrap = CefRequestContextHandler_0_CToCpp::Unwrap;
+constexpr auto CefRequestContextHandlerCToCpp_Wrap = CefRequestContextHandlerCToCpp::Wrap;
+constexpr auto CefRequestContextHandlerCToCpp_Unwrap = CefRequestContextHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_REQUEST_CONTEXT_HANDLER_CTOCPP_H_

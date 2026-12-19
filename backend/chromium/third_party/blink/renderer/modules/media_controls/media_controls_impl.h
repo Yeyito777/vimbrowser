@@ -46,7 +46,6 @@ class MediaControlsRotateToFullscreenDelegate;
 class MediaControlsWindowEventListener;
 class MediaControlAnimatedArrowContainerElement;
 class MediaControlButtonPanelElement;
-class MediaControlCastButtonElement;
 class MediaControlCurrentTimeDisplayElement;
 class MediaControlDownloadButtonElement;
 class MediaControlFullscreenButtonElement;
@@ -116,13 +115,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   // EventHandlers from MediaControlsWindowEventListener.
   HTMLDivElement* PanelElement() override;
   HTMLDivElement* ButtonPanelElement();
-  // TODO(mlamouri): this method is needed in order to notify the controls that
-  // the `MediaControlsEnabled` setting has changed.
-  void OnMediaControlsEnabledChange() override {
-    // There is no update because only the overlay is expected to change.
-    RefreshCastButtonVisibilityWithoutUpdate();
-  }
-
   // Called by the fullscreen buttons to toggle fulllscreen on/off.
   void EnterFullscreen();
   void ExitFullscreen();
@@ -154,8 +146,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   void VolumeSliderWantedTimerFired(TimerBase*);
   void OpenVolumeSliderIfNecessary();
   void CloseVolumeSliderIfNecessary();
-
-  void ShowOverlayCastButtonIfNeeded();
 
   // Methods call by the scrubber.
   void BeginScrubbing(bool);
@@ -265,10 +255,7 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   void MakeTransparent();
   bool IsVisible() const;
 
-  // If the overlay play/cast buttons are present then make
-  // sure they are displayed.
   void MaybeShowOverlayPlayButton();
-  void MaybeShowOverlayCastButton();
 
   void UpdatePlayState();
 
@@ -344,15 +331,8 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   bool IsOnLeftSide(Event*);
   void TapTimerFired(TimerBase*);
 
-  // Hides or shows the container depending on whether the native controls
-  // or the overlay cast button need to be shown, to prevent shadow DOM paint
-  // layers from interfering with hit-test ordering.
+  // Hide unused controls so their layers do not affect hit testing.
   void UpdateContainerDisplay();
-
-  // Internal cast related methods.
-  void RemotePlaybackStateChanged();
-  void RefreshCastButtonVisibility();
-  void RefreshCastButtonVisibilityWithoutUpdate();
 
   // Methods called by MediaControlsMediaEventListener.
   void OnVolumeChange();
@@ -380,7 +360,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   // Media control elements.
   Member<MediaControlOverlayEnclosureElement> overlay_enclosure_;
   Member<MediaControlOverlayPlayButtonElement> overlay_play_button_;
-  Member<MediaControlCastButtonElement> overlay_cast_button_;
   Member<MediaControlPanelEnclosureElement> enclosure_;
   Member<MediaControlPanelElement> panel_;
   Member<MediaControlPlayButtonElement> play_button_;
@@ -411,7 +390,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   Member<MediaControlAnimatedArrowContainerElement>
       animated_arrow_container_element_;
 
-  Member<MediaControlCastButtonElement> cast_button_;
   Member<MediaControlFullscreenButtonElement> fullscreen_button_;
   Member<MediaControlDisplayCutoutFullscreenButtonElement>
       display_cutout_fullscreen_button_;
