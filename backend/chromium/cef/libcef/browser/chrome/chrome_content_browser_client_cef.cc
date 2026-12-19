@@ -215,11 +215,9 @@ void ChromeContentBrowserClientCef::AppendExtraCommandLineSwitches(
     command_line->CopySwitchesFrom(*browser_cmd, kSwitchNames);
   }
 
-
+#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
   const std::string& process_type =
       command_line->GetSwitchValueASCII(switches::kProcessType);
-
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
   if (process_type == switches::kZygoteProcess &&
       browser_cmd->HasSwitch(switches::kBrowserSubprocessPath)) {
     // Force use of the sub-process executable path for the zygote process.
@@ -230,14 +228,6 @@ void ChromeContentBrowserClientCef::AppendExtraCommandLineSwitches(
     }
   }
 #endif
-
-  if (process_type == switches::kRendererProcess) {
-    // Propagate the following switches to the renderer command line (along with
-    // any associated values) if present in the browser command line.
-    static const char* const kSwitchNames[] = {
-    };
-    command_line->CopySwitchesFrom(*browser_cmd, kSwitchNames);
-  }
 
   CefRefPtr<CefApp> app = CefAppManager::Get()->GetApplication();
   if (app.get()) {
