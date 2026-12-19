@@ -7,9 +7,6 @@ import("//services/device/public/cpp/compute_pressure/buildflags.gni")
 import("//services/device/public/cpp/geolocation/buildflags.gni")
 import("//testing/test.gni")
 
-is_serial_enabled_platform =
-    is_win || ((is_linux || is_chromeos) && use_udev) || is_mac
-
 source_set("lib") {
   # This should be visible only to embedders of the Device Service, and the
   # dependence should only be for the purpose of embedding the Device Service.
@@ -40,7 +37,6 @@ source_set("lib") {
     "//services/device/public/mojom:usb_test",
     "//services/device/screen_orientation",
     "//services/device/time_zone_monitor",
-    "//services/device/usb/mojo",
     "//services/device/vibration",
     "//services/device/wake_lock",
     "//services/service_manager/public/cpp",
@@ -54,8 +50,6 @@ source_set("lib") {
     "//services/device/public/mojom:device_service",
   ]
 
-  deps += [ "//services/device/hid" ]
-
   if (!(is_ios && target_platform == "tvos")) {
     deps += [ "//services/device/battery" ]
   }
@@ -68,10 +62,8 @@ source_set("lib") {
     deps += [ "//services/device/media_transfer_protocol" ]
   }
 
-  if (is_serial_enabled_platform) {
-    deps += [ "//services/device/serial" ]
-    defines = [ "IS_SERIAL_ENABLED_PLATFORM" ]
-  }
+  # vimbrowser: the USB, HID and serial back ends are not built; their binders
+  # drop requests (WebUSB/WebHID/Web Serial and their extension APIs are gone).
 }
 
 # NOTE: We use a separate component target to support global binder overrides,

@@ -94,13 +94,6 @@ class CONTENT_EXPORT ServiceWorkerHost : public BucketContext,
   void BindCacheStorage(
       mojo::PendingReceiver<blink::mojom::CacheStorage> receiver);
 
-#if !BUILDFLAG(IS_ANDROID)
-  void BindHidService(mojo::PendingReceiver<blink::mojom::HidService> receiver);
-#endif  // !BUILDFLAG(IS_ANDROID)
-
-  void BindUsbService(
-      mojo::PendingReceiver<blink::mojom::WebUsbService> receiver);
-
   ServiceWorkerContainerHostForServiceWorker* container_host() {
     return container_host_.get();
   }

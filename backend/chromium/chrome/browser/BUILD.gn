@@ -1936,7 +1936,6 @@ static_library("browser") {
     "//media:media_buildflags",
     "//media/capture",
     "//media/capture:capture_switches",
-    "//media/midi",
     "//media/mojo:buildflags",
     "//media/mojo/common",
     "//media/mojo/mojom:web_speech_recognition",

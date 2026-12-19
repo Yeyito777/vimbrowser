@@ -753,20 +753,6 @@ void DedicatedWorkerHost::CreateDirectSocketsService(
 }
 #endif
 
-void DedicatedWorkerHost::CreateWebUsbService(
-    mojo::PendingReceiver<blink::mojom::WebUsbService> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  RenderFrameHostImpl* ancestor_render_frame_host =
-      RenderFrameHostImpl::FromID(ancestor_render_frame_host_id_);
-  // The ancestor frame may have already been closed. In that case, the worker
-  // will soon be terminated too, so abort the connection.
-  if (!ancestor_render_frame_host) {
-    return;
-  }
-
-  ancestor_render_frame_host->CreateWebUsbService(std::move(receiver));
-}
-
 void DedicatedWorkerHost::CreateWebSocketConnector(
     mojo::PendingReceiver<blink::mojom::WebSocketConnector> receiver) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -920,35 +906,6 @@ void DedicatedWorkerHost::CreateCodeCacheHost(
                                  GetStorageKey(), std::move(receiver));
 }
 
-void DedicatedWorkerHost::BindSerialService(
-    mojo::PendingReceiver<blink::mojom::SerialService> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  RenderFrameHostImpl* ancestor_render_frame_host =
-      RenderFrameHostImpl::FromID(ancestor_render_frame_host_id_);
-  if (!ancestor_render_frame_host) {
-    // The ancestor frame may have already been closed. In that case, the worker
-    // will soon be terminated too, so abort the connection.
-    return;
-  }
-
-  ancestor_render_frame_host->BindSerialService(std::move(receiver));
-}
-
-#if !BUILDFLAG(IS_ANDROID)
-void DedicatedWorkerHost::BindHidService(
-    mojo::PendingReceiver<blink::mojom::HidService> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  RenderFrameHostImpl* ancestor_render_frame_host =
-      RenderFrameHostImpl::FromID(ancestor_render_frame_host_id_);
-  // The ancestor frame may have already been closed. In that case, the worker
-  // will soon be terminated too, so abort the connection.
-  if (!ancestor_render_frame_host) {
-    return;
-  }
-
-  ancestor_render_frame_host->GetHidService(std::move(receiver));
-}
-#endif
 
 void DedicatedWorkerHost::CreateBucketManagerHost(
     mojo::PendingReceiver<blink::mojom::BucketManagerHost> receiver) {

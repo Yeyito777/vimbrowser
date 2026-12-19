@@ -240,7 +240,6 @@ source_set("common") {
     "//media/capture",
     "//media/gpu:buildflags",
     "//media/gpu/ipc/common",
-    "//media/midi",
     "//media/midi:mojo",
     "//mojo/public/cpp/system",
     "//net",

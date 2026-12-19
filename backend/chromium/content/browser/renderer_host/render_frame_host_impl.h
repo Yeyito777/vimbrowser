@@ -219,7 +219,6 @@ class CacheStorage;
 class DeviceAPIService;
 class GeolocationService;
 class ManagedConfigurationService;
-class WebUsbService;
 }  // namespace mojom
 }  // namespace blink
 
@@ -2076,11 +2075,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void GetFileSystemAccessManager(
       mojo::PendingReceiver<blink::mojom::FileSystemAccessManager> receiver);
 
-  void GetHidService(mojo::PendingReceiver<blink::mojom::HidService> receiver);
-
-  void BindSerialService(
-      mojo::PendingReceiver<blink::mojom::SerialService> receiver);
-
 
   IdleManagerImpl* GetIdleManager();
 
@@ -2182,10 +2176,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // 3. This frame's origin must be potentially trustworthy.
   void BindTrustTokenQueryAnswerer(
       mojo::PendingReceiver<network::mojom::TrustTokenQueryAnswerer> receiver);
-
-  // Creates connections to WebUSB interfaces bound to this frame.
-  void CreateWebUsbService(
-      mojo::PendingReceiver<blink::mojom::WebUsbService> receiver);
 
   void CreateWebSocketConnector(
       mojo::PendingReceiver<blink::mojom::WebSocketConnector> receiver);
