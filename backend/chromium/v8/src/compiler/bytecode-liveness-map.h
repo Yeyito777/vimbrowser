@@ -131,11 +131,19 @@ struct BytecodeLiveness {
 class V8_EXPORT_PRIVATE BytecodeLivenessMap {
  public:
   BytecodeLivenessMap(int byte_length, int instruction_count, Zone* zone)
-      : index_by_offset_(zone->AllocateVector<int>(byte_length)),
+      : index_by_offset_(zone->AllocateVector<int>(byte_length + 1)),
         entries_(zone->AllocateVector<BytecodeLiveness>(instruction_count)) {
-#ifdef DEBUG
+    // Interior operand bytes have no control-flow state. Use a sentinel
+    // for them and reserve one index for the graph builder's inline exit.
     std::fill(index_by_offset_.begin(), index_by_offset_.end(), -1);
-#endif
+    index_by_offset_[byte_length] = instruction_count;
+  }
+
+  int TargetIndex(uint32_t offset) const {
+    CHECK_LT(offset, index_by_offset_.size());
+    const int index = index_by_offset_[offset];
+    CHECK_LE(static_cast<uint32_t>(index), entries_.size());
+    return index;
   }
 
   // The initial backwards pass visits each instruction exactly once. Store
