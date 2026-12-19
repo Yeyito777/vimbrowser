@@ -21,11 +21,49 @@
 #include "components/signin/internal/identity_manager/token_binding_helper.h"
 #include "components/signin/public/webdata/token_web_data.h"
 #include "components/unexportable_keys/unexportable_key_service.h"
+#else
+#include "components/signin/internal/identity_manager/profile_oauth2_token_service_delegate.h"
+#include "google_apis/gaia/google_service_auth_error.h"
+#include "google_apis/gaia/oauth2_access_token_fetcher_immediate_error.h"
+#include "services/network/public/cpp/shared_url_loader_factory.h"
 #endif
 
 
 
 namespace {
+
+#if !BUILDFLAG(ENABLE_DICE_SUPPORT)
+// vimbrowser: there is no Chrome sign-in, so the token service never holds a
+// refresh token (no Google accounts in the browser).
+class NoAccountsTokenServiceDelegate : public ProfileOAuth2TokenServiceDelegate {
+ public:
+  NoAccountsTokenServiceDelegate()
+      : ProfileOAuth2TokenServiceDelegate(/*use_backoff=*/false) {}
+  ~NoAccountsTokenServiceDelegate() override = default;
+
+  std::unique_ptr<OAuth2AccessTokenFetcher> CreateAccessTokenFetcher(
+      const CoreAccountId& account_id,
+      scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
+      OAuth2AccessTokenConsumer* consumer,
+      const std::string& token_binding_challenge) override {
+    return std::make_unique<OAuth2AccessTokenFetcherImmediateError>(
+        consumer, GoogleServiceAuthError(
+                      GoogleServiceAuthError::State::ACCOUNT_NOT_FOUND));
+  }
+
+  bool RefreshTokenIsAvailable(const CoreAccountId& account_id) const override {
+    return false;
+  }
+
+ private:
+  void LoadCredentialsInternal(
+      const CoreAccountId& primary_account_id) override {
+    set_load_credentials_state(
+        signin::LoadCredentialsState::LOAD_CREDENTIALS_FINISHED_WITH_SUCCESS);
+    FireRefreshTokensLoaded();
+  }
+};
+#endif  // !BUILDFLAG(ENABLE_DICE_SUPPORT)
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 
@@ -84,8 +122,8 @@ CreateOAuth2TokenServiceDelegate(
       unexportable_key_service,
       network_connection_tracker);
 #else
-  NOTREACHED();
-#endif  // BUILDFLAG(IS_ANDROID)
+  return std::make_unique<NoAccountsTokenServiceDelegate>();
+#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 }
 
 }  // namespace

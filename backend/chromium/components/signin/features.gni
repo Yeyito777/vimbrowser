@@ -10,7 +10,9 @@ declare_args() {
 }
 
 # Dice is supported on the platform (but not necessarily enabled).
-enable_dice_support = is_linux || is_mac || is_win || is_fuchsia
+# vimbrowser: no Chrome sign-in, so no Desktop Identity Consistency: Google
+# web sign-ins never become browser accounts and no Google cookies are minted.
+enable_dice_support = false
 
 # Mirror is enabled and other account consistency mechanisms are not available.
 enable_mirror = is_chromeos || is_ios

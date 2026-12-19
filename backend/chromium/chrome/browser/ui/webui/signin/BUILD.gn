@@ -103,8 +103,6 @@ source_set("signin") {
     "signin_email_confirmation_ui.h",
     "signin_error_handler.h",
     "signin_error_ui.h",
-    "turn_sync_on_helper.h",
-    "turn_sync_on_helper_delegate_impl.h",
     "turn_sync_on_helper_policy_fetch_tracker.h",
   ]
   public_deps += [
@@ -167,8 +165,6 @@ source_set("signin_impl") {
     "history_sync_optin_helper.cc",
     "history_sync_optin_service.cc",
     "history_sync_optin_service_factory.cc",
-    "turn_sync_on_helper.cc",
-    "turn_sync_on_helper_delegate_impl.cc",
     "turn_sync_on_helper_policy_fetch_tracker.cc",
   ]
 

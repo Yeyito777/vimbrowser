@@ -32,10 +32,6 @@
 #error "Dice and Mirror cannot be both enabled."
 #endif
 
-#if !BUILDFLAG(ENABLE_DICE_SUPPORT) && !BUILDFLAG(ENABLE_MIRROR)
-#error "Either Dice or Mirror should be enabled."
-#endif
-
 using signin::AccountConsistencyMethod;
 
 namespace {
@@ -95,7 +91,8 @@ signin::AccountConsistencyMethod ComputeAccountConsistencyMethod(
 
   return AccountConsistencyMethod::kDice;
 #else
-  NOTREACHED();
+  // vimbrowser: no Dice and no Mirror: account consistency is off.
+  return AccountConsistencyMethod::kDisabled;
 #endif
 }
 
@@ -126,6 +123,9 @@ AccountConsistencyModeManager::AccountConsistencyModeManager(Profile* profile)
   prefs->SetBoolean(prefs::kSigninAllowed, signin_allowed);
 
   UMA_HISTOGRAM_BOOLEAN("Signin.SigninAllowed", signin_allowed);
+#else
+  // vimbrowser: signing in to the browser is not possible.
+  profile_->GetPrefs()->SetBoolean(prefs::kSigninAllowed, false);
 #endif
 
   account_consistency_ = ComputeAccountConsistencyMethod(profile_);
