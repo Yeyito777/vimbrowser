@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=b0bc41e8bd2e4dba36271069cd1588d2dd884084$
+// $hash=8bb683f67c370780283e13e7abc17cb586be1a6d$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/stream_writer_cpptoc.h"
 #include "libcef_dll/ctocpp/write_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_stream_writer_0_t* cef_stream_writer_create_for_file(const cef_string_t* fileName) {
+CEF_EXPORT cef_stream_writer_t* cef_stream_writer_create_for_file(const cef_string_t* fileName) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -38,7 +37,7 @@ CEF_EXPORT cef_stream_writer_0_t* cef_stream_writer_create_for_file(const cef_st
   return CefStreamWriterCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_stream_writer_0_t* cef_stream_writer_create_for_handler(struct _cef_write_handler_0_t* handler) {
+CEF_EXPORT cef_stream_writer_t* cef_stream_writer_create_for_handler(struct _cef_write_handler_t* handler) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -59,9 +58,9 @@ CEF_EXPORT cef_stream_writer_0_t* cef_stream_writer_create_for_handler(struct _c
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-size_t CEF_CALLBACK stream_writer_write(struct _cef_stream_writer_0_t* self, const void* ptr, size_t size, size_t n) {
+size_t CEF_CALLBACK stream_writer_write(struct _cef_stream_writer_t* self, const void* ptr, size_t size, size_t n) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -77,7 +76,7 @@ size_t CEF_CALLBACK stream_writer_write(struct _cef_stream_writer_0_t* self, con
   }
 
   // Execute
-  size_t _retval = CefStreamWriter_0_CppToC::Get(self)->Write(
+  size_t _retval = CefStreamWriterCppToC::Get(self)->Write(
       ptr,
       size,
       n);
@@ -86,7 +85,7 @@ size_t CEF_CALLBACK stream_writer_write(struct _cef_stream_writer_0_t* self, con
   return _retval;
 }
 
-int CEF_CALLBACK stream_writer_seek(struct _cef_stream_writer_0_t* self, int64_t offset, int whence) {
+int CEF_CALLBACK stream_writer_seek(struct _cef_stream_writer_t* self, int64_t offset, int whence) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -97,7 +96,7 @@ int CEF_CALLBACK stream_writer_seek(struct _cef_stream_writer_0_t* self, int64_t
   }
 
   // Execute
-  int _retval = CefStreamWriter_0_CppToC::Get(self)->Seek(
+  int _retval = CefStreamWriterCppToC::Get(self)->Seek(
       offset,
       whence);
 
@@ -105,7 +104,7 @@ int CEF_CALLBACK stream_writer_seek(struct _cef_stream_writer_0_t* self, int64_t
   return _retval;
 }
 
-int64_t CEF_CALLBACK stream_writer_tell(struct _cef_stream_writer_0_t* self) {
+int64_t CEF_CALLBACK stream_writer_tell(struct _cef_stream_writer_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -116,13 +115,13 @@ int64_t CEF_CALLBACK stream_writer_tell(struct _cef_stream_writer_0_t* self) {
   }
 
   // Execute
-  int64_t _retval = CefStreamWriter_0_CppToC::Get(self)->Tell();
+  int64_t _retval = CefStreamWriterCppToC::Get(self)->Tell();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK stream_writer_flush(struct _cef_stream_writer_0_t* self) {
+int CEF_CALLBACK stream_writer_flush(struct _cef_stream_writer_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -133,13 +132,13 @@ int CEF_CALLBACK stream_writer_flush(struct _cef_stream_writer_0_t* self) {
   }
 
   // Execute
-  int _retval = CefStreamWriter_0_CppToC::Get(self)->Flush();
+  int _retval = CefStreamWriterCppToC::Get(self)->Flush();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK stream_writer_may_block(struct _cef_stream_writer_0_t* self) {
+int CEF_CALLBACK stream_writer_may_block(struct _cef_stream_writer_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -150,7 +149,7 @@ int CEF_CALLBACK stream_writer_may_block(struct _cef_stream_writer_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefStreamWriter_0_CppToC::Get(self)->MayBlock();
+  bool _retval = CefStreamWriterCppToC::Get(self)->MayBlock();
 
   // Return type: bool
   return _retval;
@@ -158,12 +157,9 @@ int CEF_CALLBACK stream_writer_may_block(struct _cef_stream_writer_0_t* self) {
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefStreamWriter_0_CppToC::CefStreamWriter_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefStreamWriterCppToC::CefStreamWriterCppToC() {
   GetStruct()->write = stream_writer_write;
   GetStruct()->seek = stream_writer_seek;
   GetStruct()->tell = stream_writer_tell;
@@ -171,16 +167,16 @@ CefStreamWriter_0_CppToC::CefStreamWriter_0_CppToC() {
   GetStruct()->may_block = stream_writer_may_block;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefStreamWriter_0_CppToC::~CefStreamWriter_0_CppToC() {
+CefStreamWriterCppToC::~CefStreamWriterCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefStreamWriter> CefCppToCRefCounted<CefStreamWriter_0_CppToC, CefStreamWriter, cef_stream_writer_0_t>::UnwrapDerived(CefWrapperType type, cef_stream_writer_0_t* s) {
+template<> CefRefPtr<CefStreamWriter> CefCppToCRefCounted<CefStreamWriterCppToC, CefStreamWriter, cef_stream_writer_t>::UnwrapDerived(CefWrapperType type, cef_stream_writer_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefStreamWriter_0_CppToC, CefStreamWriter, cef_stream_writer_0_t>::kWrapperType = WT_STREAM_WRITER;
+template<> CefWrapperType CefCppToCRefCounted<CefStreamWriterCppToC, CefStreamWriter, cef_stream_writer_t>::kWrapperType = WT_STREAM_WRITER;
 
 

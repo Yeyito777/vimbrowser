@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2e21a4791c6538116bf30af648b38c2302cadb5f$
+// $hash=c14d85e1fe00a2a4e8a245b556e7b3f460c38570$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/resource_bundle_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefResourceBundleHandler_0_CToCpp::GetLocalizedString(int string_id, CefString& string) {
+NO_SANITIZE("cfi-icall") bool CefResourceBundleHandlerCToCpp::GetLocalizedString(int string_id, CefString& string) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -38,7 +37,7 @@ NO_SANITIZE("cfi-icall") bool CefResourceBundleHandler_0_CToCpp::GetLocalizedStr
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefResourceBundleHandler_0_CToCpp::GetDataResource(int resource_id, void*& data, size_t& data_size) {
+NO_SANITIZE("cfi-icall") bool CefResourceBundleHandlerCToCpp::GetDataResource(int resource_id, void*& data, size_t& data_size) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -58,7 +57,7 @@ NO_SANITIZE("cfi-icall") bool CefResourceBundleHandler_0_CToCpp::GetDataResource
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefResourceBundleHandler_0_CToCpp::GetDataResourceForScale(int resource_id, ScaleFactor scale_factor, void*& data, size_t& data_size) {
+NO_SANITIZE("cfi-icall") bool CefResourceBundleHandlerCToCpp::GetDataResourceForScale(int resource_id, ScaleFactor scale_factor, void*& data, size_t& data_size) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -79,23 +78,21 @@ NO_SANITIZE("cfi-icall") bool CefResourceBundleHandler_0_CToCpp::GetDataResource
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefResourceBundleHandler_0_CToCpp::CefResourceBundleHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefResourceBundleHandlerCToCpp::CefResourceBundleHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefResourceBundleHandler_0_CToCpp::~CefResourceBundleHandler_0_CToCpp() {
+CefResourceBundleHandlerCToCpp::~CefResourceBundleHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_resource_bundle_handler_0_t* CefCToCppRefCounted<CefResourceBundleHandler_0_CToCpp, CefResourceBundleHandler, cef_resource_bundle_handler_0_t>::UnwrapDerived(CefWrapperType type, CefResourceBundleHandler* c) {
+template<> cef_resource_bundle_handler_t* CefCToCppRefCounted<CefResourceBundleHandlerCToCpp, CefResourceBundleHandler, cef_resource_bundle_handler_t>::UnwrapDerived(CefWrapperType type, CefResourceBundleHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefResourceBundleHandler_0_CToCpp, CefResourceBundleHandler, cef_resource_bundle_handler_0_t>::kWrapperType = WT_RESOURCE_BUNDLE_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefResourceBundleHandlerCToCpp, CefResourceBundleHandler, cef_resource_bundle_handler_t>::kWrapperType = WT_RESOURCE_BUNDLE_HANDLER;
 
 

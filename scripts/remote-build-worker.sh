@@ -71,7 +71,7 @@ build() {
       cd backend/chromium/cef/tools
       PATH="${repo_dir}/backend/depot_tools:${PATH}" \
         ./make_distrib.sh --ninja-build --x64-build --minimal \
-          --allow-partial --no-archive --output-dir ../binary_distrib
+          --allow-partial --no-archive --no-format --output-dir ../binary_distrib
     )
     cef_dist=$(latest_cef_dist)
     ./scripts/slim-cef-runtime.sh "${cef_dist}"

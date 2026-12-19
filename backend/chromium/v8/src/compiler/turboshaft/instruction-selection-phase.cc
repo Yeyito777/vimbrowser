@@ -12,43 +12,12 @@
 #include "src/compiler/backend/instruction-selector.h"
 #include "src/compiler/js-heap-broker.h"
 #include "src/compiler/pipeline.h"
-#include "src/compiler/turbofan-graph-visualizer.h"
 #include "src/compiler/turboshaft/operations.h"
 #include "src/compiler/turboshaft/phase.h"
 #include "src/compiler/turboshaft/sidetable.h"
-#include "src/diagnostics/code-tracer.h"
 #include "src/utils/sparse-bit-vector.h"
 
 namespace v8::internal::compiler::turboshaft {
-
-namespace {
-
-void TraceSequence(OptimizedCompilationInfo* info,
-                   InstructionSequence* sequence, JSHeapBroker* broker,
-                   CodeTracer* code_tracer, const char* phase_name) {
-  if (info->trace_turbo_json()) {
-    UnparkedScopeIfNeeded scope(broker);
-    AllowHandleDereference allow_deref;
-    TurboJsonFile json_of(info, std::ios_base::app);
-    json_of << "{\"name\":\"" << phase_name << "\",\"type\":\"sequence\""
-            << ",\"blocks\":" << InstructionSequenceAsJSON{sequence}
-            << ",\"register_allocation\":{"
-            << "\"fixed_double_live_ranges\": {}"
-            << ",\"fixed_live_ranges\": {}"
-            << ",\"live_ranges\": {}"
-            << "}},\n";
-  }
-  if (info->trace_turbo_graph()) {
-    UnparkedScopeIfNeeded scope(broker);
-    AllowHandleDereference allow_deref;
-    CodeTracer::StreamScope tracing_scope(code_tracer);
-    tracing_scope.stream() << "----- Instruction sequence " << phase_name
-                           << " -----\n"
-                           << *sequence;
-  }
-}
-
-}  // namespace
 
 ZoneVector<uint32_t> TurboshaftSpecialRPONumberer::ComputeSpecialRPO() {
   ZoneVector<SpecialRPOStackFrame> stack(zone());
@@ -328,7 +297,7 @@ void SpecialRPOSchedulingPhase::Run(PipelineData* data, Zone* temp_zone) {
 
 std::optional<BailoutReason> InstructionSelectionPhase::Run(
     PipelineData* data, Zone* temp_zone, const CallDescriptor* call_descriptor,
-    Linkage* linkage, CodeTracer* code_tracer) {
+    Linkage* linkage) {
   Graph& graph = data->graph();
 
   // Initialize an instruction sequence.
@@ -353,20 +322,12 @@ std::optional<BailoutReason> InstructionSelectionPhase::Run(
       data->assembler_options().enable_root_relative_access
           ? InstructionSelector::kEnableRootsRelativeAddressing
           : InstructionSelector::kDisableRootsRelativeAddressing,
-      data->info()->trace_turbo_json()
-          ? InstructionSelector::kEnableTraceTurboJson
-          : InstructionSelector::kDisableTraceTurboJson,
       // For now only ensure a deterministic NaN pattern for Wasm code. The spec
       // does not mandate it, but we want it for differential fuzzing.
       // TODO(353475584): This will have to be refined for Wasm-in-JS inlining.
       data->is_wasm() ? InstructionSelector::kEnsureDeterministicNan
                       : InstructionSelector::kNoDeterministicNan);
-  if (std::optional<BailoutReason> bailout = selector.SelectInstructions()) {
-    return bailout;
-  }
-  TraceSequence(data->info(), data->sequence(), data->broker(), code_tracer,
-                "after instruction selection");
-  return std::nullopt;
+  return selector.SelectInstructions();
 }
 
 }  // namespace v8::internal::compiler::turboshaft

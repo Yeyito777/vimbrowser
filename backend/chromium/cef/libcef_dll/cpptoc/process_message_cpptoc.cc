@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=70910519bd2a30763c26022dd94a598e873db4c0$
+// $hash=fa4c2c0e564f1e8fe19251c4f968cab5be299152$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/list_value_cpptoc.h"
 #include "libcef_dll/cpptoc/process_message_cpptoc.h"
 #include "libcef_dll/cpptoc/shared_memory_region_cpptoc.h"
@@ -20,7 +19,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_process_message_0_t* cef_process_message_create(const cef_string_t* name) {
+CEF_EXPORT cef_process_message_t* cef_process_message_create(const cef_string_t* name) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -41,9 +40,9 @@ CEF_EXPORT cef_process_message_0_t* cef_process_message_create(const cef_string_
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK process_message_is_valid(struct _cef_process_message_0_t* self) {
+int CEF_CALLBACK process_message_is_valid(struct _cef_process_message_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -54,13 +53,13 @@ int CEF_CALLBACK process_message_is_valid(struct _cef_process_message_0_t* self)
   }
 
   // Execute
-  bool _retval = CefProcessMessage_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefProcessMessageCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK process_message_is_read_only(struct _cef_process_message_0_t* self) {
+int CEF_CALLBACK process_message_is_read_only(struct _cef_process_message_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -71,13 +70,13 @@ int CEF_CALLBACK process_message_is_read_only(struct _cef_process_message_0_t* s
   }
 
   // Execute
-  bool _retval = CefProcessMessage_0_CppToC::Get(self)->IsReadOnly();
+  bool _retval = CefProcessMessageCppToC::Get(self)->IsReadOnly();
 
   // Return type: bool
   return _retval;
 }
 
-cef_process_message_0_t* CEF_CALLBACK process_message_copy(struct _cef_process_message_0_t* self) {
+cef_process_message_t* CEF_CALLBACK process_message_copy(struct _cef_process_message_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -88,13 +87,13 @@ cef_process_message_0_t* CEF_CALLBACK process_message_copy(struct _cef_process_m
   }
 
   // Execute
-  CefRefPtr<CefProcessMessage> _retval = CefProcessMessage_0_CppToC::Get(self)->Copy();
+  CefRefPtr<CefProcessMessage> _retval = CefProcessMessageCppToC::Get(self)->Copy();
 
   // Return type: refptr_same
   return CefProcessMessageCppToC_Wrap(_retval);
 }
 
-cef_string_userfree_t CEF_CALLBACK process_message_get_name(struct _cef_process_message_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK process_message_get_name(struct _cef_process_message_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -105,13 +104,13 @@ cef_string_userfree_t CEF_CALLBACK process_message_get_name(struct _cef_process_
   }
 
   // Execute
-  CefString _retval = CefProcessMessage_0_CppToC::Get(self)->GetName();
+  CefString _retval = CefProcessMessageCppToC::Get(self)->GetName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-struct _cef_list_value_0_t* CEF_CALLBACK process_message_get_argument_list(struct _cef_process_message_0_t* self) {
+struct _cef_list_value_t* CEF_CALLBACK process_message_get_argument_list(struct _cef_process_message_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -122,13 +121,13 @@ struct _cef_list_value_0_t* CEF_CALLBACK process_message_get_argument_list(struc
   }
 
   // Execute
-  CefRefPtr<CefListValue> _retval = CefProcessMessage_0_CppToC::Get(self)->GetArgumentList();
+  CefRefPtr<CefListValue> _retval = CefProcessMessageCppToC::Get(self)->GetArgumentList();
 
   // Return type: refptr_same
   return CefListValueCppToC_Wrap(_retval);
 }
 
-struct _cef_shared_memory_region_0_t* CEF_CALLBACK process_message_get_shared_memory_region(struct _cef_process_message_0_t* self) {
+struct _cef_shared_memory_region_t* CEF_CALLBACK process_message_get_shared_memory_region(struct _cef_process_message_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -139,7 +138,7 @@ struct _cef_shared_memory_region_0_t* CEF_CALLBACK process_message_get_shared_me
   }
 
   // Execute
-  CefRefPtr<CefSharedMemoryRegion> _retval = CefProcessMessage_0_CppToC::Get(self)->GetSharedMemoryRegion();
+  CefRefPtr<CefSharedMemoryRegion> _retval = CefProcessMessageCppToC::Get(self)->GetSharedMemoryRegion();
 
   // Return type: refptr_same
   return CefSharedMemoryRegionCppToC_Wrap(_retval);
@@ -147,12 +146,9 @@ struct _cef_shared_memory_region_0_t* CEF_CALLBACK process_message_get_shared_me
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefProcessMessage_0_CppToC::CefProcessMessage_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefProcessMessageCppToC::CefProcessMessageCppToC() {
   GetStruct()->is_valid = process_message_is_valid;
   GetStruct()->is_read_only = process_message_is_read_only;
   GetStruct()->copy = process_message_copy;
@@ -161,16 +157,16 @@ CefProcessMessage_0_CppToC::CefProcessMessage_0_CppToC() {
   GetStruct()->get_shared_memory_region = process_message_get_shared_memory_region;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefProcessMessage_0_CppToC::~CefProcessMessage_0_CppToC() {
+CefProcessMessageCppToC::~CefProcessMessageCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefProcessMessage> CefCppToCRefCounted<CefProcessMessage_0_CppToC, CefProcessMessage, cef_process_message_0_t>::UnwrapDerived(CefWrapperType type, cef_process_message_0_t* s) {
+template<> CefRefPtr<CefProcessMessage> CefCppToCRefCounted<CefProcessMessageCppToC, CefProcessMessage, cef_process_message_t>::UnwrapDerived(CefWrapperType type, cef_process_message_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefProcessMessage_0_CppToC, CefProcessMessage, cef_process_message_0_t>::kWrapperType = WT_PROCESS_MESSAGE;
+template<> CefWrapperType CefCppToCRefCounted<CefProcessMessageCppToC, CefProcessMessage, cef_process_message_t>::kWrapperType = WT_PROCESS_MESSAGE;
 
 

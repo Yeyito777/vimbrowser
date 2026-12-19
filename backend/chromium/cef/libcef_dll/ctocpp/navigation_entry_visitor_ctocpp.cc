@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=af9b0d4afda821fd62988117e36a31f6b3767dc0$
+// $hash=2f24c8fc3d2c9fa49678207a9b106ab9b668f2f4$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/navigation_entry_cpptoc.h"
 #include "libcef_dll/ctocpp/navigation_entry_visitor_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefNavigationEntryVisitor_0_CToCpp::Visit(CefRefPtr<CefNavigationEntry> entry, bool current, int index, int total) {
+NO_SANITIZE("cfi-icall") bool CefNavigationEntryVisitorCToCpp::Visit(CefRefPtr<CefNavigationEntry> entry, bool current, int index, int total) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -47,23 +46,21 @@ NO_SANITIZE("cfi-icall") bool CefNavigationEntryVisitor_0_CToCpp::Visit(CefRefPt
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefNavigationEntryVisitor_0_CToCpp::CefNavigationEntryVisitor_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefNavigationEntryVisitorCToCpp::CefNavigationEntryVisitorCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefNavigationEntryVisitor_0_CToCpp::~CefNavigationEntryVisitor_0_CToCpp() {
+CefNavigationEntryVisitorCToCpp::~CefNavigationEntryVisitorCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_navigation_entry_visitor_0_t* CefCToCppRefCounted<CefNavigationEntryVisitor_0_CToCpp, CefNavigationEntryVisitor, cef_navigation_entry_visitor_0_t>::UnwrapDerived(CefWrapperType type, CefNavigationEntryVisitor* c) {
+template<> cef_navigation_entry_visitor_t* CefCToCppRefCounted<CefNavigationEntryVisitorCToCpp, CefNavigationEntryVisitor, cef_navigation_entry_visitor_t>::UnwrapDerived(CefWrapperType type, CefNavigationEntryVisitor* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefNavigationEntryVisitor_0_CToCpp, CefNavigationEntryVisitor, cef_navigation_entry_visitor_0_t>::kWrapperType = WT_NAVIGATION_ENTRY_VISITOR;
+template<> CefWrapperType CefCToCppRefCounted<CefNavigationEntryVisitorCToCpp, CefNavigationEntryVisitor, cef_navigation_entry_visitor_t>::kWrapperType = WT_NAVIGATION_ENTRY_VISITOR;
 
 

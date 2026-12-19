@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=71dd6069742f8384133de1f9e08cde977ca179e6$
+// $hash=4ac5397ca9fe196dee271c53ff0a448e545ef883$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/file_dialog_callback_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 #include "libcef_dll/transfer_util.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK file_dialog_callback_cont(struct _cef_file_dialog_callback_0_t* self, cef_string_list_t file_paths) {
+void CEF_CALLBACK file_dialog_callback_cont(struct _cef_file_dialog_callback_t* self, cef_string_list_t file_paths) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -37,11 +36,11 @@ void CEF_CALLBACK file_dialog_callback_cont(struct _cef_file_dialog_callback_0_t
   transfer_string_list_contents(file_paths, file_pathsList);
 
   // Execute
-  CefFileDialogCallback_0_CppToC::Get(self)->Continue(
+  CefFileDialogCallbackCppToC::Get(self)->Continue(
       file_pathsList);
 }
 
-void CEF_CALLBACK file_dialog_callback_cancel(struct _cef_file_dialog_callback_0_t* self) {
+void CEF_CALLBACK file_dialog_callback_cancel(struct _cef_file_dialog_callback_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -52,31 +51,28 @@ void CEF_CALLBACK file_dialog_callback_cancel(struct _cef_file_dialog_callback_0
   }
 
   // Execute
-  CefFileDialogCallback_0_CppToC::Get(self)->Cancel();
+  CefFileDialogCallbackCppToC::Get(self)->Cancel();
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefFileDialogCallback_0_CppToC::CefFileDialogCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefFileDialogCallbackCppToC::CefFileDialogCallbackCppToC() {
   GetStruct()->cont = file_dialog_callback_cont;
   GetStruct()->cancel = file_dialog_callback_cancel;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefFileDialogCallback_0_CppToC::~CefFileDialogCallback_0_CppToC() {
+CefFileDialogCallbackCppToC::~CefFileDialogCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefFileDialogCallback> CefCppToCRefCounted<CefFileDialogCallback_0_CppToC, CefFileDialogCallback, cef_file_dialog_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_file_dialog_callback_0_t* s) {
+template<> CefRefPtr<CefFileDialogCallback> CefCppToCRefCounted<CefFileDialogCallbackCppToC, CefFileDialogCallback, cef_file_dialog_callback_t>::UnwrapDerived(CefWrapperType type, cef_file_dialog_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefFileDialogCallback_0_CppToC, CefFileDialogCallback, cef_file_dialog_callback_0_t>::kWrapperType = WT_FILE_DIALOG_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefFileDialogCallbackCppToC, CefFileDialogCallback, cef_file_dialog_callback_t>::kWrapperType = WT_FILE_DIALOG_CALLBACK;
 
 

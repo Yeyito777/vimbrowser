@@ -24,6 +24,20 @@ typedef void (*vimbrowser_control_inspection_callback_t)(
     const char* json,
     size_t json_size);
 
+// On success the callback receives a borrowed base64 PNG for the duration
+// of the call. An empty result indicates capture failure. A false return
+// means the request was rejected and the callback will not run.
+typedef void (*vimbrowser_snapshot_callback_t)(void* user_data,
+                                               const char* data,
+                                               size_t size);
+CEF_EXPORT bool vimbrowser_capture_tab(int browser_id,
+                                       vimbrowser_snapshot_callback_t callback,
+                                       void* user_data);
+
+// UI thread only. The browser rejects stale IDs and owns the lease until
+// disabled or the WebContents is destroyed.
+CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id, bool active);
+
 CEF_EXPORT bool vimbrowser_frame_is_out_of_process(
     int browser_id,
     const char* frame_identifier,

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7cf58cebe34909f4ed62b8e3be6407c81dc03946$
+// $hash=a0e5df8116915c2985d735d130d2f6c480987f71$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DOWNLOAD_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_download_handler.h"
-#include "include/capi/cef_download_handler_capi_versions.h"
+#include "include/capi/cef_download_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefDownloadHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefDownloadHandler_0_CToCpp, CefDownloadHandler, cef_download_handler_0_t> {
+class CefDownloadHandlerCToCpp
+    : public CefCToCppRefCounted<CefDownloadHandlerCToCpp, CefDownloadHandler, cef_download_handler_t> {
  public:
-  CefDownloadHandler_0_CToCpp();
-  virtual ~CefDownloadHandler_0_CToCpp();
+  CefDownloadHandlerCToCpp();
+  virtual ~CefDownloadHandlerCToCpp();
 
   // CefDownloadHandler methods.
   bool CanDownload(CefRefPtr<CefBrowser> browser, const CefString& url, const CefString& request_method) override;
@@ -38,7 +38,7 @@ class CefDownloadHandler_0_CToCpp
   void OnDownloadUpdated(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDownloadItem> download_item, CefRefPtr<CefDownloadItemCallback> callback) override;
 };
 
-constexpr auto CefDownloadHandlerCToCpp_Wrap = CefDownloadHandler_0_CToCpp::Wrap;
-constexpr auto CefDownloadHandlerCToCpp_Unwrap = CefDownloadHandler_0_CToCpp::Unwrap;
+constexpr auto CefDownloadHandlerCToCpp_Wrap = CefDownloadHandlerCToCpp::Wrap;
+constexpr auto CefDownloadHandlerCToCpp_Unwrap = CefDownloadHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_DOWNLOAD_HANDLER_CTOCPP_H_

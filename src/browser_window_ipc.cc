@@ -1043,17 +1043,6 @@ void StartUploadFileAssignment(CefRefPtr<CefBrowserHost> host,
       30000);
 }
 
-int NextScreenshotDevToolsMessageId() {
-  // Use an explicit positive ID instead of ExecuteDevToolsMethod(0)'s auto-ID
-  // so an extremely fast DevTools method result cannot race observer
-  // initialization.
-  static int next_message_id = 900000000;
-  if (next_message_id >= 999000000) {
-    next_message_id = 900000000;
-  }
-  return next_message_id++;
-}
-
 bool ParseSyntheticKeySpec(const std::string &spec, CefKeyEvent *event) {
   if (!event || spec.empty()) {
     return false;
@@ -1471,144 +1460,29 @@ private:
   DISALLOW_COPY_AND_ASSIGN(URLRequestBrokerClient);
 };
 
-class ScreenshotDevToolsObserver final : public CefDevToolsMessageObserver {
-public:
-  ScreenshotDevToolsObserver(uint64_t tab_id, std::string url,
-                             IpcReplyCallback reply,
-                             std::function<void()> cleanup = {})
-      : tab_id_(tab_id), url_(std::move(url)), reply_(std::move(reply)),
-        cleanup_(std::move(cleanup)) {}
+struct ScreenshotRequest {
+  uint64_t tab_id;
+  std::string url;
+  IpcReplyCallback reply;
 
-  void SetRegistration(CefRefPtr<CefRegistration> registration) {
-    registration_ = registration;
+  static void Complete(void* user_data, const char* data, size_t size) {
+    std::unique_ptr<ScreenshotRequest> request(
+        static_cast<ScreenshotRequest*>(user_data));
+    if (!size) {
+      request->reply("ERR screenshot failed or document changed\n");
+      return;
+    }
+    // Base64 has no JSON metacharacters. Append the image once instead of
+    // round-tripping a multi-megabyte protocol response through a JSON tree.
+    std::string out = "{\"tabid\":" + std::to_string(request->tab_id) +
+                      ",\"url\":\"" + JsonEscape(request->url) +
+                      "\",\"mime_type\":\"image/png\",\"encoding\":\"base64\",\"data\":\"";
+    out.reserve(out.size() + size + 2);
+    out.append(data, size);
+    out += "\"}";
+    request->reply(std::move(out));
   }
-
-  void SetMessageId(int message_id) { message_id_ = message_id; }
-
-  void Fail(std::string error) { Finish(std::move(error)); }
-
-  void OnDevToolsMethodResult(CefRefPtr<CefBrowser> browser, int message_id,
-                              bool success, const void *result,
-                              size_t result_size) override {
-    if (completed_ || message_id_ == 0 || message_id != message_id_) {
-      return;
-    }
-
-    if (!success) {
-      Finish("ERR screenshot failed: " +
-             DevToolsErrorMessage(result, result_size) + "\n");
-      return;
-    }
-
-    CefRefPtr<CefValue> value =
-        CefParseJSON(result, result_size, JSON_PARSER_RFC);
-    if (!value || value->GetType() != VTYPE_DICTIONARY) {
-      Finish("ERR screenshot failed: invalid devtools response\n");
-      return;
-    }
-    CefRefPtr<CefDictionaryValue> dict = value->GetDictionary();
-    if (!dict || !dict->HasKey("data") ||
-        dict->GetType("data") != VTYPE_STRING) {
-      Finish("ERR screenshot failed: devtools response did not include image "
-             "data\n");
-      return;
-    }
-
-    const std::string data = dict->GetString("data").ToString();
-    if (data.empty()) {
-      Finish("ERR screenshot failed: empty image data\n");
-      return;
-    }
-
-    std::ostringstream out;
-    out << "{"
-        << "\"tabid\":" << tab_id_ << ","
-        << "\"url\":\"" << JsonEscape(url_) << "\","
-        << "\"mime_type\":\"image/png\","
-        << "\"encoding\":\"base64\","
-        << "\"data\":\"" << JsonEscape(data) << "\""
-        << "}";
-    Finish(out.str());
-  }
-
-private:
-  std::string DevToolsErrorMessage(const void *result,
-                                   size_t result_size) const {
-    if (!result || result_size == 0) {
-      return "unknown error";
-    }
-    CefRefPtr<CefValue> value =
-        CefParseJSON(result, result_size, JSON_PARSER_RFC);
-    if (value && value->GetType() == VTYPE_DICTIONARY) {
-      CefRefPtr<CefDictionaryValue> dict = value->GetDictionary();
-      if (dict && dict->HasKey("message") &&
-          dict->GetType("message") == VTYPE_STRING) {
-        return dict->GetString("message").ToString();
-      }
-    }
-    return std::string(static_cast<const char *>(result), result_size);
-  }
-
-  void Finish(std::string response) {
-    if (completed_) {
-      return;
-    }
-    completed_ = true;
-    registration_ = nullptr;
-    if (cleanup_) {
-      auto cleanup = std::move(cleanup_);
-      cleanup();
-    }
-    if (reply_) {
-      auto reply = std::move(reply_);
-      reply(std::move(response));
-    }
-  }
-
-  uint64_t tab_id_ = 0;
-  std::string url_;
-  IpcReplyCallback reply_;
-  std::function<void()> cleanup_;
-  CefRefPtr<CefRegistration> registration_;
-  int message_id_ = 0;
-  bool completed_ = false;
-
-  IMPLEMENT_REFCOUNTING(ScreenshotDevToolsObserver);
-  DISALLOW_COPY_AND_ASSIGN(ScreenshotDevToolsObserver);
 };
-
-void StartScreenshotDevToolsCapture(
-    CefRefPtr<CefBrowserHost> host, CefRefPtr<CefDictionaryValue> params,
-    CefRefPtr<ScreenshotDevToolsObserver> observer) {
-  if (!host || !observer) {
-    if (observer) {
-      observer->Fail("ERR screenshot failed to start\n");
-    }
-    return;
-  }
-
-  observer->SetRegistration(host->AddDevToolsMessageObserver(observer));
-  const int requested_message_id = NextScreenshotDevToolsMessageId();
-  observer->SetMessageId(requested_message_id);
-  const int message_id = host->ExecuteDevToolsMethod(
-      requested_message_id, "Page.captureScreenshot", params);
-  if (message_id == 0) {
-    observer->Fail("ERR screenshot failed to start\n");
-    return;
-  }
-  if (message_id != requested_message_id) {
-    observer->SetMessageId(message_id);
-  }
-  CefPostDelayedTask(TID_UI,
-                     base::BindOnce(
-                         [](CefRefPtr<ScreenshotDevToolsObserver> observer) {
-                           if (observer) {
-                             observer->Fail("ERR screenshot timed out\n");
-                           }
-                         },
-                         observer),
-                     30000);
-}
 
 class FileChooserActivationCallback final
     : public CefVimbrowserElementActivationCallback {
@@ -1659,7 +1533,7 @@ std::string BrowserWindow::ArmFileChooserUpload(
         "chooser_already_armed",
         "a file chooser upload is already armed; cancel it explicitly first");
   }
-  if (!FindTabIndexById(tab_id)) {
+  if (!tabs_.Find(tab_id)) {
     return UploadFileErrorJson("no_such_tabid", "no tab has the requested id");
   }
 
@@ -2042,7 +1916,7 @@ void BrowserWindow::CancelFileChooserUploadForClient(BrowserClient* client,
     return;
   }
   const std::optional<size_t> index =
-      FindTabIndexById(file_chooser_upload_.tab_id);
+      tabs_.Find(file_chooser_upload_.tab_id);
   if (!index || tabs_[*index].client.get() != client) {
     return;
   }
@@ -2080,7 +1954,7 @@ bool BrowserWindow::OnClientFileDialog(
     return false;
   }
   const std::optional<size_t> index =
-      FindTabIndexById(file_chooser_upload_.tab_id);
+      tabs_.Find(file_chooser_upload_.tab_id);
   if (!index || tabs_[*index].client.get() != client ||
       !tabs_[*index].client->browser() ||
       tabs_[*index].client->browser()->GetIdentifier() !=
@@ -2670,7 +2544,7 @@ void BrowserWindow::HandleNetworkWaitIpcCommand(uint64_t tab_id,
 void BrowserWindow::PollNetworkWait(
     uint64_t tab_id, std::string url_prefix, uint64_t after_request_id,
     std::chrono::steady_clock::time_point deadline, IpcReplyCallback reply) {
-  const std::optional<size_t> index = FindTabIndexById(tab_id);
+  const std::optional<size_t> index = tabs_.Find(tab_id);
   if (!index || !tabs_[*index].client) {
     reply("ERR tab has no client\n");
     return;
@@ -2708,50 +2582,15 @@ void BrowserWindow::HandleScreenshotIpcCommand(uint64_t tab_id,
     reply(error);
     return;
   }
-  CefRefPtr<CefBrowserHost> host = browser->GetHost();
-  if (!host) {
-    reply("ERR tab has no browser host\n");
-    return;
+  const auto frame = browser->GetMainFrame();
+  std::string url = frame ? frame->GetURL().ToString() : std::string();
+  if (url.empty()) url = tabs_[index].url;
+
+  auto* request = new ScreenshotRequest{tab_id, std::move(url), std::move(reply)};
+  if (!vimbrowser_capture_tab(browser->GetIdentifier(),
+                              &ScreenshotRequest::Complete, request)) {
+    ScreenshotRequest::Complete(request, nullptr, 0);
   }
-
-  std::string url = tabs_[index].url;
-  if (browser->GetMainFrame()) {
-    const std::string frame_url = browser->GetMainFrame()->GetURL().ToString();
-    if (!frame_url.empty()) {
-      url = frame_url;
-    }
-  }
-
-  CefRefPtr<CefDictionaryValue> params = CefDictionaryValue::Create();
-  params->SetString("format", "png");
-  params->SetBool("fromSurface", true);
-  params->SetBool("captureBeyondViewport", false);
-  params->SetBool("optimizeForSpeed", true);
-
-  if (index == active_index_) {
-    CefRefPtr<ScreenshotDevToolsObserver> observer =
-        new ScreenshotDevToolsObserver(tab_id, std::move(url),
-                                       std::move(reply));
-    StartScreenshotDevToolsCapture(host, params, observer);
-    return;
-  }
-
-  // The IPC activity lease supplies a live compositor surface behind the
-  // owner's page. The screenshot does not shorten/release another operation's
-  // lease or change native focus/selection.
-  CefPostDelayedTask(
-      TID_UI,
-      base::BindOnce(
-          [](CefRefPtr<CefBrowserHost> host,
-             CefRefPtr<CefDictionaryValue> params, uint64_t tab_id,
-             std::string url, IpcReplyCallback reply) mutable {
-            CefRefPtr<ScreenshotDevToolsObserver> observer =
-                new ScreenshotDevToolsObserver(tab_id, std::move(url),
-                                               std::move(reply));
-            StartScreenshotDevToolsCapture(host, params, observer);
-          },
-          host, params, tab_id, std::move(url), std::move(reply)),
-      75);
 }
 
 void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
@@ -2759,39 +2598,6 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   const auto activity_remaining_ms = std::max<int64_t>(0,
       std::chrono::duration_cast<std::chrono::milliseconds>(
           tab.activity_deadline - std::chrono::steady_clock::now()).count());
-  if (!tab.client && !tab.url.empty()) {
-    out += "{\"id\":";
-    out += tab.id_json;
-    out += ",\"index\":";
-    AppendJsonNumber(out, index);
-    out += ",\"tab\":";
-    AppendJsonNumber(out, index + 1);
-    out += ",\"active\":";
-    AppendJsonBool(out, index == active_index_);
-    out += ",\"activity_remaining_ms\":";
-    AppendJsonNumber(out, activity_remaining_ms);
-    out += ",\"audible\":";
-    AppendJsonBool(out, tab.audible);
-    out += ",\"folder_id\":";
-    AppendJsonNumber(out, tab.folder_id);
-    out += ",\"sidebar_sort_order\":";
-    AppendJsonNumber(out, tab.sidebar_sort_order);
-    out += ",\"pinned\":";
-    AppendJsonBool(out, tab.pinned);
-    out += ",\"context\":";
-    if (tab.context.empty()) {
-      out += "null";
-    } else {
-      AppendJsonString(out, tab.context);
-    }
-    out += ",\"url\":";
-    out += tab.url_json;
-    out += ",\"title\":\"\",\"loading\":false,\"can_go_back\":false,"
-           "\"can_go_forward\":false,\"fps_has_sample\":false,\"fps\":null,"
-           "\"refresh_rate\":0}";
-    return;
-  }
-
   bool fps_has_sample = false;
   double fps = 0.0;
   double refresh_rate = 0.0;
@@ -2828,17 +2634,13 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   }
 
   out += "{\"id\":";
-  if (!tab.id_json.empty()) {
-    out += tab.id_json;
-  } else {
-    AppendJsonNumber(out, tab.id);
-  }
+  AppendJsonNumber(out, tab.id);
   out += ",\"index\":";
   AppendJsonNumber(out, index);
   out += ",\"tab\":";
   AppendJsonNumber(out, index + 1);
   out += ",\"active\":";
-  AppendJsonBool(out, index == active_index_);
+  AppendJsonBool(out, index == tabs_.active_index());
   out += ",\"activity_remaining_ms\":";
   AppendJsonNumber(out, activity_remaining_ms);
   out += ",\"audible\":";
@@ -2856,11 +2658,7 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
     AppendJsonString(out, tab.context);
   }
   out += ",\"url\":";
-  if (!tab.url.empty()) {
-    out += tab.url_json;
-  } else {
-    AppendJsonString(out, url);
-  }
+  AppendJsonString(out, tab.url.empty() ? url : tab.url);
   out += ",\"title\":";
   AppendJsonString(out, title);
   out += ",\"loading\":";
@@ -2894,17 +2692,15 @@ std::string BrowserWindow::TabsJson() const {
   out += "\",\"ipc_version\":";
   AppendJsonNumber(out, kIpcProtocolVersion);
   out += ",\"active_tabid\":";
-  AppendJsonNumber(out, ActiveTabId());
+  AppendJsonNumber(out, tabs_.active_id());
   out += ",\"visible_tabid\":";
-  AppendJsonNumber(out, visible_tab_index_ < tabs_.size()
-                            ? tabs_[visible_tab_index_].id
-                            : 0);
+  AppendJsonNumber(out, tabs_.visible_id());
   out += ",\"rejected_background_focus_requests\":";
   AppendJsonNumber(out, rejected_background_focus_requests_);
   out += ",\"active_index\":";
-  AppendJsonNumber(out, active_index_);
+  AppendJsonNumber(out, tabs_.active_index());
   out += ",\"active_tab\":";
-  AppendJsonNumber(out, active_index_ + 1);
+  AppendJsonNumber(out, tabs_.active_index() + 1);
   out += ",\"current_folder_id\":";
   AppendJsonNumber(out, current_sidebar_folder_id_);
   out += ",\"sidebar_selected_type\":";
@@ -2935,25 +2731,20 @@ std::string BrowserWindow::TabsJson() const {
   return out;
 }
 
-std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
-  const std::vector<std::string> argv = SplitArgs(command_line);
-  if (argv.empty()) {
-    return "ERR empty command\n";
-  }
-
-  const std::string command = ToLowerAscii(argv[0]);
+std::string BrowserWindow::HandleSyncIpcCommand(
+    const std::vector<std::string>& argv) {
+  const std::string& command = argv.front();
   if (command == "version" || command == "protocol") {
     return IpcVersionJson();
   }
   if (command == "status" || command == "json") {
-    RefreshAudibleTabs();
     return IpcStatusJson();
   }
   if (command == "diagnose-tab") {
     uint64_t tab_id = 0;
     if (argv.size() != 2 || !ParseUint64Arg(argv[1], &tab_id))
       return "ERR usage: diagnose-tab <tabid>\n";
-    const auto index = FindTabIndexById(tab_id);
+    const auto index = tabs_.Find(tab_id);
     std::string out = "{\"ok\":true,\"shell_build\":\"" __DATE__ " " __TIME__ "\",\"control_backend_build\":\"";
     out += ControlBackendBuild();
     out += "\",\"renderer_probe\":\"not_requested_metadata_only\",\"tab\":";
@@ -2969,7 +2760,6 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
     return out + "}";
   }
   if (command == "tabs") {
-    RefreshAudibleTabs();
     return TabsJson();
   }
   if (command == "commands") {
@@ -2989,7 +2779,7 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
       return UploadFileErrorJson("invalid_tabid",
                                  "tabid must be a positive integer");
     }
-    if (!FindTabIndexById(tab_id)) {
+    if (!tabs_.Find(tab_id)) {
       return UploadFileErrorJson("no_such_tabid",
                                  "no tab has the requested id");
     }
@@ -3052,7 +2842,7 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
         *error = "ERR invalid tabid\n";
       return std::nullopt;
     }
-    std::optional<size_t> index = FindTabIndexById(tab_id);
+    std::optional<size_t> index = tabs_.Find(tab_id);
     if (!index && error) {
       *error = "ERR no such tabid\n";
     }
@@ -3066,7 +2856,7 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
           *error = "ERR no tabs\n";
         return std::nullopt;
       }
-      return active_index_;
+      return tabs_.active_index();
     }
     return find_tab_index_arg(argv[arg_index], error);
   };
@@ -3487,8 +3277,8 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
     RecordOpenHistory(text);
     // Assign the folder before creating the backend or saving any state. This
     // does not navigate the sidebar or temporarily move the tab through root.
-    InsertTab(url, tabs_.size(), activate, false, folder_id, 0, false,
-              context_name);
+    InsertTab({.url = url, .folder_id = folder_id, .context = context_name},
+              tabs_.size(), activate);
     if (!activate) SetTabActivity(tabs_.back().id);
     return activate ? IpcStatusJson() : TabsJson();
   }
@@ -3543,7 +3333,7 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
     const size_t tab_index = *index;
     Tab &tab = tabs_[tab_index];
     last_tab_close_placeholder_ = false;
-    SetTabUrl(tab, url);
+    tab.url = url;
     SetTabActivity(tab.id);
     if (tab.client && tab.client->browser() &&
         tab.client->browser()->GetMainFrame()) {
@@ -3594,7 +3384,7 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
       return "ERR usage: zoom [tabid] <in|out|reset|level>\n";
     }
     size_t arg = 1;
-    std::optional<size_t> index = active_index_;
+    std::optional<size_t> index = tabs_.active_index();
     if (argv.size() == 3) {
       std::string error;
       index = find_tab_index_arg(argv[1], &error);
@@ -3846,16 +3636,16 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
   return "ERR unknown command\n";
 }
 
-void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
-                                          IpcReplyCallback reply,
-                                          int readiness_attempt) {
-  const std::vector<std::string> argv = SplitArgs(command_line);
+void BrowserWindow::HandleIpcCommandAsync(const std::string& command_line,
+                                          IpcReplyCallback reply) {
+  auto argv = SplitArgs(command_line);
   if (argv.empty()) {
     reply("ERR empty command\n");
     return;
   }
 
-  const std::string command = ToLowerAscii(argv[0]);
+  argv.front() = ToLowerAscii(argv.front());
+  const auto& command = argv.front();
   if (command == "tab-activity") {
     uint64_t tab_id = 0;
     long duration_ms = 0;
@@ -3870,8 +3660,8 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
     return;
   }
   // Materialize only the addressed lazy tab, never ActivateTab/RequestFocus.
-  // Browser/context creation and initial navigation are asynchronous. Retry on
-  // the UI thread with a bounded deadline, preserving the original stable ID.
+  // Context creation and initial navigation can finish on later UI turns.
+  // Keep the stable id, never a Tab pointer or index, across that boundary.
   const bool page_command =
       command == "html" || command == "text" || command == "screenshot" ||
       command == "js" || command == "js-base64" || command == "js-file" ||
@@ -3884,7 +3674,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
   uint64_t target_id = 0;
   if (page_command && argv.size() > 1 &&
       ParseUint64Arg(argv[1], &target_id)) {
-    const auto index = FindTabIndexById(target_id);
+    const auto index = tabs_.Find(target_id);
     if (index) {
       if (command == "js" || command == "js-base64" || command == "js-file" ||
           command == "frame-js" || command == "frame-js-base64" ||
@@ -3892,26 +3682,69 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
           command == "key-input" || command == "upload-file") {
         tabs_[*index].automation_popup_background = true;
       }
-      const bool was_dormant = tabs_[*index].deferred_load ||
-                               !tabs_[*index].view;
+      const auto& tab = tabs_[*index];
+      const bool waking = !tab.client || !tab.client->browser();
       SetTabActivity(target_id);
-      const auto browser = tabs_[*index].client
-                               ? tabs_[*index].client->browser() : nullptr;
-      if (was_dormant || !browser ||
-          (readiness_attempt > 0 &&
-           (browser->IsLoading() || !browser->HasDocument()))) {
-        if (readiness_attempt >= 100) {
-          reply("ERR background tab readiness timed out; retry by tabid\n");
+      if (waking) {
+        if (pending_page_) {
+          reply("ERR another tab is waiting for its first document\n");
           return;
         }
-        CefPostDelayedTask(TID_UI,
-            base::BindOnce(&BrowserWindow::HandleIpcCommandAsync,
-                           CefRefPtr<BrowserWindow>(this), command_line,
-                           std::move(reply), readiness_attempt + 1), 100);
+        constexpr auto timeout = std::chrono::seconds(10);
+        const uint64_t sequence = ++page_sequence_;
+        pending_page_.emplace(PendingPageCommand{
+            target_id, sequence, std::chrono::steady_clock::now() + timeout,
+            std::move(argv), std::move(reply)});
+        CefPostDelayedTask(
+            TID_UI, base::BindOnce(&BrowserWindow::ResumePageCommand,
+                                    weak_factory_.GetWeakPtr(), sequence, true),
+            std::chrono::duration_cast<std::chrono::milliseconds>(timeout).count());
+        NotifyPageReady(target_id);
         return;
       }
     }
   }
+  DispatchIpcCommand(argv, std::move(reply));
+}
+
+void BrowserWindow::NotifyPageReady(uint64_t tab_id) {
+  if (!pending_page_ || pending_page_->tab_id != tab_id) return;
+  // Leave the CEF notification stack before executing a command which could
+  // itself navigate, change focus or close the target.
+  CefPostTask(TID_UI, base::BindOnce(&BrowserWindow::ResumePageCommand,
+                                      weak_factory_.GetWeakPtr(),
+                                      pending_page_->sequence, false));
+}
+
+void BrowserWindow::CancelPageCommand(uint64_t tab_id) {
+  if (!pending_page_ || pending_page_->tab_id != tab_id) return;
+  auto pending = std::exchange(pending_page_, std::nullopt);
+  pending->reply("ERR background tab closed before it became ready\n");
+}
+
+void BrowserWindow::ResumePageCommand(uint64_t sequence, bool timeout) {
+  if (!pending_page_ || pending_page_->sequence != sequence) return;
+  const auto index = tabs_.Find(pending_page_->tab_id);
+  if (!index || window_close_pending_) {
+    CancelPageCommand(pending_page_->tab_id);
+    return;
+  }
+  if (timeout || std::chrono::steady_clock::now() >= pending_page_->deadline) {
+    auto pending = std::exchange(pending_page_, std::nullopt);
+    pending->reply("ERR background tab readiness timed out; retry by tabid\n");
+    return;
+  }
+  const auto& tab = tabs_[*index];
+  const auto browser = tab.client ? tab.client->browser() : nullptr;
+  if (!browser || browser->IsLoading() || !browser->HasDocument()) return;
+
+  auto pending = std::exchange(pending_page_, std::nullopt);
+  DispatchIpcCommand(pending->argv, std::move(pending->reply));
+}
+
+void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
+                                      IpcReplyCallback reply) {
+  const std::string& command = argv.front();
   if (command == "upload-file") {
     if (argv.size() != 3) {
       reply(UploadFileErrorJson(
@@ -3924,7 +3757,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
       reply(UploadFileErrorJson("invalid_tabid", "tabid must be a positive integer"));
       return;
     }
-    if (!FindTabIndexById(tab_id)) {
+    if (!tabs_.Find(tab_id)) {
       reply(UploadFileErrorJson("no_such_tabid", "no tab has the requested id"));
       return;
     }
@@ -4011,7 +3844,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
       reply("ERR invalid tabid\n");
       return false;
     }
-    if (!FindTabIndexById(*tab_id)) {
+    if (!tabs_.Find(*tab_id)) {
       reply("ERR no such tabid\n");
       return false;
     }
@@ -4280,7 +4113,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
     if (!parse_tab_id(1, &tab_id)) {
       return;
     }
-    std::optional<size_t> index = FindTabIndexById(tab_id);
+    std::optional<size_t> index = tabs_.Find(tab_id);
     if (!index || !tabs_[*index].client) {
       reply("ERR tab has no client\n");
       return;
@@ -4400,7 +4233,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
     return;
   }
 
-  reply(HandleIpcCommand(command_line));
+  reply(HandleSyncIpcCommand(argv));
 }
 
 std::string BrowserWindow::IpcStatusJson() const {
@@ -4411,8 +4244,8 @@ std::string BrowserWindow::IpcStatusJson() const {
   std::string title;
   std::string context;
   bool audible = false;
-  if (!tabs_.empty() && active_index_ < tabs_.size()) {
-    const Tab &tab = tabs_[active_index_];
+  if (!tabs_.empty() && tabs_.active_index() < tabs_.size()) {
+    const Tab &tab = tabs_[tabs_.active_index()];
     url = tab.url;
     context = tab.context;
     audible = tab.audible;
@@ -4439,17 +4272,15 @@ std::string BrowserWindow::IpcStatusJson() const {
   out += "\",\"ipc_version\":";
   AppendJsonNumber(out, kIpcProtocolVersion);
   out += ",\"active_tabid\":";
-  AppendJsonNumber(out, ActiveTabId());
+  AppendJsonNumber(out, tabs_.active_id());
   out += ",\"visible_tabid\":";
-  AppendJsonNumber(out, visible_tab_index_ < tabs_.size()
-                            ? tabs_[visible_tab_index_].id
-                            : 0);
+  AppendJsonNumber(out, tabs_.visible_id());
   out += ",\"rejected_background_focus_requests\":";
   AppendJsonNumber(out, rejected_background_focus_requests_);
   out += ",\"active_index\":";
-  AppendJsonNumber(out, active_index_);
+  AppendJsonNumber(out, tabs_.active_index());
   out += ",\"active_tab\":";
-  AppendJsonNumber(out, active_index_ + 1);
+  AppendJsonNumber(out, tabs_.active_index() + 1);
   out += ",\"tabs\":";
   AppendJsonNumber(out, tabs_.size());
   out += ",\"current_folder_id\":";

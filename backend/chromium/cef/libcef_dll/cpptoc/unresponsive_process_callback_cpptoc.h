@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=40926c81d13e79fcef9427dca74be666a89c5479$
+// $hash=9e2a9971168c5180c4e328d0b9a6b46b00d9a855$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_UNRESPONSIVE_PROCESS_CALLBACK_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_unresponsive_process_callback.h"
-#include "include/capi/cef_unresponsive_process_callback_capi_versions.h"
+#include "include/capi/cef_unresponsive_process_callback_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefUnresponsiveProcessCallback_0_CppToC
-    : public CefCppToCRefCounted<CefUnresponsiveProcessCallback_0_CppToC, CefUnresponsiveProcessCallback, cef_unresponsive_process_callback_0_t> {
+class CefUnresponsiveProcessCallbackCppToC
+    : public CefCppToCRefCounted<CefUnresponsiveProcessCallbackCppToC, CefUnresponsiveProcessCallback, cef_unresponsive_process_callback_t> {
  public:
-  CefUnresponsiveProcessCallback_0_CppToC();
-  virtual ~CefUnresponsiveProcessCallback_0_CppToC();
+  CefUnresponsiveProcessCallbackCppToC();
+  virtual ~CefUnresponsiveProcessCallbackCppToC();
 };
 
-constexpr auto CefUnresponsiveProcessCallbackCppToC_Wrap = CefUnresponsiveProcessCallback_0_CppToC::Wrap;
-constexpr auto CefUnresponsiveProcessCallbackCppToC_Unwrap = CefUnresponsiveProcessCallback_0_CppToC::Unwrap;
+constexpr auto CefUnresponsiveProcessCallbackCppToC_Wrap = CefUnresponsiveProcessCallbackCppToC::Wrap;
+constexpr auto CefUnresponsiveProcessCallbackCppToC_Unwrap = CefUnresponsiveProcessCallbackCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_UNRESPONSIVE_PROCESS_CALLBACK_CPPTOC_H_

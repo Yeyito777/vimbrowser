@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fffc6ba3ae1282af8b0eae7e8be2eca8f202dad1$
+// $hash=05b1cf2a20a62378cde3fe8b091d2a5019c787c9$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_DOMNODE_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_dom.h"
-#include "include/capi/cef_dom_capi_versions.h"
+#include "include/capi/cef_dom_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefDOMNode_0_CppToC
-    : public CefCppToCRefCounted<CefDOMNode_0_CppToC, CefDOMNode, cef_domnode_0_t> {
+class CefDOMNodeCppToC
+    : public CefCppToCRefCounted<CefDOMNodeCppToC, CefDOMNode, cef_domnode_t> {
  public:
-  CefDOMNode_0_CppToC();
-  virtual ~CefDOMNode_0_CppToC();
+  CefDOMNodeCppToC();
+  virtual ~CefDOMNodeCppToC();
 };
 
-constexpr auto CefDOMNodeCppToC_Wrap = CefDOMNode_0_CppToC::Wrap;
-constexpr auto CefDOMNodeCppToC_Unwrap = CefDOMNode_0_CppToC::Unwrap;
+constexpr auto CefDOMNodeCppToC_Wrap = CefDOMNodeCppToC::Wrap;
+constexpr auto CefDOMNodeCppToC_Unwrap = CefDOMNodeCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_DOMNODE_CPPTOC_H_

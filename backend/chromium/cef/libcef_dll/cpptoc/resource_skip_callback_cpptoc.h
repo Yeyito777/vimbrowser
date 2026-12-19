@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=b9dc62fa07d799d693b380a38232283e9f7f837a$
+// $hash=6119acd9d60e428b85e14301de5a16a07b242a01$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_RESOURCE_SKIP_CALLBACK_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_resource_handler.h"
-#include "include/capi/cef_resource_handler_capi_versions.h"
+#include "include/capi/cef_resource_handler_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefResourceSkipCallback_0_CppToC
-    : public CefCppToCRefCounted<CefResourceSkipCallback_0_CppToC, CefResourceSkipCallback, cef_resource_skip_callback_0_t> {
+class CefResourceSkipCallbackCppToC
+    : public CefCppToCRefCounted<CefResourceSkipCallbackCppToC, CefResourceSkipCallback, cef_resource_skip_callback_t> {
  public:
-  CefResourceSkipCallback_0_CppToC();
-  virtual ~CefResourceSkipCallback_0_CppToC();
+  CefResourceSkipCallbackCppToC();
+  virtual ~CefResourceSkipCallbackCppToC();
 };
 
-constexpr auto CefResourceSkipCallbackCppToC_Wrap = CefResourceSkipCallback_0_CppToC::Wrap;
-constexpr auto CefResourceSkipCallbackCppToC_Unwrap = CefResourceSkipCallback_0_CppToC::Unwrap;
+constexpr auto CefResourceSkipCallbackCppToC_Wrap = CefResourceSkipCallbackCppToC::Wrap;
+constexpr auto CefResourceSkipCallbackCppToC_Unwrap = CefResourceSkipCallbackCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_RESOURCE_SKIP_CALLBACK_CPPTOC_H_

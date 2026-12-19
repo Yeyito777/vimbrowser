@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6ceefc809b3e50dcee8d3b62691e63c0345a48c1$
+// $hash=384dd1586adbe2166aff1ea2168a72286f0fc97f$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/before_download_callback_cpptoc.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/download_item_callback_cpptoc.h"
@@ -21,9 +20,9 @@
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefDownloadHandler_0_CToCpp::CanDownload(CefRefPtr<CefBrowser> browser, const CefString& url, const CefString& request_method) {
+NO_SANITIZE("cfi-icall") bool CefDownloadHandlerCToCpp::CanDownload(CefRefPtr<CefBrowser> browser, const CefString& url, const CefString& request_method) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -59,7 +58,7 @@ NO_SANITIZE("cfi-icall") bool CefDownloadHandler_0_CToCpp::CanDownload(CefRefPtr
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefDownloadHandler_0_CToCpp::OnBeforeDownload(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDownloadItem> download_item, const CefString& suggested_name, CefRefPtr<CefBeforeDownloadCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefDownloadHandlerCToCpp::OnBeforeDownload(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDownloadItem> download_item, const CefString& suggested_name, CefRefPtr<CefBeforeDownloadCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -101,7 +100,7 @@ NO_SANITIZE("cfi-icall") bool CefDownloadHandler_0_CToCpp::OnBeforeDownload(CefR
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefDownloadHandler_0_CToCpp::OnDownloadUpdated(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDownloadItem> download_item, CefRefPtr<CefDownloadItemCallback> callback) {
+NO_SANITIZE("cfi-icall") void CefDownloadHandlerCToCpp::OnDownloadUpdated(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDownloadItem> download_item, CefRefPtr<CefDownloadItemCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -134,23 +133,21 @@ NO_SANITIZE("cfi-icall") void CefDownloadHandler_0_CToCpp::OnDownloadUpdated(Cef
       CefDownloadItemCallbackCppToC_Wrap(callback));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDownloadHandler_0_CToCpp::CefDownloadHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefDownloadHandlerCToCpp::CefDownloadHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDownloadHandler_0_CToCpp::~CefDownloadHandler_0_CToCpp() {
+CefDownloadHandlerCToCpp::~CefDownloadHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_download_handler_0_t* CefCToCppRefCounted<CefDownloadHandler_0_CToCpp, CefDownloadHandler, cef_download_handler_0_t>::UnwrapDerived(CefWrapperType type, CefDownloadHandler* c) {
+template<> cef_download_handler_t* CefCToCppRefCounted<CefDownloadHandlerCToCpp, CefDownloadHandler, cef_download_handler_t>::UnwrapDerived(CefWrapperType type, CefDownloadHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefDownloadHandler_0_CToCpp, CefDownloadHandler, cef_download_handler_0_t>::kWrapperType = WT_DOWNLOAD_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefDownloadHandlerCToCpp, CefDownloadHandler, cef_download_handler_t>::kWrapperType = WT_DOWNLOAD_HANDLER;
 
 

@@ -189,7 +189,6 @@ inline constexpr int kA26ReloadButtonWidth = 60;
 inline constexpr int kA26TabsButtonWidth = 76;
 inline constexpr size_t kLazyRestoreBackgroundTabThreshold = 8;
 inline constexpr int kVirtualSidebarRefreshDelayMs = 250;
-inline constexpr int kTabContentActivationDelayMs = 0;
 inline constexpr int kTabStateSaveDelayMs = 250;
 inline constexpr int kSidebarDeleteConfirmationMs = 3000;
 inline constexpr size_t kOpenHistoryCompletionNameMax = 140;
@@ -214,7 +213,6 @@ struct OpenAutocompleteContext {
   bool search_engine_token_is_current = false;
 };
 
-size_t IndexAfterVectorMove(size_t index, size_t from, size_t to);
 bool InIdRange(int id, int base, int count);
 void StyleTextfield(CefRefPtr<CefTextfield> field, cef_color_t text,
                     cef_color_t background,
@@ -251,7 +249,6 @@ bool ShouldForwardFocusedEditableKey(const CefKeyEvent &event,
                                      bool focus_on_editable_field);
 std::string Trim(std::string value);
 std::string ToLowerAscii(std::string value);
-bool IsValidRequestContextName(std::string_view name);
 std::vector<std::string> SplitArgs(const std::string &value);
 std::string JoinArgs(const std::vector<std::string> &args, size_t start);
 bool ParseUint64Arg(const std::string &text, uint64_t *out);
@@ -291,8 +288,6 @@ void AppendJsonNumber(std::string &out, Integer value) {
 
 void AppendJsonNumber(std::string &out, double value);
 void AppendJsonBool(std::string &out, bool value);
-void SetTabUrl(Tab &tab, std::string url);
-void SetTabId(Tab &tab, uint64_t id);
 std::string IpcSocketPathForStatePath(const std::string &state_path);
 std::string IpcVersionJson();
 std::string IpcCommandsJson();

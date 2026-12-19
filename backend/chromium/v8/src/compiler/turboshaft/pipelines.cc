@@ -62,12 +62,6 @@ bool Pipeline::AllocateRegisters(const RegisterConfiguration* config,
               ->RangesDefinedInDeferredStayInDeferred());
   }
 
-  if (data_->info()->trace_turbo_json() && !MayHaveUnverifiableGraph()) {
-    TurboCfgFile tcf(data_->isolate());
-    tcf << AsC1VRegisterAllocationData("PreAllocation",
-                                       data_->register_allocation_data());
-  }
-
   RUN_MAYBE_ABORT(AllocateGeneralRegistersPhase<LinearScanAllocator>);
 
   if (data_->sequence()->HasFPVirtualRegisters()) {
@@ -107,22 +101,15 @@ bool Pipeline::AllocateRegisters(const RegisterConfiguration* config,
     verifier->VerifyGapMoves();
   }
 
-  if (data_->info()->trace_turbo_json() && !MayHaveUnverifiableGraph()) {
-    TurboCfgFile tcf(data_->isolate());
-    tcf << AsC1VRegisterAllocationData("CodeGen",
-                                       data_->register_allocation_data());
-  }
-
   data()->ClearRegisterComponent();
   return true;
 }
 
 [[nodiscard]] bool Pipeline::GenerateCode(
-    Linkage* linkage, std::shared_ptr<OsrHelper> osr_helper,
-    JumpOptimizationInfo* jump_optimization_info,
+    Linkage* linkage, JumpOptimizationInfo* jump_optimization_info,
     const ProfileDataFromFile* profile, int initial_graph_hash) {
   // Run code generation. If we optimize jumps, we repeat this a second time.
-  data()->InitializeCodegenComponent(osr_helper, jump_optimization_info);
+  data()->InitializeCodegenComponent(jump_optimization_info);
 
   // Perform instruction selection and register allocation.
   if (!PrepareForInstructionSelection(profile)) return false;
@@ -140,7 +127,7 @@ bool Pipeline::AllocateRegisters(const RegisterConfiguration* config,
     jump_optimization_info->set_optimizing();
 
     // Perform instruction selection and register allocation.
-    data()->InitializeCodegenComponent(osr_helper, jump_optimization_info);
+    data()->InitializeCodegenComponent(jump_optimization_info);
     if (!SelectInstructions(linkage)) {
       return false;
     }
@@ -152,8 +139,6 @@ bool Pipeline::AllocateRegisters(const RegisterConfiguration* config,
 }
 
 void BuiltinPipeline::OptimizeBuiltin() {
-  Tracing::Scope tracing_scope(data()->info());
-
   CHECK(Run<CsaEarlyMachineOptimizationPhase>());
   CHECK(Run<CsaLoadEliminationPhase>());
   CHECK(Run<CsaLateEscapeAnalysisPhase>());

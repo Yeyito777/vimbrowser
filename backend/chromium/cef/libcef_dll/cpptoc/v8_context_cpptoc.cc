@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=55b57259479abf945833d6c7eb612cacae611cc2$
+// $hash=889f94b4c09e46e838583fcfc64126bce599bfa3$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/cpptoc/task_runner_cpptoc.h"
@@ -22,7 +21,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_v8_context_0_t* cef_v8_context_get_current_context() {
+CEF_EXPORT cef_v8_context_t* cef_v8_context_get_current_context() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -32,7 +31,7 @@ CEF_EXPORT cef_v8_context_0_t* cef_v8_context_get_current_context() {
   return CefV8ContextCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_v8_context_0_t* cef_v8_context_get_entered_context() {
+CEF_EXPORT cef_v8_context_t* cef_v8_context_get_entered_context() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -54,9 +53,9 @@ CEF_EXPORT int cef_v8_context_in_context() {
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-struct _cef_task_runner_0_t* CEF_CALLBACK v8_context_get_task_runner(struct _cef_v8_context_0_t* self) {
+struct _cef_task_runner_t* CEF_CALLBACK v8_context_get_task_runner(struct _cef_v8_context_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -65,13 +64,13 @@ struct _cef_task_runner_0_t* CEF_CALLBACK v8_context_get_task_runner(struct _cef
   }
 
   // Execute
-  CefRefPtr<CefTaskRunner> _retval = CefV8Context_0_CppToC::Get(self)->GetTaskRunner();
+  CefRefPtr<CefTaskRunner> _retval = CefV8ContextCppToC::Get(self)->GetTaskRunner();
 
   // Return type: refptr_same
   return CefTaskRunnerCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK v8_context_is_valid(struct _cef_v8_context_0_t* self) {
+int CEF_CALLBACK v8_context_is_valid(struct _cef_v8_context_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -80,13 +79,13 @@ int CEF_CALLBACK v8_context_is_valid(struct _cef_v8_context_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Context_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefV8ContextCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-struct _cef_browser_0_t* CEF_CALLBACK v8_context_get_browser(struct _cef_v8_context_0_t* self) {
+struct _cef_browser_t* CEF_CALLBACK v8_context_get_browser(struct _cef_v8_context_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -95,13 +94,13 @@ struct _cef_browser_0_t* CEF_CALLBACK v8_context_get_browser(struct _cef_v8_cont
   }
 
   // Execute
-  CefRefPtr<CefBrowser> _retval = CefV8Context_0_CppToC::Get(self)->GetBrowser();
+  CefRefPtr<CefBrowser> _retval = CefV8ContextCppToC::Get(self)->GetBrowser();
 
   // Return type: refptr_same
   return CefBrowserCppToC_Wrap(_retval);
 }
 
-struct _cef_frame_0_t* CEF_CALLBACK v8_context_get_frame(struct _cef_v8_context_0_t* self) {
+struct _cef_frame_t* CEF_CALLBACK v8_context_get_frame(struct _cef_v8_context_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -110,13 +109,13 @@ struct _cef_frame_0_t* CEF_CALLBACK v8_context_get_frame(struct _cef_v8_context_
   }
 
   // Execute
-  CefRefPtr<CefFrame> _retval = CefV8Context_0_CppToC::Get(self)->GetFrame();
+  CefRefPtr<CefFrame> _retval = CefV8ContextCppToC::Get(self)->GetFrame();
 
   // Return type: refptr_same
   return CefFrameCppToC_Wrap(_retval);
 }
 
-struct _cef_v8_value_0_t* CEF_CALLBACK v8_context_get_global(struct _cef_v8_context_0_t* self) {
+struct _cef_v8_value_t* CEF_CALLBACK v8_context_get_global(struct _cef_v8_context_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -125,13 +124,13 @@ struct _cef_v8_value_0_t* CEF_CALLBACK v8_context_get_global(struct _cef_v8_cont
   }
 
   // Execute
-  CefRefPtr<CefV8Value> _retval = CefV8Context_0_CppToC::Get(self)->GetGlobal();
+  CefRefPtr<CefV8Value> _retval = CefV8ContextCppToC::Get(self)->GetGlobal();
 
   // Return type: refptr_same
   return CefV8ValueCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK v8_context_enter(struct _cef_v8_context_0_t* self) {
+int CEF_CALLBACK v8_context_enter(struct _cef_v8_context_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -140,13 +139,13 @@ int CEF_CALLBACK v8_context_enter(struct _cef_v8_context_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Context_0_CppToC::Get(self)->Enter();
+  bool _retval = CefV8ContextCppToC::Get(self)->Enter();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_context_exit(struct _cef_v8_context_0_t* self) {
+int CEF_CALLBACK v8_context_exit(struct _cef_v8_context_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -155,13 +154,13 @@ int CEF_CALLBACK v8_context_exit(struct _cef_v8_context_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8Context_0_CppToC::Get(self)->Exit();
+  bool _retval = CefV8ContextCppToC::Get(self)->Exit();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_context_is_same(struct _cef_v8_context_0_t* self, cef_v8_context_0_t* that) {
+int CEF_CALLBACK v8_context_is_same(struct _cef_v8_context_t* self, cef_v8_context_t* that) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -175,14 +174,14 @@ int CEF_CALLBACK v8_context_is_same(struct _cef_v8_context_0_t* self, cef_v8_con
   }
 
   // Execute
-  bool _retval = CefV8Context_0_CppToC::Get(self)->IsSame(
+  bool _retval = CefV8ContextCppToC::Get(self)->IsSame(
       CefV8ContextCppToC_Unwrap(that));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_context_eval(struct _cef_v8_context_0_t* self, const cef_string_t* code, const cef_string_t* script_url, int start_line, struct _cef_v8_value_0_t** retval, struct _cef_v8_exception_0_t** exception) {
+int CEF_CALLBACK v8_context_eval(struct _cef_v8_context_t* self, const cef_string_t* code, const cef_string_t* script_url, int start_line, struct _cef_v8_value_t** retval, struct _cef_v8_exception_t** exception) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -220,7 +219,7 @@ int CEF_CALLBACK v8_context_eval(struct _cef_v8_context_0_t* self, const cef_str
   CefV8Exception* exceptionOrig = exceptionPtr.get();
 
   // Execute
-  bool _retval = CefV8Context_0_CppToC::Get(self)->Eval(
+  bool _retval = CefV8ContextCppToC::Get(self)->Eval(
       CefString(code),
       CefString(script_url),
       start_line,
@@ -254,12 +253,9 @@ int CEF_CALLBACK v8_context_eval(struct _cef_v8_context_0_t* self, const cef_str
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefV8Context_0_CppToC::CefV8Context_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefV8ContextCppToC::CefV8ContextCppToC() {
   GetStruct()->get_task_runner = v8_context_get_task_runner;
   GetStruct()->is_valid = v8_context_is_valid;
   GetStruct()->get_browser = v8_context_get_browser;
@@ -271,15 +267,15 @@ CefV8Context_0_CppToC::CefV8Context_0_CppToC() {
   GetStruct()->eval = v8_context_eval;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefV8Context_0_CppToC::~CefV8Context_0_CppToC() {
+CefV8ContextCppToC::~CefV8ContextCppToC() {
 }
 
-template<> CefRefPtr<CefV8Context> CefCppToCRefCounted<CefV8Context_0_CppToC, CefV8Context, cef_v8_context_0_t>::UnwrapDerived(CefWrapperType type, cef_v8_context_0_t* s) {
+template<> CefRefPtr<CefV8Context> CefCppToCRefCounted<CefV8ContextCppToC, CefV8Context, cef_v8_context_t>::UnwrapDerived(CefWrapperType type, cef_v8_context_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefV8Context_0_CppToC, CefV8Context, cef_v8_context_0_t>::kWrapperType = WT_V8_CONTEXT;
+template<> CefWrapperType CefCppToCRefCounted<CefV8ContextCppToC, CefV8Context, cef_v8_context_t>::kWrapperType = WT_V8_CONTEXT;
 
 

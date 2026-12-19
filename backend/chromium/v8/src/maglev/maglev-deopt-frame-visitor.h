@@ -125,12 +125,12 @@ void LazyDeoptInfo::ForEachInput(Function&& f) const {
 }
 
 inline void EagerDeoptInfo::Unwrap() {
-  // The visitor automatically unwrap conversion, identities and ReturnedValues.
+  // The visitor automatically unwrap conversions and identities.
   ForEachInput([&](ValueNode*) {});
 }
 
 inline void LazyDeoptInfo::Unwrap() {
-  // The visitor automatically unwrap conversion, identities and ReturnedValues.
+  // The visitor automatically unwrap conversions and identities.
   ForEachInput([](ValueNode*) {});
 }
 

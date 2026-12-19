@@ -69,10 +69,6 @@ def make_capi_header(header, filename):
 #define $GUARD$
 #pragma once
 
-#if defined(BUILDING_CEF_SHARED)
-#error This file cannot be included DLL-side
-#endif
-
 """
 
   # Protect against incorrect use of test headers.

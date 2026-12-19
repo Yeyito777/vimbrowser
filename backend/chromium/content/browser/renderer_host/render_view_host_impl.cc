@@ -577,6 +577,7 @@ bool RenderViewHostImpl::CreateRenderView(
   // The renderer process's `blink::WebView` is owned by this lifecycle of
   // the `page_broadcast_` channel.
   GetAgentSchedulingGroup().CreateView(std::move(params));
+  page_lifecycle_state_manager_->DidCreateView();
 
   // Set the bit saying we've made the `blink::WebView` in the renderer and
   // notify content public observers.

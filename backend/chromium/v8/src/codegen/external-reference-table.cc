@@ -7,7 +7,6 @@
 #include "src/builtins/accessors.h"
 #include "src/codegen/external-reference.h"
 #include "src/execution/isolate.h"
-#include "src/ic/stub-cache.h"
 #include "src/logging/counters.h"
 
 #if defined(DEBUG) && defined(V8_OS_LINUX) && !defined(V8_OS_ANDROID)
@@ -61,19 +60,6 @@ const char* const
         // IsolateData addresses:
         ISOLATE_DATA_FIELDS(ADD_ISOLATE_DATA_FIELD_ADDR)
         ISOLATE_DATA_SUBFIELDS(ADD_ISOLATE_DATA_SUBFIELD_ADDR)
-        // Stub cache:
-        "Load StubCache::primary_->key",
-        "Load StubCache::primary_->value",
-        "Load StubCache::primary_->map",
-        "Load StubCache::secondary_->key",
-        "Load StubCache::secondary_->value",
-        "Load StubCache::secondary_->map",
-        "Store StubCache::primary_->key",
-        "Store StubCache::primary_->value",
-        "Store StubCache::primary_->map",
-        "Store StubCache::secondary_->key",
-        "Store StubCache::secondary_->value",
-        "Store StubCache::secondary_->map",
         // Native code counters:
         STATS_COUNTER_NATIVE_CODE_LIST(ADD_STATS_COUNTER_NAME)
 };
@@ -111,7 +97,6 @@ void ExternalReferenceTable::Init(Isolate* isolate) {
   int index = kSizeIsolateIndependent;
   AddIsolateDependentReferences(isolate, &index);
   AddIsolateFields(isolate, &index);
-  AddStubCache(isolate, &index);
   AddNativeCodeStatsCounters(isolate, &index);
   CHECK_EQ(kSize, index);
 
@@ -304,30 +289,6 @@ void ExternalReferenceTable::AddAccessors(
            *index);
 }
 
-void ExternalReferenceTable::AddStubCache(Isolate* isolate, int* index) {
-  CHECK_EQ(kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent +
-               kIsolateFieldReferenceCount,
-           *index);
-
-  // Stub cache tables
-  std::array<StubCache*, 3> stub_caches{isolate->load_stub_cache(),
-                                        isolate->store_stub_cache(),
-                                        isolate->define_own_stub_cache()};
-
-  for (StubCache* stub_cache : stub_caches) {
-    Add(stub_cache->key_reference(StubCache::kPrimary).address(), index);
-    Add(stub_cache->value_reference(StubCache::kPrimary).address(), index);
-    Add(stub_cache->map_reference(StubCache::kPrimary).address(), index);
-    Add(stub_cache->key_reference(StubCache::kSecondary).address(), index);
-    Add(stub_cache->value_reference(StubCache::kSecondary).address(), index);
-    Add(stub_cache->map_reference(StubCache::kSecondary).address(), index);
-  }
-
-  CHECK_EQ(kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent +
-               kIsolateFieldReferenceCount + kStubCacheReferenceCount,
-           *index);
-}
-
 Address ExternalReferenceTable::GetStatsCounterAddress(StatsCounter* counter) {
   if (!counter->Enabled()) {
     return reinterpret_cast<Address>(&dummy_stats_counter_);
@@ -340,7 +301,7 @@ Address ExternalReferenceTable::GetStatsCounterAddress(StatsCounter* counter) {
 void ExternalReferenceTable::AddNativeCodeStatsCounters(Isolate* isolate,
                                                         int* index) {
   CHECK_EQ(kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent +
-               kIsolateFieldReferenceCount + kStubCacheReferenceCount,
+               kIsolateFieldReferenceCount,
            *index);
 
   Counters* counters = isolate->counters();
@@ -350,7 +311,7 @@ void ExternalReferenceTable::AddNativeCodeStatsCounters(Isolate* isolate,
 #undef SC
 
   CHECK_EQ(kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent +
-               kIsolateFieldReferenceCount + kStubCacheReferenceCount +
+               kIsolateFieldReferenceCount +
                kStatsCountersReferenceCount,
            *index);
   CHECK_EQ(kSize, *index);

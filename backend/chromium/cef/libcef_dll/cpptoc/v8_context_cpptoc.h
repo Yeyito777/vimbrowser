@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7a3e57320f3e8eb3d02ce41a0148a1af51e74c81$
+// $hash=1d60d642b923ada5774ac2da72f89acbf9a19424$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_V8_CONTEXT_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_v8.h"
-#include "include/capi/cef_v8_capi_versions.h"
+#include "include/capi/cef_v8_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefV8Context_0_CppToC
-    : public CefCppToCRefCounted<CefV8Context_0_CppToC, CefV8Context, cef_v8_context_0_t> {
+class CefV8ContextCppToC
+    : public CefCppToCRefCounted<CefV8ContextCppToC, CefV8Context, cef_v8_context_t> {
  public:
-  CefV8Context_0_CppToC();
-  virtual ~CefV8Context_0_CppToC();
+  CefV8ContextCppToC();
+  virtual ~CefV8ContextCppToC();
 };
 
-constexpr auto CefV8ContextCppToC_Wrap = CefV8Context_0_CppToC::Wrap;
-constexpr auto CefV8ContextCppToC_Unwrap = CefV8Context_0_CppToC::Unwrap;
+constexpr auto CefV8ContextCppToC_Wrap = CefV8ContextCppToC::Wrap;
+constexpr auto CefV8ContextCppToC_Unwrap = CefV8ContextCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_V8_CONTEXT_CPPTOC_H_

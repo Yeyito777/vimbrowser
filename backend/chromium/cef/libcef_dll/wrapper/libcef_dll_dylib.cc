@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=3ce0a6c745aef6259125ed8fd717287f1aa822f8$
+// $hash=7a5950e90bcd77f405f6ef6707a9773f6f7b3d9e$
 //
 
 
@@ -259,7 +259,6 @@ decltype(&cef_id_for_command_id_name) cef_id_for_command_id_name;
 decltype(&cef_version_info) cef_version_info;
 decltype(&cef_version_info_all) cef_version_info_all;
 decltype(&cef_dump_without_crashing) cef_dump_without_crashing;
-decltype(&cef_dump_without_crashing_unthrottled) cef_dump_without_crashing_unthrottled;
 decltype(&cef_get_min_log_level) cef_get_min_log_level;
 decltype(&cef_get_vlog_level) cef_get_vlog_level;
 decltype(&cef_log) cef_log;
@@ -332,6 +331,8 @@ decltype(&cef_trace_event_async_begin) cef_trace_event_async_begin;
 decltype(&cef_trace_event_async_step_into) cef_trace_event_async_step_into;
 decltype(&cef_trace_event_async_step_past) cef_trace_event_async_step_past;
 decltype(&cef_trace_event_async_end) cef_trace_event_async_end;
+decltype(&vimbrowser_capture_tab) vimbrowser_capture_tab;
+decltype(&vimbrowser_set_tab_activity) vimbrowser_set_tab_activity;
 decltype(&vimbrowser_frame_is_out_of_process) vimbrowser_frame_is_out_of_process;
 decltype(&vimbrowser_inspect_frame_controls) vimbrowser_inspect_frame_controls;
 decltype(&vimbrowser_activate_element_handle) vimbrowser_activate_element_handle;
@@ -508,7 +509,6 @@ INIT_ENTRY(cef_id_for_command_id_name);
 INIT_ENTRY(cef_version_info);
 INIT_ENTRY(cef_version_info_all);
 INIT_ENTRY(cef_dump_without_crashing);
-INIT_ENTRY(cef_dump_without_crashing_unthrottled);
 INIT_ENTRY(cef_get_min_log_level);
 INIT_ENTRY(cef_get_vlog_level);
 INIT_ENTRY(cef_log);
@@ -581,6 +581,8 @@ INIT_ENTRY(cef_trace_event_async_begin);
 INIT_ENTRY(cef_trace_event_async_step_into);
 INIT_ENTRY(cef_trace_event_async_step_past);
 INIT_ENTRY(cef_trace_event_async_end);
+INIT_ENTRY(vimbrowser_capture_tab);
+INIT_ENTRY(vimbrowser_set_tab_activity);
 INIT_ENTRY(vimbrowser_frame_is_out_of_process);
 INIT_ENTRY(vimbrowser_inspect_frame_controls);
 INIT_ENTRY(vimbrowser_activate_element_handle);
@@ -1215,10 +1217,6 @@ NO_SANITIZE("cfi-icall") int cef_dump_without_crashing(long long mseconds_betwee
   return g_libcef_pointers.cef_dump_without_crashing(mseconds_between_dumps, function_name, file_name, line_number);
 }
 
-NO_SANITIZE("cfi-icall") int cef_dump_without_crashing_unthrottled() {
-  return g_libcef_pointers.cef_dump_without_crashing_unthrottled();
-}
-
 NO_SANITIZE("cfi-icall") int cef_get_min_log_level() {
   return g_libcef_pointers.cef_get_min_log_level();
 }
@@ -1505,6 +1503,14 @@ NO_SANITIZE("cfi-icall") void cef_trace_event_async_step_past(const char* catego
 
 NO_SANITIZE("cfi-icall") void cef_trace_event_async_end(const char* category, const char* name, uint64_t id, const char* arg1_name, uint64_t arg1_val, const char* arg2_name, uint64_t arg2_val) {
   g_libcef_pointers.cef_trace_event_async_end(category, name, id, arg1_name, arg1_val, arg2_name, arg2_val);
+}
+
+NO_SANITIZE("cfi-icall") bool vimbrowser_capture_tab(int browser_id, vimbrowser_snapshot_callback_t callback, void* user_data) {
+  return g_libcef_pointers.vimbrowser_capture_tab(browser_id, callback, user_data);
+}
+
+NO_SANITIZE("cfi-icall") bool vimbrowser_set_tab_activity(int browser_id, bool active) {
+  return g_libcef_pointers.vimbrowser_set_tab_activity(browser_id, active);
 }
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_frame_is_out_of_process(int browser_id, const char* frame_identifier, size_t frame_identifier_size) {

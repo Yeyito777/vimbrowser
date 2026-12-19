@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f23362f21b2517d4949f4e95587574d29291d91d$
+// $hash=970ecad057360796d56e291434c0d28492dbaba2$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_CONTEXT_MENU_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_context_menu_handler.h"
-#include "include/capi/cef_context_menu_handler_capi_versions.h"
+#include "include/capi/cef_context_menu_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefContextMenuHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefContextMenuHandler_0_CToCpp, CefContextMenuHandler, cef_context_menu_handler_0_t> {
+class CefContextMenuHandlerCToCpp
+    : public CefCToCppRefCounted<CefContextMenuHandlerCToCpp, CefContextMenuHandler, cef_context_menu_handler_t> {
  public:
-  CefContextMenuHandler_0_CToCpp();
-  virtual ~CefContextMenuHandler_0_CToCpp();
+  CefContextMenuHandlerCToCpp();
+  virtual ~CefContextMenuHandlerCToCpp();
 
   // CefContextMenuHandler methods.
   void OnBeforeContextMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params, CefRefPtr<CefMenuModel> model) override;
@@ -42,7 +42,7 @@ class CefContextMenuHandler_0_CToCpp
   void OnQuickMenuDismissed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) override;
 };
 
-constexpr auto CefContextMenuHandlerCToCpp_Wrap = CefContextMenuHandler_0_CToCpp::Wrap;
-constexpr auto CefContextMenuHandlerCToCpp_Unwrap = CefContextMenuHandler_0_CToCpp::Unwrap;
+constexpr auto CefContextMenuHandlerCToCpp_Wrap = CefContextMenuHandlerCToCpp::Wrap;
+constexpr auto CefContextMenuHandlerCToCpp_Unwrap = CefContextMenuHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_CONTEXT_MENU_HANDLER_CTOCPP_H_

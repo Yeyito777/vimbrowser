@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=bd6032dc1d9a3fb457393971c900098594775aaf$
+// $hash=c7261c04cb97ccc205bb5b0ac97a747110fbd4d4$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/v8_stack_frame_cpptoc.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK v8_stack_frame_is_valid(struct _cef_v8_stack_frame_0_t* self) {
+int CEF_CALLBACK v8_stack_frame_is_valid(struct _cef_v8_stack_frame_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -28,13 +27,13 @@ int CEF_CALLBACK v8_stack_frame_is_valid(struct _cef_v8_stack_frame_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8StackFrame_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefV8StackFrameCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK v8_stack_frame_get_script_name(struct _cef_v8_stack_frame_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK v8_stack_frame_get_script_name(struct _cef_v8_stack_frame_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -43,13 +42,13 @@ cef_string_userfree_t CEF_CALLBACK v8_stack_frame_get_script_name(struct _cef_v8
   }
 
   // Execute
-  CefString _retval = CefV8StackFrame_0_CppToC::Get(self)->GetScriptName();
+  CefString _retval = CefV8StackFrameCppToC::Get(self)->GetScriptName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK v8_stack_frame_get_script_name_or_source_url(struct _cef_v8_stack_frame_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK v8_stack_frame_get_script_name_or_source_url(struct _cef_v8_stack_frame_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -58,13 +57,13 @@ cef_string_userfree_t CEF_CALLBACK v8_stack_frame_get_script_name_or_source_url(
   }
 
   // Execute
-  CefString _retval = CefV8StackFrame_0_CppToC::Get(self)->GetScriptNameOrSourceURL();
+  CefString _retval = CefV8StackFrameCppToC::Get(self)->GetScriptNameOrSourceURL();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK v8_stack_frame_get_function_name(struct _cef_v8_stack_frame_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK v8_stack_frame_get_function_name(struct _cef_v8_stack_frame_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -73,13 +72,13 @@ cef_string_userfree_t CEF_CALLBACK v8_stack_frame_get_function_name(struct _cef_
   }
 
   // Execute
-  CefString _retval = CefV8StackFrame_0_CppToC::Get(self)->GetFunctionName();
+  CefString _retval = CefV8StackFrameCppToC::Get(self)->GetFunctionName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK v8_stack_frame_get_line_number(struct _cef_v8_stack_frame_0_t* self) {
+int CEF_CALLBACK v8_stack_frame_get_line_number(struct _cef_v8_stack_frame_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -88,13 +87,13 @@ int CEF_CALLBACK v8_stack_frame_get_line_number(struct _cef_v8_stack_frame_0_t* 
   }
 
   // Execute
-  int _retval = CefV8StackFrame_0_CppToC::Get(self)->GetLineNumber();
+  int _retval = CefV8StackFrameCppToC::Get(self)->GetLineNumber();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK v8_stack_frame_get_column(struct _cef_v8_stack_frame_0_t* self) {
+int CEF_CALLBACK v8_stack_frame_get_column(struct _cef_v8_stack_frame_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -103,13 +102,13 @@ int CEF_CALLBACK v8_stack_frame_get_column(struct _cef_v8_stack_frame_0_t* self)
   }
 
   // Execute
-  int _retval = CefV8StackFrame_0_CppToC::Get(self)->GetColumn();
+  int _retval = CefV8StackFrameCppToC::Get(self)->GetColumn();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK v8_stack_frame_is_eval(struct _cef_v8_stack_frame_0_t* self) {
+int CEF_CALLBACK v8_stack_frame_is_eval(struct _cef_v8_stack_frame_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -118,13 +117,13 @@ int CEF_CALLBACK v8_stack_frame_is_eval(struct _cef_v8_stack_frame_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefV8StackFrame_0_CppToC::Get(self)->IsEval();
+  bool _retval = CefV8StackFrameCppToC::Get(self)->IsEval();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK v8_stack_frame_is_constructor(struct _cef_v8_stack_frame_0_t* self) {
+int CEF_CALLBACK v8_stack_frame_is_constructor(struct _cef_v8_stack_frame_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -133,7 +132,7 @@ int CEF_CALLBACK v8_stack_frame_is_constructor(struct _cef_v8_stack_frame_0_t* s
   }
 
   // Execute
-  bool _retval = CefV8StackFrame_0_CppToC::Get(self)->IsConstructor();
+  bool _retval = CefV8StackFrameCppToC::Get(self)->IsConstructor();
 
   // Return type: bool
   return _retval;
@@ -141,12 +140,9 @@ int CEF_CALLBACK v8_stack_frame_is_constructor(struct _cef_v8_stack_frame_0_t* s
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefV8StackFrame_0_CppToC::CefV8StackFrame_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefV8StackFrameCppToC::CefV8StackFrameCppToC() {
   GetStruct()->is_valid = v8_stack_frame_is_valid;
   GetStruct()->get_script_name = v8_stack_frame_get_script_name;
   GetStruct()->get_script_name_or_source_url = v8_stack_frame_get_script_name_or_source_url;
@@ -157,15 +153,15 @@ CefV8StackFrame_0_CppToC::CefV8StackFrame_0_CppToC() {
   GetStruct()->is_constructor = v8_stack_frame_is_constructor;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefV8StackFrame_0_CppToC::~CefV8StackFrame_0_CppToC() {
+CefV8StackFrameCppToC::~CefV8StackFrameCppToC() {
 }
 
-template<> CefRefPtr<CefV8StackFrame> CefCppToCRefCounted<CefV8StackFrame_0_CppToC, CefV8StackFrame, cef_v8_stack_frame_0_t>::UnwrapDerived(CefWrapperType type, cef_v8_stack_frame_0_t* s) {
+template<> CefRefPtr<CefV8StackFrame> CefCppToCRefCounted<CefV8StackFrameCppToC, CefV8StackFrame, cef_v8_stack_frame_t>::UnwrapDerived(CefWrapperType type, cef_v8_stack_frame_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefV8StackFrame_0_CppToC, CefV8StackFrame, cef_v8_stack_frame_0_t>::kWrapperType = WT_V8_STACK_FRAME;
+template<> CefWrapperType CefCppToCRefCounted<CefV8StackFrameCppToC, CefV8StackFrame, cef_v8_stack_frame_t>::kWrapperType = WT_V8_STACK_FRAME;
 
 

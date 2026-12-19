@@ -68,7 +68,6 @@ class V8_EXPORT_PRIVATE OptimizedCompilationInfo final {
   V(CalledWithCodeStartRegister, called_with_code_start_register, 8)  \
   V(AllocationFolding, allocation_folding, 9)                         \
   V(AnalyzeEnvironmentLiveness, analyze_environment_liveness, 10)     \
-  V(TraceTurboJson, trace_turbo_json, 11)                             \
   V(TraceTurboGraph, trace_turbo_graph, 12)                           \
   V(TraceTurboScheduled, trace_turbo_scheduled, 13)                   \
   V(TraceTurboAllocation, trace_turbo_allocation, 14)                 \
@@ -246,14 +245,6 @@ class V8_EXPORT_PRIVATE OptimizedCompilationInfo final {
 
   StackFrame::Type GetOutputStackFrameType() const;
 
-  const char* trace_turbo_filename() const {
-    return trace_turbo_filename_.get();
-  }
-
-  void set_trace_turbo_filename(std::unique_ptr<char[]> filename) {
-    trace_turbo_filename_ = std::move(filename);
-  }
-
   TickCounter& tick_counter() { return tick_counter_; }
 
   bool was_cancelled() const {
@@ -332,7 +323,6 @@ class V8_EXPORT_PRIVATE OptimizedCompilationInfo final {
   unsigned inlined_bytecode_size_ = 0;
 
   base::Vector<const char> debug_name_;
-  std::unique_ptr<char[]> trace_turbo_filename_;
 
   TickCounter tick_counter_;
 

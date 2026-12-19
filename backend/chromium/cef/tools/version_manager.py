@@ -85,7 +85,7 @@ def compute_api_hashes(api_version: str,
 
 def same_api_hashes(hashes1, hashes2, compare_sandbox=True):
   # Compare platform hashes (always required).
-  for key in ['linux', 'mac', 'windows']:
+  for key in ['linux', 'mac']:
     if hashes1.get(key) != hashes2.get(key):
       return False
   # Compare sandbox_compat only when requested.

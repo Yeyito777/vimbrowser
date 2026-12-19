@@ -9,16 +9,15 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=24a6609d2d55ea3f73ca805e720a5cf2d6b06143$
+// $hash=65f1a0031262f4763b84825ea8fe5b74028a61d6$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/waitable_event_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_waitable_event_0_t* cef_waitable_event_create(int automatic_reset, int initially_signaled) {
+CEF_EXPORT cef_waitable_event_t* cef_waitable_event_create(int automatic_reset, int initially_signaled) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -34,9 +33,9 @@ CEF_EXPORT cef_waitable_event_0_t* cef_waitable_event_create(int automatic_reset
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK waitable_event_reset(struct _cef_waitable_event_0_t* self) {
+void CEF_CALLBACK waitable_event_reset(struct _cef_waitable_event_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -47,10 +46,10 @@ void CEF_CALLBACK waitable_event_reset(struct _cef_waitable_event_0_t* self) {
   }
 
   // Execute
-  CefWaitableEvent_0_CppToC::Get(self)->Reset();
+  CefWaitableEventCppToC::Get(self)->Reset();
 }
 
-void CEF_CALLBACK waitable_event_signal(struct _cef_waitable_event_0_t* self) {
+void CEF_CALLBACK waitable_event_signal(struct _cef_waitable_event_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -61,10 +60,10 @@ void CEF_CALLBACK waitable_event_signal(struct _cef_waitable_event_0_t* self) {
   }
 
   // Execute
-  CefWaitableEvent_0_CppToC::Get(self)->Signal();
+  CefWaitableEventCppToC::Get(self)->Signal();
 }
 
-int CEF_CALLBACK waitable_event_is_signaled(struct _cef_waitable_event_0_t* self) {
+int CEF_CALLBACK waitable_event_is_signaled(struct _cef_waitable_event_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -75,13 +74,13 @@ int CEF_CALLBACK waitable_event_is_signaled(struct _cef_waitable_event_0_t* self
   }
 
   // Execute
-  bool _retval = CefWaitableEvent_0_CppToC::Get(self)->IsSignaled();
+  bool _retval = CefWaitableEventCppToC::Get(self)->IsSignaled();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK waitable_event_wait(struct _cef_waitable_event_0_t* self) {
+void CEF_CALLBACK waitable_event_wait(struct _cef_waitable_event_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -92,10 +91,10 @@ void CEF_CALLBACK waitable_event_wait(struct _cef_waitable_event_0_t* self) {
   }
 
   // Execute
-  CefWaitableEvent_0_CppToC::Get(self)->Wait();
+  CefWaitableEventCppToC::Get(self)->Wait();
 }
 
-int CEF_CALLBACK waitable_event_timed_wait(struct _cef_waitable_event_0_t* self, int64_t max_ms) {
+int CEF_CALLBACK waitable_event_timed_wait(struct _cef_waitable_event_t* self, int64_t max_ms) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -106,7 +105,7 @@ int CEF_CALLBACK waitable_event_timed_wait(struct _cef_waitable_event_0_t* self,
   }
 
   // Execute
-  bool _retval = CefWaitableEvent_0_CppToC::Get(self)->TimedWait(
+  bool _retval = CefWaitableEventCppToC::Get(self)->TimedWait(
       max_ms);
 
   // Return type: bool
@@ -115,12 +114,9 @@ int CEF_CALLBACK waitable_event_timed_wait(struct _cef_waitable_event_0_t* self,
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefWaitableEvent_0_CppToC::CefWaitableEvent_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefWaitableEventCppToC::CefWaitableEventCppToC() {
   GetStruct()->reset = waitable_event_reset;
   GetStruct()->signal = waitable_event_signal;
   GetStruct()->is_signaled = waitable_event_is_signaled;
@@ -128,16 +124,16 @@ CefWaitableEvent_0_CppToC::CefWaitableEvent_0_CppToC() {
   GetStruct()->timed_wait = waitable_event_timed_wait;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefWaitableEvent_0_CppToC::~CefWaitableEvent_0_CppToC() {
+CefWaitableEventCppToC::~CefWaitableEventCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefWaitableEvent> CefCppToCRefCounted<CefWaitableEvent_0_CppToC, CefWaitableEvent, cef_waitable_event_0_t>::UnwrapDerived(CefWrapperType type, cef_waitable_event_0_t* s) {
+template<> CefRefPtr<CefWaitableEvent> CefCppToCRefCounted<CefWaitableEventCppToC, CefWaitableEvent, cef_waitable_event_t>::UnwrapDerived(CefWrapperType type, cef_waitable_event_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefWaitableEvent_0_CppToC, CefWaitableEvent, cef_waitable_event_0_t>::kWrapperType = WT_WAITABLE_EVENT;
+template<> CefWrapperType CefCppToCRefCounted<CefWaitableEventCppToC, CefWaitableEvent, cef_waitable_event_t>::kWrapperType = WT_WAITABLE_EVENT;
 
 

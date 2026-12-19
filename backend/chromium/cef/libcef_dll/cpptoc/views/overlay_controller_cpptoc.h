@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=77b58a47b53cf6d42f251fb984052e78d5308051$
+// $hash=1bfe086cecef9da8b7f16332f3abb57b19e8bdc8$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_VIEWS_OVERLAY_CONTROLLER_CPPTOC_H_
@@ -21,23 +21,23 @@
 #endif
 
 #include "include/views/cef_overlay_controller.h"
-#include "include/capi/views/cef_overlay_controller_capi_versions.h"
+#include "include/capi/views/cef_overlay_controller_capi.h"
 #include "include/views/cef_view.h"
-#include "include/capi/views/cef_view_capi_versions.h"
+#include "include/capi/views/cef_view_capi.h"
 #include "include/views/cef_window.h"
-#include "include/capi/views/cef_window_capi_versions.h"
+#include "include/capi/views/cef_window_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefOverlayController_0_CppToC
-    : public CefCppToCRefCounted<CefOverlayController_0_CppToC, CefOverlayController, cef_overlay_controller_0_t> {
+class CefOverlayControllerCppToC
+    : public CefCppToCRefCounted<CefOverlayControllerCppToC, CefOverlayController, cef_overlay_controller_t> {
  public:
-  CefOverlayController_0_CppToC();
-  virtual ~CefOverlayController_0_CppToC();
+  CefOverlayControllerCppToC();
+  virtual ~CefOverlayControllerCppToC();
 };
 
-constexpr auto CefOverlayControllerCppToC_Wrap = CefOverlayController_0_CppToC::Wrap;
-constexpr auto CefOverlayControllerCppToC_Unwrap = CefOverlayController_0_CppToC::Unwrap;
+constexpr auto CefOverlayControllerCppToC_Wrap = CefOverlayControllerCppToC::Wrap;
+constexpr auto CefOverlayControllerCppToC_Unwrap = CefOverlayControllerCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_VIEWS_OVERLAY_CONTROLLER_CPPTOC_H_

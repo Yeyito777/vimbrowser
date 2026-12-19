@@ -9,31 +9,27 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=06a6b6dd39ec2334b384628714554bb2b32ba9e7$
+// $hash=5410a4a5c9b405c357cdf6ea54b2b190922c0117$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/views/menu_button_pressed_lock_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefMenuButtonPressedLock_0_CppToC::CefMenuButtonPressedLock_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefMenuButtonPressedLockCppToC::CefMenuButtonPressedLockCppToC() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefMenuButtonPressedLock_0_CppToC::~CefMenuButtonPressedLock_0_CppToC() {
+CefMenuButtonPressedLockCppToC::~CefMenuButtonPressedLockCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefMenuButtonPressedLock> CefCppToCRefCounted<CefMenuButtonPressedLock_0_CppToC, CefMenuButtonPressedLock, cef_menu_button_pressed_lock_0_t>::UnwrapDerived(CefWrapperType type, cef_menu_button_pressed_lock_0_t* s) {
+template<> CefRefPtr<CefMenuButtonPressedLock> CefCppToCRefCounted<CefMenuButtonPressedLockCppToC, CefMenuButtonPressedLock, cef_menu_button_pressed_lock_t>::UnwrapDerived(CefWrapperType type, cef_menu_button_pressed_lock_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefMenuButtonPressedLock_0_CppToC, CefMenuButtonPressedLock, cef_menu_button_pressed_lock_0_t>::kWrapperType = WT_MENU_BUTTON_PRESSED_LOCK;
+template<> CefWrapperType CefCppToCRefCounted<CefMenuButtonPressedLockCppToC, CefMenuButtonPressedLock, cef_menu_button_pressed_lock_t>::kWrapperType = WT_MENU_BUTTON_PRESSED_LOCK;
 
 

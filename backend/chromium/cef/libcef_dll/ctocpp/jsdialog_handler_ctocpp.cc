@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=165bfe07dd415f373fa94dee43e8694f799d2494$
+// $hash=70851648eb5dddc67626d58c7d5cfe0e81c0ef34$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/jsdialog_callback_cpptoc.h"
 #include "libcef_dll/ctocpp/jsdialog_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefJSDialogHandler_0_CToCpp::OnJSDialog(CefRefPtr<CefBrowser> browser, const CefString& origin_url, JSDialogType dialog_type, const CefString& message_text, const CefString& default_prompt_text, CefRefPtr<CefJSDialogCallback> callback, bool& suppress_message) {
+NO_SANITIZE("cfi-icall") bool CefJSDialogHandlerCToCpp::OnJSDialog(CefRefPtr<CefBrowser> browser, const CefString& origin_url, JSDialogType dialog_type, const CefString& message_text, const CefString& default_prompt_text, CefRefPtr<CefJSDialogCallback> callback, bool& suppress_message) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -63,7 +62,7 @@ NO_SANITIZE("cfi-icall") bool CefJSDialogHandler_0_CToCpp::OnJSDialog(CefRefPtr<
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefJSDialogHandler_0_CToCpp::OnBeforeUnloadDialog(CefRefPtr<CefBrowser> browser, const CefString& message_text, bool is_reload, CefRefPtr<CefJSDialogCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefJSDialogHandlerCToCpp::OnBeforeUnloadDialog(CefRefPtr<CefBrowser> browser, const CefString& message_text, bool is_reload, CefRefPtr<CefJSDialogCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -96,7 +95,7 @@ NO_SANITIZE("cfi-icall") bool CefJSDialogHandler_0_CToCpp::OnBeforeUnloadDialog(
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefJSDialogHandler_0_CToCpp::OnResetDialogState(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefJSDialogHandlerCToCpp::OnResetDialogState(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -117,7 +116,7 @@ NO_SANITIZE("cfi-icall") void CefJSDialogHandler_0_CToCpp::OnResetDialogState(Ce
       CefBrowserCppToC_Wrap(browser));
 }
 
-NO_SANITIZE("cfi-icall") void CefJSDialogHandler_0_CToCpp::OnDialogClosed(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefJSDialogHandlerCToCpp::OnDialogClosed(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -138,23 +137,21 @@ NO_SANITIZE("cfi-icall") void CefJSDialogHandler_0_CToCpp::OnDialogClosed(CefRef
       CefBrowserCppToC_Wrap(browser));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefJSDialogHandler_0_CToCpp::CefJSDialogHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefJSDialogHandlerCToCpp::CefJSDialogHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefJSDialogHandler_0_CToCpp::~CefJSDialogHandler_0_CToCpp() {
+CefJSDialogHandlerCToCpp::~CefJSDialogHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_jsdialog_handler_0_t* CefCToCppRefCounted<CefJSDialogHandler_0_CToCpp, CefJSDialogHandler, cef_jsdialog_handler_0_t>::UnwrapDerived(CefWrapperType type, CefJSDialogHandler* c) {
+template<> cef_jsdialog_handler_t* CefCToCppRefCounted<CefJSDialogHandlerCToCpp, CefJSDialogHandler, cef_jsdialog_handler_t>::UnwrapDerived(CefWrapperType type, CefJSDialogHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefJSDialogHandler_0_CToCpp, CefJSDialogHandler, cef_jsdialog_handler_0_t>::kWrapperType = WT_JSDIALOG_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefJSDialogHandlerCToCpp, CefJSDialogHandler, cef_jsdialog_handler_t>::kWrapperType = WT_JSDIALOG_HANDLER;
 
 

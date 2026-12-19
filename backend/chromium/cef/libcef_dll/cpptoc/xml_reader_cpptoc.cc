@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4c3443e03343a7fb51eff5878a07f619a4c15fe3$
+// $hash=7433436d0b3796e3728d19f512024292c148a958$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/stream_reader_cpptoc.h"
 #include "libcef_dll/cpptoc/xml_reader_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_xml_reader_0_t* cef_xml_reader_create(struct _cef_stream_reader_0_t* stream, cef_xml_encoding_type_t encodingType, const cef_string_t* URI) {
+CEF_EXPORT cef_xml_reader_t* cef_xml_reader_create(struct _cef_stream_reader_t* stream, cef_xml_encoding_type_t encodingType, const cef_string_t* URI) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -47,9 +46,9 @@ CEF_EXPORT cef_xml_reader_0_t* cef_xml_reader_create(struct _cef_stream_reader_0
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK xml_reader_move_to_next_node(struct _cef_xml_reader_0_t* self) {
+int CEF_CALLBACK xml_reader_move_to_next_node(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -60,13 +59,13 @@ int CEF_CALLBACK xml_reader_move_to_next_node(struct _cef_xml_reader_0_t* self) 
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->MoveToNextNode();
+  bool _retval = CefXmlReaderCppToC::Get(self)->MoveToNextNode();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK xml_reader_close(struct _cef_xml_reader_0_t* self) {
+int CEF_CALLBACK xml_reader_close(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -77,13 +76,13 @@ int CEF_CALLBACK xml_reader_close(struct _cef_xml_reader_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->Close();
+  bool _retval = CefXmlReaderCppToC::Get(self)->Close();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK xml_reader_has_error(struct _cef_xml_reader_0_t* self) {
+int CEF_CALLBACK xml_reader_has_error(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -94,13 +93,13 @@ int CEF_CALLBACK xml_reader_has_error(struct _cef_xml_reader_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->HasError();
+  bool _retval = CefXmlReaderCppToC::Get(self)->HasError();
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_error(struct _cef_xml_reader_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_error(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -111,13 +110,13 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_error(struct _cef_xml_reader_0
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetError();
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetError();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_xml_node_type_t CEF_CALLBACK xml_reader_get_type(struct _cef_xml_reader_0_t* self) {
+cef_xml_node_type_t CEF_CALLBACK xml_reader_get_type(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -128,13 +127,13 @@ cef_xml_node_type_t CEF_CALLBACK xml_reader_get_type(struct _cef_xml_reader_0_t*
   }
 
   // Execute
-  cef_xml_node_type_t _retval = CefXmlReader_0_CppToC::Get(self)->GetType();
+  cef_xml_node_type_t _retval = CefXmlReaderCppToC::Get(self)->GetType();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK xml_reader_get_depth(struct _cef_xml_reader_0_t* self) {
+int CEF_CALLBACK xml_reader_get_depth(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -145,13 +144,13 @@ int CEF_CALLBACK xml_reader_get_depth(struct _cef_xml_reader_0_t* self) {
   }
 
   // Execute
-  int _retval = CefXmlReader_0_CppToC::Get(self)->GetDepth();
+  int _retval = CefXmlReaderCppToC::Get(self)->GetDepth();
 
   // Return type: simple
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_local_name(struct _cef_xml_reader_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_local_name(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -162,13 +161,13 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_local_name(struct _cef_xml_rea
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetLocalName();
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetLocalName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_prefix(struct _cef_xml_reader_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_prefix(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -179,13 +178,13 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_prefix(struct _cef_xml_reader_
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetPrefix();
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetPrefix();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_qualified_name(struct _cef_xml_reader_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_qualified_name(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -196,13 +195,13 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_qualified_name(struct _cef_xml
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetQualifiedName();
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetQualifiedName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_namespace_uri(struct _cef_xml_reader_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_namespace_uri(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -213,13 +212,13 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_namespace_uri(struct _cef_xml_
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetNamespaceURI();
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetNamespaceURI();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_base_uri(struct _cef_xml_reader_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_base_uri(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -230,13 +229,13 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_base_uri(struct _cef_xml_reade
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetBaseURI();
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetBaseURI();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_xml_lang(struct _cef_xml_reader_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_xml_lang(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -247,13 +246,13 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_xml_lang(struct _cef_xml_reade
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetXmlLang();
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetXmlLang();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK xml_reader_is_empty_element(struct _cef_xml_reader_0_t* self) {
+int CEF_CALLBACK xml_reader_is_empty_element(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -264,13 +263,13 @@ int CEF_CALLBACK xml_reader_is_empty_element(struct _cef_xml_reader_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->IsEmptyElement();
+  bool _retval = CefXmlReaderCppToC::Get(self)->IsEmptyElement();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK xml_reader_has_value(struct _cef_xml_reader_0_t* self) {
+int CEF_CALLBACK xml_reader_has_value(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -281,13 +280,13 @@ int CEF_CALLBACK xml_reader_has_value(struct _cef_xml_reader_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->HasValue();
+  bool _retval = CefXmlReaderCppToC::Get(self)->HasValue();
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_value(struct _cef_xml_reader_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_value(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -298,13 +297,13 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_value(struct _cef_xml_reader_0
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetValue();
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetValue();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK xml_reader_has_attributes(struct _cef_xml_reader_0_t* self) {
+int CEF_CALLBACK xml_reader_has_attributes(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -315,13 +314,13 @@ int CEF_CALLBACK xml_reader_has_attributes(struct _cef_xml_reader_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->HasAttributes();
+  bool _retval = CefXmlReaderCppToC::Get(self)->HasAttributes();
 
   // Return type: bool
   return _retval;
 }
 
-size_t CEF_CALLBACK xml_reader_get_attribute_count(struct _cef_xml_reader_0_t* self) {
+size_t CEF_CALLBACK xml_reader_get_attribute_count(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -332,13 +331,13 @@ size_t CEF_CALLBACK xml_reader_get_attribute_count(struct _cef_xml_reader_0_t* s
   }
 
   // Execute
-  size_t _retval = CefXmlReader_0_CppToC::Get(self)->GetAttributeCount();
+  size_t _retval = CefXmlReaderCppToC::Get(self)->GetAttributeCount();
 
   // Return type: simple
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_attribute_byindex(struct _cef_xml_reader_0_t* self, int index) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_attribute_byindex(struct _cef_xml_reader_t* self, int index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -354,14 +353,14 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_attribute_byindex(struct _cef_
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetAttribute(
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetAttribute(
       index);
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_attribute_byqname(struct _cef_xml_reader_0_t* self, const cef_string_t* qualifiedName) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_attribute_byqname(struct _cef_xml_reader_t* self, const cef_string_t* qualifiedName) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -377,14 +376,14 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_attribute_byqname(struct _cef_
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetAttribute(
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetAttribute(
       CefString(qualifiedName));
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_attribute_bylname(struct _cef_xml_reader_0_t* self, const cef_string_t* localName, const cef_string_t* namespaceURI) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_attribute_bylname(struct _cef_xml_reader_t* self, const cef_string_t* localName, const cef_string_t* namespaceURI) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -405,7 +404,7 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_attribute_bylname(struct _cef_
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetAttribute(
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetAttribute(
       CefString(localName),
       CefString(namespaceURI));
 
@@ -413,7 +412,7 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_attribute_bylname(struct _cef_
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_inner_xml(struct _cef_xml_reader_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_inner_xml(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -424,13 +423,13 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_inner_xml(struct _cef_xml_read
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetInnerXml();
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetInnerXml();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK xml_reader_get_outer_xml(struct _cef_xml_reader_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK xml_reader_get_outer_xml(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -441,13 +440,13 @@ cef_string_userfree_t CEF_CALLBACK xml_reader_get_outer_xml(struct _cef_xml_read
   }
 
   // Execute
-  CefString _retval = CefXmlReader_0_CppToC::Get(self)->GetOuterXml();
+  CefString _retval = CefXmlReaderCppToC::Get(self)->GetOuterXml();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK xml_reader_get_line_number(struct _cef_xml_reader_0_t* self) {
+int CEF_CALLBACK xml_reader_get_line_number(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -458,13 +457,13 @@ int CEF_CALLBACK xml_reader_get_line_number(struct _cef_xml_reader_0_t* self) {
   }
 
   // Execute
-  int _retval = CefXmlReader_0_CppToC::Get(self)->GetLineNumber();
+  int _retval = CefXmlReaderCppToC::Get(self)->GetLineNumber();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK xml_reader_move_to_attribute_byindex(struct _cef_xml_reader_0_t* self, int index) {
+int CEF_CALLBACK xml_reader_move_to_attribute_byindex(struct _cef_xml_reader_t* self, int index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -480,14 +479,14 @@ int CEF_CALLBACK xml_reader_move_to_attribute_byindex(struct _cef_xml_reader_0_t
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->MoveToAttribute(
+  bool _retval = CefXmlReaderCppToC::Get(self)->MoveToAttribute(
       index);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK xml_reader_move_to_attribute_byqname(struct _cef_xml_reader_0_t* self, const cef_string_t* qualifiedName) {
+int CEF_CALLBACK xml_reader_move_to_attribute_byqname(struct _cef_xml_reader_t* self, const cef_string_t* qualifiedName) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -503,14 +502,14 @@ int CEF_CALLBACK xml_reader_move_to_attribute_byqname(struct _cef_xml_reader_0_t
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->MoveToAttribute(
+  bool _retval = CefXmlReaderCppToC::Get(self)->MoveToAttribute(
       CefString(qualifiedName));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK xml_reader_move_to_attribute_bylname(struct _cef_xml_reader_0_t* self, const cef_string_t* localName, const cef_string_t* namespaceURI) {
+int CEF_CALLBACK xml_reader_move_to_attribute_bylname(struct _cef_xml_reader_t* self, const cef_string_t* localName, const cef_string_t* namespaceURI) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -531,7 +530,7 @@ int CEF_CALLBACK xml_reader_move_to_attribute_bylname(struct _cef_xml_reader_0_t
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->MoveToAttribute(
+  bool _retval = CefXmlReaderCppToC::Get(self)->MoveToAttribute(
       CefString(localName),
       CefString(namespaceURI));
 
@@ -539,7 +538,7 @@ int CEF_CALLBACK xml_reader_move_to_attribute_bylname(struct _cef_xml_reader_0_t
   return _retval;
 }
 
-int CEF_CALLBACK xml_reader_move_to_first_attribute(struct _cef_xml_reader_0_t* self) {
+int CEF_CALLBACK xml_reader_move_to_first_attribute(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -550,13 +549,13 @@ int CEF_CALLBACK xml_reader_move_to_first_attribute(struct _cef_xml_reader_0_t* 
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->MoveToFirstAttribute();
+  bool _retval = CefXmlReaderCppToC::Get(self)->MoveToFirstAttribute();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK xml_reader_move_to_next_attribute(struct _cef_xml_reader_0_t* self) {
+int CEF_CALLBACK xml_reader_move_to_next_attribute(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -567,13 +566,13 @@ int CEF_CALLBACK xml_reader_move_to_next_attribute(struct _cef_xml_reader_0_t* s
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->MoveToNextAttribute();
+  bool _retval = CefXmlReaderCppToC::Get(self)->MoveToNextAttribute();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK xml_reader_move_to_carrying_element(struct _cef_xml_reader_0_t* self) {
+int CEF_CALLBACK xml_reader_move_to_carrying_element(struct _cef_xml_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -584,7 +583,7 @@ int CEF_CALLBACK xml_reader_move_to_carrying_element(struct _cef_xml_reader_0_t*
   }
 
   // Execute
-  bool _retval = CefXmlReader_0_CppToC::Get(self)->MoveToCarryingElement();
+  bool _retval = CefXmlReaderCppToC::Get(self)->MoveToCarryingElement();
 
   // Return type: bool
   return _retval;
@@ -592,12 +591,9 @@ int CEF_CALLBACK xml_reader_move_to_carrying_element(struct _cef_xml_reader_0_t*
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefXmlReader_0_CppToC::CefXmlReader_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefXmlReaderCppToC::CefXmlReaderCppToC() {
   GetStruct()->move_to_next_node = xml_reader_move_to_next_node;
   GetStruct()->close = xml_reader_close;
   GetStruct()->has_error = xml_reader_has_error;
@@ -629,16 +625,16 @@ CefXmlReader_0_CppToC::CefXmlReader_0_CppToC() {
   GetStruct()->move_to_carrying_element = xml_reader_move_to_carrying_element;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefXmlReader_0_CppToC::~CefXmlReader_0_CppToC() {
+CefXmlReaderCppToC::~CefXmlReaderCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefXmlReader> CefCppToCRefCounted<CefXmlReader_0_CppToC, CefXmlReader, cef_xml_reader_0_t>::UnwrapDerived(CefWrapperType type, cef_xml_reader_0_t* s) {
+template<> CefRefPtr<CefXmlReader> CefCppToCRefCounted<CefXmlReaderCppToC, CefXmlReader, cef_xml_reader_t>::UnwrapDerived(CefWrapperType type, cef_xml_reader_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefXmlReader_0_CppToC, CefXmlReader, cef_xml_reader_0_t>::kWrapperType = WT_XML_READER;
+template<> CefWrapperType CefCppToCRefCounted<CefXmlReaderCppToC, CefXmlReader, cef_xml_reader_t>::kWrapperType = WT_XML_READER;
 
 

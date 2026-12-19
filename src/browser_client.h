@@ -78,6 +78,7 @@ public:
   void OnAddressChange(CefRefPtr<CefBrowser> browser,
                        CefRefPtr<CefFrame> frame,
                        const CefString& url) override;
+  void OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) override;
   void OnTitleChange(CefRefPtr<CefBrowser> browser,
                      const CefString& title) override;
   bool OnBeforeUnloadDialog(
@@ -199,6 +200,10 @@ public:
   struct NetworkRequestRecord;
 
 private:
+  friend class BrowserWindow;
+  // Zero until a pending popup is adopted into the tab strip. Never an index.
+  uint64_t tab_id_ = 0;
+
   std::shared_ptr<NetworkRequestRecord>
   FindNetworkRecord(uint64_t request_id) const;
   std::shared_ptr<NetworkRequestRecord>

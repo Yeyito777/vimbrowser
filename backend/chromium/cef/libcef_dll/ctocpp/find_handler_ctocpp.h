@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e40b92418b57c4ef3b09fc0df5b5b4d8b189ff60$
+// $hash=7a0bf5e827c46ce3b741716dd041196bc4538040$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_FIND_HANDLER_CTOCPP_H_
@@ -21,22 +21,22 @@
 #endif
 
 #include "include/cef_find_handler.h"
-#include "include/capi/cef_find_handler_capi_versions.h"
+#include "include/capi/cef_find_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefFindHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefFindHandler_0_CToCpp, CefFindHandler, cef_find_handler_0_t> {
+class CefFindHandlerCToCpp
+    : public CefCToCppRefCounted<CefFindHandlerCToCpp, CefFindHandler, cef_find_handler_t> {
  public:
-  CefFindHandler_0_CToCpp();
-  virtual ~CefFindHandler_0_CToCpp();
+  CefFindHandlerCToCpp();
+  virtual ~CefFindHandlerCToCpp();
 
   // CefFindHandler methods.
   void OnFindResult(CefRefPtr<CefBrowser> browser, int identifier, int count, const CefRect& selectionRect, int activeMatchOrdinal, bool finalUpdate) override;
 };
 
-constexpr auto CefFindHandlerCToCpp_Wrap = CefFindHandler_0_CToCpp::Wrap;
-constexpr auto CefFindHandlerCToCpp_Unwrap = CefFindHandler_0_CToCpp::Unwrap;
+constexpr auto CefFindHandlerCToCpp_Wrap = CefFindHandlerCToCpp::Wrap;
+constexpr auto CefFindHandlerCToCpp_Unwrap = CefFindHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_FIND_HANDLER_CTOCPP_H_

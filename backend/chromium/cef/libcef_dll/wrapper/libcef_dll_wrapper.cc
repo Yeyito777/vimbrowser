@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e4c6f746500ecc1102b135ed26e70967159d9589$
+// $hash=d420f29947a85028ebdc7658e98bf58881f9690a$
 //
 
 #include "include/capi/cef_app_capi.h"
@@ -59,7 +59,7 @@
 
 NO_SANITIZE("cfi-icall") NO_STACK_PROTECTOR CEF_GLOBAL int CefExecuteProcess(const CefMainArgs& args, CefRefPtr<CefApp> application, void* windows_sandbox_info) {
   const char* api_hash = cef_api_hash(CEF_API_VERSION, 0);
-  CHECK(!strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
+  CHECK(api_hash && !strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
       "API hashes for libcef and libcef_dll_wrapper do not match.";
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -78,7 +78,7 @@ NO_SANITIZE("cfi-icall") NO_STACK_PROTECTOR CEF_GLOBAL int CefExecuteProcess(con
 
 NO_SANITIZE("cfi-icall") CEF_GLOBAL bool CefInitialize(const CefMainArgs& args, const CefSettings& settings, CefRefPtr<CefApp> application, void* windows_sandbox_info) {
   const char* api_hash = cef_api_hash(CEF_API_VERSION, 0);
-  CHECK(!strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
+  CHECK(api_hash && !strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
       "API hashes for libcef and libcef_dll_wrapper do not match.";
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING

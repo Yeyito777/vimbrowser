@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f9b310b6ba24aace0861a414cb39d54673a5563e$
+// $hash=0ac26e10f4682e3d9821d89af0178d9e55b35d9f$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_MENU_BUTTON_DELEGATE_CTOCPP_H_
@@ -21,18 +21,18 @@
 #endif
 
 #include "include/views/cef_menu_button_delegate.h"
-#include "include/capi/views/cef_menu_button_delegate_capi_versions.h"
+#include "include/capi/views/cef_menu_button_delegate_capi.h"
 #include "include/views/cef_menu_button.h"
-#include "include/capi/views/cef_menu_button_capi_versions.h"
+#include "include/capi/views/cef_menu_button_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefMenuButtonDelegate_0_CToCpp
-    : public CefCToCppRefCounted<CefMenuButtonDelegate_0_CToCpp, CefMenuButtonDelegate, cef_menu_button_delegate_0_t> {
+class CefMenuButtonDelegateCToCpp
+    : public CefCToCppRefCounted<CefMenuButtonDelegateCToCpp, CefMenuButtonDelegate, cef_menu_button_delegate_t> {
  public:
-  CefMenuButtonDelegate_0_CToCpp();
-  virtual ~CefMenuButtonDelegate_0_CToCpp();
+  CefMenuButtonDelegateCToCpp();
+  virtual ~CefMenuButtonDelegateCToCpp();
 
   // CefMenuButtonDelegate methods.
   void OnMenuButtonPressed(CefRefPtr<CefMenuButton> menu_button, const CefPoint& screen_point, CefRefPtr<CefMenuButtonPressedLock> button_pressed_lock) override;
@@ -55,7 +55,7 @@ class CefMenuButtonDelegate_0_CToCpp
   void OnThemeChanged(CefRefPtr<CefView> view) override;
 };
 
-constexpr auto CefMenuButtonDelegateCToCpp_Wrap = CefMenuButtonDelegate_0_CToCpp::Wrap;
-constexpr auto CefMenuButtonDelegateCToCpp_Unwrap = CefMenuButtonDelegate_0_CToCpp::Unwrap;
+constexpr auto CefMenuButtonDelegateCToCpp_Wrap = CefMenuButtonDelegateCToCpp::Wrap;
+constexpr auto CefMenuButtonDelegateCToCpp_Unwrap = CefMenuButtonDelegateCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_VIEWS_MENU_BUTTON_DELEGATE_CTOCPP_H_

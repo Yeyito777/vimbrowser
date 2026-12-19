@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=85e2e51d2e800642d9022c64e5c7c3d605c71e20$
+// $hash=1cfe249f5ff9876a99cbd2a27462bf26179dc6b6$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DOWNLOAD_IMAGE_CALLBACK_CTOCPP_H_
@@ -21,24 +21,24 @@
 #endif
 
 #include "include/cef_browser.h"
-#include "include/capi/cef_browser_capi_versions.h"
+#include "include/capi/cef_browser_capi.h"
 #include "include/cef_client.h"
-#include "include/capi/cef_client_capi_versions.h"
+#include "include/capi/cef_client_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefDownloadImageCallback_0_CToCpp
-    : public CefCToCppRefCounted<CefDownloadImageCallback_0_CToCpp, CefDownloadImageCallback, cef_download_image_callback_0_t> {
+class CefDownloadImageCallbackCToCpp
+    : public CefCToCppRefCounted<CefDownloadImageCallbackCToCpp, CefDownloadImageCallback, cef_download_image_callback_t> {
  public:
-  CefDownloadImageCallback_0_CToCpp();
-  virtual ~CefDownloadImageCallback_0_CToCpp();
+  CefDownloadImageCallbackCToCpp();
+  virtual ~CefDownloadImageCallbackCToCpp();
 
   // CefDownloadImageCallback methods.
   void OnDownloadImageFinished(const CefString& image_url, int http_status_code, CefRefPtr<CefImage> image) override;
 };
 
-constexpr auto CefDownloadImageCallbackCToCpp_Wrap = CefDownloadImageCallback_0_CToCpp::Wrap;
-constexpr auto CefDownloadImageCallbackCToCpp_Unwrap = CefDownloadImageCallback_0_CToCpp::Unwrap;
+constexpr auto CefDownloadImageCallbackCToCpp_Wrap = CefDownloadImageCallbackCToCpp::Wrap;
+constexpr auto CefDownloadImageCallbackCToCpp_Unwrap = CefDownloadImageCallbackCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_DOWNLOAD_IMAGE_CALLBACK_CTOCPP_H_

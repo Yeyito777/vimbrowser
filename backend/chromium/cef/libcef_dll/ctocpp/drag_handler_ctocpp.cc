@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fa2679849d38b1c95c4de29d605eeeb8ed9e489f$
+// $hash=6f6ef39fa258c285f9e168f5120d1cc559dbe4a7$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/drag_data_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
@@ -20,9 +19,9 @@
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefDragHandler_0_CToCpp::OnDragEnter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDragData> dragData, DragOperationsMask mask) {
+NO_SANITIZE("cfi-icall") bool CefDragHandlerCToCpp::OnDragEnter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDragData> dragData, DragOperationsMask mask) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -53,7 +52,7 @@ NO_SANITIZE("cfi-icall") bool CefDragHandler_0_CToCpp::OnDragEnter(CefRefPtr<Cef
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefDragHandler_0_CToCpp::OnDraggableRegionsChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const std::vector<CefDraggableRegion>& regions) {
+NO_SANITIZE("cfi-icall") void CefDragHandlerCToCpp::OnDraggableRegionsChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const std::vector<CefDraggableRegion>& regions) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -100,23 +99,21 @@ NO_SANITIZE("cfi-icall") void CefDragHandler_0_CToCpp::OnDraggableRegionsChanged
   }
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDragHandler_0_CToCpp::CefDragHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefDragHandlerCToCpp::CefDragHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDragHandler_0_CToCpp::~CefDragHandler_0_CToCpp() {
+CefDragHandlerCToCpp::~CefDragHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_drag_handler_0_t* CefCToCppRefCounted<CefDragHandler_0_CToCpp, CefDragHandler, cef_drag_handler_0_t>::UnwrapDerived(CefWrapperType type, CefDragHandler* c) {
+template<> cef_drag_handler_t* CefCToCppRefCounted<CefDragHandlerCToCpp, CefDragHandler, cef_drag_handler_t>::UnwrapDerived(CefWrapperType type, CefDragHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefDragHandler_0_CToCpp, CefDragHandler, cef_drag_handler_0_t>::kWrapperType = WT_DRAG_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefDragHandlerCToCpp, CefDragHandler, cef_drag_handler_t>::kWrapperType = WT_DRAG_HANDLER;
 
 

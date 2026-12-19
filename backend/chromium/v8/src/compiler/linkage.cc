@@ -428,20 +428,15 @@ bool Linkage::NeedsFrameStateInput(Runtime::FunctionId function) {
 
 CallDescriptor* Linkage::GetRuntimeCallDescriptor(
     Zone* zone, Runtime::FunctionId function_id, int parameter_count,
-    Operator::Properties properties, CallDescriptor::Flags flags,
-    LazyDeoptOnThrow lazy_deopt_on_throw) {
+    Operator::Properties properties, CallDescriptor::Flags flags) {
   const Runtime::Function* function = Runtime::FunctionForId(function_id);
   const int return_count = function->result_size;
   const char* debug_name = function->name;
 
-  if (lazy_deopt_on_throw == LazyDeoptOnThrow::kNo &&
-      !Linkage::NeedsFrameStateInput(function_id)) {
+  if (!Linkage::NeedsFrameStateInput(function_id)) {
     flags = static_cast<CallDescriptor::Flags>(
         flags & ~CallDescriptor::kNeedsFrameState);
   }
-
-  DCHECK_IMPLIES(lazy_deopt_on_throw == LazyDeoptOnThrow::kYes,
-                 flags & CallDescriptor::kNeedsFrameState);
 
   CallDescriptor* descriptor =
       GetCEntryStubCallDescriptor<StackArgumentOrder::kDefault>(

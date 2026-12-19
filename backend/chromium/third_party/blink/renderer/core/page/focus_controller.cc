@@ -1568,8 +1568,7 @@ FocusController::FocusController(Page* page)
     : page_(page),
       is_active_(false),
       is_focused_(false),
-      is_changing_focused_frame_(false),
-      is_emulating_focus_(false) {}
+      is_changing_focused_frame_(false) {}
 
 // static
 const ContainerNode* FocusController::ReadingFlowContainerOrDisplayContents(
@@ -1771,7 +1770,7 @@ void FocusController::SetFocused(bool focused) {
   if (is_focused_ == focused)
     return;
   is_focused_ = focused;
-  if (!is_emulating_focus_)
+  if (!IsEmulatingFocus())
     FocusHasChanged();
 
   // If the page has completely lost focus ensure we clear the focused
@@ -1781,12 +1780,15 @@ void FocusController::SetFocused(bool focused) {
   }
 }
 
-void FocusController::SetFocusEmulationEnabled(bool emulate_focus) {
-  if (emulate_focus == is_emulating_focus_)
+void FocusController::SetFocusEmulationEnabled(bool enabled,
+                                              FocusSource source) {
+  bool& flag = source == FocusSource::kDevTools ? devtools_focus_
+                                               : vimbrowser_focus_;
+  if (flag == enabled)
     return;
   bool active = IsActive();
   bool focused = IsFocused();
-  is_emulating_focus_ = emulate_focus;
+  flag = enabled;
 
   if (!page_->MainFrame() || !page_->MainFrame()->IsLocalFrame()) {
     // If the page has no local main frame, no need to update focus, as the
@@ -1807,7 +1809,7 @@ void FocusController::UpdateFocusOnNavigationCommit(Frame* frame,
     SetFocusedFrame(frame);
     return;
   }
-  if (is_emulating_focus_ && frame->IsOutermostMainFrame()) {
+  if (IsEmulatingFocus() && frame->IsOutermostMainFrame()) {
     SetFocusedFrame(frame);
   }
 }
@@ -2230,7 +2232,7 @@ void FocusController::SetActive(bool active) {
     return;
 
   is_active_ = active;
-  if (!is_emulating_focus_)
+  if (!IsEmulatingFocus())
     ActiveHasChanged();
 }
 

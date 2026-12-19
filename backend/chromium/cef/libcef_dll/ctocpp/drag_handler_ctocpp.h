@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=df6b860060f212349b68f9c57509c4547077432d$
+// $hash=7fd2ef082ca6690da1e10836d660e39fd8df765b$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DRAG_HANDLER_CTOCPP_H_
@@ -22,23 +22,23 @@
 
 #include <vector>
 #include "include/cef_drag_handler.h"
-#include "include/capi/cef_drag_handler_capi_versions.h"
+#include "include/capi/cef_drag_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefDragHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefDragHandler_0_CToCpp, CefDragHandler, cef_drag_handler_0_t> {
+class CefDragHandlerCToCpp
+    : public CefCToCppRefCounted<CefDragHandlerCToCpp, CefDragHandler, cef_drag_handler_t> {
  public:
-  CefDragHandler_0_CToCpp();
-  virtual ~CefDragHandler_0_CToCpp();
+  CefDragHandlerCToCpp();
+  virtual ~CefDragHandlerCToCpp();
 
   // CefDragHandler methods.
   bool OnDragEnter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDragData> dragData, DragOperationsMask mask) override;
   void OnDraggableRegionsChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const std::vector<CefDraggableRegion>& regions) override;
 };
 
-constexpr auto CefDragHandlerCToCpp_Wrap = CefDragHandler_0_CToCpp::Wrap;
-constexpr auto CefDragHandlerCToCpp_Unwrap = CefDragHandler_0_CToCpp::Unwrap;
+constexpr auto CefDragHandlerCToCpp_Wrap = CefDragHandlerCToCpp::Wrap;
+constexpr auto CefDragHandlerCToCpp_Unwrap = CefDragHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_DRAG_HANDLER_CTOCPP_H_

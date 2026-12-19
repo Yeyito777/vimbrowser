@@ -39,8 +39,6 @@ class ExternalReferenceTable {
   static constexpr int kAccessorReferenceCount =
       Accessors::kAccessorInfoCount + Accessors::kAccessorGetterCount +
       Accessors::kAccessorSetterCount + Accessors::kAccessorCallbackCount;
-  // The number of stub cache external references, see AddStubCache.
-  static constexpr int kStubCacheReferenceCount = 6 * 3;  // 3 stub caches
   static constexpr int kStatsCountersReferenceCount =
 #define SC(...) +1
       STATS_COUNTER_NATIVE_CODE_LIST(SC);
@@ -51,7 +49,7 @@ class ExternalReferenceTable {
       kAccessorReferenceCount;
   static constexpr int kSize =
       kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent +
-      kIsolateFieldReferenceCount + kStubCacheReferenceCount +
+      kIsolateFieldReferenceCount +
       kStatsCountersReferenceCount;
   static constexpr uint32_t kEntrySize =
       static_cast<uint32_t>(kSystemPointerSize);
@@ -110,7 +108,6 @@ class ExternalReferenceTable {
       int* index, MemorySpan<Address> shared_external_references);
   void AddIsolateDependentReferences(Isolate* isolate, int* index);
   void AddIsolateFields(Isolate* isolate, int* index);
-  void AddStubCache(Isolate* isolate, int* index);
 
   Address GetStatsCounterAddress(StatsCounter* counter);
   void AddNativeCodeStatsCounters(Isolate* isolate, int* index);

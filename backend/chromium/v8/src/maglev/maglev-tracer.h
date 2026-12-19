@@ -30,10 +30,6 @@ namespace v8::internal::maglev {
 #define C_MAGENTA (v8_flags.log_colour ? "\033[95m" : "")
 #define C_CYAN (v8_flags.log_colour ? "\033[96m" : "")
 
-struct TracePush {
-  compiler::SharedFunctionInfoRef shared;
-};
-
 struct TraceTry {
   compiler::SharedFunctionInfoRef shared;
 };
@@ -58,8 +54,7 @@ class Tracer {
   explicit Tracer(const MaglevCompilationInfo* info) : info_(info) {
     std::stringstream ss;
     if (v8_flags.trace_with_compilation_id) {
-      ss << C_GRAY << (info->is_turbolev() ? "[TLV:" : "[ML:")
-         << info->trace_id() << "] " << C_RESET;
+      ss << C_GRAY << "[ML:" << info->trace_id() << "] " << C_RESET;
     }
     cached_prefix_ = ss.str();
   }
@@ -85,13 +80,6 @@ class TraceLogger {
   template <typename T>
   TraceLogger& operator<<(const T& value) {
     os_ << value;
-    return *this;
-  }
-
-  TraceLogger& operator<<(const TracePush& tag) {
-    os_ << C_YELLOW << "➕ PUSH   " << C_RESET << std::left << C_CYAN
-        << std::setw(30) << tag.shared.object()->DebugNameCStr() << C_RESET
-        << " ";
     return *this;
   }
 

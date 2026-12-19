@@ -64,6 +64,13 @@ PageLifecycleStateManager::~PageLifecycleStateManager() {
     test_delegate_->OnDeleted();
 }
 
+void PageLifecycleStateManager::DidCreateView() {
+  // CreateView also runs on cross-process navigations and crash recovery.
+  if (render_view_host_impl_->frame_tree()->has_vimbrowser_activity()) {
+    SendUpdatesToRendererIfNeeded(nullptr, base::NullCallback());
+  }
+}
+
 void PageLifecycleStateManager::SetIsFrozen(bool frozen) {
   if (frozen_explicitly_ == frozen) {
     return;
@@ -76,8 +83,14 @@ void PageLifecycleStateManager::SetIsFrozen(bool frozen) {
 
 void PageLifecycleStateManager::SetFrameTreeVisibility(
     blink::mojom::PageVisibilityState visibility) {
-  if (frame_tree_visibility_ == visibility)
+  // The lease can change while the tab is already visible. Cached pages
+  // pick up the current lease when they are restored.
+  if (frame_tree_visibility_ == visibility &&
+      (IsInBackForwardCache() || frozen_explicitly_ ||
+       last_state_sent_to_renderer_->vimbrowser_activity ==
+           render_view_host_impl_->frame_tree()->has_vimbrowser_activity())) {
     return;
+  }
 
   frame_tree_visibility_ = visibility;
 
@@ -258,6 +271,10 @@ PageLifecycleStateManager::CalculatePageLifecycleState() {
           ? blink::mojom::PageVisibilityState::kHidden
           : frame_tree_visibility_;
   state->eviction_enabled = eviction_enabled_;
+  state->vimbrowser_activity =
+      !state->is_frozen &&
+      state->visibility == blink::mojom::PageVisibilityState::kVisible &&
+      render_view_host_impl_->frame_tree()->has_vimbrowser_activity();
   return state;
 }
 

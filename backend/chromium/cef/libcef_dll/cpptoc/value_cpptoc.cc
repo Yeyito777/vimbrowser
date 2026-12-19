@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=64f65a161411179936cee978149fbd0a4065aaba$
+// $hash=8b40a8c6242949fa0dbd17a07c010cb1d81f30cb$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/binary_value_cpptoc.h"
 #include "libcef_dll/cpptoc/dictionary_value_cpptoc.h"
 #include "libcef_dll/cpptoc/list_value_cpptoc.h"
@@ -21,7 +20,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_value_0_t* cef_value_create() {
+CEF_EXPORT cef_value_t* cef_value_create() {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -35,9 +34,9 @@ CEF_EXPORT cef_value_0_t* cef_value_create() {
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK value_is_valid(struct _cef_value_0_t* self) {
+int CEF_CALLBACK value_is_valid(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -48,13 +47,13 @@ int CEF_CALLBACK value_is_valid(struct _cef_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefValueCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK value_is_owned(struct _cef_value_0_t* self) {
+int CEF_CALLBACK value_is_owned(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -65,13 +64,13 @@ int CEF_CALLBACK value_is_owned(struct _cef_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->IsOwned();
+  bool _retval = CefValueCppToC::Get(self)->IsOwned();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK value_is_read_only(struct _cef_value_0_t* self) {
+int CEF_CALLBACK value_is_read_only(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -82,36 +81,13 @@ int CEF_CALLBACK value_is_read_only(struct _cef_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->IsReadOnly();
+  bool _retval = CefValueCppToC::Get(self)->IsReadOnly();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK value_is_same(struct _cef_value_0_t* self, cef_value_0_t* that) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: that; type: refptr_same
-  DCHECK(that);
-  if (!that) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->IsSame(
-      CefValueCppToC_Unwrap(that));
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK value_is_equal(struct _cef_value_0_t* self, cef_value_0_t* that) {
+int CEF_CALLBACK value_is_same(struct _cef_value_t* self, cef_value_t* that) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -127,14 +103,37 @@ int CEF_CALLBACK value_is_equal(struct _cef_value_0_t* self, cef_value_0_t* that
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->IsEqual(
+  bool _retval = CefValueCppToC::Get(self)->IsSame(
       CefValueCppToC_Unwrap(that));
 
   // Return type: bool
   return _retval;
 }
 
-cef_value_0_t* CEF_CALLBACK value_copy(struct _cef_value_0_t* self) {
+int CEF_CALLBACK value_is_equal(struct _cef_value_t* self, cef_value_t* that) {
+  shutdown_checker::AssertNotShutdown();
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  DCHECK(self);
+  if (!self) {
+    return 0;
+  }
+  // Verify param: that; type: refptr_same
+  DCHECK(that);
+  if (!that) {
+    return 0;
+  }
+
+  // Execute
+  bool _retval = CefValueCppToC::Get(self)->IsEqual(
+      CefValueCppToC_Unwrap(that));
+
+  // Return type: bool
+  return _retval;
+}
+
+cef_value_t* CEF_CALLBACK value_copy(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -145,13 +144,13 @@ cef_value_0_t* CEF_CALLBACK value_copy(struct _cef_value_0_t* self) {
   }
 
   // Execute
-  CefRefPtr<CefValue> _retval = CefValue_0_CppToC::Get(self)->Copy();
+  CefRefPtr<CefValue> _retval = CefValueCppToC::Get(self)->Copy();
 
   // Return type: refptr_same
   return CefValueCppToC_Wrap(_retval);
 }
 
-cef_value_type_t CEF_CALLBACK value_get_type(struct _cef_value_0_t* self) {
+cef_value_type_t CEF_CALLBACK value_get_type(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -162,13 +161,13 @@ cef_value_type_t CEF_CALLBACK value_get_type(struct _cef_value_0_t* self) {
   }
 
   // Execute
-  cef_value_type_t _retval = CefValue_0_CppToC::Get(self)->GetType();
+  cef_value_type_t _retval = CefValueCppToC::Get(self)->GetType();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK value_get_bool(struct _cef_value_0_t* self) {
+int CEF_CALLBACK value_get_bool(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -179,13 +178,13 @@ int CEF_CALLBACK value_get_bool(struct _cef_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->GetBool();
+  bool _retval = CefValueCppToC::Get(self)->GetBool();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK value_get_int(struct _cef_value_0_t* self) {
+int CEF_CALLBACK value_get_int(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -196,13 +195,13 @@ int CEF_CALLBACK value_get_int(struct _cef_value_0_t* self) {
   }
 
   // Execute
-  int _retval = CefValue_0_CppToC::Get(self)->GetInt();
+  int _retval = CefValueCppToC::Get(self)->GetInt();
 
   // Return type: simple
   return _retval;
 }
 
-double CEF_CALLBACK value_get_double(struct _cef_value_0_t* self) {
+double CEF_CALLBACK value_get_double(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -213,13 +212,13 @@ double CEF_CALLBACK value_get_double(struct _cef_value_0_t* self) {
   }
 
   // Execute
-  double _retval = CefValue_0_CppToC::Get(self)->GetDouble();
+  double _retval = CefValueCppToC::Get(self)->GetDouble();
 
   // Return type: simple
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK value_get_string(struct _cef_value_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK value_get_string(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -230,13 +229,13 @@ cef_string_userfree_t CEF_CALLBACK value_get_string(struct _cef_value_0_t* self)
   }
 
   // Execute
-  CefString _retval = CefValue_0_CppToC::Get(self)->GetString();
+  CefString _retval = CefValueCppToC::Get(self)->GetString();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-struct _cef_binary_value_0_t* CEF_CALLBACK value_get_binary(struct _cef_value_0_t* self) {
+struct _cef_binary_value_t* CEF_CALLBACK value_get_binary(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -247,13 +246,13 @@ struct _cef_binary_value_0_t* CEF_CALLBACK value_get_binary(struct _cef_value_0_
   }
 
   // Execute
-  CefRefPtr<CefBinaryValue> _retval = CefValue_0_CppToC::Get(self)->GetBinary();
+  CefRefPtr<CefBinaryValue> _retval = CefValueCppToC::Get(self)->GetBinary();
 
   // Return type: refptr_same
   return CefBinaryValueCppToC_Wrap(_retval);
 }
 
-struct _cef_dictionary_value_0_t* CEF_CALLBACK value_get_dictionary(struct _cef_value_0_t* self) {
+struct _cef_dictionary_value_t* CEF_CALLBACK value_get_dictionary(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -264,13 +263,13 @@ struct _cef_dictionary_value_0_t* CEF_CALLBACK value_get_dictionary(struct _cef_
   }
 
   // Execute
-  CefRefPtr<CefDictionaryValue> _retval = CefValue_0_CppToC::Get(self)->GetDictionary();
+  CefRefPtr<CefDictionaryValue> _retval = CefValueCppToC::Get(self)->GetDictionary();
 
   // Return type: refptr_same
   return CefDictionaryValueCppToC_Wrap(_retval);
 }
 
-struct _cef_list_value_0_t* CEF_CALLBACK value_get_list(struct _cef_value_0_t* self) {
+struct _cef_list_value_t* CEF_CALLBACK value_get_list(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -281,13 +280,13 @@ struct _cef_list_value_0_t* CEF_CALLBACK value_get_list(struct _cef_value_0_t* s
   }
 
   // Execute
-  CefRefPtr<CefListValue> _retval = CefValue_0_CppToC::Get(self)->GetList();
+  CefRefPtr<CefListValue> _retval = CefValueCppToC::Get(self)->GetList();
 
   // Return type: refptr_same
   return CefListValueCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK value_set_null(struct _cef_value_0_t* self) {
+int CEF_CALLBACK value_set_null(struct _cef_value_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -298,13 +297,13 @@ int CEF_CALLBACK value_set_null(struct _cef_value_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->SetNull();
+  bool _retval = CefValueCppToC::Get(self)->SetNull();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK value_set_bool(struct _cef_value_0_t* self, int value) {
+int CEF_CALLBACK value_set_bool(struct _cef_value_t* self, int value) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -315,14 +314,14 @@ int CEF_CALLBACK value_set_bool(struct _cef_value_0_t* self, int value) {
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->SetBool(
+  bool _retval = CefValueCppToC::Get(self)->SetBool(
       value?true:false);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK value_set_int(struct _cef_value_0_t* self, int value) {
+int CEF_CALLBACK value_set_int(struct _cef_value_t* self, int value) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -333,14 +332,14 @@ int CEF_CALLBACK value_set_int(struct _cef_value_0_t* self, int value) {
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->SetInt(
+  bool _retval = CefValueCppToC::Get(self)->SetInt(
       value);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK value_set_double(struct _cef_value_0_t* self, double value) {
+int CEF_CALLBACK value_set_double(struct _cef_value_t* self, double value) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -351,14 +350,14 @@ int CEF_CALLBACK value_set_double(struct _cef_value_0_t* self, double value) {
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->SetDouble(
+  bool _retval = CefValueCppToC::Get(self)->SetDouble(
       value);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK value_set_string(struct _cef_value_0_t* self, const cef_string_t* value) {
+int CEF_CALLBACK value_set_string(struct _cef_value_t* self, const cef_string_t* value) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -370,14 +369,14 @@ int CEF_CALLBACK value_set_string(struct _cef_value_0_t* self, const cef_string_
   // Unverified params: value
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->SetString(
+  bool _retval = CefValueCppToC::Get(self)->SetString(
       CefString(value));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK value_set_binary(struct _cef_value_0_t* self, struct _cef_binary_value_0_t* value) {
+int CEF_CALLBACK value_set_binary(struct _cef_value_t* self, struct _cef_binary_value_t* value) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -393,14 +392,14 @@ int CEF_CALLBACK value_set_binary(struct _cef_value_0_t* self, struct _cef_binar
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->SetBinary(
+  bool _retval = CefValueCppToC::Get(self)->SetBinary(
       CefBinaryValueCppToC_Unwrap(value));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK value_set_dictionary(struct _cef_value_0_t* self, struct _cef_dictionary_value_0_t* value) {
+int CEF_CALLBACK value_set_dictionary(struct _cef_value_t* self, struct _cef_dictionary_value_t* value) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -416,14 +415,14 @@ int CEF_CALLBACK value_set_dictionary(struct _cef_value_0_t* self, struct _cef_d
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->SetDictionary(
+  bool _retval = CefValueCppToC::Get(self)->SetDictionary(
       CefDictionaryValueCppToC_Unwrap(value));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK value_set_list(struct _cef_value_0_t* self, struct _cef_list_value_0_t* value) {
+int CEF_CALLBACK value_set_list(struct _cef_value_t* self, struct _cef_list_value_t* value) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -439,7 +438,7 @@ int CEF_CALLBACK value_set_list(struct _cef_value_0_t* self, struct _cef_list_va
   }
 
   // Execute
-  bool _retval = CefValue_0_CppToC::Get(self)->SetList(
+  bool _retval = CefValueCppToC::Get(self)->SetList(
       CefListValueCppToC_Unwrap(value));
 
   // Return type: bool
@@ -448,12 +447,9 @@ int CEF_CALLBACK value_set_list(struct _cef_value_0_t* self, struct _cef_list_va
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefValue_0_CppToC::CefValue_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefValueCppToC::CefValueCppToC() {
   GetStruct()->is_valid = value_is_valid;
   GetStruct()->is_owned = value_is_owned;
   GetStruct()->is_read_only = value_is_read_only;
@@ -478,16 +474,16 @@ CefValue_0_CppToC::CefValue_0_CppToC() {
   GetStruct()->set_list = value_set_list;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefValue_0_CppToC::~CefValue_0_CppToC() {
+CefValueCppToC::~CefValueCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefValue> CefCppToCRefCounted<CefValue_0_CppToC, CefValue, cef_value_0_t>::UnwrapDerived(CefWrapperType type, cef_value_0_t* s) {
+template<> CefRefPtr<CefValue> CefCppToCRefCounted<CefValueCppToC, CefValue, cef_value_t>::UnwrapDerived(CefWrapperType type, cef_value_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefValue_0_CppToC, CefValue, cef_value_0_t>::kWrapperType = WT_VALUE;
+template<> CefWrapperType CefCppToCRefCounted<CefValueCppToC, CefValue, cef_value_t>::kWrapperType = WT_VALUE;
 
 

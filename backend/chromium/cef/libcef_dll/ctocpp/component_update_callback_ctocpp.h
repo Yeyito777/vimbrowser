@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=656fbbbd7657a5ef3058427faa65bc5a00ae8ac6$
+// $hash=f3cbc188bd33702010624c9fe90c682b15fcc5f6$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_COMPONENT_UPDATE_CALLBACK_CTOCPP_H_
@@ -21,22 +21,26 @@
 #endif
 
 #include "include/cef_component_updater.h"
-#include "include/capi/cef_component_updater_capi_versions.h"
+#include "include/capi/cef_component_updater_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 14600.
+#if CEF_API_ADDED(14600)
+
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefComponentUpdateCallback_14600_CToCpp
-    : public CefCToCppRefCounted<CefComponentUpdateCallback_14600_CToCpp, CefComponentUpdateCallback, cef_component_update_callback_14600_t> {
+class CefComponentUpdateCallbackCToCpp
+    : public CefCToCppRefCounted<CefComponentUpdateCallbackCToCpp, CefComponentUpdateCallback, cef_component_update_callback_t> {
  public:
-  CefComponentUpdateCallback_14600_CToCpp();
-  virtual ~CefComponentUpdateCallback_14600_CToCpp();
+  CefComponentUpdateCallbackCToCpp();
+  virtual ~CefComponentUpdateCallbackCToCpp();
 
   // CefComponentUpdateCallback methods.
   void OnComplete(const CefString& component_id, cef_component_update_error_t error) override;
 };
 
-constexpr auto CefComponentUpdateCallbackCToCpp_Wrap = CefComponentUpdateCallback_14600_CToCpp::Wrap;
-constexpr auto CefComponentUpdateCallbackCToCpp_Unwrap = CefComponentUpdateCallback_14600_CToCpp::Unwrap;
+constexpr auto CefComponentUpdateCallbackCToCpp_Wrap = CefComponentUpdateCallbackCToCpp::Wrap;
+constexpr auto CefComponentUpdateCallbackCToCpp_Unwrap = CefComponentUpdateCallbackCToCpp::Unwrap;
+
+#endif  // CEF_API_ADDED(14600)
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_COMPONENT_UPDATE_CALLBACK_CTOCPP_H_

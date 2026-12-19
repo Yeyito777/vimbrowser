@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5f00fbea0918537d0a4a1116b587946cd3fe43c4$
+// $hash=d05d5298a7248a473739b34985a3bfa417ac61de$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_VIEWS_FILL_LAYOUT_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/views/cef_fill_layout.h"
-#include "include/capi/views/cef_fill_layout_capi_versions.h"
+#include "include/capi/views/cef_fill_layout_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefFillLayout_0_CppToC
-    : public CefCppToCRefCounted<CefFillLayout_0_CppToC, CefFillLayout, cef_fill_layout_0_t> {
+class CefFillLayoutCppToC
+    : public CefCppToCRefCounted<CefFillLayoutCppToC, CefFillLayout, cef_fill_layout_t> {
  public:
-  CefFillLayout_0_CppToC();
-  virtual ~CefFillLayout_0_CppToC();
+  CefFillLayoutCppToC();
+  virtual ~CefFillLayoutCppToC();
 };
 
-constexpr auto CefFillLayoutCppToC_Wrap = CefFillLayout_0_CppToC::Wrap;
-constexpr auto CefFillLayoutCppToC_Unwrap = CefFillLayout_0_CppToC::Unwrap;
+constexpr auto CefFillLayoutCppToC_Wrap = CefFillLayoutCppToC::Wrap;
+constexpr auto CefFillLayoutCppToC_Unwrap = CefFillLayoutCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_VIEWS_FILL_LAYOUT_CPPTOC_H_

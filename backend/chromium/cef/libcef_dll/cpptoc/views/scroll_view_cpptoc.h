@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e0a05fe0acebdf81968d461059653a3b4ebc71b4$
+// $hash=7423a0d592f3f0e41a516b2e42e4a4f2264c9f1d$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_VIEWS_SCROLL_VIEW_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/views/cef_scroll_view.h"
-#include "include/capi/views/cef_scroll_view_capi_versions.h"
+#include "include/capi/views/cef_scroll_view_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefScrollView_0_CppToC
-    : public CefCppToCRefCounted<CefScrollView_0_CppToC, CefScrollView, cef_scroll_view_0_t> {
+class CefScrollViewCppToC
+    : public CefCppToCRefCounted<CefScrollViewCppToC, CefScrollView, cef_scroll_view_t> {
  public:
-  CefScrollView_0_CppToC();
-  virtual ~CefScrollView_0_CppToC();
+  CefScrollViewCppToC();
+  virtual ~CefScrollViewCppToC();
 };
 
-constexpr auto CefScrollViewCppToC_Wrap = CefScrollView_0_CppToC::Wrap;
-constexpr auto CefScrollViewCppToC_Unwrap = CefScrollView_0_CppToC::Unwrap;
+constexpr auto CefScrollViewCppToC_Wrap = CefScrollViewCppToC::Wrap;
+constexpr auto CefScrollViewCppToC_Unwrap = CefScrollViewCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_VIEWS_SCROLL_VIEW_CPPTOC_H_

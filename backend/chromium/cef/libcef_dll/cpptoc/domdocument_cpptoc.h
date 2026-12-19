@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d6adc641f8f75e6053b73c3738ad448ef5970f50$
+// $hash=5db58d75aa2232525184c4029031e8d67543bd93$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_DOMDOCUMENT_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_dom.h"
-#include "include/capi/cef_dom_capi_versions.h"
+#include "include/capi/cef_dom_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefDOMDocument_0_CppToC
-    : public CefCppToCRefCounted<CefDOMDocument_0_CppToC, CefDOMDocument, cef_domdocument_0_t> {
+class CefDOMDocumentCppToC
+    : public CefCppToCRefCounted<CefDOMDocumentCppToC, CefDOMDocument, cef_domdocument_t> {
  public:
-  CefDOMDocument_0_CppToC();
-  virtual ~CefDOMDocument_0_CppToC();
+  CefDOMDocumentCppToC();
+  virtual ~CefDOMDocumentCppToC();
 };
 
-constexpr auto CefDOMDocumentCppToC_Wrap = CefDOMDocument_0_CppToC::Wrap;
-constexpr auto CefDOMDocumentCppToC_Unwrap = CefDOMDocument_0_CppToC::Unwrap;
+constexpr auto CefDOMDocumentCppToC_Wrap = CefDOMDocumentCppToC::Wrap;
+constexpr auto CefDOMDocumentCppToC_Unwrap = CefDOMDocumentCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_DOMDOCUMENT_CPPTOC_H_

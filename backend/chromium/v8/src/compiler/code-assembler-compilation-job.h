@@ -9,7 +9,6 @@
 #include "src/codegen/compiler.h"
 #include "src/codegen/optimized-compilation-info.h"
 #include "src/compiler/code-assembler.h"
-#include "src/compiler/node-origin-table.h"
 #include "src/compiler/pipeline-statistics.h"
 #include "src/compiler/zone-stats.h"
 
@@ -82,7 +81,6 @@ class CodeAssemblerCompilationJob : public TurbofanCompilationJob {
   CodeAssemblerState code_assembler_state_;
   AssemblerOptions assembler_options_;
   OptimizedCompilationInfo compilation_info_;
-  std::optional<NodeOriginTable> node_origins_;
 
   // Conditionally allocated, depending on flags.
   std::unique_ptr<JumpOptimizationInfo> jump_opt_;

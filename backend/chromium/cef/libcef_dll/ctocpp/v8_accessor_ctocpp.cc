@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e34f28c9e82022bca0de2152d504809355cfe9a3$
+// $hash=266a31d0a72c136334402cd737bfb134b8e6410e$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/v8_value_cpptoc.h"
 #include "libcef_dll/ctocpp/v8_accessor_ctocpp.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefV8Accessor_0_CToCpp::Get(const CefString& name, const CefRefPtr<CefV8Value> object, CefRefPtr<CefV8Value>& retval, CefString& exception) {
+NO_SANITIZE("cfi-icall") bool CefV8AccessorCToCpp::Get(const CefString& name, const CefRefPtr<CefV8Value> object, CefRefPtr<CefV8Value>& retval, CefString& exception) {
   auto* _struct = GetStruct();
   if (!_struct->get) {
     return false;
@@ -39,7 +38,7 @@ NO_SANITIZE("cfi-icall") bool CefV8Accessor_0_CToCpp::Get(const CefString& name,
   }
 
   // Translate param: retval; type: refptr_diff_byref
-  cef_v8_value_0_t* retvalStruct = NULL;
+  cef_v8_value_t* retvalStruct = NULL;
   if (retval.get()) {
     retvalStruct = CefV8ValueCppToC_Wrap(retval);
   }
@@ -65,7 +64,7 @@ NO_SANITIZE("cfi-icall") bool CefV8Accessor_0_CToCpp::Get(const CefString& name,
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefV8Accessor_0_CToCpp::Set(const CefString& name, const CefRefPtr<CefV8Value> object, const CefRefPtr<CefV8Value> value, CefString& exception) {
+NO_SANITIZE("cfi-icall") bool CefV8AccessorCToCpp::Set(const CefString& name, const CefRefPtr<CefV8Value> object, const CefRefPtr<CefV8Value> value, CefString& exception) {
   auto* _struct = GetStruct();
   if (!_struct->set) {
     return false;
@@ -100,22 +99,20 @@ NO_SANITIZE("cfi-icall") bool CefV8Accessor_0_CToCpp::Set(const CefString& name,
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefV8Accessor_0_CToCpp::CefV8Accessor_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefV8AccessorCToCpp::CefV8AccessorCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefV8Accessor_0_CToCpp::~CefV8Accessor_0_CToCpp() {
+CefV8AccessorCToCpp::~CefV8AccessorCToCpp() {
 }
 
-template<> cef_v8_accessor_0_t* CefCToCppRefCounted<CefV8Accessor_0_CToCpp, CefV8Accessor, cef_v8_accessor_0_t>::UnwrapDerived(CefWrapperType type, CefV8Accessor* c) {
+template<> cef_v8_accessor_t* CefCToCppRefCounted<CefV8AccessorCToCpp, CefV8Accessor, cef_v8_accessor_t>::UnwrapDerived(CefWrapperType type, CefV8Accessor* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefV8Accessor_0_CToCpp, CefV8Accessor, cef_v8_accessor_0_t>::kWrapperType = WT_V8_ACCESSOR;
+template<> CefWrapperType CefCToCppRefCounted<CefV8AccessorCToCpp, CefV8Accessor, cef_v8_accessor_t>::kWrapperType = WT_V8_ACCESSOR;
 
 

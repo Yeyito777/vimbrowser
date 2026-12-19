@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8aea773d4261f098b25cd260824ec49798ca842f$
+// $hash=11d653e8b32ce6e6aca3e59a094b3f6c6cf07a2a$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_CLIENT_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_client.h"
-#include "include/capi/cef_client_capi_versions.h"
+#include "include/capi/cef_client_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefClient_0_CToCpp
-    : public CefCToCppRefCounted<CefClient_0_CToCpp, CefClient, cef_client_0_t> {
+class CefClientCToCpp
+    : public CefCToCppRefCounted<CefClientCToCpp, CefClient, cef_client_t> {
  public:
-  CefClient_0_CToCpp();
-  virtual ~CefClient_0_CToCpp();
+  CefClientCToCpp();
+  virtual ~CefClientCToCpp();
 
   // CefClient methods.
   CefRefPtr<CefCommandHandler> GetCommandHandler() override;
@@ -53,7 +53,7 @@ class CefClient_0_CToCpp
   bool OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefProcessId source_process, CefRefPtr<CefProcessMessage> message) override;
 };
 
-constexpr auto CefClientCToCpp_Wrap = CefClient_0_CToCpp::Wrap;
-constexpr auto CefClientCToCpp_Unwrap = CefClient_0_CToCpp::Unwrap;
+constexpr auto CefClientCToCpp_Wrap = CefClientCToCpp::Wrap;
+constexpr auto CefClientCToCpp_Unwrap = CefClientCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_CLIENT_CTOCPP_H_

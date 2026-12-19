@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f3d396105f452caf81d5883f4287e812c0f63823$
+// $hash=0d51424d2c8d3881ccd02615b582f2c00f2d4469$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_PRINT_SETTINGS_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_print_settings.h"
-#include "include/capi/cef_print_settings_capi_versions.h"
+#include "include/capi/cef_print_settings_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefPrintSettings_0_CppToC
-    : public CefCppToCRefCounted<CefPrintSettings_0_CppToC, CefPrintSettings, cef_print_settings_0_t> {
+class CefPrintSettingsCppToC
+    : public CefCppToCRefCounted<CefPrintSettingsCppToC, CefPrintSettings, cef_print_settings_t> {
  public:
-  CefPrintSettings_0_CppToC();
-  virtual ~CefPrintSettings_0_CppToC();
+  CefPrintSettingsCppToC();
+  virtual ~CefPrintSettingsCppToC();
 };
 
-constexpr auto CefPrintSettingsCppToC_Wrap = CefPrintSettings_0_CppToC::Wrap;
-constexpr auto CefPrintSettingsCppToC_Unwrap = CefPrintSettings_0_CppToC::Unwrap;
+constexpr auto CefPrintSettingsCppToC_Wrap = CefPrintSettingsCppToC::Wrap;
+constexpr auto CefPrintSettingsCppToC_Unwrap = CefPrintSettingsCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_PRINT_SETTINGS_CPPTOC_H_

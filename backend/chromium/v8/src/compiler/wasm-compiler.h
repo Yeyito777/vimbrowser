@@ -43,7 +43,6 @@ class CallDescriptor;
 class TFGraph;
 class MachineGraph;
 class Node;
-class NodeOriginTable;
 class Operator;
 class SourcePositionTable;
 struct WasmCompilationData;
@@ -102,19 +101,6 @@ enum CWasmEntryParameters {
 V8_EXPORT_PRIVATE Handle<Code> CompileCWasmEntry(Isolate*,
                                                  const wasm::CanonicalSig*);
 
-struct WasmLoopInfo {
-  Node* header;
-  uint32_t nesting_depth;
-  // This loop has, to our best knowledge, no other loops nested within it. A
-  // loop can obtain inner loops despite this after inlining.
-  bool can_be_innermost;
-
-  WasmLoopInfo(Node* header, uint32_t nesting_depth, bool can_be_innermost)
-      : header(header),
-        nesting_depth(nesting_depth),
-        can_be_innermost(can_be_innermost) {}
-};
-
 struct WasmCompilationData {
   explicit WasmCompilationData(const wasm::FunctionBody& func_body)
       : func_body(func_body) {}
@@ -123,10 +109,7 @@ struct WasmCompilationData {
 
   const wasm::FunctionBody& func_body;
   const wasm::WireBytesStorage* wire_bytes_storage;
-  NodeOriginTable* node_origins{nullptr};
-  std::vector<WasmLoopInfo>* loop_infos{nullptr};
   std::unique_ptr<wasm::AssumptionsJournal> assumptions{};
-  SourcePositionTable* source_positions{nullptr};
   int func_index;
 };
 

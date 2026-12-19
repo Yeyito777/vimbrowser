@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5f8de5d6d7adbeff4bbdc7833025e7fb055e335d$
+// $hash=355797af6ff53484375f47ee047257fdbdcf73c9$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DIALOG_HANDLER_CTOCPP_H_
@@ -22,22 +22,22 @@
 
 #include <vector>
 #include "include/cef_dialog_handler.h"
-#include "include/capi/cef_dialog_handler_capi_versions.h"
+#include "include/capi/cef_dialog_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefDialogHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefDialogHandler_0_CToCpp, CefDialogHandler, cef_dialog_handler_0_t> {
+class CefDialogHandlerCToCpp
+    : public CefCToCppRefCounted<CefDialogHandlerCToCpp, CefDialogHandler, cef_dialog_handler_t> {
  public:
-  CefDialogHandler_0_CToCpp();
-  virtual ~CefDialogHandler_0_CToCpp();
+  CefDialogHandlerCToCpp();
+  virtual ~CefDialogHandlerCToCpp();
 
   // CefDialogHandler methods.
   bool OnFileDialog(CefRefPtr<CefBrowser> browser, FileDialogMode mode, const CefString& title, const CefString& default_file_path, const std::vector<CefString>& accept_filters, const std::vector<CefString>& accept_extensions, const std::vector<CefString>& accept_descriptions, CefRefPtr<CefFileDialogCallback> callback) override;
 };
 
-constexpr auto CefDialogHandlerCToCpp_Wrap = CefDialogHandler_0_CToCpp::Wrap;
-constexpr auto CefDialogHandlerCToCpp_Unwrap = CefDialogHandler_0_CToCpp::Unwrap;
+constexpr auto CefDialogHandlerCToCpp_Wrap = CefDialogHandlerCToCpp::Wrap;
+constexpr auto CefDialogHandlerCToCpp_Unwrap = CefDialogHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_DIALOG_HANDLER_CTOCPP_H_

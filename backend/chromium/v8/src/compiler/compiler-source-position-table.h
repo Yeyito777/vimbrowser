@@ -62,8 +62,6 @@ class V8_EXPORT_PRIVATE SourcePositionTable final
 
   bool IsEnabled() const { return enabled_; }
 
-  void PrintJson(std::ostream& os) const;
-
  private:
   class Decorator;
 

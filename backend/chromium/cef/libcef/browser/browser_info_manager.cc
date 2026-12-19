@@ -14,7 +14,6 @@
 #include "cef/libcef/browser/browser_platform_delegate.h"
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "cef/libcef/common/api_version_util.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "cef/libcef/common/frame_util.h"
 #include "cef/libcef/common/values_impl.h"
@@ -542,8 +541,7 @@ bool CefBrowserInfoManager::MaybeAllowNavigation(
 bool CefBrowserInfoManager::ShouldCreateViewsHostedPopup(
     CefRefPtr<CefBrowserHostBase> opener,
     bool use_default_browser_creation) {
-  if (CEF_API_IS_ADDED(14600) &&
-      CefContext::Get()->settings().use_views_default_popup) {
+  if (CefContext::Get()->settings().use_views_default_popup) {
     return true;
   }
 

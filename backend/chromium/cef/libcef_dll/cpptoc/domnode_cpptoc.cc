@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=c5ab4eadedcc2afe8423b0eabe25a06d789c4f40$
+// $hash=c3a69f2063a4e2f93a48b004c9af51c75d7d8a26$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/domdocument_cpptoc.h"
 #include "libcef_dll/cpptoc/domnode_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
@@ -20,9 +19,9 @@
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-cef_dom_node_type_t CEF_CALLBACK domnode_get_type(struct _cef_domnode_0_t* self) {
+cef_dom_node_type_t CEF_CALLBACK domnode_get_type(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -33,13 +32,13 @@ cef_dom_node_type_t CEF_CALLBACK domnode_get_type(struct _cef_domnode_0_t* self)
   }
 
   // Execute
-  cef_dom_node_type_t _retval = CefDOMNode_0_CppToC::Get(self)->GetType();
+  cef_dom_node_type_t _retval = CefDOMNodeCppToC::Get(self)->GetType();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK domnode_is_text(struct _cef_domnode_0_t* self) {
+int CEF_CALLBACK domnode_is_text(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -50,13 +49,13 @@ int CEF_CALLBACK domnode_is_text(struct _cef_domnode_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefDOMNode_0_CppToC::Get(self)->IsText();
+  bool _retval = CefDOMNodeCppToC::Get(self)->IsText();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK domnode_is_element(struct _cef_domnode_0_t* self) {
+int CEF_CALLBACK domnode_is_element(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -67,13 +66,13 @@ int CEF_CALLBACK domnode_is_element(struct _cef_domnode_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefDOMNode_0_CppToC::Get(self)->IsElement();
+  bool _retval = CefDOMNodeCppToC::Get(self)->IsElement();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK domnode_is_editable(struct _cef_domnode_0_t* self) {
+int CEF_CALLBACK domnode_is_editable(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -84,13 +83,13 @@ int CEF_CALLBACK domnode_is_editable(struct _cef_domnode_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefDOMNode_0_CppToC::Get(self)->IsEditable();
+  bool _retval = CefDOMNodeCppToC::Get(self)->IsEditable();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK domnode_is_form_control_element(struct _cef_domnode_0_t* self) {
+int CEF_CALLBACK domnode_is_form_control_element(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -101,13 +100,13 @@ int CEF_CALLBACK domnode_is_form_control_element(struct _cef_domnode_0_t* self) 
   }
 
   // Execute
-  bool _retval = CefDOMNode_0_CppToC::Get(self)->IsFormControlElement();
+  bool _retval = CefDOMNodeCppToC::Get(self)->IsFormControlElement();
 
   // Return type: bool
   return _retval;
 }
 
-cef_dom_form_control_type_t CEF_CALLBACK domnode_get_form_control_element_type(struct _cef_domnode_0_t* self) {
+cef_dom_form_control_type_t CEF_CALLBACK domnode_get_form_control_element_type(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -118,13 +117,13 @@ cef_dom_form_control_type_t CEF_CALLBACK domnode_get_form_control_element_type(s
   }
 
   // Execute
-  cef_dom_form_control_type_t _retval = CefDOMNode_0_CppToC::Get(self)->GetFormControlElementType();
+  cef_dom_form_control_type_t _retval = CefDOMNodeCppToC::Get(self)->GetFormControlElementType();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK domnode_is_same(struct _cef_domnode_0_t* self, cef_domnode_0_t* that) {
+int CEF_CALLBACK domnode_is_same(struct _cef_domnode_t* self, cef_domnode_t* that) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -140,14 +139,14 @@ int CEF_CALLBACK domnode_is_same(struct _cef_domnode_0_t* self, cef_domnode_0_t*
   }
 
   // Execute
-  bool _retval = CefDOMNode_0_CppToC::Get(self)->IsSame(
+  bool _retval = CefDOMNodeCppToC::Get(self)->IsSame(
       CefDOMNodeCppToC_Unwrap(that));
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK domnode_get_name(struct _cef_domnode_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK domnode_get_name(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -158,13 +157,13 @@ cef_string_userfree_t CEF_CALLBACK domnode_get_name(struct _cef_domnode_0_t* sel
   }
 
   // Execute
-  CefString _retval = CefDOMNode_0_CppToC::Get(self)->GetName();
+  CefString _retval = CefDOMNodeCppToC::Get(self)->GetName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK domnode_get_value(struct _cef_domnode_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK domnode_get_value(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -175,13 +174,13 @@ cef_string_userfree_t CEF_CALLBACK domnode_get_value(struct _cef_domnode_0_t* se
   }
 
   // Execute
-  CefString _retval = CefDOMNode_0_CppToC::Get(self)->GetValue();
+  CefString _retval = CefDOMNodeCppToC::Get(self)->GetValue();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK domnode_set_value(struct _cef_domnode_0_t* self, const cef_string_t* value) {
+int CEF_CALLBACK domnode_set_value(struct _cef_domnode_t* self, const cef_string_t* value) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -197,14 +196,14 @@ int CEF_CALLBACK domnode_set_value(struct _cef_domnode_0_t* self, const cef_stri
   }
 
   // Execute
-  bool _retval = CefDOMNode_0_CppToC::Get(self)->SetValue(
+  bool _retval = CefDOMNodeCppToC::Get(self)->SetValue(
       CefString(value));
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK domnode_get_as_markup(struct _cef_domnode_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK domnode_get_as_markup(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -215,13 +214,13 @@ cef_string_userfree_t CEF_CALLBACK domnode_get_as_markup(struct _cef_domnode_0_t
   }
 
   // Execute
-  CefString _retval = CefDOMNode_0_CppToC::Get(self)->GetAsMarkup();
+  CefString _retval = CefDOMNodeCppToC::Get(self)->GetAsMarkup();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-struct _cef_domdocument_0_t* CEF_CALLBACK domnode_get_document(struct _cef_domnode_0_t* self) {
+struct _cef_domdocument_t* CEF_CALLBACK domnode_get_document(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -232,13 +231,13 @@ struct _cef_domdocument_0_t* CEF_CALLBACK domnode_get_document(struct _cef_domno
   }
 
   // Execute
-  CefRefPtr<CefDOMDocument> _retval = CefDOMNode_0_CppToC::Get(self)->GetDocument();
+  CefRefPtr<CefDOMDocument> _retval = CefDOMNodeCppToC::Get(self)->GetDocument();
 
   // Return type: refptr_same
   return CefDOMDocumentCppToC_Wrap(_retval);
 }
 
-cef_domnode_0_t* CEF_CALLBACK domnode_get_parent(struct _cef_domnode_0_t* self) {
+cef_domnode_t* CEF_CALLBACK domnode_get_parent(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -249,13 +248,13 @@ cef_domnode_0_t* CEF_CALLBACK domnode_get_parent(struct _cef_domnode_0_t* self) 
   }
 
   // Execute
-  CefRefPtr<CefDOMNode> _retval = CefDOMNode_0_CppToC::Get(self)->GetParent();
+  CefRefPtr<CefDOMNode> _retval = CefDOMNodeCppToC::Get(self)->GetParent();
 
   // Return type: refptr_same
   return CefDOMNodeCppToC_Wrap(_retval);
 }
 
-cef_domnode_0_t* CEF_CALLBACK domnode_get_previous_sibling(struct _cef_domnode_0_t* self) {
+cef_domnode_t* CEF_CALLBACK domnode_get_previous_sibling(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -266,13 +265,13 @@ cef_domnode_0_t* CEF_CALLBACK domnode_get_previous_sibling(struct _cef_domnode_0
   }
 
   // Execute
-  CefRefPtr<CefDOMNode> _retval = CefDOMNode_0_CppToC::Get(self)->GetPreviousSibling();
+  CefRefPtr<CefDOMNode> _retval = CefDOMNodeCppToC::Get(self)->GetPreviousSibling();
 
   // Return type: refptr_same
   return CefDOMNodeCppToC_Wrap(_retval);
 }
 
-cef_domnode_0_t* CEF_CALLBACK domnode_get_next_sibling(struct _cef_domnode_0_t* self) {
+cef_domnode_t* CEF_CALLBACK domnode_get_next_sibling(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -283,13 +282,13 @@ cef_domnode_0_t* CEF_CALLBACK domnode_get_next_sibling(struct _cef_domnode_0_t* 
   }
 
   // Execute
-  CefRefPtr<CefDOMNode> _retval = CefDOMNode_0_CppToC::Get(self)->GetNextSibling();
+  CefRefPtr<CefDOMNode> _retval = CefDOMNodeCppToC::Get(self)->GetNextSibling();
 
   // Return type: refptr_same
   return CefDOMNodeCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK domnode_has_children(struct _cef_domnode_0_t* self) {
+int CEF_CALLBACK domnode_has_children(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -300,13 +299,13 @@ int CEF_CALLBACK domnode_has_children(struct _cef_domnode_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefDOMNode_0_CppToC::Get(self)->HasChildren();
+  bool _retval = CefDOMNodeCppToC::Get(self)->HasChildren();
 
   // Return type: bool
   return _retval;
 }
 
-cef_domnode_0_t* CEF_CALLBACK domnode_get_first_child(struct _cef_domnode_0_t* self) {
+cef_domnode_t* CEF_CALLBACK domnode_get_first_child(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -317,13 +316,13 @@ cef_domnode_0_t* CEF_CALLBACK domnode_get_first_child(struct _cef_domnode_0_t* s
   }
 
   // Execute
-  CefRefPtr<CefDOMNode> _retval = CefDOMNode_0_CppToC::Get(self)->GetFirstChild();
+  CefRefPtr<CefDOMNode> _retval = CefDOMNodeCppToC::Get(self)->GetFirstChild();
 
   // Return type: refptr_same
   return CefDOMNodeCppToC_Wrap(_retval);
 }
 
-cef_domnode_0_t* CEF_CALLBACK domnode_get_last_child(struct _cef_domnode_0_t* self) {
+cef_domnode_t* CEF_CALLBACK domnode_get_last_child(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -334,13 +333,13 @@ cef_domnode_0_t* CEF_CALLBACK domnode_get_last_child(struct _cef_domnode_0_t* se
   }
 
   // Execute
-  CefRefPtr<CefDOMNode> _retval = CefDOMNode_0_CppToC::Get(self)->GetLastChild();
+  CefRefPtr<CefDOMNode> _retval = CefDOMNodeCppToC::Get(self)->GetLastChild();
 
   // Return type: refptr_same
   return CefDOMNodeCppToC_Wrap(_retval);
 }
 
-cef_string_userfree_t CEF_CALLBACK domnode_get_element_tag_name(struct _cef_domnode_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK domnode_get_element_tag_name(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -351,13 +350,13 @@ cef_string_userfree_t CEF_CALLBACK domnode_get_element_tag_name(struct _cef_domn
   }
 
   // Execute
-  CefString _retval = CefDOMNode_0_CppToC::Get(self)->GetElementTagName();
+  CefString _retval = CefDOMNodeCppToC::Get(self)->GetElementTagName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK domnode_has_element_attributes(struct _cef_domnode_0_t* self) {
+int CEF_CALLBACK domnode_has_element_attributes(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -368,13 +367,13 @@ int CEF_CALLBACK domnode_has_element_attributes(struct _cef_domnode_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefDOMNode_0_CppToC::Get(self)->HasElementAttributes();
+  bool _retval = CefDOMNodeCppToC::Get(self)->HasElementAttributes();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK domnode_has_element_attribute(struct _cef_domnode_0_t* self, const cef_string_t* attrName) {
+int CEF_CALLBACK domnode_has_element_attribute(struct _cef_domnode_t* self, const cef_string_t* attrName) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -390,14 +389,14 @@ int CEF_CALLBACK domnode_has_element_attribute(struct _cef_domnode_0_t* self, co
   }
 
   // Execute
-  bool _retval = CefDOMNode_0_CppToC::Get(self)->HasElementAttribute(
+  bool _retval = CefDOMNodeCppToC::Get(self)->HasElementAttribute(
       CefString(attrName));
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK domnode_get_element_attribute(struct _cef_domnode_0_t* self, const cef_string_t* attrName) {
+cef_string_userfree_t CEF_CALLBACK domnode_get_element_attribute(struct _cef_domnode_t* self, const cef_string_t* attrName) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -413,14 +412,14 @@ cef_string_userfree_t CEF_CALLBACK domnode_get_element_attribute(struct _cef_dom
   }
 
   // Execute
-  CefString _retval = CefDOMNode_0_CppToC::Get(self)->GetElementAttribute(
+  CefString _retval = CefDOMNodeCppToC::Get(self)->GetElementAttribute(
       CefString(attrName));
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK domnode_get_element_attributes(struct _cef_domnode_0_t* self, cef_string_map_t attrMap) {
+void CEF_CALLBACK domnode_get_element_attributes(struct _cef_domnode_t* self, cef_string_map_t attrMap) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -440,7 +439,7 @@ void CEF_CALLBACK domnode_get_element_attributes(struct _cef_domnode_0_t* self, 
   transfer_string_map_contents(attrMap, attrMapMap);
 
   // Execute
-  CefDOMNode_0_CppToC::Get(self)->GetElementAttributes(
+  CefDOMNodeCppToC::Get(self)->GetElementAttributes(
       attrMapMap);
 
   // Restore param: attrMap; type: string_map_single_byref
@@ -448,7 +447,7 @@ void CEF_CALLBACK domnode_get_element_attributes(struct _cef_domnode_0_t* self, 
   transfer_string_map_contents(attrMapMap, attrMap);
 }
 
-int CEF_CALLBACK domnode_set_element_attribute(struct _cef_domnode_0_t* self, const cef_string_t* attrName, const cef_string_t* value) {
+int CEF_CALLBACK domnode_set_element_attribute(struct _cef_domnode_t* self, const cef_string_t* attrName, const cef_string_t* value) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -469,7 +468,7 @@ int CEF_CALLBACK domnode_set_element_attribute(struct _cef_domnode_0_t* self, co
   }
 
   // Execute
-  bool _retval = CefDOMNode_0_CppToC::Get(self)->SetElementAttribute(
+  bool _retval = CefDOMNodeCppToC::Get(self)->SetElementAttribute(
       CefString(attrName),
       CefString(value));
 
@@ -477,7 +476,7 @@ int CEF_CALLBACK domnode_set_element_attribute(struct _cef_domnode_0_t* self, co
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK domnode_get_element_inner_text(struct _cef_domnode_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK domnode_get_element_inner_text(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -488,13 +487,13 @@ cef_string_userfree_t CEF_CALLBACK domnode_get_element_inner_text(struct _cef_do
   }
 
   // Execute
-  CefString _retval = CefDOMNode_0_CppToC::Get(self)->GetElementInnerText();
+  CefString _retval = CefDOMNodeCppToC::Get(self)->GetElementInnerText();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_rect_t CEF_CALLBACK domnode_get_element_bounds(struct _cef_domnode_0_t* self) {
+cef_rect_t CEF_CALLBACK domnode_get_element_bounds(struct _cef_domnode_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -505,7 +504,7 @@ cef_rect_t CEF_CALLBACK domnode_get_element_bounds(struct _cef_domnode_0_t* self
   }
 
   // Execute
-  cef_rect_t _retval = CefDOMNode_0_CppToC::Get(self)->GetElementBounds();
+  cef_rect_t _retval = CefDOMNodeCppToC::Get(self)->GetElementBounds();
 
   // Return type: simple
   return _retval;
@@ -513,12 +512,9 @@ cef_rect_t CEF_CALLBACK domnode_get_element_bounds(struct _cef_domnode_0_t* self
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDOMNode_0_CppToC::CefDOMNode_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefDOMNodeCppToC::CefDOMNodeCppToC() {
   GetStruct()->get_type = domnode_get_type;
   GetStruct()->is_text = domnode_is_text;
   GetStruct()->is_element = domnode_is_element;
@@ -547,16 +543,16 @@ CefDOMNode_0_CppToC::CefDOMNode_0_CppToC() {
   GetStruct()->get_element_bounds = domnode_get_element_bounds;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDOMNode_0_CppToC::~CefDOMNode_0_CppToC() {
+CefDOMNodeCppToC::~CefDOMNodeCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefDOMNode> CefCppToCRefCounted<CefDOMNode_0_CppToC, CefDOMNode, cef_domnode_0_t>::UnwrapDerived(CefWrapperType type, cef_domnode_0_t* s) {
+template<> CefRefPtr<CefDOMNode> CefCppToCRefCounted<CefDOMNodeCppToC, CefDOMNode, cef_domnode_t>::UnwrapDerived(CefWrapperType type, cef_domnode_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefDOMNode_0_CppToC, CefDOMNode, cef_domnode_0_t>::kWrapperType = WT_DOMNODE;
+template<> CefWrapperType CefCppToCRefCounted<CefDOMNodeCppToC, CefDOMNode, cef_domnode_t>::kWrapperType = WT_DOMNODE;
 
 

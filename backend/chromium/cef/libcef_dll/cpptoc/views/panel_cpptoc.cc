@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f96c7dafdafffa8207319659115b6df97bcd71d3$
+// $hash=d079cd8f3d2c143b22b57635cfb5eee364ba94aa$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/views/box_layout_cpptoc.h"
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/button_cpptoc.h"
@@ -29,7 +28,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_panel_0_t* cef_panel_create(struct _cef_panel_delegate_0_t* delegate) {
+CEF_EXPORT cef_panel_t* cef_panel_create(struct _cef_panel_delegate_t* delegate) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -46,9 +45,9 @@ CEF_EXPORT cef_panel_0_t* cef_panel_create(struct _cef_panel_delegate_0_t* deleg
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-struct _cef_window_0_t* CEF_CALLBACK panel_as_window(struct _cef_panel_0_t* self) {
+struct _cef_window_t* CEF_CALLBACK panel_as_window(struct _cef_panel_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -59,13 +58,13 @@ struct _cef_window_0_t* CEF_CALLBACK panel_as_window(struct _cef_panel_0_t* self
   }
 
   // Execute
-  CefRefPtr<CefWindow> _retval = CefPanel_0_CppToC::Get(self)->AsWindow();
+  CefRefPtr<CefWindow> _retval = CefPanelCppToC::Get(self)->AsWindow();
 
   // Return type: refptr_same
   return CefWindowCppToC_Wrap(_retval);
 }
 
-struct _cef_fill_layout_0_t* CEF_CALLBACK panel_set_to_fill_layout(struct _cef_panel_0_t* self) {
+struct _cef_fill_layout_t* CEF_CALLBACK panel_set_to_fill_layout(struct _cef_panel_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -76,13 +75,13 @@ struct _cef_fill_layout_0_t* CEF_CALLBACK panel_set_to_fill_layout(struct _cef_p
   }
 
   // Execute
-  CefRefPtr<CefFillLayout> _retval = CefPanel_0_CppToC::Get(self)->SetToFillLayout();
+  CefRefPtr<CefFillLayout> _retval = CefPanelCppToC::Get(self)->SetToFillLayout();
 
   // Return type: refptr_same
   return CefFillLayoutCppToC_Wrap(_retval);
 }
 
-struct _cef_box_layout_0_t* CEF_CALLBACK panel_set_to_box_layout(struct _cef_panel_0_t* self, const cef_box_layout_settings_t* settings) {
+struct _cef_box_layout_t* CEF_CALLBACK panel_set_to_box_layout(struct _cef_panel_t* self, const cef_box_layout_settings_t* settings) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -101,14 +100,14 @@ struct _cef_box_layout_0_t* CEF_CALLBACK panel_set_to_box_layout(struct _cef_pan
   CefBoxLayoutSettings settingsVal = settings?*settings:CefBoxLayoutSettings();
 
   // Execute
-  CefRefPtr<CefBoxLayout> _retval = CefPanel_0_CppToC::Get(self)->SetToBoxLayout(
+  CefRefPtr<CefBoxLayout> _retval = CefPanelCppToC::Get(self)->SetToBoxLayout(
       settingsVal);
 
   // Return type: refptr_same
   return CefBoxLayoutCppToC_Wrap(_retval);
 }
 
-struct _cef_layout_0_t* CEF_CALLBACK panel_get_layout(struct _cef_panel_0_t* self) {
+struct _cef_layout_t* CEF_CALLBACK panel_get_layout(struct _cef_panel_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -119,13 +118,13 @@ struct _cef_layout_0_t* CEF_CALLBACK panel_get_layout(struct _cef_panel_0_t* sel
   }
 
   // Execute
-  CefRefPtr<CefLayout> _retval = CefPanel_0_CppToC::Get(self)->GetLayout();
+  CefRefPtr<CefLayout> _retval = CefPanelCppToC::Get(self)->GetLayout();
 
   // Return type: refptr_same
   return CefLayoutCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK panel_layout(struct _cef_panel_0_t* self) {
+void CEF_CALLBACK panel_layout(struct _cef_panel_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -136,10 +135,10 @@ void CEF_CALLBACK panel_layout(struct _cef_panel_0_t* self) {
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(self)->Layout();
+  CefPanelCppToC::Get(self)->Layout();
 }
 
-void CEF_CALLBACK panel_add_child_view(struct _cef_panel_0_t* self, cef_view_0_t* view) {
+void CEF_CALLBACK panel_add_child_view(struct _cef_panel_t* self, cef_view_t* view) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -155,11 +154,11 @@ void CEF_CALLBACK panel_add_child_view(struct _cef_panel_0_t* self, cef_view_0_t
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(self)->AddChildView(
+  CefPanelCppToC::Get(self)->AddChildView(
       CefViewCppToC_Unwrap(view));
 }
 
-void CEF_CALLBACK panel_add_child_view_at(struct _cef_panel_0_t* self, cef_view_0_t* view, int index) {
+void CEF_CALLBACK panel_add_child_view_at(struct _cef_panel_t* self, cef_view_t* view, int index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -180,12 +179,12 @@ void CEF_CALLBACK panel_add_child_view_at(struct _cef_panel_0_t* self, cef_view_
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(self)->AddChildViewAt(
+  CefPanelCppToC::Get(self)->AddChildViewAt(
       CefViewCppToC_Unwrap(view),
       index);
 }
 
-void CEF_CALLBACK panel_reorder_child_view(struct _cef_panel_0_t* self, cef_view_0_t* view, int index) {
+void CEF_CALLBACK panel_reorder_child_view(struct _cef_panel_t* self, cef_view_t* view, int index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -201,12 +200,12 @@ void CEF_CALLBACK panel_reorder_child_view(struct _cef_panel_0_t* self, cef_view
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(self)->ReorderChildView(
+  CefPanelCppToC::Get(self)->ReorderChildView(
       CefViewCppToC_Unwrap(view),
       index);
 }
 
-void CEF_CALLBACK panel_remove_child_view(struct _cef_panel_0_t* self, cef_view_0_t* view) {
+void CEF_CALLBACK panel_remove_child_view(struct _cef_panel_t* self, cef_view_t* view) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -222,11 +221,11 @@ void CEF_CALLBACK panel_remove_child_view(struct _cef_panel_0_t* self, cef_view_
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(self)->RemoveChildView(
+  CefPanelCppToC::Get(self)->RemoveChildView(
       CefViewCppToC_Unwrap(view));
 }
 
-void CEF_CALLBACK panel_remove_all_child_views(struct _cef_panel_0_t* self) {
+void CEF_CALLBACK panel_remove_all_child_views(struct _cef_panel_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -237,10 +236,10 @@ void CEF_CALLBACK panel_remove_all_child_views(struct _cef_panel_0_t* self) {
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(self)->RemoveAllChildViews();
+  CefPanelCppToC::Get(self)->RemoveAllChildViews();
 }
 
-size_t CEF_CALLBACK panel_get_child_view_count(struct _cef_panel_0_t* self) {
+size_t CEF_CALLBACK panel_get_child_view_count(struct _cef_panel_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -251,13 +250,13 @@ size_t CEF_CALLBACK panel_get_child_view_count(struct _cef_panel_0_t* self) {
   }
 
   // Execute
-  size_t _retval = CefPanel_0_CppToC::Get(self)->GetChildViewCount();
+  size_t _retval = CefPanelCppToC::Get(self)->GetChildViewCount();
 
   // Return type: simple
   return _retval;
 }
 
-cef_view_0_t* CEF_CALLBACK panel_get_child_view_at(struct _cef_panel_0_t* self, int index) {
+cef_view_t* CEF_CALLBACK panel_get_child_view_at(struct _cef_panel_t* self, int index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -273,14 +272,14 @@ cef_view_0_t* CEF_CALLBACK panel_get_child_view_at(struct _cef_panel_0_t* self, 
   }
 
   // Execute
-  CefRefPtr<CefView> _retval = CefPanel_0_CppToC::Get(self)->GetChildViewAt(
+  CefRefPtr<CefView> _retval = CefPanelCppToC::Get(self)->GetChildViewAt(
       index);
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
 }
 
-struct _cef_browser_view_0_t* CEF_CALLBACK panel_as_browser_view(struct _cef_view_0_t* self) {
+struct _cef_browser_view_t* CEF_CALLBACK panel_as_browser_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -291,13 +290,13 @@ struct _cef_browser_view_0_t* CEF_CALLBACK panel_as_browser_view(struct _cef_vie
   }
 
   // Execute
-  CefRefPtr<CefBrowserView> _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->AsBrowserView();
+  CefRefPtr<CefBrowserView> _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->AsBrowserView();
 
   // Return type: refptr_same
   return CefBrowserViewCppToC_Wrap(_retval);
 }
 
-struct _cef_button_0_t* CEF_CALLBACK panel_as_button(struct _cef_view_0_t* self) {
+struct _cef_button_t* CEF_CALLBACK panel_as_button(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -308,13 +307,13 @@ struct _cef_button_0_t* CEF_CALLBACK panel_as_button(struct _cef_view_0_t* self)
   }
 
   // Execute
-  CefRefPtr<CefButton> _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->AsButton();
+  CefRefPtr<CefButton> _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->AsButton();
 
   // Return type: refptr_same
   return CefButtonCppToC_Wrap(_retval);
 }
 
-cef_panel_0_t* CEF_CALLBACK panel_as_panel(struct _cef_view_0_t* self) {
+cef_panel_t* CEF_CALLBACK panel_as_panel(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -325,13 +324,13 @@ cef_panel_0_t* CEF_CALLBACK panel_as_panel(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  CefRefPtr<CefPanel> _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->AsPanel();
+  CefRefPtr<CefPanel> _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->AsPanel();
 
   // Return type: refptr_same
   return CefPanelCppToC_Wrap(_retval);
 }
 
-struct _cef_scroll_view_0_t* CEF_CALLBACK panel_as_scroll_view(struct _cef_view_0_t* self) {
+struct _cef_scroll_view_t* CEF_CALLBACK panel_as_scroll_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -342,13 +341,13 @@ struct _cef_scroll_view_0_t* CEF_CALLBACK panel_as_scroll_view(struct _cef_view_
   }
 
   // Execute
-  CefRefPtr<CefScrollView> _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->AsScrollView();
+  CefRefPtr<CefScrollView> _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->AsScrollView();
 
   // Return type: refptr_same
   return CefScrollViewCppToC_Wrap(_retval);
 }
 
-struct _cef_textfield_0_t* CEF_CALLBACK panel_as_textfield(struct _cef_view_0_t* self) {
+struct _cef_textfield_t* CEF_CALLBACK panel_as_textfield(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -359,13 +358,13 @@ struct _cef_textfield_0_t* CEF_CALLBACK panel_as_textfield(struct _cef_view_0_t*
   }
 
   // Execute
-  CefRefPtr<CefTextfield> _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->AsTextfield();
+  CefRefPtr<CefTextfield> _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->AsTextfield();
 
   // Return type: refptr_same
   return CefTextfieldCppToC_Wrap(_retval);
 }
 
-cef_string_userfree_t CEF_CALLBACK panel_get_type_string(struct _cef_view_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK panel_get_type_string(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -376,13 +375,13 @@ cef_string_userfree_t CEF_CALLBACK panel_get_type_string(struct _cef_view_0_t* s
   }
 
   // Execute
-  CefString _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetTypeString();
+  CefString _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetTypeString();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK panel_to_string(struct _cef_view_0_t* self, int include_children) {
+cef_string_userfree_t CEF_CALLBACK panel_to_string(struct _cef_view_t* self, int include_children) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -393,14 +392,14 @@ cef_string_userfree_t CEF_CALLBACK panel_to_string(struct _cef_view_0_t* self, i
   }
 
   // Execute
-  CefString _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->ToString(
+  CefString _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->ToString(
       include_children?true:false);
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK panel_is_valid(struct _cef_view_0_t* self) {
+int CEF_CALLBACK panel_is_valid(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -411,13 +410,13 @@ int CEF_CALLBACK panel_is_valid(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->IsValid();
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK panel_is_attached(struct _cef_view_0_t* self) {
+int CEF_CALLBACK panel_is_attached(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -428,13 +427,13 @@ int CEF_CALLBACK panel_is_attached(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->IsAttached();
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->IsAttached();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK panel_is_same(struct _cef_view_0_t* self, cef_view_0_t* that) {
+int CEF_CALLBACK panel_is_same(struct _cef_view_t* self, cef_view_t* that) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -450,14 +449,14 @@ int CEF_CALLBACK panel_is_same(struct _cef_view_0_t* self, cef_view_0_t* that) {
   }
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->IsSame(
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->IsSame(
       CefViewCppToC_Unwrap(that));
 
   // Return type: bool
   return _retval;
 }
 
-struct _cef_view_delegate_0_t* CEF_CALLBACK panel_get_delegate(struct _cef_view_0_t* self) {
+struct _cef_view_delegate_t* CEF_CALLBACK panel_get_delegate(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -468,13 +467,13 @@ struct _cef_view_delegate_0_t* CEF_CALLBACK panel_get_delegate(struct _cef_view_
   }
 
   // Execute
-  CefRefPtr<CefViewDelegate> _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetDelegate();
+  CefRefPtr<CefViewDelegate> _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetDelegate();
 
   // Return type: refptr_diff
   return CefViewDelegateCToCpp_Unwrap(_retval);
 }
 
-struct _cef_window_0_t* CEF_CALLBACK panel_get_window(struct _cef_view_0_t* self) {
+struct _cef_window_t* CEF_CALLBACK panel_get_window(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -485,13 +484,13 @@ struct _cef_window_0_t* CEF_CALLBACK panel_get_window(struct _cef_view_0_t* self
   }
 
   // Execute
-  CefRefPtr<CefWindow> _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetWindow();
+  CefRefPtr<CefWindow> _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetWindow();
 
   // Return type: refptr_same
   return CefWindowCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK panel_get_id(struct _cef_view_0_t* self) {
+int CEF_CALLBACK panel_get_id(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -502,13 +501,13 @@ int CEF_CALLBACK panel_get_id(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  int _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetID();
+  int _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetID();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK panel_set_id(struct _cef_view_0_t* self, int id) {
+void CEF_CALLBACK panel_set_id(struct _cef_view_t* self, int id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -519,11 +518,11 @@ void CEF_CALLBACK panel_set_id(struct _cef_view_0_t* self, int id) {
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->SetID(
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->SetID(
       id);
 }
 
-int CEF_CALLBACK panel_get_group_id(struct _cef_view_0_t* self) {
+int CEF_CALLBACK panel_get_group_id(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -534,13 +533,13 @@ int CEF_CALLBACK panel_get_group_id(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  int _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetGroupID();
+  int _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetGroupID();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK panel_set_group_id(struct _cef_view_0_t* self, int group_id) {
+void CEF_CALLBACK panel_set_group_id(struct _cef_view_t* self, int group_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -551,11 +550,11 @@ void CEF_CALLBACK panel_set_group_id(struct _cef_view_0_t* self, int group_id) {
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->SetGroupID(
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->SetGroupID(
       group_id);
 }
 
-cef_view_0_t* CEF_CALLBACK panel_get_parent_view(struct _cef_view_0_t* self) {
+cef_view_t* CEF_CALLBACK panel_get_parent_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -566,13 +565,13 @@ cef_view_0_t* CEF_CALLBACK panel_get_parent_view(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  CefRefPtr<CefView> _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetParentView();
+  CefRefPtr<CefView> _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetParentView();
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
 }
 
-cef_view_0_t* CEF_CALLBACK panel_get_view_for_id(struct _cef_view_0_t* self, int id) {
+cef_view_t* CEF_CALLBACK panel_get_view_for_id(struct _cef_view_t* self, int id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -583,14 +582,14 @@ cef_view_0_t* CEF_CALLBACK panel_get_view_for_id(struct _cef_view_0_t* self, int
   }
 
   // Execute
-  CefRefPtr<CefView> _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetViewForID(
+  CefRefPtr<CefView> _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetViewForID(
       id);
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK panel_set_bounds(struct _cef_view_0_t* self, const cef_rect_t* bounds) {
+void CEF_CALLBACK panel_set_bounds(struct _cef_view_t* self, const cef_rect_t* bounds) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -609,11 +608,11 @@ void CEF_CALLBACK panel_set_bounds(struct _cef_view_0_t* self, const cef_rect_t*
   CefRect boundsVal = bounds?*bounds:CefRect();
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->SetBounds(
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->SetBounds(
       boundsVal);
 }
 
-cef_rect_t CEF_CALLBACK panel_get_bounds(struct _cef_view_0_t* self) {
+cef_rect_t CEF_CALLBACK panel_get_bounds(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -624,13 +623,13 @@ cef_rect_t CEF_CALLBACK panel_get_bounds(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_rect_t _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetBounds();
+  cef_rect_t _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetBounds();
 
   // Return type: simple
   return _retval;
 }
 
-cef_rect_t CEF_CALLBACK panel_get_bounds_in_screen(struct _cef_view_0_t* self) {
+cef_rect_t CEF_CALLBACK panel_get_bounds_in_screen(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -641,13 +640,13 @@ cef_rect_t CEF_CALLBACK panel_get_bounds_in_screen(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_rect_t _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetBoundsInScreen();
+  cef_rect_t _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetBoundsInScreen();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK panel_set_size(struct _cef_view_0_t* self, const cef_size_t* size) {
+void CEF_CALLBACK panel_set_size(struct _cef_view_t* self, const cef_size_t* size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -666,11 +665,11 @@ void CEF_CALLBACK panel_set_size(struct _cef_view_0_t* self, const cef_size_t* s
   CefSize sizeVal = size?*size:CefSize();
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->SetSize(
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->SetSize(
       sizeVal);
 }
 
-cef_size_t CEF_CALLBACK panel_get_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK panel_get_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -681,13 +680,13 @@ cef_size_t CEF_CALLBACK panel_get_size(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_size_t _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetSize();
+  cef_size_t _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetSize();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK panel_set_position(struct _cef_view_0_t* self, const cef_point_t* position) {
+void CEF_CALLBACK panel_set_position(struct _cef_view_t* self, const cef_point_t* position) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -706,11 +705,11 @@ void CEF_CALLBACK panel_set_position(struct _cef_view_0_t* self, const cef_point
   CefPoint positionVal = position?*position:CefPoint();
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->SetPosition(
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->SetPosition(
       positionVal);
 }
 
-cef_point_t CEF_CALLBACK panel_get_position(struct _cef_view_0_t* self) {
+cef_point_t CEF_CALLBACK panel_get_position(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -721,13 +720,13 @@ cef_point_t CEF_CALLBACK panel_get_position(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_point_t _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetPosition();
+  cef_point_t _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetPosition();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK panel_set_insets(struct _cef_view_0_t* self, const cef_insets_t* insets) {
+void CEF_CALLBACK panel_set_insets(struct _cef_view_t* self, const cef_insets_t* insets) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -746,11 +745,11 @@ void CEF_CALLBACK panel_set_insets(struct _cef_view_0_t* self, const cef_insets_
   CefInsets insetsVal = insets?*insets:CefInsets();
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->SetInsets(
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->SetInsets(
       insetsVal);
 }
 
-cef_insets_t CEF_CALLBACK panel_get_insets(struct _cef_view_0_t* self) {
+cef_insets_t CEF_CALLBACK panel_get_insets(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -761,13 +760,13 @@ cef_insets_t CEF_CALLBACK panel_get_insets(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_insets_t _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetInsets();
+  cef_insets_t _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetInsets();
 
   // Return type: simple
   return _retval;
 }
 
-cef_size_t CEF_CALLBACK panel_get_preferred_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK panel_get_preferred_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -778,13 +777,13 @@ cef_size_t CEF_CALLBACK panel_get_preferred_size(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_size_t _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetPreferredSize();
+  cef_size_t _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetPreferredSize();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK panel_size_to_preferred_size(struct _cef_view_0_t* self) {
+void CEF_CALLBACK panel_size_to_preferred_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -795,10 +794,10 @@ void CEF_CALLBACK panel_size_to_preferred_size(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->SizeToPreferredSize();
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->SizeToPreferredSize();
 }
 
-cef_size_t CEF_CALLBACK panel_get_minimum_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK panel_get_minimum_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -809,13 +808,13 @@ cef_size_t CEF_CALLBACK panel_get_minimum_size(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_size_t _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetMinimumSize();
+  cef_size_t _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetMinimumSize();
 
   // Return type: simple
   return _retval;
 }
 
-cef_size_t CEF_CALLBACK panel_get_maximum_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK panel_get_maximum_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -826,13 +825,13 @@ cef_size_t CEF_CALLBACK panel_get_maximum_size(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_size_t _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetMaximumSize();
+  cef_size_t _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetMaximumSize();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK panel_get_height_for_width(struct _cef_view_0_t* self, int width) {
+int CEF_CALLBACK panel_get_height_for_width(struct _cef_view_t* self, int width) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -843,14 +842,14 @@ int CEF_CALLBACK panel_get_height_for_width(struct _cef_view_0_t* self, int widt
   }
 
   // Execute
-  int _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetHeightForWidth(
+  int _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetHeightForWidth(
       width);
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK panel_invalidate_layout(struct _cef_view_0_t* self) {
+void CEF_CALLBACK panel_invalidate_layout(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -861,10 +860,10 @@ void CEF_CALLBACK panel_invalidate_layout(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->InvalidateLayout();
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->InvalidateLayout();
 }
 
-void CEF_CALLBACK panel_set_visible(struct _cef_view_0_t* self, int visible) {
+void CEF_CALLBACK panel_set_visible(struct _cef_view_t* self, int visible) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -875,11 +874,11 @@ void CEF_CALLBACK panel_set_visible(struct _cef_view_0_t* self, int visible) {
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->SetVisible(
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->SetVisible(
       visible?true:false);
 }
 
-int CEF_CALLBACK panel_is_visible(struct _cef_view_0_t* self) {
+int CEF_CALLBACK panel_is_visible(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -890,13 +889,13 @@ int CEF_CALLBACK panel_is_visible(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->IsVisible();
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->IsVisible();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK panel_is_drawn(struct _cef_view_0_t* self) {
+int CEF_CALLBACK panel_is_drawn(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -907,13 +906,13 @@ int CEF_CALLBACK panel_is_drawn(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->IsDrawn();
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->IsDrawn();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK panel_set_enabled(struct _cef_view_0_t* self, int enabled) {
+void CEF_CALLBACK panel_set_enabled(struct _cef_view_t* self, int enabled) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -924,11 +923,11 @@ void CEF_CALLBACK panel_set_enabled(struct _cef_view_0_t* self, int enabled) {
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->SetEnabled(
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->SetEnabled(
       enabled?true:false);
 }
 
-int CEF_CALLBACK panel_is_enabled(struct _cef_view_0_t* self) {
+int CEF_CALLBACK panel_is_enabled(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -939,13 +938,13 @@ int CEF_CALLBACK panel_is_enabled(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->IsEnabled();
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->IsEnabled();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK panel_set_focusable(struct _cef_view_0_t* self, int focusable) {
+void CEF_CALLBACK panel_set_focusable(struct _cef_view_t* self, int focusable) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -956,11 +955,11 @@ void CEF_CALLBACK panel_set_focusable(struct _cef_view_0_t* self, int focusable)
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->SetFocusable(
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->SetFocusable(
       focusable?true:false);
 }
 
-int CEF_CALLBACK panel_is_focusable(struct _cef_view_0_t* self) {
+int CEF_CALLBACK panel_is_focusable(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -971,13 +970,13 @@ int CEF_CALLBACK panel_is_focusable(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->IsFocusable();
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->IsFocusable();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK panel_is_accessibility_focusable(struct _cef_view_0_t* self) {
+int CEF_CALLBACK panel_is_accessibility_focusable(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -988,13 +987,13 @@ int CEF_CALLBACK panel_is_accessibility_focusable(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->IsAccessibilityFocusable();
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->IsAccessibilityFocusable();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK panel_has_focus(struct _cef_view_0_t* self) {
+int CEF_CALLBACK panel_has_focus(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1005,13 +1004,13 @@ int CEF_CALLBACK panel_has_focus(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->HasFocus();
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->HasFocus();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK panel_request_focus(struct _cef_view_0_t* self) {
+void CEF_CALLBACK panel_request_focus(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1022,10 +1021,10 @@ void CEF_CALLBACK panel_request_focus(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->RequestFocus();
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->RequestFocus();
 }
 
-void CEF_CALLBACK panel_set_background_color(struct _cef_view_0_t* self, cef_color_t color) {
+void CEF_CALLBACK panel_set_background_color(struct _cef_view_t* self, cef_color_t color) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1036,11 +1035,11 @@ void CEF_CALLBACK panel_set_background_color(struct _cef_view_0_t* self, cef_col
   }
 
   // Execute
-  CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->SetBackgroundColor(
+  CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->SetBackgroundColor(
       color);
 }
 
-cef_color_t CEF_CALLBACK panel_get_background_color(struct _cef_view_0_t* self) {
+cef_color_t CEF_CALLBACK panel_get_background_color(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1051,13 +1050,13 @@ cef_color_t CEF_CALLBACK panel_get_background_color(struct _cef_view_0_t* self) 
   }
 
   // Execute
-  cef_color_t _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetBackgroundColor();
+  cef_color_t _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetBackgroundColor();
 
   // Return type: simple
   return _retval;
 }
 
-cef_color_t CEF_CALLBACK panel_get_theme_color(struct _cef_view_0_t* self, int color_id) {
+cef_color_t CEF_CALLBACK panel_get_theme_color(struct _cef_view_t* self, int color_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1068,14 +1067,14 @@ cef_color_t CEF_CALLBACK panel_get_theme_color(struct _cef_view_0_t* self, int c
   }
 
   // Execute
-  cef_color_t _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->GetThemeColor(
+  cef_color_t _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->GetThemeColor(
       color_id);
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK panel_convert_point_to_screen(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK panel_convert_point_to_screen(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1094,7 +1093,7 @@ int CEF_CALLBACK panel_convert_point_to_screen(struct _cef_view_0_t* self, cef_p
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->ConvertPointToScreen(
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->ConvertPointToScreen(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -1106,7 +1105,7 @@ int CEF_CALLBACK panel_convert_point_to_screen(struct _cef_view_0_t* self, cef_p
   return _retval;
 }
 
-int CEF_CALLBACK panel_convert_point_from_screen(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK panel_convert_point_from_screen(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1125,7 +1124,7 @@ int CEF_CALLBACK panel_convert_point_from_screen(struct _cef_view_0_t* self, cef
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->ConvertPointFromScreen(
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->ConvertPointFromScreen(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -1137,7 +1136,7 @@ int CEF_CALLBACK panel_convert_point_from_screen(struct _cef_view_0_t* self, cef
   return _retval;
 }
 
-int CEF_CALLBACK panel_convert_point_to_window(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK panel_convert_point_to_window(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1156,7 +1155,7 @@ int CEF_CALLBACK panel_convert_point_to_window(struct _cef_view_0_t* self, cef_p
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->ConvertPointToWindow(
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->ConvertPointToWindow(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -1168,7 +1167,7 @@ int CEF_CALLBACK panel_convert_point_to_window(struct _cef_view_0_t* self, cef_p
   return _retval;
 }
 
-int CEF_CALLBACK panel_convert_point_from_window(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK panel_convert_point_from_window(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1187,7 +1186,7 @@ int CEF_CALLBACK panel_convert_point_from_window(struct _cef_view_0_t* self, cef
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->ConvertPointFromWindow(
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->ConvertPointFromWindow(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -1199,7 +1198,7 @@ int CEF_CALLBACK panel_convert_point_from_window(struct _cef_view_0_t* self, cef
   return _retval;
 }
 
-int CEF_CALLBACK panel_convert_point_to_view(struct _cef_view_0_t* self, cef_view_0_t* view, cef_point_t* point) {
+int CEF_CALLBACK panel_convert_point_to_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1223,7 +1222,7 @@ int CEF_CALLBACK panel_convert_point_to_view(struct _cef_view_0_t* self, cef_vie
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->ConvertPointToView(
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->ConvertPointToView(
       CefViewCppToC_Unwrap(view),
       pointVal);
 
@@ -1236,7 +1235,7 @@ int CEF_CALLBACK panel_convert_point_to_view(struct _cef_view_0_t* self, cef_vie
   return _retval;
 }
 
-int CEF_CALLBACK panel_convert_point_from_view(struct _cef_view_0_t* self, cef_view_0_t* view, cef_point_t* point) {
+int CEF_CALLBACK panel_convert_point_from_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1260,7 +1259,7 @@ int CEF_CALLBACK panel_convert_point_from_view(struct _cef_view_0_t* self, cef_v
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefPanel_0_CppToC::Get(reinterpret_cast<cef_panel_0_t*>(self))->ConvertPointFromView(
+  bool _retval = CefPanelCppToC::Get(reinterpret_cast<cef_panel_t*>(self))->ConvertPointFromView(
       CefViewCppToC_Unwrap(view),
       pointVal);
 
@@ -1275,12 +1274,9 @@ int CEF_CALLBACK panel_convert_point_from_view(struct _cef_view_0_t* self, cef_v
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefPanel_0_CppToC::CefPanel_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefPanelCppToC::CefPanelCppToC() {
   GetStruct()->as_window = panel_as_window;
   GetStruct()->set_to_fill_layout = panel_set_to_fill_layout;
   GetStruct()->set_to_box_layout = panel_set_to_box_layout;
@@ -1347,19 +1343,19 @@ CefPanel_0_CppToC::CefPanel_0_CppToC() {
   GetStruct()->base.convert_point_from_view = panel_convert_point_from_view;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefPanel_0_CppToC::~CefPanel_0_CppToC() {
+CefPanelCppToC::~CefPanelCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefPanel> CefCppToCRefCounted<CefPanel_0_CppToC, CefPanel, cef_panel_0_t>::UnwrapDerived(CefWrapperType type, cef_panel_0_t* s) {
+template<> CefRefPtr<CefPanel> CefCppToCRefCounted<CefPanelCppToC, CefPanel, cef_panel_t>::UnwrapDerived(CefWrapperType type, cef_panel_t* s) {
   if (type == WT_WINDOW) {
-    return CefWindowCppToC_Unwrap(reinterpret_cast<cef_window_0_t*>(s));
+    return CefWindowCppToC_Unwrap(reinterpret_cast<cef_window_t*>(s));
   }
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefPanel_0_CppToC, CefPanel, cef_panel_0_t>::kWrapperType = WT_PANEL;
+template<> CefWrapperType CefCppToCRefCounted<CefPanelCppToC, CefPanel, cef_panel_t>::kWrapperType = WT_PANEL;
 
 

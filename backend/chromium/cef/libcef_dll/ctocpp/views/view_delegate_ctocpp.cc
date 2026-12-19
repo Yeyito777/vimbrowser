@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e3a3fb51ce309a5f3d2c20d67c4cad0815b58f62$
+// $hash=a605a7538c62e3076a5c023cb7f446f3c2c27c79$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
 #include "libcef_dll/ctocpp/views/browser_view_delegate_ctocpp.h"
 #include "libcef_dll/ctocpp/views/button_delegate_ctocpp.h"
@@ -24,9 +23,9 @@
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") CefSize CefViewDelegate_0_CToCpp::GetPreferredSize(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") CefSize CefViewDelegateCToCpp::GetPreferredSize(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -50,7 +49,7 @@ NO_SANITIZE("cfi-icall") CefSize CefViewDelegate_0_CToCpp::GetPreferredSize(CefR
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") CefSize CefViewDelegate_0_CToCpp::GetMinimumSize(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") CefSize CefViewDelegateCToCpp::GetMinimumSize(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -74,7 +73,7 @@ NO_SANITIZE("cfi-icall") CefSize CefViewDelegate_0_CToCpp::GetMinimumSize(CefRef
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") CefSize CefViewDelegate_0_CToCpp::GetMaximumSize(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") CefSize CefViewDelegateCToCpp::GetMaximumSize(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -98,7 +97,7 @@ NO_SANITIZE("cfi-icall") CefSize CefViewDelegate_0_CToCpp::GetMaximumSize(CefRef
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") int CefViewDelegate_0_CToCpp::GetHeightForWidth(CefRefPtr<CefView> view, int width) {
+NO_SANITIZE("cfi-icall") int CefViewDelegateCToCpp::GetHeightForWidth(CefRefPtr<CefView> view, int width) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -123,7 +122,7 @@ NO_SANITIZE("cfi-icall") int CefViewDelegate_0_CToCpp::GetHeightForWidth(CefRefP
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) {
+NO_SANITIZE("cfi-icall") void CefViewDelegateCToCpp::OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -151,7 +150,7 @@ NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnParentViewChanged(CefR
       CefViewCppToC_Wrap(parent));
 }
 
-NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) {
+NO_SANITIZE("cfi-icall") void CefViewDelegateCToCpp::OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -179,7 +178,7 @@ NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnChildViewChanged(CefRe
       CefViewCppToC_Wrap(child));
 }
 
-NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnWindowChanged(CefRefPtr<CefView> view, bool added) {
+NO_SANITIZE("cfi-icall") void CefViewDelegateCToCpp::OnWindowChanged(CefRefPtr<CefView> view, bool added) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -201,7 +200,7 @@ NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnWindowChanged(CefRefPt
       added);
 }
 
-NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) {
+NO_SANITIZE("cfi-icall") void CefViewDelegateCToCpp::OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -223,7 +222,7 @@ NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnLayoutChanged(CefRefPt
       &new_bounds);
 }
 
-NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnFocus(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") void CefViewDelegateCToCpp::OnFocus(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -244,7 +243,7 @@ NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnFocus(CefRefPtr<CefVie
       CefViewCppToC_Wrap(view));
 }
 
-NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnBlur(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") void CefViewDelegateCToCpp::OnBlur(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -265,7 +264,7 @@ NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnBlur(CefRefPtr<CefView
       CefViewCppToC_Wrap(view));
 }
 
-NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnThemeChanged(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") void CefViewDelegateCToCpp::OnThemeChanged(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -286,41 +285,39 @@ NO_SANITIZE("cfi-icall") void CefViewDelegate_0_CToCpp::OnThemeChanged(CefRefPtr
       CefViewCppToC_Wrap(view));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefViewDelegate_0_CToCpp::CefViewDelegate_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefViewDelegateCToCpp::CefViewDelegateCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefViewDelegate_0_CToCpp::~CefViewDelegate_0_CToCpp() {
+CefViewDelegateCToCpp::~CefViewDelegateCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_view_delegate_0_t* CefCToCppRefCounted<CefViewDelegate_0_CToCpp, CefViewDelegate, cef_view_delegate_0_t>::UnwrapDerived(CefWrapperType type, CefViewDelegate* c) {
+template<> cef_view_delegate_t* CefCToCppRefCounted<CefViewDelegateCToCpp, CefViewDelegate, cef_view_delegate_t>::UnwrapDerived(CefWrapperType type, CefViewDelegate* c) {
   if (type == WT_BROWSER_VIEW_DELEGATE) {
-    return reinterpret_cast<cef_view_delegate_0_t*>(CefBrowserViewDelegateCToCpp_Unwrap(reinterpret_cast<CefBrowserViewDelegate*>(c)));
+    return reinterpret_cast<cef_view_delegate_t*>(CefBrowserViewDelegateCToCpp_Unwrap(reinterpret_cast<CefBrowserViewDelegate*>(c)));
   }
   if (type == WT_BUTTON_DELEGATE) {
-    return reinterpret_cast<cef_view_delegate_0_t*>(CefButtonDelegateCToCpp_Unwrap(reinterpret_cast<CefButtonDelegate*>(c)));
+    return reinterpret_cast<cef_view_delegate_t*>(CefButtonDelegateCToCpp_Unwrap(reinterpret_cast<CefButtonDelegate*>(c)));
   }
   if (type == WT_MENU_BUTTON_DELEGATE) {
-    return reinterpret_cast<cef_view_delegate_0_t*>(CefMenuButtonDelegateCToCpp_Unwrap(reinterpret_cast<CefMenuButtonDelegate*>(c)));
+    return reinterpret_cast<cef_view_delegate_t*>(CefMenuButtonDelegateCToCpp_Unwrap(reinterpret_cast<CefMenuButtonDelegate*>(c)));
   }
   if (type == WT_PANEL_DELEGATE) {
-    return reinterpret_cast<cef_view_delegate_0_t*>(CefPanelDelegateCToCpp_Unwrap(reinterpret_cast<CefPanelDelegate*>(c)));
+    return reinterpret_cast<cef_view_delegate_t*>(CefPanelDelegateCToCpp_Unwrap(reinterpret_cast<CefPanelDelegate*>(c)));
   }
   if (type == WT_TEXTFIELD_DELEGATE) {
-    return reinterpret_cast<cef_view_delegate_0_t*>(CefTextfieldDelegateCToCpp_Unwrap(reinterpret_cast<CefTextfieldDelegate*>(c)));
+    return reinterpret_cast<cef_view_delegate_t*>(CefTextfieldDelegateCToCpp_Unwrap(reinterpret_cast<CefTextfieldDelegate*>(c)));
   }
   if (type == WT_WINDOW_DELEGATE) {
-    return reinterpret_cast<cef_view_delegate_0_t*>(CefWindowDelegateCToCpp_Unwrap(reinterpret_cast<CefWindowDelegate*>(c)));
+    return reinterpret_cast<cef_view_delegate_t*>(CefWindowDelegateCToCpp_Unwrap(reinterpret_cast<CefWindowDelegate*>(c)));
   }
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefViewDelegate_0_CToCpp, CefViewDelegate, cef_view_delegate_0_t>::kWrapperType = WT_VIEW_DELEGATE;
+template<> CefWrapperType CefCToCppRefCounted<CefViewDelegateCToCpp, CefViewDelegate, cef_view_delegate_t>::kWrapperType = WT_VIEW_DELEGATE;
 
 

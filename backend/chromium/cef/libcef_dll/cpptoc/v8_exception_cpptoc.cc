@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9670bdcc24498cbb81ef07af764168dac6b92ce5$
+// $hash=3e29ee5be719193d2aa1ab85a31214084c3cb9e7$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/v8_exception_cpptoc.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-cef_string_userfree_t CEF_CALLBACK v8_exception_get_message(struct _cef_v8_exception_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK v8_exception_get_message(struct _cef_v8_exception_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -28,13 +27,13 @@ cef_string_userfree_t CEF_CALLBACK v8_exception_get_message(struct _cef_v8_excep
   }
 
   // Execute
-  CefString _retval = CefV8Exception_0_CppToC::Get(self)->GetMessage();
+  CefString _retval = CefV8ExceptionCppToC::Get(self)->GetMessage();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK v8_exception_get_source_line(struct _cef_v8_exception_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK v8_exception_get_source_line(struct _cef_v8_exception_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -43,13 +42,13 @@ cef_string_userfree_t CEF_CALLBACK v8_exception_get_source_line(struct _cef_v8_e
   }
 
   // Execute
-  CefString _retval = CefV8Exception_0_CppToC::Get(self)->GetSourceLine();
+  CefString _retval = CefV8ExceptionCppToC::Get(self)->GetSourceLine();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK v8_exception_get_script_resource_name(struct _cef_v8_exception_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK v8_exception_get_script_resource_name(struct _cef_v8_exception_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -58,13 +57,13 @@ cef_string_userfree_t CEF_CALLBACK v8_exception_get_script_resource_name(struct 
   }
 
   // Execute
-  CefString _retval = CefV8Exception_0_CppToC::Get(self)->GetScriptResourceName();
+  CefString _retval = CefV8ExceptionCppToC::Get(self)->GetScriptResourceName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK v8_exception_get_line_number(struct _cef_v8_exception_0_t* self) {
+int CEF_CALLBACK v8_exception_get_line_number(struct _cef_v8_exception_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -73,13 +72,13 @@ int CEF_CALLBACK v8_exception_get_line_number(struct _cef_v8_exception_0_t* self
   }
 
   // Execute
-  int _retval = CefV8Exception_0_CppToC::Get(self)->GetLineNumber();
+  int _retval = CefV8ExceptionCppToC::Get(self)->GetLineNumber();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK v8_exception_get_start_position(struct _cef_v8_exception_0_t* self) {
+int CEF_CALLBACK v8_exception_get_start_position(struct _cef_v8_exception_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -88,13 +87,13 @@ int CEF_CALLBACK v8_exception_get_start_position(struct _cef_v8_exception_0_t* s
   }
 
   // Execute
-  int _retval = CefV8Exception_0_CppToC::Get(self)->GetStartPosition();
+  int _retval = CefV8ExceptionCppToC::Get(self)->GetStartPosition();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK v8_exception_get_end_position(struct _cef_v8_exception_0_t* self) {
+int CEF_CALLBACK v8_exception_get_end_position(struct _cef_v8_exception_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -103,13 +102,13 @@ int CEF_CALLBACK v8_exception_get_end_position(struct _cef_v8_exception_0_t* sel
   }
 
   // Execute
-  int _retval = CefV8Exception_0_CppToC::Get(self)->GetEndPosition();
+  int _retval = CefV8ExceptionCppToC::Get(self)->GetEndPosition();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK v8_exception_get_start_column(struct _cef_v8_exception_0_t* self) {
+int CEF_CALLBACK v8_exception_get_start_column(struct _cef_v8_exception_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -118,13 +117,13 @@ int CEF_CALLBACK v8_exception_get_start_column(struct _cef_v8_exception_0_t* sel
   }
 
   // Execute
-  int _retval = CefV8Exception_0_CppToC::Get(self)->GetStartColumn();
+  int _retval = CefV8ExceptionCppToC::Get(self)->GetStartColumn();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK v8_exception_get_end_column(struct _cef_v8_exception_0_t* self) {
+int CEF_CALLBACK v8_exception_get_end_column(struct _cef_v8_exception_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -133,7 +132,7 @@ int CEF_CALLBACK v8_exception_get_end_column(struct _cef_v8_exception_0_t* self)
   }
 
   // Execute
-  int _retval = CefV8Exception_0_CppToC::Get(self)->GetEndColumn();
+  int _retval = CefV8ExceptionCppToC::Get(self)->GetEndColumn();
 
   // Return type: simple
   return _retval;
@@ -141,12 +140,9 @@ int CEF_CALLBACK v8_exception_get_end_column(struct _cef_v8_exception_0_t* self)
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefV8Exception_0_CppToC::CefV8Exception_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefV8ExceptionCppToC::CefV8ExceptionCppToC() {
   GetStruct()->get_message = v8_exception_get_message;
   GetStruct()->get_source_line = v8_exception_get_source_line;
   GetStruct()->get_script_resource_name = v8_exception_get_script_resource_name;
@@ -157,15 +153,15 @@ CefV8Exception_0_CppToC::CefV8Exception_0_CppToC() {
   GetStruct()->get_end_column = v8_exception_get_end_column;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefV8Exception_0_CppToC::~CefV8Exception_0_CppToC() {
+CefV8ExceptionCppToC::~CefV8ExceptionCppToC() {
 }
 
-template<> CefRefPtr<CefV8Exception> CefCppToCRefCounted<CefV8Exception_0_CppToC, CefV8Exception, cef_v8_exception_0_t>::UnwrapDerived(CefWrapperType type, cef_v8_exception_0_t* s) {
+template<> CefRefPtr<CefV8Exception> CefCppToCRefCounted<CefV8ExceptionCppToC, CefV8Exception, cef_v8_exception_t>::UnwrapDerived(CefWrapperType type, cef_v8_exception_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefV8Exception_0_CppToC, CefV8Exception, cef_v8_exception_0_t>::kWrapperType = WT_V8_EXCEPTION;
+template<> CefWrapperType CefCppToCRefCounted<CefV8ExceptionCppToC, CefV8Exception, cef_v8_exception_t>::kWrapperType = WT_V8_EXCEPTION;
 
 

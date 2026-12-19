@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=68b95bcf95d89f12e1d7bca8ee261cb806b1ca99$
+// $hash=d985665ff640010fdbbbb57cdfe2ce407f901a73$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/before_download_callback_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK before_download_callback_cont(struct _cef_before_download_callback_0_t* self, const cef_string_t* download_path, int show_dialog) {
+void CEF_CALLBACK before_download_callback_cont(struct _cef_before_download_callback_t* self, const cef_string_t* download_path, int show_dialog) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -32,32 +31,29 @@ void CEF_CALLBACK before_download_callback_cont(struct _cef_before_download_call
   // Unverified params: download_path
 
   // Execute
-  CefBeforeDownloadCallback_0_CppToC::Get(self)->Continue(
+  CefBeforeDownloadCallbackCppToC::Get(self)->Continue(
       CefString(download_path),
       show_dialog?true:false);
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefBeforeDownloadCallback_0_CppToC::CefBeforeDownloadCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefBeforeDownloadCallbackCppToC::CefBeforeDownloadCallbackCppToC() {
   GetStruct()->cont = before_download_callback_cont;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefBeforeDownloadCallback_0_CppToC::~CefBeforeDownloadCallback_0_CppToC() {
+CefBeforeDownloadCallbackCppToC::~CefBeforeDownloadCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefBeforeDownloadCallback> CefCppToCRefCounted<CefBeforeDownloadCallback_0_CppToC, CefBeforeDownloadCallback, cef_before_download_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_before_download_callback_0_t* s) {
+template<> CefRefPtr<CefBeforeDownloadCallback> CefCppToCRefCounted<CefBeforeDownloadCallbackCppToC, CefBeforeDownloadCallback, cef_before_download_callback_t>::UnwrapDerived(CefWrapperType type, cef_before_download_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefBeforeDownloadCallback_0_CppToC, CefBeforeDownloadCallback, cef_before_download_callback_0_t>::kWrapperType = WT_BEFORE_DOWNLOAD_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefBeforeDownloadCallbackCppToC, CefBeforeDownloadCallback, cef_before_download_callback_t>::kWrapperType = WT_BEFORE_DOWNLOAD_CALLBACK;
 
 

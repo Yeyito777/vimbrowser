@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=55807ca00619aaf82c3b920902fa05b06504755d$
+// $hash=106f2841f08e7303eaa2ff1bb2294fceb53f2933$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/stream_reader_cpptoc.h"
 #include "libcef_dll/cpptoc/zip_reader_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_zip_reader_0_t* cef_zip_reader_create(struct _cef_stream_reader_0_t* stream) {
+CEF_EXPORT cef_zip_reader_t* cef_zip_reader_create(struct _cef_stream_reader_t* stream) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -40,9 +39,9 @@ CEF_EXPORT cef_zip_reader_0_t* cef_zip_reader_create(struct _cef_stream_reader_0
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK zip_reader_move_to_first_file(struct _cef_zip_reader_0_t* self) {
+int CEF_CALLBACK zip_reader_move_to_first_file(struct _cef_zip_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -53,13 +52,13 @@ int CEF_CALLBACK zip_reader_move_to_first_file(struct _cef_zip_reader_0_t* self)
   }
 
   // Execute
-  bool _retval = CefZipReader_0_CppToC::Get(self)->MoveToFirstFile();
+  bool _retval = CefZipReaderCppToC::Get(self)->MoveToFirstFile();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK zip_reader_move_to_next_file(struct _cef_zip_reader_0_t* self) {
+int CEF_CALLBACK zip_reader_move_to_next_file(struct _cef_zip_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -70,13 +69,13 @@ int CEF_CALLBACK zip_reader_move_to_next_file(struct _cef_zip_reader_0_t* self) 
   }
 
   // Execute
-  bool _retval = CefZipReader_0_CppToC::Get(self)->MoveToNextFile();
+  bool _retval = CefZipReaderCppToC::Get(self)->MoveToNextFile();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK zip_reader_move_to_file(struct _cef_zip_reader_0_t* self, const cef_string_t* fileName, int caseSensitive) {
+int CEF_CALLBACK zip_reader_move_to_file(struct _cef_zip_reader_t* self, const cef_string_t* fileName, int caseSensitive) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -92,7 +91,7 @@ int CEF_CALLBACK zip_reader_move_to_file(struct _cef_zip_reader_0_t* self, const
   }
 
   // Execute
-  bool _retval = CefZipReader_0_CppToC::Get(self)->MoveToFile(
+  bool _retval = CefZipReaderCppToC::Get(self)->MoveToFile(
       CefString(fileName),
       caseSensitive?true:false);
 
@@ -100,7 +99,7 @@ int CEF_CALLBACK zip_reader_move_to_file(struct _cef_zip_reader_0_t* self, const
   return _retval;
 }
 
-int CEF_CALLBACK zip_reader_close(struct _cef_zip_reader_0_t* self) {
+int CEF_CALLBACK zip_reader_close(struct _cef_zip_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -111,13 +110,13 @@ int CEF_CALLBACK zip_reader_close(struct _cef_zip_reader_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefZipReader_0_CppToC::Get(self)->Close();
+  bool _retval = CefZipReaderCppToC::Get(self)->Close();
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK zip_reader_get_file_name(struct _cef_zip_reader_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK zip_reader_get_file_name(struct _cef_zip_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -128,13 +127,13 @@ cef_string_userfree_t CEF_CALLBACK zip_reader_get_file_name(struct _cef_zip_read
   }
 
   // Execute
-  CefString _retval = CefZipReader_0_CppToC::Get(self)->GetFileName();
+  CefString _retval = CefZipReaderCppToC::Get(self)->GetFileName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int64_t CEF_CALLBACK zip_reader_get_file_size(struct _cef_zip_reader_0_t* self) {
+int64_t CEF_CALLBACK zip_reader_get_file_size(struct _cef_zip_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -145,13 +144,13 @@ int64_t CEF_CALLBACK zip_reader_get_file_size(struct _cef_zip_reader_0_t* self) 
   }
 
   // Execute
-  int64_t _retval = CefZipReader_0_CppToC::Get(self)->GetFileSize();
+  int64_t _retval = CefZipReaderCppToC::Get(self)->GetFileSize();
 
   // Return type: simple
   return _retval;
 }
 
-cef_basetime_t CEF_CALLBACK zip_reader_get_file_last_modified(struct _cef_zip_reader_0_t* self) {
+cef_basetime_t CEF_CALLBACK zip_reader_get_file_last_modified(struct _cef_zip_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -162,13 +161,13 @@ cef_basetime_t CEF_CALLBACK zip_reader_get_file_last_modified(struct _cef_zip_re
   }
 
   // Execute
-  cef_basetime_t _retval = CefZipReader_0_CppToC::Get(self)->GetFileLastModified();
+  cef_basetime_t _retval = CefZipReaderCppToC::Get(self)->GetFileLastModified();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK zip_reader_open_file(struct _cef_zip_reader_0_t* self, const cef_string_t* password) {
+int CEF_CALLBACK zip_reader_open_file(struct _cef_zip_reader_t* self, const cef_string_t* password) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -180,14 +179,14 @@ int CEF_CALLBACK zip_reader_open_file(struct _cef_zip_reader_0_t* self, const ce
   // Unverified params: password
 
   // Execute
-  bool _retval = CefZipReader_0_CppToC::Get(self)->OpenFile(
+  bool _retval = CefZipReaderCppToC::Get(self)->OpenFile(
       CefString(password));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK zip_reader_close_file(struct _cef_zip_reader_0_t* self) {
+int CEF_CALLBACK zip_reader_close_file(struct _cef_zip_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -198,13 +197,13 @@ int CEF_CALLBACK zip_reader_close_file(struct _cef_zip_reader_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefZipReader_0_CppToC::Get(self)->CloseFile();
+  bool _retval = CefZipReaderCppToC::Get(self)->CloseFile();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK zip_reader_read_file(struct _cef_zip_reader_0_t* self, void* buffer, size_t bufferSize) {
+int CEF_CALLBACK zip_reader_read_file(struct _cef_zip_reader_t* self, void* buffer, size_t bufferSize) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -220,7 +219,7 @@ int CEF_CALLBACK zip_reader_read_file(struct _cef_zip_reader_0_t* self, void* bu
   }
 
   // Execute
-  int _retval = CefZipReader_0_CppToC::Get(self)->ReadFile(
+  int _retval = CefZipReaderCppToC::Get(self)->ReadFile(
       buffer,
       bufferSize);
 
@@ -228,7 +227,7 @@ int CEF_CALLBACK zip_reader_read_file(struct _cef_zip_reader_0_t* self, void* bu
   return _retval;
 }
 
-int64_t CEF_CALLBACK zip_reader_tell(struct _cef_zip_reader_0_t* self) {
+int64_t CEF_CALLBACK zip_reader_tell(struct _cef_zip_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -239,13 +238,13 @@ int64_t CEF_CALLBACK zip_reader_tell(struct _cef_zip_reader_0_t* self) {
   }
 
   // Execute
-  int64_t _retval = CefZipReader_0_CppToC::Get(self)->Tell();
+  int64_t _retval = CefZipReaderCppToC::Get(self)->Tell();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK zip_reader_eof(struct _cef_zip_reader_0_t* self) {
+int CEF_CALLBACK zip_reader_eof(struct _cef_zip_reader_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -256,7 +255,7 @@ int CEF_CALLBACK zip_reader_eof(struct _cef_zip_reader_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefZipReader_0_CppToC::Get(self)->Eof();
+  bool _retval = CefZipReaderCppToC::Get(self)->Eof();
 
   // Return type: bool
   return _retval;
@@ -264,12 +263,9 @@ int CEF_CALLBACK zip_reader_eof(struct _cef_zip_reader_0_t* self) {
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefZipReader_0_CppToC::CefZipReader_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefZipReaderCppToC::CefZipReaderCppToC() {
   GetStruct()->move_to_first_file = zip_reader_move_to_first_file;
   GetStruct()->move_to_next_file = zip_reader_move_to_next_file;
   GetStruct()->move_to_file = zip_reader_move_to_file;
@@ -284,16 +280,16 @@ CefZipReader_0_CppToC::CefZipReader_0_CppToC() {
   GetStruct()->eof = zip_reader_eof;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefZipReader_0_CppToC::~CefZipReader_0_CppToC() {
+CefZipReaderCppToC::~CefZipReaderCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefZipReader> CefCppToCRefCounted<CefZipReader_0_CppToC, CefZipReader, cef_zip_reader_0_t>::UnwrapDerived(CefWrapperType type, cef_zip_reader_0_t* s) {
+template<> CefRefPtr<CefZipReader> CefCppToCRefCounted<CefZipReaderCppToC, CefZipReader, cef_zip_reader_t>::UnwrapDerived(CefWrapperType type, cef_zip_reader_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefZipReader_0_CppToC, CefZipReader, cef_zip_reader_0_t>::kWrapperType = WT_ZIP_READER;
+template<> CefWrapperType CefCppToCRefCounted<CefZipReaderCppToC, CefZipReader, cef_zip_reader_t>::kWrapperType = WT_ZIP_READER;
 
 

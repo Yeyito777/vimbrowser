@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=edd899c3696df3b3bdcf5d8d6ca331bcbb07af2f$
+// $hash=bf1eb6ab139a8fce69edeba643e4f34c5dcd584d$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_BROWSER_HOST_CPPTOC_H_
@@ -21,31 +21,21 @@
 #endif
 
 #include "include/cef_browser.h"
-#include "include/capi/cef_browser_capi_versions.h"
+#include "include/capi/cef_browser_capi.h"
 #include "include/cef_client.h"
-#include "include/capi/cef_client_capi_versions.h"
+#include "include/capi/cef_client_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefBrowserHost_0_CppToC
-    : public CefCppToCRefCounted<CefBrowserHost_0_CppToC, CefBrowserHost, cef_browser_host_0_t> {
+class CefBrowserHostCppToC
+    : public CefCppToCRefCounted<CefBrowserHostCppToC, CefBrowserHost, cef_browser_host_t> {
  public:
-  CefBrowserHost_0_CppToC();
-  virtual ~CefBrowserHost_0_CppToC();
+  CefBrowserHostCppToC();
+  virtual ~CefBrowserHostCppToC();
 };
 
-// Wrap a C++ class with a C structure at API version 999999.
-// This class may be instantiated and accessed DLL-side only.
-class CefBrowserHost_999999_CppToC
-    : public CefCppToCRefCounted<CefBrowserHost_999999_CppToC, CefBrowserHost, cef_browser_host_999999_t> {
- public:
-  CefBrowserHost_999999_CppToC();
-  virtual ~CefBrowserHost_999999_CppToC();
-};
-
-// Helpers to return objects at the globally configured API version.
-cef_browser_host_0_t* CefBrowserHostCppToC_Wrap(CefRefPtr<CefBrowserHost> c);
-CefRefPtr<CefBrowserHost> CefBrowserHostCppToC_Unwrap(cef_browser_host_0_t* s);
+constexpr auto CefBrowserHostCppToC_Wrap = CefBrowserHostCppToC::Wrap;
+constexpr auto CefBrowserHostCppToC_Unwrap = CefBrowserHostCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_BROWSER_HOST_CPPTOC_H_

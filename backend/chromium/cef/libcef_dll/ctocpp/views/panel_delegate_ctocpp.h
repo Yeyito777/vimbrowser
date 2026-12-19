@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4ea2a68407591acfac59708d4d99e561ed150df8$
+// $hash=2eeaf023c237b86387125e5f2be31e1fea9302d0$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_PANEL_DELEGATE_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/views/cef_panel_delegate.h"
-#include "include/capi/views/cef_panel_delegate_capi_versions.h"
+#include "include/capi/views/cef_panel_delegate_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefPanelDelegate_0_CToCpp
-    : public CefCToCppRefCounted<CefPanelDelegate_0_CToCpp, CefPanelDelegate, cef_panel_delegate_0_t> {
+class CefPanelDelegateCToCpp
+    : public CefCToCppRefCounted<CefPanelDelegateCToCpp, CefPanelDelegate, cef_panel_delegate_t> {
  public:
-  CefPanelDelegate_0_CToCpp();
-  virtual ~CefPanelDelegate_0_CToCpp();
+  CefPanelDelegateCToCpp();
+  virtual ~CefPanelDelegateCToCpp();
 
   // CefPanelDelegate methods.
 
@@ -48,7 +48,7 @@ class CefPanelDelegate_0_CToCpp
   void OnThemeChanged(CefRefPtr<CefView> view) override;
 };
 
-constexpr auto CefPanelDelegateCToCpp_Wrap = CefPanelDelegate_0_CToCpp::Wrap;
-constexpr auto CefPanelDelegateCToCpp_Unwrap = CefPanelDelegate_0_CToCpp::Unwrap;
+constexpr auto CefPanelDelegateCToCpp_Wrap = CefPanelDelegateCToCpp::Wrap;
+constexpr auto CefPanelDelegateCToCpp_Unwrap = CefPanelDelegateCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_VIEWS_PANEL_DELEGATE_CTOCPP_H_

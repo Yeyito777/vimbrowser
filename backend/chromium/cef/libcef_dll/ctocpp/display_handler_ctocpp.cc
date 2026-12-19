@@ -9,44 +9,19 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=078b33f88b983270941b2456fbf12fcc8b11d7b3$
+// $hash=0187a4c0b54f26502d1315cf9ce9dfd276598b3d$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/ctocpp/display_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 #include "libcef_dll/transfer_util.h"
 
-// HELPER FUNCTIONS - Do not edit by hand.
 
-CefRefPtr<CefDisplayHandler> CefDisplayHandlerCToCpp_Wrap(cef_display_handler_0_t* s) {
-  const int version = cef_api_version();
-  if (version >= 13700) {
-    return CefDisplayHandler_13700_CToCpp::Wrap(reinterpret_cast<cef_display_handler_13700_t*>(s));
-  }
-  if (version >= 0) {
-    return CefDisplayHandler_0_CToCpp::Wrap(s);
-  }
-  NOTREACHED() << __func__ << " called with invalid version " << version;
-}
+// VIRTUAL METHODS - Body may be edited by hand.
 
-cef_display_handler_0_t* CefDisplayHandlerCToCpp_Unwrap(CefRefPtr<CefDisplayHandler> c) {
-  const int version = cef_api_version();
-  if (version >= 13700) {
-    return reinterpret_cast<cef_display_handler_0_t*>(CefDisplayHandler_13700_CToCpp::Unwrap(c));
-  }
-  if (version >= 0) {
-    return CefDisplayHandler_0_CToCpp::Unwrap(c);
-  }
-  NOTREACHED() << __func__ << " called with invalid version " << version;
-}
-
-
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& url) {
+NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& url) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -79,7 +54,7 @@ NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnAddressChange(CefRef
       url.GetStruct());
 }
 
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString& title) {
+NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString& title) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -102,7 +77,7 @@ NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnTitleChange(CefRefPt
       title.GetStruct());
 }
 
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::vector<CefString>& icon_urls) {
+NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::vector<CefString>& icon_urls) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -137,7 +112,7 @@ NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnFaviconURLChange(Cef
   }
 }
 
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnFullscreenModeChange(CefRefPtr<CefBrowser> browser, bool fullscreen) {
+NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnFullscreenModeChange(CefRefPtr<CefBrowser> browser, bool fullscreen) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -159,7 +134,7 @@ NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnFullscreenModeChange
       fullscreen);
 }
 
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_0_CToCpp::OnTooltip(CefRefPtr<CefBrowser> browser, CefString& text) {
+NO_SANITIZE("cfi-icall") bool CefDisplayHandlerCToCpp::OnTooltip(CefRefPtr<CefBrowser> browser, CefString& text) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -185,7 +160,7 @@ NO_SANITIZE("cfi-icall") bool CefDisplayHandler_0_CToCpp::OnTooltip(CefRefPtr<Ce
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnStatusMessage(CefRefPtr<CefBrowser> browser, const CefString& value) {
+NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnStatusMessage(CefRefPtr<CefBrowser> browser, const CefString& value) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -208,7 +183,7 @@ NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnStatusMessage(CefRef
       value.GetStruct());
 }
 
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_0_CToCpp::OnConsoleMessage(CefRefPtr<CefBrowser> browser, cef_log_severity_t level, const CefString& message, const CefString& source, int line) {
+NO_SANITIZE("cfi-icall") bool CefDisplayHandlerCToCpp::OnConsoleMessage(CefRefPtr<CefBrowser> browser, cef_log_severity_t level, const CefString& message, const CefString& source, int line) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -237,7 +212,7 @@ NO_SANITIZE("cfi-icall") bool CefDisplayHandler_0_CToCpp::OnConsoleMessage(CefRe
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_0_CToCpp::OnAutoResize(CefRefPtr<CefBrowser> browser, const CefSize& new_size) {
+NO_SANITIZE("cfi-icall") bool CefDisplayHandlerCToCpp::OnAutoResize(CefRefPtr<CefBrowser> browser, const CefSize& new_size) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -262,7 +237,7 @@ NO_SANITIZE("cfi-icall") bool CefDisplayHandler_0_CToCpp::OnAutoResize(CefRefPtr
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress) {
+NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -284,7 +259,7 @@ NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnLoadingProgressChang
       progress);
 }
 
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_0_CToCpp::OnCursorChange(CefRefPtr<CefBrowser> browser, CefCursorHandle cursor, cef_cursor_type_t type, const CefCursorInfo& custom_cursor_info) {
+NO_SANITIZE("cfi-icall") bool CefDisplayHandlerCToCpp::OnCursorChange(CefRefPtr<CefBrowser> browser, CefCursorHandle cursor, cef_cursor_type_t type, const CefCursorInfo& custom_cursor_info) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -311,7 +286,7 @@ NO_SANITIZE("cfi-icall") bool CefDisplayHandler_0_CToCpp::OnCursorChange(CefRefP
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool has_video_access, bool has_audio_access) {
+NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool has_video_access, bool has_audio_access) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -334,327 +309,8 @@ NO_SANITIZE("cfi-icall") void CefDisplayHandler_0_CToCpp::OnMediaAccessChange(Ce
       has_audio_access);
 }
 
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_0_CToCpp::OnContentsBoundsChange(CefRefPtr<CefBrowser> browser, const CefRect& new_bounds) {
-  // AUTO-GENERATED CONTENT
-  NOTREACHED() << __func__ << " should not be called at version 0";
-}
-
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_0_CToCpp::GetRootWindowScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) {
-  // AUTO-GENERATED CONTENT
-  NOTREACHED() << __func__ << " should not be called at version 0";
-}
-
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
-
-CefDisplayHandler_0_CToCpp::CefDisplayHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0 || version >= 13700) << __func__ << " called with invalid version " << version;
-}
-
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
-
-CefDisplayHandler_0_CToCpp::~CefDisplayHandler_0_CToCpp() {
-  shutdown_checker::AssertNotShutdown();
-}
-
-template<> cef_display_handler_0_t* CefCToCppRefCounted<CefDisplayHandler_0_CToCpp, CefDisplayHandler, cef_display_handler_0_t>::UnwrapDerived(CefWrapperType type, CefDisplayHandler* c) {
-  NOTREACHED() << __func__ << " called with unexpected class type " << type;
-}
-
-template<> CefWrapperType CefCToCppRefCounted<CefDisplayHandler_0_CToCpp, CefDisplayHandler, cef_display_handler_0_t>::kWrapperType = WT_DISPLAY_HANDLER;
-
-
-// VIRTUAL METHODS FOR VERSION 13700 - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_13700_CToCpp::OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& url) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_address_change) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-  // Verify param: frame; type: refptr_diff
-  DCHECK(frame.get());
-  if (!frame.get()) {
-    return;
-  }
-  // Verify param: url; type: string_byref_const
-  DCHECK(!url.empty());
-  if (url.empty()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_address_change(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      CefFrameCppToC_Wrap(frame),
-      url.GetStruct());
-}
-
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_13700_CToCpp::OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString& title) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_title_change) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-  // Unverified params: title
-
-  // Execute
-  _struct->on_title_change(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      title.GetStruct());
-}
-
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_13700_CToCpp::OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::vector<CefString>& icon_urls) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_favicon_urlchange) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-  // Unverified params: icon_urls
-
-  // Translate param: icon_urls; type: string_vec_byref_const
-  cef_string_list_t icon_urlsList = cef_string_list_alloc();
-  DCHECK(icon_urlsList);
-  if (icon_urlsList) {
-    transfer_string_list_contents(icon_urls, icon_urlsList);
-  }
-
-  // Execute
-  _struct->on_favicon_urlchange(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      icon_urlsList);
-
-  // Restore param:icon_urls; type: string_vec_byref_const
-  if (icon_urlsList) {
-    cef_string_list_free(icon_urlsList);
-  }
-}
-
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_13700_CToCpp::OnFullscreenModeChange(CefRefPtr<CefBrowser> browser, bool fullscreen) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_fullscreen_mode_change) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_fullscreen_mode_change(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      fullscreen);
-}
-
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_13700_CToCpp::OnTooltip(CefRefPtr<CefBrowser> browser, CefString& text) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_tooltip) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return false;
-  }
-  // Unverified params: text
-
-  // Execute
-  int _retval = _struct->on_tooltip(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      text.GetWritableStruct());
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_13700_CToCpp::OnStatusMessage(CefRefPtr<CefBrowser> browser, const CefString& value) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_status_message) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-  // Unverified params: value
-
-  // Execute
-  _struct->on_status_message(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      value.GetStruct());
-}
-
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_13700_CToCpp::OnConsoleMessage(CefRefPtr<CefBrowser> browser, cef_log_severity_t level, const CefString& message, const CefString& source, int line) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_console_message) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return false;
-  }
-  // Unverified params: message, source
-
-  // Execute
-  int _retval = _struct->on_console_message(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      level,
-      message.GetStruct(),
-      source.GetStruct(),
-      line);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_13700_CToCpp::OnAutoResize(CefRefPtr<CefBrowser> browser, const CefSize& new_size) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_auto_resize) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->on_auto_resize(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      &new_size);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_13700_CToCpp::OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_loading_progress_change) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_loading_progress_change(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      progress);
-}
-
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_13700_CToCpp::OnCursorChange(CefRefPtr<CefBrowser> browser, CefCursorHandle cursor, cef_cursor_type_t type, const CefCursorInfo& custom_cursor_info) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_cursor_change) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->on_cursor_change(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      cursor,
-      type,
-      &custom_cursor_info);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") void CefDisplayHandler_13700_CToCpp::OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool has_video_access, bool has_audio_access) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_media_access_change) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_media_access_change(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      has_video_access,
-      has_audio_access);
-}
-
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_13700_CToCpp::OnContentsBoundsChange(CefRefPtr<CefBrowser> browser, const CefRect& new_bounds) {
+#if CEF_API_ADDED(13700)
+NO_SANITIZE("cfi-icall") bool CefDisplayHandlerCToCpp::OnContentsBoundsChange(CefRefPtr<CefBrowser> browser, const CefRect& new_bounds) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -678,8 +334,10 @@ NO_SANITIZE("cfi-icall") bool CefDisplayHandler_13700_CToCpp::OnContentsBoundsCh
   // Return type: bool
   return _retval?true:false;
 }
+#endif  // CEF_API_ADDED(13700)
 
-NO_SANITIZE("cfi-icall") bool CefDisplayHandler_13700_CToCpp::GetRootWindowScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) {
+#if CEF_API_ADDED(13700)
+NO_SANITIZE("cfi-icall") bool CefDisplayHandlerCToCpp::GetRootWindowScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -703,24 +361,47 @@ NO_SANITIZE("cfi-icall") bool CefDisplayHandler_13700_CToCpp::GetRootWindowScree
   // Return type: bool
   return _retval?true:false;
 }
+#endif  // CEF_API_ADDED(13700)
 
-// CONSTRUCTOR FOR VERSION 13700 - Do not edit by hand.
+#if CEF_API_ADDED(CEF_EXPERIMENTAL)
+NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) {
+  shutdown_checker::AssertNotShutdown();
 
-CefDisplayHandler_13700_CToCpp::CefDisplayHandler_13700_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 13700) << __func__ << " called with invalid version " << version;
+  auto* _struct = GetStruct();
+  if (!_struct->on_audio_state_changed) {
+    return;
+  }
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  // Verify param: browser; type: refptr_diff
+  DCHECK(browser.get());
+  if (!browser.get()) {
+    return;
+  }
+
+  // Execute
+  _struct->on_audio_state_changed(_struct,
+      CefBrowserCppToC_Wrap(browser),
+      audible);
+}
+#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
+
+// CONSTRUCTOR - Do not edit by hand.
+
+CefDisplayHandlerCToCpp::CefDisplayHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 13700 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDisplayHandler_13700_CToCpp::~CefDisplayHandler_13700_CToCpp() {
+CefDisplayHandlerCToCpp::~CefDisplayHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_display_handler_13700_t* CefCToCppRefCounted<CefDisplayHandler_13700_CToCpp, CefDisplayHandler, cef_display_handler_13700_t>::UnwrapDerived(CefWrapperType type, CefDisplayHandler* c) {
+template<> cef_display_handler_t* CefCToCppRefCounted<CefDisplayHandlerCToCpp, CefDisplayHandler, cef_display_handler_t>::UnwrapDerived(CefWrapperType type, CefDisplayHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefDisplayHandler_13700_CToCpp, CefDisplayHandler, cef_display_handler_13700_t>::kWrapperType = WT_DISPLAY_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefDisplayHandlerCToCpp, CefDisplayHandler, cef_display_handler_t>::kWrapperType = WT_DISPLAY_HANDLER;
 
 

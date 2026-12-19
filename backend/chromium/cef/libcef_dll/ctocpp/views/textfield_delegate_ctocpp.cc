@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7102a020937730233d60340d00a88b47f78f2878$
+// $hash=dbe54bd992e78e96239262c6a9640ed0fabb73ef$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/views/textfield_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
 #include "libcef_dll/ctocpp/views/textfield_delegate_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefTextfieldDelegate_0_CToCpp::OnKeyEvent(CefRefPtr<CefTextfield> textfield, const CefKeyEvent& event) {
+NO_SANITIZE("cfi-icall") bool CefTextfieldDelegateCToCpp::OnKeyEvent(CefRefPtr<CefTextfield> textfield, const CefKeyEvent& event) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -46,7 +45,7 @@ NO_SANITIZE("cfi-icall") bool CefTextfieldDelegate_0_CToCpp::OnKeyEvent(CefRefPt
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnAfterUserAction(CefRefPtr<CefTextfield> textfield) {
+NO_SANITIZE("cfi-icall") void CefTextfieldDelegateCToCpp::OnAfterUserAction(CefRefPtr<CefTextfield> textfield) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -67,10 +66,10 @@ NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnAfterUserAction(C
       CefTextfieldCppToC_Wrap(textfield));
 }
 
-NO_SANITIZE("cfi-icall") CefSize CefTextfieldDelegate_0_CToCpp::GetPreferredSize(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") CefSize CefTextfieldDelegateCToCpp::GetPreferredSize(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->get_preferred_size) {
     return CefSize();
   }
@@ -91,10 +90,10 @@ NO_SANITIZE("cfi-icall") CefSize CefTextfieldDelegate_0_CToCpp::GetPreferredSize
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") CefSize CefTextfieldDelegate_0_CToCpp::GetMinimumSize(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") CefSize CefTextfieldDelegateCToCpp::GetMinimumSize(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->get_minimum_size) {
     return CefSize();
   }
@@ -115,10 +114,10 @@ NO_SANITIZE("cfi-icall") CefSize CefTextfieldDelegate_0_CToCpp::GetMinimumSize(C
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") CefSize CefTextfieldDelegate_0_CToCpp::GetMaximumSize(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") CefSize CefTextfieldDelegateCToCpp::GetMaximumSize(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->get_maximum_size) {
     return CefSize();
   }
@@ -139,10 +138,10 @@ NO_SANITIZE("cfi-icall") CefSize CefTextfieldDelegate_0_CToCpp::GetMaximumSize(C
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") int CefTextfieldDelegate_0_CToCpp::GetHeightForWidth(CefRefPtr<CefView> view, int width) {
+NO_SANITIZE("cfi-icall") int CefTextfieldDelegateCToCpp::GetHeightForWidth(CefRefPtr<CefView> view, int width) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->get_height_for_width) {
     return 0;
   }
@@ -164,10 +163,10 @@ NO_SANITIZE("cfi-icall") int CefTextfieldDelegate_0_CToCpp::GetHeightForWidth(Ce
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) {
+NO_SANITIZE("cfi-icall") void CefTextfieldDelegateCToCpp::OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_parent_view_changed) {
     return;
   }
@@ -192,10 +191,10 @@ NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnParentViewChanged
       CefViewCppToC_Wrap(parent));
 }
 
-NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) {
+NO_SANITIZE("cfi-icall") void CefTextfieldDelegateCToCpp::OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_child_view_changed) {
     return;
   }
@@ -220,10 +219,10 @@ NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnChildViewChanged(
       CefViewCppToC_Wrap(child));
 }
 
-NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnWindowChanged(CefRefPtr<CefView> view, bool added) {
+NO_SANITIZE("cfi-icall") void CefTextfieldDelegateCToCpp::OnWindowChanged(CefRefPtr<CefView> view, bool added) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_window_changed) {
     return;
   }
@@ -242,10 +241,10 @@ NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnWindowChanged(Cef
       added);
 }
 
-NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) {
+NO_SANITIZE("cfi-icall") void CefTextfieldDelegateCToCpp::OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_layout_changed) {
     return;
   }
@@ -264,10 +263,10 @@ NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnLayoutChanged(Cef
       &new_bounds);
 }
 
-NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnFocus(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") void CefTextfieldDelegateCToCpp::OnFocus(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_focus) {
     return;
   }
@@ -285,10 +284,10 @@ NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnFocus(CefRefPtr<C
       CefViewCppToC_Wrap(view));
 }
 
-NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnBlur(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") void CefTextfieldDelegateCToCpp::OnBlur(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_blur) {
     return;
   }
@@ -306,10 +305,10 @@ NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnBlur(CefRefPtr<Ce
       CefViewCppToC_Wrap(view));
 }
 
-NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnThemeChanged(CefRefPtr<CefView> view) {
+NO_SANITIZE("cfi-icall") void CefTextfieldDelegateCToCpp::OnThemeChanged(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
-  auto* _struct = reinterpret_cast<cef_view_delegate_0_t*>(GetStruct());
+  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
   if (!_struct->on_theme_changed) {
     return;
   }
@@ -327,23 +326,21 @@ NO_SANITIZE("cfi-icall") void CefTextfieldDelegate_0_CToCpp::OnThemeChanged(CefR
       CefViewCppToC_Wrap(view));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefTextfieldDelegate_0_CToCpp::CefTextfieldDelegate_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefTextfieldDelegateCToCpp::CefTextfieldDelegateCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefTextfieldDelegate_0_CToCpp::~CefTextfieldDelegate_0_CToCpp() {
+CefTextfieldDelegateCToCpp::~CefTextfieldDelegateCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_textfield_delegate_0_t* CefCToCppRefCounted<CefTextfieldDelegate_0_CToCpp, CefTextfieldDelegate, cef_textfield_delegate_0_t>::UnwrapDerived(CefWrapperType type, CefTextfieldDelegate* c) {
+template<> cef_textfield_delegate_t* CefCToCppRefCounted<CefTextfieldDelegateCToCpp, CefTextfieldDelegate, cef_textfield_delegate_t>::UnwrapDerived(CefWrapperType type, CefTextfieldDelegate* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefTextfieldDelegate_0_CToCpp, CefTextfieldDelegate, cef_textfield_delegate_0_t>::kWrapperType = WT_TEXTFIELD_DELEGATE;
+template<> CefWrapperType CefCToCppRefCounted<CefTextfieldDelegateCToCpp, CefTextfieldDelegate, cef_textfield_delegate_t>::kWrapperType = WT_TEXTFIELD_DELEGATE;
 
 

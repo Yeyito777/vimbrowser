@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=05eb16c7e495a2ae48bdf095b67131f1daf4b4e7$
+// $hash=d9ebe472f92e422371562bc6a4dbcac8e9caf43b$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_VIEWS_TEXTFIELD_CPPTOC_H_
@@ -21,29 +21,19 @@
 #endif
 
 #include "include/views/cef_textfield.h"
-#include "include/capi/views/cef_textfield_capi_versions.h"
+#include "include/capi/views/cef_textfield_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefTextfield_0_CppToC
-    : public CefCppToCRefCounted<CefTextfield_0_CppToC, CefTextfield, cef_textfield_0_t> {
+class CefTextfieldCppToC
+    : public CefCppToCRefCounted<CefTextfieldCppToC, CefTextfield, cef_textfield_t> {
  public:
-  CefTextfield_0_CppToC();
-  virtual ~CefTextfield_0_CppToC();
+  CefTextfieldCppToC();
+  virtual ~CefTextfieldCppToC();
 };
 
-// Wrap a C++ class with a C structure at API version 999999.
-// This class may be instantiated and accessed DLL-side only.
-class CefTextfield_999999_CppToC
-    : public CefCppToCRefCounted<CefTextfield_999999_CppToC, CefTextfield, cef_textfield_999999_t> {
- public:
-  CefTextfield_999999_CppToC();
-  virtual ~CefTextfield_999999_CppToC();
-};
-
-// Helpers to return objects at the globally configured API version.
-cef_textfield_0_t* CefTextfieldCppToC_Wrap(CefRefPtr<CefTextfield> c);
-CefRefPtr<CefTextfield> CefTextfieldCppToC_Unwrap(cef_textfield_0_t* s);
+constexpr auto CefTextfieldCppToC_Wrap = CefTextfieldCppToC::Wrap;
+constexpr auto CefTextfieldCppToC_Unwrap = CefTextfieldCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_VIEWS_TEXTFIELD_CPPTOC_H_

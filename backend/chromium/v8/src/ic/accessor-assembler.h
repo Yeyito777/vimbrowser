@@ -94,8 +94,7 @@ class V8_EXPORT_PRIVATE AccessorAssembler : public CodeStubAssembler {
   void GenerateStoreInArrayLiteralIC();
   void GenerateStoreInArrayLiteralICBaseline();
 
-  void TryProbeStubCache(StubCache* stub_cache,
-                         TNode<JSAny> lookup_start_object,
+  void TryProbeStubCache(IsolateFieldId cache_field,
                          TNode<Map> lookup_start_object_map, TNode<Name> name,
                          Label* if_handler, TVariable<MaybeObject>* var_handler,
                          Label* if_miss);
@@ -362,9 +361,9 @@ class V8_EXPORT_PRIVATE AccessorAssembler : public CodeStubAssembler {
       return IsDefineNamedOwn() || IsDefineKeyedOwn();
     }
 
-    StubCache* stub_cache(Isolate* isolate) const {
-      return IsAnyDefineOwn() ? isolate->define_own_stub_cache()
-                              : isolate->store_stub_cache();
+    IsolateFieldId stub_cache_field() const {
+      return IsAnyDefineOwn() ? IsolateFieldId::kDefineOwnStubCache
+                              : IsolateFieldId::kStoreStubCache;
     }
 
    private:
@@ -711,14 +710,10 @@ class V8_EXPORT_PRIVATE AccessorAssembler : public CodeStubAssembler {
 
   // Stub cache access helpers.
 
-  // This enum is used here as a replacement for StubCache::Table to avoid
-  // including stub cache header.
-  enum StubCacheTable : int;
-
   TNode<IntPtrT> StubCachePrimaryOffset(TNode<Name> name, TNode<Map> map);
   TNode<IntPtrT> StubCacheSecondaryOffset(TNode<Name> name, TNode<Map> map);
 
-  void TryProbeStubCacheTable(StubCache* stub_cache, StubCacheTable table_id,
+  void TryProbeStubCacheTable(TNode<RawPtrT> entries, int table_offset,
                               TNode<IntPtrT> entry_offset, TNode<Object> name,
                               TNode<Map> map, Label* if_handler,
                               TVariable<MaybeObject>* var_handler,

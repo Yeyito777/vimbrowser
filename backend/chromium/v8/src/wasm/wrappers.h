@@ -15,31 +15,6 @@
 #include "src/wasm/turboshaft-graph-interface.h"
 #include "src/wasm/wasm-engine.h"
 
-namespace v8::internal::compiler::turboshaft {
-struct WasmBodyInliningResult {
-  enum class Type {
-    kSuccessWithValue,  // Inlining succeeded and produced a value.
-    kSuccessVoid,       // Inlining succeeded for a void function (no value).
-    kFailed             // Inlining failed, e.g., because of bailing out due to
-                        // unsupported operations in the inlinee.
-  };
-
-  Type type = Type::kFailed;
-  OptionalV<Any> value = OptionalV<Any>::Nullopt();
-
-  static WasmBodyInliningResult SuccessWithValue(V<Any> result_value) {
-    return {Type::kSuccessWithValue, result_value};
-  }
-  static WasmBodyInliningResult SuccessVoid() {
-    return {Type::kSuccessVoid, OptionalV<Any>::Nullopt()};
-  }
-  static WasmBodyInliningResult Failed() {
-    return {Type::kFailed, OptionalV<Any>::Nullopt()};
-  }
-  bool IsSuccess() const { return type != Type::kFailed; }
-};
-}  // namespace v8::internal::compiler::turboshaft
-
 namespace v8::internal::wasm {
 
 #include "src/compiler/turboshaft/define-assembler-macros.inc"
@@ -63,7 +38,6 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
   using TSBlock = compiler::turboshaft::Block;
   using OpEffects = compiler::turboshaft::OpEffects;
   using OpIndex = compiler::turboshaft::OpIndex;
-  using OptionalOpIndex = compiler::turboshaft::OptionalOpIndex;
   template <typename T>
   using OptionalV = compiler::turboshaft::OptionalV<T>;
   using RegisterRepresentation = compiler::turboshaft::RegisterRepresentation;
@@ -82,22 +56,9 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
  public:
   using WasmGraphBuilderBase<Assembler>::Asm;
 
-  struct InlinedFunctionData {
-    NativeModule* native_module = nullptr;
-    uint32_t function_index = 0;
-  };
-
-  WasmWrapperTSGraphBuilder(
-      Zone* zone, Assembler& assembler, const CanonicalSig* sig,
-      bool is_inlining_into_js,
-      std::optional<InlinedFunctionData> inlined_function_data = {})
-      : WasmGraphBuilderBase<Assembler>(zone, assembler),
-        is_inlining_into_js_(is_inlining_into_js),
-        sig_(sig),
-        inlined_function_data_(std::move(inlined_function_data)) {
-    DCHECK_IMPLIES(is_inlining_into_js_, __ data()->isolate());
-    DCHECK_IMPLIES(inlined_function_data_, __ data()->isolate());
-  }
+  WasmWrapperTSGraphBuilder(Zone* zone, Assembler& assembler,
+                            const CanonicalSig* sig)
+      : WasmGraphBuilderBase<Assembler>(zone, assembler), sig_(sig) {}
 
   void AbortIfNot(V<Word32> condition, AbortReason abort_reason);
 
@@ -123,26 +84,6 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
   }
 
   template <typename Descriptor, typename... Args>
-  OpIndex CallBuiltin(Builtin name, OpIndex frame_state,
-                      Operator::Properties properties,
-                      compiler::LazyDeoptOnThrow lazy_deopt_on_throw,
-                      Args... args) {
-    auto call_descriptor = compiler::Linkage::GetStubCallDescriptor(
-        __ graph_zone(), Descriptor(), 0,
-        frame_state.valid() ? CallDescriptor::kNeedsFrameState
-                            : CallDescriptor::kNoFlags,
-        Operator::kNoProperties, StubCallMode::kCallBuiltinPointer);
-    compiler::CanThrow can_throw = (properties & Operator::kNoThrow)
-                                       ? compiler::CanThrow::kNo
-                                       : compiler::CanThrow::kYes;
-    const TSCallDescriptor* ts_call_descriptor = TSCallDescriptor::Create(
-        call_descriptor, can_throw, lazy_deopt_on_throw, __ graph_zone());
-    V<WordPtr> call_target = GetTargetForBuiltinCall(name);
-    return __ Call(call_target, frame_state, base::VectorOf({args...}),
-                   ts_call_descriptor);
-  }
-
-  template <typename Descriptor, typename... Args>
   OpIndex CallBuiltin(Builtin name, Operator::Properties properties,
                       Args... args) {
     auto call_descriptor = compiler::Linkage::GetStubCallDescriptor(
@@ -151,9 +92,8 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
     compiler::CanThrow can_throw = (properties & Operator::kNoThrow)
                                        ? compiler::CanThrow::kNo
                                        : compiler::CanThrow::kYes;
-    const TSCallDescriptor* ts_call_descriptor = TSCallDescriptor::Create(
-        call_descriptor, can_throw, compiler::LazyDeoptOnThrow::kNo,
-        __ graph_zone());
+    const TSCallDescriptor* ts_call_descriptor =
+        TSCallDescriptor::Create(call_descriptor, can_throw, __ graph_zone());
     V<WordPtr> call_target = GetTargetForBuiltinCall(name);
     return __ Call(call_target, {args...}, ts_call_descriptor);
   }
@@ -184,23 +124,11 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
         context);
   }
 
-  void BuildCallWasmFromWrapper(Zone* zone, const CanonicalSig* sig,
-                                V<Word32> callee,
-                                const base::Vector<OpIndex> args,
-                                base::Vector<OpIndex> returns,
-                                OptionalV<FrameState> frame_state,
-                                compiler::LazyDeoptOnThrow lazy_deopt_on_throw);
+  void BuildCallWasmFromWrapper(V<Word32> callee, base::Vector<OpIndex> args,
+                                base::Vector<OpIndex> returns);
 
   OpIndex BuildCallAndReturn(V<Context> js_context, V<HeapObject> function_data,
-                             base::Vector<OpIndex> args, bool do_conversion,
-                             OptionalV<FrameState> frame_state,
-                             compiler::LazyDeoptOnThrow lazy_deopt_on_throw);
-
-  V<Any> BuildJSToWasmWrapperImpl(
-      bool receiver_is_first_param, V<JSFunction> js_closure,
-      V<Context> js_context, base::Vector<const OpIndex> arguments,
-      OptionalV<FrameState> frame_state,
-      compiler::LazyDeoptOnThrow lazy_deopt_on_throw);
+                             base::Vector<OpIndex> args);
 
   void BuildJSToWasmWrapper(bool receiver_is_first_param);
 
@@ -268,10 +196,7 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
     return result;
   }
 
-  V<Float32> BuildChangeTaggedToFloat32(
-      OpIndex value, OpIndex context,
-      compiler::turboshaft::OptionalOpIndex frame_state,
-      compiler::LazyDeoptOnThrow lazy_deopt_on_throw) {
+  V<Float32> BuildChangeTaggedToFloat32(OpIndex value, OpIndex context) {
     ScopedVar<Float32> result(this, OpIndex::Invalid());
     // The builtin below does handle both the Smi and HeapNumber case as
     // well, but it's good to have a fast path that doesn't require a call.
@@ -290,14 +215,9 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
         result = __ TruncateFloat64ToFloat32(HeapNumberToFloat64(value));
       } ELSE {
         result = __ TruncateFloat64ToFloat32(
-            frame_state.valid()
-                ? CallBuiltin<WasmTaggedToFloat64Descriptor>(
-                      Builtin::kWasmTaggedToFloat64, frame_state.value(),
-                      Operator::kNoProperties, lazy_deopt_on_throw, value,
-                      context)
-                : CallBuiltin<WasmTaggedToFloat64Descriptor>(
-                      Builtin::kWasmTaggedToFloat64, Operator::kNoProperties,
-                      value, context));
+            CallBuiltin<WasmTaggedToFloat64Descriptor>(
+                Builtin::kWasmTaggedToFloat64, Operator::kNoProperties, value,
+                context));
         // The source position here is needed for asm.js, see the comment on the
         // source position of the call to JavaScript in the wasm-to-js wrapper.
         __ output_graph().source_positions()[result] = SourcePosition(1);
@@ -306,10 +226,7 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
     return result;
   }
 
-  V<Float64> BuildChangeTaggedToFloat64(
-      OpIndex value, OpIndex context,
-      compiler::turboshaft::OptionalOpIndex frame_state,
-      compiler::LazyDeoptOnThrow lazy_deopt_on_throw) {
+  V<Float64> BuildChangeTaggedToFloat64(OpIndex value, OpIndex context) {
     ScopedVar<Float64> result(this, OpIndex::Invalid());
     // The builtin below does handle both the Smi and HeapNumber case as
     // well, but it's good to have a fast path that doesn't require a call.
@@ -322,14 +239,9 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
               __ template LoadRoot<RootIndex::kHeapNumberMap>(), map))) {
         result = HeapNumberToFloat64(value);
       } ELSE {
-        result = frame_state.valid()
-                     ? CallBuiltin<WasmTaggedToFloat64Descriptor>(
-                           Builtin::kWasmTaggedToFloat64, frame_state.value(),
-                           Operator::kNoProperties, lazy_deopt_on_throw, value,
-                           context)
-                     : CallBuiltin<WasmTaggedToFloat64Descriptor>(
-                           Builtin::kWasmTaggedToFloat64,
-                           Operator::kNoProperties, value, context);
+        result = CallBuiltin<WasmTaggedToFloat64Descriptor>(
+            Builtin::kWasmTaggedToFloat64, Operator::kNoProperties, value,
+            context);
         // The source position here is needed for asm.js, see the comment on the
         // source position of the call to JavaScript in the wasm-to-js wrapper.
         __ output_graph().source_positions()[result] = SourcePosition(1);
@@ -338,24 +250,16 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
     return result;
   }
 
-  OpIndex BuildChangeTaggedToInt32(
-      OpIndex value, OpIndex context,
-      compiler::turboshaft::OptionalOpIndex frame_state,
-      compiler::LazyDeoptOnThrow lazy_deopt_on_throw) {
+  OpIndex BuildChangeTaggedToInt32(OpIndex value, OpIndex context) {
     // We expect most integers at runtime to be Smis, so it is important for
     // wrapper performance that Smi conversion be inlined.
     ScopedVar<Word32> result(this, OpIndex::Invalid());
     IF (LIKELY(__ IsSmi(value))) {
       result = BuildChangeSmiToInt32(value);
     } ELSE {
-      result = frame_state.valid()
-                   ? CallBuiltin<WasmTaggedNonSmiToInt32Descriptor>(
-                         Builtin::kWasmTaggedNonSmiToInt32, frame_state.value(),
-                         Operator::kNoProperties, lazy_deopt_on_throw, value,
-                         context)
-                   : CallBuiltin<WasmTaggedNonSmiToInt32Descriptor>(
-                         Builtin::kWasmTaggedNonSmiToInt32,
-                         Operator::kNoProperties, value, context);
+      result = CallBuiltin<WasmTaggedNonSmiToInt32Descriptor>(
+          Builtin::kWasmTaggedNonSmiToInt32, Operator::kNoProperties, value,
+          context);
       // The source position here is needed for asm.js, see the comment on the
       // source position of the call to JavaScript in the wasm-to-js wrapper.
       __ output_graph().source_positions()[result] = SourcePosition(1);
@@ -364,15 +268,7 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
   }
 
 #ifdef V8_ENABLE_TURBOFAN
-  CallDescriptor* GetBigIntToI64CallDescriptor(bool needs_frame_state) {
-    return GetWasmEngine()->call_descriptors()->GetBigIntToI64Descriptor(
-        needs_frame_state);
-  }
-
-  OpIndex BuildChangeBigIntToInt64(
-      OpIndex input, OpIndex context,
-      compiler::turboshaft::OptionalOpIndex frame_state,
-      compiler::LazyDeoptOnThrow lazy_deopt_on_throw) {
+  OpIndex BuildChangeBigIntToInt64(OpIndex input, OpIndex context) {
     OpIndex target;
     if (Is64()) {
       target = GetTargetForBuiltinCall(Builtin::kBigIntToI64);
@@ -384,40 +280,28 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
     }
 
     CallDescriptor* call_descriptor =
-        GetBigIntToI64CallDescriptor(frame_state.valid());
+        GetWasmEngine()->call_descriptors()->GetBigIntToI64Descriptor(
+            /*needs_frame_state=*/false);
     const TSCallDescriptor* ts_call_descriptor = TSCallDescriptor::Create(
-        call_descriptor, compiler::CanThrow::kYes,
-        frame_state.valid() ? lazy_deopt_on_throw
-                            : compiler::LazyDeoptOnThrow::kNo,
-        __ graph_zone());
-    return frame_state.valid()
-               ? __ Call(target, frame_state.value(),
-                         base::VectorOf({input, context}), ts_call_descriptor)
-               : __ Call(target, {input, context}, ts_call_descriptor);
+        call_descriptor, compiler::CanThrow::kYes, __ graph_zone());
+    return __ Call(target, {input, context}, ts_call_descriptor);
   }
 #endif
 
-  OpIndex FromJS(V<Object> input, OpIndex context, CanonicalValueType type,
-                 OptionalOpIndex frame_state = {},
-                 compiler::LazyDeoptOnThrow lazy_deopt_on_throw =
-                     compiler::LazyDeoptOnThrow::kNo) {
+  OpIndex FromJS(V<Object> input, OpIndex context, CanonicalValueType type) {
     if (type.is_numeric()) {
       switch (type.numeric_kind()) {
         case NumericKind::kI32:
-          return BuildChangeTaggedToInt32(input, context, frame_state,
-                                          lazy_deopt_on_throw);
+          return BuildChangeTaggedToInt32(input, context);
         case NumericKind::kI64:
 #ifdef V8_ENABLE_TURBOFAN
           // i64 values can only come from BigInt.
-          return BuildChangeBigIntToInt64(input, context, frame_state,
-                                          lazy_deopt_on_throw);
+          return BuildChangeBigIntToInt64(input, context);
 #endif
         case NumericKind::kF32:
-          return BuildChangeTaggedToFloat32(input, context, frame_state,
-                                            lazy_deopt_on_throw);
+          return BuildChangeTaggedToFloat32(input, context);
         case NumericKind::kF64:
-          return BuildChangeTaggedToFloat64(input, context, frame_state,
-                                            lazy_deopt_on_throw);
+          return BuildChangeTaggedToFloat64(input, context);
         case NumericKind::kS128:
         case NumericKind::kI8:
         case NumericKind::kI16:
@@ -705,15 +589,7 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
   }
 
  private:
-  V<Object> InlineWasmFunctionInsideWrapper(
-      V<Context> js_context, V<WasmFunctionData> function_data,
-      base::Vector<OpIndex> inlined_args, bool do_conversion,
-      OptionalV<FrameState> frame_state,
-      compiler::LazyDeoptOnThrow lazy_deopt_on_throw);
-
-  bool is_inlining_into_js_;
   const CanonicalSig* const sig_;
-  std::optional<InlinedFunctionData> inlined_function_data_;
 };
 
 #include "src/compiler/turboshaft/undef-assembler-macros.inc"

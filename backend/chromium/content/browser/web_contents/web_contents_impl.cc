@@ -4500,6 +4500,16 @@ void WebContentsImpl::FullscreenFrameSetUpdated() {
   }
 }
 
+void WebContentsImpl::SetVimbrowserActivity(bool active) {
+  DCHECK_CURRENTLY_ON(BrowserThread::UI);
+  if (IsBeingDestroyed() ||
+      primary_frame_tree_.has_vimbrowser_activity() == active) {
+    return;
+  }
+  primary_frame_tree_.set_has_vimbrowser_activity(active);
+  UpdateVisibilityAndNotifyPageAndView(GetVisibility(), /*is_activity=*/true);
+}
+
 PageVisibilityState WebContentsImpl::CalculatePageVisibilityState(
     Visibility visibility) const {
   // Only hide the page if there are no entities capturing screenshots
@@ -4516,7 +4526,7 @@ PageVisibilityState WebContentsImpl::CalculatePageVisibilityState(
   // and possibly other elements on the page like canvas, to keep the picture in
   // picture window up to date.
   if (visibility == Visibility::VISIBLE || visible_capturer_count_ > 0 ||
-      web_contents_visible_in_vr) {
+      primary_frame_tree_.has_vimbrowser_activity() || web_contents_visible_in_vr) {
     return PageVisibilityState::kVisible;
   } else if (hidden_capturer_count_ > 0 || has_picture_in_picture_video_ ||
              has_picture_in_picture_document_) {

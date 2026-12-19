@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=204f6b5dc3f28e0afc5baa1b3d874209de75e76c$
+// $hash=53aefe68cdad96b63e4a737e1e88978bdcf027a0$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_VIEWS_MENU_BUTTON_PRESSED_LOCK_CPPTOC_H_
@@ -21,21 +21,21 @@
 #endif
 
 #include "include/views/cef_menu_button_delegate.h"
-#include "include/capi/views/cef_menu_button_delegate_capi_versions.h"
+#include "include/capi/views/cef_menu_button_delegate_capi.h"
 #include "include/views/cef_menu_button.h"
-#include "include/capi/views/cef_menu_button_capi_versions.h"
+#include "include/capi/views/cef_menu_button_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefMenuButtonPressedLock_0_CppToC
-    : public CefCppToCRefCounted<CefMenuButtonPressedLock_0_CppToC, CefMenuButtonPressedLock, cef_menu_button_pressed_lock_0_t> {
+class CefMenuButtonPressedLockCppToC
+    : public CefCppToCRefCounted<CefMenuButtonPressedLockCppToC, CefMenuButtonPressedLock, cef_menu_button_pressed_lock_t> {
  public:
-  CefMenuButtonPressedLock_0_CppToC();
-  virtual ~CefMenuButtonPressedLock_0_CppToC();
+  CefMenuButtonPressedLockCppToC();
+  virtual ~CefMenuButtonPressedLockCppToC();
 };
 
-constexpr auto CefMenuButtonPressedLockCppToC_Wrap = CefMenuButtonPressedLock_0_CppToC::Wrap;
-constexpr auto CefMenuButtonPressedLockCppToC_Unwrap = CefMenuButtonPressedLock_0_CppToC::Unwrap;
+constexpr auto CefMenuButtonPressedLockCppToC_Wrap = CefMenuButtonPressedLockCppToC::Wrap;
+constexpr auto CefMenuButtonPressedLockCppToC_Unwrap = CefMenuButtonPressedLockCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_VIEWS_MENU_BUTTON_PRESSED_LOCK_CPPTOC_H_

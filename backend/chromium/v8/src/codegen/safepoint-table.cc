@@ -271,7 +271,7 @@ template EXPORT_TEMPLATE_DEFINE(V8_EXPORT_PRIVATE) void DecodeSafepointEntry<
 
 void SafepointTable::ResetIteration() {
   ptr_ = safepoint_table_address_ + kHeaderSize;
-  entry_.ResetTaggedSlots(stack_slots_);
+  entry_.tagged_register_indexes_ = 0;
   entry_.pc_ = kImplicitStartPC;
   entry_.deopt_index_ = SafepointEntry::kNoDeoptIndex;
   entry_.trampoline_pc_ = SafepointEntry::kNoTrampolinePC;
@@ -377,12 +377,14 @@ void SafepointTable::FindEntryImpl(Address pc) {
   // The "21" and "25" examples must restart the iteration in order to go back
   // to the correct entry.
   ResetIteration();
+  if constexpr (update_tagged_slots) entry_.ResetTaggedSlots(stack_slots_);
   while (entry_.trampoline_pc() != trampoline_candidate) {
     Advance<update_tagged_slots>();
   }
 }
 
 SafepointEntry& SafepointTable::FindEntry(Address pc) {
+  entry_.ResetTaggedSlots(stack_slots_);
   FindEntryImpl<true>(pc);
   CHECK(entry_.is_initialized());
   return entry_;
@@ -402,6 +404,7 @@ void SafepointTable::Print(std::ostream& os) {
     return;
   }
 
+  entry_.ResetTaggedSlots(stack_slots_);
   while (has_more()) {
     Advance<true>();
     os << reinterpret_cast<const void*>(instruction_start_ + entry_.pc()) << " "

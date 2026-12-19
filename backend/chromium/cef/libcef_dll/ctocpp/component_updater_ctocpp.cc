@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1df614086d5856dfe7e779f5d24881d218f75b64$
+// $hash=ad97f979f4e43b9be081cbfef5c7714f5663f590$
 //
 
 #include <algorithm>
@@ -166,4 +166,3 @@ template<> CefWrapperType CefCToCppRefCounted<CefComponentUpdaterCToCpp, CefComp
 
 
 #endif  // CEF_API_ADDED(14600)
-

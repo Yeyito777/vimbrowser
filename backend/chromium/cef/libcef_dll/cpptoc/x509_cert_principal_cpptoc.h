@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=3ced9a35c748d9a6129f392978fb2ebc06eb60a9$
+// $hash=d65c22e5b0402b1ca5abbed9b4fdc40cdf8c224d$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_X509_CERT_PRINCIPAL_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_x509_certificate.h"
-#include "include/capi/cef_x509_certificate_capi_versions.h"
+#include "include/capi/cef_x509_certificate_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefX509CertPrincipal_0_CppToC
-    : public CefCppToCRefCounted<CefX509CertPrincipal_0_CppToC, CefX509CertPrincipal, cef_x509_cert_principal_0_t> {
+class CefX509CertPrincipalCppToC
+    : public CefCppToCRefCounted<CefX509CertPrincipalCppToC, CefX509CertPrincipal, cef_x509_cert_principal_t> {
  public:
-  CefX509CertPrincipal_0_CppToC();
-  virtual ~CefX509CertPrincipal_0_CppToC();
+  CefX509CertPrincipalCppToC();
+  virtual ~CefX509CertPrincipalCppToC();
 };
 
-constexpr auto CefX509CertPrincipalCppToC_Wrap = CefX509CertPrincipal_0_CppToC::Wrap;
-constexpr auto CefX509CertPrincipalCppToC_Unwrap = CefX509CertPrincipal_0_CppToC::Unwrap;
+constexpr auto CefX509CertPrincipalCppToC_Wrap = CefX509CertPrincipalCppToC::Wrap;
+constexpr auto CefX509CertPrincipalCppToC_Unwrap = CefX509CertPrincipalCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_X509_CERT_PRINCIPAL_CPPTOC_H_

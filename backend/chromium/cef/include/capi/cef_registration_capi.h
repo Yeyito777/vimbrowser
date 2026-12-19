@@ -33,16 +33,12 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=8edc937354e13b5abf3d27260f44124af6f35ca3$
+// $hash=cf166e36a69d71800488a114728b57d00f7e5120$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_REGISTRATION_CAPI_H_
 #define CEF_INCLUDE_CAPI_CEF_REGISTRATION_CAPI_H_
 #pragma once
-
-#if defined(BUILDING_CEF_SHARED)
-#error This file cannot be included DLL-side
-#endif
 
 #include "include/capi/cef_base_capi.h"
 

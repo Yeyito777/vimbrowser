@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=61f41fc0e096f4faf381c9fbc3ff2acf0812560f$
+// $hash=fdf3fe3b389e3a80fa490136c7834fe1964942c1$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_MENU_MODEL_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_menu_model.h"
-#include "include/capi/cef_menu_model_capi_versions.h"
+#include "include/capi/cef_menu_model_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefMenuModel_0_CppToC
-    : public CefCppToCRefCounted<CefMenuModel_0_CppToC, CefMenuModel, cef_menu_model_0_t> {
+class CefMenuModelCppToC
+    : public CefCppToCRefCounted<CefMenuModelCppToC, CefMenuModel, cef_menu_model_t> {
  public:
-  CefMenuModel_0_CppToC();
-  virtual ~CefMenuModel_0_CppToC();
+  CefMenuModelCppToC();
+  virtual ~CefMenuModelCppToC();
 };
 
-constexpr auto CefMenuModelCppToC_Wrap = CefMenuModel_0_CppToC::Wrap;
-constexpr auto CefMenuModelCppToC_Unwrap = CefMenuModel_0_CppToC::Unwrap;
+constexpr auto CefMenuModelCppToC_Wrap = CefMenuModelCppToC::Wrap;
+constexpr auto CefMenuModelCppToC_Unwrap = CefMenuModelCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_MENU_MODEL_CPPTOC_H_

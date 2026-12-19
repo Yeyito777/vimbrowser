@@ -46,8 +46,7 @@ class StackCheckLoweringReducer : public Next {
         IF_NOT (LIKELY(__ StackPointerGreaterThan(
                     limit, StackCheckKind::kJSFunctionEntry))) {
           __ template CallRuntime<runtime::StackGuardWithGap>(
-              frame_state.value(), context, {.gap = __ StackCheckOffset()},
-              LazyDeoptOnThrow::kNo);
+              frame_state.value(), context, {.gap = __ StackCheckOffset()});
         }
         break;
       }
@@ -72,7 +71,7 @@ class StackCheckLoweringReducer : public Next {
 
         IF_NOT (LIKELY(__ Word32Equal(limit, 0))) {
           __ template CallRuntime<runtime::HandleNoHeapWritesInterrupts>(
-              frame_state.value(), context, {}, LazyDeoptOnThrow::kNo);
+              frame_state.value(), context, {});
         }
         break;
       }
@@ -92,9 +91,8 @@ class StackCheckLoweringReducer : public Next {
             CallDescriptor::kNoFlags,             // flags
             Operator::kNoProperties,              // properties
             StubCallMode::kCallWasmRuntimeStub);  // stub call mode
-    const TSCallDescriptor* ts_call_descriptor =
-        TSCallDescriptor::Create(call_descriptor, compiler::CanThrow::kNo,
-                                 LazyDeoptOnThrow::kNo, __ graph_zone());
+    const TSCallDescriptor* ts_call_descriptor = TSCallDescriptor::Create(
+        call_descriptor, compiler::CanThrow::kNo, __ graph_zone());
 
     if (kind == WasmStackCheckOp::Kind::kFunctionEntry) {
       // As an optimization, skip stack checks in leaf functions. Rely on

@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fbb3efd597c87cb50fe0f18b608c6450859813bc$
+// $hash=c9bdeb39f52935fe8ff0846a97a8fdab7838e867$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/image_cpptoc.h"
 #include "libcef_dll/cpptoc/menu_model_cpptoc.h"
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
@@ -30,7 +29,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_menu_button_0_t* cef_menu_button_create(struct _cef_menu_button_delegate_0_t* delegate, const cef_string_t* text) {
+CEF_EXPORT cef_menu_button_t* cef_menu_button_create(struct _cef_menu_button_delegate_t* delegate, const cef_string_t* text) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -53,9 +52,9 @@ CEF_EXPORT cef_menu_button_0_t* cef_menu_button_create(struct _cef_menu_button_d
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK menu_button_show_menu(struct _cef_menu_button_0_t* self, struct _cef_menu_model_0_t* menu_model, const cef_point_t* screen_point, cef_menu_anchor_position_t anchor_position) {
+void CEF_CALLBACK menu_button_show_menu(struct _cef_menu_button_t* self, struct _cef_menu_model_t* menu_model, const cef_point_t* screen_point, cef_menu_anchor_position_t anchor_position) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -79,13 +78,13 @@ void CEF_CALLBACK menu_button_show_menu(struct _cef_menu_button_0_t* self, struc
   CefPoint screen_pointVal = screen_point?*screen_point:CefPoint();
 
   // Execute
-  CefMenuButton_0_CppToC::Get(self)->ShowMenu(
+  CefMenuButtonCppToC::Get(self)->ShowMenu(
       CefMenuModelCppToC_Unwrap(menu_model),
       screen_pointVal,
       anchor_position);
 }
 
-void CEF_CALLBACK menu_button_trigger_menu(struct _cef_menu_button_0_t* self) {
+void CEF_CALLBACK menu_button_trigger_menu(struct _cef_menu_button_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -96,10 +95,10 @@ void CEF_CALLBACK menu_button_trigger_menu(struct _cef_menu_button_0_t* self) {
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(self)->TriggerMenu();
+  CefMenuButtonCppToC::Get(self)->TriggerMenu();
 }
 
-cef_menu_button_0_t* CEF_CALLBACK menu_button_as_menu_button(struct _cef_label_button_0_t* self) {
+cef_menu_button_t* CEF_CALLBACK menu_button_as_menu_button(struct _cef_label_button_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -110,13 +109,13 @@ cef_menu_button_0_t* CEF_CALLBACK menu_button_as_menu_button(struct _cef_label_b
   }
 
   // Execute
-  CefRefPtr<CefMenuButton> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->AsMenuButton();
+  CefRefPtr<CefMenuButton> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->AsMenuButton();
 
   // Return type: refptr_same
   return CefMenuButtonCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK menu_button_set_text(struct _cef_label_button_0_t* self, const cef_string_t* text) {
+void CEF_CALLBACK menu_button_set_text(struct _cef_label_button_t* self, const cef_string_t* text) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -132,11 +131,11 @@ void CEF_CALLBACK menu_button_set_text(struct _cef_label_button_0_t* self, const
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetText(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetText(
       CefString(text));
 }
 
-cef_string_userfree_t CEF_CALLBACK menu_button_get_text(struct _cef_label_button_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK menu_button_get_text(struct _cef_label_button_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -147,13 +146,13 @@ cef_string_userfree_t CEF_CALLBACK menu_button_get_text(struct _cef_label_button
   }
 
   // Execute
-  CefString _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetText();
+  CefString _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetText();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK menu_button_set_image(struct _cef_label_button_0_t* self, cef_button_state_t button_state, struct _cef_image_0_t* image) {
+void CEF_CALLBACK menu_button_set_image(struct _cef_label_button_t* self, cef_button_state_t button_state, struct _cef_image_t* image) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -165,12 +164,12 @@ void CEF_CALLBACK menu_button_set_image(struct _cef_label_button_0_t* self, cef_
   // Unverified params: image
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetImage(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetImage(
       button_state,
       CefImageCppToC_Unwrap(image));
 }
 
-struct _cef_image_0_t* CEF_CALLBACK menu_button_get_image(struct _cef_label_button_0_t* self, cef_button_state_t button_state) {
+struct _cef_image_t* CEF_CALLBACK menu_button_get_image(struct _cef_label_button_t* self, cef_button_state_t button_state) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -181,14 +180,14 @@ struct _cef_image_0_t* CEF_CALLBACK menu_button_get_image(struct _cef_label_butt
   }
 
   // Execute
-  CefRefPtr<CefImage> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetImage(
+  CefRefPtr<CefImage> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetImage(
       button_state);
 
   // Return type: refptr_same
   return CefImageCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK menu_button_set_text_color(struct _cef_label_button_0_t* self, cef_button_state_t for_state, cef_color_t color) {
+void CEF_CALLBACK menu_button_set_text_color(struct _cef_label_button_t* self, cef_button_state_t for_state, cef_color_t color) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -199,12 +198,12 @@ void CEF_CALLBACK menu_button_set_text_color(struct _cef_label_button_0_t* self,
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetTextColor(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetTextColor(
       for_state,
       color);
 }
 
-void CEF_CALLBACK menu_button_set_enabled_text_colors(struct _cef_label_button_0_t* self, cef_color_t color) {
+void CEF_CALLBACK menu_button_set_enabled_text_colors(struct _cef_label_button_t* self, cef_color_t color) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -215,11 +214,11 @@ void CEF_CALLBACK menu_button_set_enabled_text_colors(struct _cef_label_button_0
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetEnabledTextColors(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetEnabledTextColors(
       color);
 }
 
-void CEF_CALLBACK menu_button_set_font_list(struct _cef_label_button_0_t* self, const cef_string_t* font_list) {
+void CEF_CALLBACK menu_button_set_font_list(struct _cef_label_button_t* self, const cef_string_t* font_list) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -235,11 +234,11 @@ void CEF_CALLBACK menu_button_set_font_list(struct _cef_label_button_0_t* self, 
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetFontList(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetFontList(
       CefString(font_list));
 }
 
-void CEF_CALLBACK menu_button_set_horizontal_alignment(struct _cef_label_button_0_t* self, cef_horizontal_alignment_t alignment) {
+void CEF_CALLBACK menu_button_set_horizontal_alignment(struct _cef_label_button_t* self, cef_horizontal_alignment_t alignment) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -250,11 +249,11 @@ void CEF_CALLBACK menu_button_set_horizontal_alignment(struct _cef_label_button_
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetHorizontalAlignment(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetHorizontalAlignment(
       alignment);
 }
 
-void CEF_CALLBACK menu_button_set_minimum_size(struct _cef_label_button_0_t* self, const cef_size_t* size) {
+void CEF_CALLBACK menu_button_set_minimum_size(struct _cef_label_button_t* self, const cef_size_t* size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -273,11 +272,11 @@ void CEF_CALLBACK menu_button_set_minimum_size(struct _cef_label_button_0_t* sel
   CefSize sizeVal = size?*size:CefSize();
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetMinimumSize(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetMinimumSize(
       sizeVal);
 }
 
-void CEF_CALLBACK menu_button_set_maximum_size(struct _cef_label_button_0_t* self, const cef_size_t* size) {
+void CEF_CALLBACK menu_button_set_maximum_size(struct _cef_label_button_t* self, const cef_size_t* size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -296,11 +295,11 @@ void CEF_CALLBACK menu_button_set_maximum_size(struct _cef_label_button_0_t* sel
   CefSize sizeVal = size?*size:CefSize();
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetMaximumSize(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetMaximumSize(
       sizeVal);
 }
 
-cef_label_button_0_t* CEF_CALLBACK menu_button_as_label_button(struct _cef_button_0_t* self) {
+cef_label_button_t* CEF_CALLBACK menu_button_as_label_button(struct _cef_button_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -311,13 +310,13 @@ cef_label_button_0_t* CEF_CALLBACK menu_button_as_label_button(struct _cef_butto
   }
 
   // Execute
-  CefRefPtr<CefLabelButton> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->AsLabelButton();
+  CefRefPtr<CefLabelButton> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->AsLabelButton();
 
   // Return type: refptr_same
   return CefLabelButtonCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK menu_button_set_state(struct _cef_button_0_t* self, cef_button_state_t state) {
+void CEF_CALLBACK menu_button_set_state(struct _cef_button_t* self, cef_button_state_t state) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -328,11 +327,11 @@ void CEF_CALLBACK menu_button_set_state(struct _cef_button_0_t* self, cef_button
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetState(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetState(
       state);
 }
 
-cef_button_state_t CEF_CALLBACK menu_button_get_state(struct _cef_button_0_t* self) {
+cef_button_state_t CEF_CALLBACK menu_button_get_state(struct _cef_button_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -343,13 +342,13 @@ cef_button_state_t CEF_CALLBACK menu_button_get_state(struct _cef_button_0_t* se
   }
 
   // Execute
-  cef_button_state_t _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetState();
+  cef_button_state_t _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetState();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK menu_button_set_ink_drop_enabled(struct _cef_button_0_t* self, int enabled) {
+void CEF_CALLBACK menu_button_set_ink_drop_enabled(struct _cef_button_t* self, int enabled) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -360,11 +359,11 @@ void CEF_CALLBACK menu_button_set_ink_drop_enabled(struct _cef_button_0_t* self,
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetInkDropEnabled(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetInkDropEnabled(
       enabled?true:false);
 }
 
-void CEF_CALLBACK menu_button_set_tooltip_text(struct _cef_button_0_t* self, const cef_string_t* tooltip_text) {
+void CEF_CALLBACK menu_button_set_tooltip_text(struct _cef_button_t* self, const cef_string_t* tooltip_text) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -380,11 +379,11 @@ void CEF_CALLBACK menu_button_set_tooltip_text(struct _cef_button_0_t* self, con
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetTooltipText(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetTooltipText(
       CefString(tooltip_text));
 }
 
-void CEF_CALLBACK menu_button_set_accessible_name(struct _cef_button_0_t* self, const cef_string_t* name) {
+void CEF_CALLBACK menu_button_set_accessible_name(struct _cef_button_t* self, const cef_string_t* name) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -400,11 +399,11 @@ void CEF_CALLBACK menu_button_set_accessible_name(struct _cef_button_0_t* self, 
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetAccessibleName(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetAccessibleName(
       CefString(name));
 }
 
-struct _cef_browser_view_0_t* CEF_CALLBACK menu_button_as_browser_view(struct _cef_view_0_t* self) {
+struct _cef_browser_view_t* CEF_CALLBACK menu_button_as_browser_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -415,13 +414,13 @@ struct _cef_browser_view_0_t* CEF_CALLBACK menu_button_as_browser_view(struct _c
   }
 
   // Execute
-  CefRefPtr<CefBrowserView> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->AsBrowserView();
+  CefRefPtr<CefBrowserView> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->AsBrowserView();
 
   // Return type: refptr_same
   return CefBrowserViewCppToC_Wrap(_retval);
 }
 
-cef_button_0_t* CEF_CALLBACK menu_button_as_button(struct _cef_view_0_t* self) {
+cef_button_t* CEF_CALLBACK menu_button_as_button(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -432,13 +431,13 @@ cef_button_0_t* CEF_CALLBACK menu_button_as_button(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  CefRefPtr<CefButton> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->AsButton();
+  CefRefPtr<CefButton> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->AsButton();
 
   // Return type: refptr_same
   return CefButtonCppToC_Wrap(_retval);
 }
 
-struct _cef_panel_0_t* CEF_CALLBACK menu_button_as_panel(struct _cef_view_0_t* self) {
+struct _cef_panel_t* CEF_CALLBACK menu_button_as_panel(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -449,13 +448,13 @@ struct _cef_panel_0_t* CEF_CALLBACK menu_button_as_panel(struct _cef_view_0_t* s
   }
 
   // Execute
-  CefRefPtr<CefPanel> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->AsPanel();
+  CefRefPtr<CefPanel> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->AsPanel();
 
   // Return type: refptr_same
   return CefPanelCppToC_Wrap(_retval);
 }
 
-struct _cef_scroll_view_0_t* CEF_CALLBACK menu_button_as_scroll_view(struct _cef_view_0_t* self) {
+struct _cef_scroll_view_t* CEF_CALLBACK menu_button_as_scroll_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -466,13 +465,13 @@ struct _cef_scroll_view_0_t* CEF_CALLBACK menu_button_as_scroll_view(struct _cef
   }
 
   // Execute
-  CefRefPtr<CefScrollView> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->AsScrollView();
+  CefRefPtr<CefScrollView> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->AsScrollView();
 
   // Return type: refptr_same
   return CefScrollViewCppToC_Wrap(_retval);
 }
 
-struct _cef_textfield_0_t* CEF_CALLBACK menu_button_as_textfield(struct _cef_view_0_t* self) {
+struct _cef_textfield_t* CEF_CALLBACK menu_button_as_textfield(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -483,13 +482,13 @@ struct _cef_textfield_0_t* CEF_CALLBACK menu_button_as_textfield(struct _cef_vie
   }
 
   // Execute
-  CefRefPtr<CefTextfield> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->AsTextfield();
+  CefRefPtr<CefTextfield> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->AsTextfield();
 
   // Return type: refptr_same
   return CefTextfieldCppToC_Wrap(_retval);
 }
 
-cef_string_userfree_t CEF_CALLBACK menu_button_get_type_string(struct _cef_view_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK menu_button_get_type_string(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -500,13 +499,13 @@ cef_string_userfree_t CEF_CALLBACK menu_button_get_type_string(struct _cef_view_
   }
 
   // Execute
-  CefString _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetTypeString();
+  CefString _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetTypeString();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK menu_button_to_string(struct _cef_view_0_t* self, int include_children) {
+cef_string_userfree_t CEF_CALLBACK menu_button_to_string(struct _cef_view_t* self, int include_children) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -517,14 +516,14 @@ cef_string_userfree_t CEF_CALLBACK menu_button_to_string(struct _cef_view_0_t* s
   }
 
   // Execute
-  CefString _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->ToString(
+  CefString _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->ToString(
       include_children?true:false);
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK menu_button_is_valid(struct _cef_view_0_t* self) {
+int CEF_CALLBACK menu_button_is_valid(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -535,13 +534,13 @@ int CEF_CALLBACK menu_button_is_valid(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->IsValid();
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_is_attached(struct _cef_view_0_t* self) {
+int CEF_CALLBACK menu_button_is_attached(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -552,13 +551,13 @@ int CEF_CALLBACK menu_button_is_attached(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->IsAttached();
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->IsAttached();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_is_same(struct _cef_view_0_t* self, cef_view_0_t* that) {
+int CEF_CALLBACK menu_button_is_same(struct _cef_view_t* self, cef_view_t* that) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -574,14 +573,14 @@ int CEF_CALLBACK menu_button_is_same(struct _cef_view_0_t* self, cef_view_0_t* t
   }
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->IsSame(
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->IsSame(
       CefViewCppToC_Unwrap(that));
 
   // Return type: bool
   return _retval;
 }
 
-struct _cef_view_delegate_0_t* CEF_CALLBACK menu_button_get_delegate(struct _cef_view_0_t* self) {
+struct _cef_view_delegate_t* CEF_CALLBACK menu_button_get_delegate(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -592,13 +591,13 @@ struct _cef_view_delegate_0_t* CEF_CALLBACK menu_button_get_delegate(struct _cef
   }
 
   // Execute
-  CefRefPtr<CefViewDelegate> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetDelegate();
+  CefRefPtr<CefViewDelegate> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetDelegate();
 
   // Return type: refptr_diff
   return CefViewDelegateCToCpp_Unwrap(_retval);
 }
 
-struct _cef_window_0_t* CEF_CALLBACK menu_button_get_window(struct _cef_view_0_t* self) {
+struct _cef_window_t* CEF_CALLBACK menu_button_get_window(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -609,13 +608,13 @@ struct _cef_window_0_t* CEF_CALLBACK menu_button_get_window(struct _cef_view_0_t
   }
 
   // Execute
-  CefRefPtr<CefWindow> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetWindow();
+  CefRefPtr<CefWindow> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetWindow();
 
   // Return type: refptr_same
   return CefWindowCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK menu_button_get_id(struct _cef_view_0_t* self) {
+int CEF_CALLBACK menu_button_get_id(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -626,13 +625,13 @@ int CEF_CALLBACK menu_button_get_id(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  int _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetID();
+  int _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetID();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK menu_button_set_id(struct _cef_view_0_t* self, int id) {
+void CEF_CALLBACK menu_button_set_id(struct _cef_view_t* self, int id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -643,11 +642,11 @@ void CEF_CALLBACK menu_button_set_id(struct _cef_view_0_t* self, int id) {
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetID(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetID(
       id);
 }
 
-int CEF_CALLBACK menu_button_get_group_id(struct _cef_view_0_t* self) {
+int CEF_CALLBACK menu_button_get_group_id(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -658,13 +657,13 @@ int CEF_CALLBACK menu_button_get_group_id(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  int _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetGroupID();
+  int _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetGroupID();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK menu_button_set_group_id(struct _cef_view_0_t* self, int group_id) {
+void CEF_CALLBACK menu_button_set_group_id(struct _cef_view_t* self, int group_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -675,11 +674,11 @@ void CEF_CALLBACK menu_button_set_group_id(struct _cef_view_0_t* self, int group
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetGroupID(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetGroupID(
       group_id);
 }
 
-cef_view_0_t* CEF_CALLBACK menu_button_get_parent_view(struct _cef_view_0_t* self) {
+cef_view_t* CEF_CALLBACK menu_button_get_parent_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -690,13 +689,13 @@ cef_view_0_t* CEF_CALLBACK menu_button_get_parent_view(struct _cef_view_0_t* sel
   }
 
   // Execute
-  CefRefPtr<CefView> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetParentView();
+  CefRefPtr<CefView> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetParentView();
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
 }
 
-cef_view_0_t* CEF_CALLBACK menu_button_get_view_for_id(struct _cef_view_0_t* self, int id) {
+cef_view_t* CEF_CALLBACK menu_button_get_view_for_id(struct _cef_view_t* self, int id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -707,14 +706,14 @@ cef_view_0_t* CEF_CALLBACK menu_button_get_view_for_id(struct _cef_view_0_t* sel
   }
 
   // Execute
-  CefRefPtr<CefView> _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetViewForID(
+  CefRefPtr<CefView> _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetViewForID(
       id);
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK menu_button_set_bounds(struct _cef_view_0_t* self, const cef_rect_t* bounds) {
+void CEF_CALLBACK menu_button_set_bounds(struct _cef_view_t* self, const cef_rect_t* bounds) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -733,11 +732,11 @@ void CEF_CALLBACK menu_button_set_bounds(struct _cef_view_0_t* self, const cef_r
   CefRect boundsVal = bounds?*bounds:CefRect();
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetBounds(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetBounds(
       boundsVal);
 }
 
-cef_rect_t CEF_CALLBACK menu_button_get_bounds(struct _cef_view_0_t* self) {
+cef_rect_t CEF_CALLBACK menu_button_get_bounds(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -748,13 +747,13 @@ cef_rect_t CEF_CALLBACK menu_button_get_bounds(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_rect_t _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetBounds();
+  cef_rect_t _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetBounds();
 
   // Return type: simple
   return _retval;
 }
 
-cef_rect_t CEF_CALLBACK menu_button_get_bounds_in_screen(struct _cef_view_0_t* self) {
+cef_rect_t CEF_CALLBACK menu_button_get_bounds_in_screen(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -765,13 +764,13 @@ cef_rect_t CEF_CALLBACK menu_button_get_bounds_in_screen(struct _cef_view_0_t* s
   }
 
   // Execute
-  cef_rect_t _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetBoundsInScreen();
+  cef_rect_t _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetBoundsInScreen();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK menu_button_set_size(struct _cef_view_0_t* self, const cef_size_t* size) {
+void CEF_CALLBACK menu_button_set_size(struct _cef_view_t* self, const cef_size_t* size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -790,11 +789,11 @@ void CEF_CALLBACK menu_button_set_size(struct _cef_view_0_t* self, const cef_siz
   CefSize sizeVal = size?*size:CefSize();
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetSize(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetSize(
       sizeVal);
 }
 
-cef_size_t CEF_CALLBACK menu_button_get_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK menu_button_get_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -805,13 +804,13 @@ cef_size_t CEF_CALLBACK menu_button_get_size(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_size_t _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetSize();
+  cef_size_t _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetSize();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK menu_button_set_position(struct _cef_view_0_t* self, const cef_point_t* position) {
+void CEF_CALLBACK menu_button_set_position(struct _cef_view_t* self, const cef_point_t* position) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -830,11 +829,11 @@ void CEF_CALLBACK menu_button_set_position(struct _cef_view_0_t* self, const cef
   CefPoint positionVal = position?*position:CefPoint();
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetPosition(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetPosition(
       positionVal);
 }
 
-cef_point_t CEF_CALLBACK menu_button_get_position(struct _cef_view_0_t* self) {
+cef_point_t CEF_CALLBACK menu_button_get_position(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -845,13 +844,13 @@ cef_point_t CEF_CALLBACK menu_button_get_position(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_point_t _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetPosition();
+  cef_point_t _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetPosition();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK menu_button_set_insets(struct _cef_view_0_t* self, const cef_insets_t* insets) {
+void CEF_CALLBACK menu_button_set_insets(struct _cef_view_t* self, const cef_insets_t* insets) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -870,11 +869,11 @@ void CEF_CALLBACK menu_button_set_insets(struct _cef_view_0_t* self, const cef_i
   CefInsets insetsVal = insets?*insets:CefInsets();
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetInsets(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetInsets(
       insetsVal);
 }
 
-cef_insets_t CEF_CALLBACK menu_button_get_insets(struct _cef_view_0_t* self) {
+cef_insets_t CEF_CALLBACK menu_button_get_insets(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -885,13 +884,13 @@ cef_insets_t CEF_CALLBACK menu_button_get_insets(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  cef_insets_t _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetInsets();
+  cef_insets_t _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetInsets();
 
   // Return type: simple
   return _retval;
 }
 
-cef_size_t CEF_CALLBACK menu_button_get_preferred_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK menu_button_get_preferred_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -902,13 +901,13 @@ cef_size_t CEF_CALLBACK menu_button_get_preferred_size(struct _cef_view_0_t* sel
   }
 
   // Execute
-  cef_size_t _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetPreferredSize();
+  cef_size_t _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetPreferredSize();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK menu_button_size_to_preferred_size(struct _cef_view_0_t* self) {
+void CEF_CALLBACK menu_button_size_to_preferred_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -919,10 +918,10 @@ void CEF_CALLBACK menu_button_size_to_preferred_size(struct _cef_view_0_t* self)
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SizeToPreferredSize();
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SizeToPreferredSize();
 }
 
-cef_size_t CEF_CALLBACK menu_button_get_minimum_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK menu_button_get_minimum_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -933,13 +932,13 @@ cef_size_t CEF_CALLBACK menu_button_get_minimum_size(struct _cef_view_0_t* self)
   }
 
   // Execute
-  cef_size_t _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetMinimumSize();
+  cef_size_t _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetMinimumSize();
 
   // Return type: simple
   return _retval;
 }
 
-cef_size_t CEF_CALLBACK menu_button_get_maximum_size(struct _cef_view_0_t* self) {
+cef_size_t CEF_CALLBACK menu_button_get_maximum_size(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -950,13 +949,13 @@ cef_size_t CEF_CALLBACK menu_button_get_maximum_size(struct _cef_view_0_t* self)
   }
 
   // Execute
-  cef_size_t _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetMaximumSize();
+  cef_size_t _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetMaximumSize();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_get_height_for_width(struct _cef_view_0_t* self, int width) {
+int CEF_CALLBACK menu_button_get_height_for_width(struct _cef_view_t* self, int width) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -967,14 +966,14 @@ int CEF_CALLBACK menu_button_get_height_for_width(struct _cef_view_0_t* self, in
   }
 
   // Execute
-  int _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetHeightForWidth(
+  int _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetHeightForWidth(
       width);
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK menu_button_invalidate_layout(struct _cef_view_0_t* self) {
+void CEF_CALLBACK menu_button_invalidate_layout(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -985,10 +984,10 @@ void CEF_CALLBACK menu_button_invalidate_layout(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->InvalidateLayout();
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->InvalidateLayout();
 }
 
-void CEF_CALLBACK menu_button_set_visible(struct _cef_view_0_t* self, int visible) {
+void CEF_CALLBACK menu_button_set_visible(struct _cef_view_t* self, int visible) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -999,11 +998,11 @@ void CEF_CALLBACK menu_button_set_visible(struct _cef_view_0_t* self, int visibl
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetVisible(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetVisible(
       visible?true:false);
 }
 
-int CEF_CALLBACK menu_button_is_visible(struct _cef_view_0_t* self) {
+int CEF_CALLBACK menu_button_is_visible(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1014,13 +1013,13 @@ int CEF_CALLBACK menu_button_is_visible(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->IsVisible();
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->IsVisible();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_is_drawn(struct _cef_view_0_t* self) {
+int CEF_CALLBACK menu_button_is_drawn(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1031,13 +1030,13 @@ int CEF_CALLBACK menu_button_is_drawn(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->IsDrawn();
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->IsDrawn();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK menu_button_set_enabled(struct _cef_view_0_t* self, int enabled) {
+void CEF_CALLBACK menu_button_set_enabled(struct _cef_view_t* self, int enabled) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1048,11 +1047,11 @@ void CEF_CALLBACK menu_button_set_enabled(struct _cef_view_0_t* self, int enable
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetEnabled(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetEnabled(
       enabled?true:false);
 }
 
-int CEF_CALLBACK menu_button_is_enabled(struct _cef_view_0_t* self) {
+int CEF_CALLBACK menu_button_is_enabled(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1063,13 +1062,13 @@ int CEF_CALLBACK menu_button_is_enabled(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->IsEnabled();
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->IsEnabled();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK menu_button_set_focusable(struct _cef_view_0_t* self, int focusable) {
+void CEF_CALLBACK menu_button_set_focusable(struct _cef_view_t* self, int focusable) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1080,11 +1079,11 @@ void CEF_CALLBACK menu_button_set_focusable(struct _cef_view_0_t* self, int focu
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetFocusable(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetFocusable(
       focusable?true:false);
 }
 
-int CEF_CALLBACK menu_button_is_focusable(struct _cef_view_0_t* self) {
+int CEF_CALLBACK menu_button_is_focusable(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1095,13 +1094,13 @@ int CEF_CALLBACK menu_button_is_focusable(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->IsFocusable();
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->IsFocusable();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_is_accessibility_focusable(struct _cef_view_0_t* self) {
+int CEF_CALLBACK menu_button_is_accessibility_focusable(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1112,13 +1111,13 @@ int CEF_CALLBACK menu_button_is_accessibility_focusable(struct _cef_view_0_t* se
   }
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->IsAccessibilityFocusable();
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->IsAccessibilityFocusable();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_has_focus(struct _cef_view_0_t* self) {
+int CEF_CALLBACK menu_button_has_focus(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1129,13 +1128,13 @@ int CEF_CALLBACK menu_button_has_focus(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->HasFocus();
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->HasFocus();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK menu_button_request_focus(struct _cef_view_0_t* self) {
+void CEF_CALLBACK menu_button_request_focus(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1146,10 +1145,10 @@ void CEF_CALLBACK menu_button_request_focus(struct _cef_view_0_t* self) {
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->RequestFocus();
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->RequestFocus();
 }
 
-void CEF_CALLBACK menu_button_set_background_color(struct _cef_view_0_t* self, cef_color_t color) {
+void CEF_CALLBACK menu_button_set_background_color(struct _cef_view_t* self, cef_color_t color) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1160,11 +1159,11 @@ void CEF_CALLBACK menu_button_set_background_color(struct _cef_view_0_t* self, c
   }
 
   // Execute
-  CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->SetBackgroundColor(
+  CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->SetBackgroundColor(
       color);
 }
 
-cef_color_t CEF_CALLBACK menu_button_get_background_color(struct _cef_view_0_t* self) {
+cef_color_t CEF_CALLBACK menu_button_get_background_color(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1175,13 +1174,13 @@ cef_color_t CEF_CALLBACK menu_button_get_background_color(struct _cef_view_0_t* 
   }
 
   // Execute
-  cef_color_t _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetBackgroundColor();
+  cef_color_t _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetBackgroundColor();
 
   // Return type: simple
   return _retval;
 }
 
-cef_color_t CEF_CALLBACK menu_button_get_theme_color(struct _cef_view_0_t* self, int color_id) {
+cef_color_t CEF_CALLBACK menu_button_get_theme_color(struct _cef_view_t* self, int color_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1192,14 +1191,14 @@ cef_color_t CEF_CALLBACK menu_button_get_theme_color(struct _cef_view_0_t* self,
   }
 
   // Execute
-  cef_color_t _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->GetThemeColor(
+  cef_color_t _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->GetThemeColor(
       color_id);
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_convert_point_to_screen(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK menu_button_convert_point_to_screen(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1218,7 +1217,7 @@ int CEF_CALLBACK menu_button_convert_point_to_screen(struct _cef_view_0_t* self,
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->ConvertPointToScreen(
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->ConvertPointToScreen(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -1230,7 +1229,7 @@ int CEF_CALLBACK menu_button_convert_point_to_screen(struct _cef_view_0_t* self,
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_convert_point_from_screen(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK menu_button_convert_point_from_screen(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1249,7 +1248,7 @@ int CEF_CALLBACK menu_button_convert_point_from_screen(struct _cef_view_0_t* sel
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->ConvertPointFromScreen(
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->ConvertPointFromScreen(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -1261,7 +1260,7 @@ int CEF_CALLBACK menu_button_convert_point_from_screen(struct _cef_view_0_t* sel
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_convert_point_to_window(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK menu_button_convert_point_to_window(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1280,7 +1279,7 @@ int CEF_CALLBACK menu_button_convert_point_to_window(struct _cef_view_0_t* self,
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->ConvertPointToWindow(
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->ConvertPointToWindow(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -1292,7 +1291,7 @@ int CEF_CALLBACK menu_button_convert_point_to_window(struct _cef_view_0_t* self,
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_convert_point_from_window(struct _cef_view_0_t* self, cef_point_t* point) {
+int CEF_CALLBACK menu_button_convert_point_from_window(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1311,7 +1310,7 @@ int CEF_CALLBACK menu_button_convert_point_from_window(struct _cef_view_0_t* sel
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->ConvertPointFromWindow(
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->ConvertPointFromWindow(
       pointVal);
 
   // Restore param: point; type: simple_byref
@@ -1323,7 +1322,7 @@ int CEF_CALLBACK menu_button_convert_point_from_window(struct _cef_view_0_t* sel
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_convert_point_to_view(struct _cef_view_0_t* self, cef_view_0_t* view, cef_point_t* point) {
+int CEF_CALLBACK menu_button_convert_point_to_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1347,7 +1346,7 @@ int CEF_CALLBACK menu_button_convert_point_to_view(struct _cef_view_0_t* self, c
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->ConvertPointToView(
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->ConvertPointToView(
       CefViewCppToC_Unwrap(view),
       pointVal);
 
@@ -1360,7 +1359,7 @@ int CEF_CALLBACK menu_button_convert_point_to_view(struct _cef_view_0_t* self, c
   return _retval;
 }
 
-int CEF_CALLBACK menu_button_convert_point_from_view(struct _cef_view_0_t* self, cef_view_0_t* view, cef_point_t* point) {
+int CEF_CALLBACK menu_button_convert_point_from_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1384,7 +1383,7 @@ int CEF_CALLBACK menu_button_convert_point_from_view(struct _cef_view_0_t* self,
   CefPoint pointVal = point?*point:CefPoint();
 
   // Execute
-  bool _retval = CefMenuButton_0_CppToC::Get(reinterpret_cast<cef_menu_button_0_t*>(self))->ConvertPointFromView(
+  bool _retval = CefMenuButtonCppToC::Get(reinterpret_cast<cef_menu_button_t*>(self))->ConvertPointFromView(
       CefViewCppToC_Unwrap(view),
       pointVal);
 
@@ -1399,12 +1398,9 @@ int CEF_CALLBACK menu_button_convert_point_from_view(struct _cef_view_0_t* self,
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefMenuButton_0_CppToC::CefMenuButton_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefMenuButtonCppToC::CefMenuButtonCppToC() {
   GetStruct()->show_menu = menu_button_show_menu;
   GetStruct()->trigger_menu = menu_button_trigger_menu;
   GetStruct()->base.as_menu_button = menu_button_as_menu_button;
@@ -1478,16 +1474,16 @@ CefMenuButton_0_CppToC::CefMenuButton_0_CppToC() {
   GetStruct()->base.base.base.convert_point_from_view = menu_button_convert_point_from_view;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefMenuButton_0_CppToC::~CefMenuButton_0_CppToC() {
+CefMenuButtonCppToC::~CefMenuButtonCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefMenuButton> CefCppToCRefCounted<CefMenuButton_0_CppToC, CefMenuButton, cef_menu_button_0_t>::UnwrapDerived(CefWrapperType type, cef_menu_button_0_t* s) {
+template<> CefRefPtr<CefMenuButton> CefCppToCRefCounted<CefMenuButtonCppToC, CefMenuButton, cef_menu_button_t>::UnwrapDerived(CefWrapperType type, cef_menu_button_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefMenuButton_0_CppToC, CefMenuButton, cef_menu_button_0_t>::kWrapperType = WT_MENU_BUTTON;
+template<> CefWrapperType CefCppToCRefCounted<CefMenuButtonCppToC, CefMenuButton, cef_menu_button_t>::kWrapperType = WT_MENU_BUTTON;
 
 

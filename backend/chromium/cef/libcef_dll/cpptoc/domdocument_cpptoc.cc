@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9fbf0e8582123ef92361497a964b8718f4afe965$
+// $hash=c81759281316222424d0ac5e84fb502b18e8d4d6$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/domdocument_cpptoc.h"
 #include "libcef_dll/cpptoc/domnode_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-cef_dom_document_type_t CEF_CALLBACK domdocument_get_type(struct _cef_domdocument_0_t* self) {
+cef_dom_document_type_t CEF_CALLBACK domdocument_get_type(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -32,13 +31,13 @@ cef_dom_document_type_t CEF_CALLBACK domdocument_get_type(struct _cef_domdocumen
   }
 
   // Execute
-  cef_dom_document_type_t _retval = CefDOMDocument_0_CppToC::Get(self)->GetType();
+  cef_dom_document_type_t _retval = CefDOMDocumentCppToC::Get(self)->GetType();
 
   // Return type: simple
   return _retval;
 }
 
-struct _cef_domnode_0_t* CEF_CALLBACK domdocument_get_document(struct _cef_domdocument_0_t* self) {
+struct _cef_domnode_t* CEF_CALLBACK domdocument_get_document(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -49,13 +48,13 @@ struct _cef_domnode_0_t* CEF_CALLBACK domdocument_get_document(struct _cef_domdo
   }
 
   // Execute
-  CefRefPtr<CefDOMNode> _retval = CefDOMDocument_0_CppToC::Get(self)->GetDocument();
+  CefRefPtr<CefDOMNode> _retval = CefDOMDocumentCppToC::Get(self)->GetDocument();
 
   // Return type: refptr_same
   return CefDOMNodeCppToC_Wrap(_retval);
 }
 
-struct _cef_domnode_0_t* CEF_CALLBACK domdocument_get_body(struct _cef_domdocument_0_t* self) {
+struct _cef_domnode_t* CEF_CALLBACK domdocument_get_body(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -66,13 +65,13 @@ struct _cef_domnode_0_t* CEF_CALLBACK domdocument_get_body(struct _cef_domdocume
   }
 
   // Execute
-  CefRefPtr<CefDOMNode> _retval = CefDOMDocument_0_CppToC::Get(self)->GetBody();
+  CefRefPtr<CefDOMNode> _retval = CefDOMDocumentCppToC::Get(self)->GetBody();
 
   // Return type: refptr_same
   return CefDOMNodeCppToC_Wrap(_retval);
 }
 
-struct _cef_domnode_0_t* CEF_CALLBACK domdocument_get_head(struct _cef_domdocument_0_t* self) {
+struct _cef_domnode_t* CEF_CALLBACK domdocument_get_head(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -83,13 +82,13 @@ struct _cef_domnode_0_t* CEF_CALLBACK domdocument_get_head(struct _cef_domdocume
   }
 
   // Execute
-  CefRefPtr<CefDOMNode> _retval = CefDOMDocument_0_CppToC::Get(self)->GetHead();
+  CefRefPtr<CefDOMNode> _retval = CefDOMDocumentCppToC::Get(self)->GetHead();
 
   // Return type: refptr_same
   return CefDOMNodeCppToC_Wrap(_retval);
 }
 
-cef_string_userfree_t CEF_CALLBACK domdocument_get_title(struct _cef_domdocument_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK domdocument_get_title(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -100,13 +99,13 @@ cef_string_userfree_t CEF_CALLBACK domdocument_get_title(struct _cef_domdocument
   }
 
   // Execute
-  CefString _retval = CefDOMDocument_0_CppToC::Get(self)->GetTitle();
+  CefString _retval = CefDOMDocumentCppToC::Get(self)->GetTitle();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-struct _cef_domnode_0_t* CEF_CALLBACK domdocument_get_element_by_id(struct _cef_domdocument_0_t* self, const cef_string_t* id) {
+struct _cef_domnode_t* CEF_CALLBACK domdocument_get_element_by_id(struct _cef_domdocument_t* self, const cef_string_t* id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -122,14 +121,14 @@ struct _cef_domnode_0_t* CEF_CALLBACK domdocument_get_element_by_id(struct _cef_
   }
 
   // Execute
-  CefRefPtr<CefDOMNode> _retval = CefDOMDocument_0_CppToC::Get(self)->GetElementById(
+  CefRefPtr<CefDOMNode> _retval = CefDOMDocumentCppToC::Get(self)->GetElementById(
       CefString(id));
 
   // Return type: refptr_same
   return CefDOMNodeCppToC_Wrap(_retval);
 }
 
-struct _cef_domnode_0_t* CEF_CALLBACK domdocument_get_focused_node(struct _cef_domdocument_0_t* self) {
+struct _cef_domnode_t* CEF_CALLBACK domdocument_get_focused_node(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -140,13 +139,13 @@ struct _cef_domnode_0_t* CEF_CALLBACK domdocument_get_focused_node(struct _cef_d
   }
 
   // Execute
-  CefRefPtr<CefDOMNode> _retval = CefDOMDocument_0_CppToC::Get(self)->GetFocusedNode();
+  CefRefPtr<CefDOMNode> _retval = CefDOMDocumentCppToC::Get(self)->GetFocusedNode();
 
   // Return type: refptr_same
   return CefDOMNodeCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK domdocument_has_selection(struct _cef_domdocument_0_t* self) {
+int CEF_CALLBACK domdocument_has_selection(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -157,13 +156,13 @@ int CEF_CALLBACK domdocument_has_selection(struct _cef_domdocument_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefDOMDocument_0_CppToC::Get(self)->HasSelection();
+  bool _retval = CefDOMDocumentCppToC::Get(self)->HasSelection();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK domdocument_get_selection_start_offset(struct _cef_domdocument_0_t* self) {
+int CEF_CALLBACK domdocument_get_selection_start_offset(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -174,13 +173,13 @@ int CEF_CALLBACK domdocument_get_selection_start_offset(struct _cef_domdocument_
   }
 
   // Execute
-  int _retval = CefDOMDocument_0_CppToC::Get(self)->GetSelectionStartOffset();
+  int _retval = CefDOMDocumentCppToC::Get(self)->GetSelectionStartOffset();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK domdocument_get_selection_end_offset(struct _cef_domdocument_0_t* self) {
+int CEF_CALLBACK domdocument_get_selection_end_offset(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -191,13 +190,13 @@ int CEF_CALLBACK domdocument_get_selection_end_offset(struct _cef_domdocument_0_
   }
 
   // Execute
-  int _retval = CefDOMDocument_0_CppToC::Get(self)->GetSelectionEndOffset();
+  int _retval = CefDOMDocumentCppToC::Get(self)->GetSelectionEndOffset();
 
   // Return type: simple
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK domdocument_get_selection_as_markup(struct _cef_domdocument_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK domdocument_get_selection_as_markup(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -208,13 +207,13 @@ cef_string_userfree_t CEF_CALLBACK domdocument_get_selection_as_markup(struct _c
   }
 
   // Execute
-  CefString _retval = CefDOMDocument_0_CppToC::Get(self)->GetSelectionAsMarkup();
+  CefString _retval = CefDOMDocumentCppToC::Get(self)->GetSelectionAsMarkup();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK domdocument_get_selection_as_text(struct _cef_domdocument_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK domdocument_get_selection_as_text(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -225,13 +224,13 @@ cef_string_userfree_t CEF_CALLBACK domdocument_get_selection_as_text(struct _cef
   }
 
   // Execute
-  CefString _retval = CefDOMDocument_0_CppToC::Get(self)->GetSelectionAsText();
+  CefString _retval = CefDOMDocumentCppToC::Get(self)->GetSelectionAsText();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK domdocument_get_base_url(struct _cef_domdocument_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK domdocument_get_base_url(struct _cef_domdocument_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -242,13 +241,13 @@ cef_string_userfree_t CEF_CALLBACK domdocument_get_base_url(struct _cef_domdocum
   }
 
   // Execute
-  CefString _retval = CefDOMDocument_0_CppToC::Get(self)->GetBaseURL();
+  CefString _retval = CefDOMDocumentCppToC::Get(self)->GetBaseURL();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK domdocument_get_complete_url(struct _cef_domdocument_0_t* self, const cef_string_t* partialURL) {
+cef_string_userfree_t CEF_CALLBACK domdocument_get_complete_url(struct _cef_domdocument_t* self, const cef_string_t* partialURL) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -264,7 +263,7 @@ cef_string_userfree_t CEF_CALLBACK domdocument_get_complete_url(struct _cef_domd
   }
 
   // Execute
-  CefString _retval = CefDOMDocument_0_CppToC::Get(self)->GetCompleteURL(
+  CefString _retval = CefDOMDocumentCppToC::Get(self)->GetCompleteURL(
       CefString(partialURL));
 
   // Return type: string
@@ -273,12 +272,9 @@ cef_string_userfree_t CEF_CALLBACK domdocument_get_complete_url(struct _cef_domd
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDOMDocument_0_CppToC::CefDOMDocument_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefDOMDocumentCppToC::CefDOMDocumentCppToC() {
   GetStruct()->get_type = domdocument_get_type;
   GetStruct()->get_document = domdocument_get_document;
   GetStruct()->get_body = domdocument_get_body;
@@ -295,16 +291,16 @@ CefDOMDocument_0_CppToC::CefDOMDocument_0_CppToC() {
   GetStruct()->get_complete_url = domdocument_get_complete_url;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDOMDocument_0_CppToC::~CefDOMDocument_0_CppToC() {
+CefDOMDocumentCppToC::~CefDOMDocumentCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefDOMDocument> CefCppToCRefCounted<CefDOMDocument_0_CppToC, CefDOMDocument, cef_domdocument_0_t>::UnwrapDerived(CefWrapperType type, cef_domdocument_0_t* s) {
+template<> CefRefPtr<CefDOMDocument> CefCppToCRefCounted<CefDOMDocumentCppToC, CefDOMDocument, cef_domdocument_t>::UnwrapDerived(CefWrapperType type, cef_domdocument_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefDOMDocument_0_CppToC, CefDOMDocument, cef_domdocument_0_t>::kWrapperType = WT_DOMDOCUMENT;
+template<> CefWrapperType CefCppToCRefCounted<CefDOMDocumentCppToC, CefDOMDocument, cef_domdocument_t>::kWrapperType = WT_DOMDOCUMENT;
 
 

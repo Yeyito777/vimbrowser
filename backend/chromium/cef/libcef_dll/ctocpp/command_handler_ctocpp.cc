@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8da2f3a747a5377cf87935567571802c4eefd431$
+// $hash=7c0f078d5f7fa543e33356b2d64944326b12dbd4$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/ctocpp/command_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefCommandHandler_0_CToCpp::OnChromeCommand(CefRefPtr<CefBrowser> browser, int command_id, cef_window_open_disposition_t disposition) {
+NO_SANITIZE("cfi-icall") bool CefCommandHandlerCToCpp::OnChromeCommand(CefRefPtr<CefBrowser> browser, int command_id, cef_window_open_disposition_t disposition) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -46,7 +45,7 @@ NO_SANITIZE("cfi-icall") bool CefCommandHandler_0_CToCpp::OnChromeCommand(CefRef
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefCommandHandler_0_CToCpp::IsChromeAppMenuItemVisible(CefRefPtr<CefBrowser> browser, int command_id) {
+NO_SANITIZE("cfi-icall") bool CefCommandHandlerCToCpp::IsChromeAppMenuItemVisible(CefRefPtr<CefBrowser> browser, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -71,7 +70,7 @@ NO_SANITIZE("cfi-icall") bool CefCommandHandler_0_CToCpp::IsChromeAppMenuItemVis
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefCommandHandler_0_CToCpp::IsChromeAppMenuItemEnabled(CefRefPtr<CefBrowser> browser, int command_id) {
+NO_SANITIZE("cfi-icall") bool CefCommandHandlerCToCpp::IsChromeAppMenuItemEnabled(CefRefPtr<CefBrowser> browser, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -96,7 +95,7 @@ NO_SANITIZE("cfi-icall") bool CefCommandHandler_0_CToCpp::IsChromeAppMenuItemEna
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefCommandHandler_0_CToCpp::IsChromePageActionIconVisible(cef_chrome_page_action_icon_type_t icon_type) {
+NO_SANITIZE("cfi-icall") bool CefCommandHandlerCToCpp::IsChromePageActionIconVisible(cef_chrome_page_action_icon_type_t icon_type) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -114,7 +113,7 @@ NO_SANITIZE("cfi-icall") bool CefCommandHandler_0_CToCpp::IsChromePageActionIcon
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefCommandHandler_0_CToCpp::IsChromeToolbarButtonVisible(cef_chrome_toolbar_button_type_t button_type) {
+NO_SANITIZE("cfi-icall") bool CefCommandHandlerCToCpp::IsChromeToolbarButtonVisible(cef_chrome_toolbar_button_type_t button_type) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -132,23 +131,21 @@ NO_SANITIZE("cfi-icall") bool CefCommandHandler_0_CToCpp::IsChromeToolbarButtonV
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefCommandHandler_0_CToCpp::CefCommandHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefCommandHandlerCToCpp::CefCommandHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefCommandHandler_0_CToCpp::~CefCommandHandler_0_CToCpp() {
+CefCommandHandlerCToCpp::~CefCommandHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_command_handler_0_t* CefCToCppRefCounted<CefCommandHandler_0_CToCpp, CefCommandHandler, cef_command_handler_0_t>::UnwrapDerived(CefWrapperType type, CefCommandHandler* c) {
+template<> cef_command_handler_t* CefCToCppRefCounted<CefCommandHandlerCToCpp, CefCommandHandler, cef_command_handler_t>::UnwrapDerived(CefWrapperType type, CefCommandHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefCommandHandler_0_CToCpp, CefCommandHandler, cef_command_handler_0_t>::kWrapperType = WT_COMMAND_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefCommandHandlerCToCpp, CefCommandHandler, cef_command_handler_t>::kWrapperType = WT_COMMAND_HANDLER;
 
 

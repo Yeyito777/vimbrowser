@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9b00967b3518a95576ab3575c6b5cc9ed0929bd0$
+// $hash=cd5af682c1f7e93f24dc2902a86db7597dc7ddc3$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/shared_memory_region_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK shared_memory_region_is_valid(struct _cef_shared_memory_region_0_t* self) {
+int CEF_CALLBACK shared_memory_region_is_valid(struct _cef_shared_memory_region_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -31,13 +30,13 @@ int CEF_CALLBACK shared_memory_region_is_valid(struct _cef_shared_memory_region_
   }
 
   // Execute
-  bool _retval = CefSharedMemoryRegion_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefSharedMemoryRegionCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-size_t CEF_CALLBACK shared_memory_region_size(struct _cef_shared_memory_region_0_t* self) {
+size_t CEF_CALLBACK shared_memory_region_size(struct _cef_shared_memory_region_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -48,13 +47,13 @@ size_t CEF_CALLBACK shared_memory_region_size(struct _cef_shared_memory_region_0
   }
 
   // Execute
-  size_t _retval = CefSharedMemoryRegion_0_CppToC::Get(self)->Size();
+  size_t _retval = CefSharedMemoryRegionCppToC::Get(self)->Size();
 
   // Return type: simple
   return _retval;
 }
 
-void* CEF_CALLBACK shared_memory_region_memory(struct _cef_shared_memory_region_0_t* self) {
+void* CEF_CALLBACK shared_memory_region_memory(struct _cef_shared_memory_region_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -65,7 +64,7 @@ void* CEF_CALLBACK shared_memory_region_memory(struct _cef_shared_memory_region_
   }
 
   // Execute
-  void* _retval = CefSharedMemoryRegion_0_CppToC::Get(self)->Memory();
+  void* _retval = CefSharedMemoryRegionCppToC::Get(self)->Memory();
 
   // Return type: simple_byaddr
   return _retval;
@@ -73,27 +72,24 @@ void* CEF_CALLBACK shared_memory_region_memory(struct _cef_shared_memory_region_
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefSharedMemoryRegion_0_CppToC::CefSharedMemoryRegion_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefSharedMemoryRegionCppToC::CefSharedMemoryRegionCppToC() {
   GetStruct()->is_valid = shared_memory_region_is_valid;
   GetStruct()->size = shared_memory_region_size;
   GetStruct()->memory = shared_memory_region_memory;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefSharedMemoryRegion_0_CppToC::~CefSharedMemoryRegion_0_CppToC() {
+CefSharedMemoryRegionCppToC::~CefSharedMemoryRegionCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefSharedMemoryRegion> CefCppToCRefCounted<CefSharedMemoryRegion_0_CppToC, CefSharedMemoryRegion, cef_shared_memory_region_0_t>::UnwrapDerived(CefWrapperType type, cef_shared_memory_region_0_t* s) {
+template<> CefRefPtr<CefSharedMemoryRegion> CefCppToCRefCounted<CefSharedMemoryRegionCppToC, CefSharedMemoryRegion, cef_shared_memory_region_t>::UnwrapDerived(CefWrapperType type, cef_shared_memory_region_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefSharedMemoryRegion_0_CppToC, CefSharedMemoryRegion, cef_shared_memory_region_0_t>::kWrapperType = WT_SHARED_MEMORY_REGION;
+template<> CefWrapperType CefCppToCRefCounted<CefSharedMemoryRegionCppToC, CefSharedMemoryRegion, cef_shared_memory_region_t>::kWrapperType = WT_SHARED_MEMORY_REGION;
 
 

@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=660a74e5b982c8fa25d70a2cece76bc0c74b7431$
+// $hash=8e3251e705394707b72c64363df1a57834044e70$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/browser_host_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
@@ -21,9 +20,9 @@
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK browser_is_valid(struct _cef_browser_0_t* self) {
+int CEF_CALLBACK browser_is_valid(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -34,13 +33,13 @@ int CEF_CALLBACK browser_is_valid(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefBrowser_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefBrowserCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-struct _cef_browser_host_0_t* CEF_CALLBACK browser_get_host(struct _cef_browser_0_t* self) {
+struct _cef_browser_host_t* CEF_CALLBACK browser_get_host(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -51,13 +50,13 @@ struct _cef_browser_host_0_t* CEF_CALLBACK browser_get_host(struct _cef_browser_
   }
 
   // Execute
-  CefRefPtr<CefBrowserHost> _retval = CefBrowser_0_CppToC::Get(self)->GetHost();
+  CefRefPtr<CefBrowserHost> _retval = CefBrowserCppToC::Get(self)->GetHost();
 
   // Return type: refptr_same
   return CefBrowserHostCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK browser_can_go_back(struct _cef_browser_0_t* self) {
+int CEF_CALLBACK browser_can_go_back(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -68,13 +67,13 @@ int CEF_CALLBACK browser_can_go_back(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefBrowser_0_CppToC::Get(self)->CanGoBack();
+  bool _retval = CefBrowserCppToC::Get(self)->CanGoBack();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK browser_go_back(struct _cef_browser_0_t* self) {
+void CEF_CALLBACK browser_go_back(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -85,10 +84,10 @@ void CEF_CALLBACK browser_go_back(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  CefBrowser_0_CppToC::Get(self)->GoBack();
+  CefBrowserCppToC::Get(self)->GoBack();
 }
 
-int CEF_CALLBACK browser_can_go_forward(struct _cef_browser_0_t* self) {
+int CEF_CALLBACK browser_can_go_forward(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -99,13 +98,13 @@ int CEF_CALLBACK browser_can_go_forward(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefBrowser_0_CppToC::Get(self)->CanGoForward();
+  bool _retval = CefBrowserCppToC::Get(self)->CanGoForward();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK browser_go_forward(struct _cef_browser_0_t* self) {
+void CEF_CALLBACK browser_go_forward(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -116,10 +115,10 @@ void CEF_CALLBACK browser_go_forward(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  CefBrowser_0_CppToC::Get(self)->GoForward();
+  CefBrowserCppToC::Get(self)->GoForward();
 }
 
-int CEF_CALLBACK browser_is_loading(struct _cef_browser_0_t* self) {
+int CEF_CALLBACK browser_is_loading(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -130,13 +129,13 @@ int CEF_CALLBACK browser_is_loading(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefBrowser_0_CppToC::Get(self)->IsLoading();
+  bool _retval = CefBrowserCppToC::Get(self)->IsLoading();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK browser_reload(struct _cef_browser_0_t* self) {
+void CEF_CALLBACK browser_reload(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -147,10 +146,10 @@ void CEF_CALLBACK browser_reload(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  CefBrowser_0_CppToC::Get(self)->Reload();
+  CefBrowserCppToC::Get(self)->Reload();
 }
 
-void CEF_CALLBACK browser_reload_ignore_cache(struct _cef_browser_0_t* self) {
+void CEF_CALLBACK browser_reload_ignore_cache(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -161,10 +160,10 @@ void CEF_CALLBACK browser_reload_ignore_cache(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  CefBrowser_0_CppToC::Get(self)->ReloadIgnoreCache();
+  CefBrowserCppToC::Get(self)->ReloadIgnoreCache();
 }
 
-void CEF_CALLBACK browser_stop_load(struct _cef_browser_0_t* self) {
+void CEF_CALLBACK browser_stop_load(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -175,10 +174,10 @@ void CEF_CALLBACK browser_stop_load(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  CefBrowser_0_CppToC::Get(self)->StopLoad();
+  CefBrowserCppToC::Get(self)->StopLoad();
 }
 
-int CEF_CALLBACK browser_get_identifier(struct _cef_browser_0_t* self) {
+int CEF_CALLBACK browser_get_identifier(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -189,13 +188,13 @@ int CEF_CALLBACK browser_get_identifier(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  int _retval = CefBrowser_0_CppToC::Get(self)->GetIdentifier();
+  int _retval = CefBrowserCppToC::Get(self)->GetIdentifier();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK browser_is_same(struct _cef_browser_0_t* self, cef_browser_0_t* that) {
+int CEF_CALLBACK browser_is_same(struct _cef_browser_t* self, cef_browser_t* that) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -211,14 +210,14 @@ int CEF_CALLBACK browser_is_same(struct _cef_browser_0_t* self, cef_browser_0_t*
   }
 
   // Execute
-  bool _retval = CefBrowser_0_CppToC::Get(self)->IsSame(
+  bool _retval = CefBrowserCppToC::Get(self)->IsSame(
       CefBrowserCppToC_Unwrap(that));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK browser_is_popup(struct _cef_browser_0_t* self) {
+int CEF_CALLBACK browser_is_popup(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -229,13 +228,13 @@ int CEF_CALLBACK browser_is_popup(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefBrowser_0_CppToC::Get(self)->IsPopup();
+  bool _retval = CefBrowserCppToC::Get(self)->IsPopup();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK browser_has_document(struct _cef_browser_0_t* self) {
+int CEF_CALLBACK browser_has_document(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -246,13 +245,13 @@ int CEF_CALLBACK browser_has_document(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefBrowser_0_CppToC::Get(self)->HasDocument();
+  bool _retval = CefBrowserCppToC::Get(self)->HasDocument();
 
   // Return type: bool
   return _retval;
 }
 
-struct _cef_frame_0_t* CEF_CALLBACK browser_get_main_frame(struct _cef_browser_0_t* self) {
+struct _cef_frame_t* CEF_CALLBACK browser_get_main_frame(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -263,13 +262,13 @@ struct _cef_frame_0_t* CEF_CALLBACK browser_get_main_frame(struct _cef_browser_0
   }
 
   // Execute
-  CefRefPtr<CefFrame> _retval = CefBrowser_0_CppToC::Get(self)->GetMainFrame();
+  CefRefPtr<CefFrame> _retval = CefBrowserCppToC::Get(self)->GetMainFrame();
 
   // Return type: refptr_same
   return CefFrameCppToC_Wrap(_retval);
 }
 
-struct _cef_frame_0_t* CEF_CALLBACK browser_get_focused_frame(struct _cef_browser_0_t* self) {
+struct _cef_frame_t* CEF_CALLBACK browser_get_focused_frame(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -280,13 +279,13 @@ struct _cef_frame_0_t* CEF_CALLBACK browser_get_focused_frame(struct _cef_browse
   }
 
   // Execute
-  CefRefPtr<CefFrame> _retval = CefBrowser_0_CppToC::Get(self)->GetFocusedFrame();
+  CefRefPtr<CefFrame> _retval = CefBrowserCppToC::Get(self)->GetFocusedFrame();
 
   // Return type: refptr_same
   return CefFrameCppToC_Wrap(_retval);
 }
 
-struct _cef_frame_0_t* CEF_CALLBACK browser_get_frame_by_identifier(struct _cef_browser_0_t* self, const cef_string_t* identifier) {
+struct _cef_frame_t* CEF_CALLBACK browser_get_frame_by_identifier(struct _cef_browser_t* self, const cef_string_t* identifier) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -302,14 +301,14 @@ struct _cef_frame_0_t* CEF_CALLBACK browser_get_frame_by_identifier(struct _cef_
   }
 
   // Execute
-  CefRefPtr<CefFrame> _retval = CefBrowser_0_CppToC::Get(self)->GetFrameByIdentifier(
+  CefRefPtr<CefFrame> _retval = CefBrowserCppToC::Get(self)->GetFrameByIdentifier(
       CefString(identifier));
 
   // Return type: refptr_same
   return CefFrameCppToC_Wrap(_retval);
 }
 
-struct _cef_frame_0_t* CEF_CALLBACK browser_get_frame_by_name(struct _cef_browser_0_t* self, const cef_string_t* name) {
+struct _cef_frame_t* CEF_CALLBACK browser_get_frame_by_name(struct _cef_browser_t* self, const cef_string_t* name) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -321,14 +320,14 @@ struct _cef_frame_0_t* CEF_CALLBACK browser_get_frame_by_name(struct _cef_browse
   // Unverified params: name
 
   // Execute
-  CefRefPtr<CefFrame> _retval = CefBrowser_0_CppToC::Get(self)->GetFrameByName(
+  CefRefPtr<CefFrame> _retval = CefBrowserCppToC::Get(self)->GetFrameByName(
       CefString(name));
 
   // Return type: refptr_same
   return CefFrameCppToC_Wrap(_retval);
 }
 
-size_t CEF_CALLBACK browser_get_frame_count(struct _cef_browser_0_t* self) {
+size_t CEF_CALLBACK browser_get_frame_count(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -339,13 +338,13 @@ size_t CEF_CALLBACK browser_get_frame_count(struct _cef_browser_0_t* self) {
   }
 
   // Execute
-  size_t _retval = CefBrowser_0_CppToC::Get(self)->GetFrameCount();
+  size_t _retval = CefBrowserCppToC::Get(self)->GetFrameCount();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK browser_get_frame_identifiers(struct _cef_browser_0_t* self, cef_string_list_t identifiers) {
+void CEF_CALLBACK browser_get_frame_identifiers(struct _cef_browser_t* self, cef_string_list_t identifiers) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -365,7 +364,7 @@ void CEF_CALLBACK browser_get_frame_identifiers(struct _cef_browser_0_t* self, c
   transfer_string_list_contents(identifiers, identifiersList);
 
   // Execute
-  CefBrowser_0_CppToC::Get(self)->GetFrameIdentifiers(
+  CefBrowserCppToC::Get(self)->GetFrameIdentifiers(
       identifiersList);
 
   // Restore param: identifiers; type: string_vec_byref
@@ -373,7 +372,7 @@ void CEF_CALLBACK browser_get_frame_identifiers(struct _cef_browser_0_t* self, c
   transfer_string_list_contents(identifiersList, identifiers);
 }
 
-void CEF_CALLBACK browser_get_frame_names(struct _cef_browser_0_t* self, cef_string_list_t names) {
+void CEF_CALLBACK browser_get_frame_names(struct _cef_browser_t* self, cef_string_list_t names) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -393,7 +392,7 @@ void CEF_CALLBACK browser_get_frame_names(struct _cef_browser_0_t* self, cef_str
   transfer_string_list_contents(names, namesList);
 
   // Execute
-  CefBrowser_0_CppToC::Get(self)->GetFrameNames(
+  CefBrowserCppToC::Get(self)->GetFrameNames(
       namesList);
 
   // Restore param: names; type: string_vec_byref
@@ -403,12 +402,9 @@ void CEF_CALLBACK browser_get_frame_names(struct _cef_browser_0_t* self, cef_str
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefBrowser_0_CppToC::CefBrowser_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefBrowserCppToC::CefBrowserCppToC() {
   GetStruct()->is_valid = browser_is_valid;
   GetStruct()->get_host = browser_get_host;
   GetStruct()->can_go_back = browser_can_go_back;
@@ -432,16 +428,16 @@ CefBrowser_0_CppToC::CefBrowser_0_CppToC() {
   GetStruct()->get_frame_names = browser_get_frame_names;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefBrowser_0_CppToC::~CefBrowser_0_CppToC() {
+CefBrowserCppToC::~CefBrowserCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefBrowser> CefCppToCRefCounted<CefBrowser_0_CppToC, CefBrowser, cef_browser_0_t>::UnwrapDerived(CefWrapperType type, cef_browser_0_t* s) {
+template<> CefRefPtr<CefBrowser> CefCppToCRefCounted<CefBrowserCppToC, CefBrowser, cef_browser_t>::UnwrapDerived(CefWrapperType type, cef_browser_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefBrowser_0_CppToC, CefBrowser, cef_browser_0_t>::kWrapperType = WT_BROWSER;
+template<> CefWrapperType CefCppToCRefCounted<CefBrowserCppToC, CefBrowser, cef_browser_t>::kWrapperType = WT_BROWSER;
 
 

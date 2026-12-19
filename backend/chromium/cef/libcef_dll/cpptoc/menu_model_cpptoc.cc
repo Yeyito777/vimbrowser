@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=193a108923f3f7f5122ee33a1a54fa7e98e9ca61$
+// $hash=b84b28890cdc3ba3557a9c293f1ff1f41bcf2cc9$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/menu_model_cpptoc.h"
 #include "libcef_dll/ctocpp/menu_model_delegate_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_menu_model_0_t* cef_menu_model_create(struct _cef_menu_model_delegate_0_t* delegate) {
+CEF_EXPORT cef_menu_model_t* cef_menu_model_create(struct _cef_menu_model_delegate_t* delegate) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -40,9 +39,9 @@ CEF_EXPORT cef_menu_model_0_t* cef_menu_model_create(struct _cef_menu_model_dele
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK menu_model_is_sub_menu(struct _cef_menu_model_0_t* self) {
+int CEF_CALLBACK menu_model_is_sub_menu(struct _cef_menu_model_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -53,13 +52,13 @@ int CEF_CALLBACK menu_model_is_sub_menu(struct _cef_menu_model_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->IsSubMenu();
+  bool _retval = CefMenuModelCppToC::Get(self)->IsSubMenu();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_clear(struct _cef_menu_model_0_t* self) {
+int CEF_CALLBACK menu_model_clear(struct _cef_menu_model_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -70,13 +69,13 @@ int CEF_CALLBACK menu_model_clear(struct _cef_menu_model_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->Clear();
+  bool _retval = CefMenuModelCppToC::Get(self)->Clear();
 
   // Return type: bool
   return _retval;
 }
 
-size_t CEF_CALLBACK menu_model_get_count(struct _cef_menu_model_0_t* self) {
+size_t CEF_CALLBACK menu_model_get_count(struct _cef_menu_model_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -87,13 +86,13 @@ size_t CEF_CALLBACK menu_model_get_count(struct _cef_menu_model_0_t* self) {
   }
 
   // Execute
-  size_t _retval = CefMenuModel_0_CppToC::Get(self)->GetCount();
+  size_t _retval = CefMenuModelCppToC::Get(self)->GetCount();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_add_separator(struct _cef_menu_model_0_t* self) {
+int CEF_CALLBACK menu_model_add_separator(struct _cef_menu_model_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -104,13 +103,13 @@ int CEF_CALLBACK menu_model_add_separator(struct _cef_menu_model_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->AddSeparator();
+  bool _retval = CefMenuModelCppToC::Get(self)->AddSeparator();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_add_item(struct _cef_menu_model_0_t* self, int command_id, const cef_string_t* label) {
+int CEF_CALLBACK menu_model_add_item(struct _cef_menu_model_t* self, int command_id, const cef_string_t* label) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -126,7 +125,7 @@ int CEF_CALLBACK menu_model_add_item(struct _cef_menu_model_0_t* self, int comma
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->AddItem(
+  bool _retval = CefMenuModelCppToC::Get(self)->AddItem(
       command_id,
       CefString(label));
 
@@ -134,7 +133,7 @@ int CEF_CALLBACK menu_model_add_item(struct _cef_menu_model_0_t* self, int comma
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_add_check_item(struct _cef_menu_model_0_t* self, int command_id, const cef_string_t* label) {
+int CEF_CALLBACK menu_model_add_check_item(struct _cef_menu_model_t* self, int command_id, const cef_string_t* label) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -150,7 +149,7 @@ int CEF_CALLBACK menu_model_add_check_item(struct _cef_menu_model_0_t* self, int
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->AddCheckItem(
+  bool _retval = CefMenuModelCppToC::Get(self)->AddCheckItem(
       command_id,
       CefString(label));
 
@@ -158,7 +157,7 @@ int CEF_CALLBACK menu_model_add_check_item(struct _cef_menu_model_0_t* self, int
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_add_radio_item(struct _cef_menu_model_0_t* self, int command_id, const cef_string_t* label, int group_id) {
+int CEF_CALLBACK menu_model_add_radio_item(struct _cef_menu_model_t* self, int command_id, const cef_string_t* label, int group_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -174,7 +173,7 @@ int CEF_CALLBACK menu_model_add_radio_item(struct _cef_menu_model_0_t* self, int
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->AddRadioItem(
+  bool _retval = CefMenuModelCppToC::Get(self)->AddRadioItem(
       command_id,
       CefString(label),
       group_id);
@@ -183,7 +182,7 @@ int CEF_CALLBACK menu_model_add_radio_item(struct _cef_menu_model_0_t* self, int
   return _retval;
 }
 
-cef_menu_model_0_t* CEF_CALLBACK menu_model_add_sub_menu(struct _cef_menu_model_0_t* self, int command_id, const cef_string_t* label) {
+cef_menu_model_t* CEF_CALLBACK menu_model_add_sub_menu(struct _cef_menu_model_t* self, int command_id, const cef_string_t* label) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -199,7 +198,7 @@ cef_menu_model_0_t* CEF_CALLBACK menu_model_add_sub_menu(struct _cef_menu_model_
   }
 
   // Execute
-  CefRefPtr<CefMenuModel> _retval = CefMenuModel_0_CppToC::Get(self)->AddSubMenu(
+  CefRefPtr<CefMenuModel> _retval = CefMenuModelCppToC::Get(self)->AddSubMenu(
       command_id,
       CefString(label));
 
@@ -207,7 +206,7 @@ cef_menu_model_0_t* CEF_CALLBACK menu_model_add_sub_menu(struct _cef_menu_model_
   return CefMenuModelCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK menu_model_insert_separator_at(struct _cef_menu_model_0_t* self, size_t index) {
+int CEF_CALLBACK menu_model_insert_separator_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -218,14 +217,14 @@ int CEF_CALLBACK menu_model_insert_separator_at(struct _cef_menu_model_0_t* self
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->InsertSeparatorAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->InsertSeparatorAt(
       index);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_insert_item_at(struct _cef_menu_model_0_t* self, size_t index, int command_id, const cef_string_t* label) {
+int CEF_CALLBACK menu_model_insert_item_at(struct _cef_menu_model_t* self, size_t index, int command_id, const cef_string_t* label) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -241,7 +240,7 @@ int CEF_CALLBACK menu_model_insert_item_at(struct _cef_menu_model_0_t* self, siz
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->InsertItemAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->InsertItemAt(
       index,
       command_id,
       CefString(label));
@@ -250,7 +249,7 @@ int CEF_CALLBACK menu_model_insert_item_at(struct _cef_menu_model_0_t* self, siz
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_insert_check_item_at(struct _cef_menu_model_0_t* self, size_t index, int command_id, const cef_string_t* label) {
+int CEF_CALLBACK menu_model_insert_check_item_at(struct _cef_menu_model_t* self, size_t index, int command_id, const cef_string_t* label) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -266,7 +265,7 @@ int CEF_CALLBACK menu_model_insert_check_item_at(struct _cef_menu_model_0_t* sel
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->InsertCheckItemAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->InsertCheckItemAt(
       index,
       command_id,
       CefString(label));
@@ -275,7 +274,7 @@ int CEF_CALLBACK menu_model_insert_check_item_at(struct _cef_menu_model_0_t* sel
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_insert_radio_item_at(struct _cef_menu_model_0_t* self, size_t index, int command_id, const cef_string_t* label, int group_id) {
+int CEF_CALLBACK menu_model_insert_radio_item_at(struct _cef_menu_model_t* self, size_t index, int command_id, const cef_string_t* label, int group_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -291,7 +290,7 @@ int CEF_CALLBACK menu_model_insert_radio_item_at(struct _cef_menu_model_0_t* sel
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->InsertRadioItemAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->InsertRadioItemAt(
       index,
       command_id,
       CefString(label),
@@ -301,7 +300,7 @@ int CEF_CALLBACK menu_model_insert_radio_item_at(struct _cef_menu_model_0_t* sel
   return _retval;
 }
 
-cef_menu_model_0_t* CEF_CALLBACK menu_model_insert_sub_menu_at(struct _cef_menu_model_0_t* self, size_t index, int command_id, const cef_string_t* label) {
+cef_menu_model_t* CEF_CALLBACK menu_model_insert_sub_menu_at(struct _cef_menu_model_t* self, size_t index, int command_id, const cef_string_t* label) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -317,7 +316,7 @@ cef_menu_model_0_t* CEF_CALLBACK menu_model_insert_sub_menu_at(struct _cef_menu_
   }
 
   // Execute
-  CefRefPtr<CefMenuModel> _retval = CefMenuModel_0_CppToC::Get(self)->InsertSubMenuAt(
+  CefRefPtr<CefMenuModel> _retval = CefMenuModelCppToC::Get(self)->InsertSubMenuAt(
       index,
       command_id,
       CefString(label));
@@ -326,7 +325,7 @@ cef_menu_model_0_t* CEF_CALLBACK menu_model_insert_sub_menu_at(struct _cef_menu_
   return CefMenuModelCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK menu_model_remove(struct _cef_menu_model_0_t* self, int command_id) {
+int CEF_CALLBACK menu_model_remove(struct _cef_menu_model_t* self, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -337,14 +336,14 @@ int CEF_CALLBACK menu_model_remove(struct _cef_menu_model_0_t* self, int command
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->Remove(
+  bool _retval = CefMenuModelCppToC::Get(self)->Remove(
       command_id);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_remove_at(struct _cef_menu_model_0_t* self, size_t index) {
+int CEF_CALLBACK menu_model_remove_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -355,14 +354,14 @@ int CEF_CALLBACK menu_model_remove_at(struct _cef_menu_model_0_t* self, size_t i
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->RemoveAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->RemoveAt(
       index);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_get_index_of(struct _cef_menu_model_0_t* self, int command_id) {
+int CEF_CALLBACK menu_model_get_index_of(struct _cef_menu_model_t* self, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -373,14 +372,14 @@ int CEF_CALLBACK menu_model_get_index_of(struct _cef_menu_model_0_t* self, int c
   }
 
   // Execute
-  int _retval = CefMenuModel_0_CppToC::Get(self)->GetIndexOf(
+  int _retval = CefMenuModelCppToC::Get(self)->GetIndexOf(
       command_id);
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_get_command_id_at(struct _cef_menu_model_0_t* self, size_t index) {
+int CEF_CALLBACK menu_model_get_command_id_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -391,14 +390,14 @@ int CEF_CALLBACK menu_model_get_command_id_at(struct _cef_menu_model_0_t* self, 
   }
 
   // Execute
-  int _retval = CefMenuModel_0_CppToC::Get(self)->GetCommandIdAt(
+  int _retval = CefMenuModelCppToC::Get(self)->GetCommandIdAt(
       index);
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_command_id_at(struct _cef_menu_model_0_t* self, size_t index, int command_id) {
+int CEF_CALLBACK menu_model_set_command_id_at(struct _cef_menu_model_t* self, size_t index, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -409,7 +408,7 @@ int CEF_CALLBACK menu_model_set_command_id_at(struct _cef_menu_model_0_t* self, 
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetCommandIdAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetCommandIdAt(
       index,
       command_id);
 
@@ -417,7 +416,7 @@ int CEF_CALLBACK menu_model_set_command_id_at(struct _cef_menu_model_0_t* self, 
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK menu_model_get_label(struct _cef_menu_model_0_t* self, int command_id) {
+cef_string_userfree_t CEF_CALLBACK menu_model_get_label(struct _cef_menu_model_t* self, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -428,14 +427,14 @@ cef_string_userfree_t CEF_CALLBACK menu_model_get_label(struct _cef_menu_model_0
   }
 
   // Execute
-  CefString _retval = CefMenuModel_0_CppToC::Get(self)->GetLabel(
+  CefString _retval = CefMenuModelCppToC::Get(self)->GetLabel(
       command_id);
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK menu_model_get_label_at(struct _cef_menu_model_0_t* self, size_t index) {
+cef_string_userfree_t CEF_CALLBACK menu_model_get_label_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -446,14 +445,14 @@ cef_string_userfree_t CEF_CALLBACK menu_model_get_label_at(struct _cef_menu_mode
   }
 
   // Execute
-  CefString _retval = CefMenuModel_0_CppToC::Get(self)->GetLabelAt(
+  CefString _retval = CefMenuModelCppToC::Get(self)->GetLabelAt(
       index);
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK menu_model_set_label(struct _cef_menu_model_0_t* self, int command_id, const cef_string_t* label) {
+int CEF_CALLBACK menu_model_set_label(struct _cef_menu_model_t* self, int command_id, const cef_string_t* label) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -469,7 +468,7 @@ int CEF_CALLBACK menu_model_set_label(struct _cef_menu_model_0_t* self, int comm
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetLabel(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetLabel(
       command_id,
       CefString(label));
 
@@ -477,7 +476,7 @@ int CEF_CALLBACK menu_model_set_label(struct _cef_menu_model_0_t* self, int comm
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_label_at(struct _cef_menu_model_0_t* self, size_t index, const cef_string_t* label) {
+int CEF_CALLBACK menu_model_set_label_at(struct _cef_menu_model_t* self, size_t index, const cef_string_t* label) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -493,7 +492,7 @@ int CEF_CALLBACK menu_model_set_label_at(struct _cef_menu_model_0_t* self, size_
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetLabelAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetLabelAt(
       index,
       CefString(label));
 
@@ -501,7 +500,7 @@ int CEF_CALLBACK menu_model_set_label_at(struct _cef_menu_model_0_t* self, size_
   return _retval;
 }
 
-cef_menu_item_type_t CEF_CALLBACK menu_model_get_type(struct _cef_menu_model_0_t* self, int command_id) {
+cef_menu_item_type_t CEF_CALLBACK menu_model_get_type(struct _cef_menu_model_t* self, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -512,14 +511,14 @@ cef_menu_item_type_t CEF_CALLBACK menu_model_get_type(struct _cef_menu_model_0_t
   }
 
   // Execute
-  cef_menu_item_type_t _retval = CefMenuModel_0_CppToC::Get(self)->GetType(
+  cef_menu_item_type_t _retval = CefMenuModelCppToC::Get(self)->GetType(
       command_id);
 
   // Return type: simple
   return _retval;
 }
 
-cef_menu_item_type_t CEF_CALLBACK menu_model_get_type_at(struct _cef_menu_model_0_t* self, size_t index) {
+cef_menu_item_type_t CEF_CALLBACK menu_model_get_type_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -530,14 +529,14 @@ cef_menu_item_type_t CEF_CALLBACK menu_model_get_type_at(struct _cef_menu_model_
   }
 
   // Execute
-  cef_menu_item_type_t _retval = CefMenuModel_0_CppToC::Get(self)->GetTypeAt(
+  cef_menu_item_type_t _retval = CefMenuModelCppToC::Get(self)->GetTypeAt(
       index);
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_get_group_id(struct _cef_menu_model_0_t* self, int command_id) {
+int CEF_CALLBACK menu_model_get_group_id(struct _cef_menu_model_t* self, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -548,14 +547,14 @@ int CEF_CALLBACK menu_model_get_group_id(struct _cef_menu_model_0_t* self, int c
   }
 
   // Execute
-  int _retval = CefMenuModel_0_CppToC::Get(self)->GetGroupId(
+  int _retval = CefMenuModelCppToC::Get(self)->GetGroupId(
       command_id);
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_get_group_id_at(struct _cef_menu_model_0_t* self, size_t index) {
+int CEF_CALLBACK menu_model_get_group_id_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -566,14 +565,14 @@ int CEF_CALLBACK menu_model_get_group_id_at(struct _cef_menu_model_0_t* self, si
   }
 
   // Execute
-  int _retval = CefMenuModel_0_CppToC::Get(self)->GetGroupIdAt(
+  int _retval = CefMenuModelCppToC::Get(self)->GetGroupIdAt(
       index);
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_group_id(struct _cef_menu_model_0_t* self, int command_id, int group_id) {
+int CEF_CALLBACK menu_model_set_group_id(struct _cef_menu_model_t* self, int command_id, int group_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -584,7 +583,7 @@ int CEF_CALLBACK menu_model_set_group_id(struct _cef_menu_model_0_t* self, int c
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetGroupId(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetGroupId(
       command_id,
       group_id);
 
@@ -592,7 +591,7 @@ int CEF_CALLBACK menu_model_set_group_id(struct _cef_menu_model_0_t* self, int c
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_group_id_at(struct _cef_menu_model_0_t* self, size_t index, int group_id) {
+int CEF_CALLBACK menu_model_set_group_id_at(struct _cef_menu_model_t* self, size_t index, int group_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -603,7 +602,7 @@ int CEF_CALLBACK menu_model_set_group_id_at(struct _cef_menu_model_0_t* self, si
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetGroupIdAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetGroupIdAt(
       index,
       group_id);
 
@@ -611,7 +610,7 @@ int CEF_CALLBACK menu_model_set_group_id_at(struct _cef_menu_model_0_t* self, si
   return _retval;
 }
 
-cef_menu_model_0_t* CEF_CALLBACK menu_model_get_sub_menu(struct _cef_menu_model_0_t* self, int command_id) {
+cef_menu_model_t* CEF_CALLBACK menu_model_get_sub_menu(struct _cef_menu_model_t* self, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -622,14 +621,14 @@ cef_menu_model_0_t* CEF_CALLBACK menu_model_get_sub_menu(struct _cef_menu_model_
   }
 
   // Execute
-  CefRefPtr<CefMenuModel> _retval = CefMenuModel_0_CppToC::Get(self)->GetSubMenu(
+  CefRefPtr<CefMenuModel> _retval = CefMenuModelCppToC::Get(self)->GetSubMenu(
       command_id);
 
   // Return type: refptr_same
   return CefMenuModelCppToC_Wrap(_retval);
 }
 
-cef_menu_model_0_t* CEF_CALLBACK menu_model_get_sub_menu_at(struct _cef_menu_model_0_t* self, size_t index) {
+cef_menu_model_t* CEF_CALLBACK menu_model_get_sub_menu_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -640,14 +639,14 @@ cef_menu_model_0_t* CEF_CALLBACK menu_model_get_sub_menu_at(struct _cef_menu_mod
   }
 
   // Execute
-  CefRefPtr<CefMenuModel> _retval = CefMenuModel_0_CppToC::Get(self)->GetSubMenuAt(
+  CefRefPtr<CefMenuModel> _retval = CefMenuModelCppToC::Get(self)->GetSubMenuAt(
       index);
 
   // Return type: refptr_same
   return CefMenuModelCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK menu_model_is_visible(struct _cef_menu_model_0_t* self, int command_id) {
+int CEF_CALLBACK menu_model_is_visible(struct _cef_menu_model_t* self, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -658,14 +657,14 @@ int CEF_CALLBACK menu_model_is_visible(struct _cef_menu_model_0_t* self, int com
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->IsVisible(
+  bool _retval = CefMenuModelCppToC::Get(self)->IsVisible(
       command_id);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_is_visible_at(struct _cef_menu_model_0_t* self, size_t index) {
+int CEF_CALLBACK menu_model_is_visible_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -676,14 +675,14 @@ int CEF_CALLBACK menu_model_is_visible_at(struct _cef_menu_model_0_t* self, size
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->IsVisibleAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->IsVisibleAt(
       index);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_visible(struct _cef_menu_model_0_t* self, int command_id, int visible) {
+int CEF_CALLBACK menu_model_set_visible(struct _cef_menu_model_t* self, int command_id, int visible) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -694,7 +693,7 @@ int CEF_CALLBACK menu_model_set_visible(struct _cef_menu_model_0_t* self, int co
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetVisible(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetVisible(
       command_id,
       visible?true:false);
 
@@ -702,7 +701,7 @@ int CEF_CALLBACK menu_model_set_visible(struct _cef_menu_model_0_t* self, int co
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_visible_at(struct _cef_menu_model_0_t* self, size_t index, int visible) {
+int CEF_CALLBACK menu_model_set_visible_at(struct _cef_menu_model_t* self, size_t index, int visible) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -713,7 +712,7 @@ int CEF_CALLBACK menu_model_set_visible_at(struct _cef_menu_model_0_t* self, siz
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetVisibleAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetVisibleAt(
       index,
       visible?true:false);
 
@@ -721,7 +720,7 @@ int CEF_CALLBACK menu_model_set_visible_at(struct _cef_menu_model_0_t* self, siz
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_is_enabled(struct _cef_menu_model_0_t* self, int command_id) {
+int CEF_CALLBACK menu_model_is_enabled(struct _cef_menu_model_t* self, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -732,14 +731,14 @@ int CEF_CALLBACK menu_model_is_enabled(struct _cef_menu_model_0_t* self, int com
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->IsEnabled(
+  bool _retval = CefMenuModelCppToC::Get(self)->IsEnabled(
       command_id);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_is_enabled_at(struct _cef_menu_model_0_t* self, size_t index) {
+int CEF_CALLBACK menu_model_is_enabled_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -750,14 +749,14 @@ int CEF_CALLBACK menu_model_is_enabled_at(struct _cef_menu_model_0_t* self, size
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->IsEnabledAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->IsEnabledAt(
       index);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_enabled(struct _cef_menu_model_0_t* self, int command_id, int enabled) {
+int CEF_CALLBACK menu_model_set_enabled(struct _cef_menu_model_t* self, int command_id, int enabled) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -768,7 +767,7 @@ int CEF_CALLBACK menu_model_set_enabled(struct _cef_menu_model_0_t* self, int co
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetEnabled(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetEnabled(
       command_id,
       enabled?true:false);
 
@@ -776,7 +775,7 @@ int CEF_CALLBACK menu_model_set_enabled(struct _cef_menu_model_0_t* self, int co
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_enabled_at(struct _cef_menu_model_0_t* self, size_t index, int enabled) {
+int CEF_CALLBACK menu_model_set_enabled_at(struct _cef_menu_model_t* self, size_t index, int enabled) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -787,7 +786,7 @@ int CEF_CALLBACK menu_model_set_enabled_at(struct _cef_menu_model_0_t* self, siz
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetEnabledAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetEnabledAt(
       index,
       enabled?true:false);
 
@@ -795,7 +794,7 @@ int CEF_CALLBACK menu_model_set_enabled_at(struct _cef_menu_model_0_t* self, siz
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_is_checked(struct _cef_menu_model_0_t* self, int command_id) {
+int CEF_CALLBACK menu_model_is_checked(struct _cef_menu_model_t* self, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -806,14 +805,14 @@ int CEF_CALLBACK menu_model_is_checked(struct _cef_menu_model_0_t* self, int com
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->IsChecked(
+  bool _retval = CefMenuModelCppToC::Get(self)->IsChecked(
       command_id);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_is_checked_at(struct _cef_menu_model_0_t* self, size_t index) {
+int CEF_CALLBACK menu_model_is_checked_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -824,14 +823,14 @@ int CEF_CALLBACK menu_model_is_checked_at(struct _cef_menu_model_0_t* self, size
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->IsCheckedAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->IsCheckedAt(
       index);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_checked(struct _cef_menu_model_0_t* self, int command_id, int checked) {
+int CEF_CALLBACK menu_model_set_checked(struct _cef_menu_model_t* self, int command_id, int checked) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -842,7 +841,7 @@ int CEF_CALLBACK menu_model_set_checked(struct _cef_menu_model_0_t* self, int co
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetChecked(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetChecked(
       command_id,
       checked?true:false);
 
@@ -850,7 +849,7 @@ int CEF_CALLBACK menu_model_set_checked(struct _cef_menu_model_0_t* self, int co
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_checked_at(struct _cef_menu_model_0_t* self, size_t index, int checked) {
+int CEF_CALLBACK menu_model_set_checked_at(struct _cef_menu_model_t* self, size_t index, int checked) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -861,7 +860,7 @@ int CEF_CALLBACK menu_model_set_checked_at(struct _cef_menu_model_0_t* self, siz
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetCheckedAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetCheckedAt(
       index,
       checked?true:false);
 
@@ -869,7 +868,7 @@ int CEF_CALLBACK menu_model_set_checked_at(struct _cef_menu_model_0_t* self, siz
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_has_accelerator(struct _cef_menu_model_0_t* self, int command_id) {
+int CEF_CALLBACK menu_model_has_accelerator(struct _cef_menu_model_t* self, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -880,14 +879,14 @@ int CEF_CALLBACK menu_model_has_accelerator(struct _cef_menu_model_0_t* self, in
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->HasAccelerator(
+  bool _retval = CefMenuModelCppToC::Get(self)->HasAccelerator(
       command_id);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_has_accelerator_at(struct _cef_menu_model_0_t* self, size_t index) {
+int CEF_CALLBACK menu_model_has_accelerator_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -898,14 +897,14 @@ int CEF_CALLBACK menu_model_has_accelerator_at(struct _cef_menu_model_0_t* self,
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->HasAcceleratorAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->HasAcceleratorAt(
       index);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_accelerator(struct _cef_menu_model_0_t* self, int command_id, int key_code, int shift_pressed, int ctrl_pressed, int alt_pressed) {
+int CEF_CALLBACK menu_model_set_accelerator(struct _cef_menu_model_t* self, int command_id, int key_code, int shift_pressed, int ctrl_pressed, int alt_pressed) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -916,7 +915,7 @@ int CEF_CALLBACK menu_model_set_accelerator(struct _cef_menu_model_0_t* self, in
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetAccelerator(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetAccelerator(
       command_id,
       key_code,
       shift_pressed?true:false,
@@ -927,7 +926,7 @@ int CEF_CALLBACK menu_model_set_accelerator(struct _cef_menu_model_0_t* self, in
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_accelerator_at(struct _cef_menu_model_0_t* self, size_t index, int key_code, int shift_pressed, int ctrl_pressed, int alt_pressed) {
+int CEF_CALLBACK menu_model_set_accelerator_at(struct _cef_menu_model_t* self, size_t index, int key_code, int shift_pressed, int ctrl_pressed, int alt_pressed) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -938,7 +937,7 @@ int CEF_CALLBACK menu_model_set_accelerator_at(struct _cef_menu_model_0_t* self,
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetAcceleratorAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetAcceleratorAt(
       index,
       key_code,
       shift_pressed?true:false,
@@ -949,7 +948,7 @@ int CEF_CALLBACK menu_model_set_accelerator_at(struct _cef_menu_model_0_t* self,
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_remove_accelerator(struct _cef_menu_model_0_t* self, int command_id) {
+int CEF_CALLBACK menu_model_remove_accelerator(struct _cef_menu_model_t* self, int command_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -960,14 +959,14 @@ int CEF_CALLBACK menu_model_remove_accelerator(struct _cef_menu_model_0_t* self,
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->RemoveAccelerator(
+  bool _retval = CefMenuModelCppToC::Get(self)->RemoveAccelerator(
       command_id);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_remove_accelerator_at(struct _cef_menu_model_0_t* self, size_t index) {
+int CEF_CALLBACK menu_model_remove_accelerator_at(struct _cef_menu_model_t* self, size_t index) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -978,14 +977,14 @@ int CEF_CALLBACK menu_model_remove_accelerator_at(struct _cef_menu_model_0_t* se
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->RemoveAcceleratorAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->RemoveAcceleratorAt(
       index);
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_get_accelerator(struct _cef_menu_model_0_t* self, int command_id, int* key_code, int* shift_pressed, int* ctrl_pressed, int* alt_pressed) {
+int CEF_CALLBACK menu_model_get_accelerator(struct _cef_menu_model_t* self, int command_id, int* key_code, int* shift_pressed, int* ctrl_pressed, int* alt_pressed) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1025,7 +1024,7 @@ int CEF_CALLBACK menu_model_get_accelerator(struct _cef_menu_model_0_t* self, in
   bool alt_pressedBool = (alt_pressed && *alt_pressed)?true:false;
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->GetAccelerator(
+  bool _retval = CefMenuModelCppToC::Get(self)->GetAccelerator(
       command_id,
       key_codeVal,
       shift_pressedBool,
@@ -1053,7 +1052,7 @@ int CEF_CALLBACK menu_model_get_accelerator(struct _cef_menu_model_0_t* self, in
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_get_accelerator_at(struct _cef_menu_model_0_t* self, size_t index, int* key_code, int* shift_pressed, int* ctrl_pressed, int* alt_pressed) {
+int CEF_CALLBACK menu_model_get_accelerator_at(struct _cef_menu_model_t* self, size_t index, int* key_code, int* shift_pressed, int* ctrl_pressed, int* alt_pressed) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1093,7 +1092,7 @@ int CEF_CALLBACK menu_model_get_accelerator_at(struct _cef_menu_model_0_t* self,
   bool alt_pressedBool = (alt_pressed && *alt_pressed)?true:false;
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->GetAcceleratorAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->GetAcceleratorAt(
       index,
       key_codeVal,
       shift_pressedBool,
@@ -1121,7 +1120,7 @@ int CEF_CALLBACK menu_model_get_accelerator_at(struct _cef_menu_model_0_t* self,
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_color(struct _cef_menu_model_0_t* self, int command_id, cef_menu_color_type_t color_type, cef_color_t color) {
+int CEF_CALLBACK menu_model_set_color(struct _cef_menu_model_t* self, int command_id, cef_menu_color_type_t color_type, cef_color_t color) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1132,7 +1131,7 @@ int CEF_CALLBACK menu_model_set_color(struct _cef_menu_model_0_t* self, int comm
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetColor(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetColor(
       command_id,
       color_type,
       color);
@@ -1141,7 +1140,7 @@ int CEF_CALLBACK menu_model_set_color(struct _cef_menu_model_0_t* self, int comm
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_color_at(struct _cef_menu_model_0_t* self, int index, cef_menu_color_type_t color_type, cef_color_t color) {
+int CEF_CALLBACK menu_model_set_color_at(struct _cef_menu_model_t* self, int index, cef_menu_color_type_t color_type, cef_color_t color) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1152,7 +1151,7 @@ int CEF_CALLBACK menu_model_set_color_at(struct _cef_menu_model_0_t* self, int i
   }
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetColorAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetColorAt(
       index,
       color_type,
       color);
@@ -1161,7 +1160,7 @@ int CEF_CALLBACK menu_model_set_color_at(struct _cef_menu_model_0_t* self, int i
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_get_color(struct _cef_menu_model_0_t* self, int command_id, cef_menu_color_type_t color_type, cef_color_t* color) {
+int CEF_CALLBACK menu_model_get_color(struct _cef_menu_model_t* self, int command_id, cef_menu_color_type_t color_type, cef_color_t* color) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1180,7 +1179,7 @@ int CEF_CALLBACK menu_model_get_color(struct _cef_menu_model_0_t* self, int comm
   cef_color_t colorVal = color?*color:0;
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->GetColor(
+  bool _retval = CefMenuModelCppToC::Get(self)->GetColor(
       command_id,
       color_type,
       colorVal);
@@ -1194,7 +1193,7 @@ int CEF_CALLBACK menu_model_get_color(struct _cef_menu_model_0_t* self, int comm
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_get_color_at(struct _cef_menu_model_0_t* self, int index, cef_menu_color_type_t color_type, cef_color_t* color) {
+int CEF_CALLBACK menu_model_get_color_at(struct _cef_menu_model_t* self, int index, cef_menu_color_type_t color_type, cef_color_t* color) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1213,7 +1212,7 @@ int CEF_CALLBACK menu_model_get_color_at(struct _cef_menu_model_0_t* self, int i
   cef_color_t colorVal = color?*color:0;
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->GetColorAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->GetColorAt(
       index,
       color_type,
       colorVal);
@@ -1227,7 +1226,7 @@ int CEF_CALLBACK menu_model_get_color_at(struct _cef_menu_model_0_t* self, int i
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_font_list(struct _cef_menu_model_0_t* self, int command_id, const cef_string_t* font_list) {
+int CEF_CALLBACK menu_model_set_font_list(struct _cef_menu_model_t* self, int command_id, const cef_string_t* font_list) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1239,7 +1238,7 @@ int CEF_CALLBACK menu_model_set_font_list(struct _cef_menu_model_0_t* self, int 
   // Unverified params: font_list
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetFontList(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetFontList(
       command_id,
       CefString(font_list));
 
@@ -1247,7 +1246,7 @@ int CEF_CALLBACK menu_model_set_font_list(struct _cef_menu_model_0_t* self, int 
   return _retval;
 }
 
-int CEF_CALLBACK menu_model_set_font_list_at(struct _cef_menu_model_0_t* self, int index, const cef_string_t* font_list) {
+int CEF_CALLBACK menu_model_set_font_list_at(struct _cef_menu_model_t* self, int index, const cef_string_t* font_list) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -1259,7 +1258,7 @@ int CEF_CALLBACK menu_model_set_font_list_at(struct _cef_menu_model_0_t* self, i
   // Unverified params: font_list
 
   // Execute
-  bool _retval = CefMenuModel_0_CppToC::Get(self)->SetFontListAt(
+  bool _retval = CefMenuModelCppToC::Get(self)->SetFontListAt(
       index,
       CefString(font_list));
 
@@ -1269,12 +1268,9 @@ int CEF_CALLBACK menu_model_set_font_list_at(struct _cef_menu_model_0_t* self, i
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefMenuModel_0_CppToC::CefMenuModel_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefMenuModelCppToC::CefMenuModelCppToC() {
   GetStruct()->is_sub_menu = menu_model_is_sub_menu;
   GetStruct()->clear = menu_model_clear;
   GetStruct()->get_count = menu_model_get_count;
@@ -1333,16 +1329,16 @@ CefMenuModel_0_CppToC::CefMenuModel_0_CppToC() {
   GetStruct()->set_font_list_at = menu_model_set_font_list_at;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefMenuModel_0_CppToC::~CefMenuModel_0_CppToC() {
+CefMenuModelCppToC::~CefMenuModelCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefMenuModel> CefCppToCRefCounted<CefMenuModel_0_CppToC, CefMenuModel, cef_menu_model_0_t>::UnwrapDerived(CefWrapperType type, cef_menu_model_0_t* s) {
+template<> CefRefPtr<CefMenuModel> CefCppToCRefCounted<CefMenuModelCppToC, CefMenuModel, cef_menu_model_t>::UnwrapDerived(CefWrapperType type, cef_menu_model_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefMenuModel_0_CppToC, CefMenuModel, cef_menu_model_0_t>::kWrapperType = WT_MENU_MODEL;
+template<> CefWrapperType CefCppToCRefCounted<CefMenuModelCppToC, CefMenuModel, cef_menu_model_t>::kWrapperType = WT_MENU_MODEL;
 
 

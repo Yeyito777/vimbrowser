@@ -9,12 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=0d3262559ca96c1443793f0f0a0fe791c7cc4f60$
+// $hash=eb72432e398ec841a25c88566ad4683167f08acc$
 //
 
 #include <algorithm>
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/binary_value_cpptoc.h"
 #include "libcef_dll/cpptoc/x509_cert_principal_cpptoc.h"
 #include "libcef_dll/cpptoc/x509_certificate_cpptoc.h"
@@ -22,9 +21,9 @@
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-struct _cef_x509_cert_principal_0_t* CEF_CALLBACK x509_certificate_get_subject(struct _cef_x509_certificate_0_t* self) {
+struct _cef_x509_cert_principal_t* CEF_CALLBACK x509_certificate_get_subject(struct _cef_x509_certificate_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -35,13 +34,13 @@ struct _cef_x509_cert_principal_0_t* CEF_CALLBACK x509_certificate_get_subject(s
   }
 
   // Execute
-  CefRefPtr<CefX509CertPrincipal> _retval = CefX509Certificate_0_CppToC::Get(self)->GetSubject();
+  CefRefPtr<CefX509CertPrincipal> _retval = CefX509CertificateCppToC::Get(self)->GetSubject();
 
   // Return type: refptr_same
   return CefX509CertPrincipalCppToC_Wrap(_retval);
 }
 
-struct _cef_x509_cert_principal_0_t* CEF_CALLBACK x509_certificate_get_issuer(struct _cef_x509_certificate_0_t* self) {
+struct _cef_x509_cert_principal_t* CEF_CALLBACK x509_certificate_get_issuer(struct _cef_x509_certificate_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -52,13 +51,13 @@ struct _cef_x509_cert_principal_0_t* CEF_CALLBACK x509_certificate_get_issuer(st
   }
 
   // Execute
-  CefRefPtr<CefX509CertPrincipal> _retval = CefX509Certificate_0_CppToC::Get(self)->GetIssuer();
+  CefRefPtr<CefX509CertPrincipal> _retval = CefX509CertificateCppToC::Get(self)->GetIssuer();
 
   // Return type: refptr_same
   return CefX509CertPrincipalCppToC_Wrap(_retval);
 }
 
-struct _cef_binary_value_0_t* CEF_CALLBACK x509_certificate_get_serial_number(struct _cef_x509_certificate_0_t* self) {
+struct _cef_binary_value_t* CEF_CALLBACK x509_certificate_get_serial_number(struct _cef_x509_certificate_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -69,13 +68,13 @@ struct _cef_binary_value_0_t* CEF_CALLBACK x509_certificate_get_serial_number(st
   }
 
   // Execute
-  CefRefPtr<CefBinaryValue> _retval = CefX509Certificate_0_CppToC::Get(self)->GetSerialNumber();
+  CefRefPtr<CefBinaryValue> _retval = CefX509CertificateCppToC::Get(self)->GetSerialNumber();
 
   // Return type: refptr_same
   return CefBinaryValueCppToC_Wrap(_retval);
 }
 
-cef_basetime_t CEF_CALLBACK x509_certificate_get_valid_start(struct _cef_x509_certificate_0_t* self) {
+cef_basetime_t CEF_CALLBACK x509_certificate_get_valid_start(struct _cef_x509_certificate_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -86,13 +85,13 @@ cef_basetime_t CEF_CALLBACK x509_certificate_get_valid_start(struct _cef_x509_ce
   }
 
   // Execute
-  cef_basetime_t _retval = CefX509Certificate_0_CppToC::Get(self)->GetValidStart();
+  cef_basetime_t _retval = CefX509CertificateCppToC::Get(self)->GetValidStart();
 
   // Return type: simple
   return _retval;
 }
 
-cef_basetime_t CEF_CALLBACK x509_certificate_get_valid_expiry(struct _cef_x509_certificate_0_t* self) {
+cef_basetime_t CEF_CALLBACK x509_certificate_get_valid_expiry(struct _cef_x509_certificate_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -103,13 +102,13 @@ cef_basetime_t CEF_CALLBACK x509_certificate_get_valid_expiry(struct _cef_x509_c
   }
 
   // Execute
-  cef_basetime_t _retval = CefX509Certificate_0_CppToC::Get(self)->GetValidExpiry();
+  cef_basetime_t _retval = CefX509CertificateCppToC::Get(self)->GetValidExpiry();
 
   // Return type: simple
   return _retval;
 }
 
-struct _cef_binary_value_0_t* CEF_CALLBACK x509_certificate_get_derencoded(struct _cef_x509_certificate_0_t* self) {
+struct _cef_binary_value_t* CEF_CALLBACK x509_certificate_get_derencoded(struct _cef_x509_certificate_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -120,13 +119,13 @@ struct _cef_binary_value_0_t* CEF_CALLBACK x509_certificate_get_derencoded(struc
   }
 
   // Execute
-  CefRefPtr<CefBinaryValue> _retval = CefX509Certificate_0_CppToC::Get(self)->GetDEREncoded();
+  CefRefPtr<CefBinaryValue> _retval = CefX509CertificateCppToC::Get(self)->GetDEREncoded();
 
   // Return type: refptr_same
   return CefBinaryValueCppToC_Wrap(_retval);
 }
 
-struct _cef_binary_value_0_t* CEF_CALLBACK x509_certificate_get_pemencoded(struct _cef_x509_certificate_0_t* self) {
+struct _cef_binary_value_t* CEF_CALLBACK x509_certificate_get_pemencoded(struct _cef_x509_certificate_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -137,13 +136,13 @@ struct _cef_binary_value_0_t* CEF_CALLBACK x509_certificate_get_pemencoded(struc
   }
 
   // Execute
-  CefRefPtr<CefBinaryValue> _retval = CefX509Certificate_0_CppToC::Get(self)->GetPEMEncoded();
+  CefRefPtr<CefBinaryValue> _retval = CefX509CertificateCppToC::Get(self)->GetPEMEncoded();
 
   // Return type: refptr_same
   return CefBinaryValueCppToC_Wrap(_retval);
 }
 
-size_t CEF_CALLBACK x509_certificate_get_issuer_chain_size(struct _cef_x509_certificate_0_t* self) {
+size_t CEF_CALLBACK x509_certificate_get_issuer_chain_size(struct _cef_x509_certificate_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -154,13 +153,13 @@ size_t CEF_CALLBACK x509_certificate_get_issuer_chain_size(struct _cef_x509_cert
   }
 
   // Execute
-  size_t _retval = CefX509Certificate_0_CppToC::Get(self)->GetIssuerChainSize();
+  size_t _retval = CefX509CertificateCppToC::Get(self)->GetIssuerChainSize();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK x509_certificate_get_derencoded_issuer_chain(struct _cef_x509_certificate_0_t* self, size_t* chainCount, struct _cef_binary_value_0_t** chain) {
+void CEF_CALLBACK x509_certificate_get_derencoded_issuer_chain(struct _cef_x509_certificate_t* self, size_t* chainCount, struct _cef_binary_value_t** chain) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -184,7 +183,7 @@ void CEF_CALLBACK x509_certificate_get_derencoded_issuer_chain(struct _cef_x509_
   }
 
   // Execute
-  CefX509Certificate_0_CppToC::Get(self)->GetDEREncodedIssuerChain(
+  CefX509CertificateCppToC::Get(self)->GetDEREncodedIssuerChain(
       chainList);
 
   // Restore param: chain; type: refptr_vec_same_byref
@@ -198,7 +197,7 @@ void CEF_CALLBACK x509_certificate_get_derencoded_issuer_chain(struct _cef_x509_
   }
 }
 
-void CEF_CALLBACK x509_certificate_get_pemencoded_issuer_chain(struct _cef_x509_certificate_0_t* self, size_t* chainCount, struct _cef_binary_value_0_t** chain) {
+void CEF_CALLBACK x509_certificate_get_pemencoded_issuer_chain(struct _cef_x509_certificate_t* self, size_t* chainCount, struct _cef_binary_value_t** chain) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -222,7 +221,7 @@ void CEF_CALLBACK x509_certificate_get_pemencoded_issuer_chain(struct _cef_x509_
   }
 
   // Execute
-  CefX509Certificate_0_CppToC::Get(self)->GetPEMEncodedIssuerChain(
+  CefX509CertificateCppToC::Get(self)->GetPEMEncodedIssuerChain(
       chainList);
 
   // Restore param: chain; type: refptr_vec_same_byref
@@ -238,12 +237,9 @@ void CEF_CALLBACK x509_certificate_get_pemencoded_issuer_chain(struct _cef_x509_
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefX509Certificate_0_CppToC::CefX509Certificate_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefX509CertificateCppToC::CefX509CertificateCppToC() {
   GetStruct()->get_subject = x509_certificate_get_subject;
   GetStruct()->get_issuer = x509_certificate_get_issuer;
   GetStruct()->get_serial_number = x509_certificate_get_serial_number;
@@ -256,16 +252,16 @@ CefX509Certificate_0_CppToC::CefX509Certificate_0_CppToC() {
   GetStruct()->get_pemencoded_issuer_chain = x509_certificate_get_pemencoded_issuer_chain;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefX509Certificate_0_CppToC::~CefX509Certificate_0_CppToC() {
+CefX509CertificateCppToC::~CefX509CertificateCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefX509Certificate> CefCppToCRefCounted<CefX509Certificate_0_CppToC, CefX509Certificate, cef_x509_certificate_0_t>::UnwrapDerived(CefWrapperType type, cef_x509_certificate_0_t* s) {
+template<> CefRefPtr<CefX509Certificate> CefCppToCRefCounted<CefX509CertificateCppToC, CefX509Certificate, cef_x509_certificate_t>::UnwrapDerived(CefWrapperType type, cef_x509_certificate_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefX509Certificate_0_CppToC, CefX509Certificate, cef_x509_certificate_0_t>::kWrapperType = WT_X509_CERTIFICATE;
+template<> CefWrapperType CefCppToCRefCounted<CefX509CertificateCppToC, CefX509Certificate, cef_x509_certificate_t>::kWrapperType = WT_X509_CERTIFICATE;
 
 

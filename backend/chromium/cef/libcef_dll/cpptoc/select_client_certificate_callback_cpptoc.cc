@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=06e59b804f40c7c72cba75b8e55b4d1d8499a592$
+// $hash=bd26676fff3c91f902af4cc076fff4d3d89c370f$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/select_client_certificate_callback_cpptoc.h"
 #include "libcef_dll/cpptoc/x509_certificate_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK select_client_certificate_callback_select(struct _cef_select_client_certificate_callback_0_t* self, struct _cef_x509_certificate_0_t* cert) {
+void CEF_CALLBACK select_client_certificate_callback_select(struct _cef_select_client_certificate_callback_t* self, struct _cef_x509_certificate_t* cert) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -33,31 +32,28 @@ void CEF_CALLBACK select_client_certificate_callback_select(struct _cef_select_c
   // Unverified params: cert
 
   // Execute
-  CefSelectClientCertificateCallback_0_CppToC::Get(self)->Select(
+  CefSelectClientCertificateCallbackCppToC::Get(self)->Select(
       CefX509CertificateCppToC_Unwrap(cert));
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefSelectClientCertificateCallback_0_CppToC::CefSelectClientCertificateCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefSelectClientCertificateCallbackCppToC::CefSelectClientCertificateCallbackCppToC() {
   GetStruct()->select = select_client_certificate_callback_select;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefSelectClientCertificateCallback_0_CppToC::~CefSelectClientCertificateCallback_0_CppToC() {
+CefSelectClientCertificateCallbackCppToC::~CefSelectClientCertificateCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefSelectClientCertificateCallback> CefCppToCRefCounted<CefSelectClientCertificateCallback_0_CppToC, CefSelectClientCertificateCallback, cef_select_client_certificate_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_select_client_certificate_callback_0_t* s) {
+template<> CefRefPtr<CefSelectClientCertificateCallback> CefCppToCRefCounted<CefSelectClientCertificateCallbackCppToC, CefSelectClientCertificateCallback, cef_select_client_certificate_callback_t>::UnwrapDerived(CefWrapperType type, cef_select_client_certificate_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefSelectClientCertificateCallback_0_CppToC, CefSelectClientCertificateCallback, cef_select_client_certificate_callback_0_t>::kWrapperType = WT_SELECT_CLIENT_CERTIFICATE_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefSelectClientCertificateCallbackCppToC, CefSelectClientCertificateCallback, cef_select_client_certificate_callback_t>::kWrapperType = WT_SELECT_CLIENT_CERTIFICATE_CALLBACK;
 
 

@@ -753,12 +753,6 @@ class KnownNodeAspects {
     }
     NodeType actual_type =
         IntersectType(info->type(), node->GetStaticType(broker));
-    if (node->Is<ReturnedValue>()) {
-      // The returned value might be more precise than the one stored in the
-      // node info.
-      actual_type = IntersectType(
-          actual_type, GetTypeUnchecked(broker, node->input_node(0)));
-    }
 #ifdef DEBUG
     NodeType static_type = node->GetStaticType(broker);
     // TODO(428667907): Ideally we should bail out early for the kNone type.

@@ -6,8 +6,6 @@
 
 #include "src/compiler/backend/register-allocator.h"
 #include "src/compiler/js-heap-broker.h"
-#include "src/compiler/turbofan-graph-visualizer.h"
-#include "src/compiler/turboshaft/graph-visualizer.h"
 #include "src/diagnostics/code-tracer.h"
 #include "src/utils/ostreams.h"
 #ifdef V8_ENABLE_WEBASSEMBLY
@@ -36,88 +34,14 @@ AccountingAllocator* PipelineData::allocator() const {
   return nullptr;
 }
 
-void PrintTurboshaftGraph(PipelineData* data, CodeTracer* code_tracer,
-                          const char* phase_name) {
-  if (data->info()->trace_turbo_json()) {
-    UnparkedScopeIfNeeded scope(data->broker());
-    AllowHandleDereference allow_deref;
-    turboshaft::Graph& graph = data->graph();
-
-    TurboJsonFile json_of(data->info(), std::ios_base::app);
-    Zone temp_zone{data->allocator(), "PrintTurboshaftGraph"};
-    PrintTurboshaftGraphForTurbolizer(json_of, graph, phase_name,
-                                      data->node_origins(), &temp_zone);
-  }
-
-  if (data->info()->trace_turbo_graph()) {
-    DCHECK(code_tracer);
-    UnparkedScopeIfNeeded scope(data->broker());
-    AllowHandleDereference allow_deref;
-
-    CodeTracer::StreamScope tracing_scope(code_tracer);
-    tracing_scope.stream() << "\n----- " << phase_name << " -----\n"
-                           << data->graph();
-  }
-}
-
-void PrintTurboshaftGraphForTurbolizer(std::ofstream& stream,
-                                       const Graph& graph,
-                                       const char* phase_name,
-                                       NodeOriginTable* node_origins,
-                                       Zone* temp_zone) {
-  stream << "{\"name\":\"" << phase_name
-         << "\",\"type\":\"turboshaft_graph\",\"data\":"
-         << AsJSON(graph, node_origins, temp_zone) << "},\n";
-
-  PrintTurboshaftCustomDataPerOperation(
-      stream, "Properties", graph,
-      [](std::ostream& stream, const turboshaft::Graph& graph,
-         turboshaft::OpIndex index) -> bool {
-        const auto& op = graph.Get(index);
-        op.PrintOptions(stream);
-        return true;
-      });
-  PrintTurboshaftCustomDataPerOperation(
-      stream, "Types", graph,
-      [](std::ostream& stream, const turboshaft::Graph& graph,
-         turboshaft::OpIndex index) -> bool {
-        turboshaft::Type type = graph.operation_types()[index];
-        if (!type.IsInvalid() && !type.IsNone()) {
-          type.PrintTo(stream);
-          return true;
-        }
-        return false;
-      });
-  PrintTurboshaftCustomDataPerOperation(
-      stream, "Representations", graph,
-      [](std::ostream& stream, const turboshaft::Graph& graph,
-         turboshaft::OpIndex index) -> bool {
-        const Operation& op = graph.Get(index);
-        stream << PrintCollection(op.outputs_rep());
-        return true;
-      });
-  PrintTurboshaftCustomDataPerOperation(
-      stream, "Use Count (saturated)", graph,
-      [](std::ostream& stream, const turboshaft::Graph& graph,
-         turboshaft::OpIndex index) -> bool {
-        stream << static_cast<int>(graph.Get(index).saturated_use_count.Get());
-        return true;
-      });
-#ifdef DEBUG
-  PrintTurboshaftCustomDataPerBlock(
-      stream, "Type Refinements", graph,
-      [](std::ostream& stream, const turboshaft::Graph& graph,
-         turboshaft::BlockIndex index) -> bool {
-        const std::vector<std::pair<turboshaft::OpIndex, turboshaft::Type>>&
-            refinements = graph.block_type_refinement()[index];
-        if (refinements.empty()) return false;
-        stream << "\\n";
-        for (const auto& [op, type] : refinements) {
-          stream << op << " : " << type << "\\n";
-        }
-        return true;
-      });
-#endif  // DEBUG
+void PrintTurboshaftGraph(PipelineData* data, const char* phase_name) {
+  // Code tracing can be uninitialized on background threads unless enabled.
+  DCHECK(data->info()->trace_turbo_graph());
+  UnparkedScopeIfNeeded scope(data->broker());
+  AllowHandleDereference allow_deref;
+  CodeTracer::StreamScope tracing_scope(data->GetCodeTracer());
+  tracing_scope.stream() << "\n----- " << phase_name << " -----\n"
+                         << data->graph();
 }
 
 CodeTracer* PipelineData::GetCodeTracer() const {

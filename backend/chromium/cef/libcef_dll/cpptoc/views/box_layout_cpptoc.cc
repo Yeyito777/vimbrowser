@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6517234cdad5588fd2a8b1745931ef57c915e364$
+// $hash=ad829cab64075b54c3c051b2582cf62a3c41cddf$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/views/box_layout_cpptoc.h"
 #include "libcef_dll/cpptoc/views/fill_layout_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
@@ -20,9 +19,9 @@
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK box_layout_set_flex_for_view(struct _cef_box_layout_0_t* self, struct _cef_view_0_t* view, int flex) {
+void CEF_CALLBACK box_layout_set_flex_for_view(struct _cef_box_layout_t* self, struct _cef_view_t* view, int flex) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -38,12 +37,12 @@ void CEF_CALLBACK box_layout_set_flex_for_view(struct _cef_box_layout_0_t* self,
   }
 
   // Execute
-  CefBoxLayout_0_CppToC::Get(self)->SetFlexForView(
+  CefBoxLayoutCppToC::Get(self)->SetFlexForView(
       CefViewCppToC_Unwrap(view),
       flex);
 }
 
-void CEF_CALLBACK box_layout_clear_flex_for_view(struct _cef_box_layout_0_t* self, struct _cef_view_0_t* view) {
+void CEF_CALLBACK box_layout_clear_flex_for_view(struct _cef_box_layout_t* self, struct _cef_view_t* view) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -59,11 +58,11 @@ void CEF_CALLBACK box_layout_clear_flex_for_view(struct _cef_box_layout_0_t* sel
   }
 
   // Execute
-  CefBoxLayout_0_CppToC::Get(self)->ClearFlexForView(
+  CefBoxLayoutCppToC::Get(self)->ClearFlexForView(
       CefViewCppToC_Unwrap(view));
 }
 
-cef_box_layout_0_t* CEF_CALLBACK box_layout_as_box_layout(struct _cef_layout_0_t* self) {
+cef_box_layout_t* CEF_CALLBACK box_layout_as_box_layout(struct _cef_layout_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -74,13 +73,13 @@ cef_box_layout_0_t* CEF_CALLBACK box_layout_as_box_layout(struct _cef_layout_0_t
   }
 
   // Execute
-  CefRefPtr<CefBoxLayout> _retval = CefBoxLayout_0_CppToC::Get(reinterpret_cast<cef_box_layout_0_t*>(self))->AsBoxLayout();
+  CefRefPtr<CefBoxLayout> _retval = CefBoxLayoutCppToC::Get(reinterpret_cast<cef_box_layout_t*>(self))->AsBoxLayout();
 
   // Return type: refptr_same
   return CefBoxLayoutCppToC_Wrap(_retval);
 }
 
-struct _cef_fill_layout_0_t* CEF_CALLBACK box_layout_as_fill_layout(struct _cef_layout_0_t* self) {
+struct _cef_fill_layout_t* CEF_CALLBACK box_layout_as_fill_layout(struct _cef_layout_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -91,13 +90,13 @@ struct _cef_fill_layout_0_t* CEF_CALLBACK box_layout_as_fill_layout(struct _cef_
   }
 
   // Execute
-  CefRefPtr<CefFillLayout> _retval = CefBoxLayout_0_CppToC::Get(reinterpret_cast<cef_box_layout_0_t*>(self))->AsFillLayout();
+  CefRefPtr<CefFillLayout> _retval = CefBoxLayoutCppToC::Get(reinterpret_cast<cef_box_layout_t*>(self))->AsFillLayout();
 
   // Return type: refptr_same
   return CefFillLayoutCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK box_layout_is_valid(struct _cef_layout_0_t* self) {
+int CEF_CALLBACK box_layout_is_valid(struct _cef_layout_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -108,7 +107,7 @@ int CEF_CALLBACK box_layout_is_valid(struct _cef_layout_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefBoxLayout_0_CppToC::Get(reinterpret_cast<cef_box_layout_0_t*>(self))->IsValid();
+  bool _retval = CefBoxLayoutCppToC::Get(reinterpret_cast<cef_box_layout_t*>(self))->IsValid();
 
   // Return type: bool
   return _retval;
@@ -116,12 +115,9 @@ int CEF_CALLBACK box_layout_is_valid(struct _cef_layout_0_t* self) {
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefBoxLayout_0_CppToC::CefBoxLayout_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefBoxLayoutCppToC::CefBoxLayoutCppToC() {
   GetStruct()->set_flex_for_view = box_layout_set_flex_for_view;
   GetStruct()->clear_flex_for_view = box_layout_clear_flex_for_view;
   GetStruct()->base.as_box_layout = box_layout_as_box_layout;
@@ -129,16 +125,16 @@ CefBoxLayout_0_CppToC::CefBoxLayout_0_CppToC() {
   GetStruct()->base.is_valid = box_layout_is_valid;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefBoxLayout_0_CppToC::~CefBoxLayout_0_CppToC() {
+CefBoxLayoutCppToC::~CefBoxLayoutCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefBoxLayout> CefCppToCRefCounted<CefBoxLayout_0_CppToC, CefBoxLayout, cef_box_layout_0_t>::UnwrapDerived(CefWrapperType type, cef_box_layout_0_t* s) {
+template<> CefRefPtr<CefBoxLayout> CefCppToCRefCounted<CefBoxLayoutCppToC, CefBoxLayout, cef_box_layout_t>::UnwrapDerived(CefWrapperType type, cef_box_layout_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefBoxLayout_0_CppToC, CefBoxLayout, cef_box_layout_0_t>::kWrapperType = WT_BOX_LAYOUT;
+template<> CefWrapperType CefCppToCRefCounted<CefBoxLayoutCppToC, CefBoxLayout, cef_box_layout_t>::kWrapperType = WT_BOX_LAYOUT;
 
 
