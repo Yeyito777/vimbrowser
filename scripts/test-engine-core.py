@@ -184,6 +184,42 @@ function clearHighlight() {
   verify(CSS.highlights.delete('review'),'highlight removal');
   return p.offsetWidth;
 }
+function boxGeometry() {
+  // Exercise sparse and dense geometry, both with and without inline items.
+  app.innerHTML='<article style="display:grid;grid-template-columns:repeat(4,180px)"></article>';
+  const host=app.firstChild;
+  const cases=[];
+  for(let mask=0;mask<32;mask++) {
+    const box=host.appendChild(document.createElement('div'));
+    const label=box.appendChild(document.createElement('span'));
+    label.textContent='Ticket '+mask;
+    cases.push({box,label});
+  }
+  const geometry=[];
+  for(const direction of ['ltr','rtl','ltr']) {
+    host.dir=direction;
+    for (let i=0;i<cases.length;i++) {
+      const {box,label}=cases[i];
+      const mask=direction==='ltr' ? i : i^31;
+      box.style.cssText='width:143px;height:47px;background:#eee;'+
+        (mask&1?'border:3px solid teal;':'')+
+        (mask&2?'padding:4px 5% 2px 6px;':'')+
+        (mask&4?'margin:3px 1px 4px auto;':'')+
+        (mask&8?'overflow:scroll;':'');
+      label.style.cssText=mask&16 ? 'display:block;width:160px;height:65px' : '';
+    }
+    const round=cases.map(({box,label})=>{
+      const rect=box.getBoundingClientRect(), child=label.getBoundingClientRect();
+      verify(rect.width===143 && rect.height===47,'border box dimensions');
+      box.scrollTop=8;
+      return [rect.x,rect.y,child.x-rect.x,child.y-rect.y,child.width,child.height,
+              box.clientWidth,box.clientHeight,box.scrollWidth,box.scrollHeight,box.scrollTop];
+    });
+    geometry.push(round);
+  }
+  verify(JSON.stringify(geometry[0])===JSON.stringify(geometry[2]),'geometry after style changes');
+  return geometry[0].concat(geometry[1]);
+}
 function markerGroup() {
   app.innerHTML=`<style>
     #rail {display:flex; width:250px; overflow-x:scroll; scroll-marker-group:after}
@@ -285,7 +321,8 @@ def test(ws, args):
     js('window.docs=null')
     out['final'] = snapshot()
     for name, expr in [('animation', 'animation()'), ('highlight', 'highlight()'),
-                       ('adopt', 'clearHighlight()'), ('markers', 'markerGroup()')]:
+                       ('adopt', 'clearHighlight()'), ('boxes', 'boxGeometry()'),
+                       ('markers', 'markerGroup()')]:
         dims = js(expr)
         out[name] = snapshot(True)
         out[name]['geometry'] = dims
