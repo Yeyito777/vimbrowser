@@ -65,6 +65,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void OnClientBeforeClose(BrowserClient* client);
   void OnClientLoadStart(BrowserClient* client, const std::string& url);
   void OnClientLoadEnd(BrowserClient* client);
+  void NotifyPageReady(uint64_t tab_id);
   void OnClientAddressChange(BrowserClient* client, const std::string& url);
   void OnClientAudioStateChanged(BrowserClient* client, bool audible);
   void OnClientTitleChange(BrowserClient* client, const std::string& title);
@@ -446,10 +447,10 @@ class BrowserWindow final : public CefWindowDelegate,
     uint64_t tab_id;
     uint64_t sequence;
     std::chrono::steady_clock::time_point deadline;
+    bool wait_for_load;
     std::vector<std::string> argv;
     IpcReplyCallback reply;
   };
-  void NotifyPageReady(uint64_t tab_id);
   void ResumePageCommand(uint64_t sequence, bool timeout);
   void CancelPageCommand(uint64_t tab_id);
   void DispatchIpcCommand(const std::vector<std::string>& argv,

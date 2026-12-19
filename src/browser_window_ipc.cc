@@ -3661,7 +3661,11 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string& command_line,
         tabs_[*index].automation_popup_background = true;
       }
       const auto& tab = tabs_[*index];
-      const bool waking = !tab.client || !tab.client->browser();
+      const auto browser = tab.client ? tab.client->browser() : nullptr;
+      // Immediately after launch/open the browser may already exist but still
+      // point at its provisional empty document. Never send a command to that
+      // document or try to replay it against a later one.
+      const bool waking = !browser || !browser->HasDocument();
       SetTabActivity(target_id);
       if (waking) {
         if (pending_page_) {
@@ -3672,6 +3676,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string& command_line,
         const uint64_t sequence = ++page_sequence_;
         pending_page_.emplace(PendingPageCommand{
             target_id, sequence, std::chrono::steady_clock::now() + timeout,
+            /*wait_for_load=*/!browser,
             std::move(argv), std::move(reply)});
         CefPostDelayedTask(
             TID_UI, base::BindOnce(&BrowserWindow::ResumePageCommand,
@@ -3714,7 +3719,8 @@ void BrowserWindow::ResumePageCommand(uint64_t sequence, bool timeout) {
   }
   const auto& tab = tabs_[*index];
   const auto browser = tab.client ? tab.client->browser() : nullptr;
-  if (!browser || browser->IsLoading() || !browser->HasDocument()) return;
+  if (!browser || !browser->HasDocument() ||
+      (pending_page_->wait_for_load && browser->IsLoading())) return;
 
   auto pending = std::exchange(pending_page_, std::nullopt);
   DispatchIpcCommand(pending->argv, std::move(pending->reply));
