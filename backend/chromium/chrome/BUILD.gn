@@ -1210,7 +1210,6 @@ copy("visual_elements_resources") {
 group("resources") {
   public_deps = [
     "//chrome/browser:resources",
-    "//chrome/common:resources",
     "//chrome/renderer:resources",
   ]
 }

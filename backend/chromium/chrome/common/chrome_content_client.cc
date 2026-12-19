@@ -31,7 +31,6 @@
 #include "chrome/common/crash_keys.h"
 #include "chrome/common/media/cdm_registration.h"
 #include "chrome/common/url_constants.h"
-#include "chrome/grit/common_resources.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/crash/core/common/crash_key.h"
 #include "components/dom_distiller/core/url_constants.h"
