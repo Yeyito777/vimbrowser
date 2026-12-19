@@ -11,6 +11,12 @@
 
 namespace blink {
 
+struct FragmentData::AdditionalFragment final
+    : GarbageCollected<AdditionalFragment> {
+  FragmentData data;
+  void Trace(Visitor* visitor) const { visitor->Trace(data); }
+};
+
 // These are defined here because of PaintLayer dependency.
 
 FragmentData::RareData::RareData() = default;
@@ -157,9 +163,9 @@ PropertyTreeStateOrAlias FragmentData::LocalBorderBoxPropertiesFallback()
 
 FragmentData& FragmentDataList::AppendNewFragment() {
   AssertIsFirst();
-  FragmentData* new_fragment = MakeGarbageCollected<FragmentData>();
+  auto* new_fragment = MakeGarbageCollected<AdditionalFragment>();
   EnsureRareData().additional_fragments.push_back(new_fragment);
-  return *new_fragment;
+  return new_fragment->data;
 }
 
 void FragmentDataList::Shrink(wtf_size_t new_size) {
@@ -173,7 +179,7 @@ void FragmentDataList::Shrink(wtf_size_t new_size) {
 FragmentData& FragmentDataList::back() {
   AssertIsFirst();
   if (rare_data_ && !rare_data_->additional_fragments.empty()) {
-    return *rare_data_->additional_fragments.back();
+    return rare_data_->additional_fragments.back()->data;
   }
   return *this;
 }
@@ -188,7 +194,7 @@ FragmentData& FragmentDataList::at(wtf_size_t idx) {
     return *this;
   }
   CHECK(rare_data_);
-  return *rare_data_->additional_fragments.at(idx - 1);
+  return rare_data_->additional_fragments.at(idx - 1)->data;
 }
 
 const FragmentData& FragmentDataList::at(wtf_size_t idx) const {

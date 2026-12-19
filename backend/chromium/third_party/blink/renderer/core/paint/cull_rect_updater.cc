@@ -71,7 +71,7 @@ bool SetFragmentContentsCullRect(PaintLayer& layer,
 
   if (g_original_cull_rects) {
     if (g_original_cull_rects->empty() ||
-        g_original_cull_rects->back().fragment != &fragment) {
+        !g_original_cull_rects->back().Matches(fragment)) {
       g_original_cull_rects->emplace_back(fragment);
     }
   } else {
@@ -641,7 +641,7 @@ bool CullRectUpdater::IsOverridingCullRects() {
 }
 
 FragmentCullRects::FragmentCullRects(FragmentData& fragment)
-    : fragment(&fragment),
+    : storage(&fragment.EnsureRareData()),
       cull_rect(fragment.GetCullRect()),
       contents_cull_rect(fragment.GetContentsCullRect()) {}
 
@@ -672,8 +672,8 @@ OverriddenCullRectScope::~OverriddenCullRectScope() {
   DCHECK_EQ(g_original_cull_rects, &original_cull_rects_);
   g_original_cull_rects = outer_original_cull_rects_;
   for (FragmentCullRects& cull_rects : original_cull_rects_) {
-    cull_rects.fragment->SetCullRect(cull_rects.cull_rect);
-    cull_rects.fragment->SetContentsCullRect(cull_rects.contents_cull_rect);
+    cull_rects.storage->cull_rect_ = cull_rects.cull_rect;
+    cull_rects.storage->contents_cull_rect_ = cull_rects.contents_cull_rect;
   }
 }
 
