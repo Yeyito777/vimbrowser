@@ -2807,7 +2807,6 @@ static_library("browser") {
       "//chrome/services/mac_notifications/public/cpp",
       "//chrome/services/mac_notifications/public/mojom",
       "//components/crash/core/app",
-      "//components/device_signals/core/browser/mac",
       "//components/enterprise/platform_auth:enterprise_platform_auth",
       "//components/metal_util",
       "//components/os_crypt/async/browser:keychain_key_provider",
@@ -2884,7 +2883,6 @@ static_library("browser") {
     ]
     deps += [
       "//components/device_signals/core/browser",
-      "//components/device_signals/core/common",
       "//components/enterprise/core",
       "//components/enterprise/device_trust",
       "//components/metrics",
