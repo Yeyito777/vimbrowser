@@ -63,7 +63,6 @@
 #include "components/embedder_support/pref_names.h"
 #include "components/embedder_support/switches.h"
 #include "components/enterprise/buildflags/buildflags.h"
-#include "components/enterprise/connectors/core/connectors_prefs.h"
 #include "components/language/core/browser/language_prefs.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/metrics/metrics_pref_names.h"
@@ -130,9 +129,6 @@
 #include "components/server_certificate_database/server_certificate_database_service.h"  // nogncheck
 #endif
 
-#if BUILDFLAG(ENTERPRISE_CACHE_ENCRYPTION)
-#include "components/enterprise/encryption/cache/utils.h"
-#endif
 
 #if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
 #include "chrome/browser/signin/bound_session_credentials/unexportable_key_provider_config.h"  // nogncheck
@@ -1062,24 +1058,6 @@ ProfileNetworkContextService::CreateClientCertStore() {
 #endif
 }
 
-#if BUILDFLAG(ENTERPRISE_CACHE_ENCRYPTION)
-void ProfileNetworkContextService::SaveEncryptedCachePrimaryKey(
-    const std::vector<uint8_t>& encrypted_primary_key) {
-  if (profile_) {
-    profile_->GetPrefs()->SetString(
-        enterprise_connectors::kEncryptedCachePrimaryKey,
-        base::Base64Encode(encrypted_primary_key));
-  }
-}
-
-std::vector<uint8_t>
-ProfileNetworkContextService::GetEncryptedCachePrimaryKey() {
-  std::string encoded_encrypted_primary_key = profile_->GetPrefs()->GetString(
-      enterprise_connectors::kEncryptedCachePrimaryKey);
-  return base::Base64Decode(encoded_encrypted_primary_key).value_or({});
-}
-
-#endif  // BUILDFLAG(ENTERPRISE_CACHE_ENCRYPTION)
 
 void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
     bool in_memory,
@@ -1164,24 +1142,6 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
         ->AddCookieEncryptionManagerToNetworkContextParams(
             network_context_params);
 
-#if BUILDFLAG(ENTERPRISE_CACHE_ENCRYPTION)
-    if (enterprise_encryption::ShouldEncryptHttpCache(profile_->GetPrefs())) {
-      if (!cache_encryption_provider_) {
-        cache_encryption_provider_ = std::make_unique<
-            enterprise_encryption::CacheEncryptionProviderImpl>(
-            g_browser_process->os_crypt_async(), GetEncryptedCachePrimaryKey(),
-            base::BindRepeating(
-                &ProfileNetworkContextService::SaveEncryptedCachePrimaryKey,
-                weak_factory_.GetWeakPtr()));
-      }
-      mojo::PendingRemote<network::mojom::CacheEncryptionProvider>
-          cache_encryption_provider_remote =
-              cache_encryption_provider_->BindNewRemote();
-
-      network_context_params->encryption_provider =
-          std::move(cache_encryption_provider_remote);
-    }
-#endif  // BUILDFLAG(ENTERPRISE_CACHE_ENCRYPTION)
 
     network_context_params->file_paths->trust_token_database_name =
         base::FilePath(chrome::kTrustTokenFilename);
@@ -1259,11 +1219,6 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
   network_context_params->reset_http_cache_backend =
       GetHttpCacheBackendResetParam(g_browser_process->local_state());
 
-#if BUILDFLAG(ENTERPRISE_CACHE_ENCRYPTION)
-  // Enable encrypted HTTP cache if the enterprise policy is set.
-  network_context_params->enable_encrypted_http_cache =
-      enterprise_encryption::ShouldEncryptHttpCache(profile_->GetPrefs());
-#endif  // BUILDFLAG(ENTERPRISE_CACHE_ENCRYPTION)
 
   network_context_params->split_auth_cache_by_network_anonymization_key =
       ShouldSplitAuthCacheByNetworkIsolationKey();

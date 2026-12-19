@@ -231,6 +231,9 @@ enterprise_screenshot_protection=false
 # debloat3 features: no managed client-certificate provisioning (cloud
 # policy only).
 enterprise_client_certificates=false
+# debloat3 features: no enterprise HTTP cache encryption (CacheEncryptionEnabled
+# is a cloud-user-only policy).
+enterprise_cache_encryption=false
 # debloat3 platform: no AV1 *encoder* (libaom). AV1 decoding uses dav1d and
 # stays; WebRTC sends VP8/VP9/H.264, WebCodecs/MediaRecorder lose AV1 encode.
 enable_libaom=false

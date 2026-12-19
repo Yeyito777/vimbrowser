@@ -208,7 +208,6 @@
 
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/context_menu_helpers.h"
 #include "chrome/browser/extensions/devtools_util.h"
 #include "chrome/browser/extensions/extension_service.h"
 #include "chrome/common/extensions/api/url_handlers/url_handlers_parser.h"
@@ -240,11 +239,6 @@
 #endif  // BUILDFLAG(ENABLE_PRINT_PREVIEW)
 #endif  // BUILDFLAG(ENABLE_PRINTING)
 
-#if BUILDFLAG(ENABLE_LENS_DESKTOP_GOOGLE_BRANDED_FEATURES)
-#include "chrome/browser/lens/region_search/lens_region_search_controller.h"
-#include "chrome/grit/theme_resources.h"
-#include "ui/base/resource/resource_bundle.h"
-#endif
 
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(GOOGLE_CHROME_BRANDING)
 #include "ui/base/menu_source_utils.h"
@@ -275,10 +269,7 @@ using content::RenderViewHost;
 using content::SSLStatus;
 using content::WebContents;
 using download::DownloadUrlParameters;
-using extensions::ContextMenuMatcher;
 using extensions::Extension;
-using extensions::MenuItem;
-using extensions::MenuManager;
 
 namespace {
 
@@ -540,7 +531,6 @@ int GetUmaValueMax(UmaEnumIdLookupType type) {
 // Collapses large ranges of ids before looking for UMA enum.
 int CollapseCommandsForUMA(int id) {
   DCHECK(!RenderViewContextMenu::IsContentCustomCommandId(id));
-  DCHECK(!ContextMenuMatcher::IsExtensionsCustomCommandId(id));
 
   if (id >= IDC_CONTENT_CONTEXT_PROTOCOL_HANDLER_FIRST &&
       id <= IDC_CONTENT_CONTEXT_PROTOCOL_HANDLER_LAST) {
@@ -569,10 +559,6 @@ int CollapseCommandsForUMA(int id) {
 int FindUMAEnumValueForCommand(int id, UmaEnumIdLookupType type) {
   if (RenderViewContextMenu::IsContentCustomCommandId(id)) {
     return 0;
-  }
-
-  if (ContextMenuMatcher::IsExtensionsCustomCommandId(id)) {
-    return 1;
   }
 
   // Match the MENU_ID_USER_FIRST to MENU_ID_USER_LAST range from cef_types.h.
@@ -776,13 +762,6 @@ RenderViewContextMenu::RenderViewContextMenu(
     const content::ContextMenuParams& params,
     bool is_paste_enabled)
     : RenderViewContextMenuBase(render_frame_host, params),
-      extension_items_(
-          browser_context_,
-          this,
-          &menu_model_,
-          base::BindRepeating(
-              extensions::context_menu_helpers::MenuItemMatchesParams,
-              params_)),
       current_url_(render_frame_host.GetLastCommittedURL()),
       main_frame_url_(render_frame_host.GetMainFrame()->GetLastCommittedURL()),
       profile_link_submenu_model_(this),
@@ -821,23 +800,6 @@ void RenderViewContextMenu::MenuClosed(ui::SimpleMenuModel* source) {
 }
 
 // Menu construction functions -------------------------------------------------
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-void RenderViewContextMenu::AppendCurrentExtensionItems() {
-  // Avoid appending extension related items when |extension| is null.
-  // For Panel, this happens when the panel is navigated to a url outside of the
-  // extension's package.
-  const Extension* extension = GetExtension();
-  // vimbrowser: there are no <webview> guests.
-  MenuItem::ExtensionKey key(extension->id());
-  std::u16string title;
-
-  // Only add extension items from this extension.
-  int index = 0;
-  extension_items_.AppendExtensionItems(key, PrintableSelectionText(), &index,
-                                        /*is_action_menu=*/false, title);
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 // static
 bool RenderViewContextMenu::IsCommandGatedByFencedFrameUntrustedNetworkStatus(
@@ -1047,23 +1009,7 @@ void RenderViewContextMenu::InitMenu() {
     AppendSmartSelectionActionItems();
   }
 
-  extension_items_.set_smart_text_selection_enabled(
-      supports_smart_text_selection);
-
-  if (content_type_->SupportsGroup(
-          ContextMenuContentType::ITEM_GROUP_ALL_EXTENSION)) {
-    DCHECK(!content_type_->SupportsGroup(
-        ContextMenuContentType::ITEM_GROUP_CURRENT_EXTENSION));
-    extensions::context_menu_helpers::PopulateExtensionItems(
-        browser_context_, params_, extension_items_);
-  }
-
-  if (content_type_->SupportsGroup(
-          ContextMenuContentType::ITEM_GROUP_CURRENT_EXTENSION)) {
-    DCHECK(!content_type_->SupportsGroup(
-        ContextMenuContentType::ITEM_GROUP_ALL_EXTENSION));
-    AppendCurrentExtensionItems();
-  }
+  // vimbrowser: no extension (chrome.contextMenus) items.
 
   if (content_type_->SupportsGroup(
           ContextMenuContentType::ITEM_GROUP_DEVELOPER)) {
@@ -2287,11 +2233,6 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
     return false;
   }
 
-  // Extension items.
-  if (ContextMenuMatcher::IsExtensionsCustomCommandId(id)) {
-    return extension_items_.IsCommandIdEnabled(id);
-  }
-
   if (id >= IDC_CONTENT_CONTEXT_PROTOCOL_HANDLER_FIRST &&
       id <= IDC_CONTENT_CONTEXT_PROTOCOL_HANDLER_LAST) {
     return true;
@@ -2542,18 +2483,10 @@ bool RenderViewContextMenu::IsCommandIdChecked(int id) const {
     return false;
   }
 
-  // Extension items.
-  if (ContextMenuMatcher::IsExtensionsCustomCommandId(id)) {
-    return extension_items_.IsCommandIdChecked(id);
-  }
-
   return false;
 }
 
 bool RenderViewContextMenu::IsCommandIdVisible(int id) const {
-  if (ContextMenuMatcher::IsExtensionsCustomCommandId(id)) {
-    return extension_items_.IsCommandIdVisible(id);
-  }
   return RenderViewContextMenuBase::IsCommandIdVisible(id);
 }
 
@@ -2601,16 +2534,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
     return;
   }
   command_executed_ = true;
-
-  // Process extension menu items.
-  if (ContextMenuMatcher::IsExtensionsCustomCommandId(id)) {
-    RenderFrameHost* render_frame_host = GetRenderFrameHost();
-    if (render_frame_host) {
-      extension_items_.ExecuteCommand(id, source_web_contents_,
-                                      render_frame_host, params_);
-    }
-    return;
-  }
 
   if (id >= IDC_CONTENT_CONTEXT_PROTOCOL_HANDLER_FIRST &&
       id <= IDC_CONTENT_CONTEXT_PROTOCOL_HANDLER_LAST) {
@@ -2894,12 +2817,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
     case IDC_CONTENT_CONTEXT_SEARCHWEBFOR: {
       RecordAmbientSearchQuery(
           lens::AmbientSearchEntryPoint::CONTEXT_MENU_SEARCH_WEB_FOR);
-#if BUILDFLAG(ENABLE_LENS_DESKTOP_GOOGLE_BRANDED_FEATURES)
-      if (ShouldOpenTextQueryInLens()) {
-        OpenTextQueryInLens();
-        break;
-      }
-#endif  // BUILDFLAG(ENABLE_LENS_DESKTOP_GOOGLE_BRANDED_FEATURES)
       [[fallthrough]];
     }
     case IDC_CONTENT_CONTEXT_SEARCHWEBFORNEWTAB:
@@ -3249,22 +3166,7 @@ bool RenderViewContextMenu::IsRegionSearchEnabled() const {
     return true;
   }
 
-#if BUILDFLAG(ENABLE_LENS_DESKTOP_GOOGLE_BRANDED_FEATURES)
-#if BUILDFLAG(IS_MAC)
-  // Region selection is broken in PWAs on Mac b/250074889
-  if (IsInProgressiveWebApp()) {
-    return false;
-  }
-#endif  // BUILDFLAG(IS_MAC)
-
-  return base::FeatureList::IsEnabled(lens::features::kLensStandalone) &&
-         GetImageSearchProvider() &&
-         !params_.frame_url.SchemeIs(content::kChromeUIScheme) &&
-         GetPrefs(browser_context_)
-             ->GetBoolean(prefs::kLensRegionSearchEnabled);
-#else
   return false;
-#endif  // BUILDFLAG(ENABLE_LENS_DESKTOP_GOOGLE_BRANDED_FEATURES)
 }
 
 bool RenderViewContextMenu::IsVideoFrameItemEnabled(int id) const {

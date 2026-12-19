@@ -38,8 +38,6 @@ namespace back_to_opener {
 class BackToOpenerController;
 }  // namespace back_to_opener
 
-
-
 namespace content {
 class WebContents;
 }  // namespace content
@@ -56,7 +54,6 @@ namespace extensions {
 class ExtensionSidePanelManager;
 }  // namespace extensions
 
-
 namespace zoom {
 class ZoomViewController;
 }  // namespace zoom
@@ -64,7 +61,6 @@ class ZoomViewController;
 namespace permissions {
 class PermissionIndicatorsTabData;
 }  // namespace permissions
-
 
 namespace tab_groups {
 class SavedTabGroupWebContentsListener;
@@ -112,120 +108,102 @@ class TabFeatures {
   TabFeatures& operator=(const TabFeatures&) = delete;
 
   permissions::PermissionIndicatorsTabData* permission_indicators_tab_data() {
-    return permission_indicators_tab_data_.get();
+    return nullptr;
   }
 
   customize_chrome::SidePanelController*
   customize_chrome_side_panel_controller() {
-    return customize_chrome_side_panel_controller_.get();
+    return nullptr;
   }
-
-  // Note: Temporary until there is a more uniform way to swap out features for
-  // testing.
-  customize_chrome::SidePanelController*
-  SetCustomizeChromeSidePanelControllerForTesting(
-      std::unique_ptr<customize_chrome::SidePanelController>
-          customize_chrome_side_panel_controller);
 
   // This side-panel registry is tab-scoped. It is different from the browser
   // window scoped SidePanelRegistry.
   SidePanelRegistry* side_panel_registry() {
-    return side_panel_registry_.get();
+    return nullptr;
   }
 
   contextual_tasks::ContextualTasksTabVisitTracker*
   contextual_tasks_tab_visit_tracker() {
-    return contextual_tasks_tab_visit_tracker_.get();
+    return nullptr;
   }
 
   extensions::ExtensionSidePanelManager* extension_side_panel_manager() {
-    return extension_side_panel_manager_.get();
+    return nullptr;
   }
 
   tab_groups::SavedTabGroupWebContentsListener*
   saved_tab_group_web_contents_listener() const {
-    return saved_tab_group_web_contents_listener_.get();
+    return nullptr;
   }
 
   tab_groups::SavedTabGroupOnCloseHelper* saved_tab_group_on_close_helper()
       const {
-    return saved_tab_group_on_close_helper_.get();
+    return nullptr;
   }
 
-  TabDialogManager* tab_dialog_manager() { return tab_dialog_manager_.get(); }
+  TabDialogManager* tab_dialog_manager() { return nullptr; }
 
   page_actions::PageActionController* page_action_controller() {
-    return page_action_controller_.get();
+    return nullptr;
   }
 
   JsOptimizationsPageActionController*
   js_optimizations_page_action_controller() {
-    return js_optimizations_page_action_controller_.get();
+    return nullptr;
   }
 
   IntentPickerViewPageActionController*
   intent_picker_view_page_action_controller() {
-    return intent_picker_view_page_action_controller_.get();
+    return nullptr;
   }
 
   FileSystemAccessPageActionController*
   file_system_access_page_action_controller() {
-    return file_system_access_page_action_controller_.get();
+    return nullptr;
   }
 
   tab_groups::CollaborationMessagingTabData*
   collaboration_messaging_tab_data() {
-    return collaboration_messaging_tab_data_.get();
+    return nullptr;
   }
 
   zoom::ZoomViewController* zoom_view_controller() {
-    return zoom_view_controller_.get();
+    return nullptr;
   }
 
   LensOverlayController* lens_overlay_controller();
   const LensOverlayController* lens_overlay_controller() const;
 
   lens::TabContextualizationController* tab_contextualization_controller() {
-    return tab_contextualization_controller_.get();
+    return nullptr;
   }
 
   PwaInstallPageActionController* pwa_install_page_action_controller() {
-    return pwa_install_page_action_controller_.get();
+    return nullptr;
   }
 
   InactiveWindowMouseEventController* inactive_window_mouse_event_controller() {
-    return inactive_window_mouse_event_controller_.get();
+    return nullptr;
   }
 
-  TabUIHelper* SetTabUIHelperForTesting(
-      std::unique_ptr<TabUIHelper> tab_ui_helper);
-
-  lens::TabContextualizationController*
-  SetTabContextualizationControllerForTesting(
-      std::unique_ptr<lens::TabContextualizationController>
-          tab_contextualization_controller);
-
-  TabAlertController* SetTabAlertControllerForTesting(
-      std::unique_ptr<TabAlertController> tab_alert_controller);
-
   TabCreationMetricsController* tab_creation_metrics_controller() {
-    return tab_creation_metrics_controller_.get();
+    return nullptr;
   }
 
   AskBeforeHttpDialogController* ask_before_http_dialog_controller() {
-    return ask_before_http_dialog_controller_.get();
+    return nullptr;
   }
 
   back_to_opener::BackToOpenerController* back_to_opener_controller() {
-    return back_to_opener_controller_.get();
+    return nullptr;
   }
 
   BookmarkBarPreloadPipelineManager* bookmarkbar_preload_pipeline_manager() {
-    return bookmarkbar_preload_pipeline_manager_.get();
+    return nullptr;
   }
 
   NewTabPagePreloadPipelineManager* new_tab_page_preload_pipeline_manager() {
-    return new_tab_page_preload_pipeline_manager_.get();
+    return nullptr;
   }
 
   // Called exactly once to initialize features.
@@ -247,129 +225,8 @@ class TabFeatures {
                            content::WebContents* old_contents,
                            content::WebContents* new_contents);
 
-  std::unique_ptr<permissions::PermissionIndicatorsTabData>
-      permission_indicators_tab_data_;
-
-  std::unique_ptr<SidePanelRegistry> side_panel_registry_;
-  std::unique_ptr<LensSearchController> lens_search_controller_;
-
-  // Responsible for the customize chrome tab-scoped side panel.
-  std::unique_ptr<customize_chrome::SidePanelController>
-      customize_chrome_side_panel_controller_;
-
-
-  // The tab-scoped extension side-panel manager. There is a separate
-  // window-scoped extension side-panel manager.
-  std::unique_ptr<extensions::ExtensionSidePanelManager>
-      extension_side_panel_manager_;
-
-  // Responsible for keeping a tab within a tab group in sync with its remote
-  // tab counterpart from sync.
-  std::unique_ptr<tab_groups::SavedTabGroupWebContentsListener>
-      saved_tab_group_web_contents_listener_;
-
-  std::unique_ptr<tab_groups::SavedTabGroupOnCloseHelper>
-      saved_tab_group_on_close_helper_;
-
-  // Manages various tab modal dialogs.
-  std::unique_ptr<TabDialogManager> tab_dialog_manager_;
-
   // Holds subscriptions for TabInterface callbacks.
   std::vector<base::CallbackListSubscription> tab_subscriptions_;
-
-  // Responsible for managing the "Intent Picker" page action.
-  std::unique_ptr<IntentPickerViewPageActionController>
-      intent_picker_view_page_action_controller_;
-
-  // Responsible for managing the "File System Access" page action.
-  std::unique_ptr<FileSystemAccessPageActionController>
-      file_system_access_page_action_controller_;
-
-  // Responsible for managing all page actions of a tab. Other controllers
-  // interact with this to have their feature's page action shown.
-  std::unique_ptr<page_actions::PageActionController> page_action_controller_;
-
-  // Responsible for managing the "PWA Install" page action.
-  std::unique_ptr<PwaInstallPageActionController>
-      pwa_install_page_action_controller_;
-
-  // Responsible for managing the "Zoom" page action and bubble.
-  std::unique_ptr<zoom::ZoomViewController> zoom_view_controller_;
-
-  // Responsible for managing the "Record/Replay" page action.
-
-  // Responsible for managing the "JS Optimizations" page action.
-  std::unique_ptr<JsOptimizationsPageActionController>
-      js_optimizations_page_action_controller_;
-
-
-
-  // Contains the recent collaboration message for a shared tab.
-  std::unique_ptr<tab_groups::CollaborationMessagingTabData>
-      collaboration_messaging_tab_data_;
-
-  // Controller to trigger when the contextual task page action chip to
-  // show/hide.
-  std::unique_ptr<ContextualTasksPageActionController>
-      contextual_tasks_page_action_controller_;
-
-  // Responsible for managing the "Show Collaboration History" page action.
-  std::unique_ptr<CollaborationMessagingPageActionController>
-      collaboration_messaging_page_action_controller_;
-
-  // Manages the Cookie Controls page action.
-  std::unique_ptr<CookieControlsPageActionController>
-      cookie_controls_page_action_controller_;
-
-  // Manages the Lens Overlay Homework page action.
-  std::unique_ptr<LensOverlayHomeworkPageActionController>
-      lens_overlay_homework_page_action_controller_;
-
-  // Manages the Bookmark page action.
-  std::unique_ptr<BookmarkPageActionController>
-      bookmark_page_action_controller_;
-
-  std::unique_ptr<InactiveWindowMouseEventController>
-      inactive_window_mouse_event_controller_;
-
-  std::unique_ptr<FromGWSNavigationAndKeepAliveRequestObserver>
-      from_gws_navigation_and_keep_alive_request_observer_;
-
-  std::unique_ptr<TabAlertController> tab_alert_controller_;
-
-  std::unique_ptr<ContextHighlightTabFeature> context_highlight_tab_feature_;
-
-  std::unique_ptr<TabUIHelper> tab_ui_helper_;
-
-  std::unique_ptr<QwacWebContentsObserver> qwac_web_contents_observer_;
-
-  std::unique_ptr<TabCreationMetricsController>
-      tab_creation_metrics_controller_;
-
-  std::unique_ptr<AskBeforeHttpDialogController>
-      ask_before_http_dialog_controller_;
-
-  std::unique_ptr<lens::TabContextualizationController>
-      tab_contextualization_controller_;
-
-  std::unique_ptr<RollBackModeBInfoBarController>
-      roll_back_mode_b_infobar_controller_;
-
-  std::unique_ptr<BookmarkBarPreloadPipelineManager>
-      bookmarkbar_preload_pipeline_manager_;
-
-  std::unique_ptr<NewTabPagePreloadPipelineManager>
-      new_tab_page_preload_pipeline_manager_;
-
-  std::unique_ptr<back_to_opener::BackToOpenerController>
-      back_to_opener_controller_;
-
-  std::unique_ptr<contextual_tasks::ContextualTasksTabVisitTracker>
-      contextual_tasks_tab_visit_tracker_;
-
-  std::unique_ptr<multistep_filter::FilterUiController> filter_ui_controller_;
-  std::unique_ptr<multistep_filter::ChromeFilterNavigationObserver>
-      filter_navigation_observer_;
 
   // Must be the last member.
   base::WeakPtrFactory<TabFeatures> weak_factory_{this};

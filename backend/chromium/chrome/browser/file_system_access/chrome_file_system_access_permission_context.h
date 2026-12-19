@@ -32,9 +32,6 @@
 #include "chrome/browser/web_applications/web_app_install_manager_observer.h"
 #endif
 
-#if BUILDFLAG(ENTERPRISE_CLOUD_CONTENT_ANALYSIS)
-#include "components/enterprise/common/files_scan_data.h"
-#endif
 
 class HostContentSettingsMap;
 class OneTimePermissionsTracker;
@@ -443,13 +440,6 @@ class ChromeFileSystemAccessPermissionContext
   void MaybeRestoreReadPermission(const url::Origin& origin,
                                   const base::FilePath& path);
 
-#if BUILDFLAG(ENTERPRISE_CLOUD_CONTENT_ANALYSIS)
-  void OnContentAnalysisComplete(
-      std::vector<content::PathInfo> entries,
-      EntriesAllowedByEnterprisePolicyCallback callback,
-      std::vector<base::FilePath> paths,
-      std::vector<bool> allowed);
-#endif
 
   void CheckShouldBlockAccessToPathAndReply(
       base::FilePath path,
