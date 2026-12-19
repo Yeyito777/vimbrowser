@@ -62,11 +62,16 @@ async function imageLoads() {
 async function check() {
   if (await imageLoads() === CHECK_POLICY) throw Error('unexpected initial image policy');
   if (CHECK_POLICY) {
+    // The frame's image setting may be cached. Cookie access, in contrast,
+    // consults the browser's current content settings on each request.
+    document.cookie = 'policy_probe=blocked; Path=/';
+    if (document.cookie.includes('policy_probe')) throw Error('cookie allowed with policy');
     const reply = await fetch('/unblock', {method: 'POST'});
     if (!reply.ok) throw Error('could not update policy');
     const limit = performance.now() + 30000;
-    while (!(await imageLoads())) {
-      if (performance.now() > limit) throw Error('policy reload timed out');
+    while (!document.cookie.includes('policy_probe=allowed')) {
+      if (performance.now() > limit) throw Error('cookie policy reload timed out');
+      document.cookie = 'policy_probe=allowed; Path=/';
       await new Promise(resolve => setTimeout(resolve, 200));
     }
   }
@@ -210,7 +215,9 @@ def build_policy_shell(build, tmp):
 def run(release, profile, server):
     if server.policy:
         server.policy.parent.mkdir(parents=True)
-        server.policy.write_text(json.dumps({'DefaultImagesSetting': 2}))
+        server.policy.write_text(json.dumps({
+            'DefaultImagesSetting': 2, 'DefaultCookiesSetting': 2,
+        }))
         (server.policy.parents[1] / 'recommended').mkdir()
     env = dict(os.environ, VIMBROWSER_PROFILE_DIR=profile,
                VIMBROWSER_IPC=f'{profile}/ipc.sock')
@@ -235,7 +242,7 @@ def run(release, profile, server):
                             continue
                         validate(result)
                         if server.policy:
-                            print('PASS CEF Linux policy enforcement and live reload')
+                            print('PASS Linux image and cookie policy enforcement and live cookie reload')
                         else:
                             print('PASS image loading with default policy')
                         if (server.other.preflights != {'/allowed', '/denied'}
