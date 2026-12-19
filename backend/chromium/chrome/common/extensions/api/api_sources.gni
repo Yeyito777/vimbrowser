@@ -25,9 +25,6 @@ schema_sources_ = [
   "windows.json",
 ]
 
-if (enable_guest_view) {
-  schema_sources_ += [ "chrome_web_view_internal.json" ]
-}
 
 # Schemas that should be used only to generate the JSON strings and function
 # registration. These do not generate the strong C++ types.

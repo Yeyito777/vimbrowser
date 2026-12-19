@@ -29,7 +29,6 @@ class CoreExtensionsRendererAPIProvider : public ExtensionsRendererAPIProvider {
       NativeExtensionBindingsSystem* bindings_system) const override;
   void PopulateSourceMap(ResourceBundleSourceMap* source_map) const override;
   void EnableCustomElementAllowlist() const override;
-  void RequireWebViewModules(ScriptContext* context) const override;
 };
 
 }  // namespace extensions

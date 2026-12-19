@@ -41,15 +41,6 @@ namespace {
 
 ExtensionsRendererClient* g_client = nullptr;
 
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-void IsGuestViewApiAvailableToScriptContext(bool* api_is_available,
-                                            ScriptContext* context) {
-  if (context->GetAvailability("guestViewInternal").is_available()) {
-    *api_is_available = true;
-  }
-}
-#endif
-
 }  // namespace
 
 ExtensionsRendererClient::ExtensionsRendererClient() = default;
@@ -128,19 +119,9 @@ void ExtensionsRendererClient::RenderFrameCreated(
 bool ExtensionsRendererClient::OverrideCreatePlugin(
     content::RenderFrame* render_frame,
     const blink::WebPluginParams& params) {
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  if (params.mime_type.Utf8() != content::kBrowserPluginMimeType) {
-    return true;
-  }
-
-  bool guest_view_api_available = false;
-  dispatcher_->script_context_set_iterator()->ForEach(
-      render_frame, base::BindRepeating(&IsGuestViewApiAvailableToScriptContext,
-                                        &guest_view_api_available));
-  return !guest_view_api_available;
-#else
+  // vimbrowser: there is no guestViewInternal API, so no script context can
+  // claim a browser plugin.
   return true;
-#endif
 }
 
 bool ExtensionsRendererClient::AllowPopup() {

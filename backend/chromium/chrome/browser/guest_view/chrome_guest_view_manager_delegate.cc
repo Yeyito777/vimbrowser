@@ -43,19 +43,10 @@ void ChromeGuestViewManagerDelegate::OnGuestAdded(
 #endif
 }
 
-// ExtensionsGuestViewManagerDelegate::IsGuestAvailableToContextWithFeature()
-// will check for the availability of the feature provided by |guest|. If the
-// API feature provided is "controlledFrameInternal", the controlled_frame.cc's
-// AvailabilityCheck will be run to verify the associated RenderFrameHost is
-// isolated and that it's only exposed in the expected schemes / feature modes.
+// vimbrowser: there are no <controlledframe> embedders.
 bool ChromeGuestViewManagerDelegate::IsOwnedByControlledFrameEmbedder(
     const guest_view::GuestViewBase* guest) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  return ExtensionsGuestViewManagerDelegate::
-      IsGuestAvailableToContextWithFeature(guest, "controlledFrameInternal");
-#else
   return false;
-#endif
 }
 
 }  // namespace extensions

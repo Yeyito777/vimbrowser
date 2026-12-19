@@ -47,10 +47,6 @@ class ExtensionsRendererAPIProvider {
   // Blink maintains an allowlist for custom element names. This method
   // provides the delegate the ability to add more names to that allowlist.
   virtual void EnableCustomElementAllowlist() const = 0;
-
-  // Requires modules for defining WebView APIs within a ScriptContext's
-  // ModuleSystem.
-  virtual void RequireWebViewModules(ScriptContext* context) const = 0;
 };
 
 }  // namespace extensions

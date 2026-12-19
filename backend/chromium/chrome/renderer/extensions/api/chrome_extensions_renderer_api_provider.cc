@@ -30,7 +30,4 @@ void ChromeExtensionsRendererAPIProvider::PopulateSourceMap(
 void ChromeExtensionsRendererAPIProvider::EnableCustomElementAllowlist() const {
 }
 
-void ChromeExtensionsRendererAPIProvider::RequireWebViewModules(
-    ScriptContext* context) const {}
-
 }  // namespace extensions

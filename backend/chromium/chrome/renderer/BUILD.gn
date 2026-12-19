@@ -267,10 +267,6 @@ static_library("renderer") {
     deps += [ "//components/guest_view/renderer/slim_web_view" ]
   }
 
-  if (enable_extensions) {
-    deps += [ "//chrome/renderer/controlled_frame" ]
-  }
-
   if (enable_surface_embed) {
     deps += [
       "//components/surface_embed/common",

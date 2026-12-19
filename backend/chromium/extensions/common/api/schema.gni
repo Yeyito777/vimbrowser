@@ -44,10 +44,7 @@ extensions_types_only_schema_files_ = [
 
 if (enable_guest_view) {
   extensions_api_schema_files_ += [
-    "extension_options_internal.webidl",
-    "guest_view_internal.json",
     "icon_variants.idl",
-    "web_view_internal.json",
   ]
 }
 
@@ -55,7 +52,6 @@ if (enable_guest_view) {
 if (enable_extensions) {
   extensions_api_schema_files_ += [
     "app_runtime.webidl",
-    "app_view_guest_internal.json",
     "audio.webidl",
     "file_system.idl",
     "mime_handler_private.idl",
@@ -75,11 +71,6 @@ extensions_types_only_schema_files =
 extensions_api_uncompiled_sources =
     get_path_info([ "web_request_internal.json" ], "abspath")
 
-extensions_api_uncompiled_bundle_schema_sources =
-    get_path_info([
-                    "declarative_web_request.json",
-                    "web_view_request.json",
-                  ],
-                  "abspath")
+extensions_api_uncompiled_bundle_schema_sources = []
 
 extensions_api_root_namespace = "extensions::api::%(namespace)s"

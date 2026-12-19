@@ -538,15 +538,6 @@ source_set("browser_sources") {
   # TODO(crbug.com/41323543): Ideally web_view should be a separate target on
   # which the extension system depends.
   if (enable_guest_view) {
-    # vimbrowser: Chrome's browser layer and the generated API registration
-    # link AppView even with enable_platform_apps=false.
-    if (true) {
-      sources += [
-        "guest_view/app_view/app_view_constants.h",
-        "guest_view/app_view/app_view_guest.h",
-        "guest_view/app_view/app_view_guest_delegate.h",
-      ]
-    }
     if (enable_extensions) {
       sources += [
         "guest_view/mime_handler_view/mime_handler_stream_manager.cc",
@@ -563,7 +554,6 @@ source_set("browser_sources") {
       ]
     }
     sources += [
-      "guest_view/extension_options/extension_options_constants.h",
       "guest_view/extensions_guest_view.cc",
       "guest_view/extensions_guest_view.h",
       "guest_view/extensions_guest_view_manager_delegate.cc",
