@@ -14,7 +14,6 @@ source_set("toolbar") {
   public_deps = [ "//components/omnibox/browser:location_bar" ]
   deps = [
     "//base",
-    "//chrome/browser/autocomplete",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/search",
     "//chrome/browser/search_engines",
@@ -24,6 +23,7 @@ source_set("toolbar") {
     "//components/google/core/common",
     "//components/offline_pages/buildflags",
     "//components/omnibox/browser",
+    "//components/omnibox/browser:vector_icons",
     "//components/omnibox/common",
     "//components/pref_registry",
     "//components/prefs",

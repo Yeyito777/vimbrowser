@@ -71,7 +71,6 @@ browser_exposed_mojom_targets = [
   "//components/global_media_controls/public/mojom:device_service",
   "//components/guest_contents/common:mojom",
   "//components/guest_view/common:mojom",
-  "//components/lens:lens_mojo",
   "//components/metrics/public/mojom:call_stack_mojo_bindings",
   "//components/metrics/public/mojom:histogram_fetcher_mojo_bindings",
   "//components/metrics/public/mojom:single_sample_metrics_mojo_bindings",

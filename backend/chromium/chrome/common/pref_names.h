@@ -2177,6 +2177,9 @@ inline constexpr char kDesktopSharingHubEnabled[] =
 // the same major version, the browser should not attempt to auto-open
 // the page again.
 inline constexpr char kLastWhatsNewVersion[] = "browser.last_whats_new_version";
+// Keep the enterprise Lens policies readable in existing profiles.
+inline constexpr char kLensOverlaySettings[] =
+    "lens.policy.lens_overlay_settings";
 // A boolean indicating whether the Lens Region search feature should be enabled
 // if supported.
 inline constexpr char kLensRegionSearchEnabled[] =
@@ -2197,10 +2200,6 @@ inline constexpr char kWhatsNewFirstEnabledOrder[] =
 // a version page.
 inline constexpr char kWhatsNewVersionUsed[] = "browser.whats_new.version_used";
 #endif
-
-// An integer indicating the number of times the Lens Overlay was started.
-inline constexpr char kLensOverlayStartCount[] =
-    "lens.lens_overlay_start_count";
 
 // A boolean indicating whether the Privacy guide feature has been viewed. This
 // is set to true if the user has done any of the following: (1) opened the

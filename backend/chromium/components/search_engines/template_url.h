@@ -16,18 +16,11 @@
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/time/time.h"
-#include "components/lens/proto/server/lens_overlay_response.pb.h"
-#include "components/omnibox/common/input_state.h"
 #include "components/search_engines/search_engine_type.h"
 #include "components/search_engines/search_terms_data.h"
 #include "components/search_engines/template_url_data.h"
 #include "components/search_engines/template_url_id.h"
 #include "components/search_engines/template_url_starter_pack_data.h"
-#include "third_party/metrics_proto/omnibox_event.pb.h"
-#include "third_party/metrics_proto/omnibox_focus_type.pb.h"
-#include "third_party/metrics_proto/omnibox_input_type.pb.h"
-#include "third_party/omnibox_proto/chrome_searchbox_stats.pb.h"
-#include "third_party/omnibox_proto/tool_mode.pb.h"
 #include "ui/gfx/geometry/size.h"
 #include "url/gurl.h"
 #include "url/third_party/mozilla/url_parse.h"
@@ -67,8 +60,6 @@ class TemplateURLRef {
     CONTEXTUAL_SEARCH,
     INDEXED
   };
-
-  using RequestSource = SearchTermsData::RequestSource;
 
   // Type to store <content_type, post_data> pair for POST URLs.
   // The |content_type|(first part of the pair) is the content-type of
@@ -203,21 +194,6 @@ class TemplateURLRef {
     // The original (input) query.
     std::u16string original_query;
 
-    // The type the original input query was identified as.
-    metrics::OmniboxInputType input_type = metrics::OmniboxInputType::EMPTY;
-
-    // Specifies how the user last interacted with the searchbox UI element.
-    metrics::OmniboxFocusType focus_type =
-        metrics::OmniboxFocusType::INTERACTION_DEFAULT;
-
-    // The optional searchbox stats, reported as gs_lcrp for logging purposes.
-    // This proto message contains information such as impressions of all
-    // autocomplete matches shown at the query submission time.
-    // For privacy reasons, we require the search provider to support HTTPS
-    // protocol in order to receive the gs_lcrp param.
-    // For more details, see go/chrome-suggest-logging-improvement.
-    omnibox::metrics::ChromeSearchboxStats searchbox_stats;
-
     // TODO: Remove along with "aq" CGI param.
     int accepted_suggestion = NO_SUGGESTIONS_AVAILABLE;
 
@@ -227,19 +203,6 @@ class TemplateURLRef {
 
     // The URL of the current webpage.
     std::string current_page_url;
-
-    // The lens overlay suggest inputs to be sent in query parameters in
-    // the suggest requests.
-    std::optional<lens::proto::LensOverlaySuggestInputs>
-        lens_overlay_suggest_inputs;
-
-    // Input state. This is specifically the contextual state, with regards to
-    // the tools and models that may be selected.
-    omnibox::InputState input_state;
-
-    // Which omnibox the user used to type the prefix.
-    metrics::OmniboxEventProto::PageClassification page_classification =
-        metrics::OmniboxEventProto::INVALID_SPEC;
 
     // Optional session token.
     std::string session_token;
@@ -276,9 +239,6 @@ class TemplateURLRef {
 
     // When searching for an image, the original size of the image.
     gfx::Size image_original_size;
-
-    // Source of the search or suggest request.
-    RequestSource request_source = RequestSource::SEARCHBOX;
 
     // When the query is being fetched as a prefetch request, this is the value
     // corresponding to the GOOGLE_PREFETCH_SOURCE ("pf") query param. Prefetch

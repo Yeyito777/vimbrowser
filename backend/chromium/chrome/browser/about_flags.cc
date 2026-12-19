@@ -87,8 +87,6 @@
 #include "components/history_embeddings/core/history_embeddings_features.h"
 #include "components/input/features.h"
 #include "components/language/core/common/language_experiments.h"
-#include "components/lens/buildflags.h"
-#include "components/lens/lens_features.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "components/ntp_tiles/features.h"
 #include "components/offline_pages/core/offline_page_feature.h"
@@ -629,51 +627,6 @@ const FeatureEntry::FeatureParam kJourneysAllLocalesParams[] = {
 const FeatureEntry::FeatureVariation kJourneysVariations[] = {
     {"No 'Show More' - Show all visits", kJourneysShowAllVisitsParams, nullptr},
     {"All Supported Locales", kJourneysAllLocalesParams, nullptr},
-};
-
-const FeatureEntry::FeatureParam
-    kLensAimSuggestionsTypeContextualWith3Suggestions[] = {
-        {"lens-aim-suggestions-type", "Contextual"},
-        {"number-of-aim-suggestions", "3"}};
-
-const FeatureEntry::FeatureParam
-    kLensAimSuggestionsTypeContextualWith5Suggestions[] = {
-        {"lens-aim-suggestions-type", "Contextual"},
-        {"number-of-aim-suggestions", "5"}};
-
-const FeatureEntry::FeatureParam
-    kLensAimSuggestionsTypeContextualWith8Suggestions[] = {
-        {"lens-aim-suggestions-type", "Contextual"},
-        {"number-of-aim-suggestions", "8"}};
-
-const FeatureEntry::FeatureParam
-    kLensAimSuggestionsTypeMultimodalWith3Suggestions[] = {
-        {"lens-aim-suggestions-type", "Multimodal"},
-        {"number-of-aim-suggestions", "3"}};
-
-const FeatureEntry::FeatureParam
-    kLensAimSuggestionsTypeMultimodalWith5Suggestions[] = {
-        {"lens-aim-suggestions-type", "Multimodal"},
-        {"number-of-aim-suggestions", "5"}};
-
-const FeatureEntry::FeatureParam
-    kLensAimSuggestionsTypeMultimodalWith8Suggestions[] = {
-        {"lens-aim-suggestions-type", "Multimodal"},
-        {"number-of-aim-suggestions", "8"}};
-
-const FeatureEntry::FeatureVariation kLensAimSuggestionsVariations[] = {
-    {"with Contextual - 3 suggestions",
-     kLensAimSuggestionsTypeContextualWith3Suggestions, nullptr},
-    {"with Contextual - 5 suggestions",
-     kLensAimSuggestionsTypeContextualWith5Suggestions, nullptr},
-    {"with Contextual - 8 suggestions",
-     kLensAimSuggestionsTypeContextualWith8Suggestions, nullptr},
-    {"with Multimodal - 3 suggestions",
-     kLensAimSuggestionsTypeMultimodalWith3Suggestions, nullptr},
-    {"with Multimodal - 5 suggestions",
-     kLensAimSuggestionsTypeMultimodalWith5Suggestions, nullptr},
-    {"with Multimodal - 8 suggestions",
-     kLensAimSuggestionsTypeMultimodalWith8Suggestions, nullptr},
 };
 
 const FeatureEntry::FeatureVariation kRemotePageMetadataVariations[] = {
@@ -1710,66 +1663,6 @@ const FeatureEntry::FeatureVariation kSCTAuditingVariations[] = {
 
 
 
-const FeatureEntry::FeatureParam kLensOverlayNoOmniboxEntryPoint[] = {
-    {"omnibox-entry-point", "false"},
-};
-const FeatureEntry::FeatureParam kLensOverlayResponsiveOmniboxEntryPoint[] = {
-    {"omnibox-entry-point", "true"},
-    {"omnibox-entry-point-always-visible", "false"},
-};
-const FeatureEntry::FeatureParam kLensOverlayPersistentOmniboxEntryPoint[] = {
-    {"omnibox-entry-point", "true"},
-    {"omnibox-entry-point-always-visible", "true"},
-};
-
-const FeatureEntry::FeatureVariation kLensOverlayVariations[] = {
-    {"with no omnibox entry point", kLensOverlayNoOmniboxEntryPoint, nullptr},
-    {"with responsive chip omnibox entry point",
-     kLensOverlayResponsiveOmniboxEntryPoint, nullptr},
-    {"with persistent icon omnibox entry point",
-     kLensOverlayPersistentOmniboxEntryPoint, nullptr},
-};
-
-const FeatureEntry::FeatureParam kLensOverlayImageContextMenuActionsCopy[] = {
-    {"enable-copy-as-image", "true"},
-    {"enable-save-as-image", "false"},
-};
-
-const FeatureEntry::FeatureParam kLensOverlayImageContextMenuActionsSave[] = {
-    {"enable-copy-as-image", "false"},
-    {"enable-save-as-image", "true"},
-};
-
-const FeatureEntry::FeatureParam
-    kLensOverlayImageContextMenuActionsCopyAndSave[] = {
-        {"enable-copy-as-image", "true"},
-        {"enable-save-as-image", "true"},
-};
-
-const FeatureEntry::FeatureVariation
-    kLensOverlayImageContextMenuActionsVariations[] = {
-        {"copy as image", kLensOverlayImageContextMenuActionsCopy, nullptr},
-        {"save as image", kLensOverlayImageContextMenuActionsSave, nullptr},
-        {"copy and save as image",
-         kLensOverlayImageContextMenuActionsCopyAndSave, nullptr},
-};
-
-const FeatureEntry::FeatureParam
-    kLensOverlayTextSelectionContextMenuEntrypointContextualized[] = {
-        {"contextualize", "true"}};
-const FeatureEntry::FeatureParam
-    kLensOverlayTextSelectionContextMenuEntrypointNonContextualized[] = {
-        {"contextualize", "false"}};
-const FeatureEntry::FeatureVariation
-    kLensOverlayTextSelectionContextMenuEntrypointVariations[] = {
-        {"contextualized",
-         kLensOverlayTextSelectionContextMenuEntrypointContextualized, nullptr},
-        {"non-contextualized",
-         kLensOverlayTextSelectionContextMenuEntrypointNonContextualized,
-         nullptr},
-};
-
-
 // Feature variations for kIsolateSandboxedIframes.
 const FeatureEntry::FeatureParam kIsolateSandboxedIframesGroupingPerSite[] = {
     {"grouping", "per-site"}};
@@ -2379,45 +2272,6 @@ const FeatureEntry::FeatureVariation
     kInvalidateSearchEngineChoiceOnRestoreVariations[] = {
         {"(retroactive)", kInvalidateChoiceOnRestoreIsRetroactiveOption,
          nullptr}};
-
-const FeatureEntry::FeatureParam kLensOverlayEduActionChipAllPages[] = {
-    {"url-allow-filters", "[\"*\"]"},
-    {"url-path-forced-allowed-match-patterns", "[\".\"]"},
-    {"disabled-by-glic", "false"},
-};
-
-const FeatureEntry::FeatureParam kLensOverlayEduActionChipHomework[] = {
-    {"url-allow-filters", "[\"*\"]"},
-    {"url-path-match-allow-filters", "[\"(?i)homework\"]"},
-    {"disabled-by-glic", "false"},
-};
-
-const FeatureEntry::FeatureVariation kLensOverlayEduActionChipVariations[] = {
-    {"trigger on \"homework\"", kLensOverlayEduActionChipHomework, nullptr},
-    {"force trigger all pages", kLensOverlayEduActionChipAllPages, nullptr},
-};
-
-const FeatureEntry::FeatureParam kLensOverlayEntrypointLabelAlt1[] = {
-    {"id", "1"},
-};
-
-const FeatureEntry::FeatureParam kLensOverlayEntrypointLabelAlt2[] = {
-    {"id", "2"},
-};
-
-const FeatureEntry::FeatureParam kLensOverlayEntrypointLabelAlt3[] = {
-    {"id", "3"},
-};
-
-const FeatureEntry::FeatureVariation
-    kLensOverlayEntrypointLabelAltVariations[] = {
-        {"Ask Google about this page", kLensOverlayEntrypointLabelAlt1,
-         nullptr},
-        {"Ask Google Lens about this page", kLensOverlayEntrypointLabelAlt2,
-         nullptr},
-        {"Search this page with Google Lens", kLensOverlayEntrypointLabelAlt3,
-         nullptr},
-};
 
 // LINT.IfChange(DataSharingVersioningChoices)
 const FeatureEntry::Choice kDataSharingVersioningStateChoices[] = {
@@ -3345,10 +3199,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(omnibox_feature_configs::ContextualSearch::
                             kOmniboxContextualSuggestions)},
 
-    {"lens-overlay-omnibox-entry-point",
-     flag_descriptions::kLensOverlayOmniboxEntryPointName,
-     flag_descriptions::kLensOverlayOmniboxEntryPointDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensOverlayOmniboxEntryPoint)},
 
     {"ai-mode-omnibox-entry-point",
      flag_descriptions::kAiModeOmniboxEntryPointName,
@@ -4320,26 +4170,9 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(features::kWebIdentityDigitalCredentialsCreation)},
 
 
-    {"lens-enable-raw-file-media-types",
-     flag_descriptions::kLensEnableSendRawFileMediaTypesName,
-     flag_descriptions::kLensEnableSendRawFileMediaTypesDescription, kOsAll,
-     FEATURE_VALUE_TYPE(lens::features::kLensSendRawFileMediaTypes)},
 
-    {"lens-enable-urls-in-composeboxes",
-     flag_descriptions::kLensEnableSendUrlsInComposeboxesName,
-     flag_descriptions::kLensEnableSendUrlsInComposeboxesDescription, kOsAll,
-     FEATURE_VALUE_TYPE(lens::features::kLensSendUrlsInComposeboxes)},
 
-    {flag_descriptions::kEnableLensStandaloneFlagId,
-     flag_descriptions::kEnableLensStandaloneName,
-     flag_descriptions::kEnableLensStandaloneDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensStandalone)},
 
-    {"enable-lens-overlay", flag_descriptions::kLensOverlayName,
-     flag_descriptions::kLensOverlayDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(lens::features::kLensOverlay,
-                                    kLensOverlayVariations,
-                                    "LensOverlay")},
 
 
     {"bind-cookies-to-port", flag_descriptions::kBindCookiesToPortName,
@@ -5022,17 +4855,7 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(blink::features::kMemoryPurgeOnFreezeLimit)},
 
 
-    {"lens-aim-suggestions", flag_descriptions::kLensAimSuggestionsName,
-     flag_descriptions::kLensAimSuggestionsDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(lens::features::kLensAimSuggestions,
-                                    kLensAimSuggestionsVariations,
-                                    "LensAimSuggestions")},
 
-    {"lens-aim-gradient-suggest-background",
-     flag_descriptions::kLensAimSuggestionsGradientBackgroundName,
-     flag_descriptions::kLensAimSuggestionsGradientBackgroundDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(lens::features::kLensAimSuggestionsGradientBackground)},
 
 
     {"data-sharing", flag_descriptions::kDataSharingName,
@@ -5109,33 +4932,10 @@ const FeatureEntry kFeatureEntries[] = {
          "PermissionsGestureGatedPrompts")},
 
 
-    {"enable-lens-overlay-translate-button",
-     flag_descriptions::kLensOverlayTranslateButtonName,
-     flag_descriptions::kLensOverlayTranslateButtonDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensOverlayTranslateButton)},
 
-    {"enable-lens-overlay-latency-optimizations",
-     flag_descriptions::kLensOverlayLatencyOptimizationsName,
-     flag_descriptions::kLensOverlayLatencyOptimizationsDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensOverlayLatencyOptimizations)},
 
-    {"enable-lens-overlay-image-context-menu-actions",
-     flag_descriptions::kLensOverlayImageContextMenuActionsName,
-     flag_descriptions::kLensOverlayImageContextMenuActionsDescription,
-     kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         lens::features::kLensOverlayImageContextMenuActions,
-         kLensOverlayImageContextMenuActionsVariations,
-         "LensOverlayImageContextMenuActions")},
 
-    {"enable-lens-overlay-updated-visuals",
-     flag_descriptions::kLensOverlayUpdatedVisualsName,
-     flag_descriptions::kLensOverlayUpdatedVisualsDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensOverlayVisualSelectionUpdates)},
 
-    {"enable-lens-search-aim-m3", flag_descriptions::kLensSearchAimM3Name,
-     flag_descriptions::kLensSearchAimM3Description, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensSearchAimM3)},
 
 
     {"enable-segmentation-internals-survey",
@@ -5201,10 +5001,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(features::kMacAccessibilityAPIMigration)},
 #endif  // BUILDFLAG(IS_MAC)
 
-    {"enable-lens-overlay-translate-languages",
-     flag_descriptions::kLensOverlayTranslateLanguagesName,
-     flag_descriptions::kLensOverlayTranslateLanguagesDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensOverlayTranslateLanguages)},
 
     {"glic", flag_descriptions::kGlicName, flag_descriptions::kGlicDescription,
      kOsAll, FEATURE_VALUE_TYPE(features::kGlic)},
@@ -5425,11 +5221,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(features::kAutomaticUsbDetach)},
 #endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
 
-    {"enable-lens-overlay-side-panel-open-in-new-tab",
-     flag_descriptions::kLensOverlaySidePanelOpenInNewTabName,
-     flag_descriptions::kLensOverlaySidePanelOpenInNewTabDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensOverlaySidePanelOpenInNewTab)},
 
 
     {"account-storage-prefs-themes-search-engines",
@@ -5589,10 +5380,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"enable-lens-search-side-panel-new-feedback",
-     flag_descriptions::kLensSearchSidePanelNewFeedbackName,
-     flag_descriptions::kLensSearchSidePanelNewFeedbackDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensSearchSidePanelNewFeedback)},
 
 
 
@@ -5713,10 +5500,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kCustomizeTabGroupColorPaletteDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(features::kCustomizeTabGroupColorPalette)},
 
-    {"lens-overlay-permission-bubble-alt",
-     flag_descriptions::kLensOverlayPermissionBubbleAltName,
-     flag_descriptions::kLensOverlayPermissionBubbleAltDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensOverlayPermissionBubbleAlt)},
 
 
     {"enable-devtools-deep-link-via-extensibility-api",
@@ -5735,20 +5518,7 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"enable-lens-overlay-edu-action-chip",
-     flag_descriptions::kLensOverlayEduActionChipName,
-     flag_descriptions::kLensOverlayEduActionChipDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(lens::features::kLensOverlayEduActionChip,
-                                    kLensOverlayEduActionChipVariations,
-                                    "LensOverlayEduActionChip")},
 
-    {"enable-lens-overlay-entrypoint-label-alt",
-     flag_descriptions::kLensOverlayEntrypointLabelAltName,
-     flag_descriptions::kLensOverlayEntrypointLabelAltDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         lens::features::kLensOverlayEntrypointLabelAlt,
-         kLensOverlayEntrypointLabelAltVariations,
-         "LensOverlayEntrypointLabelAltVariations")},
 
     {"safety-hub-disruptive-notification-revocation",
      flag_descriptions::kSafetyHubDisruptiveNotificationRevocationName,
@@ -5775,10 +5545,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kBookmarkTabGroupConversionDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(features::kBookmarkTabGroupConversion)},
 
-    {"enable-lens-overlay-straight-to-srp",
-     flag_descriptions::kLensOverlayStraightToSrpName,
-     flag_descriptions::kLensOverlayStraightToSrpDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensOverlayStraightToSrp)},
 
 
 
@@ -5809,10 +5575,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
-    {"enable-lens-overlay-force-empty-csb-query",
-     flag_descriptions::kLensOverlayForceEmptyCsbQueryName,
-     flag_descriptions::kLensOverlayForceEmptyCsbQueryDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensOverlayForceEmptyCsbQuery)},
 
 
     {"browsing-history-actor-integration-M2",
@@ -5841,15 +5603,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(features::kNewTabAddsToActiveGroup)},
 
 
-    {"enable-lens-overlay-text-selection-context-menu-entrypoint",
-     flag_descriptions::kLensOverlayTextSelectionContextMenuEntrypointName,
-     flag_descriptions::
-         kLensOverlayTextSelectionContextMenuEntrypointDescription,
-     kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         lens::features::kLensOverlayTextSelectionContextMenuEntrypoint,
-         kLensOverlayTextSelectionContextMenuEntrypointVariations,
-         "LensOverlayTextSelectionContextMenuEntrypoint")},
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
     BUILDFLAG(IS_CHROMEOS)
@@ -5933,25 +5686,9 @@ const FeatureEntry kFeatureEntries[] = {
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
-    {"lens-reinvocation-affordance",
-     flag_descriptions::kLensSearchReinvocationAffordanceName,
-     flag_descriptions::kLensSearchReinvocationAffordanceDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensSearchReinvocationAffordance)},
 
-    {"lens-search-zero-state-csb",
-     flag_descriptions::kLensSearchZeroStateCsbName,
-     flag_descriptions::kLensSearchZeroStateCsbDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensSearchZeroStateCsb)},
 
-    {"lens-updated-feedback-entrypoint",
-     flag_descriptions::kLensUpdatedFeedbackEntrypointName,
-     flag_descriptions::kLensUpdatedFeedbackEntrypointDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensUpdatedFeedbackEntrypoint)},
 
-    {"lens-video-citations", flag_descriptions::kLensVideoCitationsName,
-     flag_descriptions::kLensVideoCitationsDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensVideoCitations)},
 #endif
 
 
@@ -6113,10 +5850,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
-    {"lens-overlay-optimization-filter",
-     flag_descriptions::kLensOverlayOptimizationFilterName,
-     flag_descriptions::kLensOverlayOptimizationFilterDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensOverlayOptimizationFilter)},
 #endif
 
     {"web-app-migrate-preinstalled-chat",
@@ -6179,11 +5912,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
-    {"lens-overlay-non-blocking-privacy-notice",
-     flag_descriptions::kLensOverlayNonBlockingPrivacyNoticeName,
-     flag_descriptions::kLensOverlayNonBlockingPrivacyNoticeDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(lens::features::kLensOverlayNonBlockingPrivacyNotice)},
 #endif
 
     {"dom-storage-sqlite", flag_descriptions::kDomStorageSqliteName,

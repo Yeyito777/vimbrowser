@@ -4,7 +4,6 @@
 
 import("//build/config/ui.gni")
 import("//components/vector_icons/vector_icons.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
 
 aggregate_vector_icons("omnibox_vector_icons") {
   icon_directory = "vector_icons"
@@ -58,14 +57,9 @@ source_set("pref_names") {
   deps = [ "//base" ]
 }
 
-# A target that contains the minimal amount of code necessary for displaying a
-# smart location bar. This code provides special processing of URLs without
-# bringing in many extra dependencies.
+# Location and security information for document picture-in-picture.
 static_library("location_bar") {
   sources = [
-    "autocomplete_input.cc",
-    "autocomplete_input.h",
-    "autocomplete_scheme_classifier.h",
     "location_bar_model.h",
     "location_bar_model_delegate.cc",
     "location_bar_model_delegate.h",
@@ -77,32 +71,5 @@ static_library("location_bar") {
     "//components/security_state/core",
     "//third_party/metrics_proto",
     "//url",
-  ]
-  deps = [
-    "//components/dom_distiller/core",
-    "//components/lens/proto/server:proto",
-    "//components/safe_browsing/core/common",
-    "//components/search_engines",
-    "//components/security_interstitials/core",
-    "//components/strings",
-    "//components/url_formatter",
-    "//net",
-    "//third_party/protobuf:protobuf_lite",
-    "//third_party/re2",
-    "//ui/base",
-    "//ui/gfx",
-  ]
-
-  deps += [ ":vector_icons" ]
-}
-
-fuzzer_test("autocomplete_input_fuzzer") {
-  sources = [ "autocomplete_input_fuzzer.cc" ]
-  deps = [
-    ":browser",
-    ":test_support",
-    "//base",
-    "//base:i18n",
-    "//third_party/metrics_proto",
   ]
 }

@@ -129,7 +129,6 @@
 #include "chrome/browser/web_applications/policy/web_app_settings_policy_handler.h"
 #include "chrome/browser/web_applications/policy/web_app_user_install_policy_handler.h"
 #include "components/headless/policy/headless_mode_policy_handler.h"
-#include "components/lens/lens_overlay_permission_utils.h"
 #include "components/media_router/common/pref_names.h"
 #include "components/search_engines/enterprise/search_aggregator_policy_handler.h"
 #include "components/search_engines/enterprise/site_search_policy_handler.h"
@@ -1781,17 +1780,17 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
   gen_ai_default_policies.emplace_back(
-      key::kLensOverlaySettings, lens::prefs::kLensOverlaySettings,
+      key::kLensOverlaySettings, prefs::kLensOverlaySettings,
       key::kSearchContentSharingSettings,
       GenAiDefaultSettingsPolicyHandler::PolicyValueToPrefMap(
           {{0, 0}, {1, 0}, {2, 1}}));
 
   handlers->AddHandler(std::make_unique<SimpleDeprecatingPolicyHandler>(
       std::make_unique<SimplePolicyHandler>(key::kLensOverlaySettings,
-                                            lens::prefs::kLensOverlaySettings,
+                                            prefs::kLensOverlaySettings,
                                             base::Value::Type::INTEGER),
       std::make_unique<contextual_search::SearchContentSharingPolicyHandler>(
-          lens::prefs::kLensOverlaySettings,
+          prefs::kLensOverlaySettings,
           /* convert_policy_value_to_enabled_boolean= */ false)));
   handlers->AddHandler(std::make_unique<SimpleDeprecatingPolicyHandler>(
       std::make_unique<SimplePolicyHandler>(key::kLensDesktopNTPSearchEnabled,

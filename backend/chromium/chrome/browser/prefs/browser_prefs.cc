@@ -95,7 +95,6 @@
 #include "components/language/content/browser/geo_language_provider.h"
 #include "components/language/content/browser/ulp_language_code_locator/ulp_language_code_locator.h"
 #include "components/language/core/browser/language_prefs.h"
-#include "components/lens/buildflags.h"
 #include "components/lookalikes/core/lookalike_url_util.h"
 #include "components/media_device_salt/media_device_id_salt.h"
 #include "components/metrics/cloned_install_detector.h"
@@ -208,7 +207,6 @@
 #include "chrome/browser/ui/webui/tab_search/tab_search_prefs.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
 #include "components/headless/policy/headless_mode_prefs.h"
-#include "components/lens/lens_overlay_permission_utils.h"
 #include "components/live_caption/pref_names.h"
 #include "components/soda/constants.h"
 
@@ -1137,7 +1135,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   // vimbrowser: CommerceUiTabHelper is not built; keep its pref registered.
   registry->RegisterBooleanPref(prefs::kShouldShowPriceTrackFUEBubble, true);
   first_run::RegisterProfilePrefs(registry);
-  lens::prefs::RegisterProfilePrefs(registry);
+  registry->RegisterIntegerPref(prefs::kLensOverlaySettings, 0);
   media_router::RegisterAccessCodeProfilePrefs(registry);
   media_router::RegisterProfilePrefs(registry);
   // vimbrowser: the WebUI new tab page and footer are removed; keep the prefs
@@ -1216,12 +1214,10 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   RegisterBrowserViewProfilePrefs(registry);
 #endif
 
-#if BUILDFLAG(ENABLE_LENS_DESKTOP)
   registry->RegisterBooleanPref(
       prefs::kLensRegionSearchEnabled, true,
       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
   registry->RegisterBooleanPref(prefs::kLensDesktopNTPSearchEnabled, true);
-#endif
 
   registry->RegisterBooleanPref(prefs::kDisableScreenshots, false);
   side_panel_prefs::RegisterProfilePrefs(registry);
@@ -1252,7 +1248,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 
   registry->RegisterIntegerPref(prefs::kChromeDataRegionSetting, 0);
 
-  registry->RegisterIntegerPref(prefs::kLensOverlayStartCount, 0);
 
   registry->RegisterBooleanPref(prefs::kViewSourceLineWrappingEnabled, false);
 

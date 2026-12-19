@@ -21,7 +21,6 @@ import("//components/captive_portal/core/features.gni")
 import("//components/crash/core/app/vimbrowser.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//components/guest_view/buildflags/buildflags.gni")
-import("//components/lens/features.gni")
 import("//components/offline_pages/buildflags/features.gni")
 import("//components/os_crypt/sync/features.gni")
 import("//components/surface_embed/buildflags/buildflags.gni")
@@ -893,7 +892,6 @@ static_library("browser") {
     # c/b/custom_handlers/protocol_handler_registry_factory.h"
     # c/b/external_protocol/external_protocol_handler.h"
     # c/b/profiles/profile_io_data.h"
-    "//chrome/browser/autocomplete:impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependencies when the following
     # headers get componentized:
@@ -968,7 +966,6 @@ static_library("browser") {
     "//chrome/app/theme:theme_resources",
     "//chrome/app/vector_icons",
     "//chrome/browser/app_mode",
-    "//chrome/browser/autocomplete:impl",
     "//chrome/browser/background",
     "//chrome/browser/background:impl",
     "//chrome/browser/background_sync",
@@ -1271,9 +1268,6 @@ static_library("browser") {
     "//components/language/content/browser/ulp_language_code_locator",
     "//components/language/core/browser",
     "//components/language/core/common",
-    "//components/lens",
-    "//components/lens:buildflags",
-    "//components/lens:enterprise_policy",
     "//components/leveldb_proto",
     "//components/link_header_util",
     "//components/live_caption:constants",

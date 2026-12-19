@@ -423,7 +423,6 @@ static_library("url_constants") {
   ]
   deps = [
     "//components/commerce/core:commerce_constants",
-    "//components/lens:buildflags",
     "//components/safe_browsing/core/common",
     "//device/vr/buildflags",
   ]
