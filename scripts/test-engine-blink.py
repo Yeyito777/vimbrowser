@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Check the live Blink surface and/or libcef's compile graph.
+
+  scripts/test-engine-blink.py --out out/Release_GN_x64
+  xvfb-run -a scripts/test-engine-blink.py --browser build-ci/Release/vimbrowser
+  scripts/test-engine-blink.py --browser /path/to/vimbrowser.app/Contents/MacOS/vimbrowser
+
+Use --require-gl on a display with a working GL driver. Otherwise the test
+checks the GL bindings and exercises any contexts the driver can create.
+WebGPU is required on macOS and forbidden on Linux. Pass --webgpu for a
+cross-platform Dawn build. No external site, saved profile or CDP required.
+"""
+import argparse
+import http.server
+import json
+import os
+from pathlib import Path
+import queue
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+
+CHROMIUM = Path(__file__).resolve().parents[1] / "backend/chromium"
+
+
+def check_graph(out, dawn):
+    # Inspect inputs to actual compile commands. A warm out directory may have
+    # stale generated headers, sources and object files from an earlier build.
+    ninja = CHROMIUM / "third_party/ninja/ninja"
+    sources = set()
+    with subprocess.Popen([ninja, "-C", CHROMIUM / out, "-t", "commands", "libcef"],
+                          stdout=subprocess.PIPE, text=True) as proc:
+        for line in proc.stdout:
+            if " -c " in line:
+                match = re.search(r" -c (\S+\.cc)\b", line)
+                if match:
+                    sources.add(match[1])
+    if proc.returncode:
+        raise SystemExit("Cannot inspect libcef build graph")
+    required = ["webgl/webgl_rendering_context.cc", "webgl/webgl2_rendering_context.cc",
+                "canvas/canvas2d/base_rendering_context_2d.cc",
+                "v8/v8_union_rendering_context.cc", "v8/v8_union_offscreen_rendering_context.cc"]
+    if dawn:
+        required += ["webgpu/gpu.cc", "webgpu/gpu_canvas_context.cc", "v8/v8_gpu.cc",
+                     "v8/v8_gpu_canvas_context.cc", "gpu/webgpu_mailbox_texture.cc"]
+    missing = [item for item in required if not any(s.endswith("/" + item) for s in sources)]
+    forbidden = []
+    if not dawn:
+        forbidden += [r"/modules/webgpu/", r"/platform/graphics/gpu/(webgpu_|dawn_)",
+                      r"/webgl/.*_webgpu", r"/bindings/[^/]+/v8/v8_.*(gpu|wgsl)",
+                      r"/v8_union_undefined_unsignedlonglongenforcerange\.cc$"]
+    leaks = sorted(s for s in sources if any(re.search(p, s) for p in forbidden))
+    if missing or leaks:
+        raise SystemExit(f"Missing units {missing}\nUnwanted units {leaks}")
+    print(f"PASS libcef compile graph ({len(sources)} unique .cc files, Dawn={dawn})")
+
+
+def check_browser(binary, dawn, require_gl):
+    result = queue.Queue()
+    js = Path(__file__).with_suffix(".js").read_text()
+    settings = json.dumps(dict(dawn=dawn, requireGL=require_gl))
+    page = f'<!doctype html><script>const settings = {settings};</script><script src="/test.js"></script>'
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_GET(self):
+            resources = {"/": ("text/html", page), "/test.js": ("text/javascript", js)}
+            if self.path not in resources:
+                self.send_error(404)
+                return
+            mime, body = resources[self.path]
+            self.send_response(200)
+            self.send_header("Content-Type", mime)
+            self.end_headers()
+            self.wfile.write(body.encode())
+
+        def do_POST(self):
+            if self.path != "/result":
+                self.send_error(404)
+                return
+            data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            self.send_response(204)
+            self.end_headers()
+            result.put(data)
+
+    binary = binary.resolve()
+    with tempfile.TemporaryDirectory(prefix="blink-test-") as root, \
+            http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}/"
+        env = dict(os.environ, VIMBROWSER_PROFILE_DIR=root, VIMBROWSER_IPC=root + "/ipc",
+                   VIMBROWSER_STATE_PATH=root + "/state")
+        with subprocess.Popen([binary, f"--profile-dir={root}", url], cwd=binary.parent,
+                              env=env, start_new_session=True) as browser:
+            try:
+                report = result.get(timeout=45)
+            except queue.Empty:
+                raise SystemExit(f"Timed out waiting for {url}, browser exit {browser.poll()}")
+            finally:
+                if browser.poll() is None:
+                    os.killpg(browser.pid, signal.SIGTERM)
+                    try:
+                        browser.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(browser.pid, signal.SIGKILL)
+                server.shutdown()
+    print(json.dumps(report, indent=2))
+    if report.get("ok") is not True:
+        raise SystemExit("Blink live capability check failed")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--browser", type=Path)
+    parser.add_argument("--webgpu", action="store_true", default=sys.platform == "darwin")
+    parser.add_argument("--require-gl", action="store_true")
+    args = parser.parse_args()
+    if not (args.out or args.browser):
+        parser.error("specify --out and/or --browser")
+    if args.out:
+        check_graph(args.out, args.webgpu)
+    if args.browser:
+        check_browser(args.browser, args.webgpu, args.require_gl)
