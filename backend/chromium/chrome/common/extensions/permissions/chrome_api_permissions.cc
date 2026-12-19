@@ -43,7 +43,6 @@ constexpr APIPermissionInfo::InitInfo permissions_to_register[] = {
     {APIPermissionID::kDownloadsUi, "downloads.ui"},
     {APIPermissionID::kExperimental, "experimental",
      APIPermissionInfo::kFlagCannotBeOptional},
-    {APIPermissionID::kExperimentalActor, "experimentalActor"},
     {APIPermissionID::kExperimentalAiData, "experimentalAiData"},
     {APIPermissionID::kGcm, "gcm",
      APIPermissionInfo::kFlagDoesNotRequireManagedSessionFullLoginWarning},
@@ -126,9 +125,6 @@ constexpr APIPermissionInfo::InitInfo permissions_to_register[] = {
      APIPermissionInfo::kFlagRequiresManagementUIWarning},
     {APIPermissionID::kTransientBackground, "transientBackground",
      APIPermissionInfo::kFlagCannotBeOptional},
-    {APIPermissionID::kTts, "tts", APIPermissionInfo::kFlagCannotBeOptional},
-    {APIPermissionID::kTtsEngine, "ttsEngine",
-     APIPermissionInfo::kFlagCannotBeOptional},
     {APIPermissionID::kWallpaper, "wallpaper",
      APIPermissionInfo::kFlagCannotBeOptional |
          APIPermissionInfo::kFlagDoesNotRequireManagedSessionFullLoginWarning},
@@ -139,8 +135,6 @@ constexpr APIPermissionInfo::InitInfo permissions_to_register[] = {
 
     // Register private permissions.
     {APIPermissionID::kActivityLogPrivate, "activityLogPrivate",
-     APIPermissionInfo::kFlagCannotBeOptional},
-    {APIPermissionID::kAutofillPrivate, "autofillPrivate",
      APIPermissionInfo::kFlagCannotBeOptional},
     {APIPermissionID::kAutoTestPrivate, "autotestPrivate",
      APIPermissionInfo::kFlagCannotBeOptional},
@@ -177,8 +171,6 @@ constexpr APIPermissionInfo::InitInfo permissions_to_register[] = {
     {APIPermissionID::kResourcesPrivate, "resourcesPrivate",
      APIPermissionInfo::kFlagCannotBeOptional},
     {APIPermissionID::kSafeBrowsingPrivate, "safeBrowsingPrivate"},
-    {APIPermissionID::kSettingsPrivate, "settingsPrivate",
-     APIPermissionInfo::kFlagCannotBeOptional},
     {APIPermissionID::kSmartCardProviderPrivate, "smartCardProviderPrivate"},
     {APIPermissionID::kSystemPrivate, "systemPrivate",
      APIPermissionInfo::kFlagCannotBeOptional},

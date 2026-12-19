@@ -30,7 +30,6 @@ group("api_implementations") {
   public_deps = [
     # The PDF viewer reads the JavaScript content setting at startup.
     "//chrome/browser/extensions/api/content_settings",
-    "//chrome/browser/extensions/api/notifications",
     "//chrome/browser/extensions/api/omnibox",
     "//chrome/browser/extensions/api/proxy",
     "//chrome/browser/extensions/api/runtime",

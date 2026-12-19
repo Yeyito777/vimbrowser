@@ -10,10 +10,6 @@
 // type will require manually updating extensions/renderer/extension_bindings_system.cc.
 
 {
-  "alarms": {
-    "dependencies": ["permission:alarms"],
-    "contexts": ["privileged_extension"]
-  },
   "app.runtime": [{
     "channel": "stable",
     "contexts": ["privileged_extension"],
@@ -33,36 +29,6 @@
       "12E618C3C6E97495AAECF2AC12DEB082353241C6"   // QO component extension
     ]
   }],
-  "app.window": [{
-    "channel": "stable",
-    "contexts": ["privileged_extension"],
-    "extension_types": ["platform_app"],
-    "noparent": true,
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  }, {
-    "channel": "stable",
-    "contexts": ["privileged_extension"],
-    "extension_types": ["extension"],
-    "noparent": true,
-    "component_extensions_auto_granted": false,
-    "platforms": ["chromeos", "linux", "mac", "win"],
-    "allowlist": [
-      "B9EF10DDFEA11EF77873CC5009809E5037FC4C7A",  // Google input tools
-      "06BE211D5F014BAB34BC22D9DDA09C63A81D828E",  // Official xkb extension
-      "F94EE6AB36D6C6588670B2B01EB65212D9C64E33"   // Open source xkb extension
-    ]
-  }],
-  "app.currentWindowInternal": {
-    "noparent": true,
-    "internal": true,
-    "channel": "stable",
-    "contexts": ["privileged_extension"],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  },
-  "app.currentWindowInternal.setShape": {
-    "dependencies": ["permission:app.window.shape"],
-    "contexts": ["privileged_extension"]
-  },
   // The API for the *embedder* of appview. Appview has both an embedder and
   // guest API, which are different.
   "appViewEmbedderInternal": {
@@ -82,17 +48,6 @@
   "audio": {
     "dependencies": ["permission:audio"],
     "contexts": ["privileged_extension"]
-  },
-  "automationInternal": {
-    "internal": true,
-    "dependencies": ["manifest:automation"],
-    "contexts": ["privileged_extension"],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  },
-  "automation": {
-    "dependencies": ["manifest:automation"],
-    "contexts": ["privileged_extension"],
-    "platforms": ["chromeos", "linux", "mac", "win"]
   },
   "bluetooth": [{
     "dependencies": ["manifest:bluetooth"],
@@ -128,20 +83,6 @@
     "contexts": ["privileged_extension"],
     "platforms": ["chromeos", "linux", "mac", "win"]
   },
-  "cecPrivate": {
-    "dependencies": ["permission:cecPrivate"],
-    "contexts": ["privileged_extension"]
-  },
-  "clipboard": {
-    "dependencies": ["permission:clipboard"],
-    "contexts": ["privileged_extension"]
-  },
-  "clipboard.onClipboardDataChanged": {
-    "dependencies": ["permission:clipboardRead"]
-  },
-  "clipboard.setImageData": {
-    "dependencies": ["permission:clipboardWrite"]
-  },
   "declarativeNetRequest": [{
     "dependencies": ["permission:declarativeNetRequest"],
     "contexts": ["privileged_extension"],
@@ -171,10 +112,6 @@
   "diagnostics": {
     "dependencies": ["permission:diagnostics"],
     "extension_types": ["platform_app"],
-    "contexts": ["privileged_extension"]
-  },
-  "dns": {
-    "dependencies": ["permission:dns"],
     "contexts": ["privileged_extension"]
   },
   // This is not a real API, only here for documentation purposes.
@@ -262,13 +199,6 @@
       "unprivileged_extension",
       "content_script"
     ]
-  },
-  "idle": {
-    "dependencies": ["permission:idle"],
-    "contexts": ["privileged_extension"]
-  },
-  "idle.getAutoLockDelay": {
-    "platforms": ["chromeos"]
   },
   "management": [{
     "dependencies": ["permission:management"],
@@ -442,53 +372,10 @@
     "contexts": ["privileged_extension"],
     "platforms": ["chromeos", "linux", "mac", "win"]
   },
-  "mojoPrivate": {
-    "contexts": ["privileged_extension"],
-    "dependencies": ["behavior:imprivata_in_session_extension"],
-    "extension_types": ["extension"],
-    "location": "policy",
-    "platforms": ["chromeos"]
-  },
-  "networking.onc": {
-    "dependencies": ["permission:networking.onc"],
-    "contexts": ["privileged_extension"],
-    "source": "networkingPrivate"
-  },
-  "networkingPrivate": [{
-    "dependencies": ["permission:networkingPrivate"],
-    "contexts": ["privileged_extension"],
-    // TODO(tbarzic): networkingPrivate is being renamed to networking.onc.
-    // The goal is to eventually remove networkingPrivate API in favour of
-    // networking.onc, but until current usages are migrated to the new
-    // name, use API aliasing to expose the API under both names.
-    // (http://crbug.com/672186).
-    "alias": "networking.onc"
-  }, {
-    "channel": "stable",
-    "contexts": ["webui"],
-    "matches": [
-      "chrome://network/*",
-      "chrome://oobe/*",
-      "chrome://internet-config-dialog/*",
-      "chrome://internet-detail-dialog/*",
-      "chrome://os-settings/*"
-    ]
-  }],
   "odfsConfigPrivate": {
     "dependencies": ["permission:odfsConfigPrivate"],
     "contexts": ["privileged_extension"],
     "feature_flag": "ApiOdfsConfigPrivate"
-  },
-  "offscreen": {
-    "dependencies": ["permission:offscreen"],
-    "contexts": ["privileged_extension"]
-  },
-  "power": {
-    "dependencies": ["permission:power"],
-    "contexts": ["privileged_extension"]
-  },
-  "power.reportActivity": {
-    "platforms": ["chromeos"]
   },
   "runtime": {
     "channel": "stable",
@@ -701,10 +588,6 @@
   "storage.session": {
     "min_manifest_version": 3
   },
-  "system.cpu": {
-    "dependencies": ["permission:system.cpu"],
-    "contexts": ["privileged_extension"]
-  },
   "system.display": [{
     "dependencies": ["permission:system.display"],
     "contexts": ["privileged_extension"]
@@ -715,21 +598,6 @@
       "chrome://os-settings/*"
     ]
   }],
-  "system.memory": {
-    "dependencies": ["permission:system.memory"],
-    "contexts": ["privileged_extension"]
-  },
-  "system.network": {
-    "dependencies": ["permission:system.network"],
-    "contexts": ["privileged_extension"]
-  },
-  "system.storage": {
-    "dependencies": ["permission:system.storage"],
-    "contexts": ["privileged_extension"]
-  },
-  "system.storage.getAvailableCapacity": {
-    "channel": "dev"
-  },
   // The test API also has custom checks in the bindings system which only make
   // it available if specific command line flags are used:
   //  - "extension-test-api-on-web-pages" for web_page contexts.
@@ -778,34 +646,6 @@
   "usb": {
     "dependencies": ["permission:usb"],
     "contexts": ["privileged_extension"]
-  },
-  "userScripts": {
-    "dependencies": [ "permission:userScripts" ],
-    "contexts": [ "privileged_extension" ],
-    // TODO(crbug.com/390138269): Remove developer mode only restriction once
-    // per extension toggle is launched.
-    "developer_mode_only": true,
-    // TODO(crbug.com/390138269): This condition is only respected when
-    // extensions_features::kUserScriptUserExtensionToggle is enabled.
-    "requires_delegated_availability_check": true
-  },
-  "userScripts.getWorldConfigurations": {
-    "dependencies": [ "permission:userScripts" ],
-    "contexts": [ "privileged_extension" ],
-    "developer_mode_only": true,
-    "feature_flag": "ApiUserScriptsMultipleWorlds"
-  },
-  "userScripts.resetWorldConfiguration": {
-    "dependencies": [ "permission:userScripts" ],
-    "contexts": [ "privileged_extension" ],
-    "developer_mode_only": true,
-    "feature_flag": "ApiUserScriptsMultipleWorlds"
-  },
-  "userScripts.execute": {
-    "dependencies": [ "permission:userScripts" ],
-    "contexts": [ "privileged_extension" ],
-    "developer_mode_only": true,
-    "feature_flag": "ApiUserScriptsExecute"
   },
   "virtualKeyboard": {
     "dependencies": ["permission:virtualKeyboard"],
