@@ -53,7 +53,6 @@
 #endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/chrome_extensions_browser_interface_binders.h"
 #endif
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS) || BUILDFLAG(IS_WIN)
@@ -226,21 +225,6 @@ void ChromeContentBrowserClient::
             const content::ServiceWorkerVersionBaseInfo&>* map) {
   map->Add<blink::mojom::BadgeService>(&BindBadgeServiceForServiceWorker);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  const GURL& site = service_worker_version_info.scope;
-  if (!site.SchemeIs(extensions::kExtensionScheme)) {
-    return;
-  }
-
-  auto* extension = extensions::ExtensionRegistry::Get(browser_context)
-                        ->enabled_extensions()
-                        .GetByID(site.GetHost());
-  if (!extension) {
-    return;
-  }
-  extensions::PopulateChromeServiceWorkerBindersForExtension(
-      map, browser_context, extension);
-#endif
 }
 
 void ChromeContentBrowserClient::
