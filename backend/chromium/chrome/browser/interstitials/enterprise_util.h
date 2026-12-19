@@ -5,8 +5,10 @@
 #ifndef CHROME_BROWSER_INTERSTITIALS_ENTERPRISE_UTIL_H_
 #define CHROME_BROWSER_INTERSTITIALS_ENTERPRISE_UTIL_H_
 
-#include "components/safe_browsing/buildflags.h"
+#include <string>
 
+#include "components/safe_browsing/buildflags.h"
+#include "url/gurl.h"
 
 namespace content {
 class WebContents;
