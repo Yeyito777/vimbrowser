@@ -19,8 +19,6 @@ component("unexportable_keys") {
     "ref_counted_unexportable_signing_key.h",
     "service_error.h",
     "unexportable_key_id.h",
-    "unexportable_key_loader.cc",
-    "unexportable_key_loader.h",
     "unexportable_key_service.h",
     "unexportable_key_service_impl.cc",
     "unexportable_key_service_impl.h",

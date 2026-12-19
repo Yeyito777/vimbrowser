@@ -6,8 +6,6 @@
 # uses is kept.
 static_library("currency_formatter") {
   sources = [
-    "currency_formatter.cc",
-    "currency_formatter.h",
   ]
   deps = [ "//base" ]
   public_deps = [ "//third_party/icu" ]

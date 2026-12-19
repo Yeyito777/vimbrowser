@@ -20,8 +20,6 @@ static_library("engine") {
     "commit_queue.h",
     "commit_util.h",
     "configure_reason.h",
-    "cycle/commit_quota.cc",
-    "cycle/commit_quota.h",
     "cycle/data_type_tracker.h",
     "cycle/debug_info_getter.h",
     "cycle/entity_change_metric_recording.h",
