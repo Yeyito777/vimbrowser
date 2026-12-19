@@ -5450,10 +5450,7 @@ v8_compiler_sources = [
   "src/compiler/turboshaft/sidetable.cc",
   "src/compiler/turboshaft/simplify-tf-loops.cc",
   "src/compiler/turboshaft/string-escape-analysis-reducer.cc",
-  "src/compiler/turboshaft/type-assertions-phase.cc",
   "src/compiler/turboshaft/type-parser.cc",
-  "src/compiler/turboshaft/typed-optimizations-phase.cc",
-  "src/compiler/turboshaft/typer.cc",
   "src/compiler/turboshaft/types.cc",
   "src/compiler/turboshaft/use-map.cc",
   "src/compiler/turboshaft/utils.cc",
@@ -5465,21 +5462,13 @@ v8_compiler_sources = [
   "src/compiler/zone-stats.cc",
 ]
 
-if (!v8_enable_maglev) {
-  # When Maglev is not enabled, Turboshaft still needs Maglev's graph builder.
+# Only verification builds instantiate the two experimental type-driven
+# graph copies. Standard optimization uses the TurboFan typer.
+if (v8_enable_debug_code) {
   v8_compiler_sources += [
-    "src/maglev/maglev-compilation-info.cc",
-    "src/maglev/maglev-compilation-unit.cc",
-    "src/maglev/maglev-graph-builder.cc",
-    "src/maglev/maglev-graph-labeller.cc",
-    "src/maglev/maglev-graph-printer.cc",
-    "src/maglev/maglev-graph.cc",
-    "src/maglev/maglev-interpreter-frame-state.cc",
-    "src/maglev/maglev-ir.cc",
-    "src/maglev/maglev-known-node-aspects.cc",
-    "src/maglev/maglev-node-type.cc",
-    "src/maglev/maglev-phi-representation-selector.cc",
-    "src/maglev/maglev-truncation.cc",
+    "src/compiler/turboshaft/type-assertions-phase.cc",
+    "src/compiler/turboshaft/typed-optimizations-phase.cc",
+    "src/compiler/turboshaft/typer.cc",
   ]
 }
 

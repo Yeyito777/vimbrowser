@@ -594,7 +594,6 @@ class Graph {
         block_permutation_(graph_zone),
         graph_zone_(graph_zone),
         source_positions_(graph_zone, this),
-        operation_types_(graph_zone, this),
         stack_checks_to_remove_(graph_zone) {}
 
   // Reset the graph to recycle its memory.
@@ -606,7 +605,6 @@ class Graph {
     next_block_ = 0;
     block_permutation_.clear();
     source_positions_.Reset();
-    operation_types_.Reset();
     dominator_tree_depth_ = 0;
     max_merge_pred_count_ = 0;
   }
@@ -1006,11 +1004,6 @@ class Graph {
 
   uint32_t max_merge_pred_count() const { return max_merge_pred_count_; }
 
-  const GrowingOpIndexSidetable<Type>& operation_types() const {
-    return operation_types_;
-  }
-  GrowingOpIndexSidetable<Type>& operation_types() { return operation_types_; }
-
   void ReorderBlocks(base::Vector<uint32_t> permutation) {
     DCHECK_EQ(permutation.size(), bound_blocks_.size());
     block_permutation_.resize(bound_blocks_.size());
@@ -1048,7 +1041,6 @@ class Graph {
     std::swap(graph_zone_, companion.graph_zone_);
     std::swap(max_merge_pred_count_, companion.max_merge_pred_count_);
     source_positions_.SwapData(companion.source_positions_);
-    operation_types_.SwapData(companion.operation_types_);
 #ifdef DEBUG
     // Update generation index.
     DCHECK_EQ(generation_ + 1, companion.generation_);
@@ -1185,7 +1177,6 @@ class Graph {
   // {max_merge_pred_count_} stores the maximum number of predecessors that any
   // Merge in the graph has.
   uint32_t max_merge_pred_count_ = 0;
-  GrowingOpIndexSidetable<Type> operation_types_;
 #ifdef DEBUG
   JSHeapBroker* broker_ = nullptr;
 #endif

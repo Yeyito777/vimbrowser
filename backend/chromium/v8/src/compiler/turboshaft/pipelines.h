@@ -27,8 +27,10 @@
 #include "src/compiler/turboshaft/phase.h"
 #include "src/compiler/turboshaft/register-allocation-phase.h"
 #include "src/compiler/turboshaft/sidetable.h"
+#ifdef V8_ENABLE_DEBUG_CODE
 #include "src/compiler/turboshaft/type-assertions-phase.h"
 #include "src/compiler/turboshaft/typed-optimizations-phase.h"
+#endif  // V8_ENABLE_DEBUG_CODE
 #include "src/diagnostics/code-tracer.h"
 
 namespace v8::internal::compiler::turboshaft {
@@ -158,6 +160,7 @@ class V8_EXPORT_PRIVATE Pipeline {
 
     RUN_MAYBE_ABORT(turboshaft::MemoryOptimizationPhase);
 
+#ifdef V8_ENABLE_DEBUG_CODE
     if (v8_flags.turboshaft_typed_optimizations) {
       RUN_MAYBE_ABORT(turboshaft::TypedOptimizationsPhase);
     }
@@ -165,6 +168,7 @@ class V8_EXPORT_PRIVATE Pipeline {
     if (v8_flags.turboshaft_assert_types) {
       RUN_MAYBE_ABORT(turboshaft::TypeAssertionsPhase);
     }
+#endif  // V8_ENABLE_DEBUG_CODE
 
     // Perform dead code elimination, reduce stack checks, simplify loads on
     // platforms where required, ...

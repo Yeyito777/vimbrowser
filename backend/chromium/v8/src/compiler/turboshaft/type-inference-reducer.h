@@ -455,61 +455,18 @@ class TypeInferenceReducer
     }
   }
 
-// Verification is more difficult, now that the output graph uses types from the
-// input graph. It is generally not possible to verify that the output graph's
-// type is a subtype of the input graph's type, because the typer might not
-// support a precise typing of the operations after the lowering.
-// TODO(nicohartmann@): Evaluate new strategies for verification.
-#if 0
-#ifdef DEBUG
-  void Verify(OpIndex input_index, OpIndex output_index) {
-    DCHECK(input_index.valid());
-    DCHECK(output_index.valid());
-
-    const auto& input_type = Asm().input_graph().operation_types()[input_index];
-    const auto& output_type = types_[output_index];
-
-    if (input_type.IsInvalid()) return;
-    DCHECK(!output_type.IsInvalid());
-
-    const bool is_okay = output_type.IsSubtypeOf(input_type);
-
-    TURBOSHAFT_TRACE_TYPING(
-        "\033[%s %3d:%-40s %-40s\n     %3d:%-40s %-40s\033[0m\n",
-        is_okay ? "32mOK  " : "31mFAIL", input_index.id(),
-        Asm().input_graph().Get(input_index).ToString().substr(0, 40).c_str(),
-        input_type.ToString().substr(0, 40).c_str(), output_index.id(),
-        Asm().output_graph().Get(output_index).ToString().substr(0, 40).c_str(),
-        output_type.ToString().substr(0, 40).c_str());
-
-    if (V8_UNLIKELY(!is_okay)) {
-      FATAL(
-          "\033[%s %3d:%-40s %-40s\n     %3d:%-40s %-40s\033[0m\n",
-          is_okay ? "32mOK  " : "31mFAIL", input_index.id(),
-          Asm().input_graph().Get(input_index).ToString().substr(0, 40).c_str(),
-          input_type.ToString().substr(0, 40).c_str(), output_index.id(),
-          Asm()
-              .output_graph()
-              .Get(output_index)
-              .ToString()
-              .substr(0, 40)
-              .c_str(),
-          output_type.ToString().substr(0, 40).c_str());
-    }
-  }
-#endif
-#endif
-
   bool NeedsTyping(OpIndex index) const {
     return index.valid() && args_.output_graph_typing ==
                                 Args::OutputGraphTyping::kRefineFromInputGraph;
   }
 
   TypeInferenceReducerArgs args_{TypeInferenceReducerArgs::Get()};
-  GrowingOpIndexSidetable<Type> input_graph_types_{Asm().graph_zone(),
+  // The analysis and its consumers run in the same copying phase.
+  // Neither graph needs persistent type metadata.
+  GrowingOpIndexSidetable<Type> input_graph_types_{Asm().phase_zone(),
                                                    &Asm().input_graph()};
-  GrowingOpIndexSidetable<Type>& output_graph_types_{
-      Asm().output_graph().operation_types()};
+  GrowingOpIndexSidetable<Type> output_graph_types_{Asm().phase_zone(),
+                                                    &Asm().output_graph()};
   table_t table_{Asm().phase_zone()};
   const Block* current_block_ = nullptr;
   GrowingOpIndexSidetable<std::optional<table_t::Key>> op_to_key_mapping_{

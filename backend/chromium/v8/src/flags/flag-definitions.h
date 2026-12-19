@@ -973,11 +973,13 @@ DEFINE_BOOL(assert_types, false,
 // TODO(tebbi): Support allocating types from background thread.
 DEFINE_NEG_IMPLICATION(assert_types, concurrent_recompilation)
 DEFINE_NEG_IMPLICATION(assert_types, concurrent_builtin_generation)
+#ifdef V8_ENABLE_DEBUG_CODE
 DEFINE_EXPERIMENTAL_FEATURE(
     turboshaft_assert_types,
     "generate runtime type assertions to test the turboshaft type system")
 DEFINE_NEG_IMPLICATION(turboshaft_assert_types, concurrent_recompilation)
 DEFINE_NEG_IMPLICATION(turboshaft_assert_types, concurrent_builtin_generation)
+#endif  // V8_ENABLE_DEBUG_CODE
 
 // Enable verification of SimplifiedLowering in debug builds.
 DEFINE_BOOL(verify_simplified_lowering, false,
@@ -1670,9 +1672,11 @@ DEFINE_IMPLICATION(future, turboshaft_trusted_load_elimination)
 DEFINE_IMPLICATION(turboshaft_trusted_load_elimination,
                    turboshaft_load_elimination)
 
+#ifdef V8_ENABLE_DEBUG_CODE
 DEFINE_EXPERIMENTAL_FEATURE(turboshaft_typed_optimizations,
                             "enable an additional Turboshaft phase that "
                             "performs optimizations based on type information")
+#endif  // V8_ENABLE_DEBUG_CODE
 #if V8_TARGET_ARCH_ARM64
 DEFINE_BOOL(wasm_simd_opt, false, "enable optimizations for Webassembly SIMD")
 DEFINE_IMPLICATION(future, wasm_simd_opt)
