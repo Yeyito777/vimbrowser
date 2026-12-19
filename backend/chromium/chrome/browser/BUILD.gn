@@ -560,8 +560,6 @@ static_library("browser") {
     "policy/profile_policy_connector_builder.h",
     "policy/schema_registry_service.cc",
     "policy/schema_registry_service.h",
-    "policy/schema_registry_service_builder.cc",
-    "policy/schema_registry_service_builder.h",
     "power_bookmarks/power_bookmark_service_factory.cc",
     "power_bookmarks/power_bookmark_service_factory.h",
     "preloading/bookmarkbar_preload/bookmarkbar_preload_pipeline.cc",

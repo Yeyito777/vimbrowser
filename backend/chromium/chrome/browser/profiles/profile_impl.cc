@@ -66,7 +66,6 @@
 #include "chrome/browser/policy/profile_policy_connector.h"
 #include "chrome/browser/policy/profile_policy_connector_builder.h"
 #include "chrome/browser/policy/schema_registry_service.h"
-#include "chrome/browser/policy/schema_registry_service_builder.h"
 #include "chrome/browser/prefs/browser_prefs.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/browser/prefs/pref_service_syncable_util.h"
@@ -425,8 +424,9 @@ void ProfileImpl::LoadPrefsForNormalStartup(bool async_prefs) {
 
   policy::ChromeBrowserPolicyConnector* connector =
       g_browser_process->browser_policy_connector();
-  schema_registry_service_ = BuildSchemaRegistryServiceForProfile(
-      this, connector->GetChromeSchema(), connector->GetSchemaRegistry());
+  DCHECK(!IsOffTheRecord());
+  schema_registry_service_ = std::make_unique<policy::SchemaRegistryService>(
+      connector->GetChromeSchema(), connector->GetSchemaRegistry());
 
   profile_policy_connector_ = policy::CreateAndInitProfilePolicyConnector(
       schema_registry_service_->registry(), connector);

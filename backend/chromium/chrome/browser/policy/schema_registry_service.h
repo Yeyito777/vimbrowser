@@ -13,14 +13,11 @@ class CombinedSchemaRegistry;
 class Schema;
 class SchemaRegistry;
 
-// A KeyedService associated with a Profile that contains a SchemaRegistry.
+// Owns a profile's schema registry and connects it to the global registry.
 class SchemaRegistryService {
  public:
-  // This |registry| will initially contain only the |chrome_schema|, if
-  // it's valid. The optional |global_registry| must outlive this, and will
-  // track |registry|.
-  SchemaRegistryService(std::unique_ptr<SchemaRegistry> registry,
-                        const Schema& chrome_schema,
+  // If provided, the global registry must outlive this service.
+  SchemaRegistryService(const Schema& chrome_schema,
                         CombinedSchemaRegistry* global_registry);
   SchemaRegistryService(const SchemaRegistryService&) = delete;
   SchemaRegistryService& operator=(const SchemaRegistryService&) = delete;

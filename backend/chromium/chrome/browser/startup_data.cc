@@ -23,7 +23,6 @@
 #include "chrome/browser/policy/profile_policy_connector.h"
 #include "chrome/browser/policy/profile_policy_connector_builder.h"
 #include "chrome/browser/policy/schema_registry_service.h"
-#include "chrome/browser/policy/schema_registry_service_builder.h"
 #include "chrome/browser/prefs/browser_prefs.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.h"
@@ -150,10 +149,8 @@ void StartupData::CreateServicesInternal() {
   policy::ChromeBrowserPolicyConnector* browser_policy_connector =
       g_browser_process->browser_policy_connector();
   CHECK(browser_policy_connector);
-  std::unique_ptr<policy::SchemaRegistry> schema_registry =
-      std::make_unique<policy::SchemaRegistry>();
-  schema_registry_service_ = BuildSchemaRegistryService(
-      std::move(schema_registry), browser_policy_connector->GetChromeSchema(),
+  schema_registry_service_ = std::make_unique<policy::SchemaRegistryService>(
+      browser_policy_connector->GetChromeSchema(),
       browser_policy_connector->GetSchemaRegistry());
 
   profile_policy_connector_ = policy::CreateAndInitProfilePolicyConnector(
