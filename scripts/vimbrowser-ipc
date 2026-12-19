@@ -25,6 +25,14 @@ if (!defined $path) {
     }
 }
 my $command = @ARGV == 1 ? $ARGV[0] : (@ARGV ? join(" ", @ARGV) : "status");
+if ($command =~ /[\r\n]/) {
+    require MIME::Base64;
+    $command =~ /\A(js)([ \t]+\S+[ \t])(.*)\z/s ||
+    $command =~ /\A(frame-js)([ \t]+\S+[ \t]+\S+[ \t])(.*)\z/s ||
+        die "vimbrowser-ipc: a command must fit on one line\n";
+    $command = "$1-base64$2" . MIME::Base64::encode_base64($3, "");
+}
+die "vimbrowser-ipc: command too large\n" if length($command) > 1024 * 1024;
 die "vimbrowser-ipc: socket path too long: $path\n" if length($path) >= 108;
 
 socket(my $sock, 1, 1, 0)
