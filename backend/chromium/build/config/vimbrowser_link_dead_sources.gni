@@ -8,7 +8,10 @@
 # entry only means a wasted compile).
 
 declare_args() {
-  vimbrowser_drop_link_dead_sources = true
+  # The list comes from a Linux x64 libcef link, so it only holds there. On
+  # macOS it would drop sources the arm64 framework links (Apple BoringSSL
+  # assembly, POSIX/Mac platform code).
+  vimbrowser_drop_link_dead_sources = is_linux && target_cpu == "x64"
 }
 
 vimbrowser_link_dead_sources = [
