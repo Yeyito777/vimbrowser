@@ -1529,11 +1529,6 @@ bool CefBrowserHostBase::IsVisible() const {
   return false;
 }
 
-int CefBrowserHostBase::GetNextPopupId() {
-  CEF_REQUIRE_UIT();
-  return next_popup_id_++;
-}
-
 bool CefBrowserHostBase::EnsureDevToolsProtocolManager() {
   CEF_REQUIRE_UIT();
   if (!contents_delegate_.web_contents()) {

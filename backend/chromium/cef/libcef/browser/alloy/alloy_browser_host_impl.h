@@ -23,6 +23,7 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/browser/web_contents_observer.h"
+#include "content/public/browser/window_created_callback.h"
 
 class CefBrowserInfo;
 class SiteInstance;
@@ -72,6 +73,17 @@ class AlloyBrowserHostImpl : public CefBrowserHostBase,
   // Returns the browser associated with the specified WebContents.
   static CefRefPtr<AlloyBrowserHostImpl> GetBrowserForContents(
       const content::WebContents* contents);
+
+  // Bind the new tab client to this exact renderer request. No URL lookup.
+  static bool PreparePopup(content::RenderFrameHost* opener,
+                           const GURL& target_url,
+                           const content::Referrer& referrer,
+                           const std::string& frame_name,
+                           WindowOpenDisposition disposition,
+                           const blink::mojom::WindowFeatures& features,
+                           bool user_gesture,
+                           bool* no_javascript_access,
+                           content::WindowCreatedCallback* on_created);
 
   // CefBrowserHost methods.
   void CloseBrowser(bool force_close) override;
@@ -158,19 +170,6 @@ class AlloyBrowserHostImpl : public CefBrowserHostBase,
   bool CanDragEnter(content::WebContents* source,
                     const content::DropData& data,
                     blink::DragOperationsMask operations_allowed) override;
-  void GetCustomWebContentsView(
-      content::WebContents* web_contents,
-      const GURL& target_url,
-      int opener_render_process_id,
-      int opener_render_frame_id,
-      raw_ptr<content::WebContentsView>* view,
-      raw_ptr<content::RenderViewHostDelegateView>* delegate_view) override;
-  void WebContentsCreated(content::WebContents* source_contents,
-                          int opener_render_process_id,
-                          int opener_render_frame_id,
-                          const std::string& frame_name,
-                          const GURL& target_url,
-                          content::WebContents* new_contents) override;
   void RendererUnresponsive(
       content::WebContents* source,
       content::RenderWidgetHost* render_widget_host,

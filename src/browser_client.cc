@@ -933,13 +933,6 @@ void BrowserClient::OnBeforeClose(CefRefPtr<CefBrowser> browser) {
   }
 }
 
-void BrowserClient::OnBeforePopupAborted(CefRefPtr<CefBrowser> browser,
-                                         int popup_id) {
-  if (owner_) {
-    owner_->OnClientBeforePopupAborted(this, popup_id);
-  }
-}
-
 bool BrowserClient::OnFileDialog(
     CefRefPtr<CefBrowser> browser,
     FileDialogMode mode,
@@ -1059,7 +1052,7 @@ void BrowserClient::OnLoadError(CefRefPtr<CefBrowser> browser,
 }
 
 bool BrowserClient::OnBeforePopup(
-    CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int popup_id,
+    CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
     const CefString &target_url, const CefString &target_frame_name,
     CefLifeSpanHandler::WindowOpenDisposition target_disposition,
     bool user_gesture, const CefPopupFeatures &popupFeatures,
@@ -1073,7 +1066,7 @@ bool BrowserClient::OnBeforePopup(
   // Document Picture-in-Picture is intentionally a distinct floating media
   // surface, not an ordinary web popup. Leave it on CEF's narrowly retained
   // native PIP path; every other popup keeps its real browsing context but is
-  // attached to the vimbrowser tab strip by OnPopupBrowserViewCreated().
+  // attached to the vimbrowser tab strip when its client gets OnAfterCreated.
   if (target_disposition == CEF_WOD_NEW_PICTURE_IN_PICTURE) {
     client = nullptr;
     return false;
@@ -1086,7 +1079,7 @@ bool BrowserClient::OnBeforePopup(
   client = popup_client;
   const bool activate = user_gesture &&
                         target_disposition != CEF_WOD_NEW_BACKGROUND_TAB;
-  return owner_->OnClientBeforePopup(this, popup_client, popup_id,
+  return owner_->OnClientBeforePopup(this, popup_client,
                                      target_url.ToString(), activate);
 }
 
@@ -1104,7 +1097,7 @@ bool BrowserClient::OnOpenURLFromTab(
 
   const bool activate = user_gesture &&
                         target_disposition != CEF_WOD_NEW_BACKGROUND_TAB;
-  return owner_->OnClientBeforePopup(this, nullptr, 0, target_url.ToString(),
+  return owner_->OnClientBeforePopup(this, nullptr, target_url.ToString(),
                                      activate);
 }
 

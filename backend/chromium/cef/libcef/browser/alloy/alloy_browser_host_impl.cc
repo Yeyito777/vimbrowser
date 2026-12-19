@@ -25,7 +25,7 @@
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "cef/libcef/common/drag_data_impl.h"
-#include "cef/libcef/common/frame_util.h"
+#include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
 #include "cef/libcef/common/net/url_util.h"
 #include "cef/libcef/common/request_impl.h"
 #include "cef/libcef/common/values_impl.h"
@@ -52,6 +52,20 @@
 using content::KeyboardEventProcessingResult;
 
 namespace {
+
+void TranslatePopupFeatures(const blink::mojom::WindowFeatures& webKitFeatures,
+                            CefPopupFeatures& features) {
+  features.x = static_cast<int>(webKitFeatures.bounds.x());
+  features.xSet = webKitFeatures.has_x;
+  features.y = static_cast<int>(webKitFeatures.bounds.y());
+  features.ySet = webKitFeatures.has_y;
+  features.width = static_cast<int>(webKitFeatures.bounds.width());
+  features.widthSet = webKitFeatures.has_width;
+  features.height = static_cast<int>(webKitFeatures.bounds.height());
+  features.heightSet = webKitFeatures.has_height;
+
+  features.isPopup = webKitFeatures.is_popup;
+}
 
 // List of WebUI hosts that have been tested to work in Alloy-style browsers.
 // Do not add new hosts to this list without also manually testing all related
@@ -165,6 +179,9 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::CreateInternal(
   DCHECK(request_context);
   DCHECK(platform_delegate);
 
+  // The platform delegate holds its view weakly. Retain a newly created
+  // popup view through the handoff, including early returns.
+  CefRefPtr<CefBrowserView> popup_view;
   // If |opener| is non-NULL it must be a popup window.
   DCHECK(!opener.get() || browser_info->is_popup());
 
@@ -179,9 +196,8 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::CreateInternal(
 
     // Give the opener browser's platform delegate an opportunity to modify the
     // new browser's platform delegate.
-    opener->platform_delegate_->PopupWebContentsCreated(
-        settings, client, web_contents, platform_delegate.get(),
-        is_devtools_popup);
+    popup_view = opener->platform_delegate_->CreatePopupView(
+        settings, client, platform_delegate.get(), is_devtools_popup);
   }
 
   // Take ownership of |web_contents| if |own_web_contents| is true.
@@ -196,27 +212,16 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::CreateInternal(
     return nullptr;
   }
 
-  // Notify that the browser has been created. These must be delivered in the
-  // expected order.
-
-  if (opener && opener->platform_delegate_) {
-    // 1. Notify the opener browser's platform delegate. With Views this will
-    // result in a call to CefBrowserViewDelegate::OnPopupBrowserViewCreated().
-    // Do this first for consistency with Chrome style.
-    opener->platform_delegate_->PopupBrowserCreated(
-        browser->platform_delegate(), browser.get(), is_devtools_popup);
-  }
-
-  // 2. Notify the browser's LifeSpanHandler. This must always be the first
-  // notification for the browser. Block navigation to avoid issues with focus
-  // changes being sent to an unbound interface.
+  // The popup's own client attaches its view to the tab strip. Defer
+  // navigations until the client has adopted the new browser.
   {
     auto navigation_lock = browser_info->CreateNavigationLock();
     browser->OnAfterCreated();
   }
-
-  // 3. Notify the platform delegate. With Views this will result in a call to
-  // CefBrowserViewDelegate::OnBrowserCreated().
+  if (popup_view && opener->platform_delegate_) {
+    opener->platform_delegate_->PopupBrowserCreated(
+        browser->platform_delegate(), browser.get(), is_devtools_popup);
+  }
   browser->platform_delegate_->NotifyBrowserCreated();
 
   return browser;
@@ -655,58 +660,88 @@ bool AlloyBrowserHostImpl::CanDragEnter(content::WebContents* source,
   return true;
 }
 
-void AlloyBrowserHostImpl::GetCustomWebContentsView(
-    content::WebContents* web_contents,
+// static
+bool AlloyBrowserHostImpl::PreparePopup(
+    content::RenderFrameHost* opener,
     const GURL& target_url,
-    int opener_render_process_id,
-    int opener_render_frame_id,
-    raw_ptr<content::WebContentsView>* view,
-    raw_ptr<content::RenderViewHostDelegateView>* delegate_view) {
-  CefBrowserInfoManager::GetInstance()->GetCustomWebContentsView(
-      target_url,
-      frame_util::MakeGlobalId(opener_render_process_id,
-                               opener_render_frame_id),
-      view, delegate_view);
-}
-
-void AlloyBrowserHostImpl::WebContentsCreated(
-    content::WebContents* source_contents,
-    int opener_render_process_id,
-    int opener_render_frame_id,
+    const content::Referrer& referrer,
     const std::string& frame_name,
-    const GURL& target_url,
-    content::WebContents* new_contents) {
-  CefBrowserSettings settings;
-  CefRefPtr<CefClient> client;
-  std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate;
-
-  CefBrowserInfoManager::GetInstance()->WebContentsCreated(
-      target_url,
-      frame_util::MakeGlobalId(opener_render_process_id,
-                               opener_render_frame_id),
-      settings, client, platform_delegate, new_contents);
-
-  scoped_refptr<CefBrowserInfo> info =
-      CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(/*is_popup=*/true);
-  CHECK(info.get());
-  CHECK(info->is_popup());
-
-  CefRefPtr<AlloyBrowserHostImpl> opener =
-      GetBrowserForContents(source_contents);
-  if (!opener) {
-    return;
+    WindowOpenDisposition disposition,
+    const blink::mojom::WindowFeatures& features,
+    bool user_gesture,
+    bool* no_javascript_access,
+    content::WindowCreatedCallback* on_created) {
+  CEF_REQUIRE_UIT();
+  content::OpenURLParams navigation(target_url, referrer, disposition,
+                                    ui::PAGE_TRANSITION_LINK,
+                                    /*is_renderer_initiated=*/true);
+  navigation.user_gesture = user_gesture;
+  auto browser = GetBrowserForHost(opener);
+  if (!browser || !browser->MaybeAllowNavigation(opener, navigation)) {
+    return false;
   }
 
-  // Popups must share the same RequestContext as the parent.
-  CefRefPtr<CefRequestContextImpl> request_context = opener->request_context();
-  CHECK(request_context);
+  CefBrowserCreateParams params;
+  params.client = browser->GetClient();
+  params.settings = browser->settings();
+  CefWindowInfo window_info;
+  window_info.runtime_style = CEF_RUNTIME_STYLE_ALLOY;
+  auto handler = params.client ? params.client->GetLifeSpanHandler() : nullptr;
+  if (handler) {
+    CefPopupFeatures popup;
+    TranslatePopupFeatures(features, popup);
+    if (popup.xSet) {
+      window_info.bounds.x = popup.x;
+    }
+    if (popup.ySet) {
+      window_info.bounds.y = popup.y;
+    }
+    if (popup.widthSet) {
+      window_info.bounds.width = popup.width;
+    }
+    if (popup.heightSet) {
+      window_info.bounds.height = popup.height;
+    }
+    if (handler->OnBeforePopup(
+            browser.get(), browser->GetFrameForHost(opener), target_url.spec(),
+            frame_name, static_cast<cef_window_open_disposition_t>(disposition),
+            user_gesture, popup, window_info, params.client, params.settings,
+            no_javascript_access)) {
+      return false;
+    }
+  }
 
-  // We don't officially own |new_contents| until AddNewContents() is called.
-  // However, we need to install observers/delegates here.
-  CefRefPtr<AlloyBrowserHostImpl> browser = CreateInternal(
-      settings, client, new_contents, /*own_web_contents=*/false, info, opener,
-      /*is_devtools_popup=*/false, request_context,
-      std::move(platform_delegate));
+  if (!browser->platform_delegate()) {
+    return false;
+  }
+  params.SetWindowInfo(window_info);
+  params.popup_with_views_hosted_opener =
+      CefContext::Get()->settings().use_views_default_popup ||
+      (handler && disposition != WindowOpenDisposition::NEW_PICTURE_IN_PICTURE &&
+       browser->HasView() && !browser->platform_delegate()->HasExternalParent());
+
+  // The request owns everything up to the handoff. A failed creation simply
+  // drops this closure, including the unadopted client's placement data.
+  *on_created = base::BindOnce(
+      [](int opener_id, CefRefPtr<CefClient> client, CefBrowserSettings settings,
+         std::unique_ptr<CefBrowserPlatformDelegate> platform,
+         content::WebContents* source, content::WebContents* popup) {
+        auto parent = GetBrowserForContents(source);
+        if (!parent || parent->GetIdentifier() != opener_id ||
+            source->GetDelegate() != parent.get() ||
+            !parent->platform_delegate()) {
+          return;
+        }
+        // Content owns the popup until AddNewContents. Attach observers in
+        // time for the first navigation, using the opener's request context.
+        auto info = CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(true);
+        CreateInternal(settings, client, popup, /*own_web_contents=*/false,
+                       info, parent, /*is_devtools_popup=*/false,
+                       parent->request_context(), std::move(platform));
+      },
+      browser->GetIdentifier(), params.client, params.settings,
+      CefBrowserPlatformDelegate::Create(params));
+  return true;
 }
 
 void AlloyBrowserHostImpl::RendererUnresponsive(

@@ -51,6 +51,7 @@
 #include "content/public/browser/process_selection_deferring_condition.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/storage_partition_config.h"
+#include "content/public/browser/window_created_callback.h"
 #include "content/public/common/alternative_error_page_override_info.mojom-forward.h"
 #include "content/public/common/page_visibility_state.h"
 #include "content/public/common/window_container_type.mojom-forward.h"
@@ -1410,7 +1411,8 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns true if the given page is allowed to open a window of the given
   // type. If true is returned, |no_javascript_access| will indicate whether
   // the window that is created should be scriptable/in the same process.
-  // This is called on the UI thread.
+  // On the UI thread, the embedder can return an |on_created| callback to
+  // attach its host instead of using WebContentsDelegate::WebContentsCreated.
   virtual bool CanCreateWindow(
       RenderFrameHost* opener,
       const GURL& opener_url,
@@ -1424,13 +1426,8 @@ class CONTENT_EXPORT ContentBrowserClient {
       const blink::mojom::WindowFeatures& features,
       bool user_gesture,
       bool opener_suppressed,
-      bool* no_javascript_access);
-
-  // Called to report the result of new window creation after CanCreateWindow()
-  // returns true. There are cases where the new window may still be canceled.
-  virtual void CreateWindowResult(
-      RenderFrameHost* opener,
-      bool success) {}
+      bool* no_javascript_access,
+      content::WindowCreatedCallback* on_created);
 
   // Applies policy-dictated changes to the manifest that was loaded from the
   // provided render_frame_host.

@@ -64,8 +64,6 @@ public:
   void OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
   bool DoClose(CefRefPtr<CefBrowser> browser) override;
   void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
-  void OnBeforePopupAborted(CefRefPtr<CefBrowser> browser,
-                            int popup_id) override;
   bool OnFileDialog(
       CefRefPtr<CefBrowser> browser,
       FileDialogMode mode,
@@ -104,7 +102,7 @@ public:
                  CefRefPtr<CefFrame> frame,
                  int httpStatusCode) override;
   bool OnBeforePopup(
-      CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int popup_id,
+      CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
       const CefString &target_url, const CefString &target_frame_name,
       CefLifeSpanHandler::WindowOpenDisposition target_disposition,
       bool user_gesture, const CefPopupFeatures &popupFeatures,
@@ -205,6 +203,14 @@ private:
   ~BrowserClient() override;
   void UpdateRequestPolicy();
   std::string NetworkCaptureJsonLocked() const;
+  // Only the client being created holds this state. A blocked popup drops
+  // the client without leaving an entry on the opener or the window.
+  struct Popup {
+    uint64_t opener_tab_id;
+    std::string url;
+    bool activate;
+  };
+  std::unique_ptr<Popup> popup_;
   // Zero until a pending popup is adopted into the tab strip. Never an index.
   uint64_t tab_id_ = 0;
 

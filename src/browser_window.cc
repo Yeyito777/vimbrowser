@@ -404,7 +404,11 @@ std::optional<size_t> BrowserWindow::IndexOfClient(const BrowserClient* client) 
 }
 
 void BrowserWindow::OnClientBrowserCreated(BrowserClient *client) {
-  RefreshSidebar();
+  if (client->popup_) {
+    AdoptPopup(client);
+  } else {
+    RefreshSidebar();
+  }
   if (auto i = IndexOfClient(client); i && client->browser()) {
     Tab& tab = tabs_[*i];
     tab.is_loading = client->browser()->IsLoading();
@@ -448,12 +452,6 @@ bool BrowserWindow::GetRootWindowScreenRectForClient(BrowserClient *client,
 
 void BrowserWindow::OnClientBeforeClose(BrowserClient* client) {
   CancelPageCommand(client->tab_id_);
-  pending_popups_.erase(
-      std::remove_if(pending_popups_.begin(), pending_popups_.end(),
-                     [client](const PendingPopup& popup) {
-                       return popup.client.get() == client;
-                     }),
-      pending_popups_.end());
   CancelFileChooserUploadForClient(client, "tab_closed",
                                    "armed tab closed before file selection");
   CancelMediaPermissionRequestsForClient(client);
@@ -610,7 +608,6 @@ void BrowserWindow::OnEditableFocusChanged(BrowserClient *client,
 
 bool BrowserWindow::OnClientBeforePopup(BrowserClient *client,
                                         CefRefPtr<BrowserClient> popup_client,
-                                        int popup_id,
                                         const std::string &target_url,
                                         bool activate) {
   const auto source_index = IndexOfClient(client);
@@ -620,55 +617,34 @@ bool BrowserWindow::OnClientBeforePopup(BrowserClient *client,
   }
   const Tab* source = &tabs_[*source_index];
 
-  const bool hint_open_tab = native_hints_active_ && ActiveTab() &&
-                             ActiveTab()->client.get() == client;
-  const uint64_t opener_tab_id = source->id;
-  const std::string source_context = source->context;
-  const int activity_remaining_ms = source->activity_deadline >
-      std::chrono::steady_clock::now() ? static_cast<int>(
-      std::chrono::duration_cast<std::chrono::milliseconds>(
-          source->activity_deadline - std::chrono::steady_clock::now()).count()) : 0;
-  // Renderer and automation work in a background tab must never select a tab
-  // as a side effect. Foreground page gestures keep their requested disposition.
+  // Background work must never raise the tab it opens.
   activate = activate && !source->automation_popup_background &&
-             ActiveTab() && ActiveTab()->client.get() == client;
-
-  if (!popup_client) {
-    if (target_url.empty()) {
-      return true;
-    }
-    native_hints_active_ = false;
-    if (hint_open_tab) {
-      AddTabAfterSelection(target_url, activate);
-    } else {
-      AddTab(target_url, activate, source_context);
-      if (activity_remaining_ms > 0 && !tabs_.empty()) {
-        SetTabActivity(tabs_.back().id, activity_remaining_ms);
-      }
-    }
-    UpdateModeIndicator();
-    return true;
+             tabs_.active_id() == source->id;
+  if (popup_client) {
+    popup_client->popup_ = std::make_unique<BrowserClient::Popup>(
+        BrowserClient::Popup{source->id, target_url, activate});
+    return false;
   }
 
-  pending_popups_.push_back({popup_client, popup_id, target_url, activate,
-                             opener_tab_id, true, source_context});
-  return false;
-}
-
-void BrowserWindow::OnClientBeforePopupAborted(BrowserClient* client,
-                                               int popup_id) {
-  const auto index = IndexOfClient(client);
-  const uint64_t opener_tab_id = index ? tabs_[*index].id : 0;
-  pending_popups_.erase(std::remove_if(pending_popups_.begin(),
-                                       pending_popups_.end(),
-                                       [popup_id, opener_tab_id](
-                                           const PendingPopup& popup) {
-                                         return popup.popup_id == popup_id &&
-                                                (opener_tab_id == 0 ||
-                                                 popup.opener_tab_id ==
-                                                     opener_tab_id);
-                                       }),
-                        pending_popups_.end());
+  // OpenURLFromTab is a request for a fresh tab, without a WindowProxy.
+  if (target_url.empty()) {
+    return true;
+  }
+  const bool from_hint = native_hints_active_ && tabs_.active_id() == source->id;
+  native_hints_active_ = false;
+  if (from_hint) {
+    AddTabAfterSelection(target_url, activate);
+  } else {
+    const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+        source->activity_deadline - std::chrono::steady_clock::now());
+    const auto context = source->context;
+    AddTab(target_url, activate, context);
+    if (remaining.count() > 0 && !tabs_.empty()) {
+      SetTabActivity(tabs_.back().id, static_cast<int>(remaining.count()));
+    }
+  }
+  UpdateModeIndicator();
+  return true;
 }
 
 bool BrowserWindow::OnClientMediaAccessRequest(
@@ -752,99 +728,46 @@ bool BrowserWindow::OnPopupBrowserViewCreated(
     return true;
   }
 
-  if (!popup_browser_view) {
-    return false;
-  }
+  // OnAfterCreated has already handed the popup to its own client. A
+  // vanished opener leaves the view unattached and CEF closes the popup.
+  return popup_browser_view && popup_browser_view->GetParentView();
+}
 
-  CefRefPtr<CefBrowser> popup_browser = popup_browser_view->GetBrowser();
-  if (!popup_browser) {
-    return false;
+void BrowserWindow::AdoptPopup(BrowserClient *client) {
+  auto pending = std::move(client->popup_);
+  const auto opener = tabs_.Find(pending->opener_tab_id);
+  if (!opener || window_close_pending_ || !content_inner_panel_) {
+    return;
   }
-
-  // Chrome-style CEF reaches this callback after OnAfterCreated, so browser
-  // identity is the strongest correlation. Alloy reaches it earlier, before the
-  // pending BrowserClient has a browser; in that case correlate by the exact
-  // opener BrowserView and request order. Do not rely solely on CefClient wrapper
-  // identity because the client crosses CEF's C/C++ API boundary.
-  auto pending = std::find_if(
-      pending_popups_.begin(), pending_popups_.end(),
-      [popup_browser](const PendingPopup &popup) {
-        CefRefPtr<CefBrowser> candidate =
-            popup.client ? popup.client->browser() : nullptr;
-        return candidate && candidate->IsSame(popup_browser);
-      });
-  if (pending == pending_popups_.end()) {
-    uint64_t callback_opener_tab_id = 0;
-    for (const Tab& tab : tabs_) {
-      if (tab.view && browser_view && tab.view->IsSame(browser_view)) {
-        callback_opener_tab_id = tab.id;
-        break;
-      }
-    }
-    if (callback_opener_tab_id != 0) {
-      pending = std::find_if(
-          pending_popups_.begin(), pending_popups_.end(),
-          [callback_opener_tab_id](const PendingPopup& popup) {
-            return popup.opener_tab_id == callback_opener_tab_id;
-          });
+  const auto browser = client->browser();
+  auto view = CefBrowserView::GetForBrowser(browser);
+  if (!view) {
+    return;
+  }
+  const Tab &source = tabs_[*opener];
+  const bool activate = pending->activate && source.id == tabs_.active_id() &&
+                        !source.automation_popup_background && window_ &&
+                        window_->IsActive();
+  if (const auto frame = browser->GetMainFrame()) {
+    auto url = frame->GetURL().ToString();
+    if (!url.empty()) {
+      pending->url = std::move(url);
     }
   }
-  if (pending == pending_popups_.end()) {
-    return false;
-  }
-
-  std::string url = pending->target_url;
-  const bool activate = pending->activate &&
-                        pending->opener_tab_id == tabs_.active_id() &&
-                        ActiveTab() && !ActiveTab()->automation_popup_background &&
-                        window_ && window_->IsActive();
-  const bool insert_after_opener = pending->insert_after_opener;
-  const uint64_t opener_tab_id = pending->opener_tab_id;
-  std::string popup_context = pending->context;
-  CefRefPtr<BrowserClient> retained_popup_client = pending->client;
-  pending_popups_.erase(pending);
-
-  if (popup_browser && popup_browser->GetMainFrame()) {
-    const std::string frame_url = popup_browser->GetMainFrame()->GetURL();
-    if (!frame_url.empty()) {
-      url = frame_url;
-    }
-  }
-  if (url.empty()) {
-    url = "about:blank";
+  if (pending->url.empty()) {
+    pending->url = "about:blank";
   }
 
   native_hints_active_ = false;
-  size_t insert_index = tabs_.size();
-  uint64_t popup_folder_id = NewTabFolderId();
-  uint64_t popup_sort_order = 0;
-  const std::optional<size_t> opener_index = tabs_.Find(opener_tab_id);
-  if (opener_index) {
-    popup_folder_id = tabs_[*opener_index].folder_id;
-    popup_sort_order = SidebarSortOrderAfterItem(
-        {SidebarItemType::kTab, tabs_[*opener_index].id});
-  }
-  if (insert_after_opener) {
-    if (opener_index) {
-      insert_index = *opener_index + 1;
-    } else if (tabs_.active_index() < tabs_.size()) {
-      insert_index = tabs_.active_index() + 1;
-    }
-  }
-  const int activity_remaining_ms = opener_index &&
-      tabs_[*opener_index].activity_deadline > std::chrono::steady_clock::now()
-      ? static_cast<int>(
-      std::chrono::duration_cast<std::chrono::milliseconds>(
-          tabs_[*opener_index].activity_deadline -
-          std::chrono::steady_clock::now()).count()) : 0;
-  InsertPopupTab(popup_browser_view, retained_popup_client, std::move(url),
-                 insert_index, activate, popup_folder_id, popup_sort_order,
-                 std::move(popup_context));
-  if (activity_remaining_ms > 0) {
-    SetTabActivity(tabs_[insert_index].id, activity_remaining_ms);
+  const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+      source.activity_deadline - std::chrono::steady_clock::now());
+  const auto order = SidebarSortOrderAfterItem({SidebarItemType::kTab, source.id});
+  InsertPopupTab(view, client, std::move(pending->url), *opener + 1, activate,
+                 source.folder_id, order, source.context);
+  if (remaining.count() > 0 && client->tab_id_) {
+    SetTabActivity(client->tab_id_, static_cast<int>(remaining.count()));
   }
   UpdateModeIndicator();
-  return true;
 }
 
 void BrowserWindow::OnBrowserCreated(CefRefPtr<CefBrowserView> browser_view,

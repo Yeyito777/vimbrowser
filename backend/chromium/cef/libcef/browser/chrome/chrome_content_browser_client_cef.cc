@@ -11,7 +11,7 @@
 #include "base/path_service.h"
 #include "cef/include/wrapper/cef_library_loader.h"
 #include "cef/libcef/browser/browser_host_base.h"
-#include "cef/libcef/browser/browser_info_manager.h"
+#include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "cef/libcef/browser/certificate_query.h"
 #include "cef/libcef/browser/chrome/chrome_browser_main_extra_parts_cef.h"
 #include "cef/libcef/browser/context.h"
@@ -252,17 +252,6 @@ void ChromeContentBrowserClientCef::AppendExtraCommandLineSwitches(
   }
 }
 
-void ChromeContentBrowserClientCef::RenderProcessWillLaunch(
-    content::RenderProcessHost* host) {
-  ChromeContentBrowserClient::RenderProcessWillLaunch(host);
-
-  // If the renderer process crashes then the host may already have
-  // CefBrowserInfoManager as an observer. Try to remove it first before adding
-  // to avoid DCHECKs.
-  host->RemoveObserver(CefBrowserInfoManager::GetInstance());
-  host->AddObserver(CefBrowserInfoManager::GetInstance());
-}
-
 void ChromeContentBrowserClientCef::AllowCertificateError(
     content::WebContents* web_contents,
     int cert_error,
@@ -359,24 +348,20 @@ bool ChromeContentBrowserClientCef::CanCreateWindow(
     const blink::mojom::WindowFeatures& features,
     bool user_gesture,
     bool opener_suppressed,
-    bool* no_javascript_access) {
-  // The chrome layer has popup blocker, extensions, etc.
+    bool* no_javascript_access,
+    content::WindowCreatedCallback* on_created) {
+  // Apply popup policy before allocating a tab client.
   if (!ChromeContentBrowserClient::CanCreateWindow(
           opener, opener_url, opener_top_level_frame_url, source_origin,
           container_type, target_url, referrer, frame_name, disposition,
-          features, user_gesture, opener_suppressed, no_javascript_access)) {
+          features, user_gesture, opener_suppressed, no_javascript_access,
+          on_created)) {
     return false;
   }
 
-  return CefBrowserInfoManager::GetInstance()->CanCreateWindow(
+  return AlloyBrowserHostImpl::PreparePopup(
       opener, target_url, referrer, frame_name, disposition, features,
-      user_gesture, opener_suppressed, no_javascript_access);
-}
-
-void ChromeContentBrowserClientCef::CreateWindowResult(
-    content::RenderFrameHost* opener,
-    bool success) {
-  CefBrowserInfoManager::GetInstance()->CreateWindowResult(opener, success);
+      user_gesture, no_javascript_access, on_created);
 }
 
 void ChromeContentBrowserClientCef::OverrideWebPreferences(

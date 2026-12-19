@@ -23,34 +23,7 @@ CefRefPtr<CefBrowser> CefBrowserHost::GetBrowserByIdentifier(int browser_id) {
   return CefBrowserHostBase::GetBrowserForBrowserId(browser_id).get();
 }
 
-// vimbrowser: every browser is Alloy-style. Chrome style (a Chrome Browser
-// window per browser) is not built.
-// static
-bool CefBrowserCreateParams::IsChromeStyle(const CefWindowInfo* window_info) {
-  return false;
-}
-
-bool CefBrowserCreateParams::IsChromeStyle() const {
-  return false;
-}
-
-// static
-void CefBrowserCreateParams::InitWindowInfo(CefWindowInfo* window_info,
-                                            CefBrowserHostBase* opener) {
-
-  if (opener->IsAlloyStyle()) {
-    // Give the popup the same runtime style as the opener.
-    window_info->runtime_style = CEF_RUNTIME_STYLE_ALLOY;
-  }
-}
-
-void CefBrowserCreateParams::MaybeSetWindowInfo(
-    const CefWindowInfo& new_window_info,
-    bool allow_alloy_style,
-    bool allow_chrome_style) {
-  if (new_window_info.runtime_style == CEF_RUNTIME_STYLE_CHROME) {
-    LOG(ERROR) << "Chrome style is not supported; using Alloy style";
-  }
+void CefBrowserCreateParams::SetWindowInfo(const CefWindowInfo& new_window_info) {
   window_info = std::make_unique<CefWindowInfo>(new_window_info);
   window_info->runtime_style = CEF_RUNTIME_STYLE_ALLOY;
 }

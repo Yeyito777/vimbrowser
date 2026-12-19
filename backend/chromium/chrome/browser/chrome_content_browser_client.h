@@ -465,7 +465,8 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
                        const blink::mojom::WindowFeatures& features,
                        bool user_gesture,
                        bool opener_suppressed,
-                       bool* no_javascript_access) override;
+                       bool* no_javascript_access,
+                       content::WindowCreatedCallback* on_created) override;
   void OverrideWebPreferences(content::WebContents* web_contents,
                               content::SiteInstance& main_frame_site,
                               blink::web_pref::WebPreferences* prefs) override;

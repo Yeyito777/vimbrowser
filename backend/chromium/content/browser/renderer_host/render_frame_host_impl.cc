@@ -9952,6 +9952,7 @@ void RenderFrameHostImpl::CreateNewWindow(
   }
 
   bool no_javascript_access = false;
+  WindowCreatedCallback on_created;
 
   // Filter out URLs to which navigation is disallowed from this context.
   GetProcess()->FilterURL(false, &params->target_url);
@@ -9972,7 +9973,7 @@ void RenderFrameHostImpl::CreateNewWindow(
           params->target_url, params->referrer.To<Referrer>(),
           params->frame_name, params->disposition, *params->features,
           effective_transient_activation_state, params->opener_suppressed,
-          &no_javascript_access);
+          &no_javascript_access, &on_created);
 
   // If this frame isn't allowed to create a window, return early (before we
   // consume transient user activation).
@@ -9980,16 +9981,6 @@ void RenderFrameHostImpl::CreateNewWindow(
     std::move(callback).Run(mojom::CreateNewWindowStatus::kBlocked, nullptr);
     return;
   }
-
-  callback = base::BindOnce(
-      [](RenderFrameHostImpl* self,
-         CreateNewWindowCallback callback,
-         mojom::CreateNewWindowStatus status,
-         mojom::CreateNewWindowReplyPtr reply) {
-        GetContentClient()->browser()->CreateWindowResult(
-            self, status == mojom::CreateNewWindowStatus::kSuccess);
-        std::move(callback).Run(status, std::move(reply));
-      }, base::Unretained(this), std::move(callback));
 
   // Otherwise, consume user activation before we proceed. In particular, it is
   // important to do this before we return from the |opener_suppressed| case
@@ -10064,7 +10055,8 @@ void RenderFrameHostImpl::CreateNewWindow(
   // least until the call to ShowCreatedWindow() below.
   FrameTree* new_frame_tree =
       delegate_->CreateNewWindow(this, *params, is_new_browsing_instance,
-                                 was_consumed, cloned_namespace.get());
+                                 was_consumed, cloned_namespace.get(),
+                                 std::move(on_created));
 
   transient_allow_popup_.Deactivate();
 

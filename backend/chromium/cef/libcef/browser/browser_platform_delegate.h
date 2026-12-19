@@ -176,16 +176,10 @@ class CefBrowserPlatformDelegate {
   virtual web_modal::WebContentsModalDialogHost* GetWebContentsModalDialogHost()
       const;
 
-  // Called after the WebContents have been created for a new popup browser
-  // parented to this browser but before the BrowserHost is created for the
-  // popup. |is_devtools| will be true if the popup will host DevTools. This
-  // method will be called before WebContentsCreated() is called on
-  // |new_platform_delegate|. Does not make the new browser visible in this
-  // callback.
-  void PopupWebContentsCreated(
+  // Return a strong reference until the popup is attached to its owner.
+  CefRefPtr<CefBrowserView> CreatePopupView(
       const CefBrowserSettings& settings,
       CefRefPtr<CefClient> client,
-      content::WebContents* new_web_contents,
       CefBrowserPlatformDelegate* new_platform_delegate,
       bool is_devtools);
 
@@ -199,7 +193,7 @@ class CefBrowserPlatformDelegate {
                            CefBrowserHostBase* new_browser,
                            bool is_devtools);
 
-  // Called from PopupWebContentsCreated/PopupBrowserCreated to retrieve the
+  // Called from CreatePopupView/PopupBrowserCreated to retrieve the
   // default BrowserViewDelegate in cases where this is a new Views-based popup
   // and the opener is either not Views-based or doesn't implement the
   // BrowserViewDelegate. Only implemented for specific configurations where

@@ -2997,7 +2997,8 @@ bool ChromeContentBrowserClient::CanCreateWindow(
     const blink::mojom::WindowFeatures& features,
     bool user_gesture,
     bool opener_suppressed,
-    bool* no_javascript_access) {
+    bool* no_javascript_access,
+    content::WindowCreatedCallback* on_created) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DCHECK(opener);
 

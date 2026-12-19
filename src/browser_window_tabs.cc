@@ -372,7 +372,6 @@ void BrowserWindow::InsertPopupTab(CefRefPtr<CefBrowserView> popup_browser_view,
                      .sidebar_sort_order = sidebar_sort_order,
                      .context = std::move(context_name)});
   tab.client = popup_client;
-  // Popup delivery can predate adoption of this already-live client.
   tab.audible = popup_client->is_currently_audible();
   tab.view = popup_browser_view;
   tab.view->SetPreferAccelerators(true);
@@ -776,14 +775,6 @@ void BrowserWindow::CloseTabBackend(Tab& tab) {
   if (tab.id != 0 && tab.id == devtools_opener_tab_id_) {
     CloseDevTools();
   }
-  pending_popups_.erase(
-      std::remove_if(
-          pending_popups_.begin(), pending_popups_.end(),
-          [&tab](const PendingPopup& popup) {
-            return popup.opener_tab_id == tab.id ||
-                   popup.client.get() == tab.client.get();
-          }),
-      pending_popups_.end());
   if (tab.view) {
     tab.view->SetVisible(false);
     if (content_inner_panel_) {

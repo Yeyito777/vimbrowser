@@ -41,22 +41,9 @@ struct CefBrowserCreateParams {
   CefBrowserCreateParams(const CefBrowserCreateParams&) = delete;
   CefBrowserCreateParams& operator=(const CefBrowserCreateParams&) = delete;
 
-  // Initialize |window_info| with expected defaults before passing to a client
-  // callback. |opener| will be non-nullptr for popups, DevTools windows, etc.
-  static void InitWindowInfo(CefWindowInfo* window_info,
-                             CefBrowserHostBase* opener);
+  void SetWindowInfo(const CefWindowInfo& info);
 
-  // Set |window_info| if appropriate (see below).
-  void MaybeSetWindowInfo(const CefWindowInfo& window_info,
-                          bool allow_alloy_style,
-                          bool allow_chrome_style);
-
-  // Returns true if |window_info| indicates creation of a Chrome style window.
-  static bool IsChromeStyle(const CefWindowInfo* window_info);
-  bool IsChromeStyle() const;
-
-  // Platform-specific window creation info. Will be nullptr for Views-hosted
-  // browsers except when using Chrome style with a native parent handle.
+  // Native host parameters. Views embeds its own browser view.
   std::unique_ptr<CefWindowInfo> window_info;
 
   // The BrowserView that will own a Views-hosted browser. Will be nullptr for
@@ -65,12 +52,8 @@ struct CefBrowserCreateParams {
 
   // True if this browser is a popup and has a Views-hosted opener, in which
   // case the BrowserView for this browser will be created later (from
-  // PopupWebContentsCreated).
+  // CreatePopupView).
   bool popup_with_views_hosted_opener = false;
-
-  // True if this browser is a popup and has an Alloy style opener. Only used
-  // with Chrome style.
-  bool popup_with_alloy_style_opener = false;
 
   // vimbrowser: opener of an Alloy-style popup created by the browser itself:
   // the inspected browser for a DevTools frontend (|is_devtools_popup|, see
@@ -83,8 +66,7 @@ struct CefBrowserCreateParams {
   // Client implementation. May be nullptr.
   CefRefPtr<CefClient> client;
 
-  // Initial URL to load. May be empty. If this is a valid extension URL then
-  // the browser will be created as an app view extension host.
+  // Initial URL to load. May be empty.
   CefString url;
 
   // Browser settings.
@@ -463,10 +445,6 @@ class CefBrowserHostBase : public CefBrowserHost,
   // Returns true if this browser is currently visible.
   bool IsVisible() const;
 
-  // Returns the next popup ID for use with OnBeforePopup. Must be called on
-  // the UI thread.
-  int GetNextPopupId();
-
  protected:
   bool EnsureDevToolsProtocolManager();
   void InitializeDevToolsRegistrationOnUIThread(
@@ -527,8 +505,6 @@ class CefBrowserHostBase : public CefBrowserHost,
   std::unique_ptr<CefDevToolsWindowRunner> devtools_window_runner_;
 
   std::unique_ptr<CefMediaStreamRegistrar> media_stream_registrar_;
-
-  int next_popup_id_ = 1;
 
   // Auto-resize constraints. Set if auto-resize is enabled.
   struct AutoResizeConstraints {

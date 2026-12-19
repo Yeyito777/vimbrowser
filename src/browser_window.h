@@ -81,10 +81,8 @@ class BrowserWindow final : public CefWindowDelegate,
   bool OnClientDoClose(BrowserClient* client);
   bool OnClientBeforePopup(BrowserClient* client,
                            CefRefPtr<BrowserClient> popup_client,
-                           int popup_id,
                            const std::string& target_url,
                            bool activate);
-  void OnClientBeforePopupAborted(BrowserClient* client, int popup_id);
   void OnNamedRequestContextInitialized(
       std::string context_name,
       CefRefPtr<CefRequestContext> request_context);
@@ -284,16 +282,6 @@ class BrowserWindow final : public CefWindowDelegate,
     bool pinned = false;
   };
 
-  struct PendingPopup {
-    CefRefPtr<BrowserClient> client;
-    int popup_id = 0;
-    std::string target_url;
-    bool activate = true;
-    uint64_t opener_tab_id = 0;
-    bool insert_after_opener = false;
-    std::string context;
-  };
-
   struct MediaPermissionRequest {
     BrowserClient* client = nullptr;
     std::string origin;
@@ -398,6 +386,7 @@ class BrowserWindow final : public CefWindowDelegate,
   using ActivityTime = std::chrono::steady_clock::time_point;
   void ScheduleActivityExpiry();
   void ExpireTabActivity(ActivityTime wakeup);
+  void AdoptPopup(BrowserClient* client);
   void InsertPopupTab(CefRefPtr<CefBrowserView> popup_browser_view,
                       CefRefPtr<BrowserClient> popup_client,
                       std::string url,
@@ -775,7 +764,6 @@ class BrowserWindow final : public CefWindowDelegate,
   std::vector<ClosedTab> closed_tabs_;
   vim::LineEditState command_vim_;
   CommandAutocompleteState command_autocomplete_;
-  std::vector<PendingPopup> pending_popups_;
   std::vector<MediaPermissionRequest> queued_media_permissions_;
   std::optional<MediaPermissionRequest> active_media_permission_;
   Mode mode_ = Mode::kNormal;
