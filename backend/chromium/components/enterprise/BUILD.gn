@@ -24,8 +24,6 @@ static_library("enterprise") {
   ]
 
   sources += [
-    "browser/promotion/promotion_eligibility_checker.cc",
-    "browser/promotion/promotion_eligibility_checker.h",
   ]
 
   configs += [

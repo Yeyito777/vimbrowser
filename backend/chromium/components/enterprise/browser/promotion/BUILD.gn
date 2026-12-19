@@ -14,17 +14,8 @@ source_set("prefs") {
   ]
 }
 
-source_set("promotion") {
-  sources = [
-    "promotion_eligibility_checker.h",
-  ]
+# vimbrowser: the promotion eligibility checker is not built; only the prefs
+# remain.
+group("promotion") {
   public_deps = [ ":prefs" ]
-
-  deps = [
-    "//base",
-    "//components/enterprise/browser/identifiers",
-    "//components/policy/core/common",
-    "//components/prefs",
-    "//components/signin/public/identity_manager",
-  ]
 }

@@ -343,8 +343,6 @@ static_library("browser") {
     "enterprise/connectors/interstitials/enterprise_warn_controller_client.h",
     "enterprise/connectors/interstitials/enterprise_warn_page.cc",
     "enterprise/connectors/interstitials/enterprise_warn_page.h",
-    "enterprise/core/dependency_factory_impl.cc",
-    "enterprise/core/dependency_factory_impl.h",
     "enterprise/encryption/cache_encryption_provider_impl.cc",
     "enterprise/encryption/cache_encryption_provider_impl.h",
     "enterprise/reporting/legacy_tech/legacy_tech_report_policy_handler.cc",
@@ -1576,7 +1574,6 @@ static_library("browser") {
     "//components/privacy_sandbox/privacy_sandbox_attestations",
     "//components/profile_metrics",
     "//components/proxy_config",
-    "//components/qr_code_generator:bitmap_generator",
     "//components/query_parser",
     "//components/reading_list/core",
     "//components/regional_capabilities",
@@ -1829,8 +1826,6 @@ static_library("browser") {
 
   #!is_android
   sources += [
-    "apps/intent_helper/intent_chip_display_prefs.cc",
-    "apps/intent_helper/intent_chip_display_prefs.h",
     "certificate_viewer.h",
     "chrome_process_singleton.cc",
     "chrome_process_singleton.h",
