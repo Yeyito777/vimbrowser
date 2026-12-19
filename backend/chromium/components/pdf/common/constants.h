@@ -7,9 +7,17 @@
 
 namespace pdf {
 
+// Only the isolated viewer UI process receives the viewer bindings.
+inline constexpr char kViewerProcess[] = "pdf-viewer-process";
+inline constexpr char kViewerScheme[] = "chrome-extension";
+
 // Stable origin shared with the shell's native PDF hint integration.
 inline constexpr char kViewerUrl[] =
     "chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/index.html";
+
+inline constexpr char kViewerCsp[] =
+    "script-src 'self' chrome://resources; object-src * blob: externalfile: "
+    "file: filesystem: data:; base-uri 'none'; worker-src 'none'";
 
 // MIME type of the internal PDF plugin.
 inline constexpr char kInternalPluginMimeType[] =

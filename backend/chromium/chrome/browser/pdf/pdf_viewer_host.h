@@ -5,7 +5,7 @@
 #ifndef CHROME_BROWSER_PDF_PDF_VIEWER_HOST_H_
 #define CHROME_BROWSER_PDF_PDF_VIEWER_HOST_H_
 
-#include "chrome/browser/pdf/pdf_viewer.mojom.h"
+#include "components/pdf/common/pdf_viewer.mojom.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 
 namespace content {

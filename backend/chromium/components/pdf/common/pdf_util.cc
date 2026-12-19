@@ -7,14 +7,10 @@
 #include <algorithm>
 
 #include "base/metrics/histogram_macros.h"
-#include "content/public/common/url_utils.h"
-#include "extensions/buildflags/buildflags.h"
-#include "pdf/buildflags.h"
+#include "base/no_destructor.h"
+#include "components/pdf/common/constants.h"
+#include "url/gurl.h"
 #include "url/origin.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/common/constants.h"  // nogncheck
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 namespace {
 
@@ -32,12 +28,9 @@ void ReportPDFLoadStatus(PDFLoadStatus status) {
 }
 
 bool IsPdfExtensionOrigin(const url::Origin& origin) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  return origin.scheme() == extensions::kExtensionScheme &&
-         origin.host() == extension_misc::kPdfExtensionId;
-#else
-  return false;
-#endif
+  static const base::NoDestructor<url::Origin> viewer(
+      url::Origin::Create(GURL(pdf::kViewerUrl)));
+  return origin == *viewer;
 }
 
 bool IsPdfInternalPluginAllowedOrigin(

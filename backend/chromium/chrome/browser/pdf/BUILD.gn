@@ -2,15 +2,9 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//mojo/public/tools/bindings/mojom.gni")
 import("//pdf/features.gni")
 
 assert(enable_pdf)
-
-mojom("viewer_bindings") {
-  sources = [ "pdf_viewer.mojom" ]
-  webui_module_path = "/"
-}
 
 source_set("pdf") {
   sources = [
@@ -26,7 +20,7 @@ source_set("pdf") {
     "pdf_viewer_stream_manager.h",
   ]
   public_deps = [
-    ":viewer_bindings",
+    "//components/pdf/common:viewer_bindings",
     "//base",
     "//components/pdf/browser",
     "//components/pdf/common:constants",

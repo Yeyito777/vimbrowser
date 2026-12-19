@@ -788,7 +788,6 @@ source_set("libcef_static") {
     "//extensions/buildflags",
     "//extensions/common:core_api_provider",
     "//extensions/common/api",
-    "//extensions/renderer",
     "//ipc",
     "//media",
     "//net",

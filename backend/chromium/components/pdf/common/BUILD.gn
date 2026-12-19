@@ -2,14 +2,18 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//extensions/buildflags/buildflags.gni")
-import("//pdf/features.gni")
+import("//mojo/public/tools/bindings/mojom.gni")
 
 # enable_pdf is not required. Some platforms may not have PDF enabled, but some
 # existing files still use the constants.
 
 source_set("constants") {
   sources = [ "constants.h" ]
+}
+
+mojom("viewer_bindings") {
+  sources = [ "pdf_viewer.mojom" ]
+  webui_module_path = "/"
 }
 
 source_set("util") {
@@ -21,18 +25,8 @@ source_set("util") {
   public_deps = [ "//skia" ]
 
   deps = [
+    ":constants",
     "//base",
-    "//content/public/common",
-    "//extensions/buildflags",
-    "//pdf:buildflags",
     "//url",
   ]
-
-  if (enable_extensions) {
-    deps += [ "//extensions/common:common_constants" ]
-  }
-
-  if (enable_pdf) {
-    deps += [ "//pdf:features" ]
-  }
 }

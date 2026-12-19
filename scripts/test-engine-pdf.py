@@ -68,6 +68,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = f"""<!doctype html><title>Untrusted</title>
                 <iframe src="/child"></iframe>
                 <iframe src="{VIEWER}"></iframe>
+                <iframe sandbox src="/sandboxed.pdf"></iframe>
                 <iframe id="frame" src="http://localhost:{self.server.server_port}/one.pdf"
                    width="560" height="360"></iframe>
                 <embed id="inline" src="/two.pdf" type="application/pdf"
@@ -153,6 +154,20 @@ def exercise(release, profile, base):
         for fid, _ in pair:
             assert js("viewer.browserApi.getStreamInfo().embedded", fid)
         assert js(PLAIN)
+        # A viewer has one preconnected document endpoint. Even its own JS
+        # must not be able to reach a process-wide broker.
+        assert js("""(() => {
+            const pipe = Mojo.createMessagePipe();
+            try {
+                Mojo.bindInterface('pdf.mojom.ViewerHost', pipe.handle0, 'process');
+                return false;
+            } catch (e) {
+                return e.name === 'NotAllowedError';
+            } finally {
+                pipe.handle1.close();
+            }
+        })()""", pair[0][0])
+        print("PASS viewer cannot use process-wide Mojo interfaces")
         js("""window.loadedMessage = null;
             window.addEventListener('message', e => {
                 if (e.origin === 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai'
