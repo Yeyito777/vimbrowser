@@ -2606,8 +2606,6 @@ static_library("browser") {
     "policy/cloud/user_policy_signin_service.h",
     "policy/file_selection_dialogs_policy_handler.cc",
     "policy/file_selection_dialogs_policy_handler.h",
-    "profiles/profile_activity_metrics_recorder.cc",
-    "profiles/profile_activity_metrics_recorder.h",
     "signin/force_signin_verifier.cc",
     "signin/force_signin_verifier.h",
   ]
