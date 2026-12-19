@@ -85,8 +85,7 @@ HistoryDatabase::HistoryDatabase(
               // this value, tells us how much memory the cache will use
               // maximum. 1000 * 4kB = 4MB
               .set_cache_size(1000),
-          /*tag=*/"History"),
-      history_metadata_db_(&db_, &meta_table_) {}
+          /*tag=*/"History") {}
 
 HistoryDatabase::~HistoryDatabase() = default;
 
@@ -153,10 +152,11 @@ sql::InitStatus HistoryDatabase::Init(const base::FilePath& history_name) {
   // `RecreateAllTablesButURL()`.
   if (!meta_table_.Init(&db_, GetCurrentVersion(), kCompatibleVersionNumber))
     return LogInitFailure(InitStep::META_TABLE_INIT);
+  has_legacy_visit_metadata_ = db_.DoesTableExist("history_sync_metadata");
   if (!CreateURLTable(false) || !InitVisitTable() ||
       !InitKeywordSearchTermsTable() || !InitDownloadTable() ||
       !InitSegmentTables() || !InitVisitAnnotationsTables() ||
-      !CreateVisitedLinkTable() || !history_metadata_db_.Init()) {
+      !CreateVisitedLinkTable()) {
     return LogInitFailure(InitStep::CREATE_TABLES);
   }
   CreateMainURLIndex();
@@ -535,8 +535,19 @@ void HistoryDatabase::SetKnownToSyncVisitsExist(bool exist) {
   meta_table_.SetValue(kKnownToSyncVisitsExist, exist ? 1 : 0);
 }
 
-HistorySyncMetadataDatabase* HistoryDatabase::GetHistoryMetadataDB() {
-  return &history_metadata_db_;
+void HistoryDatabase::ClearLegacyVisitMetadata(
+    std::optional<base::Time> visit_time) {
+  if (!has_legacy_visit_metadata_) {
+    return;
+  }
+  if (!visit_time) {
+    db_.Execute("DELETE FROM history_sync_metadata");
+    return;
+  }
+  sql::Statement statement(db_.GetCachedStatement(
+      SQL_FROM_HERE, "DELETE FROM history_sync_metadata WHERE storage_key=?"));
+  statement.BindTime(0, *visit_time);
+  statement.Run();
 }
 
 sql::Database& HistoryDatabase::GetDBForTesting() {

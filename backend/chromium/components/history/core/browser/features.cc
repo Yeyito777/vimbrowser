@@ -137,14 +137,4 @@ bool IsBrowsingHistoryActorIntegrationM3Enabled() {
 
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
-// If enabled, the BrowsingHistoryService will start querying only local data,
-// and switch to querying remote data only once all local data has been
-// exhausted.
-BASE_FEATURE(kHistoryQueryOnlyLocalFirst, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// If enabled, the WebHistoryService will use a new API for querying browsing
-// history (https://footprints-pa.googleapis.com/...) instead of the old and
-// deprecated one (https://history.google.com/history/api/...).
-BASE_FEATURE(kWebHistoryUseNewApi, base::FEATURE_DISABLED_BY_DEFAULT);
-
 }  // namespace history

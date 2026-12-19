@@ -9,33 +9,19 @@ static_library("core") {
     "browsing_data_utils.cc",
     "browsing_data_utils.h",
     "clear_browsing_data_tab.h",
-    "counters/bookmark_counter.cc",
-    "counters/bookmark_counter.h",
-    "counters/browsing_data_counter.cc",
-    "counters/browsing_data_counter.h",
-    "counters/history_counter.cc",
-    "counters/history_counter.h",
-    "counters/sync_tracker.cc",
-    "counters/sync_tracker.h",
     "features.cc",
     "features.h",
-    "history_notice_utils.cc",
-    "history_notice_utils.h",
     "pref_names.cc",
     "pref_names.h",
   ]
 
   deps = [
     "//base",
-    "//components/bookmarks/browser",
-    "//components/history/core/browser",
     "//components/pref_registry",
     "//components/prefs",
-    "//components/strings",
-    "//components/sync",
+    "//components/sync/service",
     "//components/version_info",
     "//components/webdata/common",
-    "//ui/base",
   ]
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]

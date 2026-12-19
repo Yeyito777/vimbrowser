@@ -5,6 +5,7 @@
 #ifndef COMPONENTS_HISTORY_CORE_BROWSER_HISTORY_DATABASE_H_
 #define COMPONENTS_HISTORY_CORE_BROWSER_HISTORY_DATABASE_H_
 
+#include <optional>
 #include <memory>
 
 #include "base/compiler_specific.h"
@@ -12,7 +13,6 @@
 #include "build/build_config.h"
 #include "components/history/core/browser/download_database.h"
 #include "components/history/core/browser/history_types.h"
-#include "components/history/core/browser/sync/history_sync_metadata_database.h"
 #include "components/history/core/browser/url_database.h"
 #include "components/history/core/browser/visit_annotations_database.h"
 #include "components/history/core/browser/visit_database.h"
@@ -196,10 +196,10 @@ class HistoryDatabase : public DownloadDatabase,
   bool KnownToSyncVisitsExist();
   void SetKnownToSyncVisitsExist(bool exist);
 
-  // Sync metadata storage ----------------------------------------------------
-
-  // Returns the sub-database used for storing Sync metadata for History.
-  HistorySyncMetadataDatabase* GetHistoryMetadataDB();
+  // Old profiles can have pending uploads keyed by visit time. Discard
+  // them when the corresponding visits (or all history) are removed.
+  void ClearLegacyVisitMetadata(
+      std::optional<base::Time> visit_time = std::nullopt);
 
   sql::Database& GetDBForTesting();
 
@@ -237,12 +237,7 @@ class HistoryDatabase : public DownloadDatabase,
   sql::Database db_;
   sql::MetaTable meta_table_;
 
-  // Most of the sub-DBs (URLDatabase etc.) are integrated into HistoryDatabase
-  // via inheritance. However, that can lead to "diamond inheritance" issues
-  // when multiple of these base classes define the same methods. Therefore the
-  // Sync metadata DB is integrated via composition instead.
-  HistorySyncMetadataDatabase history_metadata_db_;
-
+  bool has_legacy_visit_metadata_ = false;
   base::Time cached_early_expiration_threshold_;
 };
 
