@@ -58,8 +58,8 @@ size_t CountNumberOfIPv4Parts(const std::u16string& text,
 namespace omnibox {
 
 ClientSummarizedResultType GetClientSummarizedResultType(
-    metrics::OmniboxEventProto::Suggestion::ResultType type) {
-  using metrics::OmniboxEventProto;
+    ::metrics::OmniboxEventProto::Suggestion::ResultType type) {
+  using ::metrics::OmniboxEventProto;
   static constexpr auto kResultTypesToClientSummarizedResultTypes =
       base::MakeFixedFlatMap<OmniboxEventProto::Suggestion::ResultType,
                              ClientSummarizedResultType>({

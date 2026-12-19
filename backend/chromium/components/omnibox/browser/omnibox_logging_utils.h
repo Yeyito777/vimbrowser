@@ -34,7 +34,7 @@ enum class ClientSummarizedResultType : int {
 // LINT.ThenChange(//tools/metrics/histograms/enums.xml:ClientSummarizedResultType)
 
 ClientSummarizedResultType GetClientSummarizedResultType(
-    metrics::OmniboxEventProto::Suggestion::ResultType type);
+    ::metrics::OmniboxEventProto::Suggestion::ResultType type);
 
 // Logs metrics related to the time elapsed from when the user focused the
 // omnibox until a suggestion is opened/acted upon.
