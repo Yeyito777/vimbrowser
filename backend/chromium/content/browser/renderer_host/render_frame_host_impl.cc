@@ -118,7 +118,6 @@
 #include "content/browser/preloading/prerender/prerender_final_status.h"
 #include "content/browser/preloading/prerender/prerender_host_registry.h"
 #include "content/browser/preloading/prerender/prerender_metrics.h"
-#include "content/browser/presentation/presentation_service_impl.h"
 #include "content/browser/process_lock.h"
 #include "content/browser/renderer_host/agent_scheduling_group_host.h"
 #include "content/browser/renderer_host/back_forward_cache_disable.h"
@@ -223,7 +222,6 @@
 #include "ipc/constants.mojom.h"
 #include "media/base/media_switches.h"
 #include "media/media_buildflags.h"
-#include "media/mojo/mojom/remoting.mojom.h"
 #include "media/mojo/services/media_metrics_provider.h"
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "mojo/public/cpp/bindings/message.h"
@@ -499,34 +497,6 @@ void GrantFileAccess(ChildProcessId child_id,
     }
   }
 }
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-// RemoterFactory that delegates Create() calls to the ContentBrowserClient.
-//
-// Since Create() could be called at any time, perhaps by a stray task being run
-// after a RenderFrameHost has been destroyed, the RemoterFactoryImpl uses the
-// process/routing IDs as a weak reference to the RenderFrameHostImpl.
-class RemoterFactoryImpl final : public media::mojom::RemoterFactory {
- public:
-  RemoterFactoryImpl(int process_id, int routing_id)
-      : process_id_(process_id), routing_id_(routing_id) {}
-
-  RemoterFactoryImpl(const RemoterFactoryImpl&) = delete;
-  RemoterFactoryImpl& operator=(const RemoterFactoryImpl&) = delete;
-
- private:
-  void Create(mojo::PendingRemote<media::mojom::RemotingSource> source,
-              mojo::PendingReceiver<media::mojom::Remoter> receiver) final {
-    if (auto* host = RenderFrameHostImpl::FromID(process_id_, routing_id_)) {
-      GetContentClient()->browser()->CreateMediaRemoter(host, std::move(source),
-                                                        std::move(receiver));
-    }
-  }
-
-  const int process_id_;
-  const int routing_id_;
-};
-#endif  // BUILDFLAG(ENABLE_MEDIA_REMOTING)
 
 RenderFrameHostOrProxy LookupRenderFrameHostOrProxy(int process_id,
                                                     int routing_id) {
@@ -14500,15 +14470,6 @@ void RenderFrameHostImpl::BindVideoEncoderMetricsProviderReceiver(
                                                         std::move(receiver));
 }
 
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-void RenderFrameHostImpl::BindMediaRemoterFactoryReceiver(
-    mojo::PendingReceiver<media::mojom::RemoterFactory> receiver) {
-  mojo::MakeSelfOwnedReceiver(std::make_unique<RemoterFactoryImpl>(
-                                  GetProcess()->GetDeprecatedID(), routing_id_),
-                              std::move(receiver));
-}
-#endif
-
 void RenderFrameHostImpl::CreateWebSocketConnector(
     mojo::PendingReceiver<blink::mojom::WebSocketConnector> receiver) {
   mojo::MakeSelfOwnedReceiver(
@@ -14582,20 +14543,6 @@ void RenderFrameHostImpl::BindNFCReceiver(
 }
 #endif
 
-
-void RenderFrameHostImpl::GetPresentationService(
-    mojo::PendingReceiver<blink::mojom::PresentationService> receiver) {
-  if (!presentation_service_) {
-    presentation_service_ = PresentationServiceImpl::Create(this);
-  }
-  presentation_service_->Bind(std::move(receiver));
-}
-
-PresentationServiceImpl&
-RenderFrameHostImpl::GetPresentationServiceForTesting() {
-  DCHECK(presentation_service_);
-  return *presentation_service_.get();
-}
 
 void RenderFrameHostImpl::GetSpeechSynthesis(
     mojo::PendingReceiver<blink::mojom::SpeechSynthesis> receiver) {

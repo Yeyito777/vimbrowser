@@ -19,7 +19,6 @@ source_set("renderers") {
     "default_decoder_factory.h",
     "paint_canvas_video_renderer.cc",
     "paint_canvas_video_renderer.h",
-    "remote_playback_client_wrapper.h",
     "renderer_impl.cc",
     "renderer_impl.h",
     "renderer_impl_factory.cc",

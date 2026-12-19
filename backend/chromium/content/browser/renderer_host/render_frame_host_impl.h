@@ -165,7 +165,6 @@
 #include "third_party/blink/public/mojom/payments/secure_payment_confirmation_service.mojom.h"
 #include "third_party/blink/public/mojom/peerconnection/peer_connection_tracker.mojom-forward.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom-forward.h"
-#include "third_party/blink/public/mojom/presentation/presentation.mojom-forward.h"
 #include "third_party/blink/public/mojom/render_accessibility.mojom.h"
 #include "third_party/blink/public/mojom/security_context/insecure_request_policy.mojom-forward.h"
 #include "third_party/blink/public/mojom/sensor/web_sensor_provider.mojom-forward.h"
@@ -199,10 +198,6 @@
 #include "services/device/public/mojom/nfc.mojom.h"
 #endif
 
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-#include "media/mojo/mojom/remoting.mojom-forward.h"
-#endif
 
 namespace blink {
 class AssociatedInterfaceRegistry;
@@ -271,7 +266,6 @@ class PeerConnectionTrackerHost;
 class PendingNavigation;
 class PrefetchedSignedExchangeCache;
 class PrerenderCancellationReason;
-class PresentationServiceImpl;
 class RenderAccessibilityHost;
 class RenderFrameHostDelegate;
 class RenderFrameHostImpl;
@@ -2071,11 +2065,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
 
 
-  void GetPresentationService(
-      mojo::PendingReceiver<blink::mojom::PresentationService> receiver);
-
-  PresentationServiceImpl& GetPresentationServiceForTesting();
-
   void GetSpeechSynthesis(
       mojo::PendingReceiver<blink::mojom::SpeechSynthesis> receiver);
 
@@ -2176,11 +2165,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void BindVideoEncoderMetricsProviderReceiver(
       mojo::PendingReceiver<media::mojom::VideoEncoderMetricsProvider>
           receiver);
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-  void BindMediaRemoterFactoryReceiver(
-      mojo::PendingReceiver<media::mojom::RemoterFactory> receiver);
-#endif
 
   void CreateAudioInputStreamFactory(
       mojo::PendingReceiver<blink::mojom::RendererAudioInputStreamFactory>
@@ -4905,9 +4889,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       audio_service_audio_output_stream_factory_;
   std::optional<RenderFrameAudioInputStreamFactory>
       audio_service_audio_input_stream_factory_;
-
-  // Hosts blink::mojom::PresentationService for the RenderFrame.
-  std::unique_ptr<PresentationServiceImpl> presentation_service_;
 
   // Hosts blink::mojom::FileSystemManager for the RenderFrame.
   std::unique_ptr<FileSystemManagerImpl, BrowserThread::DeleteOnIOThread>

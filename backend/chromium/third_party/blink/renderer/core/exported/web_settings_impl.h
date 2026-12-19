@@ -105,7 +105,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetForceZeroLayoutHeight(bool) override;
   void SetFullscreenSupported(bool) override;
   void SetHideDownloadUI(bool) override;
-  void SetPresentationReceiver(bool) override;
   void SetHighlightAds(bool) override;
   void SetHyperlinkAuditingEnabled(bool) override;
   void SetIgnoreMainFrameOverflowHiddenQuirk(bool) override;
@@ -122,7 +121,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetMaxTouchPoints(int) override;
   void SetPictureInPictureEnabled(bool) override;
   void SetWebAppScope(const WebString&) override;
-  void SetPresentationRequiresUserGesture(bool) override;
   void SetEmbeddedMediaExperienceEnabled(bool) override;
   void SetImmersiveModeEnabled(bool) override;
   void SetMinimumFontSize(int) override;

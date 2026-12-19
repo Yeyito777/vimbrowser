@@ -16,8 +16,7 @@ class MODULES_EXPORT ModulesInitializer : public CoreInitializer {
 
  protected:
   void InitLocalFrame(LocalFrame&) const override;
-  void OnClearWindowObjectInMainWorld(Document&,
-                                      const Settings&) const override;
+  void OnClearWindowObjectInMainWorld(Document&) const override;
 
  private:
   void InstallSupplements(LocalFrame&) const override;
@@ -36,8 +35,6 @@ class MODULES_EXPORT ModulesInitializer : public CoreInitializer {
       HTMLMediaElement&,
       const WebMediaPlayerSource&,
       WebMediaPlayerClient*) const override;
-  RemotePlaybackClient* CreateRemotePlaybackClient(
-      HTMLMediaElement&) const override;
 
   void ProvideModulesToPage(Page&,
                             const SessionStorageNamespaceId&) const override;

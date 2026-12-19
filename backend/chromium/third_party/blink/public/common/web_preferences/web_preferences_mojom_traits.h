@@ -454,11 +454,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.animation_policy;
   }
 
-  static bool user_gesture_required_for_presentation(
-      const blink::web_pref::WebPreferences& r) {
-    return r.user_gesture_required_for_presentation;
-  }
-
   static bool text_tracks_enabled(const blink::web_pref::WebPreferences& r) {
     return r.text_tracks_enabled;
   }
@@ -559,10 +554,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
 
   static bool hide_download_ui(const blink::web_pref::WebPreferences& r) {
     return r.hide_download_ui;
-  }
-
-  static bool presentation_receiver(const blink::web_pref::WebPreferences& r) {
-    return r.presentation_receiver;
   }
 
   static bool media_controls_enabled(const blink::web_pref::WebPreferences& r) {

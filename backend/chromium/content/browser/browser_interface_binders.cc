@@ -157,7 +157,6 @@
 #include "third_party/blink/public/mojom/picture_in_picture/picture_in_picture.mojom.h"
 #include "third_party/blink/public/mojom/preloading/anchor_element_interaction_host.mojom.h"
 #include "third_party/blink/public/mojom/prerender/prerender.mojom.h"
-#include "third_party/blink/public/mojom/presentation/presentation.mojom.h"
 #include "third_party/blink/public/mojom/quota/quota_manager_host.mojom.h"
 #include "third_party/blink/public/mojom/rtc_logging/rtc_logging.mojom.h"
 #include "third_party/blink/public/mojom/sensor/web_sensor_provider.mojom.h"
@@ -191,10 +190,6 @@
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
 #include "content/browser/date_time_chooser/date_time_chooser.h"
 #endif
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-#include "media/mojo/mojom/remoting.mojom.h"
-#endif  // BUILDFLAG(ENABLE_MEDIA_REMOTING)
 
 #if BUILDFLAG(ENABLE_VR)
 #include "content/browser/xr/service/vr_service_impl.h"
@@ -750,9 +745,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::PermissionService>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::CreatePermissionService>);
 
-  map->Add<blink::mojom::PresentationService>(
-      &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetPresentationService>);
-
   map->Add<blink::mojom::QuotaManagerHost>(&BindQuotaManagerHost);
 
   map->Add<blink::mojom::ReportingServiceProxy>(
@@ -889,12 +881,6 @@ void PopulateBinderMapWithContext(
             ->GetWebrtcVideoPerfHistory()
             ->BindReceiver(std::move(receiver));
       }));
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-  map->Add<media::mojom::RemoterFactory>(
-      &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::BindMediaRemoterFactoryReceiver>);
-#endif
 
   map->Add<blink::mojom::OneShotBackgroundSyncService>(base::BindRepeating(
       [](RenderFrameHost* host,

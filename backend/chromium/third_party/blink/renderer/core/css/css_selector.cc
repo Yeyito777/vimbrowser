@@ -575,8 +575,6 @@ constexpr static NameToPseudoStruct kPseudoTypeWithoutArgumentsMap[] = {
     {"-internal-has-datalist", CSSSelector::kPseudoHasDatalist},
     {"-internal-is-html", CSSSelector::kPseudoIsHtml},
     {"-internal-list-box", CSSSelector::kPseudoListBox},
-    {"-internal-media-controls-overlay-cast-button",
-     CSSSelector::kPseudoWebKitCustomElement},
     {"-internal-menulist-popover-with-menubar-anchor",
      CSSSelector::kPseudoMenulistPopoverWithMenubarAnchor},
     {"-internal-menulist-popover-with-menulist-anchor",

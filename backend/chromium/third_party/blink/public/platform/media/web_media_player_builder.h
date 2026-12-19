@@ -29,7 +29,6 @@ class TaskRunner;
 namespace media {
 class Demuxer;
 class MediaLog;
-class MediaObserver;
 class RendererFactorySelector;
 class SwitchableAudioRendererSink;
 }  // namespace media
@@ -87,7 +86,6 @@ class BLINK_PLATFORM_EXPORT WebMediaPlayerBuilder {
           video_frame_compositor_task_runner,
       WebContentDecryptionModule* initial_cdm,
       media::RequestRoutingTokenCallback request_routing_token_cb,
-      base::WeakPtr<media::MediaObserver> media_observer,
       bool embedded_media_experience_enabled,
       CrossVariantMojoRemote<media::mojom::MediaMetricsProviderInterfaceBase>
           metrics_provider,

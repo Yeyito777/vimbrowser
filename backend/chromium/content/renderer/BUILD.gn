@@ -177,13 +177,6 @@ target(link_target_type, "renderer") {
     ]
   }
 
-  if (enable_cast_renderer) {
-    sources += [
-      "media/cast_renderer_client_factory.cc",
-      "media/cast_renderer_client_factory.h",
-    ]
-  }
-
   configs += [ "//content:content_implementation" ]
   defines = []
 
@@ -292,35 +285,6 @@ target(link_target_type, "renderer") {
 
   if (is_linux || is_chromeos) {
     deps += [ "//components/services/font/public/cpp" ]
-  }
-
-  if (enable_cast_receiver) {
-    deps += [
-      "//components/cast_streaming/common",
-      "//components/cast_streaming/renderer:resource_provider",
-    ]
-  }
-
-  # TODO(crbug.com/1293520): Remove this dependency on cast devices.
-  if (enable_media_remoting || is_castos || is_cast_android) {
-    deps += [ "//media/mojo/mojom:remoting" ]
-
-    if (enable_media_remoting) {
-      deps += [ "//media/remoting:remoting_sender" ]
-    }
-
-    if (is_castos || is_cast_android) {
-      if (enable_cast_audio_renderer) {
-        sources += [
-          "media/cast_renderer_factory.cc",
-          "media/cast_renderer_factory.h",
-        ]
-
-        deps += [ "//chromecast/media/audio:audio_renderer" ]
-      }
-
-      deps += [ "//media/remoting:remoting_renderer" ]
-    }
   }
 
   if (is_linux || is_chromeos) {

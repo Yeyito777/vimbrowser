@@ -4,12 +4,13 @@ async function check({dawn, requireGL}) {
   const expect = (ok, label) => { if (!ok) errors.push(label); };
   expect(isSecureContext, "insecure test origin");
   for (const key of ["setAppBadge", "clearAppBadge", "share", "canShare", "getInstalledRelatedApps",
-                     "install", "subApps", "windowControlsOverlay"]) {
+                     "presentation", "install", "subApps", "windowControlsOverlay"]) {
     expect(!(key in navigator), "navigator." + key);
   }
   if ("document" in self) {
     for (const key of ["onbeforeinstallprompt", "onappinstalled", "BeforeInstallPromptEvent",
                        "SubApps", "LaunchQueue", "LaunchParams", "launchQueue", "WindowControlsOverlay",
+                       "Presentation", "PresentationRequest", "PresentationConnection", "RemotePlayback",
                        "HTMLInstallElement", "maximize", "minimize", "restore", "setResizable"]) {
       expect(!(key in self), "window." + key);
     }
@@ -17,6 +18,34 @@ async function check({dawn, requireGL}) {
     expect("showPicker" in HTMLInputElement.prototype, "file picker");
     expect("get" in navigator.credentials && "IdentityCredential" in self, "FedCM");
     expect("documentPictureInPicture" in self, "document PiP");
+    const video = document.createElement("video");
+    expect(!("remote" in video || "disableRemotePlayback" in video), "remote video controls");
+    expect(!video.controlsList.supports("noremoteplayback"), "remote controlsList");
+    expect("requestPictureInPicture" in video && "disablePictureInPicture" in video, "video PiP");
+    expect("requestMediaKeySystemAccess" in navigator && "setMediaKeys" in video, "EME");
+    expect("mediaSession" in navigator, "media session");
+    video.controls = video.muted = true;
+    document.body.append(video);
+    video.src = "/clip.wav";
+    await video.play();
+    expect(video.duration === 0.5 && !video.paused, "local media playback");
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const stream = canvas.captureStream();
+    video.srcObject = stream;
+    const frame = new Promise(resolve => video.requestVideoFrameCallback(resolve));
+    const playback = video.play();
+    ctx.fillRect(0, 0, 10, 10);
+    await Promise.all([frame, playback]);
+    expect(video.videoWidth === canvas.width && video.videoHeight === canvas.height,
+           "canvas stream video frame");
+    stream.getTracks().forEach(track => track.stop());
+    video.srcObject = null;
+    video.remove();
     expect("getUserMedia" in navigator.mediaDevices, "media devices");
   }
   for (const key of ["PushManager", "PushSubscription", "PushEvent", "PushMessageData"]) {

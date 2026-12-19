@@ -1236,7 +1236,6 @@ component("platform") {
     "media/media_player_util.h",
     "media/player_id_generator.cc",
     "media/player_id_generator.h",
-    "media/remote_playback_client.h",
     "media/web_audio_source_provider_client.h",
     "media/web_audio_source_provider_impl.cc",
     "media_capabilities/web_audio_configuration.h",

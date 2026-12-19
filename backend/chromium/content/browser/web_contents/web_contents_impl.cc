@@ -3522,9 +3522,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
 
   prefs.v8_cache_options = GetV8CacheOptions();
 
-  prefs.user_gesture_required_for_presentation = !command_line.HasSwitch(
-      switches::kDisableGestureRequirementForPresentation);
-
   if (is_overlay_content_) {
     prefs.hide_download_ui = true;
   }

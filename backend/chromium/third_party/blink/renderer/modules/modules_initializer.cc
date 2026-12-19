@@ -26,7 +26,6 @@
 #include "third_party/blink/renderer/core/event_type_names.h"
 #include "third_party/blink/renderer/core/exported/web_shared_worker_impl.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
@@ -74,9 +73,6 @@
 #include "third_party/blink/renderer/modules/media_controls/media_controls_impl.h"
 #include "third_party/blink/renderer/modules/mediasource/media_source_registry_impl.h"
 #include "third_party/blink/renderer/modules/peerconnection/peer_connection_tracker.h"
-#include "third_party/blink/renderer/modules/presentation/presentation.h"
-#include "third_party/blink/renderer/modules/remoteplayback/html_media_element_remote_playback.h"
-#include "third_party/blink/renderer/modules/remoteplayback/remote_playback.h"
 #include "third_party/blink/renderer/modules/screen_details/screen_details.h"
 #include "third_party/blink/renderer/modules/screen_details/window_screen_details.h"
 #include "third_party/blink/renderer/modules/screen_orientation/screen_orientation_controller.h"
@@ -305,9 +301,7 @@ void ModulesInitializer::InitWorkerInspectorAgentSession(
       /*inspected_frames=*/nullptr, worker_global_scope, session->V8Session());
 }
 
-void ModulesInitializer::OnClearWindowObjectInMainWorld(
-    Document& document,
-    const Settings& settings) const {
+void ModulesInitializer::OnClearWindowObjectInMainWorld(Document& document) const {
   LocalDOMWindow& window = *document.domWindow();
   DeviceMotionController::From(window);
   DeviceOrientationController::From(window);
@@ -320,13 +314,6 @@ void ModulesInitializer::OnClearWindowObjectInMainWorld(
     NavigatorServiceWorker::From(window);
 
   DOMWindowStorageController::From(window);
-  if (RuntimeEnabledFeatures::PresentationEnabled() &&
-      settings.GetPresentationReceiver()) {
-    // We eagerly create Presentation and associated PresentationReceiver so
-    // that the frame creating the presentation can offer a connection to the
-    // presentation receiver.
-    Presentation::presentation(*window.navigator());
-  }
   ManifestManager::From(window);
 
 #if BUILDFLAG(IS_ANDROID)
@@ -357,11 +344,6 @@ std::unique_ptr<WebMediaPlayer> ModulesInitializer::CreateWebMediaPlayer(
       base::ThreadPool::CreateTaskRunner(base::TaskTraits{
           base::InheritThreadType(),
           base::MaxThreadType(base::ThreadType::kPresentation)}));
-}
-
-RemotePlaybackClient* ModulesInitializer::CreateRemotePlaybackClient(
-    HTMLMediaElement& html_media_element) const {
-  return &RemotePlayback::From(html_media_element);
 }
 
 void ModulesInitializer::ProvideModulesToPage(

@@ -36,7 +36,6 @@
 #include "base/time/time.h"
 #include "base/timer/elapsed_timer.h"
 #include "media/mojo/mojom/media_player.mojom-blink.h"
-#include "media/renderers/remote_playback_client_wrapper.h"
 #include "third_party/blink/public/platform/web_audio_source_provider_impl.h"
 #include "third_party/blink/renderer/bindings/core/v8/active_script_wrappable.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
@@ -92,7 +91,6 @@ class MediaSourceAttachment;
 class MediaSourceHandle;
 class MediaSourceTracer;
 class MediaStreamDescriptor;
-class RemotePlaybackClient;
 class ScriptPromiseResolverBase;
 class ScriptState;
 class TextTrack;
@@ -110,7 +108,6 @@ class CORE_EXPORT HTMLMediaElement
       public ActiveScriptWrappable<HTMLMediaElement>,
       public ExecutionContextLifecycleStateObserver,
       public media::mojom::blink::MediaPlayer,
-      public media::RemotePlaybackClientWrapper,
       private MediaPlayerClient {
   DEFINE_WRAPPERTYPEINFO();
   USING_PRE_FINALIZER(HTMLMediaElement, Dispose);
@@ -128,7 +125,6 @@ class CORE_EXPORT HTMLMediaElement
     kPaused_AutoplayAutoPause,
     kPaused_PageHidden,
     kPaused_SuspendedPlayerIdleTimeout,
-    kPaused_RemotePlayStateChange,
     kPaused_PauseRequestedByUser,
     kPaused_PauseRequestedInternally,
     kPaused_FrameFrozen,
@@ -269,8 +265,6 @@ class CORE_EXPORT HTMLMediaElement
   void setLatencyHint(double);
   bool preservesPitch() const;
   void setPreservesPitch(bool);
-  void FlingingStarted();
-  void FlingingStopped();
 
   // statistics
   uint64_t webkitAudioDecodedByteCount() const;
@@ -433,9 +427,6 @@ class CORE_EXPORT HTMLMediaElement
                              CommandEventType command) override;
   bool HandleCommandInternal(HTMLElement& invoker,
                              CommandEventType command) override;
-
-  // media::RemotePlaybackClientWrapper overrides:
-  std::string GetActivePresentationId() override;
 
   // Returns the execution context for player creation. This will be the
   // execution context of the opener document if available, otherwise the
@@ -607,17 +598,12 @@ class CORE_EXPORT HTMLMediaElement
   void SetTrackState(const media::MediaTrack&, media::MediaTrack::State) final;
 
   void MediaSourceOpened(std::unique_ptr<WebMediaSource>) final;
-  void RemotePlaybackCompatibilityChanged(const KURL&,
-                                          bool is_compatible) final;
   bool HasSelectedVideoTrack() final;
   WebMediaPlayer::TrackId GetSelectedVideoTrackId() final;
   bool WasAlwaysMuted() final;
   bool HasNativeControls() final;
   bool IsAudioElement() final;
   WebMediaPlayer::DisplayType GetDisplayType() const override;
-  media::RemotePlaybackClientWrapper* RemotePlaybackClientWrapper() final {
-    return this;
-  }
   gfx::ColorSpace TargetColorSpace() override;
   bool WasAutoplayInitiated() override;
   bool IsInAutoPIP() const override { return false; }
@@ -628,8 +614,6 @@ class CORE_EXPORT HTMLMediaElement
   void DidPlayerMutedStatusChange(bool muted) override;
   void DidMediaMetadataChange(bool has_audio,
                               bool has_video,
-                              media::AudioCodec audio_codec,
-                              media::VideoCodec video_codec,
                               media::MediaContentType media_content_type,
                               bool is_encrypted_media) override;
   void DidPlayerMediaPositionStateChange(double playback_rate,
@@ -639,7 +623,6 @@ class CORE_EXPORT HTMLMediaElement
   void DidDisableAudioOutputSinkChanges() override;
   void DidUseAudioServiceChange(bool uses_audio_service) override;
   void DidPlayerSizeChange(const gfx::Size& size) override;
-  void OnRemotePlaybackDisabled(bool disabled) override;
 
   // Returns a reference to the mojo remote for the MediaPlayerHost interface,
   // requesting it first from the BrowserInterfaceBroker if needed. It is an
@@ -659,7 +642,6 @@ class CORE_EXPORT HTMLMediaElement
   void SetPowerExperimentState(bool enabled) override;
   void SetAudioSinkId(const String&) override;
   void SuspendForFrameClosed() override;
-  void RequestMediaRemoting() override {}
   void RequestVisibility(
       RequestVisibilityCallback request_visibility_cb) override {}
   void RecordAutoPictureInPictureInfo(
@@ -782,7 +764,6 @@ class CORE_EXPORT HTMLMediaElement
   void ReportCurrentTimeToMediaSource();
 
   void ResetMojoState();
-  void OnRemotePlaybackMetadataChange();
 
   // Determine if we should reuse the player when moving the element from
   // |old_document| to |new_document|
@@ -927,18 +908,11 @@ class CORE_EXPORT HTMLMediaElement
   // playback raters other than 1.0.
   bool preserves_pitch_ = true;
 
-  // Whether the player disables the Remote Playback feature.
-  bool is_remote_playback_disabled_ = false;
-  // Whether the player is rendering remotely.
-  bool is_remote_rendering_ = false;
   // Whether the media content is encrypted.
   bool is_encrypted_media_ = false;
 
   // Whether webaudio destination is connected.
   bool is_audio_destination_connected_ = false;
-  WebString remote_device_friendly_name_;
-  std::optional<media::AudioCodec> audio_codec_ = std::nullopt;
-  std::optional<media::VideoCodec> video_codec_ = std::nullopt;
 
   Member<AudioTrackList> audio_tracks_;
   Member<VideoTrackList> video_tracks_;
@@ -1058,8 +1032,6 @@ class CORE_EXPORT HTMLMediaElement
   friend class HTMLVideoElementTest;
 
   Member<AutoplayPolicy> autoplay_policy_;
-
-  RemotePlaybackClient* remote_playback_client_ = nullptr;
 
   Member<MediaControls> media_controls_;
   Member<HTMLMediaElementControlsList> controls_list_;

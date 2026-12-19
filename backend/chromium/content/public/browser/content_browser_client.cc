@@ -942,26 +942,6 @@ void ContentBrowserClient::RegisterAssociatedInterfaceBindersForRenderFrameHost(
     RenderFrameHost& render_frame_host,
     blink::AssociatedInterfaceRegistry& associated_registry) {}
 
-ControllerPresentationServiceDelegate*
-ContentBrowserClient::GetControllerPresentationServiceDelegate(
-    WebContents* web_contents) {
-  return nullptr;
-}
-
-ReceiverPresentationServiceDelegate*
-ContentBrowserClient::GetReceiverPresentationServiceDelegate(
-    WebContents* web_contents) {
-  return nullptr;
-}
-
-void ContentBrowserClient::AddPresentationObserver(
-    PresentationObserver* observer,
-    WebContents* web_contents) {}
-
-void ContentBrowserClient::RemovePresentationObserver(
-    PresentationObserver* observer,
-    WebContents* web_contents) {}
-
 void ContentBrowserClient::OpenURL(
     content::SiteInstance* site_instance,
     const content::OpenURLParams& params,

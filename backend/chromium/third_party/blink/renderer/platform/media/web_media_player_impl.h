@@ -30,7 +30,6 @@
 #include "media/base/demuxer.h"
 #include "media/base/eme_constants.h"
 #include "media/base/encryption_scheme.h"
-#include "media/base/media_observer.h"
 #include "media/base/media_player_logging_id.h"
 #include "media/base/media_tracks.h"
 #include "media/base/overlay_info.h"
@@ -123,7 +122,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
     : public WebMediaPlayer,
       public WebMediaPlayerDelegate::Observer,
       public media::Pipeline::Client,
-      public media::MediaObserverClient,
       public media::DemuxerManager::Client,
       public WebSurfaceLayerBridgeObserver {
  public:
@@ -148,7 +146,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
           video_frame_compositor_task_runner,
       WebContentDecryptionModule* initial_cdm,
       media::RequestRoutingTokenCallback request_routing_token_cb,
-      base::WeakPtr<media::MediaObserver> media_observer,
       bool embedded_media_experience_enabled,
       mojo::PendingRemote<media::mojom::blink::MediaMetricsProvider>
           metrics_provider,
@@ -282,17 +279,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   void OnFrameHidden() override;
   void OnFrameShown() override;
   void OnIdleTimeout() override;
-
-  void RequestRemotePlaybackDisabled(bool disabled) override;
-  void RequestMediaRemoting() override;
-
-
-  // media::MediaObserverClient implementation.
-  void SwitchToRemoteRenderer(
-      const std::string& remote_device_friendly_name) override;
-  void SwitchToLocalRenderer(
-      media::MediaObserverClient::ReasonToSwitchToLocal reason) override;
-  void UpdateRemotePlaybackCompatibility(bool is_compatible) override;
 
   // Test helper methods for exercising media suspension. Once called, when
   // |target_state| is reached or exceeded the stale flag will be set when
@@ -486,11 +472,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // Finishes starting the pipeline due to a call to load().
   void StartPipeline();
 
-  // Restart the player/pipeline as soon as possible. This will destroy the
-  // current renderer, if any, and create a new one via the RendererFactory; and
-  // then seek to resume playback at the current position.
-  void ScheduleRestart();
-
   // Helpers that set the network/ready state and notifies the client if
   // they've changed.
   void SetNetworkState(WebMediaPlayer::NetworkState state);
@@ -515,19 +496,16 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   //
   // This method should be called any time its dependent values change. These
   // are:
-  //   - is_flinging_,
   //   - hasVideo(),
   //   - delegate_->IsHidden(),
   //   - network_state_, ready_state_,
   //   - is_idle_, must_suspend_,
   //   - paused_, ended_,
-  //   - pending_suspend_resume_cycle_,
   //   - enter_pip_callback_,
   void UpdatePlayState();
 
   // Methods internal to UpdatePlayState().
-  PlayState UpdatePlayState_ComputePlayState(bool is_flinging,
-                                             bool can_auto_suspend,
+  PlayState UpdatePlayState_ComputePlayState(bool can_auto_suspend,
                                              bool is_suspended,
                                              bool is_backgrounded,
                                              bool is_in_picture_in_picture);
@@ -789,13 +767,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   bool seeking_ = false;
   base::TimeDelta seek_time_;
 
-  // Set when doing a restart (a suspend and resume in sequence) of the pipeline
-  // in order to destruct and reinitialize the decoders. This is separate from
-  // |pending_resume_| and |pending_suspend_| because they can be elided in
-  // certain cases, whereas for a restart they must happen.
-  // TODO(sandersd,watk): Create a simpler interface for a pipeline restart.
-  bool pending_suspend_resume_cycle_ = false;
-
   // TODO(scherkus): Replace with an explicit ended signal to HTMLMediaElement,
   // see http://crbug.com/40382058.
   bool ended_ = false;
@@ -893,16 +864,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // or waiting for decryption key.
   bool has_waiting_for_key_ = false;
 
-  // Tracks if we are currently flinging a video (e.g. in a RemotePlayback
-  // session). Used to prevent videos from being paused when hidden.
-  // TODO(crbug.com/41387054): remove or rename this flag, when removing
-  // IsRemote().
-  bool is_flinging_ = false;
-
-  // Tracks if we are currently using a remote renderer. See
-  // SwitchToRemoteRenderer().
-  bool is_remote_rendering_ = false;
-
   // The last volume received by setVolume() and the last volume multiplier from
   // SetVolumeMultiplier().  The multiplier is typical 1.0, but may be less
   // if the WebMediaPlayerDelegate has requested a volume reduction (ducking)
@@ -970,9 +931,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   bool preroll_attempt_pending_ = false;
   base::TimeTicks preroll_attempt_start_time_;
 
-  // Monitors the player events.
-  base::WeakPtr<media::MediaObserver> observer_;
-
   // Owns the weblayer and obtains/maintains SurfaceIds.
   std::unique_ptr<WebSurfaceLayerBridge> bridge_;
 
@@ -989,9 +947,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   // Whether the pipeline is being resumed at the moment.
   bool is_pipeline_resuming_ = false;
-
-  // When this is true, pipeline will not be auto suspended.
-  bool disable_pipeline_auto_suspend_ = false;
 
   // Pipeline statistics overridden by tests.
   std::optional<media::PipelineStatistics> pipeline_statistics_for_test_;

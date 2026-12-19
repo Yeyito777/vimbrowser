@@ -114,7 +114,6 @@
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/heap/member.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/media/remote_playback_client.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_descriptor.h"
 #include "third_party/blink/renderer/platform/network/mime/content_type.h"
 #include "third_party/blink/renderer/platform/network/mime/mime_type_from_url.h"
@@ -331,8 +330,6 @@ HTMLMediaElement::PlayPromiseError PauseReasonToPlayPromiseError(
     case WebMediaPlayer::PauseReason::kSuspendedPlayerIdleTimeout:
       return HTMLMediaElement::PlayPromiseError::
           kPaused_SuspendedPlayerIdleTimeout;
-    case WebMediaPlayer::PauseReason::kRemotePlayStateChange:
-      return HTMLMediaElement::PlayPromiseError::kPaused_RemotePlayStateChange;
     case WebMediaPlayer::PauseReason::kFrameFrozen:
       return HTMLMediaElement::PlayPromiseError::kPaused_FrameFrozen;
     case WebMediaPlayer::PauseReason::kFrameHidden:
@@ -410,8 +407,6 @@ void HTMLMediaElement::OnMediaControlsEnabledChange(Document* document) {
   WeakMediaElementSet& elements = *it->value;
   for (const auto& element : elements) {
     element->UpdateControlsVisibility();
-    if (element->GetMediaControls())
-      element->GetMediaControls()->OnMediaControlsEnabledChange();
   }
 }
 
@@ -488,12 +483,6 @@ HTMLMediaElement::HTMLMediaElement(const QualifiedName& tag_name,
   DVLOG(1) << "HTMLMediaElement(" << *this << ")";
 
   ResetMojoState();
-
-  LocalFrame* frame = document.GetFrame();
-  if (frame) {
-    remote_playback_client_ =
-        frame->Client()->CreateRemotePlaybackClient(*this);
-  }
 
   SetHasCustomStyleCallbacks();
   AddElementToDocumentMap(this, &document);
@@ -793,17 +782,6 @@ void HTMLMediaElement::ParseAttribute(
     }
   } else if (name == html_names::kPreloadAttr) {
     SetPlayerPreload();
-  } else if (name == html_names::kDisableremoteplaybackAttr) {
-    // This attribute is an extension described in the Remote Playback API spec.
-    // Please see: https://w3c.github.io/remote-playback
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kDisableRemotePlaybackAttribute);
-    if (params.old_value != params.new_value) {
-      if (web_media_player_) {
-        web_media_player_->RequestRemotePlaybackDisabled(
-            !params.new_value.IsNull());
-      }
-    }
   } else if (name == html_names::kLatencyhintAttr &&
              RuntimeEnabledFeatures::MediaLatencyHintEnabled()) {
     if (web_media_player_)
@@ -1431,10 +1409,6 @@ void HTMLMediaElement::LoadResource(const WebMediaPlayerSource& source,
   if (audio_source_node_)
     audio_source_node_->OnCurrentSrcChanged(current_src_.GetSourceIfVisible());
 
-  // Update remote playback client with the new src and consider it incompatible
-  // until proved otherwise.
-  RemotePlaybackCompatibilityChanged(current_src_.GetSourceIfVisible(), false);
-
   DVLOG(3) << "loadResource(" << *this << ") - current src if visible="
            << UrlForLoggingMedia(current_src_.GetSourceIfVisible())
            << ", current src =" << UrlForLoggingMedia(current_src_.GetSource())
@@ -1687,9 +1661,6 @@ void HTMLMediaElement::StartPlayerLoad() {
 
   const auto preload = EffectivePreloadType();
   web_media_player_->SetPreload(preload);
-
-  web_media_player_->RequestRemotePlaybackDisabled(
-      FastHasAttribute(html_names::kDisableremoteplaybackAttr));
 
   if (RuntimeEnabledFeatures::
           MediaPlaybackWhileNotVisiblePermissionPolicyEnabled(
@@ -3181,16 +3152,6 @@ void HTMLMediaElement::setLatencyHint(double seconds) {
   SetFloatingPointAttribute(html_names::kLatencyhintAttr, seconds);
 }
 
-void HTMLMediaElement::FlingingStarted() {
-  if (web_media_player_)
-    web_media_player_->FlingingStarted();
-}
-
-void HTMLMediaElement::FlingingStopped() {
-  if (web_media_player_)
-    web_media_player_->FlingingStopped();
-}
-
 void HTMLMediaElement::CloseMediaSource() {
   if (!media_source_attachment_)
     return;
@@ -3959,13 +3920,6 @@ void HTMLMediaElement::DurationChanged(double duration, bool request_seek) {
     Seek(duration);
 }
 
-void HTMLMediaElement::RemotePlaybackCompatibilityChanged(const KURL& url,
-                                                          bool is_compatible) {
-  if (remote_playback_client_) {
-    remote_playback_client_->SourceChanged(url, is_compatible);
-  }
-}
-
 bool HTMLMediaElement::HasSelectedVideoTrack() {
   return video_tracks_ && video_tracks_->selectedIndex() != -1;
 }
@@ -4349,11 +4303,8 @@ bool HTMLMediaElement::TextTracksVisible() const {
 // static
 void HTMLMediaElement::AssertShadowRootChildren(ShadowRoot& shadow_root) {
 #if DCHECK_IS_ON()
-  // There can be up to three children: an interstitial (media remoting or
-  // picture in picture), text track container, and media controls. The media
-  // controls has to be the last child if present, and has to be the next
-  // sibling of the text track container if both present. When present, media
-  // remoting interstitial has to be the first child.
+  // The optional picture-in-picture interstitial goes first, followed by
+  // the text track container and native controls, when present.
   unsigned number_of_children = shadow_root.CountChildren();
   DCHECK_LE(number_of_children, 3u);
   Node* first_child = shadow_root.firstChild();
@@ -4361,19 +4312,16 @@ void HTMLMediaElement::AssertShadowRootChildren(ShadowRoot& shadow_root) {
   if (number_of_children == 1) {
     DCHECK(first_child->IsTextTrackContainer() ||
            first_child->IsMediaControls() ||
-           first_child->IsMediaRemotingInterstitial() ||
            first_child->IsPictureInPictureInterstitial());
   } else if (number_of_children == 2) {
     DCHECK(first_child->IsTextTrackContainer() ||
-           first_child->IsMediaRemotingInterstitial() ||
            first_child->IsPictureInPictureInterstitial());
     DCHECK(last_child->IsTextTrackContainer() || last_child->IsMediaControls());
     if (first_child->IsTextTrackContainer())
       DCHECK(last_child->IsMediaControls());
   } else if (number_of_children == 3) {
     Node* second_child = first_child->nextSibling();
-    DCHECK(first_child->IsMediaRemotingInterstitial() ||
-           first_child->IsPictureInPictureInterstitial());
+    DCHECK(first_child->IsPictureInPictureInterstitial());
     DCHECK(second_child->IsTextTrackContainer());
     DCHECK(last_child->IsMediaControls());
   }
@@ -4391,8 +4339,7 @@ TextTrackContainer& HTMLMediaElement::EnsureTextTrackContainer() {
     return *first_child_text_track;
   Node* to_be_inserted = first_child;
 
-  if (first_child && (first_child->IsMediaRemotingInterstitial() ||
-                      first_child->IsPictureInPictureInterstitial())) {
+  if (first_child && first_child->IsPictureInPictureInterstitial()) {
     Node* second_child = first_child->nextSibling();
     if (auto* second_child_text_track =
             DynamicTo<TextTrackContainer>(second_child))
@@ -4818,9 +4765,6 @@ void HTMLMediaElement::RejectScheduledPlayPromises() {
     case PlayPromiseError::kPaused_SuspendedPlayerIdleTimeout:
       reason = " because the player was been suspended and became idle";
       break;
-    case PlayPromiseError::kPaused_RemotePlayStateChange:
-      reason = " by a pause request from a remote media player";
-      break;
     case PlayPromiseError::kPaused_PauseRequestedByUser:
       reason = " because a pause was requested by the user";
       break;
@@ -5007,19 +4951,13 @@ void HTMLMediaElement::DidPlayerMutedStatusChange(bool muted) {
 void HTMLMediaElement::DidMediaMetadataChange(
     bool has_audio,
     bool has_video,
-    media::AudioCodec audio_codec,
-    media::VideoCodec video_codec,
     media::MediaContentType media_content_type,
     bool is_encrypted_media) {
   for (auto& observer : media_player_observer_remote_set_->Value()) {
     observer->OnMediaMetadataChanged(has_audio, has_video, media_content_type);
   }
 
-  video_codec_ = has_video ? std::make_optional(video_codec) : std::nullopt;
-  audio_codec_ = has_audio ? std::make_optional(audio_codec) : std::nullopt;
-
   is_encrypted_media_ = is_encrypted_media;
-  OnRemotePlaybackMetadataChange();
 }
 
 void HTMLMediaElement::DidPlayerMediaPositionStateChange(
@@ -5049,13 +4987,6 @@ void HTMLMediaElement::DidUseAudioServiceChange(bool uses_audio_service) {
 void HTMLMediaElement::DidPlayerSizeChange(const gfx::Size& size) {
   for (auto& observer : media_player_observer_remote_set_->Value())
     observer->OnMediaSizeChanged(size);
-}
-
-void HTMLMediaElement::OnRemotePlaybackDisabled(bool disabled) {
-  if (is_remote_playback_disabled_ == disabled)
-    return;
-  is_remote_playback_disabled_ = disabled;
-  OnRemotePlaybackMetadataChange();
 }
 
 media::mojom::blink::MediaPlayerHost&
@@ -5181,36 +5112,6 @@ void HTMLMediaElement::ReportCurrentTimeToMediaSource() {
   // See MediaSourceAttachment::OnElementTimeUpdate() for why the attachment
   // needs our currentTime.
   media_source_attachment_->OnElementTimeUpdate(currentTime());
-}
-
-void HTMLMediaElement::OnRemotePlaybackMetadataChange() {
-  if (remote_playback_client_) {
-    remote_playback_client_->MediaMetadataChanged(video_codec_, audio_codec_);
-  }
-  for (auto& observer : media_player_observer_remote_set_->Value()) {
-    observer->OnRemotePlaybackMetadataChange(
-        media_session::mojom::blink::RemotePlaybackMetadata::New(
-            String(media::GetCodecName(video_codec_
-                                           ? video_codec_.value()
-                                           : media::VideoCodec::kUnknown)),
-            String(media::GetCodecName(audio_codec_
-                                           ? audio_codec_.value()
-                                           : media::AudioCodec::kUnknown)),
-            is_remote_playback_disabled_, is_remote_rendering_,
-            String(remote_device_friendly_name_), is_encrypted_media_));
-  }
-}
-
-std::string HTMLMediaElement::GetActivePresentationId() {
-  if (!remote_playback_client_) {
-    return std::string();
-  }
-
-  // The presentation ID is essentially a GUID preceded by the "mr_" prefix,
-  // which makes it ASCII compatible.
-  // If MediaRouterBase::CreatePresentationId() were changed, this line might
-  // need to be updated.
-  return remote_playback_client_->GetPresentationId().Ascii();
 }
 
 ExecutionContext* HTMLMediaElement::GetExecutionContextForPlayer() const {

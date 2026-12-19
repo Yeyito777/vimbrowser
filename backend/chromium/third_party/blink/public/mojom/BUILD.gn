@@ -207,7 +207,6 @@ mojom("mojom_platform") {
     "plugins/plugin_registry.mojom",
     "preloading/anchor_element_interaction_host.mojom",
     "prerender/prerender.mojom",
-    "presentation/presentation.mojom",
     "private_aggregation/private_aggregation_host.mojom",
     "render_accessibility.mojom",
     "renderer_preference_watcher.mojom",

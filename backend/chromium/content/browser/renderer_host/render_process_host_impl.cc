@@ -3521,7 +3521,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kDisableBackgroundMediaSuspend,
       switches::kDisableNotifications,
       switches::kDisableOriginTrialControlledBlinkFeatures,
-      switches::kDisablePresentationAPI,
       switches::kDisableRTCSmoothnessAlgorithm,
       switches::kDisableScrollToTextFragment,
       switches::kDisableSharedWorkers,

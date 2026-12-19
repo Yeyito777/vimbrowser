@@ -12,6 +12,7 @@ cross-platform Dawn build. No external site, saved profile or CDP required.
 """
 import argparse
 import http.server
+import io
 import json
 import os
 from pathlib import Path
@@ -22,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import wave
 
 CHROMIUM = Path(__file__).resolve().parents[1] / "backend/chromium"
 
@@ -49,6 +51,10 @@ def check_graph(out, dawn):
     missing = [item for item in required if not any(s.endswith("/" + item) for s in sources)]
     # Do not infer capability absence from a disabled runtime flag alone.
     forbidden = [
+        r"/renderer/modules/(presentation|remoteplayback)/|/content/browser/presentation/",
+        r"/media_control_cast_button_element\.cc$|/media_remoting_interstitial\.cc$",
+        r"/remote_playback_controller\.cc$|/presentation/presentation\.mojom",
+        r"/v8/v8_(presentation|remote_playback)",
         r"/push_messaging/|/push_messaging_service\.cc$|/v8/v8_push_",
         r"/renderer/modules/(app_banner|awc|badging|installation|installedapp|launch|"
         r"subapps|web_install|webshare|window_controls_overlay)/",
@@ -71,23 +77,31 @@ def check_browser(binary, dawn, require_gl):
     result = queue.Queue()
     js = Path(__file__).with_suffix(".js").read_text()
     settings = json.dumps(dict(dawn=dawn, requireGL=require_gl))
-    page = f'<!doctype html><script>const settings = {settings};</script><script src="/test.js"></script>'
+    page = f'<!doctype html><script>const settings = {settings};</script><script defer src="/test.js"></script>'
+
+    # Exercise the regular demuxer and media pipeline without external assets.
+    sample = io.BytesIO()
+    with wave.open(sample, "wb") as audio:
+        audio.setparams((1, 2, 8000, 0, "NONE", ""))
+        audio.writeframes(b"\x00" * 8000)
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
 
         def do_GET(self):
-            resources = {"/": ("text/html", page), "/test.js": ("text/javascript", js),
-                         "/sw.js": ("text/javascript", js)}
+            resources = {"/": ("text/html", page.encode()),
+                         "/clip.wav": ("audio/wav", sample.getvalue()), "/test.js": ("text/javascript", js.encode()),
+                         "/sw.js": ("text/javascript", js.encode())}
             if self.path not in resources:
                 self.send_error(404)
                 return
             mime, body = resources[self.path]
             self.send_response(200)
             self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(body.encode())
+            self.wfile.write(body)
 
         def do_POST(self):
             if self.path != "/result":

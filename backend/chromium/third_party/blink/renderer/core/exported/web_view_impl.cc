@@ -1716,9 +1716,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetImageAnimationPolicy(prefs.animation_policy);
 
-  settings->SetPresentationRequiresUserGesture(
-      prefs.user_gesture_required_for_presentation);
-
   if (prefs.text_tracks_enabled) {
     settings->SetTextTrackKindUserPreference(
         WebSettings::TextTrackKindUserPreference::kCaptions);
@@ -1797,8 +1794,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetSmoothScrollForFindEnabled(prefs.smooth_scroll_for_find_enabled);
 
   settings->SetHideDownloadUI(prefs.hide_download_ui);
-
-  settings->SetPresentationReceiver(prefs.presentation_receiver);
 
   settings->SetMediaControlsEnabled(prefs.media_controls_enabled);
 

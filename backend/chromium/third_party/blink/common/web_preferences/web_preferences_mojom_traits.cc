@@ -149,8 +149,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->cookie_enabled = data.cookie_enabled();
   out->accelerated_video_decode_enabled =
       data.accelerated_video_decode_enabled();
-  out->user_gesture_required_for_presentation =
-      data.user_gesture_required_for_presentation();
   out->text_tracks_enabled = data.text_tracks_enabled();
   out->text_track_margin_percentage = data.text_track_margin_percentage();
   out->immersive_mode_enabled = data.immersive_mode_enabled();
@@ -168,7 +166,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->default_maximum_page_scale_factor =
       data.default_maximum_page_scale_factor();
   out->hide_download_ui = data.hide_download_ui();
-  out->presentation_receiver = data.presentation_receiver();
   out->media_controls_enabled = data.media_controls_enabled();
   out->do_not_update_selection_on_mutating_selection_range =
       data.do_not_update_selection_on_mutating_selection_range();

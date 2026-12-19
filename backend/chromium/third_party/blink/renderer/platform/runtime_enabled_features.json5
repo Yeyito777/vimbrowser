@@ -4278,12 +4278,6 @@
       status: "experimental",
     },
     {
-      name: "Presentation",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
       // When enabled, preserves dropEffect in drag event set during dragover
       // events. See https://crbug.com/434151262
       name: "PreserveDropEffect",
@@ -4475,22 +4469,6 @@
     {
       name: "RelOpenerBcgDependencyHint",
       status: "experimental",
-    },
-    {
-      name: "RemotePlayback",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
-      name: "RemotePlaybackBackend",
-      settable_from_internals: true,
-      status: {
-        "Android": "stable",
-        "Win": "stable",
-        "Mac": "stable",
-        "Linux": "stable",
-        "default": "experimental"},
     },
     {
       // This feature acts as a kill switch for ISO-2022-JP auto-detection.
