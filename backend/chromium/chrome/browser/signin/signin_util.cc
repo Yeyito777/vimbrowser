@@ -22,7 +22,6 @@
 #include "chrome/browser/enterprise/util/managed_browser_utils.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/signin/account_reconcilor_factory.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/sync/sync_service_factory.h"
 #include "chrome/browser/ui/webui/signin/signin_utils_desktop.h"
@@ -32,7 +31,6 @@
 #include "components/google/core/common/google_util.h"
 #include "components/policy/core/browser/signin/profile_separation_policies.h"
 #include "components/prefs/pref_service.h"
-#include "components/signin/core/browser/account_reconcilor.h"
 #include "components/signin/public/base/signin_pref_names.h"
 #include "components/signin/public/base/signin_switches.h"
 #include "components/signin/public/identity_manager/account_managed_status_finder.h"
@@ -274,45 +272,6 @@ void RecordEnterpriseProfileCreationUserChoice(bool enforced_by_policy,
       created);
 }
 
-
-PrimaryAccountError SetPrimaryAccountWithInvalidToken(
-    Profile* profile,
-    const std::string& user_email,
-    const GaiaId& gaia_id,
-    bool is_under_advanced_protection,
-    signin_metrics::AccessPoint access_point,
-    signin_metrics::SourceForRefreshTokenOperation source) {
-  auto* identity_manager = IdentityManagerFactory::GetForProfile(profile);
-
-  CHECK(identity_manager->FindExtendedAccountInfoByEmailAddress(user_email)
-            .IsEmpty());
-  CHECK(!identity_manager->HasPrimaryAccount(signin::ConsentLevel::kSignin));
-
-  DVLOG(1) << "Adding user with gaia id <" << gaia_id << "> and email <"
-           << user_email << "> with invalid refresh token.";
-
-  // Lock AccountReconcilor temporarily to prevent AddOrUpdateAccount failure
-  // since we have an invalid refresh token.
-  AccountReconcilor::Lock account_reconcilor_lock(
-      AccountReconcilorFactory::GetForProfile(profile));
-
-  CoreAccountId account_id =
-      identity_manager->GetAccountsMutator()->AddOrUpdateAccount(
-          gaia_id, user_email, GaiaConstants::kInvalidRefreshToken,
-          is_under_advanced_protection, access_point, source);
-
-  DVLOG(1) << "Account id <" << account_id.ToString()
-           << "> has been added to the profile with invalid token.";
-
-  auto set_primary_account_result =
-      identity_manager->GetPrimaryAccountMutator()->SetPrimaryAccount(
-          account_id, signin::ConsentLevel::kSignin, access_point);
-  DVLOG(1) << "Operation of setting account id <" << account_id.ToString()
-           << "> received the following result: "
-           << static_cast<int>(set_primary_account_result);
-
-  return set_primary_account_result;
-}
 
 bool IsSigninPending(signin::IdentityManager* identity_manager) {
   return !identity_manager->HasPrimaryAccount(signin::ConsentLevel::kSync) &&

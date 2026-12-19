@@ -10,10 +10,6 @@
 #include "base/no_destructor.h"
 #include "chrome/browser/profiles/profile_keyed_service_factory.h"
 
-namespace signin {
-class AccountReconcilorDelegate;
-}
-
 class AccountReconcilor;
 
 // Singleton that owns all AccountReconcilors and associates them with
@@ -30,14 +26,9 @@ class AccountReconcilorFactory : public ProfileKeyedServiceFactory {
 
  private:
   friend base::NoDestructor<AccountReconcilorFactory>;
-  friend class DummyAccountReconcilorWithDelegate;  // For testing.
 
   AccountReconcilorFactory();
   ~AccountReconcilorFactory() override;
-
-  // Creates the AccountReconcilorDelegate.
-  static std::unique_ptr<signin::AccountReconcilorDelegate>
-  CreateAccountReconcilorDelegate(Profile* profile);
 
   // BrowserContextKeyedServiceFactory:
   std::unique_ptr<KeyedService> BuildServiceInstanceForBrowserContext(
