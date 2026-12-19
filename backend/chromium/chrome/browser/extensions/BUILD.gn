@@ -472,8 +472,6 @@ source_set("extensions") {
       # here.
       "api/bookmark_manager_private/bookmark_manager_private_api.cc",
       "api/bookmark_manager_private/bookmark_manager_private_api.h",
-      "api/enterprise_reporting_private/enterprise_reporting_private_event_router.cc",
-      "api/enterprise_reporting_private/enterprise_reporting_private_event_router.h",
       "api/file_system/chrome_file_system_delegate.cc",
       "api/file_system/chrome_file_system_delegate.h",
       "api/file_system/file_entry_picker.cc",
@@ -747,8 +745,6 @@ source_set("extensions") {
 
     if (is_mac) {
       sources += [
-        "api/enterprise_reporting_private/keychain_data_helper_mac.cc",
-        "api/enterprise_reporting_private/keychain_data_helper_mac.h",
         "system_display/display_info_provider_mac.cc",
         "system_display/display_info_provider_mac.h",
       ]
