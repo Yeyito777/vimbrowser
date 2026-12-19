@@ -12,6 +12,7 @@
 #include "src/execution/stack-guard.h"
 #include "src/execution/thread-local-top.h"
 #include "src/heap/linear-allocation-area.h"
+#include "src/ic/stub-cache.h"
 #include "src/init/isolate-group.h"
 #include "src/roots/roots.h"
 #include "src/sandbox/code-pointer-table.h"
@@ -414,6 +415,9 @@ class IsolateData final {
   Tagged<Object> continuation_preserved_embedder_data_ = Smi::zero();
 
   RootsTable roots_table_;
+  StubCache load_stub_cache_;
+  StubCache store_stub_cache_;
+  StubCache define_own_stub_cache_;
   ExternalReferenceTable external_reference_table_;
 
   // The entry points for builtins. This corresponds to

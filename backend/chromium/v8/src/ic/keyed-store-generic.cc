@@ -1191,7 +1191,7 @@ void KeyedStoreGenericAssembler::EmitGenericPropertyStore(
     TVARIABLE(MaybeObject, var_handler);
     Label found_handler(this, &var_handler), stub_cache_miss(this);
 
-    TryProbeStubCache(p->stub_cache(isolate()), receiver, receiver_map, name,
+    TryProbeStubCache(p->stub_cache_field(), receiver_map, name,
                       &found_handler, &var_handler, &stub_cache_miss);
 
     BIND(&found_handler);
