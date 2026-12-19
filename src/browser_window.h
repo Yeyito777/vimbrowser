@@ -18,6 +18,7 @@
 #include "a26_keyboard.h"
 #include "browser_client.h"
 #include "config.h"
+#include "sidebar_model.h"
 #include "include/base/cef_weak_ptr.h"
 #include "include/cef_request_context.h"
 #include "include/internal/vimbrowser_private_api.h"
@@ -215,40 +216,10 @@ class BrowserWindow final : public CefWindowDelegate,
     std::vector<CompletionItem> matches;
   };
 
-  enum class SidebarItemType {
-    kNone,
-    kParent,
-    kFolder,
-    kTab,
-  };
-
-  struct SidebarItemRef {
-    SidebarItemType type = SidebarItemType::kNone;
-    uint64_t id = 0;
-
-    bool operator==(const SidebarItemRef& other) const {
-      return type == other.type && id == other.id;
-    }
-  };
-
-  enum class SidebarRowKind {
-    kFolderHeader,
-    kSectionLabel,
-    kSeparator,
-    kEntry,
-  };
-
-  struct SidebarDisplayRow {
-    SidebarRowKind kind = SidebarRowKind::kEntry;
-    SidebarItemRef item;
-    size_t tab_index = static_cast<size_t>(-1);
-    std::string text;
-    bool selected = false;
-    bool active = false;
-    bool audible = false;
-    uint32_t audible_utf16_offset = 0;
-  };
-
+  using SidebarItemType = sidebar::ItemType;
+  using SidebarItemRef = sidebar::Item;
+  using SidebarRowKind = sidebar::RowKind;
+  using SidebarDisplayRow = sidebar::Row;
   using SidebarFolder = SavedSidebarFolder;
 
   enum class SidebarPromptPurpose {
@@ -268,10 +239,12 @@ class BrowserWindow final : public CefWindowDelegate,
     CefRefPtr<CefTextfield> row;
     SidebarRowKind kind = SidebarRowKind::kEntry;
     SidebarItemRef item;
-    size_t tab_index = 0;
     std::string text;
     cef_color_t text_color = 0;
     cef_color_t background_color = 0;
+    bool accent = false;
+    bool audible = false;
+    bool styled = false;
   };
 
   struct ClosedTab {
@@ -547,9 +520,11 @@ class BrowserWindow final : public CefWindowDelegate,
   void Layout();
   bool RefreshSidebar();
   void ScheduleSidebarRefresh();
-  void RefreshSidebarForGeneration(uint64_t generation);
   void RefreshSidebarRow(size_t index);
+  bool MatchesSidebarSearch(const sidebar::Entry& entry,
+                            const std::string& query) const;
   std::vector<SidebarDisplayRow> BuildSidebarDisplayRows() const;
+  void StyleSidebarRow(SidebarRowViews& views);
   void EnsureSidebarSelection();
   void RevealTabInSidebar(size_t index);
   void MoveSidebarSelection(int delta);
@@ -811,7 +786,7 @@ class BrowserWindow final : public CefWindowDelegate,
   bool selection_sync_pending_ = false;
   bool state_save_pending_ = false;
   bool state_dirty_ = false;
-  uint64_t sidebar_refresh_generation_ = 0;
+  bool sidebar_refresh_pending_ = false;
   uint64_t status_output_generation_ = 0;
   uint64_t sidebar_delete_generation_ = 0;
   uint64_t a26_control_dedup_generation_ = 0;

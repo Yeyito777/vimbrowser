@@ -28,168 +28,37 @@ bool ValidFolderName(const std::string& name) {
 
 } // namespace
 
+bool BrowserWindow::MatchesSidebarSearch(const sidebar::Entry& entry,
+                                         const std::string& query) const {
+  if (entry.item.type == SidebarItemType::kFolder) {
+    return ContainsCaseInsensitive(persisted_.sidebar_folders[entry.index].name,
+                                   query);
+  }
+  const auto& tab = tabs_[entry.index];
+  if (ContainsCaseInsensitive(tab.url, query)) return true;
+  // Use the visible navigation entry only for interactive title searches.
+  if (auto browser = tab.client ? tab.client->browser() : nullptr) {
+    if (auto host = browser->GetHost()) {
+      if (auto navigation = host->GetVisibleNavigationEntry()) {
+        return ContainsCaseInsensitive(tab.url + " " + navigation->GetTitle().ToString(),
+                                       query);
+      }
+    }
+  }
+  return false;
+}
+
 std::vector<BrowserWindow::SidebarDisplayRow>
 BrowserWindow::BuildSidebarDisplayRows() const {
-  std::vector<SidebarDisplayRow> rows;
-  rows.reserve(tabs_.size() + persisted_.sidebar_folders.size() + 4);
-  const std::string search_query = ActiveSidebarSearchQuery();
-  const bool searching = !search_query.empty();
-
-  // The root intentionally has no redundant "Tabs" heading. Nested folders keep
-  // a compact breadcrumb so h/Backspace navigation still has visible context.
-  if (!searching) {
-    if (const SidebarFolder* folder =
-            FindSidebarFolder(current_sidebar_folder_id_)) {
-      rows.push_back({SidebarRowKind::kFolderHeader,
-                      {},
-                      kNoTabIndex,
-                      " " + folder->name + "/"});
-    }
+  const auto query = ActiveSidebarSearchQuery();
+  std::optional<uint64_t> parent;
+  if (query.empty()) parent = current_sidebar_folder_id_;
+  auto entries = sidebar::OrderedItems(tabs_, persisted_.sidebar_folders, parent);
+  if (!query.empty()) {
+    std::erase_if(entries, [&](const auto& e) { return !MatchesSidebarSearch(e, query); });
   }
-
-  struct FolderAggregate {
-    size_t tab_count = 0;
-    bool audible = false;
-  };
-  std::unordered_map<uint64_t, FolderAggregate> aggregates;
-  aggregates.reserve(persisted_.sidebar_folders.size());
-  for (const SidebarFolder& folder : persisted_.sidebar_folders) {
-    aggregates.emplace(folder.id, FolderAggregate{});
-  }
-  for (const Tab& tab : tabs_) {
-    uint64_t folder_id = tab.folder_id;
-    std::unordered_set<uint64_t> seen;
-    while (folder_id != 0 && seen.insert(folder_id).second) {
-      auto aggregate = aggregates.find(folder_id);
-      if (aggregate == aggregates.end()) {
-        break;
-      }
-      ++aggregate->second.tab_count;
-      aggregate->second.audible |= tab.audible;
-      const SidebarFolder* folder = FindSidebarFolder(folder_id);
-      folder_id = folder ? folder->parent_id : 0;
-    }
-  }
-
-  if (!searching && current_sidebar_folder_id_ != 0) {
-    const SidebarItemRef item{SidebarItemType::kParent, 0};
-    const bool selected = sidebar_selected_item_ == item;
-    rows.push_back({SidebarRowKind::kEntry, item, kNoTabIndex,
-                    std::string(selected ? "▸ " : "  ") + "..", selected});
-  }
-
-  struct OrderedItem {
-    bool pinned = false;
-    uint64_t sort_order = 0;
-    SidebarItemRef item;
-    size_t tab_index = kNoTabIndex;
-  };
-  std::vector<OrderedItem> ordered;
-  for (const SidebarFolder& folder : persisted_.sidebar_folders) {
-    const bool visible =
-        searching ? ContainsCaseInsensitive(folder.name, search_query)
-                  : folder.parent_id == current_sidebar_folder_id_;
-    if (visible) {
-      ordered.push_back({folder.pinned,
-                         folder.sort_order,
-                         {SidebarItemType::kFolder, folder.id}});
-    }
-  }
-  for (size_t i = 0; i < tabs_.size(); ++i) {
-    std::string searchable = tabs_[i].url;
-    if (tabs_[i].client && tabs_[i].client->browser() &&
-        tabs_[i].client->browser()->GetHost()) {
-      if (CefRefPtr<CefNavigationEntry> entry =
-              tabs_[i]
-                  .client->browser()
-                  ->GetHost()
-                  ->GetVisibleNavigationEntry()) {
-        searchable += " ";
-        searchable += entry->GetTitle().ToString();
-      }
-    }
-    const bool visible = searching
-                             ? ContainsCaseInsensitive(searchable, search_query)
-                             : tabs_[i].folder_id == current_sidebar_folder_id_;
-    if (visible) {
-      ordered.push_back({tabs_[i].pinned,
-                         tabs_[i].sidebar_sort_order,
-                         {SidebarItemType::kTab, tabs_[i].id},
-                         i});
-    }
-  }
-  std::sort(ordered.begin(), ordered.end(),
-            [](const OrderedItem& a, const OrderedItem& b) {
-              if (a.pinned != b.pinned) {
-                return a.pinned;
-              }
-              if (a.sort_order != b.sort_order) {
-                return a.sort_order < b.sort_order;
-              }
-              if (a.item.type != b.item.type) {
-                return a.item.type == SidebarItemType::kFolder;
-              }
-              return a.item.id < b.item.id;
-            });
-
-  auto append_entry = [&](const OrderedItem& entry) {
-    const bool selected = sidebar_selected_item_ == entry.item;
-    const char* prefix = selected ? "▸ " : "  ";
-    if (entry.item.type == SidebarItemType::kFolder) {
-      const SidebarFolder* folder = FindSidebarFolder(entry.item.id);
-      if (!folder) {
-        return;
-      }
-      const auto aggregate = aggregates.find(folder->id);
-      const bool audible =
-          aggregate != aggregates.end() && aggregate->second.audible;
-      const size_t count =
-          aggregate == aggregates.end() ? 0 : aggregate->second.tab_count;
-      std::string text = prefix;
-      if (audible) {
-        text += "◉ ";
-      }
-      text += "📁 " + folder->name + "/ " + std::to_string(count);
-      rows.push_back({SidebarRowKind::kEntry, entry.item, kNoTabIndex,
-                      std::move(text), selected, false, audible, 2});
-      return;
-    }
-
-    if (entry.tab_index >= tabs_.size()) {
-      return;
-    }
-    const Tab& tab = tabs_[entry.tab_index];
-    const bool active = entry.tab_index == tabs_.active_index();
-    std::string text = selected ? "▸ " : active ? "• " : "  ";
-    constexpr uint32_t audible_offset = 2;
-    if (tab.audible) {
-      text += "◉ ";
-    }
-    text += DisplayUrl(tab.url);
-    rows.push_back({SidebarRowKind::kEntry, entry.item, entry.tab_index,
-                    std::move(text), selected, active, tab.audible,
-                    audible_offset});
-  };
-
-  const auto first_unpinned =
-      std::find_if(ordered.begin(), ordered.end(),
-                   [](const OrderedItem& entry) { return !entry.pinned; });
-  if (first_unpinned != ordered.begin()) {
-    rows.push_back({SidebarRowKind::kSectionLabel, {}, kNoTabIndex, " Pinned"});
-    for (auto entry = ordered.begin(); entry != first_unpinned; ++entry) {
-      append_entry(*entry);
-    }
-    if (first_unpinned != ordered.end()) {
-      rows.push_back({SidebarRowKind::kSeparator,
-                      {},
-                      kNoTabIndex,
-                      " ────────────────────── "});
-    }
-  }
-  for (auto entry = first_unpinned; entry != ordered.end(); ++entry) {
-    append_entry(*entry);
-  }
-  return rows;
+  return sidebar::Rows(tabs_, persisted_.sidebar_folders, entries, parent,
+                       sidebar_selected_item_);
 }
 
 void BrowserWindow::EnsureSidebarSelection() {
@@ -789,52 +658,14 @@ BrowserWindow::FindSidebarSearchMatch(const std::string& query,
   if (query.empty()) {
     return std::nullopt;
   }
-  struct SearchEntry {
-    bool pinned = false;
-    uint64_t sort_order = 0;
-    SidebarItemRef item;
-    bool matches = false;
-  };
-  std::vector<SearchEntry> entries;
-  entries.reserve(persisted_.sidebar_folders.size() + tabs_.size());
-  for (const SidebarFolder& folder : persisted_.sidebar_folders) {
-    entries.push_back({folder.pinned,
-                       folder.sort_order,
-                       {SidebarItemType::kFolder, folder.id},
-                       ContainsCaseInsensitive(folder.name, query)});
-  }
-  for (const Tab& tab : tabs_) {
-    std::string searchable = tab.url;
-    if (tab.client && tab.client->browser() &&
-        tab.client->browser()->GetHost()) {
-      if (CefRefPtr<CefNavigationEntry> entry =
-              tab.client->browser()->GetHost()->GetVisibleNavigationEntry()) {
-        searchable += " ";
-        searchable += entry->GetTitle().ToString();
-      }
-    }
-    entries.push_back({tab.pinned,
-                       tab.sidebar_sort_order,
-                       {SidebarItemType::kTab, tab.id},
-                       ContainsCaseInsensitive(searchable, query)});
-  }
-  std::sort(entries.begin(), entries.end(),
-            [](const SearchEntry& a, const SearchEntry& b) {
-              if (a.pinned != b.pinned)
-                return a.pinned;
-              if (a.sort_order != b.sort_order)
-                return a.sort_order < b.sort_order;
-              if (a.item.type != b.item.type) {
-                return a.item.type == SidebarItemType::kFolder;
-              }
-              return a.item.id < b.item.id;
-            });
+  const auto entries =
+      sidebar::OrderedItems(tabs_, persisted_.sidebar_folders, std::nullopt);
   if (entries.empty()) {
     return std::nullopt;
   }
   const auto origin = std::find_if(
       entries.begin(), entries.end(),
-      [&](const SearchEntry& entry) { return entry.item == from; });
+      [&](const sidebar::Entry& entry) { return entry.item == from; });
   int index = origin == entries.end()
                   ? (forward ? -1 : static_cast<int>(entries.size()))
                   : static_cast<int>(origin - entries.begin());
@@ -842,7 +673,7 @@ BrowserWindow::FindSidebarSearchMatch(const std::string& query,
     index = forward ? (index + 1) % static_cast<int>(entries.size())
                     : (index - 1 + static_cast<int>(entries.size())) %
                           static_cast<int>(entries.size());
-    if (entries[static_cast<size_t>(index)].matches) {
+    if (MatchesSidebarSearch(entries[static_cast<size_t>(index)], query)) {
       return entries[static_cast<size_t>(index)].item;
     }
   }
@@ -946,38 +777,18 @@ void BrowserWindow::ClearSidebarSearchHighlights() {
 
 std::vector<BrowserWindow::SidebarItemRef>
 BrowserWindow::SelectedSidebarItems() const {
-  auto movable = [](const SidebarItemRef& item) {
-    return item.type == SidebarItemType::kFolder ||
-           item.type == SidebarItemType::kTab;
-  };
-  if (!movable(sidebar_selected_item_)) {
-    return {};
-  }
-  if (!movable(sidebar_visual_anchor_)) {
-    return {sidebar_selected_item_};
-  }
+  if (!sidebar_selected_item_.movable()) return {};
+  if (!sidebar_visual_anchor_.movable()) return {sidebar_selected_item_};
 
-  const std::vector<SidebarDisplayRow> rows = BuildSidebarDisplayRows();
-  std::vector<SidebarItemRef> movable_rows;
-  for (const SidebarDisplayRow& row : rows) {
-    if (row.kind == SidebarRowKind::kEntry && movable(row.item)) {
-      movable_rows.push_back(row.item);
-    }
+  const auto rows = BuildSidebarDisplayRows();
+  const sidebar::VisualRange visual(rows, sidebar_visual_anchor_,
+                                    sidebar_selected_item_);
+  if (!visual.end) return {sidebar_selected_item_};
+  std::vector<SidebarItemRef> selected;
+  for (size_t i = visual.first; i < visual.end; ++i) {
+    if (rows[i].item.movable()) selected.push_back(rows[i].item);
   }
-  const auto anchor = std::find(movable_rows.begin(), movable_rows.end(),
-                                sidebar_visual_anchor_);
-  const auto selected = std::find(movable_rows.begin(), movable_rows.end(),
-                                  sidebar_selected_item_);
-  if (anchor == movable_rows.end() || selected == movable_rows.end()) {
-    return {sidebar_selected_item_};
-  }
-  const size_t first = std::min<size_t>(anchor - movable_rows.begin(),
-                                        selected - movable_rows.begin());
-  const size_t last = std::max<size_t>(anchor - movable_rows.begin(),
-                                       selected - movable_rows.begin());
-  return std::vector<SidebarItemRef>(
-      movable_rows.begin() + static_cast<std::ptrdiff_t>(first),
-      movable_rows.begin() + static_cast<std::ptrdiff_t>(last + 1));
+  return selected;
 }
 
 BrowserWindow::SidebarItemRef
@@ -1967,18 +1778,16 @@ std::string BrowserWindow::SidebarJson() const {
     out += ",\"active\":";
     AppendJsonBool(out, row.active);
     out += ",\"text\":";
-    AppendJsonString(out, row.text);
+    AppendJsonString(out, row.Text(tabs_, persisted_.sidebar_folders));
     if (row.item.type == SidebarItemType::kFolder) {
-      if (const SidebarFolder* folder = FindSidebarFolder(row.item.id)) {
-        out += ",\"pinned\":";
-        AppendJsonBool(out, folder->pinned);
-      }
-    } else if (row.item.type == SidebarItemType::kTab &&
-               row.tab_index < tabs_.size()) {
-      out += ",\"tab_index\":";
-      AppendJsonNumber(out, row.tab_index);
       out += ",\"pinned\":";
-      AppendJsonBool(out, tabs_[row.tab_index].pinned);
+      AppendJsonBool(out, persisted_.sidebar_folders[row.index].pinned);
+    } else if (row.item.type == SidebarItemType::kTab &&
+               row.index < tabs_.size()) {
+      out += ",\"tab_index\":";
+      AppendJsonNumber(out, row.index);
+      out += ",\"pinned\":";
+      AppendJsonBool(out, tabs_[row.index].pinned);
     }
     out.push_back('}');
   }

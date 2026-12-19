@@ -84,6 +84,7 @@ set(VIMBROWSER_COMMON_SRCS
   src/ipc_server.h
   src/shortcuts.c
   src/shortcuts.h
+  src/sidebar_model.h
   src/tab.h
   src/tab_strip.h
   src/theme.h
@@ -284,6 +285,10 @@ if(BUILD_TESTING)
   target_include_directories(vimbrowser-test-config PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
   )
+  add_executable(vimbrowser-sidebar-model-test tests/sidebar_model_test.cc)
+  target_link_libraries(vimbrowser-sidebar-model-test PRIVATE vimbrowser-test-config)
+  target_compile_options(vimbrowser-sidebar-model-test PRIVATE -UNDEBUG)
+  add_test(NAME vimbrowser-sidebar-model COMMAND vimbrowser-sidebar-model-test)
   add_executable(vimbrowser-tab-strip-test tests/tab_strip_test.cc)
   target_include_directories(vimbrowser-tab-strip-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   target_compile_options(vimbrowser-tab-strip-test PRIVATE -UNDEBUG)

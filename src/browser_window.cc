@@ -3714,157 +3714,100 @@ void BrowserWindow::Layout() {
   }
 }
 
+void BrowserWindow::StyleSidebarRow(SidebarRowViews& views) {
+  const bool heading = views.kind == SidebarRowKind::kFolderHeader ||
+                       views.kind == SidebarRowKind::kSectionLabel;
+  StyleTextfield(views.row, views.text_color, views.background_color,
+                 heading ? "bold monospace, 12px" : "monospace, 12px");
+  views.row->SetHoverBackgroundColor(theme::kSidebarSelBg);
+  if (views.accent) views.row->ApplyTextColor(theme::kAccent, CefRange(0, 1));
+  // The marker and space before an audible icon each take one UTF-16 unit.
+  if (views.audible) views.row->ApplyTextColor(theme::kAccent, CefRange(2, 3));
+}
+
 bool BrowserWindow::RefreshSidebar() {
-  if (!sidebar_content_panel_) {
-    return false;
-  }
+  if (!sidebar_content_panel_) return false;
 
   EnsureSidebarSelection();
-  const std::vector<SidebarDisplayRow> all_rows = BuildSidebarDisplayRows();
-  EnsureSidebarSelectionVisible(all_rows);
-  std::vector<SidebarDisplayRow> rendered_rows;
-  const size_t fixed_rows = SidebarFixedRowCount(all_rows);
-  const size_t viewport_rows = SidebarViewportRowCapacity(fixed_rows);
-  rendered_rows.reserve(std::min(all_rows.size(), fixed_rows + viewport_rows));
-  rendered_rows.insert(rendered_rows.end(), all_rows.begin(),
-                       all_rows.begin() +
-                           static_cast<std::ptrdiff_t>(fixed_rows));
-  const size_t scrollable_rows = all_rows.size() - fixed_rows;
-  const size_t entry_start = std::min(sidebar_scroll_offset_, scrollable_rows);
-  const size_t capped_entry_count =
-      std::min(viewport_rows, scrollable_rows - entry_start);
-  rendered_rows.insert(
-      rendered_rows.end(),
-      all_rows.begin() + static_cast<std::ptrdiff_t>(fixed_rows + entry_start),
-      all_rows.begin() + static_cast<std::ptrdiff_t>(fixed_rows + entry_start +
-                                                     capped_entry_count));
+  const auto rows = BuildSidebarDisplayRows();
+  EnsureSidebarSelectionVisible(rows);
+  const size_t fixed = SidebarFixedRowCount(rows);
+  const size_t start = std::min(sidebar_scroll_offset_, rows.size() - fixed);
+  const size_t count = fixed + std::min(SidebarViewportRowCapacity(fixed),
+                                         rows.size() - fixed - start);
+  const sidebar::VisualRange visual(rows, sidebar_visual_anchor_,
+                                    sidebar_selected_item_);
 
-  const std::vector<SidebarItemRef> visual_items = SelectedSidebarItems();
-  const bool visual_active =
-      sidebar_visual_anchor_.type != SidebarItemType::kNone;
-  auto is_visual = [&](const SidebarItemRef &item) {
-    return visual_active && std::find(visual_items.begin(), visual_items.end(),
-                                      item) != visual_items.end();
-  };
-  auto style_display_row = [&](CefRefPtr<CefTextfield> row,
-                               const SidebarDisplayRow &display,
-                               cef_color_t background) {
-    cef_color_t text_color = theme::kText;
-    CefString font = "monospace, 12px";
-    if (display.kind == SidebarRowKind::kFolderHeader ||
-        display.kind == SidebarRowKind::kSectionLabel) {
-      font = "bold monospace, 12px";
-    } else if (display.kind == SidebarRowKind::kSeparator ||
-               ((display.item.type == SidebarItemType::kFolder ||
-                 display.item.type == SidebarItemType::kParent) &&
-                !display.selected)) {
-      text_color = theme::kMuted;
-    }
-    StyleTextfield(row, text_color, background, font);
-    if (!row) {
-      return text_color;
-    }
-    row->SetHoverBackgroundColor(theme::kSidebarSelBg);
-    if (display.selected || display.active) {
-      row->ApplyTextColor(theme::kAccent, CefRange(0, 1));
-    }
-    if (display.audible) {
-      row->ApplyTextColor(theme::kAccent,
-                          CefRange(display.audible_utf16_offset,
-                                   display.audible_utf16_offset + 1));
-    }
-    return text_color;
-  };
-
-  if (sidebar_spacer_ && sidebar_rows_.size() == rendered_rows.size()) {
-    for (size_t row_index = 0; row_index < rendered_rows.size(); ++row_index) {
-      const SidebarDisplayRow &display = rendered_rows[row_index];
-      SidebarRowViews &views = sidebar_rows_[row_index];
-      views.kind = display.kind;
-      views.item = display.item;
-      views.tab_index = display.tab_index;
-      const cef_color_t background = display.selected || is_visual(display.item)
-                                         ? theme::kSidebarSelBg
-                                         : theme::kSidebarBg;
-      bool text_changed = false;
-      if (views.text != display.text) {
-        views.row->SetText(display.text);
-        views.row->SelectRange(CefRange(0, 0));
-        views.text = display.text;
-        text_changed = true;
-      }
-      const cef_color_t text_color =
-          style_display_row(views.row, display, background);
-      views.text_color = text_color;
-      views.background_color = background;
-      (void)text_changed;
-    }
-    UpdateSidebarMouseBounds();
-    return false;
-  }
-
-  for (auto &row : sidebar_rows_) {
-    if (row.row) {
-      sidebar_content_panel_->RemoveChildView(row.row);
+  // Keep a pool sized to the viewport. Opening or closing one tab never
+  // detaches the other textfields or replaces the flexible spacer.
+  const bool resized = !sidebar_spacer_ || sidebar_rows_.size() != count;
+  if (!sidebar_spacer_) {
+    sidebar_spacer_ = CefTextfield::CreateTextfield(this);
+    sidebar_spacer_->SetID(kSidebarSpacerId);
+    StyleTextfield(sidebar_spacer_, theme::kText, theme::kSidebarBg,
+                   "monospace, 12px");
+    sidebar_content_panel_->AddChildView(sidebar_spacer_);
+    if (auto layout = sidebar_content_panel_->GetLayout()) {
+      if (auto box = layout->AsBoxLayout()) box->SetFlexForView(sidebar_spacer_, 1);
     }
   }
-  sidebar_rows_.clear();
-  if (sidebar_spacer_) {
-    sidebar_content_panel_->RemoveChildView(sidebar_spacer_);
-    sidebar_spacer_ = nullptr;
+  while (sidebar_rows_.size() > count) {
+    sidebar_content_panel_->RemoveChildView(sidebar_rows_.back().row);
+    sidebar_rows_.pop_back();
   }
+  for (size_t i = 0; i < count; ++i) {
+    const size_t pos = i < fixed ? i : i + start;
+    const auto& display = rows[pos];
+    if (i == sidebar_rows_.size()) {
+      auto row = CefTextfield::CreateTextfield(this);
+      row->SetID(kSidebarRowBaseId + static_cast<int>(i));
+      sidebar_rows_.emplace_back().row = row;
+      sidebar_content_panel_->AddChildViewAt(row, static_cast<int>(i));
+    }
 
-  CefRefPtr<CefBoxLayout> sidebar_content_layout;
-  if (sidebar_content_panel_->GetLayout()) {
-    sidebar_content_layout = sidebar_content_panel_->GetLayout()->AsBoxLayout();
+    auto& views = sidebar_rows_[i];
+    views.item = display.item;
+    const bool muted = display.kind == SidebarRowKind::kSeparator ||
+                       (!display.selected &&
+                        (display.item.type == SidebarItemType::kFolder ||
+                         display.item.type == SidebarItemType::kParent));
+    const auto color = muted ? theme::kMuted : theme::kText;
+    const auto background = display.selected || visual.Contains(pos, display.item)
+                                ? theme::kSidebarSelBg
+                                : theme::kSidebarBg;
+    const bool accent = display.selected || display.active;
+    auto text = display.Text(tabs_, persisted_.sidebar_folders);
+    if (views.styled && views.text == text && views.kind == display.kind &&
+        views.text_color == color && views.background_color == background &&
+        views.accent == accent && views.audible == display.audible) {
+      continue;
+    }
+    if (views.text != text) {
+      views.row->SetText(text);
+      views.row->SelectRange(CefRange(0, 0));
+      views.text = std::move(text);
+    }
+    views.kind = display.kind;
+    views.text_color = color;
+    views.background_color = background;
+    views.accent = accent;
+    views.audible = display.audible;
+    StyleSidebarRow(views);
+    views.styled = true;
   }
-
-  for (size_t row_index = 0; row_index < rendered_rows.size(); ++row_index) {
-    const SidebarDisplayRow &display = rendered_rows[row_index];
-    const cef_color_t row_bg = display.selected || is_visual(display.item)
-                                   ? theme::kSidebarSelBg
-                                   : theme::kSidebarBg;
-    CefRefPtr<CefTextfield> row = CefTextfield::CreateTextfield(this);
-    row->SetText(display.text);
-    row->SelectRange(CefRange(0, 0));
-    row->SetID(kSidebarRowBaseId + static_cast<int>(row_index));
-    const cef_color_t row_text = style_display_row(row, display, row_bg);
-    sidebar_content_panel_->AddChildView(row);
-    sidebar_rows_.push_back({row, display.kind, display.item, display.tab_index,
-                             display.text, row_text, row_bg});
-  }
-
-  sidebar_spacer_ = CefTextfield::CreateTextfield(this);
-  sidebar_spacer_->SetText("");
-  sidebar_spacer_->SetID(kSidebarSpacerId);
-  StyleTextfield(sidebar_spacer_, theme::kText, theme::kSidebarBg,
-                 "monospace, 12px");
-  sidebar_content_panel_->AddChildView(sidebar_spacer_);
-  if (sidebar_content_layout) {
-    sidebar_content_layout->SetFlexForView(sidebar_spacer_, 1);
-  }
-
-  sidebar_content_panel_->InvalidateLayout();
-  return true;
+  if (resized) sidebar_content_panel_->InvalidateLayout();
+  UpdateSidebarMouseBounds();
+  return resized;
 }
 
 void BrowserWindow::ScheduleSidebarRefresh() {
-  if (!window_) {
-    return;
-  }
-
-  const uint64_t generation = ++sidebar_refresh_generation_;
-  CefRefPtr<BrowserWindow> self = this;
-  CefPostDelayedTask(TID_UI,
-                     base::BindOnce(&BrowserWindow::RefreshSidebarForGeneration,
-                                    self, generation),
-                     kVirtualSidebarRefreshDelayMs);
-}
-
-void BrowserWindow::RefreshSidebarForGeneration(uint64_t generation) {
-  if (window_ && generation == sidebar_refresh_generation_) {
-    RefreshSidebar();
-  }
+  if (!window_ || sidebar_refresh_pending_) return;
+  sidebar_refresh_pending_ = CefPostDelayedTask(
+      TID_UI, base::BindOnce([](base::WeakPtr<BrowserWindow> owner) {
+        if (!owner) return;
+        owner->sidebar_refresh_pending_ = false;
+        if (owner->window_ && owner->RefreshSidebar()) owner->Layout();
+      }, weak_factory_.GetWeakPtr()), kVirtualSidebarRefreshDelayMs);
 }
 
 void BrowserWindow::RefreshSidebarRow(size_t index) {
@@ -4888,7 +4831,11 @@ void BrowserWindow::RestyleView(CefRefPtr<CefView> view) {
   } else if (id == kSidebarContentPanelId) {
     view->SetBackgroundColor(theme::kSidebarBg);
   } else if (InIdRange(id, kSidebarRowBaseId, 1000)) {
-    // RefreshSidebar() owns per-row colors and the active marker accent.
+    const size_t i = static_cast<size_t>(id - kSidebarRowBaseId);
+    if (i < sidebar_rows_.size() && sidebar_rows_[i].styled &&
+        sidebar_rows_[i].row->IsSame(view)) {
+      StyleSidebarRow(sidebar_rows_[i]);
+    }
   } else if (id == kSidebarSpacerId) {
     if (sidebar_spacer_) {
       StyleTextfield(sidebar_spacer_, theme::kText, theme::kSidebarBg,
