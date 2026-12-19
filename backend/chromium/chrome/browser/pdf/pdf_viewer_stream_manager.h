@@ -13,6 +13,7 @@
 
 #include "base/gtest_prod_util.h"
 #include "base/memory/weak_ptr.h"
+#include "base/unguessable_token.h"
 #include "chrome/common/plugin.mojom.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
@@ -276,8 +277,9 @@ class PdfViewerStreamManager
     // navigation to the stream URL starts.
     content::FrameTreeNodeId content_host_frame_tree_node_id_;
 
-    // Identifies this viewer to the document owning its plugin element.
-    int32_t instance_id_;
+    // The PDF embedder token is propagated to the element's owner, even when
+    // the embedder is out of process. URLs do not uniquely identify embeds.
+    std::optional<base::UnguessableToken> embedder_token_;
 
     // True if the PDF plugin should handle save events.
     bool plugin_can_save_ = false;

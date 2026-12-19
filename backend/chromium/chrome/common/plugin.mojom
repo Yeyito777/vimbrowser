@@ -7,6 +7,7 @@ module chrome.mojom;
 import "content/public/common/webplugininfo.mojom";
 import "mojo/public/mojom/base/file_path.mojom";
 import "mojo/public/mojom/base/string16.mojom";
+import "mojo/public/mojom/base/unguessable_token.mojom";
 import "url/mojom/origin.mojom";
 import "url/mojom/url.mojom";
 
@@ -63,6 +64,6 @@ interface PluginInfoHost {
 // Browser-to-renderer lifecycle for the scriptable surface of <embed>/<object>.
 // Only the unprivileged embedding document receives these notifications.
 interface PdfEmbeds {
-  DidLoad(int32 instance_id, url.mojom.Url url);
-  Destroy(int32 instance_id);
+  DidLoad(mojo_base.mojom.UnguessableToken document);
+  Destroy(mojo_base.mojom.UnguessableToken document);
 };

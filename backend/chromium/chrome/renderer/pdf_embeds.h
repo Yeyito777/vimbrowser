@@ -8,6 +8,7 @@
 #include <memory>
 #include <vector>
 
+#include "base/unguessable_token.h"
 #include "chrome/common/plugin.mojom.h"
 #include "content/public/renderer/render_frame_observer.h"
 #include "content/public/renderer/render_frame_observer_tracker.h"
@@ -43,8 +44,8 @@ class PdfEmbeds final : public content::RenderFrameObserver,
   static PdfEmbeds* GetOrCreate(content::RenderFrame* frame);
   void ReadyToCommitNavigation(blink::WebDocumentLoader*) override;
   void OnDestruct() override;
-  void DidLoad(int32_t instance_id, const GURL& url) override;
-  void Destroy(int32_t instance_id) override;
+  void DidLoad(const base::UnguessableToken& document) override;
+  void Destroy(const base::UnguessableToken& document) override;
 
   std::vector<std::unique_ptr<Embed>> embeds_;
   mojo::AssociatedReceiverSet<chrome::mojom::PdfEmbeds> receivers_;

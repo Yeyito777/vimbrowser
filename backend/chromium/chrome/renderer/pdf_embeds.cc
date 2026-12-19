@@ -34,7 +34,7 @@ class PdfEmbeds::Embed {
     return element_ == element;
   }
   const GURL& url() const { return url_; }
-  int32_t id() const { return id_; }
+  const base::UnguessableToken& document() const { return document_; }
 
   v8::Local<v8::Object> GetObject(v8::Isolate* isolate) {
     if (object_.IsEmpty()) {
@@ -51,15 +51,15 @@ class PdfEmbeds::Embed {
     return object_.Get(isolate);
   }
 
-  bool Activate(int32_t id) {
+  bool Activate(const base::UnguessableToken& document) {
     auto* content = blink::WebFrame::FromFrameOwnerElement(element_);
     auto* viewer = content ? content->FirstChild() : nullptr;
-    if (!viewer || content->Parent() != element_.GetDocument().GetFrame() ||
+    if (!viewer || content->GetEmbeddingToken() != document ||
+        content->Parent() != element_.GetDocument().GetFrame() ||
         !IsPdfExtensionOrigin(viewer->GetSecurityOrigin())) {
       return false;
     }
-    id_ = id;
-    content_token_ = content->GetFrameToken();
+    document_ = document;
     viewer_token_ = viewer->GetFrameToken();
 
     // Serializing a posted value may run page code and remove this element.
@@ -81,7 +81,7 @@ class PdfEmbeds::Embed {
 
  private:
   void PostMessage(v8::Isolate* isolate, v8::Local<v8::Value> message) {
-    if (!id_) {
+    if (document_.is_empty()) {
       pending_.emplace_back(isolate, message);
       return;
     }
@@ -89,7 +89,7 @@ class PdfEmbeds::Embed {
     auto* content = blink::WebFrame::FromFrameOwnerElement(element_);
     auto* viewer = content ? content->FirstChild() : nullptr;
     if (!source || !viewer || content->Parent() != source ||
-        content->GetFrameToken() != content_token_ ||
+        content->GetEmbeddingToken() != document_ ||
         viewer->GetFrameToken() != viewer_token_ ||
         !IsPdfExtensionOrigin(viewer->GetSecurityOrigin())) {
       return;
@@ -109,8 +109,7 @@ class PdfEmbeds::Embed {
 
   blink::WebElement element_;
   const GURL url_;
-  int32_t id_ = 0;
-  blink::FrameToken content_token_;
+  base::UnguessableToken document_;
   blink::FrameToken viewer_token_;
   v8::Global<v8::Object> object_;
   std::vector<v8::Global<v8::Value>> pending_;
@@ -164,18 +163,17 @@ v8::Local<v8::Object> PdfEmbeds::GetScriptableObject(
   return {};
 }
 
-void PdfEmbeds::DidLoad(int32_t instance_id, const GURL& url) {
+void PdfEmbeds::DidLoad(const base::UnguessableToken& document) {
   for (auto& embed : embeds_) {
-    if (!embed->id() && embed->url().EqualsIgnoringRef(url) &&
-        embed->Activate(instance_id)) {
+    if (embed->document().is_empty() && embed->Activate(document)) {
       return;
     }
   }
 }
 
-void PdfEmbeds::Destroy(int32_t instance_id) {
-  std::erase_if(embeds_, [instance_id](const auto& embed) {
-    return embed->id() == instance_id;
+void PdfEmbeds::Destroy(const base::UnguessableToken& document) {
+  std::erase_if(embeds_, [&document](const auto& embed) {
+    return embed->document() == document;
   });
 }
 

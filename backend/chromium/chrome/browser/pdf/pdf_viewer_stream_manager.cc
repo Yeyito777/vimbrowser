@@ -131,16 +131,11 @@ bool PdfViewerStreamManager::EmbedderHostInfo::operator<(
 
 PdfViewerStreamManager::StreamInfo::StreamInfo(
     std::unique_ptr<PdfStream> stream_container)
-    : stream_(std::move(stream_container)) {
-  // Make sure 0 is never used because some APIs (particularly WebRequest) have
-  // special meaning for 0 IDs.
-  static int32_t next_instance_id = 0;
-  instance_id_ = ++next_instance_id;
-}
+    : stream_(std::move(stream_container)) {}
 
 PdfViewerStreamManager::StreamInfo::~StreamInfo() {
   if (embeds_) {
-    embeds_->Destroy(instance_id_);
+    embeds_->Destroy(*embedder_token_);
   }
 }
 
@@ -154,8 +149,12 @@ void PdfViewerStreamManager::StreamInfo::ContentDidLoad(
       type == blink::FrameOwnerElementType::kObject) {
     auto* owner = embedder->GetParent();
     CHECK(owner);
+    embedder_token_ = embedder->GetEmbeddingToken();
+    if (!embedder_token_) {
+      return;
+    }
     owner->GetRemoteAssociatedInterfaces()->GetInterface(&embeds_);
-    embeds_->DidLoad(instance_id_, stream_->original_url());
+    embeds_->DidLoad(*embedder_token_);
   }
 }
 
