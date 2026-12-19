@@ -231,6 +231,10 @@ rust_static_library("xml_ffi") {
 }
 
 component("core") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//third_party/blink/renderer/core/precompile_core.h"
+  }
+
   output_name = "blink_core"
 
   visibility = []  # Allow re-assignment of list.

@@ -19,3 +19,14 @@ declare_args() {
       !is_official_build && !use_remoteexec && cc_wrapper == "" && !is_linux &&
       !use_clang_modules
 }
+
+declare_args() {
+  # Compile the shared engine headers once per large target. Leave the
+  # global prefix disabled. Small targets cannot amortize the extra step.
+  vimbrowser_engine_pch = false
+}
+
+vimbrowser_use_engine_pch =
+    vimbrowser_engine_pch && is_linux && is_clang && !is_official_build &&
+    !enable_precompiled_headers && !use_remoteexec && cc_wrapper == "" &&
+    current_toolchain == default_toolchain
