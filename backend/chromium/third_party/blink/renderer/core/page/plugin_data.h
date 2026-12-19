@@ -22,7 +22,6 @@
 #define THIRD_PARTY_BLINK_RENDERER_CORE_PAGE_PLUGIN_DATA_H_
 
 #include "third_party/blink/renderer/core/core_export.h"
-#include "third_party/blink/renderer/platform/graphics/color.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
@@ -30,7 +29,13 @@
 
 namespace blink {
 
+class LocalFrame;
 class PluginInfo;
+
+// The viewer handles public PDF documents in a browser-created OOPIF.
+// The internal MIME type only selects a renderer path. It grants no access
+// to the plugin or stream.
+CORE_EXPORT bool SupportsPdfMimeType(LocalFrame* frame, const String& mime_type);
 
 class CORE_EXPORT MimeClassInfo final : public GarbageCollected<MimeClassInfo> {
  public:
@@ -47,8 +52,6 @@ class CORE_EXPORT MimeClassInfo final : public GarbageCollected<MimeClassInfo> {
   const PluginInfo* Plugin() const { return plugin_.Get(); }
 
  private:
-  friend class PluginData;
-
   String type_;
   String description_;
   Vector<String> extensions_;
@@ -61,9 +64,7 @@ class CORE_EXPORT PluginInfo final : public GarbageCollected<PluginInfo> {
 
   PluginInfo(const String& name,
              const String& filename,
-             const String& desc,
-             Color background_color,
-             bool may_use_mime_handler_view);
+             const String& desc);
 
   void AddMimeType(MimeClassInfo*);
 
@@ -75,42 +76,14 @@ class CORE_EXPORT PluginInfo final : public GarbageCollected<PluginInfo> {
   const String& Name() const { return name_; }
   const String& Filename() const { return filename_; }
   const String& Description() const { return description_; }
-  Color BackgroundColor() const { return background_color_; }
-  bool MayUseExternalHandler() const { return may_use_external_handler_; }
 
  private:
   friend class MimeClassInfo;
-  friend class PluginData;
 
   String name_;
   String filename_;
   String description_;
-  Color background_color_;
-  bool may_use_external_handler_;
   HeapVector<Member<MimeClassInfo>> mimes_;
-};
-
-class CORE_EXPORT PluginData final : public GarbageCollected<PluginData> {
- public:
-  void Trace(Visitor*) const;
-
-  PluginData() = default;
-  PluginData(const PluginData&) = delete;
-  PluginData& operator=(const PluginData&) = delete;
-
-  const HeapVector<Member<PluginInfo>>& Plugins() const { return plugins_; }
-  const HeapVector<Member<MimeClassInfo>>& Mimes() const { return mimes_; }
-  void UpdatePluginList();
-  void ResetPluginData();
-
-  bool SupportsMimeType(const String& mime_type) const;
-  Color PluginBackgroundColorForMimeType(const String& mime_type) const;
-  bool IsExternalPluginMimeType(const String& mime_type) const;
-
- private:
-  HeapVector<Member<PluginInfo>> plugins_;
-  HeapVector<Member<MimeClassInfo>> mimes_;
-  bool updated_ = false;
 };
 
 }  // namespace blink

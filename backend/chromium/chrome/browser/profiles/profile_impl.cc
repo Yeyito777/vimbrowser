@@ -171,10 +171,6 @@
 #include "cef/libcef/browser/prefs/pref_names.h"
 #endif
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/chrome_plugin_service_filter.h"
-#endif
-
 
 
 
@@ -458,12 +454,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
   UpdateSupervisedUserIdInStorage();
   UpdateIsEphemeralInStorage();
 
-  if (!AreKeyedServicesDisabledForProfileByDefault(this)) {
-#if BUILDFLAG(ENABLE_PLUGINS)
-    ChromePluginServiceFilter::GetInstance()->RegisterProfile(this);
-#endif
-  }
-
   auto* db_provider = GetDefaultStoragePartition()->GetProtoDatabaseProvider();
   key_->SetProtoDatabaseProvider(db_provider);
 
@@ -546,10 +536,6 @@ ProfileImpl::~ProfileImpl() {
 
   // Remove pref observers
   pref_change_registrar_.RemoveAll();
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  ChromePluginServiceFilter::GetInstance()->UnregisterProfile(this);
-#endif
 
   // Destroy all OTR profiles and their profile services first.
   std::vector<Profile*> raw_otr_profiles;

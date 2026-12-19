@@ -2601,8 +2601,8 @@ static_library("browser") {
 
   if (enable_plugins) {
     sources += [
-      "plugins/chrome_plugin_service_filter.cc",
-      "plugins/chrome_plugin_service_filter.h",
+      "plugins/pdf_viewer_policy.cc",
+      "plugins/pdf_viewer_policy.h",
       "plugins/pdf_placeholder_host.cc",
       "plugins/pdf_placeholder_host.h",
       "plugins/plugin_response_interceptor_url_loader_throttle.cc",

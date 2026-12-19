@@ -97,7 +97,6 @@ static_library("common_lib") {
   sources = [
     "chrome_content_client.cc",
     "chrome_content_client.h",
-    "chrome_content_client_constants.cc",
     "chrome_isolated_world_ids.h",
     "chrome_result_codes.cc",
     "chrome_result_codes.h",

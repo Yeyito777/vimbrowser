@@ -2441,10 +2441,11 @@ class CONTENT_EXPORT ContentBrowserClient {
                                            BrowserContext* context,
                                            RenderFrameHost* render_frame_host);
 
-
-  // Obtains the list of MIME types that are for plugins with external handlers.
-  virtual base::flat_set<std::string> GetPluginMimeTypesWithExternalHandlers(
-      BrowserContext* browser_context);
+  // Called on the UI thread for otherwise unsupported responses. A positive
+  // result only affects download classification, not access to PDFium.
+  virtual bool CanHandlePdfResponse(BrowserContext* browser_context,
+                                    const GURL& url,
+                                    const std::string& mime_type);
 
   // Possibly augment |download_policy| based on the status of |frame_host| as
   // well as |user_gesture|.

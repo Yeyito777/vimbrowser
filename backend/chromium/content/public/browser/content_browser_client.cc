@@ -1292,10 +1292,10 @@ ContentBrowserClient::GetSpareRendererDelayForSiteURL(const GURL& site_url) {
 }
 
 
-base::flat_set<std::string>
-ContentBrowserClient::GetPluginMimeTypesWithExternalHandlers(
-    BrowserContext* browser_context) {
-  return base::flat_set<std::string>();
+bool ContentBrowserClient::CanHandlePdfResponse(BrowserContext* browser_context,
+                                                const GURL& url,
+                                                const std::string& mime_type) {
+  return false;
 }
 
 void ContentBrowserClient::AugmentNavigationDownloadPolicy(

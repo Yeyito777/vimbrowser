@@ -202,7 +202,6 @@
 #include "third_party/blink/renderer/core/page/focus_controller.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/page_animator.h"
-#include "third_party/blink/renderer/core/page/plugin_data.h"
 #include "third_party/blink/renderer/core/page/plugin_script_forbidden_scope.h"
 #include "third_party/blink/renderer/core/page/pointer_lock_controller.h"
 #include "third_party/blink/renderer/core/page/scrolling/scrolling_coordinator.h"
@@ -2354,12 +2353,6 @@ WebAutofillClient* LocalFrame::GetAutofillClient() {
     return nullptr;
   }
   return web_frame->AutofillClient();
-}
-
-PluginData* LocalFrame::GetPluginData() const {
-  if (!Loader().AllowPlugins())
-    return nullptr;
-  return GetPage()->GetPluginData();
 }
 
 void LocalFrame::SetAdTrackerForTesting(AdTracker* ad_tracker) {

@@ -202,7 +202,6 @@
 #include "third_party/blink/public/mojom/blob/file_backed_blob_factory.mojom.h"
 #include "third_party/blink/public/mojom/disk_allocator.mojom.h"
 #include "third_party/blink/public/mojom/origin_trials/origin_trials_settings.mojom.h"
-#include "third_party/blink/public/mojom/plugins/plugin_registry.mojom.h"
 #include "third_party/blink/public/public_buildflags.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_proto.h"
 #include "ui/accessibility/accessibility_switches.h"
@@ -245,10 +244,6 @@
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS) || BUILDFLAG(IS_WIN)
 #include "content/browser/media/key_system_support_impl.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "content/browser/renderer_host/plugin_registry_impl.h"
 #endif
 
 #if BUILDFLAG(IS_OZONE)
@@ -2594,13 +2589,6 @@ void RenderProcessHostImpl::CreateMediaLogRecordHost(
   content::MediaInternals::CreateMediaLogRecords(GetDeprecatedID(),
                                                  std::move(receiver));
 }
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-void RenderProcessHostImpl::BindPluginRegistry(
-    mojo::PendingReceiver<blink::mojom::PluginRegistry> receiver) {
-  plugin_registry_->Bind(std::move(receiver));
-}
-#endif
 
 
 void RenderProcessHostImpl::BindDomStorage(

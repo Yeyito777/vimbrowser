@@ -105,7 +105,7 @@
 #include "chrome/browser/performance_manager/public/chrome_content_browser_client_performance_manager_part.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
 #include "chrome/browser/picture_in_picture/scoped_tuck_picture_in_picture.h"
-#include "chrome/browser/plugins/chrome_plugin_service_filter.h"
+#include "chrome/browser/plugins/pdf_viewer_policy.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/policy/policy_util.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
@@ -3090,6 +3090,7 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
     web_prefs->web_security_enabled = false;
   }
 
+  web_prefs->pdf_viewer_enabled = pdf::ShouldHandlePdf(profile);
   if (!prefs->GetBoolean(prefs::kWebKitPluginsEnabled)) {
     web_prefs->plugins_enabled = false;
   }
@@ -4423,21 +4424,11 @@ bool ChromeContentBrowserClient::ShouldBlockRendererDebugURL(
   return blocklist_state == URLBlocklistState::URL_IN_BLOCKLIST;
 }
 
-
-base::flat_set<std::string>
-ChromeContentBrowserClient::GetPluginMimeTypesWithExternalHandlers(
-    content::BrowserContext* browser_context) {
-  base::flat_set<std::string> mime_types;
-#if BUILDFLAG(ENABLE_PLUGINS)
-  if (ChromePluginServiceFilter::GetInstance()->ShouldHandlePdf(
-          browser_context)) {
-    mime_types.insert(pdf::kPDFMimeType);
-  }
-#endif
-#if BUILDFLAG(ENABLE_PDF)
-  mime_types.insert(pdf::kInternalPluginMimeType);
-#endif
-  return mime_types;
+bool ChromeContentBrowserClient::CanHandlePdfResponse(
+    content::BrowserContext* browser_context,
+    const GURL& url,
+    const std::string& mime_type) {
+  return pdf::CanHandleResponse(browser_context, url, mime_type);
 }
 
 bool ChromeContentBrowserClient::HandleTopicsWebApi(

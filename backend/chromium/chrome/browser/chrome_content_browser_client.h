@@ -715,8 +715,9 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::RenderFrameHost* render_frame_host) override;
 
 
-  base::flat_set<std::string> GetPluginMimeTypesWithExternalHandlers(
-      content::BrowserContext* browser_context) override;
+  bool CanHandlePdfResponse(content::BrowserContext* browser_context,
+                            const GURL& url,
+                            const std::string& mime_type) override;
 
 
   bool HandleTopicsWebApi(

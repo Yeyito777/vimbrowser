@@ -543,13 +543,6 @@ source_set("browser_sources") {
     "//content/browser",
   ]
 
-  if (enable_plugins) {
-    sources += [
-      "plugin_service.h",
-      "plugin_service_filter.h",
-    ]
-  }
-
   if (enable_surface_embed) {
     sources += [ "surface_embed_connector.h" ]
   }
