@@ -96,7 +96,7 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   // from deleted nodes or LayoutObjects. Also see |PostLayoutChildren()|.
   base::span<const PhysicalFragmentLink> Children() const {
     DCHECK(children_valid_);
-    return base::span(children_);
+    return ChildLinks();
   }
 
   const GCedHeapVector<Member<Node>>* ReadingFlowNodes() const {
@@ -109,8 +109,7 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   // Similar to |Children()| but all children are the latest generation of
   // post-layout, and therefore all descendants are safe.
   PhysicalFragment::PostLayoutChildLinkList PostLayoutChildren() const {
-    DCHECK(children_valid_);
-    return PostLayoutChildLinkList(base::span(children_));
+    return PostLayoutChildLinkList(Children());
   }
 
   void SetChildrenInvalid() const;
@@ -135,7 +134,7 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   MutableChildrenForOutOfFlow GetMutableChildrenForOutOfFlow() const {
     DCHECK(children_valid_);
     return MutableChildrenForOutOfFlow(
-        base::span(const_cast<PhysicalBoxFragment*>(this)->children_));
+        const_cast<PhysicalBoxFragment*>(this)->MutableChildLinks());
   }
 
   // Returns |FragmentItems| if this fragment has one.
@@ -432,7 +431,7 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
 
   bool HasDescendantsForTablePart() const {
     DCHECK(IsTablePart() || IsTableCell());
-    return children_.size() || NeedsOOFPositionedInfoPropagation();
+    return !ChildLinks().empty() || NeedsOOFPositionedInfoPropagation();
   }
 
   bool IsFragmentationContextRoot() const {
@@ -545,7 +544,7 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
     }
     base::span<PhysicalFragmentLink> Children() const {
       DCHECK(fragment_.children_valid_);
-      return base::span(fragment_.children_);
+      return fragment_.MutableChildLinks();
     }
 
     // Remove existing children, and add those from new_fragment.
@@ -668,7 +667,45 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
     return !!GetRareField(FieldId::kInflowBounds);
   }
 
-  static size_t AdditionalByteSize(bool has_fragment_items);
+  static size_t AdditionalByteSize(wtf_size_t child_count,
+                                   wtf_size_t item_count);
+  size_t CloneByteSize() const;
+
+  // The original child links live directly after this object. Only a change
+  // in length (OOF fragmentation or replacing cloned children) needs a vector.
+  // The original count never changes, even after promotion, since it also
+  // determines the address of the optional FragmentItems.
+  base::span<const PhysicalFragmentLink> InlineChildren() const {
+    static_assert(alignof(PhysicalBoxFragment) >=
+                  alignof(PhysicalFragmentLink));
+    // SAFETY: Create and both clone paths reserve this many links using
+    // AdditionalByteSize. The count is immutable during concurrent tracing.
+    return UNSAFE_BUFFERS(
+        base::span(reinterpret_cast<const PhysicalFragmentLink*>(this + 1),
+                   inline_child_count_));
+  }
+
+  base::span<const PhysicalFragmentLink> ChildLinks() const {
+    if (resized_children_) [[unlikely]] {
+      return base::span(*resized_children_);
+    }
+    return InlineChildren();
+  }
+
+  base::span<PhysicalFragmentLink> MutableChildLinks() {
+    if (resized_children_) [[unlikely]] {
+      return base::span(*resized_children_);
+    }
+    return MutableInlineChildren();
+  }
+
+  base::span<PhysicalFragmentLink> MutableInlineChildren() {
+    // SAFETY: This is the writable view of the same trailing storage.
+    return UNSAFE_BUFFERS(
+        base::span(const_cast<PhysicalFragmentLink*>(InlineChildren().data()),
+                   inline_child_count_));
+  }
+  GCedHeapVector<PhysicalFragmentLink>& EnsureResizableChildren();
 
   using FieldId = PhysicalFragmentRareData::FieldId;
   ALWAYS_INLINE const PhysicalFragmentRareData::RareField* GetRareField(
@@ -682,10 +719,11 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
 
   const FragmentItems* ComputeItemsAddress() const {
     DCHECK(HasItems());
-    // SAFETY: FragmentItems is placed just after this object. So `this + 1`
-    // is valid. See Create() and AdditionalByteSize().
+    // SAFETY: AdditionalByteSize rounds up the child links to the same
+    // alignment and reserves the header and its trailing items.
     return reinterpret_cast<const FragmentItems*>(base::bits::AlignUp(
-        reinterpret_cast<const uint8_t*>(UNSAFE_BUFFERS(this + 1)),
+        UNSAFE_BUFFERS(reinterpret_cast<const uint8_t*>(this + 1) +
+                       InlineChildren().size_bytes()),
         alignof(FragmentItems)));
   }
 
@@ -744,8 +782,9 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   LayoutUnit last_baseline_;
   Member<PhysicalFragmentRareData> rare_data_;
   InkOverflow ink_overflow_;
-  HeapVector<PhysicalFragmentLink> children_;
-  // fragment_items is after |children_| if they are not empty/initial.
+  Member<GCedHeapVector<PhysicalFragmentLink>> resized_children_;
+  const wtf_size_t inline_child_count_;
+  // Trailing storage: child links, then optional aligned FragmentItems.
 };
 
 template <>

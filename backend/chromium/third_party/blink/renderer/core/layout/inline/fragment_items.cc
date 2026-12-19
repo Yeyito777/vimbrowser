@@ -5,6 +5,7 @@
 #include "third_party/blink/renderer/core/layout/inline/fragment_items.h"
 
 #include <algorithm>
+#include <memory>
 
 #include "third_party/blink/renderer/core/layout/fragmentation_utils.h"
 #include "third_party/blink/renderer/core/layout/inline/fragment_items_builder.h"
@@ -45,19 +46,22 @@ void CheckIsLast(const FragmentItem& item) {
 
 FragmentItems::FragmentItems(FragmentItemsBuilder* builder)
     : text_content_(std::move(builder->text_content_)),
-      first_line_text_content_(std::move(builder->first_line_text_content_)) {
-  items_.ReserveInitialCapacity(builder->items_.size());
-  std::transform(builder->items_.begin(), builder->items_.end(),
-                 std::back_inserter(items_),
-                 [](auto& item) { return std::move(item.item); });
+      first_line_text_content_(std::move(builder->first_line_text_content_)),
+      size_(builder->Size()) {
+  auto items = MutableItems();
+  for (wtf_size_t i = 0; i < size_; ++i) {
+    new (&items[i]) FragmentItem(std::move(builder->items_[i].item));
+  }
 }
 
 FragmentItems::FragmentItems(const FragmentItems& other)
     : text_content_(other.text_content_),
       first_line_text_content_(other.first_line_text_content_),
       size_of_earlier_fragments_(other.size_of_earlier_fragments_),
-      items_(other.items_) {
-  for (const auto& other_item : other.items_) {
+      size_(other.Size()) {
+  auto source = other.Items();
+  std::uninitialized_copy(source.begin(), source.end(), MutableItems().begin());
+  for (const auto& other_item : source) {
     // The |other| object is likely going to be freed after this copy. Detach
     // any |AbstractInlineTextBox|, as they store a pointer to an individual
     // |FragmentItem|.
@@ -67,16 +71,19 @@ FragmentItems::FragmentItems(const FragmentItems& other)
   }
 }
 
+FragmentItems::~FragmentItems() {
+  std::ranges::destroy(MutableItems());
+}
+
 bool FragmentItems::IsSubSpan(const Span& span) const {
-  return span.empty() || (span.data() >= ItemsData() && !items_.empty() &&
-                          &span.back() <= &items_.back());
+  return span.empty() || (span.data() >= ItemsData() && size_ &&
+                          &span.back() <= &Items().back());
 }
 
 void FragmentItems::FinalizeAfterLayout(
     base::span<const Member<const LayoutResult>> results,
     LayoutBlockFlow& container) {
-  // This class keeps the parent GC objecct and index in case the backing buffer
-  // is moved, because `FragmentItem` is a traceable DISALLOW_NEW objects,
+  // Keep the owning fragment alive while indexing its inline items.
   class FragmentItemPtr {
     DISALLOW_NEW();
 
@@ -424,7 +431,7 @@ bool FragmentItems::IsContainerForCulledInline(
 
     // This descendant starts here. Does it end here as well?
     found_item = true;
-    const FragmentItem* item = &items_[item_idx - start_idx];
+    const FragmentItem* item = &Items()[item_idx - start_idx];
     do {
       if (const wtf_size_t delta = item->DeltaToNextForSameLayoutObject()) {
         item_idx += delta;
@@ -434,7 +441,7 @@ bool FragmentItems::IsContainerForCulledInline(
           *is_last_container = false;
           return true;
         }
-        item = &items_[item_idx - start_idx];
+        item = &Items()[item_idx - start_idx];
       } else {
         item = nullptr;
       }
@@ -603,7 +610,9 @@ void FragmentItems::CheckAllItemsAreValid() const {
 #endif
 
 void FragmentItems::Trace(Visitor* visitor) const {
-  visitor->Trace(items_);
+  for (const auto& item : Items()) {
+    visitor->Trace(item);
+  }
 }
 
 }  // namespace blink

@@ -4,6 +4,9 @@
 
 #include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
 
+#include <memory>
+#include <type_traits>
+
 #include "build/build_config.h"
 #include "third_party/blink/renderer/core/display_lock/display_lock_utilities.h"
 #include "third_party/blink/renderer/core/editing/editing_utilities.h"
@@ -51,7 +54,8 @@ struct SameSizeAsPhysicalBoxFragment : PhysicalFragment {
   LayoutUnit last_baseline;
   Member<void*> rare;
   InkOverflow ink_overflow;
-  HeapVector<PhysicalFragmentLink> children;
+  Member<void*> resized_children;
+  wtf_size_t inline_child_count;
 };
 
 ASSERT_SIZE(PhysicalBoxFragment, SameSizeAsPhysicalBoxFragment);
@@ -211,13 +215,10 @@ const PhysicalBoxFragment* PhysicalBoxFragment::Create(
   FragmentItemsBuilder* items_builder = builder->ItemsBuilder();
   bool has_fragment_items = items_builder && items_builder->Size();
 
-  size_t byte_size = AdditionalByteSize(has_fragment_items);
+  size_t byte_size =
+      AdditionalByteSize(builder->children_.size(),
+                         has_fragment_items ? items_builder->Size() : 0);
 
-  // We store the children list inline in the fragment as a flexible
-  // array. Therefore, we need to make sure to allocate enough space for
-  // that array here, which requires a manual allocation + placement new.
-  // The initialization of the array is done by PhysicalFragment;
-  // we pass the buffer as a constructor argument.
   return MakeGarbageCollected<PhysicalBoxFragment>(
       AdditionalBytes(byte_size), PassKey(), builder, has_scrollable_overflow,
       scrollable_overflow, borders.IsZero() ? nullptr : &borders,
@@ -229,11 +230,8 @@ const PhysicalBoxFragment* PhysicalBoxFragment::Create(
 // static
 const PhysicalBoxFragment* PhysicalBoxFragment::Clone(
     const PhysicalBoxFragment& other) {
-  // The size of the new fragment shouldn't differ from the old one.
-  size_t byte_size = AdditionalByteSize(other.HasItems());
-
   return MakeGarbageCollected<PhysicalBoxFragment>(
-      AdditionalBytes(byte_size), PassKey(), other,
+      AdditionalBytes(other.CloneByteSize()), PassKey(), other,
       other.HasScrollableOverflow(), other.ScrollableOverflow());
 }
 
@@ -243,12 +241,9 @@ const PhysicalBoxFragment* PhysicalBoxFragment::CloneWithPostLayoutFragments(
   PhysicalRect scrollable_overflow = other.ScrollableOverflow();
   bool has_scrollable_overflow = other.HasScrollableOverflow();
 
-  // The size of the new fragment shouldn't differ from the old one.
-  size_t byte_size = AdditionalByteSize(other.HasItems());
-
   const auto* cloned_fragment = MakeGarbageCollected<PhysicalBoxFragment>(
-      AdditionalBytes(byte_size), PassKey(), other, has_scrollable_overflow,
-      scrollable_overflow);
+      AdditionalBytes(other.CloneByteSize()), PassKey(), other,
+      has_scrollable_overflow, scrollable_overflow);
 
   // To ensure the fragment tree is consistent, use the post-layout fragment.
 #if DCHECK_IS_ON()
@@ -301,22 +296,23 @@ const PhysicalBoxFragment* PhysicalBoxFragment::CloneWithPostLayoutFragments(
   return cloned_fragment;
 }
 
-namespace {
-template <typename T>
-constexpr void AccountSizeAndPadding(size_t& current_size) {
-  const size_t current_size_with_padding =
-      base::bits::AlignUp(current_size, alignof(T));
-  current_size = current_size_with_padding + sizeof(T);
-}
-}  // namespace
-
 // static
-size_t PhysicalBoxFragment::AdditionalByteSize(bool has_fragment_items) {
-  size_t additional_size = 0;
-  if (has_fragment_items) {
-    AccountSizeAndPadding<FragmentItems>(additional_size);
+size_t PhysicalBoxFragment::AdditionalByteSize(wtf_size_t child_count,
+                                               wtf_size_t item_count) {
+  static_assert(alignof(PhysicalBoxFragment) >= alignof(FragmentItems));
+  // Counts are 32-bit and both supported platforms use 64-bit size_t.
+  static_assert(sizeof(size_t) > sizeof(wtf_size_t));
+  size_t bytes = sizeof(PhysicalFragmentLink) * child_count;
+  if (item_count) {
+    bytes = base::bits::AlignUp(bytes, alignof(FragmentItems)) +
+            FragmentItems::ByteSize(item_count);
   }
-  return additional_size;
+  return bytes;
+}
+
+size_t PhysicalBoxFragment::CloneByteSize() const {
+  return AdditionalByteSize(base::checked_cast<wtf_size_t>(ChildLinks().size()),
+                            HasItems() ? Items()->Size() : 0);
 }
 
 PhysicalBoxFragment::PhysicalBoxFragment(
@@ -341,7 +337,8 @@ PhysicalBoxFragment::PhysicalBoxFragment(
                  IsMonolithicOverflowPropagationDisabledFlag::encode(
                      builder->GetConstraintSpace()
                          .IsMonolithicOverflowPropagationDisabled()) |
-                 HasMovedChildrenFlag::encode(builder->has_moved_children_)) {
+                 HasMovedChildrenFlag::encode(builder->has_moved_children_)),
+      inline_child_count_(builder->children_.size()) {
   DCHECK(layout_object_);
   DCHECK(layout_object_->IsBoxModelObject());
   DCHECK(!builder->break_token_ || builder->break_token_->IsBlockType());
@@ -349,11 +346,13 @@ PhysicalBoxFragment::PhysicalBoxFragment(
   const WritingModeConverter converter(
       {block_or_line_writing_mode, builder->Direction()}, Size());
 
-  children_.ReserveInitialCapacity(builder->children_.size());
-  for (auto& child : builder->children_) {
-    children_.emplace_back(
-        std::move(child.fragment),
-        converter.ToPhysical(child.offset, child.fragment->Size()));
+  static_assert(std::is_trivially_destructible_v<PhysicalFragmentLink>);
+  auto links = MutableInlineChildren();
+  for (wtf_size_t i = 0; i < inline_child_count_; ++i) {
+    auto& child = builder->children_[i];
+    const auto offset =
+        converter.ToPhysical(child.offset, child.fragment->Size());
+    new (&links[i]) PhysicalFragmentLink{std::move(child.fragment), offset};
   }
 
   if (HasItems()) {
@@ -435,7 +434,11 @@ PhysicalBoxFragment::PhysicalBoxFragment(
       first_baseline_(other.first_baseline_),
       last_baseline_(other.last_baseline_),
       ink_overflow_(other.InkOverflowType(), other.ink_overflow_),
-      children_(other.children_) {
+      inline_child_count_(
+          base::checked_cast<wtf_size_t>(other.ChildLinks().size())) {
+  auto links = other.ChildLinks();
+  std::uninitialized_copy(links.begin(), links.end(),
+                          MutableInlineChildren().begin());
   SetInkOverflowType(other.InkOverflowType());
   if (HasItems()) {
     auto* items = const_cast<FragmentItems*>(ComputeItemsAddress());
@@ -862,6 +865,22 @@ PhysicalBoxFragment::GetMutableForContainerLayout() const {
                                    const_cast<PhysicalBoxFragment&>(*this));
 }
 
+GCedHeapVector<PhysicalFragmentLink>&
+PhysicalBoxFragment::EnsureResizableChildren() {
+  if (!resized_children_) {
+    auto* children =
+        MakeGarbageCollected<GCedHeapVector<PhysicalFragmentLink>>();
+    children->append_range(InlineChildren());
+    resized_children_ = children;
+    // The tracer always visits the original slots. Drop those references so
+    // replacing a list doesn't keep the old fragment subtree alive.
+    for (auto& link : MutableInlineChildren()) {
+      link.fragment.Clear();
+    }
+  }
+  return *resized_children_;
+}
+
 void PhysicalBoxFragment::MutableForCloning::ReplaceChildren(
     const PhysicalBoxFragment& new_fragment) {
   // Replacing children that establish an inline formatting context is not
@@ -869,8 +888,14 @@ void PhysicalBoxFragment::MutableForCloning::ReplaceChildren(
   DCHECK(!new_fragment.HasItems());
   DCHECK(!fragment_.HasItems());
 
-  fragment_.children_.clear();
-  fragment_.children_.append_range(new_fragment.children_);
+  auto links = new_fragment.ChildLinks();
+  if (links.size() == fragment_.ChildLinks().size()) {
+    fragment_.MutableChildLinks().copy_from(links);
+  } else {
+    auto& children = fragment_.EnsureResizableChildren();
+    children.clear();
+    children.append_range(links);
+  }
 
   // Replace propagated data.
   fragment_.propagated_data_ = new_fragment.propagated_data_;
@@ -889,7 +914,7 @@ void PhysicalBoxFragment::MutableForOofFragmentation::AddChildFragmentainer(
   PhysicalFragmentLink link;
   link.offset = converter.ToPhysical(child_offset, child_fragment.Size());
   link.fragment = &child_fragment;
-  fragment_.children_.push_back(link);
+  fragment_.EnsureResizableChildren().push_back(link);
 }
 
 void PhysicalBoxFragment::MutableForOofFragmentation::Merge(
@@ -898,8 +923,8 @@ void PhysicalBoxFragment::MutableForOofFragmentation::Merge(
 
   // Copy all child fragments.
   for (const PhysicalFragmentLink& new_child :
-       placeholder_fragmentainer.children_) {
-    fragment_.children_.push_back(new_child);
+       placeholder_fragmentainer.ChildLinks()) {
+    fragment_.EnsureResizableChildren().push_back(new_child);
     DCHECK(new_child->IsOutOfFlowPositioned());
     fragment_.has_out_of_flow_fragment_child_ = true;
   }
@@ -1884,10 +1909,11 @@ void PhysicalBoxFragment::AssertFragmentTreeChildren(
 #endif  // DCHECK_IS_ON()
 
 void PhysicalBoxFragment::TraceAfterDispatch(Visitor* visitor) const {
-  visitor->Trace(children_);
+  visitor->Trace(resized_children_);
+  for (const auto& link : InlineChildren()) {
+    visitor->Trace(link);
+  }
   visitor->Trace(rare_data_);
-  // |HasItems()| and |ConstHasRareData()| are const and set
-  // in ctor so they do not cause TOCTOU.
   if (HasItems())
     visitor->Trace(*ComputeItemsAddress());
   PhysicalFragment::TraceAfterDispatch(visitor);
