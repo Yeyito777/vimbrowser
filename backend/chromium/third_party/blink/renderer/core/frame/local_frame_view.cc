@@ -153,7 +153,6 @@
 #include "third_party/blink/renderer/core/paint/frame_painter.h"
 #include "third_party/blink/renderer/core/paint/paint_info.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
-#include "third_party/blink/renderer/core/paint/paint_layer_painter.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "third_party/blink/renderer/core/paint/pre_paint_tree_walk.h"
 #include "third_party/blink/renderer/core/paint/timing/paint_timing.h"
@@ -1957,7 +1956,6 @@ Color LocalFrameView::DocumentBackgroundColor() {
   // by ViewPainter::paintBoxDecorationBackground.
   Color result = BaseBackgroundColor();
 
-  bool blend_with_base = true;
   LayoutObject* background_source = GetLayoutView();
 
   // If we have a fullscreen element grab the fullscreen color from the
@@ -1967,13 +1965,6 @@ Color LocalFrameView::DocumentBackgroundColor() {
       if (LayoutObject* layout_object =
               element->PseudoElementLayoutObject(kPseudoIdBackdrop)) {
         background_source = layout_object;
-      }
-      if (doc->IsXrOverlay()) {
-        // Use the fullscreened element's background directly. Don't bother
-        // blending with the backdrop since that's transparent.
-        blend_with_base = false;
-        if (LayoutObject* layout_object = element->GetLayoutObject())
-          background_source = layout_object;
       }
     }
   }
@@ -1989,9 +1980,7 @@ Color LocalFrameView::DocumentBackgroundColor() {
     doc_bg = Color::FromSkColor4f(EnsureDarkModeFilter().InvertColorIfNeeded(
         doc_bg.toSkColor4f(), DarkModeFilter::ElementRole::kBackground));
   }
-  if (blend_with_base)
-    return result.Blend(doc_bg);
-  return doc_bg;
+  return result.Blend(doc_bg);
 }
 
 void LocalFrameView::WillBeRemovedFromFrame() {
@@ -2973,43 +2962,12 @@ void LocalFrameView::RunAccessibilitySteps() {
   auto display_lock_memoization_scope =
       DisplayLockUtilities::CreateLockCheckMemoizationScope();
 
-  bool ax_changed = false;
-
-  bool pending_xr_hit_test_order = blink::features::IsXrDevice();
-#if BUILDFLAG(IS_ANDROID)
-  pending_xr_hit_test_order &= needs_accessibility_xr_hit_test_update_;
-#endif
-  ForAllNonThrottledLocalFrameViews([&ax_changed, pending_xr_hit_test_order](
-                                        LocalFrameView& frame_view) {
+  ForAllNonThrottledLocalFrameViews([](LocalFrameView& frame_view) {
     if (AXObjectCache* cache = frame_view.ExistingAXObjectCache()) {
-      // If XR hit test is pending we set force=true so that Root() will be
-      // available
-      ax_changed |= cache->CommitAXUpdates(*frame_view.GetFrame().GetDocument(),
-                                           /*force=*/pending_xr_hit_test_order);
+      cache->CommitAXUpdates(*frame_view.GetFrame().GetDocument(),
+                             /*force=*/false);
     }
   });
-
-#if BUILDFLAG(IS_ANDROID)
-  // Update paint order for Android XR over entire widget
-  if (pending_xr_hit_test_order) {
-    // Run ComputeXrHitTestOrder() once on root local view to compute order over
-    // widget
-    HashMap<DOMNodeId, int> paint_order_map;
-    if (AXObjectCache* cache = ExistingAXObjectCache()) {
-      cache->ComputeXrHitTestOrder(paint_order_map);
-    }
-
-    // Now apply the computed paint order map to all frames separately
-    ForAllNonThrottledLocalFrameViews(
-        [&paint_order_map](LocalFrameView& frame_view) {
-          if (AXObjectCache* cache = frame_view.ExistingAXObjectCache()) {
-            cache->ApplyXrHitTestOrder(paint_order_map);
-          }
-        });
-
-    needs_accessibility_xr_hit_test_update_ = false;
-  }
-#endif
 
   ForAllNonThrottledLocalFrameViews([](LocalFrameView& frame_view) {
     if (AXObjectCache* cache = frame_view.ExistingAXObjectCache()) {
@@ -3125,27 +3083,22 @@ void LocalFrameView::PaintTree(
                              benchmark_mode);
     GraphicsContext graphics_context(*paint_controller);
 
-    // Draw the WebXR DOM overlay if present.
-    if (PaintLayer* full_screen_layer = GetXROverlayLayer()) {
-      PaintLayerPainter(*full_screen_layer).Paint(graphics_context);
-    } else {
-      PaintFrame(graphics_context);
+    PaintFrame(graphics_context);
 
-      GetPage()->GetValidationMessageClient().PaintOverlay(graphics_context);
-      ForAllNonThrottledLocalFrameViews(
-          [&graphics_context](LocalFrameView& view) {
-            Hints::From(*view.frame_).PaintOverlay(graphics_context);
-            view.frame_->PaintFrameColorOverlay(graphics_context);
-          });
+    GetPage()->GetValidationMessageClient().PaintOverlay(graphics_context);
+    ForAllNonThrottledLocalFrameViews(
+        [&graphics_context](LocalFrameView& view) {
+          Hints::From(*view.frame_).PaintOverlay(graphics_context);
+          view.frame_->PaintFrameColorOverlay(graphics_context);
+        });
 
-      // Devtools overlays query the inspected page's paint data so this
-      // update needs to be after other paintings.
-      if (auto* web_local_frame_impl = WebLocalFrameImpl::FromFrame(frame_))
-        web_local_frame_impl->PaintDevToolsOverlays(graphics_context);
+    // Devtools overlays query the inspected page's paint data so this
+    // update needs to be after other paintings.
+    if (auto* web_local_frame_impl = WebLocalFrameImpl::FromFrame(frame_))
+      web_local_frame_impl->PaintDevToolsOverlays(graphics_context);
 
-      if (frame_->IsMainFrame())
-        GetPage()->GetVisualViewport().Paint(graphics_context);
-    }
+    if (frame_->IsMainFrame())
+      GetPage()->GetVisualViewport().Paint(graphics_context);
 
     // Link highlights paint after all other paintings.
     GetPage()->GetLinkHighlight().Paint(graphics_context);
@@ -3268,12 +3221,6 @@ void LocalFrameView::PushPaintArtifactToCompositor(bool repainted) {
 
   Vector<std::unique_ptr<ViewTransitionRequest>> view_transition_requests;
   AppendViewTransitionRequests(view_transition_requests);
-
-#if BUILDFLAG(IS_ANDROID)
-  if (blink::features::IsXrDevice()) {
-    needs_accessibility_xr_hit_test_update_ = true;
-  }
-#endif
 
   paint_artifact_compositor_->Update(
       paint_controller_persistent_data_->GetPaintArtifact(),
@@ -5136,61 +5083,6 @@ StickyAdDetector& LocalFrameView::EnsureStickyAdDetector() {
     sticky_ad_detector_ = std::make_unique<StickyAdDetector>();
   }
   return *sticky_ad_detector_.get();
-}
-
-static PaintLayer* GetXrOverlayLayer(Document& document) {
-  // immersive-ar DOM overlay mode is very similar to fullscreen video, using
-  // the AR camera image instead of a video element as a background that's
-  // separately composited in the browser. The fullscreened DOM content is shown
-  // on top of that, same as HTML video controls.
-  if (!document.IsXrOverlay())
-    return nullptr;
-
-  // When DOM overlay mode is active in iframe content, the parent frame's
-  // document will also be marked as being in DOM overlay mode, with the iframe
-  // element being in fullscreen mode. Find the innermost reachable fullscreen
-  // element to use as the XR overlay layer. This is the overlay element for
-  // same-process iframes, or an iframe element for OOPIF if the overlay element
-  // is in another process.
-  Document* content_document = &document;
-  Element* fullscreen_element =
-      Fullscreen::FullscreenElementFrom(*content_document);
-  while (auto* frame_owner =
-             DynamicTo<HTMLFrameOwnerElement>(fullscreen_element)) {
-    content_document = frame_owner->contentDocument();
-    if (!content_document) {
-      // This is an OOPIF iframe, treat it as the fullscreen element.
-      break;
-    }
-    fullscreen_element = Fullscreen::FullscreenElementFrom(*content_document);
-  }
-
-  if (!fullscreen_element)
-    return nullptr;
-
-  const auto* object = fullscreen_element->GetLayoutBoxModelObject();
-  if (!object) {
-    // Currently, only HTML fullscreen elements are supported for this mode,
-    // not others such as SVG or MathML.
-    DVLOG(1) << "no LayoutBoxModelObject for element " << fullscreen_element;
-    return nullptr;
-  }
-
-  return object->Layer();
-}
-
-PaintLayer* LocalFrameView::GetXROverlayLayer() const {
-  Document* doc = frame_->GetDocument();
-  DCHECK(doc);
-
-  // For WebXR DOM Overlay, the fullscreen overlay layer comes from either the
-  // overlay element itself, or from an iframe element if the overlay element is
-  // in an OOPIF. This layer is needed even for non-main-frame scenarios to
-  // ensure the background remains transparent.
-  if (doc->IsXrOverlay())
-    return GetXrOverlayLayer(*doc);
-
-  return nullptr;
 }
 
 void LocalFrameView::SetCullRectNeedsUpdateForFrames(bool disable_expansion) {

@@ -267,7 +267,6 @@ ChildProcessLauncher::Client* ChildProcessLauncher::ReplaceClientForTest(
 
 RenderProcessPriority::RenderProcessPriority(bool visible,
                                              bool has_media_stream,
-                                             bool has_immersive_xr_session,
                                              bool has_foreground_service_worker,
                                              unsigned int frame_depth,
                                              bool intersects_viewport,
@@ -280,7 +279,6 @@ RenderProcessPriority::RenderProcessPriority(bool visible,
                                              )
     : visible(visible),
       has_media_stream(has_media_stream),
-      has_immersive_xr_session(has_immersive_xr_session),
       has_foreground_service_worker(has_foreground_service_worker),
       frame_depth(frame_depth),
       intersects_viewport(intersects_viewport),
@@ -311,9 +309,9 @@ bool RenderProcessPriority::is_background() const {
     }
     return *priority_override == base::Process::Priority::kBestEffort;
   }
-  return !visible && !has_media_stream && !has_immersive_xr_session &&
-         !boost_for_pending_views && !has_foreground_service_worker &&
-         !boost_for_loading && !boost_for_discard;
+  return !visible && !has_media_stream && !boost_for_pending_views &&
+         !has_foreground_service_worker && !boost_for_loading &&
+         !boost_for_discard;
 }
 
 base::Process::Priority RenderProcessPriority::GetProcessPriority() const {

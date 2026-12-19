@@ -527,7 +527,6 @@ PseudoId CSSSelector::GetPseudoId(PseudoType type) {
     case kPseudoWebkitAnyLink:
     case kPseudoWhere:
     case kPseudoWindowInactive:
-    case kPseudoXrOverlay:
       return kPseudoIdNone;
   }
 
@@ -705,7 +704,6 @@ constexpr static NameToPseudoStruct kPseudoTypeWithoutArgumentsMap[] = {
     {"view-transition", CSSSelector::kPseudoViewTransition},
     {"visited", CSSSelector::kPseudoVisited},
     {"window-inactive", CSSSelector::kPseudoWindowInactive},
-    {"xr-overlay", CSSSelector::kPseudoXrOverlay},
 };
 
 constexpr static NameToPseudoStruct kPseudoTypeWithArgumentsMap[] = {
@@ -1106,7 +1104,6 @@ void CSSSelector::UpdatePseudoType(const AtomicString& value,
     case kPseudoWebkitAnyLink:
     case kPseudoWhere:
     case kPseudoWindowInactive:
-    case kPseudoXrOverlay:
       if (Match() != kPseudoClass) {
         bits_.set<PseudoTypeField>(kPseudoUnknown);
       }
@@ -1856,7 +1853,6 @@ bool CSSSelector::IsAllowedAfterPart() const {
     case kPseudoPaused:
     case kPseudoPictureInPicture:
     case kPseudoPlaying:
-    case kPseudoXrOverlay:
     case kPseudoDefined:
     case kPseudoDir:
     case kPseudoFutureCue:
@@ -2236,7 +2232,6 @@ bool CSSSelector::SupportsPseudoStateChange(PseudoType type) {
     case CSSSelector::kPseudoVisited:
     case CSSSelector::kPseudoWebKitAutofill:
     case CSSSelector::kPseudoWebkitAnyLink:
-    case CSSSelector::kPseudoXrOverlay:
       return true;
     default:
       return false;

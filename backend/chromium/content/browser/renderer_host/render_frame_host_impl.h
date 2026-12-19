@@ -573,7 +573,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   bool IsDOMContentLoaded() override;
   void UpdateIsAdFrame(bool is_ad_frame) override;
   bool IsAdFrame() const override;
-  void SetIsXrOverlaySetup() override;
   ukm::SourceId GetPageUkmSourceId() override;
   StoragePartitionImpl* GetStoragePartition() override;
   BrowserContext* GetBrowserContext() override;
@@ -4100,9 +4099,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
                               bool success,
                               const std::u16string& user_input);
 
-  // See |SetIsXrOverlaySetup()|
-  bool HasSeenRecentXrOverlaySetup();
-
   bool has_unload_handlers() const {
     return has_unload_handler_ || has_pagehide_handler_ ||
            has_visibilitychange_handler_ || do_not_delete_for_testing_;
@@ -5132,9 +5128,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // more details). While |committed_speculative_rfh_before_navigation_commit_|
   // is true the RenderFrameHost which we commit early will be live.
   bool committed_speculative_rfh_before_navigation_commit_ = false;
-
-  // This time is used to record the last WebXR DOM Overlay setup request.
-  base::TimeTicks last_xr_overlay_setup_time_;
 
   std::unique_ptr<CrossOriginEmbedderPolicyReporter> coep_reporter_;
   std::unique_ptr<DocumentIsolationPolicyReporter> dip_reporter_;

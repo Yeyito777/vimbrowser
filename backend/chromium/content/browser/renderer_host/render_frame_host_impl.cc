@@ -8951,18 +8951,6 @@ void RenderFrameHostImpl::
       BackForwardCacheDisablingFeature::kDummy);
 }
 
-bool RenderFrameHostImpl::HasSeenRecentXrOverlaySetup() {
-  static constexpr base::TimeDelta kMaxInterval = base::Seconds(1);
-  base::TimeDelta delta = base::TimeTicks::Now() - last_xr_overlay_setup_time_;
-  DVLOG(2) << __func__ << ": return " << (delta <= kMaxInterval);
-  return delta <= kMaxInterval;
-}
-
-void RenderFrameHostImpl::SetIsXrOverlaySetup() {
-  DVLOG(2) << __func__;
-  last_xr_overlay_setup_time_ = base::TimeTicks::Now();
-}
-
 // TODO(alexmos): When the allowFullscreen flag is known in the browser
 // process, use it to double-check that fullscreen can be entered here.
 void RenderFrameHostImpl::EnterFullscreen(
@@ -8979,8 +8967,7 @@ void RenderFrameHostImpl::EnterFullscreen(
 
   // Entering fullscreen generally requires a transient user activation signal,
   // or another feature-specific transient allowance.
-  if (delegate_->IsTransientActivationRequiredForHtmlFullscreen() &&
-      !HasSeenRecentXrOverlaySetup()) {
+  if (delegate_->IsTransientActivationRequiredForHtmlFullscreen()) {
     // Reject requests made without transient user activation or a token.
     // TODO(lanwei): Investigate whether we can terminate the renderer when
     // transient user activation and the delegated token are both inactive.
@@ -8992,7 +8979,7 @@ void RenderFrameHostImpl::EnterFullscreen(
     const bool consumed_token = fullscreen_request_token_.ConsumeIfActive();
     if (!consumed_activation && !consumed_token) {
       DLOG(ERROR) << "Cannot enter fullscreen without a transient activation, "
-                  << "orientation change, XR overlay, or delegated capability.";
+                  << "orientation change, or delegated capability.";
       std::move(callback).Run(/*granted=*/false);
       return;
     }

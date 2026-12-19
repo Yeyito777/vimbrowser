@@ -200,8 +200,7 @@ void ScreenOrientationController::NotifyOrientationChangedInternal() {
       ->PostTask(FROM_HERE,
                  BindOnce(
                      [](ScreenOrientation* orientation) {
-                       ScopedAllowFullscreen allow_fullscreen(
-                           ScopedAllowFullscreen::kOrientationChange);
+                       ScopedAllowFullscreen allow_fullscreen;
                        orientation->DispatchEvent(
                            *Event::Create(event_type_names::kChange));
                      },

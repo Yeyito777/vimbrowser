@@ -17,6 +17,9 @@ async function check({dawn, requireGL}) {
     expect(document.createElement("install") instanceof HTMLUnknownElement, "install tag");
     expect("showPicker" in HTMLInputElement.prototype, "file picker");
     expect("get" in navigator.credentials && "IdentityCredential" in self, "FedCM");
+    expect(!CSS.supports("selector(:xr-overlay)"), "XR overlay selector");
+    expect(CSS.supports("selector(:fullscreen)") && "requestFullscreen" in Element.prototype,
+           "ordinary fullscreen");
     expect("documentPictureInPicture" in self, "document PiP");
     const video = document.createElement("video");
     expect(!("remote" in video || "disableRemotePlayback" in video), "remote video controls");

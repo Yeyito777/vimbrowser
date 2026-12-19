@@ -1,4 +1,4 @@
-:not(:root):fullscreen, :xr-overlay {
+:not(:root):fullscreen {
   position: fixed !important;
   inset: 0 !important;
   margin: 0 !important;
@@ -80,12 +80,4 @@ iframe:fullscreen {
 
   background-color: black !important;
   z-index: 2147483647 !important;
-}
-
-:xr-overlay {
-  /* force a transparent background */
-  background: rgba(0,0,0,0) !important;
-
-  /* act as containing block for descendants */
-  contain: paint !important;
 }

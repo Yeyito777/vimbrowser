@@ -3157,30 +3157,6 @@ WebPrintPageDescription Document::GetPageDescription(uint32_t page_index) {
   return GetPageDescriptionFromLayout(*this, page_index);
 }
 
-void Document::SetIsXrOverlay(bool val, Element* overlay_element) {
-  if (!documentElement())
-    return;
-
-  if (val == is_xr_overlay_)
-    return;
-
-  is_xr_overlay_ = val;
-
-  // On navigation, the layout view may be invalid, skip style changes.
-  if (!GetLayoutView())
-    return;
-
-  if (overlay_element) {
-    // Now that the custom style sheet is loaded, update the pseudostyle for
-    // the overlay element.
-    overlay_element->PseudoStateChanged(CSSSelector::kPseudoXrOverlay);
-  }
-
-  // The DOM overlay may change the effective root element. Need to update
-  // compositing inputs to avoid a mismatch in CompositingRequirementsUpdater.
-  GetLayoutView()->Layer()->SetNeedsCompositingInputsUpdate();
-}
-
 void Document::ScheduleUseShadowTreeUpdate(SVGUseElement& element) {
   use_elements_needing_update_.insert(&element);
   ScheduleLayoutTreeUpdateIfNeeded();

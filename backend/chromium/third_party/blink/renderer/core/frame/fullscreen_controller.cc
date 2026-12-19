@@ -73,14 +73,12 @@ mojom::blink::FullscreenOptionsPtr ToMojoOptions(
   // fullscreen events.
   fullscreen_options->is_prefixed =
       request_type & FullscreenRequestType::kPrefixed;
-  fullscreen_options->is_xr_overlay =
-      request_type & FullscreenRequestType::kForXrOverlay;
-  fullscreen_options->prefers_status_bar =
-      request_type & FullscreenRequestType::kForXrArWithCamera;
 
   return fullscreen_options;
 }
 
+// A displayed canvas in the fullscreen subtree suggests a game or another
+// high-frame-rate experience. Check only when entering fullscreen.
 bool IsCanvasOrHasCanvasChild(Node* root) {
   if (!root) {
     return false;
@@ -94,35 +92,6 @@ bool IsCanvasOrHasCanvasChild(Node* root) {
     }
   }
   return false;
-}
-
-bool ShouldRequestHighFramerate(Element* fullscreen_element,
-                                FullscreenRequestType request_type) {
-  // The heuristic is:
-  // - For XR, we assume that the user wants the highest possible refresh rate.
-  // - If a descendant of the fullscreen element is a canvas, this is an
-  //   indication that the user may be using a game, or a similar high-end
-  //   experience. This has false positives, for instance if the canvas element
-  //   is small. We prefer to err on the side of requesting high framerate more
-  //   often, rather than going into the intricacies of detecting the canvas
-  //   size (see below). Also, we do not revise the policy as long as the same
-  //   element is in the foreground.
-  //
-  // Note that there are still cases where we miss: for instance if your canvas
-  // is in another frame, or it is created after the outer <div> becomes
-  // fullscreen.
-  //
-  // An alternative implementation would be to use IntersectionObserver to tell
-  // whether a canvas element is "effectively fullscreen", the same way this is
-  // done for <video> tags. This was not selected here, to avoid adding runtime
-  // to many pages (as canvas is popular on the web). However, this does not
-  // catch an important use case: gaming not in fullscreen mode. For this one,
-  // there is separate detection of pointer lock.
-  if (request_type == FullscreenRequestType::kForXrArWithCamera ||
-      request_type == FullscreenRequestType::kForXrOverlay) {
-    return true;
-  }
-  return IsCanvasOrHasCanvasChild(fullscreen_element);
 }
 
 }  // namespace
@@ -237,20 +206,13 @@ void FullscreenController::EnterFullscreen(LocalFrame& frame,
   DCHECK(state_ == State::kInitial || requesting_fullscreen_screen_change);
   auto fullscreen_options = ToMojoOptions(&frame, options, request_type);
 
-  // We want to disallow entering fullscreen with status and navigation bars
-  // both visible, as this would translate into "no fullscreen at all".
-  DCHECK(!(fullscreen_options->prefers_status_bar &&
-           fullscreen_options->prefers_navigation_bar));
-
 #if DCHECK_IS_ON()
   DVLOG(2) << __func__ << ": request_type="
            << FullscreenRequestTypeToDebugString(request_type)
            << " fullscreen_options={display_id="
            << fullscreen_options->display_id << ", prefers_navigation_bar="
            << fullscreen_options->prefers_navigation_bar
-           << ", prefers_status_bar=" << fullscreen_options->prefers_status_bar
-           << ", is_prefixed=" << fullscreen_options->is_prefixed
-           << ", is_xr_overlay=" << fullscreen_options->is_xr_overlay << "}";
+           << ", is_prefixed=" << fullscreen_options->is_prefixed << "}";
 #endif
 
   // Don't send redundant EnterFullscreen message to the browser for the
@@ -323,7 +285,7 @@ void FullscreenController::FullscreenElementChanged(
       if (in_fullscreen) {
         mojo_options = ToMojoOptions(frame, options, request_type);
 
-        if (ShouldRequestHighFramerate(new_element, request_type)) {
+        if (IsCanvasOrHasCanvasChild(new_element)) {
           if (FrameWidget* frame_widget = frame->GetWidgetForLocalRoot()) {
             high_framerate_request_ = frame_widget->RequestHighFramerate();
           }

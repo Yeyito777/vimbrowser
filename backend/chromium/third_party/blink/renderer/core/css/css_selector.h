@@ -355,7 +355,6 @@ class CORE_EXPORT CSSSelector {
     kPseudoPaused,
     kPseudoPictureInPicture,
     kPseudoPlaying,
-    kPseudoXrOverlay,
     // Pseudo-elements in UA ShadowRoots. Available in any stylesheets.
     kPseudoWebKitCustomElement,
     // Pseudo-elements in UA ShadowRoots. Available only in UA stylesheets.

@@ -1113,9 +1113,6 @@ constexpr base::FeatureParam<size_t>
         &kWebViewPrefetchHighestPrefetchPriority,
         "WebViewPrefetchHighestPrefetchPriorityBurstLimit", 1};
 
-// Controls whether the WebXR Device API is enabled.
-BASE_FEATURE(kWebXr, "WebXR", base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enable the navigator.permissions API.
 // Used for launch in WebView, but exposed in content to map to runtime-enabled
 // feature.
