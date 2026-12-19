@@ -3150,7 +3150,7 @@ void ComputedStyleBuilder::SetVimbrowserTransparentBackground() {
       Persistent<const ComputedStyle>, shaded, ([] {
         ComputedStyleBuilder defaults(
             *ComputedStyle::GetInitialStyleSingleton());
-        Color transparent = LayoutTheme::kVimbrowserBackground;
+        blink::Color transparent = LayoutTheme::kVimbrowserBackground;
         transparent.SetAlpha(0);
         defaults.SetBackgroundColor(StyleColor(transparent));
         defaults.SetInternalVisitedBackgroundColor(StyleColor(transparent));
