@@ -1,5 +1,6 @@
 #include "ipc_server.h"
 
+#include <fcntl.h>
 #include <poll.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -253,5 +254,22 @@ int main() {
   const int count = executed;
   late();
   assert(executed == count);
+  // A renamed socket and the replacement files at the old paths belong to
+  // someone else. Shutdown and a failed restart must leave them alone.
+  assert(server.Start());
+  const auto moved = path + ".old";
+  assert(rename(path.c_str(), moved.c_str()) == 0);
+  const int file = open(path.c_str(), O_CREAT | O_EXCL | O_WRONLY, 0600);
+  assert(file >= 0);
+  close(file);
+  assert(unlink(health.c_str()) == 0);
+  assert(rename(moved.c_str(), health.c_str()) == 0);
+  server.Stop();
+  assert(!server.Start());
+  struct stat replacement;
+  assert(lstat(path.c_str(), &replacement) == 0 && S_ISREG(replacement.st_mode));
+  assert(lstat(health.c_str(), &replacement) == 0 && S_ISSOCK(replacement.st_mode));
+  assert(unlink(health.c_str()) == 0);
+  assert(unlink(path.c_str()) == 0);
   assert(rmdir(dir) == 0);
 }

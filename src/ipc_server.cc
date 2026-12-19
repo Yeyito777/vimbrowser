@@ -44,10 +44,18 @@ bool Retry() {
 struct Listener {
   int fd = -1;
   std::string path;
+  dev_t device = 0;
+  ino_t inode = 0;
 
   ~Listener() {
+    // The path may have moved or been rebound while the old server was alive.
+    // Keep the original descriptor open until after the identity check.
+    struct stat st;
+    if (!path.empty() && lstat(path.c_str(), &st) == 0 && S_ISSOCK(st.st_mode) &&
+        st.st_dev == device && st.st_ino == inode) {
+      unlink(path.c_str());
+    }
     if (fd >= 0) close(fd);
-    if (!path.empty()) unlink(path.c_str());
   }
 
   bool Open(const std::string& name, int backlog) {
@@ -66,6 +74,9 @@ struct Listener {
       unlink(name.c_str());
     const socklen_t len = offsetof(sockaddr_un, sun_path) + name.size() + 1;
     if (bind(fd, reinterpret_cast<sockaddr*>(&addr), len) != 0) return false;
+    if (lstat(name.c_str(), &st) != 0 || !S_ISSOCK(st.st_mode)) return false;
+    device = st.st_dev;
+    inode = st.st_ino;
     path = name;
     return chmod(path.c_str(), 0600) == 0 && listen(fd, backlog) == 0;
   }
@@ -185,6 +196,7 @@ struct IpcServer::Transport {
   uint64_t sequence = 0;
   std::deque<std::shared_ptr<Operation>> recent;
   Peer* active = nullptr;
+  Clock::time_point accept_after{};
 
   std::string Health() const {
     std::string history = "[", last = "null";
@@ -202,7 +214,13 @@ struct IpcServer::Transport {
 
   void Accept(int listener, bool diagnostic) {
     const int fd = AcceptCloseOnExec(listener);
-    if (fd < 0) return;
+    if (fd < 0) {
+      // A full descriptor table leaves the listener readable. Continue
+      // servicing clients and shutdown while waiting to retry admission.
+      if (!Retry() && errno != ECONNABORTED)
+        accept_after = Clock::now() + 100ms;
+      return;
+    }
     if (!Nonblocking(fd)) {
       close(fd);
       return;
@@ -351,6 +369,10 @@ struct IpcServer::Transport {
                                                          : 0;
         fds[n++] = {p.hangup ? -1 : p.fd, interest, 0};
         deadline = std::min(deadline, p.deadline);
+      }
+      if (Clock::now() < accept_after) {
+        fds[1].fd = fds[2].fd = -1;
+        deadline = std::min(deadline, accept_after);
       }
       if (clients >= kCommandPeers) fds[1].fd = -1;
       if (diagnostics >= kHealthPeers) fds[2].fd = -1;
