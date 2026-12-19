@@ -163,7 +163,6 @@
 #include "content/browser/serial/serial_service.h"
 #include "content/browser/service_worker/service_worker_client.h"
 #include "content/browser/site_info.h"
-#include "content/browser/sms/webotp_service.h"
 #include "content/browser/speech/speech_synthesis_impl.h"
 #include "content/browser/storage_access/storage_access_handle.h"
 #include "content/browser/storage_partition_impl.h"
@@ -210,7 +209,6 @@
 #include "content/public/browser/runtime_feature_state/runtime_feature_state_document_data.h"
 #include "content/public/browser/shared_cors_origin_access_list.h"
 #include "content/public/browser/site_isolation_policy.h"
-#include "content/public/browser/sms_fetcher.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/tracing_support.h"
 #include "content/public/browser/weak_document_ptr.h"
@@ -14741,10 +14739,8 @@ void RenderFrameHostImpl::BindInputInjectorReceiver(
 
 void RenderFrameHostImpl::BindWebOTPServiceReceiver(
     mojo::PendingReceiver<blink::mojom::WebOTPService> receiver) {
-  auto* fetcher = SmsFetcher::Get(GetProcess()->GetBrowserContext());
-  if (WebOTPService::Create(fetcher, this, std::move(receiver))) {
-    document_used_web_otp_ = true;
-  }
+  // vimbrowser: WebOTP is removed (kWebOTP is off; the SMS sources were the
+  // removed cross-device sharing); drop the request.
 }
 
 void RenderFrameHostImpl::BindDigitalIdentityRequestReceiver(

@@ -86,7 +86,6 @@ class MediaKeysListenerManagerImpl;
 class MediaStreamManager;
 class SaveFileManager;
 class ScreenlockMonitor;
-class SmsProvider;
 class StartupTaskRunner;
 class TracingControllerImpl;
 struct MainFunctionParams;
@@ -191,8 +190,6 @@ class CONTENT_EXPORT BrowserMainLoop {
   void GetCompositingModeReporter(
       mojo::PendingReceiver<viz::mojom::CompositingModeReporter> receiver);
 
-  SmsProvider* GetSmsProvider();
-  void SetSmsProviderForTesting(std::unique_ptr<SmsProvider>);
 
   BrowserMainParts* parts() { return parts_.get(); }
 
@@ -351,7 +348,6 @@ class CONTENT_EXPORT BrowserMainLoop {
   base::CallbackListSubscription idle_callback_subscription_;
 
   // Members not associated with a specific phase.
-  std::unique_ptr<SmsProvider> sms_provider_;
 
   // DO NOT add members here. Add them to the right categories above.
 };

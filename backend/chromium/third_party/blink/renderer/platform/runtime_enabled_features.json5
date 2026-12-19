@@ -6394,9 +6394,11 @@
       base_feature: "none",
     },
     {
+      // vimbrowser: WebOTP is removed (no SMS source; content/browser/sms is
+      // not built).
       name: "WebOTP",
       public: true,
-      status: "stable",
+      status: "test",
       base_feature: "none",
     },
     {

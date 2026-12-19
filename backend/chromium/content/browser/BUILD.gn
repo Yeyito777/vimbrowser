@@ -49,7 +49,6 @@ source_set("browser") {
   # Only the public target should depend on this. All other targets (even
   # internal content ones) should depend on the public one.
   visibility = [
-    ":content_sms_parser_fuzzer",
     ":for_content_tests",  # See top of //content/BUILD.gn for why.
     "//content/app:*",
     "//content/public/browser:browser_sources",
@@ -2192,20 +2191,6 @@ source_set("browser") {
     "site_instance_group.h",
     "site_instance_impl.cc",
     "site_instance_impl.h",
-    "sms/sms_fetcher_impl.cc",
-    "sms/sms_fetcher_impl.h",
-    "sms/sms_metrics.cc",
-    "sms/sms_metrics.h",
-    "sms/sms_parser.cc",
-    "sms/sms_parser.h",
-    "sms/sms_provider.cc",
-    "sms/sms_provider.h",
-    "sms/sms_queue.cc",
-    "sms/sms_queue.h",
-    "sms/user_consent_handler.cc",
-    "sms/user_consent_handler.h",
-    "sms/webotp_service.cc",
-    "sms/webotp_service.h",
     "speech/speech_synthesis_impl.cc",
     "speech/speech_synthesis_impl.h",
     "ssl/ssl_client_auth_handler.cc",
@@ -3162,21 +3147,6 @@ if (is_mac) {
 
     sources = [ _file ]
   }
-}
-
-fuzzer_test("content_sms_parser_fuzzer") {
-  sources = [ "sms/sms_parser_fuzzer.cc" ]
-  deps = [
-    # This parser depends on `./sms/sms_parser.h` from `:browser`.
-    #
-    # However `:browser` doesn't properly declare its dependency on
-    # `//content/public/renderer:renderer_sources`, causing linker errors if
-    # it was used alone.
-    # As a result, we depend on both here:
-    ":browser",
-    "//content/public/browser:browser_sources",
-    "//content/public/renderer:renderer_sources",
-  ]
 }
 
 fuzzer_test("clear_site_data_handler_fuzzer") {
