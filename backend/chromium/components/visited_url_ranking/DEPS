@@ -4,8 +4,6 @@ include_rules = [
   "+components/keyed_service/core",
   "+components/prefs",
   "+components/segmentation_platform/public",
-  "+components/segmentation_platform/embedder/default_model",
-  "+components/segmentation_platform/internal/metadata",
   "+components/sessions/core",
   "+components/strings",
   "+components/sync/protocol",

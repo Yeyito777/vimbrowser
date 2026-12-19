@@ -22,8 +22,6 @@ static_library("internal") {
     "//base",
     "//components/bookmarks/browser",
     "//components/history/core/browser",
-    "//components/segmentation_platform/embedder/default_model",
-    "//components/segmentation_platform/internal",
     "//components/segmentation_platform/public",
     "//components/sessions",
     "//components/strings",
