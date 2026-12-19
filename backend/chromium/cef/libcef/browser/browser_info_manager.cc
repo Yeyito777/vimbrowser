@@ -4,6 +4,7 @@
 
 #include "cef/libcef/browser/browser_info_manager.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "base/command_line.h"
@@ -460,28 +461,36 @@ void CefBrowserInfoManager::ContinueNewBrowserInfo(
   }
 }
 
+CefBrowserInfoManager::BrowserInfoList::iterator
+CefBrowserInfoManager::LowerBound(int browser_id) {
+  browser_info_lock_.AssertAcquired();
+  return std::ranges::lower_bound(browser_info_list_, browser_id, {},
+                                  &CefBrowserInfo::browser_id);
+}
+
+scoped_refptr<CefBrowserInfo> CefBrowserInfoManager::GetBrowserInfoById(
+    int browser_id) {
+  base::AutoLock lock_scope(browser_info_lock_);
+  auto it = LowerBound(browser_id);
+  if (it == browser_info_list_.end() || (*it)->browser_id() != browser_id) {
+    return nullptr;
+  }
+  return *it;
+}
+
 void CefBrowserInfoManager::RemoveBrowserInfo(
     scoped_refptr<CefBrowserInfo> browser_info) {
   base::AutoLock lock_scope(browser_info_lock_);
-
-  for (auto it = browser_info_list_.begin(); it != browser_info_list_.end();
-       ++it) {
-    if (*it == browser_info) {
-      browser_info_list_.erase(it);
-      return;
-    }
+  auto it = LowerBound(browser_info->browser_id());
+  if (it != browser_info_list_.end() && *it == browser_info) {
+    browser_info_list_.erase(it);
+    return;
   }
-
   DCHECK(false);
 }
 
 void CefBrowserInfoManager::DestroyAllBrowsers() {
-  BrowserInfoList list;
-
-  {
-    base::AutoLock lock_scope(browser_info_lock_);
-    list = browser_info_list_;
-  }
+  auto list = GetBrowserInfoList();
 
   // Destroy any remaining browser windows.
   if (!list.empty()) {
@@ -630,9 +639,7 @@ bool CefBrowserInfoManager::IsExcludedFrameHost(content::RenderFrameHost* rfh) {
 CefBrowserInfoManager::BrowserInfoList
 CefBrowserInfoManager::GetBrowserInfoList() {
   base::AutoLock lock_scope(browser_info_lock_);
-  BrowserInfoList copy;
-  copy.assign(browser_info_list_.begin(), browser_info_list_.end());
-  return copy;
+  return browser_info_list_;
 }
 
 void CefBrowserInfoManager::RenderProcessHostDestroyed(

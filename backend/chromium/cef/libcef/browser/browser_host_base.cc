@@ -219,16 +219,9 @@ CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetBrowserForBrowserId(
     int browser_id) {
   DCHECK_GT(browser_id, 0);
 
-  for (const auto& browser_info :
-       CefBrowserInfoManager::GetInstance()->GetBrowserInfoList()) {
-    if (auto browser = browser_info->browser()) {
-      if (browser->GetIdentifier() == browser_id) {
-        return browser;
-      }
-    }
-  }
-
-  return nullptr;
+  auto info = CefBrowserInfoManager::GetInstance()->GetBrowserInfoById(browser_id);
+  // Resolve the live host only after releasing the registry lock.
+  return info ? info->browser() : nullptr;
 }
 
 std::string CefBrowserHostBase::RegisterVimbrowserElementHandle(
