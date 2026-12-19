@@ -31,7 +31,7 @@ bool ValidFolderName(const std::string& name) {
 std::vector<BrowserWindow::SidebarDisplayRow>
 BrowserWindow::BuildSidebarDisplayRows() const {
   std::vector<SidebarDisplayRow> rows;
-  rows.reserve(tabs_.size() + sidebar_folders_.size() + 4);
+  rows.reserve(tabs_.size() + persisted_.sidebar_folders.size() + 4);
   const std::string search_query = ActiveSidebarSearchQuery();
   const bool searching = !search_query.empty();
 
@@ -52,8 +52,8 @@ BrowserWindow::BuildSidebarDisplayRows() const {
     bool audible = false;
   };
   std::unordered_map<uint64_t, FolderAggregate> aggregates;
-  aggregates.reserve(sidebar_folders_.size());
-  for (const SidebarFolder& folder : sidebar_folders_) {
+  aggregates.reserve(persisted_.sidebar_folders.size());
+  for (const SidebarFolder& folder : persisted_.sidebar_folders) {
     aggregates.emplace(folder.id, FolderAggregate{});
   }
   for (const Tab& tab : tabs_) {
@@ -85,7 +85,7 @@ BrowserWindow::BuildSidebarDisplayRows() const {
     size_t tab_index = kNoTabIndex;
   };
   std::vector<OrderedItem> ordered;
-  for (const SidebarFolder& folder : sidebar_folders_) {
+  for (const SidebarFolder& folder : persisted_.sidebar_folders) {
     const bool visible =
         searching ? ContainsCaseInsensitive(folder.name, search_query)
                   : folder.parent_id == current_sidebar_folder_id_;
@@ -701,7 +701,7 @@ bool BrowserWindow::SetSidebarItemPinned(const SidebarItemRef& item,
   };
   if (pinned) {
     uint64_t bottom = 0;
-    for (const SidebarFolder& folder : sidebar_folders_) {
+    for (const SidebarFolder& folder : persisted_.sidebar_folders) {
       if (!(item.type == SidebarItemType::kFolder && folder.id == item.id) &&
           folder.parent_id == parent_id && folder.pinned) {
         bottom = std::max(bottom, folder.sort_order);
@@ -719,7 +719,7 @@ bool BrowserWindow::SetSidebarItemPinned(const SidebarItemRef& item,
                           : bottom;
   } else {
     std::vector<Sibling> siblings;
-    for (SidebarFolder& folder : sidebar_folders_) {
+    for (SidebarFolder& folder : persisted_.sidebar_folders) {
       if (!(item.type == SidebarItemType::kFolder && folder.id == item.id) &&
           folder.parent_id == parent_id && !folder.pinned) {
         siblings.push_back({folder.sort_order,
@@ -796,8 +796,8 @@ BrowserWindow::FindSidebarSearchMatch(const std::string& query,
     bool matches = false;
   };
   std::vector<SearchEntry> entries;
-  entries.reserve(sidebar_folders_.size() + tabs_.size());
-  for (const SidebarFolder& folder : sidebar_folders_) {
+  entries.reserve(persisted_.sidebar_folders.size() + tabs_.size());
+  for (const SidebarFolder& folder : persisted_.sidebar_folders) {
     entries.push_back({folder.pinned,
                        folder.sort_order,
                        {SidebarItemType::kFolder, folder.id},
@@ -1102,7 +1102,7 @@ void BrowserWindow::AppendFolderDestinationMatches(
   }
 
   std::vector<CompletionItem> folders;
-  for (const SidebarFolder& folder : sidebar_folders_) {
+  for (const SidebarFolder& folder : persisted_.sidebar_folders) {
     bool valid = true;
     for (const SidebarItemRef& item : moving_items) {
       if (item.type == SidebarItemType::kFolder &&
@@ -1183,7 +1183,7 @@ BrowserWindow::CreateSidebarFolder(std::string name, uint64_t parent_id,
       (parent_id != 0 && !SidebarFolderExists(parent_id))) {
     return 0;
   }
-  for (const SidebarFolder& folder : sidebar_folders_) {
+  for (const SidebarFolder& folder : persisted_.sidebar_folders) {
     if (folder.parent_id == parent_id &&
         ToLowerAscii(folder.name) == ToLowerAscii(name)) {
       return 0;
@@ -1206,7 +1206,7 @@ BrowserWindow::CreateSidebarFolder(std::string name, uint64_t parent_id,
     }
   }
   const uint64_t id = next_folder_id_++;
-  sidebar_folders_.push_back(
+  persisted_.sidebar_folders.push_back(
       {id, parent_id, shell_sort_order, std::move(name)});
   if (!items.empty()) {
     MoveSidebarItems(items, id);
@@ -1227,7 +1227,7 @@ bool BrowserWindow::RenameSidebarFolder(uint64_t folder_id, std::string name) {
   if (!folder || !ValidFolderName(name)) {
     return false;
   }
-  for (const SidebarFolder& sibling : sidebar_folders_) {
+  for (const SidebarFolder& sibling : persisted_.sidebar_folders) {
     if (sibling.id != folder_id && sibling.parent_id == folder->parent_id &&
         ToLowerAscii(sibling.name) == ToLowerAscii(name)) {
       return false;
@@ -1407,7 +1407,7 @@ bool BrowserWindow::DeleteSidebarFolder(uint64_t folder_id, bool unwrap) {
     bool changed = true;
     while (changed) {
       changed = false;
-      for (const SidebarFolder& folder : sidebar_folders_) {
+      for (const SidebarFolder& folder : persisted_.sidebar_folders) {
         if (deleted_folders.contains(folder.parent_id) &&
             deleted_folders.insert(folder.id).second) {
           changed = true;
@@ -1447,7 +1447,7 @@ bool BrowserWindow::DeleteSidebarFolder(uint64_t folder_id, bool unwrap) {
       SidebarItemRef item;
     };
     std::vector<ChildEntry> children;
-    for (const SidebarFolder& folder : sidebar_folders_) {
+    for (const SidebarFolder& folder : persisted_.sidebar_folders) {
       if (folder.parent_id == folder_id) {
         children.push_back({folder.pinned,
                             folder.sort_order,
@@ -1493,7 +1493,7 @@ bool BrowserWindow::DeleteSidebarFolder(uint64_t folder_id, bool unwrap) {
     };
     std::vector<OrderedItem> parent_items;
     std::vector<OrderedItem> children;
-    for (const SidebarFolder& folder : sidebar_folders_) {
+    for (const SidebarFolder& folder : persisted_.sidebar_folders) {
       if (folder.parent_id == parent_id) {
         parent_items.push_back(
             {folder.sort_order, {SidebarItemType::kFolder, folder.id}});
@@ -1537,12 +1537,12 @@ bool BrowserWindow::DeleteSidebarFolder(uint64_t folder_id, bool unwrap) {
         tabs_[*tab].folder_id = parent_id;
       }
     }
-    sidebar_folders_.erase(std::remove_if(sidebar_folders_.begin(),
-                                          sidebar_folders_.end(),
+    persisted_.sidebar_folders.erase(std::remove_if(persisted_.sidebar_folders.begin(),
+                                          persisted_.sidebar_folders.end(),
                                           [&](const SidebarFolder& folder) {
                                             return folder.id == folder_id;
                                           }),
-                           sidebar_folders_.end());
+                           persisted_.sidebar_folders.end());
     for (size_t i = 0; i < replacement_order.size(); ++i) {
       const SidebarItemRef& item = replacement_order[i];
       const uint64_t order = (i + 1) * 1024;
@@ -1555,12 +1555,12 @@ bool BrowserWindow::DeleteSidebarFolder(uint64_t folder_id, bool unwrap) {
       }
     }
   } else {
-    sidebar_folders_.erase(
-        std::remove_if(sidebar_folders_.begin(), sidebar_folders_.end(),
+    persisted_.sidebar_folders.erase(
+        std::remove_if(persisted_.sidebar_folders.begin(), persisted_.sidebar_folders.end(),
                        [&](const SidebarFolder& folder) {
                          return deleted_folders.contains(folder.id);
                        }),
-        sidebar_folders_.end());
+        persisted_.sidebar_folders.end());
     if (deleted_folders.contains(current_sidebar_folder_id_)) {
       current_sidebar_folder_id_ =
           SidebarFolderExists(parent_id) ? parent_id : 0;
@@ -1679,11 +1679,11 @@ BrowserWindow::FindSidebarFolder(uint64_t folder_id) const {
     return nullptr;
   }
   const auto folder =
-      std::find_if(sidebar_folders_.begin(), sidebar_folders_.end(),
+      std::find_if(persisted_.sidebar_folders.begin(), persisted_.sidebar_folders.end(),
                    [&](const SidebarFolder& candidate) {
                      return candidate.id == folder_id;
                    });
-  return folder == sidebar_folders_.end() ? nullptr : &*folder;
+  return folder == persisted_.sidebar_folders.end() ? nullptr : &*folder;
 }
 
 BrowserWindow::SidebarFolder*
@@ -1755,14 +1755,14 @@ std::optional<uint64_t> BrowserWindow::ResolveSidebarFolderDestination(
 
   const std::string folded = ToLowerAscii(normalized);
   const SidebarFolder* destination = nullptr;
-  for (const SidebarFolder& folder : sidebar_folders_) {
+  for (const SidebarFolder& folder : persisted_.sidebar_folders) {
     if (ToLowerAscii(SidebarFolderPath(folder.id)) == folded) {
       destination = &folder;
       break;
     }
   }
   if (!destination) {
-    for (const SidebarFolder& folder : sidebar_folders_) {
+    for (const SidebarFolder& folder : persisted_.sidebar_folders) {
       if (folder.parent_id == current_sidebar_folder_id_ &&
           ToLowerAscii(folder.name) == folded) {
         destination = &folder;
@@ -1771,7 +1771,7 @@ std::optional<uint64_t> BrowserWindow::ResolveSidebarFolderDestination(
     }
   }
   if (!destination) {
-    for (const SidebarFolder& folder : sidebar_folders_) {
+    for (const SidebarFolder& folder : persisted_.sidebar_folders) {
       if (ToLowerAscii(folder.name) == folded) {
         if (destination) {
           return std::nullopt;
@@ -1795,7 +1795,7 @@ std::optional<uint64_t> BrowserWindow::ResolveSidebarFolderDestination(
 
 uint64_t BrowserWindow::NextSidebarSortOrder(uint64_t parent_id) const {
   uint64_t largest = 0;
-  for (const SidebarFolder& folder : sidebar_folders_) {
+  for (const SidebarFolder& folder : persisted_.sidebar_folders) {
     if (folder.parent_id == parent_id) {
       largest = std::max(largest, folder.sort_order);
     }
@@ -1832,7 +1832,7 @@ uint64_t BrowserWindow::SidebarSortOrderAfterItem(const SidebarItemRef& item) {
   }
 
   std::vector<OrderedRef> siblings;
-  for (SidebarFolder& folder : sidebar_folders_) {
+  for (SidebarFolder& folder : persisted_.sidebar_folders) {
     if (folder.parent_id == parent_id) {
       siblings.push_back(
           {{SidebarItemType::kFolder, folder.id}, &folder.sort_order});
@@ -1990,11 +1990,11 @@ std::string BrowserWindow::FoldersJson() const {
   std::string out = "{\"current_folder_id\":";
   AppendJsonNumber(out, current_sidebar_folder_id_);
   out += ",\"folders\":[";
-  for (size_t i = 0; i < sidebar_folders_.size(); ++i) {
+  for (size_t i = 0; i < persisted_.sidebar_folders.size(); ++i) {
     if (i > 0) {
       out.push_back(',');
     }
-    const SidebarFolder& folder = sidebar_folders_[i];
+    const SidebarFolder& folder = persisted_.sidebar_folders[i];
     out += "{\"id\":";
     AppendJsonNumber(out, folder.id);
     out += ",\"parent_id\":";

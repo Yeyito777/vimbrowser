@@ -354,8 +354,7 @@ BrowserWindow::BrowserWindow(WindowSession session)
       dwm_save_argv_(std::move(session.dwm_save_argv)),
       root_cache_path_(std::move(session.root_cache_path)),
       initial_active_index_(session.state.active_index),
-      open_history_(std::move(session.state.open_history)),
-      search_history_(std::move(session.state.search_history)),
+      persisted_(static_cast<SessionData&&>(session.state)),
       show_mode_indicator_(session.state.show_mode_indicator),
       show_fps_indicator_(session.state.show_fps_indicator),
       show_statusline_(session.state.show_statusline),
@@ -367,23 +366,15 @@ BrowserWindow::BrowserWindow(WindowSession session)
       a26_shell_ && xtest_workaround && std::string_view(xtest_workaround) == "1";
   sidebar_visible_ = !a26_shell_;
   AppState& state = session.state;
-  media_permission_grants_.insert(state.media_permission_grants.begin(),
-                                  state.media_permission_grants.end());
-  media_permission_denials_.insert(state.media_permission_denials.begin(),
-                                   state.media_permission_denials.end());
   std::unordered_set<uint64_t> folder_ids;
-  sidebar_folders_.reserve(state.sidebar_folders.size());
-  for (SavedSidebarFolder &saved : state.sidebar_folders) {
-    if (saved.id == 0 || saved.name.empty() ||
-        !folder_ids.insert(saved.id).second) {
-      continue;
-    }
-    sidebar_folders_.push_back({saved.id, saved.parent_id, saved.sort_order,
-                                std::move(saved.name), saved.pinned});
-    next_folder_id_ = std::max(next_folder_id_, saved.id + 1);
-  }
+  std::erase_if(persisted_.sidebar_folders, [&](const SavedSidebarFolder& folder) {
+    if (!folder.id || folder.name.empty() || !folder_ids.insert(folder.id).second)
+      return true;
+    next_folder_id_ = std::max(next_folder_id_, folder.id + 1);
+    return false;
+  });
   next_folder_id_ = std::max(next_folder_id_, state.next_sidebar_folder_id);
-  for (SidebarFolder &folder : sidebar_folders_) {
+  for (SidebarFolder &folder : persisted_.sidebar_folders) {
     if (folder.parent_id != 0 && !folder_ids.contains(folder.parent_id)) {
       folder.parent_id = 0;
     }
@@ -564,7 +555,7 @@ void BrowserWindow::UpdateClientUrl(BrowserClient* client,
     UpdateStatusBar();
     if (force_update) RequestA26Keyboard(A26KeyboardPurpose::kHide);
   }
-  SaveState();
+  ScheduleStateSave();
   RefreshSidebar();
 }
 
@@ -729,14 +720,14 @@ bool BrowserWindow::OnClientMediaAccessRequest(
     origin = ActiveTabUrl();
   }
 
-  if (const auto granted = media_permission_grants_.find(origin);
-      granted != media_permission_grants_.end() &&
+  if (const auto granted = persisted_.media_permission_grants.find(origin);
+      granted != persisted_.media_permission_grants.end() &&
       (granted->second & requested_permissions) == requested_permissions) {
     callback->Continue(requested_permissions);
     return true;
   }
-  if (const auto denied = media_permission_denials_.find(origin);
-      denied != media_permission_denials_.end() &&
+  if (const auto denied = persisted_.media_permission_denials.find(origin);
+      denied != persisted_.media_permission_denials.end() &&
       (denied->second & requested_permissions) == requested_permissions) {
     callback->Continue(CEF_MEDIA_PERMISSION_NONE);
     return true;
@@ -3068,15 +3059,15 @@ void BrowserWindow::ShowNextMediaPermissionRequest() {
       continue;
     }
 
-    if (const auto granted = media_permission_grants_.find(request.origin);
-        granted != media_permission_grants_.end() &&
+    if (const auto granted = persisted_.media_permission_grants.find(request.origin);
+        granted != persisted_.media_permission_grants.end() &&
         (granted->second & request.requested_permissions) ==
             request.requested_permissions) {
       request.callback->Continue(request.requested_permissions);
       continue;
     }
-    if (const auto denied = media_permission_denials_.find(request.origin);
-        denied != media_permission_denials_.end() &&
+    if (const auto denied = persisted_.media_permission_denials.find(request.origin);
+        denied != persisted_.media_permission_denials.end() &&
         (denied->second & request.requested_permissions) ==
             request.requested_permissions) {
       request.callback->Continue(CEF_MEDIA_PERMISSION_NONE);
@@ -3163,9 +3154,9 @@ void BrowserWindow::ResolveActiveMediaPermissionRequest(bool allow,
 
   if (remember && !request.mock) {
     auto &decisions =
-        allow ? media_permission_grants_ : media_permission_denials_;
+        allow ? persisted_.media_permission_grants : persisted_.media_permission_denials;
     auto &opposite =
-        allow ? media_permission_denials_ : media_permission_grants_;
+        allow ? persisted_.media_permission_denials : persisted_.media_permission_grants;
     decisions[request.origin] |= request.requested_permissions;
     if (auto it = opposite.find(request.origin); it != opposite.end()) {
       it->second &= ~request.requested_permissions;
@@ -6362,44 +6353,19 @@ void BrowserWindow::BroadcastShaderState() {
 }
 
 void BrowserWindow::SaveState() {
-  state_dirty_ = false;
-  AppState state;
-  // Persist context identity with every tab: restoring a named-context tab
-  // into the default context would cross storage/authentication boundaries.
-  state.active_index = 0;
-  state.next_tab_id = tabs_.next_id();
-  state.show_mode_indicator = show_mode_indicator_;
-  state.show_fps_indicator = show_fps_indicator_;
-  state.show_statusline = show_statusline_;
-  state.shader_enabled = shader_enabled_;
-  state.open_history = open_history_;
-  state.search_history = search_history_;
-  state.media_permission_grants.insert(media_permission_grants_.begin(),
-                                       media_permission_grants_.end());
-  state.media_permission_denials.insert(media_permission_denials_.begin(),
-                                        media_permission_denials_.end());
-  state.sidebar_folder_id = current_sidebar_folder_id_;
-  state.next_sidebar_folder_id = next_folder_id_;
-  state.tabs.reserve(tabs_.size());
-  state.sidebar_folders.reserve(sidebar_folders_.size());
-  for (const SidebarFolder &folder : sidebar_folders_) {
-    state.sidebar_folders.push_back({folder.id, folder.parent_id,
-                                     folder.sort_order, folder.name,
-                                     folder.pinned});
-  }
-  for (size_t i = 0; i < tabs_.size(); ++i) {
-    const Tab &tab = tabs_[i];
-    if (!tab.url.empty()) {
-      if (i <= tabs_.active_index()) {
-        state.active_index = state.tabs.size();
-      }
-      state.tabs.push_back(tab);
-    }
-  }
-  if (!state.tabs.empty() && state.active_index >= state.tabs.size()) {
-    state.active_index = state.tabs.size() - 1;
-  }
-  WriteAppState(state_path_, state);
+  const SessionOptions options{
+      .active_index = tabs_.active_index(),
+      .next_tab_id = tabs_.next_id(),
+      .sidebar_folder_id = current_sidebar_folder_id_,
+      .next_sidebar_folder_id = next_folder_id_,
+      .show_mode_indicator = show_mode_indicator_,
+      .show_fps_indicator = show_fps_indicator_,
+      .show_statusline = show_statusline_,
+      .shader_enabled = shader_enabled_,
+  };
+  // The encoder only sees the saved record, never the live browser client.
+  state_dirty_ = !WriteSession(state_path_, options, persisted_, tabs_.size(),
+                               [&](size_t i) -> const SavedTab& { return tabs_[i]; });
 }
 
 std::string BrowserWindow::ModeIndicatorText() const {

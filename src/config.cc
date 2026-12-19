@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cerrno>
 #include <chrono>
 #include <cctype>
 #include <cstdlib>
@@ -207,6 +208,7 @@ std::string DefaultInstanceStatePath() {
 
 std::string EscapeStateValue(std::string_view value) {
   std::string out;
+  out.reserve(value.size());
   for (char c : value) {
     if (c == '\\') {
       out += "\\\\";
@@ -615,110 +617,133 @@ AppState ReadAppState(const std::string& state_path) {
   return state;
 }
 
-void WriteAppState(const std::string& state_path, const AppState& state) {
-  if (state_path.empty()) {
-    return;
-  }
+bool WriteAppState(const std::string& state_path, const AppState& state) {
+  return WriteSession(state_path, state, state, state.tabs.size(),
+                      [&](size_t i) -> const SavedTab& { return state.tabs[i]; });
+}
+
+bool WriteSession(const std::string& state_path, const SessionOptions& state,
+                  const SessionData& data, size_t count,
+                  const std::function<const SavedTab&(size_t)>& tab_at) {
+  if (state_path.empty()) return false;
   const std::filesystem::path path(state_path);
   std::error_code ec;
-  std::filesystem::create_directories(path.parent_path(), ec);
-  if (ec) {
-    return;
+  if (path.has_parent_path()) {
+    std::filesystem::create_directories(path.parent_path(), ec);
+    if (ec) return false;
   }
 
-  const std::filesystem::path tmp = path.string() + ".tmp";
-  {
-    std::ofstream file(tmp, std::ios::trunc);
-    if (!file) {
-      return;
-    }
-    file << "showmode=" << (state.show_mode_indicator ? "on" : "off") << '\n';
-    file << "showfps=" << (state.show_fps_indicator ? "on" : "off") << '\n';
-    file << "showstatusline=" << (state.show_statusline ? "on" : "off") << '\n';
-    file << "shader=" << (state.shader_enabled ? "on" : "off") << '\n';
-    file << "active=" << state.active_index << '\n';
-    file << "next_tab_id=" << state.next_tab_id << '\n';
-    file << "sidebar_folder=" << state.sidebar_folder_id << '\n';
-    file << "next_sidebar_folder_id=" << state.next_sidebar_folder_id << '\n';
-    for (const SavedSidebarFolder& folder : state.sidebar_folders) {
-      if (folder.id != 0 && !folder.name.empty()) {
-        file << "folder=" << folder.id << '\t' << folder.parent_id << '\t'
-             << folder.sort_order << '\t' << EscapeStateValue(folder.name)
-             << '\n';
-        if (folder.pinned) {
-          file << "folder_pinned=" << folder.id << '\n';
-        }
-      }
-    }
-    for (const SavedTab& tab : state.tabs) {
-      if (tab.url.empty()) {
-        continue;
-      }
-      if (!tab.context.empty()) {
-        file << "context_tab=" << EscapeStateValue(tab.context) << '\t'
-             << tab.id << '\t' << tab.folder_id << '\t' << tab.sidebar_sort_order
-             << '\t' << (tab.pinned ? "on" : "off") << '\t'
-             << EscapeStateValue(tab.url) << '\n';
-        continue;
-      }
-      file << "tab=" << EscapeStateValue(tab.url) << '\n';
-      if (tab.id != 0) {
-        file << "tab_id=" << tab.id << '\n';
-      }
-      if (tab.folder_id != 0) {
-        file << "tab_folder=" << tab.folder_id << '\n';
-      }
-      if (tab.sidebar_sort_order != 0) {
-        file << "tab_order=" << tab.sidebar_sort_order << '\n';
-      }
-      if (tab.pinned) {
-        file << "tab_pinned=on\n";
-      }
-    }
-    const size_t history_start = state.open_history.size() > kMaxOpenHistoryEntries
-                                     ? state.open_history.size() - kMaxOpenHistoryEntries
-                                     : 0;
-    for (size_t i = history_start; i < state.open_history.size(); ++i) {
-      if (!state.open_history[i].empty()) {
-        file << "open_history=" << EscapeStateValue(state.open_history[i]) << '\n';
-      }
-    }
-    for (const SearchEngine& engine : SearchEngines()) {
-      const auto it = state.search_history.find(engine.name);
-      if (it == state.search_history.end()) {
-        continue;
-      }
-      const std::vector<std::string>& history = it->second;
-      const size_t search_history_start =
-          history.size() > kMaxOpenHistoryEntries
-              ? history.size() - kMaxOpenHistoryEntries
-              : 0;
-      for (size_t i = search_history_start; i < history.size(); ++i) {
-        if (!history[i].empty()) {
-          file << "search_history_" << engine.name << "="
-               << EscapeStateValue(history[i]) << '\n';
-        }
-      }
-    }
-    for (const auto& [origin, mask] : state.media_permission_grants) {
-      if (!origin.empty() && mask != 0) {
-        file << "media_permission_grant=" << mask << '\t'
-             << EscapeStateValue(origin) << '\n';
-      }
-    }
-    for (const auto& [origin, mask] : state.media_permission_denials) {
-      if (!origin.empty() && mask != 0) {
-        file << "media_permission_deny=" << mask << '\t'
-             << EscapeStateValue(origin) << '\n';
+  // Empty transient URLs have no record. Map the active index to the last
+  // saved tab at or before the selection, just as the shell does on restore.
+  size_t active = 0;
+  size_t saved = 0;
+  for (size_t i = 0; i < count && i <= state.active_index; ++i) {
+    if (!tab_at(i).url.empty()) active = saved++;
+  }
+
+  std::ostringstream file;
+  file << "showmode=" << (state.show_mode_indicator ? "on" : "off") << '\n';
+  file << "showfps=" << (state.show_fps_indicator ? "on" : "off") << '\n';
+  file << "showstatusline=" << (state.show_statusline ? "on" : "off") << '\n';
+  file << "shader=" << (state.shader_enabled ? "on" : "off") << '\n';
+  file << "active=" << active << '\n';
+  file << "next_tab_id=" << state.next_tab_id << '\n';
+  file << "sidebar_folder=" << state.sidebar_folder_id << '\n';
+  file << "next_sidebar_folder_id=" << state.next_sidebar_folder_id << '\n';
+  for (const SavedSidebarFolder& folder : data.sidebar_folders) {
+    if (folder.id != 0 && !folder.name.empty()) {
+      file << "folder=" << folder.id << '\t' << folder.parent_id << '\t'
+           << folder.sort_order << '\t' << EscapeStateValue(folder.name)
+           << '\n';
+      if (folder.pinned) {
+        file << "folder_pinned=" << folder.id << '\n';
       }
     }
   }
-  std::filesystem::rename(tmp, path, ec);
-  if (ec) {
-    std::filesystem::remove(path, ec);
-    ec.clear();
+  for (size_t i = 0; i < count; ++i) {
+    const SavedTab& tab = tab_at(i);
+    if (tab.url.empty()) {
+      continue;
+    }
+    if (!tab.context.empty()) {
+      file << "context_tab=" << EscapeStateValue(tab.context) << '\t'
+           << tab.id << '\t' << tab.folder_id << '\t' << tab.sidebar_sort_order
+           << '\t' << (tab.pinned ? "on" : "off") << '\t'
+           << EscapeStateValue(tab.url) << '\n';
+      continue;
+    }
+    file << "tab=" << EscapeStateValue(tab.url) << '\n';
+    if (tab.id != 0) {
+      file << "tab_id=" << tab.id << '\n';
+    }
+    if (tab.folder_id != 0) {
+      file << "tab_folder=" << tab.folder_id << '\n';
+    }
+    if (tab.sidebar_sort_order != 0) {
+      file << "tab_order=" << tab.sidebar_sort_order << '\n';
+    }
+    if (tab.pinned) {
+      file << "tab_pinned=on\n";
+    }
+  }
+  const size_t history_start = data.open_history.size() > kMaxOpenHistoryEntries
+                                   ? data.open_history.size() - kMaxOpenHistoryEntries
+                                   : 0;
+  for (size_t i = history_start; i < data.open_history.size(); ++i) {
+    if (!data.open_history[i].empty()) {
+      file << "open_history=" << EscapeStateValue(data.open_history[i]) << '\n';
+    }
+  }
+  for (const SearchEngine& engine : SearchEngines()) {
+    const auto it = data.search_history.find(engine.name);
+    if (it == data.search_history.end()) {
+      continue;
+    }
+    const std::vector<std::string>& history = it->second;
+    const size_t search_history_start =
+        history.size() > kMaxOpenHistoryEntries
+            ? history.size() - kMaxOpenHistoryEntries
+            : 0;
+    for (size_t i = search_history_start; i < history.size(); ++i) {
+      if (!history[i].empty()) {
+        file << "search_history_" << engine.name << "="
+             << EscapeStateValue(history[i]) << '\n';
+      }
+    }
+  }
+  for (const auto& [origin, mask] : data.media_permission_grants) {
+    if (!origin.empty() && mask != 0) {
+      file << "media_permission_grant=" << mask << '\t'
+           << EscapeStateValue(origin) << '\n';
+    }
+  }
+  for (const auto& [origin, mask] : data.media_permission_denials) {
+    if (!origin.empty() && mask != 0) {
+      file << "media_permission_deny=" << mask << '\t'
+           << EscapeStateValue(origin) << '\n';
+    }
+  }
+  if (!file) return false;
+
+  // Never replace the previous state with a partial write or unlink it as
+  // a fallback. Rename atomically within the profile on Linux and macOS.
+  const std::string encoded = std::move(file).str();
+  std::string tmp = state_path + ".tmp.XXXXXX";
+  const int fd = mkstemp(tmp.data());
+  if (fd < 0) return false;
+  std::string_view bytes = encoded;
+  while (!bytes.empty()) {
+    const ssize_t n = write(fd, bytes.data(), bytes.size());
+    if (n < 0 && errno == EINTR) continue;
+    if (n <= 0) break;
+    bytes.remove_prefix(static_cast<size_t>(n));
+  }
+  if (close(fd) == 0 && bytes.empty()) {
     std::filesystem::rename(tmp, path, ec);
+    if (!ec) return true;
   }
+  std::filesystem::remove(tmp, ec);
+  return false;
 }
 
 std::string ResolveUrlOrSearch(std::string input) {

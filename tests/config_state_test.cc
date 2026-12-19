@@ -1,11 +1,14 @@
 #include "config.h"
 
+#include <csignal>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <sys/resource.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <vector>
 
@@ -181,6 +184,55 @@ void TestMoreThan200MixedContexts(const std::filesystem::path& path) {
          "malformed context record must not fall back to global context");
 }
 
+void TestFailedWritePreservesPreviousSession(const std::filesystem::path& path) {
+  vimbrowser::AppState original;
+  original.tabs.push_back({.url = "https://saved.example", .id = 1});
+  original.next_tab_id = 2;
+  Expect(vimbrowser::WriteAppState(path.string(), original), "initial save");
+
+  // Force a short write in the child only, including on a root-owned CI box.
+  const pid_t child = fork();
+  Expect(child >= 0, "fork");
+  if (child == 0) {
+    std::signal(SIGXFSZ, SIG_IGN);
+    const rlimit limit{16, 16};
+    if (setrlimit(RLIMIT_FSIZE, &limit) != 0) _exit(2);
+    original.tabs[0].url = "https://new.example";
+    _exit(vimbrowser::WriteAppState(path.string(), original) ? 1 : 0);
+  }
+  int status = 0;
+  Expect(waitpid(child, &status, 0) == child && WIFEXITED(status) &&
+             WEXITSTATUS(status) == 0,
+         "short write must be reported");
+  Expect(vimbrowser::ReadAppState(path.string()).tabs == original.tabs,
+         "short write must preserve last saved session");
+  for (const auto& file : std::filesystem::directory_iterator(path.parent_path())) {
+    Expect(!file.path().filename().string().starts_with("state.tmp."),
+           "failed temporary file left behind");
+  }
+
+  // POSIX rename cannot replace a directory with a file. A fallback must
+  // never unlink the destination, even if that destination happens to be empty.
+  const auto directory = path.parent_path() / "directory";
+  std::filesystem::create_directory(directory);
+  Expect(!vimbrowser::WriteAppState(directory.string(), original) &&
+             std::filesystem::is_directory(directory),
+         "rename error must preserve the destination");
+}
+
+void TestTransientTabMapping(const std::filesystem::path& path) {
+  vimbrowser::AppState state;
+  state.tabs = {{.url = "https://one.example", .id = 1}, {},
+                {.url = "https://two.example", .id = 3, .context = "work"}, {}};
+  state.active_index = 3;
+  state.next_tab_id = 5;
+  Expect(vimbrowser::WriteAppState(path.string(), state), "write transient tabs");
+  const auto loaded = vimbrowser::ReadAppState(path.string());
+  Expect(loaded.tabs.size() == 2 && loaded.active_index == 1 &&
+             loaded.tabs[1].id == 3 && loaded.tabs[1].context == "work",
+         "active index must follow the saved tab order");
+}
+
 }  // namespace
 
 int main() {
@@ -200,6 +252,8 @@ int main() {
     TestMalformedIdsAreRepaired(state_path);
     TestAllocatorExhaustionSentinel(state_path);
     TestMoreThan200MixedContexts(state_path);
+    TestTransientTabMapping(state_path);
+    TestFailedWritePreservesPreviousSession(state_path);
   } catch (const std::exception& error) {
     std::cerr << "vimbrowser config state test failed: " << error.what()
               << '\n';

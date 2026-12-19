@@ -103,9 +103,9 @@ void BrowserWindow::AppendOpenHistoryMatches(
   for (const CompletionItem &item : matches) {
     seen.insert(ToLowerAscii(CompletionInsertText(item)));
   }
-  for (size_t i = open_history_.size(); i > 0; --i) {
+  for (size_t i = persisted_.open_history.size(); i > 0; --i) {
     const size_t index = i - 1;
-    const std::string &entry = open_history_[index];
+    const std::string &entry = persisted_.open_history[index];
     if (entry.empty() ||
         (!prefix.empty() && !StartsWithCaseInsensitive(entry, prefix))) {
       continue;
@@ -119,7 +119,7 @@ void BrowserWindow::AppendOpenHistoryMatches(
     ranked.push_back(
         {CompletionItem{Ellipsize(entry, kOpenHistoryCompletionNameMax),
                         "open history", entry, CompletionSource::kOpenHistory},
-         open_history_.size() - 1 - index});
+         persisted_.open_history.size() - 1 - index});
   }
 
   std::sort(ranked.begin(), ranked.end(),
@@ -149,8 +149,8 @@ void BrowserWindow::AppendSearchHistoryMatches(
   };
 
   const std::string folded_engine = ToLowerAscii(engine);
-  const auto history_it = search_history_.find(folded_engine);
-  if (history_it == search_history_.end()) {
+  const auto history_it = persisted_.search_history.find(folded_engine);
+  if (history_it == persisted_.search_history.end()) {
     return;
   }
 
@@ -487,13 +487,13 @@ bool BrowserWindow::DeleteSelectedCommandAutocomplete() {
   bool deleted = false;
 
   if (item.source == CompletionSource::kOpenHistory) {
-    deleted = EraseCaseInsensitive(open_history_, entry);
+    deleted = EraseCaseInsensitive(persisted_.open_history, entry);
   } else if (item.source == CompletionSource::kSearchHistory) {
-    auto history_it = search_history_.find(ToLowerAscii(item.source_key));
-    if (history_it != search_history_.end()) {
+    auto history_it = persisted_.search_history.find(ToLowerAscii(item.source_key));
+    if (history_it != persisted_.search_history.end()) {
       deleted = EraseCaseInsensitive(history_it->second, entry);
       if (history_it->second.empty()) {
-        search_history_.erase(history_it);
+        persisted_.search_history.erase(history_it);
       }
     }
   } else {

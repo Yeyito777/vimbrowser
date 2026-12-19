@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -46,13 +47,17 @@ struct SavedTab {
   bool operator==(const SavedTab&) const = default;
 };
 
-struct AppState {
-  std::vector<SavedTab> tabs;
+// Large session data moves straight into the window. The writer borrows this
+// data and the tab strip in place, including tabs that have no renderer.
+struct SessionData {
   std::vector<SavedSidebarFolder> sidebar_folders;
   std::vector<std::string> open_history;
   std::map<std::string, std::vector<std::string>> search_history;
   std::map<std::string, uint32_t> media_permission_grants;
   std::map<std::string, uint32_t> media_permission_denials;
+};
+
+struct SessionOptions {
   size_t active_index = 0;
   // Zero is reserved to represent an exhausted uint64_t id namespace.
   uint64_t next_tab_id = 1;
@@ -62,6 +67,10 @@ struct AppState {
   bool show_fps_indicator = false;
   bool show_statusline = true;
   bool shader_enabled = true;
+};
+
+struct AppState : SessionData, SessionOptions {
+  std::vector<SavedTab> tabs;
 };
 
 // Only the browser process constructs this, after acquiring its profile.
@@ -84,7 +93,10 @@ WindowSession LoadSession(const Config& config);
 bool IsValidRequestContextName(std::string_view name);
 std::string DefaultStatePath();
 AppState ReadAppState(const std::string& state_path);
-void WriteAppState(const std::string& state_path, const AppState& state);
+bool WriteSession(const std::string& path, const SessionOptions& options,
+                  const SessionData& data, size_t count,
+                  const std::function<const SavedTab&(size_t)>& tab_at);
+bool WriteAppState(const std::string& state_path, const AppState& state);
 std::string ResolveUrlOrSearch(std::string input);
 const std::vector<SearchEngine>& SearchEngines();
 const SearchEngine* FindSearchEngine(std::string_view name);

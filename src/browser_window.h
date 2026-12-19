@@ -252,13 +252,7 @@ class BrowserWindow final : public CefWindowDelegate,
     uint32_t audible_utf16_offset = 0;
   };
 
-  struct SidebarFolder {
-    uint64_t id = 0;
-    uint64_t parent_id = 0;
-    uint64_t sort_order = 0;
-    std::string name;
-    bool pinned = false;
-  };
+  using SidebarFolder = SavedSidebarFolder;
 
   enum class SidebarPromptPurpose {
     kNone,
@@ -784,10 +778,7 @@ class BrowserWindow final : public CefWindowDelegate,
   SidebarItemRef sidebar_search_saved_item_;
   uint64_t sidebar_search_saved_folder_id_ = 0;
   size_t sidebar_search_saved_scroll_offset_ = 0;
-  std::vector<std::string> open_history_;
-  std::map<std::string, std::vector<std::string>> search_history_;
-  std::unordered_map<std::string, uint32_t> media_permission_grants_;
-  std::unordered_map<std::string, uint32_t> media_permission_denials_;
+  SessionData persisted_;
   struct NamedContext {
     CefRefPtr<CefRequestContext> context;
     bool ready = false;
@@ -875,7 +866,6 @@ class BrowserWindow final : public CefWindowDelegate,
   int laid_out_content_width_ = 0;
   int laid_out_content_height_ = 0;
   TabStrip<Tab> tabs_;
-  std::vector<SidebarFolder> sidebar_folders_;
   uint64_t current_sidebar_folder_id_ = 0;
   SidebarItemRef sidebar_selected_item_;
   SidebarItemRef sidebar_visual_anchor_;
