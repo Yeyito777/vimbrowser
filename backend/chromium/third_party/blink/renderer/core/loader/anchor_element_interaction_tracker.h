@@ -27,7 +27,7 @@ CORE_EXPORT BASE_DECLARE_FEATURE(kPreloadingNoSamePageFragmentAnchorTracking);
 
 // Bind the document's preloading interface on the first eligible interaction.
 // No state is needed for documents whose links the user never touches.
-class BLINK_EXPORT AnchorElementInteractionTracker final
+class CORE_EXPORT AnchorElementInteractionTracker final
     : public GarbageCollected<AnchorElementInteractionTracker>,
       public Supplement<Document> {
  public:
