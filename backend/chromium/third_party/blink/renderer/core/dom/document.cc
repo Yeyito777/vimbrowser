@@ -9598,9 +9598,6 @@ void Document::Trace(Visitor* visitor) const {
   visitor->Trace(focused_element_change_observers_);
   visitor->Trace(pending_link_header_preloads_);
   visitor->Trace(elements_needing_shadow_tree_);
-#if BUILDFLAG(IS_ANDROID)
-  visitor->Trace(payment_link_handler_);
-#endif  // BUILDFLAG(IS_ANDROID)
   visitor->Trace(view_transitions_);
   visitor->Trace(overscroll_command_targets_);
   visitor->Trace(overscroll_command_invokers_);
@@ -10057,24 +10054,6 @@ void Document::ScheduleShadowTreeCreation(HTMLInputElement& element) {
 void Document::UnscheduleShadowTreeCreation(HTMLInputElement& element) {
   elements_needing_shadow_tree_.erase(&element);
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void Document::HandlePaymentLink(const KURL& href) {
-  // Only the first payment link is expected to be handled in a page.
-  if (payment_link_handled_) {
-    return;
-  }
-  // TODO(crbug.com/344997566): Validate the href before triggering the IPC
-  // call.
-  if (!payment_link_handler_.is_bound()) {
-    GetFrame()->GetBrowserInterfaceBroker().GetInterface(
-        payment_link_handler_.BindNewPipeAndPassReceiver(
-            GetExecutionContext()->GetTaskRunner(TaskType::kDOMManipulation)));
-  }
-  payment_link_handled_ = true;
-  payment_link_handler_->HandlePaymentLink(href);
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 void Document::OnLocalRootWidgetCreated() {
   if (!features::kThrottleFrameRateOnInitialization.Get() || !GetFrame() ||

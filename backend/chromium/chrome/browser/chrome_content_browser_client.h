@@ -116,11 +116,6 @@ class MainThreadStackSamplingProfiler;
 class WindowsSystemTracingClient;
 struct NavigateParams;
 
-#if BUILDFLAG(ENABLE_VR)
-namespace vr {
-class ChromeXrIntegrationClient;
-}
-#endif
 
 class ChromeContentBrowserClient : public content::ContentBrowserClient {
  public:
@@ -853,9 +848,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool IsDragAllowedByPolicy(const content::ClipboardEndpoint& source,
                              const content::DropData& drop_data) override;
 
-#if BUILDFLAG(ENABLE_VR)
-  content::XrIntegrationClient* GetXrIntegrationClient() override;
-#endif
 
   bool ShouldInheritCrossOriginEmbedderPolicyImplicitly(
       const GURL& url) override;
@@ -1196,9 +1188,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   StartupData startup_data_;
 
 
-#if BUILDFLAG(ENABLE_VR)
-  std::unique_ptr<vr::ChromeXrIntegrationClient> xr_integration_client_;
-#endif
 
   // Returned from GetNetworkContextsParentDirectory() but created on the UI
   // thread because it needs to access the Local State prefs.

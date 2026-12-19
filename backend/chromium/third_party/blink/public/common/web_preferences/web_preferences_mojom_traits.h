@@ -508,10 +508,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.text_track_margin_percentage;
   }
 
-  static bool immersive_mode_enabled(const blink::web_pref::WebPreferences& r) {
-    return r.immersive_mode_enabled;
-  }
-
   static bool double_tap_to_zoom_enabled(
       const blink::web_pref::WebPreferences& r) {
     return r.double_tap_to_zoom_enabled;
@@ -682,11 +678,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
   require_transient_activation_and_user_confirmation_for_subapps_api(
       const blink::web_pref::WebPreferences& r) {
     return r.subapps_apis_require_user_gesture_and_authorization;
-  }
-
-  static bool payment_request_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.payment_request_enabled;
   }
 
   static bool ai_ot_apis_enabled(const blink::web_pref::WebPreferences& r) {

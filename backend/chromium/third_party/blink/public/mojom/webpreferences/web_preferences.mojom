@@ -264,8 +264,6 @@ struct WebPreferences {
   // Cues will not be placed in this margin area.
   float text_track_margin_percentage;
 
-  bool immersive_mode_enabled;
-
   bool double_tap_to_zoom_enabled;
 
   bool fullscreen_supported;
@@ -504,10 +502,6 @@ struct WebPreferences {
   // browser controls shown ratio on Android.
   [EnableIf=is_android]
   bool dynamic_safe_area_insets_enabled = false;
-
-  // Whether PaymentRequest is enabled. Controlled by WebView settings on
-  // WebView and by `kWebPayments` feature flag everywhere.
-  bool payment_request_enabled = false;
 
   // Enables the origin trial Built-in AI APIs, for use within DevTools and
   // devtools extension panels.

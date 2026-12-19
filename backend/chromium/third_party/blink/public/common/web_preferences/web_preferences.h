@@ -229,8 +229,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // Cues will not be placed in this margin area.
   float text_track_margin_percentage = 0.0f;
 
-  bool immersive_mode_enabled = false;
-
   bool double_tap_to_zoom_enabled =
       BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_APPLE);
 
@@ -392,10 +390,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // Whether the safe-area-insets should be changed dynamically based on
   // browser controls shown ratio on Android.
   bool dynamic_safe_area_insets_enabled = false;
-
-  // Whether PaymentRequest is enabled. Controlled by WebView settings on
-  // WebView and by `kWebPayments` feature flag everywhere.
-  bool payment_request_enabled = false;
 
   // Enables the origin trial Built-in AI APIs, for use within DevTools and
   // devtools extension panels.

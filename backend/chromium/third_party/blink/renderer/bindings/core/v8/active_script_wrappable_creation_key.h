@@ -101,7 +101,6 @@ class ActiveScriptWrappableCreationKey final {
   friend class SmartCardReader;
   friend class SmartCardReaderPresenceObserver;
   friend class SourceBuffer;
-  friend class SpeechRecognition;
   friend class SVGImageElement;
   friend class TCPSocket;
   friend class UDPSocket;

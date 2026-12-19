@@ -52,7 +52,6 @@ class AudioBufferConverter;
 class AudioBus;
 class AudioClock;
 class NullAudioSink;
-class SpeechRecognitionClient;
 
 class MEDIA_EXPORT AudioRendererImpl
     : public AudioRenderer,
@@ -61,13 +60,6 @@ class MEDIA_EXPORT AudioRendererImpl
       public AudioRendererSink::RenderCallback {
  public:
   using PlayDelayCBForTesting = base::RepeatingCallback<void(base::TimeDelta)>;
-
-  // Send the audio to the speech recognition service for caption transcription.
-  using TranscribeAudioCallback =
-      base::RepeatingCallback<void(scoped_refptr<AudioBuffer>)>;
-
-  using EnableSpeechRecognitionCallback =
-      base::OnceCallback<void(TranscribeAudioCallback)>;
 
   // |task_runner| is the thread on which AudioRendererImpl will execute.
   //
@@ -79,8 +71,7 @@ class MEDIA_EXPORT AudioRendererImpl
       scoped_refptr<AudioRendererSink> sink,
       const CreateAudioDecodersCB& create_audio_decoders_cb,
       MediaLog* media_log,
-      MediaPlayerLoggingID media_player_id,
-      SpeechRecognitionClient* speech_recognition_client = nullptr);
+      MediaPlayerLoggingID media_player_id);
 
   AudioRendererImpl(const AudioRendererImpl&) = delete;
   AudioRendererImpl& operator=(const AudioRendererImpl&) = delete;
@@ -109,15 +100,12 @@ class MEDIA_EXPORT AudioRendererImpl
   void SetLatencyHint(std::optional<base::TimeDelta> latency_hint) override;
   void SetPreservesPitch(bool preserves_pitch) override;
   void SetRenderMutedAudio(bool render_muted_audio) override;
-  void SetWasPlayedWithUserActivationAndHighMediaEngagement(
-      bool was_played_with_user_activation_and_high_media_engagement) override;
 
   // base::PowerSuspendObserver implementation.
   void OnSuspend() override;
   void OnResume() override;
 
   void SetPlayDelayCBForTesting(PlayDelayCBForTesting cb);
-  bool was_unmuted_for_testing() const { return was_unmuted_; }
 
   void decoded_audio_ready_for_testing() {
     DecodedAudioReady(DecoderStatus::Codes::kFailed);
@@ -256,9 +244,6 @@ class MEDIA_EXPORT AudioRendererImpl
   // changes. Expect the layout in |last_decoded_channel_layout_|.
   void ConfigureChannelMask();
 
-  void EnableSpeechRecognition();
-  void TranscribeAudio(scoped_refptr<media::AudioBuffer> buffer);
-
   void MaybeStartRealSink();
   void SuspendRealSink();
 
@@ -341,9 +326,6 @@ class MEDIA_EXPORT AudioRendererImpl
   // Cached volume provided by SetVolume().
   float volume_;
 
-  // A flag indicating whether the audio stream was ever unmuted.
-  bool was_unmuted_ = false;
-
   // After Initialize() has completed, all variables below must be accessed
   // under |lock_|. ------------------------------------------------------------
   base::Lock lock_;
@@ -359,8 +341,6 @@ class MEDIA_EXPORT AudioRendererImpl
   // Passed to |algorithm_|. Indicates whether |algorithm_| should or should not
   // make pitch adjustments at playbacks other than 1.0.
   bool preserves_pitch_ = true;
-
-  bool was_played_with_user_activation_and_high_media_engagement_ = false;
 
   // Simple state tracking variable.
   State state_;
@@ -418,16 +398,6 @@ class MEDIA_EXPORT AudioRendererImpl
   PlayDelayCBForTesting play_delay_cb_for_testing_;
 
   // End variables which must be accessed under |lock_|. ----------------------
-
-#if !BUILDFLAG(IS_ANDROID)
-  raw_ptr<SpeechRecognitionClient, DanglingUntriaged>
-      speech_recognition_client_;
-  TranscribeAudioCallback transcribe_audio_callback_;
-
-  // Whether there was a discontinuity in the audio's presentation timestamps,
-  // and we should send a new PTS to `speech_recognition_client_`.
-  bool send_pts_for_transcription_ = true;
-#endif
 
   // Ensures we don't issue log spam when absurd delay values are encountered.
   int num_absurd_delay_warnings_ = 0;

@@ -68,7 +68,6 @@
 #include "content/shell/common/shell_paths.h"
 #include "content/shell/common/shell_switches.h"
 #include "media/mojo/buildflags.h"
-#include "media/mojo/mojom/media_service.mojom.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
@@ -112,10 +111,6 @@
 #include "components/crash/core/app/crash_switches.h"
 #include "components/crash/core/app/crashpad.h"
 #include "content/public/common/content_descriptors.h"
-#endif
-
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-#include "media/mojo/services/media_service_factory.h"  // nogncheck
 #endif
 
 #if BUILDFLAG(IS_CT_SUPPORTED)
@@ -543,11 +538,6 @@ base::OnceClosure ShellContentBrowserClient::SelectClientCertificate(
   return base::OnceClosure();
 }
 
-SpeechRecognitionManagerDelegate*
-ShellContentBrowserClient::CreateSpeechRecognitionManagerDelegate() {
-  return new ShellSpeechRecognitionManagerDelegate();
-}
-
 void ShellContentBrowserClient::OverrideWebPreferences(
     WebContents* web_contents,
     SiteInstance& main_frame_site,
@@ -590,18 +580,6 @@ void ShellContentBrowserClient::ExposeInterfacesToChild(
   PerformanceManagerRegistry::GetInstance()
       ->GetBinders()
       .ExposeInterfacesToBrowserChildProcess(map);
-}
-
-mojo::Remote<::media::mojom::MediaService>
-ShellContentBrowserClient::RunSecondaryMediaService() {
-  mojo::Remote<::media::mojom::MediaService> remote;
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-  static base::SequenceLocalStorageSlot<std::unique_ptr<::media::MediaService>>
-      service;
-  service.emplace(::media::CreateMediaServiceForTesting(
-      remote.BindNewPipeAndPassReceiver()));
-#endif
-  return remote;
 }
 
 void ShellContentBrowserClient::RegisterBrowserInterfaceBindersForFrame(

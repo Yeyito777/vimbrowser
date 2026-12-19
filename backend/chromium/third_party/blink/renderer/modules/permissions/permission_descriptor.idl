@@ -26,7 +26,6 @@ enum PermissionName {
     // Non-standard:
     "clipboard-read",
     "clipboard-write",
-    "payment-handler",
     "idle-detection",
     "periodic-background-sync",
     "system-wake-lock",

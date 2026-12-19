@@ -1710,15 +1710,6 @@ void WebFrameWidgetImpl::FocusChanged(mojom::blink::FocusState focus_state) {
   View()->SetPageFocus(focus_state == mojom::blink::FocusState::kFocused);
 }
 
-bool WebFrameWidgetImpl::ShouldAckSyntheticInputImmediately() {
-  // TODO(bokan): The RequestPresentation API appears not to function in VR. As
-  // a short term workaround for https://crbug.com/940063, ACK input
-  // immediately rather than using RequestPresentation.
-  if (GetPage()->GetSettings().GetImmersiveModeEnabled())
-    return true;
-  return false;
-}
-
 void WebFrameWidgetImpl::UpdateVisualProperties(
     const VisualProperties& properties) {
   VisualProperties visual_properties(properties);

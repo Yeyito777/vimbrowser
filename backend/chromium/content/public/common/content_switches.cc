@@ -244,12 +244,6 @@ const char kDisableSmoothScrolling[]        = "disable-smooth-scrolling";
 // Disables the use of a 3D software rasterizer.
 const char kDisableSoftwareRasterizer[]     = "disable-software-rasterizer";
 
-// Disables the Web Speech API (both speech recognition and synthesis).
-const char kDisableSpeechAPI[]              = "disable-speech-api";
-
-// Disables the speech synthesis part of Web Speech API.
-const char kDisableSpeechSynthesisAPI[]     = "disable-speech-synthesis-api";
-
 // Disable multithreaded GPU compositing of web content.
 const char kDisableThreadedCompositing[]    = "disable-threaded-compositing";
 
@@ -872,14 +866,6 @@ const char kEnableAggressiveDOMStorageFlushing[] =
 
 // Enable indication that browser is controlled by automation.
 const char kEnableAutomation[] = "enable-automation";
-
-
-#if BUILDFLAG(IS_LINUX)
-// Allows sending text-to-speech requests to speech-dispatcher, a common
-// Linux speech service. Because it's buggy, the user must explicitly
-// enable it so that visiting a random webpage can't cause instability.
-const char kEnableSpeechDispatcher[] = "enable-speech-dispatcher";
-#endif
 
 
 #if defined(ENABLE_IPC_FUZZER)

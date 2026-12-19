@@ -165,7 +165,6 @@
 #include "chrome/browser/ui/webui/internal_debug_pages_disabled/internal_debug_pages_disabled_ui.h"
 #include "chrome/browser/ui/webui/log_web_ui_url.h"
 #include "chrome/browser/universal_web_contents_observers.h"
-#include "chrome/browser/vr/vr_tab_helper.h"
 #include "chrome/browser/webapps/web_app_offline.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
@@ -313,7 +312,6 @@
 #include "content/public/common/origin_util.h"
 #include "content/public/common/url_utils.h"
 #include "content/public/common/window_container_type.mojom-shared.h"
-#include "device/vr/buildflags/buildflags.h"
 #include "extensions/buildflags/buildflags.h"
 #include "google_apis/gaia/gaia_urls.h"
 #include "google_apis/google_api_keys.h"
@@ -499,9 +497,6 @@
 
 
 
-#if BUILDFLAG(ENABLE_VR)
-#include "chrome/browser/vr/chrome_xr_integration_client.h"
-#endif
 
 #if BUILDFLAG(USE_MINIKIN_HYPHENATION)
 #include "chrome/browser/component_updater/hyphenation_component_installer.h"
@@ -3956,7 +3951,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
     }
 #endif
 
-    web_prefs->immersive_mode_enabled = vr::VrTabHelper::IsInVr(web_contents);
   }
 
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
@@ -5654,16 +5648,6 @@ bool ChromeContentBrowserClient::IsDragAllowedByPolicy(
   return true;
 }
 
-#if BUILDFLAG(ENABLE_VR)
-content::XrIntegrationClient*
-ChromeContentBrowserClient::GetXrIntegrationClient() {
-  if (!xr_integration_client_) {
-    xr_integration_client_ = std::make_unique<vr::ChromeXrIntegrationClient>(
-        base::PassKey<ChromeContentBrowserClient>());
-  }
-  return xr_integration_client_.get();
-}
-#endif  // BUILDFLAG(ENABLE_VR)
 
 bool ChromeContentBrowserClient::
     ShouldInheritCrossOriginEmbedderPolicyImplicitly(const GURL& url) {

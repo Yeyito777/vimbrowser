@@ -122,7 +122,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetPictureInPictureEnabled(bool) override;
   void SetWebAppScope(const WebString&) override;
   void SetEmbeddedMediaExperienceEnabled(bool) override;
-  void SetImmersiveModeEnabled(bool) override;
   void SetMinimumFontSize(int) override;
   void SetMinimumLogicalFontSize(int) override;
   void SetHideScrollbars(bool) override;
