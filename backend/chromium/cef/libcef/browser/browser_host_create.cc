@@ -5,8 +5,6 @@
 
 #include "cef/include/cef_browser.h"
 #include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
-#include "cef/libcef/browser/chrome/chrome_browser_host_impl.h"
-#include "cef/libcef/browser/chrome/views/chrome_child_window.h"
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/thread_util.h"
 
@@ -166,39 +164,15 @@ CefRefPtr<CefBrowser> CefBrowserHost::GetBrowserByIdentifier(int browser_id) {
   return CefBrowserHostBase::GetBrowserForBrowserId(browser_id).get();
 }
 
+// vimbrowser: every browser is Alloy-style. Chrome style (a Chrome Browser
+// window per browser) is not built.
 // static
 bool CefBrowserCreateParams::IsChromeStyle(const CefWindowInfo* window_info) {
-  if (!window_info) {
-    return true;
-  }
-
-  // Both CHROME and DEFAULT indicate Chrome style with Chrome bootstrap.
-  return window_info->runtime_style == CEF_RUNTIME_STYLE_CHROME ||
-         window_info->runtime_style == CEF_RUNTIME_STYLE_DEFAULT;
+  return false;
 }
 
 bool CefBrowserCreateParams::IsChromeStyle() const {
-  const bool chrome_style_via_window_info = IsChromeStyle(window_info.get());
-
-  if (popup_with_alloy_style_opener) {
-    // Creating a popup where the opener is Alloy style.
-    if (chrome_style_via_window_info &&
-        window_info->runtime_style == CEF_RUNTIME_STYLE_CHROME) {
-      // Only use Chrome style for the popup if the client explicitly sets
-      // CHROME (and not DEFAULT) via CefWindowInfo.runtime_style.
-      return true;
-    }
-    return false;
-  }
-
-  if (browser_view) {
-    // Must match the BrowserView style. GetRuntimeStyle() will not return
-    // DEFAULT.
-    return browser_view->GetRuntimeStyle() == CEF_RUNTIME_STYLE_CHROME;
-  }
-
-  // Chrome style does not support windowless rendering.
-  return chrome_style_via_window_info && !IsWindowless();
+  return false;
 }
 
 bool CefBrowserCreateParams::IsWindowless() const {
@@ -220,60 +194,16 @@ void CefBrowserCreateParams::MaybeSetWindowInfo(
     const CefWindowInfo& new_window_info,
     bool allow_alloy_style,
     bool allow_chrome_style) {
-  if (allow_chrome_style && new_window_info.windowless_rendering_enabled) {
-    // Chrome style is not supported with windowles rendering.
-    allow_chrome_style = false;
+  if (new_window_info.runtime_style == CEF_RUNTIME_STYLE_CHROME) {
+    LOG(ERROR) << "Chrome style is not supported; using Alloy style";
   }
-
-#if BUILDFLAG(IS_MAC)
-  if (allow_chrome_style &&
-      chrome_child_window::HasParentHandle(new_window_info)) {
-    // Chrome style is not supported with native parent on MacOS. See issue
-    // #3294.
-    allow_chrome_style = false;
-  }
-#endif
-
-  DCHECK(allow_alloy_style || allow_chrome_style);
-
-  bool reset_style = false;
-  if (new_window_info.runtime_style == CEF_RUNTIME_STYLE_ALLOY &&
-      !allow_alloy_style) {
-    LOG(ERROR) << "Alloy style is not supported for this browser";
-    reset_style = true;
-  } else if (new_window_info.runtime_style == CEF_RUNTIME_STYLE_CHROME &&
-             !allow_chrome_style) {
-    LOG(ERROR) << "Chrome style is not supported for this browser";
-    reset_style = true;
-  }
-
-  const bool is_chrome_style =
-      allow_chrome_style && IsChromeStyle(&new_window_info);
-  if (!is_chrome_style ||
-      chrome_child_window::HasParentHandle(new_window_info)) {
-    window_info = std::make_unique<CefWindowInfo>(new_window_info);
-    if (!allow_chrome_style) {
-      // Only Alloy style is allowed.
-      window_info->runtime_style = CEF_RUNTIME_STYLE_ALLOY;
-    } else if (reset_style) {
-      // Use the default style.
-      window_info->runtime_style = CEF_RUNTIME_STYLE_DEFAULT;
-    }
-  }
+  window_info = std::make_unique<CefWindowInfo>(new_window_info);
+  window_info->runtime_style = CEF_RUNTIME_STYLE_ALLOY;
 }
 
 // static
 CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::Create(
     CefBrowserCreateParams& create_params) {
-  if (create_params.IsChromeStyle()) {
-    if (auto browser =
-            chrome_child_window::MaybeCreateChildBrowser(create_params)) {
-      return browser.get();
-    }
-    auto browser = ChromeBrowserHostImpl::Create(create_params);
-    return browser.get();
-  }
-
   auto browser = AlloyBrowserHostImpl::Create(create_params);
   return browser.get();
 }

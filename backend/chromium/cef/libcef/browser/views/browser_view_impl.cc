@@ -9,7 +9,6 @@
 
 #include "cef/libcef/browser/browser_event_util.h"
 #include "cef/libcef/browser/browser_host_base.h"
-#include "cef/libcef/browser/chrome/views/chrome_browser_view.h"
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/request_context_impl.h"
 #include "cef/libcef/browser/thread_util.h"
@@ -34,34 +33,6 @@ std::optional<cef_gesture_command_t> GetGestureCommand(
   }
 #endif
   return std::nullopt;
-}
-
-bool ComputeAlloyStyle(
-    CefBrowserViewDelegate* cef_delegate,
-    bool is_devtools_popup,
-    std::optional<cef_runtime_style_t> opener_runtime_style) {
-  // vimbrowser: DevTools frontends are Alloy-style popups of the inspected
-  // browser (CefDevToolsFrontend), so they follow the same rule as other
-  // popups.
-  if (opener_runtime_style) {
-    // Popup style must match the opener style.
-    const bool opener_alloy_style =
-        *opener_runtime_style == CEF_RUNTIME_STYLE_ALLOY;
-    if (cef_delegate) {
-      const auto requested_style = cef_delegate->GetBrowserRuntimeStyle();
-      if (requested_style != CEF_RUNTIME_STYLE_DEFAULT &&
-          requested_style != (opener_alloy_style ? CEF_RUNTIME_STYLE_ALLOY
-                                                 : CEF_RUNTIME_STYLE_CHROME)) {
-        LOG(ERROR)
-            << "GetBrowserRuntimeStyle() for popups must match opener style";
-      }
-    }
-    return opener_alloy_style;
-  }
-
-  // Chrome style is the default unless Alloy is specifically requested.
-  return cef_delegate &&
-         cef_delegate->GetBrowserRuntimeStyle() == CEF_RUNTIME_STYLE_ALLOY;
 }
 
 void ApplyVimbrowserWebContentsVisibility(content::WebContents* web_contents,
@@ -140,8 +111,7 @@ CefRefPtr<CefBrowserViewImpl> CefBrowserViewImpl::Create(
   }
 
   CefRefPtr<CefBrowserViewImpl> browser_view =
-      new CefBrowserViewImpl(delegate, /*is_devtools_popup=*/false,
-                             /*opener_runtime_style=*/std::nullopt);
+      new CefBrowserViewImpl(delegate);
   browser_view->SetPendingBrowserCreateParams(
       window_info, client, url, settings, extra_info, request_context);
   browser_view->Initialize();
@@ -152,13 +122,11 @@ CefRefPtr<CefBrowserViewImpl> CefBrowserViewImpl::Create(
 // static
 CefRefPtr<CefBrowserViewImpl> CefBrowserViewImpl::CreateForPopup(
     const CefBrowserSettings& settings,
-    CefRefPtr<CefBrowserViewDelegate> delegate,
-    bool is_devtools,
-    cef_runtime_style_t opener_runtime_style) {
+    CefRefPtr<CefBrowserViewDelegate> delegate) {
   CEF_REQUIRE_UIT_RETURN(nullptr);
 
   CefRefPtr<CefBrowserViewImpl> browser_view =
-      new CefBrowserViewImpl(delegate, is_devtools, opener_runtime_style);
+      new CefBrowserViewImpl(delegate);
   browser_view->Initialize();
   browser_view->SetDefaults(settings);
   return browser_view;
@@ -221,8 +189,7 @@ void CefBrowserViewImpl::BrowserDestroyed(CefBrowserHostBase* browser) {
 }
 
 void CefBrowserViewImpl::RequestFocusSync() {
-  // With Chrome style the root_view() type (ChromeBrowserView) does not accept
-  // focus, so always give focus to the WebView directly.
+  // Give focus to the WebView directly.
   if (web_view()) {
     if (auto widget = web_view()->GetWidget(); widget->IsMinimized()) {
       // Don't activate a minimized Widget, or it will be shown.
@@ -270,10 +237,7 @@ CefRefPtr<CefBrowser> CefBrowserViewImpl::GetBrowser() {
 
 CefRefPtr<CefView> CefBrowserViewImpl::GetChromeToolbar() {
   CEF_REQUIRE_VALID_RETURN(nullptr);
-  if (!is_alloy_style_) {
-    return chrome_browser_view()->cef_toolbar();
-  }
-
+  // vimbrowser: Alloy style only; there is no Chrome toolbar.
   return nullptr;
 }
 
@@ -286,7 +250,7 @@ void CefBrowserViewImpl::SetPreferAccelerators(bool prefer_accelerators) {
 
 cef_runtime_style_t CefBrowserViewImpl::GetRuntimeStyle() {
   CEF_REQUIRE_VALID_RETURN(CEF_RUNTIME_STYLE_DEFAULT);
-  return IsAlloyStyle() ? CEF_RUNTIME_STYLE_ALLOY : CEF_RUNTIME_STYLE_CHROME;
+  return CEF_RUNTIME_STYLE_ALLOY;
 }
 
 void CefBrowserViewImpl::SetVisible(bool visible) {
@@ -352,18 +316,6 @@ void CefBrowserViewImpl::AddedToWidget() {
   CefWidget* cef_widget = CefWidget::GetForWidget(widget);
   DCHECK(cef_widget);
 
-  if (!browser_ && !is_alloy_style_) {
-    if (cef_widget->IsAlloyStyle()) {
-      LOG(ERROR) << "Cannot add Chrome style BrowserView to Alloy style Window";
-      return;
-    }
-
-    if (cef_widget->IsChromeStyle() && cef_widget->GetThemeProfile()) {
-      LOG(ERROR) << "Cannot add multiple Chrome style BrowserViews";
-      return;
-    }
-  }
-
   if (!browser_ && pending_browser_create_params_) {
     // Top-level browsers will be created when this view is added to the views
     // hierarchy.
@@ -401,8 +353,8 @@ bool CefBrowserViewImpl::OnGestureEvent(ui::GestureEvent* event) {
       return true;
     }
 
-    if (is_alloy_style_ && browser_) {
-      // Default handling for Alloy style.
+    if (browser_) {
+      // Default handling.
       switch (*command) {
         case CEF_GESTURE_COMMAND_BACK:
           browser_->GoBack();
@@ -419,14 +371,8 @@ bool CefBrowserViewImpl::OnGestureEvent(ui::GestureEvent* event) {
 }
 
 CefBrowserViewImpl::CefBrowserViewImpl(
-    CefRefPtr<CefBrowserViewDelegate> delegate,
-    bool is_devtools_popup,
-    std::optional<cef_runtime_style_t> opener_runtime_style)
-    : ParentClass(delegate),
-      is_alloy_style_(ComputeAlloyStyle(delegate.get(),
-                                        is_devtools_popup,
-                                        opener_runtime_style)),
-      weak_ptr_factory_(this) {}
+    CefRefPtr<CefBrowserViewDelegate> delegate)
+    : ParentClass(delegate), weak_ptr_factory_(this) {}
 
 void CefBrowserViewImpl::SetPendingBrowserCreateParams(
     const CefWindowInfo& window_info,
@@ -452,19 +398,11 @@ void CefBrowserViewImpl::SetDefaults(const CefBrowserSettings& settings) {
 }
 
 views::View* CefBrowserViewImpl::CreateRootView() {
-  if (!is_alloy_style_) {
-    return new ChromeBrowserView(this);
-  }
-
   return new CefBrowserViewView(delegate(), this);
 }
 
 void CefBrowserViewImpl::InitializeRootView() {
-  if (!is_alloy_style_) {
-    chrome_browser_view()->Initialize();
-  } else {
-    static_cast<CefBrowserViewView*>(root_view())->Initialize();
-  }
+  static_cast<CefBrowserViewView*>(root_view())->Initialize();
 }
 
 views::WebView* CefBrowserViewImpl::web_view() const {
@@ -472,16 +410,7 @@ views::WebView* CefBrowserViewImpl::web_view() const {
     return nullptr;
   }
 
-  if (!is_alloy_style_) {
-    return chrome_browser_view()->contents_web_view();
-  }
-
   return static_cast<CefBrowserViewView*>(root_view());
-}
-
-ChromeBrowserView* CefBrowserViewImpl::chrome_browser_view() const {
-  CHECK(!is_alloy_style_);
-  return static_cast<ChromeBrowserView*>(root_view());
 }
 
 CefWindowImpl* CefBrowserViewImpl::cef_window_impl() const {

@@ -340,21 +340,6 @@ void UpdateModalDialogPosition(views::Widget* widget,
   widget->SetBounds(gfx::Rect(position, size));
 }
 
-bool ComputeAlloyStyle(CefWindowDelegate* cef_delegate) {
-  const auto default_style = CEF_RUNTIME_STYLE_CHROME;
-
-  auto result_style = default_style;
-
-  if (cef_delegate) {
-    auto requested_style = cef_delegate->GetWindowRuntimeStyle();
-    if (requested_style != CEF_RUNTIME_STYLE_DEFAULT) {
-      result_style = requested_style;
-    }
-  }
-
-  return result_style == CEF_RUNTIME_STYLE_ALLOY;
-}
-
 }  // namespace
 
 // Manages the views-based root window. This object will be deleted when the
@@ -464,8 +449,7 @@ class CefWindowWidgetDelegate : public views::WidgetDelegate {
 CefWindowView::CefWindowView(CefWindowDelegate* cef_delegate,
                              Delegate* window_delegate)
     : ParentClass(cef_delegate),
-      window_delegate_(window_delegate),
-      is_alloy_style_(ComputeAlloyStyle(cef_delegate)) {
+      window_delegate_(window_delegate) {
   DCHECK(window_delegate_);
 }
 

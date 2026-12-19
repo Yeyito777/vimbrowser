@@ -37,26 +37,8 @@ class RenderViewContextMenuObserver;
 struct CefBrowserCreateParams {
   CefBrowserCreateParams() = default;
 
-  // Copy constructor used with Chrome style only.
-  CefBrowserCreateParams(const CefBrowserCreateParams& that) {
-    operator=(that);
-  }
-  CefBrowserCreateParams& operator=(const CefBrowserCreateParams& that) {
-    DCHECK(that.IsChromeStyle());
-
-    // Not all parameters can be copied.
-    client = that.client;
-    url = that.url;
-    settings = that.settings;
-    request_context = that.request_context;
-    extra_info = that.extra_info;
-    if (that.window_info) {
-      MaybeSetWindowInfo(*that.window_info, /*allow_alloy_style=*/false,
-                         /*allow_chrome_style=*/true);
-    }
-    browser_view = that.browser_view;
-    return *this;
-  }
+  CefBrowserCreateParams(const CefBrowserCreateParams&) = delete;
+  CefBrowserCreateParams& operator=(const CefBrowserCreateParams&) = delete;
 
   // Initialize |window_info| with expected defaults before passing to a client
   // callback. |opener| will be non-nullptr for popups, DevTools windows, etc.

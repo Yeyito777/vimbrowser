@@ -22,7 +22,6 @@
 class CefBrowserHostBase;
 class CefWidget;
 class CefWindowImpl;
-class ChromeBrowserView;
 class Profile;
 
 class CefBrowserViewImpl
@@ -52,9 +51,7 @@ class CefBrowserViewImpl
   // nullptr.
   static CefRefPtr<CefBrowserViewImpl> CreateForPopup(
       const CefBrowserSettings& settings,
-      CefRefPtr<CefBrowserViewDelegate> delegate,
-      bool is_devtools,
-      cef_runtime_style_t opener_runtime_style);
+      CefRefPtr<CefBrowserViewDelegate> delegate);
 
   // Called from CefBrowserPlatformDelegate[Chrome]Views.
   void WebContentsCreated(content::WebContents* web_contents);
@@ -95,14 +92,12 @@ class CefBrowserViewImpl
   views::WebView* web_view() const;
   views::View* content_view() const override { return web_view(); }
 
-  // Return the CEF specialization of BrowserView.
-  ChromeBrowserView* chrome_browser_view() const;
-
   // Return the CefWindowImpl hosting this object.
   CefWindowImpl* cef_window_impl() const;
 
-  bool IsAlloyStyle() const { return is_alloy_style_; }
-  bool IsChromeStyle() const { return !is_alloy_style_; }
+  // vimbrowser: Alloy style only.
+  bool IsAlloyStyle() const { return true; }
+  bool IsChromeStyle() const { return false; }
 
   base::WeakPtr<CefBrowserViewImpl> GetWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();
@@ -112,9 +107,7 @@ class CefBrowserViewImpl
   // Create a new implementation object.
   // Always call Initialize() after creation.
   // |delegate| may be nullptr.
-  CefBrowserViewImpl(CefRefPtr<CefBrowserViewDelegate> delegate,
-                     bool is_devtools_popup,
-                     std::optional<cef_runtime_style_t> opener_runtime_style);
+  explicit CefBrowserViewImpl(CefRefPtr<CefBrowserViewDelegate> delegate);
 
   void SetPendingBrowserCreateParams(
       const CefWindowInfo& window_info,
@@ -137,9 +130,6 @@ class CefBrowserViewImpl
                          views::FocusManager* focus_manager);
 
   void DisassociateFromWidget();
-
-  // True if the browser is Alloy style, otherwise Chrome style.
-  const bool is_alloy_style_;
 
   std::unique_ptr<CefBrowserCreateParams> pending_browser_create_params_;
 

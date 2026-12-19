@@ -10,7 +10,6 @@
 #include "cef/include/internal/cef_ptr.h"
 #include "ui/views/widget/native_widget_mac.h"
 
-class BrowserView;
 class CefWindow;
 class CefWindowDelegate;
 
@@ -23,8 +22,6 @@ class CefNativeWidgetMac : public views::NativeWidgetMac {
 
   CefNativeWidgetMac(const CefNativeWidgetMac&) = delete;
   CefNativeWidgetMac& operator=(const CefNativeWidgetMac&) = delete;
-
-  void SetBrowserView(BrowserView* browser_view);
 
   // NativeWidgetMac:
   void ValidateUserInterfaceItem(
@@ -51,7 +48,6 @@ class CefNativeWidgetMac : public views::NativeWidgetMac {
   // Returns true if the CefWindow is fully initialized.
   bool IsCefWindowInitialized() const;
 
-  raw_ptr<BrowserView, AcrossTasksDanglingUntriaged> browser_view_ = nullptr;
   bool initialized_ = false;
 };
 

@@ -8,7 +8,6 @@
 #include "base/memory/raw_ptr.h"
 #include "cef/libcef/browser/views/view_util.h"
 #include "cef/libcef/browser/views/window_view.h"
-#include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/theme_copying_widget.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/compositor/compositor.h"
@@ -211,17 +210,6 @@ void CefOverlayViewHost::Init(views::View* host_view,
 
   host_view_ = host_view;
   view_util::SetHostView(widget_.get(), host_view);
-
-  if (window_view_->IsChromeStyle()) {
-    // Some attributes associated with a Chrome toolbar are located via the
-    // Widget. See matching logic in BrowserView::AddedToWidget.
-    auto browser_view = BrowserView::GetBrowserViewForNativeWindow(
-        view_util::GetNativeWindow(window_view_->GetWidget()));
-    if (browser_view) {
-      widget_->SetNativeWindowProperty(BrowserView::kBrowserViewKey,
-                                       browser_view);
-    }
-  }
 
   // Call AddChildView after the Widget properties have been configured.
   // Notifications resulting from this call may attempt to access those

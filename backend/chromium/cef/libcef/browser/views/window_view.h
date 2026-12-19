@@ -138,8 +138,9 @@ class CefWindowView : public CefPanelView<views::View, CefWindowDelegate>,
   // during initialization and destruction.
   views::Widget* host_widget() const;
 
-  bool IsAlloyStyle() const { return is_alloy_style_; }
-  bool IsChromeStyle() const { return !is_alloy_style_; }
+  // vimbrowser: Alloy style only.
+  bool IsAlloyStyle() const { return true; }
+  bool IsChromeStyle() const { return false; }
 
   Delegate* window_delegate() const { return window_delegate_.get(); }
 
@@ -156,9 +157,6 @@ class CefWindowView : public CefPanelView<views::View, CefWindowDelegate>,
 
   // Not owned by this object.
   raw_ptr<Delegate> window_delegate_;
-
-  // True if the window is Alloy style, otherwise Chrome style.
-  const bool is_alloy_style_;
 
   // True if the window is frameless. It might still be resizable and draggable.
   bool is_frameless_ = false;

@@ -8,10 +8,6 @@
 #include "build/build_config.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
-#include "cef/libcef/browser/chrome/browser_platform_delegate_chrome.h"
-#include "cef/libcef/browser/chrome/views/browser_platform_delegate_chrome_child_window.h"
-#include "cef/libcef/browser/chrome/views/browser_platform_delegate_chrome_views.h"
-#include "cef/libcef/browser/chrome/views/chrome_child_window.h"
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/views/browser_platform_delegate_views.h"
 
@@ -61,33 +57,7 @@ std::unique_ptr<CefBrowserPlatformDelegate> CefBrowserPlatformDelegate::Create(
   const SkColor background_color = CefContext::Get()->GetBackgroundColor(
       &create_params.settings, is_windowless ? STATE_ENABLED : STATE_DISABLED);
 
-  if (create_params.IsChromeStyle()) {
-    CefWindowInfo window_info;
-    if (create_params.window_info) {
-      window_info = *create_params.window_info;
-    }
-
-    std::unique_ptr<CefBrowserPlatformDelegateNative> native_delegate =
-        CreateNativeDelegate(window_info, background_color);
-
-    if (create_params.window_info) {
-      // CefWindowInfo should only be set if a parent handle was specified.
-      DCHECK(chrome_child_window::HasParentHandle(window_info));
-      return std::make_unique<CefBrowserPlatformDelegateChromeChildWindow>(
-          std::move(native_delegate),
-          static_cast<CefBrowserViewImpl*>(create_params.browser_view.get()));
-    } else if (create_params.browser_view ||
-               create_params.popup_with_views_hosted_opener) {
-      // CefWindowInfo is not used in this case.
-      return std::make_unique<CefBrowserPlatformDelegateChromeViews>(
-          std::move(native_delegate),
-          static_cast<CefBrowserViewImpl*>(create_params.browser_view.get()));
-    }
-
-    return std::make_unique<CefBrowserPlatformDelegateChrome>(
-        std::move(native_delegate));
-  }
-
+  // vimbrowser: Alloy style only.
   if (create_params.browser_view ||
       create_params.popup_with_views_hosted_opener) {
     // CefWindowInfo is not used in this case.

@@ -4,7 +4,6 @@
 
 #include "cef/libcef/browser/views/widget.h"
 
-#include "cef/libcef/browser/chrome/views/chrome_browser_widget.h"
 #include "cef/libcef/browser/views/view_util.h"
 #include "cef/libcef/browser/views/widget_impl.h"
 #include "cef/libcef/browser/views/window_impl.h"
@@ -31,9 +30,7 @@ ui::ColorProviderKey::SchemeVariant GetSchemeVariant(
 
 // static
 CefWidget* CefWidget::Create(CefWindowView* window_view) {
-  if (window_view->IsChromeStyle()) {
-    return new ChromeBrowserWidget(window_view);
-  }
+  // vimbrowser: Alloy style only.
   return new CefWidgetImpl(window_view);
 }
 
@@ -44,9 +41,6 @@ CefWidget* CefWidget::GetForWidget(views::Widget* widget) {
             static_cast<CefWindowImpl*>(window.get())->cef_window_view()) {
       if (auto widget_view = view_util::GetHostView(widget)) {
         widget = widget_view->GetWidget();
-      }
-      if (window_view->IsChromeStyle()) {
-        return static_cast<ChromeBrowserWidget*>(widget);
       }
       return static_cast<CefWidgetImpl*>(widget);
     }
