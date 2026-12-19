@@ -1426,7 +1426,8 @@ class CORE_EXPORT Document : public ContainerNode,
   // Decide which element is to define the viewport's overflow policy.
   Element* ViewportDefiningElement() const;
 
-  DocumentMarkerController& Markers() const { return *markers_; }
+  DocumentMarkerController& Markers() const;
+  DocumentMarkerController* ExistingMarkers() const { return markers_.Get(); }
 
   // Support for Javascript execCommand, and related methods
   // See "core/editing/commands/document_exec_command.cc" for implementations.
@@ -2841,7 +2842,7 @@ class CORE_EXPORT Document : public ContainerNode,
 
   Vector<AXContext*> ax_contexts_;
   Member<AXObjectCache> ax_object_cache_;
-  Member<DocumentMarkerController> markers_;
+  mutable Member<DocumentMarkerController> markers_;
 
   bool should_update_selection_after_layout_ = false;
 

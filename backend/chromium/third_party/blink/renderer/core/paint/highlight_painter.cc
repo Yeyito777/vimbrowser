@@ -440,33 +440,33 @@ HighlightPainter::HighlightPainter(
   if (!fragment_item_.IsGeneratedText()) {
     const auto* text_node = DynamicTo<Text>(node_);
     if (text_node) {
-      DocumentMarkerController& controller = node_->GetDocument().Markers();
-      if (controller.HasAnyMarkersForText(*text_node)) {
+      auto* controller = node_->GetDocument().ExistingMarkers();
+      if (controller && controller->HasAnyMarkersForText(*text_node)) {
         fragment_dom_offsets_ = GetFragmentDOMOffsets(
             *text_node, fragment_paint_info_.from, fragment_paint_info_.to);
         DCHECK(fragment_dom_offsets_);
-        markers_ = controller.ComputeMarkersToPaint(*text_node);
+        markers_ = controller->ComputeMarkersToPaint(*text_node);
         if (!paint_info.IsPrivacyPreserving()) {
           // When preserving privacy, only paint custom highlights and
           // find-in-page. This check only protects markers painted with the
           // highlight overlay system.
-          target_ = controller.MarkersFor(
+          target_ = controller->MarkersFor(
               *text_node, DocumentMarker::kTextFragment,
               fragment_dom_offsets_->start, fragment_dom_offsets_->end);
-          spelling_ = controller.MarkersFor(
+          spelling_ = controller->MarkersFor(
               *text_node, DocumentMarker::kSpelling,
               fragment_dom_offsets_->start, fragment_dom_offsets_->end);
-          grammar_ = controller.MarkersFor(*text_node, DocumentMarker::kGrammar,
-                                           fragment_dom_offsets_->start,
-                                           fragment_dom_offsets_->end);
+          grammar_ = controller->MarkersFor(
+              *text_node, DocumentMarker::kGrammar,
+              fragment_dom_offsets_->start, fragment_dom_offsets_->end);
         }
         if (RuntimeEnabledFeatures::SearchTextHighlightPseudoEnabled() &&
             !fragment_item_.IsSvgText()) {
-          search_ = controller.MarkersFor(
+          search_ = controller->MarkersFor(
               *text_node, DocumentMarker::kTextMatch,
               fragment_dom_offsets_->start, fragment_dom_offsets_->end);
         }
-        custom_ = controller.MarkersFor(
+        custom_ = controller->MarkersFor(
             *text_node, DocumentMarker::kCustomHighlight,
             fragment_dom_offsets_->start, fragment_dom_offsets_->end);
       } else if (selection) {

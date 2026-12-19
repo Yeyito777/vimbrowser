@@ -211,13 +211,12 @@ bool DocumentMarkerController::PossiblyHasMarkers(
 
 inline bool DocumentMarkerController::PossiblyHasMarkers(
     DocumentMarker::MarkerTypes types) const {
-  DCHECK(!markers_.empty() ||
-         possibly_existing_marker_types_ == DocumentMarker::MarkerTypes(0));
   return possibly_existing_marker_types_.Intersects(types);
 }
 
 bool DocumentMarkerController::HasAnyMarkersForText(const Text& text) const {
-  for (const auto& marker_map : markers_) {
+  for (const auto type : possibly_existing_marker_types_) {
+    const auto& marker_map = markers_[MarkerTypeToMarkerIndex(type)];
     if (marker_map && marker_map->Contains(&text)) {
       return true;
     }
@@ -226,9 +225,7 @@ bool DocumentMarkerController::HasAnyMarkersForText(const Text& text) const {
 }
 
 DocumentMarkerController::DocumentMarkerController(Document& document)
-    : document_(&document) {
-  markers_.Grow(DocumentMarker::kMarkerTypeIndexesCount);
-}
+    : document_(&document) {}
 
 void DocumentMarkerController::AddSpellingMarker(
     const EphemeralRange& range,
@@ -1086,7 +1083,9 @@ void DocumentMarkerController::InvalidateRectsForAllTextMatchMarkers() {
 }
 
 void DocumentMarkerController::Trace(Visitor* visitor) const {
-  visitor->Trace(markers_);
+  for (const auto& map : markers_) {
+    visitor->Trace(map);
+  }
   visitor->Trace(marker_groups_);
   visitor->Trace(document_);
 }
@@ -1279,8 +1278,6 @@ bool DocumentMarkerController::SetTextMatchMarkersActive(
   if (!PossiblyHasMarkers(DocumentMarker::kTextMatch)) {
     return false;
   }
-
-  DCHECK(!markers_.empty());
 
   const Node* const start_container =
       range.StartPosition().ComputeContainerNode();

@@ -29,6 +29,7 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_CORE_EDITING_MARKERS_DOCUMENT_MARKER_CONTROLLER_H_
 #define THIRD_PARTY_BLINK_RENDERER_CORE_EDITING_MARKERS_DOCUMENT_MARKER_CONTROLLER_H_
 
+#include <array>
 #include <utility>
 
 #include "base/dcheck_is_on.h"
@@ -227,7 +228,8 @@ class CORE_EXPORT DocumentMarkerController final
   // for that node.
   using MarkerList = Member<DocumentMarkerList>;
   using MarkerMap = GCedHeapHashMap<WeakMember<const Text>, MarkerList>;
-  using MarkerMaps = HeapVector<Member<MarkerMap>>;
+  using MarkerMaps =
+      std::array<Member<MarkerMap>, DocumentMarker::kMarkerTypeIndexesCount>;
 
   bool PossiblyHasMarkers(DocumentMarker::MarkerTypes) const;
   bool PossiblyHasMarkers(DocumentMarker::MarkerType) const;

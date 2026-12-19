@@ -989,7 +989,6 @@ Document::Document(const DocumentInit& initializer,
       // to ensure that the quirk of when we set the ready state is not
       // web-observable.
       ready_state_(dom_window_ ? kLoading : kComplete),
-      markers_(MakeGarbageCollected<DocumentMarkerController>(*this)),
       script_runner_(MakeGarbageCollected<ScriptRunner>(this)),
       script_runner_delayer_(MakeGarbageCollected<ScriptRunnerDelayer>(
           script_runner_,
@@ -3104,7 +3103,9 @@ void Document::LayoutUpdated() {
     }
   }
 
-  Markers().InvalidateRectsForAllTextMatchMarkers();
+  if (markers_) {
+    markers_->InvalidateRectsForAllTextMatchMarkers();
+  }
 }
 
 void Document::AttachCompositorTimeline(cc::AnimationTimeline* timeline) const {
@@ -3303,7 +3304,9 @@ void Document::Shutdown() {
   if (owner_element && !GetFrame()->IsProvisional())
     owner_element->SetEmbeddedContentView(nullptr);
 
-  markers_->PrepareForDestruction();
+  if (markers_) {
+    markers_->PrepareForDestruction();
+  }
 
   if (TextFragmentHandler* handler = GetFrame()->GetTextFragmentHandler())
     handler->DidDetachDocumentOrFrame();
@@ -6402,10 +6405,20 @@ void Document::NodeWillBeRemoved(Node& n) {
     GetStyleEngine().NodeWillBeRemoved(n);
 }
 
+DocumentMarkerController& Document::Markers() const {
+  if (!markers_) {
+    markers_ = MakeGarbageCollected<DocumentMarkerController>(
+        *const_cast<Document*>(this));
+  }
+  return *markers_;
+}
+
 void Document::NotifyUpdateCharacterData(CharacterData* character_data,
                                          const TextDiffRange& diff) {
-  Markers().DidUpdateCharacterData(character_data, diff.offset, diff.old_size,
-                                   diff.new_size);
+  if (markers_) {
+    markers_->DidUpdateCharacterData(character_data, diff.offset, diff.old_size,
+                                     diff.new_size);
+  }
   if (LocalFrame* frame = GetFrame()) {
     frame->Selection().DidUpdateCharacterData(character_data, diff.offset,
                                               diff.old_size, diff.new_size);

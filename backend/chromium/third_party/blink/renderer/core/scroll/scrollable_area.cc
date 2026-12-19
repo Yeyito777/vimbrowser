@@ -1149,7 +1149,9 @@ void ScrollableArea::OnScrollFinished(bool enqueue_scrollend) {
       }
       // TODO(https://crbug.com/41406914): This is temporary. Remove once we
       // start to migrate to scroll-promises.
-      node->GetDocument().Markers().StartGlicMarkerAnimationIfNeeded();
+      if (auto* markers = node->GetDocument().ExistingMarkers()) {
+        markers->StartGlicMarkerAnimationIfNeeded();
+      }
       node->GetDocument().EnqueueScrollEndEventForNode(node);
     }
   }
