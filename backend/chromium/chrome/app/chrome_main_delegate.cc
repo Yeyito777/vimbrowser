@@ -127,10 +127,6 @@
 #include "components/webui/about/credit_utils.h"
 
 
-// Diagnostics is only available on non-android platforms.
-#include "chrome/browser/diagnostics/diagnostics_controller.h"
-#include "chrome/browser/diagnostics/diagnostics_writer.h"
-
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
 #include "v8/include/v8-wasm-trap-handler-posix.h"
 #include "v8/include/v8.h"
@@ -873,36 +869,6 @@ std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
 
   ContentSettingsPattern::SetNonWildcardDomainNonPortSchemes(
       kNonWildcardDomainNonPortSchemes, kNonWildcardDomainNonPortSchemesSize);
-
-// No support for ANDROID yet as DiagnosticsController needs wchar support.
-// TODO(gspencer): That's not true anymore, or at least there are no w-string
-// references anymore. Not sure if that means this can be enabled on Android or
-// not though.  As there is no easily accessible command line on Android, I'm
-// not sure this is a big deal.
-  // If we are in diagnostics mode this is the end of the line: after the
-  // diagnostics are run the process will invariably exit.
-  if (command_line.HasSwitch(switches::kDiagnostics)) {
-    diagnostics::DiagnosticsWriter::FormatType format =
-        diagnostics::DiagnosticsWriter::HUMAN;
-    if (command_line.HasSwitch(switches::kDiagnosticsFormat)) {
-      std::string format_str =
-          command_line.GetSwitchValueASCII(switches::kDiagnosticsFormat);
-      if (format_str == "machine") {
-        format = diagnostics::DiagnosticsWriter::MACHINE;
-      } else if (format_str == "log") {
-        format = diagnostics::DiagnosticsWriter::LOG;
-      } else {
-        DUMP_WILL_BE_CHECK_EQ("human", format_str);
-      }
-    }
-
-    diagnostics::DiagnosticsWriter writer(format);
-    int exit_code = diagnostics::DiagnosticsController::GetInstance()->Run(
-        command_line, &writer);
-    diagnostics::DiagnosticsController::GetInstance()->ClearResults();
-    return exit_code;
-  }
-
 
   return std::nullopt;
 }

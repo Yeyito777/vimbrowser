@@ -1172,8 +1172,6 @@ static_library("browser") {
     "//chrome/browser/data_saver",
     "//chrome/browser/data_sharing",
     "//chrome/browser/devtools",
-    "//chrome/browser/diagnostics",
-    "//chrome/browser/diagnostics:impl",
     "//chrome/browser/download",
     "//chrome/browser/download:status_text_builder_utils",
     "//chrome/browser/engagement",
