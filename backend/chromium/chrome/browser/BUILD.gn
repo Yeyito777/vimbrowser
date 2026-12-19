@@ -26,6 +26,7 @@ import("//components/optimization_guide/features.gni")
 import("//components/os_crypt/sync/features.gni")
 import("//components/surface_embed/buildflags/buildflags.gni")
 import("//content/public/common/features.gni")
+import("//components/crash/core/app/vimbrowser.gni")
 import("//crypto/features.gni")
 import("//device/vr/buildflags/buildflags.gni")
 import("//extensions/buildflags/buildflags.gni")
@@ -2665,7 +2666,6 @@ static_library("browser") {
     "//services/screen_ai",
     "//services/screen_ai/public/cpp:utilities",
     "//services/screen_ai/public/mojom",
-    "//third_party/crashpad/crashpad/client:common",
     "//ui/views",
     "//ui/web_dialogs",
     "//ui/webui",
@@ -3641,11 +3641,15 @@ static_library("browser") {
     ]
   }
 
-  if (is_win || is_linux) {
+  if (is_win || (is_linux && vimbrowser_crashpad)) {
     sources += [
       "metrics/chrome_metrics_service_crash_reporter.cc",
       "metrics/chrome_metrics_service_crash_reporter.h",
     ]
+  }
+  deps += [ "//components/crash/core/app:buildflags" ]
+  if (vimbrowser_crashpad && !is_android) {
+    deps += [ "//third_party/crashpad/crashpad/client:common" ]
   }
 
   if (use_aura) {

@@ -25,9 +25,13 @@
 #include "content/public/common/content_paths.h"
 #endif
 
+#include "components/crash/core/app/crashpad_buildflags.h"
+
+#if BUILDFLAG(VIMBROWSER_CRASHPAD)
 #include "base/lazy_instance.h"
 #include "cef/libcef/common/crash_reporter_client.h"
 #include "components/crash/core/app/crashpad.h"
+#endif
 
 namespace crash_reporting {
 
@@ -36,6 +40,7 @@ namespace {
 
 bool g_crash_reporting_enabled = false;
 
+#if BUILDFLAG(VIMBROWSER_CRASHPAD)
 base::LazyInstance<CefCrashReporterClient>::Leaky g_crash_reporter_client =
     LAZY_INSTANCE_INITIALIZER;
 
@@ -88,6 +93,12 @@ void InitCrashReporter(const base::CommandLine& command_line,
   }
 #endif  // !BUILDFLAG(IS_MAC)
 }
+#else
+// vimbrowser: no Crashpad (components/crash/core/app/vimbrowser.gni), so crash
+// reporting stays disabled; crash keys are still recorded below.
+void InitCrashReporter(const base::CommandLine& command_line,
+                       const std::string& process_type) {}
+#endif  // BUILDFLAG(VIMBROWSER_CRASHPAD)
 
 // Used to exclude command-line flags from crash reporting.
 bool IsBoringCEFSwitch(const std::string& flag) {
@@ -133,12 +144,18 @@ bool SetCrashKeyValue(const std::string_view& key,
     return false;
   }
 
+#if BUILDFLAG(VIMBROWSER_CRASHPAD)
   return g_crash_reporter_client.Pointer()->SetCrashKeyValue(key, value);
+#else
+  return false;
+#endif
 }
 
 // Be aware that logging is not initialized at the time this method is called.
 void BasicStartupComplete(base::CommandLine* command_line) {
+#if BUILDFLAG(VIMBROWSER_CRASHPAD)
   g_crash_reporter_client.Pointer()->ReadCrashConfigFile();
+#endif
 }
 
 void PreSandboxStartup(const base::CommandLine& command_line,

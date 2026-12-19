@@ -13,7 +13,10 @@
 #include "base/synchronization/waitable_event.h"
 #include "cef/libcef/browser/browser_message_loop.h"
 #include "cef/libcef/browser/chrome/chrome_content_browser_client_cef.h"
+#include "components/crash/core/app/crashpad_buildflags.h"
+#if BUILDFLAG(VIMBROWSER_CRASHPAD)
 #include "cef/libcef/browser/crashpad_runner.h"
+#endif
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/app_manager.h"
 #include "cef/libcef/common/cef_switches.h"
@@ -179,9 +182,11 @@ int CefMainRunner::RunAsHelperProcess(const CefMainArgs& args,
     return CEF_RESULT_CODE_BAD_PROCESS_TYPE;
   }
 
+#if BUILDFLAG(VIMBROWSER_CRASHPAD)
   if (process_type == crash_reporter::switches::kCrashpadHandler) {
     return crashpad_runner::RunAsCrashpadHandler(command_line);
   }
+#endif
 
   auto main_delegate = std::make_unique<ChromeMainDelegateCef>(
       /*runner=*/nullptr, /*settings=*/nullptr, application);
