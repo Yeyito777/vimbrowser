@@ -120,9 +120,6 @@ ozone_platform_x11=true
 # to not link BlueZ/Floss when use_bluez=false.)
 use_bluez=false
 use_cups=false
-# debloat3 features: no Media Remoting (rendering media on a Cast receiver);
-# casting itself is removed. Linux only: macOS keeps remoting for now.
-enable_media_remoting=false
 EOF
 fi
 
@@ -208,6 +205,9 @@ enterprise_data_controls=false
 enterprise_telomere_reporting=false
 enable_extractors=false
 enable_compute_pressure=false
+# debloat3 features: no Media Remoting (rendering media on a Cast receiver);
+# casting itself is removed, so nothing provides a remoter on any platform.
+enable_media_remoting=false
 EOF
 
 if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then
