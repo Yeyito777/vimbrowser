@@ -12,7 +12,6 @@ component("webview") {
     "unhandled_keyboard_event_handler.h",
     "web_contents_set_background_color.cc",
     "web_contents_set_background_color.h",
-    "web_dialog_view.cc",
     "web_dialog_view.h",
     "webview.cc",
     "webview.h",
