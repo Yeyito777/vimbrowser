@@ -653,14 +653,10 @@ static_library("browser") {
     "segmentation_platform/ukm_database_client.h",
     "sessions/chrome_serialized_navigation_driver.cc",
     "sessions/chrome_serialized_navigation_driver.h",
-    "sessions/chrome_tab_restore_service_client.cc",
-    "sessions/chrome_tab_restore_service_client.h",
     "sessions/session_common_utils.cc",
     "sessions/session_common_utils.h",
     "sessions/session_tab_helper_factory.cc",
     "sessions/session_tab_helper_factory.h",
-    "sessions/tab_restore_service_factory.cc",
-    "sessions/tab_restore_service_factory.h",
     "shell_integration.cc",
     "signin/account_consistency_mode_manager.cc",
     "signin/account_consistency_mode_manager.h",
@@ -1141,7 +1137,6 @@ static_library("browser") {
     "//chrome/browser/search_engine_choice:impl",
     "//chrome/browser/search_engines",
     "//chrome/browser/segmentation_platform",
-    "//chrome/browser/sessions",
     "//chrome/browser/signin",
     "//chrome/browser/signin:identity_manager_provider",
     "//chrome/browser/signin:impl",
@@ -1733,12 +1728,7 @@ static_library("browser") {
     "performance_manager/execution_context_priority/side_panel_loading_voter.h",
     "performance_manager/mechanisms/page_loader.cc",
     "performance_manager/mechanisms/page_loader.h",
-    "performance_manager/policies/background_tab_loading_policy.cc",
-    "performance_manager/policies/background_tab_loading_policy.h",
-    "performance_manager/policies/background_tab_loading_policy_helpers.cc",
-    "performance_manager/policies/background_tab_loading_policy_helpers.h",
     "performance_manager/policies/sustained_memory_pressure_evaluator.h",
-    "performance_manager/public/background_tab_loading_policy.h",
     "performance_manager/public/side_panel_loading_policy.h",
     "performance_manager/side_panel_loading_policy.cc",
     "policy/managed_account_policy_handler.cc",
@@ -2031,10 +2021,6 @@ static_library("browser") {
     # c/b/password_manager/password_store_utils.h gets componentized.
 
     # TODO(crbug.com/438226511): Remove this circular dependency when:
-    # - c/b/sessions/app_session_service.h
-    # - c/b/sessions/app_session_service_factory.h
-    # - c/b/sessions/session_service_base.h
-    # - c/b/sessions/session_service_lookup.h
     # - c/b/after_startup_task_utils.h
     # ... get componentized.
     "//chrome/browser/ui/web_applications:impl",
@@ -3019,10 +3005,6 @@ static_library("browser") {
 
   if (enable_session_service) {
     sources += [
-      "sessions/app_session_service.cc",
-      "sessions/app_session_service.h",
-      "sessions/app_session_service_factory.cc",
-      "sessions/app_session_service_factory.h",
       "sessions/exit_type_service.cc",
       "sessions/exit_type_service.h",
       "sessions/exit_type_service_factory.cc",
@@ -3033,23 +3015,6 @@ static_library("browser") {
       "sessions/session_data_service.h",
       "sessions/session_data_service_factory.cc",
       "sessions/session_data_service_factory.h",
-      "sessions/session_restore.cc",
-      "sessions/session_restore_delegate.cc",
-      "sessions/session_restore_delegate.h",
-      "sessions/session_restore_stats_collector.cc",
-      "sessions/session_restore_stats_collector.h",
-      "sessions/session_service.cc",
-      "sessions/session_service.h",
-      "sessions/session_service_base.cc",
-      "sessions/session_service_base.h",
-      "sessions/session_service_factory.cc",
-      "sessions/session_service_factory.h",
-      "sessions/session_service_log.cc",
-      "sessions/session_service_log.h",
-      "sessions/session_service_lookup.cc",
-      "sessions/session_service_lookup.h",
-      "sessions/session_service_utils.cc",
-      "sessions/session_service_utils.h",
     ]
     deps += [
       "//chrome/browser/ui/webui/tab_strip_internals",

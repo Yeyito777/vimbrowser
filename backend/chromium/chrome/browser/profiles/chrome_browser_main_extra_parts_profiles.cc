@@ -101,7 +101,6 @@
 #include "chrome/browser/search_provider_logos/logo_service_factory.h"
 #include "chrome/browser/segmentation_platform/segmentation_platform_service_factory.h"
 #include "chrome/browser/sessions/session_data_service_factory.h"
-#include "chrome/browser/sessions/tab_restore_service_factory.h"
 #include "chrome/browser/signin/account_consistency_mode_manager_factory.h"
 #include "chrome/browser/signin/account_reconcilor_factory.h"
 #include "chrome/browser/signin/chrome_signin_client_factory.h"
@@ -256,9 +255,7 @@
 #endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
-#include "chrome/browser/sessions/app_session_service_factory.h"
 #include "chrome/browser/sessions/exit_type_service_factory.h"
-#include "chrome/browser/sessions/session_service_factory.h"
 #endif
 
 
@@ -323,9 +320,6 @@ void ChromeBrowserMainExtraPartsProfiles::
 #endif
   AimEligibilityServiceFactory::GetInstance();
   apps::AppServiceProxyFactory::GetInstance();
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  AppSessionServiceFactory::GetInstance();
-#endif
   AutocompleteClassifierFactory::GetInstance();
   AutocompleteControllerEmitterFactory::GetInstance();
 #if BUILDFLAG(ENABLE_BACKGROUND_CONTENTS)
@@ -500,9 +494,6 @@ void ChromeBrowserMainExtraPartsProfiles::
       discount_infos_db::DiscountInfosContentProto>::GetInstance();
   SessionProtoDBFactory<
       persisted_state_db::PersistedStateContentProto>::GetInstance();
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  SessionServiceFactory::GetInstance();
-#endif
   ShortcutsBackendFactory::GetInstance();
   SigninDetectionServiceFactoryEnsureFactoryBuilt();
   if (site_engagement::SiteEngagementService::IsEnabled()) {
@@ -518,7 +509,6 @@ void ChromeBrowserMainExtraPartsProfiles::
       GetInstance();
   SyncServiceFactory::GetInstance();
   tab_groups::TabGroupSyncServiceFactory::GetInstance();
-  TabRestoreServiceFactory::GetInstance();
   TemplateURLFetcherFactory::GetInstance();
   TemplateURLPrepopulateData::ResolverFactory::GetInstance();
   TemplateURLServiceFactory::GetInstance();

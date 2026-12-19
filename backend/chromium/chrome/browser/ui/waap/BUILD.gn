@@ -14,7 +14,6 @@ static_library("waap") {
     ":waap_utils",
     "//base",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/sessions",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/browser_window",
     "//chrome/common:constants",

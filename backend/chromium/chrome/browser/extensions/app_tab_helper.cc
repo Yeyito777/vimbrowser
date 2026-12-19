@@ -44,11 +44,6 @@
 #include "ui/gfx/image/image.h"
 #include "url/url_constants.h"
 
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-#include "chrome/browser/sessions/session_service.h"
-#include "chrome/browser/sessions/session_service_factory.h"
-#endif
-
 using content::WebContents;
 
 namespace extensions {
@@ -77,20 +72,6 @@ void AppTabHelper::SetExtensionApp(const Extension* extension) {
 
   UpdateExtensionAppIcon(extension_app_);
 
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  if (extension_app_) {
-    SessionService* session_service = SessionServiceFactory::GetForProfile(
-        Profile::FromBrowserContext(web_contents()->GetBrowserContext()));
-    if (session_service) {
-      sessions::SessionTabHelper* session_tab_helper =
-          sessions::SessionTabHelper::FromWebContents(web_contents());
-      CHECK(session_tab_helper);
-      session_service->SetTabExtensionAppID(session_tab_helper->window_id(),
-                                            session_tab_helper->session_id(),
-                                            GetExtensionAppId());
-    }
-  }
-#endif
 }
 
 void AppTabHelper::SetExtensionAppById(const ExtensionId& extension_app_id) {

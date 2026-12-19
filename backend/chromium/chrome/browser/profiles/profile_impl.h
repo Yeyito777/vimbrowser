@@ -17,7 +17,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/time/time.h"
-#include "base/timer/timer.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/profiles/profile.h"
@@ -172,12 +171,6 @@ class ProfileImpl : public Profile {
   // Does final prefs initialization and calls Init().
   void OnLocaleReady(CreateMode create_mode);
 
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  void StopCreateSessionServiceTimer();
-
-  void EnsureSessionServiceCreated();
-#endif
-
   // Updates the ProfileAttributesStorage with the data from this profile.
   void UpdateSupervisedUserIdInStorage();
   void UpdateNameInStorage();
@@ -234,10 +227,6 @@ class ProfileImpl : public Profile {
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   scoped_refptr<ExtensionSpecialStoragePolicy>
       extension_special_storage_policy_;
-#endif
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  base::OneShotTimer create_session_service_timer_;
 #endif
 
   std::map<OTRProfileID, std::unique_ptr<Profile>> otr_profiles_;

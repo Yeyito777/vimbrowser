@@ -271,7 +271,6 @@
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 #include "chrome/browser/sessions/session_data_service.h"
-#include "chrome/browser/sessions/session_service_log.h"
 #endif
 
 #if BUILDFLAG(IS_LINUX)
@@ -1113,7 +1112,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   NtpCustomBackgroundService::RegisterProfilePrefs(registry);
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  RegisterSessionServiceLogProfilePrefs(registry);
   SessionDataService::RegisterProfilePrefs(registry);
 #endif
 

@@ -13,7 +13,6 @@
 
 #include "base/metrics/user_metrics.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
-#include "chrome/browser/sessions/session_service_factory.h"
 #include "components/lens/buildflags.h"
 #include "pdf/buildflags.h"
 #include "rlz/buildflags/buildflags.h"

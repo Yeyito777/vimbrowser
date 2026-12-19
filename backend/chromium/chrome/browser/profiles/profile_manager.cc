@@ -115,8 +115,8 @@
 #endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
-#include "chrome/browser/sessions/app_session_service_factory.h"
-#include "chrome/browser/sessions/session_service_factory.h"
+#include "chrome/browser/sessions/session_data_service.h"
+#include "chrome/browser/sessions/session_data_service_factory.h"
 #endif
 
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
@@ -420,19 +420,14 @@ ProfileManager::~ProfileManager() {
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 // static
-void ProfileManager::ShutdownSessionServices() {
+void ProfileManager::StartSessionDataCleanup() {
   ProfileManager* pm = g_browser_process->profile_manager();
   if (!pm)  // Is nullptr when running unit tests.
     return;
   for (auto* profile : pm->GetLoadedProfiles()) {
-    // Don't construct SessionServices for every type just to
-    // shut them down. If they were never created, just skip.
-    if (SessionServiceFactory::GetForProfileIfExisting(profile))
-      SessionServiceFactory::ShutdownForProfile(profile);
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-    if (AppSessionServiceFactory::GetForProfileIfExisting(profile))
-      AppSessionServiceFactory::ShutdownForProfile(profile);
-#endif
+    if (auto* data = SessionDataServiceFactory::GetForProfile(profile)) {
+      data->StartCleanup();
+    }
   }
 }
 #endif

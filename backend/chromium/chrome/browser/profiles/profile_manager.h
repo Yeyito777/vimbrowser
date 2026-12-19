@@ -58,8 +58,8 @@ class ProfileManager : public Profile::Delegate {
   ~ProfileManager() override;
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  // Invokes SessionServiceFactory::ShutdownForProfile() for all profiles.
-  static void ShutdownSessionServices();
+  // Begin cleanup of session-only cookies and storage for loaded profiles.
+  static void StartSessionDataCleanup();
 #endif
 
   // Get the `Profile` last used (the `Profile` which owns the most recently

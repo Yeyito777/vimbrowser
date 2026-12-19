@@ -13,7 +13,6 @@
 
 #include "base/apple/bridging.h"
 #include "base/apple/foundation_util.h"
-#include "base/auto_reset.h"
 #include "base/check_is_test.h"
 #include "base/check_op.h"
 #include "base/command_line.h"
@@ -58,15 +57,12 @@
 #include "chrome/browser/profiles/profile_manager_observer.h"
 #include "chrome/browser/profiles/profile_observer.h"
 #include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/sessions/session_restore.h"
-#include "chrome/browser/sessions/tab_restore_service_factory.h"
 #include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_command_controller.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/browser_list.h"
-#include "chrome/browser/ui/browser_live_tab_context.h"
 #include "chrome/browser/ui/browser_mac.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
@@ -109,7 +105,6 @@
 #include "components/keep_alive_registry/scoped_keep_alive.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
-#include "components/sessions/core/tab_restore_service.h"
 #include "content/public/browser/download_manager.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_system.h"
@@ -127,10 +122,6 @@
 #include "url/gurl.h"
 
 namespace {
-
-// True while AppController is calling chrome::NewEmptyWindow(). We need a
-// flag here to suppress session restoration while creating a new window.
-bool g_is_opening_new_window = false;
 
 // Stores the pending web auth requests (typically while the profile is being
 // loaded) until they are passed to the AuthSessionRequest class.
@@ -181,10 +172,7 @@ Browser* ActivateBrowser(Profile* profile) {
 // Creates an empty browser window with the given profile and returns a pointer
 // to the new |Browser|.
 Browser* CreateBrowser(Profile* profile) {
-  {
-    base::AutoReset<bool> auto_reset_in_run(&g_is_opening_new_window, true);
-    chrome::NewEmptyWindow(profile);
-  }
+  chrome::NewEmptyWindow(profile);
 
   Browser* browser = chrome::FindLastActive();
   CHECK(browser);
@@ -567,13 +555,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   // the `activationPolicy` of ourselves.
   NSRunningApplication* __strong _runningApplication;
 
-  // Remembers whether _lastProfile had TabRestoreService entries. This is saved
-  // when _lastProfile is destroyed and Chromium enters the zero-profile state.
-  //
-  // By remembering this bit, Chromium knows whether to enable or disable
-  // Cmd+Shift+T and the related "File > Reopen Closed Tab" entry.
-  BOOL _tabRestoreWasEnabled;
-
   // Callback subscription that notifies when the mode of the vertical tab strip
   // state controller changes.
   base::CallbackListSubscription _verticalTabSubscription;
@@ -857,14 +838,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
     return;
   }
   DCHECK_EQ(0u, chrome::GetBrowserCount(_lastProfile));
-  if (!chrome::GetBrowserCount(_lastProfile)) {
-    // As we're shutting down, we need to nuke the TabRestoreService, which
-    // will start the shutdown of the NavigationControllers and allow for
-    // proper shutdown. If we don't do this, Chrome won't shut down cleanly,
-    // and may end up crashing when some thread tries to use the IO thread (or
-    // another thread) that is no longer valid.
-    TabRestoreServiceFactory::ResetForProfile(_lastProfile);
-  }
 }
 
 // See if the focused window window has tabs, and adjust the key equivalents for
@@ -1186,20 +1159,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 }
 
 // Called to determine if we should enable the "restore tab" menu item.
-// Checks with the TabRestoreService to see if there's anything there to
-// restore and returns YES if so.
-//
-// In the zero-profile state, use the value from when the last profile was
-// still loaded (if ever).
-- (BOOL)canRestoreTab {
-  Profile* lastProfile = [self lastProfileIfLoaded];
-  if (!lastProfile)
-    return _tabRestoreWasEnabled;
-  sessions::TabRestoreService* service =
-      TabRestoreServiceFactory::GetForProfile(lastProfile);
-  return service && !service->entries().empty();
-}
-
 // Called from the AppControllerProfileObserver every time a profile is deleted.
 - (void)profileWasRemoved:(const base::FilePath&)profilePath
              forIncognito:(bool)isOffTheRecord {
@@ -1277,9 +1236,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
         // them here.  We don't need to include IDC_CLOSE_WINDOW, because
         // app_controller is only activated when there are no key windows (see
         // function comment).
-        case IDC_RESTORE_TAB:
-          enable = ![self keyWindowIsModal] && [self canRestoreTab];
-          break;
         // Profile-level items that affect how the profile's UI looks should
         // only be available while there is a Profile opened.
         case IDC_SHOW_FULL_URLS:
@@ -1371,13 +1327,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 
   Profile* unsafeLastProfile = [self lastProfileIfLoaded];
   Profile* lastProfile = [self safeProfileForNewWindows:unsafeLastProfile];
-  // Ignore commands during session restore's browser creation.  It uses a
-  // nested run loop and commands dispatched during this operation cause
-  // havoc.
-  if (lastProfile && SessionRestore::IsRestoring(lastProfile) &&
-      base::RunLoop::IsNestedOnCurrentThread()) {
-    return;
-  }
 
   NSInteger tag = [sender tag];
 
@@ -1427,9 +1376,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
       break;
     case IDC_NEW_INCOGNITO_WINDOW:
       CreateBrowser(profile->GetPrimaryOTRProfile(/*create_if_needed=*/true));
-      break;
-    case IDC_RESTORE_TAB:
-      app_controller_mac::TabRestorer::RestoreMostRecent(profile);
       break;
     case IDC_OPEN_FILE:
       chrome::ExecuteCommand(CreateBrowser(profile), IDC_OPEN_FILE);
@@ -1548,7 +1494,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   _menuState->UpdateCommandEnabled(IDC_NEW_INCOGNITO_WINDOW, true);
   _menuState->UpdateCommandEnabled(IDC_OPEN_FILE, true);
   _menuState->UpdateCommandEnabled(IDC_CLEAR_BROWSING_DATA, true);
-  _menuState->UpdateCommandEnabled(IDC_RESTORE_TAB, false);
   _menuState->UpdateCommandEnabled(IDC_FOCUS_LOCATION, true);
   _menuState->UpdateCommandEnabled(IDC_FOCUS_SEARCH, true);
   _menuState->UpdateCommandEnabled(IDC_SHOW_BOOKMARK_MANAGER, true);
@@ -1779,11 +1724,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 - (void)setLastProfile:(Profile*)profile {
   if (profile == _lastProfile)
     return;
-
-  // If _lastProfile becomes null, remember the last state of Cmd+Shift+T so the
-  // command can continue working (or stay disabled). This is primarily meant
-  // for the zero-profile state.
-  _tabRestoreWasEnabled = profile == nullptr && [self canRestoreTab];
 
   // Before tearing down the menu controller bridges, return the history menu to
   // its initial state.
@@ -2154,10 +2094,6 @@ void OnProfileLoaded(base::OnceCallback<void(Profile*)> callback,
 
 namespace app_controller_mac {
 
-bool IsOpeningNewWindow() {
-  return g_is_opening_new_window;
-}
-
 void CreateGuestProfileIfNeeded() {
   g_browser_process->profile_manager()->CreateProfileAsync(
       ProfileManager::GetGuestProfilePath(),
@@ -2211,65 +2147,6 @@ void AllowApplicationToTerminate() {
     // sharedController would crash.
     CHECK_IS_TEST();
   }
-}
-
-// static
-void TabRestorer::RestoreMostRecent(Profile* profile) {
-  RestoreByID(profile, SessionID::InvalidValue());
-}
-
-// static
-void TabRestorer::RestoreByID(Profile* profile, SessionID session_id) {
-  DCHECK(profile);
-  auto* service = TabRestoreServiceFactory::GetForProfile(profile);
-  if (!service)
-    return;
-  if (service->IsLoaded()) {
-    DoRestoreTab(profile, session_id);
-  } else {
-    // TabRestoreService isn't loaded. Tell it to load entries, and call
-    // OpenWindowWithRestoredTabs() when it's done.
-    std::ignore = new TabRestorer(profile, session_id);
-    service->LoadTabsFromLastSession();
-  }
-}
-
-// static
-void TabRestorer::DoRestoreTab(Profile* profile, SessionID session_id) {
-  DCHECK(profile);
-  auto* service = TabRestoreServiceFactory::GetForProfile(profile);
-  if (!service)
-    return;
-  Browser* browser = chrome::FindTabbedBrowser(profile, false);
-  BrowserLiveTabContext* context =
-      browser ? browser->GetFeatures().live_tab_context() : nullptr;
-  if (session_id.is_valid()) {
-    service->RestoreEntryById(context, session_id,
-                              WindowOpenDisposition::UNKNOWN);
-  } else {
-    service->RestoreMostRecentEntry(context);
-  }
-}
-
-TabRestorer::TabRestorer(Profile* profile, SessionID session_id)
-    : profile_(profile), session_id_(session_id) {
-  auto* service = TabRestoreServiceFactory::GetForProfile(profile);
-  DCHECK(service);
-  observation_.Observe(service);
-}
-
-TabRestorer::~TabRestorer() = default;
-
-void TabRestorer::TabRestoreServiceDestroyed(
-    sessions::TabRestoreService* service) {
-  delete this;
-}
-
-void TabRestorer::TabRestoreServiceLoaded(
-    sessions::TabRestoreService* service) {
-  observation_.Reset();
-  DoRestoreTab(profile_, session_id_);
-  delete this;
 }
 
 void ResetKeepAliveWhileHidden() {

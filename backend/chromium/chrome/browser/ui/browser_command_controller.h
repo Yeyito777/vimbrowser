@@ -16,7 +16,6 @@
 #include "chrome/common/buildflags.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "components/prefs/pref_member.h"
-#include "components/sessions/core/tab_restore_service_observer.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "ui/actions/actions.h"
 #include "ui/base/window_open_disposition.h"
@@ -37,8 +36,7 @@ namespace chrome {
 // it implements CommandUpdater as the public API for it (so it's not directly
 // exposed).
 class BrowserCommandController : public CommandUpdater,
-                                 public TabStripModelObserver,
-                                 public sessions::TabRestoreServiceObserver {
+                                 public TabStripModelObserver {
  public:
   explicit BrowserCommandController(BrowserWindowInterface* bwi);
 
@@ -106,12 +104,6 @@ class BrowserCommandController : public CommandUpdater,
                       int index,
                       TabChangeType change_type) override;
 
-  // Overridden from TabRestoreServiceObserver:
-  void TabRestoreServiceChanged(sessions::TabRestoreService* service) override;
-  void TabRestoreServiceDestroyed(
-      sessions::TabRestoreService* service) override;
-  void TabRestoreServiceLoaded(sessions::TabRestoreService* service) override;
-
   // Returns true if the regular Chrome UI (not the fullscreen one and
   // not the single-tab one) is shown. Used for updating window command states
   // only. Consider using SupportsWindowFeature if you need the mentioned
@@ -177,7 +169,6 @@ class BrowserCommandController : public CommandUpdater,
   // |force| is true if the button should change its icon immediately.
   void UpdateReloadStopState(bool is_loading, bool force);
 
-  void UpdateTabRestoreCommandState();
 
   // Updates commands for find.
   void UpdateCommandsForFind();

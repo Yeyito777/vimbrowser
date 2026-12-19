@@ -23,7 +23,6 @@ component("sessions") {
     "content/navigation_task_id.h",
     "content/session_tab_helper.cc",
     "content/session_tab_helper.h",
-    "content/session_tab_helper_delegate.h",
   ]
 
   configs += [ ":implementation" ]

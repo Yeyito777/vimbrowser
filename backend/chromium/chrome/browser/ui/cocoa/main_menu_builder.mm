@@ -132,9 +132,6 @@ NSMenuItem* BuildFileMenu(NSApplication* nsapp,
               Item(IDS_NEW_INCOGNITO_WINDOW_MAC)
                   .command_id(IDC_NEW_INCOGNITO_WINDOW)
                   .remove_if(is_pwa),
-              Item(IDS_REOPEN_CLOSED_TABS_MAC)
-                  .command_id(IDC_RESTORE_TAB)
-                  .remove_if(is_pwa),
               Item(IDS_OPEN_FILE_MAC)
                   .command_id(IDC_OPEN_FILE)
                   .remove_if(is_pwa),
@@ -363,13 +360,6 @@ NSMenuItem* BuildHistoryMenu(NSApplication* nsapp,
                   .command_id(IDC_BACK),
               Item(IDS_HISTORY_FORWARD_MAC)
                   .command_id(IDC_FORWARD),
-              Item().is_separator()
-                  .tag(HistoryMenuBridge::kRecentlyClosedSeparator)
-                  .remove_if(is_pwa),
-              Item(IDS_HISTORY_CLOSED_MAC)
-                  .tag(HistoryMenuBridge::kRecentlyClosedTitle)
-                  .is_section_header()
-                  .remove_if(is_pwa),
               Item().is_separator()
                   .tag(HistoryMenuBridge::kVisitedSeparator)
                   .remove_if(is_pwa),

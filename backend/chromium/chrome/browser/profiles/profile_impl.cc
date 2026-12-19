@@ -208,10 +208,6 @@
 #include "chrome/browser/plugins/plugin_prefs.h"
 #endif
 
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-#include "chrome/browser/sessions/session_service_factory.h"
-#endif
-
 
 
 #include "chrome/browser/themes/theme_service_factory.h"
@@ -228,12 +224,6 @@ namespace {
 BASE_FEATURE(kStorageNotificationService,
              "StorageNotificationService",
              base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-// Delay before we explicitly create the SessionService.
-static constexpr base::TimeDelta kCreateSessionServiceDelay =
-    base::Milliseconds(500);
 #endif
 
 // Gets the creation time for |path|, returning base::Time::Now() on failure.
@@ -673,10 +663,6 @@ void ProfileImpl::set_last_selected_directory(const base::FilePath& path) {
 ProfileImpl::~ProfileImpl() {
   MaybeSendDestroyedNotification();
 
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  StopCreateSessionServiceTimer();
-#endif
-
   // Remove pref observers
   pref_change_registrar_.RemoveAll();
 
@@ -927,15 +913,6 @@ void ProfileImpl::OnPrefsLoaded(CreateMode create_mode, bool success) {
   }
 
   OnLocaleReady(create_mode);
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  // SessionService depends on Profile::GetPrefs() and therefore shouldn't be
-  // forced initialized before prefs are loaded. Starting this Timer before
-  // that point resulted in a racy use-before-initialized in the past.
-  create_session_service_timer_.Start(
-      FROM_HERE, kCreateSessionServiceDelay, this,
-      &ProfileImpl::EnsureSessionServiceCreated);
-#endif
 }
 
 bool ProfileImpl::WasCreatedByVersionOrLater(const std::string& version) {
@@ -1154,16 +1131,6 @@ ProfileKey* ProfileImpl::GetProfileKey() const {
   DCHECK(key_);
   return key_.get();
 }
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-void ProfileImpl::StopCreateSessionServiceTimer() {
-  create_session_service_timer_.Stop();
-}
-
-void ProfileImpl::EnsureSessionServiceCreated() {
-  SessionServiceFactory::GetForProfile(this);
-}
-#endif
 
 
 bool ProfileImpl::IsNewProfile() const {
