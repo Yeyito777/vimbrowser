@@ -59,7 +59,6 @@
 #include "content/public/common/window_container_type.mojom-forward.h"
 #include "device/vr/buildflags/buildflags.h"
 #include "media/base/picture_in_picture_events_info.h"
-#include "media/mojo/mojom/media_service.mojom-forward.h"
 #include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
@@ -1607,14 +1606,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual void BindMediaServiceReceiver(RenderFrameHost* render_frame_host,
                                         mojo::GenericPendingReceiver receiver) {
   }
-
-  // The Media Service can run in many different types of configurations
-  // (typically in the GPU process or its own isolated process), but some
-  // clients want an additional dedicated instance to use for specific
-  // operations (e.g. for rendering protected content). Clients should override
-  // this to create such an instance, and return a bound Remote to control it.
-  // See MediaInterfaceProxy and MediaInterfaceFactoryHolder for usage.
-  virtual mojo::Remote<media::mojom::MediaService> RunSecondaryMediaService();
 
   // Allows to register browser interfaces exposed through the RenderFrameHost.
   // This mechanism will replace interface registries and binders used for

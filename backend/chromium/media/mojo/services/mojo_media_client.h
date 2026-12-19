@@ -20,7 +20,6 @@
 #include "media/mojo/buildflags.h"
 #include "media/mojo/mojom/audio_decoder.mojom.h"
 #include "media/mojo/mojom/frame_interface_factory.mojom.h"
-#include "media/mojo/mojom/renderer_extensions.mojom.h"
 #include "media/mojo/mojom/video_decoder.mojom.h"
 #include "media/mojo/services/media_mojo_export.h"
 
@@ -38,7 +37,6 @@ class AudioDecoder;
 class AudioEncoder;
 class CdmFactory;
 class MediaLog;
-class Renderer;
 class VideoDecoder;
 
 // Provides a way for MediaService to create concrete (e.g. platform specific)
@@ -92,29 +90,6 @@ class MEDIA_MOJO_EXPORT MojoMediaClient {
       RequestOverlayInfoCB request_overlay_info_cb,
       const gfx::ColorSpace& target_color_space,
       mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder);
-
-  // Returns the Renderer to be used by MojoRendererService.
-  // TODO(hubbe): Find out whether we should pass in |target_color_space| here.
-  // TODO(guohuideng): Merge this function into CreateCastRenderer.
-  virtual std::unique_ptr<Renderer> CreateRenderer(
-      mojom::FrameInterfaceFactory* frame_interfaces,
-      scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-      MediaLog* media_log,
-      const std::string& audio_device_id);
-
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-  // Used on Chromecast only.
-  // When CastRenderer is created to play video content, an |overlay_plane_id|
-  // is needed to indicate which |overlay_factory| this CastRenderer will be
-  // associtated with.
-  // Chromecast also uses CreateRenderer to create "audio only" renderers.
-  virtual std::unique_ptr<Renderer> CreateCastRenderer(
-      mojom::FrameInterfaceFactory* frame_interfaces,
-      scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-      MediaLog* media_log,
-      const base::UnguessableToken& overlay_plane_id);
-#endif  // BUILDFLAG(ENABLE_CAST_RENDERER)
-
 
   // Returns the CdmFactory to be used by MojoCdmService. |frame_interfaces|
   // can be used to request interfaces provided remotely by the host. It may

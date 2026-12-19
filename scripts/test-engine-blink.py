@@ -45,6 +45,8 @@ def check_graph(out, dawn):
     required = ["webgl/webgl_rendering_context.cc", "webgl/webgl2_rendering_context.cc",
                 "canvas/canvas2d/base_rendering_context_2d.cc",
                 "v8/v8_union_rendering_context.cc", "v8/v8_union_offscreen_rendering_context.cc"]
+    required += ["media/renderers/renderer_impl_factory.cc", "media/renderers/renderer_impl.cc",
+                 "media/base/pipeline_impl.cc", "platform/media/web_media_player_impl.cc"]
     if dawn:
         required += ["webgpu/gpu.cc", "webgpu/gpu_canvas_context.cc", "v8/v8_gpu.cc",
                      "v8/v8_gpu_canvas_context.cc", "gpu/webgpu_mailbox_texture.cc"]
@@ -52,6 +54,8 @@ def check_graph(out, dawn):
     # Do not infer capability absence from a disabled runtime flag alone.
     forbidden = [
         r"/renderer/modules/(presentation|remoteplayback)/|/content/browser/presentation/",
+        r"/mojo_renderer(_factory|_service|_wrapper)?\.cc$|/decrypting_renderer(_factory)?\.cc$",
+        r"/media/mojo/mojom/renderer(_extensions)?\.mojom",
         r"/renderer_factory_selector\.cc$|/media_playback_renderer_type\.mojom",
         r"/media_control_cast_button_element\.cc$|/media_remoting_interstitial\.cc$",
         r"/remote_playback_controller\.cc$|/presentation/presentation\.mojom",

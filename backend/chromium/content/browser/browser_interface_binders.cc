@@ -175,7 +175,6 @@
 #include "third_party/blink/public/public_buildflags.h"
 #include "url/origin.h"
 
-#include "media/mojo/mojom/renderer_extensions.mojom.h"
 #include "media/mojo/mojom/speech_recognition.mojom.h"  // nogncheck
 
 #if BUILDFLAG(IS_P2P_ENABLED)
@@ -648,8 +647,6 @@ void PopulateBinderMapWithContext(
   map->Add<media::mojom::SpeechRecognitionClientBrowserInterface>(
       &EmptyBinderForFrame<
           media::mojom::SpeechRecognitionClientBrowserInterface>);
-  map->Add<media::mojom::MediaFoundationRendererNotifier>(
-      &EmptyBinderForFrame<media::mojom::MediaFoundationRendererNotifier>);
   map->Add<media::mojom::MediaPlayerObserverClient>(
       &EmptyBinderForFrame<media::mojom::MediaPlayerObserverClient>);
 #if BUILDFLAG(ENABLE_UNHANDLED_TAP)

@@ -60,7 +60,6 @@
 #include "content/public/common/url_utils.h"
 #include "media/audio/audio_manager.h"
 #include "media/capture/content/screen_enumerator.h"
-#include "media/mojo/mojom/media_service.mojom.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "net/base/isolation_info.h"
 #include "net/cookies/cookie_setting_override.h"
@@ -931,11 +930,6 @@ std::unique_ptr<TracingDelegate> ContentBrowserClient::CreateTracingDelegate() {
 
 bool ContentBrowserClient::IsSystemWideTracingEnabled() {
   return false;
-}
-
-mojo::Remote<media::mojom::MediaService>
-ContentBrowserClient::RunSecondaryMediaService() {
-  return mojo::Remote<media::mojom::MediaService>();
 }
 
 void ContentBrowserClient::RegisterAssociatedInterfaceBindersForRenderFrameHost(
