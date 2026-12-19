@@ -9,7 +9,6 @@
 #include "base/metrics/field_trial_params.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "extensions/buildflags/buildflags.h"
 
 class PrefRegistrySimple;
 class PrefService;

@@ -30,7 +30,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/browser/web_contents_observer.h"
-#include "extensions/buildflags/buildflags.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
 #include "ui/gfx/image/image_skia.h"
 
@@ -41,33 +40,10 @@
 #include "ui/gfx/color_palette.h"
 #include "ui/gfx/paint_vector_icon.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "base/strings/utf_string_conversions.h"
-#include "chrome/common/extensions/extension_constants.h"
-#include "extensions/browser/extension_registry.h"  // nogncheck
-#include "extensions/common/extension.h"
-#endif
-
-
 using content::BrowserThread;
 using content::WebContents;
 
 namespace {
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-const extensions::Extension* GetExtension(WebContents* web_contents) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!web_contents)
-    return nullptr;
-
-  extensions::ExtensionRegistry* registry =
-      extensions::ExtensionRegistry::Get(web_contents->GetBrowserContext());
-  return registry->enabled_extensions().GetExtensionOrAppByURL(
-      web_contents->GetLastCommittedURL());
-}
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 std::unique_ptr<SameOriginObserver> MaybeCreateSameOriginObserverForTabCapture(
     content::WebContents* capturer_web_contents,
@@ -101,12 +77,6 @@ std::u16string GetTitle(WebContents* web_contents) {
 
   if (!web_contents)
     return std::u16string();
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  const extensions::Extension* const extension = GetExtension(web_contents);
-  if (extension)
-    return base::UTF8ToUTF16(extension->name());
-#endif
 
   return url_formatter::FormatUrlForSecurityDisplay(
       web_contents->GetLastCommittedURL());
@@ -767,11 +737,6 @@ void MediaStreamCaptureIndicator::UpdateNotificationUserInterface() {
 
     // The audio/video icon is shown for extensions or on Android. For
     // regular tabs on desktop, we show an indicator in the tab icon.
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    const extensions::Extension* extension = GetExtension(web_contents);
-    if (!extension)
-      continue;
-#endif
 
     audio = audio || usage.IsCapturingAudio();
     video = video || usage.IsCapturingVideo();

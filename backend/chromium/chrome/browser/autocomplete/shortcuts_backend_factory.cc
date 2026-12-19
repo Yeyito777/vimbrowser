@@ -13,15 +13,6 @@
 #include "components/omnibox/browser/shortcuts_backend.h"
 #include "components/omnibox/browser/shortcuts_constants.h"
 #include "components/prefs/pref_service.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/autocomplete/shortcuts_extensions_manager.h"
-
-namespace {
-const char kShortcutsExtensionsManagerKey[] = "ShortcutsExtensionsManager";
-}
-#endif
 
 // static
 scoped_refptr<ShortcutsBackend> ShortcutsBackendFactory::GetForProfile(
@@ -87,10 +78,6 @@ bool ShortcutsBackendFactory::ServiceIsNULLWhileTesting() const {
 
 void ShortcutsBackendFactory::BrowserContextShutdown(
     content::BrowserContext* context) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  context->RemoveUserData(kShortcutsExtensionsManagerKey);
-#endif
-
   RefcountedBrowserContextKeyedServiceFactory::BrowserContextShutdown(context);
 }
 
@@ -104,11 +91,5 @@ scoped_refptr<ShortcutsBackend> ShortcutsBackendFactory::CreateShortcutsBackend(
       HistoryServiceFactory::GetForProfile(profile,
                                            ServiceAccessType::EXPLICIT_ACCESS),
       profile->GetPath().Append(kShortcutsDatabaseName), suppress_db));
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  auto extensions_manager =
-      std::make_unique<ShortcutsExtensionsManager>(profile);
-  profile->SetUserData(kShortcutsExtensionsManagerKey,
-                       std::move(extensions_manager));
-#endif
   return backend->Init() ? backend : nullptr;
 }

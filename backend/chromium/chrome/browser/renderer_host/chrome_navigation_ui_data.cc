@@ -10,29 +10,12 @@
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/extensions_browser_client.h"
-#include "extensions/common/constants.h"
-#endif
 
 ChromeNavigationUIData::ChromeNavigationUIData() = default;
 
 ChromeNavigationUIData::ChromeNavigationUIData(
     content::NavigationHandle* navigation_handle) {
   auto* web_contents = navigation_handle->GetWebContents();
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  int tab_id = extension_misc::kUnknownTabId;
-  int window_id = extension_misc::kUnknownWindowId;
-  // The browser client can be null in unittests.
-  if (extensions::ExtensionsBrowserClient::Get()) {
-    extensions::ExtensionsBrowserClient::Get()->GetTabAndWindowIdForWebContents(
-        web_contents, &tab_id, &window_id);
-  }
-  extension_data_ = std::make_unique<extensions::ExtensionNavigationUIData>(
-      navigation_handle, tab_id, window_id);
-#endif
 
   auto* no_state_prefetch_contents =
       prerender::ChromeNoStatePrefetchContentsDelegate::FromWebContents(
@@ -56,20 +39,6 @@ ChromeNavigationUIData::CreateForMainFrameNavigation(
       is_using_https_as_default_scheme;
   navigation_ui_data->force_no_https_upgrade_ = force_no_https_upgrade;
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  int tab_id = extension_misc::kUnknownTabId;
-  int window_id = extension_misc::kUnknownWindowId;
-  // The browser client can be null in unittests.
-  if (extensions::ExtensionsBrowserClient::Get()) {
-    extensions::ExtensionsBrowserClient::Get()->GetTabAndWindowIdForWebContents(
-        web_contents, &tab_id, &window_id);
-  }
-
-  navigation_ui_data->extension_data_ =
-      extensions::ExtensionNavigationUIData::CreateForMainFrameNavigation(
-          web_contents, tab_id, window_id);
-#endif
-
   return navigation_ui_data;
 }
 
@@ -78,12 +47,6 @@ std::unique_ptr<content::NavigationUIData> ChromeNavigationUIData::Clone() {
 
   copy->is_using_https_as_default_scheme_ = is_using_https_as_default_scheme_;
   copy->force_no_https_upgrade_ = force_no_https_upgrade_;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  if (extension_data_) {
-    copy->SetExtensionNavigationUIData(extension_data_->DeepCopy());
-  }
-#endif
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   if (offline_page_data_) {
@@ -97,13 +60,6 @@ std::unique_ptr<content::NavigationUIData> ChromeNavigationUIData::Clone() {
 
   return std::move(copy);
 }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-void ChromeNavigationUIData::SetExtensionNavigationUIData(
-    std::unique_ptr<extensions::ExtensionNavigationUIData> extension_data) {
-  extension_data_ = std::move(extension_data);
-}
-#endif
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 void ChromeNavigationUIData::SetOfflinePageNavigationUIData(

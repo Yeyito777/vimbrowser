@@ -2,7 +2,6 @@ include_rules = [
   "+chrome/chrome_elf/chrome_elf_main.h",
   "+chrome/grit",
   "+chrome/install_static",
-  "+chrome/services/file_util/public",
   "+chromeos/startup/startup.h",
   "+components/autofill/content/common",
   "+components/autofill/core/common",

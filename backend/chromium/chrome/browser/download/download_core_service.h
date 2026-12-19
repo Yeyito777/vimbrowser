@@ -9,7 +9,6 @@
 
 #include "chrome/browser/download/download_history.h"
 #include "components/keyed_service/core/keyed_service.h"
-#include "extensions/buildflags/buildflags.h"
 
 class ChromeDownloadManagerDelegate;
 class DownloadUIController;
@@ -50,11 +49,6 @@ class DownloadCoreService : public KeyedService {
   // no HistoryService for profile. Virtual for testing.
   virtual DownloadHistory* GetDownloadHistory() = 0;
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  virtual extensions::ExtensionDownloadsEventRouter*
-  GetExtensionEventRouter() = 0;
-#endif
-
   // Has a download manager been created?
   virtual bool HasCreatedDownloadManager() = 0;
 
@@ -87,11 +81,6 @@ class DownloadCoreService : public KeyedService {
   // otherwise.
   virtual bool IsDownloadUiEnabled() = 0;
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Simulates an extension using chrome.download.setUiOptions() to enable or
-  // disable the downloads UI.
-  virtual void SetDownloadUiEnabledForTest(bool enabled) {}
-#endif
 };
 
 #endif  // CHROME_BROWSER_DOWNLOAD_DOWNLOAD_CORE_SERVICE_H_

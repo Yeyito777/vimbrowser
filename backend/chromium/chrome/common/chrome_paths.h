@@ -8,7 +8,6 @@
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "cef/libcef/features/features.h"
-#include "extensions/buildflags/buildflags.h"
 #include "third_party/widevine/cdm/buildflags.h"
 
 namespace base {
@@ -95,14 +94,6 @@ enum {
                                // files and images).
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) &&                                   \
-    (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || \
-     BUILDFLAG(IS_ANDROID))
-  DIR_NATIVE_MESSAGING,       // System directory where native messaging host
-                              // manifest files are stored.
-  DIR_USER_NATIVE_MESSAGING,  // Directory with Native Messaging Hosts
-                              // installed per-user.
-#endif
   DIR_GLOBAL_GCM_STORE,  // Directory where the global GCM instance
                          // stores its data.
 

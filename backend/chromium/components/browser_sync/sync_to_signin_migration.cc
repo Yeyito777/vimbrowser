@@ -30,7 +30,6 @@
 #include "components/sync/base/pref_names.h"
 #include "components/sync/service/sync_feature_status_for_migrations_recorder.h"
 #include "components/sync/service/sync_prefs.h"
-#include "extensions/buildflags/buildflags.h"
 #include "google_apis/gaia/gaia_id.h"
 
 namespace browser_sync {
@@ -461,18 +460,6 @@ void MaybeMigrateSyncingUserToSignedInInternal(
                     syncer::DataTypeToHistogramSuffix(syncer::READING_LIST)}),
       reading_list_decision);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  const SyncToSigninMigrationDataTypeDecision extensions_decision =
-      GetSyncToSigninMigrationDataTypeDecision(
-          pref_service, syncer::EXTENSIONS,
-          syncer::prefs::internal::kSyncExtensions);
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Sync.SyncToSigninMigrationDecision.",
-                    GetHistogramMigratingOrNotInfix(doing_migration),
-                    syncer::DataTypeToHistogramSuffix(syncer::EXTENSIONS)}),
-      extensions_decision);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   const SyncToSigninMigrationDataTypeDecision themes_decision =
       GetSyncToSigninMigrationDataTypeDecision(
@@ -568,15 +555,6 @@ void MaybeMigrateSyncingUserToSignedInInternal(
     // `migration_successful` here. The actual outcome will be recorded in other
     // histograms.
   }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  if (extensions_decision == SyncToSigninMigrationDataTypeDecision::kMigrate) {
-    pref_service->SetBoolean(
-        syncer::prefs::internal::kMigrateExtensionsFromLocalToAccount, true);
-    syncer::RecordSyncToSigninMigrationExtensionsStep(
-        syncer::SyncToSigninMigrationExtensionsStep::kMigrationRequested);
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   if (themes_decision == SyncToSigninMigrationDataTypeDecision::kMigrate) {

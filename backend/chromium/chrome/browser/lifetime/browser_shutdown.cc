@@ -47,10 +47,6 @@
 #endif
 
 
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-#include "chrome/browser/background/extensions/background_mode_manager.h"
-#endif
-
 #if BUILDFLAG(ENABLE_RLZ)
 #include "components/rlz/rlz_tracker.h"  // nogncheck crbug.com/1125897
 #endif
@@ -292,10 +288,6 @@ void SetTryingToQuit(bool quitting) {
     pref_service->ClearPref(prefs::kWasRestarted);
     pref_service->ClearPref(prefs::kRestartLastSessionOnShutdown);
   }
-
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-  BackgroundModeManager::set_should_restart_in_background(false);
-#endif  // BUILDFLAG(ENABLE_BACKGROUND_MODE)
 }
 
 bool IsTryingToQuit() {

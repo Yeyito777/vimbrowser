@@ -5,7 +5,6 @@
 import("//build/config/sysroot.gni")
 import("//chrome/common/features.gni")
 import("//crypto/features.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//pdf/features.gni")
 import("//printing/buildflags/buildflags.gni")
 import("//services/screen_ai/buildflags/features.gni")
@@ -48,7 +47,6 @@ static_library("utility") {
     "//content/public/child",
     "//content/public/common",
     "//content/public/utility",
-    "//extensions/buildflags",
     "//ipc",
     "//media",
     "//net",
@@ -113,22 +111,6 @@ static_library("utility") {
     "//services/proxy_resolver:lib",
   ]
 
-  if (enable_extensions) {
-    deps += [
-      "//chrome/common/extensions/api",
-      "//chrome/services/removable_storage_writer:lib",
-      "//chrome/utility/image_writer",
-    ]
-
-    public_deps += [
-      "//chrome/common/extensions/api",
-      "//chrome/services/removable_storage_writer/public/mojom",
-      "//mojo/public/cpp/bindings",
-    ]
-
-    # Prevent wininet from loading in the renderer. http://crbug.com/460679
-  }
-
   # NSS decryptor is not needed on ChromeOS.
   if (!is_chromeos && use_nss_certs) {
     sources += [
@@ -137,9 +119,5 @@ static_library("utility") {
     ]
     deps += [ "//crypto" ]
     configs += [ "//build/config/linux/nss" ]
-  }
-
-  if (enable_extensions) {
-    deps += [ "//chrome/services/media_gallery_util:lib" ]
   }
 }

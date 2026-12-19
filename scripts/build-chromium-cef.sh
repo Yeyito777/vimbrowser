@@ -60,7 +60,6 @@ cat > "${args_tmp}" <<'EOF'
 blink_heap_inside_shared_library=true
 clang_use_chrome_plugins=false
 disable_fieldtrial_testing_config=true
-enable_background_mode=false
 enable_backup_ref_ptr_support=false
 enable_downgrade_processing=false
 enable_printing=false
@@ -162,12 +161,6 @@ enable_webui_tab_strip=false
 enable_bound_session_credentials=false
 enable_click_to_call=false
 enable_paint_preview=false
-# The PDF viewer has its own document-bound loader and Mojo interface.
-enable_extensions=false
-enable_extensions_core=false
-enable_guest_view=false
-enable_platform_apps=false
-enable_background_contents=false
 enable_captive_portal_detection=false
 enable_webui_certificate_viewer=false
 # No XNNPACK (TFLite's CPU delegate; TFLite itself is off, see "debloat3
@@ -190,16 +183,14 @@ media_use_symphonia=false
 enable_jxl_decoder=false
 # Google/enterprise features with no use in vimbrowser (no sign-in, no
 # management): PDF "Save to Drive", enterprise content analysis/DLP (cloud and
-# local scanning, data controls, Telomere reporting), the
-# file-util archive extractors (only the removed imageWriterPrivate API used
-# them), and the Compute Pressure web API (feature-detected by sites).
+# local scanning, data controls, Telomere reporting), and the Compute
+# Pressure web API (feature-detected by sites).
 enable_pdf_save_to_drive=false
 enterprise_cloud_content_analysis=false
 enterprise_local_content_analysis=false
 enterprise_content_analysis=false
 enterprise_data_controls=false
 enterprise_telomere_reporting=false
-enable_extractors=false
 enable_compute_pressure=false
 # debloat3 services: no Crashpad. CEF only starts it when a crash_reporter.cfg
 # ships next to the binary, which vimbrowser never did, so nothing was ever

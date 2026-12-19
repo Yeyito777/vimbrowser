@@ -55,10 +55,6 @@
 #include "content/public/common/content_switches.h"
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/performance_manager/extension_watcher.h"
-#endif
-
 #include "chrome/browser/tab_contents/form_interaction_tab_helper.h"
 #include "components/performance_manager/freezing/freezer.h"
 #include "components/performance_manager/freezing/freezing_policy.h"
@@ -218,10 +214,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostCreateThreads() {
       std::make_unique<performance_manager::PageLiveStateDecoratorHelper>();
   page_load_tracker_decorator_helper_ =
       std::make_unique<performance_manager::PageLoadTrackerDecoratorHelper>();
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extension_watcher_ =
-      std::make_unique<performance_manager::ExtensionWatcher>();
-#endif
 
   // Some browser tests need to control how the battery state behaves, so they
   // install a test `BatteryStateSampler` before browser setup.
@@ -258,9 +250,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostMainMessageLoopRun() {
   g_browser_process->profile_manager()->RemoveObserver(this);
   profile_observations_.RemoveAllObservations();
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extension_watcher_.reset();
-#endif
   page_load_tracker_decorator_helper_.reset();
   page_live_state_data_helper_.reset();
   page_load_metrics_observer_.reset();

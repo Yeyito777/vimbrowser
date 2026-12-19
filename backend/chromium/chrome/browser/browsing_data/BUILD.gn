@@ -7,6 +7,5 @@ source_set("constants") {
   deps = [
     "//chrome/common:buildflags",
     "//content/public/browser",
-    "//extensions/buildflags",
   ]
 }

@@ -14,29 +14,6 @@
       <include name="IDR_DISABLED_PLUGIN_HTML" file="plugins/disabled_plugin.html" flattenhtml="true" type="BINDATA" />
       <include name="IDR_PDF_PLUGIN_HTML" file="plugins/pdf_plugin.html" flattenhtml="true" type="BINDATA" />
 
-      <!-- Extension libraries. -->
-      <if expr="enable_extensions_core">
-        <if expr="is_chromeos">
-
-          <!-- Remote Apps bindings. -->
-          <include name="IDR_REMOTE_APPS_MOJOM_LITE_JS" file="${mojom_root}\chromeos\components\remote_apps\mojom\remote_apps.mojom-lite.js" use_base_dir="false" type="BINDATA" />
-          <include name="IDR_MOJO_URL_MOJOM_LITE_JS" file="${mojom_root}\url\mojom\url.mojom-lite.js" use_base_dir="false" type="BINDATA" />
-
-        </if>
-        <if expr="is_chromeos">
-
-          <!-- ChromeOS IME Mojo service and bindings. -->
-          <include name="IDR_IME_SERVICE_MOJOM_JS" file="${mojom_root}\chromeos\ash\services\ime\public\mojom\ime_service.mojom.js" use_base_dir="false" type="BINDATA" />
-          <include name="IDR_IME_SERVICE_INPUT_ENGINE_MOJOM_JS" file="${mojom_root}\chromeos\ash\services\ime\public\mojom\input_engine.mojom.js" use_base_dir="false" type="BINDATA" />
-          <include name="IDR_IME_SERVICE_INPUT_METHOD_MOJOM_JS" file="${mojom_root}\chromeos\ash\services\ime\public\mojom\input_method.mojom.js" use_base_dir="false" type="BINDATA" />
-          <include name="IDR_IME_SERVICE_INPUT_METHOD_HOST_MOJOM_JS" file="${mojom_root}\chromeos\ash\services\ime\public\mojom\input_method_host.mojom.js" use_base_dir="false" type="BINDATA" />
-
-          <include name="IDR_GOOGLE_TTS_STREAM_MOJOM_JS" file="${mojom_root}\chromeos\services\tts\public\mojom\tts_service.mojom.js" use_base_dir="false" type="BINDATA" />
-
-          <!-- Enhanced Network Tts bindings. -->
-          <include name="IDR_ENHANCED_NETWORK_TTS_MOJOM_LITE_JS" file="${mojom_root}\chromeos\ash\components\enhanced_network_tts\mojom\enhanced_network_tts.mojom-lite.js" use_base_dir="false" type="BINDATA" />
-        </if>
-      </if>
     </includes>
   </release>
 </grit>

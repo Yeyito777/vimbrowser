@@ -140,7 +140,6 @@ source_set("impl") {
     "//components/search_engines",
     "//components/sessions",
     "//content/public/browser",
-    "//extensions/buildflags",
     "//net",
     "//net/traffic_annotation",
     "//services/metrics/public/cpp:gen_ukm_builders",

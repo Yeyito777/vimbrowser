@@ -46,7 +46,6 @@
 #include "components/sync/base/features.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/buildflags/buildflags.h"
 #include "google_apis/gaia/core_account_id.h"
 #include "google_apis/gaia/gaia_id.h"
 
@@ -82,12 +81,6 @@
 #include "ui/base/models/dialog_model.h"
 #include "url/url_constants.h"
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/sync/account_extension_tracker.h"
-#include "chrome/browser/extensions/sync/extension_sync_util.h"
-#include "extensions/common/extension.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 namespace {
 
@@ -175,14 +168,6 @@ signin_metrics::PromoAction GetPromoActionForNewAccount(
 // Returns if account extensions should be shown in the signout confirmation
 // prompt. If true, this will force the prompt to show before signing out.
 bool ShowAccountExtensionsOnSignout(Profile* profile) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Do not sign out immediately if the user has account extensions.
-  if (extensions::AccountExtensionTracker* tracker =
-          extensions::AccountExtensionTracker::Get(profile)) {
-    return !tracker->GetSignedInAccountExtensions().empty();
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
   return false;
 }
 
@@ -208,12 +193,6 @@ void HandleSignoutConfirmationChoice(
           profile, reauth_access_point);
       return;
     case ChromeSignoutConfirmationChoice::kSignout: {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-      extensions::AccountExtensionTracker::Get(profile)
-          ->set_uninstall_account_extensions_on_signout(
-              uninstall_account_extensions_on_signout);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
       signin::IdentityManager* identity_manager =
           IdentityManagerFactory::GetForProfile(profile);
       // Sign out from all accounts on the web if needed.

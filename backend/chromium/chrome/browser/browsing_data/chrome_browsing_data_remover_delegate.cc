@@ -146,15 +146,6 @@
 #include "content/public/browser/isolated_web_apps_policy.h"
 #include "content/public/browser/storage_partition_config.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/browser/extension_prefs.h"
-#include "extensions/common/constants.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
-
 
 
 using base::UserMetricsAction;
@@ -177,15 +168,6 @@ bool DoesOriginMatchEmbedderMask(uint64_t origin_type_mask,
             origin_type_mask & (constants::ORIGIN_TYPE_EMBEDDER_BEGIN - 1))
       << "|origin_type_mask| can only contain origin types defined in "
       << "the embedder.";
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Packaged apps and extensions match iff EXTENSION.
-  if ((origin.scheme() == extensions::kExtensionScheme) &&
-      (origin_type_mask & constants::ORIGIN_TYPE_EXTENSION)) {
-    return true;
-  }
-  origin_type_mask &= ~constants::ORIGIN_TYPE_EXTENSION;
-#endif
 
   DCHECK(!origin_type_mask)
       << "DoesOriginMatchEmbedderMask must handle all origin types.";
@@ -272,20 +254,11 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
     base::RecordAction(
         UserMetricsAction("ClearBrowsingData_MaskContainsProtectedWeb"));
   }
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (origin_type_mask & constants::ORIGIN_TYPE_EXTENSION) {
-    base::RecordAction(
-        UserMetricsAction("ClearBrowsingData_MaskContainsExtension"));
-  }
-#endif
   // If this fires, we added a new BrowsingDataHelper::OriginTypeMask without
   // updating the user metrics above.
   static_assert(
       constants::ALL_ORIGIN_TYPES ==
           (content::BrowsingDataRemover::ORIGIN_TYPE_UNPROTECTED_WEB |
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-           constants::ORIGIN_TYPE_EXTENSION |
-#endif
            content::BrowsingDataRemover::ORIGIN_TYPE_PROTECTED_WEB),
       "OriginTypeMask has been updated without updating user metrics");
 
@@ -352,20 +325,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
     if (language_histogram) {
       language_histogram->ClearHistory(delete_begin_, delete_end_);
     }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    // Clear launch times as they are a form of history.
-    // BrowsingDataFilterBuilder currently doesn't support extension origins.
-    // Therefore, clearing history for a small set of origins (deletelist)
-    // should never delete any extension launch times, while clearing for almost
-    // all origins (preservelist) should always delete all of extension launch
-    // times.
-    if (filter_builder->MatchesAllOriginsAndDomains()) {
-      extensions::ExtensionPrefs* extension_prefs =
-          extensions::ExtensionPrefs::Get(profile_);
-      extension_prefs->ClearLastLaunchTimes();
-    }
-#endif
 
     // Need to clear the host cache and accumulated speculative data, as it also
     // reveals some history. We have no mechanism to track when these items were

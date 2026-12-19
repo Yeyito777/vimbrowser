@@ -360,40 +360,6 @@ bool PathProvider(int key, base::FilePath* result) {
 #endif
       break;
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) &&  (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || 0)
-    case chrome::DIR_NATIVE_MESSAGING:
-#if BUILDFLAG(IS_MAC)
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-      cur = base::FilePath(
-          FILE_PATH_LITERAL("/Library/Google/Chrome/NativeMessagingHosts"));
-#elif BUILDFLAG(GOOGLE_CHROME_FOR_TESTING_BRANDING)
-      cur = base::FilePath(FILE_PATH_LITERAL(
-          "/Library/Google/ChromeForTesting/NativeMessagingHosts"));
-#else
-      cur = base::FilePath(FILE_PATH_LITERAL(
-          "/Library/Application Support/Chromium/NativeMessagingHosts"));
-#endif
-#else  // BUILDFLAG(IS_MAC)
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-      cur = base::FilePath(
-          FILE_PATH_LITERAL("/etc/opt/chrome/native-messaging-hosts"));
-#elif BUILDFLAG(GOOGLE_CHROME_FOR_TESTING_BRANDING)
-      cur = base::FilePath(FILE_PATH_LITERAL(
-          "/etc/opt/chrome_for_testing/native-messaging-hosts"));
-#else
-      cur = base::FilePath(
-          FILE_PATH_LITERAL("/etc/chromium/native-messaging-hosts"));
-#endif
-#endif  // !BUILDFLAG(IS_MAC)
-      break;
-
-    case chrome::DIR_USER_NATIVE_MESSAGING:
-      if (!base::PathService::Get(chrome::DIR_USER_DATA, &cur)) {
-        return false;
-      }
-      cur = cur.Append(FILE_PATH_LITERAL("NativeMessagingHosts"));
-      break;
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE) && (BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_ANDROID))
     case chrome::DIR_GLOBAL_GCM_STORE:
       if (!base::PathService::Get(chrome::DIR_USER_DATA, &cur)) {

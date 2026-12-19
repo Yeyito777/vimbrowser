@@ -16,7 +16,6 @@
 #include "build/buildflag.h"
 #include "components/prefs/pref_service.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 
 class Profile;
 class SecurityEventRecorder;
@@ -30,18 +29,6 @@ class SyncService;
 namespace webapk {
 class WebApkSyncService;
 }  // namespace webapk
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-class ExtensionSyncService;
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-class ThemeService;
-
-namespace web_app {
-class WebAppProvider;
-}  // namespace web_app
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
 class SpellcheckService;
@@ -67,16 +54,6 @@ class ChromeSyncControllerBuilder {
   void SetDataTypeStoreService(
       syncer::DataTypeStoreService* data_type_store_service);
   void SetSecurityEventRecorder(SecurityEventRecorder* security_event_recorder);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  void SetExtensionSyncService(ExtensionSyncService* extension_sync_service);
-  void SetExtensionSystemProfile(Profile* profile);
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  void SetThemeService(ThemeService* theme_service);
-  void SetWebAppProvider(web_app::WebAppProvider* web_app_provider);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   void SetSpellcheckService(SpellcheckService* spellcheck_service);
@@ -117,19 +94,6 @@ class ChromeSyncControllerBuilder {
   // nullptr indicates the setter was invoked with nullptr.
   SafeOptional<raw_ptr<syncer::DataTypeStoreService>> data_type_store_service_;
   SafeOptional<raw_ptr<SecurityEventRecorder>> security_event_recorder_;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  SafeOptional<raw_ptr<ExtensionSyncService>> extension_sync_service_;
-  // This Profile instance has nothing special and is just the profile being
-  // exercised by the factory. A more tailored name is used simply to limit its
-  // usage beyond extensions.
-  SafeOptional<raw_ptr<Profile>> extension_system_profile_;
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  SafeOptional<raw_ptr<ThemeService>> theme_service_;
-  SafeOptional<raw_ptr<web_app::WebAppProvider>> web_app_provider_;
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   SafeOptional<raw_ptr<SpellcheckService>> spellcheck_service_;

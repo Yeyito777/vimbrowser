@@ -41,15 +41,8 @@
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_ui.h"
-#include "extensions/buildflags/buildflags.h"
 
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/browser/extension_pref_store.h"              // nogncheck
-#include "extensions/browser/extension_pref_value_map_factory.h"  // nogncheck
-#include "extensions/browser/pref_names.h"                        // nogncheck
-#endif
 
 #if DCHECK_IS_ON()
 
@@ -248,12 +241,10 @@ void Profile::RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
       prefs::kSearchSuggestEnabled,
       true,
       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterBooleanPref(
+      prefs::kPluginsAlwaysOpenPdfExternally, false,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
   registry->RegisterStringPref(prefs::kSessionExitType, std::string());
-  registry->RegisterBooleanPref(prefs::kDisableExtensions, false);
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  registry->RegisterBooleanPref(extensions::pref_names::kAlertsInitialized,
-                                false);
-#endif
   base::FilePath home;
   base::PathService::Get(base::DIR_HOME, &home);
   registry->RegisterStringPref(prefs::kSelectFileLastDirectory,
@@ -357,13 +348,6 @@ void Profile::MaybeSendDestroyedNotification() {
 scoped_refptr<PrefStore> Profile::CreateExtensionPrefStore(
     Profile* profile,
     bool incognito_pref_store) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (ExtensionPrefValueMap* pref_value_map =
-          ExtensionPrefValueMapFactory::GetForBrowserContext(profile)) {
-    return base::MakeRefCounted<ExtensionPrefStore>(pref_value_map,
-                                                    incognito_pref_store);
-  }
-#endif
   return nullptr;
 }
 

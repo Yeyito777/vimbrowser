@@ -50,7 +50,6 @@
 #include "chrome/grit/generated_resources.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/pdf/common/pdf_util.h"
 #include "components/permissions/features.h"
 #include "components/permissions/object_permission_context_base.h"
@@ -65,7 +64,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/buildflags/buildflags.h"
 #include "third_party/blink/public/common/features_generated.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_manager.mojom.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -83,10 +81,6 @@
 #include "chrome/browser/web_applications/web_app_provider.h"
 #include "chrome/browser/web_applications/web_app_registrar.h"
 #include "components/tabs/public/tab_interface.h"
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-#include "extensions/browser/extension_registry.h"  // nogncheck
-#include "extensions/common/extension.h"
-#endif  // BUILDFLAG(ENABLE_PLATFORM_APPS)
 
 
 
@@ -2754,20 +2748,6 @@ bool ChromeFileSystemAccessPermissionContext::
   if (GetPersistedGrantType(origin) != PersistedGrantType::kDormant) {
     return false;
   }
-
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-  // The restore prompt is not displayed when there is a platform app installed,
-  // because there is no valid UI element to display the restore prompt from.
-  const extensions::ExtensionRegistry* registry =
-      extensions::ExtensionRegistry::Get(profile());
-  const extensions::Extension* app =
-      registry ? registry->enabled_extensions().GetExtensionOrAppByURL(
-                     origin.GetURL())
-               : nullptr;
-  if (app && app->is_platform_app()) {
-    return false;
-  }
-#endif
 
   // While this method is called from `RequestPermission`, which implies that
   // a `PermissionGrantImpl` exists - we want to insert the origin into the

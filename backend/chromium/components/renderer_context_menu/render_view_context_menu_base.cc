@@ -437,9 +437,6 @@ void RenderViewContextMenuBase::ExecuteCommand(int id, int event_flags) {
   if (IsContentCustomCommandId(id)) {
     unsigned action = id - content_context_custom_first;
     const GURL& link_followed = params_.link_followed;
-#if BUILDFLAG(ENABLE_PLUGINS)
-    HandleAuthorizeAllPlugins();
-#endif
     source_web_contents_->ExecuteCustomContextMenuCommand(action,
                                                           link_followed);
     return;

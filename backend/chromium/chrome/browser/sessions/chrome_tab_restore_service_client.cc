@@ -10,18 +10,12 @@
 #include "chrome/common/url_constants.h"
 #include "components/sessions/content/content_live_tab.h"
 #include "components/tab_groups/tab_group_id.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 #include "chrome/browser/sessions/exit_type_service.h"
 #include "chrome/browser/sessions/session_service.h"
 #include "chrome/browser/sessions/session_service_factory.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"
-#include "chrome/browser/apps/platform_apps/platform_app_launch.h"
 #endif
 
 #if !BUILDFLAG(IS_ANDROID)
@@ -95,11 +89,6 @@ std::string ChromeTabRestoreServiceClient::GetExtensionAppIDForTab(
     sessions::LiveTab* tab) {
   std::string app_id;
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  app_id = apps::GetAppIdForWebContents(
-      &static_cast<sessions::ContentLiveTab*>(tab)->GetWebContents());
-#endif
-
   return app_id;
 }
 
@@ -138,7 +127,4 @@ void ChromeTabRestoreServiceClient::GetLastSession(
 }
 
 void ChromeTabRestoreServiceClient::OnTabRestored(const GURL& url) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  apps::RecordExtensionAppLaunchOnTabRestored(profile_, url);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 }

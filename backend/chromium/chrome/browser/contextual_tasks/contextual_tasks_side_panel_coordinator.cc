@@ -70,7 +70,6 @@
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/page.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/browser/view_type_utils.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/page_transition_types.h"
 #include "ui/compositor/layer.h"
@@ -341,10 +340,6 @@ ContextualTasksSidePanelCoordinator::DetachWebContentsForTask(
     webui::SetBrowserWindowInterface(web_contents.get(),
                                      /*browser_window_interface=*/nullptr);
     MaybeDetachWebContents(web_contents.get());
-    // Set ViewType to kTabContents so `ChromeSpeechRecognitionManagerDelegate`
-    // allows speech recognition in `CheckRenderFrameType()`.
-    extensions::SetViewType(web_contents.get(),
-                            extensions::mojom::ViewType::kTabContents);
     // Clear the WebContents delegate since `ContextualTasksWebView` will no
     // longer be a valid delegate when WebContents is moved to a tab.
     web_contents->SetDelegate(nullptr);

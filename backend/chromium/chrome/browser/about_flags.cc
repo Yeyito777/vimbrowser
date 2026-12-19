@@ -164,7 +164,6 @@
 #include "device/base/features.h"
 #include "device/gamepad/public/cpp/gamepad_features.h"
 #include "device/vr/buildflags/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
 #include "media/audio/audio_features.h"
@@ -256,12 +255,6 @@
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS) || BUILDFLAG(IS_MAC)
 #include "components/unexportable_keys/features.h"  // nogncheck
 #endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/cws_info_service.h"
-#include "extensions/common/extension_features.h"
-#include "extensions/common/switches.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "pdf/pdf_features.h"
@@ -377,19 +370,6 @@ const FeatureEntry::Choice kTouchTextSelectionStrategyChoices[] = {
     {flag_descriptions::kTouchSelectionStrategyDirection,
      blink::switches::kTouchTextSelectionStrategy,
      blink::switches::kTouchTextSelectionStrategy_Direction}};
-
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-const FeatureEntry::Choice kExtensionsToolbarZeroStateChoices[] = {
-    {flag_descriptions::kExtensionsToolbarZeroStateChoicesDisabled, "", ""},
-    {flag_descriptions::kExtensionsToolbarZeroStateVistWebStore,
-     switches::kExtensionsToolbarZeroStateVariation,
-     switches::kExtensionsToolbarZeroStateSingleWebStoreLink},
-    {flag_descriptions::kExtensionsToolbarZeroStateExploreExtensionsByCategory,
-     switches::kExtensionsToolbarZeroStateVariation,
-     switches::kExtensionsToolbarZeroStateExploreExtensionsByCategory},
-};
-#endif  // ENABLE_EXTENSIONS
 
 
 #if BUILDFLAG(ENABLE_VR)
@@ -2315,11 +2295,6 @@ const FeatureEntry::FeatureVariation
         {"- Domain Deduplication - Include Path and Query",
          kVisitedURLRankingDomainDeduplicationIncludePathQueryParam, nullptr}};
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-constexpr char kExtensionAiDataInternalName[] =
-    "enable-extension-ai-data-collection";
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 const FeatureEntry::FeatureParam kDiscountOnShoppyPage[] = {
     {commerce::kDiscountOnShoppyPageParam, "true"}};
 
@@ -2721,8 +2696,7 @@ const FeatureEntry::FeatureVariation
 
 
 constexpr char kWebiumFlag[] = "webium";
-constexpr char kWebiumFeatures[] =
-    "Webium,AttachUnownedInnerWebContents,ExtensionsMenuAccessControl";
+constexpr char kWebiumFeatures[] = "Webium,AttachUnownedInnerWebContents";
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
     BUILDFLAG(IS_CHROMEOS)
@@ -3070,23 +3044,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kWebrtcPipeWireCameraDescription, kOsLinux,
      FEATURE_VALUE_TYPE(features::kWebRtcPipeWireCamera)},
 #endif  // defined(WEBRTC_USE_PIPEWIRE)
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    {"web-hid-in-web-view", flag_descriptions::kEnableWebHidInWebViewName,
-     flag_descriptions::kEnableWebHidInWebViewDescription, kOsAll,
-     FEATURE_VALUE_TYPE(extensions_features::kEnableWebHidInWebView)},
-    {"extensions-on-chrome-urls",
-     flag_descriptions::kExtensionsOnChromeUrlsName,
-     flag_descriptions::kExtensionsOnChromeUrlsDescription, kOsAll,
-     SINGLE_VALUE_TYPE(extensions::switches::kExtensionsOnChromeURLs)},
-    {"extensions-on-extension-urls",
-     flag_descriptions::kExtensionsOnExtensionUrlsName,
-     flag_descriptions::kExtensionsOnExtensionUrlsDescription, kOsAll,
-     SINGLE_VALUE_TYPE(extensions::switches::kExtensionsOnExtensionURLs)},
-    {"web-request-security-info",
-     flag_descriptions::kWebRequestSecurityInfoName,
-     flag_descriptions::kWebRequestSecurityInfoDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(extensions_features::kWebRequestSecurityInfo)},
-#endif  // ENABLE_EXTENSIONS
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
 #endif
@@ -3334,10 +3291,6 @@ const FeatureEntry kFeatureEntries[] = {
     {"detached-tabs", flag_descriptions::kDetachedTabsName,
      flag_descriptions::kDetachedTabsDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(features::kDetachedTabs)},
-    {"enable-desktop-pwas-elided-extensions-menu",
-     flag_descriptions::kDesktopPWAsElidedExtensionsMenuName,
-     flag_descriptions::kDesktopPWAsElidedExtensionsMenuDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(features::kDesktopPWAsElidedExtensionsMenu)},
     {"enable-desktop-pwas-tab-strip",
      flag_descriptions::kDesktopPWAsTabStripName,
      flag_descriptions::kDesktopPWAsTabStripDescription, kOsDesktop,
@@ -4837,57 +4790,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(features::kEnableDrDc)},
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    {"experimental-omnibox-labs",
-     flag_descriptions::kExperimentalOmniboxLabsName,
-     flag_descriptions::kExperimentalOmniboxLabsDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(extensions_features::kExperimentalOmniboxLabs)},
-
-    {kExtensionAiDataInternalName,
-     flag_descriptions::kExtensionAiDataCollectionName,
-     flag_descriptions::kExtensionAiDataCollectionDescription, kOsDesktop,
-     SINGLE_VALUE_TYPE(switches::kExtensionAiDataCollection)},
-
-    {"extensions-collapse-main-menu",
-     flag_descriptions::kExtensionsCollapseMainMenuName,
-     flag_descriptions::kExtensionsCollapseMainMenuDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(features::kExtensionsCollapseMainMenu)},
-
-    {"extensions-menu-access-control",
-     flag_descriptions::kExtensionsMenuAccessControlName,
-     flag_descriptions::kExtensionsMenuAccessControlDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(extensions_features::kExtensionsMenuAccessControl)},
-
-    {"extensions-toolbar-zero-state-variation",
-     flag_descriptions::kExtensionsToolbarZeroStateName,
-     flag_descriptions::kExtensionsToolbarZeroStateDescription, kOsDesktop,
-     MULTI_VALUE_TYPE(kExtensionsToolbarZeroStateChoices)},
-
-    {"iph-extensions-menu-feature",
-     flag_descriptions::kIPHExtensionsMenuFeatureName,
-     flag_descriptions::kIPHExtensionsMenuFeatureDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(feature_engagement::kIPHExtensionsMenuFeature)},
-
-    {"iph-extensions-request-access-button-feature",
-     flag_descriptions::kIPHExtensionsRequestAccessButtonFeatureName,
-     flag_descriptions::kIPHExtensionsRequestAccessButtonFeatureDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(
-         feature_engagement::kIPHExtensionsRequestAccessButtonFeature)},
-
-    {"extension-manifest-v2-deprecation-disabled",
-     flag_descriptions::kExtensionManifestV2DeprecationDisabledName,
-     flag_descriptions::kExtensionManifestV2DeprecationDisabledDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(extensions_features::kExtensionManifestV2Disabled)},
-
-    {"extension-manifest-v2-deprecation-unsupported",
-     flag_descriptions::kExtensionManifestV2DeprecationUnsupportedName,
-     flag_descriptions::kExtensionManifestV2DeprecationUnsupportedDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(extensions_features::kExtensionManifestV2Unsupported)},
-#endif  // ENABLE_EXTENSIONS
-
     {"region-capture-cross-tab", flag_descriptions::kCrossTabRegionCaptureName,
      flag_descriptions::kCrossTabRegionCaptureDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(features::kRegionCaptureOfOtherTabs)},
@@ -4906,12 +4808,6 @@ const FeatureEntry kFeatureEntries[] = {
     {"enable-tab-audio-muting", flag_descriptions::kTabAudioMutingName,
      flag_descriptions::kTabAudioMutingDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(media::kEnableTabMuting)},
-
-    {"customize-chrome-side-panel-extensions-card",
-     flag_descriptions::kCustomizeChromeSidePanelExtensionsCardName,
-     flag_descriptions::kCustomizeChromeSidePanelExtensionsCardDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(ntp_features::kCustomizeChromeSidePanelExtensionsCard)},
 
     {"customize-chrome-wallpaper-search",
      flag_descriptions::kCustomizeChromeWallpaperSearchName,
@@ -5210,20 +5106,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kDefaultSiteInstanceGroupsName,
      flag_descriptions::kDefaultSiteInstanceGroupsDescription, kOsAll,
      FEATURE_VALUE_TYPE(features::kDefaultSiteInstanceGroups)},
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    {"cws-info-fast-check", flag_descriptions::kCWSInfoFastCheckName,
-     flag_descriptions::kCWSInfoFastCheckDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(extensions::kCWSInfoFastCheck)},
-
-    {"extension-disable-unsupported-developer-mode-extensions",
-     flag_descriptions::kExtensionDisableUnsupportedDeveloperName,
-     flag_descriptions::kExtensionDisableUnsupportedDeveloperDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(
-         extensions_features::kExtensionDisableUnsupportedDeveloper)},
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 
 
     {"privacy-sandbox-enrollment-overrides",
@@ -6869,17 +6751,6 @@ void GetStorage(Profile* profile, GetStorageCallback callback) {
 
 bool ShouldSkipConditionalFeatureEntry(const flags_ui::FlagsStorage* storage,
                                        const FeatureEntry& entry) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  version_info::Channel chrome_channel = chrome::GetChannel();
-  // Only show extension AI data flag in non-stable channels.
-  if (std::string_view(kExtensionAiDataInternalName) == entry.internal_name) {
-    return chrome_channel != version_info::Channel::BETA &&
-           chrome_channel != version_info::Channel::DEV &&
-           chrome_channel != version_info::Channel::CANARY &&
-           chrome_channel != version_info::Channel::UNKNOWN;
-  }
-#endif
-
 
   // Only show Webium flag for Canary channel and developer builds.
   if (std::string_view(kWebiumFlag) == entry.internal_name) {

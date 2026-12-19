@@ -9,7 +9,6 @@
 #include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_url_loader.h"
 #include "content/public/browser/frame_tree_node_id.h"
 #include "content/public/browser/url_loader_request_interceptor.h"
-#include "extensions/buildflags/buildflags.h"
 #include "services/network/public/cpp/resource_request.h"
 
 namespace content {
@@ -52,13 +51,6 @@ class SearchPrefetchURLLoaderInterceptor
 
   // Used to get the current WebContents/Profile.
   const content::FrameTreeNodeId frame_tree_node_id_;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // These are sent to the Extensions Web Request API when maybe proxying the
-  // prefetch URL loader.
-  int64_t navigation_id_;
-  scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner_;
-#endif
 
   SEQUENCE_CHECKER(sequence_checker_);
 };

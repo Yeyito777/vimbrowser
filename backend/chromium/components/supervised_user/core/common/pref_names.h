@@ -5,8 +5,6 @@
 #ifndef COMPONENTS_SUPERVISED_USER_CORE_COMMON_PREF_NAMES_H_
 #define COMPONENTS_SUPERVISED_USER_CORE_COMMON_PREF_NAMES_H_
 
-#include "extensions/buildflags/buildflags.h"
-
 namespace prefs {
 
 // A bool pref that keeps whether the child status for this profile was already
@@ -86,13 +84,6 @@ inline constexpr char kSupervisedUserExtensionsMayRequestPermissions[] =
 inline constexpr char kSkipParentApprovalToInstallExtensions[] =
     "profile.managed.skip_parent_approval_to_install_extensions";
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-// DictionaryValue that maps extension ids to the approved version of this
-// extension for a supervised user. Missing extensions are not approved.
-inline constexpr char kSupervisedUserApprovedExtensions[] =
-    "profile.managed.approved_extensions";
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
 // The supervised user ID.
 // TODO(b/342097235): this pref is being deprecated.
 inline constexpr char kSupervisedUserId[] = "profile.managed_user_id";
@@ -127,25 +118,6 @@ inline constexpr char kSupervisedUserSharedSettings[] =
 // 3: Invalid
 inline constexpr char kDefaultSupervisedUserFilteringBehavior[] =
     "profile.managed.default_filtering_behavior";
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-// An integer pref that stores the current state of the local extension
-// parent approval migration when the feature
-// `kEnableSupervisedUserSkipParentApprovalToInstallExtensions` becomes enabled.
-// Its values are drawn from
-// `supervised user::LocallyParentApprovedExtensionsMigrationState`.
-inline constexpr char kLocallyParentApprovedExtensionsMigrationState[] =
-    "profile.managed.locally_parent_approved_extensions_migration_state";
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-
-// A dictionary pref that stores the extension Ids that are treated as
-// parent-approved on a Desktop device when the feature
-// `kEnableSupervisedUserSkipParentApprovalToInstallExtensions` becomes enabled.
-// This is only populated on Win/Linux/Mac.
-inline constexpr char kSupervisedUserLocallyParentApprovedExtensions[] =
-    "profile.managed.locally_parent_approved_extensions";
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 // A string pref that stores the family member role of the primary account
 // as per kids_management::FamilyRole or

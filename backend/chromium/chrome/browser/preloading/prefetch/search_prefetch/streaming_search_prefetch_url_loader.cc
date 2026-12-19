@@ -26,7 +26,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/storage_partition.h"
-#include "extensions/buildflags/buildflags.h"
 #include "mojo/public/c/system/data_pipe.h"
 #include "net/base/net_errors.h"
 #include "net/http/http_response_headers.h"

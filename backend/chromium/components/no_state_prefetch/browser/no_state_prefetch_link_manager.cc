@@ -14,7 +14,6 @@
 
 #include "base/metrics/field_trial.h"
 #include "base/metrics/histogram_macros.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_handle.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
@@ -27,10 +26,6 @@
 #include "ui/gfx/geometry/size.h"
 #include "url/gurl.h"
 #include "url/origin.h"
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "components/guest_view/browser/guest_view_base.h"  // nogncheck
-#endif
 
 using base::TimeTicks;
 using content::RenderViewHost;
@@ -92,16 +87,6 @@ std::optional<int> NoStatePrefetchLinkManager::OnStartLinkTrigger(
     int launcher_render_frame_id,
     blink::mojom::PrerenderAttributesPtr attributes,
     const url::Origin& initiator_origin) {
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  content::RenderFrameHost* rfh = content::RenderFrameHost::FromID(
-      launcher_render_process_id, launcher_render_frame_id);
-  // <webview> guests have partitioned storage, so we do not support
-  // prerendering in this case.
-  if (guest_view::GuestViewBase::IsGuest(rfh)) {
-    return std::nullopt;
-  }
-#endif
-
   // Check if the launcher is itself an unswapped prerender.
   NoStatePrefetchContents* no_state_prefetch_contents =
       manager_->GetNoStatePrefetchContentsForRoute(launcher_render_process_id,

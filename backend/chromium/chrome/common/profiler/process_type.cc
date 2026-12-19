@@ -7,22 +7,13 @@
 #include "base/command_line.h"
 #include "components/sampling_profiler/process_type.h"
 #include "content/public/common/content_switches.h"
-#include "extensions/buildflags/buildflags.h"
 #include "services/network/public/mojom/network_service.mojom.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/common/switches.h"  // nogncheck
-#endif
 
 namespace {
 
 // True if the command line corresponds to an extension renderer process.
 bool IsExtensionRenderer(const base::CommandLine& command_line) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  return command_line.HasSwitch(extensions::switches::kExtensionProcess);
-#else
   return false;
-#endif
 }
 
 }  // namespace

@@ -4,7 +4,6 @@
 
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//components/safe_browsing/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
 
 static_library("safe_browsing") {
   sources = [
@@ -78,10 +77,6 @@ static_library("safe_browsing") {
     "//services/metrics/public/cpp:ukm_builders",
     "//services/preferences/public/cpp",
   ]
-
-  if (enable_extensions) {
-    deps += [ "//chrome/browser/ui/web_applications" ]
-  }
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     deps += [

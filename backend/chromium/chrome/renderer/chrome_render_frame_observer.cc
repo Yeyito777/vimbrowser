@@ -15,6 +15,7 @@
 
 #include "base/command_line.h"
 #include "base/functional/bind.h"
+#include "base/memory/ref_counted_memory.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_number_conversions.h"
@@ -29,7 +30,6 @@
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/open_search_description_document_handler.mojom.h"
 #include "chrome/common/webui_url_constants.h"
-#include "chrome/renderer/chrome_content_settings_agent_delegate.h"
 #include "chrome/renderer/media/media_feeds.h"
 #include "chrome/renderer/process_state.h"
 #include "components/crash/core/common/crash_key.h"
@@ -76,10 +76,6 @@
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/common/mhtml_page_notifier.mojom.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/renderer/plugins/chrome_plugin_placeholder.h"
 #endif
 
 using blink::WebDocumentLoader;
@@ -550,24 +546,6 @@ void ChromeRenderFrameObserver::SetCCTClientHeader(const std::string& header) {
 void ChromeRenderFrameObserver::GetMediaFeedURL(
     GetMediaFeedURLCallback callback) {
   std::move(callback).Run(MediaFeeds::GetMediaFeedURL(render_frame()));
-}
-
-void ChromeRenderFrameObserver::LoadBlockedPlugins(
-    const std::string& identifier) {
-  // Record that this plugin is temporarily allowed and notify all placeholders.
-
-  ChromeContentSettingsAgentDelegate::Get(render_frame())
-      ->AllowPluginTemporarily(identifier);
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  ChromePluginPlaceholder::ForEach(
-      render_frame(), base::BindRepeating(
-                          [](const std::string& identifier,
-                             ChromePluginPlaceholder* placeholder) {
-                            placeholder->MaybeLoadBlockedPlugin(identifier);
-                          },
-                          identifier));
-#endif  // BUILDFLAG(ENABLE_PLUGINS)
 }
 
 void ChromeRenderFrameObserver::SetShouldDeferMediaLoad(bool should_defer) {

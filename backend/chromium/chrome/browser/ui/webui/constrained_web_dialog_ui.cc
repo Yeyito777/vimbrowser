@@ -18,13 +18,8 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_ui.h"
 #include "content/public/browser/web_ui_message_handler.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/web_dialogs/web_dialog_delegate.h"
 #include "ui/web_dialogs/web_dialog_ui.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/tab_helper.h"
-#endif
 
 using content::RenderFrameHost;
 using content::WebContents;
@@ -61,9 +56,6 @@ class ConstrainedWebDialogDelegateUserData
 
 ConstrainedWebDialogUI::ConstrainedWebDialogUI(content::WebUI* web_ui)
     : WebUIController(web_ui) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions::TabHelper::CreateForWebContents(web_ui->GetWebContents());
-#endif
 }
 
 ConstrainedWebDialogUI::~ConstrainedWebDialogUI() = default;

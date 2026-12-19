@@ -8,12 +8,7 @@
 #include "chrome/browser/ui/webui/chrome_web_ui_controller_factory.h"
 #include "content/public/browser/browser_url_handler.h"
 #include "content/public/browser/site_instance.h"
-#include "extensions/buildflags/buildflags.h"
 #include "url/gurl.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/extension_registry.h"
-#endif
 
 using content::SiteInstance;
 
@@ -32,13 +27,6 @@ scoped_refptr<SiteInstance> GetSiteInstanceForNewTab(Profile* profile,
   // we don't end up with an extra process swap on the first navigation.
   if (ChromeWebUIControllerFactory::GetInstance()->UseWebUIForURL(profile, url))
     return SiteInstance::CreateForURL(profile, url);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  if (extensions::ExtensionRegistry::Get(profile)
-          ->enabled_extensions()
-          .GetHostedAppByURL(url))
-    return SiteInstance::CreateForURL(profile, url);
-#endif
 
   // We used to share the SiteInstance for same-site links opened in new tabs,
   // to leverage the in-memory cache and reduce process creation.  It now

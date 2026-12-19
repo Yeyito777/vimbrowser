@@ -10,7 +10,6 @@
 #include "build/buildflag.h"
 #include "chrome/browser/signin/header_modification_delegate.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
-#include "extensions/buildflags/buildflags.h"
 
 class Profile;
 
@@ -41,17 +40,6 @@ class HeaderModificationDelegateImpl : public HeaderModificationDelegate {
                       const GURL& redirect_url) override;
   void ProcessResponse(ResponseAdapter* response_adapter,
                        const GURL& redirect_url) override;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Returns true if the request comes from a web view and should be ignored
-  // (i.e. not intercepted).
-  // Returns false if the request does not come from a web view.
-  // Requests coming from most guest web views are ignored. In particular the
-  // requests coming from the InlineLoginUI are not intercepted (see
-  // http://crbug.com/40391545). Requests coming from the chrome identity
-  // extension consent flow are not ignored.
-  static bool ShouldIgnoreGuestWebViewRequest(content::WebContents* contents);
-#endif
 
  private:
   raw_ptr<Profile> profile_;

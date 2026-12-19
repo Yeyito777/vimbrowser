@@ -12,7 +12,6 @@
 #include "base/metrics/field_trial_params.h"
 #include "build/build_config.h"
 #include "chrome/common/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 
 namespace features {
 
@@ -34,15 +33,6 @@ BASE_DECLARE_FEATURE(kTabStripDeclutter);
 BASE_DECLARE_FEATURE(kGlassToolbar);
 
 BASE_DECLARE_FEATURE(kDetachedTabs);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-
-// Controls how extensions show up in the main menu. When enabled, if the
-// current profile has no extensions, instead of a full extensions submenu, only
-// the "Discover Chrome Extensions" item will be present.
-BASE_DECLARE_FEATURE(kExtensionsCollapseMainMenu);
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 // Controls whether the refreshed infobar is enabled.
 BASE_DECLARE_FEATURE(kInfobarRefresh);

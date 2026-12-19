@@ -7,10 +7,6 @@
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/profiles/profile.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/extension_registry_factory.h"
-#endif
-
 ChromeSigninClientFactory::ChromeSigninClientFactory()
     : ProfileKeyedServiceFactory(
           "ChromeSigninClient",
@@ -25,10 +21,6 @@ ChromeSigninClientFactory::ChromeSigninClientFactory()
               .Build()) {
   // Used to keep track of bookmark metrics on Signin/Sync.
   DependsOn(BookmarkModelFactory::GetInstance());
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Used to keep track of extensions metrics on Signin/Sync.
-  DependsOn(extensions::ExtensionRegistryFactory::GetInstance());
-#endif
 }
 
 ChromeSigninClientFactory::~ChromeSigninClientFactory() = default;

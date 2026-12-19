@@ -40,7 +40,6 @@
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "cef/libcef/features/features.h"
-#include "chrome/browser/background/background_contents_service_factory.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/browser_features.h"
@@ -63,7 +62,6 @@
 #include "chrome/browser/policy/profile_policy_connector.h"
 #include "chrome/browser/policy/profile_policy_connector_builder.h"
 #include "chrome/browser/policy/schema_registry_service.h"
-#include "chrome/browser/policy/schema_registry_service_builder.h"
 #include "chrome/browser/prefs/browser_prefs.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/browser/prefs/pref_service_syncable_util.h"
@@ -115,7 +113,6 @@
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/download/public/common/in_progress_download_manager.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/history/core/common/pref_names.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
 #include "components/keyed_service/core/simple_dependency_manager.h"
@@ -157,7 +154,6 @@
 #include "content/public/browser/webid/federated_identity_auto_reauthn_permission_context_delegate.h"
 #include "content/public/common/buildflags.h"
 #include "content/public/common/content_constants.h"
-#include "extensions/buildflags/buildflags.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "pdf/buildflags.h"
@@ -173,31 +169,12 @@
 #include "content/public/common/page_zoom.h"
 #include "ui/accessibility/accessibility_features.h"
 
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-#include "chrome/browser/background/extensions/background_mode_manager.h"
-#endif
-
 #if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/browser/prefs/pref_names.h"
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
-#include "chrome/browser/extensions/extension_special_storage_policy.h"
-#include "extensions/browser/extension_pref_store.h"
-#include "extensions/browser/extension_pref_value_map.h"
-#include "extensions/browser/extension_pref_value_map_factory.h"
-#include "extensions/browser/extension_prefs.h"
-#include "extensions/browser/extension_system.h"
-#endif
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "components/guest_view/browser/guest_view_manager.h"
-#endif
-
 #if BUILDFLAG(ENABLE_PLUGINS)
 #include "chrome/browser/plugins/chrome_plugin_service_filter.h"
-#include "chrome/browser/plugins/plugin_prefs.h"
 #endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
@@ -442,10 +419,9 @@ void ProfileImpl::LoadPrefsForNormalStartup(bool async_prefs) {
 
   policy::ChromeBrowserPolicyConnector* connector =
       g_browser_process->browser_policy_connector();
-  schema_registry_service_ = BuildSchemaRegistryServiceForProfile(
-      this, connector->GetChromeSchema(),
-      connector->GetExtensionInstallPolicySchema(),
-      connector->GetSchemaRegistry());
+  DCHECK(!IsOffTheRecord());
+  schema_registry_service_ = std::make_unique<policy::SchemaRegistryService>(
+      connector->GetChromeSchema(), connector->GetSchemaRegistry());
 
   profile_policy_connector_ = policy::CreateAndInitProfilePolicyConnector(
       schema_registry_service_->registry(), connector);
@@ -527,23 +503,7 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
   UpdateSupervisedUserIdInStorage();
   UpdateIsEphemeralInStorage();
 
-  // Background mode and plugins are not used with all profiles. These use
-  // KeyedServices that might not be available such as the ExtensionSystem for
-  // some profiles, e.g. the System profile.
   if (!AreKeyedServicesDisabledForProfileByDefault(this)) {
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-    // Initialize the BackgroundModeManager - this has to be done here before
-    // InitExtensions() is called because it relies on receiving notifications
-    // when extensions are loaded. BackgroundModeManager is not needed under
-    // ChromeOS because Chrome is always running, no need for special keep-alive
-    // or launch-on-startup support unless kKeepAliveForTest is set.
-    bool init_background_mode_manager = true;
-    if (init_background_mode_manager &&
-        g_browser_process->background_mode_manager()) {
-      g_browser_process->background_mode_manager()->RegisterProfile(this);
-    }
-#endif  // BUILDFLAG(ENABLE_BACKGROUND_MODE)
-
 #if BUILDFLAG(ENABLE_PLUGINS)
     ChromePluginServiceFilter::GetInstance()->RegisterProfile(this);
 #endif
@@ -642,32 +602,15 @@ ProfileImpl::~ProfileImpl() {
 
   // Destroy all OTR profiles and their profile services first.
   std::vector<Profile*> raw_otr_profiles;
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  bool primary_otr_available = false;
-#endif
 
   // Get a list of existing OTR profiles since |off_the_record_profile_| might
   // be modified after the call to |DestroyProfileNow|.
   for (auto& otr_profile : otr_profiles_) {
     raw_otr_profiles.push_back(otr_profile.second.get());
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-    primary_otr_available |= (otr_profile.first == OTRProfileID::PrimaryID());
-#endif
   }
 
   for (Profile* otr_profile : raw_otr_profiles)
     ProfileDestroyer::DestroyOTRProfileImmediately(otr_profile);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (!primary_otr_available &&
-      !extensions::ChromeContentBrowserClientExtensionsPart::
-          AreExtensionsDisabledForProfile(this)) {
-    ExtensionPrefValueMap* pref_value_map =
-        ExtensionPrefValueMapFactory::GetForBrowserContext(this);
-    DCHECK(pref_value_map);
-    pref_value_map->ClearAllIncognitoSessionOnlyPreferences();
-  }
-#endif
 
   FullBrowserTransitionManager::Get()->OnProfileDestroyed(this);
 
@@ -765,17 +708,6 @@ void ProfileImpl::DestroyOffTheRecordProfile(Profile* otr_profile) {
   OTRProfileID profile_id = otr_profile->GetOTRProfileID();
   DCHECK(HasOffTheRecordProfile(profile_id));
   otr_profiles_.erase(profile_id);
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Extensions are only supported on primary OTR profile.
-  if (profile_id == OTRProfileID::PrimaryID() &&
-      !extensions::ChromeContentBrowserClientExtensionsPart::
-          AreExtensionsDisabledForProfile(this)) {
-    ExtensionPrefValueMap* pref_value_map =
-        ExtensionPrefValueMapFactory::GetForBrowserContext(this);
-    DCHECK(pref_value_map);
-    pref_value_map->ClearAllIncognitoSessionOnlyPreferences();
-  }
-#endif
 }
 
 bool ProfileImpl::HasOffTheRecordProfile(const OTRProfileID& otr_profile_id) {
@@ -799,37 +731,11 @@ bool ProfileImpl::IsChild() const {
          supervised_user::kChildAccountSUID;
 }
 
-ExtensionSpecialStoragePolicy* ProfileImpl::GetExtensionSpecialStoragePolicy() {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (!extension_special_storage_policy_.get()) {
-    TRACE_EVENT0("browser", "ProfileImpl::GetExtensionSpecialStoragePolicy");
-    extension_special_storage_policy_ =
-        base::MakeRefCounted<ExtensionSpecialStoragePolicy>(
-            CookieSettingsFactory::GetForProfile(this).get());
-  }
-  return extension_special_storage_policy_.get();
-#else
-  return NULL;
-#endif
-}
-
 void ProfileImpl::OnLocaleReady(CreateMode create_mode) {
   TRACE_EVENT0("browser", "ProfileImpl::OnLocaleReady");
 
   // Migrate obsolete prefs.
   MigrateObsoleteProfilePrefs(GetPrefs(), GetPath());
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Note: Extension preferences can be keyed off the extension ID, so need to
-  // be handled specially (rather than directly as part of
-  // MigrateObsoleteProfilePrefs()).
-  if (!extensions::ChromeContentBrowserClientExtensionsPart::
-          AreExtensionsDisabledForProfile(this)) {
-    extensions::ExtensionPrefs* extension_prefs =
-        extensions::ExtensionPrefs::Get(this);
-    DCHECK(extension_prefs);
-    extension_prefs->MigrateObsoleteExtensionPrefs();
-  }
-#endif
 
   // Run the sync->signin-migration now that PrefService is ready but none of
   // the services affected by the migration are.
@@ -953,11 +859,7 @@ ProfileImpl::GetURLLoaderFactory() {
 }
 
 content::BrowserPluginGuestManager* ProfileImpl::GetGuestManager() {
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  return guest_view::GuestViewManager::FromBrowserContext(this);
-#else
   return NULL;
-#endif
 }
 
 DownloadManagerDelegate* ProfileImpl::GetDownloadManagerDelegate() {
@@ -966,11 +868,7 @@ DownloadManagerDelegate* ProfileImpl::GetDownloadManagerDelegate() {
 }
 
 storage::SpecialStoragePolicy* ProfileImpl::GetSpecialStoragePolicy() {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return GetExtensionSpecialStoragePolicy();
-#else
   return NULL;
-#endif
 }
 
 content::PlatformNotificationService*

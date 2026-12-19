@@ -29,7 +29,6 @@
 #include "components/policy/core/common/values_util.h"
 #include "components/policy/policy_constants.h"
 #include "components/strings/grit/components_strings.h"
-#include "extensions/buildflags/buildflags.h"
 
 namespace policy {
 
