@@ -7,13 +7,7 @@ import("//build/config/chromeos/args.gni")
 assert(!is_ios)
 
 source_set("headers") {
-  sources = [
-    "privacy_sandbox_service.h",
-    "privacy_sandbox_service_factory.h",
-  ]
-
   public_deps = [
-    "notice:notice_definitions",
     "//base",
     "//chrome/browser/profiles:profile",
     "//components/keyed_service/core",
@@ -24,13 +18,7 @@ source_set("headers") {
 }
 
 group("privacy_sandbox") {
-  public_deps = [
-    ":countries",
-    "notice",
-  ]
-
-  # (Desktop Only)
-  public_deps += [ "notice:desktop_view_manager" ]
+  public_deps = [ ":countries" ]
 }
 
 source_set("countries") {

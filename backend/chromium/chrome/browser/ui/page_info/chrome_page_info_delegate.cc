@@ -16,8 +16,6 @@
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
 #include "chrome/browser/permissions/permission_manager_factory.h"
 #include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
-#include "chrome/browser/privacy_sandbox/privacy_sandbox_service.h"
-#include "chrome/browser/privacy_sandbox/privacy_sandbox_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ssl/chrome_security_state_tab_helper.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
@@ -151,13 +149,12 @@ void ChromePageInfoDelegate::FocusWebContents() {
 
 std::optional<std::u16string> ChromePageInfoDelegate::GetRwsOwner(
     const GURL& site_url) {
-  return PrivacySandboxServiceFactory::GetForProfile(GetProfile())
-      ->GetRelatedWebsiteSetOwnerForDisplay(site_url);
+  // vimbrowser: no Privacy Sandbox service (Related Website Sets UI).
+  return std::nullopt;
 }
 
 bool ChromePageInfoDelegate::IsRwsManaged(const GURL& site_url) {
-  return PrivacySandboxServiceFactory::GetForProfile(GetProfile())
-      ->IsPartOfManagedRelatedWebsiteSet(net::SchemefulSite(site_url));
+  return false;
 }
 
 bool ChromePageInfoDelegate::CreateInfoBarDelegate() {

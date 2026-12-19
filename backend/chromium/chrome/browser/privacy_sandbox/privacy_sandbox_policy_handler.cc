@@ -7,7 +7,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/values.h"
 #include "build/build_config.h"
-#include "chrome/browser/privacy_sandbox/privacy_sandbox_service.h"
 #include "components/policy/core/browser/policy_error_map.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/policy_constants.h"
@@ -22,8 +21,6 @@ PrivacySandboxPolicyHandler::~PrivacySandboxPolicyHandler() = default;
 bool PrivacySandboxPolicyHandler::CheckPolicySettings(
     const policy::PolicyMap& policies,
     policy::PolicyErrorMap* errors) {
-  const base::Value* prompt_enabled = policies.GetValue(
-      policy::key::kPrivacySandboxPromptEnabled, base::Value::Type::BOOLEAN);
   const base::Value* topics_enabled = policies.GetValue(
       policy::key::kPrivacySandboxAdTopicsEnabled, base::Value::Type::BOOLEAN);
   const base::Value* fledge_enabled =
@@ -74,13 +71,6 @@ void PrivacySandboxPolicyHandler::ApplyPolicySettings(
   const base::Value* ad_measurement_enabled =
       policies.GetValue(policy::key::kPrivacySandboxAdMeasurementEnabled,
                         base::Value::Type::BOOLEAN);
-
-  if (prompt_enabled && !prompt_enabled->GetBool()) {
-    prefs->SetInteger(
-        prefs::kPrivacySandboxM1PromptSuppressed,
-        static_cast<int>(
-            PrivacySandboxService::PromptSuppressedReason::kPolicy));
-  }
 
   if (topics_enabled && !topics_enabled->GetBool()) {
     prefs->SetBoolean(prefs::kPrivacySandboxM1TopicsEnabled, false);
