@@ -566,11 +566,6 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
   // instance that handled the command-line.
   if (auto process_singleton_result = AcquireProcessSingleton(user_data_dir);
       process_singleton_result.has_value()) {
-    // To ensure that the histograms emitted in this process are reported in
-    // case of early exit, report the metrics accumulated this session with a
-    // future session's metrics.
-    DeferBrowserMetrics(user_data_dir);
-
 #if BUILDFLAG(IS_WIN) && !BUILDFLAG(ENABLE_CEF)
     // In the case the process is not the singleton process, the uninstall tasks
     // need to be executed here. A window will be displayed asking to close all
