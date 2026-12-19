@@ -142,8 +142,6 @@ component("accessibility_internal") {
 
   sources = [
     "ax_action_target.h",
-    "ax_active_popup.cc",
-    "ax_active_popup.h",
     "ax_clipping_behavior.h",
     "ax_computed_node_data.cc",
     "ax_computed_node_data.h",

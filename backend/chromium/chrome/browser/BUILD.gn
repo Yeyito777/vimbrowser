@@ -1938,8 +1938,6 @@ static_library("browser") {
     "renderer_context_menu/link_to_text_menu_observer.h",
     "renderer_context_menu/render_view_context_menu.cc",
     "renderer_context_menu/render_view_context_menu.h",
-    "repost_form_warning_controller.cc",
-    "repost_form_warning_controller.h",
     "resources_integrity.cc",
     "resources_integrity.h",
     "sessions/restore_on_startup_policy_handler.cc",

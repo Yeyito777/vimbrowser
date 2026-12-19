@@ -6,9 +6,6 @@ import("//build/config/ui.gni")
 
 static_library("eye_dropper") {
   sources = [
-    "eye_dropper_view.cc",
-    "eye_dropper_view.h",
-    "eye_dropper_view_aura.cc",
     "features.cc",
     "features.h",
   ]

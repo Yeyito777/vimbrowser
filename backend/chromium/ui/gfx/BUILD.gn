@@ -291,9 +291,6 @@ component("gfx") {
     ]
   }
 
-  if (use_aura) {
-    sources += [ "native_ui_util_aura.cc" ]
-  }
 }
 
 component("color_space") {
