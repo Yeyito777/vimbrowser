@@ -8,7 +8,6 @@
 
 #include <memory>
 #include <optional>
-#include <queue>
 #include <string>
 #include <utility>
 
@@ -17,8 +16,7 @@
 #include "cef/include/cef_frame.h"
 #include "cef/libcef/common/mojom/cef.mojom.h"
 #include "content/public/browser/global_routing_id.h"
-#include "mojo/public/cpp/bindings/receiver_set.h"
-#include "mojo/public/cpp/bindings/remote.h"
+#include "mojo/public/cpp/bindings/associated_remote.h"
 #include "ui/base/page_transition_types.h"
 
 namespace content {
@@ -33,7 +31,7 @@ class CefBrowserHostBase;
 
 // Implementation of CefFrame. CefFrameHostImpl objects should always be created
 // or retrieved via CefBrowerInfo.
-class CefFrameHostImpl : public CefFrame, public cef::mojom::BrowserFrame {
+class CefFrameHostImpl : public CefFrame {
  public:
   // Create a temporary sub-frame.
   CefFrameHostImpl(
@@ -74,14 +72,9 @@ class CefFrameHostImpl : public CefFrame, public cef::mojom::BrowserFrame {
   CefRefPtr<CefFrame> GetParent() override;
   CefString GetURL() override;
   CefRefPtr<CefBrowser> GetBrowser() override;
-  CefRefPtr<CefV8Context> GetV8Context() override;
-  void VisitDOM(CefRefPtr<CefDOMVisitor> visitor) override;
   CefRefPtr<CefURLRequest> CreateURLRequest(
       CefRefPtr<CefRequest> request,
       CefRefPtr<CefURLRequestClient> client) override;
-  void SendProcessMessage(CefProcessId target_process,
-                          CefRefPtr<CefProcessMessage> message) override;
-
   void SetFocused(bool focused);
   void RefreshAttributes();
 
@@ -98,12 +91,8 @@ class CefFrameHostImpl : public CefFrame, public cef::mojom::BrowserFrame {
                          ui::PageTransition transition,
                          const std::string& extra_headers);
 
-  // Send a command to the renderer for execution.
-  void SendCommand(const std::string& command);
-  void SendCommandWithResponse(
-      const std::string& command,
-      cef::mojom::RenderFrame::SendCommandWithResponseCallback
-          response_callback);
+  void ReadDocument(cef::mojom::DocumentFormat format,
+                    cef::mojom::RenderFrame::ReadDocumentCallback callback);
 
   void EvaluateForVimbrowser(
       const blink::DocumentToken& document,
@@ -115,9 +104,6 @@ class CefFrameHostImpl : public CefFrame, public cef::mojom::BrowserFrame {
   void SendJavaScript(const std::u16string& jsCode,
                       const std::string& scriptUrl,
                       int startLine);
-
-  // Called from CefBrowserHostBase::DidStopLoading.
-  void MaybeSendDidStopLoading();
 
   // Returns the RFH currently associated with this frame. May return nullptr if
   // this frame is currenly detached. Do not directly compare RFH pointers; use
@@ -155,16 +141,6 @@ class CefFrameHostImpl : public CefFrame, public cef::mojom::BrowserFrame {
   void MaybeAttach(scoped_refptr<CefBrowserInfo> browser_info,
                    content::RenderFrameHost* render_frame_host);
 
-  // cef::mojom::BrowserFrame methods forwarded from CefBrowserFrame.
-  void SendMessage(const std::string& name, base::ListValue arguments) override;
-  void SendSharedMemoryRegion(const std::string& name,
-                              base::WritableSharedMemoryRegion region) override;
-  void FrameAttached(mojo::PendingRemote<cef::mojom::RenderFrame> render_frame,
-                     bool reattached) override;
-  void UpdateDraggableRegions(
-      std::optional<std::vector<cef::mojom::DraggableRegionEntryPtr>> regions)
-      override;
-
   bool is_temporary() const { return !frame_token_.has_value(); }
   std::optional<content::GlobalRenderFrameHostToken> frame_token() const {
     return frame_token_;
@@ -179,16 +155,11 @@ class CefFrameHostImpl : public CefFrame, public cef::mojom::BrowserFrame {
   scoped_refptr<CefBrowserInfo> GetBrowserInfo() const;
   CefRefPtr<CefBrowserHostBase> GetBrowserHostBase() const;
 
-  // Send an action to the remote RenderFrame. This will queue the action if the
-  // remote frame is not yet attached.
-  using RenderFrameType = mojo::Remote<cef::mojom::RenderFrame>;
+  // The associated pipe is only opened for a frame the shell addresses.
+  using RenderFrameType = mojo::AssociatedRemote<cef::mojom::RenderFrame>;
   using RenderFrameAction = base::OnceCallback<void(const RenderFrameType&)>;
   void SendToRenderFrame(const std::string& function_name,
                          RenderFrameAction action);
-
-  void OnRenderFrameDisconnect();
-
-  void DetachRenderFrame();
 
   std::string GetDebugString() const;
 
@@ -208,10 +179,7 @@ class CefFrameHostImpl : public CefFrame, public cef::mojom::BrowserFrame {
   // The following members are only accessed on the UI thread.
   raw_ptr<content::RenderFrameHost> render_frame_host_ = nullptr;
 
-  std::queue<std::pair<std::string, RenderFrameAction>>
-      queued_renderer_actions_;
-
-  mojo::Remote<cef::mojom::RenderFrame> render_frame_;
+  RenderFrameType render_frame_;
 
   IMPLEMENT_REFCOUNTING(CefFrameHostImpl);
 };

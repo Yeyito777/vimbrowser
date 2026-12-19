@@ -116,9 +116,7 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::Create(
   const bool is_devtools_popup = opener && create_params.is_devtools_popup;
 
   scoped_refptr<CefBrowserInfo> info =
-      CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(
-          /*is_popup=*/!!opener, platform_delegate->GetBrowserConfig(),
-          create_params.extra_info);
+      CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(!!opener);
 
   bool own_web_contents = false;
 
@@ -1013,8 +1011,7 @@ void AlloyBrowserHostImpl::WebContentsCreated(
       settings, client, platform_delegate, extra_info, new_contents);
 
   scoped_refptr<CefBrowserInfo> info =
-      CefBrowserInfoManager::GetInstance()->CreatePopupBrowserInfo(
-          new_contents, platform_delegate->GetBrowserConfig(), extra_info);
+      CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(/*is_popup=*/true);
   CHECK(info.get());
   CHECK(info->is_popup());
 
@@ -1127,12 +1124,6 @@ content::PreloadingEligibility AlloyBrowserHostImpl::IsPrerender2Supported(
     content::PreloadingTriggerType trigger_type) {
   // Prerender is not supported in CEF. See issue #3664.
   return content::PreloadingEligibility::kPreloadingDisabled;
-}
-
-void AlloyBrowserHostImpl::DraggableRegionsChanged(
-    const std::vector<blink::mojom::DraggableRegionPtr>& regions,
-    content::WebContents* contents) {
-  contents_delegate_.DraggableRegionsChanged(regions, contents);
 }
 
 // content::WebContentsObserver methods.

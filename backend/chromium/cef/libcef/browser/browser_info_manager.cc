@@ -14,7 +14,6 @@
 #include "cef/libcef/browser/browser_platform_delegate.h"
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "cef/libcef/common/cef_switches.h"
 #include "cef/libcef/common/frame_util.h"
 #include "cef/libcef/common/values_impl.h"
 #include "content/public/browser/child_process_host.h"
@@ -24,9 +23,6 @@
 #include "content/public/common/url_constants.h"
 
 namespace {
-
-// Timeout delay for new browser info responses.
-const int64_t kNewBrowserInfoResponseTimeoutMs = 2000;
 
 void TranslatePopupFeatures(const blink::mojom::WindowFeatures& webKitFeatures,
                             CefPopupFeatures& features) {
@@ -70,38 +66,11 @@ CefBrowserInfoManager* CefBrowserInfoManager::GetInstance() {
 }
 
 scoped_refptr<CefBrowserInfo> CefBrowserInfoManager::CreateBrowserInfo(
-    bool is_devtools_popup,
-    const cef::BrowserConfig& config,
-    CefRefPtr<CefDictionaryValue> extra_info) {
+    bool is_popup) {
   base::AutoLock lock_scope(browser_info_lock_);
-
-  scoped_refptr<CefBrowserInfo> browser_info = new CefBrowserInfo(
-      ++next_browser_id_, is_devtools_popup, config, extra_info);
+  auto browser_info = base::MakeRefCounted<CefBrowserInfo>(
+      ++next_browser_id_, is_popup);
   browser_info_list_.push_back(browser_info);
-
-  return browser_info;
-}
-
-scoped_refptr<CefBrowserInfo> CefBrowserInfoManager::CreatePopupBrowserInfo(
-    content::WebContents* new_contents,
-    const cef::BrowserConfig& config,
-    CefRefPtr<CefDictionaryValue> extra_info) {
-  CEF_REQUIRE_UIT();
-
-  auto frame_host = new_contents->GetPrimaryMainFrame();
-
-  scoped_refptr<CefBrowserInfo> browser_info;
-  {
-    base::AutoLock lock_scope(browser_info_lock_);
-    browser_info =
-        new CefBrowserInfo(++next_browser_id_, true, config, extra_info);
-    browser_info_list_.push_back(browser_info);
-  }
-
-  // Continue any pending NewBrowserInfo request.
-  ContinueNewBrowserInfo(frame_host->GetGlobalFrameToken(), browser_info,
-                         /*is_excluded=*/false);
-
   return browser_info;
 }
 
@@ -354,112 +323,6 @@ bool CefBrowserInfoManager::AddWebContents(content::WebContents* new_contents) {
   return false;
 }
 
-void CefBrowserInfoManager::OnGetNewBrowserInfo(
-    const content::GlobalRenderFrameHostToken& global_token,
-    cef::mojom::BrowserManager::GetNewBrowserInfoCallback callback) {
-  DCHECK(frame_util::IsValidGlobalToken(global_token));
-  DCHECK(callback);
-
-  auto callback_runner = base::SequencedTaskRunner::GetCurrentDefault();
-
-  base::AutoLock lock_scope(browser_info_lock_);
-
-  scoped_refptr<CefBrowserInfo> browser_info =
-      GetBrowserInfoInternal(global_token);
-
-  if (browser_info) {
-    // Send the response immediately.
-    SendNewBrowserInfoResponse(browser_info, /*is_excluded=*/false,
-                               std::move(callback), callback_runner);
-    return;
-  }
-
-  // Verify that no request for the same route is currently queued.
-  DCHECK(pending_new_browser_info_map_.find(global_token) ==
-         pending_new_browser_info_map_.end());
-
-  const int timeout_id = ++next_timeout_id_;
-
-  // Queue the request.
-  auto pending = std::make_unique<PendingNewBrowserInfo>();
-  pending->global_token = global_token;
-  pending->timeout_id = timeout_id;
-  pending->callback = std::move(callback);
-  pending->callback_runner = callback_runner;
-  pending_new_browser_info_map_.insert(
-      std::make_pair(global_token, std::move(pending)));
-
-  // Register a timeout for the pending response so that the renderer process
-  // doesn't hang forever. With Chrome style, timeouts may occur in cases
-  // where chrome::AddWebContents or WebContents::Create are called directly
-  // from the Chrome UI (profile settings, etc).
-  if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kDisableNewBrowserInfoTimeout)) {
-    CEF_POST_DELAYED_TASK(
-        CEF_UIT,
-        base::BindOnce(&CefBrowserInfoManager::TimeoutNewBrowserInfoResponse,
-                       global_token, timeout_id),
-        kNewBrowserInfoResponseTimeoutMs);
-  }
-
-  // Check for excluded content (PDF viewer or print preview).
-  CEF_POST_TASK(
-      CEF_UIT,
-      base::BindOnce(
-          &CefBrowserInfoManager::CheckExcludedNewBrowserInfoOnUIThread,
-          global_token));
-}
-
-void CefBrowserInfoManager::OnMainFrameCreated(
-    const content::GlobalRenderFrameHostToken& global_token,
-    scoped_refptr<CefBrowserInfo> browser_info) {
-  DCHECK(frame_util::IsValidGlobalToken(global_token));
-  DCHECK(browser_info);
-
-  ContinueNewBrowserInfo(global_token, browser_info, /*is_excluded=*/false);
-}
-
-// static
-void CefBrowserInfoManager::CheckExcludedNewBrowserInfoOnUIThread(
-    const content::GlobalRenderFrameHostToken& global_token) {
-  CEF_REQUIRE_UIT();
-  if (!g_info_manager) {
-    return;
-  }
-
-  // May return nullptr for PDF renderer process.
-  auto* rfh = content::RenderFrameHost::FromFrameToken(global_token);
-  if (!rfh) {
-    return;
-  }
-
-  // PDF viewer and print preview create multiple renderer processes. These
-  // excluded processes are not tracked by CefBrowserInfo.
-  CefBrowserInfo* browser_info;
-  bool is_excluded;
-  GetFrameHost(rfh, /*prefer_speculative=*/true, &browser_info, &is_excluded);
-  if (browser_info && is_excluded) {
-    g_info_manager->ContinueNewBrowserInfo(global_token, browser_info,
-                                           /*is_excluded=*/true);
-  }
-}
-
-void CefBrowserInfoManager::ContinueNewBrowserInfo(
-    const content::GlobalRenderFrameHostToken& global_token,
-    scoped_refptr<CefBrowserInfo> browser_info,
-    bool is_excluded) {
-  base::AutoLock lock_scope(browser_info_lock_);
-
-  // Continue any pending NewBrowserInfo request.
-  auto it = pending_new_browser_info_map_.find(global_token);
-  if (it != pending_new_browser_info_map_.end()) {
-    SendNewBrowserInfoResponse(browser_info, is_excluded,
-                               std::move(it->second->callback),
-                               it->second->callback_runner);
-    pending_new_browser_info_map_.erase(it);
-  }
-}
-
 CefBrowserInfoManager::BrowserInfoList::iterator
 CefBrowserInfoManager::LowerBound(int browser_id) {
   browser_info_lock_.AssertAcquired();
@@ -563,45 +426,6 @@ bool CefBrowserInfoManager::ShouldCreateViewsHostedPopup(
 }
 
 // static
-CefRefPtr<CefFrameHostImpl> CefBrowserInfoManager::GetFrameHost(
-    content::RenderFrameHost* rfh,
-    bool prefer_speculative,
-    CefBrowserInfo** browser_info,
-    bool* is_excluded) {
-  CEF_REQUIRE_UIT();
-  DCHECK(rfh);
-
-  // Exclude the sandboxed PDFium renderer. The viewer UI is a regular
-  // cross-process subframe of the tab and remains available to native hints.
-  const bool excluded = IsExcludedFrameHost(rfh);
-  CefRefPtr<CefFrameHostImpl> frame;
-  auto browser = CefBrowserHostBase::GetBrowserForHost(rfh);
-  if (browser && !excluded) {
-    frame = browser->browser_info()->GetFrameForHost(rfh, prefer_speculative);
-  }
-
-  if (browser_info) {
-    *browser_info = browser ? browser->browser_info().get() : nullptr;
-  }
-
-  if (is_excluded) {
-    *is_excluded = excluded;
-  }
-
-  if (VLOG_IS_ON(1)) {
-    const std::string& debug_string =
-        frame_util::GetFrameDebugString(rfh->GetGlobalFrameToken());
-    const bool is_main = rfh->GetParent() == nullptr;
-
-    VLOG(1) << "frame " << debug_string << ", pdf_process=" << excluded
-            << ", main=" << is_main << (browser ? "" : ", has no BrowserHost")
-            << (frame ? "" : ", has no FrameHost");
-  }
-
-  return frame;
-}
-
-// static
 bool CefBrowserInfoManager::IsExcludedFrameHost(content::RenderFrameHost* rfh) {
   CEF_REQUIRE_UIT();
   DCHECK(rfh);
@@ -623,25 +447,6 @@ void CefBrowserInfoManager::RenderProcessHostDestroyed(
 
   const content::ChildProcessId render_process_id = host->GetID();
   DCHECK(!render_process_id.is_null());
-
-  // Remove all pending requests that reference the destroyed host.
-  {
-    base::AutoLock lock_scope(browser_info_lock_);
-
-    PendingNewBrowserInfoMap::iterator it =
-        pending_new_browser_info_map_.begin();
-    while (it != pending_new_browser_info_map_.end()) {
-      const auto& info = it->second;
-      // TODO(crbug.com/379869738): Remove GetUnsafeValue() once
-      // GlobalRenderFrameHostToken is migrated to use ChildProcessId.
-      if (info->global_token.child_id == render_process_id.GetUnsafeValue()) {
-        CancelNewBrowserInfoResponse(info.get());
-        it = pending_new_browser_info_map_.erase(it);
-      } else {
-        ++it;
-      }
-    }
-  }
 
   // Remove all pending popups that reference the destroyed host as the opener.
   std::erase_if(
@@ -745,90 +550,4 @@ scoped_refptr<CefBrowserInfo> CefBrowserInfoManager::GetBrowserInfoInternal(
   }
 
   return nullptr;
-}
-
-// static
-void CefBrowserInfoManager::SendNewBrowserInfoResponse(
-    scoped_refptr<CefBrowserInfo> browser_info,
-    bool is_excluded,
-    cef::mojom::BrowserManager::GetNewBrowserInfoCallback callback,
-    scoped_refptr<base::SequencedTaskRunner> callback_runner) {
-  if (!callback_runner->RunsTasksInCurrentSequence()) {
-    callback_runner->PostTask(
-        FROM_HERE,
-        base::BindOnce(&CefBrowserInfoManager::SendNewBrowserInfoResponse,
-                       browser_info, is_excluded, std::move(callback),
-                       callback_runner));
-    return;
-  }
-
-  auto params = cef::mojom::NewBrowserInfo::New();
-  params->is_excluded = is_excluded;
-
-  if (browser_info) {
-    params->browser_id = browser_info->browser_id();
-
-    auto config = cef::mojom::NewBrowserConfig::New();
-    config->is_popup = browser_info->is_popup();
-    config->is_windowless = browser_info->config().is_windowless;
-    config->print_preview_enabled =
-        browser_info->config().print_preview_enabled;
-    config->move_pip_enabled = browser_info->config().move_pip_enabled;
-    config->allow_pip_without_user_activation =
-        browser_info->config().allow_pip_without_user_activation;
-    params->config = std::move(config);
-
-    auto extra_info = browser_info->extra_info();
-    if (extra_info) {
-      auto extra_info_impl =
-          static_cast<CefDictionaryValueImpl*>(extra_info.get());
-      auto extra_info_value = extra_info_impl->CopyValue();
-      params->extra_info = std::move(extra_info_value.GetDict());
-    }
-  } else {
-    // The new browser info response has timed out.
-    params->browser_id = -1;
-  }
-
-  std::move(callback).Run(std::move(params));
-}
-
-// static
-void CefBrowserInfoManager::CancelNewBrowserInfoResponse(
-    PendingNewBrowserInfo* pending_info) {
-  SendNewBrowserInfoResponse(/*browser_info=*/nullptr, /*is_excluded=*/false,
-                             std::move(pending_info->callback),
-                             pending_info->callback_runner);
-}
-
-// static
-void CefBrowserInfoManager::TimeoutNewBrowserInfoResponse(
-    const content::GlobalRenderFrameHostToken& global_token,
-    int timeout_id) {
-  CEF_REQUIRE_UIT();
-  if (!g_info_manager) {
-    return;
-  }
-
-  base::AutoLock lock_scope(g_info_manager->browser_info_lock_);
-
-  // Continue the NewBrowserInfo request if it's still pending.
-  auto it = g_info_manager->pending_new_browser_info_map_.find(global_token);
-  if (it != g_info_manager->pending_new_browser_info_map_.end()) {
-    const auto& pending_info = it->second;
-    // Don't accidentally timeout a new request for the same frame.
-    if (pending_info->timeout_id != timeout_id) {
-      return;
-    }
-
-    const bool has_rfh =
-        !!content::RenderFrameHost::FromFrameToken(global_token);
-
-    LOG(ERROR) << "Timeout of new browser info response for frame "
-               << frame_util::GetFrameDebugString(global_token)
-               << " (has_rfh=" << has_rfh << ")";
-
-    CancelNewBrowserInfoResponse(pending_info.get());
-    g_info_manager->pending_new_browser_info_map_.erase(it);
-  }
 }

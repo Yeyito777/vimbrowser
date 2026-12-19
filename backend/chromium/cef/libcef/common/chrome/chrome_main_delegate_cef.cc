@@ -323,12 +323,6 @@ std::optional<int> ChromeMainDelegateCef::BasicStartupComplete() {
           base::NumberToString(settings_->remote_debugging_port));
     }
 
-    if (settings_->uncaught_exception_stack_size > 0) {
-      command_line->AppendSwitchASCII(
-          switches::kUncaughtExceptionStackSize,
-          base::NumberToString(settings_->uncaught_exception_stack_size));
-    }
-
     std::vector<std::string> disable_features;
 
     if (!!settings_->multi_threaded_message_loop) {

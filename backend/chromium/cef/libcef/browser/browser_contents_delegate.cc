@@ -308,23 +308,6 @@ bool CefBrowserContentsDelegate::HandleKeyboardEvent(
   return false;
 }
 
-void CefBrowserContentsDelegate::DraggableRegionsChanged(
-    const std::vector<blink::mojom::DraggableRegionPtr>& regions,
-    content::WebContents* contents) {
-  // Already converted to window bounds in WebViewImpl::DraggableRegionsChanged.
-  std::vector<cef::mojom::DraggableRegionEntryPtr> cef_regions;
-  if (!regions.empty()) {
-    cef_regions.reserve(regions.size());
-    for (const auto& region : regions) {
-      auto cef_region = cef::mojom::DraggableRegionEntry::New(
-          region->bounds, region->draggable);
-      cef_regions.emplace_back(std::move(cef_region));
-    }
-  }
-
-  browser_info_->GetMainFrame()->UpdateDraggableRegions(std::move(cef_regions));
-}
-
 void CefBrowserContentsDelegate::RenderFrameCreated(
     content::RenderFrameHost* render_frame_host) {
   browser_info_->MaybeCreateFrame(render_frame_host);
@@ -482,17 +465,6 @@ void CefBrowserContentsDelegate::LoadProgressChanged(double progress) {
 }
 
 void CefBrowserContentsDelegate::DidStopLoading() {
-  // Notify all renderers that loading has stopped. We used to use
-  // RenderFrameObserver::DidStopLoading in the renderer process but that was
-  // removed in https://crrev.com/3e37dd0ead. However, that callback wasn't
-  // necessarily accurate because it wasn't called in all of the cases where
-  // RenderFrameImpl sends the FrameHostMsg_DidStopLoading message. This adds
-  // an additional round trip but should provide the same or improved
-  // functionality.
-  for (const auto& frame : browser_info_->GetAllFrames()) {
-    frame->MaybeSendDidStopLoading();
-  }
-
   OnTitleChange(web_contents()->GetTitle());
 }
 

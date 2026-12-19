@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=b3a21378c3339dfad756f2a9388645c643334494$
+// $hash=2e1747af3afe6c9e74e75a610f1d774703d3117e$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_FRAME_CPPTOC_H_
@@ -28,8 +28,6 @@
 #include "include/capi/cef_urlrequest_capi.h"
 #include "include/cef_urlrequest.h"
 #include "include/capi/cef_urlrequest_capi.h"
-#include "include/cef_v8.h"
-#include "include/capi/cef_v8_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
 // Wrap a C++ class with a C structure.

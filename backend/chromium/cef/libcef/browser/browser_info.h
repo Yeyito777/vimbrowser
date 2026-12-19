@@ -19,7 +19,6 @@
 #include "base/values.h"
 #include "cef/include/internal/cef_ptr.h"
 #include "cef/libcef/common/values_impl.h"
-#include "cef/libcef/renderer/browser_config.h"
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/render_frame_host.h"
 
@@ -35,18 +34,13 @@ class CefFrameHostImpl;
 // created directly.
 class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
  public:
-  CefBrowserInfo(int browser_id,
-                 bool is_popup,
-                 const cef::BrowserConfig& config,
-                 CefRefPtr<CefDictionaryValue> extra_info);
+  CefBrowserInfo(int browser_id, bool is_popup);
 
   CefBrowserInfo(const CefBrowserInfo&) = delete;
   CefBrowserInfo& operator=(const CefBrowserInfo&) = delete;
 
   int browser_id() const { return browser_id_; }
   bool is_popup() const { return is_popup_; }
-  const cef::BrowserConfig& config() const { return config_; }
-  CefRefPtr<CefDictionaryValue> extra_info() const { return extra_info_; }
 
   // May return nullptr if the browser has not yet been created (before
   // SetBrowser) or if the browser has been destroyed (after BrowserDestroyed).
@@ -160,10 +154,6 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
   // executed immediately.
   void MaybeExecuteFrameNotification(FrameNotifyOnceAction pending_action);
 
-  void MaybeNotifyDraggableRegionsChanged(
-      CefRefPtr<CefBrowserHostBase> browser,
-      CefRefPtr<CefFrameHostImpl> frame,
-      std::vector<CefDraggableRegion> draggable_regions);
   void MaybeNotifyFrameDetached(CefRefPtr<CefBrowserHostBase> browser,
                                 CefRefPtr<CefFrameHostImpl> frame);
 
@@ -200,8 +190,6 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
 
   const int browser_id_;
   const bool is_popup_;
-  const cef::BrowserConfig config_;
-  CefRefPtr<CefDictionaryValue> extra_info_;
 
   // Navigation will be blocked while |navigation_lock_| exists.
   // Only accessed on the UI thread.
@@ -260,8 +248,6 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
   // True if the browser is currently closing.
   bool is_closing_ = false;
 
-  // Only accessed on the UI thread.
-  std::vector<CefDraggableRegion> draggable_regions_;
 };
 
 #endif  // CEF_LIBCEF_BROWSER_BROWSER_INFO_H_

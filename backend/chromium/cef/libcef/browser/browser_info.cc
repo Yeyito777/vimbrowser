@@ -26,25 +26,9 @@ CefBrowserInfo::FrameInfo::~FrameInfo() {
 #endif
 }
 
-CefBrowserInfo::CefBrowserInfo(int browser_id,
-                               bool is_popup,
-                               const cef::BrowserConfig& config,
-                               CefRefPtr<CefDictionaryValue> extra_info)
-    : browser_id_(browser_id),
-      is_popup_(is_popup),
-      config_(config),
-      extra_info_(extra_info) {
+CefBrowserInfo::CefBrowserInfo(int browser_id, bool is_popup)
+    : browser_id_(browser_id), is_popup_(is_popup) {
   DCHECK_GT(browser_id, 0);
-
-  if (extra_info_ && !extra_info_->IsReadOnly()) {
-    // |extra_info_| should always be read-only to avoid accidental future
-    // modification. Take a copy instead of modifying the passed-in object for
-    // backwards compatibility.
-    extra_info_ = extra_info_->Copy(/*exclude_empty_children=*/false);
-    auto extra_info_impl =
-        static_cast<CefDictionaryValueImpl*>(extra_info_.get());
-    extra_info_impl->MarkReadOnly();
-  }
 }
 
 CefBrowserInfo::~CefBrowserInfo() {
@@ -203,14 +187,6 @@ void CefBrowserInfo::MaybeCreateFrame(content::RenderFrameHost* host) {
     // And finally set the ownership.
     frame_info_set_.insert(base::WrapUnique(frame_info));
   }
-
-  // Don't call this under NotificationStateLockas it may cause a deadlock.
-  if (is_main_frame) {
-    if (auto* manager = CefBrowserInfoManager::GetInstance()) {
-      manager->OnMainFrameCreated(host->GetGlobalFrameToken(),
-                                  scoped_refptr<CefBrowserInfo>(this));
-    }
-  }
 }
 
 void CefBrowserInfo::FrameHostStateChanged(
@@ -235,9 +211,6 @@ void CefBrowserInfo::FrameHostStateChanged(
         // Update the main frame object.
         SetMainFrame(browser_, frame);
       }
-
-      // Update draggable regions.
-      frame->MaybeSendDidStopLoading();
     }
   }
 
@@ -463,27 +436,6 @@ void CefBrowserInfo::MaybeExecuteFrameNotification(
 
   // Execute immediately if not locked.
   std::move(pending_action).Run(frame_handler);
-}
-
-void CefBrowserInfo::MaybeNotifyDraggableRegionsChanged(
-    CefRefPtr<CefBrowserHostBase> browser,
-    CefRefPtr<CefFrameHostImpl> frame,
-    std::vector<CefDraggableRegion> draggable_regions) {
-  CEF_REQUIRE_UIT();
-  DCHECK(frame->IsMain());
-
-  if (draggable_regions == draggable_regions_) {
-    return;
-  }
-
-  draggable_regions_ = std::move(draggable_regions);
-
-  if (auto client = browser->GetClient()) {
-    if (auto handler = client->GetDragHandler()) {
-      handler->OnDraggableRegionsChanged(browser.get(), frame,
-                                         draggable_regions_);
-    }
-  }
 }
 
 // Passing in |browser| here because |browser_| may already be cleared.

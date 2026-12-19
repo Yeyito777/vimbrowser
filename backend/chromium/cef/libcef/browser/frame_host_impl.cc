@@ -6,13 +6,10 @@
 
 #include "cef/include/cef_request.h"
 #include "cef/include/cef_stream.h"
-#include "cef/include/cef_v8.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/net_service/browser_urlrequest_impl.h"
 #include "cef/libcef/common/frame_util.h"
 #include "cef/libcef/common/net/url_util.h"
-#include "cef/libcef/common/process_message_impl.h"
-#include "cef/libcef/common/process_message_smr_impl.h"
 #include "cef/libcef/common/request_impl.h"
 #include "cef/libcef/common/string_util.h"
 #include "cef/libcef/common/task_runner_impl.h"
@@ -21,7 +18,8 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/web_contents.h"
-#include "services/service_manager/public/cpp/interface_provider.h"
+#include "mojo/public/cpp/bindings/callback_helpers.h"
+#include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 
 namespace {
 
@@ -52,8 +50,7 @@ using WebContentsCommand = void (content::WebContents::*)();
 
 void ExecWebContentsCommand(CefFrameHostImpl* fh,
                             CefFrameHostImplCommand fh_func,
-                            WebContentsCommand wc_func,
-                            const std::string& command) {
+                            WebContentsCommand wc_func) {
   if (!CEF_CURRENTLY_ON_UIT()) {
     CEF_POST_TASK(CEF_UIT, base::BindOnce(fh_func, fh));
     return;
@@ -66,12 +63,11 @@ void ExecWebContentsCommand(CefFrameHostImpl* fh,
       return;
     }
   }
-  fh->SendCommand(command);
 }
 
 #define EXEC_WEBCONTENTS_COMMAND(name)                  \
   ExecWebContentsCommand(this, &CefFrameHostImpl::name, \
-                         &content::WebContents::name, #name);
+                         &content::WebContents::name);
 
 }  // namespace
 
@@ -148,19 +144,19 @@ void CefFrameHostImpl::SelectAll() {
 }
 
 void CefFrameHostImpl::ViewSource() {
-  SendCommandWithResponse(
-      "GetSource",
+  ReadDocument(
+      cef::mojom::DocumentFormat::kMarkup,
       base::BindOnce(&ViewTextCallback, CefRefPtr<CefFrameHostImpl>(this)));
 }
 
 void CefFrameHostImpl::GetSource(CefRefPtr<CefStringVisitor> visitor) {
-  SendCommandWithResponse("GetSource",
-                          base::BindOnce(&StringVisitCallback, visitor));
+  ReadDocument(cef::mojom::DocumentFormat::kMarkup,
+               base::BindOnce(&StringVisitCallback, visitor));
 }
 
 void CefFrameHostImpl::GetText(CefRefPtr<CefStringVisitor> visitor) {
-  SendCommandWithResponse("GetText",
-                          base::BindOnce(&StringVisitCallback, visitor));
+  ReadDocument(cef::mojom::DocumentFormat::kText,
+               base::BindOnce(&StringVisitCallback, visitor));
 }
 
 void CefFrameHostImpl::LoadRequest(CefRefPtr<CefRequest> request) {
@@ -232,15 +228,6 @@ CefRefPtr<CefBrowser> CefFrameHostImpl::GetBrowser() {
   return GetBrowserHostBase().get();
 }
 
-CefRefPtr<CefV8Context> CefFrameHostImpl::GetV8Context() {
-  DCHECK(false) << "GetV8Context cannot be called from the browser process";
-  return nullptr;
-}
-
-void CefFrameHostImpl::VisitDOM(CefRefPtr<CefDOMVisitor> visitor) {
-  DCHECK(false) << "VisitDOM cannot be called from the browser process";
-}
-
 CefRefPtr<CefURLRequest> CefFrameHostImpl::CreateURLRequest(
     CefRefPtr<CefRequest> request,
     CefRefPtr<CefURLRequestClient> client) {
@@ -266,41 +253,6 @@ CefRefPtr<CefURLRequest> CefFrameHostImpl::CreateURLRequest(
     return impl.get();
   }
   return nullptr;
-}
-
-void CefFrameHostImpl::SendProcessMessage(
-    CefProcessId target_process,
-    CefRefPtr<CefProcessMessage> message) {
-  DCHECK_EQ(PID_RENDERER, target_process);
-  DCHECK(message && message->IsValid());
-  if (!message || !message->IsValid()) {
-    return;
-  }
-
-  if (message->GetArgumentList() != nullptr) {
-    // Invalidate the message object immediately by taking the argument list.
-    auto argument_list =
-        static_cast<CefProcessMessageImpl*>(message.get())->TakeArgumentList();
-    SendToRenderFrame(
-        __FUNCTION__,
-        base::BindOnce(
-            [](const CefString& name, base::ListValue argument_list,
-               const RenderFrameType& render_frame) {
-              render_frame->SendMessage(name, std::move(argument_list));
-            },
-            message->GetName(), std::move(argument_list)));
-  } else {
-    auto region =
-        static_cast<CefProcessMessageSMRImpl*>(message.get())->TakeRegion();
-    SendToRenderFrame(
-        __FUNCTION__,
-        base::BindOnce(
-            [](const CefString& name, base::WritableSharedMemoryRegion region,
-               const RenderFrameType& render_frame) {
-              render_frame->SendSharedMemoryRegion(name, std::move(region));
-            },
-            message->GetName(), std::move(region)));
-  }
 }
 
 void CefFrameHostImpl::SetFocused(bool focused) {
@@ -391,32 +343,19 @@ void CefFrameHostImpl::LoadURLWithExtras(const std::string& url,
   }
 }
 
-void CefFrameHostImpl::SendCommand(const std::string& command) {
-  DCHECK(!command.empty());
-  SendToRenderFrame(__FUNCTION__, base::BindOnce(
-                                      [](const std::string& command,
-                                         const RenderFrameType& render_frame) {
-                                        render_frame->SendCommand(command);
-                                      },
-                                      command));
-}
-
-void CefFrameHostImpl::SendCommandWithResponse(
-    const std::string& command,
-    cef::mojom::RenderFrame::SendCommandWithResponseCallback
-        response_callback) {
-  DCHECK(!command.empty());
+void CefFrameHostImpl::ReadDocument(
+    cef::mojom::DocumentFormat format,
+    cef::mojom::RenderFrame::ReadDocumentCallback callback) {
   SendToRenderFrame(
       __FUNCTION__,
       base::BindOnce(
-          [](const std::string& command,
-             cef::mojom::RenderFrame::SendCommandWithResponseCallback
-                 response_callback,
+          [](cef::mojom::DocumentFormat format,
+             cef::mojom::RenderFrame::ReadDocumentCallback callback,
              const RenderFrameType& render_frame) {
-            render_frame->SendCommandWithResponse(command,
-                                                  std::move(response_callback));
+            render_frame->ReadDocument(format, std::move(callback));
           },
-          command, std::move(response_callback)));
+          format, mojo::WrapCallbackWithDefaultInvokeIfNotRun(
+                      std::move(callback), base::ReadOnlySharedMemoryRegion())));
 }
 
 void CefFrameHostImpl::EvaluateForVimbrowser(
@@ -462,26 +401,6 @@ void CefFrameHostImpl::SendJavaScript(const std::u16string& jsCode,
             render_frame->SendJavaScript(jsCode, scriptUrl, startLine);
           },
           jsCode, scriptUrl, startLine));
-}
-
-void CefFrameHostImpl::MaybeSendDidStopLoading() {
-  auto rfh = GetRenderFrameHost();
-  if (!rfh) {
-    return;
-  }
-
-  // We only want to notify for the highest-level LocalFrame in this frame's
-  // renderer process subtree. If this frame has a parent in the same process
-  // then the notification will be sent via the parent instead.
-  auto rfh_parent = rfh->GetParent();
-  if (rfh_parent && rfh_parent->GetProcess() == rfh->GetProcess()) {
-    return;
-  }
-
-  SendToRenderFrame(__FUNCTION__,
-                    base::BindOnce([](const RenderFrameType& render_frame) {
-                      render_frame->DidStopLoading();
-                    }));
 }
 
 content::RenderFrameHost* CefFrameHostImpl::GetRenderFrameHost() const {
@@ -534,7 +453,7 @@ std::pair<bool, bool> CefFrameHostImpl::Detach(DetachReason reason,
       DVLOG(1) << __func__ << ": " << GetDebugString()
                << " detached (reason=" << reason_str << ")";
     }
-    DetachRenderFrame();
+    render_frame_.reset();
   }
 
   if (render_frame_host_) {
@@ -555,21 +474,9 @@ std::pair<bool, bool> CefFrameHostImpl::Detach(DetachReason reason,
         browser_info_ = nullptr;
       }
     }
-
-    // In case we never attached, clean up.
-    while (!queued_renderer_actions_.empty()) {
-      queued_renderer_actions_.pop();
-    }
   }
 
   return std::make_pair(is_bound, is_first_complete_detach);
-}
-
-void CefFrameHostImpl::DetachRenderFrame() {
-  CEF_REQUIRE_UIT();
-  DCHECK(render_frame_.is_bound());
-  render_frame_.ResetWithReason(
-      static_cast<uint32_t>(frame_util::ResetReason::kDetached), "Detached");
 }
 
 void CefFrameHostImpl::MaybeAttach(
@@ -589,9 +496,6 @@ void CefFrameHostImpl::MaybeAttach(
   // (e.g. when exiting the bfcache).
   CHECK(!render_frame_.is_bound());
 
-  // Intentionally not clearing |queued_renderer_actions_|, as we may be
-  // changing RFH during initial browser navigation.
-
   // The RFH may change but the frame token should remain the same.
   CHECK(*frame_token_ == render_frame_host->GetGlobalFrameToken());
 
@@ -603,8 +507,6 @@ void CefFrameHostImpl::MaybeAttach(
   DVLOG(1) << __func__ << ": " << GetDebugString() << " host changed";
   render_frame_host_ = render_frame_host;
   RefreshAttributes();
-
-  // We expect a reconnect to be triggered via FrameAttached().
 }
 
 // This equates to (TT_EXPLICIT | TT_DIRECT_LOAD_FLAG).
@@ -644,116 +546,21 @@ void CefFrameHostImpl::SendToRenderFrame(const std::string& function_name,
     return;
   }
 
-  if (!render_frame_.is_bound()) {
-    // Queue actions until we're notified by the renderer that it's ready to
-    // handle them.
-    queued_renderer_actions_.emplace(function_name, std::move(action));
+  // Never route an operation to a speculative, frozen, detached or PDFium
+  // frame. A dropped callback completes the caller via its default handler.
+  if (!render_frame_host_->IsRenderFrameLive() ||
+      !render_frame_host_->IsActive() ||
+      render_frame_host_->GetProcess()->IsPdf()) {
     return;
+  }
+
+  if (!render_frame_.is_bound()) {
+    render_frame_host_->GetRemoteAssociatedInterfaces()->GetInterface(
+        &render_frame_);
+    render_frame_.reset_on_disconnect();
   }
 
   std::move(action).Run(render_frame_);
-}
-
-void CefFrameHostImpl::OnRenderFrameDisconnect() {
-  CEF_REQUIRE_UIT();
-
-  DVLOG(1) << __func__ << ": " << GetDebugString();
-
-  if (auto browser_info = GetBrowserInfo()) {
-    if (auto browser = browser_info->browser()) {
-      browser_info->MaybeNotifyFrameDetached(browser, this);
-    }
-  }
-
-  // Reconnect, if any, will be triggered via FrameAttached().
-  render_frame_.reset();
-}
-
-void CefFrameHostImpl::SendMessage(const std::string& name,
-                                   base::ListValue arguments) {
-  if (auto browser = GetBrowserHostBase()) {
-    if (auto client = browser->GetClient()) {
-      CefRefPtr<CefProcessMessageImpl> message(
-          new CefProcessMessageImpl(name, std::move(arguments),
-                                    /*read_only=*/true));
-      browser->GetClient()->OnProcessMessageReceived(
-          browser.get(), this, PID_RENDERER, message.get());
-    }
-  }
-}
-
-void CefFrameHostImpl::SendSharedMemoryRegion(
-    const std::string& name,
-    base::WritableSharedMemoryRegion region) {
-  if (auto browser = GetBrowserHostBase()) {
-    if (auto client = browser->GetClient()) {
-      CefRefPtr<CefProcessMessage> message(
-          new CefProcessMessageSMRImpl(name, std::move(region)));
-      browser->GetClient()->OnProcessMessageReceived(browser.get(), this,
-                                                     PID_RENDERER, message);
-    }
-  }
-}
-
-void CefFrameHostImpl::FrameAttached(
-    mojo::PendingRemote<cef::mojom::RenderFrame> render_frame_remote,
-    bool reattached) {
-  CEF_REQUIRE_UIT();
-  CHECK(render_frame_remote);
-
-  auto browser_info = GetBrowserInfo();
-  if (!browser_info) {
-    // Already Detached.
-    return;
-  }
-
-  DVLOG(1) << __func__ << ": " << GetDebugString() << " "
-           << (reattached ? "re" : "") << "connected";
-
-  render_frame_.Bind(std::move(render_frame_remote));
-  render_frame_.set_disconnect_handler(
-      base::BindOnce(&CefFrameHostImpl::OnRenderFrameDisconnect, this));
-
-  // Notify the renderer process that it can start sending messages.
-  render_frame_->FrameAttachedAck(/*allow=*/true);
-
-  while (!queued_renderer_actions_.empty()) {
-    std::move(queued_renderer_actions_.front().second).Run(render_frame_);
-    queued_renderer_actions_.pop();
-  }
-
-  browser_info->MaybeExecuteFrameNotification(base::BindOnce(
-      [](CefRefPtr<CefFrameHostImpl> self, bool reattached,
-         CefRefPtr<CefFrameHandler> handler) {
-        if (auto browser = self->GetBrowserHostBase()) {
-          handler->OnFrameAttached(browser, self, reattached);
-        }
-      },
-      CefRefPtr<CefFrameHostImpl>(this), reattached));
-}
-
-void CefFrameHostImpl::UpdateDraggableRegions(
-    std::optional<std::vector<cef::mojom::DraggableRegionEntryPtr>> regions) {
-  auto browser = GetBrowserHostBase();
-  if (!browser) {
-    return;
-  }
-
-  std::vector<CefDraggableRegion> draggable_regions;
-  if (regions) {
-    draggable_regions.reserve(regions->size());
-
-    for (const auto& region : *regions) {
-      const auto& rect = region->bounds;
-      const CefRect bounds(rect.x(), rect.y(), rect.width(), rect.height());
-      draggable_regions.emplace_back(bounds, region->draggable);
-    }
-  }
-
-  // Delegate to BrowserInfo so that current state is maintained with
-  // cross-origin navigation.
-  browser->browser_info()->MaybeNotifyDraggableRegionsChanged(
-      browser, this, std::move(draggable_regions));
 }
 
 std::string CefFrameHostImpl::GetDebugString() const {

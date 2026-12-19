@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=0f9ecea8b0bebf4206222b76506a82e9b48e506a$
+// $hash=62510cc0bc7c9874c62ca7f877cb4d7f9eaa52a8$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_LIFE_SPAN_HANDLER_CAPI_H_
@@ -85,7 +85,7 @@ typedef struct _cef_life_span_handler_t {
   /// wrapped in a cef_browser_view_t. The |extra_info| parameter provides an
   /// opportunity to specify extra information specific to the created popup
   /// browser that will be passed to
-  /// cef_render_process_handler_t::on_browser_created() in the render process.
+  /// CefRenderProcessHandler::on_browser_created() in the render process.
   ///
   /// If popup browser creation succeeds then OnAfterCreated will be called for
   /// the new popup browser. If popup browser creation fails, and if the opener
@@ -134,8 +134,8 @@ typedef struct _cef_life_span_handler_t {
   ///
   /// The |extra_info| parameter provides an opportunity to specify extra
   /// information specific to the created popup browser that will be passed to
-  /// cef_render_process_handler_t::on_browser_created() in the render process.
-  /// The existing |extra_info| object, if any, will be read-only but may be
+  /// CefRenderProcessHandler::on_browser_created() in the render process. The
+  /// existing |extra_info| object, if any, will be read-only but may be
   /// replaced with a new object.
   ///
   /// Views-hosted source browsers will create Views-hosted DevTools popups

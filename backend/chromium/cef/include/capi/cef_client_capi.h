@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=d678aff3b0be5ae7dc4ac656ee1ac4a692e9c36a$
+// $hash=e6220a0be929ff7fb17953e4d11e551ce557186f$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_CLIENT_CAPI_H_
@@ -56,7 +56,6 @@
 #include "include/capi/cef_load_handler_capi.h"
 #include "include/capi/cef_permission_handler_capi.h"
 #include "include/capi/cef_print_handler_capi.h"
-#include "include/capi/cef_process_message_capi.h"
 #include "include/capi/cef_render_handler_capi.h"
 #include "include/capi/cef_request_handler_capi.h"
 
@@ -168,13 +167,6 @@ typedef struct _cef_client_t {
   /// Return the handler for browser request events.
   ///
   struct _cef_request_handler_t* (CEF_CALLBACK *get_request_handler)(struct _cef_client_t* self);
-
-  ///
-  /// Called when a new message is received from a different process. Return
-  /// true (1) if the message was handled or false (0) otherwise.  It is safe to
-  /// keep a reference to |message| outside of this callback.
-  ///
-  int (CEF_CALLBACK *on_process_message_received)(struct _cef_client_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, cef_process_id_t source_process, struct _cef_process_message_t* message);
 } cef_client_t;
 
 

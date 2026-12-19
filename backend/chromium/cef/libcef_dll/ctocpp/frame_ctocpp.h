@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=91be44665f5cf85e4b1972dc435903bc8934303e$
+// $hash=f820597b4f0da899c8ecb4215e96c2fe924ac1fe$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_FRAME_CTOCPP_H_
@@ -28,8 +28,6 @@
 #include "include/capi/cef_urlrequest_capi.h"
 #include "include/cef_urlrequest.h"
 #include "include/capi/cef_urlrequest_capi.h"
-#include "include/cef_v8.h"
-#include "include/capi/cef_v8_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
 // Wrap a C structure with a C++ class.
@@ -63,10 +61,7 @@ class CefFrameCToCpp
   CefRefPtr<CefFrame> GetParent() override;
   CefString GetURL() override;
   CefRefPtr<CefBrowser> GetBrowser() override;
-  CefRefPtr<CefV8Context> GetV8Context() override;
-  void VisitDOM(CefRefPtr<CefDOMVisitor> visitor) override;
   CefRefPtr<CefURLRequest> CreateURLRequest(CefRefPtr<CefRequest> request, CefRefPtr<CefURLRequestClient> client) override;
-  void SendProcessMessage(CefProcessId target_process, CefRefPtr<CefProcessMessage> message) override;
 };
 
 constexpr auto CefFrameCToCpp_Wrap = CefFrameCToCpp::Wrap;

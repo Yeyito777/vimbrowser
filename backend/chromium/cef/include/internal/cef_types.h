@@ -427,16 +427,6 @@ typedef struct _cef_settings_t {
   int remote_debugging_port;
 
   ///
-  /// The number of stack trace frames to capture for uncaught exceptions.
-  /// Specify a positive value to enable the
-  /// CefRenderProcessHandler::OnUncaughtException() callback. Specify 0
-  /// (default value) and OnUncaughtException() will not be called. Also
-  /// configurable using the "uncaught-exception-stack-size" command-line
-  /// switch.
-  ///
-  int uncaught_exception_stack_size;
-
-  ///
   /// Background color used for the browser before a document is loaded and when
   /// no document color is specified. The alpha component must be either fully
   /// opaque (0xFF) or fully transparent (0x00). If the alpha component is fully
@@ -1297,31 +1287,6 @@ typedef enum {
 
   CEF_TEXT_INPUT_MODE_NUM_VALUES,
 } cef_text_input_mode_t;
-
-///
-/// V8 property attribute values.
-///
-typedef enum {
-  ///
-  /// Writeable, Enumerable, Configurable
-  ///
-  V8_PROPERTY_ATTRIBUTE_NONE = 0,
-
-  ///
-  /// Not writeable
-  ///
-  V8_PROPERTY_ATTRIBUTE_READONLY = 1 << 0,
-
-  ///
-  /// Not enumerable
-  ///
-  V8_PROPERTY_ATTRIBUTE_DONTENUM = 1 << 1,
-
-  ///
-  /// Not configurable
-  ///
-  V8_PROPERTY_ATTRIBUTE_DONTDELETE = 1 << 2
-} cef_v8_propertyattribute_t;
 
 ///
 /// Post data elements may represent either bytes or files.
@@ -2502,108 +2467,6 @@ typedef struct _cef_popup_features_t {
   ///
   int isPopup;
 } cef_popup_features_t;
-
-///
-/// DOM document types.
-///
-typedef enum {
-  DOM_DOCUMENT_TYPE_UNKNOWN,
-  DOM_DOCUMENT_TYPE_HTML,
-  DOM_DOCUMENT_TYPE_XHTML,
-  DOM_DOCUMENT_TYPE_PLUGIN,
-  DOM_DOCUMENT_TYPE_NUM_VALUES,
-} cef_dom_document_type_t;
-
-///
-/// DOM event category flags.
-///
-typedef enum {
-  DOM_EVENT_CATEGORY_UNKNOWN = 0x0,
-  DOM_EVENT_CATEGORY_UI = 0x1,
-  DOM_EVENT_CATEGORY_MOUSE = 0x2,
-  DOM_EVENT_CATEGORY_MUTATION = 0x4,
-  DOM_EVENT_CATEGORY_KEYBOARD = 0x8,
-  DOM_EVENT_CATEGORY_TEXT = 0x10,
-  DOM_EVENT_CATEGORY_COMPOSITION = 0x20,
-  DOM_EVENT_CATEGORY_DRAG = 0x40,
-  DOM_EVENT_CATEGORY_CLIPBOARD = 0x80,
-  DOM_EVENT_CATEGORY_MESSAGE = 0x100,
-  DOM_EVENT_CATEGORY_WHEEL = 0x200,
-  DOM_EVENT_CATEGORY_BEFORE_TEXT_INSERTED = 0x400,
-  DOM_EVENT_CATEGORY_OVERFLOW = 0x800,
-  DOM_EVENT_CATEGORY_PAGE_TRANSITION = 0x1000,
-  DOM_EVENT_CATEGORY_POPSTATE = 0x2000,
-  DOM_EVENT_CATEGORY_PROGRESS = 0x4000,
-  DOM_EVENT_CATEGORY_XMLHTTPREQUEST_PROGRESS = 0x8000,
-} cef_dom_event_category_t;
-
-///
-/// DOM event processing phases.
-///
-typedef enum {
-  DOM_EVENT_PHASE_UNKNOWN,
-  DOM_EVENT_PHASE_CAPTURING,
-  DOM_EVENT_PHASE_AT_TARGET,
-  DOM_EVENT_PHASE_BUBBLING,
-  DOM_EVENT_PHASE_NUM_VALUES,
-} cef_dom_event_phase_t;
-
-///
-/// DOM node types.
-///
-typedef enum {
-  DOM_NODE_TYPE_UNSUPPORTED,
-  DOM_NODE_TYPE_ELEMENT,
-  DOM_NODE_TYPE_ATTRIBUTE,
-  DOM_NODE_TYPE_TEXT,
-  DOM_NODE_TYPE_CDATA_SECTION,
-  DOM_NODE_TYPE_PROCESSING_INSTRUCTIONS,
-  DOM_NODE_TYPE_COMMENT,
-  DOM_NODE_TYPE_DOCUMENT,
-  DOM_NODE_TYPE_DOCUMENT_TYPE,
-  DOM_NODE_TYPE_DOCUMENT_FRAGMENT,
-  DOM_NODE_TYPE_NUM_VALUES,
-} cef_dom_node_type_t;
-
-///
-/// DOM form control types. Should be kept in sync with Chromium's
-/// blink::mojom::FormControlType type.
-///
-typedef enum {
-  DOM_FORM_CONTROL_TYPE_UNSUPPORTED,
-  DOM_FORM_CONTROL_TYPE_BUTTON_BUTTON,
-  DOM_FORM_CONTROL_TYPE_BUTTON_SUBMIT,
-  DOM_FORM_CONTROL_TYPE_BUTTON_RESET,
-  DOM_FORM_CONTROL_TYPE_BUTTON_POPOVER,
-  DOM_FORM_CONTROL_TYPE_FIELDSET,
-  DOM_FORM_CONTROL_TYPE_INPUT_BUTTON,
-  DOM_FORM_CONTROL_TYPE_INPUT_CHECKBOX,
-  DOM_FORM_CONTROL_TYPE_INPUT_COLOR,
-  DOM_FORM_CONTROL_TYPE_INPUT_DATE,
-  DOM_FORM_CONTROL_TYPE_INPUT_DATETIME_LOCAL,
-  DOM_FORM_CONTROL_TYPE_INPUT_EMAIL,
-  DOM_FORM_CONTROL_TYPE_INPUT_FILE,
-  DOM_FORM_CONTROL_TYPE_INPUT_HIDDEN,
-  DOM_FORM_CONTROL_TYPE_INPUT_IMAGE,
-  DOM_FORM_CONTROL_TYPE_INPUT_MONTH,
-  DOM_FORM_CONTROL_TYPE_INPUT_NUMBER,
-  DOM_FORM_CONTROL_TYPE_INPUT_PASSWORD,
-  DOM_FORM_CONTROL_TYPE_INPUT_RADIO,
-  DOM_FORM_CONTROL_TYPE_INPUT_RANGE,
-  DOM_FORM_CONTROL_TYPE_INPUT_RESET,
-  DOM_FORM_CONTROL_TYPE_INPUT_SEARCH,
-  DOM_FORM_CONTROL_TYPE_INPUT_SUBMIT,
-  DOM_FORM_CONTROL_TYPE_INPUT_TELEPHONE,
-  DOM_FORM_CONTROL_TYPE_INPUT_TEXT,
-  DOM_FORM_CONTROL_TYPE_INPUT_TIME,
-  DOM_FORM_CONTROL_TYPE_INPUT_URL,
-  DOM_FORM_CONTROL_TYPE_INPUT_WEEK,
-  DOM_FORM_CONTROL_TYPE_OUTPUT,
-  DOM_FORM_CONTROL_TYPE_SELECT_ONE,
-  DOM_FORM_CONTROL_TYPE_SELECT_MULTIPLE,
-  DOM_FORM_CONTROL_TYPE_TEXT_AREA,
-  DOM_FORM_CONTROL_TYPE_NUM_VALUES,
-} cef_dom_form_control_type_t;
 
 ///
 /// Supported file dialog modes.

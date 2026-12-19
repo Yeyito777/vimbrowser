@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9da1d865839fc95cfb3f6ad13b5c4168f4163f5c$
+// $hash=9dcb5127ff484b4a66900cf430d5d8d59e141918$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -30,9 +30,6 @@
 #include "libcef_dll/cpptoc/print_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/render_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/request_handler_cpptoc.h"
-#include "libcef_dll/ctocpp/browser_ctocpp.h"
-#include "libcef_dll/ctocpp/frame_ctocpp.h"
-#include "libcef_dll/ctocpp/process_message_ctocpp.h"
 
 namespace {
 
@@ -293,40 +290,6 @@ struct _cef_request_handler_t* CEF_CALLBACK client_get_request_handler(struct _c
   return CefRequestHandlerCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK client_on_process_message_received(struct _cef_client_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, cef_process_id_t source_process, struct _cef_process_message_t* message) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser);
-  if (!browser) {
-    return 0;
-  }
-  // Verify param: frame; type: refptr_diff
-  DCHECK(frame);
-  if (!frame) {
-    return 0;
-  }
-  // Verify param: message; type: refptr_diff
-  DCHECK(message);
-  if (!message) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefClientCppToC::Get(self)->OnProcessMessageReceived(
-      CefBrowserCToCpp_Wrap(browser),
-      CefFrameCToCpp_Wrap(frame),
-      source_process,
-      CefProcessMessageCToCpp_Wrap(message));
-
-  // Return type: bool
-  return _retval;
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
@@ -349,7 +312,6 @@ CefClientCppToC::CefClientCppToC() {
   GetStruct()->get_print_handler = client_get_print_handler;
   GetStruct()->get_render_handler = client_get_render_handler;
   GetStruct()->get_request_handler = client_get_request_handler;
-  GetStruct()->on_process_message_received = client_on_process_message_received;
 }
 
 // DESTRUCTOR - Do not edit by hand.

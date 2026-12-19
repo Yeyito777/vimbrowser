@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=22f81a2033177fd11f101121bfa9094e8d285621$
+// $hash=76feb0a3d3497d29cb7f89fabd27e9c3187246af$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_FRAME_CAPI_H_
@@ -41,8 +41,6 @@
 #pragma once
 
 #include "include/capi/cef_base_capi.h"
-#include "include/capi/cef_dom_capi.h"
-#include "include/capi/cef_process_message_capi.h"
 #include "include/capi/cef_request_capi.h"
 #include "include/capi/cef_stream_capi.h"
 #include "include/capi/cef_string_visitor_capi.h"
@@ -54,7 +52,6 @@ extern "C" {
 struct _cef_browser_t;
 struct _cef_urlrequest_client_t;
 struct _cef_urlrequest_t;
-struct _cef_v8_context_t;
 
 ///
 /// Structure used to represent a frame in the browser window. When used in the
@@ -202,18 +199,6 @@ typedef struct _cef_frame_t {
   struct _cef_browser_t* (CEF_CALLBACK *get_browser)(struct _cef_frame_t* self);
 
   ///
-  /// Get the V8 context associated with the frame. This function can only be
-  /// called from the render process.
-  ///
-  struct _cef_v8_context_t* (CEF_CALLBACK *get_v8_context)(struct _cef_frame_t* self);
-
-  ///
-  /// Visit the DOM document. This function can only be called from the render
-  /// process.
-  ///
-  void (CEF_CALLBACK *visit_dom)(struct _cef_frame_t* self, struct _cef_domvisitor_t* visitor);
-
-  ///
   /// Create a new URL request that will be treated as originating from this
   /// frame and the associated browser. Use cef_urlrequest_t::Create instead if
   /// you do not want the request to have this association, in which case it may
@@ -229,16 +214,6 @@ typedef struct _cef_frame_t {
   /// function.
   ///
   struct _cef_urlrequest_t* (CEF_CALLBACK *create_urlrequest)(struct _cef_frame_t* self, struct _cef_request_t* request, struct _cef_urlrequest_client_t* client);
-
-  ///
-  /// Send a message to the specified |target_process|. Ownership of the message
-  /// contents will be transferred and the |message| reference will be
-  /// invalidated. Message delivery is not guaranteed in all cases (for example,
-  /// if the browser is closing, navigating, or if the target process crashes).
-  /// Send an ACK message back from the target process if confirmation is
-  /// required.
-  ///
-  void (CEF_CALLBACK *send_process_message)(struct _cef_frame_t* self, cef_process_id_t target_process, struct _cef_process_message_t* message);
 } cef_frame_t;
 
 

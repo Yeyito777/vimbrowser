@@ -1,6 +1,6 @@
 // Copyright 2026 The vimbrowser Authors. All rights reserved.
 
-#include "cef/libcef/renderer/frame_impl.h"
+#include "cef/libcef/renderer/frame_endpoint.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,6 +12,7 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/time/time.h"
 #include "cef/libcef/renderer/blink_glue.h"
+#include "content/public/renderer/render_frame.h"
 #include "third_party/blink/public/platform/scheduler/web_agent_group_scheduler.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_url.h"
@@ -227,13 +228,14 @@ std::string Evaluate(blink::WebLocalFrame* frame, const std::string& source) {
 
 }  // namespace
 
-void CefFrameImpl::EvaluateForVimbrowser(
+void CefFrameEndpoint::EvaluateForVimbrowser(
     const blink::DocumentToken& document,
     base::TimeTicks deadline,
     const std::string& source,
     EvaluateForVimbrowserCallback callback) {
-  if (!frame_ || frame_->GetDocument().IsNull() ||
-      frame_->GetDocument().Token() != document) {
+  auto* frame = render_frame()->GetWebFrame();
+  if (!frame || frame->GetDocument().IsNull() ||
+      frame->GetDocument().Token() != document) {
     std::move(callback).Run("ERR js document changed\n");
     return;
   }
@@ -241,5 +243,5 @@ void CefFrameImpl::EvaluateForVimbrowser(
     std::move(callback).Run("ERR js command timed out\n");
     return;
   }
-  std::move(callback).Run(Evaluate(frame_, source));
+  std::move(callback).Run(Evaluate(frame, source));
 }

@@ -39,8 +39,6 @@
 #pragma once
 
 #include "include/cef_base.h"
-#include "include/cef_dom.h"
-#include "include/cef_process_message.h"
 #include "include/cef_request.h"
 #include "include/cef_stream.h"
 #include "include/cef_string_visitor.h"
@@ -48,7 +46,6 @@
 class CefBrowser;
 class CefURLRequest;
 class CefURLRequestClient;
-class CefV8Context;
 
 ///
 /// Class used to represent a frame in the browser window. When used in the
@@ -212,20 +209,6 @@ class CefFrame : public virtual CefBaseRefCounted {
   virtual CefRefPtr<CefBrowser> GetBrowser() = 0;
 
   ///
-  /// Get the V8 context associated with the frame. This method can only be
-  /// called from the render process.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefV8Context> GetV8Context() = 0;
-
-  ///
-  /// Visit the DOM document. This method can only be called from the render
-  /// process.
-  ///
-  /*--cef()--*/
-  virtual void VisitDOM(CefRefPtr<CefDOMVisitor> visitor) = 0;
-
-  ///
   /// Create a new URL request that will be treated as originating from this
   /// frame and the associated browser. Use CefURLRequest::Create instead if you
   /// do not want the request to have this association, in which case it may be
@@ -244,18 +227,6 @@ class CefFrame : public virtual CefBaseRefCounted {
   virtual CefRefPtr<CefURLRequest> CreateURLRequest(
       CefRefPtr<CefRequest> request,
       CefRefPtr<CefURLRequestClient> client) = 0;
-
-  ///
-  /// Send a message to the specified |target_process|. Ownership of the message
-  /// contents will be transferred and the |message| reference will be
-  /// invalidated. Message delivery is not guaranteed in all cases (for example,
-  /// if the browser is closing, navigating, or if the target process crashes).
-  /// Send an ACK message back from the target process if confirmation is
-  /// required.
-  ///
-  /*--cef()--*/
-  virtual void SendProcessMessage(CefProcessId target_process,
-                                  CefRefPtr<CefProcessMessage> message) = 0;
 };
 
 #endif  // CEF_INCLUDE_CEF_FRAME_H_

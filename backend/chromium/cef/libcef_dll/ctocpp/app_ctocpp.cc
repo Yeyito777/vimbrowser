@@ -9,14 +9,13 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1cd80ab2e0a9810a9fdfc4abd3bbeb01cbc6e331$
+// $hash=dab3db4f94c637b83bb3777bd6f50c8c278a67c7$
 //
 
 #include "libcef_dll/cpptoc/command_line_cpptoc.h"
 #include "libcef_dll/cpptoc/scheme_registrar_cpptoc.h"
 #include "libcef_dll/ctocpp/app_ctocpp.h"
 #include "libcef_dll/ctocpp/browser_process_handler_ctocpp.h"
-#include "libcef_dll/ctocpp/render_process_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/resource_bundle_handler_ctocpp.h"
 
 
@@ -93,21 +92,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserProcessHandler> CefAppCToCpp::GetBr
 
   // Return type: refptr_same
   return CefBrowserProcessHandlerCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefRenderProcessHandler> CefAppCToCpp::GetRenderProcessHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_render_process_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_render_process_handler(_struct);
-
-  // Return type: refptr_same
-  return CefRenderProcessHandlerCToCpp_Wrap(_retval);
 }
 
 // CONSTRUCTOR - Do not edit by hand.
