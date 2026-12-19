@@ -143,10 +143,6 @@ struct CodegenComponent : public ComponentWithZone<kCodegenZoneName> {
 
   Pointer<Frame> frame = nullptr;
   std::unique_ptr<CodeGenerator> code_generator;
-  Pointer<CompilationDependency> dependencies = nullptr;
-  // TODO(nicohartmann): Make {osr_helper} an optional once TurboFan's
-  // PipelineData is gone.
-  std::shared_ptr<OsrHelper> osr_helper;
   JumpOptimizationInfo* jump_optimization_info = nullptr;
   size_t max_unoptimized_frame_height = 0;
   size_t max_pushed_argument_count = 0;
@@ -205,13 +201,13 @@ class V8_EXPORT_PRIVATE PipelineData {
 #endif
   }
 
-  void InitializeBrokerAndDependencies(std::shared_ptr<JSHeapBroker> broker,
+  void InitializeBrokerAndDependencies(JSHeapBroker* broker,
                                        CompilationDependencies* dependencies) {
-    DCHECK_NULL(broker_.get());
+    DCHECK_NULL(broker_);
     DCHECK_NULL(dependencies_);
     DCHECK_NOT_NULL(broker);
     DCHECK_NOT_NULL(dependencies);
-    broker_ = std::move(broker);
+    broker_ = broker;
     dependencies_ = dependencies;
   }
 
@@ -258,12 +254,17 @@ class V8_EXPORT_PRIVATE PipelineData {
     graph_component_.reset();
   }
 
+  // Read the bytecode frame shape on the main thread before compilation.
+  void InitializeOsrHelper() {
+    DCHECK(info_->is_osr());
+    DCHECK(!osr_helper_);
+    osr_helper_.emplace(info_);
+  }
+
   void InitializeCodegenComponent(
-      std::shared_ptr<OsrHelper> osr_helper,
       JumpOptimizationInfo* jump_optimization_info = nullptr) {
     DCHECK(!codegen_component_.has_value());
     codegen_component_.emplace(zone_stats_);
-    codegen_component_->osr_helper = std::move(osr_helper);
     codegen_component_->jump_optimization_info = jump_optimization_info;
   }
 
@@ -280,13 +281,11 @@ class V8_EXPORT_PRIVATE PipelineData {
     DCHECK_EQ(assembler_options_.is_wasm,
               info()->IsWasm() || info()->IsWasmBuiltin());
 #endif
-    std::optional<OsrHelper> osr_helper;
-    if (cg.osr_helper) osr_helper = *cg.osr_helper;
     cg.code_generator = std::make_unique<CodeGenerator>(
-        cg.zone, cg.frame, linkage, sequence(), info_, isolate_,
-        std::move(osr_helper), start_source_position_,
-        cg.jump_optimization_info, assembler_options_, info_->builtin(),
-        cg.max_unoptimized_frame_height, cg.max_pushed_argument_count,
+        cg.zone, cg.frame, linkage, sequence(), info_, isolate_, osr_helper_,
+        start_source_position_, cg.jump_optimization_info, assembler_options_,
+        info_->builtin(), cg.max_unoptimized_frame_height,
+        cg.max_pushed_argument_count,
         v8_flags.trace_turbo_stack_accesses ? debug_name_.get() : nullptr);
   }
 
@@ -333,7 +332,7 @@ class V8_EXPORT_PRIVATE PipelineData {
   Isolate* isolate() const { return isolate_; }
   OptimizedCompilationInfo* info() const { return info_; }
   const char* debug_name() const { return debug_name_.get(); }
-  JSHeapBroker* broker() const { return broker_.get(); }
+  JSHeapBroker* broker() const { return broker_; }
   CompilationDependencies* depedencies() const { return dependencies_; }
   const AssemblerOptions& assembler_options() const {
     return assembler_options_;
@@ -487,9 +486,7 @@ class V8_EXPORT_PRIVATE PipelineData {
     }
     codegen_component_->frame = codegen_component_->zone.New<Frame>(
         fixed_frame_size, codegen_component_->zone);
-    if (codegen_component_->osr_helper) {
-      codegen_component_->osr_helper->SetupFrame(codegen_component_->frame);
-    }
+    if (osr_helper_) osr_helper_->SetupFrame(codegen_component_->frame);
   }
 
   void set_source_position_output(std::string source_position_output) {
@@ -520,10 +517,11 @@ class V8_EXPORT_PRIVATE PipelineData {
   Isolate* const isolate_ = nullptr;
   OptimizedCompilationInfo* info_ = nullptr;
   std::unique_ptr<char[]> debug_name_;
-  // TODO(nicohartmann): Use unique_ptr once TurboFan's pipeline data is gone.
-  std::shared_ptr<JSHeapBroker> broker_;
+  // Borrowed from the job's TFPipelineData, which outlives this backend.
+  JSHeapBroker* broker_ = nullptr;
   TurbofanPipelineStatistics* pipeline_statistics_ = nullptr;
   CompilationDependencies* dependencies_ = nullptr;
+  std::optional<OsrHelper> osr_helper_;
   int start_source_position_ = kNoSourcePosition;
   const AssemblerOptions assembler_options_;
   MaybeIndirectHandle<Code> code_;

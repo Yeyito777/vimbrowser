@@ -267,11 +267,7 @@ class V8_EXPORT_PRIVATE Pipeline {
   [[nodiscard]] bool SelectInstructions(Linkage* linkage) {
     auto call_descriptor = linkage->GetIncomingDescriptor();
 
-    // Depending on which code path led us to this function, the frame may or
-    // may not have been initialized. If it hasn't yet, initialize it now.
-    if (!data_->frame()) {
-      data_->InitializeFrameData(call_descriptor);
-    }
+    data_->InitializeFrameData(call_descriptor);
 
     // Select and schedule instructions covering the scheduled graph.
     CodeTracer* code_tracer = nullptr;
@@ -415,8 +411,7 @@ class V8_EXPORT_PRIVATE Pipeline {
   }
 
   [[nodiscard]] bool GenerateCode(
-      Linkage* linkage, std::shared_ptr<OsrHelper> osr_helper = {},
-      JumpOptimizationInfo* jump_optimization_info = nullptr,
+      Linkage* linkage, JumpOptimizationInfo* jump_optimization_info = nullptr,
       const ProfileDataFromFile* profile = nullptr, int initial_graph_hash = 0);
 
   OptimizedCompilationInfo* info() { return data_->info(); }
