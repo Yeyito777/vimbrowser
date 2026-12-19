@@ -8,10 +8,7 @@ assert(enable_extensions_core)
 
 source_set("omnibox") {
   sources = [
-    "omnibox_api.cc",
     "omnibox_api.h",
-    "suggestion_parser.cc",
-    "suggestion_parser.h",
   ]
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
