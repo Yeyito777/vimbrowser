@@ -21,6 +21,8 @@ PrivacySandboxPolicyHandler::~PrivacySandboxPolicyHandler() = default;
 bool PrivacySandboxPolicyHandler::CheckPolicySettings(
     const policy::PolicyMap& policies,
     policy::PolicyErrorMap* errors) {
+  const base::Value* prompt_enabled = policies.GetValue(
+      policy::key::kPrivacySandboxPromptEnabled, base::Value::Type::BOOLEAN);
   const base::Value* topics_enabled = policies.GetValue(
       policy::key::kPrivacySandboxAdTopicsEnabled, base::Value::Type::BOOLEAN);
   const base::Value* fledge_enabled =
@@ -61,8 +63,6 @@ bool PrivacySandboxPolicyHandler::CheckPolicySettings(
 void PrivacySandboxPolicyHandler::ApplyPolicySettings(
     const policy::PolicyMap& policies,
     PrefValueMap* prefs) {
-  const base::Value* prompt_enabled = policies.GetValue(
-      policy::key::kPrivacySandboxPromptEnabled, base::Value::Type::BOOLEAN);
   const base::Value* topics_enabled = policies.GetValue(
       policy::key::kPrivacySandboxAdTopicsEnabled, base::Value::Type::BOOLEAN);
   const base::Value* fledge_enabled =
