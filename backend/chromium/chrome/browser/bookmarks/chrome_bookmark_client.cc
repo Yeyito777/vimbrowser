@@ -29,8 +29,6 @@
 #include "components/prefs/pref_service.h"
 #include "components/signin/public/base/persistent_repeating_timer.h"
 #include "components/sync/base/features.h"
-#include "components/sync_bookmarks/bookmark_model_view.h"
-#include "components/sync_bookmarks/bookmark_sync_service.h"
 #include "components/undo/bookmark_undo_service.h"
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
@@ -45,15 +43,9 @@
 ChromeBookmarkClient::ChromeBookmarkClient(
     Profile* profile,
     bookmarks::ManagedBookmarkService* managed_bookmark_service,
-    sync_bookmarks::BookmarkSyncService*
-        local_or_syncable_bookmark_sync_service,
-    sync_bookmarks::BookmarkSyncService* account_bookmark_sync_service,
     BookmarkUndoService* bookmark_undo_service)
     : profile_(profile),
       managed_bookmark_service_(managed_bookmark_service),
-      local_or_syncable_bookmark_sync_service_(
-          local_or_syncable_bookmark_sync_service),
-      account_bookmark_sync_service_(account_bookmark_sync_service),
       bookmark_undo_service_(bookmark_undo_service) {
   CHECK(profile_);
   base::UmaHistogramBoolean(
@@ -150,8 +142,10 @@ ChromeBookmarkClient::GetLoadManagedNodeCallback() {
   return managed_bookmark_service_->GetLoadManagedNodeCallback();
 }
 
+// vimbrowser: no Chrome Sync, so bookmarks carry no sync metadata and there
+// are never account (synced) bookmark folders.
 bool ChromeBookmarkClient::IsSyncFeatureEnabledIncludingBookmarks() {
-  return local_or_syncable_bookmark_sync_service_->IsTrackingMetadata();
+  return false;
 }
 
 bool ChromeBookmarkClient::CanSetPermanentNodeTitle(
@@ -166,43 +160,23 @@ bool ChromeBookmarkClient::IsNodeManaged(const bookmarks::BookmarkNode* node) {
 }
 
 std::string ChromeBookmarkClient::EncodeLocalOrSyncableBookmarkSyncMetadata() {
-  return local_or_syncable_bookmark_sync_service_->EncodeBookmarkSyncMetadata();
+  return std::string();
 }
 
 std::string ChromeBookmarkClient::EncodeAccountBookmarkSyncMetadata() {
-  if (!account_bookmark_sync_service_) {
-    return std::string();
-  }
-
-  return account_bookmark_sync_service_->EncodeBookmarkSyncMetadata();
+  return std::string();
 }
 
 void ChromeBookmarkClient::DecodeLocalOrSyncableBookmarkSyncMetadata(
     const std::string& metadata_str,
-    const base::RepeatingClosure& schedule_save_closure) {
-  local_or_syncable_bookmark_sync_service_->DecodeBookmarkSyncMetadata(
-      metadata_str, schedule_save_closure,
-      std::make_unique<
-          sync_bookmarks::BookmarkModelViewUsingLocalOrSyncableNodes>(model_));
-}
+    const base::RepeatingClosure& schedule_save_closure) {}
 
 ChromeBookmarkClient::DecodeAccountBookmarkSyncMetadataResult
 ChromeBookmarkClient::DecodeAccountBookmarkSyncMetadata(
     const std::string& metadata_str,
     const base::RepeatingClosure& schedule_save_closure) {
-  if (!account_bookmark_sync_service_) {
-    return DecodeAccountBookmarkSyncMetadataResult::
-        kMustRemoveAccountPermanentFolders;
-  }
-
-  account_bookmark_sync_service_->DecodeBookmarkSyncMetadata(
-      metadata_str, schedule_save_closure,
-      std::make_unique<sync_bookmarks::BookmarkModelViewUsingAccountNodes>(
-          model_));
-  return account_bookmark_sync_service_->IsTrackingMetadata()
-             ? DecodeAccountBookmarkSyncMetadataResult::kSuccess
-             : DecodeAccountBookmarkSyncMetadataResult::
-                   kMustRemoveAccountPermanentFolders;
+  return DecodeAccountBookmarkSyncMetadataResult::
+      kMustRemoveAccountPermanentFolders;
 }
 
 void ChromeBookmarkClient::OnBookmarkNodeRemovedUndoable(

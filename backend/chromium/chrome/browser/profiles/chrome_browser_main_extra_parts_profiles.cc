@@ -159,9 +159,7 @@
 #include "chrome/browser/supervised_user/supervised_user_metrics_service_factory.h"
 #include "chrome/browser/supervised_user/supervised_user_service_factory.h"
 #include "chrome/browser/supervised_user/supervised_user_url_filtering_service_factory.h"
-#include "chrome/browser/sync/account_bookmark_sync_service_factory.h"
 #include "chrome/browser/sync/data_type_store_service_factory.h"
-#include "chrome/browser/sync/local_or_syncable_bookmark_sync_service_factory.h"
 #include "chrome/browser/sync/sync_service_factory.h"
 #include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
 #include "chrome/browser/themes/theme_service_factory.h"
@@ -448,7 +446,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   // into consideration buildflags, repeating buildflags is ok):
   AboutThisSiteServiceFactory::GetInstance();
   AccessibilityLabelsServiceFactory::GetInstance();
-  AccountBookmarkSyncServiceFactory::GetInstance();
   AccountConsistencyModeManagerFactory::GetInstance();
   AccountReconcilorFactory::GetInstance();
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
@@ -619,7 +616,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   LanguageModelManagerFactory::GetInstance();
   private_ai::PrivateAiServiceFactory::GetInstance();
   LensKeyedServiceFactory::GetInstance();
-  LocalOrSyncableBookmarkSyncServiceFactory::GetInstance();
   LoginUIServiceFactory::GetInstance();
   LogoServiceFactory::GetInstance();
   LookalikeUrlServiceFactory::GetInstance();

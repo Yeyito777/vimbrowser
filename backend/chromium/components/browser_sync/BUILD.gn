@@ -39,7 +39,6 @@ static_library("browser_sync") {
     "//components/sharing_message",
     "//components/supervised_user/core/common:buildflags",
     "//components/sync/invalidations",
-    "//components/sync_bookmarks",
     "//components/sync_preferences",
     "//components/sync_sessions",
     "//components/url_formatter",
