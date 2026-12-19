@@ -380,7 +380,14 @@ void ProfileManager::CreateProfileAsync(
     info = iter->second.get();
   } else {
     // Initiate asynchronous creation process.
-    info = RegisterOwnedProfile(CreateProfileAsyncHelper(profile_path));
+    auto profile = CreateProfileAsyncHelper(profile_path);
+    if (!profile) {
+      if (initialized_callback) {
+        std::move(initialized_callback).Run(nullptr);
+      }
+      return;
+    }
+    info = RegisterOwnedProfile(std::move(profile));
   }
 
   // Call or enqueue the callback.
@@ -459,6 +466,14 @@ bool ProfileManager::CanCreateProfileAtPath(const base::FilePath& path) const {
       !ProfileImpl::IsUsableProfileDirectory(path)) {
     LOG(ERROR) << "Refusing invalid or linked profile directory " << path;
     return false;
+  }
+
+  if (profile_attributes_storage_) {
+    auto* entry = profile_attributes_storage_->GetProfileAttributesWithPath(path);
+    if (entry && entry->IsSigninRequired()) {
+      LOG(ERROR) << "Cannot open a sign-in locked profile " << path;
+      return false;
+    }
   }
 
   // A previous Chrome deletion list cannot authorize deleting or redirecting

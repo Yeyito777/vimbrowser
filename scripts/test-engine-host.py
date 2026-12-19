@@ -132,7 +132,7 @@ def exercise(release, root, env, url, restart):
         if not restart:
             check_links()
         else:
-            for name in ("linked", "dormant", "invalid"):
+            for name in ("linked", "dormant", "invalid", "file"):
                 attempt = subprocess.run(
                     ["./vimbrowser-ipc", "open-focus-context-tab", name, url + name],
                     cwd=release, env=env, capture_output=True, text=True, timeout=8)
@@ -199,6 +199,12 @@ def check_recovery(release, root, env, url):
         sentinel.write_text(directory.name)
         sentinels.append(sentinel)
     link.symlink_to(target, target_is_directory=True)
+    # Startup must leave existing files alone, including a dangling README.
+    (cache / "contexts-host-test" / "README").symlink_to(target / "README")
+    media = primary / "Media History"
+    media.write_bytes(b"preserve old records")
+    invalid_file = cache / "contexts-file"
+    invalid_file.write_bytes(b"not a directory")
 
     def intact():
         for sentinel in sentinels:
@@ -206,6 +212,9 @@ def check_recovery(release, root, env, url):
                 raise AssertionError(f"profile data was changed: {sentinel}")
         if not link.is_symlink() or set(target.iterdir()) != {target / "must-survive"}:
             raise AssertionError("a linked context was opened or deleted")
+        if (media.read_bytes() != b"preserve old records" or
+                invalid_file.read_bytes() != b"not a directory"):
+            raise AssertionError("startup changed existing data")
         if (cache / "Decoy").exists():
             raise AssertionError("Chrome auto-loaded a stale window profile")
 

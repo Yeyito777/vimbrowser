@@ -223,47 +223,24 @@ BASE_FEATURE(kStorageNotificationService,
              base::FEATURE_ENABLED_BY_DEFAULT);
 #endif
 
-// Gets the creation time for |path|, returning base::Time::Now() on failure.
-base::Time GetCreationTimeForPath(const base::FilePath& path) {
-  base::File::Info info;
-  if (base::GetFileInfo(path, &info))
-    return info.creation_time;
-  return base::Time::Now();
-}
-
-// Creates the profile directory synchronously if it doesn't exist. If
-// |create_readme| is true, the profile README will be created asynchronously in
-// the profile directory. Returns the creation time/date of the profile
-// directory.
-base::Time CreateProfileDirectory(base::SequencedTaskRunner* io_task_runner,
-                                  const base::FilePath& path,
-                                  bool create_readme) {
-  // Create the profile directory synchronously otherwise we would need to
-  // sequence every otherwise independent I/O operation inside the profile
-  // directory with this operation. base::PathExists() and
-  // base::CreateDirectory() should be lightweight I/O operations and avoiding
-  // the headache of sequencing all otherwise unrelated I/O after these
-  // justifies running them on the main thread.
-  ScopedAllowBlockingForProfile allow_io_to_create_directory;
-
-  // If the readme exists, the profile directory must also already exist.
-  if (base::PathExists(path.Append(chrome::kReadmeFilename)))
-    return GetCreationTimeForPath(path);
-
-  DVLOG(1) << "Creating directory " << path.value();
-  if (base::CreateDirectory(path)) {
-    if (create_readme) {
-      base::ThreadPool::PostTask(
-          FROM_HERE,
-          {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
-           base::TaskShutdownBehavior::BLOCK_SHUTDOWN},
-          base::BindOnce(&CreateProfileReadme, path));
-    }
-    return GetCreationTimeForPath(path);
+// Create only missing directories and inspect the leaf again after mkdir.
+// The configured root may have been deliberately relocated.
+bool EnsureProfileDirectory(const base::FilePath& path, base::File::Info* info) {
+  ScopedAllowBlockingForProfile allow_io;
+  base::stat_wrapper_t status;
+  if (base::File::Lstat(path, &status) != 0 &&
+      (errno != ENOENT || !base::CreateDirectory(path) ||
+       base::File::Lstat(path, &status) != 0)) {
+    return false;
   }
-  return base::Time::Now();
+  if (!S_ISDIR(status.st_mode)) {
+    return false;
+  }
+  if (info) {
+    info->FromStat(status);
+  }
+  return true;
 }
-
 
 }  // namespace
 
@@ -290,27 +267,17 @@ std::unique_ptr<Profile> Profile::CreateProfile(const base::FilePath& path,
   scoped_refptr<base::SequencedTaskRunner> io_task_runner =
       base::ThreadPool::CreateSequencedTaskRunner(
           {base::TaskShutdownBehavior::BLOCK_SHUTDOWN, base::MayBlock()});
-  base::Time creation_time = base::Time::Now();
-  switch (create_mode) {
-    case CreateMode::kAsynchronous:
-      DCHECK(delegate);
-      creation_time = CreateProfileDirectory(io_task_runner.get(), path, true);
-      break;
-    case CreateMode::kSynchronous:
-      if (base::PathExists(path)) {
-        creation_time = GetCreationTimeForPath(path);
-      } else {
-        // TODO(rogerta): http://crbug/160553 - Bad things happen if we can't
-        // write to the profile directory.  We should eventually be able to run
-        // in this situation.
-        if (!base::CreateDirectory(path)) {
-          return nullptr;
-        }
-
-        CreateProfileReadme(path);
-      }
-      break;
+  // Even asynchronous contexts need a real directory before any stores or
+  // background tasks start. A failed mkdir must not become a transient profile.
+  base::File::Info directory;
+  base::FilePath cache;
+  chrome::GetUserCacheDirectory(path, &cache);
+  if (!EnsureProfileDirectory(path, &directory) ||
+      (cache != path && !EnsureProfileDirectory(cache, nullptr))) {
+    LOG(ERROR) << "Cannot open profile or cache directory for " << path;
+    return nullptr;
   }
+  const auto creation_time = directory.creation_time;
 
   std::unique_ptr<Profile> profile = base::WrapUnique(new ProfileImpl(
       path, delegate, create_mode, creation_time, io_task_runner));
@@ -555,14 +522,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
       prefs::kForceEphemeralProfiles,
       base::BindRepeating(&ProfileImpl::UpdateIsEphemeralInStorage,
                           base::Unretained(this)));
-
-  base::FilePath base_cache_path;
-  // It would be nice to use PathService for fetching this directory, but
-  // the cache directory depends on the profile directory, which isn't available
-  // to PathService.
-  chrome::GetUserCacheDirectory(path_, &base_cache_path);
-  // Always create the cache directory asynchronously.
-  CreateProfileDirectory(io_task_runner_.get(), base_cache_path, false);
 
   // Initialize components that depend on the current value.
   UpdateSupervisedUserIdInStorage();

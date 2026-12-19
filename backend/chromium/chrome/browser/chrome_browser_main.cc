@@ -149,7 +149,6 @@
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-#include "sql/database.h"
 #endif
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(ENABLE_PROCESS_SINGLETON)
@@ -268,19 +267,6 @@
 #endif
 
 namespace {
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-constexpr base::FilePath::CharType kMediaHistoryDatabaseName[] =
-    FILE_PATH_LITERAL("Media History");
-
-void DeleteMediaHistoryDatabase(const base::FilePath& profile_path) {
-  auto db_path = profile_path.Append(kMediaHistoryDatabaseName);
-  base::UmaHistogramBoolean("Media.MediaHistory.DatabaseExists",
-                            base::PathExists(db_path));
-  sql::Database::Delete(db_path);
-}
-#endif
 
 // This function provides some ways to test crash and assertion handling
 // behavior of the program.
@@ -993,17 +979,6 @@ void ChromeBrowserMainParts::PostProfileInit(Profile* profile,
   }
 
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  // Delete the media history database if it still exists.
-  // TODO(crbug.com/40177301): Remove this.
-  base::ThreadPool::PostTask(
-      FROM_HERE,
-      {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
-       base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN},
-      base::BindOnce(&DeleteMediaHistoryDatabase, profile->GetPath()));
-#endif
-
 #if BUILDFLAG(ENABLE_RLZ) && !BUILDFLAG(IS_CHROMEOS)
   if (is_initial_profile) {
     // Init the RLZ library. This just binds the dll and schedules a task on the
@@ -1056,11 +1031,11 @@ void ChromeBrowserMainParts::PostBrowserStart() {
 
   browser_process_->browser_policy_connector()->OnBrowserStarted();
 
-  // Set up a task to delete old WebRTC log files for all profiles. Use a delay
+  // Expire old WebRTC logs in loaded contexts only. Use a delay
   // to reduce the impact on startup time.
   content::GetUIThreadTaskRunner({})->PostDelayedTask(
       FROM_HERE,
-      base::BindOnce(&WebRtcLogUtil::DeleteOldWebRtcLogFilesForAllProfiles),
+      base::BindOnce(&WebRtcLogUtil::DeleteOldWebRtcLogFilesForLoadedProfiles),
       base::Minutes(1));
 
 
