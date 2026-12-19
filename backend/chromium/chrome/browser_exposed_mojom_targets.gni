@@ -106,8 +106,6 @@ browser_exposed_mojom_targets = [
   "//components/global_media_controls/public/mojom:device_service",
   "//components/guest_contents/common:mojom",
   "//components/guest_view/common:mojom",
-  "//components/history_clusters/history_clusters_internals/webui:mojo_bindings",
-  "//components/history_clusters/public/mojom:mojo_bindings",
   "//components/language_detection/content/common:common",
   "//components/lens:lens_mojo",
   "//components/metrics/public/mojom:call_stack_mojo_bindings",

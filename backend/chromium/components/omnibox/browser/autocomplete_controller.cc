@@ -107,8 +107,6 @@
 #include "url/url_util.h"
 
 #include "components/history_clusters/core/config.h"  // nogncheck
-#include "components/omnibox/browser/actions/history_clusters_action.h"
-#include "components/omnibox/browser/history_cluster_provider.h"
 #include "components/open_from_clipboard/clipboard_recent_content_generic.h"
 
 #if BUILDFLAG(BUILD_WITH_TFLITE_LIB)

@@ -31,7 +31,6 @@
 #include "chrome/browser/global_features.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/history/top_sites_factory.h"
-#include "chrome/browser/history_clusters/history_clusters_service_factory.h"
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
 #include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_service.h"
 #include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_service_factory.h"
@@ -56,7 +55,6 @@
 #include "components/history/core/browser/history_service.h"
 #include "components/history/core/browser/top_sites.h"
 #include "components/history/core/common/pref_names.h"
-#include "components/history_clusters/core/features.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/omnibox/browser/actions/omnibox_pedal_provider.h"
 #include "components/omnibox/browser/aim_eligibility_service.h"
@@ -104,7 +102,6 @@
 #include "chrome/browser/ui/tabs/public/tab_features.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/ui/views/side_panel/history_clusters/history_clusters_side_panel_coordinator.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
 #include "components/lens/lens_overlay_invocation_source.h"
 
@@ -261,7 +258,8 @@ history::HistoryService* ChromeAutocompleteProviderClient::GetHistoryService() {
 
 history_clusters::HistoryClustersService*
 ChromeAutocompleteProviderClient::GetHistoryClustersService() {
-  return HistoryClustersServiceFactory::GetForBrowserContext(profile_);
+  // vimbrowser: history clusters (Journeys) are not built.
+  return nullptr;
 }
 
 history_embeddings::HistoryEmbeddingsSearch*
@@ -664,20 +662,7 @@ void ChromeAutocompleteProviderClient::CloseIncognitoWindows() {
 }
 
 bool ChromeAutocompleteProviderClient::OpenJourneys(const std::string& query) {
-  BrowserWindowInterface* const bwi =
-      GetLastActiveBrowserWindowInterfaceWithAnyProfile();
-  if (!bwi) {
-    return false;
-  }
-
-  auto* const history_clusters_side_panel_coordinator =
-      bwi->GetFeatures().history_clusters_side_panel_coordinator();
-  if (history_clusters_side_panel_coordinator &&
-      history_clusters_side_panel_coordinator->Show(query)) {
-    return true;
-  }
-
-
+  // vimbrowser: history clusters (Journeys) are not built.
   return false;
 }
 

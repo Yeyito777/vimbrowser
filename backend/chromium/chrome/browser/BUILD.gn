@@ -1054,8 +1054,6 @@ static_library("browser") {
     # TODO(crbug.com/489125036): Remove this circular dependency when
     # enterprise/connectors/reporting/reporting_event_router_factory.h gets
     # extracted into its own target.
-    "//chrome/browser/history_clusters:history_clusters",
-    "//chrome/browser/history_clusters:impl",
     "//chrome/browser/interstitials:impl",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/navigation_predictor:impl",
@@ -1330,8 +1328,6 @@ static_library("browser") {
     "//chrome/browser/gpu:impl",
     "//chrome/browser/hang_monitor",
     "//chrome/browser/history",
-    "//chrome/browser/history_clusters",
-    "//chrome/browser/history_clusters:impl",
     "//chrome/browser/image_decoder",
     "//chrome/browser/image_fetcher",
     "//chrome/browser/interstitials:impl",
@@ -1617,8 +1613,6 @@ static_library("browser") {
     "//components/history/core/browser",
     "//components/history/core/common",
     "//components/history_clusters/core",
-    "//components/history_clusters/history_clusters_internals/webui",
-    "//components/history_clusters/history_clusters_internals/webui:constants",
     "//components/infobars/content",
     "//components/infobars/core",
     "//components/invalidation",

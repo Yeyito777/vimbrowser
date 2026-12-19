@@ -249,7 +249,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/file_system_access",
     "//chrome/browser/finds",
     "//chrome/browser/history",
-    "//chrome/browser/history_clusters",
     "//chrome/browser/lookalikes",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/notifications",

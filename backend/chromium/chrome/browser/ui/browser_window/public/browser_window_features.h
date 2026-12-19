@@ -46,7 +46,6 @@ class ExclusiveAccessManager;
 class FindBarController;
 class FindBarOwner;
 class FullscreenControlHost;
-class HistoryClustersSidePanelCoordinator;
 class HistorySidePanelCoordinator;
 class IncognitoClearBrowsingDataDialogCoordinator;
 class ImmersiveModeController;
@@ -419,10 +418,6 @@ class BrowserWindowFeatures {
     return fullscreen_control_host_.get();
   }
 
-  HistoryClustersSidePanelCoordinator*
-  history_clusters_side_panel_coordinator() {
-    return history_clusters_side_panel_coordinator_.get();
-  }
 
   UpgradeNotificationController* upgrade_notification_controller() {
     return upgrade_notification_controller_.get();
@@ -645,8 +640,6 @@ class BrowserWindowFeatures {
   std::unique_ptr<extensions::BrowserExtensionWindowController>
       extension_window_controller_;
 
-  std::unique_ptr<HistoryClustersSidePanelCoordinator>
-      history_clusters_side_panel_coordinator_;
 
   std::unique_ptr<UpgradeNotificationController>
       upgrade_notification_controller_;
