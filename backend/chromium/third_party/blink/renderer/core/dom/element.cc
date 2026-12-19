@@ -4095,8 +4095,7 @@ void Element::ParserSetAttributes(
       element_data_ = cache->CachedShareableElementDataWithAttributes(
           localName().Impl(), attribute_vector);
     } else {
-      element_data_ =
-          ShareableElementData::CreateWithAttributes(attribute_vector);
+      element_data_ = ElementData::CreateWithAttributes(attribute_vector);
     }
 
     DCHECK_EQ(nullptr, ElementTraversal::FirstChild(*this));
@@ -7904,8 +7903,7 @@ void Element::setAttributeNS(const AtomicString& namespace_uri,
 
 void Element::RemoveAttributeInternal(wtf_size_t index,
                                       AttributeModificationReason reason) {
-  MutableAttributeCollection attributes =
-      EnsureUniqueElementData().Attributes();
+  AttributeCollection attributes = EnsureUniqueElementData().Attributes();
   SECURITY_DCHECK(index < attributes.size());
 
   QualifiedName name = attributes[index].GetName();
@@ -7923,10 +7921,11 @@ void Element::RemoveAttributeInternal(wtf_size_t index,
   }
 
   if (Attr* attr_node = AttrIfExists(name)) {
-    DetachAttrNodeFromElementWithValue(attr_node, attributes[index].Value());
+    DetachAttrNodeFromElementWithValue(attr_node, value_being_removed);
   }
 
-  attributes.Remove(index);
+  // A lazy attribute synchronized during notification can grow the array.
+  EnsureUniqueElementData().Remove(index);
 
   if (reason !=
       AttributeModificationReason::kBySynchronizationOfLazyAttribute) {
@@ -7947,7 +7946,7 @@ void Element::AppendAttributeInternal(const QualifiedName& name,
   }
   attribute_or_class_bloom_ |= FilterForAttribute(name);
   UpdateSubtreeBloomFilterAfterInsert();
-  EnsureUniqueElementData().Attributes().Append(name, value);
+  element_data_ = ElementData::Append(element_data_.Get(), name, value);
   if (reason !=
       AttributeModificationReason::kBySynchronizationOfLazyAttribute) {
     DidAddAttribute(name, value);
@@ -11458,8 +11457,8 @@ void Element::DidMoveToNewDocument(Document& old_document) {
   // lower-case, then it's not impacted by quirks mode and no change is
   // necessary.
   if (old_document.InQuirksMode() != GetDocument().InQuirksMode()) {
-    // TODO(tkent): If new owner Document has a ShareableElementData matching to
-    // this element's attributes, we shouldn't make UniqueElementData, and this
+    // TODO(tkent): If new owner Document has shared data matching to
+    // this element's attributes, we shouldn't make a unique copy, and this
     // element should point to the shareable one.
 
     if (const AtomicString& id_attr = GetIdAttribute()) {
@@ -11482,7 +11481,7 @@ void Element::DidMoveToNewDocument(Document& old_document) {
     }
   }
   // TODO(tkent): Even if Documents' modes are same, keeping
-  // ShareableElementData owned by old_document isn't right.
+  // shared data owned by old_document isn't right.
 
   if (NeedsURLResolutionForInlineStyle(*this, old_document, GetDocument())) {
     ReResolveURLsInInlineStyle(GetDocument(), EnsureMutableInlineStyle());
@@ -11664,12 +11663,11 @@ void Element::CloneAttributesFrom(const Element& other) {
   // can share it between both elements.
   // We can only do this if there are no presentation attributes and sharing the
   // data won't result in different case sensitivity of class or id.
-  auto* unique_element_data =
-      DynamicTo<UniqueElementData>(other.element_data_.Get());
-  if (unique_element_data && !owner_documents_have_different_case_sensitivity &&
+  if (other.element_data_->IsUnique() &&
+      !owner_documents_have_different_case_sensitivity &&
       !other.element_data_->PresentationAttributeStyle()) {
     const_cast<Element&>(other).element_data_ =
-        unique_element_data->MakeShareableCopy();
+        other.element_data_->MakeShareableCopy();
   }
 
   if (!other.element_data_->IsUnique() &&
@@ -11709,11 +11707,10 @@ void Element::CloneAttributesFrom(const Element& other) {
 
 void Element::CreateUniqueElementData() {
   if (!element_data_) {
-    element_data_ = MakeGarbageCollected<UniqueElementData>();
+    element_data_ = MakeGarbageCollected<ElementData>();
   } else {
-    DCHECK(!IsA<UniqueElementData>(element_data_.Get()));
-    element_data_ =
-        To<ShareableElementData>(element_data_.Get())->MakeUniqueCopy();
+    DCHECK(!element_data_->IsUnique());
+    element_data_ = element_data_->MakeUniqueCopy();
   }
 }
 
@@ -13148,14 +13145,13 @@ ALWAYS_INLINE void Element::SetAttributeInternal(
       DidModifyAttribute(existing_attribute_name, new_value, new_value, reason);
     }
   } else {
-    Attribute& new_attribute = EnsureUniqueElementData().Attributes().at(index);
-    AtomicString existing_attribute_value = std::move(new_attribute.Value());
+    AtomicString existing_attribute_value = existing_attribute.Value();
     if (reason !=
         AttributeModificationReason::kBySynchronizationOfLazyAttribute) {
       WillModifyAttribute(existing_attribute_name, existing_attribute_value,
                           new_value);
     }
-    new_attribute.SetValue(new_value);
+    EnsureUniqueElementData().MutableAttributeAt(index).SetValue(new_value);
     if (reason !=
         AttributeModificationReason::kBySynchronizationOfLazyAttribute) {
       DidModifyAttribute(existing_attribute_name, existing_attribute_value,
@@ -13198,7 +13194,7 @@ Attr* Element::setAttributeNode(Attr* attr_node,
   }
 
   SynchronizeAllAttributes();
-  const UniqueElementData& element_data = EnsureUniqueElementData();
+  const ElementData& element_data = EnsureUniqueElementData();
 
   AttributeCollection attributes = element_data.Attributes();
   wtf_size_t index = attributes.FindIndex(attr_node->GetQualifiedName());

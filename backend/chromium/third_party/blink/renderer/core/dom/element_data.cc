@@ -30,10 +30,14 @@
 
 #include "third_party/blink/renderer/core/dom/element_data.h"
 
+#include <algorithm>
+#include <memory>
+
 #include "third_party/blink/renderer/core/css/css_property_value_set.h"
 #include "third_party/blink/renderer/core/dom/qualified_name.h"
 #include "third_party/blink/renderer/platform/wtf/size_assertions.h"
-#include "third_party/blink/renderer/platform/wtf/vector.h"
+#include "v8/include/cppgc/explicit-management.h"
+#include "v8/include/cppgc/object-size-trait.h"
 
 namespace blink {
 
@@ -48,51 +52,121 @@ struct SameSizeAsElementData final
 
 ASSERT_SIZE(ElementData, SameSizeAsElementData);
 
-static AdditionalBytes AdditionalBytesForShareableElementDataWithAttributeCount(
-    unsigned count) {
-  return AdditionalBytes(sizeof(Attribute) * count);
+static AdditionalBytes AttributeBytes(size_t capacity) {
+  return AdditionalBytes(sizeof(Attribute) * capacity);
 }
 
-ElementData::ElementData()
-    : bit_field_(IsUniqueFlag::encode(true) | ArraySize::encode(0) |
-                 PresentationAttributeStyleIsDirty::encode(false) |
-                 StyleAttributeIsDirty::encode(false) |
-                 SvgAttributesAreDirty::encode(false)) {}
+ElementData::ElementData() : bit_field_(IsUniqueFlag::encode(true)) {}
 
-ElementData::ElementData(unsigned array_size)
-    : bit_field_(IsUniqueFlag::encode(false) | ArraySize::encode(array_size) |
-                 PresentationAttributeStyleIsDirty::encode(false) |
-                 StyleAttributeIsDirty::encode(false) |
-                 SvgAttributesAreDirty::encode(false)) {}
+ElementData::ElementData(PassKey, base::span<const Attribute> attributes)
+    : bit_field_(ArraySize::encode(attributes.size())) {
+  std::uninitialized_copy(attributes.begin(), attributes.end(),
+                          MutableAttributes().begin());
+}
 
-ElementData::ElementData(const ElementData& other, bool is_unique)
-    : bit_field_(
-          IsUniqueFlag::encode(is_unique) |
-          ArraySize::encode(is_unique ? 0 : other.Attributes().size()) |
-          PresentationAttributeStyleIsDirty::encode(
-              other.bit_field_.get<PresentationAttributeStyleIsDirty>()) |
-          StyleAttributeIsDirty::encode(
-              other.bit_field_.get<StyleAttributeIsDirty>()) |
-          SvgAttributesAreDirty::encode(
-              other.bit_field_.get<SvgAttributesAreDirty>())),
+ElementData::ElementData(PassKey, const ElementData& other, CopyMode mode)
+    : bit_field_(IsUniqueFlag::update(other.bit_field_.bits(),
+                                      mode != CopyMode::kMakeShareable)),
+      inline_style_(other.inline_style_),
+      presentation_attribute_style_(other.presentation_attribute_style_),
       class_names_(other.class_names_),
       id_for_style_resolution_(other.id_for_style_resolution_) {
-  // NOTE: The inline and presentation attribute styles are copied by the
-  // subclass copy constructor since we don't know what to do with it here.
+  // Growing transfers the same styles to the replacement header. Cloning
+  // must isolate mutable styles, while detaching a shared array can keep its
+  // immutable style until the first CSSOM write.
+  if (mode == CopyMode::kMakeShareable) {
+    if (inline_style_) {
+      inline_style_ = inline_style_->ImmutableCopyIfNeeded();
+    }
+    if (presentation_attribute_style_) {
+      presentation_attribute_style_ =
+          presentation_attribute_style_->ImmutableCopyIfNeeded();
+    }
+  } else if (mode == CopyMode::kMakeUnique && other.IsUnique()) {
+    if (inline_style_) {
+      inline_style_ = inline_style_->MutableCopy();
+    }
+    if (presentation_attribute_style_) {
+      presentation_attribute_style_ =
+          presentation_attribute_style_->MutableCopy();
+    }
+  } else if (!other.IsUnique()) {
+    DCHECK(!inline_style_ || !inline_style_->IsMutable());
+    DCHECK(!presentation_attribute_style_ ||
+           !presentation_attribute_style_->IsMutable());
+  }
+  auto attributes = other.AttributesSpan();
+  std::uninitialized_copy(attributes.begin(), attributes.end(),
+                          MutableAttributes().begin());
 }
 
-void ElementData::FinalizeGarbageCollectedObject() {
-  if (auto* unique_element_data = DynamicTo<UniqueElementData>(this))
-    unique_element_data->~UniqueElementData();
-  else
-    To<ShareableElementData>(this)->~ShareableElementData();
+ElementData::~ElementData() {
+  auto attributes = MutableAttributes();
+  std::destroy(attributes.begin(), attributes.end());
 }
 
-UniqueElementData* ElementData::MakeUniqueCopy() const {
-  if (auto* unique_element_data = DynamicTo<UniqueElementData>(this))
-    return MakeGarbageCollected<UniqueElementData>(*unique_element_data);
-  return MakeGarbageCollected<UniqueElementData>(
-      To<ShareableElementData>(*this));
+ElementData* ElementData::CreateWithAttributes(
+    base::span<const Attribute> attributes) {
+  CHECK_LE(attributes.size(), kMaxSize);
+  return MakeGarbageCollected<ElementData>(AttributeBytes(attributes.size()),
+                                           PassKey(), attributes);
+}
+
+ElementData* ElementData::MakeUniqueCopy() const {
+  return MakeGarbageCollected<ElementData>(
+      AttributeBytes(AttributesSpan().size()), PassKey(), *this,
+      CopyMode::kMakeUnique);
+}
+
+ElementData* ElementData::MakeShareableCopy() const {
+  DCHECK(IsUnique());
+  return MakeGarbageCollected<ElementData>(
+      AttributeBytes(AttributesSpan().size()), PassKey(), *this,
+      CopyMode::kMakeShareable);
+}
+
+ElementData* ElementData::Append(ElementData* data,
+                                 const QualifiedName& name,
+                                 const AtomicString& value) {
+  const unsigned size = data ? data->bit_field_.get<ArraySize>() : 0;
+  CHECK_LT(size, kMaxSize);
+  if (!data) {
+    data = MakeGarbageCollected<ElementData>(AttributeBytes(1));
+  } else if (!data->IsUnique()) {
+    // Detach and reserve the new slot in one allocation.
+    data = MakeGarbageCollected<ElementData>(
+        AttributeBytes(size + 1), PassKey(), *data, CopyMode::kMakeUnique);
+  } else {
+    // The Oilpan object already records the capacity. Most small arrays are
+    // populated consecutively, while they can still grow in place.
+    const size_t bytes =
+        cppgc::subtle::ObjectSizeTrait<ElementData>::GetSize(*data);
+    if (bytes < sizeof(ElementData) + AttributeBytes(size + 1).value) {
+      // Reserve 1, 2, 4, 6, 9, ... slots, retaining spare space after removals.
+      const unsigned capacity = size <= 2
+                                    ? std::max(1u, size * 2)
+                                    : std::min(kMaxSize, size + (size + 1) / 2);
+      const AdditionalBytes extra = AttributeBytes(capacity);
+      if (size >= 32 || !cppgc::subtle::Resize(*data, extra)) {
+        data = MakeGarbageCollected<ElementData>(extra, PassKey(), *data,
+                                                 CopyMode::kGrow);
+      }
+    }
+  }
+  // SAFETY: All paths above reserve at least size + 1 attributes.
+  UNSAFE_BUFFERS(new (&data->attribute_array_[size]) Attribute(name, value));
+  data->bit_field_.set<ArraySize>(size + 1);
+  return data;
+}
+
+void ElementData::Remove(unsigned index) {
+  DCHECK(IsUnique());
+  auto attributes = MutableAttributes();
+  CHECK_LT(index, attributes.size());
+  auto suffix = attributes.subspan(index);
+  std::move(suffix.begin() + 1, suffix.end(), suffix.begin());
+  std::destroy_at(&attributes.back());
+  bit_field_.set<ArraySize>(attributes.size() - 1);
 }
 
 bool ElementData::IsEquivalent(const ElementData* other) const {
@@ -113,93 +187,9 @@ bool ElementData::IsEquivalent(const ElementData* other) const {
 }
 
 void ElementData::Trace(Visitor* visitor) const {
-  if (bit_field_.get_concurrently<IsUniqueFlag>()) {
-    static_cast<const UniqueElementData*>(this)->TraceAfterDispatch(visitor);
-  } else {
-    static_cast<const ShareableElementData*>(this)->TraceAfterDispatch(visitor);
-  }
-}
-
-void ElementData::TraceAfterDispatch(blink::Visitor* visitor) const {
   visitor->Trace(inline_style_);
   visitor->Trace(presentation_attribute_style_);
   visitor->Trace(class_names_);
-}
-
-ShareableElementData::ShareableElementData(
-    const Vector<Attribute, kAttributePrealloc>& attributes)
-    : ElementData(attributes.size()) {
-  for (size_t i = 0; i < attributes.size(); ++i) {
-    new (&AttributesSpan()[i]) Attribute(attributes[i]);
-  }
-}
-
-ShareableElementData::~ShareableElementData() {
-  for (auto& attribute : AttributesSpan()) {
-    attribute.~Attribute();
-  }
-}
-
-ShareableElementData::ShareableElementData(const UniqueElementData& other)
-    : ElementData(other, false) {
-  if (other.inline_style_) {
-    inline_style_ = other.inline_style_->ImmutableCopyIfNeeded();
-  }
-  if (other.presentation_attribute_style_) {
-    presentation_attribute_style_ =
-        other.presentation_attribute_style_->ImmutableCopyIfNeeded();
-  }
-
-  for (unsigned i = 0; i < other.attribute_vector_.size(); ++i) {
-    new (&AttributesSpan()[i]) Attribute(other.attribute_vector_.at(i));
-  }
-}
-
-ShareableElementData* ShareableElementData::CreateWithAttributes(
-    const Vector<Attribute, kAttributePrealloc>& attributes) {
-  return MakeGarbageCollected<ShareableElementData>(
-      AdditionalBytesForShareableElementDataWithAttributeCount(
-          attributes.size()),
-      attributes);
-}
-
-UniqueElementData::UniqueElementData() = default;
-
-UniqueElementData::UniqueElementData(const UniqueElementData& other)
-    : ElementData(other, true), attribute_vector_(other.attribute_vector_) {
-  inline_style_ =
-      other.inline_style_ ? other.inline_style_->MutableCopy() : nullptr;
-  presentation_attribute_style_ =
-      other.presentation_attribute_style_
-          ? other.presentation_attribute_style_->MutableCopy()
-          : nullptr;
-}
-
-UniqueElementData::UniqueElementData(const ShareableElementData& other)
-    : ElementData(other, true) {
-  // An ShareableElementData should never have a mutable inline
-  // CSSPropertyValueSet attached. Same for presentation attribute style.
-  DCHECK(!other.inline_style_ || !other.inline_style_->IsMutable());
-  inline_style_ = other.inline_style_;
-  DCHECK(!other.presentation_attribute_style_ ||
-         !other.presentation_attribute_style_->IsMutable());
-  presentation_attribute_style_ = other.presentation_attribute_style_;
-
-  attribute_vector_.reserve(other.Attributes().size());
-  for (auto& attribute : other.AttributesSpan()) {
-    attribute_vector_.UncheckedAppend(attribute);
-  }
-}
-
-ShareableElementData* UniqueElementData::MakeShareableCopy() const {
-  return MakeGarbageCollected<ShareableElementData>(
-      AdditionalBytesForShareableElementDataWithAttributeCount(
-          attribute_vector_.size()),
-      *this);
-}
-
-void UniqueElementData::TraceAfterDispatch(blink::Visitor* visitor) const {
-  ElementData::TraceAfterDispatch(visitor);
 }
 
 }  // namespace blink
