@@ -4,52 +4,8 @@
 
 #include "chrome/browser/ui/webui/chrome_untrusted_web_ui_configs.h"
 
-#include "build/build_config.h"
-#include "chrome/common/buildflags.h"
-#include "content/public/browser/webui_config_map.h"
-#include "printing/buildflags/buildflags.h"
-
-#if defined(TOOLKIT_VIEWS)
-#include "chrome/browser/ui/webui/data_sharing/data_sharing_ui.h"
-#include "chrome/browser/ui/webui/side_panel/read_anything/read_anything_untrusted_ui.h"
-#include "components/compose/buildflags.h"
-#if BUILDFLAG(ENABLE_COMPOSE)
-#include "chrome/browser/ui/webui/compose/compose_untrusted_ui.h"
-#endif  // BUILDFLAG(ENABLE_COMPOSE)
-#endif  // defined(TOOLKIT_VIEWS)
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-#include "chrome/browser/ui/webui/print_preview/print_preview_ui_untrusted.h"
-#endif  // BUILDFLAG(ENABLE_PRINT_PREVIEW)
-
-
-#include "chrome/browser/ui/webui/ntp_microsoft_auth/ntp_microsoft_auth_untrusted_ui.h"
-
 void RegisterChromeUntrustedWebUIConfigs() {
-  // Don't add calls to `AddUntrustedWebUIConfig()` for ash-specific UIs here.
-  // Add them in chrome_untrusted_web_ui_configs_chromeos.cc.
-
-#if defined(TOOLKIT_VIEWS) || BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  auto& map = content::WebUIConfigMap::GetInstance();
-#endif  // defined(TOOLKIT_VIEWS) || BUILDFLAG(ENABLE_PRINT_PREVIEW)
-
-#if defined(TOOLKIT_VIEWS)
-  map.AddUntrustedWebUIConfig(
-      std::make_unique<ReadAnythingUIUntrustedConfig>());
-  map.AddUntrustedWebUIConfig(std::make_unique<DataSharingUIConfig>());
-
-#if BUILDFLAG(ENABLE_COMPOSE)
-  map.AddUntrustedWebUIConfig(std::make_unique<ComposeUIUntrustedConfig>());
-#endif  // BUILDFLAG(ENABLE_COMPOSE)
-
-
-#endif  // defined(TOOLKIT_VIEWS)
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  map.AddUntrustedWebUIConfig(
-      std::make_unique<printing::PrintPreviewUIUntrustedConfig>());
-#endif  // BUILDFLAG(ENABLE_PRINT_PREVIEW)
-
-  map.AddUntrustedWebUIConfig(
-      std::make_unique<NtpMicrosoftAuthUntrustedUIConfig>());
+  // vimbrowser: every chrome-untrusted:// page Chrome registers here (Reading
+  // mode, data sharing, Compose, the NTP's Microsoft sign-in) is embedded in
+  // Chrome's browser-window UI or NTP, which vimbrowser does not have.
 }
