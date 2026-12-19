@@ -209,6 +209,7 @@ function boxGeometry() {
       label.style.cssText=mask&16 ? 'display:block;width:160px;height:65px' : '';
     }
     const round=cases.map(({box,label})=>{
+      box.scrollTop=0;
       const rect=box.getBoundingClientRect(), child=label.getBoundingClientRect();
       verify(rect.width===143 && rect.height===47,'border box dimensions');
       box.scrollTop=8;
@@ -235,6 +236,45 @@ function markerGroup() {
     verify(rail.scrollWidth===Math.max(250,200*count),'rail width');
   }
   return widths;
+}
+async function loading() {
+  app.replaceChildren();
+  window.scriptOrder=[];
+  function load(name,mode) {
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.async=mode!=='ordered';
+      if(mode==='module') script.type='module';
+      script.onload=()=>{script.remove();resolve()};
+      script.onerror=()=>reject(Error('load '+name));
+      script.src='data:text/javascript,'+encodeURIComponent('window.scriptOrder.push("'+name+'")');
+      app.append(script);
+    });
+  }
+  await Promise.all([load('first','ordered'),load('second','ordered'),
+                     load('async','async'),load('module','module')]);
+  verify(scriptOrder.length===4 && scriptOrder.indexOf('first')<scriptOrder.indexOf('second'),
+         'script ordering');
+  const frame=document.createElement('iframe');
+  const target='<!DOCTYPE html><p id="landing">jump</p><script>'+
+      'parent.postMessage([location.hash,document.fragmentDirective===document.fragmentDirective],"*");<\/script>';
+  const landing=new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('timed out waiting for refresh')),5000);
+    function receive(event) {
+      if(event.source!==frame.contentWindow) return;
+      clearTimeout(timer);
+      removeEventListener('message',receive);
+      resolve(event.data);
+    }
+    addEventListener('message',receive);
+  });
+  frame.srcdoc='<meta http-equiv=refresh content="0;url=data:text/html,'+
+      encodeURIComponent(target)+'#landing:~:text=jump">';
+  app.append(frame);
+  const result=await landing;
+  verify(result[0]==='#landing' && result[1],'fragment visibility '+JSON.stringify(result));
+  frame.remove();
+  return [scriptOrder.sort(),result];
 }
 function detached(n) {
   window.docs=Array.from({length:n},()=>document.implementation.createHTMLDocument(''));
@@ -322,7 +362,7 @@ def test(ws, args):
     out['final'] = snapshot()
     for name, expr in [('animation', 'animation()'), ('highlight', 'highlight()'),
                        ('adopt', 'clearHighlight()'), ('boxes', 'boxGeometry()'),
-                       ('markers', 'markerGroup()')]:
+                       ('markers', 'markerGroup()'), ('loading', 'loading()')]:
         dims = js(expr)
         out[name] = snapshot(True)
         out[name]['geometry'] = dims
