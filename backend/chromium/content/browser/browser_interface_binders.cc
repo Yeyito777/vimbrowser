@@ -74,7 +74,6 @@
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/service_worker_context.h"
 #include "content/public/browser/service_worker_version_base_info.h"
-#include "content/public/browser/shape_detection_service.h"
 #include "content/public/browser/shared_worker_instance.h"
 #include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/storage_partition.h"
@@ -113,10 +112,6 @@
 #include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
 #include "services/network/public/mojom/restricted_cookie_manager.mojom.h"
-#include "services/shape_detection/public/mojom/barcodedetection_provider.mojom.h"
-#include "services/shape_detection/public/mojom/facedetection_provider.mojom.h"
-#include "services/shape_detection/public/mojom/shape_detection_service.mojom.h"
-#include "services/shape_detection/public/mojom/textdetection.mojom.h"
 #include "services/webnn/public/mojom/features.mojom-features.h"
 #include "services/webnn/public/mojom/webnn_context_provider.mojom.h"
 #include "storage/browser/quota/quota_internals.mojom.h"
@@ -229,23 +224,6 @@ namespace content {
 namespace internal {
 
 namespace {
-
-void BindBarcodeDetectionProvider(
-    mojo::PendingReceiver<shape_detection::mojom::BarcodeDetectionProvider>
-        receiver) {
-  GetShapeDetectionService()->BindBarcodeDetectionProvider(std::move(receiver));
-}
-
-void BindFaceDetectionProvider(
-    mojo::PendingReceiver<shape_detection::mojom::FaceDetectionProvider>
-        receiver) {
-  GetShapeDetectionService()->BindFaceDetectionProvider(std::move(receiver));
-}
-
-void BindTextDetection(
-    mojo::PendingReceiver<shape_detection::mojom::TextDetection> receiver) {
-  GetShapeDetectionService()->BindTextDetection(std::move(receiver));
-}
 
 void BindWebNNContextProviderForRenderFrame(
     RenderFrameHost* host,
@@ -976,24 +954,6 @@ void PopulateBinderMapWithContext(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::BindTrustTokenQueryAnswerer>);
 
-  map->Add<shape_detection::mojom::BarcodeDetectionProvider>(
-      base::BindRepeating(
-          [](RenderFrameHost* host,
-             mojo::PendingReceiver<
-                 shape_detection::mojom::BarcodeDetectionProvider> receiver) {
-            BindBarcodeDetectionProvider(std::move(receiver));
-          }));
-
-  map->Add<shape_detection::mojom::FaceDetectionProvider>(base::BindRepeating(
-      [](RenderFrameHost* host,
-         mojo::PendingReceiver<shape_detection::mojom::FaceDetectionProvider>
-             receiver) { BindFaceDetectionProvider(std::move(receiver)); }));
-
-  map->Add<shape_detection::mojom::TextDetection>(base::BindRepeating(
-      [](RenderFrameHost* host,
-         mojo::PendingReceiver<shape_detection::mojom::TextDetection>
-             receiver) { BindTextDetection(std::move(receiver)); }));
-
   auto* command_line = base::CommandLine::ForCurrentProcess();
   if (command_line->HasSwitch(switches::kEnableGpuBenchmarking)) {
     map->Add<mojom::InputInjector>(
@@ -1154,11 +1114,6 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
   map->Add<blink::mojom::FeatureObserver>(base::DoNothing());
 
   // static binders
-  map->Add<shape_detection::mojom::BarcodeDetectionProvider>(
-      &BindBarcodeDetectionProvider);
-  map->Add<shape_detection::mojom::FaceDetectionProvider>(
-      &BindFaceDetectionProvider);
-  map->Add<shape_detection::mojom::TextDetection>(&BindTextDetection);
   map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders
@@ -1300,11 +1255,6 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
   map->Add<blink::mojom::ContentSecurityNotifier>(base::DoNothing());
 
   // static binders
-  map->Add<shape_detection::mojom::BarcodeDetectionProvider>(
-      &BindBarcodeDetectionProvider);
-  map->Add<shape_detection::mojom::FaceDetectionProvider>(
-      &BindFaceDetectionProvider);
-  map->Add<shape_detection::mojom::TextDetection>(&BindTextDetection);
   map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders
@@ -1425,11 +1375,6 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
   // static binders
   map->Add<blink::mojom::FileUtilitiesHost>(
       base::BindRepeating(&BindFileUtilitiesHost, host));
-  map->Add<shape_detection::mojom::BarcodeDetectionProvider>(
-      &BindBarcodeDetectionProvider);
-  map->Add<shape_detection::mojom::FaceDetectionProvider>(
-      &BindFaceDetectionProvider);
-  map->Add<shape_detection::mojom::TextDetection>(&BindTextDetection);
   map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders

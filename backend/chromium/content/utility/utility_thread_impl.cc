@@ -318,8 +318,6 @@ constexpr ServiceCurrentProcessType kCurrentProcessTypes[] = {
     {"ash.ime.mojom.ImeService", CurrentProcessType::PROCESS_SERVICE_IME},
     {"recording.mojom.RecordingService",
      CurrentProcessType::PROCESS_SERVICE_RECORDING},
-    {"shape_detection.mojom.ShapeDetectionService",
-     CurrentProcessType::PROCESS_SERVICE_SHAPEDETECTION},
 };
 
 CurrentProcessType GetCurrentProcessType(const std::string& name) {

@@ -1909,7 +1909,6 @@ static_library("browser") {
     "//services/resource_coordinator/public/cpp:resource_coordinator_cpp",
     "//services/resource_coordinator/public/cpp/memory_instrumentation:browser",
     "//services/service_manager/public/cpp",
-    "//services/shape_detection/public/mojom",
     "//services/strings",
     "//services/webnn/public/mojom",
     "//skia",
