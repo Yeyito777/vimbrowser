@@ -645,8 +645,6 @@ static_library("browser") {
     "policy/chrome_browser_policy_connector.h",
     "policy/chrome_policy_blocklist_service_factory.cc",
     "policy/chrome_policy_blocklist_service_factory.h",
-    "policy/chrome_policy_conversions_client.cc",
-    "policy/chrome_policy_conversions_client.h",
     "policy/configuration_policy_handler_list_factory.cc",
     "policy/configuration_policy_handler_list_factory.h",
     "policy/developer_tools_policy_checker.cc",
