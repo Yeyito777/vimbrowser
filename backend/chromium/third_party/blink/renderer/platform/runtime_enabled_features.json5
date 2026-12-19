@@ -4464,9 +4464,10 @@
       base_feature: "none",
     },
     {
+      // vimbrowser: no push service (it needs GCM and Google API keys), so the
+      // Push API is absent.
       name: "PushMessaging",
       public: true,
-      status: "stable",
       base_feature: "none",
     },
     {

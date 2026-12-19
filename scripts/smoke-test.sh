@@ -247,6 +247,24 @@ privacy_sandbox_absent() {
   [[ "${r}" == *'"result":"absent"'* ]] || { echo "${r:-<none>}"; return 1; }
 }
 check "privacy sandbox web APIs absent" privacy_sandbox_absent
+# There is no push service (no GCM): the Push API is absent and feature-detects
+# so, while web Notifications and service workers stay.
+push_absent_notifications_kept() {
+  local r
+  r=$(ipc js-base64 "${tab2}" "$(b64 "(()=>{const w=window;
+    if (!isSecureContext) return 'insecure';
+    const bad=[];
+    if ('PushManager' in w) bad.push('PushManager');
+    if ('PushSubscription' in w) bad.push('PushSubscription');
+    if (w.ServiceWorkerRegistration && 'pushManager' in ServiceWorkerRegistration.prototype)
+      bad.push('pushManager');
+    if (typeof w.Notification !== 'function' ||
+        typeof Notification.requestPermission !== 'function') bad.push('no Notification');
+    if (!('serviceWorker' in navigator)) bad.push('no serviceWorker');
+    return bad.length ? 'bad:'+bad.join(',') : 'ok';})()")")
+  [[ "${r}" == *'"result":"ok"'* ]] || { echo "${r:-<none>}"; return 1; }
+}
+check "push API absent, notifications kept" push_absent_notifications_kept
 # Keep-alive requests (fetch keepalive + sendBeacon), sent both while the page
 # is live and from a pagehide handler while it navigates away (cross-site, so
 # the old renderer may already be gone when they finish), must reach a local
