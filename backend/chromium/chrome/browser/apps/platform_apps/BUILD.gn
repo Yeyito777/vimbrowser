@@ -25,6 +25,9 @@ source_set("platform_apps") {
 
   if (is_mac) {
     sources += [
+      # vimbrowser: Linux deleted this with --load-and-launch-app; Mac's quit
+      # confirmation and app shim delegate still call it.
+      "app_window_registry_util.cc",
       "extension_app_shim_manager_delegate_mac.cc",
       "extension_app_shim_manager_delegate_mac.h",
     ]
