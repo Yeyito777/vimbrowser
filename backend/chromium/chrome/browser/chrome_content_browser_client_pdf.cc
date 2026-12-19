@@ -169,8 +169,8 @@ ChromeContentBrowserClient::HandlePdfResponse(
   client->OnComplete(status);
 
   pdf::PdfViewerStreamManager::Create(contents);
-  pdf::PdfViewerStreamManager::FromWebContents(contents)->AddStreamContainer(
-      node, std::make_unique<pdf::PdfStream>(!navigation.IsInMainFrame(),
-                                             std::move(loader), url));
+  pdf::PdfViewerStreamManager::FromWebContents(contents)->AttachStream(
+      navigation, std::make_unique<pdf::PdfStream>(!navigation.IsInMainFrame(),
+                                                   std::move(loader), url));
   return PdfResponseAction::kContinue;
 }

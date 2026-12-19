@@ -153,6 +153,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     const data = Uint8Array.from(atob('%s'), c => c.charCodeAt(0));
                     event.respondWith(new Response(data, {headers: {'Content-Type': 'application/pdf'}}));
                 };""" % base64.b64encode(PDF)
+        elif self.path == "/denied.pdf" and self.server.replace_denied.is_set():
+            body = b'<!doctype html><body id="replacement"><iframe src="about:blank"></iframe>'
         elif self.path == "/inline" or self.path.endswith(".pdf"):
             body = LARGE_PDF if self.path == "/large.pdf" else PDF
             mime = "application/pdf"
@@ -185,7 +187,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif self.path == "/download.pdf":
             self.send_header("Content-Disposition", 'attachment; filename="download.pdf"')
         elif self.path == "/denied.pdf":
-            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+            self.send_header("Cache-Control", "no-store")
+            if mime == "application/pdf":
+                self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         elif self.path == "/plain.pdf":
             self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
@@ -490,6 +494,18 @@ def exercise(release, profile, base, server, disabled=False):
         denied = next(f for f in frames() if f["url"] == base + "/denied.pdf")
         assert js("location.protocol === 'chrome-error:' && " + PLAIN, denied["id"])
         assert [url for _, url in viewers(1)] == [base + "/inline"]
+        # Reuse the denied frame node and exact URL for HTML with an initial
+        # blank child. It must never be treated as a pending PDF embedder.
+        server.replace_denied.set()
+        js("""document.querySelector('iframe[src="/denied.pdf"]').src = '/denied.pdf'; 0""")
+        wait("same-URL replacement is ordinary HTML", lambda: js("""(() => {
+            const doc = document.querySelector('iframe[src="/denied.pdf"]').contentDocument;
+            return doc?.readyState === 'complete' && doc.body?.id === 'replacement' &&
+                doc.querySelector('iframe')?.contentDocument?.URL === 'about:blank';
+        })()"""))
+        replaced = next(f for f in frames() if f["url"] == base + "/denied.pdf")
+        assert js(PLAIN, replaced["id"])
+        assert [url for _, url in viewers(1)] == [base + "/inline"]
 
         js("""(async () => {
             const blob = await (await fetch('/two.pdf')).blob();
@@ -626,6 +642,7 @@ if __name__ == "__main__":
             http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         server.finish_response = threading.Event()
         server.revalidated = threading.Event()
+        server.replace_denied = threading.Event()
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             release = build.resolve() / "Release"
