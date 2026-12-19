@@ -13,36 +13,11 @@ namespace blink {
 
 CredentialManagerProxy::CredentialManagerProxy(LocalDOMWindow& window)
     : Supplement<LocalDOMWindow>(window),
-      authenticator_(window.GetExecutionContext()),
-      credential_manager_(window.GetExecutionContext()),
       webotp_service_(window.GetExecutionContext()),
-      spc_service_(window.GetExecutionContext()),
       federated_auth_request_(window.GetExecutionContext()),
       digital_identity_request_(window.GetExecutionContext()) {}
 
 CredentialManagerProxy::~CredentialManagerProxy() = default;
-
-mojom::blink::CredentialManager* CredentialManagerProxy::CredentialManager() {
-  if (!credential_manager_.is_bound()) {
-    LocalFrame* frame = GetSupplementable()->GetFrame();
-    DCHECK(frame);
-    frame->GetBrowserInterfaceBroker().GetInterface(
-        credential_manager_.BindNewPipeAndPassReceiver(
-            frame->GetTaskRunner(TaskType::kUserInteraction)));
-  }
-  return credential_manager_.get();
-}
-
-mojom::blink::Authenticator* CredentialManagerProxy::Authenticator() {
-  if (!authenticator_.is_bound()) {
-    LocalFrame* frame = GetSupplementable()->GetFrame();
-    DCHECK(frame);
-    frame->GetBrowserInterfaceBroker().GetInterface(
-        authenticator_.BindNewPipeAndPassReceiver(
-            frame->GetTaskRunner(TaskType::kUserInteraction)));
-  }
-  return authenticator_.get();
-}
 
 mojom::blink::WebOTPService* CredentialManagerProxy::WebOTPService() {
   if (!webotp_service_.is_bound()) {
@@ -53,18 +28,6 @@ mojom::blink::WebOTPService* CredentialManagerProxy::WebOTPService() {
             frame->GetTaskRunner(TaskType::kMiscPlatformAPI)));
   }
   return webotp_service_.get();
-}
-
-payments::mojom::blink::SecurePaymentConfirmationService*
-CredentialManagerProxy::SecurePaymentConfirmationService() {
-  if (!spc_service_.is_bound()) {
-    LocalFrame* frame = GetSupplementable()->GetFrame();
-    DCHECK(frame);
-    frame->GetBrowserInterfaceBroker().GetInterface(
-        spc_service_.BindNewPipeAndPassReceiver(
-            frame->GetTaskRunner(TaskType::kMiscPlatformAPI)));
-  }
-  return spc_service_.get();
 }
 
 template <typename Interface>
@@ -147,10 +110,7 @@ CredentialManagerProxy* CredentialManagerProxy::From(
 }
 
 void CredentialManagerProxy::Trace(Visitor* visitor) const {
-  visitor->Trace(authenticator_);
-  visitor->Trace(credential_manager_);
   visitor->Trace(webotp_service_);
-  visitor->Trace(spc_service_);
   visitor->Trace(federated_auth_request_);
   visitor->Trace(digital_identity_request_);
   Supplement<LocalDOMWindow>::Trace(visitor);

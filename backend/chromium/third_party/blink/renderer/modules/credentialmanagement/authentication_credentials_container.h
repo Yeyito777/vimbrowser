@@ -7,9 +7,7 @@
 
 #include <optional>
 
-#include "third_party/blink/public/mojom/webauthn/authenticator.mojom-blink-forward.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
-#include "third_party/blink/renderer/modules/credentialmanagement/credential_manager_type_converters.h"  // IWYU pragma: keep
 #include "third_party/blink/renderer/modules/credentialmanagement/credentials_container.h"
 #include "third_party/blink/renderer/modules/modules_export.h"
 #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
@@ -25,10 +23,6 @@ class IdentityCredentialRequestOptions;
 class ExceptionState;
 class Navigator;
 class ScriptState;
-
-DOMException* AuthenticatorStatusToDOMException(
-    mojom::blink::AuthenticatorStatus status,
-    const mojom::blink::WebAuthnDOMExceptionDetailsPtr& dom_exception_details);
 
 class MODULES_EXPORT AuthenticationCredentialsContainer final
     : public CredentialsContainer,
@@ -59,16 +53,7 @@ class MODULES_EXPORT AuthenticationCredentialsContainer final
                       const CredentialRequestOptions&,
                       const IdentityCredentialRequestOptions&);
 
-  // Forwards a get() request to the authenticator interface.
-  // Currently used for publicKey requests and password requests with immediate
-  // mediation.
-  void ForwardRequestToAuthenticator(
-      ScriptState*,
-      ScriptPromiseResolver<IDLNullable<Credential>>*,
-      const CredentialRequestOptions*);
-
   class OtpRequestAbortAlgorithm;
-  class PublicKeyRequestAbortAlgorithm;
 };
 
 }  // namespace blink

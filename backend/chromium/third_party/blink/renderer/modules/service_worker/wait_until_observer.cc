@@ -4,6 +4,8 @@
 
 #include "third_party/blink/renderer/modules/service_worker/wait_until_observer.h"
 
+#include "base/notreached.h"
+
 #include "third_party/blink/public/mojom/service_worker/service_worker_event_status.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_function.h"
@@ -220,16 +222,8 @@ void WaitUntilObserver::MaybeCompleteEvent() {
           ? mojom::ServiceWorkerEventStatus::REJECTED
           : mojom::ServiceWorkerEventStatus::COMPLETED;
   switch (type_) {
-    case kAbortPayment:
-      service_worker_global_scope->DidHandleAbortPaymentEvent(event_id_,
-                                                              status);
-      break;
     case kActivate:
       service_worker_global_scope->DidHandleActivateEvent(event_id_, status);
-      break;
-    case kCanMakePayment:
-      service_worker_global_scope->DidHandleCanMakePaymentEvent(event_id_,
-                                                                status);
       break;
     case kCookieChange:
       service_worker_global_scope->DidHandleCookieChangeEvent(event_id_,
@@ -275,10 +269,11 @@ void WaitUntilObserver::MaybeCompleteEvent() {
       service_worker_global_scope->DidHandlePeriodicSyncEvent(event_id_,
                                                               status);
       break;
+    case kAbortPayment:
+    case kCanMakePayment:
     case kPaymentRequest:
-      service_worker_global_scope->DidHandlePaymentRequestEvent(event_id_,
-                                                                status);
-      break;
+      // vimbrowser: payment events are never dispatched to script.
+      NOTREACHED();
     case kBackgroundFetchAbort:
       service_worker_global_scope->DidHandleBackgroundFetchAbortEvent(event_id_,
                                                                       status);

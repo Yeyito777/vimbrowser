@@ -8,20 +8,12 @@ blink_modules_sources("credentialmanagement") {
   sources = [
     "authentication_credentials_container.cc",
     "authentication_credentials_container.h",
-    "authenticator_assertion_response.cc",
-    "authenticator_assertion_response.h",
-    "authenticator_attestation_response.cc",
-    "authenticator_attestation_response.h",
-    "authenticator_response.cc",
-    "authenticator_response.h",
     "credential.cc",
     "credential.h",
     "credential_manager_proxy.cc",
     "credential_manager_proxy.h",
     "credential_manager_type_converters.cc",
     "credential_manager_type_converters.h",
-    "credential_metrics.cc",
-    "credential_metrics.h",
     "credential_utils.cc",
     "credential_utils.h",
     "credentials_container.cc",
@@ -38,21 +30,14 @@ blink_modules_sources("credentialmanagement") {
     "identity_credential_error.h",
     "identity_provider.cc",
     "identity_provider.h",
-    "json.cc",
-    "json.h",
     "navigator_login.cc",
     "navigator_login.h",
     "otp_credential.cc",
     "otp_credential.h",
     "password_credential.cc",
     "password_credential.h",
-    "public_key_credential.cc",
-    "public_key_credential.h",
     "scoped_promise_resolver.cc",
     "scoped_promise_resolver.h",
   ]
-  deps = [
-    "//device/fido/public",
-    "//services/metrics/public/cpp:ukm_builders",
-  ]
+  deps = [ "//services/metrics/public/cpp:ukm_builders" ]
 }
