@@ -806,8 +806,6 @@ static_library("browser") {
     "visited_url_ranking/visited_url_ranking_service_factory.h",
     "webapps/installable/installable_utils.cc",
     "webapps/installable/installable_utils.h",
-    "webapps/web_app_offline.cc",
-    "webapps/web_app_offline.h",
   ]
 
   configs += [
@@ -1831,15 +1829,6 @@ static_library("browser") {
     "storage/storage_notification_service_impl.h",
     "tab_contents/form_interaction_tab_helper.cc",
     "tab_contents/form_interaction_tab_helper.h",
-  ]
-
-  sources += [
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service.cc",
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service.h",
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service_delegate.cc",
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service_delegate.h",
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service_factory.cc",
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service_factory.h",
   ]
 
   #!is_android

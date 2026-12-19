@@ -154,7 +154,6 @@
 #include "chrome/browser/intranet_redirect_detector.h"
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
 #include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/web_applications/isolated_web_apps/runtime_init.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
 
 #if BUILDFLAG(ENABLE_BACKGROUND_MODE)
@@ -330,7 +329,6 @@ void BrowserProcessImpl::Init() {
   // Make sure media session client has been set.
   ChromeMediaSessionClient::GetInstance();
 
-  web_app::InitializeIsolatedWebAppRuntime(base::PassKey<BrowserProcessImpl>());
 
   KeepAliveRegistry::GetInstance()->SetIsShuttingDown(false);
   KeepAliveRegistry::GetInstance()->AddObserver(this);

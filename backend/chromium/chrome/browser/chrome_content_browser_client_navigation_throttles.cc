@@ -30,7 +30,6 @@
 #include "chrome/browser/ssl/typed_navigation_upgrade_throttle.h"
 #include "chrome/browser/ui/blocked_content/tab_under_navigation_throttle.h"
 #include "chrome/browser/ui/login/login_navigation_throttle.h"
-#include "chrome/browser/ui/web_applications/navigation_capturing_redirection_throttle.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
@@ -68,8 +67,6 @@
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "url/gurl.h"
 
-#include "chrome/browser/apps/link_capturing/link_capturing_navigation_throttle.h"
-#include "chrome/browser/apps/link_capturing/web_app_link_capturing_delegate.h"
 #include "chrome/browser/contextual_tasks/contextual_tasks_navigation_throttle.h"
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/page_info/web_view_side_panel_throttle.h"
@@ -78,9 +75,6 @@
 #include "chrome/browser/ui/lens/lens_overlay_side_panel_navigation_throttle.h"
 #include "chrome/browser/ui/search/chrome_search_navigation_throttle.h"
 #include "chrome/browser/ui/search/new_tab_page_navigation_throttle.h"
-#include "chrome/browser/ui/web_applications/tabbed_web_app_navigation_throttle.h"
-#include "chrome/browser/ui/web_applications/webui_web_app_navigation_throttle.h"
-#include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_throttle.h"
 
 
 #if BUILDFLAG(ENABLE_PLATFORM_APPS)
@@ -341,11 +335,6 @@ void CreateAndAddChromeThrottlesForNavigation(
 
   NewTabPageNavigationThrottle::MaybeCreateAndAdd(registry);
 
-  web_app::TabbedWebAppNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  web_app::WebUIWebAppNavigationThrottle::MaybeCreateAndAdd(registry);
-
-
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   browser_switcher::BrowserSwitcherNavigationThrottle::MaybeCreateAndAdd(
       registry);
@@ -412,7 +401,4 @@ void CreateAndAddChromeThrottlesForNavigation(
   MaybeCreateAndAddVisitedLinkNavigationThrottle(registry);
 
   data_sharing::DataSharingNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  web_app::IsolatedWebAppThrottle::MaybeCreateAndAdd(registry);
-
 }

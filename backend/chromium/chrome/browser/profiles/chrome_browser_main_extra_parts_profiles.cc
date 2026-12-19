@@ -135,7 +135,6 @@
 #include "chrome/browser/undo/bookmark_undo_service_factory.h"
 #include "chrome/browser/unified_consent/unified_consent_service_factory.h"
 #include "chrome/browser/visited_url_ranking/visited_url_ranking_service_factory.h"
-#include "chrome/browser/web_applications/isolated_web_apps/iwa_permissions_policy_cache.h"
 #include "chrome/browser/webdata_services/web_data_service_factory.h"
 #include "chrome/browser/webid/federated_identity_api_permission_context_factory.h"
 #include "chrome/browser/webid/federated_identity_auto_reauthn_permission_context_factory.h"
@@ -185,7 +184,6 @@
 #include "chrome/browser/ui/views/profiles/avatar_toolbar_button_state_manager.h"
 #include "chrome/browser/ui/waap/waap_ui_metrics_service_factory.h"
 #include "chrome/browser/ui/webui/theme_colors_source_manager_factory.h"
-#include "chrome/browser/web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service_factory.h"
 #include "components/commerce/core/proto/cart_db_content.pb.h"
 #include "components/commerce/core/proto/coupon_db_content.pb.h"
 #include "components/commerce/core/proto/discounts_db_content.pb.h"  // nogncheck
@@ -249,10 +247,6 @@
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "apps/browser_context_keyed_service_factories.h"
 #include "chrome/browser/apps/platform_apps/browser_context_keyed_service_factories.h"
-#include "chrome/browser/ui/web_applications/web_app_metrics_factory.h"
-#include "chrome/browser/web_applications/web_app_provider_factory.h"
-#include "components/webapps/isolated_web_apps/reading/response_reader_registry_factory.h"  // nogncheck
-#include "components/webapps/isolated_web_apps/url_loading/url_loader_factory.h"  // nogncheck
 
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
@@ -449,8 +443,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   }
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 #endif
-  web_app::IsolatedWebAppsWindowOpenPermissionServiceFactory::GetInstance();
-  web_app::IwaPermissionsPolicyCacheFactory::GetInstance();
   NavigationPredictorKeyedServiceFactory::GetInstance();
 #if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
   net::ServerCertificateDatabaseServiceFactory::GetInstance();
@@ -565,9 +557,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   UrlLanguageHistogramFactory::GetInstance();
   WaapUIMetricsServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-  web_app::IsolatedWebAppReaderRegistryFactory::GetInstance();
-  web_app::IsolatedWebAppURLLoaderFactory::EnsureAssociatedFactoryBuilt();
-  web_app::WebAppProviderFactory::GetInstance();
 #endif
   WebDataServiceFactory::GetInstance();
 }

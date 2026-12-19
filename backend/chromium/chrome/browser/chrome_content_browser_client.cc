@@ -168,7 +168,6 @@
 #include "chrome/browser/ui/webui/log_web_ui_url.h"
 #include "chrome/browser/universal_web_contents_observers.h"
 #include "chrome/browser/vr/vr_tab_helper.h"
-#include "chrome/browser/webapps/web_app_offline.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_constants.h"
@@ -272,7 +271,6 @@
 #include "components/variations/variations_associated_data.h"
 #include "components/variations/variations_switches.h"
 #include "components/version_info/version_info.h"
-#include "components/webapps/common/web_app_id.h"
 #include "components/webui/chrome_urls/pref_names.h"
 #include "content/public/browser/attribution_data_model.h"
 #include "content/public/browser/browser_accessibility_state.h"
@@ -289,7 +287,6 @@
 #include "content/public/browser/digital_identity_provider.h"
 #include "content/public/browser/file_url_loader.h"
 #include "content/public/browser/internal_webui_config.h"
-#include "content/public/browser/isolated_web_apps_policy.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/network_service_instance.h"
@@ -411,26 +408,10 @@
 #include "chrome/browser/ui/waap/waap_utils.h"
 #include "chrome/browser/ui/webui/chrome_content_browser_client_webui_part.h"
 #include "chrome/browser/ui/webui/webui_util_desktop.h"
-#include "chrome/browser/web_applications/isolated_web_apps/chrome_content_browser_client_isolated_web_apps_part.h"
-#include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_error_page.h"
-#include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_url_info.h"
-#include "chrome/browser/web_applications/isolated_web_apps/iwa_permissions_policy_cache.h"
-#include "chrome/browser/web_applications/isolated_web_apps/policy/isolated_web_app_policy_manager.h"
-#include "chrome/browser/web_applications/locks/app_lock.h"
-#include "chrome/browser/web_applications/policy/web_app_policy_manager.h"
-#include "chrome/browser/web_applications/proto/web_app_install_state.pb.h"
-#include "chrome/browser/web_applications/web_app_filter.h"
-#include "chrome/browser/web_applications/web_app_helpers.h"
-#include "chrome/browser/web_applications/web_app_provider.h"
-#include "chrome/browser/web_applications/web_app_registrar.h"
-#include "chrome/browser/web_applications/web_app_utils.h"
 #include "chrome/grit/chrome_unscaled_resources.h"  // nogncheck crbug.com/1125897
 #include "components/commerce/core/commerce_feature_list.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
-#include "components/webapps/isolated_web_apps/types/iwa_origin.h"
-#include "components/webapps/isolated_web_apps/url_loading/url_loader_factory.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
-#include "third_party/blink/public/mojom/installedapp/related_application.mojom.h"
 
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
@@ -439,11 +420,6 @@
 #endif
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-#include "components/webapps/isolated_web_apps/scheme.h"
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 #include "components/captive_portal/content/captive_portal_tab_helper.h"
@@ -480,8 +456,6 @@
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "chrome/browser/accessibility/animation_policy_prefs.h"
 #include "chrome/browser/extensions/extension_util.h"
-#include "chrome/browser/ui/web_applications/app_browser_controller.h"
-#include "chrome/browser/web_applications/web_app_utils.h"
 #include "extensions/common/user_script.h"
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
@@ -557,7 +531,6 @@ using extensions::mojom::APIPermissionID;
 using plugins::ChromeContentBrowserClientPluginsPart;
 #endif
 
-using web_apps::ChromeContentBrowserClientIsolatedWebAppsPart;
 
 namespace {
 
@@ -1376,20 +1349,7 @@ content::StoragePartitionConfig
 ChromeContentBrowserClient::GetStoragePartitionConfigForSite(
     content::BrowserContext* browser_context,
     const GURL& site) {
-  // Default to the browser-wide storage partition and override based on |site|
-  // below.
-  content::StoragePartitionConfig default_storage_partition_config =
-      content::StoragePartitionConfig::CreateDefault(browser_context);
-
-  // A non-default storage partition is used in the following situations:
-  // - To enforce process isolation between a more-trusted content (Chrome Apps,
-  // Extensions, and Isolated Web Apps) and regular web content.
-  // - For the <webview> tag, which Chrome Apps, Isolated Web Apps and WebUI use
-  // to create temporary storage buckets for loading various kinds of web
-  // content.
-  //
-  // In general, those use cases aren't considered part of the user's normal
-  // browsing activity.
+  // Keep the extension partition separate from the browsing profile.
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   if (site.SchemeIs(extensions::kExtensionScheme)) {
     // The host in an extension site URL is the extension_id.
@@ -1399,25 +1359,7 @@ ChromeContentBrowserClient::GetStoragePartitionConfigForSite(
   }
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (content::SiteIsolationPolicy::ShouldUrlUseApplicationIsolationLevel(
-          browser_context, site)) {
-    CHECK(url::Origin::Create(site).scheme() == webapps::kIsolatedAppScheme);
-    ASSIGN_OR_RETURN(const auto iwa_url_info,
-                     web_app::IsolatedWebAppUrlInfo::Create(site), [&](auto) {
-                       LOG(ERROR) << "Invalid isolated-app URL: " << site;
-                       return default_storage_partition_config;
-                     });
-
-    return iwa_url_info.storage_partition_config(browser_context);
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-#endif
-
-  return default_storage_partition_config;
+  return content::StoragePartitionConfig::CreateDefault(browser_context);
 }
 
 std::unique_ptr<content::WebContentsViewDelegate>
@@ -1974,42 +1916,6 @@ size_t ChromeContentBrowserClient::GetProcessCountToIgnoreForLimit() {
 #endif
 }
 
-bool ChromeContentBrowserClient::
-    SupportsBaselinePermissionsPolicyForIsolatedApp() {
-  return true;
-}
-
-std::vector<blink::mojom::IsolatedAppPermissionPolicyEntryPtr>
-ChromeContentBrowserClient::GetBaselinePermissionsPolicyForIsolatedApp(
-    content::BrowserContext* browser_context,
-    const url::Origin& app_origin) {
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  web_app::IwaPermissionsPolicyCache* cache =
-      web_app::IwaPermissionsPolicyCacheFactory::GetForProfile(profile);
-  if (!cache) {
-    return {};
-  }
-
-  ASSIGN_OR_RETURN(
-      web_app::IwaOrigin origin,
-      web_app::IwaOrigin::Create(app_origin.GetURL()), [](auto) {
-        return std::vector<blink::mojom::IsolatedAppPermissionPolicyEntryPtr>();
-      });
-
-  const web_app::IwaPermissionsPolicyCache::CacheEntry* policy =
-      cache->GetPolicy(origin);
-  if (!policy) {
-    // If we can't calculate a baseline permissions policy for a valid IWA
-    // origin for some reason, use a strict fallback.
-    return {};
-  }
-
-  return base::ToVector(*policy, [](const auto& entry) {
-    return blink::mojom::IsolatedAppPermissionPolicyEntry::New(
-        entry.feature, entry.allowed_origins);
-  });
-}
-
 bool ChromeContentBrowserClient::ShouldTryToUseExistingProcessHost(
     content::BrowserContext* browser_context,
     const GURL& url) {
@@ -2223,28 +2129,6 @@ void ChromeContentBrowserClient::PersistIsolatedOrigin(
     content::ChildProcessSecurityPolicy::IsolatedOriginSource source) {
   site_isolation::SiteIsolationPolicy::PersistIsolatedOrigin(context, origin,
                                                              source);
-}
-
-bool ChromeContentBrowserClient::ShouldUrlUseApplicationIsolationLevel(
-    content::BrowserContext* browser_context,
-    const GURL& url) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-
-  if (!content::AreIsolatedWebAppsEnabled(browser_context)) {
-    return false;
-  }
-
-  // Convert |url| to an origin to resolve blob: URLs.
-  auto origin = url::Origin::Create(url);
-  if (origin.scheme() == webapps::kIsolatedAppScheme) {
-    return true;
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-#endif
-  return false;
 }
 
 bool ChromeContentBrowserClient::IsInitialWebUIURL(const GURL& url) {
@@ -3837,18 +3721,6 @@ bool ChromeContentBrowserClient::CanCreateWindow(
              HostContentSettingsMapFactory::GetForProfile(profile)) != nullptr;
 }
 
-void ChromeContentBrowserClient::MaybeOverrideManifest(
-    content::RenderFrameHost* render_frame_host,
-    blink::mojom::ManifestPtr& manifest) {
-  Profile* profile =
-      Profile::FromBrowserContext(render_frame_host->GetBrowserContext());
-  auto* provider = web_app::WebAppProvider::GetForWebApps(profile);
-  if (provider) {
-    provider->policy_manager().MaybeOverrideManifest(render_frame_host,
-                                                     manifest);
-  }
-}
-
 void ChromeContentBrowserClient::OverrideWebPreferences(
     WebContents* web_contents,
     content::SiteInstance& main_frame_site,
@@ -3970,44 +3842,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
   web_prefs->data_saver_enabled = IsDataSaverEnabled(profile);
 
   if (web_contents) {
-
-    // web_app_scope value is platform specific.
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    {
-      web_prefs->web_app_scope = GURL();
-      // Set |web_app_scope| based on the app associated with the app window if
-      // any. Note that the app associated with the window never changes, even
-      // if the app navigates off scope. This is not a problem because we still
-      // want to use the scope of the app associated with the window, not the
-      // WebContents.
-      Browser* browser = chrome::FindBrowserWithTab(web_contents);
-      if (browser && browser->app_controller()) {
-        web_app::WebAppProvider* const web_app_provider =
-            web_app::WebAppProvider::GetForLocalAppsUnchecked(profile);
-        const webapps::AppId& app_id = browser->app_controller()->app_id();
-        const web_app::WebAppRegistrar& registrar =
-            web_app_provider->registrar_unsafe();
-        if (registrar.AppMatches(app_id,
-                                 web_app::WebAppFilter::InstalledInChrome())) {
-          web_prefs->web_app_scope = registrar.GetAppScope(app_id);
-        }
-
-        // IWA with window management permission can close windows and
-        // focus windows without user gesture.
-        if (browser->app_controller()->IsIsolatedWebApp() &&
-            profile->GetPermissionController()
-                    ->GetPermissionStatusForCurrentDocument(
-                        content::PermissionDescriptorUtil::
-                            CreatePermissionDescriptorForPermissionType(
-                                blink::PermissionType::WINDOW_MANAGEMENT),
-                        web_contents->GetPrimaryMainFrame()) ==
-                blink::mojom::PermissionStatus::GRANTED) {
-          web_prefs->allow_scripts_to_close_windows = true;
-          web_prefs->allow_window_focus_without_user_gesture = true;
-        }
-      }
-    }
-#endif
 
     web_prefs->immersive_mode_enabled = vr::VrTabHelper::IsInVr(web_contents);
   }
@@ -4275,11 +4109,6 @@ void ChromeContentBrowserClient::GetAdditionalAllowedSchemesForFileSystem(
   additional_allowed_schemes->push_back(content::kChromeDevToolsScheme);
   additional_allowed_schemes->push_back(content::kChromeUIScheme);
   additional_allowed_schemes->push_back(content::kChromeUIUntrustedScheme);
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  additional_allowed_schemes->push_back(webapps::kIsolatedAppScheme);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
   for (auto& extra_part : extra_parts_) {
     extra_part->GetAdditionalAllowedSchemesForFileSystem(
         additional_allowed_schemes);
@@ -4676,47 +4505,18 @@ mojo::PendingRemote<network::mojom::URLLoaderFactory>
 ChromeContentBrowserClient::CreateNonNetworkNavigationURLLoaderFactory(
     const std::string& scheme,
     content::FrameTreeNodeId frame_tree_node_id) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) || BUILDFLAG(IS_CHROMEOS) ||  !0
-  content::WebContents* web_contents =
-      content::WebContents::FromFrameTreeNodeId(frame_tree_node_id);
-  content::BrowserContext* browser_context = web_contents->GetBrowserContext();
-
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   if (scheme == extensions::kExtensionScheme) {
+    auto* browser_context =
+        content::WebContents::FromFrameTreeNodeId(frame_tree_node_id)
+            ->GetBrowserContext();
     if (!ChromeContentBrowserClientExtensionsPart::
             AreExtensionsDisabledForProfile(browser_context)) {
-      // vimbrowser: there are no <webview> guests.
       return extensions::CreateExtensionNavigationURLLoaderFactory(
           browser_context, /*is_web_view_request=*/false);
     }
-
-    return {};
   }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  // KeyedServices could be disabled based on the profile type, e.g. System
-  // Profile doesn't construct services by default.
-  if (AreKeyedServicesDisabledForProfileByDefault(profile)) {
-    return {};
-  }
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (scheme == webapps::kIsolatedAppScheme) {
-    if (content::AreIsolatedWebAppsEnabled(browser_context) &&
-        !browser_context->ShutdownStarted()) {
-      return web_app::IsolatedWebAppURLLoaderFactory::CreateForFrame(
-          browser_context, /*app_origin=*/std::nullopt, frame_tree_node_id);
-    }
-
-    return {};
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE) || BUILDFLAG(IS_CHROMEOS) ||
-        // !BUILDFLAG(IS_ANDROID)
-
+#endif
   return {};
 }
 
@@ -4727,16 +4527,6 @@ void ChromeContentBrowserClient::
   DCHECK(browser_context);
   DCHECK(factories);
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (content::AreIsolatedWebAppsEnabled(browser_context) &&
-      !browser_context->ShutdownStarted()) {
-    factories->emplace(webapps::kIsolatedAppScheme,
-                       web_app::IsolatedWebAppURLLoaderFactory::Create(
-                           browser_context, /*app_origin=*/std::nullopt));
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   DCHECK(!ChromeContentBrowserClientExtensionsPart::
@@ -4756,16 +4546,6 @@ void ChromeContentBrowserClient::
   DCHECK(browser_context);
   DCHECK(factories);
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (content::AreIsolatedWebAppsEnabled(browser_context) &&
-      !browser_context->ShutdownStarted()) {
-    factories->emplace(webapps::kIsolatedAppScheme,
-                       web_app::IsolatedWebAppURLLoaderFactory::Create(
-                           browser_context, /*app_origin=*/std::nullopt));
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   if (ChromeContentBrowserClientExtensionsPart::AreExtensionsDisabledForProfile(
@@ -4956,32 +4736,6 @@ void ChromeContentBrowserClient::
         // !BUILDFLAG(IS_ANDROID)
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  {
-    auto* rph = content::RenderProcessHost::FromID(render_process_id);
-    content::BrowserContext* browser_context = rph->GetBrowserContext();
-    DCHECK(browser_context);
-    bool is_initiator_iwa =
-        request_initiator_origin.has_value() &&
-        request_initiator_origin->scheme() == webapps::kIsolatedAppScheme;
-    if (content::AreIsolatedWebAppsEnabled(browser_context) &&
-        !browser_context->ShutdownStarted() && is_initiator_iwa) {
-      if (frame_host != nullptr) {
-        factories->emplace(
-            webapps::kIsolatedAppScheme,
-            web_app::IsolatedWebAppURLLoaderFactory::CreateForFrame(
-                browser_context, request_initiator_origin,
-                frame_host->GetFrameTreeNodeId()));
-      } else {
-        factories->emplace(webapps::kIsolatedAppScheme,
-                           web_app::IsolatedWebAppURLLoaderFactory::Create(
-                               browser_context, request_initiator_origin));
-      }
-    }
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   content::BrowserContext* browser_context =
@@ -5960,22 +5714,6 @@ bool ChromeContentBrowserClient::
 #endif
 }
 
-void ChromeContentBrowserClient::
-    GrantAdditionalRequestPrivilegesToWorkerProcess(int child_id,
-                                                    const GURL& script_url) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  // IWA Service Workers need to be explicitly granted access to their origin
-  // because isolated-app: isn't a web-safe scheme that can be accessed by
-  // default.
-  if (script_url.SchemeIs(webapps::kIsolatedAppScheme)) {
-    ChildProcessSecurityPolicy::GetInstance()->GrantRequestOrigin(
-        child_id, url::Origin::Create(script_url));
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-}
-
 content::ContentBrowserClient::LocalNetworkAccessRequestPolicyOverride
 ChromeContentBrowserClient::ShouldOverrideLocalNetworkAccessRequestPolicy(
     content::BrowserContext* browser_context,
@@ -6337,46 +6075,6 @@ bool ChromeContentBrowserClient::WillProvidePublicFirstPartySets() {
              switches::kDisableComponentUpdate);
 }
 
-content::mojom::AlternativeErrorPageOverrideInfoPtr
-ChromeContentBrowserClient::GetAlternativeErrorPageOverrideInfo(
-    const GURL& url,
-    content::RenderFrameHost* render_frame_host,
-    content::BrowserContext* browser_context,
-    int32_t error_code) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (content::AreIsolatedWebAppsEnabled(browser_context) &&
-      url.SchemeIs(webapps::kIsolatedAppScheme)) {
-    content::mojom::AlternativeErrorPageOverrideInfoPtr
-        alternative_error_page_override_info =
-            web_app::MaybeGetIsolatedWebAppErrorPageInfo(
-                url, render_frame_host, browser_context, error_code);
-    if (alternative_error_page_override_info) {
-      alternative_error_page_override_info->alternative_error_page_params.Set(
-          error_page::kOverrideErrorPage, base::Value(true));
-      return alternative_error_page_override_info;
-    }
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-
-  if (error_code == net::ERR_INTERNET_DISCONNECTED) {
-    content::mojom::AlternativeErrorPageOverrideInfoPtr
-        alternative_error_page_override_info = web_app::GetOfflinePageInfo(
-            url, render_frame_host, browser_context);
-    if (alternative_error_page_override_info) {
-      // Use the alternative error page dictionary to override the error page.
-      alternative_error_page_override_info->alternative_error_page_params.Set(
-          error_page::kOverrideErrorPage, base::Value(true));
-      web_app::TrackOfflinePageVisibility(render_frame_host);
-      return alternative_error_page_override_info;
-    }
-  }
-
-
-  return nullptr;
-}
-
 void ChromeContentBrowserClient::OnSharedStorageWorkletHostCreated(
     content::RenderFrameHost* rfh) {
   if (auto* observer =
@@ -6433,12 +6131,6 @@ bool ChromeContentBrowserClient::IsFileSystemURLNavigationAllowed(
   }
 #endif  // BUILDFLAG(ENABLE_PLATFORM_APPS)
   return false;
-}
-
-bool ChromeContentBrowserClient::AreIsolatedWebAppsEnabled(
-    content::BrowserContext* browser_context) {
-  return ChromeContentBrowserClientIsolatedWebAppsPart::
-      AreIsolatedWebAppsEnabled(browser_context);
 }
 
 bool ChromeContentBrowserClient::AreDeprecatedAutomaticBeaconCredentialsAllowed(
@@ -6684,16 +6376,6 @@ void ChromeContentBrowserClient::BindLanguageDetectionDriver(
     base::SupportsUserData*,
     mojo::PendingReceiver<
         language_detection::mojom::ContentLanguageDetectionDriver>) {}
-
-void ChromeContentBrowserClient::QueryInstalledWebAppsByManifestId(
-    const GURL& frame_url,
-    const GURL& manifest_id,
-    content::BrowserContext* browser_context,
-    base::OnceCallback<void(std::optional<blink::mojom::RelatedApplication>)>
-        callback) {
-  // vimbrowser: web apps are not built, so no related app is ever installed.
-  std::move(callback).Run(std::nullopt);
-}
 
 void ChromeContentBrowserClient::SetSamplingProfiler(
     std::unique_ptr<MainThreadStackSamplingProfiler> sampling_profiler) {

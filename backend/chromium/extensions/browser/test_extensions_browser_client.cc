@@ -204,14 +204,6 @@ ProcessManagerDelegate* TestExtensionsBrowserClient::GetProcessManagerDelegate()
   return process_manager_delegate_;
 }
 
-mojo::PendingRemote<network::mojom::URLLoaderFactory>
-TestExtensionsBrowserClient::GetControlledFrameEmbedderURLLoader(
-    const url::Origin& app_origin,
-    content::FrameTreeNodeId frame_tree_node_id,
-    content::BrowserContext* browser_context) {
-  return mojo::PendingRemote<network::mojom::URLLoaderFactory>();
-}
-
 std::unique_ptr<ExtensionHostDelegate>
 TestExtensionsBrowserClient::CreateExtensionHostDelegate() {
   return nullptr;

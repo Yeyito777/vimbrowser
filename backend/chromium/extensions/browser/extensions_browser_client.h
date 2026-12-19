@@ -280,11 +280,6 @@ class ExtensionsBrowserClient {
   // return NULL in tests or for simple embedders.
   virtual ProcessManagerDelegate* GetProcessManagerDelegate() const = 0;
 
-  virtual mojo::PendingRemote<network::mojom::URLLoaderFactory>
-  GetControlledFrameEmbedderURLLoader(
-      const url::Origin& app_origin,
-      content::FrameTreeNodeId frame_tree_node_id,
-      content::BrowserContext* browser_context) = 0;
 
   // Creates a new ExtensionHostDelegate instance.
   virtual std::unique_ptr<ExtensionHostDelegate>

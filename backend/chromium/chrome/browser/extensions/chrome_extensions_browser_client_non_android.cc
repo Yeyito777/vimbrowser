@@ -12,12 +12,8 @@
 #include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
 #include "chrome/browser/extensions/chrome_extensions_browser_client.h"
 #include "chrome/browser/extensions/chrome_process_manager_delegate.h"
-#include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_url_info.h"
-#include "chrome/browser/web_applications/web_app_command_scheduler.h"
-#include "chrome/browser/web_applications/web_app_provider.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/webapps/isolated_web_apps/scheme.h"
-#include "components/webapps/isolated_web_apps/url_loading/url_loader_factory.h"
 #include "content/public/browser/site_instance.h"
 #include "extensions/browser/safe_browsing_delegate.h"
 #include "ipc/constants.mojom.h"
@@ -37,15 +33,6 @@ ChromeExtensionsBrowserClient::GetProcessManagerDelegate() const {
   return process_manager_delegate_.get();
 }
 
-mojo::PendingRemote<network::mojom::URLLoaderFactory>
-ChromeExtensionsBrowserClient::GetControlledFrameEmbedderURLLoader(
-    const url::Origin& app_origin,
-    content::FrameTreeNodeId frame_tree_node_id,
-    content::BrowserContext* browser_context) {
-  return web_app::IsolatedWebAppURLLoaderFactory::CreateForFrame(
-      browser_context, app_origin, frame_tree_node_id);
-}
-
 void ChromeExtensionsBrowserClient::GetWebViewStoragePartitionConfig(
     content::BrowserContext* browser_context,
     content::SiteInstance* owner_site_instance,
@@ -55,15 +42,8 @@ void ChromeExtensionsBrowserClient::GetWebViewStoragePartitionConfig(
         callback) {
   const GURL& owner_site_url = owner_site_instance->GetSiteURL();
   if (owner_site_url.SchemeIs(webapps::kIsolatedAppScheme)) {
-    base::expected<web_app::IsolatedWebAppUrlInfo, std::string> url_info =
-        web_app::IsolatedWebAppUrlInfo::Create(owner_site_url);
-    DCHECK(url_info.has_value()) << url_info.error();
-
-    auto* profile = Profile::FromBrowserContext(browser_context);
-    auto* web_app_provider = web_app::WebAppProvider::GetForWebApps(profile);
-    CHECK(web_app_provider);
-    web_app_provider->scheduler().GetControlledFramePartition(
-        *url_info, partition_name, in_memory, std::move(callback));
+    // No app partition exists. Do not fall back to an extension partition.
+    std::move(callback).Run(std::nullopt);
     return;
   }
 

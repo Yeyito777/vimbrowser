@@ -26,7 +26,6 @@ source_set("web_applications") {
       "navigation_capturing_process.h",
       "navigation_capturing_redirection_throttle.h",
       "navigation_handle_user_data_forwarder.h",
-      "tabbed_web_app_navigation_throttle.h",
       "web_app_browser_controller.h",
       "web_app_dialogs.h",
       "web_app_info_image_source.h",
@@ -35,7 +34,6 @@ source_set("web_applications") {
       "web_app_tabbed_utils.h",
       "web_app_ui_manager_impl.h",
       "web_app_ui_utils.h",
-      "webui_web_app_navigation_throttle.h",
     ]
     public_deps += [
       "//chrome/browser/themes",
@@ -114,7 +112,6 @@ source_set("impl") {
     sources += [
       "web_app_info_image_source.cc",
       "web_app_tabbed_utils.cc",
-      "webui_web_app_navigation_throttle.cc",
     ]
 
     deps += [

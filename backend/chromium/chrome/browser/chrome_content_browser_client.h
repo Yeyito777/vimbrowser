@@ -253,11 +253,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
                       const GURL& site_url) override;
   bool MayReuseHost(content::RenderProcessHost* process_host) override;
   size_t GetProcessCountToIgnoreForLimit() override;
-  bool SupportsBaselinePermissionsPolicyForIsolatedApp() override;
-  std::vector<blink::mojom::IsolatedAppPermissionPolicyEntryPtr>
-  GetBaselinePermissionsPolicyForIsolatedApp(
-      content::BrowserContext* browser_context,
-      const url::Origin& app_origin) override;
   bool ShouldTryToUseExistingProcessHost(
       content::BrowserContext* browser_context,
       const GURL& url) override;
@@ -285,9 +280,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const url::Origin& origin,
       content::ChildProcessSecurityPolicy::IsolatedOriginSource source)
       override;
-  bool ShouldUrlUseApplicationIsolationLevel(
-      content::BrowserContext* browser_context,
-      const GURL& url) override;
   bool IsInitialWebUIURL(const GURL& url) override;
   bool IsTopChromeWebUIURL(const GURL& url) override;
   bool IsIsolatedContextAllowedForUrl(content::BrowserContext* browser_context,
@@ -506,8 +498,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
                        bool user_gesture,
                        bool opener_suppressed,
                        bool* no_javascript_access) override;
-  void MaybeOverrideManifest(content::RenderFrameHost* render_frame_host,
-                             blink::mojom::ManifestPtr& manifest) override;
   void OverrideWebPreferences(content::WebContents* web_contents,
                               content::SiteInstance& main_frame_site,
                               blink::web_pref::WebPreferences* prefs) override;
@@ -872,9 +862,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const GURL& url) override;
   bool ShouldServiceWorkerInheritPolicyContainerFromCreator(
       const GURL& url) override;
-  void GrantAdditionalRequestPrivilegesToWorkerProcess(
-      int child_id,
-      const GURL& script_url) override;
   LocalNetworkAccessRequestPolicyOverride
   ShouldOverrideLocalNetworkAccessRequestPolicy(
       content::BrowserContext* browser_context,
@@ -939,12 +926,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool ShouldDisableOriginAgentClusterDefault(
       content::BrowserContext* browser_context) override;
 
-  content::mojom::AlternativeErrorPageOverrideInfoPtr
-  GetAlternativeErrorPageOverrideInfo(
-      const GURL& url,
-      content::RenderFrameHost* render_frame_host,
-      content::BrowserContext* browser_context,
-      int32_t error_code) override;
 
   void OnSharedStorageWorkletHostCreated(
       content::RenderFrameHost* rfh) override;
@@ -959,8 +940,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context,
       const GURL& url) override;
 
-  bool AreIsolatedWebAppsEnabled(
-      content::BrowserContext* browser_context) override;
 
   bool AreDeprecatedAutomaticBeaconCredentialsAllowed(
       content::BrowserContext* browser_context,
@@ -1035,12 +1014,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
           language_detection::mojom::ContentLanguageDetectionDriver> receiver)
       override;
 
-  void QueryInstalledWebAppsByManifestId(
-      const GURL& frame_url,
-      const GURL& manifest_id,
-      content::BrowserContext* browser_context,
-      base::OnceCallback<void(std::optional<blink::mojom::RelatedApplication>)>
-          callback) override;
 
   bool ShouldDispatchPagehideDuringCommit(
       content::BrowserContext* browser_context,
