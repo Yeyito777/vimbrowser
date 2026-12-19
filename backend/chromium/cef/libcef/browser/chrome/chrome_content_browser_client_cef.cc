@@ -586,12 +586,10 @@ bool ChromeContentBrowserClientCef::ConfigureNetworkContextParams(
       cert_verifier_creation_params);
 
   auto cef_context = CefBrowserContext::FromBrowserContext(context);
-  if (!cef_context) {
-    // The Profile may not be associated with a CefBrowserContext yet if this
-    // method is called during profile initialization (before the
-    // ChromeBrowserContext::ProfileCreated callback sets |profile_|). Try to
-    // find the CefBrowserContext by cache path instead, as the path mapping is
-    // registered before profile creation begins.
+  if (!cef_context && !context->IsOffTheRecord()) {
+    // A named context registers its path before ProfileManager initializes
+    // the network service. An OTR profile shares its parent's filesystem
+    // path, but must never inherit the parent's context-specific settings.
     const auto& cache_path = Profile::FromBrowserContext(context)->GetPath();
     if (!cache_path.empty()) {
       cef_context = CefBrowserContext::FromCachePath(cache_path);

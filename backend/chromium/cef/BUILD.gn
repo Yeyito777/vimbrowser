@@ -382,8 +382,6 @@ source_set("libcef_static") {
               "libcef/browser/certificate_query.cc",
               "libcef/browser/certificate_query.h",
               "libcef/browser/chrome/browser_delegate.h",
-              "libcef/browser/chrome/chrome_browser_context.cc",
-              "libcef/browser/chrome/chrome_browser_context.h",
               "libcef/browser/chrome/chrome_browser_delegate.cc",
               "libcef/browser/chrome/cef_vimbrowser_host.cc",
               "libcef/browser/chrome/cef_vimbrowser_host.h",

@@ -20,6 +20,7 @@
 #include "cef/libcef/common/cef_switches.h"
 #include "chrome/browser/browser_process_impl.h"
 #include "chrome/browser/profiles/profile_manager.h"
+#include "chrome/common/chrome_constants.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "ui/base/ui_base_switches.h"
 
@@ -430,7 +431,11 @@ bool CefContext::NormalizeRequestContextSettings(
   }
   auto* manager = g_browser_process->profile_manager();
   const base::FilePath path = CefString(&settings->cache_path);
-  return manager && manager->CanCreateProfileAtPath(path);
+  // Chrome redirects its reserved profiles to OTR. A disk request must
+  // either open the exact directory or fail.
+  const auto name = path.BaseName().value();
+  return name != chrome::kGuestProfileDir && name != chrome::kSystemProfileDir &&
+         manager && manager->CanCreateProfileAtPath(path);
 }
 
 void CefContext::SetNestableTasksAllowed(bool allowed) {

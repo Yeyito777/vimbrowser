@@ -13,7 +13,6 @@
 #include "base/lazy_instance.h"
 #include "base/path_service.h"
 #include "base/threading/threading_features.h"
-#include "cef/libcef/browser/chrome/chrome_browser_context.h"
 #include "cef/libcef/browser/chrome/chrome_content_browser_client_cef.h"
 #include "cef/libcef/browser/main_runner.h"
 #include "cef/libcef/common/cef_switches.h"
@@ -496,14 +495,6 @@ CefRefPtr<CefRequestContext> ChromeMainDelegateCef::GetGlobalRequestContext() {
     return browser_client->request_context();
   }
   return nullptr;
-}
-
-CefBrowserContext* ChromeMainDelegateCef::CreateNewBrowserContext(
-    const CefRequestContextSettings& settings,
-    base::OnceClosure initialized_cb) {
-  auto context = new ChromeBrowserContext(settings);
-  context->InitializeAsync(std::move(initialized_cb));
-  return context;
 }
 
 scoped_refptr<base::SingleThreadTaskRunner>

@@ -7,16 +7,17 @@
 #pragma once
 
 #include <optional>
-#include <set>
+#include <memory>
 #include <vector>
 
 #include "base/files/file_path.h"
 #include "base/functional/callback.h"
+#include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/task/sequenced_task_runner_helpers.h"
 #include "cef/include/cef_request_context_handler.h"
 #include "cef/libcef/browser/iothread_state.h"
-#include "cef/libcef/browser/request_context_handler_map.h"
+#include "chrome/browser/profiles/profile_observer.h"
 #include "chrome/common/plugin.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "ui/base/page_transition_types.h"
@@ -83,12 +84,13 @@ struct GlobalRenderFrameHostId;
 
 class CefRequestContextImpl;
 class Profile;
+class ScopedProfileKeepAlive;
 
 // Main entry point for configuring behavior on a per-RequestContext basis. The
 // content::BrowserContext represented by this class is passed to
 // WebContents::Create in AlloyBrowserHostImpl::CreateInternal. Only accessed on
 // the UI thread unless otherwise indicated.
-class CefBrowserContext {
+class CefBrowserContext final : public ProfileObserver {
  public:
   CefBrowserContext(const CefBrowserContext&) = delete;
   CefBrowserContext& operator=(const CefBrowserContext&) = delete;
@@ -97,35 +99,15 @@ class CefBrowserContext {
   // |cache_path|.
   static CefBrowserContext* FromCachePath(const base::FilePath& cache_path);
 
-  // Returns the existing instance, if any, associated with the specified IDs.
-  // See comments on IsAssociatedContext() for usage.
-  static CefBrowserContext* FromGlobalId(
-      const content::GlobalRenderFrameHostId& global_id,
-      bool require_frame_match);
-
   // Returns the underlying CefBrowserContext, if any.
   static CefBrowserContext* FromBrowserContext(
       const content::BrowserContext* context);
   static CefBrowserContext* FromProfile(const Profile* profile);
 
-  // Returns all existing CefBrowserContext.
-  static std::vector<CefBrowserContext*> GetAll();
-
-  // Returns the content and chrome layer representations of the context.
-  virtual content::BrowserContext* AsBrowserContext() = 0;
-  virtual Profile* AsProfile() = 0;
-
-  // Returns true if the context is fully initialized.
-  virtual bool IsInitialized() const = 0;
-
-  // If the context is fully initialized execute |callback|, otherwise
-  // store it until the context is fully initialized.
-  virtual void StoreOrTriggerInitCallback(base::OnceClosure callback) = 0;
-
-  // Called from CefRequestContextImpl to track associated objects. This
-  // object will delete itself when the count reaches zero.
-  void AddCefRequestContext(CefRequestContextImpl* context);
-  virtual void RemoveCefRequestContext(CefRequestContextImpl* context);
+  content::BrowserContext* AsBrowserContext();
+  Profile* AsProfile();
+  bool IsInitialized() const;
+  void StoreOrTriggerInitCallback(base::OnceClosure callback);
 
   // Called from CefRequestContextImpl::OnRenderFrameCreated.
   void OnRenderFrameCreated(CefRequestContextImpl* request_context,
@@ -137,22 +119,6 @@ class CefBrowserContext {
                             const content::GlobalRenderFrameHostId& global_id,
                             bool is_main_frame);
 
-  // Returns the handler that matches the specified IDs. Pass -1 for unknown
-  // values. If |require_frame_match| is true only exact matches will be
-  // returned. If |require_frame_match| is false, and there is not an exact
-  // match, then the first handler for the same |render_process_id| will be
-  // returned.
-  CefRefPtr<CefRequestContextHandler> GetHandler(
-      const content::GlobalRenderFrameHostId& global_id,
-      bool require_frame_match) const;
-
-  // Returns true if this context is associated with the specified IDs. Pass -1
-  // for unknown values. If |require_frame_match| is true only exact matches
-  // will qualify. If |require_frame_match| is false, and there is not an exact
-  // match, then any match for |render_process_id| will qualify.
-  bool IsAssociatedContext(const content::GlobalRenderFrameHostId& global_id,
-                           bool require_frame_match) const;
-
   // Called from CefRequestContextImpl methods of the same name.
   void RegisterSchemeHandlerFactory(const CefString& scheme_name,
                                     const CefString& domain_name,
@@ -160,15 +126,6 @@ class CefBrowserContext {
   void ClearSchemeHandlerFactories();
 
   network::mojom::NetworkContext* GetNetworkContext();
-
-
-  // Returns any CefRequestContext associated with this object, or nullptr if
-  // none exist. If |prefer_no_handler| is true this method will try to return a
-  // context without an associated CefRequestContextHandler. Use
-  // CefRequestContextImpl::GetOrCreateForBrowserContext() instead of calling
-  // this method directly.
-  CefRefPtr<CefRequestContextImpl> GetAnyRequestContext(
-      bool prefer_no_handler) const;
 
   using CookieableSchemes = std::optional<std::vector<std::string>>;
 
@@ -190,41 +147,34 @@ class CefBrowserContext {
   using Getter = base::RepeatingCallback<CefBrowserContext*()>;
   Getter getter() const { return getter_; }
 
- protected:
-  explicit CefBrowserContext(const CefRequestContextSettings& settings);
-  virtual ~CefBrowserContext();
-
-  // Will be called immediately after this object is created.
-  virtual void Initialize();
-
-  // Will be called immediately before this object is deleted.
-  virtual void Shutdown();
-
-  // Members initialized during construction or Initialize() are safe to access
-  // from any thread.
-  const CefRequestContextSettings settings_;
-  base::FilePath cache_path_;
-
  private:
-  // For DeleteSoon().
+  friend class CefRequestContextImpl;
   friend class base::DeleteHelper<CefBrowserContext>;
 
+  // The constructing request owns the first reference. Only request contexts
+  // own this object, on the UI thread. Unregister synchronously at last release
+  // so another request can open the same path before DeleteSoon runs.
+  explicit CefBrowserContext(const CefRequestContextSettings& settings);
+  ~CefBrowserContext() override;
+  void AddCefRequestContext();
+  void RemoveCefRequestContext();
+
+  struct Pending;
+  void Open(Profile* primary);
+  void AttachProfile(Profile* profile);
+  void ProfileReady(std::unique_ptr<Pending> pending, Profile* profile);
+  void OnProfileWillBeDestroyed(Profile* profile) override;
+
+  bool ready_ = false;
+  size_t request_count_ = 1;
+  raw_ptr<Profile> profile_ = nullptr;
+  std::unique_ptr<ScopedProfileKeepAlive> profile_keep_alive_;
+  base::WeakPtr<Pending> pending_;
+
+  const CefRequestContextSettings settings_;
+  const base::FilePath cache_path_;
   scoped_refptr<CefIOThreadState> iothread_state_;
   CookieableSchemes cookieable_schemes_;
-
-  // CefRequestContextImpl objects referencing this object.
-  std::set<raw_ptr<CefRequestContextImpl>> request_context_set_;
-
-  // Map IDs to CefRequestContextHandler objects.
-  CefRequestContextHandlerMap handler_map_;
-
-  // Set of global IDs associated with this context.
-  using RenderIdSet = std::set<content::GlobalRenderFrameHostId>;
-  RenderIdSet render_id_set_;
-
-#if DCHECK_IS_ON()
-  bool is_shutdown_ = false;
-#endif
 
   Getter getter_;
   base::WeakPtrFactory<CefBrowserContext> weak_ptr_factory_;

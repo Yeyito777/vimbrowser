@@ -80,12 +80,8 @@ void CefVimbrowserHost::OpenPrimaryContext(Profile& profile) {
   CefRequestContextSettings settings;
   CefContext::Get()->PopulateGlobalRequestContextSettings(&settings);
 
-  // Use the existing path for the initial profile.
-  CefString(&settings.cache_path) = profile.GetPath().value();
-
-  // Create the global RequestContext.
   global_request_context_ =
-      CefRequestContextImpl::CreateGlobalRequestContext(settings);
+      CefRequestContextImpl::CreateGlobalRequestContext(profile, settings);
 }
 
 void CefVimbrowserHost::StartAcceptingRelaunches() {
