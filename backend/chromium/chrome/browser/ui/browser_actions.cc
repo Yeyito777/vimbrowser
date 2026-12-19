@@ -11,6 +11,7 @@
 
 #include "base/check_deref.h"
 #include "chrome/browser/ui/browser_action_prefs_listener.h"
+#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 
 
 
