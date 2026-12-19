@@ -30,8 +30,6 @@
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/browser/api/declarative_net_request/action_tracker.h"
-#include "extensions/browser/api/declarative_net_request/rules_monitor_service.h"
 #include "extensions/browser/extension_action.h"
 #include "extensions/browser/extension_action_manager.h"
 #include "extensions/browser/permissions/active_tab_permission_granter.h"
@@ -400,18 +398,9 @@ void ExtensionActionRunner::RunBlockedActions(const Extension* extension) {
 
 void ExtensionActionRunner::DidFinishNavigation(
     content::NavigationHandle* navigation_handle) {
-  declarative_net_request::RulesMonitorService* rules_monitor_service =
-      declarative_net_request::RulesMonitorService::Get(browser_context_);
-
   if (!navigation_handle->IsInPrimaryMainFrame() ||
       !navigation_handle->HasCommitted() ||
       navigation_handle->IsSameDocument()) {
-    if (rules_monitor_service && !navigation_handle->IsSameDocument()) {
-      // Clean up any pending actions recorded in the action tracker for this
-      // navigation.
-      rules_monitor_service->action_tracker().ClearPendingNavigation(
-          navigation_handle->GetNavigationId());
-    }
     return;
   }
 
@@ -429,31 +418,11 @@ void ExtensionActionRunner::DidFinishNavigation(
   // run".
   ExtensionActionDispatcher::Get(browser_context_)
       ->ClearAllValuesForTab(web_contents());
-  // |rules_monitor_service| can be null for some unit tests.
-  if (rules_monitor_service) {
-    int tab_id = ExtensionTabUtil::GetTabId(web_contents());
-    declarative_net_request::ActionTracker& action_tracker =
-        rules_monitor_service->action_tracker();
-    action_tracker.ResetTrackedInfoForTab(tab_id,
-                                          navigation_handle->GetNavigationId());
-  }
 }
 
 void ExtensionActionRunner::WebContentsDestroyed() {
   ExtensionActionDispatcher::Get(browser_context_)
       ->ClearAllValuesForTab(web_contents());
-
-  declarative_net_request::RulesMonitorService* rules_monitor_service =
-      declarative_net_request::RulesMonitorService::Get(browser_context_);
-
-  // |rules_monitor_service| can be null for some unit tests.
-  if (rules_monitor_service) {
-    declarative_net_request::ActionTracker& action_tracker =
-        rules_monitor_service->action_tracker();
-
-    int tab_id = ExtensionTabUtil::GetTabId(web_contents());
-    action_tracker.ClearTabData(tab_id);
-  }
 }
 
 void ExtensionActionRunner::OnExtensionUnloaded(

@@ -73,8 +73,7 @@ TabHelper::TabHelper(content::WebContents* web_contents)
       profile_(Profile::FromBrowserContext(web_contents->GetBrowserContext())),
       script_executor_(std::make_unique<ScriptExecutor>(web_contents)),
       extension_action_runner_(
-          std::make_unique<ExtensionActionRunner>(web_contents)),
-      declarative_net_request_helper_(web_contents) {
+          std::make_unique<ExtensionActionRunner>(web_contents)) {
   // The ActiveTabPermissionManager requires a session ID; ensure this
   // WebContents has one.
   CreateSessionServiceTabHelper(web_contents);

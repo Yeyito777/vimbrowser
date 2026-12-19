@@ -37,11 +37,9 @@
 #include "chrome/browser/app_mode/app_mode_utils.h"
 #include "chrome/browser/apps/app_service/app_service_proxy.h"
 #include "chrome/browser/apps/app_service/app_service_proxy_factory.h"
-#include "chrome/browser/apps/platform_apps/app_load_service.h"
 #include "chrome/browser/apps/platform_apps/platform_app_launch.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/extensions/startup_helper.h"
 #include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
@@ -490,35 +488,6 @@ ProfileSetupResult SetupProfileAndIncognito(
   return result;
 }
 
-// Attempts to handle the --validate-crx command line switch. Returns false if
-// the switch was present (regardless of whether Chrome is already running or
-// the validation succeeded/failed), or std::nullopt if the switch wasn't
-// present.
-std::optional<bool> MaybeHandleValidateCrx(
-    const base::CommandLine& command_line,
-    chrome::startup::IsProcessStartup process_startup) {
-  if (!command_line.HasSwitch(switches::kValidateCrx)) {
-    return std::nullopt;
-  }
-
-  if (process_startup == chrome::startup::IsProcessStartup::kNo) {
-    LOG(ERROR) << "chrome is already running; you must close all running "
-               << "instances before running with the --"
-               << switches::kValidateCrx << " flag";
-    return false;
-  }
-
-  extensions::StartupHelper helper;
-  std::string message;
-  std::string error;
-  if (helper.ValidateCrx(command_line, &error)) {
-    message = std::string("ValidateCrx Success");
-  } else {
-    message = std::string("ValidateCrx Failure: ") + error;
-  }
-  printf("%s\n", message.c_str());
-  return false;
-}
 
 StartupBrowserCreator::ProcessCommandLineCallback*
 GetProcessCommandLineCallback() {
@@ -824,12 +793,6 @@ bool StartupBrowserCreator::ProcessCmdLineImpl(
     return *focus_result;
   }
 
-  // Try to validate a CRX if --validate-crx is present.
-  if (std::optional<bool> crx_result =
-          MaybeHandleValidateCrx(command_line, process_startup)) {
-    return *crx_result;
-  }
-
 
   if (process_startup == chrome::startup::IsProcessStartup::kNo &&
       command_line.HasSwitch(switches::kDumpBrowserHistograms)) {
@@ -901,41 +864,8 @@ bool StartupBrowserCreator::ProcessCmdLineImpl(
   }
 
 
-  if (command_line.HasSwitch(extensions::switches::kLoadApps) &&
-      can_use_profile) {
-    if (!ProcessLoadApps(command_line, cur_dir, privacy_safe_profile)) {
-      return false;
-    }
-
-    // Return early here to avoid opening a browser window.
-    // The exception is when there are no browser windows, since we don't want
-    // chrome to shut down.
-    // TODO(jackhou): Do this properly once keep-alive is handled by the
-    // background page of apps. Tracked at http://crbug.com/175381
-    if (chrome::GetBrowserCount(privacy_safe_profile) != 0) {
-      return true;
-    }
-  }
-
-  // Check for --load-and-launch-app.
-  if (command_line.HasSwitch(apps::kLoadAndLaunchApp) && can_use_profile) {
-    base::CommandLine::StringType path =
-        command_line.GetSwitchValueNative(apps::kLoadAndLaunchApp);
-
-    if (!apps::AppLoadService::Get(privacy_safe_profile)
-             ->LoadAndLaunch(base::FilePath(path), command_line, cur_dir)) {
-      return false;
-    }
-
-    // Return early here since we don't want to open a browser window.
-    // The exception is when there are no browser windows, since we don't want
-    // chrome to shut down.
-    // TODO(jackhou): Do this properly once keep-alive is handled by the
-    // background page of apps. Tracked at http://crbug.com/175381
-    if (chrome::GetBrowserCount(privacy_safe_profile) != 0) {
-      return true;
-    }
-  }
+  // vimbrowser: --load-apps and --load-and-launch-app are ignored (no
+  // extension or app installs).
 
 
   if (command_line.HasSwitch(switches::kAppId)) {
@@ -1079,40 +1009,6 @@ void StartupBrowserCreator::ProcessLastOpenedProfiles(
   }
 }
 
-// static
-bool StartupBrowserCreator::ProcessLoadApps(
-    const base::CommandLine& command_line,
-    const base::FilePath& cur_dir,
-    Profile* profile) {
-  base::CommandLine::StringType path_list =
-      command_line.GetSwitchValueNative(extensions::switches::kLoadApps);
-
-  base::StringTokenizerT<base::CommandLine::StringType,
-                         base::CommandLine::StringType::const_iterator>
-      tokenizer(path_list, FILE_PATH_LITERAL(","));
-
-  if (!tokenizer.GetNext()) {
-    return false;
-  }
-
-  base::FilePath app_absolute_dir =
-      base::MakeAbsoluteFilePath(base::FilePath(tokenizer.token_piece()));
-  if (!apps::AppLoadService::Get(profile)->LoadAndLaunch(
-          app_absolute_dir, command_line, cur_dir)) {
-    return false;
-  }
-
-  while (tokenizer.GetNext()) {
-    app_absolute_dir =
-        base::MakeAbsoluteFilePath(base::FilePath(tokenizer.token_piece()));
-
-    if (!apps::AppLoadService::Get(profile)->Load(app_absolute_dir)) {
-      return false;
-    }
-  }
-
-  return true;
-}
 
 // static
 void StartupBrowserCreator::ProcessCommandLineWithProfile(
