@@ -8,7 +8,6 @@
 
 #include "base/feature_list.h"
 #include "chrome/browser/enterprise/connectors/connectors_service.h"
-#include "chrome/browser/enterprise/connectors/referrer_cache_utils.h"
 #include "chrome/browser/enterprise/data_protection/data_protection_features.h"
 #include "chrome/browser/enterprise/data_protection/data_protection_navigation_observer.h"
 #include "chrome/browser/enterprise/watermark/settings.h"
@@ -20,7 +19,11 @@
 #include "components/enterprise/connectors/core/reporting_constants.h"
 #include "components/enterprise/watermarking/content/watermark_text_container.h"
 #include "components/enterprise/watermarking/watermark.h"
+#include "components/safe_browsing/buildflags.h"
 #include "components/tabs/public/tab_interface.h"
+#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
+#include "chrome/browser/enterprise/connectors/referrer_cache_utils.h"
+#endif
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
 
@@ -129,6 +132,7 @@ void DataProtectionNavigationController::
 
 void DataProtectionNavigationController::DidFinishNavigation(
     content::NavigationHandle* navigation_handle) {
+#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   // The referrer chain should stay the same in the cache for as long as the
   // main document doesn't change.
   if (!navigation_handle->IsInPrimaryMainFrame() ||
@@ -160,6 +164,7 @@ void DataProtectionNavigationController::DidFinishNavigation(
     enterprise_connectors::SetReferrerChain(
         navigation_handle->GetURL(), *navigation_handle->GetWebContents());
   }
+#endif  // BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 }
 
 void DataProtectionNavigationController::
