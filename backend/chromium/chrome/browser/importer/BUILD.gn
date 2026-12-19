@@ -10,7 +10,6 @@ source_set("importer") {
     "external_process_importer_host.h",
     "firefox_profile_lock.h",
     "importer_list.h",
-    "importer_lock_dialog.h",
     "importer_progress_observer.h",
     "importer_uma.h",
     "in_process_importer_bridge.h",

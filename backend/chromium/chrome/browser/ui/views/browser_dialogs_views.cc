@@ -6,10 +6,10 @@
 
 #include "build/build_config.h"
 #include "chrome/browser/media/webrtc/select_audio_output_picker.h"
+#include "chrome/browser/ui/bookmarks/bookmark_editor.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
-#include "chrome/browser/ui/views/bookmarks/bookmark_editor_view.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/select_audio_output/select_audio_output_views.h"
 #include "components/constrained_window/constrained_window_views.h"
@@ -27,17 +27,8 @@ void BookmarkEditor::Show(gfx::NativeWindow parent_window,
                           const EditDetails& details,
                           Configuration configuration,
                           OnSaveCallback on_save_callback) {
-#if BUILDFLAG(IS_MAC)
-  // vimbrowser: BookmarkEditorView is a link stub with no constructor. The
-  // Mac link still reaches this (Linux dead-strips it), but only Chrome
-  // browser windows open the editor and vimbrowser has none.
-  return;
-#else
-  auto editor = std::make_unique<BookmarkEditorView>(
-      profile, details, configuration, std::move(on_save_callback));
-  editor->Show(parent_window);
-  editor.release();  // BookmarkEditorView is self-deleting
-#endif
+  // vimbrowser: no bookmark editor dialog; only Chrome browser windows open
+  // it and vimbrowser has none.
 }
 
 std::unique_ptr<SelectAudioOutputPicker> SelectAudioOutputPicker::Create(

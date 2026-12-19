@@ -10,7 +10,6 @@
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/importer/external_process_importer_client.h"
 #include "chrome/browser/importer/firefox_profile_lock.h"
-#include "chrome/browser/importer/importer_lock_dialog.h"
 #include "chrome/browser/importer/importer_progress_observer.h"
 #include "chrome/browser/importer/in_process_importer_bridge.h"
 #include "chrome/browser/profiles/profile.h"
@@ -128,31 +127,6 @@ void ExternalProcessImporterHost::OnTemplateURLServiceLoaded() {
   LaunchImportIfReady();
 }
 
-void ExternalProcessImporterHost::ShowWarningDialog() {
-  DCHECK(!headless_);
-  importer::ShowImportLockDialog(
-      parent_window_,
-      base::BindOnce(&ExternalProcessImporterHost::OnImportLockDialogEnd,
-                     weak_ptr_factory_.GetWeakPtr()));
-}
-
-void ExternalProcessImporterHost::OnImportLockDialogEnd(bool is_continue) {
-  if (is_continue) {
-    // User chose to continue, then we check the lock again to make
-    // sure that Firefox has been closed. Try to import the settings
-    // if successful. Otherwise, show a warning dialog.
-    firefox_lock_->Lock();
-    if (firefox_lock_->HasAcquired()) {
-      is_source_readable_ = true;
-      LaunchImportIfReady();
-    } else {
-      ShowWarningDialog();
-    }
-  } else {
-    NotifyImportEnded();
-  }
-}
-
 bool ExternalProcessImporterHost::CheckForFirefoxLock(
     const user_data_importer::SourceProfile& source_profile) {
   if (source_profile.importer_type != user_data_importer::TYPE_FIREFOX) {
@@ -165,15 +139,9 @@ bool ExternalProcessImporterHost::CheckForFirefoxLock(
   if (firefox_lock_->HasAcquired())
     return true;
 
-  // If fail to acquire the lock, we set the source unreadable and
-  // show a warning dialog, unless running without UI (in which case the import
-  // must be aborted).
+  // vimbrowser: no import lock dialog; abort as in headless mode.
   is_source_readable_ = false;
-  if (headless_)
-    return false;
-
-  ShowWarningDialog();
-  return true;
+  return false;
 }
 
 void ExternalProcessImporterHost::CheckForLoadedModels(uint16_t items) {

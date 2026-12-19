@@ -119,35 +119,3 @@ void UpdateShortcutsForAllApps(Profile* profile, base::OnceClosure callback) {
 }
 
 }  // namespace web_app
-
-namespace chrome {
-
-void ShowCreateChromeAppShortcutsDialog(
-    gfx::NativeWindow /*parent_window*/,
-    Profile* profile,
-    const extensions::Extension* app,
-    base::OnceCallback<void(bool)> close_callback) {
-  // On Mac, the Applications folder is the only option, so don't bother asking
-  // the user anything. Just create shortcuts.
-  CreateShortcuts(web_app::SHORTCUT_CREATION_BY_USER,
-                  web_app::ShortcutLocations(), profile, app,
-                  base::BindOnce(std::move(close_callback)));
-}
-
-void ShowCreateChromeAppShortcutsDialog(
-    gfx::NativeWindow /*parent_window*/,
-    Profile* profile,
-    const std::string& app_id,
-    base::OnceCallback<void(bool)> close_callback) {
-  // On Mac, the Applications folder is the only option, so don't bother asking
-  // the user anything. Just create shortcuts via OS integration.
-  auto* provider = web_app::WebAppProvider::GetForWebApps(profile);
-  CHECK(provider);
-  provider->scheduler().SynchronizeOsIntegration(
-      app_id, base::BindOnce(std::move(close_callback), true),
-      web_app::ConvertShortcutLocationsToSynchronizeOptions(
-          web_app::ShortcutLocations(), web_app::SHORTCUT_CREATION_BY_USER),
-      /*upgrade_to_fully_installed_if_installed=*/true);
-}
-
-}  // namespace chrome

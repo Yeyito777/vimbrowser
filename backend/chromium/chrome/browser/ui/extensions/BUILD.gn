@@ -20,8 +20,6 @@ source_set("extensions") {
 
   if (enable_extensions_core) {
     sources += [
-      "controlled_home_dialog_controller.h",
-      "controlled_home_dialog_controller_interface.h",
       "extension_action_view_model.h",
       "extension_dialog_utils.h",
       "extension_install_ui.h",
@@ -32,7 +30,6 @@ source_set("extensions") {
       "extensions_dialogs.h",
       "extensions_toolbar_view_model.h",
       "reload_page_dialog_controller.h",
-      "settings_overridden_dialog.h",
     ]
 
     if (is_win || is_mac || is_linux || is_chromeos) {
@@ -61,12 +58,8 @@ source_set("extensions") {
       "extension_action_delegate.h",
       "extension_enable_flow.h",
       "extension_side_panel_utils.h",
-      "extensions_overrides/simple_overrides.h",
       "installation_error_infobar_delegate.h",
       "mv2_disabled_dialog_controller.h",
-      "settings_api_bubble_helpers.h",
-      "settings_overridden_dialog_controller.h",
-      "settings_overridden_params_providers.h",
       "web_file_handlers/multiclient_util.h",
     ]
 
@@ -133,7 +126,6 @@ source_set("impl") {
       "extension_uninstall_dialog_impl.cc",
       "extensions_container.cc",
       "reload_page_dialog_controller.cc",
-      "settings_overridden_dialog.cc",
     ]
     deps += [
       ":extension_post_install_dialog",
@@ -176,9 +168,6 @@ source_set("impl") {
       sources += [ "extension_dialog_utils_views.cc" ]
       deps += [ "//chrome/browser/ui/views/frame:toolbar_button_provider" ]
     }
-    if (is_win || is_mac) {
-      deps += [ "//chrome/browser/ui/views/extensions:settings_overridden_dialog_view_utils" ]
-    }
   }
 
   if (enable_extensions) {
@@ -186,12 +175,7 @@ source_set("impl") {
       "application_launch.cc",
       "confirm_protocol_handler_dialog.cc",
       "extension_enable_flow.cc",
-      "extension_settings_overridden_dialog.cc",
-      "extensions_overrides/simple_overrides.cc",
       "installation_error_infobar_delegate.cc",
-      "settings_api_bubble_helpers.cc",
-      "settings_overridden_dialog_controller.cc",
-      "settings_overridden_params_providers.cc",
       "web_file_handlers/multiclient_util.cc",
     ]
 

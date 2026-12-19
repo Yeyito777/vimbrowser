@@ -84,11 +84,8 @@ static_library("safe_browsing") {
   }
 
   if (is_win || is_mac || is_linux || is_chromeos) {
-    sources += [ "security_settings_bundle_toast_helper.h" ]
     deps += [
       "//chrome/browser/ui/browser_window",
-      "//chrome/browser/ui/toasts",
-      "//chrome/browser/ui/toasts/api:toasts",
     ]
   }
 }

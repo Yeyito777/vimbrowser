@@ -36,7 +36,6 @@ class AutoSigninFirstRunDialogView;
 class BatchUploadDialogView;
 class BluetoothDeviceCredentialsView;
 class BluetoothDevicePairConfirmView;
-class BookmarkEditorView;
 class BruschettaInstallerView;
 class CaretBrowsingDialogDelegate;
 class CertificateSelector;
@@ -718,7 +717,6 @@ class VIEWS_EXPORT DialogDelegateView : public DialogDelegate, public View {
   friend class ::BatchUploadDialogView;
   friend class ::BluetoothDeviceCredentialsView;
   friend class ::BluetoothDevicePairConfirmView;
-  friend class ::BookmarkEditorView;
   friend class ::BruschettaInstallerView;
   friend class ::CaretBrowsingDialogDelegate;
   friend class ::CertificateSelector;

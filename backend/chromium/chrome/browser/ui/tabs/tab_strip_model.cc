@@ -65,7 +65,6 @@
 #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
 #include "chrome/browser/ui/tabs/tab_utils.h"
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
-#include "chrome/browser/ui/thumbnails/thumbnail_tab_helper.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h"
 #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_metrics.h"
@@ -5191,19 +5190,6 @@ void TabStripModel::OnActiveTabChanged(
   if (old_tab) {
     const int index = GetIndexOfTab(old_tab);
     if (index != TabStripModel::kNoTab) {
-      // When switching away from a tab, the tab preview system may want to
-      // capture an updated preview image. This must be done before any changes
-      // are made to the old contents, and while the contents are still visible.
-      //
-      // It's possible this could be done with a separate TabStripModelObserver,
-      // but then it would be possible for a different observer to jump in front
-      // and modify the WebContents, so for now, do it here.
-      auto* const thumbnail_helper =
-          ThumbnailTabHelper::FromWebContents(old_tab->GetContents());
-      if (thumbnail_helper) {
-        thumbnail_helper->CaptureThumbnailOnTabBackgrounded();
-      }
-
       old_opener = GetOpenerOfTabAt(index);
 
       // Forget the opener relationship if it needs to be reset whenever the

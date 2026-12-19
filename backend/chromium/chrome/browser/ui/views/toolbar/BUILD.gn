@@ -76,10 +76,6 @@ source_set("toolbar") {
     "//ui/views",
     "//url",
   ]
-
-  if (enable_webui_tab_strip) {
-    public += [ "webui_tab_counter_button.h" ]
-  }
 }
 
 source_set("impl") {
@@ -187,10 +183,6 @@ source_set("impl") {
     "//ui/native_theme",
     "//ui/views/controls/webview",
   ]
-
-  if (enable_webui_tab_strip) {
-    sources += [ "webui_tab_counter_button.cc" ]
-  }
 
   if (use_aura) {
     deps += [ "//ui/aura" ]

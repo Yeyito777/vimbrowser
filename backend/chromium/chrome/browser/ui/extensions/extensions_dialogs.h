@@ -18,12 +18,9 @@
 #include "ui/base/ui_base_types.h"
 #include "ui/gfx/native_ui_types.h"
 
-
 static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
 
 class Browser;
-class ControlledHomeDialogControllerInterface;
-class SettingsOverriddenDialogController;
 class Profile;
 
 namespace content {
@@ -50,7 +47,6 @@ namespace extensions {
 
 class Extension;
 
-DECLARE_ELEMENT_IDENTIFIER_VALUE(kControlledHomeDialogCancelButtonElementId);
 DECLARE_ELEMENT_IDENTIFIER_VALUE(kExtensionInstallFrictionLearnMoreLink);
 DECLARE_ELEMENT_IDENTIFIER_VALUE(kMv2DisabledDialogManageButtonElementId);
 DECLARE_ELEMENT_IDENTIFIER_VALUE(kMv2DisabledDialogParagraphElementId);
@@ -76,13 +72,6 @@ void ShowExtensionInstallBlockedDialog(
     const gfx::ImageSkia& icon,
     content::WebContents* web_contents,
     base::OnceClosure done_callback);
-
-// Shows a dialog to notify the user when an extension has changed the home
-// page.
-void ShowControlledHomeDialog(
-    Profile* profile,
-    gfx::NativeWindow parent,
-    std::unique_ptr<ControlledHomeDialogControllerInterface> controller);
 
 // Shows a dialog that prompts the user for whether to open a DownloadItem using
 // native UI. This step is necessary to prevent a malicious extension from
@@ -135,12 +124,6 @@ void ShowMv2DeprecationReEnableDialog(
     const std::string& extension_name,
     base::OnceCallback<void(bool)> done_callback);
 
-// Shows a dialog with a warning to the user that their settings have been
-// overridden by an extension.
-void ShowSettingsOverriddenDialog(
-    std::unique_ptr<SettingsOverriddenDialogController> controller,
-    gfx::NativeWindow parent);
-
 // The type of action that the ExtensionInstalledBlockedByParentDialog
 // is being shown in reaction to.
 enum class ExtensionInstalledBlockedByParentDialogAction {
@@ -155,7 +138,6 @@ void ShowExtensionInstallBlockedByParentDialog(
     const Extension* extension,
     content::WebContents* web_contents,
     base::OnceClosure done_callback);
-
 
 // Shows a dialog when the user tries to upload an extension to their account.
 void ShowUploadExtensionToAccountDialog(Profile* profile,
@@ -172,7 +154,6 @@ void ShowConfirmProtocolHandlerDialog(
     const std::optional<url::Origin>& initiating_origin,
     base::OnceCallback<void(bool)> granted_callback,
     base::OnceCallback<void()> denied_callback);
-
 
 }  // namespace extensions
 

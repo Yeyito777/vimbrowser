@@ -41,7 +41,6 @@ class LinkToTextMenuObserver;
 class PrintPreviewContextMenuObserver;
 class Profile;
 class ReadWriteCardObserver;
-class ToastController;
 
 namespace content {
 class RenderFrameHost;
@@ -141,7 +140,6 @@ class RenderViewContextMenu
 
   // May return nullptr if the WebContents does not have an associated
   // BrowserWindowInterface (e.g. in isolated WebUI, or in tests).
-  ToastController* GetToastController() const;
 
   // Returns the correct IDC for the Search by Image context menu string
   int GetSearchForImageIdc() const;

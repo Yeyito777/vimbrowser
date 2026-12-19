@@ -77,7 +77,6 @@
 #include "chrome/browser/site_isolation/prefs_observer.h"
 #include "chrome/browser/ssl/secure_origin_prefs_observer.h"
 #include "chrome/browser/startup_data.h"
-#include "chrome/browser/status_icons/status_tray.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/update_client/chrome_update_query_params_delegate.h"
 #include "chrome/browser/updater/updater.h"
@@ -486,10 +485,6 @@ void BrowserProcessImpl::StartTearDown() {
   }
 
   sessions::SessionIdGenerator::GetInstance()->Shutdown();
-
-  // Resetting the status tray will result in calls to
-  // |g_browser_process->local_state()|. See crbug.com/1187418
-  status_tray_.reset();
 
   local_state_->CommitPendingWrite();
 
@@ -949,11 +944,8 @@ void BrowserProcessImpl::set_background_mode_manager_for_test(
 #endif
 
 StatusTray* BrowserProcessImpl::status_tray() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!status_tray_) {
-    CreateStatusTray();
-  }
-  return status_tray_.get();
+  // vimbrowser: no status-area (tray) icons.
+  return nullptr;
 }
 
 
@@ -1198,11 +1190,6 @@ void BrowserProcessImpl::CreateBackgroundModeManager() {
       *base::CommandLine::ForCurrentProcess(),
       &profile_manager()->GetProfileAttributesStorage());
 #endif
-}
-
-void BrowserProcessImpl::CreateStatusTray() {
-  DCHECK(!status_tray_);
-  status_tray_ = StatusTray::Create();
 }
 
 

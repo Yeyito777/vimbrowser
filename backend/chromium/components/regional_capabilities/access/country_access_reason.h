@@ -9,7 +9,6 @@
 
 class TemplateURLService;
 class ProfileInternalsHandler;
-class SearchEngineChoiceDialogService;
 class RegionalCapabilitiesInternalsUI;
 
 namespace search_engines {
@@ -75,7 +74,6 @@ class CountryAccessKey {
   friend class RegionalCapabilitiesService;
   friend class ::TemplateURLService;
   friend class ::ProfileInternalsHandler;
-  friend class ::SearchEngineChoiceDialogService;
   friend class ::RegionalCapabilitiesInternalsUI;
   friend class metrics::private_metrics::PumaService;
   FRIEND_TEST_ALL_PREFIXES(RegionalCapabilitiesCountryIdTest, GetRestricted);

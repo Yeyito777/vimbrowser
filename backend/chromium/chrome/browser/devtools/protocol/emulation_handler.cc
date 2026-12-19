@@ -12,8 +12,6 @@
 #include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
 #include "build/build_config.h"
-#include "chrome/browser/infobars/confirm_infobar_creator.h"
-#include "chrome/browser/ui/startup/automation_infobar_delegate.h"
 #include "ui/display/display.h"
 #include "ui/display/display_util.h"
 #include "ui/display/headless/headless_screen_manager.h"
@@ -118,8 +116,7 @@ std::unique_ptr<protocol::Emulation::ScreenInfo> CreateScreenInfo(
 }  // namespace
 
 EmulationHandler::EmulationHandler(content::DevToolsAgentHost* agent_host,
-                                   protocol::UberDispatcher* dispatcher)
-    : agent_host_(agent_host) {
+                                   protocol::UberDispatcher* dispatcher) {
   protocol::Emulation::Dispatcher::wire(dispatcher, this);
 }
 EmulationHandler::~EmulationHandler() {
@@ -132,31 +129,7 @@ Response EmulationHandler::Disable() {
 }
 
 Response EmulationHandler::SetAutomationOverride(bool enabled) {
-  if (!enabled) {
-    if (automation_info_bar_) {
-      automation_info_bar_->RemoveSelf();
-    }
-    return Response::FallThrough();
-  }
-  if (automation_info_bar_) {
-    return Response::FallThrough();
-  }
-
-  infobars::ContentInfoBarManager* info_bar_manager =
-      GetContentInfoBarManager();
-  if (!info_bar_manager) {
-    // Implies the web content cannot have an info bar attached. A priori, the
-    // automation override doesn't matter on the chrome layer.
-    return Response::FallThrough();
-  }
-
-  // Note since the observer removes itself when the info bar is removed, the
-  // observer is added at most once because of the info bar nullity check
-  // above.
-  automation_info_bar_ = AutomationInfoBarDelegate::Create(info_bar_manager);
-  if (automation_info_bar_) {
-    info_bar_manager->AddObserver(this);
-  }
+  // vimbrowser: no automation infobar.
   return Response::FallThrough();
 }
 
@@ -365,19 +338,3 @@ Response EmulationHandler::SetPrimaryScreen(const protocol::String& screen_id) {
   return Response::Success();
 }
 
-infobars::ContentInfoBarManager* EmulationHandler::GetContentInfoBarManager() {
-  content::WebContents* web_contents = agent_host_->GetWebContents();
-  if (!web_contents) {
-    return nullptr;
-  }
-  return infobars::ContentInfoBarManager::FromWebContents(
-      web_contents->GetOutermostWebContents());
-}
-
-void EmulationHandler::OnInfoBarRemoved(infobars::InfoBar* infobar,
-                                        bool animate) {
-  if (automation_info_bar_ == infobar) {
-    infobar->owner()->RemoveObserver(this);
-    automation_info_bar_ = nullptr;
-  }
-}
