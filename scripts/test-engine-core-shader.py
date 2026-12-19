@@ -117,8 +117,10 @@ def run(release, root, url, pdf, require_cache):
         return all(image.getpixel(pt) == rgb for pt in [(120, 201), (450, 221)])
 
     def evaluate(tab, fid, expr):
-        data = base64.b64encode(expr.encode()).decode()
-        return ipc('frame-js-base64', tab, fid, data)['result']
+        # The IPC value converter does not preserve nested JS values.
+        code = 'JSON.stringify((' + expr + '))'
+        data = base64.b64encode(code.encode()).decode()
+        return json.loads(ipc('frame-js-base64', tab, fid, data)['result'])
 
     def frame(tab, child=False, path=None):
         def get():
@@ -157,6 +159,7 @@ def run(release, root, url, pdf, require_cache):
 
     # Reopen the saved tab without a switch. The disabled state must be
     # present for the first synchronous style query and the first frame.
+    (root/'ipc.sock').unlink(missing_ok=True)
     browser = start()
     try:
         first = wait(opened)[0]['id']
