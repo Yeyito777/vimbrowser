@@ -1,6 +1,7 @@
 // Served from loopback so secure-context checks cannot hide leaked APIs.
 async function check({dawn, requireGL, decodeHistory}) {
   const errors = [], gl = [];
+  let playbackQuality;
   const expect = (ok, label) => { if (!ok) errors.push(label); };
   expect(isSecureContext, "insecure test origin");
   for (const key of ["setAppBadge", "clearAppBadge", "share", "canShare", "getInstalledRelatedApps",
@@ -124,8 +125,11 @@ async function check({dawn, requireGL, decodeHistory}) {
     video.src = url;
     await video.play();
     await decoded;
-    expect(video.videoWidth === 360 && video.videoHeight === 240 &&
-           video.getVideoPlaybackQuality().totalVideoFrames >= 2, "VP8 playback");
+    const {totalVideoFrames, droppedVideoFrames} = video.getVideoPlaybackQuality();
+    playbackQuality = {totalVideoFrames, droppedVideoFrames, seconds: video.currentTime,
+                       visibility: document.visibilityState};
+    expect(video.videoWidth === 360 && video.videoHeight === 240 && video.ended &&
+           totalVideoFrames >= 2 && droppedVideoFrames < totalVideoFrames, "VP8 playback");
     video.removeAttribute("src");
     video.load();
     URL.revokeObjectURL(url);
@@ -270,7 +274,7 @@ async function check({dawn, requireGL, decodeHistory}) {
     }
   }
   device?.destroy();
-  return {errors, gl};
+  return {errors, gl, playbackQuality};
 }
 
 if ("document" in self) {

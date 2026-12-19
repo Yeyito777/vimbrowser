@@ -124,6 +124,8 @@ def check_generated(out, dawn):
           ["CreateWebNNWeightsFile"])
     check(viz + "gpu_service.mojom.h", ["GetVideoMemoryUsageStats"], ["GetDawnInfo"],
           ["BindWebNNContextProvider"])
+    check("media/mojo/mojom/media_types.mojom.h", ["PredictionFeatures", "PredictionTargets"],
+          retired=["AudioPipelineInfo", "VideoPipelineInfo", "WatchTimeKey", "RendererType"])
     v8 = "third_party/blink/renderer/bindings/modules/v8/v8_"
     for prefix, two_d in [("", "CanvasRenderingContext2D"),
                           ("offscreen_", "OffscreenCanvasRenderingContext2D")]:
@@ -140,7 +142,20 @@ def check_generated(out, dawn):
 
     if failures:
         raise SystemExit("\n".join(failures))
-    print(f"PASS generated V8, canvas unions and GPU IPC (Dawn={dawn})")
+    print(f"PASS generated V8, canvas unions, GPU and media IPC (Dawn={dawn})")
+
+
+def decode_samples(root):
+    # Proto DB uses shared_proto_db with a numeric client prefix by default.
+    # VideoDecodeStats is its dedicated-store fallback. Restrict matches to
+    # VIDEO_DECODE_STATS_DB (22), VP8PROFILE_ANY (11) and our fixture size.
+    keys = set()
+    for directory, prefix in (("shared_proto_db", b"22_"), ("VideoDecodeStats", b"")):
+        pattern = re.compile(prefix + rb"11\|360x240\|[1-9]\d*")
+        for path in root.rglob(directory + "/*"):
+            if path.suffix in (".log", ".ldb") and path.is_file():
+                keys.update(match.decode() for match in pattern.findall(path.read_bytes()))
+    return sorted(keys)
 
 
 def check_browser(binary, dawn, require_gl, software_gl, decode_history):
@@ -226,14 +241,10 @@ def check_browser(binary, dawn, require_gl, software_gl, decode_history):
                         os.killpg(browser.pid, signal.SIGKILL)
                 server.shutdown()
         if decode_history and report.get("ok"):
-            # The profile is new. Its LevelDB log must contain the key for
-            # this resolution, beyond merely opening the database for a read.
-            keys = {match.decode() for suffix in ("log", "ldb")
-                    for path in Path(root).rglob("VideoDecodeStats/*." + suffix)
-                    for match in re.findall(rb"\d+\|360x240\|\d+", path.read_bytes())}
-            if not keys:
-                raise SystemExit("No VP8 playback sample persisted in VideoDecodeStats")
-            report["decodeHistory"] = sorted(keys)
+            report["decodeHistory"] = decode_samples(Path(root))
+            if not report["decodeHistory"]:
+                report["ok"] = False
+                report["error"] = "No VP8 playback sample persisted in the disposable profile"
     print(json.dumps(report, indent=2))
     if report.get("ok") is not True:
         raise SystemExit("Blink live capability check failed")
