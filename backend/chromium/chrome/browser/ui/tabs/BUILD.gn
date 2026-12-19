@@ -182,8 +182,6 @@ source_set("tab_model") {
     "existing_base_sub_menu_model.h",
     "existing_tab_group_sub_menu_model.h",
     "existing_window_sub_menu_model.h",
-    "recent_tabs_sub_menu_model.h",
-    "split_tab_menu_model.h",
     "split_tab_swap_menu_model.h",
     "tab_model.h",
   ]
@@ -212,7 +210,6 @@ source_set("tab_model_impl") {
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 
   sources = [
-    "split_tab_menu_model.cc",
     "tab_model.cc",
   ]
 
@@ -374,10 +371,7 @@ source_set("impl") {
   sources = [
     "contents_observing_tab_feature.cc",
     "pinned_tab_codec.cc",
-    "recent_tabs_sub_menu_model.cc",
     "split_tab_metrics.cc",
-    "split_tab_util.cc",
-    "split_view_iph_controller.cc",
     "tab_dialog_manager.cc",
     "tab_features.cc",
     "tab_style.cc",

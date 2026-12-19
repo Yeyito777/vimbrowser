@@ -68,7 +68,6 @@ source_set("page_action") {
 
 source_set("impl") {
   sources = [
-    "page_action_controller.cc",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]

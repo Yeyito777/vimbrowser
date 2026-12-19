@@ -47,7 +47,6 @@ source_set("impl") {
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 
   sources = [
-    "bookmark_bar_controller.cc",
     "bookmark_drag_drop.cc",
     "bookmark_editor.cc",
     "bookmark_stats.cc",

@@ -31,7 +31,6 @@ source_set("startup_tab") {
 source_set("startup") {
   sources = [
     "bad_flags_prompt.h",
-    "bidding_and_auction_consented_debugging_infobar_delegate.h",
   ]
   public_deps = [
     "//components/infobars/core",
@@ -40,11 +39,9 @@ source_set("startup") {
 
   sources += [
     "automation_infobar_delegate.h",
-    "google_api_keys_infobar_delegate.h",
     "google_chrome_scheme_util.h",
     "infobar_utils.h",
     "launch_mode_recorder.h",
-    "obsolete_system_infobar_delegate.h",
     "profile_launch_observer.h",
     "startup_browser_creator.h",
     "startup_browser_creator_impl.h",
@@ -89,7 +86,6 @@ source_set("startup") {
 source_set("impl") {
   sources = [
     "bad_flags_prompt.cc",
-    "bidding_and_auction_consented_debugging_infobar_delegate.cc",
   ]
   deps = [
     ":startup",
@@ -139,11 +135,9 @@ source_set("impl") {
 
   sources += [
     "automation_infobar_delegate.cc",
-    "google_api_keys_infobar_delegate.cc",
     "google_chrome_scheme_util.cc",
     "infobar_utils.cc",
     "launch_mode_recorder.cc",
-    "obsolete_system_infobar_delegate.cc",
     "profile_launch_observer.cc",
     "startup_browser_creator.cc",
     "startup_browser_creator_impl.cc",
