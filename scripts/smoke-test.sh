@@ -140,12 +140,19 @@ command -v import >/dev/null && import -display "${DISPLAY}" -window root "${out
 pdf="${out_dir}/smoke.pdf"
 python3 - "${pdf}" <<'PY'
 import sys
-objs = [b"<</Type/Catalog/Pages 2 0 R>>",
+# One page: a text line that is also a link (for vimbrowser's PDF hints) and a
+# form text field.
+objs = [b"<</Type/Catalog/Pages 2 0 R/AcroForm<</Fields[7 0 R]"
+        b"/DR<</Font<</Helv 5 0 R>>>>/DA(/Helv 12 Tf 0 g)>>>>",
         b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
         b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R"
-        b"/Resources<</Font<</F1 5 0 R>>>>>>",
+        b"/Resources<</Font<</F1 5 0 R>>>>/Annots[6 0 R 7 0 R]>>",
         None,
-        b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+        b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+        b"<</Type/Annot/Subtype/Link/Rect[72 690 400 740]/Border[0 0 0]"
+        b"/A<</S/URI/URI(https://example.com/)>>>>",
+        b"<</Type/Annot/Subtype/Widget/FT/Tx/T(name)/F 4/P 3 0 R"
+        b"/Rect[72 600 372 630]/DA(/Helv 12 Tf 0 g)>>"]
 text = b"BT /F1 36 Tf 72 700 Td (vimbrowser pdf) Tj ET"
 objs[3] = b"<</Length %d>>stream\n" % len(text) + text + b"\nendstream"
 out = bytearray(b"%PDF-1.4\n")
@@ -190,6 +197,83 @@ PY
   echo "no rendered PDF page in ${out_dir}/window-pdf.png"; return 1
 }
 check "pdf page rendered" pdf_painted
+# The viewer itself (chrome-extension:// frame of the PDF component extension):
+# its extension APIs, the vimbrowser PDF link-hint targets, zoom through the
+# tabs API, and find-in-PDF through the plugin.
+pdf_viewer_frame() {
+  ipc frame-tree "${tab3}" 2>/dev/null | python3 -c '
+import json, sys
+for f in json.load(sys.stdin).get("frames", []):
+    if f.get("url", "").startswith("chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/"):
+        print(f["id"]); break'
+}
+pdf_js() { # javascript -> JSON result of that expression in the viewer frame
+  local fid; fid=$(pdf_viewer_frame)
+  [[ -n "${fid}" ]] || { echo "no PDF viewer frame"; return 1; }
+  ipc frame-js-base64 "${tab3}" "${fid}" "$(printf '%s' "$1" | base64 -w0)"
+}
+pdf_poll() { # javascript returning true when done, tries
+  local r
+  for _ in $(seq 1 "${2:-20}"); do
+    r=$(pdf_js "$1" 2>&1)
+    [[ "${r}" == *'"result":true'* ]] && return 0
+    sleep 0.5
+  done
+  echo "${r:-<none>}"; return 1
+}
+pdf_v='document.querySelector("pdf-viewer")'
+check "pdf viewer APIs + document loaded" pdf_poll "(()=>{const v=${pdf_v};
+  return !!v && v.loadProgress_ === 100 &&
+    typeof chrome.pdfViewerPrivate.isAllowedLocalFileAccess === 'function' &&
+    typeof chrome.mimeHandlerPrivate.getStreamInfo === 'function' &&
+    typeof chrome.resourcesPrivate.getStrings === 'function' &&
+    typeof chrome.tabs.getZoom === 'function' &&
+    typeof window.__vimbrowserPdfScrollBy === 'function';})()"
+check "pdf link hint targets" pdf_poll "${pdf_v}.shadowRoot.querySelectorAll('.vimbrowser-pdf-link-hint-target').length >= 1"
+# The viewer's zoom buttons go through chrome.tabs.setZoom: the viewer and the
+# tab must end up at the same new zoom.
+pdf_zoom() {
+  pdf_js "(()=>{const v=${pdf_v}; window.__vbZ0=v.viewport_.getZoom();
+    v.viewport_.zoomIn(); return 0;})()" >/dev/null || return 1
+  local r
+  for _ in $(seq 1 20); do
+    sleep 0.5
+    pdf_js "chrome.tabs.getZoom(${pdf_v}.browserApi.getStreamInfo().tabId,
+      z => window.__vbTabZ = z), 0" >/dev/null
+    sleep 0.2
+    r=$(pdf_js "(()=>{const z=${pdf_v}.viewport_.getZoom();
+      return z > window.__vbZ0 + 0.01 && Math.abs(z - window.__vbTabZ) < 0.01;})()")
+    [[ "${r}" == *'"result":true'* ]] && { pdf_js "${pdf_v}.viewport_.zoomOut(), 0" >/dev/null; return 0; }
+  done
+  echo "${r:-<none>}; $(pdf_js '[window.__vbZ0, document.querySelector("pdf-viewer").viewport_.getZoom(), window.__vbTabZ].join(" ")')"
+  return 1
+}
+check "pdf zoom (viewer <-> tabs API)" pdf_zoom
+# Find in the PDF plugin: vimbrowser marks matches on its scrollbar (yellow).
+pdf_find() {
+  command -v import >/dev/null || { echo "ImageMagick import missing"; return 1; }
+  sleep 1
+  import -display "${DISPLAY}" -window root "${out_dir}/window-pdf-prefind.png" 2>/dev/null || return 1
+  ipc key / >/dev/null || return 1
+  for c in v i m b r o w s e r; do ipc key "${c}" >/dev/null; done
+  ipc key enter >/dev/null
+  for _ in $(seq 1 10); do
+    sleep 1
+    import -display "${DISPLAY}" -window root "${out_dir}/window-pdf-find.png" 2>/dev/null || continue
+    python3 - "${out_dir}/window-pdf-prefind.png" "${out_dir}/window-pdf-find.png" <<'PY' && { ipc key escape >/dev/null; return 0; }
+import sys
+from PIL import Image
+def marks(path):
+    b = Image.open(path).convert("RGB").tobytes()
+    return sum(1 for i in range(0, len(b), 3)
+               if b[i] > 230 and 190 < b[i + 1] < 245 and b[i + 2] < 40)
+sys.exit(0 if marks(sys.argv[2]) >= marks(sys.argv[1]) + 4 else 1)
+PY
+  done
+  ipc key escape >/dev/null
+  echo "no find match marks in ${out_dir}/window-pdf-find.png"; return 1
+}
+check "pdf find (/vimbrowser)" pdf_find
 
 # DevTools opens docked next to the page: an Alloy-style frontend browser
 # (CefDevToolsFrontend) running Chrome's DevToolsUIBindings.
