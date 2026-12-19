@@ -534,8 +534,6 @@ static_library("browser") {
     "performance_monitor/system_monitor.h",
     "platform_util_internal.cc",
     "platform_util_internal.h",
-    "plugins/pdf_iframe_navigation_throttle.cc",
-    "plugins/pdf_iframe_navigation_throttle.h",
     "policy/browsing_history_policy_handler.cc",
     "policy/browsing_history_policy_handler.h",
     "policy/chrome_browser_policy_connector.cc",
@@ -2784,26 +2782,23 @@ static_library("browser") {
   }
 
   if (enable_pdf) {
+    sources += [
+      "plugins/pdf_iframe_navigation_throttle.cc",
+      "plugins/pdf_iframe_navigation_throttle.h",
+      "plugins/pdf_placeholder_host.cc",
+      "plugins/pdf_placeholder_host.h",
+      "plugins/pdf_response_throttle.cc",
+      "plugins/pdf_response_throttle.h",
+      "plugins/pdf_viewer_policy.cc",
+      "plugins/pdf_viewer_policy.h",
+    ]
     deps += [
       "//chrome/browser/pdf",
       "//chrome/browser/pdf:pdf_pref_names",
       "//chrome/browser/ui/pdf",
       "//components/pdf/browser:interceptors",
-      "//pdf:features",
-    ]
-  }
-
-  if (enable_plugins) {
-    sources += [
-      "plugins/pdf_viewer_policy.cc",
-      "plugins/pdf_viewer_policy.h",
-      "plugins/pdf_placeholder_host.cc",
-      "plugins/pdf_placeholder_host.h",
-      "plugins/plugin_response_interceptor_url_loader_throttle.cc",
-      "plugins/plugin_response_interceptor_url_loader_throttle.h",
-    ]
-    deps += [
       "//media:media_buildflags",
+      "//pdf:features",
       "//services/network/public/mojom",
     ]
   }

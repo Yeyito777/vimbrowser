@@ -342,6 +342,7 @@
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/cert_verifier_service.mojom.h"
+#include "services/network/public/mojom/fetch_api.mojom-shared.h"
 #include "services/network/public/mojom/network_service.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/web_transport.mojom.h"
@@ -444,14 +445,11 @@
 #include "components/captive_portal/content/captive_portal_url_loader_throttle.h"
 #endif
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/plugin_response_interceptor_url_loader_throttle.h"
-#endif
-
 #if BUILDFLAG(ENABLE_PDF)
 #include "base/supports_user_data.h"
 #include "chrome/browser/pdf/chrome_pdf_stream_delegate.h"
 #include "chrome/browser/pdf/pdf_viewer_loader.h"
+#include "chrome/browser/plugins/pdf_response_throttle.h"
 #include "components/pdf/browser/pdf_url_loader_request_interceptor.h"
 #include "components/pdf/common/constants.h"
 #include "pdf/pdf_features.h"
@@ -4189,9 +4187,13 @@ ChromeContentBrowserClient::CreateURLLoaderThrottles(
     }
   }
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-  result.push_back(std::make_unique<PluginResponseInterceptorURLLoaderThrottle>(
-      request.destination, frame_tree_node_id));
+#if BUILDFLAG(ENABLE_PDF)
+  // A fetch or worker response must never become a PDF embedder document.
+  if (request.mode == network::mojom::RequestMode::kNavigate) {
+    result.push_back(std::make_unique<PdfResponseThrottle>(
+        request.destination != network::mojom::RequestDestination::kDocument,
+        frame_tree_node_id));
+  }
 #endif
 
   // vimbrowser: no Google sign-in, so no Dice/Mirror sign-in header

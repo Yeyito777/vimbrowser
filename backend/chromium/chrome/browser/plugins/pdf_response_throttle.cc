@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "chrome/browser/plugins/plugin_response_interceptor_url_loader_throttle.h"
+#include "chrome/browser/plugins/pdf_response_throttle.h"
 
 #include <memory>
 #include <tuple>
@@ -88,17 +88,14 @@ void ClearAllButFrameAncestors(network::mojom::URLResponseHead* response_head) {
 
 }  // namespace
 
-PluginResponseInterceptorURLLoaderThrottle::
-    PluginResponseInterceptorURLLoaderThrottle(
-        network::mojom::RequestDestination request_destination,
-        content::FrameTreeNodeId frame_tree_node_id)
-    : request_destination_(request_destination),
-      frame_tree_node_id_(frame_tree_node_id) {}
+PdfResponseThrottle::PdfResponseThrottle(
+    bool embedded,
+    content::FrameTreeNodeId frame_tree_node_id)
+    : embedded_(embedded), frame_tree_node_id_(frame_tree_node_id) {}
 
-PluginResponseInterceptorURLLoaderThrottle::
-    ~PluginResponseInterceptorURLLoaderThrottle() = default;
+PdfResponseThrottle::~PdfResponseThrottle() = default;
 
-void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
+void PdfResponseThrottle::WillProcessResponse(
     const GURL& response_url,
     network::mojom::URLResponseHead* response_head,
     bool* defer) {
@@ -137,12 +134,9 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
     return;
   }
 
-  // Chrome's PDF Extension does not work properly in the face of a restrictive
-  // Content-Security-Policy, and does not currently respect the policy anyway.
-  // Ignore CSP served on a PDF response. https://crbug.com/40328564
+  // The server CSP describes the PDF, not the browser's generated embedder.
+  // Preserve frame-ancestors for AncestorThrottle (crbug.com/40328564).
   if (response_head->headers) {
-    // We still want to honor the frame-ancestors directive in the
-    // AncestorThrottle.
     ClearAllButFrameAncestors(response_head);
   }
 
@@ -177,7 +171,7 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
                                std::move(new_client_receiver), &original_loader,
                                &original_client, &consumer_handle);
 
-  // Make a deep copy of URLResponseHead before passing it cross-thread.
+  // Give PDFium an independent copy of the response headers.
   auto deep_copied_response = response_head->Clone();
   if (response_head->headers) {
     deep_copied_response->headers =
@@ -201,12 +195,10 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
 
   // We already run on the UI thread. Publish the stream before returning
   // to the loader so ReadyToCommitNavigation cannot race a posted task.
-  const bool embedded =
-      request_destination_ != network::mojom::RequestDestination::kDocument;
   pdf::PdfViewerStreamManager::Create(web_contents);
   pdf::PdfViewerStreamManager::FromWebContents(web_contents)
       ->AddStreamContainer(
           frame_tree_node_id_,
           std::make_unique<pdf::PdfStream>(
-              embedded, std::move(transferrable_loader), response_url));
+              embedded_, std::move(transferrable_loader), response_url));
 }

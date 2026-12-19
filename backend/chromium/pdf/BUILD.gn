@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/buildflag_header.gni")
-import("//content/public/common/features.gni")
 import("//pdf/features.gni")
 import("//services/screen_ai/buildflags/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
@@ -331,8 +330,6 @@ if (enable_pdf) {
   }
 
   static_library("pdf_view_web_plugin") {
-    assert(enable_plugins, "The PDF viewer relies on plugin infrastructure")
-
     visibility = [
       ":*",
       "//components/pdf/renderer",

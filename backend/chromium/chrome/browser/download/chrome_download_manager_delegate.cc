@@ -829,13 +829,7 @@ bool ChromeDownloadManagerDelegate::IsOpenInBrowserPreferredForFile(
   }
 #endif
 
-  // On Android, always prefer opening with an external app. On ChromeOS, there
-  // are no external apps so just allow all opens to be handled by the "System."
-#if !BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(ENABLE_PLUGINS)
-  // TODO(asanka): Consider other file types and MIME types.
-  // http://crbug.com/41076988
-  if (path.MatchesExtension(FILE_PATH_LITERAL(".pdf")) ||
-      path.MatchesExtension(FILE_PATH_LITERAL(".htm")) ||
+  if (path.MatchesExtension(FILE_PATH_LITERAL(".htm")) ||
       path.MatchesExtension(FILE_PATH_LITERAL(".html")) ||
       path.MatchesExtension(FILE_PATH_LITERAL(".shtm")) ||
       path.MatchesExtension(FILE_PATH_LITERAL(".shtml")) ||
@@ -847,7 +841,6 @@ bool ChromeDownloadManagerDelegate::IsOpenInBrowserPreferredForFile(
       path.MatchesExtension(FILE_PATH_LITERAL(".xslt"))) {
     return true;
   }
-#endif
   return false;
 }
 

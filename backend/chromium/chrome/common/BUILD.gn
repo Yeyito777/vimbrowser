@@ -536,10 +536,6 @@ mojom("mojo_bindings") {
     enabled_features += [ "enable_offline_pages" ]
   }
 
-  if (enable_plugins) {
-    enabled_features += [ "enable_plugins" ]
-  }
-
   if (enable_bound_session_credentials) {
     enabled_features += [ "enable_bound_session_credentials" ]
   }
