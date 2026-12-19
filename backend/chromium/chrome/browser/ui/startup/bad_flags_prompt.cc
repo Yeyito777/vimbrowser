@@ -47,7 +47,6 @@
 #include "ui/views/views_switches.h"
 
 
-#include "services/device/public/cpp/hid/hid_switches.h"
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "extensions/common/switches.h"
@@ -125,10 +124,6 @@ const char* const kBadFlags[] = {
     // GPU sanboxing isn't implemented for the Web GPU API yet meaning it would
     // be possible to read GPU data for other Chromium processes.
     switches::kEnableUnsafeWebGPU,
-
-
-    // A flag to bypass the WebHID blocklist for testing purposes.
-    switches::kDisableHidBlocklist,
 
     // This flag tells Chrome to automatically install an Isolated Web App in
     // developer mode. The flag should contain the path to an unsigned Web

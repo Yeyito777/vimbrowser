@@ -198,7 +198,6 @@ source_set("impl") {
     "//extensions/browser",
     "//net",
     "//printing/buildflags",
-    "//services/device/public/cpp/hid",
   ]
   if (is_win || is_mac) {
     deps += [
