@@ -483,9 +483,6 @@ bool IsExtendedReportingPolicyManaged(const PrefService& prefs);
 // SafeBrowsingProtectionLevel policy(new).
 bool IsSafeBrowsingPolicyManaged(const PrefService& prefs);
 
-// Return whether the Safe Browsing preference is controlled by an extension.
-bool IsSafeBrowsingExtensionControlled(const PrefService& prefs);
-
 // Returns whether a user can receive HaTS surveys.
 bool IsSafeBrowsingSurveysEnabled(const PrefService& prefs);
 

@@ -166,7 +166,7 @@ void StartupData::CreateServicesInternal() {
   DCHECK(!ProfilePrefStoreManager::kPlatformSupportsPreferenceTracking);
 
   prefs_ = ::CreateProfilePrefService(
-      pref_registry_, nullptr /* extension_pref_store */,
+      pref_registry_,
       profile_policy_connector_->policy_service(), browser_policy_connector,
       std::move(pref_validation_delegate), io_task_runner, key_.get(), path,
       false /* async_prefs*/, g_browser_process->os_crypt_async());

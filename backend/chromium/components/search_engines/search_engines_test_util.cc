@@ -57,21 +57,6 @@ void ExpectSimilar(const TemplateURLData* expected,
   EXPECT_EQ(expected->regulatory_origin, actual->regulatory_origin);
 }
 
-void SetExtensionDefaultSearchInPrefs(
-    sync_preferences::TestingPrefServiceSyncable* prefs,
-    const TemplateURLData& data) {
-  base::DictValue entry = TemplateURLDataToDictionary(data);
-  prefs->SetExtensionPref(
-      DefaultSearchManager::kDefaultSearchProviderDataPrefName,
-      std::move(entry));
-}
-
-void RemoveExtensionDefaultSearchFromPrefs(
-    sync_preferences::TestingPrefServiceSyncable* prefs) {
-  prefs->RemoveExtensionPref(
-      DefaultSearchManager::kDefaultSearchProviderDataPrefName);
-}
-
 FakeSearchEngineChoiceServiceClient::FakeSearchEngineChoiceServiceClient(
     country_codes::CountryId variations_country,
     bool is_profile_eligible_for_dse_guest_propagation,

@@ -525,11 +525,6 @@ void PrefService::UpdateCommandLinePrefStore(
   pref_value_store_->UpdateCommandLinePrefStore(std::move(command_line_store));
 }
 
-void PrefService::UpdateExtensionPrefStore(
-    scoped_refptr<PrefStore> extension_store) {
-  pref_value_store_->UpdateExtensionPrefStore(std::move(extension_store));
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 // PrefService::Preference
 
@@ -573,16 +568,8 @@ bool PrefService::Preference::IsRecommended() const {
   return pref_value_store()->PrefValueFromRecommendedStore(name_);
 }
 
-bool PrefService::Preference::HasExtensionSetting() const {
-  return pref_value_store()->PrefValueInExtensionStore(name_);
-}
-
 bool PrefService::Preference::HasUserSetting() const {
   return pref_value_store()->PrefValueInUserStore(name_);
-}
-
-bool PrefService::Preference::IsExtensionControlled() const {
-  return pref_value_store()->PrefValueFromExtensionStore(name_);
 }
 
 bool PrefService::Preference::IsUserControlled() const {
@@ -595,10 +582,6 @@ bool PrefService::Preference::IsDefaultValue() const {
 
 bool PrefService::Preference::IsUserModifiable() const {
   return pref_value_store()->PrefValueUserModifiable(name_);
-}
-
-bool PrefService::Preference::IsExtensionModifiable() const {
-  return pref_value_store()->PrefValueExtensionModifiable(name_);
 }
 
 const base::Value* PrefService::GetPreferenceValue(

@@ -37,8 +37,6 @@ base::ListValue GetPrefsMetadata(
     case PrefValueStore::PrefStoreType::SUPERVISED_USER_STORE:
       metadata.Append("managed_by_custodian");
       break;
-    case PrefValueStore::PrefStoreType::EXTENSION_STORE:
-      NOTREACHED();
     case PrefValueStore::PrefStoreType::COMMAND_LINE_STORE:
       metadata.Append("command_line_controlled");
       break;

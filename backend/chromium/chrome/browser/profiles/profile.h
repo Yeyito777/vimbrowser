@@ -23,7 +23,6 @@
 class ChromeZoomLevelPrefs;
 class GURL;
 class PrefService;
-class PrefStore;
 class ProfileDestroyer;
 class ProfileKey;
 class TestingProfile;
@@ -417,12 +416,6 @@ class Profile : public content::BrowserContext {
   static std::unique_ptr<Profile> CreateOffTheRecordProfile(
       Profile* parent,
       const OTRProfileID& otr_profile_id);
-
-  // Returns a newly created ExtensionPrefStore suitable for the supplied
-  // Profile.
-  static scoped_refptr<PrefStore> CreateExtensionPrefStore(
-      Profile*,
-      bool incognito_pref_store);
 
   void NotifyProfileInitializationComplete();
 

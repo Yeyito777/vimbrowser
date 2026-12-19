@@ -71,10 +71,9 @@ bool ProxyOverrideRulesAllowed(const PrefService* pref_service) {
       pref_service->FindPreference(prefs::kProxyOverrideRules);
   CHECK(pref);
 
-  return !(pref->IsExtensionControlled() ||
-           (pref->IsManaged() &&
-            pref_service->GetInteger(prefs::kProxyOverrideRulesScope) ==
-                policy::POLICY_SCOPE_USER));
+  return !pref->IsManaged() ||
+         pref_service->GetInteger(prefs::kProxyOverrideRulesScope) !=
+             policy::POLICY_SCOPE_USER;
 #else   // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
   return true;
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)

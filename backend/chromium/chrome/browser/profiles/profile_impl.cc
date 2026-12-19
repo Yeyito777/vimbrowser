@@ -439,8 +439,7 @@ void ProfileImpl::LoadPrefsForNormalStartup(bool async_prefs) {
       pref_validation_delegate;
 
   prefs_ = CreateProfilePrefService(
-      pref_registry_, CreateExtensionPrefStore(this, false),
-      profile_policy_connector_->policy_service(),
+      pref_registry_, profile_policy_connector_->policy_service(),
       g_browser_process->browser_policy_connector(),
       std::move(pref_validation_delegate), GetIOTaskRunner(), key_.get(), path_,
       async_prefs, g_browser_process->os_crypt_async());
@@ -838,8 +837,7 @@ ChromeZoomLevelPrefs* ProfileImpl::GetZoomLevelPrefs() {
 // TODO(crbug.com/40526371): Remove this function.
 PrefService* ProfileImpl::GetReadOnlyOffTheRecordPrefs() {
   if (!dummy_otr_prefs_) {
-    dummy_otr_prefs_ = CreateIncognitoPrefServiceSyncable(
-        prefs_.get(), CreateExtensionPrefStore(this, true));
+    dummy_otr_prefs_ = CreateIncognitoPrefServiceSyncable(prefs_.get());
   }
   return dummy_otr_prefs_.get();
 }

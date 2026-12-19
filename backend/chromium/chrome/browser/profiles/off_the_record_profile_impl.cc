@@ -136,15 +136,10 @@ OffTheRecordProfileImpl::OffTheRecordProfileImpl(
         profile_, ProfileKeepAliveOrigin::kOffTheRecordProfile);
   }
 
-  if (otr_profile_id.IsDevTools()) {
-    prefs_ =
-        CreateAutomationPrefService(PrefServiceSyncableFromProfile(profile_),
-                                    CreateExtensionPrefStore(profile_, true));
-  } else {
-    prefs_ = CreateIncognitoPrefServiceSyncable(
-        PrefServiceSyncableFromProfile(profile_),
-        CreateExtensionPrefStore(profile_, true));
-  }
+  auto* parent_prefs = PrefServiceSyncableFromProfile(profile_);
+  prefs_ = otr_profile_id.IsDevTools()
+               ? CreateAutomationPrefService(parent_prefs)
+               : CreateIncognitoPrefServiceSyncable(parent_prefs);
 
   key_->SetPrefs(prefs_.get());
   SimpleKeyMap::GetInstance()->Associate(this, key_.get());

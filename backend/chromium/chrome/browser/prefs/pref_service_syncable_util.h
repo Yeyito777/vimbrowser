@@ -7,9 +7,6 @@
 
 #include <memory>
 
-#include "components/prefs/pref_value_store.h"
-
-class PrefStore;
 class Profile;
 
 namespace sync_preferences {
@@ -29,20 +26,16 @@ sync_preferences::PrefServiceSyncable* PrefServiceSyncableFromProfile(
     Profile* profile);
 
 // Creates an incognito copy of |pref_service| that shares most prefs but uses
-// a fresh non-persistent overlay for the user pref store and an individual
-// extension pref store (to cache the effective extension prefs for incognito
-// windows).
+// a fresh non-persistent overlay for the user pref store.
 std::unique_ptr<sync_preferences::PrefServiceSyncable>
 CreateIncognitoPrefServiceSyncable(
-    sync_preferences::PrefServiceSyncable* pref_service,
-    scoped_refptr<PrefStore> incognito_extension_pref_store);
+    sync_preferences::PrefServiceSyncable* pref_service);
 
 // Similar to CreateIncognitoPrefServiceSyncable, but doesn't allow any prefs
 // to be synced between |pref_service| and the returned service.
 // Intended for OTR profiles and browser contexts created by browser automation.
 std::unique_ptr<sync_preferences::PrefServiceSyncable>
 CreateAutomationPrefService(
-    sync_preferences::PrefServiceSyncable* pref_service,
-    scoped_refptr<PrefStore> incognito_extension_pref_store);
+    sync_preferences::PrefServiceSyncable* pref_service);
 
 #endif  // CHROME_BROWSER_PREFS_PREF_SERVICE_SYNCABLE_UTIL_H_
