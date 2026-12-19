@@ -833,15 +833,10 @@ class BLINK_EXPORT WebLocalFrameClient {
 
   virtual void OnFrameVisibilityChanged(mojom::FrameVisibility render_status) {}
 
-  // Called after a navigation which set the shared memory region for
-  // tracking dropped frames UKM.
-  virtual void SetUpSharedMemoryForDroppedFrames(
-      base::ReadOnlySharedMemoryRegion dropped_frames_memory) {}
-
-  // Returns the last commited URL used for UKM. This is slightly different
+  // Returns the last committed URL for the compositor. This is slightly different
   // than the document's URL because it will contain a data URL if a base URL
   // was used for its load or if an unreachable URL was used.
-  virtual WebURL LastCommittedUrlForUKM() { return WebURL(); }
+  virtual WebURL LastCommittedUrlForCompositor() { return WebURL(); }
 
   // Called when script in the frame (and it subframes) wishes to be printed via
   // a window.print() call.

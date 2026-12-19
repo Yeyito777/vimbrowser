@@ -2710,7 +2710,7 @@ bool LocalFrameView::RunCompositingInputsLifecyclePhase(
                "LocalFrameView::RunCompositingInputsLifecyclePhase");
   auto* layout_view = GetLayoutView();
   DCHECK(layout_view);
-
+  ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::compositing_inputs);
   // TODO(pdr): This descendant dependent treewalk should be integrated into
   // the prepaint tree walk.
   {
@@ -2783,7 +2783,7 @@ bool LocalFrameView::RunPrePaintLifecyclePhase(
       kPostOrder);
 
   {
-
+    ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::prepaint);
     GetPage()->GetLinkHighlight().UpdateBeforePrePaint();
     PrePaintTreeWalk().WalkTree(*this);
     GetPage()->GetLinkHighlight().UpdateAfterPrePaint();
@@ -2900,7 +2900,7 @@ void LocalFrameView::RunPaintLifecyclePhase(PaintBenchmarkMode benchmark_mode) {
 void LocalFrameView::RunAccessibilitySteps() {
   TRACE_EVENT0("blink,benchmark", "LocalFrameView::RunAccessibilitySteps");
 
-
+  ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::accessibility);
   // Reduce redundant ancestor chain walking for display lock computations.
   auto display_lock_memoization_scope =
       DisplayLockUtilities::CreateLockCheckMemoizationScope();
@@ -3001,7 +3001,7 @@ void LocalFrameView::EnqueueScrollEvents() {
 void LocalFrameView::PaintTree(
     PaintBenchmarkMode benchmark_mode,
     std::optional<PaintController>& paint_controller) {
-
+  ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::paint);
   DCHECK(GetFrame().IsLocalRoot());
 
   auto* layout_view = GetLayoutView();
@@ -3134,7 +3134,7 @@ void LocalFrameView::PushPaintArtifactToCompositor(bool repainted) {
       page->GetSettings().GetLCDTextPreference());
   paint_artifact_compositor_->SetDevicePixelRatio(
       frame_->GetDocument()->DevicePixelRatio());
-
+  ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::composite_commit);
   DEVTOOLS_TIMELINE_TRACE_EVENT("Layerize", inspector_layerize_event::Data,
                                 frame_.Get());
 
@@ -3390,6 +3390,7 @@ bool LocalFrameView::UpdateStyleAndLayoutInternal() {
     UpdateCanCompositeBackgroundAttachmentFixed();
 
     if (NeedsLayout()) {
+      ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::layout_update);
       UpdateLayout();
       layout_updated = true;
     }
@@ -4149,7 +4150,7 @@ void LocalFrameView::PaintOutsideOfLifecycle(GraphicsContext& context,
 
   UpdateAllLifecyclePhasesExceptPaint(DocumentUpdateReason::kPrinting);
 
-
+  ScopedFrameTiming timing(*this, &cc::BeginMainFrameMetrics::paint);
   ForAllNonThrottledLocalFrameViews([](LocalFrameView& frame_view) {
     frame_view.Lifecycle().AdvanceTo(DocumentLifecycle::kInPaint);
   });
@@ -4887,7 +4888,41 @@ LayoutUnit LocalFrameView::BarCaretWidth() const {
       1.0f, GetChromeClient()->WindowToViewportScalar(&GetFrame(), 1.0f)));
 }
 
+LocalFrameView::ScopedFrameTiming::ScopedFrameTiming(LocalFrameView& view,
+                                                     Stage stage)
+    : root_(view.GetFrame().LocalFrameRoot().View()), stage_(stage) {
+  if (root_ && root_->frame_timing_) {
+    start_ = base::TimeTicks::Now();
+  }
+}
+
+LocalFrameView::ScopedFrameTiming::~ScopedFrameTiming() {
+  // A lifecycle update can detach the frame or abort a pending commit.
+  if (!start_.is_null() && root_->frame_timing_) {
+    (*root_->frame_timing_).*stage_ += base::TimeTicks::Now() - start_;
+  }
+}
+
+void LocalFrameView::BeginFrameTiming() {
+  DCHECK(frame_->IsLocalRoot());
+  frame_timing_ = std::make_unique<cc::BeginMainFrameMetrics>();
+}
+
+std::unique_ptr<cc::BeginMainFrameMetrics> LocalFrameView::TakeFrameTiming() {
+  if (frame_timing_) {
+    frame_timing_->should_measure_smoothness = reached_first_contentful_paint_;
+  }
+  return std::move(frame_timing_);
+}
+
+void LocalFrameView::EndFrameTiming() {
+  frame_timing_.reset();
+}
+
 void LocalFrameView::OnFirstContentfulPaint() {
+  if (auto* root = frame_->LocalFrameRoot().View()) {
+    root->reached_first_contentful_paint_ = true;
+  }
   if (frame_->IsMainFrame()) {
     // Restart commits that may have been deferred.
     GetPage()->GetChromeClient().StopDeferringCommits(

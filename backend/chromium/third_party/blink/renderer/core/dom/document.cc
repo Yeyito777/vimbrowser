@@ -2627,6 +2627,8 @@ void Document::UpdateStyleAndLayoutTreeForThisDocument() {
     }
   }
 
+  LocalFrameView::ScopedFrameTiming timing(
+      *View(), &cc::BeginMainFrameMetrics::style_update);
   FontPerformance::StyleScope font_performance_scope;
   ENTER_EMBEDDER_STATE(GetAgent().isolate(), GetFrame(), BlinkState::STYLE);
 

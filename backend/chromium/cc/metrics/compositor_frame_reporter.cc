@@ -1859,8 +1859,7 @@ void CompositorFrameReporter::ReportScrollJankV1Metrics() {
       had_earliest_gesture_scroll = true;
     }
 
-    // We check the type first, as if this `is_scroll_start` we need to save the
-    // `latest_event`. Otherwise UKMs will not be emitted.
+    // Keep the initial event even when it did not scroll.
     switch (event_type) {
       case EventMetrics::EventType::kFirstGestureScrollUpdate:
         is_scroll_start = true;

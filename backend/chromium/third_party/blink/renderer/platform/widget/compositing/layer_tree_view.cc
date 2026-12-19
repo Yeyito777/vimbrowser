@@ -449,12 +449,10 @@ void LayerTreeView::RecordStartOfFrameMetrics() {
   delegate_->RecordStartOfFrameMetrics();
 }
 
-void LayerTreeView::RecordEndOfFrameMetrics(
-    base::TimeTicks frame_begin_time,
-    cc::ActiveFrameSequenceTrackers trackers) {
+void LayerTreeView::RecordEndOfFrameMetrics() {
   if (!delegate_)
     return;
-  delegate_->RecordEndOfFrameMetrics(frame_begin_time, trackers);
+  delegate_->RecordEndOfFrameMetrics();
 }
 
 std::unique_ptr<cc::BeginMainFrameMetrics>

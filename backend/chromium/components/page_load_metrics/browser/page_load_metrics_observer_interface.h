@@ -9,7 +9,6 @@
 #include <string>
 
 #include "base/byte_count.h"
-#include "base/memory/read_only_shared_memory_region.h"
 #include "base/memory/weak_ptr.h"
 #include "base/time/time.h"
 #include "components/page_load_metrics/browser/page_load_metrics_observer_delegate.h"
@@ -475,12 +474,6 @@ class PageLoadMetricsObserverInterface {
   virtual void OnFeaturesUsageObserved(
       content::RenderFrameHost* rfh,
       const std::vector<blink::UseCounterFeature>& features) = 0;
-
-  // The dropped frame count metrics are shared over shared-memory. The observer
-  // should create a mapping (by calling |shared_memory.Map()|) so that they are
-  // able to read from the shared memory.
-  virtual void SetUpSharedMemoryForDroppedFrames(
-      const base::ReadOnlySharedMemoryRegion& dropped_frames_memory) = 0;
 
   // Invoked when there is data use for loading a resource on the page
   // for a given RenderFrameHost. This only contains resources that have had

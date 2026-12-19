@@ -717,16 +717,12 @@ class CORE_EXPORT WebFrameWidgetImpl
   // Set the source URL (if the compositor is rendering the primary main frame).
   // Also propagates the history sequence number (equivalent to a
   // `PropagateHistorySequenceNumberToCompositor()` call).
-  void UpdateNavigationStateForCompositor(ukm::SourceId source_id,
-                                          const KURL& url);
+  void UpdateNavigationStateForCompositor(const KURL& url);
 
   // Propagates the HistoryItem's ItemSequenceNumber to the compositor. This is
   // used as part of a RenderFrameMetadata which is sent to the browser when the
   // compositor submits a frame.
   void PropagateHistorySequenceNumberToCompositor();
-
-  // Ask compositor to create the shared memory for dropped frames ukm region.
-  base::ReadOnlySharedMemoryRegion CreateSharedMemoryForDroppedFramesUkm();
 
   // Returns true if this widget corresponds to a frame which is being replaced.
   // The compositor for the widget has been detached and passed to the new
@@ -781,6 +777,9 @@ class CORE_EXPORT WebFrameWidgetImpl
                                 base::TimeTicks commit_finish_time) override;
   void ApplyViewportChanges(const cc::ApplyViewportChangesArgs& args) override;
   void SetSuppressFrameRequestsWorkaroundFor704763Only(bool) override;
+  void RecordStartOfFrameMetrics() override;
+  void RecordEndOfFrameMetrics() override;
+  std::unique_ptr<cc::BeginMainFrameMetrics> GetBeginMainFrameMetrics() override;
   void EndUpdateLayers() override;
   void DidObserveFirstScrollDelay(
       base::TimeDelta first_scroll_delay,

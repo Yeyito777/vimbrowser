@@ -46,7 +46,6 @@
 #include "cc/layers/heads_up_display_layer_impl.h"
 #include "cc/layers/layer.h"
 #include "cc/layers/painted_scrollbar_layer.h"
-#include "cc/metrics/ukm_dropped_frames_data.h"
 #include "cc/paint/paint_worklet_layer_painter.h"
 #include "cc/resources/ui_resource_manager.h"
 #include "cc/tiles/raster_dark_mode_filter.h"
@@ -1214,11 +1213,9 @@ void LayerTreeHost::RecordStartOfFrameMetrics() {
   client_->RecordStartOfFrameMetrics();
 }
 
-void LayerTreeHost::RecordEndOfFrameMetrics(
-    base::TimeTicks frame_begin_time,
-    ActiveFrameSequenceTrackers trackers) {
+void LayerTreeHost::RecordEndOfFrameMetrics() {
   DCHECK(IsMainThread());
-  client_->RecordEndOfFrameMetrics(frame_begin_time, trackers);
+  client_->RecordEndOfFrameMetrics();
 }
 
 void LayerTreeHost::NotifyCompositorMetricsTrackerResults(
@@ -2067,29 +2064,15 @@ void LayerTreeHost::RequestBeginMainFrameNotExpected(bool new_state) {
   proxy_->RequestBeginMainFrameNotExpected(new_state);
 }
 
-void LayerTreeHost::SetSourceURL(ukm::SourceId source_id, const GURL& url) {
+void LayerTreeHost::SetSourceURL(const GURL& url) {
   DCHECK(IsMainThread());
   // Clears image caches and resets the scheduling history for the content
   // produced by this host so far.
   pending_commit_state()->clear_caches_on_next_commit = true;
-  proxy_->SetSourceURL(source_id, url);
+  proxy_->SetSourceURL(url);
   // If this is not used as a common web page, don't show HUD.
   if (!url.SchemeIsHTTPOrHTTPS())
     pending_commit_state()->debug_state.TurnOffHudInfoDisplay();
-}
-
-base::ReadOnlySharedMemoryRegion
-LayerTreeHost::CreateSharedMemoryForDroppedFramesUkm() {
-  DCHECK(IsMainThread());
-  const auto size = sizeof(UkmDroppedFramesDataShared);
-  auto ukm_dropped_frames_mapping =
-      base::ReadOnlySharedMemoryRegion::Create(size);
-  if (!ukm_dropped_frames_mapping.IsValid()) {
-    return {};
-  }
-  proxy_->SetUkmDroppedFramesDestination(
-      std::move(ukm_dropped_frames_mapping.mapping));
-  return std::move(ukm_dropped_frames_mapping.region);
 }
 
 void LayerTreeHost::SetRenderFrameObserver(

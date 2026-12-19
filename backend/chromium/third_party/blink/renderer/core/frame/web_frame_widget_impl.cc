@@ -2533,6 +2533,8 @@ void WebFrameWidgetImpl::BeginMainFrame(const viz::BeginFrameArgs& args) {
       ->GetEventHandler()
       .RecomputeMouseHoverStateIfNeeded();
 
+  LocalFrameView::ScopedFrameTiming timing(
+      *LocalRootImpl()->GetFrame()->View(), &cc::BeginMainFrameMetrics::animate);
   GetPage()->Animate(last_frame_time);
   // Animate can cause the local frame to detach.
   if (!LocalRootImpl())
@@ -2654,6 +2656,24 @@ void WebFrameWidgetImpl::CountDroppedPointerDownForEventTiming(unsigned count) {
   // pointer_event_manager.
   performance->eventCounts()->AddMultipleEvents(event_type_names::kTouchend,
                                                 count);
+}
+
+void WebFrameWidgetImpl::RecordStartOfFrameMetrics() {
+  if (LocalRootImpl()) {
+    LocalRootImpl()->GetFrame()->View()->BeginFrameTiming();
+  }
+}
+
+void WebFrameWidgetImpl::RecordEndOfFrameMetrics() {
+  if (LocalRootImpl()) {
+    LocalRootImpl()->GetFrame()->View()->EndFrameTiming();
+  }
+}
+
+std::unique_ptr<cc::BeginMainFrameMetrics>
+WebFrameWidgetImpl::GetBeginMainFrameMetrics() {
+  return LocalRootImpl() ? LocalRootImpl()->GetFrame()->View()->TakeFrameTiming()
+                         : nullptr;
 }
 
 void WebFrameWidgetImpl::EndUpdateLayers() {
@@ -4921,10 +4941,8 @@ bool WebFrameWidgetImpl::HasPendingPageScaleAnimation() {
   return LayerTreeHost()->HasPendingPageScaleAnimation();
 }
 
-void WebFrameWidgetImpl::UpdateNavigationStateForCompositor(
-    ukm::SourceId source_id,
-    const KURL& url) {
-  LayerTreeHost()->SetSourceURL(source_id, GURL(url));
+void WebFrameWidgetImpl::UpdateNavigationStateForCompositor(const KURL& url) {
+  LayerTreeHost()->SetSourceURL(GURL(url));
   PropagateHistorySequenceNumberToCompositor();
 }
 
@@ -4934,11 +4952,6 @@ void WebFrameWidgetImpl::PropagateHistorySequenceNumberToCompositor() {
   CHECK(loader->GetHistoryItem());
   LayerTreeHost()->SetPrimaryMainFrameItemSequenceNumber(
       loader->GetHistoryItem()->ItemSequenceNumber());
-}
-
-base::ReadOnlySharedMemoryRegion
-WebFrameWidgetImpl::CreateSharedMemoryForDroppedFramesUkm() {
-  return LayerTreeHost()->CreateSharedMemoryForDroppedFramesUkm();
 }
 
 bool WebFrameWidgetImpl::CanComposeInline() {

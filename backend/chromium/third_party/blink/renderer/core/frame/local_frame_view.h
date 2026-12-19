@@ -35,6 +35,7 @@
 #include "base/functional/function_ref.h"
 #include "base/gtest_prod_util.h"
 #include "base/time/time.h"
+#include "cc/metrics/begin_main_frame_metrics.h"
 #include "third_party/blink/public/common/metrics/document_update_reason.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/viewport_intersection_state.mojom-blink.h"
@@ -778,6 +779,28 @@ class CORE_EXPORT LocalFrameView final
   // Report the First Contentful Paint signal to the LocalFrameView.
   void OnFirstContentfulPaint();
 
+  // One timing object per compositor update, shared by the local frame tree.
+  // Transfer ownership on commit, or discard it if the update is aborted.
+  void BeginFrameTiming();
+  std::unique_ptr<cc::BeginMainFrameMetrics> TakeFrameTiming();
+  void EndFrameTiming();
+
+  class CORE_EXPORT ScopedFrameTiming {
+    STACK_ALLOCATED();
+
+   public:
+    using Stage = base::TimeDelta cc::BeginMainFrameMetrics::*;
+    ScopedFrameTiming(LocalFrameView& view, Stage stage);
+    ~ScopedFrameTiming();
+    ScopedFrameTiming(const ScopedFrameTiming&) = delete;
+    ScopedFrameTiming& operator=(const ScopedFrameTiming&) = delete;
+
+   private:
+    LocalFrameView* const root_;
+    const Stage stage_;
+    base::TimeTicks start_;
+  };
+
 #if DCHECK_IS_ON()
   void SetIsUpdatingDescendantDependentFlags(bool val) {
     is_updating_descendant_dependent_flags_ = val;
@@ -1128,6 +1151,8 @@ class CORE_EXPORT LocalFrameView final
   EmbeddedContentSet part_update_set_;
 
   Member<LocalFrame> frame_;
+  std::unique_ptr<cc::BeginMainFrameMetrics> frame_timing_;
+  bool reached_first_contentful_paint_ = false;
 
   bool can_have_scrollbars_;
   bool invalidation_disallowed_ = false;
