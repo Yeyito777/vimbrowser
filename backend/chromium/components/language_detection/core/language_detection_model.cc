@@ -19,9 +19,12 @@
 #include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "components/language_detection/core/constants.h"
-#include "components/language_detection/core/language_detection_resolver.h"
 #include "components/optimization_guide/core/optimization_guide_features.h"
+
+#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
+#include "components/language_detection/core/language_detection_resolver.h"
 #include "third_party/tflite_support/src/tensorflow_lite_support/cc/task/text/nlclassifier/nl_classifier.h"
+#endif
 
 namespace language_detection {
 namespace {
@@ -69,6 +72,9 @@ LanguageDetectionModel::LoadModelFromFile(base::File model_file,
 
   recorder.set_state(LanguageDetectionModelState::kModelFileValid);
 
+#if !BUILDFLAG(BUILD_WITH_TFLITE_LIB)
+  return std::nullopt;
+#else
   tflite::task::text::NLClassifierOptions options;
   options.set_input_tensor_index(0);
   options.set_output_score_tensor_index(0);
@@ -102,6 +108,7 @@ LanguageDetectionModel::LoadModelFromFile(base::File model_file,
 
   return std::make_pair(std::move(statusor_classifier).value(),
                         model_file.GetLength());
+#endif  // !BUILDFLAG(BUILD_WITH_TFLITE_LIB)
 }
 
 LanguageDetectionModel::LanguageDetectionModel()
@@ -119,6 +126,9 @@ std::vector<Prediction> LanguageDetectionModel::Predict(
   base::ElapsedTimer timer;
 
   CHECK(IsAvailable());
+#if !BUILDFLAG(BUILD_WITH_TFLITE_LIB)
+  return {Prediction(kUnknownLanguageCode, 0.0)};
+#else
 
   size_t convert_length = std::min(kModelTruncationLength, contents.length());
   std::string utf8_contents;
@@ -154,6 +164,7 @@ std::vector<Prediction> LanguageDetectionModel::Predict(
     predictions.emplace_back(category.class_name, category.score);
   }
   return predictions;
+#endif  // !BUILDFLAG(BUILD_WITH_TFLITE_LIB)
 }
 
 std::vector<Prediction> LanguageDetectionModel::PredictWithScan(

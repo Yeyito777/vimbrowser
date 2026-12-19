@@ -16,7 +16,15 @@
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "services/audio/public/mojom/ml_model_manager.mojom.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
-#include "third_party/tflite/src/tensorflow/lite/model_builder.h"
+
+// vimbrowser: TFLite may be compiled out (build_with_tflite_lib=false); only
+// pointers to the model cross this header.
+namespace tflite {
+namespace impl {
+class FlatBufferModel;
+}  // namespace impl
+using FlatBufferModel = impl::FlatBufferModel;
+}  // namespace tflite
 
 namespace audio {
 

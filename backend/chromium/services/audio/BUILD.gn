@@ -4,6 +4,7 @@
 
 import("//build/buildflag_header.gni")
 import("//build/config/cast.gni")
+import("//components/optimization_guide/features.gni")
 import("//media/media_options.gni")
 import("//testing/test.gni")
 
@@ -123,10 +124,12 @@ source_set("audio") {
 
     deps += [ "//third_party/abseil-cpp:absl" ]
 
-    public_deps += [
-      "//media/webrtc",
-      "//third_party/tflite",
-    ]
+    deps +=
+        [ "//components/optimization_guide:machine_learning_tflite_buildflags" ]
+    public_deps += [ "//media/webrtc" ]
+    if (build_with_tflite_lib) {
+      public_deps += [ "//third_party/tflite" ]
+    }
   }
 
   configs += [
