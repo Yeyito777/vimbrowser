@@ -64,9 +64,13 @@ PDF = make_pdf()
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         mime = "text/html"
-        if self.path.endswith(".pdf"):
+        if self.path == "/inline" or self.path.endswith(".pdf"):
             body = PDF
             mime = "application/pdf"
+            if self.path == "/binary.pdf":
+                mime = "application/octet-stream"
+            elif self.path == "/plain.pdf":
+                mime = "text/plain"
         elif self.path == "/disabled":
             body = b"""<!doctype html><title>Disabled</title>
                 <embed id="inline" src="/embedded.pdf" type="application/pdf"
@@ -88,6 +92,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         if self.path == "/download.pdf":
             self.send_header("Content-Disposition", 'attachment; filename="download.pdf"')
+        elif self.path == "/denied.pdf":
+            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        elif self.path == "/plain.pdf":
+            self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
 
@@ -204,6 +212,12 @@ def exercise(release, profile, base, disabled=False):
             download = downloads / "policy.pdf"
             wait("disabled PDF navigation downloads original",
                  lambda: download.exists() and download.read_bytes() == PDF)
+            js("""const child = document.createElement('iframe');
+                child.src = '/child.pdf'; document.body.append(child); 0""")
+            child = wait("disabled PDF iframe shows a subframe placeholder", lambda: next((
+                f for f in frames() if not f["main"] and f["url"].startswith("data:text/html,")
+                and js("!!document.getElementById('open-button')", f["id"])), None))
+            assert js("origin === 'null' && " + PLAIN, child["id"])
             assert js("location.pathname === '/disabled' && " + PLAIN)
             assert not any(f["url"] == VIEWER for f in frames())
             return
@@ -346,6 +360,49 @@ def exercise(release, profile, base, disabled=False):
         wait("attachment bypasses viewer", lambda: (downloads / "download.pdf").exists())
         assert (downloads / "download.pdf").read_bytes() == PDF
         assert not any(f["url"] == VIEWER for f in frames())
+        # MIME, disposition, and frame policy must take precedence over a URL
+        # suffix. A viewer in a legitimate object is the positive control.
+        js("""const obj = document.createElement('object');
+            obj.type = 'application/pdf';
+            obj.data = '/inline';
+            document.body.append(obj);
+            const fr = document.createElement('iframe');
+            fr.onload = () => { window.deniedLoaded = true; };
+            fr.src = '/denied.pdf';
+            document.body.append(fr); 0""")
+        wait("object handled by MIME without PDF suffix", lambda: viewers(1))
+        assert js("typeof document.querySelector('object').postMessage === 'function'")
+        wait("frame-ancestors denial complete", lambda: js("window.deniedLoaded === true"))
+        denied = next(f for f in frames() if f["url"] == base + "/denied.pdf")
+        assert js("location.protocol === 'chrome-error:' && " + PLAIN, denied["id"])
+        assert [url for _, url in viewers(1)] == [base + "/inline"]
+
+        js("""(async () => {
+            const blob = await (await fetch('/two.pdf')).blob();
+            const add = src => {
+                const el = document.createElement('embed');
+                el.type = 'application/pdf';
+                el.src = src;
+                document.body.append(el);
+            };
+            add(URL.createObjectURL(blob));
+            const reader = new FileReader();
+            reader.onload = () => add(reader.result);
+            reader.readAsDataURL(blob);
+        })(); 0""")
+        docs = wait("blob and data PDF embeds", lambda: viewers(3))
+        assert {url.split(":", 1)[0] for _, url in docs} == {"http", "blob", "data"}
+
+        js("location.href='/plain.pdf'; 0")
+        wait("PDF suffix never overrides plain text", lambda: js("""
+            location.pathname === '/plain.pdf' && document.contentType === 'text/plain' &&
+            document.body.innerText.includes('%PDF-1.7')"""))
+        assert not any(f["url"] == VIEWER for f in frames())
+        ipc("open", tab, base + "/binary.pdf")
+        binary = downloads / "binary.pdf"
+        wait("octet-stream PDF downloaded", lambda: binary.exists() and binary.read_bytes() == PDF)
+        assert js("location.pathname === '/plain.pdf' && " + PLAIN)
+
         # The same bytes must honor the second profile's own JavaScript rule.
         # A rendered form edit proves that the viewer still works when only
         # document scripts are blocked.
