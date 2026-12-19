@@ -130,7 +130,6 @@
 #include "media/audio/audio_system.h"
 #include "media/audio/audio_thread_impl.h"
 #include "media/media_buildflags.h"
-#include "media/midi/midi_service.h"
 #include "media/mojo/buildflags.h"
 #include "mojo/core/embedder/embedder.h"
 #include "mojo/core/embedder/scoped_ipc_support.h"
@@ -996,13 +995,6 @@ void BrowserMainLoop::ShutdownThreadsAndCleanUp() {
     parts_->PostMainMessageLoopRun();
   }
 
-  // Request shutdown to clean up allocated resources on the IO thread.
-  if (midi_service_) {
-    TRACE_EVENT0("shutdown", "BrowserMainLoop::Subsystem:MidiService");
-    midi_service_->Shutdown();
-  }
-
-
   memory_pressure_monitor_.reset();
 
   ShutDownNetworkService();
@@ -1173,11 +1165,6 @@ void BrowserMainLoop::PostCreateThreadsImpl() {
   {
     TRACE_EVENT0("startup", "PostCreateThreads::Subsystem:AudioMan");
     InitializeAudio();
-  }
-
-  {
-    TRACE_EVENT0("startup", "PostCreateThreads::Subsystem:MidiService");
-    midi_service_ = std::make_unique<midi::MidiService>();
   }
 
   {

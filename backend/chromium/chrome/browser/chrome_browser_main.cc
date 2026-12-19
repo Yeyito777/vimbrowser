@@ -149,7 +149,6 @@
 #include "chrome/browser/resources_integrity.h"
 #include "chrome/browser/ui/uma_browsing_activity_observer.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
-#include "chrome/browser/usb/web_usb_detector.h"
 
 #if !BUILDFLAG(IS_ANDROID) || BUILDFLAG(ENABLE_RLZ)
 #include "base/time/time.h"
@@ -1364,14 +1363,6 @@ void ChromeBrowserMainParts::PostBrowserStart() {
       base::BindOnce(&WebRtcLogUtil::DeleteOldWebRtcLogFilesForAllProfiles),
       base::Minutes(1));
 
-  if (base::FeatureList::IsEnabled(features::kWebUsb)) {
-    web_usb_detector_ = std::make_unique<WebUsbDetector>();
-    content::GetUIThreadTaskRunner({base::TaskPriority::BEST_EFFORT})
-        ->PostTask(FROM_HERE,
-                   base::BindOnce(&WebUsbDetector::Initialize,
-                                  base::Unretained(web_usb_detector_.get())));
-  }
-
 
   // At this point, StartupBrowserCreator::Start has run creating initial
   // browser windows and tabs, but no progress has been made in loading
@@ -1810,8 +1801,6 @@ void ChromeBrowserMainParts::PostMainMessageLoopRun() {
     shutdown_watcher_ = std::make_unique<ShutdownWatcherHelper>();
     shutdown_watcher_->Arm(kShutdownHangDelay);
   }
-
-  web_usb_detector_.reset();
 
   for (auto& chrome_extra_part : chrome_extra_parts_) {
     chrome_extra_part->PostMainMessageLoopRun();

@@ -42,7 +42,6 @@
 #include "chrome/browser/component_updater/recovery_improved_component_installer.h"
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 
-#include "chrome/browser/component_updater/screen_ai_component_installer.h"
 
 #include "chrome/browser/component_updater/iwa_key_distribution_component_installer.h"
 #include "media/base/media_switches.h"
@@ -141,10 +140,6 @@ void RegisterComponentsForUpdate() {
 
   RegisterIwaKeyDistributionComponent(cus);
 
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  ManageScreenAIComponentRegistration(cus, g_browser_process->local_state());
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)

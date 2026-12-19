@@ -44,14 +44,11 @@ class MediaFileSystemRegistry;
 class NotificationUIManager;
 class PrefService;
 class ProfileManager;
-class SerialPolicyAllowedPorts;
 class StartupData;
 class StatusTray;
 class SystemNetworkContextManager;
 class WebRtcLogUploader;
 
-class HidSystemTrayIcon;
-class UsbSystemTrayIcon;
 class IntranetRedirectDetector;
 
 namespace embedder_support {
@@ -73,9 +70,6 @@ namespace signin {
 class ActivePrimaryAccountsMetricsRecorder;
 }
 
-namespace supervised_user {
-class DeviceParentalControls;
-}  // namespace supervised_user
 
 namespace variations {
 class VariationsService;
@@ -198,14 +192,6 @@ class BrowserProcess {
 
   virtual bool IsShuttingDown() = 0;
 
-  // Returns a handle to the manager of device parental controls, which
-  // are independent from the profile. This handler is member of browser process
-  // directly and cannot be moved to GlobalFeatures, because it is also required
-  // early to initialize the pref service on Android.
-  // Platforms not implementing device parental control return a no-op stub.
-  virtual supervised_user::DeviceParentalControls&
-  device_parental_controls() = 0;
-
   virtual IntranetRedirectDetector* intranet_redirect_detector() = 0;
 
   // Sets or gets the locale used by the application. It is the IETF language
@@ -269,18 +255,6 @@ class BrowserProcess {
 
   // Avoid using this. Prefer using GCMProfileServiceFactory.
   virtual gcm::GCMDriver* gcm_driver() = 0;
-
-  // Returns the object which keeps track of serial port permissions configured
-  // through the policy engine.
-  virtual SerialPolicyAllowedPorts* serial_policy_allowed_ports() = 0;
-
-  // Returns the object which maintains Human Interface Device (HID) system tray
-  // icon.
-  virtual HidSystemTrayIcon* hid_system_tray_icon() = 0;
-
-  // Returns the object which maintains Universal Serial Bus (USB) system tray
-  // icon.
-  virtual UsbSystemTrayIcon* usb_system_tray_icon() = 0;
 
   // Obtain the browser instance of OSCryptAsync, which should be used for data
   // encryption.

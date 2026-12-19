@@ -19,7 +19,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
-#include "chrome/browser/accessibility/accessibility_labels_service.h"
 #include "chrome/browser/background/background_contents_service_factory.h"
 #include "chrome/browser/background_fetch/background_fetch_delegate_factory.h"
 #include "chrome/browser/background_fetch/background_fetch_delegate_impl.h"
@@ -192,8 +191,6 @@ void OffTheRecordProfileImpl::Init() {
   ChromePluginServiceFilter::GetInstance()->RegisterProfile(this);
 #endif
 
-  // AccessibilityLabelsService has a default prefs behavior in incognito.
-  AccessibilityLabelsService::InitOffTheRecordPrefs(this);
 
   // To avoid using any server-side tree fixing service, it is disabled in
   // Incognito profiles.

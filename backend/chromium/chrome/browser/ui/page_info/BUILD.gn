@@ -36,10 +36,8 @@ source_set("impl") {
     "chrome_page_info_ui_delegate.cc",
   ]
   deps = [
-    "//chrome/browser/bluetooth",
     "//chrome/browser/page_info",
     "//chrome/browser/privacy_sandbox:headers",
-    "//chrome/browser/serial",
     "//chrome/browser/vr",
   ]
 
@@ -49,7 +47,6 @@ source_set("impl") {
   ]
   deps += [
     "//chrome/browser/extensions",
-    "//chrome/browser/hid",
     "//chrome/browser/smart_card",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/web_applications",
@@ -72,7 +69,6 @@ source_set("impl") {
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui:url_identity",
     "//chrome/browser/ui/hats",
-    "//chrome/browser/usb",
     "//chrome/common",
     "//chrome/common:chrome_features",
     "//chrome/common:constants",

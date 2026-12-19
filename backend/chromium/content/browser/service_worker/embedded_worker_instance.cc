@@ -35,14 +35,11 @@
 #include "content/browser/service_worker/service_worker_script_loader_factory.h"
 #include "content/browser/storage_partition_impl.h"
 #include "content/browser/url_loader_factory_params_helper.h"
-#include "content/browser/usb/web_usb_service_impl.h"
 #include "content/common/content_switches_internal.h"
 #include "content/common/url_schemes.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/child_process_host.h"
-#include "content/public/browser/hid_delegate.h"
-#include "content/public/browser/usb_delegate.h"
 #include "content/public/browser/web_ui_url_loader_factory.h"
 #include "content/public/common/child_process_id_util.h"
 #include "content/public/common/content_client.h"
@@ -64,7 +61,6 @@
 #include "url/gurl.h"
 
 #if !BUILDFLAG(IS_ANDROID)
-#include "content/browser/hid/hid_service.h"
 #endif
 
 // TODO(crbug.com/40568315): Much of this file, which dealt with thread hops
@@ -810,36 +806,6 @@ void EmbeddedWorkerInstance::BindCacheStorage(
   pending_cache_storage_requests_.emplace_back(std::move(receiver),
                                                bucket_locator);
   BindCacheStorageInternal();
-}
-
-#if !BUILDFLAG(IS_ANDROID)
-void EmbeddedWorkerInstance::BindHidService(
-    const url::Origin& origin,
-    mojo::PendingReceiver<blink::mojom::HidService> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  HidDelegate* hid_delegate = GetContentClient()->browser()->GetHidDelegate();
-  if (!hid_delegate) {
-    return;
-  }
-  if (hid_delegate->IsServiceWorkerAllowedForOrigin(origin)) {
-    HidService::Create(owner_version_->GetWeakPtr(), origin,
-                       std::move(receiver));
-  }
-}
-#endif  // !BUILDFLAG(IS_ANDROID)
-
-void EmbeddedWorkerInstance::BindUsbService(
-    const url::Origin& origin,
-    mojo::PendingReceiver<blink::mojom::WebUsbService> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  UsbDelegate* usb_delegate = GetContentClient()->browser()->GetUsbDelegate();
-  if (!usb_delegate) {
-    return;
-  }
-  if (usb_delegate->IsServiceWorkerAllowedForOrigin(origin)) {
-    WebUsbServiceImpl::Create(owner_version_->GetWeakPtr(), origin,
-                              std::move(receiver));
-  }
 }
 
 base::WeakPtr<EmbeddedWorkerInstance> EmbeddedWorkerInstance::AsWeakPtr() {

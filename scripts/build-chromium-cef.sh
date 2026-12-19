@@ -114,11 +114,9 @@ ozone_platform="x11"
 ozone_platform_headless=true
 ozone_platform_x11=true
 
-# Approved removals in vimbrowser-debloat-todo.md: Web Bluetooth (H04) and
-# printing (CUPS). Both match Chromium's own build/args/headless.gn.
-# (chrome_browser_main_linux.cc and the Bluetooth metrics provider are patched
-# to not link BlueZ/Floss when use_bluez=false.)
-use_bluez=false
+# Approved removals in vimbrowser-debloat-todo.md: printing (CUPS), matching
+# Chromium's own build/args/headless.gn. (Web Bluetooth, H04, needs no arg:
+# nothing links //device/bluetooth any more, so use_bluez is not declared.)
 use_cups=false
 # Phase 2: no Dawn native backend. WebGPU is then unavailable (navigator.gpu
 # has no adapter); Skia uses Ganesh/GL. Together with the content/utility
@@ -233,6 +231,9 @@ enterprise_screenshot_protection=false
 # debloat3 features: no managed client-certificate provisioning (cloud
 # policy only).
 enterprise_client_certificates=false
+# debloat3 platform: no AV1 *encoder* (libaom). AV1 decoding uses dav1d and
+# stays; WebRTC sends VP8/VP9/H.264, WebCodecs/MediaRecorder lose AV1 encode.
+enable_libaom=false
 EOF
 
 if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then

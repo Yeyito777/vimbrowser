@@ -73,7 +73,6 @@ source_set("impl") {
     "//chrome/browser/profiles:profile_util",
     "//chrome/browser/search",
     "//chrome/browser/search/background",
-    "//chrome/browser/serial",
     "//chrome/browser/signin",
     "//chrome/browser/signin:signin_promo",
     "//chrome/browser/subscription_eligibility",
@@ -138,7 +137,6 @@ source_set("impl") {
     "//components/site_engagement/content",
     "//components/soda:constants",
     "//components/supervised_user/core/browser",
-    "//components/supervised_user/core/browser:device_parental_controls",
     "//components/sync_preferences",
     "//components/sync_preferences/cross_device_pref_tracker/prefs",
     "//components/sync_sessions",
@@ -173,7 +171,6 @@ source_set("impl") {
 
   deps += [
     "//chrome/browser/device_identity",
-    "//chrome/browser/screen_ai:prefs",
     "//chrome/browser/search_engine_choice",
     "//chrome/browser/search_engines",
     "//chrome/browser/ui/extensions",

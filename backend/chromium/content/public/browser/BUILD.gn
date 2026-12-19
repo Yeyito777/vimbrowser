@@ -37,8 +37,6 @@ source_set("browser_sources") {
     "audio_service_info.h",
     "audio_stream_broker.cc",
     "audio_stream_broker.h",
-    "ax_inspect_factory.cc",
-    "ax_inspect_factory.h",
     "back_forward_cache.h",
     "back_forward_transition_animation_manager.h",
     "background_fetch_delegate.cc",
@@ -55,11 +53,6 @@ source_set("browser_sources") {
     "background_sync_registration.h",
     "background_tracing_manager.h",
     "blob_handle.h",
-    "bluetooth_chooser.cc",
-    "bluetooth_chooser.h",
-    "bluetooth_delegate.h",
-    "bluetooth_scanning_prompt.cc",
-    "bluetooth_scanning_prompt.h",
     "browser_accessibility_state.h",
     "browser_child_process_host.h",
     "browser_child_process_host_delegate.cc",
@@ -198,8 +191,6 @@ source_set("browser_sources") {
     "gpu_utils.cc",
     "gpu_utils.h",
     "guest_page_holder.h",
-    "hid_chooser.h",
-    "hid_delegate.h",
     "histogram_fetcher.h",
     "host_zoom_map.h",
     "installability_error.cc",
@@ -375,9 +366,6 @@ source_set("browser_sources") {
     "security_principal.h",
     "select_audio_output_request.cc",
     "select_audio_output_request.h",
-    "serial_chooser.cc",
-    "serial_chooser.h",
-    "serial_delegate.h",
     "service_process_host.cc",
     "service_process_host.h",
     "service_process_host_passkeys.h",
@@ -441,9 +429,6 @@ source_set("browser_sources") {
     "url_loader_request_interceptor.cc",
     "url_loader_request_interceptor.h",
     "url_loader_throttles.h",
-    "usb_chooser.cc",
-    "usb_chooser.h",
-    "usb_delegate.h",
     "user_level_memory_pressure_metrics.h",
     "video_capture_device_launcher.cc",
     "video_capture_device_launcher.h",
@@ -610,7 +595,6 @@ source_set("browser_sources") {
 
   if (is_mac) {
     sources += [
-      "ax_inspect_factory_mac.mm",
       "native_event_processor_mac.h",
       "native_event_processor_observer_mac.h",
       "native_event_processor_observer_mac.mm",
@@ -618,10 +602,6 @@ source_set("browser_sources") {
     ]
   }
 
-  if (use_atk) {
-    sources += [ "ax_inspect_factory_auralinux.cc" ]
-    configs += [ "//build/config/linux/atspi2" ]
-  }
 
   if (is_linux || is_chromeos) {
     sources += [ "zygote_host/zygote_host_linux.h" ]
