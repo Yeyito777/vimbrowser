@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 
 import("//build/config/features.gni")
+import("//components/optimization_guide/features.gni")
 
 # We need a component because this gives access to a per-process
 # singleton instance of the model. Without a component, we end up an
@@ -22,14 +23,20 @@ component("core") {
       "language_detection_provider.h",
     ]
   }
+  public_deps =
+      [ "//components/optimization_guide:machine_learning_tflite_buildflags" ]
   deps = [
-    ":internals",
     "//base",
     "//components/optimization_guide/core:features",
-    "//third_party/tflite",
-    "//third_party/tflite_support",
-    "//third_party/tflite_support:tflite_support_proto",
   ]
+  if (build_with_tflite_lib) {
+    deps += [
+      ":internals",
+      "//third_party/tflite",
+      "//third_party/tflite_support",
+      "//third_party/tflite_support:tflite_support_proto",
+    ]
+  }
   defines = [ "IS_LANGUAGE_DETECTION_IMPL" ]
 }
 

@@ -35,12 +35,15 @@
 #include "components/optimization_guide/proto/hints.pb.h"
 #include "components/optimization_guide/proto/page_entities_metadata.pb.h"
 #include "components/optimization_guide/proto/salient_image_metadata.pb.h"
-#include "components/page_content_annotations/core/on_device_category_classifier.h"
 #include "components/page_content_annotations/core/page_category_classifier_bridge.h"
 #include "components/page_content_annotations/core/page_content_annotations_common.h"
 #include "components/page_content_annotations/core/page_content_annotator.h"
 #include "components/search_engines/template_url_service.h"
 #include "url/gurl.h"
+
+#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
+#include "components/page_content_annotations/core/on_device_category_classifier.h"
+#endif
 
 class OptimizationGuideLogger;
 
@@ -63,6 +66,8 @@ class OptimizationMetadata;
 }  // namespace optimization_guide
 
 namespace page_content_annotations {
+
+class OnDeviceCategoryClassifier;
 
 class PageContentAnnotationsModelManager;
 class PageContentAnnotationsServiceBrowserTest;
@@ -127,8 +132,10 @@ enum class PageContentAnnotationsType {
 class PageContentAnnotationsService
     : public KeyedService,
       public history::HistoryServiceObserver,
-      public ZeroSuggestCacheServiceInterface::Observer,
-      public OnDeviceCategoryClassifier::Observer {
+#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
+      public OnDeviceCategoryClassifier::Observer,
+#endif
+      public ZeroSuggestCacheServiceInterface::Observer {
  public:
   // Observer interface to listen for PageContentAnnotations for page loads.
   // Annotations will be sent for each page load for the registered annotation

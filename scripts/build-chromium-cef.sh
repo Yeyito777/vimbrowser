@@ -221,6 +221,13 @@ use_crash_key_stubs=true
 # gets HTTP 400 "API key not valid", and --disable-background-networking
 # already stops list updates, so it never blocked anything in vimbrowser.
 safe_browsing_mode=0
+# debloat3 services: no TFLite. Every TFLite model in Chrome (language
+# detection, WebRTC neural echo estimation, page annotations, permission and
+# omnibox predictions) arrives through optimization-guide model downloads,
+# which need a Google API key vimbrowser doesn't have, so none ever loaded.
+# WebNN (off by default) loses its TFLite backend.
+build_with_tflite_lib=false
+webnn_use_tflite=false
 EOF
 
 if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then

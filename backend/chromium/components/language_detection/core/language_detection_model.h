@@ -13,7 +13,11 @@
 #include "base/functional/callback_forward.h"
 #include "base/memory/weak_ptr.h"
 #include "base/sequence_checker.h"
+#include "components/optimization_guide/machine_learning_tflite_buildflags.h"
+
+#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
 #include "third_party/tflite_support/src/tensorflow_lite_support/cc/task/core/category.h"
+#endif
 
 namespace tflite::task::text::nlclassifier {
 class NLClassifier;
@@ -136,8 +140,13 @@ class COMPONENT_EXPORT(LANGUAGE_DETECTION) LanguageDetectionModel {
 
  private:
   // An owned NLClassifier.
+#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
   using OwnedNLClassifier =
       std::unique_ptr<tflite::task::text::nlclassifier::NLClassifier>;
+#else
+  // vimbrowser: built without TFLite; there is never a model.
+  using OwnedNLClassifier = std::nullptr_t;
+#endif
   using ModelAndSize = std::pair<OwnedNLClassifier, int64_t>;
 
   // Loads model from |model_file| using |num_threads|. This can be called on
