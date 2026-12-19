@@ -40,7 +40,6 @@ class PersistentRepeatingTimer;
 class AccountId;
 class PrefService;
 class ProfileAttributesEntry;
-class ProfileAvatarDownloader;
 class PrefRegistrySimple;
 
 class ProfileAttributesStorage {
@@ -161,8 +160,7 @@ class ProfileAttributesStorage {
                              const std::string& key,
                              const base::FilePath& image_path);
 
-  // Checks whether the high res avatar at index |icon_index| exists, and if it
-  // does not, calls |DownloadHighResAvatar|.
+  // vimbrowser: no-op; high-res avatars are never downloaded.
   void DownloadHighResAvatarIfNeeded(size_t icon_index,
                                      const base::FilePath& profile_path);
 
@@ -221,14 +219,8 @@ class ProfileAttributesStorage {
   FRIEND_TEST_ALL_PREFIXES(ProfileAttributesStorageTest,
                            MigrateLegacyProfileNamesAndRecomputeIfNeeded);
 
-  // Starts downloading the high res avatar at index |icon_index| for profile
-  // with path |profile_path|.
-  void DownloadHighResAvatar(size_t icon_index,
-                             const base::FilePath& profile_path);
-
   // Saves the avatar |image| at |image_path|. This is used both for the GAIA
-  // profile pictures and the ProfileAvatarDownloader that is used to download
-  // the high res avatars.
+  // profile pictures.
   void SaveAvatarImageAtPath(const base::FilePath& profile_path,
                              gfx::Image image,
                              const std::string& key,
@@ -263,9 +255,6 @@ class ProfileAttributesStorage {
   ProfileAttributesEntry* InitEntryWithKey(const std::string& key,
                                            bool is_omitted);
 
-  // Download and high-res avatars used by the profiles.
-  void DownloadAvatars();
-
   // Loads GAIA pictures (if any) for all profiles registered in the storage and
   // puts them in memory cache.
   void LoadGAIAPictureIfNeeded();
@@ -297,12 +286,6 @@ class ProfileAttributesStorage {
   void OnGAIAPictureSaved(const std::string& image_url_with_size,
                           const base::FilePath& profile_path);
 
-  // Helper function that calls SaveAvatarImageAtPath without a callback.
-  void SaveAvatarImageAtPathNoCallback(const base::FilePath& profile_path,
-                                       gfx::Image image,
-                                       const std::string& key,
-                                       const base::FilePath& image_path);
-
   // Notifies observers.
   void NotifyOnProfileHighResAvatarLoaded(
       const base::FilePath& profile_path) const;
@@ -323,16 +306,7 @@ class ProfileAttributesStorage {
   // loading multiple times.
   mutable absl::flat_hash_map<std::string, bool> cached_avatar_images_loading_;
 
-  // Hash table of profile pictures currently being downloaded from the remote
-  // location and the ProfileAvatarDownloader instances downloading them.
-  // This prevents a picture from being downloaded multiple times. The
-  // ProfileAvatarDownloader instances are deleted when the download completes
-  // or when the ProfileAttributesStorage is destroyed.
-  absl::flat_hash_map<std::string, std::unique_ptr<ProfileAvatarDownloader>>
-      avatar_images_downloads_in_progress_;
-
-  // Determines of the ProfileAvatarDownloader should be created and executed
-  // or not. Only set to true for tests.
+  // Only set to true for tests.
   bool disable_avatar_download_for_testing_ = false;
 
   // Task runner used for file operation on avatar images.

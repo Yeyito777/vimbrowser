@@ -848,8 +848,6 @@ static_library("browser") {
     "profiles/force_youtube_safety_mode_policy_handler.h",
     "profiles/off_the_record_profile_impl.cc",
     "profiles/off_the_record_profile_impl.h",
-    "profiles/profile_avatar_downloader.cc",
-    "profiles/profile_avatar_downloader.h",
     "profiles/profile_destroyer.cc",
     "profiles/profile_destroyer.h",
     "profiles/profile_impl.cc",
