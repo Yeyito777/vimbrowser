@@ -19,7 +19,6 @@
 #include "chrome/common/extensions/api/windows.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/zoom/zoom_controller.h"
-#include "extensions/browser/api/execute_code_function.h"
 #include "extensions/browser/api/web_contents_capture_client.h"
 #include "extensions/browser/extension_function.h"
 #include "extensions/buildflags/buildflags.h"
@@ -467,64 +466,6 @@ class TabsCaptureVisibleTabFunction :
   static std::string CaptureResultToErrorMessage(CaptureResult result);
 
   static bool disable_throttling_for_test_;
-};
-
-// Implement API calls tabs.executeScript, tabs.insertCSS, and tabs.removeCSS.
-class ExecuteCodeInTabFunction : public ExecuteCodeFunction {
- public:
-  ExecuteCodeInTabFunction();
-
- protected:
-  ~ExecuteCodeInTabFunction() override;
-
-  // Initializes `execute_tab_id_` and `details_`.
-  InitResult Init() override;
-  bool ShouldInsertCSS() const override;
-  bool ShouldRemoveCSS() const override;
-  bool CanExecuteScriptOnPage(std::string* error) override;
-  ScriptExecutor* GetScriptExecutor(std::string* error) override;
-  bool IsWebView() const override;
-  int GetRootFrameId() const override;
-  const GURL& GetWebViewSrc() const override;
-
- private:
-  const ChromeExtensionFunctionDetails chrome_details_{this};
-
-  // Id of tab which executes code.
-  int execute_tab_id_ = -1;
-};
-
-class TabsExecuteScriptFunction : public ExecuteCodeInTabFunction {
- private:
-  ~TabsExecuteScriptFunction() override = default;
-
-  DECLARE_EXTENSION_FUNCTION("tabs.executeScript", TABS_EXECUTESCRIPT)
-};
-
-class TabsInsertCSSFunction : public ExecuteCodeInTabFunction {
- private:
-  ~TabsInsertCSSFunction() override = default;
-
-  bool ShouldInsertCSS() const override;
-
-  DECLARE_EXTENSION_FUNCTION("tabs.insertCSS", TABS_INSERTCSS)
-};
-
-// TODO(https://crrev.com/c/608854): When a file URL is passed, this will do
-// more work than needed: since the key is created based on the file URL in
-// that case, we don't actually need to
-//
-// a) load the file or
-// b) localize it
-//
-// ... hence, it could just go straight to the ScriptExecutor.
-class TabsRemoveCSSFunction : public ExecuteCodeInTabFunction {
- private:
-  ~TabsRemoveCSSFunction() override = default;
-
-  bool ShouldRemoveCSS() const override;
-
-  DECLARE_EXTENSION_FUNCTION("tabs.removeCSS", TABS_REMOVECSS)
 };
 
 class TabsSetZoomFunction : public ExtensionFunction {

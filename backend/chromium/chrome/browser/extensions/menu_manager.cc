@@ -733,8 +733,8 @@ void MenuManager::ExecuteCommand(content::BrowserContext* context,
   properties.Set("editable", params.is_editable);
 
 #if BUILDFLAG(ENABLE_GUEST_VIEW)
-  WebViewGuest* webview_guest =
-      WebViewGuest::FromRenderFrameHost(render_frame_host);
+  // vimbrowser: there are no <webview> guests.
+  WebViewGuest* webview_guest = nullptr;
 #endif  // BUILDFLAG(ENABLE_GUEST_VIEW)
 
   base::ListValue args;

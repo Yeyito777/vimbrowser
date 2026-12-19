@@ -51,7 +51,6 @@
 #endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/controlled_frame/controlled_frame_media_access_handler.h"
 #include "chrome/browser/media/extension_media_access_handler.h"
 #include "extensions/common/extension.h"
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
@@ -85,10 +84,6 @@ MediaCaptureDevicesDispatcher::MediaCaptureDevicesDispatcher()
   media_access_handlers_.push_back(std::make_unique<TabCaptureAccessHandler>());
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  media_access_handlers_.push_back(
-      std::make_unique<controlled_frame::ControlledFrameMediaAccessHandler>());
-#endif
   media_access_handlers_.push_back(
       std::make_unique<PermissionBubbleMediaAccessHandler>());
 }

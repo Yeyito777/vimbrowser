@@ -58,20 +58,11 @@
 
 #if BUILDFLAG(ENABLE_GUEST_VIEW)
 
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-#include "chrome/browser/guest_view/app_view/chrome_app_view_guest_delegate.h"
-#endif
-
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "chrome/browser/guest_view/mime_handler_view/chrome_mime_handler_view_guest_delegate.h"
 #endif
 
 #include "chrome/browser/guest_view/chrome_guest_view_manager_delegate.h"
-#include "chrome/browser/guest_view/extension_options/chrome_extension_options_guest_delegate.h"
-#include "chrome/browser/guest_view/web_view/chrome_web_view_guest_delegate.h"
-#include "chrome/browser/guest_view/web_view/chrome_web_view_permission_helper_delegate.h"
-#include "extensions/browser/guest_view/web_view/web_view_guest.h"
-#include "extensions/browser/guest_view/web_view/web_view_permission_helper.h"
 
 #endif  // BUILDFLAG(ENABLE_GUEST_VIEW)
 
@@ -313,18 +304,7 @@ void ChromeExtensionsAPIClient::OpenFileUrlForTesting(
 
 #if BUILDFLAG(ENABLE_GUEST_VIEW)
 
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-std::unique_ptr<AppViewGuestDelegate>
-ChromeExtensionsAPIClient::CreateAppViewGuestDelegate() const {
-  return std::make_unique<ChromeAppViewGuestDelegate>();
-}
-#endif
-
-std::unique_ptr<ExtensionOptionsGuestDelegate>
-ChromeExtensionsAPIClient::CreateExtensionOptionsGuestDelegate(
-    ExtensionOptionsGuest* guest) const {
-  return std::make_unique<ChromeExtensionOptionsGuestDelegate>(guest);
-}
+// vimbrowser: there are no <appview>, <extensionoptions> or <webview> guests.
 
 std::unique_ptr<guest_view::GuestViewManagerDelegate>
 ChromeExtensionsAPIClient::CreateGuestViewManagerDelegate() const {
@@ -343,18 +323,6 @@ ChromeExtensionsAPIClient::CreateMimeHandlerViewGuestDelegate(
 }
 #endif
 
-std::unique_ptr<WebViewGuestDelegate>
-ChromeExtensionsAPIClient::CreateWebViewGuestDelegate(
-    WebViewGuest* web_view_guest) const {
-  return std::make_unique<ChromeWebViewGuestDelegate>(web_view_guest);
-}
-
-std::unique_ptr<WebViewPermissionHelperDelegate>
-ChromeExtensionsAPIClient::CreateWebViewPermissionHelperDelegate(
-    WebViewPermissionHelper* web_view_permission_helper) const {
-  return std::make_unique<ChromeWebViewPermissionHelperDelegate>(
-      web_view_permission_helper);
-}
 #endif  // BUILDFLAG(ENABLE_GUEST_VIEW)
 
 

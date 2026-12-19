@@ -216,7 +216,6 @@
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_system.h"
 #include "extensions/browser/guest_view/mime_handler_view/mime_handler_view_guest.h"
-#include "extensions/browser/guest_view/web_view/web_view_guest.h"
 #include "extensions/browser/view_type_utils.h"
 #include "extensions/common/extension.h"
 #endif
@@ -829,25 +828,9 @@ void RenderViewContextMenu::AppendCurrentExtensionItems() {
   // For Panel, this happens when the panel is navigated to a url outside of the
   // extension's package.
   const Extension* extension = GetExtension();
-  extensions::WebViewGuest* web_view_guest =
-      extensions::WebViewGuest::FromRenderFrameHost(
-          content::RenderFrameHost::FromID(render_process_id_,
-                                           render_frame_id_));
-  MenuItem::ExtensionKey key;
+  // vimbrowser: there are no <webview> guests.
+  MenuItem::ExtensionKey key(extension->id());
   std::u16string title;
-  if (web_view_guest) {
-    const std::string& extension_id =
-        extension ? extension->id() : std::string();
-    title = extension ? base::UTF8ToUTF16(extension->name())
-                      : web_view_guest->owner_web_contents()->GetTitle();
-    key = MenuItem::ExtensionKey(
-        extension_id,
-        web_view_guest->owner_rfh()->GetProcess()->GetDeprecatedID(),
-        web_view_guest->owner_rfh()->GetRoutingID(),
-        web_view_guest->view_instance_id());
-  } else {
-    key = MenuItem::ExtensionKey(extension->id());
-  }
 
   // Only add extension items from this extension.
   int index = 0;
@@ -1495,8 +1478,7 @@ void RenderViewContextMenu::AppendLinkItems() {
     }
 
     if (base::FeatureList::IsEnabled(blink::features::kLinkPreview) &&
-        !is_link_to_iwa &&
-        !extensions::WebViewGuest::FromRenderFrameHost(GetRenderFrameHost())) {
+        !is_link_to_iwa) {
       menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_OPENLINKPREVIEW,
                                       IDS_CONTENT_CONTEXT_OPENLINKPREVIEW);
       // We don't show in-production-help for ChromeOS for now because we should

@@ -469,8 +469,6 @@
 #include "extensions/common/switches.h"
 
 #if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "extensions/browser/guest_view/web_view/web_view_guest.h"
-#include "extensions/browser/guest_view/web_view/web_view_permission_helper.h"
 #include "extensions/browser/guest_view/web_view/web_view_renderer_state.h"
 #endif
 
@@ -2846,39 +2844,8 @@ void ChromeContentBrowserClient::GuestPermissionRequestHelper(
     base::OnceCallback<void(bool)> callback,
     bool allow) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  std::map<content::ChildProcessId, int> process_map;
-  bool has_web_view_guest = false;
-  // Record access to file system for potential display in UI.
-  for (const auto& it : render_frames) {
-    if (process_map.find(it.child_id) != process_map.end()) {
-      continue;
-    }
-
-    process_map.insert(std::pair<content::ChildProcessId, int>(
-        it.child_id, it.frame_routing_id));
-
-    // TODO(crbug.com/379869738) Remove GetUnsafeValue.
-    if (extensions::WebViewRendererState::GetInstance()->IsGuest(
-            it.child_id.GetUnsafeValue())) {
-      has_web_view_guest = true;
-    }
-  }
-  if (!has_web_view_guest) {
-    FileSystemAccessed(url, render_frames, std::move(callback), allow);
-    return;
-  }
-  DCHECK_EQ(1U, process_map.size());
-  std::map<content::ChildProcessId, int>::const_iterator it =
-      process_map.begin();
-
-  extensions::WebViewPermissionHelper* web_view_permission_helper =
-      extensions::WebViewPermissionHelper::FromRenderFrameHostId(
-          content::GlobalRenderFrameHostId(it->first, it->second));
-  web_view_permission_helper->RequestFileSystemPermission(
-      url, allow,
-      base::BindOnce(&ChromeContentBrowserClient::FileSystemAccessed,
-                     weak_factory_.GetWeakPtr(), url, render_frames,
-                     std::move(callback)));
+  // vimbrowser: there are no <webview> guests to ask.
+  FileSystemAccessed(url, render_frames, std::move(callback), allow);
 }
 #endif
 
@@ -4835,13 +4802,9 @@ ChromeContentBrowserClient::CreateNonNetworkNavigationURLLoaderFactory(
   if (scheme == extensions::kExtensionScheme) {
     if (!ChromeContentBrowserClientExtensionsPart::
             AreExtensionsDisabledForProfile(browser_context)) {
-      bool is_guest = false;
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-      is_guest =
-          !!extensions::WebViewGuest::FromFrameTreeNodeId(frame_tree_node_id);
-#endif
+      // vimbrowser: there are no <webview> guests.
       return extensions::CreateExtensionNavigationURLLoaderFactory(
-          browser_context, is_guest);
+          browser_context, /*is_web_view_request=*/false);
     }
 
     return {};

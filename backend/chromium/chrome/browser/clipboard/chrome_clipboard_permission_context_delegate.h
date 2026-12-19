@@ -20,10 +20,6 @@ namespace content {
 class RenderFrameHost;
 }
 
-namespace extensions {
-class WebViewPermissionHelper;
-}
-
 // The class adds logic to check permission for a frame inside of a WebView.
 class ChromeClipboardPermissionContextDelegate
     : public permissions::ClipboardPermissionContextDelegate {
@@ -55,31 +51,7 @@ class ChromeClipboardPermissionContextDelegate
       const GURL& requesting_origin) const override;
 
  private:
-  bool IsEmbedderPermissionGranted(
-      extensions::WebViewPermissionHelper* web_view_permission_helper) const;
-
-  void OnWebViewPermissionResult(
-      permissions::BrowserPermissionCallback callback,
-      permissions::PermissionRequestID request_id,
-      bool allowed);
-
-  bool IsPermissionGrantedToWebView(
-      content::RenderFrameHost* render_frame_host,
-      extensions::WebViewPermissionHelper* web_view_permission_helper) const;
-
-  // The first origin belongs to the top level frame.
-  // The second origin is embedded frame origin.
-  // This ensures that permissions are properly isolated.
-  // Also the embedded origin is obtained from
-  // web_view_guest()->embedder_rfh()->GetLastCommittedOrigin();
-  // and not from permissions::PermissionRequest.embedding_origin,
-  // because the latter uses GetMainFrame() which doesn't traverse GuestView.
-  base::flat_map<url::Origin, std::set<url::Origin>> granted_permissions_;
-
-  const Type type_;
-
-  base::WeakPtrFactory<ChromeClipboardPermissionContextDelegate> weak_factory_{
-      this};
+  [[maybe_unused]] const Type type_;
 };
 
 #endif  // CHROME_BROWSER_CLIPBOARD_CHROME_CLIPBOARD_PERMISSION_CONTEXT_DELEGATE_H_

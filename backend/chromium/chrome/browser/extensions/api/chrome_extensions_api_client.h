@@ -61,13 +61,6 @@ class ChromeExtensionsAPIClient : public ExtensionsAPIClient {
                              content::BrowserContext* browser_context) override;
 #if BUILDFLAG(ENABLE_GUEST_VIEW)
 
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-  std::unique_ptr<AppViewGuestDelegate> CreateAppViewGuestDelegate()
-      const override;
-#endif
-  std::unique_ptr<ExtensionOptionsGuestDelegate>
-  CreateExtensionOptionsGuestDelegate(
-      ExtensionOptionsGuest* guest) const override;
   std::unique_ptr<guest_view::GuestViewManagerDelegate>
   CreateGuestViewManagerDelegate() const override;
 #if BUILDFLAG(ENABLE_EXTENSIONS)
@@ -75,11 +68,6 @@ class ChromeExtensionsAPIClient : public ExtensionsAPIClient {
   CreateMimeHandlerViewGuestDelegate(
       MimeHandlerViewGuest* guest) const override;
 #endif
-  std::unique_ptr<WebViewGuestDelegate> CreateWebViewGuestDelegate(
-      WebViewGuest* web_view_guest) const override;
-  std::unique_ptr<WebViewPermissionHelperDelegate>
-  CreateWebViewPermissionHelperDelegate(
-      WebViewPermissionHelper* web_view_permission_helper) const override;
 #endif  // BUILDFLAG(ENABLE_GUEST_VIEW)
   std::unique_ptr<VirtualKeyboardDelegate> CreateVirtualKeyboardDelegate(
       content::BrowserContext* browser_context) const override;

@@ -88,7 +88,6 @@
 #endif  // BUILDFLAG(ENABLE_PRINTING)
 
 #if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/guest_view/web_view/chrome_web_view_permission_helper_delegate.h"
 #include "chrome/browser/plugins/plugin_observer.h"
 #endif
 
@@ -367,17 +366,6 @@ void ChromeContentBrowserClient::
                 std::move(receiver), render_frame_host);
           },
           &render_frame_host));
-#if BUILDFLAG(ENABLE_PLUGINS)
-  associated_registry.AddInterface<
-      chrome::mojom::PluginAuthHost>(base::BindRepeating(
-      [](content::RenderFrameHost* render_frame_host,
-         mojo::PendingAssociatedReceiver<chrome::mojom::PluginAuthHost>
-             receiver) {
-        extensions::ChromeWebViewPermissionHelperDelegate::BindPluginAuthHost(
-            std::move(receiver), render_frame_host);
-      },
-      &render_frame_host));
-#endif
 #if BUILDFLAG(ENABLE_PLUGINS) || BUILDFLAG(IS_ANDROID)
     using PluginObserverImpl = PluginObserver;
   associated_registry.AddInterface<chrome::mojom::PluginHost>(
