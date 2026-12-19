@@ -90,10 +90,6 @@ group("resources") {
     ]
   }
 
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    public_deps += [ "discards:resources" ]
-  }
-
   if (is_win || is_mac || is_linux) {
     public_deps += [
       "app_home:resources",

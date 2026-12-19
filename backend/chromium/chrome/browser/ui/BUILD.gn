@@ -1417,12 +1417,6 @@ static_library("ui") {
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     sources += [
-      "webui/discards/discards_ui.cc",
-      "webui/discards/discards_ui.h",
-      "webui/discards/graph_dump_impl.cc",
-      "webui/discards/graph_dump_impl.h",
-      "webui/discards/site_data_provider_impl.cc",
-      "webui/discards/site_data_provider_impl.h",
     ]
   }
 

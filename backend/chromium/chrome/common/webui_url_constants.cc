@@ -115,9 +115,6 @@ base::span<const base::cstring_view> ChromeURLHosts() {
       kChromeUISettingsHost,
       kChromeUISystemInfoHost,
       kChromeUIWhatsNewHost,
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-      kChromeUIDiscardsHost,
-#endif
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
       kChromeUIWebAppSettingsHost,
 #endif
