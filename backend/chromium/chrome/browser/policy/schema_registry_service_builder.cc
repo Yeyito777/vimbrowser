@@ -21,7 +21,6 @@ namespace policy {
 std::unique_ptr<SchemaRegistryService> BuildSchemaRegistryServiceForProfile(
     content::BrowserContext* context,
     const Schema& chrome_schema,
-    const Schema& extension_install_policy_schema,
     CombinedSchemaRegistry* global_registry) {
   DCHECK(!context->IsOffTheRecord());
 
@@ -33,18 +32,15 @@ std::unique_ptr<SchemaRegistryService> BuildSchemaRegistryServiceForProfile(
 
 
   return BuildSchemaRegistryService(std::move(registry), chrome_schema,
-                                    extension_install_policy_schema,
                                     global_registry);
 }
 
 std::unique_ptr<SchemaRegistryService> BuildSchemaRegistryService(
     std::unique_ptr<SchemaRegistry> registry,
     const Schema& chrome_schema,
-    const Schema& extension_install_policy_schema,
     CombinedSchemaRegistry* global_registry) {
   return std::make_unique<SchemaRegistryService>(
-      std::move(registry), chrome_schema, extension_install_policy_schema,
-      global_registry);
+      std::move(registry), chrome_schema, global_registry);
 }
 
 }  // namespace policy
