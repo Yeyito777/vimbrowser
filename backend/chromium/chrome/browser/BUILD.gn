@@ -3192,7 +3192,6 @@ static_library("browser") {
       "//extensions/browser",
     ]
     deps += [
-      "//chrome/browser/enterprise/incognito",
       "//chrome/browser/resources:component_extension_resources",
       "//chrome/browser/ui/extensions",
 

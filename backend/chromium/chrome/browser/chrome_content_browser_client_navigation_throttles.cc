@@ -138,7 +138,6 @@
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
-#include "chrome/browser/enterprise/incognito/incognito_navigation_throttle.h"
 #include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
 #include "extensions/browser/extension_navigation_throttle.h"
 #include "extensions/browser/extensions_browser_client.h"
@@ -443,13 +442,6 @@ void CreateAndAddChromeThrottlesForNavigation(
   }
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (profile && profile->IsIncognitoProfile() && profile->IsOffTheRecord()) {
-    enterprise_incognito::IncognitoNavigationThrottle::MaybeCreateAndAdd(
-        registry);
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
   PreviewNavigationThrottle::MaybeCreateAndAdd(registry);
 
