@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=526712787901fb3f54268484150e1715db63b847$
+// $hash=6d428cb29e6a273a1fce3cc8a2f1b8d0c7fb21ae$
 //
 
 
@@ -331,6 +331,7 @@ decltype(&cef_trace_event_async_begin) cef_trace_event_async_begin;
 decltype(&cef_trace_event_async_step_into) cef_trace_event_async_step_into;
 decltype(&cef_trace_event_async_step_past) cef_trace_event_async_step_past;
 decltype(&cef_trace_event_async_end) cef_trace_event_async_end;
+decltype(&vimbrowser_evaluate_frame) vimbrowser_evaluate_frame;
 decltype(&vimbrowser_capture_tab) vimbrowser_capture_tab;
 decltype(&vimbrowser_set_request_policy) vimbrowser_set_request_policy;
 decltype(&vimbrowser_set_tab_activity) vimbrowser_set_tab_activity;
@@ -582,6 +583,7 @@ INIT_ENTRY(cef_trace_event_async_begin);
 INIT_ENTRY(cef_trace_event_async_step_into);
 INIT_ENTRY(cef_trace_event_async_step_past);
 INIT_ENTRY(cef_trace_event_async_end);
+INIT_ENTRY(vimbrowser_evaluate_frame);
 INIT_ENTRY(vimbrowser_capture_tab);
 INIT_ENTRY(vimbrowser_set_request_policy);
 INIT_ENTRY(vimbrowser_set_tab_activity);
@@ -1505,6 +1507,10 @@ NO_SANITIZE("cfi-icall") void cef_trace_event_async_step_past(const char* catego
 
 NO_SANITIZE("cfi-icall") void cef_trace_event_async_end(const char* category, const char* name, uint64_t id, const char* arg1_name, uint64_t arg1_val, const char* arg2_name, uint64_t arg2_val) {
   g_libcef_pointers.cef_trace_event_async_end(category, name, id, arg1_name, arg1_val, arg2_name, arg2_val);
+}
+
+NO_SANITIZE("cfi-icall") bool vimbrowser_evaluate_frame(int browser_id, const char* frame_identifier, size_t frame_identifier_size, const char* source, size_t source_size, int timeout_ms, vimbrowser_eval_callback_t callback, void* user_data) {
+  return g_libcef_pointers.vimbrowser_evaluate_frame(browser_id, frame_identifier, frame_identifier_size, source, source_size, timeout_ms, callback, user_data);
 }
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_capture_tab(int browser_id, vimbrowser_snapshot_callback_t callback, void* user_data) {

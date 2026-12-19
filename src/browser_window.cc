@@ -621,19 +621,7 @@ bool BrowserWindow::OnClientProcessMessage(
     return true;
   }
 
-  if (name != kJsResultMessage) {
-    return false;
-  }
-  CefRefPtr<CefListValue> args = message->GetArgumentList();
-  if (!args || args->GetSize() < 2) {
-    return true;
-  }
-  uint64_t request_id = 0;
-  if (!ParseUint64Arg(args->GetString(0).ToString(), &request_id)) {
-    return true;
-  }
-  CompleteJsIpcRequest(request_id, args->GetString(1).ToString());
-  return true;
+  return false;
 }
 
 bool BrowserWindow::OnClientBeforePopup(BrowserClient *client,

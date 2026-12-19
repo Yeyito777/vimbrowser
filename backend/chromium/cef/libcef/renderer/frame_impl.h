@@ -157,6 +157,11 @@ class CefFrameImpl
       const std::string& command,
       cef::mojom::RenderFrame::SendCommandWithResponseCallback callback)
       override;
+  void EvaluateForVimbrowser(
+      const blink::DocumentToken& document,
+      base::TimeTicks deadline,
+      const std::string& source,
+      EvaluateForVimbrowserCallback callback) override;
   void SendJavaScript(const std::u16string& jsCode,
                       const std::string& scriptUrl,
                       int32_t startLine) override;

@@ -419,6 +419,28 @@ void CefFrameHostImpl::SendCommandWithResponse(
           command, std::move(response_callback)));
 }
 
+void CefFrameHostImpl::EvaluateForVimbrowser(
+    const blink::DocumentToken& document,
+    base::TimeTicks deadline,
+    std::string source,
+    cef::mojom::RenderFrame::EvaluateForVimbrowserCallback callback) {
+  SendToRenderFrame(
+      __FUNCTION__,
+      base::BindOnce(
+          [](const blink::DocumentToken& document, base::TimeTicks deadline,
+             const std::string& source,
+             cef::mojom::RenderFrame::EvaluateForVimbrowserCallback callback,
+             const RenderFrameType& render_frame) {
+            if (base::TimeTicks::Now() < deadline) {
+              render_frame->EvaluateForVimbrowser(document, deadline, source,
+                                                  std::move(callback));
+            } else {
+              std::move(callback).Run("ERR js command timed out\n");
+            }
+          },
+          document, deadline, std::move(source), std::move(callback)));
+}
+
 void CefFrameHostImpl::SendJavaScript(const std::u16string& jsCode,
                                       const std::string& scriptUrl,
                                       int startLine) {
