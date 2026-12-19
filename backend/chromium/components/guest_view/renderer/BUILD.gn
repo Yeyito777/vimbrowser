@@ -8,9 +8,7 @@ assert(enable_guest_view)
 
 static_library("renderer") {
   sources = [
-    "guest_view_container.cc",
     "guest_view_container.h",
-    "guest_view_request.cc",
     "guest_view_request.h",
   ]
 

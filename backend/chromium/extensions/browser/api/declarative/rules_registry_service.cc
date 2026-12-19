@@ -19,7 +19,6 @@
 #include "extensions/browser/api/declarative_webrequest/webrequest_constants.h"
 #include "extensions/browser/api/declarative_webrequest/webrequest_rules_registry.h"
 #include "extensions/browser/api/extensions_api_client.h"
-#include "extensions/browser/api/web_request/extension_web_request_event_router.h"
 #include "extensions/browser/extension_util.h"
 #include "extensions/common/extension.h"
 #include "extensions/common/features/feature.h"
@@ -175,10 +174,8 @@ RulesRegistryService::RegisterWebRequestRulesRegistry(
           rules_registry_id);
   web_request_cache_delegate->AddObserver(this);
   cache_delegates_.push_back(std::move(web_request_cache_delegate));
+  // vimbrowser: no webRequest event routing to hook the registry into.
   RegisterRulesRegistry(web_request_rules_registry);
-  WebRequestEventRouter::Get(browser_context_)
-      ->RegisterRulesRegistry(browser_context_, rules_registry_id,
-                              web_request_rules_registry);
   return web_request_rules_registry;
 }
 

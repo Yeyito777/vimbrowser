@@ -17,12 +17,9 @@
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "cef/libcef/features/features.h"
-#include "chrome/browser/extensions/api/automation_internal/chrome_automation_internal_api_delegate.h"
 #include "chrome/browser/extensions/api/declarative_content/chrome_content_rules_registry.h"
 #include "chrome/browser/extensions/api/declarative_content/default_content_predicate_evaluators.h"
 #include "chrome/browser/extensions/api/management/chrome_management_api_delegate.h"
-#include "chrome/browser/extensions/api/messaging/chrome_messaging_delegate.h"
-#include "chrome/browser/extensions/api/messaging/chrome_native_message_port_dispatcher.h"
 #include "chrome/browser/extensions/api/metrics_private/chrome_metrics_private_delegate.h"
 #include "chrome/browser/extensions/api/storage/managed_value_store_cache.h"
 #include "chrome/browser/extensions/api/storage/sync_value_store_cache.h"
@@ -46,9 +43,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/common/referrer.h"
-#include "extensions/browser/api/messaging/messaging_delegate.h"
-#include "extensions/browser/api/messaging/native_message_host.h"
-#include "extensions/browser/api/messaging/native_message_port.h"
 #include "extensions/browser/api/system_display/display_info_provider.h"
 #include "extensions/browser/api/virtual_keyboard_private/virtual_keyboard_delegate.h"
 #include "extensions/browser/api/web_request/web_request_info.h"
@@ -404,13 +398,6 @@ MetricsPrivateDelegate* ChromeExtensionsAPIClient::GetMetricsPrivateDelegate() {
   return metrics_private_delegate_.get();
 }
 
-MessagingDelegate* ChromeExtensionsAPIClient::GetMessagingDelegate() {
-  if (!messaging_delegate_) {
-    messaging_delegate_ = std::make_unique<ChromeMessagingDelegate>();
-  }
-  return messaging_delegate_.get();
-}
-
 // The APIs that require these methods are not supported on Android.
 FileSystemDelegate* ChromeExtensionsAPIClient::GetFileSystemDelegate() {
   if (!file_system_delegate_) {
@@ -419,24 +406,7 @@ FileSystemDelegate* ChromeExtensionsAPIClient::GetFileSystemDelegate() {
   return file_system_delegate_.get();
 }
 
-AutomationInternalApiDelegate*
-ChromeExtensionsAPIClient::GetAutomationInternalApiDelegate() {
-  if (!extensions_automation_api_delegate_) {
-    extensions_automation_api_delegate_ =
-        std::make_unique<ChromeAutomationInternalApiDelegate>();
-  }
-  return extensions_automation_api_delegate_.get();
-}
 
-
-std::unique_ptr<NativeMessagePortDispatcher>
-ChromeExtensionsAPIClient::CreateNativeMessagePortDispatcher(
-    std::unique_ptr<NativeMessageHost> host,
-    base::WeakPtr<NativeMessagePort> port,
-    scoped_refptr<base::SingleThreadTaskRunner> message_service_task_runner) {
-  return std::make_unique<ChromeNativeMessagePortDispatcher>(
-      std::move(host), std::move(port), std::move(message_service_task_runner));
-}
 
 std::unique_ptr<DisplayInfoProvider>
 ChromeExtensionsAPIClient::CreateDisplayInfoProvider() const {

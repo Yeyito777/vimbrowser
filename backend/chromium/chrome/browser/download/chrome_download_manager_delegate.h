@@ -318,13 +318,6 @@ class ChromeDownloadManagerDelegate
       const base::FilePath& suggested_path,
       DownloadTargetDeterminerDelegate::ConfirmationCallback callback);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Called when CrxInstaller in running_crx_installs_ finishes installation.
-  void OnInstallerDone(const base::UnguessableToken& token,
-                       content::DownloadOpenDelayedCallback callback,
-                       const std::optional<extensions::CrxInstallError>& error);
-#endif
-
   // Internal gateways for ShouldCompleteDownload().
   bool IsDownloadReadyForCompletion(
       download::DownloadItem* item,
@@ -425,12 +418,6 @@ class ChromeDownloadManagerDelegate
   // database.
   IdCallbackVector id_callbacks_;
   std::unique_ptr<DownloadPrefs> download_prefs_;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // CRX installs that are currently in progress.
-  std::map<base::UnguessableToken, scoped_refptr<extensions::CrxInstaller>>
-      running_crx_installs_;
-#endif
 
   // Outstanding callbacks to open file selection dialog.
   std::deque<base::OnceClosure> file_picker_callbacks_;

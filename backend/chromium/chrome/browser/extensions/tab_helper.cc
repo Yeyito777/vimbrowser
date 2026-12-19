@@ -9,7 +9,6 @@
 #include "base/check_op.h"
 #include "base/notreached.h"
 #include "build/build_config.h"
-#include "chrome/browser/extensions/activity_log/activity_log.h"
 #include "chrome/browser/extensions/extension_action_runner.h"
 #include "chrome/browser/extensions/extension_tab_util.h"
 #include "chrome/browser/profiles/profile.h"
@@ -89,8 +88,6 @@ TabHelper::TabHelper(content::WebContents* web_contents)
   // tab id assignment can be done on desktop Android.
   ActiveTabPermissionGranter::CreateForWebContents(web_contents, tab_id,
                                                    profile_);
-
-  ActivityLog::GetInstance(profile_)->ObserveScripts(script_executor_.get());
 
   InvokeForContentRulesRegistries([this](ContentRulesRegistry* registry) {
     registry->MonitorWebContentsForRuleEvaluation(this->web_contents());

@@ -106,8 +106,6 @@
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #include "chrome/browser/extensions/api/downloads/downloads_api.h"
-#include "chrome/browser/extensions/webstore_installer.h"
-#include "extensions/browser/crx_installer.h"
 #include "extensions/common/constants.h"
 #include "extensions/common/user_script.h"
 #endif
@@ -162,7 +160,6 @@ using safe_browsing::DownloadProtectionService;
 #endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-using extensions::CrxInstaller;
 using extensions::CrxInstallError;
 #endif
 
@@ -786,39 +783,7 @@ bool ChromeDownloadManagerDelegate::ShouldCompleteDownload(
 bool ChromeDownloadManagerDelegate::ShouldOpenDownload(
     DownloadItem* item,
     content::DownloadOpenDelayedCallback callback) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (download_crx_util::IsExtensionDownload(*item) &&
-      !extensions::WebstoreInstaller::GetAssociatedApproval(*item)) {
-    scoped_refptr<CrxInstaller> installer(
-        download_crx_util::CreateCrxInstaller(profile_, *item));
-
-    if (download_crx_util::OffStoreInstallAllowedByPrefs(profile_, *item)) {
-      installer->set_off_store_install_allow_reason(
-          CrxInstaller::OffStoreInstallAllowedBecausePref);
-    }
-
-    auto token = base::UnguessableToken::Create();
-    running_crx_installs_[token] = installer;
-
-    installer->AddInstallerCallback(base::BindOnce(
-        &ChromeDownloadManagerDelegate::OnInstallerDone,
-        weak_ptr_factory_.GetWeakPtr(), token, std::move(callback)));
-
-    if (extensions::UserScript::IsURLUserScript(item->GetURL(),
-                                                item->GetMimeType())) {
-      installer->InstallUserScript(item->GetFullPath(), item->GetURL());
-    } else {
-      installer->InstallCrx(item->GetFullPath());
-    }
-
-    // The status text and percent complete indicator will change now
-    // that we are installing a CRX.  Update observers so that they pick
-    // up the change.
-    item->UpdateObservers();
-    return false;
-  }
-#endif
-
+  // vimbrowser: downloaded CRX files are never installed.
   return true;
 }
 
@@ -1499,24 +1464,6 @@ void ChromeDownloadManagerDelegate::CheckSavePackageScanningDone(
   }
 }
 #endif  // SAFE_BROWSING_DOWNLOAD_PROTECTION
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-void ChromeDownloadManagerDelegate::OnInstallerDone(
-    const base::UnguessableToken& token,
-    content::DownloadOpenDelayedCallback callback,
-    const std::optional<CrxInstallError>& error) {
-  scoped_refptr<CrxInstaller> installer;
-
-  {
-    auto iter = running_crx_installs_.find(token);
-    CHECK(iter != running_crx_installs_.end());
-    installer = iter->second;
-    running_crx_installs_.erase(iter);
-  }
-
-  std::move(callback).Run(installer->did_handle_successfully());
-}
-#endif
 
 void ChromeDownloadManagerDelegate::OnDownloadTargetDetermined(
     uint32_t download_id,

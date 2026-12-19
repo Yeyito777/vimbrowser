@@ -3534,8 +3534,6 @@ static_library("browser") {
       "platform_util_aura.cc",
     ]
     deps += [
-      "//chrome/browser/ui/aura/accessibility",
-      "//chrome/browser/ui/aura/accessibility:impl",
       "//ui/aura",
       "//ui/base/dragdrop:types",
       "//ui/base/dragdrop/mojom:mojom_shared",
@@ -3749,11 +3747,6 @@ static_library("browser") {
     # "browser_public_dependencies".
     allow_circular_includes_from += [
       "//chrome/browser/extensions:chrome_extensions_browser_client",
-
-      # Has dependencies on signin code in //chrome/browser.
-
-      # Has dependencies on notification code in //chrome/browser.
-      "//chrome/browser/extensions/api/notifications",
     ]
     public_deps += [
       "//chrome/browser/extensions:chrome_extensions_browser_client",
@@ -3768,9 +3761,6 @@ static_library("browser") {
       "//chrome/browser/supervised_user",
       "//chrome/browser/ui/extensions",
 
-      # This dependency should be removed when //chrome/browser/notifications
-      # is modularized.
-      "//chrome/browser/extensions/api/notifications",
       "//extensions/browser:crx_installer",
       "//extensions/browser/updater",
       "//extensions/strings",

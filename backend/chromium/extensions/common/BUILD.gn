@@ -84,7 +84,6 @@ mojom("mojom") {
   sources = [
     "mojom/api_permission_id.mojom",
     "mojom/app_window.mojom",
-    "mojom/automation_registry.mojom",
     "mojom/channel.mojom",
     "mojom/code_injection.mojom",
     "mojom/context_type.mojom",
@@ -286,7 +285,6 @@ static_library("common") {
     "api/messaging/messaging_endpoint.h",
     "api/messaging/messaging_util.cc",
     "api/messaging/messaging_util.h",
-    "api/messaging/port_context.cc",
     "api/messaging/port_context.h",
     "api/messaging/port_id.cc",
     "api/messaging/port_id.h",

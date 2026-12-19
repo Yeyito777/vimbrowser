@@ -160,7 +160,6 @@
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/activity_log/activity_log.h"
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 
@@ -366,13 +365,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
     }
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-    // The extension activity log contains details of which websites extensions
-    // were active on. It therefore indirectly stores details of websites a
-    // user has visited so best clean from here as well.
-    // TODO(msramek): Support all backends with filter (crbug.com/40458377).
-    extensions::ActivityLog::GetInstance(profile_)->RemoveURLs(
-        std::set<GURL>());
-
     // Clear launch times as they are a form of history.
     // BrowsingDataFilterBuilder currently doesn't support extension origins.
     // Therefore, clearing history for a small set of origins (deletelist)

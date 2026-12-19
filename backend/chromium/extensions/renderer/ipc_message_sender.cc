@@ -17,7 +17,6 @@
 #include "extensions/common/api/messaging/port_context.h"
 #include "extensions/common/constants.h"
 #include "extensions/common/features/feature.h"
-#include "extensions/common/mojom/automation_registry.mojom.h"
 #include "extensions/common/mojom/context_type.mojom.h"
 #include "extensions/common/mojom/event_router.mojom.h"
 #include "extensions/common/mojom/frame.mojom.h"
@@ -149,16 +148,6 @@ class MainThreadIPCMessageSender : public IPCMessageSender {
         remove_lazy_listener);
   }
 
-  void SendBindAutomationIPC(
-      ScriptContext* context,
-      mojo::PendingAssociatedRemote<ax::mojom::Automation> pending_remote)
-      override {
-    CHECK(!context->IsForServiceWorker());
-
-    GetRendererAutomationRegistry(context)->BindAutomation(
-        std::move(pending_remote));
-  }
-
   void SendOpenMessageChannel(
       ScriptContext* script_context,
       const PortId& port_id,
@@ -281,13 +270,6 @@ class MainThreadIPCMessageSender : public IPCMessageSender {
     content::RenderFrame* frame = context->GetRenderFrame();
     CHECK(frame);
     return ExtensionFrameHelper::Get(frame)->GetEventRouter();
-  }
-
-  mojom::RendererAutomationRegistry* GetRendererAutomationRegistry(
-      ScriptContext* context) {
-    content::RenderFrame* frame = context->GetRenderFrame();
-    CHECK(frame);
-    return ExtensionFrameHelper::Get(frame)->GetRendererAutomationRegistry();
   }
 
   mojom::RendererHost* GetRendererHost(ScriptContext* context) {
@@ -460,16 +442,6 @@ class WorkerThreadIPCMessageSender : public IPCMessageSender {
                 context->service_worker_version_id(),
                 content::WorkerThread::GetCurrentId()),
             filter.Clone(), remove_lazy_listener);
-  }
-
-  void SendBindAutomationIPC(
-      ScriptContext* context,
-      mojo::PendingAssociatedRemote<ax::mojom::Automation> pending_remote)
-      override {
-    CHECK(context->IsForServiceWorker());
-    WorkerThreadDispatcher::GetServiceWorkerData()
-        ->GetAutomationRegistry()
-        ->BindAutomation(std::move(pending_remote));
   }
 
   void SendOpenMessageChannel(

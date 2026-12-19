@@ -30,7 +30,6 @@ source_set("extensions") {
 
   # Files that can only be included from here.
   sources = [
-    "api/notifications/notification_style.cc",
     "api/omnibox/omnibox_handler.cc",
     "api/storage/storage_schema_manifest_handler.cc",
     "chrome_extensions_api_provider.cc",
@@ -49,7 +48,6 @@ source_set("extensions") {
     "permissions/chrome_permission_message_provider.cc",
     "permissions/chrome_permission_message_rules.cc",
     "sync_helper.cc",
-    "webstore_install_result.cc",
     "webstore_override.cc",
   ]
 

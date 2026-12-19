@@ -91,16 +91,6 @@ mojom::EventRouter* ServiceWorkerData::GetEventRouter() {
   return event_router_remote_.get();
 }
 
-mojom::RendererAutomationRegistry* ServiceWorkerData::GetAutomationRegistry() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  CHECK(bindings_system_);
-  if (!renderer_automation_registry_remote_.is_bound()) {
-    proxy_->GetRemoteAssociatedInterface(
-        renderer_automation_registry_remote_.BindNewEndpointAndPassReceiver());
-  }
-  return renderer_automation_registry_remote_.get();
-}
-
 mojom::RendererHost* ServiceWorkerData::GetRendererHost() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   // We allow access to mojom::RendererHost without a `bindings_system_`.

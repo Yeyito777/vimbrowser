@@ -60,6 +60,10 @@ TabsWindowsAPI* TabsWindowsAPI::Get(content::BrowserContext* context) {
 }
 
 void TabsWindowsAPI::InitTabsEventRouter() {
+  // vimbrowser: may already exist (see TabsSetZoomSettingsFunction).
+  if (tabs_event_router_) {
+    return;
+  }
   tabs_event_router_ = std::make_unique<TabsEventRouter>(
       Profile::FromBrowserContext(browser_context_));
 }
