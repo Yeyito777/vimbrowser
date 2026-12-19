@@ -23,25 +23,26 @@ class CORE_EXPORT FragmentItems final {
   DISALLOW_NEW();
 
  public:
-  FragmentItems(const FragmentItems& other);
-  explicit FragmentItems(FragmentItemsBuilder* builder);
+  ~FragmentItems();
+  FragmentItems& operator=(const FragmentItems&) = delete;
 
-  wtf_size_t Size() const { return items_.size(); }
+  wtf_size_t Size() const { return size_; }
 
   using Span = base::span<const FragmentItem>;
-  Span Items() const { return base::span(items_); }
+  Span Items() const {
+    // SAFETY: PhysicalBoxFragment allocates ByteSize(size_) for this header
+    // and the trailing items. No items can be appended after construction.
+    return UNSAFE_BUFFERS(Span(ItemsData(), size_));
+  }
   bool Equals(const Span& span) const {
     return ItemsData() == span.data() && Size() == span.size();
   }
   bool IsSubSpan(const Span& span) const;
 
   const FragmentItem& operator[](wtf_size_t index) const {
-    return items_[index];
+    return Items()[index];
   }
-  const FragmentItem& front() const {
-    CHECK_GE(items_.size(), 1u);
-    return items_[0];
-  }
+  const FragmentItem& front() const { return Items().front(); }
 
   // Text content for |this| inline formatting context.
   const String& NormalText() const { return text_content_; }
@@ -62,9 +63,7 @@ class CORE_EXPORT FragmentItems final {
   wtf_size_t SizeOfEarlierFragments() const {
     return size_of_earlier_fragments_;
   }
-  wtf_size_t EndItemIndex() const {
-    return size_of_earlier_fragments_ + items_.size();
-  }
+  wtf_size_t EndItemIndex() const { return size_of_earlier_fragments_ + size_; }
   bool HasItemIndex(wtf_size_t index) const {
     return index >= SizeOfEarlierFragments() && index < EndItemIndex();
   }
@@ -72,7 +71,7 @@ class CORE_EXPORT FragmentItems final {
   // Associate |FragmentItem|s with |LayoutObject|s and finalize the items
   // (set which ones are the first / last for the LayoutObject).
   static void FinalizeAfterLayout(
-      const HeapVector<Member<const LayoutResult>, 1>& results,
+      base::span<const Member<const LayoutResult>> results,
       LayoutBlockFlow& container);
 
   // Disassociate |FragmentItem|s with |LayoutObject|s. And more.
@@ -120,7 +119,26 @@ class CORE_EXPORT FragmentItems final {
   void Trace(Visitor*) const;
 
  private:
-  const FragmentItem* ItemsData() const { return items_.data(); }
+  friend class PhysicalBoxFragment;
+  friend class FragmentItemsBuilder;
+
+  FragmentItems(const FragmentItems& other);
+  explicit FragmentItems(FragmentItemsBuilder* builder);
+
+  static size_t ByteSize(wtf_size_t count) {
+    return sizeof(FragmentItems) + sizeof(FragmentItem) * count;
+  }
+
+  const FragmentItem* ItemsData() const {
+    static_assert(alignof(FragmentItems) >= alignof(FragmentItem));
+    // SAFETY: The items are allocated as part of the enclosing fragment.
+    return UNSAFE_BUFFERS(reinterpret_cast<const FragmentItem*>(this + 1));
+  }
+  base::span<FragmentItem> MutableItems() {
+    // SAFETY: Writable view of Items() for construction and destruction only.
+    return UNSAFE_BUFFERS(
+        base::span(const_cast<FragmentItem*>(ItemsData()), size_));
+  }
 
   static bool CanReuseAll(InlineCursor* cursor);
   static bool TryDirtyFirstLineFor(const LayoutObject& layout_object,
@@ -136,7 +154,8 @@ class CORE_EXPORT FragmentItems final {
   // 0 for the first |FragmentItems|.
   mutable wtf_size_t size_of_earlier_fragments_ = 0u;
 
-  HeapVector<FragmentItem> items_;
+  const wtf_size_t size_;
+  // Followed by size_ instances of FragmentItem in the same allocation.
 };
 
 }  // namespace blink

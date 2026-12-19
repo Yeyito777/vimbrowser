@@ -150,11 +150,8 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->cookie_enabled = data.cookie_enabled();
   out->accelerated_video_decode_enabled =
       data.accelerated_video_decode_enabled();
-  out->user_gesture_required_for_presentation =
-      data.user_gesture_required_for_presentation();
   out->text_tracks_enabled = data.text_tracks_enabled();
   out->text_track_margin_percentage = data.text_track_margin_percentage();
-  out->immersive_mode_enabled = data.immersive_mode_enabled();
   out->double_tap_to_zoom_enabled = data.double_tap_to_zoom_enabled();
   out->fullscreen_supported = data.fullscreen_supported();
   out->text_autosizing_enabled = data.text_autosizing_enabled();
@@ -169,7 +166,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->default_maximum_page_scale_factor =
       data.default_maximum_page_scale_factor();
   out->hide_download_ui = data.hide_download_ui();
-  out->presentation_receiver = data.presentation_receiver();
   out->media_controls_enabled = data.media_controls_enabled();
   out->do_not_update_selection_on_mutating_selection_range =
       data.do_not_update_selection_on_mutating_selection_range();
@@ -192,13 +188,11 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->accessibility_viewport_collapse = data.accessibility_viewport_collapse();
   out->touch_drag_drop_enabled = data.touch_drag_drop_enabled();
   out->touch_dragend_context_menu = data.touch_dragend_context_menu();
-  out->webxr_immersive_ar_allowed = data.webxr_immersive_ar_allowed();
   out->renderer_wide_named_frame_lookup =
       data.renderer_wide_named_frame_lookup();
   out->modal_context_menu = data.modal_context_menu();
   out->subapps_apis_require_user_gesture_and_authorization =
       data.require_transient_activation_and_user_confirmation_for_subapps_api();
-  out->payment_request_enabled = data.payment_request_enabled();
   out->ai_ot_apis_enabled = data.ai_ot_apis_enabled();
 
 #if BUILDFLAG(IS_MAC)

@@ -299,7 +299,6 @@ class LocalFrameMojoHandler
   void FinalizeNavigationConfidence(
       double randomized_trigger_rate,
       mojom::blink::ConfidenceLevel confidence) final;
-  void SetV8CompileHints(base::ReadOnlySharedMemoryRegion data) override;
 
   // mojom::FullscreenVideoElementHandler implementation:
   void RequestFullscreenVideoElement() final;

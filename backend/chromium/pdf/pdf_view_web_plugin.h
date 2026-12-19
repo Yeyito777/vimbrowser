@@ -33,8 +33,6 @@
 #include "pdf/post_message_receiver.h"
 #include "pdf/v8_value_converter.h"
 #include "services/screen_ai/buildflags/buildflags.h"
-#include "third_party/blink/public/mojom/annotation/annotation.mojom.h"
-#include "third_party/blink/public/platform/cross_variant_mojo_util.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_text_input_type.h"
 #include "third_party/blink/public/web/web_plugin.h"
@@ -81,7 +79,6 @@ namespace chrome_pdf {
 class MetricsHandler;
 class PDFiumEngine;
 class PdfAccessibilityDataHandler;
-class PdfAnnotationAgent;
 class Thumbnail;
 
 #if BUILDFLAG(ENABLE_PDF_INK2)
@@ -96,8 +93,7 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
                                public UrlLoader::Client,
                                public PostMessageReceiver::Client,
                                public PaintManager::Client,
-                               public PdfAccessibilityActionHandler,
-                               public blink::mojom::AnnotationAgentContainer {
+                               public PdfAccessibilityActionHandler {
  public:
   // Do not save files larger than 100 MB. This cap should be kept in sync with
   // and is also enforced in chrome/browser/resources/pdf/pdf_viewer.ts.
@@ -322,12 +318,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
       const gfx::Range& replacement_range,
       int relative_cursor_pos) override;
   void ImeFinishComposingTextForPlugin(bool keep_selection) override;
-  bool SupportsAnnotation() const override;
-  void BindAnnotationAgentContainer(
-      blink::CrossVariantMojoReceiver<
-          blink::mojom::AnnotationAgentContainerInterfaceBase> pending_receiver)
-      override;
-
   // blink::WebViewObserver:
   void OnDestruct() override;
   void OnRendererPreferencesUpdated(
@@ -388,7 +378,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   void SetSelectedText(const std::string& selected_text) override;
   void SetLinkUnderCursor(const std::string& link_under_cursor) override;
   bool IsValidLink(const std::string& url) override;
-  void OnNewTextFragmentsSearchStarted() override;
 #if BUILDFLAG(ENABLE_PDF_INK2)
   bool IsInAnnotationMode() const override;
 #endif  // BUILDFLAG(ENABLE_PDF_INK2)
@@ -441,18 +430,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   void HandleAccessibilityAction(
       const AccessibilityActionData& action_data) override;
   void LoadOrReloadAccessibility() override;
-
-  // `blink::mojom::AnnotationAgentContainer`:
-  void CreateAgent(
-      mojo::PendingRemote<blink::mojom::AnnotationAgentHost> host_remote,
-      mojo::PendingReceiver<blink::mojom::AnnotationAgent> agent_receiver,
-      blink::mojom::AnnotationType type,
-      blink::mojom::SelectorPtr selector,
-      std::optional<int> search_range_start_node_id) override;
-  void CreateAgentFromSelection(
-      blink::mojom::AnnotationType type,
-      CreateAgentFromSelectionCallback callback) override;
-  void RemoveAgentsOfType(blink::mojom::AnnotationType type) override;
 
   // Initializes the plugin for testing, bypassing certain consistency checks.
   bool InitializeForTesting();
@@ -968,11 +945,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   mojo::UniqueReceiverSet<pdf::mojom::SaveDataBufferHandler>
       save_data_buffer_handler_receivers_;
 #endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-
-  // Used to allow the embedder to scroll-to and highlight a text fragment.
-  mojo::Receiver<blink::mojom::AnnotationAgentContainer>
-      annotation_agent_container_receiver_{this};
-  std::unique_ptr<PdfAnnotationAgent> annotation_agent_;
 
 #if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
   enum class SearchifyState {

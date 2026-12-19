@@ -597,7 +597,6 @@ class CONTENT_EXPORT Metrics {
   int GetSessionID() const;
 
  private:
-  ukm::SourceId GetOrCreateProviderSourceId(const GURL& provider);
   ukm::builders::Blink_FedCm* GetOrCreateFedCmBuilder();
   ukm::builders::Blink_FedCmIdp* GetOrCreateFedCmIdpBuilder(
       const GURL& provider);
@@ -618,7 +617,6 @@ class CONTENT_EXPORT Metrics {
 
   // The SourceId to be used to log the UKM event Blink.FedCmIdp. Maps a
   // provider's config URL to its UKM SourceId.
-  std::map<GURL, ukm::SourceId> provider_source_ids_;
 
   // Map of provider's config URL to its number of accounts request sent.
   std::map<GURL, int> accounts_request_sent_;

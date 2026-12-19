@@ -49,8 +49,7 @@ AudioRendererImpl::AudioRendererImpl(
     scoped_refptr<AudioRendererSink> sink,
     const CreateAudioDecodersCB& create_audio_decoders_cb,
     MediaLog* media_log,
-    MediaPlayerLoggingID media_player_id,
-    SpeechRecognitionClient* speech_recognition_client)
+    MediaPlayerLoggingID media_player_id)
     : task_runner_(task_runner),
       expecting_config_changes_(false),
       sink_(std::move(sink)),
@@ -74,8 +73,7 @@ AudioRendererImpl::AudioRendererImpl(
       received_end_of_stream_(false),
       rendered_end_of_stream_(false),
       is_suspending_(false),
-      is_passthrough_(false),
-      speech_recognition_client_(speech_recognition_client) {
+      is_passthrough_(false) {
   DCHECK(create_audio_decoders_cb_);
   // PowerObserver's must be added and removed from the same thread, but we
   // won't remove the observer until we're destructed on |task_runner_| so we
@@ -140,7 +138,6 @@ void AudioRendererImpl::StartRendering_Locked() {
   lock_.AssertAcquired();
 
   sink_playing_ = true;
-  was_unmuted_ = was_unmuted_ || volume_ != 0;
   if (state_ == kReinitializingSink) {
     // Do not start the sink yet if the sink is reinitializing.
     return;
@@ -206,8 +203,6 @@ void AudioRendererImpl::SetMediaTime(base::TimeDelta time) {
   first_packet_timestamp_ = kNoTimestamp;
   audio_clock_ =
       std::make_unique<AudioClock>(time, audio_parameters_.sample_rate());
-
-  send_pts_for_transcription_ = true;
 }
 
 base::TimeDelta AudioRendererImpl::CurrentMediaTime() {
@@ -406,13 +401,6 @@ void AudioRendererImpl::Initialize(DemuxerStream* stream,
   sink_->GetOutputDeviceInfoAsync(
       base::BindOnce(&AudioRendererImpl::OnDeviceInfoReceived,
                      weak_factory_.GetWeakPtr(), demuxer_stream_, cdm_context));
-
-  if (speech_recognition_client_) {
-    speech_recognition_client_->SetOnReadyCallback(
-        base::BindPostTaskToCurrentDefault(
-            base::BindOnce(&AudioRendererImpl::EnableSpeechRecognition,
-                           weak_factory_.GetWeakPtr())));
-  }
 }
 
 void AudioRendererImpl::InitializeSink() {
@@ -820,12 +808,6 @@ void AudioRendererImpl::OnWaiting(WaitingReason reason) {
 void AudioRendererImpl::SetVolume(float volume) {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
 
-  // Only consider audio as unmuted if the volume is set to a non-zero value
-  // when the state is kPlaying or kReinitializingSink.
-  if (state_ == kPlaying || state_ == kReinitializingSink) {
-    was_unmuted_ = was_unmuted_ || volume != 0;
-  }
-
   if (state_ == kUninitialized || state_ == kInitializing ||
       state_ == kReinitializingSink) {
     volume_ = volume;
@@ -887,13 +869,6 @@ void AudioRendererImpl::SetRenderMutedAudio(bool render_muted_audio) {
       SuspendRealSink();
     }
   }
-}
-
-void AudioRendererImpl::SetWasPlayedWithUserActivationAndHighMediaEngagement(
-    bool was_played_with_user_activation_and_high_media_engagement) {
-  base::AutoLock auto_lock(lock_);
-  was_played_with_user_activation_and_high_media_engagement_ =
-      was_played_with_user_activation_and_high_media_engagement;
 }
 
 void AudioRendererImpl::OnSuspend() {
@@ -1134,15 +1109,6 @@ bool AudioRendererImpl::HandleDecodedBuffer_Locked(
     // audio playback.
     if (first_packet_timestamp_ == kNoTimestamp)
       first_packet_timestamp_ = buffer->timestamp();
-
-    // Do not transcribe muted streams initiated by autoplay if the stream was
-    // never unmuted.
-    if (transcribe_audio_callback_ &&
-        (was_played_with_user_activation_and_high_media_engagement_ ||
-         was_unmuted_)) {
-      task_runner_->PostTask(
-          FROM_HERE, base::BindOnce(transcribe_audio_callback_, buffer));
-    }
 
     if (state_ != kUninitialized)
       algorithm_->EnqueueBuffer(std::move(buffer));
@@ -1595,28 +1561,6 @@ void AudioRendererImpl::ConfigureChannelMask() {
         std::ranges::any_of(matrix[ch], [](float mix) { return !!mix; });
   }
   algorithm_->SetChannelMask(std::move(channel_mask));
-}
-
-void AudioRendererImpl::EnableSpeechRecognition() {
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  MEDIA_LOG(INFO, media_log_) << "Enabling transcription.";
-  transcribe_audio_callback_ = base::BindRepeating(
-      &AudioRendererImpl::TranscribeAudio, weak_factory_.GetWeakPtr());
-}
-
-void AudioRendererImpl::TranscribeAudio(
-    scoped_refptr<media::AudioBuffer> buffer) {
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  if (speech_recognition_client_ && sink_->IsOptimizedForHardwareParameters()) {
-    // TODO(crbug.com/413823334): Resend a `new_timestamp` when large
-    // discontinuities are detected in the media's timestamps (due to muxing).
-    auto new_timestamp = send_pts_for_transcription_
-                             ? std::optional(buffer->timestamp())
-                             : std::nullopt;
-    send_pts_for_transcription_ = false;
-    speech_recognition_client_->AddAudio(std::move(buffer),
-                                         std::move(new_timestamp));
-  }
 }
 
 void AudioRendererImpl::MaybeStartRealSink() {

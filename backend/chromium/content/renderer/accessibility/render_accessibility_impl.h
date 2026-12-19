@@ -22,10 +22,6 @@
 #include "ui/accessibility/ax_event.h"
 #include "ui/accessibility/ax_tree_update.h"
 
-namespace base {
-class ElapsedTimer;
-}  // namespace base
-
 namespace blink {
 class WebDocument;
 }  // namespace blink
@@ -36,10 +32,6 @@ struct AXActionData;
 class AXActionTarget;
 
 }  // namespace ui
-
-namespace ukm {
-class MojoUkmRecorder;
-}
 
 namespace content {
 
@@ -135,9 +127,6 @@ class CONTENT_EXPORT RenderAccessibilityImpl : public RenderAccessibility,
   // Returns the page language.
   std::string GetLanguage();
 
-  // Access the UKM recorder.
-  ukm::MojoUkmRecorder* ukm_recorder() const { return ukm_recorder_.get(); }
-
   // Called when the renderer has closed the connection to reset the state
   // machine.
   void ConnectionClosed();
@@ -171,16 +160,6 @@ class CONTENT_EXPORT RenderAccessibilityImpl : public RenderAccessibility,
 
   blink::WebAXObject ComputeRoot();
 
-  // Sends the URL-keyed metrics for the maximum amount of time spent in
-  // SendPendingAccessibilityEvents if they meet the minimum criteria for
-  // sending.
-  void MaybeSendUKM();
-
-  // Reset all of the UKM data. This can be called after sending UKM data,
-  // or after navigating to a new page when any previous data will no
-  // longer be valid.
-  void ResetUKMData();
-
   bool SerializeUpdatesAndEvents(blink::WebDocument document,
                                  blink::WebAXObject root,
                                  std::vector<ui::AXEvent>& events,
@@ -205,14 +184,6 @@ class CONTENT_EXPORT RenderAccessibilityImpl : public RenderAccessibility,
   // The specified page language, or empty if unknown.
   std::string page_language_;
 
-  // The URL-keyed metrics recorder interface.
-  std::unique_ptr<ukm::MojoUkmRecorder> ukm_recorder_;
-
-  // The longest amount of time spent serializing the accessibility tree
-  // in SendPendingAccessibilityEvents. This is periodically uploaded as
-  // a UKM and then reset.
-  base::TimeDelta slowest_serialization_time_;
-
   // Tracks the stage in the loading process for a document, which is used to
   // determine if serialization is part of the loading process or post load.
   enum class LoadingStage {
@@ -228,14 +199,6 @@ class CONTENT_EXPORT RenderAccessibilityImpl : public RenderAccessibility,
   };
   LoadingStage loading_stage_ = LoadingStage::kPreload;
 
-  // The amount of time since the last UKM upload.
-  std::unique_ptr<base::ElapsedTimer> ukm_timer_;
-
-  // The UKM Source ID that corresponds to the web page represented by
-  // slowest_serialization_ms_. We report UKM before the user navigates
-  // away, or every few minutes.
-  ukm::SourceId last_ukm_source_id_;
-
   // Note: this is the accessibility mode communicated to this object.
   // The actual accessibility mode on a Document is the combination of this
   // mode and any other active AXContext objects' accessibility modes.
@@ -248,7 +211,6 @@ class CONTENT_EXPORT RenderAccessibilityImpl : public RenderAccessibility,
   friend class AXImageAnnotatorTest;
   friend class PluginActionHandlingTest;
   friend class RenderAccessibilityImplTest;
-  friend class RenderAccessibilityImplUKMTest;
 };
 
 }  // namespace content

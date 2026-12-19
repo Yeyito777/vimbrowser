@@ -117,8 +117,8 @@ ozone_platform_x11=true
 # Chromium's own build/args/headless.gn. (Web Bluetooth, H04, needs no arg:
 # nothing links //device/bluetooth any more, so use_bluez is not declared.)
 use_cups=false
-# Linux uses Ganesh/GL. macOS composites through Dawn/Metal (IOSurface
-# shared images, Skia Graphite) and needs Dawn enabled.
+# Linux uses Ganesh/GL. Blink includes WebGPU bindings and context
+# providers only with Dawn. macOS needs Dawn/Metal for Graphite too.
 use_dawn=false
 skia_use_dawn=false
 EOF
@@ -192,9 +192,6 @@ enterprise_content_analysis=false
 enterprise_data_controls=false
 enterprise_telomere_reporting=false
 enable_compute_pressure=false
-# debloat3 features: no Media Remoting (rendering media on a Cast receiver);
-# casting itself is removed, so nothing provides a remoter on any platform.
-enable_media_remoting=false
 # debloat3 services: no Crashpad. CEF only starts it when a crash_reporter.cfg
 # ships next to the binary, which vimbrowser never did, so nothing was ever
 # captured or uploaded. components/crash/core/app becomes no-op stubs and crash

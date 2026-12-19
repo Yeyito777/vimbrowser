@@ -19,12 +19,9 @@
 #include "components/permissions/contexts/loopback_network_permission_context.h"
 #include "components/permissions/contexts/midi_permission_context.h"
 #include "components/permissions/contexts/midi_sysex_permission_context.h"
-#include "components/permissions/contexts/payment_handler_permission_context.h"
 #include "components/permissions/contexts/pointer_lock_permission_context.h"
 #include "components/permissions/contexts/sensor_permission_context.h"
 #include "components/permissions/contexts/wake_lock_permission_context.h"
-#include "components/permissions/contexts/webxr_permission_context.h"
-#include "device/vr/buildflags/buildflags.h"
 #include "services/device/public/cpp/geolocation/buildflags.h"
 #include "services/network/public/cpp/features.h"
 
@@ -37,9 +34,6 @@
 #include "services/device/public/cpp/device_features.h"
 #endif  // BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
 
-#if BUILDFLAG(ENABLE_VR)
-#include "device/vr/public/cpp/features.h"
-#endif
 
 namespace embedder_support {
 
@@ -50,9 +44,6 @@ CreateDefaultPermissionContexts(
   permissions::PermissionManager::PermissionContextMap permission_contexts;
   DCHECK(device_enumerator);
 
-  permission_contexts[ContentSettingsType::AR] =
-      std::make_unique<permissions::WebXrPermissionContext>(
-          browser_context, ContentSettingsType::AR);
   permission_contexts[ContentSettingsType::BACKGROUND_SYNC] =
       std::make_unique<BackgroundSyncPermissionContext>(browser_context);
   permission_contexts[ContentSettingsType::CAMERA_PAN_TILT_ZOOM] =
@@ -79,13 +70,6 @@ CreateDefaultPermissionContexts(
         std::make_unique<permissions::GeolocationPermissionContext>(
             browser_context);
   }
-#if BUILDFLAG(ENABLE_VR)
-  if (device::features::IsHandTrackingEnabled()) {
-    permission_contexts[ContentSettingsType::HAND_TRACKING] =
-        std::make_unique<permissions::WebXrPermissionContext>(
-            browser_context, ContentSettingsType::HAND_TRACKING);
-  }
-#endif
   permission_contexts[ContentSettingsType::KEYBOARD_LOCK] =
       std::make_unique<permissions::KeyboardLockPermissionContext>(
           browser_context);
@@ -114,17 +98,11 @@ CreateDefaultPermissionContexts(
           browser_context);
   // vimbrowser: no NFC permission context (Web NFC is not built); the
   // permission manager answers DENIED for types without a context.
-  permission_contexts[ContentSettingsType::PAYMENT_HANDLER] =
-      std::make_unique<payments::PaymentHandlerPermissionContext>(
-          browser_context);
   permission_contexts[ContentSettingsType::POINTER_LOCK] =
       std::make_unique<permissions::PointerLockPermissionContext>(
           browser_context);
   permission_contexts[ContentSettingsType::SENSORS] =
       std::make_unique<permissions::SensorPermissionContext>(browser_context);
-  permission_contexts[ContentSettingsType::VR] =
-      std::make_unique<permissions::WebXrPermissionContext>(
-          browser_context, ContentSettingsType::VR);
   permission_contexts[ContentSettingsType::WAKE_LOCK_SCREEN] =
       std::make_unique<permissions::WakeLockPermissionContext>(
           browser_context, ContentSettingsType::WAKE_LOCK_SCREEN);

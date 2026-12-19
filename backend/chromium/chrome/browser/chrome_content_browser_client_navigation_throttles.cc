@@ -9,7 +9,6 @@
 #include "build/build_config.h"
 #include "build/buildflag.h"
 #include "cef/libcef/features/features.h"
-#include "chrome/browser/autocomplete/aim_eligibility_refresh_navigation_throttle.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/data_sharing/data_sharing_navigation_throttle.h"
 #include "chrome/browser/first_party_sets/first_party_sets_navigation_throttle.h"
@@ -28,13 +27,11 @@
 #include "chrome/browser/ssl/typed_navigation_upgrade_throttle.h"
 #include "chrome/browser/ui/blocked_content/tab_under_navigation_throttle.h"
 #include "chrome/browser/ui/login/login_navigation_throttle.h"
-#include "chrome/browser/ui/web_applications/navigation_capturing_redirection_throttle.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
 #include "components/captive_portal/content/captive_portal_service.h"
 #include "components/captive_portal/core/buildflags.h"
-#include "components/contextual_tasks/public/features.h"
 #include "components/custom_handlers/protocol_handler_navigation_throttle.h"
 #include "components/dom_distiller/core/url_constants.h"
 #include "components/dom_distiller/core/url_utils.h"
@@ -43,7 +40,6 @@
 #include "components/lens/lens_features.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/common/omnibox_features.h"
-#include "components/page_load_metrics/browser/metrics_navigation_throttle.h"
 #include "components/policy/content/policy_blocklist_navigation_throttle.h"
 #include "components/policy/content/safe_search_service.h"
 #include "components/privacy_sandbox/privacy_sandbox_settings.h"
@@ -63,18 +59,11 @@
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "url/gurl.h"
 
-#include "chrome/browser/apps/link_capturing/link_capturing_navigation_throttle.h"
-#include "chrome/browser/apps/link_capturing/web_app_link_capturing_delegate.h"
-#include "chrome/browser/contextual_tasks/contextual_tasks_navigation_throttle.h"
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/page_info/web_view_side_panel_throttle.h"
 #include "chrome/browser/preloading/preview/preview_navigation_throttle.h"
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/lens/lens_overlay_side_panel_navigation_throttle.h"
-#include "chrome/browser/ui/search/chrome_search_navigation_throttle.h"
-#include "chrome/browser/ui/search/new_tab_page_navigation_throttle.h"
-#include "chrome/browser/ui/web_applications/tabbed_web_app_navigation_throttle.h"
-#include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_throttle.h"
 
 
 #if BUILDFLAG(ENABLE_PDF)
@@ -193,18 +182,6 @@ void MaybeCreateAndAddVisitedLinkNavigationThrottle(
 void CreateAndAddChromeThrottlesForNavigation(
     content::NavigationThrottleRegistry& registry) {
   content::NavigationHandle& handle = registry.GetNavigationHandle();
-  if (handle.IsInMainFrame()) {
-    // MetricsNavigationThrottle requires that it runs before
-    // NavigationThrottles that may delay or cancel navigations, so only
-    // NavigationThrottles that don't delay or cancel navigations (e.g.
-    // throttles that are only observing callbacks without affecting navigation
-    // behavior) should be added before MetricsNavigationThrottle.
-    // TODO(https://crbug.com/412524375): This assumption is fragile. This
-    // should be cared by adding an attribute flag to
-    // NavigationThrottleRegistry::AddThrottle().
-    page_load_metrics::MetricsNavigationThrottle::CreateAndAdd(registry);
-  }
-
   Profile* profile =
       Profile::FromBrowserContext(handle.GetWebContents()->GetBrowserContext());
 
@@ -245,30 +222,11 @@ void CreateAndAddChromeThrottlesForNavigation(
     TypedNavigationUpgradeThrottle::MaybeCreateAndAdd(registry);
   }
 
-  // AimEligibilityRefreshNavigationThrottle must be registered before
-  // ContextualTasksNavigationThrottle so it can detect AIM URL navigations
-  // before ContextualTasksNavigationThrottle intercepts them.
-  AimEligibilityRefreshNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks) ||
-      base::FeatureList::IsEnabled(
-          contextual_tasks::kContextualTasksUrlRedirectToAimUrl)) {
-    contextual_tasks::ContextualTasksNavigationThrottle::MaybeCreateAndAdd(
-        registry);
-  }
 
 #if !BUILDFLAG(ENABLE_CEF)
   // vimbrowser: DevToolsWindow is not used (DevTools is docked by the client).
   DevToolsWindow::MaybeCreateAndAddNavigationThrottle(registry);
 #endif
-
-  if (base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    ChromeSearchNavigationThrottle::MaybeCreateAndAdd(registry);
-  }
-
-  NewTabPageNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  web_app::TabbedWebAppNavigationThrottle::MaybeCreateAndAdd(registry);
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   browser_switcher::BrowserSwitcherNavigationThrottle::MaybeCreateAndAdd(
@@ -336,7 +294,4 @@ void CreateAndAddChromeThrottlesForNavigation(
   MaybeCreateAndAddVisitedLinkNavigationThrottle(registry);
 
   data_sharing::DataSharingNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  web_app::IsolatedWebAppThrottle::MaybeCreateAndAdd(registry);
-
 }

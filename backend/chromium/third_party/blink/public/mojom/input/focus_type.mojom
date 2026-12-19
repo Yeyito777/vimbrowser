@@ -21,3 +21,13 @@ enum FocusType {
   // Re-focus by a page focus
   kPage,
 };
+
+// Keyboard hint for the newly focused control. Never carries field contents.
+enum EditablePurpose {
+  kNone,
+  kText,
+  kPassword,
+  kSearch,
+  kUrl,
+  kNumber,
+};

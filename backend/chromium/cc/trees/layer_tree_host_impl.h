@@ -85,10 +85,6 @@ namespace gfx {
 class PointF;
 }
 
-namespace ukm {
-class UkmRecorder;
-}
-
 namespace viz {
 class ClientResourceProvider;
 }
@@ -833,7 +829,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
       base::flat_map<PaintImage::Id, PaintImage::DecodingMode>
           decoding_mode_map);
 
-  void InitializeUkm(std::unique_ptr<ukm::UkmRecorder> recorder);
 
   ActiveFrameSequenceTrackers FrameSequenceTrackerActiveTypes() {
     return frame_trackers_.FrameSequenceTrackerActiveTypes();
@@ -844,10 +839,7 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void SetRenderFrameObserver(
       std::unique_ptr<RenderFrameMetadataObserver> observer);
 
-  void SetActiveURL(const GURL& url, ukm::SourceId source_id);
-
-  void SetUkmDroppedFramesDestination(
-      base::WritableSharedMemoryMapping ukm_dropped_frames_data);
+  void SetActiveURL(const GURL& url);
 
   // Notifies FrameTrackers, impl side callbacks that the compsitor frame
   // was presented.
@@ -1202,9 +1194,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
       browser_controls_offset_manager_;
 
   std::unique_ptr<PageScaleAnimation> page_scale_animation_;
-
-  base::WritableSharedMemoryMapping ukm_smoothness_mapping_;
-  base::WritableSharedMemoryMapping ukm_dropped_frames_mapping_;
 
   std::unique_ptr<MemoryHistory> memory_history_;
   std::unique_ptr<DebugRectHistory> debug_rect_history_;

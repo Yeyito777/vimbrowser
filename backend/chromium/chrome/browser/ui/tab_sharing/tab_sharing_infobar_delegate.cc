@@ -21,7 +21,6 @@
 #include "components/infobars/content/content_infobar_manager.h"
 #include "components/infobars/core/confirm_infobar_delegate.h"
 #include "components/infobars/core/infobar.h"
-#include "components/page_load_metrics/browser/metrics_web_contents_observer.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/tabs/public/tab_interface.h"
 #include "components/url_formatter/elide_url.h"
@@ -153,11 +152,6 @@ class TabSharingInfoBarDelegate::SwitchToTabButton
     if (!rfh) {
       return;
     }
-
-    page_load_metrics::MetricsWebContentsObserver::RecordFeatureUsage(
-        rfh, focus_target_is_capturer_
-                 ? blink::mojom::WebFeature::kTabSharingBarSwitchToCapturer
-                 : blink::mojom::WebFeature::kTabSharingBarSwitchToCapturee);
 
     content::WebContents* const web_contents =
         content::WebContents::FromRenderFrameHost(rfh);

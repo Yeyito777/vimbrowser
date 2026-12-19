@@ -99,7 +99,6 @@
 #include "content/browser/generic_sensor/frame_sensor_provider_proxy.h"
 #include "content/browser/geolocation/geolocation_service_impl.h"
 #include "content/browser/guest_page_holder_impl.h"
-#include "content/browser/installedapp/installed_app_provider_impl.h"
 #include "content/browser/loader/file_url_loader_factory.h"
 #include "content/browser/loader/keep_alive_url_loader_service.h"
 #include "content/browser/loader/navigation_early_hints_manager.h"
@@ -115,13 +114,10 @@
 #include "content/browser/permissions/permission_controller_impl.h"
 #include "content/browser/permissions/permission_service_context.h"
 #include "content/browser/permissions/permission_util.h"
-#include "content/browser/preloading/preloading_decider.h"
 #include "content/browser/preloading/prerender/prerender_final_status.h"
 #include "content/browser/preloading/prerender/prerender_host_registry.h"
 #include "content/browser/preloading/prerender/prerender_metrics.h"
-#include "content/browser/presentation/presentation_service_impl.h"
 #include "content/browser/process_lock.h"
-#include "content/browser/push_messaging/push_messaging_manager.h"
 #include "content/browser/renderer_host/agent_scheduling_group_host.h"
 #include "content/browser/renderer_host/back_forward_cache_disable.h"
 #include "content/browser/renderer_host/back_forward_cache_impl.h"
@@ -159,7 +155,6 @@
 #include "content/browser/security/coop/cross_origin_opener_policy_reporter.h"
 #include "content/browser/service_worker/service_worker_client.h"
 #include "content/browser/site_info.h"
-#include "content/browser/speech/speech_synthesis_impl.h"
 #include "content/browser/storage_access/storage_access_handle.h"
 #include "content/browser/storage_partition_impl.h"
 #include "content/browser/url_loader_factory_params_helper.h"
@@ -225,7 +220,6 @@
 #include "ipc/constants.mojom.h"
 #include "media/base/media_switches.h"
 #include "media/media_buildflags.h"
-#include "media/mojo/mojom/remoting.mojom.h"
 #include "media/mojo/services/media_metrics_provider.h"
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "mojo/public/cpp/bindings/message.h"
@@ -501,34 +495,6 @@ void GrantFileAccess(ChildProcessId child_id,
     }
   }
 }
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-// RemoterFactory that delegates Create() calls to the ContentBrowserClient.
-//
-// Since Create() could be called at any time, perhaps by a stray task being run
-// after a RenderFrameHost has been destroyed, the RemoterFactoryImpl uses the
-// process/routing IDs as a weak reference to the RenderFrameHostImpl.
-class RemoterFactoryImpl final : public media::mojom::RemoterFactory {
- public:
-  RemoterFactoryImpl(int process_id, int routing_id)
-      : process_id_(process_id), routing_id_(routing_id) {}
-
-  RemoterFactoryImpl(const RemoterFactoryImpl&) = delete;
-  RemoterFactoryImpl& operator=(const RemoterFactoryImpl&) = delete;
-
- private:
-  void Create(mojo::PendingRemote<media::mojom::RemotingSource> source,
-              mojo::PendingReceiver<media::mojom::Remoter> receiver) final {
-    if (auto* host = RenderFrameHostImpl::FromID(process_id_, routing_id_)) {
-      GetContentClient()->browser()->CreateMediaRemoter(host, std::move(source),
-                                                        std::move(receiver));
-    }
-  }
-
-  const int process_id_;
-  const int routing_id_;
-};
-#endif  // BUILDFLAG(ENABLE_MEDIA_REMOTING)
 
 RenderFrameHostOrProxy LookupRenderFrameHostOrProxy(int process_id,
                                                     int routing_id) {
@@ -5073,14 +5039,6 @@ void RenderFrameHostImpl::OnCreateChildFrame(
       /*is_dummy_frame_for_inner_tree=*/false, std::move(sandbox_origin_token));
 }
 
-void RenderFrameHostImpl::OnPreloadingHeuristicsModelDone(const GURL& url,
-                                                          float score) {
-  if (auto* preloading_decider =
-          PreloadingDecider::GetOrCreateForCurrentDocument(this)) {
-    preloading_decider->OnPreloadingHeuristicsModelDone(url, score);
-  }
-}
-
 void RenderFrameHostImpl::CreateChildFrame(
     const blink::LocalFrameToken& frame_token,
     mojo::PendingAssociatedRemote<mojom::Frame> frame_remote,
@@ -8983,18 +8941,6 @@ void RenderFrameHostImpl::
       BackForwardCacheDisablingFeature::kDummy);
 }
 
-bool RenderFrameHostImpl::HasSeenRecentXrOverlaySetup() {
-  static constexpr base::TimeDelta kMaxInterval = base::Seconds(1);
-  base::TimeDelta delta = base::TimeTicks::Now() - last_xr_overlay_setup_time_;
-  DVLOG(2) << __func__ << ": return " << (delta <= kMaxInterval);
-  return delta <= kMaxInterval;
-}
-
-void RenderFrameHostImpl::SetIsXrOverlaySetup() {
-  DVLOG(2) << __func__;
-  last_xr_overlay_setup_time_ = base::TimeTicks::Now();
-}
-
 // TODO(alexmos): When the allowFullscreen flag is known in the browser
 // process, use it to double-check that fullscreen can be entered here.
 void RenderFrameHostImpl::EnterFullscreen(
@@ -9011,8 +8957,7 @@ void RenderFrameHostImpl::EnterFullscreen(
 
   // Entering fullscreen generally requires a transient user activation signal,
   // or another feature-specific transient allowance.
-  if (delegate_->IsTransientActivationRequiredForHtmlFullscreen() &&
-      !HasSeenRecentXrOverlaySetup()) {
+  if (delegate_->IsTransientActivationRequiredForHtmlFullscreen()) {
     // Reject requests made without transient user activation or a token.
     // TODO(lanwei): Investigate whether we can terminate the renderer when
     // transient user activation and the delegated token are both inactive.
@@ -9024,7 +8969,7 @@ void RenderFrameHostImpl::EnterFullscreen(
     const bool consumed_token = fullscreen_request_token_.ConsumeIfActive();
     if (!consumed_activation && !consumed_token) {
       DLOG(ERROR) << "Cannot enter fullscreen without a transient activation, "
-                  << "orientation change, XR overlay, or delegated capability.";
+                  << "orientation change, or delegated capability.";
       std::move(callback).Run(/*granted=*/false);
       return;
     }
@@ -9196,7 +9141,8 @@ void RenderFrameHostImpl::FocusedElementChanged(
     bool is_editable_element,
     bool is_richly_editable_element,
     const gfx::Rect& bounds_in_frame_widget,
-    blink::mojom::FocusType focus_type) {
+    blink::mojom::FocusType focus_type,
+    blink::mojom::EditablePurpose purpose) {
   if (!GetView()) {
     return;
   }
@@ -9210,7 +9156,7 @@ void RenderFrameHostImpl::FocusedElementChanged(
       gfx::Rect(GetView()->TransformPointToRootCoordSpace(
                     bounds_in_frame_widget.origin()),
                 bounds_in_frame_widget.size()),
-      focus_type);
+      focus_type, purpose);
 }
 
 void RenderFrameHostImpl::TextSelectionChanged(const std::u16string& text,
@@ -14502,15 +14448,6 @@ void RenderFrameHostImpl::BindVideoEncoderMetricsProviderReceiver(
                                                         std::move(receiver));
 }
 
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-void RenderFrameHostImpl::BindMediaRemoterFactoryReceiver(
-    mojo::PendingReceiver<media::mojom::RemoterFactory> receiver) {
-  mojo::MakeSelfOwnedReceiver(std::make_unique<RemoterFactoryImpl>(
-                                  GetProcess()->GetDeprecatedID(), routing_id_),
-                              std::move(receiver));
-}
-#endif
-
 void RenderFrameHostImpl::CreateWebSocketConnector(
     mojo::PendingReceiver<blink::mojom::WebSocketConnector> receiver) {
   mojo::MakeSelfOwnedReceiver(
@@ -14536,11 +14473,6 @@ void RenderFrameHostImpl::CreateNotificationService(
       GetGlobalId(),
       RenderProcessHost::NotificationServiceCreatorType::kDocument,
       GetStorageKey(), std::move(receiver));
-}
-
-void RenderFrameHostImpl::CreateInstalledAppProvider(
-    mojo::PendingReceiver<blink::mojom::InstalledAppProvider> receiver) {
-  InstalledAppProviderImpl::Create(*this, std::move(receiver));
 }
 
 void RenderFrameHostImpl::CreateCodeCacheHostWithKeys(
@@ -14589,28 +14521,6 @@ void RenderFrameHostImpl::BindNFCReceiver(
 }
 #endif
 
-
-void RenderFrameHostImpl::GetPresentationService(
-    mojo::PendingReceiver<blink::mojom::PresentationService> receiver) {
-  if (!presentation_service_) {
-    presentation_service_ = PresentationServiceImpl::Create(this);
-  }
-  presentation_service_->Bind(std::move(receiver));
-}
-
-PresentationServiceImpl&
-RenderFrameHostImpl::GetPresentationServiceForTesting() {
-  DCHECK(presentation_service_);
-  return *presentation_service_.get();
-}
-
-void RenderFrameHostImpl::GetSpeechSynthesis(
-    mojo::PendingReceiver<blink::mojom::SpeechSynthesis> receiver) {
-  if (!speech_synthesis_impl_) {
-    speech_synthesis_impl_ = std::make_unique<SpeechSynthesisImpl>();
-  }
-  speech_synthesis_impl_->AddReceiver(std::move(receiver));
-}
 
 void RenderFrameHostImpl::GetSensorProvider(
     mojo::PendingReceiver<blink::mojom::WebSensorProvider> receiver) {
@@ -14748,18 +14658,6 @@ void RenderFrameHostImpl::GetGeolocationService(
   geolocation_service_->Bind(std::move(receiver));
 }
 
-void RenderFrameHostImpl::GetDeviceInfoService(
-    mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver) {
-  GetContentClient()->browser()->CreateDeviceInfoService(this,
-                                                         std::move(receiver));
-}
-
-void RenderFrameHostImpl::GetManagedConfigurationService(
-    mojo::PendingReceiver<blink::mojom::ManagedConfigurationService> receiver) {
-  GetContentClient()->browser()->CreateManagedConfigurationService(
-      this, std::move(receiver));
-}
-
 void RenderFrameHostImpl::GetFontAccessManager(
     mojo::PendingReceiver<blink::mojom::FontAccessManager> receiver) {
   GetStoragePartition()->GetFontAccessManager()->BindReceiver(
@@ -14799,18 +14697,6 @@ void RenderFrameHostImpl::CreatePermissionService(
     mojo::PendingReceiver<blink::mojom::PermissionService> receiver) {
   PermissionServiceContext::GetOrCreateForCurrentDocument(this)->CreateService(
       std::move(receiver));
-}
-
-void RenderFrameHostImpl::GetPushMessaging(
-    mojo::PendingReceiver<blink::mojom::PushMessaging> receiver) {
-  if (!push_messaging_manager_) {
-    auto* rph = GetProcess();
-    push_messaging_manager_ = std::make_unique<PushMessagingManager>(
-        *rph, routing_id_,
-        base::WrapRefCounted(GetStoragePartition()->GetServiceWorkerContext()));
-  }
-
-  push_messaging_manager_->AddPushMessagingReceiver(std::move(receiver));
 }
 
 bool IsInitialSynchronousAboutBlankCommit(const GURL& url,
@@ -15904,23 +15790,6 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
     // Resets when navigating to a new document. This is needed because
     // RenderFrameHost might be reused for a new document
     document_used_web_otp_ = false;
-
-    // Get the UKM source id sent to the renderer.
-    const ukm::SourceId document_ukm_source_id =
-        navigation_request->commit_params().document_ukm_source_id;
-
-    ukm::UkmRecorder* ukm_recorder = ukm::UkmRecorder::Get();
-
-    // Associate the blink::Document source id to the URL. Only URLs on primary
-    // main frames can be recorded.
-    // TODO(crbug.com/40195952): For prerendering pages, record the source url
-    // after activation.
-    if (navigation_request->IsInPrimaryMainFrame() &&
-        document_ukm_source_id != ukm::kInvalidSourceId) {
-      ukm_recorder->UpdateSourceURL(document_ukm_source_id, params->url);
-    }
-    RecordDocumentCreatedUkmEvent(params->origin, document_ukm_source_id,
-                                  ukm_recorder);
 
     // We only replace the `CookieChangeListener` and
     // `DeviceBoundSessionObserver` with the one initialized by the
@@ -18442,51 +18311,6 @@ void RenderFrameHostImpl::SetLifecycleState(LifecycleStateImpl new_state) {
                                           frame_tree_->is_prerendering())) {
     MaybeResetBoostRenderProcessForLoading();
   }
-}
-
-void RenderFrameHostImpl::RecordDocumentCreatedUkmEvent(
-    const url::Origin& origin,
-    const ukm::SourceId document_ukm_source_id,
-    ukm::UkmRecorder* ukm_recorder) {
-  DCHECK(ukm_recorder);
-  if (document_ukm_source_id == ukm::kInvalidSourceId) {
-    return;
-  }
-
-  // Compares the subframe origin with the main frame origin. In the case of
-  // nested subframes such as A(B(A)), the bottom-most frame A is expected to
-  // have |is_cross_origin_frame| set to false, even though this frame is cross-
-  // origin from its parent frame B. This value is only used in manual analysis.
-  bool is_cross_origin_frame =
-      !IsOutermostMainFrame() &&
-      !GetOutermostMainFrame()->GetLastCommittedOrigin().IsSameOriginWith(
-          origin);
-
-  // Compares the subframe site with the main frame site. In the case of
-  // nested subframes such as A(B(A)), the bottom-most frame A is expected to
-  // have |is_cross_site_frame| set to false, even though this frame is cross-
-  // site from its parent frame B. This value is only used in manual analysis.
-  bool is_cross_site_frame =
-      !IsOutermostMainFrame() &&
-      !net::SchemefulSite::IsSameSite(
-          origin, GetOutermostMainFrame()->GetLastCommittedOrigin());
-
-  bool is_main_frame = IsOutermostMainFrame();
-
-  // Our data collection policy disallows collecting UKMs while prerendering.
-  // So, assign a valid ID only when the page is not in the prerendering state.
-  // See //content/browser/preloading/prerender/README.md and ask the team to
-  // explore options to record data for prerendering pages.
-  const ukm::SourceId navigation_ukm_source_id =
-      IsInLifecycleState(LifecycleState::kPrerendering) ? ukm::kInvalidSourceId
-                                                        : GetPageUkmSourceId();
-
-  ukm::builders::DocumentCreated(document_ukm_source_id)
-      .SetNavigationSourceId(navigation_ukm_source_id)
-      .SetIsMainFrame(is_main_frame)
-      .SetIsCrossOriginFrame(is_cross_origin_frame)
-      .SetIsCrossSiteFrame(is_cross_site_frame)
-      .Record(ukm_recorder);
 }
 
 void RenderFrameHostImpl::BindReportingObserver(

@@ -191,8 +191,8 @@ ukm::SourceId BtmNavigationHandle::GetRedirectSourceId(size_t index) {
 }
 
 ukm::SourceId BtmNavigationHandle::MakeRedirectSourceId(const GURL& url) const {
-  return ukm::UkmRecorder::GetSourceIdForRedirectUrl(
-      base::PassKey<BtmNavigationHandle>(), url);
+  return ukm::ConvertToSourceId(ukm::AssignNewSourceId(),
+                                ukm::SourceIdType::REDIRECT_ID);
 }
 
 BtmRedirectContext::BtmRedirectContext(

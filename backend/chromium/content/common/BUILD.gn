@@ -66,8 +66,6 @@ source_set("common") {
   visibility = [ "//content/*" ]
 
   sources = [
-    "background_fetch/background_fetch_types.cc",
-    "background_fetch/background_fetch_types.h",
     "color_parser.cc",
     "common_param_traits.h",
     "content_constants_internal.h",

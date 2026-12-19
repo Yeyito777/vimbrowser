@@ -610,15 +610,15 @@ LogicalRect InkOverflow::ComputeDecorationOverflow(
     return accumulated_bound;
   }
 
-  DocumentMarkerController& controller = text_node->GetDocument().Markers();
-  if (!controller.HasAnyMarkersForText(*text_node)) {
+  auto* controller = text_node->GetDocument().ExistingMarkers();
+  if (!controller || !controller->HasAnyMarkersForText(*text_node)) {
     return accumulated_bound;
   }
   TextOffsetRange fragment_dom_offsets =
       HighlightPainter::GetFragmentDOMOffsets(
           *text_node, fragment_item->StartOffset(), fragment_item->EndOffset());
 
-  DocumentMarkerVector target_markers = controller.MarkersFor(
+  DocumentMarkerVector target_markers = controller->MarkersFor(
       *text_node, DocumentMarker::kTextFragment, fragment_dom_offsets.start,
       fragment_dom_offsets.end);
   if (!target_markers.empty()) {
@@ -629,7 +629,7 @@ LogicalRect InkOverflow::ComputeDecorationOverflow(
     accumulated_bound.Unite(target_bound);
   }
 
-  DocumentMarkerVector custom_markers = controller.MarkersFor(
+  DocumentMarkerVector custom_markers = controller->MarkersFor(
       *text_node, DocumentMarker::kCustomHighlight, fragment_dom_offsets.start,
       fragment_dom_offsets.end);
   if (!custom_markers.empty()) {
@@ -640,7 +640,7 @@ LogicalRect InkOverflow::ComputeDecorationOverflow(
     accumulated_bound.Unite(custom_bound);
   }
 
-  DocumentMarkerVector spelling_markers = controller.MarkersFor(
+  DocumentMarkerVector spelling_markers = controller->MarkersFor(
       *text_node, DocumentMarker::kSpelling, fragment_dom_offsets.start,
       fragment_dom_offsets.end);
   if (!spelling_markers.empty()) {
@@ -651,7 +651,7 @@ LogicalRect InkOverflow::ComputeDecorationOverflow(
     accumulated_bound.Unite(spelling_bound);
   }
 
-  DocumentMarkerVector grammar_markers = controller.MarkersFor(
+  DocumentMarkerVector grammar_markers = controller->MarkersFor(
       *text_node, DocumentMarker::kGrammar, fragment_dom_offsets.start,
       fragment_dom_offsets.end);
   if (!grammar_markers.empty()) {

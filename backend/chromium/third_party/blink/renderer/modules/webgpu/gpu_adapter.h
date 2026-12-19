@@ -20,7 +20,6 @@ class GPU;
 class GPUAdapterInfo;
 class GPUDevice;
 class GPUDeviceDescriptor;
-class GPURequestAdapterOptions;
 class GPUSupportedFeatures;
 class GPUSupportedLimits;
 
@@ -30,8 +29,7 @@ class GPUAdapter final : public ScriptWrappable, DawnObject<wgpu::Adapter> {
  public:
   GPUAdapter(GPU* gpu,
              wgpu::Adapter handle,
-             scoped_refptr<DawnControlClientHolder> dawn_control_client,
-             const GPURequestAdapterOptions* options);
+             scoped_refptr<DawnControlClientHolder> dawn_control_client);
 
   GPUAdapter(const GPUAdapter&) = delete;
   GPUAdapter& operator=(const GPUAdapter&) = delete;
@@ -57,8 +55,6 @@ class GPUAdapter final : public ScriptWrappable, DawnObject<wgpu::Adapter> {
 
   GPUAdapterInfo* CreateAdapterInfoForAdapter();
 
-  bool IsXRCompatible() const { return is_xr_compatible_; }
-
  private:
   void OnRequestDeviceCallback(GPUDevice* device,
                                const GPUDeviceDescriptor* descriptor,
@@ -74,7 +70,6 @@ class GPUAdapter final : public ScriptWrappable, DawnObject<wgpu::Adapter> {
   Member<GPU> gpu_;
   wgpu::BackendType backend_type_;
   wgpu::AdapterType adapter_type_;
-  bool is_xr_compatible_ = false;
   Member<GPUSupportedLimits> limits_;
   Member<GPUSupportedFeatures> features_;
   Member<GPUAdapterInfo> info_;

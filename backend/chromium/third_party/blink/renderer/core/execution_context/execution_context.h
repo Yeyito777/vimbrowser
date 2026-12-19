@@ -65,10 +65,6 @@ class SingleThreadTaskRunner;
 class UnguessableToken;
 }  // namespace base
 
-namespace ukm {
-class UkmRecorder;
-}  // namespace ukm
-
 namespace v8 {
 class MicrotaskQueue;
 }  // namespace v8
@@ -173,8 +169,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
   virtual bool IsContextThread() const { return true; }
 
   virtual bool ShouldInstallV8Extensions() const { return false; }
-
-  virtual void MaybeRecordNetworkRequestUrlForPushEvents(const KURL& url) {}
 
   virtual void CountUseOnlyInCrossSiteIframe(mojom::blink::WebFeature feature) {
   }
@@ -415,7 +409,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
   // the future.
   bool CheckSharedArrayBufferTransferAllowedAndReport();
 
-  virtual ukm::UkmRecorder* UkmRecorder() = 0;
   virtual ukm::SourceId UkmSourceID() const = 0;
 
   // Returns the token that uniquely identifies this ExecutionContext.

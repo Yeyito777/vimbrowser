@@ -88,7 +88,6 @@
 #include "third_party/blink/public/mojom/frame_sinks/embedded_frame_sink.mojom-forward.h"
 #include "third_party/blink/public/mojom/indexeddb/indexeddb.mojom-shared.h"
 #include "third_party/blink/public/mojom/loader/code_cache.mojom-forward.h"
-#include "third_party/blink/public/mojom/push_messaging/push_messaging.mojom-forward.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_proto.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_value_forward.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
@@ -148,7 +147,6 @@ class P2PSocketDispatcherHost;
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
 class PermissionServiceContext;
 class ProcessLock;
-class PushMessagingManager;
 class RenderProcessHostCreationObserver;
 class RenderProcessHostFactory;
 class RenderProcessHostPriorityClients;
@@ -660,9 +658,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   void OnBoostForLoadingAdded() override;
   void OnBoostForLoadingRemoved() override;
 
-  void OnImmersiveXrSessionStarted() override;
-  void OnImmersiveXrSessionStopped() override;
-
   // Sets the global factory used to create new RenderProcessHosts in unit
   // tests.  It may be nullptr, in which case the default RenderProcessHost will
   // be created (this is the behavior if you don't call this function).  The
@@ -776,12 +771,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // process host, and is used by workers via BrowserInterfaceBroker.
   void BindWebrtcVideoPerfHistory(
       mojo::PendingReceiver<media::mojom::WebrtcVideoPerfHistory> receiver);
-
-  // Binds `receiver` to the `PushMessagingManager` instance owned by the
-  // render process host, and is used by workers via `BrowserInterfaceBroker`.
-  void BindPushMessaging(
-      mojo::PendingReceiver<blink::mojom::PushMessaging> receiver);
-
 
   // Binds |receiver| to a OneShotBackgroundSyncService instance owned by the
   // StoragePartition associated with the render process host, and is used by
@@ -1485,7 +1474,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   std::unique_ptr<FileSystemManagerImpl, BrowserThread::DeleteOnIOThread>
       file_system_manager_impl_;
   std::unique_ptr<viz::GpuClient> gpu_client_;
-  std::unique_ptr<PushMessagingManager> push_messaging_manager_;
 #if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
   std::unique_ptr<viz::GpuClient, base::OnTaskRunnerDeleter>
       oop_video_decoder_gpu_client_{nullptr,
@@ -1523,10 +1511,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // Tracks the count of render frame host that requested prioritize the
   // processing commit navigation and initial loading (crbug/351953350).
   int boost_for_loading_count_ = 0;
-
-  // Tracks whether or not the current process is in an immersive webxr session.
-  // Used to determine if a process should not be backgrounded.
-  bool has_immersive_xr_session_ = false;
 
   std::unique_ptr<mojo::Receiver<viz::mojom::CompositingModeReporter>>
       compositing_mode_reporter_;

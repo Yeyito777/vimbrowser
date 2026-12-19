@@ -248,8 +248,6 @@ bool ElementHasComplexSafeAreaConstraint(Element* element,
 
 StyleEngine::StyleEngine(Document& document)
     : document_(&document),
-      style_containment_scope_tree_(
-          MakeGarbageCollected<StyleContainmentScopeTree>()),
       document_style_sheet_collection_(
           MakeGarbageCollected<StyleSheetCollection>(document)),
       preferred_color_scheme_(mojom::blink::PreferredColorScheme::kLight),

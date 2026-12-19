@@ -50,20 +50,6 @@ const String& MicrophoneIconSVG() {
   return kMicrophoneIconSVG;
 }
 
-const String& InstallIconSVG() {
-  DEFINE_STATIC_LOCAL(
-      const String, kInstallIconSVG,
-      (UncompressResourceAsASCIIString(IDR_PERMISSION_ICON_INSTALL_SVG)));
-  return kInstallIconSVG;
-}
-
-const String& LaunchIconSVG() {
-  DEFINE_STATIC_LOCAL(const String, kLaunchIconSVG,
-                      (UncompressResourceAsASCIIString(
-                          IDR_PERMISSION_ICON_INSTALL_LAUNCH_SVG)));
-  return kLaunchIconSVG;
-}
-
 }  // namespace
 
 HTMLPermissionIconElement::HTMLPermissionIconElement(Document& document)
@@ -104,15 +90,6 @@ void HTMLPermissionIconElement::SetIconImpl(PermissionIconType icon_type) {
       SetInnerHTMLWithoutTrustedTypes(MicrophoneIconSVG());
       break;
     }
-    case PermissionIconType::kInstall: {
-      SetInnerHTMLWithoutTrustedTypes(InstallIconSVG());
-      break;
-    }
-    case PermissionIconType::kLaunch: {
-      SetInnerHTMLWithoutTrustedTypes(LaunchIconSVG());
-      break;
-    }
-
     default:
       return;
   }

@@ -30,15 +30,8 @@ class CONTENT_EXPORT AnchorElementInteractionHostImpl
           receiver);
   // blink::mojom::AnchorElementInteractionHost:
   void OnPointerDown(const GURL& target) override;
-  void OnPointerHoverEager(
-      const GURL& target,
-      blink::mojom::AnchorElementPointerDataPtr mouse_data) override;
-  void OnPointerHoverModerate(
-      const GURL& target,
-      blink::mojom::AnchorElementPointerDataPtr mouse_data) override;
-  void OnModerateViewportHeuristicTriggered(const GURL& target) override;
-  void OnEagerViewportHeuristicTriggered(
-      const std::vector<GURL>& targets) override;
+  void OnPointerHoverEager(const GURL& target) override;
+  void OnPointerHoverModerate(const GURL& target) override;
 };
 
 }  // namespace content

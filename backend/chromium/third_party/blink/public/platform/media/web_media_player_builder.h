@@ -29,8 +29,7 @@ class TaskRunner;
 namespace media {
 class Demuxer;
 class MediaLog;
-class MediaObserver;
-class RendererFactorySelector;
+class RendererFactory;
 class SwitchableAudioRendererSink;
 }  // namespace media
 
@@ -74,7 +73,7 @@ class BLINK_PLATFORM_EXPORT WebMediaPlayerBuilder {
       WebMediaPlayerClient* client,
       WebMediaPlayerEncryptedMediaClient* encrypted_client,
       WebMediaPlayerDelegate* delegate,
-      std::unique_ptr<media::RendererFactorySelector> renderer_factory_selector,
+      std::unique_ptr<media::RendererFactory> renderer_factory,
       std::unique_ptr<WebVideoFrameSubmitter> video_frame_submitter,
       std::unique_ptr<media::MediaLog> media_log,
       media::MediaPlayerLoggingID player_id,
@@ -87,7 +86,6 @@ class BLINK_PLATFORM_EXPORT WebMediaPlayerBuilder {
           video_frame_compositor_task_runner,
       WebContentDecryptionModule* initial_cdm,
       media::RequestRoutingTokenCallback request_routing_token_cb,
-      base::WeakPtr<media::MediaObserver> media_observer,
       bool embedded_media_experience_enabled,
       CrossVariantMojoRemote<media::mojom::MediaMetricsProviderInterfaceBase>
           metrics_provider,

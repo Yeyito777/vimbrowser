@@ -1044,11 +1044,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   virtual void UpdateIsAdFrame(bool is_ad_frame) = 0;
   virtual bool IsAdFrame() const = 0;
 
-  // Tells the host that this is part of setting up a WebXR DOM Overlay. This
-  // starts a short timer that permits entering fullscreen mode, similar to a
-  // recent orientation change.
-  virtual void SetIsXrOverlaySetup() = 0;
-
   // Returns the UKM source id for the page load (last committed cross-document
   // non-bfcache navigation in the outermost main frame).
   // This id typically has an associated PageLoad UKM event.
@@ -1166,13 +1161,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // TODO(crbug.com/40615943): Remove this from the content public API when
   // RenderDocument is fully enabled.
   virtual bool ShouldChangeRenderFrameHostOnSameSiteNavigation() const = 0;
-
-  // The embedder calls this method when a prediction model believes that the
-  // user is likely to click on an anchor element and wants to report the
-  // likelihood of the click. The `score` is the probability that a user will
-  // click on the `url`, and it is a value between 0 and 1.
-  virtual void OnPreloadingHeuristicsModelDone(const GURL& url,
-                                               float score) = 0;
 
   // Checks if `seqno` is known to have originated from this RFH. `callback`
   // will only be called with true if `seqno` represents the last clipboard

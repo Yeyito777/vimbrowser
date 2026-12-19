@@ -9,11 +9,10 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=03345dff9b695f15dc04cdb18af4bb1b5fd88748$
+// $hash=144b0d882e24430d1c682ab78766e044853d5d06$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
-#include "libcef_dll/cpptoc/dictionary_value_cpptoc.h"
 #include "libcef_dll/cpptoc/request_context_cpptoc.h"
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/button_cpptoc.h"
@@ -30,7 +29,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_browser_view_t* cef_browser_view_create(struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context, struct _cef_browser_view_delegate_t* delegate) {
+CEF_EXPORT cef_browser_view_t* cef_browser_view_create(struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context, struct _cef_browser_view_delegate_t* delegate) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -44,7 +43,7 @@ CEF_EXPORT cef_browser_view_t* cef_browser_view_create(struct _cef_client_t* cli
     DCHECK(false) << "invalid settings->[base.]size";
     return NULL;
   }
-  // Unverified params: client, url, extra_info, request_context, delegate
+  // Unverified params: client, url, request_context, delegate
 
   // Translate param: settings; type: struct_byref_const
   CefBrowserSettings settingsObj;
@@ -57,7 +56,6 @@ CEF_EXPORT cef_browser_view_t* cef_browser_view_create(struct _cef_client_t* cli
       CefClientCToCpp_Wrap(client),
       CefString(url),
       settingsObj,
-      CefDictionaryValueCppToC_Unwrap(extra_info),
       CefRequestContextCppToC_Unwrap(request_context),
       CefBrowserViewDelegateCToCpp_Wrap(delegate));
 

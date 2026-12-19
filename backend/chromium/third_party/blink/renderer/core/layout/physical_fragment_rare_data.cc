@@ -16,10 +16,6 @@ PhysicalFragmentRareData::PhysicalFragmentRareData(wtf_size_t num_fields) {
 
 PhysicalFragmentRareData::PhysicalFragmentRareData(
     const PhysicalRect* scrollable_overflow,
-    const PhysicalBoxStrut* borders,
-    const PhysicalBoxStrut* scrollbar,
-    const PhysicalBoxStrut* padding,
-    std::optional<PhysicalRect> inflow_bounds,
     BoxFragmentBuilder& builder,
     wtf_size_t num_fields)
     : table_collapsed_borders_(builder.table_collapsed_borders_),
@@ -38,18 +34,6 @@ PhysicalFragmentRareData::PhysicalFragmentRareData(
   if (scrollable_overflow) {
     SetField(FieldId::kScrollableOverflow).scrollable_overflow =
         *scrollable_overflow;
-  }
-  if (borders) {
-    SetField(FieldId::kBorders).borders = *borders;
-  }
-  if (scrollbar) {
-    SetField(FieldId::kScrollbar).scrollbar = *scrollbar;
-  }
-  if (padding) {
-    SetField(FieldId::kPadding).padding = *padding;
-  }
-  if (inflow_bounds) {
-    SetField(FieldId::kInflowBounds).inflow_bounds = *inflow_bounds;
   }
   if (builder.frame_set_layout_data_) {
     SetField(FieldId::kFrameSetLayoutData).frame_set_layout_data =
@@ -83,8 +67,6 @@ PhysicalFragmentRareData::PhysicalFragmentRareData(
         builder.table_column_geometries_);
   }
 
-  // size() can be smaller than num_fields because kMargins and
-  // kOffsetFromRootFragmentationContext are not set yet.
   DCHECK_LE(field_list_.size(), num_fields);
 }
 
@@ -109,10 +91,6 @@ PhysicalFragmentRareData::PhysicalFragmentRareData(
   // element insertions.
 
   SET_IF_EXISTS(kScrollableOverflow, scrollable_overflow, other);
-  SET_IF_EXISTS(kBorders, borders, other);
-  SET_IF_EXISTS(kScrollbar, scrollbar, other);
-  SET_IF_EXISTS(kPadding, padding, other);
-  SET_IF_EXISTS(kInflowBounds, inflow_bounds, other);
   CLONE_IF_EXISTS(kFrameSetLayoutData, frame_set_layout_data, other);
   SET_IF_EXISTS(kTableGridRect, table_grid_rect, other);
   CLONE_IF_EXISTS(kTableCollapsedBordersGeometry,
@@ -139,10 +117,6 @@ PhysicalFragmentRareData::~PhysicalFragmentRareData() = default;
 #define DISPATCH_BY_MEMBER_TYPE(FUNC)                                       \
   switch (type) {                                                           \
     FUNC(kScrollableOverflow, scrollable_overflow);                         \
-    FUNC(kBorders, borders);                                                \
-    FUNC(kScrollbar, scrollbar);                                            \
-    FUNC(kPadding, padding);                                                \
-    FUNC(kInflowBounds, inflow_bounds);                                     \
     FUNC(kFrameSetLayoutData, frame_set_layout_data);                       \
     FUNC(kTableGridRect, table_grid_rect);                                  \
     FUNC(kTableCollapsedBordersGeometry, table_collapsed_borders_geometry); \

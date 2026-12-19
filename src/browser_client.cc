@@ -1046,7 +1046,7 @@ bool BrowserClient::OnBeforePopup(
     CefLifeSpanHandler::WindowOpenDisposition target_disposition,
     bool user_gesture, const CefPopupFeatures &popupFeatures,
     CefWindowInfo &windowInfo, CefRefPtr<CefClient> &client,
-    CefBrowserSettings &settings, CefRefPtr<CefDictionaryValue> &extra_info,
+    CefBrowserSettings &settings,
     bool *no_javascript_access) {
   if (!owner_) {
     return true;
@@ -1153,11 +1153,14 @@ bool BrowserClient::OnConsoleMessage(CefRefPtr<CefBrowser> browser,
   return false;
 }
 
-bool BrowserClient::OnProcessMessageReceived(
-    CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
-    CefProcessId source_process, CefRefPtr<CefProcessMessage> message) {
-  return owner_ && owner_->OnClientProcessMessage(this, browser, frame,
-                                                  source_process, message);
+void BrowserClient::OnEditableFocusChanged(CefRefPtr<CefBrowser>,
+                                           CefRefPtr<CefFrame> frame,
+                                           const CefString &purpose) {
+  if (owner_) owner_->OnEditableFocusChanged(this, frame, purpose.ToString());
+}
+
+void BrowserClient::OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser>) {
+  if (owner_) owner_->NotifyPageReady(tab_id_);
 }
 
 bool BrowserClient::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,

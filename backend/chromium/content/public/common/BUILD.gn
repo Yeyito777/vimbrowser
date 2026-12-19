@@ -240,7 +240,6 @@ source_set("common_sources") {
     ":interfaces",
     ":main_function_params",
     ":memory_consumer_update",
-    ":renderer_type",
     ":result_codes",
     ":switches",
     "//content/common",
@@ -383,8 +382,4 @@ mojom("interfaces") {
       },
     ]
   }
-}
-
-mojom("renderer_type") {
-  sources = [ "media_playback_renderer_type.mojom" ]
 }

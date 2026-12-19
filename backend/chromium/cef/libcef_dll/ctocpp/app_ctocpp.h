@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d53aca98af5146be71c63908229eaeb671e18fb1$
+// $hash=bd747c9b100a6a26806f4b86e95994129b22eea5$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_APP_CTOCPP_H_
@@ -37,7 +37,6 @@ class CefAppCToCpp
   void OnRegisterCustomSchemes(CefRawPtr<CefSchemeRegistrar> registrar) override;
   CefRefPtr<CefResourceBundleHandler> GetResourceBundleHandler() override;
   CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override;
-  CefRefPtr<CefRenderProcessHandler> GetRenderProcessHandler() override;
 };
 
 constexpr auto CefAppCToCpp_Wrap = CefAppCToCpp::Wrap;

@@ -42,8 +42,8 @@ class ChromeBrowserContext : public CefBrowserContext, public ProfileObserver {
   ~ChromeBrowserContext() override;
 
   enum class CreateStatus {
-    // Default to creating a new/unique OffTheRecord profile.
-    kDefault,
+    // An explicitly in-memory request context.
+    kOffTheRecord,
     // Profile created but before initializing extensions and promo resources.
     kCreated,
     // Profile is created, extensions and promo resources are initialized.
@@ -52,7 +52,6 @@ class ChromeBrowserContext : public CefBrowserContext, public ProfileObserver {
 
   void ProfileCreated(CreateStatus status, Profile* profile);
 
-  base::OnceClosure initialized_cb_;
   raw_ptr<Profile> profile_ = nullptr;
   bool should_destroy_ = false;
 

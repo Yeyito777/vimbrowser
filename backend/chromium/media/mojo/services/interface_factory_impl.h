@@ -20,8 +20,6 @@
 #include "media/mojo/mojom/decryptor.mojom.h"
 #include "media/mojo/mojom/frame_interface_factory.mojom.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
-#include "media/mojo/mojom/media_log.mojom.h"
-#include "media/mojo/mojom/renderer.mojom.h"
 #include "media/mojo/mojom/video_decoder.mojom.h"
 #include "media/mojo/services/deferred_destroy_unique_receiver_set.h"
 #include "media/mojo/services/mojo_cdm_service_context.h"
@@ -34,7 +32,6 @@ namespace media {
 
 class CdmFactory;
 class MojoMediaClient;
-class Renderer;
 
 class InterfaceFactoryImpl final
     : public DeferredDestroy<mojom::InterfaceFactory> {
@@ -63,15 +60,6 @@ class InterfaceFactoryImpl final
   void CreateAudioEncoder(
       mojo::PendingReceiver<mojom::AudioEncoder> receiver) final;
 
-  void CreateDefaultRenderer(
-      const std::string& audio_device_id,
-      mojo::PendingReceiver<mojom::Renderer> receiver) final;
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-  void CreateCastRenderer(
-      const base::UnguessableToken& overlay_plane_id,
-      mojo::PendingReceiver<mojom::Renderer> receiver) final;
-#endif
-
   void CreateCdm(const CdmConfig& cdm_config, CreateCdmCallback callback) final;
 
   // DeferredDestroy<mojom::InterfaceFactory> implementation.
@@ -79,19 +67,11 @@ class InterfaceFactoryImpl final
 
  private:
   // Returns true when there is no media component (audio/video decoder,
-  // renderer, cdm and cdm proxy) receivers exist.
+  // encoder, CDM and CDM proxy) receivers exist.
   bool IsEmpty();
 
   void SetReceiverDisconnectHandler();
   void OnReceiverDisconnect();
-
-#if BUILDFLAG(ENABLE_MOJO_RENDERER) || BUILDFLAG(ENABLE_CAST_RENDERER) || \
-    BUILDFLAG(IS_WIN)
-  // Creates MojoRendererService for `renderer`, bind it to `receiver` and add
-  // them to `renderer_receivers_`.
-  void AddRenderer(std::unique_ptr<media::Renderer> renderer,
-                   mojo::PendingReceiver<mojom::Renderer> receiver);
-#endif
 
 #if BUILDFLAG(ENABLE_MOJO_CDM)
   CdmFactory* GetCdmFactory();
@@ -124,13 +104,6 @@ class InterfaceFactoryImpl final
 #if BUILDFLAG(ENABLE_MOJO_AUDIO_ENCODER)
   mojo::UniqueReceiverSet<mojom::AudioEncoder> audio_encoder_receivers_;
 #endif  // BUILDFLAG(ENABLE_MOJO_VIDEO_ENCODER)
-
-#if BUILDFLAG(ENABLE_MOJO_RENDERER) || BUILDFLAG(ENABLE_CAST_RENDERER) || \
-    BUILDFLAG(IS_WIN)
-  // TODO(xhwang): Use MojoMediaLog for Renderer.
-  NullMediaLog media_log_;
-  mojo::UniqueReceiverSet<mojom::Renderer> renderer_receivers_;
-#endif
 
 #if BUILDFLAG(ENABLE_MOJO_CDM)
   std::unique_ptr<CdmFactory> cdm_factory_;

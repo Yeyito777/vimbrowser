@@ -30,8 +30,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "media/base/content_decryption_module.h"
 #include "media/base/key_systems.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/public/platform/web_content_decryption_module.h"
 #include "third_party/blink/public/platform/web_encrypted_media_key_information.h"
@@ -199,29 +197,6 @@ class GetStatusForPolicyResultPromise
       // Report CrossOriginIframeUsage of GetStatusForPolicy.
       local_dom_window->CountUseOnlyInCrossOriginIframe(
           WebFeature::kGetStatusForPolicyCrossOriginIframe);
-
-      // Report Media.EME.GetStatusForPolicy UKM.
-      Document* document = local_dom_window->document();
-      if (document) {
-        ukm::builders::Media_EME_GetStatusForPolicy builder(
-            document->UkmSourceID());
-        builder.SetKeySystem(media::GetKeySystemIntForUKM(
-            GetMediaKeysConfig().key_system.Ascii()));
-        builder.SetUseHardwareSecureCodecs(
-            static_cast<int>(GetMediaKeysConfig().use_hardware_secure_codecs));
-        std::optional<media::HdcpVersion> hdcp_version;
-        if (min_hdcp_version_.ContainsOnlyASCII()) {
-          hdcp_version =
-              media::MaybeHdcpVersionFromString(min_hdcp_version_.Ascii());
-        }
-        builder.SetMinHdcpVersion(static_cast<int>(
-            hdcp_version.value_or(media::HdcpVersion::kHdcpVersionNone)));
-        LocalFrame* frame = document->GetFrame();
-        if (frame) {
-          builder.SetIsAdFrame(static_cast<int>(frame->IsAdFrame()));
-        }
-        builder.Record(document->UkmRecorder());
-      }
     }
 
     Resolve<V8MediaKeyStatus>(
@@ -388,10 +363,6 @@ void MediaKeys::SetServerCertificateTask(
   // TODO(crbug.com/436274254): `is_persistent_session` is unknown at the time
   // of setting server certificate. Consider updating `is_persistent_session` to
   // enum or optional type.
-  EncryptedMediaUtils::ReportUsage(EmeApiType::kSetServerCertificate,
-                                   GetExecutionContext(), config_.key_system,
-                                   config_.use_hardware_secure_codecs,
-                                   /*is_persistent_session=*/false);
 }
 
 ScriptPromise<V8MediaKeyStatus> MediaKeys::getStatusForPolicy(

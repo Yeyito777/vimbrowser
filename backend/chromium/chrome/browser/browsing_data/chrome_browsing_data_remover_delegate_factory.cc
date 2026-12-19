@@ -13,13 +13,8 @@
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/sessions/tab_restore_service_factory.h"
 #include "chrome/browser/webdata_services/web_data_service_factory.h"
 #include "content/public/browser/browser_context.h"
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-#include "chrome/browser/sessions/session_service_factory.h"
-#endif
 
 #if BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/feed/feed_service_factory.h"
@@ -59,7 +54,6 @@ ChromeBrowsingDataRemoverDelegateFactory::
   DependsOn(HistoryServiceFactory::GetInstance());
   DependsOn(HostContentSettingsMapFactory::GetInstance());
   DependsOn(prerender::NoStatePrefetchManagerFactory::GetInstance());
-  DependsOn(TabRestoreServiceFactory::GetInstance());
   DependsOn(TemplateURLServiceFactory::GetInstance());
   DependsOn(WebDataServiceFactory::GetInstance());
   DependsOn(WebHistoryServiceFactory::GetInstance());
@@ -67,9 +61,6 @@ ChromeBrowsingDataRemoverDelegateFactory::
   // In Android, depends on offline_pages::OfflinePageModelFactory in
   // SimpleDependencyManager.
 
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  DependsOn(SessionServiceFactory::GetInstance());
-#endif
 }
 
 ChromeBrowsingDataRemoverDelegateFactory::

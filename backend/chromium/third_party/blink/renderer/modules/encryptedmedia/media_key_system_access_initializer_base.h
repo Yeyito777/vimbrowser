@@ -60,7 +60,6 @@ class MediaKeySystemAccessInitializerBase : public EncryptedMediaRequest,
   std::vector<WebMediaKeySystemConfiguration> supported_configurations_
       ALLOW_DISCOURAGED_TYPE(
           "Matches WebEncryptedMediaRequest::SupportedConfiguurations");
-  bool is_from_media_capabilities_;
 };
 
 }  // namespace blink

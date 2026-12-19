@@ -454,7 +454,6 @@ int FrameSequenceMetrics::ReportMetrics() {
     v4_.frames_checkerboarded_need_raster = 0u;
     v4_.frames_checkerboarded_need_record = 0u;
 
-    // Return PDF4 to write to UKMs.
     return percent_dropped_v4;
   }
   return -1;

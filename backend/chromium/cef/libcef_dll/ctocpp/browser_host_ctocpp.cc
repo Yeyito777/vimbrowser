@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1dc221327488722e75ec49df65f7b05282e26a3c$
+// $hash=1cf36bfe516dfd263c8a0c0deaa1957e5e84bdf0$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -32,12 +32,12 @@
 
 // STATIC METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefBrowserHost::CreateBrowser(const CefWindowInfo& windowInfo, CefRefPtr<CefClient> client, const CefString& url, const CefBrowserSettings& settings, CefRefPtr<CefDictionaryValue> extra_info, CefRefPtr<CefRequestContext> request_context) {
+NO_SANITIZE("cfi-icall") bool CefBrowserHost::CreateBrowser(const CefWindowInfo& windowInfo, CefRefPtr<CefClient> client, const CefString& url, const CefBrowserSettings& settings, CefRefPtr<CefRequestContext> request_context) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
-  // Unverified params: client, url, extra_info, request_context
+  // Unverified params: client, url, request_context
 
   // Execute
   int _retval = cef_browser_host_create_browser(
@@ -45,19 +45,18 @@ NO_SANITIZE("cfi-icall") bool CefBrowserHost::CreateBrowser(const CefWindowInfo&
       CefClientCppToC_Wrap(client),
       url.GetStruct(),
       &settings,
-      CefDictionaryValueCToCpp_Unwrap(extra_info),
       CefRequestContextCToCpp_Unwrap(request_context));
 
   // Return type: bool
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowser> CefBrowserHost::CreateBrowserSync(const CefWindowInfo& windowInfo, CefRefPtr<CefClient> client, const CefString& url, const CefBrowserSettings& settings, CefRefPtr<CefDictionaryValue> extra_info, CefRefPtr<CefRequestContext> request_context) {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowser> CefBrowserHost::CreateBrowserSync(const CefWindowInfo& windowInfo, CefRefPtr<CefClient> client, const CefString& url, const CefBrowserSettings& settings, CefRefPtr<CefRequestContext> request_context) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
-  // Unverified params: client, url, extra_info, request_context
+  // Unverified params: client, url, request_context
 
   // Execute
   auto* _retval = cef_browser_host_create_browser_sync(
@@ -65,7 +64,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowser> CefBrowserHost::CreateBrowserSync
       CefClientCppToC_Wrap(client),
       url.GetStruct(),
       &settings,
-      CefDictionaryValueCToCpp_Unwrap(extra_info),
       CefRequestContextCToCpp_Unwrap(request_context));
 
   // Return type: refptr_same

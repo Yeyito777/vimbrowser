@@ -50,8 +50,6 @@ class ChromeSecurityStateTabHelper : public SecurityStateTabHelper,
   security_state::MaliciousContentStatus GetMaliciousContentStatus() override;
 
   // content::WebContentsObserver:
-  void DidStartNavigation(
-      content::NavigationHandle* navigation_handle) override;
   void PrimaryPageChanged(content::Page& page) override;
 
  private:

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=526712787901fb3f54268484150e1715db63b847$
+// $hash=d5bf7c17f57ac34aa57adeae6eab17583e14a8ee$
 //
 
 
@@ -29,12 +29,10 @@
 #include "include/capi/cef_i18n_util_capi.h"
 #include "include/capi/cef_image_capi.h"
 #include "include/capi/cef_menu_model_capi.h"
-#include "include/capi/cef_origin_whitelist_capi.h"
 #include "include/capi/cef_parser_capi.h"
 #include "include/capi/cef_path_util_capi.h"
 #include "include/capi/cef_preference_capi.h"
 #include "include/capi/cef_print_settings_capi.h"
-#include "include/capi/cef_process_message_capi.h"
 #include "include/capi/cef_process_util_capi.h"
 #include "include/capi/cef_request_capi.h"
 #include "include/capi/cef_request_context_capi.h"
@@ -42,14 +40,12 @@
 #include "include/capi/cef_response_capi.h"
 #include "include/capi/cef_scheme_capi.h"
 #include "include/capi/cef_server_capi.h"
-#include "include/capi/cef_shared_process_message_builder_capi.h"
 #include "include/capi/cef_ssl_info_capi.h"
 #include "include/capi/cef_stream_capi.h"
 #include "include/capi/cef_task_capi.h"
 #include "include/capi/cef_thread_capi.h"
 #include "include/capi/cef_trace_capi.h"
 #include "include/capi/cef_urlrequest_capi.h"
-#include "include/capi/cef_v8_capi.h"
 #include "include/capi/cef_values_capi.h"
 #include "include/capi/cef_waitable_event_capi.h"
 #include "include/capi/cef_xml_reader_capi.h"
@@ -113,9 +109,6 @@ decltype(&cef_delete_file) cef_delete_file;
 decltype(&cef_zip_directory) cef_zip_directory;
 decltype(&cef_load_crlsets_file) cef_load_crlsets_file;
 decltype(&cef_is_rtl) cef_is_rtl;
-decltype(&cef_add_cross_origin_whitelist_entry) cef_add_cross_origin_whitelist_entry;
-decltype(&cef_remove_cross_origin_whitelist_entry) cef_remove_cross_origin_whitelist_entry;
-decltype(&cef_clear_cross_origin_whitelist) cef_clear_cross_origin_whitelist;
 decltype(&cef_resolve_url) cef_resolve_url;
 decltype(&cef_parse_url) cef_parse_url;
 decltype(&cef_create_url) cef_create_url;
@@ -141,7 +134,6 @@ decltype(&cef_post_delayed_task) cef_post_delayed_task;
 decltype(&cef_begin_tracing) cef_begin_tracing;
 decltype(&cef_end_tracing) cef_end_tracing;
 decltype(&cef_now_from_system_trace_time) cef_now_from_system_trace_time;
-decltype(&cef_register_extension) cef_register_extension;
 decltype(&cef_browser_host_create_browser) cef_browser_host_create_browser;
 decltype(&cef_browser_host_create_browser_sync) cef_browser_host_create_browser_sync;
 decltype(&cef_browser_host_get_browser_by_identifier) cef_browser_host_get_browser_by_identifier;
@@ -183,7 +175,6 @@ decltype(&cef_preference_manager_get_chrome_variations_as_strings) cef_preferenc
 #endif
 decltype(&cef_preference_manager_get_global) cef_preference_manager_get_global;
 decltype(&cef_print_settings_create) cef_print_settings_create;
-decltype(&cef_process_message_create) cef_process_message_create;
 decltype(&cef_request_create) cef_request_create;
 decltype(&cef_post_data_create) cef_post_data_create;
 decltype(&cef_post_data_element_create) cef_post_data_element_create;
@@ -193,7 +184,6 @@ decltype(&cef_request_context_cef_create_context_shared) cef_request_context_cef
 decltype(&cef_resource_bundle_get_global) cef_resource_bundle_get_global;
 decltype(&cef_response_create) cef_response_create;
 decltype(&cef_server_create) cef_server_create;
-decltype(&cef_shared_process_message_builder_create) cef_shared_process_message_builder_create;
 decltype(&cef_stream_reader_create_for_file) cef_stream_reader_create_for_file;
 decltype(&cef_stream_reader_create_for_data) cef_stream_reader_create_for_data;
 decltype(&cef_stream_reader_create_for_handler) cef_stream_reader_create_for_handler;
@@ -203,30 +193,6 @@ decltype(&cef_task_runner_get_for_current_thread) cef_task_runner_get_for_curren
 decltype(&cef_task_runner_get_for_thread) cef_task_runner_get_for_thread;
 decltype(&cef_thread_create) cef_thread_create;
 decltype(&cef_urlrequest_create) cef_urlrequest_create;
-decltype(&cef_v8_context_get_current_context) cef_v8_context_get_current_context;
-decltype(&cef_v8_context_get_entered_context) cef_v8_context_get_entered_context;
-decltype(&cef_v8_context_in_context) cef_v8_context_in_context;
-#if CEF_API_ADDED(14600)
-decltype(&cef_v8_backing_store_create) cef_v8_backing_store_create;
-#endif
-decltype(&cef_v8_value_create_undefined) cef_v8_value_create_undefined;
-decltype(&cef_v8_value_create_null) cef_v8_value_create_null;
-decltype(&cef_v8_value_create_bool) cef_v8_value_create_bool;
-decltype(&cef_v8_value_create_int) cef_v8_value_create_int;
-decltype(&cef_v8_value_create_uint) cef_v8_value_create_uint;
-decltype(&cef_v8_value_create_double) cef_v8_value_create_double;
-decltype(&cef_v8_value_create_date) cef_v8_value_create_date;
-decltype(&cef_v8_value_create_string) cef_v8_value_create_string;
-decltype(&cef_v8_value_create_object) cef_v8_value_create_object;
-decltype(&cef_v8_value_create_array) cef_v8_value_create_array;
-decltype(&cef_v8_value_create_array_buffer) cef_v8_value_create_array_buffer;
-decltype(&cef_v8_value_create_array_buffer_with_copy) cef_v8_value_create_array_buffer_with_copy;
-#if CEF_API_ADDED(14600)
-decltype(&cef_v8_value_create_array_buffer_from_backing_store) cef_v8_value_create_array_buffer_from_backing_store;
-#endif
-decltype(&cef_v8_value_create_function) cef_v8_value_create_function;
-decltype(&cef_v8_value_create_promise) cef_v8_value_create_promise;
-decltype(&cef_v8_stack_trace_get_current) cef_v8_stack_trace_get_current;
 decltype(&cef_value_create) cef_value_create;
 decltype(&cef_binary_value_create) cef_binary_value_create;
 decltype(&cef_dictionary_value_create) cef_dictionary_value_create;
@@ -331,9 +297,11 @@ decltype(&cef_trace_event_async_begin) cef_trace_event_async_begin;
 decltype(&cef_trace_event_async_step_into) cef_trace_event_async_step_into;
 decltype(&cef_trace_event_async_step_past) cef_trace_event_async_step_past;
 decltype(&cef_trace_event_async_end) cef_trace_event_async_end;
+decltype(&vimbrowser_run_document_command) vimbrowser_run_document_command;
 decltype(&vimbrowser_capture_tab) vimbrowser_capture_tab;
 decltype(&vimbrowser_set_request_policy) vimbrowser_set_request_policy;
 decltype(&vimbrowser_set_tab_activity) vimbrowser_set_tab_activity;
+decltype(&vimbrowser_set_shader_enabled) vimbrowser_set_shader_enabled;
 decltype(&vimbrowser_frame_is_out_of_process) vimbrowser_frame_is_out_of_process;
 decltype(&vimbrowser_inspect_frame_controls) vimbrowser_inspect_frame_controls;
 decltype(&vimbrowser_activate_element_handle) vimbrowser_activate_element_handle;
@@ -364,9 +332,6 @@ INIT_ENTRY(cef_delete_file);
 INIT_ENTRY(cef_zip_directory);
 INIT_ENTRY(cef_load_crlsets_file);
 INIT_ENTRY(cef_is_rtl);
-INIT_ENTRY(cef_add_cross_origin_whitelist_entry);
-INIT_ENTRY(cef_remove_cross_origin_whitelist_entry);
-INIT_ENTRY(cef_clear_cross_origin_whitelist);
 INIT_ENTRY(cef_resolve_url);
 INIT_ENTRY(cef_parse_url);
 INIT_ENTRY(cef_create_url);
@@ -392,7 +357,6 @@ INIT_ENTRY(cef_post_delayed_task);
 INIT_ENTRY(cef_begin_tracing);
 INIT_ENTRY(cef_end_tracing);
 INIT_ENTRY(cef_now_from_system_trace_time);
-INIT_ENTRY(cef_register_extension);
 INIT_ENTRY(cef_browser_host_create_browser);
 INIT_ENTRY(cef_browser_host_create_browser_sync);
 INIT_ENTRY(cef_browser_host_get_browser_by_identifier);
@@ -434,7 +398,6 @@ INIT_ENTRY(cef_preference_manager_get_chrome_variations_as_strings);
 #endif
 INIT_ENTRY(cef_preference_manager_get_global);
 INIT_ENTRY(cef_print_settings_create);
-INIT_ENTRY(cef_process_message_create);
 INIT_ENTRY(cef_request_create);
 INIT_ENTRY(cef_post_data_create);
 INIT_ENTRY(cef_post_data_element_create);
@@ -444,7 +407,6 @@ INIT_ENTRY(cef_request_context_cef_create_context_shared);
 INIT_ENTRY(cef_resource_bundle_get_global);
 INIT_ENTRY(cef_response_create);
 INIT_ENTRY(cef_server_create);
-INIT_ENTRY(cef_shared_process_message_builder_create);
 INIT_ENTRY(cef_stream_reader_create_for_file);
 INIT_ENTRY(cef_stream_reader_create_for_data);
 INIT_ENTRY(cef_stream_reader_create_for_handler);
@@ -454,30 +416,6 @@ INIT_ENTRY(cef_task_runner_get_for_current_thread);
 INIT_ENTRY(cef_task_runner_get_for_thread);
 INIT_ENTRY(cef_thread_create);
 INIT_ENTRY(cef_urlrequest_create);
-INIT_ENTRY(cef_v8_context_get_current_context);
-INIT_ENTRY(cef_v8_context_get_entered_context);
-INIT_ENTRY(cef_v8_context_in_context);
-#if CEF_API_ADDED(14600)
-INIT_ENTRY(cef_v8_backing_store_create);
-#endif
-INIT_ENTRY(cef_v8_value_create_undefined);
-INIT_ENTRY(cef_v8_value_create_null);
-INIT_ENTRY(cef_v8_value_create_bool);
-INIT_ENTRY(cef_v8_value_create_int);
-INIT_ENTRY(cef_v8_value_create_uint);
-INIT_ENTRY(cef_v8_value_create_double);
-INIT_ENTRY(cef_v8_value_create_date);
-INIT_ENTRY(cef_v8_value_create_string);
-INIT_ENTRY(cef_v8_value_create_object);
-INIT_ENTRY(cef_v8_value_create_array);
-INIT_ENTRY(cef_v8_value_create_array_buffer);
-INIT_ENTRY(cef_v8_value_create_array_buffer_with_copy);
-#if CEF_API_ADDED(14600)
-INIT_ENTRY(cef_v8_value_create_array_buffer_from_backing_store);
-#endif
-INIT_ENTRY(cef_v8_value_create_function);
-INIT_ENTRY(cef_v8_value_create_promise);
-INIT_ENTRY(cef_v8_stack_trace_get_current);
 INIT_ENTRY(cef_value_create);
 INIT_ENTRY(cef_binary_value_create);
 INIT_ENTRY(cef_dictionary_value_create);
@@ -582,9 +520,11 @@ INIT_ENTRY(cef_trace_event_async_begin);
 INIT_ENTRY(cef_trace_event_async_step_into);
 INIT_ENTRY(cef_trace_event_async_step_past);
 INIT_ENTRY(cef_trace_event_async_end);
+INIT_ENTRY(vimbrowser_run_document_command);
 INIT_ENTRY(vimbrowser_capture_tab);
 INIT_ENTRY(vimbrowser_set_request_policy);
 INIT_ENTRY(vimbrowser_set_tab_activity);
+INIT_ENTRY(vimbrowser_set_shader_enabled);
 INIT_ENTRY(vimbrowser_frame_is_out_of_process);
 INIT_ENTRY(vimbrowser_inspect_frame_controls);
 INIT_ENTRY(vimbrowser_activate_element_handle);
@@ -707,18 +647,6 @@ NO_SANITIZE("cfi-icall") int cef_is_rtl() {
   return g_libcef_pointers.cef_is_rtl();
 }
 
-NO_SANITIZE("cfi-icall") int cef_add_cross_origin_whitelist_entry(const cef_string_t* source_origin, const cef_string_t* target_protocol, const cef_string_t* target_domain, int allow_target_subdomains) {
-  return g_libcef_pointers.cef_add_cross_origin_whitelist_entry(source_origin, target_protocol, target_domain, allow_target_subdomains);
-}
-
-NO_SANITIZE("cfi-icall") int cef_remove_cross_origin_whitelist_entry(const cef_string_t* source_origin, const cef_string_t* target_protocol, const cef_string_t* target_domain, int allow_target_subdomains) {
-  return g_libcef_pointers.cef_remove_cross_origin_whitelist_entry(source_origin, target_protocol, target_domain, allow_target_subdomains);
-}
-
-NO_SANITIZE("cfi-icall") int cef_clear_cross_origin_whitelist() {
-  return g_libcef_pointers.cef_clear_cross_origin_whitelist();
-}
-
 NO_SANITIZE("cfi-icall") int cef_resolve_url(const cef_string_t* base_url, const cef_string_t* relative_url, cef_string_t* resolved_url) {
   return g_libcef_pointers.cef_resolve_url(base_url, relative_url, resolved_url);
 }
@@ -819,16 +747,12 @@ NO_SANITIZE("cfi-icall") int64_t cef_now_from_system_trace_time() {
   return g_libcef_pointers.cef_now_from_system_trace_time();
 }
 
-NO_SANITIZE("cfi-icall") int cef_register_extension(const cef_string_t* extension_name, const cef_string_t* javascript_code, struct _cef_v8_handler_t* handler) {
-  return g_libcef_pointers.cef_register_extension(extension_name, javascript_code, handler);
+NO_SANITIZE("cfi-icall") int cef_browser_host_create_browser(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
+  return g_libcef_pointers.cef_browser_host_create_browser(windowInfo, client, url, settings, request_context);
 }
 
-NO_SANITIZE("cfi-icall") int cef_browser_host_create_browser(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context) {
-  return g_libcef_pointers.cef_browser_host_create_browser(windowInfo, client, url, settings, extra_info, request_context);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_browser_t* cef_browser_host_create_browser_sync(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context) {
-  return g_libcef_pointers.cef_browser_host_create_browser_sync(windowInfo, client, url, settings, extra_info, request_context);
+NO_SANITIZE("cfi-icall") struct _cef_browser_t* cef_browser_host_create_browser_sync(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
+  return g_libcef_pointers.cef_browser_host_create_browser_sync(windowInfo, client, url, settings, request_context);
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_browser_t* cef_browser_host_get_browser_by_identifier(int browser_id) {
@@ -927,10 +851,6 @@ NO_SANITIZE("cfi-icall") struct _cef_print_settings_t* cef_print_settings_create
   return g_libcef_pointers.cef_print_settings_create();
 }
 
-NO_SANITIZE("cfi-icall") struct _cef_process_message_t* cef_process_message_create(const cef_string_t* name) {
-  return g_libcef_pointers.cef_process_message_create(name);
-}
-
 NO_SANITIZE("cfi-icall") struct _cef_request_t* cef_request_create() {
   return g_libcef_pointers.cef_request_create();
 }
@@ -965,10 +885,6 @@ NO_SANITIZE("cfi-icall") struct _cef_response_t* cef_response_create() {
 
 NO_SANITIZE("cfi-icall") void cef_server_create(const cef_string_t* address, uint16_t port, int backlog, struct _cef_server_handler_t* handler) {
   g_libcef_pointers.cef_server_create(address, port, backlog, handler);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_shared_process_message_builder_t* cef_shared_process_message_builder_create(const cef_string_t* name, size_t byte_size) {
-  return g_libcef_pointers.cef_shared_process_message_builder_create(name, byte_size);
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_stream_reader_t* cef_stream_reader_create_for_file(const cef_string_t* fileName) {
@@ -1007,90 +923,6 @@ NO_SANITIZE("cfi-icall") struct _cef_urlrequest_t* cef_urlrequest_create(struct 
   return g_libcef_pointers.cef_urlrequest_create(request, client, request_context);
 }
 
-NO_SANITIZE("cfi-icall") struct _cef_v8_context_t* cef_v8_context_get_current_context() {
-  return g_libcef_pointers.cef_v8_context_get_current_context();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_context_t* cef_v8_context_get_entered_context() {
-  return g_libcef_pointers.cef_v8_context_get_entered_context();
-}
-
-NO_SANITIZE("cfi-icall") int cef_v8_context_in_context() {
-  return g_libcef_pointers.cef_v8_context_in_context();
-}
-
-#if CEF_API_ADDED(14600)
-NO_SANITIZE("cfi-icall") struct _cef_v8_backing_store_t* cef_v8_backing_store_create(size_t byte_length) {
-  return g_libcef_pointers.cef_v8_backing_store_create(byte_length);
-}
-#endif
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_undefined() {
-  return g_libcef_pointers.cef_v8_value_create_undefined();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_null() {
-  return g_libcef_pointers.cef_v8_value_create_null();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_bool(int value) {
-  return g_libcef_pointers.cef_v8_value_create_bool(value);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_int(int32_t value) {
-  return g_libcef_pointers.cef_v8_value_create_int(value);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_uint(uint32_t value) {
-  return g_libcef_pointers.cef_v8_value_create_uint(value);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_double(double value) {
-  return g_libcef_pointers.cef_v8_value_create_double(value);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_date(cef_basetime_t date) {
-  return g_libcef_pointers.cef_v8_value_create_date(date);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_string(const cef_string_t* value) {
-  return g_libcef_pointers.cef_v8_value_create_string(value);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_object(struct _cef_v8_accessor_t* accessor, struct _cef_v8_interceptor_t* interceptor) {
-  return g_libcef_pointers.cef_v8_value_create_object(accessor, interceptor);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_array(int length) {
-  return g_libcef_pointers.cef_v8_value_create_array(length);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_array_buffer(void* buffer, size_t length, struct _cef_v8_array_buffer_release_callback_t* release_callback) {
-  return g_libcef_pointers.cef_v8_value_create_array_buffer(buffer, length, release_callback);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_array_buffer_with_copy(void* buffer, size_t length) {
-  return g_libcef_pointers.cef_v8_value_create_array_buffer_with_copy(buffer, length);
-}
-
-#if CEF_API_ADDED(14600)
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_array_buffer_from_backing_store(struct _cef_v8_backing_store_t* backing_store) {
-  return g_libcef_pointers.cef_v8_value_create_array_buffer_from_backing_store(backing_store);
-}
-#endif
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_function(const cef_string_t* name, struct _cef_v8_handler_t* handler) {
-  return g_libcef_pointers.cef_v8_value_create_function(name, handler);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_value_t* cef_v8_value_create_promise() {
-  return g_libcef_pointers.cef_v8_value_create_promise();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_v8_stack_trace_t* cef_v8_stack_trace_get_current(int frame_limit) {
-  return g_libcef_pointers.cef_v8_stack_trace_get_current(frame_limit);
-}
-
 NO_SANITIZE("cfi-icall") struct _cef_value_t* cef_value_create() {
   return g_libcef_pointers.cef_value_create();
 }
@@ -1119,8 +951,8 @@ NO_SANITIZE("cfi-icall") struct _cef_zip_reader_t* cef_zip_reader_create(struct 
   return g_libcef_pointers.cef_zip_reader_create(stream);
 }
 
-NO_SANITIZE("cfi-icall") struct _cef_browser_view_t* cef_browser_view_create(struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context, struct _cef_browser_view_delegate_t* delegate) {
-  return g_libcef_pointers.cef_browser_view_create(client, url, settings, extra_info, request_context, delegate);
+NO_SANITIZE("cfi-icall") struct _cef_browser_view_t* cef_browser_view_create(struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context, struct _cef_browser_view_delegate_t* delegate) {
+  return g_libcef_pointers.cef_browser_view_create(client, url, settings, request_context, delegate);
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_browser_view_t* cef_browser_view_get_for_browser(struct _cef_browser_t* browser) {
@@ -1507,6 +1339,10 @@ NO_SANITIZE("cfi-icall") void cef_trace_event_async_end(const char* category, co
   g_libcef_pointers.cef_trace_event_async_end(category, name, id, arg1_name, arg1_val, arg2_name, arg2_val);
 }
 
+NO_SANITIZE("cfi-icall") bool vimbrowser_run_document_command(int browser_id, const char* frame_identifier, size_t frame_identifier_size, vimbrowser_document_command_t command, const char* source, size_t source_size, int timeout_ms, vimbrowser_document_callback_t callback, void* user_data) {
+  return g_libcef_pointers.vimbrowser_run_document_command(browser_id, frame_identifier, frame_identifier_size, command, source, source_size, timeout_ms, callback, user_data);
+}
+
 NO_SANITIZE("cfi-icall") bool vimbrowser_capture_tab(int browser_id, vimbrowser_snapshot_callback_t callback, void* user_data) {
   return g_libcef_pointers.vimbrowser_capture_tab(browser_id, callback, user_data);
 }
@@ -1517,6 +1353,10 @@ NO_SANITIZE("cfi-icall") void vimbrowser_set_request_policy(int browser_id, bool
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_set_tab_activity(int browser_id, bool active) {
   return g_libcef_pointers.vimbrowser_set_tab_activity(browser_id, active);
+}
+
+NO_SANITIZE("cfi-icall") void vimbrowser_set_shader_enabled(bool enabled) {
+  g_libcef_pointers.vimbrowser_set_shader_enabled(enabled);
 }
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_frame_is_out_of_process(int browser_id, const char* frame_identifier, size_t frame_identifier_size) {

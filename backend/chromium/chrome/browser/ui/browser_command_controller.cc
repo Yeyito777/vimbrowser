@@ -130,18 +130,6 @@ void BrowserCommandController::OnTabChangedAt(tabs::TabInterface* tab,
                                               TabChangeType change_type) {}
 
 ////////////////////////////////////////////////////////////////////////////////
-// BrowserCommandController, TabRestoreServiceObserver implementation:
-
-void BrowserCommandController::TabRestoreServiceChanged(
-    sessions::TabRestoreService* service) {}
-
-void BrowserCommandController::TabRestoreServiceDestroyed(
-    sessions::TabRestoreService* service) {}
-
-void BrowserCommandController::TabRestoreServiceLoaded(
-    sessions::TabRestoreService* service) {}
-
-////////////////////////////////////////////////////////////////////////////////
 // BrowserCommandController, private:
 
 bool BrowserCommandController::IsShowingMainUI() {
@@ -187,8 +175,6 @@ void BrowserCommandController::UpdateSaveAsState() {}
 
 void BrowserCommandController::UpdateReloadStopState(bool is_loading,
                                                      bool force) {}
-
-void BrowserCommandController::UpdateTabRestoreCommandState() {}
 
 void BrowserCommandController::UpdateCommandsForFind() {}
 

@@ -154,16 +154,11 @@ RendererMainThreadTaskExecution::TaskType TaskTypeToProto(TaskType task_type) {
       return RendererMainThreadTaskExecution::TASK_TYPE_FONT_LOADING;
     case TaskType::kApplicationLifeCycle:
       return RendererMainThreadTaskExecution::TASK_TYPE_APPLICATION_LIFECYCLE;
-    case TaskType::kBackgroundFetch:
-      return RendererMainThreadTaskExecution::TASK_TYPE_BACKGROUND_FETCH;
     case TaskType::kPermission:
       return RendererMainThreadTaskExecution::TASK_TYPE_PERMISSION;
     case TaskType::kServiceWorkerClientMessage:
       return RendererMainThreadTaskExecution::
           TASK_TYPE_SERVICE_WORKER_CLIENT_MESSAGE;
-    case TaskType::kInternalContentCapture:
-      return RendererMainThreadTaskExecution::
-          TASK_TYPE_INTERNAL_CONTENT_CAPTURE;
     case TaskType::kMainThreadTaskQueueMemoryPurge:
       return RendererMainThreadTaskExecution::
           TASK_TYPE_MAIN_THREAD_TASK_QUEUE_MEMORY_PURGE;

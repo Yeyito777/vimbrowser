@@ -144,7 +144,6 @@ class CORE_EXPORT WorkerGlobalScope
   UserAgentMetadata GetUserAgentMetadata() const override;
   HttpsState GetHttpsState() const override { return https_state_; }
   scheduler::WorkerScheduler* GetScheduler() final;
-  ukm::UkmRecorder* UkmRecorder() final;
   ScriptWrappable* ToScriptWrappable() final { return this; }
 
   void AddConsoleMessageImpl(ConsoleMessage*, bool discard_duplicates) final;
@@ -368,8 +367,6 @@ class CORE_EXPORT WorkerGlobalScope
   std::optional<v8_inspector::V8StackTraceId> stack_id_;
 
   HttpsState https_state_;
-
-  std::unique_ptr<ukm::UkmRecorder> ukm_recorder_;
 
   // `worker_main_script_load_params_for_modules_` is used to load a root module
   // script for dedicated workers and shared workers.

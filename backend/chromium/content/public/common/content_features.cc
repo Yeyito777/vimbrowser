@@ -153,9 +153,6 @@ BASE_FEATURE(kAudioServiceSandbox,
 #endif
 );
 
-// Kill switch for Background Fetch.
-BASE_FEATURE(kBackgroundFetch, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enable using the BackForwardCache.
 BASE_FEATURE(kBackForwardCache, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -508,12 +505,6 @@ BASE_FEATURE_PARAM(bool,
 BASE_FEATURE(kInitialWebUISyncNavStartToCommit,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Kill switch for the GetInstalledRelatedApps API.
-BASE_FEATURE(kInstalledApp, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Allow Windows specific implementation for the GetInstalledRelatedApps API.
-BASE_FEATURE(kInstalledAppProvider, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // When enabled, derives isolate priority from the more granular process
 // priority (user-blocking, user-visible, best-effort) instead of renderer
 // visibility (visible, hidden).
@@ -682,18 +673,6 @@ BASE_FEATURE(kProcessSelectionDeferringConditions,
 // require origin-agent-clusters.
 BASE_FEATURE(kOriginKeyedProcessesByDefault, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Fires the `pushsubscriptionchange` event defined here:
-// https://w3c.github.io/push-api/#the-pushsubscriptionchange-event
-// for subscription refreshes, revoked permissions or subscription losses
-BASE_FEATURE(kPushSubscriptionChangeEventOnInvalidation,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Fires the `pushsubscriptionchange` event defined here:
-// https://w3c.github.io/push-api/#the-pushsubscriptionchange-event
-// upon manual resubscription to previously unsubscribed notifications.
-BASE_FEATURE(kPushSubscriptionChangeEventOnResubscribe,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // When enabled, queues navigations instead of cancelling the previous
 // navigation if the previous navigation is already waiting for commit.
 // See https://crbug.com/838348 and https://crbug.com/1220337.
@@ -845,30 +824,6 @@ BASE_FEATURE(kRunVideoCaptureServiceInBrowserProcess,
 
 // Update scheduler settings using resourced on ChromeOS.
 BASE_FEATURE(kSchedQoSOnResourcedForChrome, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Browser-side feature flag for Secure Payment Confirmation (SPC) that also
-// controls the render side feature state. SPC is not currently available on
-// Linux or ChromeOS, as it requires platform authenticator support.
-BASE_FEATURE(kSecurePaymentConfirmation,
-             "SecurePaymentConfirmationBrowser",
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-             base::FEATURE_ENABLED_BY_DEFAULT
-#else
-             base::FEATURE_DISABLED_BY_DEFAULT
-#endif
-);
-
-// Used to control whether to remove the restriction that PaymentCredential in
-// WebAuthn and secure payment confirmation method in PaymentRequest API must
-// use a user verifying platform authenticator. When enabled, this allows using
-// such devices as UbiKey on Linux, which can make development easier.
-BASE_FEATURE(kSecurePaymentConfirmationDebug,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Service worker based payment apps as defined by w3c here:
-// https://w3c.github.io/webpayments-payment-apps-api/
-// TODO(rouslan): Remove this.
-BASE_FEATURE(kServiceWorkerPaymentApps, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // If enabled, UI thread tasks can check ServiceWorker registration information
 // from the thread pool without waiting for running the receiving task. Please
@@ -1087,9 +1042,6 @@ BASE_FEATURE(kWebBluetoothNewPermissionsBackend,
 // we use User Consent API.
 BASE_FEATURE(kWebOtpBackendAuto, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// The JavaScript API for payments on the web.
-BASE_FEATURE(kWebPayments, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enables code caching for scripts used on WebUI pages.
 BASE_FEATURE(kWebUICodeCache, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -1130,9 +1082,6 @@ constexpr base::FeatureParam<size_t>
     kWebViewPrefetchHighestPrefetchPriorityBurstLimit{
         &kWebViewPrefetchHighestPrefetchPriority,
         "WebViewPrefetchHighestPrefetchPriorityBurstLimit", 1};
-
-// Controls whether the WebXR Device API is enabled.
-BASE_FEATURE(kWebXr, "WebXR", base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Enable the navigator.permissions API.
 // Used for launch in WebView, but exposed in content to map to runtime-enabled
@@ -1221,13 +1170,5 @@ bool IsVideoCaptureServiceEnabledForBrowserProcess() {
   return GetVideoCaptureServiceConfiguration() ==
          VideoCaptureServiceConfiguration::kEnabledForBrowserProcess;
 }
-
-bool IsPushSubscriptionChangeEventEnabled() {
-  return base::FeatureList::IsEnabled(
-             features::kPushSubscriptionChangeEventOnInvalidation) ||
-         base::FeatureList::IsEnabled(
-             features::kPushSubscriptionChangeEventOnResubscribe);
-}
-
 
 }  // namespace features

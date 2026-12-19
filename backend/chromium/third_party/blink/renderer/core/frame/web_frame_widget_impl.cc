@@ -71,7 +71,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_focus_options.h"
 #include "third_party/blink/renderer/core/accessibility/histogram_macros.h"
 #include "third_party/blink/renderer/core/clipboard/data_transfer_access_policy.h"
-#include "third_party/blink/renderer/core/content_capture/content_capture_manager.h"
 #include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/css/media_value_change.h"
 #include "third_party/blink/renderer/core/css/properties/longhands.h"
@@ -99,7 +98,6 @@
 #include "third_party/blink/renderer/core/exported/web_settings_impl.h"
 #include "third_party/blink/renderer/core/exported/web_view_impl.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
-#include "third_party/blink/renderer/core/frame/local_frame_ukm_aggregator.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
 #include "third_party/blink/renderer/core/frame/remote_frame_client.h"
 #include "third_party/blink/renderer/core/frame/screen.h"
@@ -108,7 +106,6 @@
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
-#include "third_party/blink/renderer/core/html/anchor_element_viewport_position_tracker.h"
 #include "third_party/blink/renderer/core/html/fenced_frame/document_fenced_frames.h"
 #include "third_party/blink/renderer/core/html/fenced_frame/html_fenced_frame_element.h"
 #include "third_party/blink/renderer/core/html/forms/text_control_element.h"
@@ -438,31 +435,6 @@ WebLocalFrame* WebFrameWidgetImpl::LocalRoot() const {
 bool WebFrameWidgetImpl::RequestedMainFramePending() {
   return View() && View()->does_composite() && LayerTreeHost() &&
          LayerTreeHost()->RequestedMainFramePending();
-}
-
-ukm::UkmRecorder* WebFrameWidgetImpl::MainFrameUkmRecorder() {
-  DCHECK(local_root_);
-  if (!local_root_->IsOutermostMainFrame()) {
-    return nullptr;
-  }
-
-  if (!local_root_->GetFrame() || !local_root_->GetFrame()->DomWindow()) {
-    return nullptr;
-  }
-
-  return local_root_->GetFrame()->DomWindow()->UkmRecorder();
-}
-ukm::SourceId WebFrameWidgetImpl::MainFrameUkmSourceId() {
-  DCHECK(local_root_);
-  if (!local_root_->IsOutermostMainFrame()) {
-    return ukm::kInvalidSourceId;
-  }
-
-  if (!local_root_->GetFrame() || !local_root_->GetFrame()->DomWindow()) {
-    return ukm::kInvalidSourceId;
-  }
-
-  return local_root_->GetFrame()->DomWindow()->UkmSourceID();
 }
 
 gfx::Rect WebFrameWidgetImpl::ComputeBlockBound(
@@ -1336,20 +1308,10 @@ void WebFrameWidgetImpl::DragTargetDragEnterOrOver(
 
 void WebFrameWidgetImpl::SendEndOfScrollEvents(
     const cc::CompositorCommitData& commit_data) {
-  HeapHashSet<Member<AnchorElementViewportPositionTracker>> handled_trackers;
   for (const cc::ElementId& id : commit_data.scroll_end_data.done_containers) {
     Node* target_node = View()->FindNodeFromScrollableCompositorElementId(id);
     if (!target_node) {
       continue;
-    }
-
-    if (auto* viewport_position_tracker =
-            AnchorElementViewportPositionTracker::MaybeGetOrCreateFor(
-                target_node->GetDocument())) {
-      if (!handled_trackers.Contains(viewport_position_tracker)) {
-        viewport_position_tracker->OnScrollEnd();
-        handled_trackers.insert(viewport_position_tracker);
-      }
     }
 
     if (ScrollableArea* scrollable_area =
@@ -1711,15 +1673,6 @@ void WebFrameWidgetImpl::FocusChanged(mojom::blink::FocusState focus_state) {
   View()->SetPageFocus(focus_state == mojom::blink::FocusState::kFocused);
 }
 
-bool WebFrameWidgetImpl::ShouldAckSyntheticInputImmediately() {
-  // TODO(bokan): The RequestPresentation API appears not to function in VR. As
-  // a short term workaround for https://crbug.com/940063, ACK input
-  // immediately rather than using RequestPresentation.
-  if (GetPage()->GetSettings().GetImmersiveModeEnabled())
-    return true;
-  return false;
-}
-
 void WebFrameWidgetImpl::UpdateVisualProperties(
     const VisualProperties& properties) {
   VisualProperties visual_properties(properties);
@@ -1916,10 +1869,6 @@ void WebFrameWidgetImpl::ApplyVisualPropertiesSizing(
           size_.value(), widget_base_->VisibleViewportSize(),
           visual_properties.browser_controls_params);
     }
-
-    LocalRootImpl()->GetFrame()->UpdateWindowControlsOverlay(
-        visual_properties.window_controls_overlay_rect);
-
   } else {
     // Widgets in a WebView's frame tree without a local main frame
     // set the size of the WebView to be the |visible_viewport_size_device_px|,
@@ -2540,16 +2489,6 @@ void WebFrameWidgetImpl::Resize(const gfx::Size& new_size) {
   view->Resize(*size_);
 }
 
-void WebFrameWidgetImpl::OnCommitRequested() {
-  // This can be called during shutdown, in which case local_root_ will be
-  // nullptr.
-  if (!LocalRootImpl() || !LocalRootImpl()->GetFrame()) {
-    return;
-  }
-  if (auto* view = LocalRootImpl()->GetFrame()->View())
-    view->OnCommitRequested();
-}
-
 void WebFrameWidgetImpl::BeginMainFrame(const viz::BeginFrameArgs& args) {
   base::TimeTicks last_frame_time = args.frame_time;
   TRACE_EVENT1("blink", "WebFrameWidgetImpl::BeginMainFrame", "frameTime",
@@ -2569,13 +2508,8 @@ void WebFrameWidgetImpl::BeginMainFrame(const viz::BeginFrameArgs& args) {
       ->GetEventHandler()
       .RecomputeMouseHoverStateIfNeeded();
 
-  std::optional<LocalFrameUkmAggregator::ScopedUkmHierarchicalTimer> ukm_timer;
-  if (WidgetBase::ShouldRecordBeginMainFrameMetrics()) {
-    ukm_timer.emplace(
-        LocalRootImpl()->GetFrame()->View()->GetUkmAggregator()->GetScopedTimer(
-            LocalFrameUkmAggregator::kAnimate));
-  }
-
+  LocalFrameView::ScopedFrameTiming timing(
+      *LocalRootImpl()->GetFrame()->View(), &cc::BeginMainFrameMetrics::animate);
   GetPage()->Animate(last_frame_time);
   // Animate can cause the local frame to detach.
   if (!LocalRootImpl())
@@ -2624,12 +2558,6 @@ void WebFrameWidgetImpl::EndCommitCompositorFrame(
     base::TimeTicks commit_start_time,
     base::TimeTicks commit_finish_time) {
   DCHECK(commit_compositor_frame_start_time_.has_value());
-  LocalRootImpl()
-      ->GetFrame()
-      ->View()
-      ->GetUkmAggregator()
-      ->RecordImplCompositorSample(commit_compositor_frame_start_time_.value(),
-                                   commit_start_time, commit_finish_time);
   WindowPerformance* performance = DOMWindowPerformance::performance(
       *LocalRootImpl()->GetFrame()->DomWindow());
   performance->SetCommitFinishTimeStampForPendingEvents(commit_finish_time);
@@ -2677,15 +2605,6 @@ void WebFrameWidgetImpl::RecordManipulationTypeCounts(
   }
 }
 
-void WebFrameWidgetImpl::RecordDispatchRafAlignedInputTime(
-    base::TimeTicks raf_aligned_input_start_time) {
-  if (LocalRootImpl()) {
-    LocalRootImpl()->GetFrame()->View()->GetUkmAggregator()->RecordTimerSample(
-        LocalFrameUkmAggregator::kHandleInputEvents,
-        raf_aligned_input_start_time, base::TimeTicks::Now());
-  }
-}
-
 void WebFrameWidgetImpl::SetSuppressFrameRequestsWorkaroundFor704763Only(
     bool suppress_frame_requests) {
   GetPage()->Animator().SetSuppressFrameRequestsWorkaroundFor704763Only(
@@ -2714,56 +2633,28 @@ void WebFrameWidgetImpl::CountDroppedPointerDownForEventTiming(unsigned count) {
                                                 count);
 }
 
-std::unique_ptr<cc::BeginMainFrameMetrics>
-WebFrameWidgetImpl::GetBeginMainFrameMetrics() {
-  if (!LocalRootImpl())
-    return nullptr;
-
-  return LocalRootImpl()
-      ->GetFrame()
-      ->View()
-      ->GetUkmAggregator()
-      ->GetBeginMainFrameMetrics();
+void WebFrameWidgetImpl::RecordStartOfFrameMetrics() {
+  if (LocalRootImpl()) {
+    LocalRootImpl()->GetFrame()->View()->BeginFrameTiming();
+  }
 }
 
+void WebFrameWidgetImpl::RecordEndOfFrameMetrics() {
+  if (LocalRootImpl()) {
+    LocalRootImpl()->GetFrame()->View()->EndFrameTiming();
+  }
+}
 
-void WebFrameWidgetImpl::BeginUpdateLayers() {
-  if (LocalRootImpl())
-    update_layers_start_time_.emplace(base::TimeTicks::Now());
+std::unique_ptr<cc::BeginMainFrameMetrics>
+WebFrameWidgetImpl::GetBeginMainFrameMetrics() {
+  return LocalRootImpl() ? LocalRootImpl()->GetFrame()->View()->TakeFrameTiming()
+                         : nullptr;
 }
 
 void WebFrameWidgetImpl::EndUpdateLayers() {
   if (LocalRootImpl()) {
-    DCHECK(update_layers_start_time_);
-    LocalRootImpl()->GetFrame()->View()->GetUkmAggregator()->RecordTimerSample(
-        LocalFrameUkmAggregator::kUpdateLayers,
-        update_layers_start_time_.value(), base::TimeTicks::Now());
     probe::LayerTreeDidChange(LocalRootImpl()->GetFrame());
   }
-  update_layers_start_time_.reset();
-}
-
-void WebFrameWidgetImpl::RecordStartOfFrameMetrics() {
-  if (!LocalRootImpl())
-    return;
-
-  LocalRootImpl()->GetFrame()->View()->GetUkmAggregator()->BeginMainFrame();
-}
-
-void WebFrameWidgetImpl::RecordEndOfFrameMetrics(
-    base::TimeTicks frame_begin_time,
-    cc::ActiveFrameSequenceTrackers trackers) {
-  if (!LocalRootImpl())
-    return;
-  Document* document = LocalRootImpl()->GetFrame()->GetDocument();
-  DCHECK(document);
-  LocalRootImpl()
-      ->GetFrame()
-      ->View()
-      ->GetUkmAggregator()
-      ->RecordEndOfFrameMetrics(frame_begin_time, base::TimeTicks::Now(),
-                                trackers, document->UkmSourceID(),
-                                document->UkmRecorder());
 }
 
 void WebFrameWidgetImpl::WillHandleGestureEvent(const WebGestureEvent& event,
@@ -3047,12 +2938,6 @@ WebInputEventResult WebFrameWidgetImpl::HandleInputEvent(
   // notified as input is only handled by the focused frame.
   Frame* frame = FocusedCoreFrame();
   if (auto* local_frame = DynamicTo<LocalFrame>(frame)) {
-    if (auto* content_capture_manager =
-            local_frame->LocalFrameRoot().GetOrResetContentCaptureManager()) {
-      content_capture_manager->NotifyInputEvent(input_event.GetType(),
-                                                *local_frame);
-    }
-
     if (animation_frame_timing_monitor_) {
       animation_frame_timing_monitor_->WillHandleInput(local_frame);
     }
@@ -5025,10 +4910,8 @@ bool WebFrameWidgetImpl::HasPendingPageScaleAnimation() {
   return LayerTreeHost()->HasPendingPageScaleAnimation();
 }
 
-void WebFrameWidgetImpl::UpdateNavigationStateForCompositor(
-    ukm::SourceId source_id,
-    const KURL& url) {
-  LayerTreeHost()->SetSourceURL(source_id, GURL(url));
+void WebFrameWidgetImpl::UpdateNavigationStateForCompositor(const KURL& url) {
+  LayerTreeHost()->SetSourceURL(GURL(url));
   PropagateHistorySequenceNumberToCompositor();
 }
 
@@ -5038,11 +4921,6 @@ void WebFrameWidgetImpl::PropagateHistorySequenceNumberToCompositor() {
   CHECK(loader->GetHistoryItem());
   LayerTreeHost()->SetPrimaryMainFrameItemSequenceNumber(
       loader->GetHistoryItem()->ItemSequenceNumber());
-}
-
-base::ReadOnlySharedMemoryRegion
-WebFrameWidgetImpl::CreateSharedMemoryForDroppedFramesUkm() {
-  return LayerTreeHost()->CreateSharedMemoryForDroppedFramesUkm();
 }
 
 bool WebFrameWidgetImpl::CanComposeInline() {

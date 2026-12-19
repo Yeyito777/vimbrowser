@@ -19,8 +19,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
-#include "chrome/browser/background_fetch/background_fetch_delegate_factory.h"
-#include "chrome/browser/background_fetch/background_fetch_delegate_impl.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.h"
@@ -333,12 +331,6 @@ OffTheRecordProfileImpl::GetPlatformNotificationService() {
   return nullptr;
 }
 
-content::PushMessagingService*
-OffTheRecordProfileImpl::GetPushMessagingService() {
-  // TODO(johnme): Support push messaging in incognito if possible.
-  return nullptr;
-}
-
 content::StorageNotificationService*
 OffTheRecordProfileImpl::GetStorageNotificationService() {
   return nullptr;
@@ -359,11 +351,6 @@ OffTheRecordProfileImpl::GetPermissionControllerDelegate() {
 content::ClientHintsControllerDelegate*
 OffTheRecordProfileImpl::GetClientHintsControllerDelegate() {
   return ClientHintsFactory::GetForBrowserContext(this);
-}
-
-content::BackgroundFetchDelegate*
-OffTheRecordProfileImpl::GetBackgroundFetchDelegate() {
-  return BackgroundFetchDelegateFactory::GetForProfile(this);
 }
 
 content::BackgroundSyncController*

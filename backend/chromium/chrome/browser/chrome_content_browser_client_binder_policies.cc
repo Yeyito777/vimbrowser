@@ -4,7 +4,7 @@
 
 #include "chrome/browser/chrome_content_browser_client_binder_policies.h"
 
-#include "components/page_load_metrics/common/page_load_metrics.mojom.h"
+#include "chrome/common/predictor_paint.mojom.h"
 #include "third_party/blink/public/common/features.h"
 
 namespace {
@@ -20,7 +20,7 @@ void RegisterPoliciesForNonAssociatedInterfaces(
 // `RegisterAssociatedInterfaceBindersForRenderFrameHost()`.
 void RegisterPoliciesForChannelAssociatedInterfaces(
     content::MojoBinderPolicyMap& policy_map) {
-  policy_map.SetAssociatedPolicy<page_load_metrics::mojom::PageLoadMetrics>(
+  policy_map.SetAssociatedPolicy<chrome::mojom::PredictorPaint>(
       content::MojoBinderAssociatedPolicy::kGrant);
 }
 

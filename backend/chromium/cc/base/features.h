@@ -304,7 +304,6 @@ CC_BASE_EXPORT BASE_DECLARE_FEATURE(kUnlockDuringGpuImageOperations);
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kMainIdleBypassScheduler);
 
 // When enabled, UKM will be reported for compositor frames.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kReportUkm);
 
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kBrowserControlsSmoothScroll);
 

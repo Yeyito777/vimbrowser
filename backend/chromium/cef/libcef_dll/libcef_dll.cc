@@ -9,14 +9,13 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7c799138708df71ce6e610fb2866e6158ba39588$
+// $hash=ae20b88d9349e3a632711ffbcef364dbd04ab333$
 //
 
 #include "include/capi/cef_app_capi.h"
 #include "include/capi/cef_crash_util_capi.h"
 #include "include/capi/cef_file_util_capi.h"
 #include "include/capi/cef_i18n_util_capi.h"
-#include "include/capi/cef_origin_whitelist_capi.h"
 #include "include/capi/cef_parser_capi.h"
 #include "include/capi/cef_path_util_capi.h"
 #include "include/capi/cef_process_util_capi.h"
@@ -24,12 +23,10 @@
 #include "include/capi/cef_ssl_info_capi.h"
 #include "include/capi/cef_task_capi.h"
 #include "include/capi/cef_trace_capi.h"
-#include "include/capi/cef_v8_capi.h"
 #include "include/cef_app.h"
 #include "include/cef_crash_util.h"
 #include "include/cef_file_util.h"
 #include "include/cef_i18n_util.h"
-#include "include/cef_origin_whitelist.h"
 #include "include/cef_parser.h"
 #include "include/cef_path_util.h"
 #include "include/cef_process_util.h"
@@ -37,7 +34,6 @@
 #include "include/cef_ssl_info.h"
 #include "include/cef_task.h"
 #include "include/cef_trace.h"
-#include "include/cef_v8.h"
 #include "libcef_dll/cpptoc/binary_value_cpptoc.h"
 #include "libcef_dll/cpptoc/command_line_cpptoc.h"
 #include "libcef_dll/cpptoc/value_cpptoc.h"
@@ -46,7 +42,6 @@
 #include "libcef_dll/ctocpp/end_tracing_callback_ctocpp.h"
 #include "libcef_dll/ctocpp/scheme_handler_factory_ctocpp.h"
 #include "libcef_dll/ctocpp/task_ctocpp.h"
-#include "libcef_dll/ctocpp/v8_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 #include "libcef_dll/template_util.h"
 #include "libcef_dll/transfer_util.h"
@@ -359,68 +354,6 @@ CEF_EXPORT int cef_is_rtl() {
 
   // Execute
   bool _retval = CefIsRTL();
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_add_cross_origin_whitelist_entry(const cef_string_t* source_origin, const cef_string_t* target_protocol, const cef_string_t* target_domain, int allow_target_subdomains) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: source_origin; type: string_byref_const
-  DCHECK(source_origin);
-  if (!source_origin) {
-    return 0;
-  }
-  // Verify param: target_protocol; type: string_byref_const
-  DCHECK(target_protocol);
-  if (!target_protocol) {
-    return 0;
-  }
-  // Unverified params: target_domain
-
-  // Execute
-  bool _retval = CefAddCrossOriginWhitelistEntry(
-      CefString(source_origin),
-      CefString(target_protocol),
-      CefString(target_domain),
-      allow_target_subdomains?true:false);
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_remove_cross_origin_whitelist_entry(const cef_string_t* source_origin, const cef_string_t* target_protocol, const cef_string_t* target_domain, int allow_target_subdomains) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: source_origin; type: string_byref_const
-  DCHECK(source_origin);
-  if (!source_origin) {
-    return 0;
-  }
-  // Verify param: target_protocol; type: string_byref_const
-  DCHECK(target_protocol);
-  if (!target_protocol) {
-    return 0;
-  }
-  // Unverified params: target_domain
-
-  // Execute
-  bool _retval = CefRemoveCrossOriginWhitelistEntry(
-      CefString(source_origin),
-      CefString(target_protocol),
-      CefString(target_domain),
-      allow_target_subdomains?true:false);
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_clear_cross_origin_whitelist() {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  bool _retval = CefClearCrossOriginWhitelist();
 
   // Return type: bool
   return _retval;
@@ -909,31 +842,6 @@ CEF_EXPORT int64_t cef_now_from_system_trace_time() {
   int64_t _retval = CefNowFromSystemTraceTime();
 
   // Return type: simple
-  return _retval;
-}
-
-CEF_EXPORT int cef_register_extension(const cef_string_t* extension_name, const cef_string_t* javascript_code, struct _cef_v8_handler_t* handler) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: extension_name; type: string_byref_const
-  DCHECK(extension_name);
-  if (!extension_name) {
-    return 0;
-  }
-  // Verify param: javascript_code; type: string_byref_const
-  DCHECK(javascript_code);
-  if (!javascript_code) {
-    return 0;
-  }
-  // Unverified params: handler
-
-  // Execute
-  bool _retval = CefRegisterExtension(
-      CefString(extension_name),
-      CefString(javascript_code),
-      CefV8HandlerCToCpp_Wrap(handler));
-
-  // Return type: bool
   return _retval;
 }
 

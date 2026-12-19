@@ -284,9 +284,6 @@ class MEDIA_EXPORT CdmAdapter final : public ContentDecryptionModule,
   int last_read_file_size_kb_ = 0;
   bool file_size_uma_reported_ = false;
 
-  // Tracks UKM related data.
-  CdmMetricsData cdm_metrics_data_;
-
   // Used to keep track of promises while the CDM is processing the request.
   CdmPromiseAdapter cdm_promise_adapter_;
 

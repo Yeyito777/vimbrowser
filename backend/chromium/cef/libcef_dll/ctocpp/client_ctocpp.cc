@@ -9,12 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ee8a30a2347486b8cb88a5e18d19b18f4b96da39$
+// $hash=ceaf3fbabb17f6ef04b79e76e93d91c5cf359059$
 //
 
-#include "libcef_dll/cpptoc/browser_cpptoc.h"
-#include "libcef_dll/cpptoc/frame_cpptoc.h"
-#include "libcef_dll/cpptoc/process_message_cpptoc.h"
 #include "libcef_dll/ctocpp/client_ctocpp.h"
 #include "libcef_dll/ctocpp/command_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/context_menu_handler_ctocpp.h"
@@ -24,7 +21,6 @@
 #include "libcef_dll/ctocpp/drag_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/find_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/focus_handler_ctocpp.h"
-#include "libcef_dll/ctocpp/frame_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/jsdialog_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/keyboard_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/life_span_handler_ctocpp.h"
@@ -157,21 +153,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefFocusHandler> CefClientCToCpp::GetFocusHan
   return CefFocusHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefFrameHandler> CefClientCToCpp::GetFrameHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_frame_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_frame_handler(_struct);
-
-  // Return type: refptr_same
-  return CefFrameHandlerCToCpp_Wrap(_retval);
-}
-
 NO_SANITIZE("cfi-icall") CefRefPtr<CefPermissionHandler> CefClientCToCpp::GetPermissionHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_permission_handler) {
@@ -290,41 +271,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestHandler> CefClientCToCpp::GetReques
 
   // Return type: refptr_same
   return CefRequestHandlerCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") bool CefClientCToCpp::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefProcessId source_process, CefRefPtr<CefProcessMessage> message) {
-  auto* _struct = GetStruct();
-  if (!_struct->on_process_message_received) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return false;
-  }
-  // Verify param: frame; type: refptr_diff
-  DCHECK(frame.get());
-  if (!frame.get()) {
-    return false;
-  }
-  // Verify param: message; type: refptr_diff
-  DCHECK(message.get());
-  if (!message.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->on_process_message_received(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      CefFrameCppToC_Wrap(frame),
-      source_process,
-      CefProcessMessageCppToC_Wrap(message));
-
-  // Return type: bool
-  return _retval?true:false;
 }
 
 // CONSTRUCTOR - Do not edit by hand.

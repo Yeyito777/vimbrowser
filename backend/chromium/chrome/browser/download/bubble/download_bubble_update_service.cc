@@ -15,7 +15,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
-#include "chrome/browser/content_index/content_index_provider_impl.h"
 #include "chrome/browser/download/bubble/download_bubble_ui_controller.h"
 #include "chrome/browser/download/bubble/download_bubble_update_service_factory.h"
 #include "chrome/browser/download/bubble/download_bubble_utils.h"
@@ -1009,9 +1008,6 @@ bool DownloadBubbleUpdateService::CacheManager::MaybeAddOfflineItemToCache(
     return false;
   }
   if (item.state == offline_items_collection::OfflineItemState::CANCELLED) {
-    return false;
-  }
-  if (item.id.name_space == ContentIndexProviderImpl::kProviderNamespace) {
     return false;
   }
 

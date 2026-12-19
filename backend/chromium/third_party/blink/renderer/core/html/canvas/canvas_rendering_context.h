@@ -149,12 +149,7 @@ class CORE_EXPORT CanvasRenderingContext
     return host->GetTopExecutionContext();
   }
 
-  void MaybeRecordUKMCanvasAccessibility();
-  void RecordUKMCanvasRenderingAPI();
   void RecordUMACanvasRenderingAPI();
-
-  // This is only used in WebGL
-  void RecordUKMCanvasDrawnToRenderingAPI();
 
   static CanvasRenderingContext* GetEnclosingContextForDrawElement(
       Element* element,
@@ -354,9 +349,6 @@ class CORE_EXPORT CanvasRenderingContext
   void RenderTaskEnded();
   bool did_draw_in_current_task_ = false;
   bool did_print_in_current_task_ = false;
-  bool accessibility_ukm_recorded_ = false;
-  bool did_process_task_ = false;
-  bool did_draw_text_ = false;
 
   const CanvasRenderingAPI canvas_rendering_type_;
 

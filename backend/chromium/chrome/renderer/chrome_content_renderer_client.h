@@ -17,7 +17,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "chrome/common/media/webrtc_logging.mojom.h"
-#include "chrome/services/speech/buildflags/buildflags.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "content/public/common/buildflags.h"
@@ -36,10 +35,6 @@ class ChromeRenderThreadObserver;
 #if BUILDFLAG(ENABLE_SPELLCHECK)
 class SpellCheck;
 #endif
-
-namespace sampling_profiler {
-class ThreadProfiler;
-}  // namespace sampling_profiler
 
 namespace blink {
 class WebServiceWorkerContextProxy;
@@ -108,8 +103,6 @@ class ChromeContentRendererClient
                       bool has_played_media_before,
                       base::OnceClosure closure) override;
   void PostSandboxInitialized() override;
-  void PostIOThreadCreated(
-      base::SingleThreadTaskRunner* io_thread_task_runner) override;
   void PostCompositorThreadCreated(
       base::SingleThreadTaskRunner* compositor_thread_task_runner) override;
   void WillSendRequest(blink::WebLocalFrame* frame,
@@ -141,7 +134,6 @@ class ChromeContentRendererClient
       content::RenderFrame* render_frame,
       media::GetSupportedKeySystemsCB cb) override;
   void SetRuntimeFeaturesDefaultsBeforeBlinkInitialization() override;
-  void WillInitializeServiceWorkerContextOnWorkerThread() override;
   GURL OverrideFlashEmbedWithHTML(const GURL& url) override;
   std::unique_ptr<blink::URLLoaderThrottleProvider>
   CreateURLLoaderThrottleProvider(
@@ -180,9 +172,6 @@ class ChromeContentRendererClient
 
   void BindWebRTCLoggingAgent(
       mojo::PendingReceiver<chrome::mojom::WebRtcLoggingAgent> receiver);
-
-  // Used to profile main thread.
-  std::unique_ptr<sampling_profiler::ThreadProfiler> main_thread_profiler_;
 
   std::unique_ptr<ChromeRenderThreadObserver> chrome_observer_;
   std::unique_ptr<web_cache::WebCacheImpl> web_cache_impl_;

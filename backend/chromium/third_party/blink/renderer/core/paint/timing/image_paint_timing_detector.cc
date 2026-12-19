@@ -9,8 +9,6 @@
 #include "cc/layers/heads_up_display_layer.h"
 #include "cc/layers/layer.h"
 #include "cc/trees/layer_tree_host.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/core/dom/dom_node_ids.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
@@ -187,12 +185,6 @@ void ImagePaintTimingDetector::StopRecordEntries() {
   // Clear the records queued for presentation callback to ensure no new updates
   // occur.
   records_manager_.ClearImagesQueuedForPaintTime();
-  if (frame_view_->GetFrame().IsOutermostMainFrame()) {
-    auto* document = frame_view_->GetFrame().GetDocument();
-    ukm::builders::Blink_PaintTiming(document->UkmSourceID())
-        .SetLCPDebugging_HasViewportImage(contains_full_viewport_image_)
-        .Record(document->UkmRecorder());
-  }
 }
 
 void ImageRecordsManager::AssignPaintTimeToRegisteredQueuedRecords(
@@ -469,7 +461,6 @@ uint64_t ImagePaintTimingDetector::ComputeImageRectSize(
   // the rect occupies the whole viewport, disregard this candidate by saying
   // the size is 0.
   if (rect_size >= *viewport_size_) {
-    contains_full_viewport_image_ = true;
     return 0;
   }
 

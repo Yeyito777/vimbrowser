@@ -134,7 +134,6 @@
 #include "third_party/blink/renderer/core/page/create_window.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/scrolling/scrolling_coordinator.h"
-#include "third_party/blink/renderer/core/page/scrolling/sync_scroll_attempt_heuristic.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/scheduler/scripted_idle_task_controller.h"
@@ -192,7 +191,6 @@ int RequestAnimationFrame(Document* document,
                           bool legacy) {
   // TODO(crbug.com/1499981): This should be removed once synchronized scrolling
   // impact is understood.
-  SyncScrollAttemptHeuristic::DidRequestAnimationFrame();
 
   callback->SetTaskState(CaptureCurrentTaskStateIfMainWorld(
       callback->CallbackRelevantScriptState()));
@@ -1359,12 +1357,6 @@ void LocalDOMWindow::DispatchMessageEventWithOriginCheck(
   }
 
   if (event->delegatedCapability() ==
-      mojom::blink::DelegatedCapability::kPaymentRequest) {
-    UseCounter::Count(this, WebFeature::kCapabilityDelegationOfPaymentRequest);
-    payment_request_token_.Activate();
-  }
-
-  if (event->delegatedCapability() ==
       mojom::blink::DelegatedCapability::kFullscreenRequest) {
     UseCounter::Count(this,
                       WebFeature::kCapabilityDelegationOfFullscreenRequest);
@@ -1715,7 +1707,6 @@ double LocalDOMWindow::scrollX() const {
 
   // TODO(crbug.com/1499981): This should be removed once synchronized scrolling
   // impact is understood.
-  SyncScrollAttemptHeuristic::DidAccessScrollOffset();
 
   document()->UpdateStyleAndLayout(DocumentUpdateReason::kJavaScript);
 
@@ -1736,7 +1727,6 @@ double LocalDOMWindow::scrollY() const {
 
   // TODO(crbug.com/1499981): This should be removed once synchronized scrolling
   // impact is understood.
-  SyncScrollAttemptHeuristic::DidAccessScrollOffset();
 
   document()->UpdateStyleAndLayout(DocumentUpdateReason::kJavaScript);
 
@@ -1842,7 +1832,6 @@ ScriptPromise<ScrollResult> LocalDOMWindow::scrollBy(
 
   // TODO(crbug.com/1499981): This should be removed once synchronized scrolling
   // impact is understood.
-  SyncScrollAttemptHeuristic::DidSetScrollOffset();
 
   document()->UpdateStyleAndLayout(DocumentUpdateReason::kJavaScript);
 
@@ -1917,7 +1906,6 @@ ScriptPromise<ScrollResult> LocalDOMWindow::scrollTo(
 
   // TODO(crbug.com/1499981): This should be removed once synchronized scrolling
   // impact is understood.
-  SyncScrollAttemptHeuristic::DidSetScrollOffset();
 
   // It is only necessary to have an up-to-date layout if the position may be
   // clamped, which is never the case for (0, 0).
@@ -2579,11 +2567,6 @@ bool LocalDOMWindow::IsIsolatedContext() const {
   return Agent::IsIsolatedContext();
 }
 
-ukm::UkmRecorder* LocalDOMWindow::UkmRecorder() {
-  DCHECK(document_);
-  return document_->UkmRecorder();
-}
-
 ukm::SourceId LocalDOMWindow::UkmSourceID() const {
   DCHECK(document_);
   return document_->UkmSourceID();
@@ -2591,14 +2574,6 @@ ukm::SourceId LocalDOMWindow::UkmSourceID() const {
 
 void LocalDOMWindow::SetStorageKey(const BlinkStorageKey& storage_key) {
   storage_key_ = storage_key;
-}
-
-bool LocalDOMWindow::IsPaymentRequestTokenActive() const {
-  return payment_request_token_.IsActive();
-}
-
-bool LocalDOMWindow::ConsumePaymentRequestToken() {
-  return payment_request_token_.ConsumeIfActive();
 }
 
 bool LocalDOMWindow::IsFullscreenRequestTokenActive() const {

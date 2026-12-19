@@ -51,10 +51,6 @@ enum class RunOnOsLoginMode;
 enum IconEffects : uint32_t;
 }  // namespace apps
 
-namespace badging {
-class BadgeManager;
-}
-
 namespace base {
 class FilePath;
 class Time;

@@ -111,6 +111,7 @@
 #include "third_party/blink/renderer/platform/wtf/text/text_offset_map.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_uchar.h"
 #include "third_party/blink/renderer/platform/wtf/thread_specific.h"
+#include "third_party/blink/renderer/platform/wtf/threading.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/gfx/geometry/point_f.h"
 
@@ -3136,6 +3137,43 @@ void ComputedStyleBuilder::PropagateIndependentInheritedProperties(
   if (!HasVariableReference() && !HasVariableDeclaration() &&
       InheritedVariablesInternal() != parent_style.InheritedVariables()) {
     SetInheritedVariablesInternal(parent_style.InheritedVariablesInternal());
+  }
+}
+
+void ComputedStyleBuilder::SetVimbrowserTransparentBackground() {
+  // Shading transparent black changes its RGB even though its pixels remain
+  // invisible. Preserve the exact CSSOM value, but share the otherwise
+  // initial background and visited groups across ordinary elements.
+  DCHECK(IsMainThread());
+  const ComputedStyle* initial = ComputedStyle::GetInitialStyleSingleton();
+  DEFINE_STATIC_LOCAL(
+      Persistent<const ComputedStyle>, shaded, ([] {
+        ComputedStyleBuilder defaults(
+            *ComputedStyle::GetInitialStyleSingleton());
+        blink::Color transparent = LayoutTheme::kVimbrowserBackground;
+        transparent.SetAlpha(0);
+        defaults.SetBackgroundColor(StyleColor(transparent));
+        defaults.SetInternalVisitedBackgroundColor(StyleColor(transparent));
+        return defaults.TakeStyle();
+      }()));
+
+  // Only share groups that are still the original read-only instances.
+  // Later setters will copy them before writing, as usual.
+  if (!access_.background_data_ &&
+      background_data_ == initial->background_data_.Get()) {
+    background_data_ = shaded->background_data_.Get();
+  } else {
+    SetBackgroundColor(shaded->background_data_->background_color_);
+  }
+  if (!access_.misc_data_ && misc_data_ == initial->misc_data_.Get()) {
+    misc_data_ = shaded->misc_data_.Get();
+  } else if (!access_.visited_data_ &&
+             misc_data_->visited_data_ == initial->misc_data_->visited_data_) {
+    Access(misc_data_, access_.misc_data_)->visited_data_ =
+        shaded->misc_data_->visited_data_;
+  } else {
+    SetInternalVisitedBackgroundColor(
+        shaded->background_data_->background_color_);
   }
 }
 

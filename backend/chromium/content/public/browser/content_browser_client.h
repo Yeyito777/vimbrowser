@@ -44,7 +44,6 @@
 #include "content/public/browser/generated_code_cache_settings.h"
 #include "content/public/browser/interest_group_api_operation.h"
 #include "content/public/browser/interest_group_manager.h"
-#include "content/public/browser/keep_alive_request_tracker.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/login_delegate.h"
 #include "content/public/browser/mojo_binder_policy_map.h"
@@ -57,8 +56,6 @@
 #include "content/public/common/window_container_type.mojom-forward.h"
 #include "device/vr/buildflags/buildflags.h"
 #include "media/base/picture_in_picture_events_info.h"
-#include "media/mojo/mojom/media_service.mojom-forward.h"
-#include "media/mojo/mojom/remoting.mojom-forward.h"
 #include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
@@ -121,8 +118,6 @@ class ScopedClosureRunner;
 
 namespace blink {
 namespace mojom {
-class DeviceAPIService;
-class ManagedConfigurationService;
 class RendererPreferenceWatcher;
 class WindowFeatures;
 enum class WebFeature : int32_t;
@@ -226,7 +221,6 @@ class BrowserContext;
 class BrowserMainParts;
 class BrowserURLHandler;
 class ClientCertificateDelegate;
-class ControllerPresentationServiceDelegate;
 class DevToolsManagerDelegate;
 class BtmService;
 class FeatureObserverClient;
@@ -242,9 +236,7 @@ class NavigationThrottleRegistry;
 class NavigationUIData;
 class PrefetchServiceDelegate;
 class PrerenderWebContentsDelegate;
-class PresentationObserver;
 class ProcessSelectionUserData;
-class ReceiverPresentationServiceDelegate;
 class RenderFrameHost;
 class RenderProcessHost;
 class ResponsivenessCalculatorDelegate;
@@ -362,9 +354,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns true if the embedder is in the process of shutting down, whether
   // because of the user closing the browser or the OS is shutting down.
   virtual bool IsShuttingDown();
-
-  // Indicating that the thread pool will terminate shortly.
-  virtual void ThreadPoolWillTerminate();
 
   // If content creates the WebContentsView implementation, it will ask the
   // embedder to return an (optional) delegate to customize it.
@@ -1596,14 +1585,6 @@ class CONTENT_EXPORT ContentBrowserClient {
                                         mojo::GenericPendingReceiver receiver) {
   }
 
-  // The Media Service can run in many different types of configurations
-  // (typically in the GPU process or its own isolated process), but some
-  // clients want an additional dedicated instance to use for specific
-  // operations (e.g. for rendering protected content). Clients should override
-  // this to create such an instance, and return a bound Remote to control it.
-  // See MediaInterfaceProxy and MediaInterfaceFactoryHolder for usage.
-  virtual mojo::Remote<media::mojom::MediaService> RunSecondaryMediaService();
-
   // Allows to register browser interfaces exposed through the RenderFrameHost.
   // This mechanism will replace interface registries and binders used for
   // handling InterfaceProvider's GetInterface() calls (see crbug.com/718652).
@@ -1668,37 +1649,11 @@ class CONTENT_EXPORT ContentBrowserClient {
       RenderFrameHost& render_frame_host,
       blink::AssociatedInterfaceRegistry& associated_registry);
 
-  // Handles an unhandled incoming interface binding request from the GPU
-  // process. Called on the IO thread.
-  virtual void BindGpuHostReceiver(mojo::GenericPendingReceiver receiver) {}
-
-  // Handles an unhandled incoming interface binding request from a Utility
-  // process. Called on the IO thread.
-  virtual void BindUtilityHostReceiver(mojo::GenericPendingReceiver receiver) {}
-
   // Called on the main thread to handle an unhandled interface receiver binding
   // request from a render process. See |RenderThread::BindHostReceiver()|.
   virtual void BindHostReceiverForRenderer(
       RenderProcessHost* render_process_host,
       mojo::GenericPendingReceiver receiver) {}
-
-  // Allows an embedder to provide its own ControllerPresentationServiceDelegate
-  // implementation. Returns nullptr if unavailable.
-  virtual ControllerPresentationServiceDelegate*
-  GetControllerPresentationServiceDelegate(WebContents* web_contents);
-
-  // Allows an embedder to provide its own ReceiverPresentationServiceDelegate
-  // implementation. Returns nullptr if unavailable. Only WebContents created
-  // for offscreen presentations should be passed to this API. The WebContents
-  // must belong to an incognito profile.
-  virtual ReceiverPresentationServiceDelegate*
-  GetReceiverPresentationServiceDelegate(WebContents* web_contents);
-
-  // Add or remove an observer for presentations associated with `web_contents`.
-  virtual void AddPresentationObserver(PresentationObserver* observer,
-                                       WebContents* web_contents);
-  virtual void RemovePresentationObserver(PresentationObserver* observer,
-                                          WebContents* web_contents);
 
   // Allows programmatic opening of a new tab/window without going through
   // another WebContents. For example, from a Worker. |site_instance|
@@ -1771,15 +1726,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::PosixFileDescriptorInfo* mappings) {}
 #endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) || BUILDFLAG(IS_FUCHSIA)
 
-
-  // Binds a new media remoter service to |receiver|, if supported by the
-  // embedder, for the |source| that lives in the render frame represented
-  // by |render_frame_host|. This may be called multiple times if there is more
-  // than one source candidate in the same render frame.
-  virtual void CreateMediaRemoter(
-      RenderFrameHost* render_frame_host,
-      mojo::PendingRemote<media::mojom::RemotingSource> source,
-      mojo::PendingReceiver<media::mojom::Remoter> receiver) {}
 
   // Allows the embedder to register one or more URLLoaderThrottles for a
   // browser-initiated request. These include navigation requests and requests
@@ -2258,15 +2204,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::BrowserContext* browser_context,
       const GURL& url,
       const std::string& mime_type);
-
-  virtual void CreateDeviceInfoService(
-      RenderFrameHost* render_frame_host,
-      mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver);
-
-  virtual void CreateManagedConfigurationService(
-      RenderFrameHost* render_frame_host,
-      mojo::PendingReceiver<blink::mojom::ManagedConfigurationService>
-          receiver);
 
   // Allows the embedder to provide an implementation of the Serial API.
   virtual SerialDelegate* GetSerialDelegate();
@@ -3100,21 +3037,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // adjusted depending on its visibility and other properties (i.e. audibility,
   // mirroring, etc). Defaults to returning true.
   virtual bool IsRendererProcessPriorityEnabled();
-
-  // Returns a list of `KeepAliveRequestTracker` instances if `request` is
-  // eligible to be tracked, or returns an empty list otherwise.
-  //
-  // `ukm_source_id` is the UKM ID to associate with the events logged by the
-  // returned tracker.
-  // `is_context_detached_callback` tells if the context of `request` is
-  // detached at the time running the callback.
-  virtual std::vector<std::unique_ptr<KeepAliveRequestTracker>>
-  MaybeCreateKeepAliveRequestTracker(
-      const network::ResourceRequest& request,
-      std::optional<ukm::SourceId> ukm_source_id,
-      content::BrowserContext* browser_context,
-      KeepAliveRequestTracker::IsContextDetachedCallback
-          is_context_detached_callback);
 
   // Allows embedder to override the clipboard types if a policy has inspected
   // or modified the clipboard content. This is called by the browser process

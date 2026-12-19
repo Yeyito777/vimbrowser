@@ -42,7 +42,6 @@ class CORE_EXPORT CanvasContextCreationAttributesCore {
   bool stencil = false;
   // Help to determine whether to use GPU or CPU for the canvas.
   WillReadFrequently will_read_frequently = WillReadFrequently::kUndefined;
-  bool xr_compatible = false;
 };
 
 }  // namespace blink

@@ -27,6 +27,9 @@ CacheStorageControlWrapper::CacheStorageControlWrapper(
   quota_manager_proxy->RegisterClient(
       std::move(cache_storage_client_remote),
       storage::QuotaClientType::kServiceWorkerCache);
+
+  // Profiles from older builds can still own Background Fetch cache files.
+  // Keep them isolated, accounted for and removable through Clear Site Data.
   mojo::PendingRemote<storage::mojom::QuotaClient>
       background_fetch_client_remote;
   mojo::PendingReceiver<storage::mojom::QuotaClient>

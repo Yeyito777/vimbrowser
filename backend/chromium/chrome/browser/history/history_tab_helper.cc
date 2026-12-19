@@ -7,9 +7,7 @@
 #include <optional>
 #include <string>
 
-#include "base/metrics/histogram_macros.h"
-#include "build/build_config.h"
-#include "chrome/browser/complex_tasks/task_tab_helper.h"
+#include "base/feature_list.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/profiles/profile.h"
@@ -21,7 +19,6 @@
 #include "components/history/core/browser/history_types.h"
 #include "components/history/core/browser/url_row.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
-#include "components/sessions/content/navigation_task_id.h"
 #include "components/sessions/content/session_tab_helper.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
@@ -34,21 +31,11 @@
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "ui/base/page_transition_types.h"
 
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
 
 namespace {
 
 using content::NavigationEntry;
 using content::WebContents;
-
-
-bool ShouldConsiderForNtpMostVisited(
-    content::WebContents& web_contents,
-    content::NavigationHandle* navigation_handle) {
-
-  return true;
-}
 
 // Returns the page associated with `opener_web_contents`.
 std::optional<history::Opener> GetHistoryOpenerFromWebContents(
@@ -73,64 +60,13 @@ std::optional<history::Opener> GetHistoryOpenerFromWebContents(
                          opener_web_contents->GetLastCommittedURL());
 }
 
-// A helper function for when the `WebContents` is a weak pointer.
-std::optional<history::Opener> GetHistoryOpenerFromWeakWebContents(
-    base::WeakPtr<content::WebContents> weak_web_contents) {
-  if (!weak_web_contents) {
-    return std::nullopt;
-  }
-  return GetHistoryOpenerFromWebContents(weak_web_contents.get());
-}
-
-history::VisitContextAnnotations::BrowserType GetBrowserType(
-    WebContents* web_contents) {
-  Browser* browser = chrome::FindBrowserWithTab(web_contents);
-  if (!browser) {
-    return history::VisitContextAnnotations::BrowserType::kUnknown;
-  }
-  switch (browser->type()) {
-    case Browser::TYPE_NORMAL:
-      return history::VisitContextAnnotations::BrowserType::kTabbed;
-    case Browser::TYPE_POPUP:
-    case Browser::TYPE_APP:
-    case Browser::TYPE_APP_POPUP:
-    case Browser::TYPE_PICTURE_IN_PICTURE:
-      return history::VisitContextAnnotations::BrowserType::kPopup;
-    case Browser::TYPE_DEVTOOLS:
-      return history::VisitContextAnnotations::BrowserType::kUnknown;
-  }
-}
-
-history::VisitContentAnnotations::PasswordState
-ConvertSessionsPasswordStateToHistory(
-    sessions::SerializedNavigationEntry::PasswordState password_state) {
-  switch (password_state) {
-    case sessions::SerializedNavigationEntry::PASSWORD_STATE_UNKNOWN:
-      return history::VisitContentAnnotations::PasswordState::kUnknown;
-    case sessions::SerializedNavigationEntry::NO_PASSWORD_FIELD:
-      return history::VisitContentAnnotations::PasswordState::kNoPasswordField;
-    case sessions::SerializedNavigationEntry::HAS_PASSWORD_FIELD:
-      return history::VisitContentAnnotations::PasswordState::kHasPasswordField;
-  }
-}
-
 }  // namespace
 
 HistoryTabHelper::HistoryTabHelper(WebContents* web_contents)
     : content::WebContentsObserver(web_contents),
       content::WebContentsUserData<HistoryTabHelper>(*web_contents) {}
 
-HistoryTabHelper::~HistoryTabHelper() {
-  if (history_service_) {
-    history_service_->RemoveObserver(this);
-  }
-}
-
-base::CallbackListSubscription
-HistoryTabHelper::RegisterOnUpdatedHistoryForNavigationCallback(
-    OnUpdatedHistoryForNavigationCallbackList::CallbackType callback) {
-  return on_updated_history_for_navigation_callbacks_.Add(std::move(callback));
-}
+HistoryTabHelper::~HistoryTabHelper() = default;
 
 void HistoryTabHelper::UpdateHistoryForNavigation(
     const history::HistoryAddPageArgs& add_page_args) {
@@ -195,23 +131,10 @@ history::HistoryAddPageArgs HistoryTabHelper::CreateHistoryAddPageArgs(
 
   history::VisitContextAnnotations::OnVisitFields context_annotations;
 
-  context_annotations.browser_type = GetBrowserType(web_contents());
-
   context_annotations.window_id =
       sessions::SessionTabHelper::IdForWindowContainingTab(web_contents());
   context_annotations.tab_id =
       sessions::SessionTabHelper::IdForTab(web_contents());
-
-  // Note: We can't use TaskTabHelper::get_task_id_for_navigation() here - that
-  // wants the ID of a NavigationEntry, but we have a NavigationHandle which has
-  // a different ID.
-  const sessions::NavigationTaskId* nav_task_id =
-      tasks::TaskTabHelper::GetCurrentTaskId(web_contents());
-  if (nav_task_id) {
-    context_annotations.task_id = nav_task_id->id();
-    context_annotations.root_task_id = nav_task_id->root_id();
-    context_annotations.parent_task_id = nav_task_id->parent_id();
-  }
 
   context_annotations.response_code = http_response_code;
 
@@ -253,23 +176,9 @@ history::HistoryAddPageArgs HistoryTabHelper::CreateHistoryAddPageArgs(
   // result in a 404 response will be saved to history. We don't want to count
   // 404 navigations as visits when calculating the Most Visited, so we filter
   // them out here.
-  const bool status_code_qualifies_for_ntp_most_visited =
+  const bool should_consider_for_ntp_most_visited =
       !(base::FeatureList::IsEnabled(history::kVisitedLinksOn404) &&
         http_response_code == 404);
-
-  // If the visit was initiated by an actor, it should not contribute to the
-  // Most Visited tiles in the NTP.
-  bool visit_source_qualifies_for_ntp_most_visited = true;
-  // vimbrowser: the actor is removed; no visit comes from an actor task.
-  std::optional<int32_t> actor_task_id;
-  visit_source_qualifies_for_ntp_most_visited =
-      !history::IsBrowsingHistoryActorIntegrationM2Enabled() ||
-      !actor_task_id.has_value();
-
-  const bool should_consider_for_ntp_most_visited =
-      status_code_qualifies_for_ntp_most_visited &&
-      visit_source_qualifies_for_ntp_most_visited &&
-      ShouldConsiderForNtpMostVisited(*web_contents(), navigation_handle);
 
   // Reloads do not result in calling TitleWasSet() (which normally sets
   // the title), so a reload needs to set the title. This is
@@ -285,7 +194,7 @@ history::HistoryAddPageArgs HistoryTabHelper::CreateHistoryAddPageArgs(
   // WebContents.
   const std::optional<history::Opener> opener =
       navigation_handle->GetPreviousPrimaryMainFrameURL().is_empty()
-          ? GetHistoryOpenerFromWeakWebContents(opener_web_contents_)
+          ? GetHistoryOpenerFromWebContents(opener_web_contents_.get())
           // Or use the opener for same-document navigations to connect these
           // visits.
           : (navigation_handle->IsSameDocument()
@@ -352,21 +261,17 @@ history::HistoryAddPageArgs HistoryTabHelper::CreateHistoryAddPageArgs(
       http_response_code == 404 ? history::VisitResponseCodeCategory::k404
                                 : history::VisitResponseCodeCategory::kNot404;
 
-  // TODO(crbug.com/434976953): Move TaskId to be accessible by
-  // HistoryAddPageArgs, so we can pass actor_task_id() directly without getting
-  // int32 value.
   history::HistoryAddPageArgs add_page_args(
       navigation_handle->GetURL(), timestamp,
       history::ContextIDForWebContents(web_contents()), nav_entry_id,
       navigation_handle->GetNavigationId(), referrer_url,
       navigation_handle->GetRedirectChain(), page_transition, hidden,
-      actor_task_id.has_value() ? history::SOURCE_ACTOR
-                                : history::SOURCE_BROWSED,
+      history::SOURCE_BROWSED,
       response_code_category, navigation_handle->DidReplaceEntry(),
       should_consider_for_ntp_most_visited, visit_context_ephemerality, title,
       top_level_url, frame_url, opener,
       chrome_ui_data == nullptr ? std::nullopt : chrome_ui_data->bookmark_id(),
-      app_id_, std::move(context_annotations), actor_task_id);
+      /*app_id=*/std::nullopt, std::move(context_annotations));
 
   if (ui::PageTransitionIsMainFrame(page_transition) &&
       virtual_url != navigation_handle->GetURL()) {
@@ -382,29 +287,6 @@ history::HistoryAddPageArgs HistoryTabHelper::CreateHistoryAddPageArgs(
     }
   }
   return add_page_args;
-}
-
-void HistoryTabHelper::OnURLVisited(
-    history::HistoryService* history_service,
-    const history::VisitedURLInfo& visited_url_info) {
-  if (clear_app_id_after_first_commit_) {
-    app_id_ = std::nullopt;
-  }
-  history_service->RemoveObserver(this);
-}
-
-void HistoryTabHelper::OnPasswordStateUpdated(
-    sessions::SerializedNavigationEntry::PasswordState password_state) {
-  if (history::HistoryService* hs = GetHistoryService()) {
-    NavigationEntry* entry =
-        web_contents()->GetController().GetLastCommittedEntry();
-    if (entry) {
-      hs->SetPasswordStateForVisit(
-          history::ContextIDForWebContents(web_contents()),
-          entry->GetUniqueID(), web_contents()->GetLastCommittedURL(),
-          ConvertSessionsPasswordStateToHistory(password_state));
-    }
-  }
 }
 
 void HistoryTabHelper::DidFinishNavigation(
@@ -426,22 +308,6 @@ void HistoryTabHelper::DidFinishNavigation(
     return;
   }
 
-  // Before some error navigations are filtered out with ShouldUpdateHistory(),
-  // we need to estimate the proportion of navigatons with [4XX - 5XX] HTTP
-  // status codes.
-  int http_response_code = 0;
-  if (navigation_handle->GetResponseHeaders()) {
-    http_response_code =
-        navigation_handle->GetResponseHeaders()->response_code();
-  }
-  UMA_HISTOGRAM_BOOLEAN(
-      "History.Is4XXOr5XXStatusCode",
-      (http_response_code >= 400) && (http_response_code < 600));
-
-  // Update history. Note that this needs to happen after the entry is complete,
-  // which WillNavigate[Main,Sub]Frame will do before this function is called.
-  UMA_HISTOGRAM_BOOLEAN("History.ShouldUpdateHistory",
-                        navigation_handle->ShouldUpdateHistory());
   if (!navigation_handle->ShouldUpdateHistory()) {
     return;
   }
@@ -466,26 +332,9 @@ void HistoryTabHelper::DidFinishNavigation(
   NavigationEntry* last_committed =
       web_contents()->GetController().GetLastCommittedEntry();
   base::Time timestamp = last_committed->GetTimestamp();
-  history::HistoryAddPageArgs add_page_args = CreateHistoryAddPageArgs(
+  UpdateHistoryForNavigation(CreateHistoryAddPageArgs(
       web_contents()->GetLastCommittedURL(), timestamp,
-      last_committed->GetUniqueID(), navigation_handle);
-
-  if (!IsEligibleTab(add_page_args)) {
-    return;
-  }
-
-  UpdateHistoryForNavigation(add_page_args);
-
-  if (add_page_args.response_code_category ==
-      history::VisitResponseCodeCategory::k404) {
-    // Don't notify observers for 404 visits, since those navigations aren't
-    // relevant.
-    return;
-  }
-
-  on_updated_history_for_navigation_callbacks_.Notify(
-      navigation_handle->GetNavigationId(),
-      navigation_handle->IsInPrimaryMainFrame(), timestamp, add_page_args.url);
+      last_committed->GetUniqueID(), navigation_handle));
 }
 
 void HistoryTabHelper::DidFinishLoad(
@@ -573,16 +422,6 @@ void HistoryTabHelper::WebContentsDestroyed() {
   }
 
   history_service->ClearCachedDataForContextID(context_id);
-}
-
-bool HistoryTabHelper::IsEligibleTab(
-    const history::HistoryAddPageArgs& add_page_args) const {
-  if (force_eligible_tab_for_testing_) {
-    return true;
-  }
-
-  // Don't update history if this web contents isn't associated with a tab.
-  return chrome::FindBrowserWithTab(web_contents()) != nullptr;
 }
 
 WEB_CONTENTS_USER_DATA_KEY_IMPL(HistoryTabHelper);

@@ -9,7 +9,6 @@
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/dom/events/native_event_listener.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context_lifecycle_state_observer.h"
-#include "third_party/blink/renderer/core/html/media/remote_playback_observer.h"
 #include "third_party/blink/renderer/core/intersection_observer/intersection_observer.h"
 #include "third_party/blink/renderer/core/page/page_visibility_observer.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
@@ -32,7 +31,6 @@ class HTMLVideoElement;
 class CORE_EXPORT VideoWakeLock final
     : public NativeEventListener,
       public PageVisibilityObserver,
-      public RemotePlaybackObserver,
       public ExecutionContextLifecycleStateObserver {
  public:
   explicit VideoWakeLock(HTMLVideoElement&);
@@ -43,10 +41,6 @@ class CORE_EXPORT VideoWakeLock final
 
   // EventListener implementation.
   void Invoke(ExecutionContext*, Event*) final;
-
-  // RemotePlaybackObserver implementation.
-  void OnRemotePlaybackStateChanged(
-      mojom::blink::PresentationConnectionState) final;
 
   // ExecutionContextLifecycleStateObserver
   void ContextLifecycleStateChanged(mojom::FrameLifecycleState) override;
@@ -105,8 +99,6 @@ class CORE_EXPORT VideoWakeLock final
 
   bool playing_ = false;
   bool active_ = false;
-  mojom::blink::PresentationConnectionState remote_playback_state_ =
-      mojom::blink::PresentationConnectionState::CLOSED;
   Member<IntersectionObserver> visibility_observer_;
   Member<IntersectionObserver> size_observer_;
   bool is_visible_ = false;

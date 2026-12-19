@@ -12,10 +12,7 @@
 #include "content/browser/service_worker/embedded_worker_test_helper.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
-#include "third_party/blink/public/mojom/background_fetch/background_fetch.mojom.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_response.mojom.h"
-#include "third_party/blink/public/mojom/payments/payment_app.mojom.h"
-#include "third_party/blink/public/mojom/push_messaging/push_messaging.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/dispatch_fetch_event_params.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_fetch_response_callback.mojom.h"
 
@@ -100,30 +97,6 @@ void FakeServiceWorker::DispatchActivateEvent(
   std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
 }
 
-void FakeServiceWorker::DispatchBackgroundFetchAbortEvent(
-    blink::mojom::BackgroundFetchRegistrationPtr registration,
-    DispatchBackgroundFetchAbortEventCallback callback) {
-  std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
-}
-
-void FakeServiceWorker::DispatchBackgroundFetchClickEvent(
-    blink::mojom::BackgroundFetchRegistrationPtr registration,
-    DispatchBackgroundFetchClickEventCallback callback) {
-  std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
-}
-
-void FakeServiceWorker::DispatchBackgroundFetchFailEvent(
-    blink::mojom::BackgroundFetchRegistrationPtr registration,
-    DispatchBackgroundFetchFailEventCallback callback) {
-  std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
-}
-
-void FakeServiceWorker::DispatchBackgroundFetchSuccessEvent(
-    blink::mojom::BackgroundFetchRegistrationPtr registration,
-    DispatchBackgroundFetchSuccessEventCallback callback) {
-  std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
-}
-
 void FakeServiceWorker::DispatchCookieChangeEvent(
     const net::CookieChangeInfo& change,
     DispatchCookieChangeEventCallback callback) {
@@ -165,26 +138,6 @@ void FakeServiceWorker::DispatchNotificationCloseEvent(
   std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
 }
 
-void FakeServiceWorker::DispatchPushEvent(
-    const std::optional<std::string>& payload,
-    DispatchPushEventCallback callback) {
-  std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
-}
-
-void FakeServiceWorker::DispatchPushEventRecordingNetworkRequests(
-    const std::optional<std::string>& payload,
-    DispatchPushEventRecordingNetworkRequestsCallback callback) {
-  std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED,
-                          std::nullopt);
-}
-
-void FakeServiceWorker::DispatchPushSubscriptionChangeEvent(
-    blink::mojom::PushSubscriptionPtr old_subscription,
-    blink::mojom::PushSubscriptionPtr new_subscription,
-    DispatchPushSubscriptionChangeEventCallback callback) {
-  std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
-}
-
 void FakeServiceWorker::DispatchSyncEvent(const std::string& tag,
                                           bool last_chance,
                                           base::TimeDelta timeout,
@@ -199,49 +152,9 @@ void FakeServiceWorker::DispatchPeriodicSyncEvent(
   std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
 }
 
-void FakeServiceWorker::DispatchAbortPaymentEvent(
-    mojo::PendingRemote<payments::mojom::PaymentHandlerResponseCallback>
-        pending_response_callback,
-    DispatchAbortPaymentEventCallback callback) {
-  mojo::Remote<payments::mojom::PaymentHandlerResponseCallback>
-      response_callback(std::move(pending_response_callback));
-  response_callback->OnResponseForAbortPayment(true);
-  std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
-}
-
-void FakeServiceWorker::DispatchCanMakePaymentEvent(
-    payments::mojom::CanMakePaymentEventDataPtr event_data,
-    mojo::PendingRemote<payments::mojom::PaymentHandlerResponseCallback>
-        pending_response_callback,
-    DispatchCanMakePaymentEventCallback callback) {
-  mojo::Remote<payments::mojom::PaymentHandlerResponseCallback>
-      response_callback(std::move(pending_response_callback));
-  response_callback->OnResponseForCanMakePayment(
-      payments::mojom::CanMakePaymentResponse::New());
-  std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
-}
-
-void FakeServiceWorker::DispatchPaymentRequestEvent(
-    payments::mojom::PaymentRequestEventDataPtr event_data,
-    mojo::PendingRemote<payments::mojom::PaymentHandlerResponseCallback>
-        pending_response_callback,
-    DispatchPaymentRequestEventCallback callback) {
-  mojo::Remote<payments::mojom::PaymentHandlerResponseCallback>
-      response_callback(std::move(pending_response_callback));
-  response_callback->OnResponseForPaymentRequest(
-      payments::mojom::PaymentHandlerResponse::New());
-  std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
-}
-
 void FakeServiceWorker::DispatchExtendableMessageEvent(
     blink::mojom::ExtendableMessageEventPtr event,
     DispatchExtendableMessageEventCallback callback) {
-  std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
-}
-
-void FakeServiceWorker::DispatchContentDeleteEvent(
-    const std::string& id,
-    DispatchContentDeleteEventCallback callback) {
   std::move(callback).Run(blink::mojom::ServiceWorkerEventStatus::COMPLETED);
 }
 

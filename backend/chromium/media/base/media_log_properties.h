@@ -13,7 +13,7 @@
 #include "media/base/cdm_config.h"
 #include "media/base/media_export.h"
 #include "media/base/media_log_type_enforcement.h"
-#include "media/base/renderer_factory_selector.h"
+#include "media/base/renderer.h"
 #include "media/base/video_decoder_config.h"
 #include "ui/gfx/geometry/size.h"
 

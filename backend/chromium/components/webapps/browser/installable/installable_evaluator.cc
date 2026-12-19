@@ -8,9 +8,9 @@
 
 #include "base/feature_list.h"
 #include "base/strings/string_util.h"
+#include "components/security_state/content/security_state_tab_helper.h"
 #include "components/security_state/core/security_state.h"
 #include "components/webapps/browser/features.h"
-#include "components/webapps/browser/webapps_client.h"
 #include "components/webapps/common/web_app_id.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/web_contents.h"
@@ -20,6 +20,7 @@
 #include "third_party/blink/public/common/manifest/manifest_icon_selector.h"
 #include "third_party/blink/public/common/manifest/manifest_util.h"
 #include "third_party/blink/public/mojom/favicon/favicon_url.mojom.h"
+#include "url/origin.h"
 
 namespace webapps {
 
@@ -304,23 +305,16 @@ bool InstallableEvaluator::IsContentSecure(content::WebContents* web_contents) {
     return true;
   }
 
-  // This can be null in unit tests but should be non-null in production.
-  if (!webapps::WebappsClient::Get()) {
-    return false;
-  }
-
-  return security_state::IsSslCertificateValid(
-      WebappsClient::Get()->GetSecurityLevelForWebContents(web_contents));
+  auto* state = SecurityStateTabHelper::FromWebContents(web_contents);
+  return state &&
+         security_state::IsSslCertificateValid(state->GetSecurityLevel());
 }
 
 // static
 bool InstallableEvaluator::IsOriginConsideredSecure(const GURL& url) {
-  auto origin = url::Origin::Create(url);
-  auto* webapps_client = webapps::WebappsClient::Get();
-  return (webapps_client && webapps_client->IsOriginConsideredSecure(origin)) ||
-         net::IsLocalhost(url) ||
+  return net::IsLocalhost(url) ||
          network::SecureOriginAllowlist::GetInstance().IsOriginAllowlisted(
-             origin);
+             url::Origin::Create(url));
 }
 
 }  // namespace webapps

@@ -4,21 +4,12 @@
 
 #include "components/search/search.h"
 
-#include "build/build_config.h"
 #include "components/search_engines/search_engine_type.h"
 #include "components/search_engines/search_terms_data.h"
 #include "components/search_engines/template_url.h"
 #include "components/search_engines/template_url_service.h"
 
 namespace search {
-
-bool IsInstantExtendedAPIEnabled() {
-#if BUILDFLAG(IS_IOS) || BUILDFLAG(IS_ANDROID)
-  return false;
-#else
-  return true;
-#endif
-}
 
 bool DefaultSearchProviderIsGoogle(
     const TemplateURLService* template_url_service) {

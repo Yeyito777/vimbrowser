@@ -9,12 +9,11 @@
 #include <string>
 #include <vector>
 
-#include "chrome/browser/predictors/loading_data_collector.h"
+#include "chrome/browser/predictors/page_request_summary.h"
 #include "chrome/browser/predictors/resource_prefetch_predictor.h"
 #include "chrome/browser/predictors/resource_prefetch_predictor_tables.h"
 #include "components/sessions/core/session_id.h"
 #include "content/public/browser/preconnect_request.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "testing/gmock/include/gmock/gmock.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom.h"
 
@@ -63,9 +62,7 @@ OriginData CreateOriginData(const std::string& host,
 PageRequestSummary CreatePageRequestSummary(
     const std::string& main_frame_url,
     const std::string& initial_url,
-    const std::vector<blink::mojom::ResourceLoadInfoPtr>& resource_load_infos,
-    base::TimeTicks navigation_started = base::TimeTicks::Now(),
-    bool main_frame_load_complete = true);
+    const std::vector<blink::mojom::ResourceLoadInfoPtr>& resource_load_infos);
 
 blink::mojom::ResourceLoadInfoPtr CreateResourceLoadInfo(
     const std::string& url,
@@ -112,8 +109,6 @@ bool operator==(const OriginData& lhs, const OriginData& rhs);
 bool operator==(const OriginStat& lhs, const OriginStat& rhs);
 bool operator==(const PreconnectPrediction& lhs,
                 const PreconnectPrediction& rhs);
-bool operator==(const OptimizationGuidePrediction& lhs,
-                const OptimizationGuidePrediction& rhs);
 
 }  // namespace predictors
 

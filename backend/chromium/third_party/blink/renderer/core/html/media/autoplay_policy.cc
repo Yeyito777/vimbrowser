@@ -75,9 +75,6 @@ AutoplayPolicy::Type AutoplayPolicy::GetAutoplayPolicyForDocument(
   if (DocumentHasUserExceptionFlag(document))
     return Type::kNoUserGestureRequired;
 
-  if (document.GetSettings()->GetPresentationReceiver())
-    return Type::kNoUserGestureRequired;
-
   return document.GetSettings()->GetAutoplayPolicy();
 }
 
@@ -205,7 +202,6 @@ void AutoplayPolicy::StartAutoplayMutedWhenVisible() {
       element_->GetDocument(),
       BindRepeating(&AutoplayPolicy::OnIntersectionChangedForAutoplay,
                     WrapWeakPersistent(this)),
-      LocalFrameUkmAggregator::kMediaIntersectionObserver,
       IntersectionObserver::Params{
           .thresholds = {IntersectionObserver::kMinimumThreshold}});
   autoplay_intersection_observer_->observe(element_);

@@ -17,24 +17,16 @@
 #include "chrome/browser/apps/app_service/app_service_proxy_factory.h"  // nogncheck
 #include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"  // nogncheck
 #include "chrome/browser/apps/link_capturing/link_capturing_navigation_throttle.h"  // nogncheck
-#include "chrome/browser/banners/app_banner_manager_desktop.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/navigation_capturing_process.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/navigation_capturing_redirection_throttle.h"  // nogncheck
-#include "chrome/browser/ui/web_applications/tabbed_web_app_navigation_throttle.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/web_app_browser_controller.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/web_app_dialog_utils.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/web_app_launch_utils.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/web_app_ui_utils.h"  // nogncheck
 #include "chrome/browser/web_applications/commands/internal/command_internal.h"  // nogncheck
-#include "chrome/browser/web_applications/isolated_web_apps/chrome_content_browser_client_isolated_web_apps_part.h"  // nogncheck
-#include "chrome/browser/web_applications/isolated_web_apps/install/isolated_web_app_dev_install_manager.h"  // nogncheck
-#include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_error_page.h"  // nogncheck
-#include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_throttle.h"  // nogncheck
 #include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_url_info.h"  // nogncheck
-#include "chrome/browser/web_applications/isolated_web_apps/iwa_permissions_policy_cache.h"  // nogncheck
 #include "chrome/browser/web_applications/isolated_web_apps/remove_isolated_web_app_data.h"  // nogncheck
-#include "chrome/browser/web_applications/isolated_web_apps/runtime_init.h"  // nogncheck
 #include "chrome/browser/web_applications/isolated_web_apps/signed_web_bundle_metadata.h"  // nogncheck
 #include "chrome/browser/web_applications/locks/all_apps_lock.h"  // nogncheck
 #include "chrome/browser/web_applications/locks/app_lock.h"  // nogncheck
@@ -47,7 +39,6 @@
 #include "chrome/browser/web_applications/preinstalled_web_app_manager.h"  // nogncheck
 #include "chrome/browser/web_applications/preinstalled_web_app_utils.h"  // nogncheck
 #include "chrome/browser/web_applications/sampling_metrics_provider.h"  // nogncheck
-#include "chrome/browser/web_applications/sub_apps_service_impl.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_command_manager.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_command_scheduler.h"  // nogncheck
@@ -61,7 +52,6 @@
 #include "chrome/browser/web_applications/web_app_sync_bridge.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_tab_helper.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_utils.h"  // nogncheck
-#include "chrome/browser/web_applications/web_install_service_impl.h"  // nogncheck
 #include "build/build_config.h"
 
 #if BUILDFLAG(IS_MAC)
@@ -75,7 +65,6 @@ bool web_app::AreWebAppsEnabled(Profile* profile) { return false; }
 bool web_app::AreWebAppsUserInstallable(Profile* profile) { return false; }
 bool web_app::CanCreateWebApp(const Browser* browser) { return false; }
 bool web_app::CanPopOutWebApp(Profile* profile) { return false; }
-content::mojom::AlternativeErrorPageOverrideInfoPtr web_app::ConstructWebAppErrorPage(const GURL& url, content::RenderFrameHost* render_frame_host, content::BrowserContext* browser_context, std::u16string message, std::u16string supplementary_icon) { return {}; }
 void web_app::CreateWebAppFromCurrentWebContents(Browser* browser, WebAppInstallFlow flow) {}
 bool web_app::CreateWebAppFromManifest(content::WebContents* web_contents, webapps::WebappInstallSource install_source, WebAppInstalledCallback installed_callback, PwaInProductHelpState iph_state) { return false; }
 void web_app::CreateWebAppInstallTabHelpers(content::WebContents* web_contents) {}
@@ -92,13 +81,11 @@ std::tuple<std::u16string, size_t> web_app::GetFileTypeAssociationsHandledByWebA
 bool web_app::GetLabelIdsForAppManagementLinkInPageInfo(content::WebContents* web_contents, int* link_text_id, int* tooltip_text_id) { return false; }
 std::optional<webapps::AppId> web_app::GetWebAppForActiveTab(const Browser* browser) { return {}; }
 bool web_app::HandleAppManagementLinkClickedInPageInfo(content::WebContents* web_contents) { return false; }
-void web_app::InitializeIsolatedWebAppRuntime(base::PassKey<BrowserProcessImpl, TestingBrowserProcess>) {}
 bool web_app::IsNonLocallyInstalledAppWithUrlInScope(Profile* profile, const GURL& url) { return false; }
 bool web_app::IsRunOnOsLoginModeEnabledForAutostart(RunOnOsLoginMode login_mode) { return false; }
 void web_app::MarkAppAsMigratedToWebApp(Profile* profile, const std::string& app_id, bool was_migrated) {}
 void web_app::MaybeAddPinnedHomeTab(BrowserWindowInterface* browser, const std::string& app_id) {}
 std::unique_ptr<web_app::AppBrowserController> web_app::MaybeCreateAppBrowserController(BrowserWindowInterface* bwi) { return nullptr; }
-content::mojom::AlternativeErrorPageOverrideInfoPtr web_app::MaybeGetIsolatedWebAppErrorPageInfo(const GURL& url, content::RenderFrameHost* render_frame_host, content::BrowserContext* browser_context, int32_t error_code) { return {}; }
 void web_app::OpenAppSettingsForInstalledRelatedApp(const webapps::AppId& app_id, Profile* profile) {}
 void web_app::OpenAppSettingsForParentApp(const webapps::AppId& parent_app_id, base::WeakPtr<Profile> profile) {}
 void web_app::RemoveIsolatedWebAppBrowsingData(Profile* profile, const url::Origin& iwa_origin, base::OnceClosure callback) {}
@@ -139,15 +126,9 @@ void AppBrowserController::UpdateCustomTabBarVisibility(bool animate) const {}
 AppLockDescription::AppLockDescription(const webapps::AppId& app_id) : LockDescription({app_id}, LockDescription::Type::kApp) {}
 AppLockDescription::AppLockDescription(AppLockDescription&&) = default;
 AppLockDescription::~AppLockDescription() = default;
-bool IsolatedWebAppDevInstallManager::HasIwaInstallSwitch(const base::CommandLine& command_line) { return false; }
-void IsolatedWebAppDevInstallManager::MaybeInstallIwaFromCommandLine(const base::CommandLine& command_line, Profile& profile) {}
-void IsolatedWebAppThrottle::MaybeCreateAndAdd(content::NavigationThrottleRegistry& registry) {}
 base::expected<IsolatedWebAppUrlInfo, std::string> IsolatedWebAppUrlInfo::Create(const GURL& url) { return base::unexpected("web apps are not built"); }
 void IsolatedWebAppUrlInfo::CreateFromIsolatedWebAppSource(const IwaSource& source, base::OnceCallback< void(base::expected<IsolatedWebAppUrlInfo, std::string>)> callback) {}
 content::StoragePartitionConfig IsolatedWebAppUrlInfo::storage_partition_config(content::BrowserContext* browser_context) const { return {}; }
-const IwaPermissionsPolicyCache::CacheEntry* IwaPermissionsPolicyCache::GetPolicy(const IwaOrigin& iwa_origin) const { return nullptr; }
-IwaPermissionsPolicyCache* IwaPermissionsPolicyCacheFactory::GetForProfile(Profile* profile) { return nullptr; }
-IwaPermissionsPolicyCacheFactory* IwaPermissionsPolicyCacheFactory::GetInstance() { return nullptr; }
 bool Lock::IsGranted() const { return false; }
 NavigationCapturingOverride::~NavigationCapturingOverride() = default;
 void NavigationCapturingProcess::AfterWebContentsCreation(std::unique_ptr<NavigationCapturingProcess> process, content::WebContents& web_contents, content::NavigationHandle* navigation_handle) {}
@@ -160,8 +141,6 @@ SamplingMetricsProvider::~SamplingMetricsProvider() = default;
 void SignedWebBundleMetadata::Create(Profile* profile, WebAppProvider* provider, const IsolatedWebAppUrlInfo& url_info, const IwaSourceBundleWithMode& source, SignedWebBundleMetadataCallback callback) {}
 SignedWebBundleMetadata::SignedWebBundleMetadata(const SignedWebBundleMetadata&) = default;
 SignedWebBundleMetadata::~SignedWebBundleMetadata() = default;
-void SubAppsServiceImpl::CreateIfAllowed(content::RenderFrameHost* render_frame_host, mojo::PendingReceiver<blink::mojom::SubAppsService> receiver) {}
-void TabbedWebAppNavigationThrottle::MaybeCreateAndAdd(content::NavigationThrottleRegistry& registry) {}
 bool WebApp::IsIwaPolicyInstalledApp() const { return false; }
 bool WebApp::IsKioskInstalledApp() const { return false; }
 void WebApp::SetIsolationData(IsolationData isolation_data) {}
@@ -172,7 +151,6 @@ gfx::ImageSkia WebAppBrowserController::GetHomeTabIcon() const { return {}; }
 void WebAppCommandManager::ScheduleCommand(std::unique_ptr<internal::CommandBase> command, const base::Location& location) {}
 void WebAppCommandScheduler::ClearWebAppBrowsingData(const base::Time& begin_time, const base::Time& end_time, base::OnceClosure done, const base::Location& location) {}
 void WebAppCommandScheduler::FetchInstallabilityForChromeManagement(const GURL& url, base::WeakPtr<content::WebContents> web_contents, FetchInstallabilityForChromeManagementCallback callback, const base::Location& location) {}
-void WebAppCommandScheduler::GetControlledFramePartition(const IsolatedWebAppUrlInfo& url_info, const std::string& partition_name, bool in_memory, base::OnceCallback<void(std::optional<content::StoragePartitionConfig>)> callback, const base::Location& location) {}
 void WebAppCommandScheduler::GetIsolatedWebAppBrowsingData(base::OnceCallback<void(base::flat_map<url::Origin, uint64_t>)> callback, const base::Location& call_location) {}
 void WebAppCommandScheduler::InstallFromInfoWithParams(std::unique_ptr<WebAppInstallInfo> install_info, bool overwrite_existing_manifest_fields, webapps::WebappInstallSource install_surface, OnceInstallCallback install_callback, const WebAppInstallParams& install_params, const base::Location& location) {}
 void WebAppCommandScheduler::LaunchApp(const webapps::AppId& app_id, const base::CommandLine& command_line, const base::FilePath& current_directory, const std::optional<GURL>& protocol_handler_launch_url, const std::optional<GURL>& file_launch_url, const std::vector<base::FilePath>& launch_files, LaunchWebAppCallback callback, const base::Location& location) {}
@@ -187,7 +165,6 @@ void WebAppIconManager::ReadFavicons(const webapps::AppId& app_id, IconPurpose p
 void WebAppIconManager::ReadSmallestIcon(const webapps::AppId& app_id, const std::vector<IconPurpose>& purposes, SquareSizePx min_size_in_px, ReadIconWithPurposeCallback callback) {}
 void WebAppIconManager::ReadTrustedIconsWithFallbackToManifestIcons(const webapps::AppId& app_id, const SortedSizesPx& icon_sizes, IconPurpose purpose_for_fallback, ReadIconMetadataCallback callback) {}
 bool WebAppPolicyManager::IsPreventCloseEnabled(const webapps::AppId& app_id) const { return false; }
-void WebAppPolicyManager::MaybeOverrideManifest(content::RenderFrameHost* frame_host, blink::mojom::ManifestPtr& manifest) const {}
 base::WeakPtr<WebAppProvider> WebAppProvider::AsWeakPtr() { return {}; }
 WebAppProvider* WebAppProvider::GetForLocalAppsUnchecked(Profile* profile) { return nullptr; }
 WebAppProvider* WebAppProvider::GetForWebApps(Profile* profile) { return nullptr; }
@@ -233,7 +210,6 @@ void WebAppSyncBridge::SetUserLaunchOrdinal(const webapps::AppId& app_id, syncer
 void WebAppSyncBridge::SetUserPageOrdinal(const webapps::AppId& app_id, syncer::StringOrdinal user_page_ordinal) {}
 void WebAppTabHelper::Create(tabs::TabInterface* tab, content::WebContents* contents) {}
 const webapps::AppId* WebAppTabHelper::GetAppId(const content::WebContents* web_contents) { return nullptr; }
-void WebInstallServiceImpl::CreateIfAllowed(content::RenderFrameHost* render_frame_host, mojo::PendingReceiver<blink::mojom::WebInstallService> receiver) {}
 void internal::CommandBase::CompleteAndSelfDestructInternal(CommandResult result, base::OnceClosure after_destruction) {}
 content::WebContents* internal::CommandBase::GetInstallingWebContents(base::PassKey<WebAppCommandManager>) { return nullptr; }
 void internal::CommandBase::OnShutdown(base::PassKey<WebAppCommandManager>) const {}
@@ -244,18 +220,6 @@ void internals::DeleteAllShortcutsForProfile(const base::FilePath& profile_path)
 scoped_refptr<base::SequencedTaskRunner> internals::GetShortcutIOTaskRunner() { return {}; }
 
 }  // namespace web_app
-
-namespace web_apps {
-
-bool ChromeContentBrowserClientIsolatedWebAppsPart::AreIsolatedWebAppsEnabled(content::BrowserContext* browser_context) { return false; }
-
-}  // namespace web_apps
-
-namespace webapps {
-
-void AppBannerManagerDesktop::CreateForWebContents(content::WebContents* web_contents) {}
-
-}  // namespace webapps
 
 // --- reference-returning accessors: unreachable (no provider/proxy) ---
 #include "base/notreached.h"
@@ -318,9 +282,6 @@ VisitedManifestManager& WebAppProvider::visited_manifest_manager() {
 const GURL& WebAppRegistrar::GetAppStartUrl(const webapps::AppId& app_id) const {
   NOTREACHED();
 }
-webapps::LaunchQueue& WebAppTabHelper::EnsureLaunchQueue() {
-  NOTREACHED();
-}
 WebAppRegistrar& WithAppResources::registrar() {
   NOTREACHED();
 }
@@ -335,7 +296,6 @@ base::DictValue& internal::CommandBase::GetMutableDebugValue() {
 // TODO no decl: web_app::WebAppRegistrar::GetAllAppsControllingUrl(GURL const&, web_app::WebAppScopeScoreOptions) const
 
 // --- value types, keys and constants (defaulted / trivial) ---
-#include "chrome/browser/banners/app_banner_manager_desktop.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_helpers.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_install_info.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_tab_helper.h"  // nogncheck
@@ -383,10 +343,6 @@ WebAppInstallInfo::~WebAppInstallInfo() = default;
 // needs them (callers: isolated_web_apps_window_open_permission_service,
 // web_app_profile_switcher).
 }  // namespace web_app
-
-namespace webapps {
-WEB_CONTENTS_USER_DATA_KEY_IMPL(AppBannerManagerDesktop);
-}  // namespace webapps
 
 namespace web_app {
 IconBitmaps::IconBitmaps() = default;

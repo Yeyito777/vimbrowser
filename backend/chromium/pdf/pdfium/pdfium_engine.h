@@ -31,7 +31,6 @@
 #include "pdf/document_layout.h"
 #include "pdf/document_metadata.h"
 #include "pdf/loader/document_loader.h"
-#include "pdf/pdf_annotation_agent.h"
 #include "pdf/pdf_caret.h"
 #include "pdf/pdf_caret_client.h"
 #include "pdf/pdf_rect.h"
@@ -133,7 +132,6 @@ using AddSearchResultCallback = base::RepeatingCallback<void(PDFiumRange)>;
 // Many methods in this class are virtual to facilitate testing.
 class PDFiumEngine : public DocumentLoader::Client,
                      public IFSDK_PAUSE,
-                     public PdfAnnotationAgent::Container,
                      public PdfCaretClient {
  public:
   struct VimbrowserHintLink {
@@ -504,12 +502,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   void ScrollToChar(const PageCharacterIndex& index) override;
   void StartSelection(const PageCharacterIndex& index) override;
 
-  // `PdfAnnotationAgent::Container`:
-  bool FindAndHighlightTextFragments(
-      base::span<const std::string> text_fragments) override;
-  void ScrollTextFragmentIntoView() override;
-  void RemoveTextFragments() override;
-
 #if defined(PDF_ENABLE_XFA)
   void UpdatePageCount();
 #endif  // defined(PDF_ENABLE_XFA)
@@ -565,6 +557,10 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   // Sets whether form highlight should be enabled or cleared.
   virtual void SetFormHighlight(bool enable_form);
+
+  // Highlight matches for URL text fragments from the PDF viewer.
+  virtual bool FindAndHighlightTextFragments(
+      base::span<const std::string> text_fragments);
 
   // Scrolls to and highlights the first entry in `text_fragment_highlights_`.
   // Only valid if `text_fragment_highlights_` is non-empty (gated by a CHECK).

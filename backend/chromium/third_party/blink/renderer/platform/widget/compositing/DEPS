@@ -7,7 +7,6 @@ include_rules = [
     "+components/viz/client",
     "+components/viz/common",
     "+gpu/ipc/client/client_shared_image_interface.h",
-    "+services/metrics/public/cpp/mojo_ukm_recorder.h",
 ]
 
 specific_include_rules = {

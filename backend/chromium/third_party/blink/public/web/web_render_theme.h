@@ -47,6 +47,9 @@ BLINK_EXPORT void SetSelectionColors(unsigned active_background_color,
                                      unsigned inactive_background_color,
                                      unsigned inactive_foreground_color);
 
+// Set the session shader and invalidate colors on all local pages if changed.
+BLINK_EXPORT void SetVimbrowserShaderEnabled(bool enabled);
+
 BLINK_EXPORT void SystemColorsChanged();
 
 BLINK_EXPORT void ColorSchemeChanged();

@@ -16,8 +16,8 @@
 #include "build/build_config.h"
 #include "content/browser/browser_main_loop.h"
 #include "content/browser/media/audible_metrics.h"
+#include "content/browser/media/audio_stream_monitor.h"
 #include "content/browser/media/media_devices_util.h"
-#include "content/browser/media/media_web_contents_observer.h"
 #include "content/browser/renderer_host/media/media_stream_manager.h"
 #include "content/browser/renderer_host/media/preferred_audio_output_device_manager.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
@@ -79,8 +79,6 @@ class MediaWebContentsObserver::PlayerInfo {
   bool has_video() const { return has_video_; }
   void set_has_video(bool has_video) { has_video_ = has_video; }
 
-  void set_muted(bool muted) { muted_ = muted; }
-
   bool is_playing() const { return is_playing_; }
 
   void SetIsPlaying() {
@@ -100,10 +98,6 @@ class MediaWebContentsObserver::PlayerInfo {
             : WebContentsObserver::MediaStoppedReason::kUnspecified,
         MediaPowerExperimentManager::NotificationMode::kNotify);
   }
-
-  bool IsAudible() const { return has_audio_ && is_playing_ && !muted_; }
-
-  GlobalRenderFrameHostId GetHostId() { return id_.frame_routing_id; }
 
  private:
   void NotifyPlayerStarted() {
@@ -141,7 +135,6 @@ class MediaWebContentsObserver::PlayerInfo {
 
   bool has_audio_ = false;
   bool has_video_ = false;
-  bool muted_ = false;
   bool is_playing_ = false;
 };
 
@@ -436,13 +429,6 @@ void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
 
   media_web_contents_observer_->session_controllers_manager()
       ->OnMediaMutedStatusChanged(media_player_id_, muted);
-
-  PlayerInfo* player_info = GetPlayerInfo();
-  if (!player_info)
-    return;
-
-  player_info->set_muted(muted);
-  NotifyAudioStreamMonitorIfNeeded();
 }
 
 void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
@@ -454,8 +440,6 @@ void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
       media_player_id_);
   media_web_contents_observer_->OnMediaMetadataChanged(
       media_player_id_, has_audio, has_video, media_content_type);
-
-  NotifyAudioStreamMonitorIfNeeded();
 }
 
 void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
@@ -508,23 +492,9 @@ void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
 }
 
 void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
-    OnUseAudioServiceChanged(bool uses_audio_service) {
-  uses_audio_service_ = uses_audio_service;
-  NotifyAudioStreamMonitorIfNeeded();
-}
-
-void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
     OnAudioOutputSinkChangingDisabled() {
   media_web_contents_observer_->session_controllers_manager()
       ->OnAudioOutputSinkChangingDisabled(media_player_id_);
-}
-
-void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
-    OnRemotePlaybackMetadataChange(
-        media_session::mojom::RemotePlaybackMetadataPtr
-            remote_playback_metadata) {
-  media_web_contents_observer_->OnRemotePlaybackMetadataChange(
-      media_player_id_, std::move(remote_playback_metadata));
 }
 
 void MediaWebContentsObserver::MediaPlayerObserverHostImpl::OnMediaPlaying() {
@@ -544,7 +514,6 @@ void MediaWebContentsObserver::MediaPlayerObserverHostImpl::OnMediaPlaying() {
     player_info->SetIsPlaying();
 
   media_web_contents_observer_->OnMediaPlaying();
-  NotifyAudioStreamMonitorIfNeeded();
 }
 
 void MediaWebContentsObserver::MediaPlayerObserverHostImpl::OnMediaPaused(
@@ -557,26 +526,6 @@ void MediaWebContentsObserver::MediaPlayerObserverHostImpl::OnMediaPaused(
 
   media_web_contents_observer_->session_controllers_manager()->OnPause(
       media_player_id_, stream_ended);
-
-  NotifyAudioStreamMonitorIfNeeded();
-}
-
-void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
-    NotifyAudioStreamMonitorIfNeeded() {
-  PlayerInfo* player_info = GetPlayerInfo();
-  if (!player_info)
-    return;
-
-  bool should_add_client = player_info->IsAudible() && !uses_audio_service_;
-  auto* audio_stream_monitor =
-      media_web_contents_observer_->web_contents_impl()->audio_stream_monitor();
-
-  if (should_add_client && !audio_client_registration_) {
-    audio_client_registration_ =
-        audio_stream_monitor->RegisterAudibleClient(player_info->GetHostId());
-  } else if (!should_add_client && audio_client_registration_) {
-    audio_client_registration_.reset();
-  }
 }
 
 MediaWebContentsObserver::PlayerInfo*
@@ -653,13 +602,6 @@ void MediaWebContentsObserver::OnAudioOutputSinkChangedWithRawDeviceId(
     const std::string& raw_device_id) {
   session_controllers_manager_->OnAudioOutputSinkChanged(player_id,
                                                          raw_device_id);
-}
-
-void MediaWebContentsObserver::OnRemotePlaybackMetadataChange(
-    const MediaPlayerId& player_id,
-    media_session::mojom::RemotePlaybackMetadataPtr remote_playback_metadata) {
-  session_controllers_manager_->OnRemotePlaybackMetadataChange(
-      player_id, std::move(remote_playback_metadata));
 }
 
 void MediaWebContentsObserver::MediaPlayerObserverHostImpl::

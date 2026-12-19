@@ -224,8 +224,6 @@ source_set("base") {
     "media_log_properties.h",
     "media_log_record.h",
     "media_log_type_enforcement.h",
-    "media_observer.cc",
-    "media_observer.h",
     "media_permission.cc",
     "media_permission.h",
     "media_player_logging_id.cc",
@@ -286,8 +284,6 @@ source_set("base") {
     "renderer_client.h",
     "renderer_factory.cc",
     "renderer_factory.h",
-    "renderer_factory_selector.cc",
-    "renderer_factory_selector.h",
     "routing_token_callback.h",
     "sample_format.cc",
     "sample_format.h",
@@ -459,8 +455,6 @@ source_set("base") {
   }
 
   sources += [ "demuxer_memory_limit_default.cc" ]
-
-  sources += [ "speech_recognition_client.h" ]
 
   if (enable_media_drm_storage) {
     sources += [

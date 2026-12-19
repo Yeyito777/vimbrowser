@@ -86,13 +86,11 @@ class WaitUntilObserver::ThenRejected final
 void WaitUntilObserver::WillDispatchEvent() {
   DCHECK(GetExecutionContext());
 
-  // When handling a notificationclick, paymentrequest, or backgroundfetchclick
-  // event, we want to allow one window to be focused or opened. These calls are
+  // When handling a notificationclick event, we want to allow one window to be focused or opened. These calls are
   // allowed between the call to willDispatchEvent() and the last call to
   // DecrementPendingPromiseCount(). If waitUntil() isn't called, that means
   // between willDispatchEvent() and didDispatchEvent().
-  if (type_ == kNotificationClick || type_ == kPaymentRequest ||
-      type_ == kBackgroundFetchClick) {
+  if (type_ == kNotificationClick) {
     GetExecutionContext()->AllowWindowInteraction();
   }
 
@@ -255,44 +253,12 @@ void WaitUntilObserver::MaybeCompleteEvent() {
       service_worker_global_scope->DidHandleNotificationCloseEvent(event_id_,
                                                                    status);
       break;
-    case kPush:
-      service_worker_global_scope->DidHandlePushEvent(event_id_, status);
-      break;
-    case kPushSubscriptionChange:
-      service_worker_global_scope->DidHandlePushSubscriptionChangeEvent(
-          event_id_, status);
-      break;
     case kSync:
       service_worker_global_scope->DidHandleSyncEvent(event_id_, status);
       break;
     case kPeriodicSync:
       service_worker_global_scope->DidHandlePeriodicSyncEvent(event_id_,
                                                               status);
-      break;
-    case kAbortPayment:
-    case kCanMakePayment:
-    case kPaymentRequest:
-      // vimbrowser: payment events are never dispatched to script.
-      NOTREACHED();
-    case kBackgroundFetchAbort:
-      service_worker_global_scope->DidHandleBackgroundFetchAbortEvent(event_id_,
-                                                                      status);
-      break;
-    case kBackgroundFetchClick:
-      service_worker_global_scope->DidHandleBackgroundFetchClickEvent(event_id_,
-                                                                      status);
-      break;
-    case kBackgroundFetchFail:
-      service_worker_global_scope->DidHandleBackgroundFetchFailEvent(event_id_,
-                                                                     status);
-      break;
-    case kBackgroundFetchSuccess:
-      service_worker_global_scope->DidHandleBackgroundFetchSuccessEvent(
-          event_id_, status);
-      break;
-    case kContentDelete:
-      service_worker_global_scope->DidHandleContentDeleteEvent(event_id_,
-                                                               status);
       break;
   }
 }

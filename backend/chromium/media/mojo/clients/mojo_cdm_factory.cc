@@ -74,8 +74,6 @@ void MojoCdmFactory::Create(
   // If AesDecryptor can be used, always use it here in the local process.
   // Note: We should not run AesDecryptor in the browser process except for
   // testing. See http://crbug.com/441957.
-  // Note: Previously MojoRenderer doesn't work with local CDMs, this has
-  // been solved by using DecryptingRenderer. See http://crbug.com/913775.
   if (key_systems_->CanUseAesDecryptor(cdm_config.key_system)) {
     auto cdm = base::MakeRefCounted<AesDecryptor>(
         session_message_cb, session_closed_cb, session_keys_change_cb,

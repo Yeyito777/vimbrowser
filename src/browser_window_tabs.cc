@@ -257,7 +257,7 @@ bool BrowserWindow::EnsureTabBrowser(size_t index) {
   tab.client = new BrowserClient(this);
   tab.client->tab_id_ = tab.id;
   tab.view = CefBrowserView::CreateBrowserView(tab.client, tab.url,
-                                               browser_settings, nullptr,
+                                               browser_settings,
                                                request_context, this);
   if (!tab.view) {
     tab.client = nullptr;

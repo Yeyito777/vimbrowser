@@ -13,7 +13,6 @@
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/sessions/tab_restore_service_factory.h"
 #include "chrome/common/buildflags.h"
 #include "components/search_engines/template_url_service.h"
 
@@ -23,10 +22,6 @@
 #include "chrome/browser/commerce/shopping_service_factory.h"
 #include "components/commerce/core/feature_utils.h"
 #include "components/commerce/core/shopping_service.h"
-#endif
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-#include "chrome/browser/sessions/session_service_factory.h"
 #endif
 
 namespace {
@@ -181,11 +176,6 @@ BrowsingDataHistoryObserverService::Factory::Factory()
               .WithAshInternals(ProfileSelection::kOriginalOnly)
               .Build()) {
   DependsOn(HistoryServiceFactory::GetInstance());
-  DependsOn(TabRestoreServiceFactory::GetInstance());
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  DependsOn(SessionServiceFactory::GetInstance());
-#endif
-
 #if BUILDFLAG(IS_ANDROID)
   DependsOn(MerchantViewerDataManagerFactory::GetInstance());
   DependsOn(commerce::ShoppingServiceFactory::GetInstance());

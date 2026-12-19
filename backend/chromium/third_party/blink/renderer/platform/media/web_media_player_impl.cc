@@ -50,7 +50,6 @@
 #include "media/base/media_util.h"
 #include "media/base/memory_dump_provider_proxy.h"
 #include "media/base/output_device_info.h"
-#include "media/base/remoting_constants.h"
 #include "media/base/renderer.h"
 #include "media/base/routing_token_callback.h"
 #include "media/base/supported_types.h"
@@ -203,22 +202,6 @@ constexpr base::TimeDelta kPrerollAttemptTimeout = base::Seconds(3);
 // Maximum number, per-WMPI, of media logs of playback rate changes.
 constexpr int kMaxNumPlaybackRateLogs = 10;
 
-int GetSwitchToLocalMessage(
-    media::MediaObserverClient::ReasonToSwitchToLocal reason) {
-  switch (reason) {
-    case media::MediaObserverClient::ReasonToSwitchToLocal::NORMAL:
-      return IDS_MEDIA_REMOTING_STOP_TEXT;
-    case media::MediaObserverClient::ReasonToSwitchToLocal::
-        POOR_PLAYBACK_QUALITY:
-      return IDS_MEDIA_REMOTING_STOP_BY_PLAYBACK_QUALITY_TEXT;
-    case media::MediaObserverClient::ReasonToSwitchToLocal::PIPELINE_ERROR:
-      return IDS_MEDIA_REMOTING_STOP_BY_ERROR_TEXT;
-    case media::MediaObserverClient::ReasonToSwitchToLocal::ROUTE_TERMINATED:
-      return MediaPlayerClient::kMediaRemotingStopNoText;
-  }
-  NOTREACHED();
-}
-
 // These values are persisted to UMA. Entries should not be renumbered and
 // numeric values should never be reused.
 // TODO(crbug.com/40568386): This should use EncryptionScheme when kUnencrypted
@@ -244,16 +227,16 @@ void DestructionHelper(
     std::unique_ptr<media::CdmContextRef> cdm_context_1,
     std::unique_ptr<media::CdmContextRef> cdm_context_2,
     std::unique_ptr<media::MediaLog> media_log,
-    std::unique_ptr<media::RendererFactorySelector> renderer_factory_selector,
+    std::unique_ptr<media::RendererFactory> renderer_factory,
     std::unique_ptr<WebSurfaceLayerBridge> bridge) {
   // We release `bridge` after pipeline stop to ensure layout tests receive
   // painted video frames before test harness exit.
   main_task_runner->DeleteSoon(FROM_HERE, std::move(bridge));
 
   // Since the media::Renderer is gone we can now destroy the compositor and
-  // renderer factory selector.
+  // renderer factory.
   vfc_task_runner->DeleteSoon(FROM_HERE, std::move(compositor));
-  main_task_runner->DeleteSoon(FROM_HERE, std::move(renderer_factory_selector));
+  main_task_runner->DeleteSoon(FROM_HERE, std::move(renderer_factory));
 
   // ChunkDemuxer can be deleted on any thread, but other demuxers are bound to
   // the main thread and must be deleted there now that the renderer is gone.
@@ -348,13 +331,6 @@ bool MediaPositionNeedsUpdate(
   return drift > base::Milliseconds(100);
 }
 
-// Returns whether the player uses AudioService. This is needed to enable
-// AudioStreamMonitor (for audio indicator) when not using AudioService.
-// TODO(crbug.com/40104699): Support other RendererTypes.
-bool UsesAudioService(media::RendererType renderer_type) {
-  return renderer_type != media::RendererType::kMediaFoundation;
-}
-
 WebTimeRanges ConvertToWebTimeRanges(
     const media::Ranges<base::TimeDelta>& ranges) {
   WebTimeRanges result(ranges.size());
@@ -416,7 +392,7 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
     MediaPlayerClient* client,
     WebMediaPlayerEncryptedMediaClient* encrypted_client,
     WebMediaPlayerDelegate* delegate,
-    std::unique_ptr<media::RendererFactorySelector> renderer_factory_selector,
+    std::unique_ptr<media::RendererFactory> renderer_factory,
     UrlIndex* url_index,
     std::unique_ptr<VideoFrameCompositor> compositor,
     std::unique_ptr<media::MediaLog> media_log,
@@ -430,7 +406,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
         video_frame_compositor_task_runner,
     WebContentDecryptionModule* initial_cdm,
     media::RequestRoutingTokenCallback request_routing_token_cb,
-    base::WeakPtr<media::MediaObserver> media_observer,
     bool embedded_media_experience_enabled,
     mojo::PendingRemote<media::mojom::blink::MediaMetricsProvider>
         metrics_provider,
@@ -465,8 +440,7 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
       raster_context_provider_(std::move(raster_context_provider)),
       vfc_task_runner_(std::move(video_frame_compositor_task_runner)),
       compositor_(std::move(compositor)),
-      renderer_factory_selector_(std::move(renderer_factory_selector)),
-      observer_(std::move(media_observer)),
+      renderer_factory_(std::move(renderer_factory)),
       embedded_media_experience_enabled_(embedded_media_experience_enabled),
       use_surface_layer_(use_surface_layer),
       create_bridge_callback_(std::move(create_bridge_callback)),
@@ -484,7 +458,7 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
                                Unretained(this))) {
   DVLOG(1) << __func__;
   DCHECK(isolate_);
-  DCHECK(renderer_factory_selector_);
+  DCHECK(renderer_factory_);
   DCHECK(client_);
   DCHECK(delegate_);
 
@@ -564,9 +538,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
       std::move(audio_renderer_sink), media_log_.get(),
       std::move(on_audio_source_provider_set_client_callback));
 
-  if (observer_)
-    observer_->SetClient(this);
-
   memory_usage_reporting_timer_.SetTaskRunner(
       frame_->GetTaskRunner(TaskType::kInternalMedia));
 
@@ -634,8 +605,6 @@ void WebMediaPlayerImpl::Shutdown() {
   // Destruct compositor resources in the proper order.
   client_->SetCcLayer(nullptr);
 
-  client_->MediaRemotingStopped(MediaPlayerClient::kMediaRemotingStopNoText);
-
   if (!surface_layer_for_video_enabled_ && video_layer_)
     video_layer_->StopUsingProvider();
 
@@ -655,16 +624,6 @@ void WebMediaPlayerImpl::Shutdown() {
   // after pipeline shutdown to ensure any pending frames are painted for tests.
   if (bridge_)
     bridge_->ClearObserver();
-
-  // Disconnect from the MediaObserver implementation since it's lifetime is
-  // tied to the RendererFactorySelector which can't be destroyed until after
-  // the Pipeline stops.
-  //
-  // Note: We can't use a WeakPtr with the RendererFactory because its methods
-  // are called on the media thread and this destruction takes place on the
-  // renderer thread.
-  if (observer_)
-    observer_->SetClient(nullptr);
 
   // Explicitly reset `pipeline_controller_` to guarantee its destruction
   // before DestructionHelper runs on `media_task_runner_`.
@@ -690,7 +649,7 @@ void WebMediaPlayerImpl::Shutdown() {
           std::move(vfc_task_runner_), std::move(demuxer_manager_),
           std::move(compositor_), std::move(cdm_context_ref_),
           std::move(pending_cdm_context_ref_), std::move(media_log_),
-          std::move(renderer_factory_selector_), std::move(bridge_)));
+          std::move(renderer_factory_), std::move(bridge_)));
 }
 
 WebMediaPlayer::LoadTiming WebMediaPlayerImpl::Load(
@@ -788,8 +747,6 @@ void WebMediaPlayerImpl::ExitedFullscreen() {
 
 void WebMediaPlayerImpl::BecameDominantVisibleContent(bool is_dominant) {
   is_dominant_visible_content_ = is_dominant;
-  if (observer_)
-    observer_->OnBecameDominantVisibleContent(is_dominant);
   if (!watch_time_reporter_) {
     return;
   }
@@ -902,9 +859,7 @@ void WebMediaPlayerImpl::DoLoad(LoadType load_type,
   // If a demuxer override was specified or a Media Source pipeline will be
   // used, the pipeline can start immediately.
   if (demuxer_manager_->HasDemuxerOverride() ||
-      load_type == kLoadTypeMediaSource ||
-      demuxer_manager_->LoadedUrl().SchemeIs(
-          media::remoting::kRemotingScheme)) {
+      load_type == kLoadTypeMediaSource) {
     StartPipeline();
     return;
   }
@@ -967,9 +922,6 @@ void WebMediaPlayerImpl::Play() {
   pipeline_controller_->SetPlaybackRate(playback_rate_);
   background_pause_timer_.Stop();
 
-  if (observer_)
-    observer_->OnPlaying();
-
   if (playback_events_recorder_)
     playback_events_recorder_->OnPlaying();
 
@@ -1018,9 +970,6 @@ void WebMediaPlayerImpl::Pause(PauseReason pause_reason) {
   if (highest_ready_state_ > WebMediaPlayer::kReadyStateHaveMetadata)
     paused_time_ = pipeline_controller_->GetMediaTime();
 
-  if (observer_)
-    observer_->OnPaused();
-
   if (playback_events_recorder_)
     playback_events_recorder_->OnPaused();
 
@@ -1042,10 +991,6 @@ void WebMediaPlayerImpl::OnFrozen() {
 
   // We should already be paused before we are frozen.
   DCHECK(paused_);
-
-  if (observer_) {
-    observer_->OnFrozen();
-  }
 
   // This may be the last chance `main_task_runner_` gets to execute, so we
   // should kick off release of all media resources.
@@ -1221,13 +1166,6 @@ void WebMediaPlayerImpl::SetLatencyHint(double seconds) {
 void WebMediaPlayerImpl::SetPreservesPitch(bool preserves_pitch) {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
   pipeline_controller_->SetPreservesPitch(preserves_pitch);
-}
-
-void WebMediaPlayerImpl::SetWasPlayedWithUserActivationAndHighMediaEngagement(
-    bool was_played_with_user_activation_and_high_media_engagement) {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-  pipeline_controller_->SetWasPlayedWithUserActivationAndHighMediaEngagement(
-      was_played_with_user_activation_and_high_media_engagement);
 }
 
 void WebMediaPlayerImpl::SetShouldPauseWhenFrameIsHidden(
@@ -1856,11 +1794,6 @@ void WebMediaPlayerImpl::OnPipelineSuspended() {
   }
 
   ReportMemoryUsage();
-
-  if (pending_suspend_resume_cycle_) {
-    pending_suspend_resume_cycle_ = false;
-    UpdatePlayState();
-  }
 }
 
 void WebMediaPlayerImpl::OnBeforePipelineResume() {
@@ -1927,9 +1860,6 @@ void WebMediaPlayerImpl::DemuxerRequestsSeek(base::TimeDelta seek_time) {
 void WebMediaPlayerImpl::RestartForHls() {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
 #if BUILDFLAG(ENABLE_HLS_DEMUXER)
-  if (observer_) {
-    observer_->OnHlsManifestDetected();
-  }
   SetMemoryReportingState(false);
   StartPipeline();
 #else
@@ -2042,9 +1972,6 @@ void WebMediaPlayerImpl::OnMetadata(const media::PipelineMetadata& metadata) {
     }
   }
 
-  if (observer_)
-    observer_->OnMetadataChanged(pipeline_metadata_);
-
   delegate_has_audio_ = HasUnmutedAudio();
   DidMediaMetadataChange();
 
@@ -2132,11 +2059,6 @@ void WebMediaPlayerImpl::CreateVideoDecodeStatsReporter() {
   // track gets disabled. Currently not possible in default desktop Chrome.
   if (!HasVideo())
     return;
-
-  // Only record stats from the local pipeline.
-  if (is_flinging_ || is_remote_rendering_) {
-    return;
-  }
 
   // Stats reporter requires a valid config. We may not have one for HLS cases
   // where URL demuxer doesn't know details of the stream.
@@ -2402,9 +2324,6 @@ void WebMediaPlayerImpl::OnVideoNaturalSizeChange(const gfx::Size& size) {
 
   client_->SizeChanged();
 
-  if (observer_)
-    observer_->OnMetadataChanged(pipeline_metadata_);
-
   client_->DidPlayerSizeChange(NaturalSize());
 }
 
@@ -2435,9 +2354,6 @@ void WebMediaPlayerImpl::OnAudioConfigChange(
 
   pipeline_metadata_.audio_decoder_config = config;
 
-  if (observer_)
-    observer_->OnMetadataChanged(pipeline_metadata_);
-
   if (codec_change) {
     media_metrics_provider_->SetHasAudio(
         pipeline_metadata_.audio_decoder_config.codec());
@@ -2461,9 +2377,6 @@ void WebMediaPlayerImpl::OnVideoConfigChange(
       config.color_space_info().IsHDR();
 
   pipeline_metadata_.video_decoder_config = config;
-
-  if (observer_)
-    observer_->OnMetadataChanged(pipeline_metadata_);
 
   if (codec_change) {
     media_metrics_provider_->SetHasVideo(
@@ -2673,31 +2586,6 @@ void WebMediaPlayerImpl::SetPersistentState(bool value) {
 
 void WebMediaPlayerImpl::SetPowerExperimentState(bool state) {}
 
-void WebMediaPlayerImpl::ScheduleRestart() {
-  DVLOG(1) << __func__;
-  // TODO(watk): All restart logic should be moved into PipelineController.
-  if (pipeline_controller_->IsPipelineRunning() &&
-      !pipeline_controller_->IsPipelineSuspended()) {
-    pending_suspend_resume_cycle_ = true;
-    UpdatePlayState();
-  }
-}
-
-void WebMediaPlayerImpl::RequestRemotePlaybackDisabled(bool disabled) {
-  if (observer_)
-    observer_->OnRemotePlaybackDisabled(disabled);
-  if (client_) {
-    client_->OnRemotePlaybackDisabled(disabled);
-  }
-}
-
-void WebMediaPlayerImpl::RequestMediaRemoting() {
-  if (observer_) {
-    observer_->OnMediaRemotingRequested();
-  }
-}
-
-
 void WebMediaPlayerImpl::SetPoster(const WebURL& poster) {
   has_poster_ = !poster.IsEmpty();
 }
@@ -2736,10 +2624,6 @@ void WebMediaPlayerImpl::DataSourceInitialized(bool success) {
 void WebMediaPlayerImpl::MultiBufferDataSourceInitialized(bool success) {
   DVLOG(1) << __func__;
   DCHECK(demuxer_manager_->HasDataSource());
-  if (observer_) {
-    observer_->OnDataSourceInitialized(
-        demuxer_manager_->GetDataSourceUrlAfterRedirects().value());
-  }
 
   // No point in preloading data as we'll probably just throw it away anyways.
   if (success && IsStreaming() && preload_ > media::DataSource::METADATA)
@@ -2826,8 +2710,7 @@ void WebMediaPlayerImpl::MaybeSendOverlayInfoToDecoder() {
   provide_overlay_info_cb_.Run(overlay_info_);
 }
 
-std::unique_ptr<media::Renderer> WebMediaPlayerImpl::CreateRenderer(
-    std::optional<media::RendererType> renderer_type) {
+std::unique_ptr<media::Renderer> WebMediaPlayerImpl::CreateRenderer() {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
 
   // Make sure that overlays are enabled if they're always allowed.
@@ -2836,36 +2719,11 @@ std::unique_ptr<media::Renderer> WebMediaPlayerImpl::CreateRenderer(
 
   media::RequestOverlayInfoCB request_overlay_info_cb;
 
-  if (renderer_type) {
-    DVLOG(1) << __func__
-             << ": renderer_type=" << static_cast<int>(renderer_type.value());
-    renderer_factory_selector_->SetBaseRendererType(renderer_type.value());
-  }
+  media_metrics_provider_->SetRendererType(media::RendererType::kRendererImpl);
+  media_log_->SetProperty<MediaLogProperty::kRendererName>(
+      media::RendererType::kRendererImpl);
 
-  bool old_uses_audio_service = UsesAudioService(renderer_type_);
-  const auto old_renderer_type = renderer_type_;
-  renderer_type_ = renderer_factory_selector_->GetCurrentRendererType();
-
-  // TODO(crbug.com/40261162): Support codec changing for Media Foundation.
-  if (renderer_type_ == media::RendererType::kMediaFoundation) {
-    demuxer_manager_->DisableDemuxerCanChangeType();
-  }
-
-  bool new_uses_audio_service = UsesAudioService(renderer_type_);
-  if (new_uses_audio_service != old_uses_audio_service)
-    client_->DidUseAudioServiceChange(new_uses_audio_service);
-
-  media_metrics_provider_->SetRendererType(renderer_type_);
-  media_log_->SetProperty<MediaLogProperty::kRendererName>(renderer_type_);
-
-  // Recreate the watch time reporter if renderer type is changed so that
-  // WatchTimeReporter constructor can take PlaybackProperties with the updated
-  // renderer type.
-  if (old_renderer_type != renderer_type_ && watch_time_reporter_) {
-    CreateWatchTimeReporter();
-  }
-
-  return renderer_factory_selector_->GetCurrentFactory()->CreateRenderer(
+  return renderer_factory_->CreateRenderer(
       media_task_runner_, worker_task_runner_, audio_source_provider_.get(),
       compositor_.get(), std::move(request_overlay_info_cb),
       client_->TargetColorSpace());
@@ -2988,7 +2846,7 @@ WebMediaPlayerImpl::GetCurrentFrameFromCompositor() const {
 
 void WebMediaPlayerImpl::UpdatePlayState() {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
-  bool can_auto_suspend = !disable_pipeline_auto_suspend_;
+  bool can_auto_suspend = true;
   // For streaming videos, we only allow suspending at the very beginning of the
   // video, and only if we know the length of the video. (If we don't know
   // the length, it might be a dynamically generated video, and suspending
@@ -3004,11 +2862,11 @@ void WebMediaPlayerImpl::UpdatePlayState() {
   bool is_suspended = pipeline_controller_->IsSuspended();
   bool is_backgrounded = IsBackgroundSuspendEnabled(this) && IsPageHidden();
   PlayState state = UpdatePlayState_ComputePlayState(
-      is_flinging_, can_auto_suspend, is_suspended, is_backgrounded,
+      can_auto_suspend, is_suspended, is_backgrounded,
       IsInVideoPictureInPicture());
   SetDelegateState(state.delegate_state, state.is_idle);
   SetMemoryReportingState(state.is_memory_reporting_enabled);
-  SetSuspendState(state.is_suspended || pending_suspend_resume_cycle_);
+  SetSuspendState(state.is_suspended);
 }
 
 void WebMediaPlayerImpl::OnTimeUpdate() {
@@ -3116,7 +2974,6 @@ void WebMediaPlayerImpl::SetSuspendState(bool is_suspended) {
 
 WebMediaPlayerImpl::PlayState
 WebMediaPlayerImpl::UpdatePlayState_ComputePlayState(
-    bool is_flinging,
     bool can_auto_suspend,
     bool is_suspended,
     bool is_backgrounded,
@@ -3198,7 +3055,6 @@ WebMediaPlayerImpl::UpdatePlayState_ComputePlayState(
   //   - `have_current_data`, since playback can't begin before that point, we
   //     need to know whether we are paused to correctly configure the session,
   //     and also because the tracks and duration are passed to DidPlay(),
-  //   - `is_flinging` is false (RemotePlayback is not handled by the delegate)
   //   - `has_error` is false as player should have no errors,
   //   - `background_suspended` is false, otherwise `has_remote_controls` must
   //     be true.
@@ -3216,12 +3072,11 @@ WebMediaPlayerImpl::UpdatePlayState_ComputePlayState(
   bool can_play = !has_error && have_current_data;
   bool has_remote_controls =
       HasAudio() && !backgrounded_video_has_no_remote_controls;
-  bool alive = can_play && !is_flinging && !must_suspend &&
+  bool alive = can_play && !must_suspend &&
                (!background_suspended || has_remote_controls);
   if (!alive) {
-    // Do not mark players as idle when flinging.
     result.delegate_state = DelegateState::GONE;
-    result.is_idle = delegate_->IsIdle(delegate_id_) && !is_flinging;
+    result.is_idle = delegate_->IsIdle(delegate_id_);
   } else if (paused_) {
     // TODO(sandersd): Is it possible to have a suspended session, be ended,
     // and not be paused? If so we should be in a PLAYING state.
@@ -3234,7 +3089,7 @@ WebMediaPlayerImpl::UpdatePlayState_ComputePlayState(
 
   // It's not critical if some cases where memory usage can change are missed,
   // since media memory changes are usually gradual.
-  result.is_memory_reporting_enabled = !has_error && can_play && !is_flinging &&
+  result.is_memory_reporting_enabled = !has_error && can_play &&
                                        !result.is_suspended &&
                                        (!paused_ || seeking_);
 
@@ -3394,7 +3249,7 @@ void WebMediaPlayerImpl::CreateWatchTimeReporter() {
           /*is_embedded_media_experience=*/
           embedded_media_experience_enabled_,
           /*media_stream_type=*/media::mojom::blink::MediaStreamType::kNone,
-          /*renderer_type=*/renderer_type_,
+          /*renderer_type=*/media::RendererType::kRendererImpl,
           /*demuxer_type=*/demuxer_type),
       pipeline_metadata_.natural_size,
       blink::BindRepeating(&WebMediaPlayerImpl::GetCurrentTimeInternal,
@@ -3499,13 +3354,6 @@ bool WebMediaPlayerImpl::DoesOverlaySupportMetadata() const {
          media::kNoTransformation;
 }
 
-void WebMediaPlayerImpl::UpdateRemotePlaybackCompatibility(bool is_compatible) {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-
-  client_->RemotePlaybackCompatibilityChanged(
-      KURL(demuxer_manager_->LoadedUrl()), is_compatible);
-}
-
 void WebMediaPlayerImpl::ForceStaleStateForTesting(ReadyState target_state) {
   stale_state_override_for_testing_.emplace(target_state);
   UpdatePlayState();
@@ -3595,9 +3443,6 @@ bool WebMediaPlayerImpl::ShouldPausePlaybackWhenHidden() const {
   if (!is_background_video_playback_enabled_)
     return true;
 
-  if (is_flinging_)
-    return false;
-
   // If suspending background video, pause any video that's not unlocked to play
   // in the background.
   if (IsBackgroundSuspendEnabled(this)) {
@@ -3631,7 +3476,7 @@ bool WebMediaPlayerImpl::ShouldDisableVideoWhenHidden() const {
   }
 
   // In these cases something external needs the frames.
-  if (IsInVideoPictureInPicture() || IsVideoBeingCaptured() || is_flinging_) {
+  if (IsInVideoPictureInPicture() || IsVideoBeingCaptured()) {
     return false;
   }
 
@@ -3748,48 +3593,6 @@ base::TimeDelta WebMediaPlayerImpl::GetPipelineMediaDuration() const {
 
 media::MediaContentType WebMediaPlayerImpl::GetMediaContentType() const {
   return media::DurationToMediaContentType(GetPipelineMediaDuration());
-}
-
-void WebMediaPlayerImpl::SwitchToRemoteRenderer(
-    const std::string& remote_device_friendly_name) {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-
-  DCHECK(!is_remote_rendering_);
-  is_remote_rendering_ = true;
-
-  DCHECK(!disable_pipeline_auto_suspend_);
-  disable_pipeline_auto_suspend_ = true;
-
-  // Capabilities reporting should only be performed for local playbacks.
-  video_decode_stats_reporter_.reset();
-
-  // Requests to restart media pipeline. A remote renderer will be created via
-  // the `renderer_factory_selector_`.
-  ScheduleRestart();
-  if (client_) {
-    client_->MediaRemotingStarted(
-        WebString::FromUTF8(remote_device_friendly_name));
-  }
-}
-
-void WebMediaPlayerImpl::SwitchToLocalRenderer(
-    media::MediaObserverClient::ReasonToSwitchToLocal reason) {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-  if (!is_remote_rendering_)
-    return;  // Is currently with local renderer.
-  is_remote_rendering_ = false;
-
-  DCHECK(disable_pipeline_auto_suspend_);
-  disable_pipeline_auto_suspend_ = false;
-
-  // Capabilities reporting may resume now that playback is local.
-  CreateVideoDecodeStatsReporter();
-
-  // Requests to restart media pipeline. A local renderer will be created via
-  // the `renderer_factory_selector_`.
-  ScheduleRestart();
-  if (client_)
-    client_->MediaRemotingStopped(GetSwitchToLocalMessage(reason));
 }
 
 template <uint32_t Flags, typename... T>
@@ -3995,16 +3798,11 @@ void WebMediaPlayerImpl::RecordAutoPictureInPictureInfo(
 }
 
 void WebMediaPlayerImpl::ReportSessionUMAs() const {
-  if (renderer_type_ != media::RendererType::kRendererImpl &&
-      renderer_type_ != media::RendererType::kMediaFoundation) {
-    return;
-  }
-
   // Report the `Media.DroppedFrameCount2.{RendererType}.{EncryptedOrClear}`
   // UMA.
   constexpr char kDroppedFrameUmaPrefix[] = "Media.DroppedFrameCount2.";
   std::string uma_name = kDroppedFrameUmaPrefix;
-  uma_name += GetRendererName(renderer_type_);
+  uma_name += GetRendererName(media::RendererType::kRendererImpl);
   if (is_encrypted_)
     uma_name += ".Encrypted";
   else
@@ -4015,7 +3813,7 @@ void WebMediaPlayerImpl::ReportSessionUMAs() const {
     // Report the `Media.FrameReadBackCount.{RendererType}` UMA.
     constexpr char kFrameReadBackUmaPrefix[] = "Media.FrameReadBackCount.";
     uma_name = kFrameReadBackUmaPrefix;
-    uma_name += GetRendererName(renderer_type_);
+    uma_name += GetRendererName(media::RendererType::kRendererImpl);
     base::UmaHistogramCounts10M(uma_name, video_frame_readback_count_);
   }
 
@@ -4035,11 +3833,8 @@ void WebMediaPlayerImpl::DidMediaMetadataChange() {
       pipeline_metadata_.audio_decoder_config.is_encrypted() ||
       pipeline_metadata_.video_decoder_config.is_encrypted();
 
-  client_->DidMediaMetadataChange(
-      delegate_has_audio_, HasVideo(),
-      pipeline_metadata_.audio_decoder_config.codec(),
-      pipeline_metadata_.video_decoder_config.codec(), content_type,
-      is_encrypted_media);
+  client_->DidMediaMetadataChange(delegate_has_audio_, HasVideo(), content_type,
+                                  is_encrypted_media);
 
   delegate_->DidMediaMetadataChange(delegate_id_, delegate_has_audio_,
                                     HasVideo(), content_type);

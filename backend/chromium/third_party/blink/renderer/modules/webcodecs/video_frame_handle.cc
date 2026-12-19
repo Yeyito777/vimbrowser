@@ -162,7 +162,9 @@ void VideoFrameHandle::InvalidateLocked() {
   frame_.reset();
   sk_image_.reset();
   close_auditor_.reset();
+#if BUILDFLAG(USE_DAWN)
   NotifyExpiredLocked();
+#endif  // BUILDFLAG(USE_DAWN)
 }
 
 void VideoFrameHandle::MaybeMonitorOpenFrame() {
@@ -179,6 +181,7 @@ void VideoFrameHandle::MaybeMonitorCloseFrame() {
   }
 }
 
+#if BUILDFLAG(USE_DAWN)
 bool VideoFrameHandle::WebGPURegisterExternalTextureExpireCallback(
     WebGPUExternalTextureExpireCallback
         webgpu_external_texture_expire_callback) {
@@ -199,5 +202,6 @@ void VideoFrameHandle::NotifyExpiredLocked() {
     std::move(callback).Run();
   }
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 }  // namespace blink

@@ -458,11 +458,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.animation_policy;
   }
 
-  static bool user_gesture_required_for_presentation(
-      const blink::web_pref::WebPreferences& r) {
-    return r.user_gesture_required_for_presentation;
-  }
-
   static bool text_tracks_enabled(const blink::web_pref::WebPreferences& r) {
     return r.text_tracks_enabled;
   }
@@ -517,10 +512,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.text_track_margin_percentage;
   }
 
-  static bool immersive_mode_enabled(const blink::web_pref::WebPreferences& r) {
-    return r.immersive_mode_enabled;
-  }
-
   static bool double_tap_to_zoom_enabled(
       const blink::web_pref::WebPreferences& r) {
     return r.double_tap_to_zoom_enabled;
@@ -563,10 +554,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
 
   static bool hide_download_ui(const blink::web_pref::WebPreferences& r) {
     return r.hide_download_ui;
-  }
-
-  static bool presentation_receiver(const blink::web_pref::WebPreferences& r) {
-    return r.presentation_receiver;
   }
 
   static bool media_controls_enabled(const blink::web_pref::WebPreferences& r) {
@@ -672,11 +659,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.touch_dragend_context_menu;
   }
 
-  static bool webxr_immersive_ar_allowed(
-      const blink::web_pref::WebPreferences& r) {
-    return r.webxr_immersive_ar_allowed;
-  }
-
   static bool renderer_wide_named_frame_lookup(
       const blink::web_pref::WebPreferences& r) {
     return r.renderer_wide_named_frame_lookup;
@@ -700,11 +682,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
   require_transient_activation_and_user_confirmation_for_subapps_api(
       const blink::web_pref::WebPreferences& r) {
     return r.subapps_apis_require_user_gesture_and_authorization;
-  }
-
-  static bool payment_request_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.payment_request_enabled;
   }
 
   static bool ai_ot_apis_enabled(const blink::web_pref::WebPreferences& r) {

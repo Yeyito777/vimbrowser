@@ -85,11 +85,6 @@ class MEDIA_EXPORT Renderer {
   // switch to a null sink.
   virtual void SetRenderMutedAudio(bool render_muted_audio);
 
-  // Sets a flag indicating whether the audio stream was played with user
-  // activation.
-  virtual void SetWasPlayedWithUserActivationAndHighMediaEngagement(
-      bool was_played_with_user_activation_and_high_media_engagement);
-
   // The following functions must be called after Initialize().
 
   // Discards any buffered data, executing |flush_cb| when completed.

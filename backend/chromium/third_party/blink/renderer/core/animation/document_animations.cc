@@ -39,6 +39,7 @@
 #include "third_party/blink/renderer/core/animation/animation_timeline.h"
 #include "third_party/blink/renderer/core/animation/animation_trigger.h"
 #include "third_party/blink/renderer/core/animation/css/css_animation.h"
+#include "third_party/blink/renderer/core/animation/document_timeline.h"
 #include "third_party/blink/renderer/core/animation/keyframe_effect.h"
 #include "third_party/blink/renderer/core/animation/pending_animations.h"
 #include "third_party/blink/renderer/core/animation/worklet_animation_controller.h"
@@ -61,17 +62,37 @@
 
 namespace blink {
 
-namespace {
-
-void UpdateAnimationTiming(
-    Document& document,
-    HeapHashSet<WeakMember<AnimationTimeline>>& timelines,
-    TimingUpdateReason reason) {
-  for (auto& timeline : timelines)
-    timeline->ServiceAnimations(reason);
-  document.GetWorkletAnimationController().UpdateAnimationTimings(reason);
+DocumentTimeline& DocumentAnimations::EnsureDefaultTimeline() {
+  if (!default_timeline_) {
+    default_timeline_ = MakeGarbageCollected<DocumentTimeline>(document_.Get());
+  }
+  return *default_timeline_;
 }
-}  // namespace
+
+PendingAnimations& DocumentAnimations::EnsurePendingAnimations() {
+  if (!pending_animations_) {
+    pending_animations_ = MakeGarbageCollected<PendingAnimations>(*document_);
+  }
+  return *pending_animations_;
+}
+
+WorkletAnimationController&
+DocumentAnimations::EnsureWorkletAnimationController() {
+  if (!worklet_animation_controller_) {
+    worklet_animation_controller_ =
+        MakeGarbageCollected<WorkletAnimationController>(document_.Get());
+  }
+  return *worklet_animation_controller_;
+}
+
+void DocumentAnimations::UpdateAnimationTiming(TimingUpdateReason reason) {
+  for (auto& timeline : timelines_) {
+    timeline->ServiceAnimations(reason);
+  }
+  if (worklet_animation_controller_) {
+    worklet_animation_controller_->UpdateAnimationTimings(reason);
+  }
+}
 
 // static
 void DocumentAnimations::FindRelevantTriggerAttachments(
@@ -213,7 +234,7 @@ void DocumentAnimations::UpdateAnimationTimingForAnimationFrame() {
 
   // 1. Update the current time of all timelines associated with doc passing now
   //    as the timestamp.
-  UpdateAnimationTiming(*document_, timelines_, kTimingUpdateForAnimationFrame);
+  UpdateAnimationTiming(kTimingUpdateForAnimationFrame);
 
   // 2. Remove replaced animations for doc.
   ReplaceableAnimationsMap replaceable_animations_map;
@@ -239,7 +260,7 @@ bool DocumentAnimations::NeedsAnimationTimingUpdate() {
 
 void DocumentAnimations::UpdateAnimationTimingIfNeeded() {
   if (NeedsAnimationTimingUpdate())
-    UpdateAnimationTiming(*document_, timelines_, kTimingUpdateOnDemand);
+    UpdateAnimationTiming(kTimingUpdateOnDemand);
 }
 
 void DocumentAnimations::UpdateAnimations(
@@ -251,14 +272,17 @@ void DocumentAnimations::UpdateAnimations(
   if (compositor_properties_updated)
     MarkPendingIfCompositorPropertyAnimationChanges(paint_artifact_compositor);
 
-  if (document_->GetPendingAnimations().Update(paint_artifact_compositor)) {
+  if (pending_animations_ &&
+      pending_animations_->Update(paint_artifact_compositor)) {
     DCHECK(document_->View());
     document_->View()->ScheduleAnimation();
   }
 
   UpdateCompositorAnimationTriggers(paint_artifact_compositor);
 
-  document_->GetWorkletAnimationController().UpdateAnimationStates();
+  if (worklet_animation_controller_) {
+    worklet_animation_controller_->UpdateAnimationStates();
+  }
   document_->GetFrame()->ScheduleNextServiceForPostLayoutSnapshotClients();
   for (auto& timeline : timelines_) {
     // ScrollSnapshotTimelines are already handled as PostLayoutSnapshotClients
@@ -353,6 +377,9 @@ void DocumentAnimations::DetachCompositorTriggers() {
 
 void DocumentAnimations::Trace(Visitor* visitor) const {
   visitor->Trace(document_);
+  visitor->Trace(default_timeline_);
+  visitor->Trace(pending_animations_);
+  visitor->Trace(worklet_animation_controller_);
   visitor->Trace(timelines_);
   visitor->Trace(triggers_);
   visitor->Trace(triggered_animations_);

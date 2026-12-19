@@ -6,6 +6,7 @@
 #define THIRD_PARTY_BLINK_RENDERER_CORE_PAINT_CULL_RECT_UPDATER_H_
 
 #include "third_party/blink/renderer/core/core_export.h"
+#include "third_party/blink/renderer/core/paint/fragment_data.h"
 #include "third_party/blink/renderer/platform/graphics/paint/cull_rect.h"
 #include "third_party/blink/renderer/platform/graphics/paint/property_tree_state.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
@@ -14,7 +15,6 @@
 namespace blink {
 
 class ViewTransitionSupplement;
-class FragmentData;
 class LayoutObject;
 class PaintLayer;
 struct PaintPropertiesChangeInfo;
@@ -101,7 +101,11 @@ class CORE_EXPORT OverriddenCullRectScope {
 
   struct FragmentCullRects {
     explicit FragmentCullRects(FragmentData&);
-    Persistent<FragmentData> fragment;
+    bool Matches(const FragmentData& data) const {
+      return storage.Get() == data.rare_data_.Get();
+    }
+    // The scope only needs to retain the backing that owns these two rects.
+    Persistent<FragmentData::RareData> storage;
     CullRect cull_rect;
     CullRect contents_cull_rect;
   };

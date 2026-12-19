@@ -37,7 +37,6 @@
 #include "net/cookies/site_for_cookies.h"
 #include "net/filter/source_stream_type.h"
 #include "net/storage_access_api/status.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/fetch_retry_options.h"
 #include "services/network/public/mojom/attribution.mojom-blink.h"
 #include "services/network/public/mojom/chunked_data_pipe_getter.mojom-blink-forward.h"
@@ -523,11 +522,6 @@ class PLATFORM_EXPORT ResourceRequestHead {
     devtools_stack_id_ = devtools_stack_id;
   }
 
-  void SetUkmSourceId(ukm::SourceId ukm_source_id) {
-    ukm_source_id_ = ukm_source_id;
-  }
-  ukm::SourceId GetUkmSourceId() const { return ukm_source_id_; }
-
   // https://fetch.spec.whatwg.org/#concept-request-window
   // See network::ResourceRequest::fetch_window_id for details.
   void SetFetchWindowId(const base::UnguessableToken& id) {
@@ -801,8 +795,6 @@ class PLATFORM_EXPORT ResourceRequestHead {
   String purpose_header_;
 
   std::optional<String> devtools_stack_id_;
-
-  ukm::SourceId ukm_source_id_ = ukm::kInvalidSourceId;
 
   base::UnguessableToken fetch_window_id_;
 

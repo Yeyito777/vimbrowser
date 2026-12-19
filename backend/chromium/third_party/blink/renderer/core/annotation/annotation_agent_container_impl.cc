@@ -11,7 +11,6 @@
 #include "base/types/pass_key.h"
 #include "components/shared_highlighting/core/common/disabled_sites.h"
 #include "components/shared_highlighting/core/common/shared_highlighting_features.h"
-#include "third_party/blink/public/web/web_plugin.h"
 #include "third_party/blink/renderer/core/annotation/annotation_agent_generator.h"
 #include "third_party/blink/renderer/core/annotation/annotation_agent_impl.h"
 #include "third_party/blink/renderer/core/annotation/annotation_selector.h"
@@ -20,7 +19,6 @@
 #include "third_party/blink/renderer/core/editing/frame_selection.h"
 #include "third_party/blink/renderer/core/editing/visible_selection.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
-#include "third_party/blink/renderer/core/exported/web_plugin_container_impl.h"
 #include "third_party/blink/renderer/core/fragment_directive/text_fragment_handler.h"
 #include "third_party/blink/renderer/core/fragment_directive/text_fragment_selector.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
@@ -39,8 +37,6 @@ const char* ToString(mojom::blink::AnnotationType type) {
       return "UserNote";
     case mojom::blink::AnnotationType::kTextFinder:
       return "TextFinder";
-    case mojom::blink::AnnotationType::kGlic:
-      return "Glic";
     case mojom::blink::AnnotationType::kScrollOnly:
       return "ScrollOnly";
   }
@@ -97,21 +93,6 @@ void AnnotationAgentContainerImpl::BindReceiver(
     mojo::PendingReceiver<mojom::blink::AnnotationAgentContainer> receiver) {
   DCHECK(frame);
   DCHECK(frame->GetDocument());
-
-  // If the current frame embeds a plugin, and that plugin supports annotation,
-  // allow the plugin to bind the receiver.
-  // TODO(crbug.com/427455182): Support embedded plugins.
-  if (frame->View()->Plugins().size() == 1u) {
-    WebPluginContainerImpl* web_plugin_container =
-        *frame->View()->Plugins().begin();
-    CHECK(web_plugin_container);
-    WebPlugin* plugin = web_plugin_container->Plugin();
-    CHECK(plugin);
-    if (plugin->SupportsAnnotation()) {
-      plugin->BindAnnotationAgentContainer(std::move(receiver));
-      return;
-    }
-  }
 
   Document& document = *frame->GetDocument();
 
@@ -255,28 +236,6 @@ void AnnotationAgentContainerImpl::CreateAgentFromSelection(
       type, blink::BindOnce(
                 &AnnotationAgentContainerImpl::DidFinishSelectorGeneration,
                 WrapWeakPersistent(this), std::move(callback)));
-}
-
-void AnnotationAgentContainerImpl::RemoveAgentsOfType(
-    mojom::blink::AnnotationType type) {
-  TRACE_EVENT("blink", "AnnotationAgentContainerImpl::RemoveAgentsOfType",
-              "type", ToString(type));
-  HeapVector<Member<AnnotationAgentImpl>> agents_to_reset;
-  EraseIf(agents_,[type, &agents_to_reset](AnnotationAgentImpl* agent) {
-    if (agent->GetType() == type) {
-      agents_to_reset.push_back(agent);
-      return true;
-    }
-    return false;
-  });
-
-  // Note: We cannot call Reset() directly inside the EraseIf predicate above
-  // because Reset() can result in PerformInitialAttachments() being called,
-  // which will iterate over `agents_` in the middle of the EraseIf operation
-  // (which is not safe).
-  for (AnnotationAgentImpl* agent : agents_to_reset) {
-    agent->Reset(PassKey());
-  }
 }
 
 // TODO(cheickcisse@): Move shared highlighting enums, also used in user note to

@@ -19,15 +19,6 @@ enum class EmeInitDataType;
 
 namespace blink {
 
-// Deprecated: This was used on some older UKMs. For new UKMs please use
-// media::GetKeySystemIntForUKM() instead. Reported to UKM. Existing values must
-// not change and new values must be added at the end of the list.
-enum KeySystemForUkmLegacy {
-  kClearKey = 0,
-  kWidevine = 1,
-};
-
-// Enum for EME MediaKeySystemAccess, MediaKeys and MediaKeySession APIs.
 // Reported to UKM. Existing values should NEVER be changed.
 enum class EmeApiType {
   // Value 0 is reserved to detect errors.
@@ -79,12 +70,6 @@ class EncryptedMediaUtils {
 
   static WebEncryptedMediaClient* GetEncryptedMediaClientFromLocalDOMWindow(
       LocalDOMWindow*);
-
-  static void ReportUsage(EmeApiType api_type,
-                          ExecutionContext* execution_context,
-                          const String& key_system,
-                          bool use_hardware_secure_codecs,
-                          bool is_persistent_session);
 };
 
 }  // namespace blink

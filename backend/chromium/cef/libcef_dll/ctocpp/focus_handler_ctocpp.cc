@@ -9,10 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=0bb9e40c84bf0e0db5bbaf82870d84ee8cf779ea$
+// $hash=af8195bd3bf5cc72ac43e09d0bb6b96c12e65969$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
+#include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/ctocpp/focus_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
@@ -85,6 +86,35 @@ NO_SANITIZE("cfi-icall") void CefFocusHandlerCToCpp::OnGotFocus(CefRefPtr<CefBro
   // Execute
   _struct->on_got_focus(_struct,
       CefBrowserCppToC_Wrap(browser));
+}
+
+NO_SANITIZE("cfi-icall") void CefFocusHandlerCToCpp::OnEditableFocusChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& purpose) {
+  shutdown_checker::AssertNotShutdown();
+
+  auto* _struct = GetStruct();
+  if (!_struct->on_editable_focus_changed) {
+    return;
+  }
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  // Verify param: browser; type: refptr_diff
+  DCHECK(browser.get());
+  if (!browser.get()) {
+    return;
+  }
+  // Verify param: frame; type: refptr_diff
+  DCHECK(frame.get());
+  if (!frame.get()) {
+    return;
+  }
+  // Unverified params: purpose
+
+  // Execute
+  _struct->on_editable_focus_changed(_struct,
+      CefBrowserCppToC_Wrap(browser),
+      CefFrameCppToC_Wrap(frame),
+      purpose.GetStruct());
 }
 
 // CONSTRUCTOR - Do not edit by hand.

@@ -4,15 +4,40 @@
 
 syntax = "proto2";
 
-import "content/browser/background_fetch/background_fetch.proto";
 import "chrome/browser/web_applications/proto/web_app_url_pattern.proto";
 
 option optimize_for = LITE_RUNTIME;
 
 package web_app.proto;
 
+// https://w3c.github.io/manifest/#dom-imageresource
+//
+// Next Tag: 5
+message ImageResource {
+  optional string src = 1;
+
+  // Next Tag: 3
+  message Size {
+    optional int32 width = 1;
+    optional int32 height = 2;
+  }
+
+  repeated Size sizes = 2;
+  optional bytes type = 3;
+
+  // https://w3c.github.io/manifest/#purpose-member
+  enum Purpose {
+    ANY = 1;
+    MONOCHROME = 2;
+    MASKABLE = 3;
+  }
+
+  // blink::mojom::ManifestImageResource_Purpose enum.
+  repeated Purpose purpose = 4;
+}
+
 message HomeTabParams {
-  repeated content.proto.ImageResource icons = 1;
+  repeated ImageResource icons = 1;
   repeated UrlPattern scope_patterns = 2;
 }
 

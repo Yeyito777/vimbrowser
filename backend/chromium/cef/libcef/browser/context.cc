@@ -19,6 +19,7 @@
 #include "cef/libcef/browser/trace_subscriber.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "chrome/browser/browser_process_impl.h"
+#include "chrome/browser/profiles/profile_manager.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "ui/base/ui_base_switches.h"
 
@@ -62,12 +63,7 @@ bool GetColor(const cef_color_t cef_in, bool is_windowless, SkColor* sk_out) {
 
 // Convert |path_str| to a normalized FilePath.
 base::FilePath NormalizePath(const cef_string_t& path_str,
-                             const char* name,
-                             bool* has_error = nullptr) {
-  if (has_error) {
-    *has_error = false;
-  }
-
+                             const char* name) {
   base::FilePath path = base::FilePath(CefString(&path_str));
   if (path.EndsWithSeparator()) {
     // Remove the trailing separator because it will interfere with future
@@ -79,9 +75,6 @@ base::FilePath NormalizePath(const cef_string_t& path_str,
     if (!path.IsAbsolute()) {
       LOG(ERROR) << "The " << name << " directory (" << path.value()
                  << ") is not an absolute path. Defaulting to empty.";
-      if (has_error) {
-        *has_error = true;
-      }
       return base::FilePath();
     }
 
@@ -111,44 +104,31 @@ base::FilePath NormalizePathAndSet(cef_string_t& path_str, const char* name) {
   return path;
 }
 
-// Verify that |cache_path| is valid and create it if necessary.
-bool ValidateCachePath(const base::FilePath& cache_path,
-                       const base::FilePath& root_cache_path) {
-  if (cache_path.empty()) {
-    return true;
+// Resolve the configured root, never the identity of a child within it.
+// Creating the actual directory belongs to ProfileManager after validation.
+bool NormalizeCachePathAndSet(cef_string_t& path_str,
+                              const base::FilePath& root) {
+  base::FilePath path =
+      base::FilePath(CefString(&path_str)).StripTrailingSeparators();
+  if (path.empty()) {
+    return true;  // Explicitly requested an in-memory context.
   }
-
-  if (!root_cache_path.empty() && root_cache_path != cache_path &&
-      !root_cache_path.IsParent(cache_path)) {
-    LOG(ERROR) << "The cache_path directory (" << cache_path.value()
-               << ") is not a child of the root_cache_path directory ("
-               << root_cache_path.value() << ")";
+  if (!path.IsAbsolute() || path.ReferencesParent() ||
+      path.BaseName().value() == "." || root.empty()) {
     return false;
   }
 
   base::ScopedAllowBlockingForTesting allow_blocking;
-  if (!base::DirectoryExists(cache_path) &&
-      !base::CreateDirectory(cache_path)) {
-    LOG(ERROR) << "The cache_path directory (" << cache_path.value()
-               << ") could not be created.";
+  const auto parent = path.DirName();
+  if (parent != root && base::MakeAbsoluteFilePath(parent) != root) {
     return false;
   }
-
-  return true;
-}
-
-// Like NormalizePathAndSet but with additional checks specific to the
-// cache_path value.
-base::FilePath NormalizeCachePathAndSet(cef_string_t& path_str,
-                                        const base::FilePath& root_cache_path) {
-  bool has_error = false;
-  base::FilePath path = NormalizePath(path_str, "cache_path", &has_error);
-  if (has_error || !ValidateCachePath(path, root_cache_path)) {
-    LOG(ERROR) << "The cache_path is invalid. Defaulting to in-memory storage.";
-    path = base::FilePath();
+  path = root.Append(path.BaseName());
+  if (base::IsLink(path)) {
+    return false;
   }
   SetPath(path_str, path);
-  return path;
+  return true;
 }
 
 }  // namespace
@@ -307,12 +287,13 @@ bool CefContext::Initialize(const CefMainArgs& args,
 #endif
 
 
-  const base::FilePath& root_cache_path =
+  const auto root =
       NormalizePathAndSet(settings_.root_cache_path, "root_cache_path");
-  const base::FilePath& cache_path =
-      NormalizeCachePathAndSet(settings_.cache_path, root_cache_path);
-  if (root_cache_path.empty() && !cache_path.empty()) {
-    CefString(&settings_.root_cache_path) = cache_path.value();
+  if (root.empty() || !settings_.cache_path.length ||
+      !NormalizeCachePathAndSet(settings_.cache_path, root)) {
+    LOG(ERROR) << "Refusing invalid or linked Vimbrowser profile directory";
+    exit_code_ = CEF_RESULT_CODE_MISSING_DATA;
+    return false;
   }
 
   // All other paths that need to be normalized.
@@ -434,11 +415,22 @@ void CefContext::PopulateGlobalRequestContextSettings(
       settings_.cookieable_schemes_exclude_defaults;
 }
 
-void CefContext::NormalizeRequestContextSettings(
+bool CefContext::NormalizeRequestContextSettings(
     CefRequestContextSettings* settings) {
-  // The |root_cache_path| value was already normalized in Initialize.
-  const base::FilePath& root_cache_path = CefString(&settings_.root_cache_path);
-  NormalizeCachePathAndSet(settings->cache_path, root_cache_path);
+  if (!settings->cache_path.length) {
+    return true;
+  }
+
+  // Disk-backed Vimbrowser contexts are requested on the UI thread. Reject
+  // failures synchronously so the shell never queues a tab on another profile.
+  const base::FilePath root = CefString(&settings_.root_cache_path);
+  if (!CEF_CURRENTLY_ON_UIT() ||
+      !NormalizeCachePathAndSet(settings->cache_path, root)) {
+    return false;
+  }
+  auto* manager = g_browser_process->profile_manager();
+  const base::FilePath path = CefString(&settings->cache_path);
+  return manager && manager->CanCreateProfileAtPath(path);
 }
 
 void CefContext::SetNestableTasksAllowed(bool allowed) {

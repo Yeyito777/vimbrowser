@@ -40,7 +40,6 @@
 
 #include "include/cef_base.h"
 #include "include/cef_browser.h"
-#include "include/cef_dom.h"
 #include "include/cef_frame.h"
 
 ///
@@ -76,6 +75,16 @@ class CefFocusHandler : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual void OnGotFocus(CefRefPtr<CefBrowser> browser) {}
+
+  ///
+  /// Called when focus changes in a page. |purpose| is a keyboard hint
+  /// (text, password, number, search or url), empty for non-editable focus.
+  /// No field contents are exposed.
+  ///
+  /*--cef(optional_param=purpose)--*/
+  virtual void OnEditableFocusChanged(CefRefPtr<CefBrowser> browser,
+                                      CefRefPtr<CefFrame> frame,
+                                      const CefString& purpose) {}
 };
 
 #endif  // CEF_INCLUDE_CEF_FOCUS_HANDLER_H_

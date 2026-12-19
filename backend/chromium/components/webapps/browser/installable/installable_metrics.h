@@ -287,12 +287,6 @@ class InstallableMetrics {
   // TrackInstallEvent.
   static bool IsReportableInstallSource(WebappInstallSource source);
 
-  // Returns the appropriate WebappInstallSource for |web_contents| when the
-  // install originates from |trigger|.
-  static WebappInstallSource GetInstallSource(
-      content::WebContents* web_contents,
-      InstallTrigger trigger);
-
   // Records |source| in the Webapp.Install.UninstallEvent histogram. This is
   // recorded like the TrackInstallEvent() function, whenever an uninstall
   // is triggered, without waiting for it to complete.

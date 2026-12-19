@@ -59,14 +59,6 @@ class MediaInterfaceProxy final : public DocumentUserData<MediaInterfaceProxy>,
 #endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
   void CreateAudioEncoder(
       mojo::PendingReceiver<media::mojom::AudioEncoder> receiver) final;
-  void CreateDefaultRenderer(
-      const std::string& audio_device_id,
-      mojo::PendingReceiver<media::mojom::Renderer> receiver) final;
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-  void CreateCastRenderer(
-      const base::UnguessableToken& overlay_plane_id,
-      mojo::PendingReceiver<media::mojom::Renderer> receiver) final;
-#endif
   void CreateCdm(const media::CdmConfig& cdm_config,
                  CreateCdmCallback create_cdm_cb) final;
 
@@ -105,12 +97,6 @@ class MediaInterfaceProxy final : public DocumentUserData<MediaInterfaceProxy>,
   // Service hosted in the process specified by the "mojo_media_host" gn
   // argument. Available options are browser or GPU processes.
   std::unique_ptr<MediaInterfaceFactoryHolder> media_interface_factory_ptr_;
-
-  // An interface factory bound to a secondary instance of the Media Service,
-  // initialized only if the embedder provides an implementation of
-  // |ContentBrowserClient::RunSecondaryMediaService()|. This is used to bind to
-  // CDM interfaces as well as Cast-specific Renderer interfaces when available.
-  std::unique_ptr<MediaInterfaceFactoryHolder> secondary_interface_factory_;
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   // CDM type to CDM InterfaceFactory Remotes mapping, where the

@@ -90,11 +90,6 @@ union MatchResponse {
   EagerResponse eager_response;
 };
 
-struct CacheEntry {
-  blink.mojom.FetchAPIRequest request;
-  blink.mojom.FetchAPIResponse response;
-};
-
 // Handles calls for each individual cache. A cache relates directly to Cache
 // defined on spec: https://w3c.github.io/ServiceWorker/#cache-interface
 interface CacheStorageCache {
@@ -113,14 +108,6 @@ interface CacheStorageCache {
   MatchAll(blink.mojom.FetchAPIRequest? request,
            CacheQueryOptions query_options, int64 trace_id)
       => result<array<blink.mojom.FetchAPIResponse>, CacheStorageError>;
-
-  // Returns all pairs of cached (request, response) entries that match
-  // |request| according to options specified on |query_options|.
-  // Only valid to call for internal browser usage cases, and not for general
-  // renderer cache storage web api.
-  GetAllMatchedEntries(blink.mojom.FetchAPIRequest? request,
-                      CacheQueryOptions query_options, int64 trace_id)
-      => result<array<CacheEntry>, CacheStorageError>;
 
   // Returns all keys (which are requests) of matching |request| and
   // |query_options|.

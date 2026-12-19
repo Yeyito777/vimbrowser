@@ -52,11 +52,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/mojom/base/text_direction.mojom-blink.h"
 #include "net/base/schemeful_site.h"
-#include "services/metrics/public/cpp/delegating_ukm_recorder.h"
-#include "services/metrics/public/cpp/metrics_utils.h"
-#include "services/metrics/public/cpp/mojo_ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink-forward.h"
@@ -103,9 +98,6 @@
 #include "third_party/blink/renderer/core/accessibility/ax_context.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
 #include "third_party/blink/renderer/core/animation/document_animations.h"
-#include "third_party/blink/renderer/core/animation/document_timeline.h"
-#include "third_party/blink/renderer/core/animation/pending_animations.h"
-#include "third_party/blink/renderer/core/animation/worklet_animation_controller.h"
 #include "third_party/blink/renderer/core/annotation/annotation_agent_container_impl.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/css/css_font_selector.h"
@@ -218,7 +210,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
-#include "third_party/blink/renderer/core/frame/local_frame_ukm_aggregator.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
 #include "third_party/blink/renderer/core/frame/page_dismissal_scope.h"
 #include "third_party/blink/renderer/core/frame/performance_monitor.h"
@@ -226,7 +217,6 @@
 #include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/viewport_data.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
-#include "third_party/blink/renderer/core/html/anchor_element_metrics_sender.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_font_cache.h"
 #include "third_party/blink/renderer/core/html/collection_type.h"
 #include "third_party/blink/renderer/core/html/custom/custom_element.h"
@@ -290,7 +280,6 @@
 #include "third_party/blink/renderer/core/layout/pagination_utils.h"
 #include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/lcp_critical_path_predictor/lcp_critical_path_predictor.h"
-#include "third_party/blink/renderer/core/loader/anchor_element_interaction_tracker.h"
 #include "third_party/blink/renderer/core/loader/cookie_jar.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/frame_fetch_context.h"
@@ -308,7 +297,6 @@
 #include "third_party/blink/renderer/core/mathml/mathml_row_element.h"
 #include "third_party/blink/renderer/core/mathml_element_factory.h"
 #include "third_party/blink/renderer/core/mathml_names.h"
-#include "third_party/blink/renderer/core/mobile_metrics/mobile_friendliness_checker.h"
 #include "third_party/blink/renderer/core/origin_trials/origin_trial_context.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/event_with_hit_test_results.h"
@@ -529,9 +517,6 @@ bool IsSyntheticSelect(Element& element) {
          HasSelectInNameAttribute(element) || IsRoleCombobox(element) ||
          IsAriaHasPopupListbox(element);
 }
-
-// The sampling rate for UKM.
-constexpr double kUkmSamplingRate = 0.001;
 
 }  // namespace
 
@@ -971,7 +956,6 @@ Document::Document(const DocumentInit& initializer,
       dom_window_(initializer.GetWindow()),
       execution_context_(initializer.GetExecutionContext()),
       agent_(initializer.GetAgent()),
-      http_refresh_scheduler_(MakeGarbageCollected<HttpRefreshScheduler>(this)),
       fallback_base_url_(initializer.FallbackBaseURL()),
       cookie_url_(dom_window_ ? initializer.GetCookieUrl()
                               : KURL(g_empty_string)),
@@ -992,11 +976,6 @@ Document::Document(const DocumentInit& initializer,
       // to ensure that the quirk of when we set the ready state is not
       // web-observable.
       ready_state_(dom_window_ ? kLoading : kComplete),
-      markers_(MakeGarbageCollected<DocumentMarkerController>(*this)),
-      script_runner_(MakeGarbageCollected<ScriptRunner>(this)),
-      script_runner_delayer_(MakeGarbageCollected<ScriptRunnerDelayer>(
-          script_runner_,
-          ScriptRunner::DelayReason::kMilestone)),
       document_classes_(document_classes),
       is_srcdoc_document_(initializer.IsSrcdocDocument()),
       // We already intentionally fire load event asynchronously and here we use
@@ -1017,10 +996,6 @@ Document::Document(const DocumentInit& initializer,
           this,
           &Document::ElementDataCacheClearTimerFired),
       document_animations_(MakeGarbageCollected<DocumentAnimations>(this)),
-      timeline_(MakeGarbageCollected<DocumentTimeline>(this)),
-      pending_animations_(MakeGarbageCollected<PendingAnimations>(*this)),
-      worklet_animation_controller_(
-          MakeGarbageCollected<WorkletAnimationController>(this)),
       // Use the source id from the document initializer if it is available.
       // Otherwise, generate a new source id to cover any cases that don't
       // receive a valid source id, this for example includes but is not limited
@@ -1028,12 +1003,11 @@ Document::Document(const DocumentInit& initializer,
       // will be associated to this source id. No DocumentCreated events will be
       // created either.
       ukm_source_id_(initializer.UkmSourceId() == ukm::kInvalidSourceId
-                         ? ukm::UkmRecorder::GetNewSourceID()
+                         ? ukm::AssignNewSourceId()
                          : initializer.UkmSourceId()),
       viewport_data_(MakeGarbageCollected<ViewportData>(*this)),
       is_for_external_handler_(initializer.IsForExternalHandler()),
       base_auction_nonce_(initializer.BaseAuctionNonce()),
-      fragment_directive_(MakeGarbageCollected<FragmentDirective>(*this)),
       display_lock_document_state_(
           MakeGarbageCollected<DisplayLockDocumentState>(this)),
       render_blocking_resource_manager_(
@@ -1045,14 +1019,12 @@ Document::Document(const DocumentInit& initializer,
   DCHECK(agent_);
   if (base::FeatureList::IsEnabled(features::kDelayAsyncScriptExecution) &&
       features::kDelayAsyncScriptExecutionDelayByDefaultParam.Get()) {
-    script_runner_delayer_->Activate();
+    DelayAsyncScriptExecution();
   }
   if (is_prerendering_ &&
       GetPage()->ShouldPauseJavaScriptExecutionOnPrerender()) {
-    prerender_script_runner_delayer_ =
-        MakeGarbageCollected<ScriptRunnerDelayer>(
-            script_runner_, ScriptRunner::DelayReason::kPausedForPrerender);
-    prerender_script_runner_delayer_->Activate();
+    GetScriptRunner()->AddDelayReason(
+        ScriptRunner::DelayReason::kPausedForPrerender);
   }
   if (LocalFrame* frame = GetFrame()) {
     DCHECK(frame->GetPage());
@@ -1144,9 +1116,6 @@ Document::~Document() {
   DCHECK(!ax_object_cache_);
 
   InstanceCounters::DecrementCounter(InstanceCounters::kDocumentCounter);
-  if (WebTestSupport::IsRunningWebTest() && ukm_recorder_) {
-    ukm::DelegatingUkmRecorder::Get()->RemoveDelegate(ukm_recorder_.get());
-  }
 }
 
 Range* Document::CreateRangeAdjustedToTreeScope(const TreeScope& tree_scope,
@@ -2640,8 +2609,8 @@ void Document::UpdateStyleAndLayoutTreeForThisDocument() {
     }
   }
 
-  SCOPED_UMA_AND_UKM_TIMER(View()->GetUkmAggregator(),
-                           LocalFrameUkmAggregator::kStyle);
+  LocalFrameView::ScopedFrameTiming timing(
+      *View(), &cc::BeginMainFrameMetrics::style_update);
   FontPerformance::StyleScope font_performance_scope;
   ENTER_EMBEDDER_STATE(GetAgent().isolate(), GetFrame(), BlinkState::STYLE);
 
@@ -3003,49 +2972,6 @@ void Document::ApplyScrollRestorationLogic() {
   document_loader->GetInitialScrollState().did_restore_from_history = true;
 }
 
-void Document::MarkHasFindInPageRequest() {
-  // Only record the event once in a document.
-  if (had_find_in_page_request_)
-    return;
-
-  auto* recorder = UkmRecorder();
-  DCHECK(recorder);
-  DCHECK(UkmSourceID() != ukm::kInvalidSourceId);
-  ukm::builders::Blink_FindInPage(UkmSourceID())
-      .SetDidSearch(true)
-      .Record(recorder);
-  had_find_in_page_request_ = true;
-}
-
-void Document::MarkHasFindInPageContentVisibilityActiveMatch() {
-  // Only record the event once in a document.
-  if (had_find_in_page_render_subtree_active_match_)
-    return;
-
-  auto* recorder = UkmRecorder();
-  DCHECK(recorder);
-  DCHECK(UkmSourceID() != ukm::kInvalidSourceId);
-  // TODO(vmpstr): Rename UKM values if possible.
-  ukm::builders::Blink_FindInPage(UkmSourceID())
-      .SetDidHaveRenderSubtreeMatch(true)
-      .Record(recorder);
-  had_find_in_page_render_subtree_active_match_ = true;
-}
-
-void Document::MarkHasFindInPageBeforematchExpandedHiddenMatchable() {
-  // Only record the event once in a document.
-  if (had_find_in_page_beforematch_expanded_hidden_matchable_)
-    return;
-
-  auto* recorder = UkmRecorder();
-  DCHECK(recorder);
-  DCHECK(UkmSourceID() != ukm::kInvalidSourceId);
-  ukm::builders::Blink_FindInPage(UkmSourceID())
-      .SetBeforematchExpandedHiddenMatchable(true)
-      .Record(recorder);
-  had_find_in_page_beforematch_expanded_hidden_matchable_ = true;
-}
-
 void Document::UpdateStyleAndLayout(DocumentUpdateReason reason) {
   DCHECK(IsMainThread());
   // TODO(paint-dev): LifecyclePostponed() and
@@ -3056,9 +2982,6 @@ void Document::UpdateStyleAndLayout(DocumentUpdateReason reason) {
   }
   TRACE_EVENT("blink", "Document::UpdateStyleAndLayout");
   LocalFrameView* frame_view = View();
-
-  if (reason != DocumentUpdateReason::kBeginMainFrame && frame_view)
-    frame_view->WillStartForcedLayout(reason);
 
   HTMLFrameOwnerElement::PluginDisposeSuspendScope suspend_plugin_dispose;
   ScriptForbiddenScope forbid_script;
@@ -3071,8 +2994,6 @@ void Document::UpdateStyleAndLayout(DocumentUpdateReason reason) {
   }
 
   if (!IsActive()) {
-    if (reason != DocumentUpdateReason::kBeginMainFrame && frame_view)
-      frame_view->DidFinishForcedLayout();
     return;
   }
 
@@ -3092,9 +3013,6 @@ void Document::UpdateStyleAndLayout(DocumentUpdateReason reason) {
     frame_view->ExecutePendingSnapUpdates();
   }
 
-  if (reason != DocumentUpdateReason::kBeginMainFrame && frame_view)
-    frame_view->DidFinishForcedLayout();
-
   if (should_update_selection_after_layout_)
     UpdateSelectionAfterLayout();
 }
@@ -3111,7 +3029,9 @@ void Document::LayoutUpdated() {
     }
   }
 
-  Markers().InvalidateRectsForAllTextMatchMarkers();
+  if (markers_) {
+    markers_->InvalidateRectsForAllTextMatchMarkers();
+  }
 }
 
 void Document::AttachCompositorTimeline(cc::AnimationTimeline* timeline) const {
@@ -3155,30 +3075,6 @@ void Document::EnsurePaintLocationDataValidForNode(
 WebPrintPageDescription Document::GetPageDescription(uint32_t page_index) {
   View()->UpdateLifecycleToLayoutClean(DocumentUpdateReason::kUnknown);
   return GetPageDescriptionFromLayout(*this, page_index);
-}
-
-void Document::SetIsXrOverlay(bool val, Element* overlay_element) {
-  if (!documentElement())
-    return;
-
-  if (val == is_xr_overlay_)
-    return;
-
-  is_xr_overlay_ = val;
-
-  // On navigation, the layout view may be invalid, skip style changes.
-  if (!GetLayoutView())
-    return;
-
-  if (overlay_element) {
-    // Now that the custom style sheet is loaded, update the pseudostyle for
-    // the overlay element.
-    overlay_element->PseudoStateChanged(CSSSelector::kPseudoXrOverlay);
-  }
-
-  // The DOM overlay may change the effective root element. Need to update
-  // compositing inputs to avoid a mismatch in CompositingRequirementsUpdater.
-  GetLayoutView()->Layer()->SetNeedsCompositingInputsUpdate();
 }
 
 void Document::ScheduleUseShadowTreeUpdate(SVGUseElement& element) {
@@ -3310,7 +3206,9 @@ void Document::Shutdown() {
   if (owner_element && !GetFrame()->IsProvisional())
     owner_element->SetEmbeddedContentView(nullptr);
 
-  markers_->PrepareForDestruction();
+  if (markers_) {
+    markers_->PrepareForDestruction();
+  }
 
   if (TextFragmentHandler* handler = GetFrame()->GetTextFragmentHandler())
     handler->DidDetachDocumentOrFrame();
@@ -3319,16 +3217,14 @@ void Document::Shutdown() {
 
   probe::DocumentDetached(this);
 
-  if (AnchorElementMetricsSender* sender =
-          AnchorElementMetricsSender::GetForFrame(GetFrame())) {
-    sender->DocumentDetached(*this);
-  }
-
   if (SvgExtensions())
     AccessSVGExtensions().PauseAnimations();
 
   CancelPendingJavaScriptUrls();
-  http_refresh_scheduler_->Cancel();
+  if (http_refresh_scheduler_) {
+    http_refresh_scheduler_->Cancel();
+    http_refresh_scheduler_.Clear();
+  }
 
   GetDocumentAnimations().DetachCompositorTimelines();
   GetDocumentAnimations().DetachCompositorTriggers();
@@ -3973,7 +3869,10 @@ void Document::CancelParsing() {
   if (!LoadEventFinished())
     load_event_progress_ = kLoadEventCompleted;
   CancelPendingJavaScriptUrls();
-  http_refresh_scheduler_->Cancel();
+  if (http_refresh_scheduler_) {
+    http_refresh_scheduler_->Cancel();
+    http_refresh_scheduler_.Clear();
+  }
 }
 
 DocumentParser* Document::OpenForNavigation(
@@ -3986,10 +3885,6 @@ DocumentParser* Document::OpenForNavigation(
   if (parser->NeedsDecoder()) {
     parser->SetDecoder(
         BuildTextResourceDecoder(GetFrame(), Url(), mime_type, encoding));
-  }
-  if (!GetFrame()->IsProvisional()) {
-    anchor_element_interaction_tracker_ =
-        MakeGarbageCollected<AnchorElementInteractionTracker>(*this);
   }
   return parser;
 }
@@ -4395,7 +4290,9 @@ bool Document::CheckCompletedInternal() {
   // The readystatechanged or load event may have disconnected this frame.
   if (!GetFrame() || !GetFrame()->IsAttached())
     return false;
-  http_refresh_scheduler_->MaybeStartTimer();
+  if (http_refresh_scheduler_) {
+    http_refresh_scheduler_->MaybeStartTimer();
+  }
   View()->HandleLoadCompleted();
   // The document itself is complete, but if a child frame was restarted due to
   // an event, this document is still considered to be in progress.
@@ -4955,7 +4852,11 @@ void Document::SetURL(const KURL& url) {
 
   // Strip the fragment directive from the URL fragment. E.g. "#id:~:text=a"
   // --> "#id". See https://github.com/WICG/scroll-to-text-fragment.
-  new_url = fragment_directive_->ConsumeFragmentDirective(new_url);
+  // Once exposed, keep the same object and update its navigation state
+  // even when the new URL no longer contains a fragment.
+  if (fragment_directive_ || new_url.HasFragmentIdentifier()) {
+    new_url = fragmentDirective().ConsumeFragmentDirective(new_url);
+  }
 
   url_ = new_url;
   UpdateBaseURL();
@@ -5239,8 +5140,9 @@ void Document::UnblockScriptExecutionForPrerenderActivation() {
 
   // TODO(https://crbug.com/42850021): Consider deactivating it later, because
   // async scripts may not be critical for LCP.
-  if (prerender_script_runner_delayer_) {
-    prerender_script_runner_delayer_->Deactivate();
+  if (script_runner_) {
+    script_runner_->RemoveDelayReason(
+        ScriptRunner::DelayReason::kPausedForPrerender);
   }
 }
 
@@ -5305,11 +5207,15 @@ void Document::MaybeHandleHttpRefresh(const String& content,
   if (http_refresh_type == kHttpRefreshFromHeader) {
     UseCounter::Count(this, WebFeature::kRefreshHeader);
   }
+  if (!http_refresh_scheduler_) {
+    http_refresh_scheduler_ = MakeGarbageCollected<HttpRefreshScheduler>(this);
+  }
   http_refresh_scheduler_->Schedule(delay, refresh_url, http_refresh_type);
 }
 
 bool Document::IsHttpRefreshScheduledWithin(base::TimeDelta interval) {
-  return http_refresh_scheduler_->IsScheduledWithin(interval);
+  return http_refresh_scheduler_ &&
+         http_refresh_scheduler_->IsScheduledWithin(interval);
 }
 
 bool Document::HasDocumentPictureInPictureWindow() const {
@@ -6088,6 +5994,8 @@ void Document::SendFocusNotification(Element* new_focused_element,
   if (!GetPage())
     return;
 
+  using Purpose = mojom::blink::EditablePurpose;
+  Purpose purpose = Purpose::kNone;
   bool is_editable = false;
   bool is_richly_editable = false;
   gfx::Rect element_bounds_in_dips;
@@ -6100,6 +6008,30 @@ void Document::SendFocusNotification(Element* new_focused_element,
             new_focused_element->FastGetAttribute(html_names::kRoleAttr),
             "textbox");
     is_richly_editable = IsRichlyEditable(*new_focused_element);
+    // The keyboard hint also identifies read-only text controls for key
+    // routing. It does not change Blink's editability or focus semantics.
+    if (is_editable || new_focused_element->IsTextControl()) {
+      purpose = Purpose::kText;
+    }
+    if (auto* input = DynamicTo<HTMLInputElement>(new_focused_element)) {
+      using Type = mojom::blink::FormControlType;
+      switch (input->FormControlType()) {
+        case Type::kInputPassword:
+          purpose = Purpose::kPassword;
+          break;
+        case Type::kInputSearch:
+          purpose = Purpose::kSearch;
+          break;
+        case Type::kInputUrl:
+          purpose = Purpose::kUrl;
+          break;
+        case Type::kInputNumber:
+          purpose = Purpose::kNumber;
+          break;
+        default:
+          break;
+      }
+    }
     gfx::Rect bounds_in_viewport;
 
     if (new_focused_element->IsSVGElement()) {
@@ -6123,7 +6055,8 @@ void Document::SendFocusNotification(Element* new_focused_element,
   }
 
   GetFrame()->GetLocalFrameHostRemote().FocusedElementChanged(
-      is_editable, is_richly_editable, element_bounds_in_dips, focus_type);
+      is_editable, is_richly_editable, element_bounds_in_dips, focus_type,
+      purpose);
 }
 
 void Document::NotifyFocusedElementChanged(Element* old_focused_element,
@@ -6409,10 +6342,20 @@ void Document::NodeWillBeRemoved(Node& n) {
     GetStyleEngine().NodeWillBeRemoved(n);
 }
 
+DocumentMarkerController& Document::Markers() const {
+  if (!markers_) {
+    markers_ = MakeGarbageCollected<DocumentMarkerController>(
+        *const_cast<Document*>(this));
+  }
+  return *markers_;
+}
+
 void Document::NotifyUpdateCharacterData(CharacterData* character_data,
                                          const TextDiffRange& diff) {
-  Markers().DidUpdateCharacterData(character_data, diff.offset, diff.old_size,
-                                   diff.new_size);
+  if (markers_) {
+    markers_->DidUpdateCharacterData(character_data, diff.offset, diff.old_size,
+                                     diff.new_size);
+  }
   if (LocalFrame* frame = GetFrame()) {
     frame->Selection().DidUpdateCharacterData(character_data, diff.offset,
                                               diff.old_size, diff.new_size);
@@ -7099,7 +7042,10 @@ void Document::PermissionServiceConnectionError() {
   data_->permission_service_.reset();
 }
 
-FragmentDirective& Document::fragmentDirective() const {
+FragmentDirective& Document::fragmentDirective() {
+  if (!fragment_directive_) {
+    fragment_directive_ = MakeGarbageCollected<FragmentDirective>(*this);
+  }
   return *fragment_directive_;
 }
 
@@ -7629,55 +7575,6 @@ bool Document::ShouldInheritSecurityOriginFromOwner(const KURL& url) {
   return url.IsEmpty() || url.ProtocolIsAbout();
 }
 
-KURL Document::OpenSearchDescriptionURL() {
-  static const char kOpenSearchMIMEType[] =
-      "application/opensearchdescription+xml";
-  static const char kOpenSearchRelation[] = "search";
-
-  // FIXME: Why do only top-level frames have openSearchDescriptionURLs?
-  if (!GetFrame() || GetFrame()->Tree().Parent())
-    return KURL();
-
-  // FIXME: Why do we need to wait for load completion?
-  if (!LoadEventFinished())
-    return KURL();
-
-  if (!head())
-    return KURL();
-
-  for (HTMLLinkElement* link_element =
-           Traversal<HTMLLinkElement>::FirstChild(*head());
-       link_element;
-       link_element = Traversal<HTMLLinkElement>::NextSibling(*link_element)) {
-    if (!EqualIgnoringAsciiCase(link_element->GetType(), kOpenSearchMIMEType) ||
-        !EqualIgnoringAsciiCase(link_element->Rel(), kOpenSearchRelation)) {
-      continue;
-    }
-    if (link_element->Href().IsEmpty())
-      continue;
-
-    // Count usage; perhaps we can lock this to secure contexts.
-    WebFeature osd_disposition;
-    scoped_refptr<const SecurityOrigin> target =
-        SecurityOrigin::Create(link_element->Href());
-    if (execution_context_->IsSecureContext()) {
-      osd_disposition = target->IsPotentiallyTrustworthy()
-                            ? WebFeature::kOpenSearchSecureOriginSecureTarget
-                            : WebFeature::kOpenSearchSecureOriginInsecureTarget;
-    } else {
-      osd_disposition =
-          target->IsPotentiallyTrustworthy()
-              ? WebFeature::kOpenSearchInsecureOriginSecureTarget
-              : WebFeature::kOpenSearchInsecureOriginInsecureTarget;
-    }
-    UseCounter::Count(*this, osd_disposition);
-
-    return link_element->Href();
-  }
-
-  return KURL();
-}
-
 V8HTMLOrSVGScriptElement* Document::currentScriptForBinding() const {
   if (current_script_stack_.empty())
     return nullptr;
@@ -7870,13 +7767,11 @@ void Document::setAllowDeclarativeShadowRoots(bool val) {
 
 void Document::MaybeExecuteDelayedAsyncScripts(
     MilestoneForDelayedAsyncScript milestone) {
-  // This is called on each paint when DelayAsyncScriptDelayType is kEachPaint,
-  // which causes regression. Cache the feature status to avoid frequent
-  // calculation.
-  static const bool delay_async_script_execution_is_enabled =
-      base::FeatureList::IsEnabled(features::kDelayAsyncScriptExecution);
-  if (!delay_async_script_execution_is_enabled)
+  // A document with no active milestone delay has no work on paint.
+  if (!script_runner_ ||
+      !script_runner_->IsActive(ScriptRunner::DelayReason::kMilestone)) {
     return;
+  }
 
   const features::DelayAsyncScriptDelayType delay_async_script_delay_type =
       features::kDelayAsyncScriptExecutionDelayParam.Get();
@@ -7887,21 +7782,21 @@ void Document::MaybeExecuteDelayedAsyncScripts(
       // (whichever comes first).
       if (milestone == MilestoneForDelayedAsyncScript::kFirstPaint ||
           milestone == MilestoneForDelayedAsyncScript::kFinishedParsing) {
-        script_runner_delayer_->Deactivate();
+        ResumeAsyncScriptExecution();
       }
       break;
     case features::DelayAsyncScriptDelayType::kFinishedParsing:
       // Notify the ScriptRunner if we're finished parsing and we're delaying
       // async scripts until finished parsing occurs.
       if (milestone == MilestoneForDelayedAsyncScript::kFinishedParsing)
-        script_runner_delayer_->Deactivate();
+        ResumeAsyncScriptExecution();
       break;
     case features::DelayAsyncScriptDelayType::kTillFirstLcpCandidate:
       // Notify the ScriptRunner if a LCP candidate is reported.
       if (milestone == MilestoneForDelayedAsyncScript::kLcpCandidate) {
         // Flush all async scripts that are already prepared but forced to be
         // delayed.
-        script_runner_delayer_->Deactivate();
+        ResumeAsyncScriptExecution();
       }
       break;
   }
@@ -8066,17 +7961,6 @@ void Document::FinishedParsing() {
     base::UmaHistogramMicrosecondsTimes(
         "Blink.Layout.SVGImage.TotalTime.InOutermostMainFrame",
         data_->accumulated_svg_image_elapsed_time_);
-
-    // UKM data is sampled at a frequency of `kUkmSamplingRate`.
-    if (base::RandDouble() < kUkmSamplingRate) {
-      ukm::builders::Blink_SVGImage(UkmSourceID())
-          .SetCount(ukm::GetExponentialBucketMinForCounts1000(
-              data_->svg_image_processed_count_))
-          .SetTotalTime(
-              data_->accumulated_svg_image_elapsed_time_.InMicroseconds())
-          .Record(UkmRecorder());
-    }
-
     // Record the total taken time by UseCounter.
     Loader()->GetUseCounter().ReportTotalTakenTime(GetFrame(),
                                                    /*did_commit_load=*/false);
@@ -8411,26 +8295,6 @@ HTMLLinkElement* Document::LinkCanonical() const {
   return GetLinkElement(this, [](HTMLLinkElement& link_element) {
     return link_element.RelAttribute().IsCanonical();
   });
-}
-
-ukm::UkmRecorder* Document::UkmRecorder() {
-  if (!ukm_recorder_) {
-    mojo::Remote<ukm::mojom::UkmRecorderFactory> factory;
-    Platform::Current()->GetBrowserInterfaceBroker()->GetInterface(
-        factory.BindNewPipeAndPassReceiver());
-    auto mojo_recorder = ukm::MojoUkmRecorder::Create(*factory);
-    if (WebTestSupport::IsRunningWebTest()) {
-      ukm::DelegatingUkmRecorder::Get()->AddDelegate(
-          mojo_recorder->GetWeakPtr());
-    }
-    ukm_recorder_ = std::move(mojo_recorder);
-  }
-
-  if (WebTestSupport::IsRunningWebTest()) {
-    return ukm::DelegatingUkmRecorder::Get();
-  } else {
-    return ukm_recorder_.get();
-  }
 }
 
 ukm::SourceId Document::UkmSourceID() const {
@@ -9045,6 +8909,22 @@ Locale& Document::GetCachedLocale(const AtomicString& locale) {
   return *(result.stored_value->value);
 }
 
+DocumentTimeline& Document::Timeline() const {
+  return document_animations_->EnsureDefaultTimeline();
+}
+
+DocumentTimeline* Document::ExistingTimeline() const {
+  return document_animations_->DefaultTimeline();
+}
+
+PendingAnimations& Document::GetPendingAnimations() {
+  return document_animations_->EnsurePendingAnimations();
+}
+
+WorkletAnimationController& Document::GetWorkletAnimationController() {
+  return document_animations_->EnsureWorkletAnimationController();
+}
+
 AnimationClock& Document::GetAnimationClock() {
   return animation_clock_;
 }
@@ -9459,12 +9339,21 @@ StylePropertyMapReadOnly* Document::RemoveComputedStyleMapItem(
   return element_computed_style_map_.Take(element);
 }
 
+ScriptRunner* Document::GetScriptRunner() {
+  if (!script_runner_) {
+    script_runner_ = MakeGarbageCollected<ScriptRunner>(this);
+  }
+  return script_runner_.Get();
+}
+
 void Document::DelayAsyncScriptExecution() {
-  script_runner_delayer_->Activate();
+  GetScriptRunner()->AddDelayReason(ScriptRunner::DelayReason::kMilestone);
 }
 
 void Document::ResumeAsyncScriptExecution() {
-  script_runner_delayer_->Deactivate();
+  if (script_runner_) {
+    script_runner_->RemoveDelayReason(ScriptRunner::DelayReason::kMilestone);
+  }
 }
 
 void Document::Trace(Visitor* visitor) const {
@@ -9484,8 +9373,6 @@ void Document::Trace(Visitor* visitor) const {
   visitor->Trace(css_target_);
   visitor->Trace(current_script_stack_);
   visitor->Trace(script_runner_);
-  visitor->Trace(script_runner_delayer_);
-  visitor->Trace(prerender_script_runner_delayer_);
   visitor->Trace(lists_invalidated_at_document_);
   visitor->Trace(node_lists_);
   visitor->Trace(top_layer_elements_);
@@ -9530,9 +9417,6 @@ void Document::Trace(Visitor* visitor) const {
   visitor->Trace(selector_query_cache_);
   visitor->Trace(layout_view_);
   visitor->Trace(document_animations_);
-  visitor->Trace(timeline_);
-  visitor->Trace(pending_animations_);
-  visitor->Trace(worklet_animation_controller_);
   visitor->Trace(execution_context_);
   visitor->Trace(agent_);
   visitor->Trace(canvas_font_cache_);
@@ -9555,13 +9439,9 @@ void Document::Trace(Visitor* visitor) const {
   visitor->Trace(top_level_forms_);
   visitor->Trace(intrinsic_size_observer_);
   visitor->Trace(lazy_loaded_auto_sized_img_observer_);
-  visitor->Trace(anchor_element_interaction_tracker_);
   visitor->Trace(focused_element_change_observers_);
   visitor->Trace(pending_link_header_preloads_);
   visitor->Trace(elements_needing_shadow_tree_);
-#if BUILDFLAG(IS_ANDROID)
-  visitor->Trace(payment_link_handler_);
-#endif  // BUILDFLAG(IS_ANDROID)
   visitor->Trace(view_transitions_);
   visitor->Trace(overscroll_command_targets_);
   visitor->Trace(overscroll_command_invokers_);
@@ -10018,24 +9898,6 @@ void Document::ScheduleShadowTreeCreation(HTMLInputElement& element) {
 void Document::UnscheduleShadowTreeCreation(HTMLInputElement& element) {
   elements_needing_shadow_tree_.erase(&element);
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void Document::HandlePaymentLink(const KURL& href) {
-  // Only the first payment link is expected to be handled in a page.
-  if (payment_link_handled_) {
-    return;
-  }
-  // TODO(crbug.com/344997566): Validate the href before triggering the IPC
-  // call.
-  if (!payment_link_handler_.is_bound()) {
-    GetFrame()->GetBrowserInterfaceBroker().GetInterface(
-        payment_link_handler_.BindNewPipeAndPassReceiver(
-            GetExecutionContext()->GetTaskRunner(TaskType::kDOMManipulation)));
-  }
-  payment_link_handled_ = true;
-  payment_link_handler_->HandlePaymentLink(href);
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 void Document::OnLocalRootWidgetCreated() {
   if (!features::kThrottleFrameRateOnInitialization.Get() || !GetFrame() ||

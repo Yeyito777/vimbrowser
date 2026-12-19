@@ -15,8 +15,6 @@
 #include "build/build_config.h"
 #include "media/audio/audio_device_description.h"
 #include "media/base/output_device_info.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/mediastream/media_devices.h"
@@ -1243,7 +1241,6 @@ void AudioContext::NotifySourceNodeStart() {
     return;
   }
 
-  source_node_started_ = true;
   if (!user_gesture_required_) {
     return;
   }
@@ -1342,16 +1339,6 @@ void AudioContext::RecordAutoplayMetrics() {
   if (!autoplay_status_.has_value() || !GetWindow()) {
     return;
   }
-
-  ukm::UkmRecorder* ukm_recorder = GetWindow()->UkmRecorder();
-  DCHECK(ukm_recorder);
-  ukm::builders::Media_Autoplay_AudioContext(GetWindow()->UkmSourceID())
-      .SetStatus(static_cast<int>(autoplay_status_.value()))
-      .SetUnlockType(autoplay_unlock_type_
-                         ? static_cast<int>(autoplay_unlock_type_.value())
-                         : -1)
-      .SetSourceNodeStarted(source_node_started_)
-      .Record(ukm_recorder);
 
   // Record autoplay_status_ value.
   base::UmaHistogramEnumeration("WebAudio.Autoplay", autoplay_status_.value());

@@ -52,7 +52,6 @@ source_set("cronet_common") {
     "//net",
   ]
 
-  public_deps = [ "//components/metrics:library_support" ]
 }
 
 source_set("metrics_util") {

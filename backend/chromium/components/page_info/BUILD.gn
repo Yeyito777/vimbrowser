@@ -32,7 +32,6 @@ static_library("page_info") {
     "//components/ssl_errors",
     "//components/strings:components_branded_strings_grit",
     "//components/strings:components_strings_grit",
-    "//components/ukm/content",
     "//components/url_formatter",
     "//components/vector_icons",
     "//content/public/browser",

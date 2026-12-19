@@ -128,8 +128,6 @@ void StartupData::PreProfilePrefServiceInit() {
     if (!base::CreateDirectory(path)) {
       return;
     }
-
-    CreateProfileReadme(path);
   }
 
   // StoragePartitionImplMap uses profile directory as default storage

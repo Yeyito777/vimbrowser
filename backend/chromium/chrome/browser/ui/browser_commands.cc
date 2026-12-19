@@ -4,53 +4,15 @@
 
 #include "chrome/browser/ui/browser_commands.h"
 
-#include <memory>
-#include <numeric>
-#include <optional>
-#include <utility>
-#include <variant>
-#include <vector>
-
 #include "base/metrics/user_metrics.h"
+#include "base/notreached.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
-#include "chrome/browser/sessions/session_service_factory.h"
-#include "components/lens/buildflags.h"
-#include "pdf/buildflags.h"
-#include "rlz/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_PDF)
-#include "chrome/browser/pdf/pdf_extension_util.h"
-#include "pdf/pdf_features.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PRINTING)
-#include "chrome/browser/printing/print_view_manager_common.h"
-#include "mojo/public/cpp/bindings/associated_remote.h"
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-#include "chrome/browser/printing/print_preview_dialog_controller.h"
-#endif  // BUILDFLAG(ENABLE_PRINT_PREVIEW)
-#endif  // BUILDFLAG(ENABLE_PRINTING)
-
-#if BUILDFLAG(ENABLE_RLZ)
-#include "components/rlz/rlz_tracker.h"  // nogncheck
-#endif
-
-
-
-
-#if BUILDFLAG(ENABLE_LENS_DESKTOP_GOOGLE_BRANDED_FEATURES)
-#include "components/lens/lens_features.h"
-#endif
-
-
-// vimbrowser: gutted (anonymous-namespace helpers dropped).
+#include "components/zoom/zoom_controller.h"
+#include "content/public/browser/navigation_controller.h"
+#include "content/public/browser/web_contents.h"
 
 using base::UserMetricsAction;
 using bookmarks::BookmarkModel;
-using content::NavigationController;
-using content::NavigationEntry;
-using content::OpenURLParams;
-using content::Referrer;
 using content::WebContents;
 
 namespace chrome {
@@ -122,9 +84,6 @@ enum class BackNavigationMenuIPHTrigger : int {
 
 const char kBackNavigationMenuIPHExperimentParamName[] = "x_experiment";
 
-void MaybeShowFeatureBackNavigationMenuPromo(Browser* browser,
-                                             WebContents* web_contents) {}
-
 void GoBack(Browser* browser, WindowOpenDisposition disposition) {}
 
 void GoBack(content::WebContents* web_contents) {
@@ -137,11 +96,6 @@ void GoBack(content::WebContents* web_contents) {
   // Try regular back navigation first.
   if (web_contents->GetController().CanGoBack()) {
     web_contents->GetController().GoBack();
-    Browser* browser = chrome::FindBrowserWithTab(web_contents);
-    if (browser) {
-      MaybeShowFeatureBackNavigationMenuPromo(browser, web_contents);
-    }
-    return;
   }
 }
 

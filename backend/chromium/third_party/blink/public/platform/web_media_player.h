@@ -152,8 +152,6 @@ class WebMediaPlayer {
     // The player has been backgrounded for too long and will be paused to save
     // resources.
     kSuspendedPlayerIdleTimeout,
-    // The remote cast device has requested to pause the media.
-    kRemotePlayStateChange,
     kEndOfPlayback,
     // HTMLMediaElement::pause() was called.
     kPauseCalled,
@@ -168,9 +166,6 @@ class WebMediaPlayer {
     // when a muted HTMLMediaElement has started autoplaying and is not rendered
     // in the viewport anymore.
     kAutoplayAutoPause,
-    // The audio description track is lagging behind and we need to pause for it
-    // to catch up.
-    kLetAudioDescriptionFinish,
   };
 
   // For video.requestVideoFrameCallback(). https://wicg.github.io/video-rvfc/
@@ -215,11 +210,6 @@ class WebMediaPlayer {
   // adjustments when using a playback rate other than 1.0.
   virtual void SetPreservesPitch(bool preserves_pitch) = 0;
 
-  // Sets a flag indicating whether the audio stream was played with user
-  // activation and high media engagement.
-  virtual void SetWasPlayedWithUserActivationAndHighMediaEngagement(
-      bool was_played_with_user_activation_and_high_media_engagement) = 0;
-
   // Sets a flag indicating whether media playback should be paused when the
   // the iframe is hidden.
   virtual void SetShouldPauseWhenFrameIsHidden(
@@ -235,11 +225,6 @@ class WebMediaPlayer {
   // time, playback rate, and duration. During uninterrupted playback, the
   // calls are still made periodically.
   virtual void OnTimeUpdate() {}
-
-  virtual void RequestRemotePlaybackDisabled(bool disabled) {}
-  virtual void RequestMediaRemoting() {}
-  virtual void FlingingStarted() {}
-  virtual void FlingingStopped() {}
 
   virtual void SetPreload(Preload) {}
   virtual WebTimeRanges Buffered() const = 0;

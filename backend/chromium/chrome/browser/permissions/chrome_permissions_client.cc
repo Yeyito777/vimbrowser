@@ -21,7 +21,6 @@
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/engagement/important_sites_util.h"
 #include "chrome/browser/media/webrtc/media_stream_device_permissions.h"
-#include "chrome/browser/metrics/ukm_background_recorder_service.h"
 #include "chrome/browser/permissions/origin_keyed_permission_action_service_factory.h"
 #include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
@@ -31,7 +30,6 @@
 #include "chrome/browser/permissions/system/system_permission_settings.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/search_engines/ui_thread_search_terms_data.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/page_info/page_info_infobar_delegate.h"
 #include "chrome/common/channel_info.h"
@@ -240,18 +238,8 @@ void ChromePermissionsClient::GetUkmSourceId(
   if (render_frame_host) {
     ukm::SourceId source_id = render_frame_host->GetPageUkmSourceId();
     std::move(callback).Run(source_id);
-  } else if (permission_type == ContentSettingsType::NOTIFICATIONS) {
-    ukm::SourceId source_id =
-        ukm::UkmRecorder::GetSourceIdForNotificationPermission(
-            base::PassKey<ChromePermissionsClient>(), requesting_origin);
-    std::move(callback).Run(source_id);
   } else {
-    // We only record a permission change if the origin is in the user's
-    // history.
-    ukm::UkmBackgroundRecorderFactory::GetForProfile(
-        Profile::FromBrowserContext(browser_context))
-        ->GetBackgroundSourceIdIfAllowed(url::Origin::Create(requesting_origin),
-                                         std::move(callback));
+    std::move(callback).Run(std::nullopt);
   }
 }
 
@@ -421,84 +409,6 @@ ChromePermissionsClient::GetAutoApprovalStatus(
   }
 
   return permissions::PermissionAction::IGNORED;
-}
-
-bool ChromePermissionsClient::CanBypassEmbeddingOriginCheck(
-    const GURL& requesting_origin,
-    const GURL& embedding_origin) {
-  // New Tab Page:
-  // Bypass embedding origin check as the `requesting_origin` will later be
-  // transformed to the DSE origin in `GetCanonicalOriginOverride()`.
-  if (embedding_origin.host() == chrome::kChromeUINewTabHost ||
-      embedding_origin.host() == chrome::kChromeUINewTabPageHost) {
-    return true;
-  }
-
-  // Omnibox Popup and Contextual Tasks:
-  // Bypass embedding origin check as the `requesting_origin` will later be
-  // transformed to the DSE origin in `GetCanonicalOriginOverride()`.
-  if (embedding_origin.host() == chrome::kChromeUIOmniboxPopupHost ||
-      embedding_origin.host() == chrome::kChromeUIContextualTasksHost) {
-    return true;
-  }
-
-  return false;
-}
-
-std::optional<GURL> ChromePermissionsClient::GetCanonicalOriginOverride(
-    const GURL& requesting_origin,
-    const GURL& embedding_origin) {
-  // New Tab Page:
-  // Transform chrome:// origins to the DSE origin so that permissions are
-  // stored under and shared with the DSE.
-  if (embedding_origin.host() == chrome::kChromeUINewTabHost) {
-    if (requesting_origin.host() == chrome::kChromeUINewTabPageHost) {
-      return GURL(UIThreadSearchTermsData().GoogleBaseURLValue())
-          .DeprecatedGetOriginAsURL();
-    }
-    return requesting_origin;
-  }
-
-  // Omnibox and Contextual Tasks:
-  // Transform chrome:// origins to the DSE origin so that permissions are
-  // stored under and shared with the DSE.
-  if (requesting_origin == embedding_origin &&
-      (requesting_origin.host() == chrome::kChromeUIOmniboxPopupHost ||
-       requesting_origin.host() == chrome::kChromeUIContextualTasksHost)) {
-    return GURL(UIThreadSearchTermsData().GoogleBaseURLValue())
-        .DeprecatedGetOriginAsURL();
-  }
-
-  return std::nullopt;
-}
-
-std::optional<GURL> ChromePermissionsClient::GetEmbeddingOriginOverride(
-    const GURL& requesting_origin,
-    content::WebContents* web_contents) {
-  GURL embedding_origin =
-      web_contents->GetLastCommittedURL().DeprecatedGetOriginAsURL();
-
-  // New Tab Page:
-  // Use the WebContents URL (chrome://newtab) as the embedding origin when
-  // the requesting origin is the NTP (chrome://new-tab-page).
-  // Note that the embedding origin is later transformed to the DSE origin via
-  // `GetCanonicalOriginOverride()`.
-  if (requesting_origin.host() == chrome::kChromeUINewTabPageHost &&
-      embedding_origin.host() == chrome::kChromeUINewTabHost) {
-    return embedding_origin;
-  }
-
-  // Omnibox Popup and Contextual Tasks:
-  // Use the WebContents URL as the embedding origin.
-  // Note that the embedding origin is later transformed to the DSE origin via
-  // `GetCanonicalOriginOverride()`.
-  if (requesting_origin == embedding_origin &&
-      (requesting_origin.host() == chrome::kChromeUIOmniboxPopupHost ||
-       requesting_origin.host() == chrome::kChromeUIContextualTasksHost)) {
-    return embedding_origin;
-  }
-
-  return std::nullopt;
 }
 
 std::unique_ptr<permissions::PermissionPrompt>

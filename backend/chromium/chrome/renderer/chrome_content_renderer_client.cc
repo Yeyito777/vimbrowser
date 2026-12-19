@@ -22,7 +22,6 @@
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/process/current_process.h"
-#include "base/profiler/thread_group_profiler.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
@@ -38,10 +37,6 @@
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/crash_keys.h"
-#include "chrome/common/profiler/chrome_thread_group_profiler_client.h"
-#include "chrome/common/profiler/chrome_thread_profiler_client.h"
-#include "chrome/common/profiler/core_unwinders.h"
-#include "chrome/common/profiler/thread_profiler_configuration.h"
 #include "chrome/common/secure_origin_allowlist.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/common/webui_url_constants.h"
@@ -60,16 +55,12 @@
 #include "chrome/renderer/net_benchmarking_extension.h"
 #include "chrome/renderer/plugins/non_loadable_plugin_placeholder.h"
 #include "chrome/renderer/plugins/pdf_plugin_placeholder.h"
-#include "chrome/renderer/process_state.h"
 #include "chrome/renderer/url_loader_throttle_provider_impl.h"
 #include "chrome/renderer/v8_unwinder.h"
 #include "chrome/renderer/web_link_preview_triggerer_impl.h"
 #include "chrome/renderer/websocket_handshake_throttle_provider_impl.h"
 #include "chrome/renderer/webui_browser/webui_browser_renderer_extension.h"
 #include "chrome/renderer/worker_content_settings_client.h"
-#include "chrome/services/speech/buildflags/buildflags.h"
-#include "components/content_capture/common/content_capture_features.h"
-#include "components/content_capture/renderer/content_capture_sender.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/renderer/content_settings_agent_impl.h"
 #include "components/continuous_search/renderer/search_result_extractor_impl.h"
@@ -80,21 +71,18 @@
 #include "components/feed/feed_feature_list.h"
 #include "components/grit/components_scaled_resources.h"
 #include "components/history_clusters/core/config.h"
-#include "components/metrics/call_stacks/call_stack_profile_builder.h"
 #include "components/network_hints/renderer/web_prescient_networking_impl.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_client.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_helper.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_render_frame_observer.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_utils.h"
 #include "components/page_content_annotations/core/page_content_annotations_features.h"
-#include "components/page_load_metrics/renderer/metrics_render_frame_observer.h"
+#include "chrome/renderer/predictor_paint_observer.h"
 #include "components/paint_preview/buildflags/buildflags.h"
 #include "components/pdf/common/constants.h"
 #include "components/pdf/common/pdf_util.h"
 #include "components/permissions/features.h"
 #include "components/safe_browsing/buildflags.h"
-#include "components/sampling_profiler/process_type.h"
-#include "components/sampling_profiler/thread_profiler.h"
 #include "components/security_interstitials/content/renderer/security_interstitial_page_controller_delegate_impl.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "components/surface_embed/buildflags/buildflags.h"
@@ -156,9 +144,6 @@
 #include "url/origin.h"
 #include "v8/include/v8-isolate.h"
 
-#include "chrome/renderer/searchbox/searchbox.h"
-#include "chrome/renderer/searchbox/searchbox_extension.h"
-#include "components/search/ntp_features.h"  // nogncheck
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/renderer/pdf_embeds.h"
@@ -209,27 +194,12 @@ std::unique_ptr<base::Unwinder> CreateV8Unwinder(v8::Isolate* isolate) {
 
 }  // namespace
 
-ChromeContentRendererClient::ChromeContentRendererClient()
-{
-  base::ThreadGroupProfiler::SetClient(
-      std::make_unique<ChromeThreadGroupProfilerClient>());
-  sampling_profiler::ThreadProfiler::SetClient(
-      std::make_unique<ChromeThreadProfilerClient>());
-
-  // The profiler can't start before the sandbox is initialized on
-  // ChromeOS due to ChromeOS's sandbox initialization code's use of
-  // AssertSingleThreaded().
-  main_thread_profiler_ =
-      sampling_profiler::ThreadProfiler::CreateAndStartOnMainThread();
-}
+ChromeContentRendererClient::ChromeContentRendererClient() = default;
 
 ChromeContentRendererClient::~ChromeContentRendererClient() = default;
 
 void ChromeContentRendererClient::RenderThreadStarted() {
   RenderThread* thread = RenderThread::Get();
-
-  main_thread_profiler_->SetAuxUnwinderFactory(base::BindRepeating(
-      &CreateV8Unwinder, base::Unretained(v8::Isolate::GetCurrent())));
 
   // In the case of single process mode, the v8 unwinding will not work.
   tracing::TracingSamplerProfiler::SetAuxUnwinderFactoryOnMainThread(
@@ -293,29 +263,7 @@ void ChromeContentRendererClient::RenderThreadStarted() {
   WebString chrome_search_scheme(
       WebString::FromASCII(chrome::kChromeSearchScheme));
 
-  // The Instant process can only display the content but not read it. Other
-  // processes can't display it or read it. (see http://crbug.com/40309067 for
-  // more context on why chrome-search scheme registration is skipped for the
-  // instant process).
-  // TODO(crbug.com/40309067): When kInstantUsesSpareRenderer is shipped, the
-  // kInstantProcess command-line switch and all code that depends on it will be
-  // removed. Remove this display-isolation policy block as part of that
-  // cleanup.
-  bool should_restrict_chrome_search_scheme =
-      !command_line->HasSwitch(switches::kInstantProcess);
-
-  // If the feature is enabled, the `kInstantProcess` command line switch is
-  // replaced by the `is_instant_process` flag, which is set later. As a result,
-  // we cannot perform chrome-search scheme registration at this stage. This
-  // registration will instead be handled in
-  // `SetConfigurationOnProcessLockUpdate()` where the instant process flag
-  // has been set.
-  if (base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    should_restrict_chrome_search_scheme = false;
-  }
-  if (should_restrict_chrome_search_scheme) {
-    WebSecurityPolicy::RegisterURLSchemeAsDisplayIsolated(chrome_search_scheme);
-  }
+  WebSecurityPolicy::RegisterURLSchemeAsDisplayIsolated(chrome_search_scheme);
 
   WebString dom_distiller_scheme(
       WebString::FromASCII(dom_distiller::kDomDistillerScheme));
@@ -331,20 +279,6 @@ void ChromeContentRendererClient::RenderThreadStarted() {
        secure_origin_allowlist::GetSchemesBypassingSecureContextCheck()) {
     WebSecurityPolicy::AddSchemeToSecureContextSafelist(
         WebString::FromASCII(scheme));
-  }
-
-  // This doesn't work in single-process mode.
-  if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kSingleProcess)) {
-    if (ThreadProfilerConfiguration::Get()
-            ->IsProfilerEnabledForCurrentProcess()) {
-      sampling_profiler::ThreadProfiler::SetMainThreadTaskRunner(
-          base::SingleThreadTaskRunner::GetCurrentDefault());
-      mojo::PendingRemote<metrics::mojom::CallStackProfileCollector> collector;
-      thread->BindHostReceiver(collector.InitWithNewPipeAndPassReceiver());
-      metrics::CallStackProfileBuilder::
-          SetParentProfileCollectorForChildProcess(std::move(collector));
-    }
   }
 }
 
@@ -407,28 +341,18 @@ void ChromeContentRendererClient::RenderFrameCreated(
     }
   }
 
-  blink::AssociatedInterfaceRegistry* associated_interfaces =
-      render_frame_observer->associated_interfaces();
-
   // vimbrowser: no autofill, password or record/replay agents; forms are
   // plain HTML.
 
-  if (content_capture::features::IsContentCaptureEnabled()) {
-    new content_capture::ContentCaptureSender(render_frame,
-                                              associated_interfaces);
-  }
-
 #if BUILDFLAG(ENABLE_PDF)
   pdf::MaybeInstallViewerBindings(render_frame);
-  associated_interfaces->AddInterface<chrome::mojom::PdfEmbeds>(
-      base::BindRepeating(&pdf::PdfEmbeds::Bind, base::Unretained(render_frame)));
+  render_frame_observer->associated_interfaces()
+      ->AddInterface<chrome::mojom::PdfEmbeds>(base::BindRepeating(
+          &pdf::PdfEmbeds::Bind, base::Unretained(render_frame)));
 #endif
 
   // Owned by |render_frame|.
-  new page_load_metrics::MetricsRenderFrameObserver(render_frame);
-  if (process_state::IsInstantProcess() && render_frame->IsMainFrame()) {
-    new SearchBox(render_frame);
-  }
+  new PredictorPaintObserver(render_frame);
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   new SpellCheckProvider(render_frame, spellcheck_.get());
@@ -618,28 +542,11 @@ void ChromeContentRendererClient::PrepareErrorPageForHttpStatusError(
 void ChromeContentRendererClient::PostSandboxInitialized() {
 }
 
-void ChromeContentRendererClient::PostIOThreadCreated(
-    base::SingleThreadTaskRunner* io_thread_task_runner) {
-  io_thread_task_runner->PostTask(
-      FROM_HERE,
-      base::BindOnce(&sampling_profiler::ThreadProfiler::StartOnChildThread,
-                     sampling_profiler::ProfilerThreadType::kIo));
-}
-
 void ChromeContentRendererClient::PostCompositorThreadCreated(
     base::SingleThreadTaskRunner* compositor_thread_task_runner) {
   compositor_thread_task_runner->PostTask(
       FROM_HERE,
-      base::BindOnce(&sampling_profiler::ThreadProfiler::StartOnChildThread,
-                     sampling_profiler::ProfilerThreadType::kCompositor));
-  // Enable stack sampling for tracing.
-  // We pass in CreateCoreUnwindersFactory here since it lives in the chrome/
-  // layer while TracingSamplerProfiler is outside of chrome/.
-  compositor_thread_task_runner->PostTask(
-      FROM_HERE,
-      base::BindOnce(&tracing::TracingSamplerProfiler::
-                         CreateOnChildThreadWithCustomUnwinders,
-                     base::BindRepeating(&CreateCoreUnwindersFactory)));
+      base::BindOnce(&tracing::TracingSamplerProfiler::CreateOnChildThread));
 }
 
 void ChromeContentRendererClient::WillSendRequest(
@@ -659,20 +566,6 @@ void ChromeContentRendererClient::WillSendRequest(
       *new_url = GURL("chrome-extension://invalid/");
     }
     return;
-  }
-
-  if (!target_url.ProtocolIs(chrome::kChromeSearchScheme)) {
-    return;
-  }
-
-  SearchBox* search_box =
-      SearchBox::Get(content::RenderFrame::FromWebFrame(frame->LocalRoot()));
-  if (search_box) {
-    // Note: this GURL copy could be avoided if host() were added to WebURL.
-    GURL gurl(target_url);
-    if (gurl.host() == chrome::kChromeUIFaviconHost) {
-      search_box->GenerateImageURLFromTransientURL(target_url, new_url);
-    }
   }
 }
 
@@ -781,13 +674,6 @@ void ChromeContentRendererClient::
   // The performance manager service interfaces are provided by the chrome
   // embedder only.
   blink::WebRuntimeFeatures::EnablePerformanceManagerInstrumentation(true);
-}
-
-void ChromeContentRendererClient::
-    WillInitializeServiceWorkerContextOnWorkerThread() {
-  // This is called on the service worker thread.
-  sampling_profiler::ThreadProfiler::StartOnChildThread(
-      sampling_profiler::ProfilerThreadType::kServiceWorker);
 }
 
 GURL ChromeContentRendererClient::OverrideFlashEmbedWithHTML(const GURL& url) {

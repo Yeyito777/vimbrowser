@@ -581,8 +581,7 @@ WebMediaPlayer::LoadTiming WebMediaPlayerMS::Load(
   }
 
   client_->DidMediaMetadataChange(
-      HasAudio(), HasVideo(), media::AudioCodec::kUnknown,
-      media::VideoCodec::kUnknown, media::MediaContentType::kOneShot,
+      HasAudio(), HasVideo(), media::MediaContentType::kOneShot,
       /* is_encrypted_media */ false);
   delegate_->DidMediaMetadataChange(delegate_id_, HasAudio(), HasVideo(),
                                     media::MediaContentType::kOneShot);
@@ -743,8 +742,7 @@ void WebMediaPlayerMS::ReloadVideo() {
   // audio focus once it starts, and then will not respond to further audio
   // focus changes. See https://crbug.com/596516 for more details.
   client_->DidMediaMetadataChange(
-      HasAudio(), HasVideo(), media::AudioCodec::kUnknown,
-      media::VideoCodec::kUnknown, media::MediaContentType::kOneShot,
+      HasAudio(), HasVideo(), media::MediaContentType::kOneShot,
       /* is_encrypted_media */ false);
   delegate_->DidMediaMetadataChange(delegate_id_, HasAudio(), HasVideo(),
                                     media::MediaContentType::kOneShot);
@@ -805,8 +803,7 @@ void WebMediaPlayerMS::ReloadAudio() {
   // audio focus once it starts, and then will not respond to further audio
   // focus changes. See https://crbug.com/596516 for more details.
   client_->DidMediaMetadataChange(
-      HasAudio(), HasVideo(), media::AudioCodec::kUnknown,
-      media::VideoCodec::kUnknown, media::MediaContentType::kOneShot,
+      HasAudio(), HasVideo(), media::MediaContentType::kOneShot,
       /* is_encrypted_media */ false);
   delegate_->DidMediaMetadataChange(delegate_id_, HasAudio(), HasVideo(),
                                     media::MediaContentType::kOneShot);
@@ -929,9 +926,6 @@ void WebMediaPlayerMS::SetPreservesPitch(bool preserves_pitch) {
   // handle pitch preservation flags. The playback rate should always be 1.0,
   // and thus there should be no pitch-shifting.
 }
-
-void WebMediaPlayerMS::SetWasPlayedWithUserActivationAndHighMediaEngagement(
-    bool was_played_with_user_activation_and_high_media_engagement) {}
 
 void WebMediaPlayerMS::SetShouldPauseWhenFrameIsHidden(
     bool should_pause_when_frame_is_hidden) {

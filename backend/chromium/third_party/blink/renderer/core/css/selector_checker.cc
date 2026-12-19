@@ -79,7 +79,6 @@
 #include "third_party/blink/renderer/core/html/html_document.h"
 #include "third_party/blink/renderer/core/html/html_frame_element_base.h"
 #include "third_party/blink/renderer/core/html/html_image_element.h"
-#include "third_party/blink/renderer/core/html/html_install_element.h"
 #include "third_party/blink/renderer/core/html/html_menu_bar_element.h"
 #include "third_party/blink/renderer/core/html/html_menu_item_element.h"
 #include "third_party/blink/renderer/core/html/html_menu_list_element.h"
@@ -793,7 +792,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoPaused:
     case CSSSelector::kPseudoPictureInPicture:
     case CSSSelector::kPseudoPlaying:
-    case CSSSelector::kPseudoXrOverlay:
     case CSSSelector::kPseudoWebKitCustomElement:
     case CSSSelector::kPseudoBlinkInternalElement:
     case CSSSelector::kPseudoColumn:
@@ -2978,8 +2976,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
       CHECK(RuntimeEnabledFeatures::GeolocationElementEnabled(
                 element.GetExecutionContext()) ||
             RuntimeEnabledFeatures::UserMediaElementEnabled(
-                element.GetExecutionContext()) ||
-            RuntimeEnabledFeatures::InstallElementEnabled(
                 element.GetExecutionContext()));
       auto* permission_element = DynamicTo<HTMLCapabilityElementBase>(element);
       return permission_element && permission_element->granted();
@@ -2999,12 +2995,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
     case CSSSelector::kPseudoVideoPersistentAncestor:
       DCHECK(is_ua_rule_);
       return element.ContainsPersistentVideo();
-    case CSSSelector::kPseudoXrOverlay:
-      // In immersive AR overlay mode, apply a pseudostyle to the DOM Overlay
-      // element. This is the same as the fullscreen element in the current
-      // implementation, but could be different for AR headsets.
-      return element.GetDocument().IsXrOverlay() &&
-             Fullscreen::IsFullscreenElement(element);
     case CSSSelector::kPseudoInRange: {
       probe::ForcePseudoState(&element, CSSSelector::kPseudoInRange,
                               &force_pseudo_state);

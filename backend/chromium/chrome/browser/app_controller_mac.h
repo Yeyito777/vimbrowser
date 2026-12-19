@@ -9,8 +9,6 @@
 #include "base/scoped_observation.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/sessions/core/session_id.h"
-#include "components/sessions/core/tab_restore_service.h"
-#include "components/sessions/core/tab_restore_service_observer.h"
 
 #if defined(__OBJC__)
 
@@ -115,9 +113,6 @@ class ColorProvider;
 // Delegate method to return the dock menu.
 - (NSMenu*)applicationDockMenu:(NSApplication*)sender;
 
-// Get the URLs that Launch Services expects the browser to open at startup.
-- (const std::vector<GURL>&)startupUrls;
-
 - (BookmarkMenuBridge*)bookmarkMenuBridge;
 - (HistoryMenuBridge*)historyMenuBridge;
 - (TabMenuBridge*)tabMenuBridge;
@@ -161,11 +156,6 @@ class ColorProvider;
 
 namespace app_controller_mac {
 
-// True if we are currently handling an IDC_NEW_{TAB,WINDOW} command. Used in
-// SessionService::Observe() to get around windows/linux and mac having
-// different models of application lifetime.
-bool IsOpeningNewWindow();
-
 // Create a guest profile if one is needed. Afterwards, even if the profile
 // already existed, notify the AppController of the profile in use.
 void CreateGuestProfileIfNeeded();
@@ -204,42 +194,6 @@ void RunInProfileSafely(const base::FilePath& profile_dir,
 // received after this call will be ignored, which is OK since the application
 // is being terminated anyway.
 void AllowApplicationToTerminate();
-
-// Waits for the TabRestoreService to have loaded its entries, then calls
-// OpenWindowWithRestoredTabs().
-//
-// Owned by itself.
-class TabRestorer : public sessions::TabRestoreServiceObserver {
- public:
-  // Restore the most recent tab in |profile|, e.g. for Cmd+Shift+T.
-  static void RestoreMostRecent(Profile* profile);
-
-  // Restore a specific tab in |profile|, e.g. for a History menu item.
-  // |session_id| can be a |tab_restore::Entry::id|, or a
-  // |TabRestoreEntryService::Entry::original_id|.
-  static void RestoreByID(Profile* profile, SessionID session_id);
-
-  ~TabRestorer() override;
-
-  // sessions::TabRestoreServiceObserver:
-  void TabRestoreServiceDestroyed(
-      sessions::TabRestoreService* service) override;
-  void TabRestoreServiceLoaded(sessions::TabRestoreService* service) override;
-
- private:
-  TabRestorer(Profile* profile, SessionID session_id);
-
-  // Performs the tab restore. Called either in TabRestoreServiceLoaded(), or
-  // directly from RestoreMostRecent()/RestoreByID() if the service was already
-  // loaded.
-  static void DoRestoreTab(Profile* profile, SessionID session_id);
-
-  base::ScopedObservation<sessions::TabRestoreService,
-                          sessions::TabRestoreServiceObserver>
-      observation_{this};
-  raw_ptr<Profile> profile_;
-  SessionID session_id_;
-};
 
 // If the current chrome instance is running as a hidden application (with
 // activation policy set to NSApplicationActivationPolicyProhibited), after this

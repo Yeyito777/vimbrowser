@@ -25,7 +25,6 @@
 #include "content/common/content_export.h"
 #include "content/public/browser/media_session.h"
 #include "content/public/browser/page_user_data.h"
-#include "content/public/browser/presentation_observer.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
 #include "media/base/picture_in_picture_events_info.h"
@@ -70,8 +69,7 @@ class VideoPictureInPictureWindowControllerImpl;
 // work with it.
 class MediaSessionImpl : public MediaSession,
                          public WebContentsObserver,
-                         public WebContentsUserData<MediaSessionImpl>,
-                         public PresentationObserver {
+                         public WebContentsUserData<MediaSessionImpl> {
  public:
   enum class State { ACTIVE, SUSPENDED, INACTIVE };
 
@@ -301,12 +299,7 @@ class MediaSessionImpl : public MediaSession,
   // Mute or unmute the media player.
   void SetMute(bool mute) override;
 
-  // Request the media player to start Media Remoting once there are available
-  // sinks.
   void RequestMediaRemoting() override;
-
-  // PresentationObserver:
-  void OnPresentationsChanged(bool has_presentation) override;
 
   // Downloads the bitmap version of a MediaImage at least |minimum_size_px|
   // and closest to |desired_size_px|. If the download failed, was too small or
@@ -340,9 +333,6 @@ class MediaSessionImpl : public MediaSession,
   // Called when any of the normal players video visibility changes.
   CONTENT_EXPORT void OnVideoVisibilityChanged();
 
-  // Update the value of `remote_playback_metadata_`.
-  CONTENT_EXPORT void SetRemotePlaybackMetadata(
-      media_session::mojom::RemotePlaybackMetadataPtr metadata);
 
   // Returns whether the action should be routed to |routed_service_|.
   CONTENT_EXPORT bool ShouldRouteAction(
@@ -699,12 +689,7 @@ class MediaSessionImpl : public MediaSession,
 
   bool should_throttle_duration_update_ = false;
 
-  // Whether the associated WebContents is connected to a presentation.
-  bool has_presentation_ = false;
-
   std::optional<PlayerIdentifier> guarding_player_id_;
-
-  media_session::mojom::RemotePlaybackMetadataPtr remote_playback_metadata_;
 
   // Used by tests to force media sessions to be ignored when finding a new
   // active session.

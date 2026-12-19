@@ -15,7 +15,6 @@ mojom_component("mojom") {
 
   public_deps = [
     "//mojo/public/mojom/base",
-    "//services/metrics/public/mojom",
   ]
 
   cpp_typemaps = [

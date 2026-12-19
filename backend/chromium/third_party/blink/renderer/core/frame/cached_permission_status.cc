@@ -38,8 +38,7 @@ CachedPermissionStatus::CachedPermissionStatus(ExecutionContext* context)
       permission_observer_receivers_(this, context) {
   CHECK(context);
   CHECK(RuntimeEnabledFeatures::GeolocationElementEnabled(context) ||
-        RuntimeEnabledFeatures::UserMediaElementEnabled(context) ||
-        RuntimeEnabledFeatures::InstallElementEnabled(context));
+        RuntimeEnabledFeatures::UserMediaElementEnabled(context));
 }
 
 void CachedPermissionStatus::Trace(Visitor* visitor) const {

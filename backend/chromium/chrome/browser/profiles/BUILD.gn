@@ -102,7 +102,6 @@ source_set("profile_io_data") {
 
 source_set("profile_util") {
   sources = [
-    "nuke_profile_directory_utils.h",
     "pref_service_builder_utils.h",
     "profile_attributes_entry.h",
     "profile_attributes_init_params.h",
@@ -132,7 +131,6 @@ source_set("profile_util") {
 
 source_set("profile_util_impl") {
   sources = [
-    "nuke_profile_directory_utils.cc",
     "pref_service_builder_utils.cc",
     "profile_attributes_entry.cc",
     "profile_attributes_init_params.cc",
@@ -212,22 +210,16 @@ source_set("profiles_extra_parts_impl") {
     "//base",
     "//chrome/browser:browser_process",
     "//chrome/browser:font_pref",
-    "//chrome/browser/autocomplete",
     "//chrome/browser/autocomplete:aim_eligibility_service",
-    "//chrome/browser/background_fetch",
     "//chrome/browser/background_sync",
     "//chrome/browser/bitmap_fetcher",
     "//chrome/browser/bookmarks",
-    "//chrome/browser/breadcrumbs",
     "//chrome/browser/btm",
     "//chrome/browser/client_hints",
     "//chrome/browser/collaboration",
     "//chrome/browser/collaboration/messaging",
-    "//chrome/browser/content_index",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/contextual_search",
-    "//chrome/browser/contextual_tasks",
-    "//chrome/browser/contextual_tasks:ui",
     "//chrome/browser/custom_handlers",
     "//chrome/browser/data_sharing",
     "//chrome/browser/engagement",
@@ -238,17 +230,13 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/history",
     "//chrome/browser/lookalikes",
     "//chrome/browser/media/webrtc",
-    "//chrome/browser/navigation_predictor",
     "//chrome/browser/notifications",
-    "//chrome/browser/omnibox",
     "//chrome/browser/origin_trials",
     "//chrome/browser/permissions",
     "//chrome/browser/persisted_state_db",
     "//chrome/browser/predictors",
     "//chrome/browser/prefs",
-    "//chrome/browser/preloading",
     "//chrome/browser/preloading/prefetch/no_state_prefetch",
-    "//chrome/browser/preloading/search_preload",
     "//chrome/browser/privacy_sandbox:headers",
     "//chrome/browser/reading_list",
     "//chrome/browser/reduce_accept_language",
@@ -273,7 +261,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/webdata_services",
     "//chrome/browser/webid",
     "//chrome/common:chrome_features",
-    "//components/breadcrumbs/core:status",
     "//components/captive_portal/core:buildflags",
     "//components/commerce/core:cart_db_content_proto",
     "//components/commerce/core:commerce_subscription_db_content_proto",
@@ -300,8 +287,6 @@ source_set("profiles_extra_parts_impl") {
 
   deps += [
     "//chrome/browser/apps/app_service",
-    "//chrome/browser/badging",
-    "//chrome/browser/device_api",
     "//chrome/browser/devtools",
     "//chrome/browser/feedback",
     "//chrome/browser/search",

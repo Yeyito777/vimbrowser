@@ -11,7 +11,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "media/base/media_switches.h"
-#include "media/mojo/mojom/renderer_extensions.mojom.h"
 #include "media/mojo/services/mojo_decryptor_service.h"
 #include "media/mojo/services/mojo_media_client.h"
 
@@ -30,13 +29,6 @@
 #if BUILDFLAG(ENABLE_MOJO_VIDEO_DECODER)
 #include "media/mojo/services/mojo_video_decoder_service.h"
 #endif  // BUILDFLAG(ENABLE_MOJO_VIDEO_DECODER)
-
-#if BUILDFLAG(ENABLE_MOJO_RENDERER) || BUILDFLAG(ENABLE_CAST_RENDERER) || \
-    BUILDFLAG(IS_WIN)
-#include "base/functional/callback_helpers.h"
-#include "media/base/renderer.h"
-#include "media/mojo/services/mojo_renderer_service.h"
-#endif
 
 #if BUILDFLAG(ENABLE_MOJO_CDM)
 #include "media/base/cdm_factory.h"
@@ -218,44 +210,6 @@ void InterfaceFactoryImpl::CreateAudioEncoder(
 #endif  // BUILDFLAG(ENABLE_MOJO_AUDIO_ENCODER)
 }
 
-void InterfaceFactoryImpl::CreateDefaultRenderer(
-    const std::string& audio_device_id,
-    mojo::PendingReceiver<mojom::Renderer> receiver) {
-  DVLOG(2) << __func__;
-#if BUILDFLAG(ENABLE_MOJO_RENDERER)
-  auto renderer = mojo_media_client_->CreateRenderer(
-      frame_interfaces_.get(),
-      base::SingleThreadTaskRunner::GetCurrentDefault(), &media_log_,
-      audio_device_id);
-  if (!renderer) {
-    DLOG(ERROR) << "Renderer creation failed.";
-    return;
-  }
-
-  AddRenderer(std::move(renderer), std::move(receiver));
-#endif  // BUILDFLAG(ENABLE_MOJO_RENDERER)
-}
-
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-void InterfaceFactoryImpl::CreateCastRenderer(
-    const base::UnguessableToken& overlay_plane_id,
-    mojo::PendingReceiver<media::mojom::Renderer> receiver) {
-  DVLOG(2) << __func__;
-  auto renderer = mojo_media_client_->CreateCastRenderer(
-      frame_interfaces_.get(),
-      base::SingleThreadTaskRunner::GetCurrentDefault(), &media_log_,
-      overlay_plane_id);
-  if (!renderer) {
-    DLOG(ERROR) << "Renderer creation failed.";
-    return;
-  }
-
-  AddRenderer(std::move(renderer), std::move(receiver));
-}
-#endif
-
-
-
 void InterfaceFactoryImpl::CreateCdm(const CdmConfig& cdm_config,
                                      CreateCdmCallback callback) {
   DVLOG(2) << __func__;
@@ -309,12 +263,6 @@ bool InterfaceFactoryImpl::IsEmpty() {
     return false;
 #endif  // BUILDFLAG(ENABLE_MOJO_AUDIO_ENCODER)
 
-#if BUILDFLAG(ENABLE_MOJO_RENDERER) || BUILDFLAG(ENABLE_CAST_RENDERER) || \
-    BUILDFLAG(IS_WIN)
-  if (!renderer_receivers_.empty())
-    return false;
-#endif
-
 #if BUILDFLAG(ENABLE_MOJO_CDM)
   if (!cdm_receivers_.empty())
     return false;
@@ -341,11 +289,6 @@ void InterfaceFactoryImpl::SetReceiverDisconnectHandler() {
   audio_encoder_receivers_.set_disconnect_handler(disconnect_cb);
 #endif  // BUILDFLAG(ENABLE_MOJO_AUDIO_ENCODER)
 
-#if BUILDFLAG(ENABLE_MOJO_RENDERER) || BUILDFLAG(ENABLE_CAST_RENDERER) || \
-    BUILDFLAG(IS_WIN)
-  renderer_receivers_.set_disconnect_handler(disconnect_cb);
-#endif
-
 #if BUILDFLAG(ENABLE_MOJO_CDM)
   cdm_receivers_.set_disconnect_handler(disconnect_cb);
 #endif  // BUILDFLAG(ENABLE_MOJO_CDM)
@@ -358,18 +301,6 @@ void InterfaceFactoryImpl::OnReceiverDisconnect() {
   if (destroy_cb_ && IsEmpty())
     std::move(destroy_cb_).Run();
 }
-
-#if BUILDFLAG(ENABLE_MOJO_RENDERER) || BUILDFLAG(ENABLE_CAST_RENDERER) || \
-    BUILDFLAG(IS_WIN)
-void InterfaceFactoryImpl::AddRenderer(
-    std::unique_ptr<media::Renderer> renderer,
-    mojo::PendingReceiver<mojom::Renderer> receiver) {
-  auto mojo_renderer_service = std::make_unique<MojoRendererService>(
-      &cdm_service_context_, std::move(renderer));
-  renderer_receivers_.Add(std::move(mojo_renderer_service),
-                          std::move(receiver));
-}
-#endif
 
 #if BUILDFLAG(ENABLE_MOJO_CDM)
 CdmFactory* InterfaceFactoryImpl::GetCdmFactory() {

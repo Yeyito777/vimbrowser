@@ -19,7 +19,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
 #include "build/build_config.h"
-#include "build/chromecast_buildflags.h"
 #include "content/common/content_export.h"
 #include "content/public/common/alternative_error_page_override_info.mojom.h"
 #include "content/public/common/content_client.h"
@@ -36,10 +35,6 @@
 #include "third_party/blink/public/web/web_navigation_type.h"
 #include "ui/base/page_transition_types.h"
 #include "v8/include/v8-forward.h"
-
-#if !BUILDFLAG(IS_ANDROID)
-#include "media/base/speech_recognition_client.h"
-#endif
 
 class GURL;
 class SkBitmap;
@@ -64,19 +59,9 @@ struct WebURLError;
 enum class ProtocolHandlerSecurityLevel;
 }  // namespace blink
 
-#if BUILDFLAG(ENABLE_CAST_RECEIVER)
-namespace cast_streaming {
-class ResourceProvider;
-}  // namespace cast_streaming
-#endif
-
 namespace media {
-class DecoderFactory;
 class Demuxer;
 class ExternalMemoryAllocator;
-class GpuVideoAcceleratorFactories;
-class MediaLog;
-class RendererFactory;
 }
 
 namespace mojo {
@@ -215,11 +200,6 @@ class CONTENT_EXPORT ContentRendererClient {
   // RendererMain at about the same time.)
   virtual void PostSandboxInitialized() {}
 
-  // Called on the main-thread immediately after the io thread is
-  // created.
-  virtual void PostIOThreadCreated(
-      base::SingleThreadTaskRunner* io_thread_task_runner);
-
   // Called on the main-thread immediately after the compositor thread is
   // created.
   virtual void PostCompositorThreadCreated(
@@ -337,12 +317,6 @@ class CONTENT_EXPORT ContentRendererClient {
   virtual std::unique_ptr<blink::WebContentSettingsClient>
   CreateWorkerContentSettingsClient(RenderFrame* render_frame);
 
-#if !BUILDFLAG(IS_ANDROID)
-  // Creates a speech recognition client used to transcribe audio into captions.
-  virtual std::unique_ptr<media::SpeechRecognitionClient>
-  CreateSpeechRecognitionClient(RenderFrame* render_frame);
-#endif
-
   // Notifies that a document element has been inserted in the frame's document.
   // This may be called multiple times for the same document. This method may
   // invalidate the frame.
@@ -368,11 +342,6 @@ class CONTENT_EXPORT ContentRendererClient {
   // service worker.
   virtual bool AllowScriptExtensionForServiceWorker(
       const url::Origin& script_origin);
-
-  // Notifies that a service worker context is going to be initialized. No
-  // meaningful task has run on the worker thread at this point. This
-  // function is called from the worker thread.
-  virtual void WillInitializeServiceWorkerContextOnWorkerThread() {}
 
   // Notifies that a service worker context has been created. This function is
   // called from the worker thread.
@@ -464,24 +433,6 @@ class CONTENT_EXPORT ContentRendererClient {
   virtual void AppendContentSecurityPolicy(
       const blink::WebURL& url,
       std::vector<blink::WebContentSecurityPolicyHeader>* csp);
-
-  // Returns a RendererFactory to use as the "base" for a
-  // RendererFactorySelector. Returns `nullptr` to get the default behaviour.
-  // The arguments will outlive the returned factory.
-  virtual std::unique_ptr<media::RendererFactory> GetBaseRendererFactory(
-      content::RenderFrame* render_frame,
-      media::MediaLog* media_log,
-      media::DecoderFactory* decoder_factory,
-      base::RepeatingCallback<media::GpuVideoAcceleratorFactories*()>
-          get_gpu_factories_cb,
-      int element_id);
-
-#if BUILDFLAG(ENABLE_CAST_RECEIVER)
-  // Creates a new cast_streaming::ResourceProvider. Will only be called once
-  // per RenderFrame.
-  virtual std::unique_ptr<cast_streaming::ResourceProvider>
-  CreateCastStreamingResourceProvider();
-#endif
 
   // Creates a WebLinkPreviewTriggerer if an embedder wants to observe events
   // and trigger preview. It is allowed to return nullptr.

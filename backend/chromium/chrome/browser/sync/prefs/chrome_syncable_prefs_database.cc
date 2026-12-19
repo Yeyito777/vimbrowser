@@ -407,7 +407,7 @@ enum {
   // kIOSPromoReminder = 100366, (deprecated, moved to common syncable prefs)
   kClassManagementToolsOOBEAccessCountSetting = 100367,
   kClassManagementToolsKioskReceiverCodes = 100368,
-  kPinContextualTaskButton = 100369,
+  // 100369 was kPinContextualTaskButton.
   kAccessibilityReadAnythingOmniboxChipIgnoredCount = 100370,
   kAccessibilityReadAnythingLineFocus = 100371,
   kProjectsPanelEntrypointEnabled = 100372,
@@ -534,10 +534,6 @@ constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
       sync_preferences::MergeBehavior::kNone}},
     {prefs::kShowForwardButton,
      {syncable_prefs_ids::kShowForwardButton, syncer::PREFERENCES,
-      sync_preferences::PrefSensitivity::kNone,
-      sync_preferences::MergeBehavior::kNone}},
-    {prefs::kPinContextualTaskButton,
-     {syncable_prefs_ids::kPinContextualTaskButton, syncer::PREFERENCES,
       sync_preferences::PrefSensitivity::kNone,
       sync_preferences::MergeBehavior::kNone}},
     {prefs::kPinSplitTabButton,

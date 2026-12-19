@@ -78,7 +78,6 @@ class ContentDecryptionModuleResultPromise
  private:
   Member<ScriptPromiseResolverBase> resolver_;
   const MediaKeysConfig config_;
-  const EmeApiType api_type_;
 };
 
 }  // namespace blink

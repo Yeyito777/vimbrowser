@@ -22,7 +22,6 @@ proto_library("proto") {
   ]
   deps = [
     "//components/sync/protocol",
-    "//content/browser/background_fetch:background_fetch_proto",
   ]
 }
 
@@ -32,14 +31,6 @@ proto_extras("web_app_sync_specifics_proto_extras") {
   proto_in_dir = "//"
   sources = [ "//components/sync/protocol/web_app_specifics.proto" ]
   deps = [ "//components/sync/protocol" ]
-}
-
-# This can be moved to the content/browser/background_fetch area in the future,
-# and depended upon here.
-proto_extras("background_fetch_proto_extras") {
-  proto_in_dir = "//"
-  sources = [ "//content/browser/background_fetch/background_fetch.proto" ]
-  deps = [ "//content/browser/background_fetch:background_fetch_proto" ]
 }
 
 proto_extras("proto_extras") {
@@ -60,10 +51,8 @@ proto_extras("proto_extras") {
   deps = [
     ":proto",
     "//components/sync/protocol",
-    "//content/browser/background_fetch:background_fetch_proto",
   ]
   extras_deps = [
-    ":background_fetch_proto_extras",
     ":web_app_sync_specifics_proto_extras",
   ]
 }

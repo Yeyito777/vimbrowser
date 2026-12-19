@@ -40,7 +40,6 @@ class MockMediaSessionPlayerObserver : public MediaSessionPlayerObserver {
   void OnSetAudioSinkId(int player_id,
                         const std::string& raw_device_id) override;
   void OnSetMute(int player_id, bool mute) override;
-  void OnRequestMediaRemoting(int player_id) override;
   void OnRequestVisibility(
       int player_id,
       RequestVisibilityCallback request_visibility_callback) override;

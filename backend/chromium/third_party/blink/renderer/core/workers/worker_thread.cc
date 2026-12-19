@@ -598,7 +598,6 @@ void WorkerThread::InitializeOnWorkerThread(
   // new task type, add it here.
   static constexpr TaskType kAvailableTaskTypes[] = {
       TaskType::kBackForwardCachePostedMessage,
-      TaskType::kBackgroundFetch,
       TaskType::kCanvasBlobSerialization,
       TaskType::kDatabaseAccess,
       TaskType::kDOMManipulation,
@@ -645,7 +644,6 @@ void WorkerThread::InitializeOnWorkerThread(
   base::ElapsedTimer timer;
   DCHECK(IsCurrentThread());
   backing_thread_weak_factory_.emplace(this);
-  worker_reporting_proxy_.WillInitializeWorkerContext();
   {
     TRACE_EVENT0("blink.worker", "WorkerThread::InitializeWorkerContext");
     base::AutoLock locker(lock_);

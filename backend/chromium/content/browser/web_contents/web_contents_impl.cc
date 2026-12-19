@@ -3522,9 +3522,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
 
   prefs.v8_cache_options = GetV8CacheOptions();
 
-  prefs.user_gesture_required_for_presentation = !command_line.HasSwitch(
-      switches::kDisableGestureRequirementForPresentation);
-
   if (is_overlay_content_) {
     prefs.hide_download_ui = true;
   }
@@ -3542,10 +3539,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
   if (command_line.HasSwitch(switches::kHideScrollbars)) {
     prefs.hide_scrollbars = true;
   }
-
-  prefs.payment_request_enabled =
-      base::FeatureList::IsEnabled(features::kWebPayments);
-
 
   // For devices that have larger displays (e.g. tablets, desktops), they
   // require a different set of webpref settings that is different from smaller
@@ -9639,7 +9632,8 @@ void WebContentsImpl::OnAdvanceFocus(RenderFrameHostImpl* source_rfh) {
 void WebContentsImpl::OnFocusedElementChangedInFrame(
     RenderFrameHostImpl* frame,
     const gfx::Rect& bounds_in_root_view,
-    blink::mojom::FocusType focus_type) {
+    blink::mojom::FocusType focus_type,
+    blink::mojom::EditablePurpose purpose) {
   OPTIONAL_TRACE_EVENT1("content",
                         "WebContentsImpl::OnFocusedElementChangedInFrame",
                         "render_frame_host", frame);
@@ -9658,7 +9652,8 @@ void WebContentsImpl::OnFocusedElementChangedInFrame(
                                 bounds_in_screen);
 
   FocusedNodeDetails details = {frame->has_focused_editable_element(),
-                                bounds_in_screen, focus_type};
+                                bounds_in_screen, focus_type, purpose,
+                                frame->GetGlobalId()};
   BrowserAccessibilityStateImpl::GetInstance()->OnFocusChangedInPage(details);
   observers_.NotifyObservers(&WebContentsObserver::OnFocusChangedInPage,
                              details);
@@ -10194,26 +10189,6 @@ void WebContentsImpl::Resize(const gfx::Rect& new_bounds) {
 
 gfx::Size WebContentsImpl::GetSize() {
   return view_ ? view_->GetSize() : gfx::Size();
-}
-
-gfx::Rect WebContentsImpl::GetWindowsControlsOverlayRect() const {
-  return window_controls_overlay_rect_;
-}
-
-void WebContentsImpl::UpdateWindowControlsOverlay(
-    const gfx::Rect& bounding_rect) {
-  if (window_controls_overlay_rect_ == bounding_rect) {
-    return;
-  }
-
-  window_controls_overlay_rect_ = bounding_rect;
-
-  // Updates to the |window_controls_overlay_rect_| are sent via
-  // the VisualProperties message.
-  if (RenderWidgetHost* render_widget_host =
-          GetPrimaryMainFrame()->GetRenderWidgetHost()) {
-    render_widget_host->SynchronizeVisualProperties();
-  }
 }
 
 BrowserPluginEmbedder* WebContentsImpl::GetBrowserPluginEmbedder() const {
@@ -11389,11 +11364,6 @@ void WebContentsImpl::SetSupportsDraggableRegions(
           broadcast->SetSupportsDraggableRegions(supports_draggable_regions);
         }
       });
-}
-
-void WebContentsImpl::SetV8CompileHints(base::ReadOnlySharedMemoryRegion data) {
-  GetPrimaryMainFrame()->GetAssociatedLocalMainFrame()->SetV8CompileHints(
-      std::move(data));
 }
 
 void WebContentsImpl::SetTabSwitchStartTime(base::TimeTicks start_time,

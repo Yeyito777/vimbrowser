@@ -6605,7 +6605,7 @@ void NavigationRequest::CommitNavigation() {
   // Generate a UKM source and track it on NavigationRequest. This will be
   // passed down to the blink::Document to be created, if any, and used for UKM
   // source creation when navigation has successfully committed.
-  commit_params_->document_ukm_source_id = ukm::UkmRecorder::GetNewSourceID();
+  commit_params_->document_ukm_source_id = ukm::AssignNewSourceId();
 
   blink::mojom::ServiceWorkerContainerInfoForClientPtr
       service_worker_container_info;

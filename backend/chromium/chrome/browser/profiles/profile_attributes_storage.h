@@ -255,10 +255,6 @@ class ProfileAttributesStorage {
   ProfileAttributesEntry* InitEntryWithKey(const std::string& key,
                                            bool is_omitted);
 
-  // Loads GAIA pictures (if any) for all profiles registered in the storage and
-  // puts them in memory cache.
-  void LoadGAIAPictureIfNeeded();
-
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
   // Migrate any legacy profile names ("First user", "Default Profile") to
   // new style default names ("Person 1"). Rename any duplicates of "Person n"

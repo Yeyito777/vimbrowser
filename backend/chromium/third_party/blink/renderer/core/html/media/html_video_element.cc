@@ -49,7 +49,6 @@
 #include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/html/media/media_custom_controls_fullscreen_detector.h"
-#include "third_party/blink/renderer/core/html/media/media_remoting_interstitial.h"
 #include "third_party/blink/renderer/core/html/media/media_video_visibility_tracker.h"
 #include "third_party/blink/renderer/core/html/media/picture_in_picture_interstitial.h"
 #include "third_party/blink/renderer/core/html/media/video_frame_callback_requester.h"
@@ -120,7 +119,6 @@ void HTMLVideoElement::Trace(Visitor* visitor) const {
   visitor->Trace(custom_controls_fullscreen_detector_);
   visitor->Trace(visibility_tracker_);
   visitor->Trace(wake_lock_);
-  visitor->Trace(remoting_interstitial_);
   visitor->Trace(picture_in_picture_interstitial_);
   visitor->Trace(cache_deleting_timer_);
   Supplementable<HTMLVideoElement>::Trace(visitor);
@@ -311,9 +309,7 @@ void HTMLVideoElement::ParseAttribute(
     if (auto* wmp = GetWebMediaPlayer()) {
       wmp->SetPoster(poster_image_url);
     }
-    // Media remoting and picture in picture doesn't show the original poster
-    if (remoting_interstitial_)
-      remoting_interstitial_->OnPosterImageChanged();
+    // Keep the picture-in-picture interstitial in sync with the poster.
     if (picture_in_picture_interstitial_)
       picture_in_picture_interstitial_->OnPosterImageChanged();
   } else {
@@ -507,7 +503,6 @@ void HTMLVideoElement::OnLoadFinished() {
         GetDocument(),
         BindRepeating(&HTMLVideoElement::OnIntersectionChangedForLazyLoad,
                       WrapWeakPersistent(this)),
-        LocalFrameUkmAggregator::kMediaIntersectionObserver,
         IntersectionObserver::Params{
             .thresholds = {IntersectionObserver::kMinimumThreshold}});
     player_lazy_load_intersection_observer_->observe(this);
@@ -527,10 +522,6 @@ void HTMLVideoElement::UpdateVideoVisibilityTracker() {
 void HTMLVideoElement::RequestEnterPictureInPicture() {
   PictureInPictureController::From(GetDocument())
       .EnterPictureInPicture(this, /*promise=*/nullptr);
-}
-
-void HTMLVideoElement::RequestMediaRemoting() {
-  GetWebMediaPlayer()->RequestMediaRemoting();
 }
 
 void HTMLVideoElement::RequestVisibility(
@@ -792,29 +783,6 @@ ScriptPromise<ImageBitmap> HTMLVideoElement::CreateImageBitmap(
       options, exception_state);
 }
 
-void HTMLVideoElement::MediaRemotingStarted(
-    const WebString& remote_device_friendly_name) {
-  is_remote_rendering_ = true;
-  remote_device_friendly_name_ = remote_device_friendly_name;
-  OnRemotePlaybackMetadataChange();
-  if (!remoting_interstitial_) {
-    remoting_interstitial_ =
-        MakeGarbageCollected<MediaRemotingInterstitial>(*this);
-    ShadowRoot& shadow_root = EnsureUserAgentShadowRoot();
-    shadow_root.InsertBefore(remoting_interstitial_, shadow_root.firstChild());
-    HTMLMediaElement::AssertShadowRootChildren(shadow_root);
-  }
-  remoting_interstitial_->Show(remote_device_friendly_name);
-}
-
-void HTMLVideoElement::MediaRemotingStopped(int error_code) {
-  is_remote_rendering_ = false;
-  remote_device_friendly_name_.Reset();
-  OnRemotePlaybackMetadataChange();
-  if (remoting_interstitial_)
-    remoting_interstitial_->Hide(error_code);
-}
-
 bool HTMLVideoElement::SupportsPictureInPicture() const {
   return PictureInPictureController::From(GetDocument())
              .IsElementAllowed(*this) ==
@@ -934,10 +902,6 @@ void HTMLVideoElement::AddedEventListener(
   }
 
   HTMLMediaElement::AddedEventListener(event_type, registered_listener);
-}
-
-bool HTMLVideoElement::IsRemotingInterstitialVisible() const {
-  return remoting_interstitial_ && remoting_interstitial_->IsVisible();
 }
 
 void HTMLVideoElement::OnIntersectionChangedForLazyLoad(

@@ -448,12 +448,6 @@ inline constexpr char kDefaultBrowserPromptSurfacesDescription[] =
 inline constexpr char kDefaultBrowserPromptSurfacesName[] =
     "Default Browser Prompt Surfaces";
 
-inline constexpr char kDefaultSearchEnginePrewarmName[] =
-    "Default search engine prewarm";
-inline constexpr char kDefaultSearchEnginePrewarmDescription[] =
-    "Performance optimization to prewarm the default search engine used in the "
-    "Omnibox";
-
 inline constexpr char kDisableAutofillStrikeSystemName[] =
     "Disable the Autofill strike system";
 inline constexpr char kDisableAutofillStrikeSystemDescription[] =
@@ -662,14 +656,6 @@ inline constexpr char kPrerenderActivationByFormSubmissionName[] =
 inline constexpr char kPrerenderActivationByFormSubmissiontDescription[] =
     "Allow Prerender activations by form submission.";
 
-inline constexpr char kBookmarkBarPrefetchName[] = "BookmarkBarPrefetch";
-inline constexpr char kBookmarkBarPrefetchDescription[] =
-    "If enabled, bookmarkbar can trigger prefetch";
-
-inline constexpr char kNewTabPagePrefetchName[] = "NewTabPagePrefetch";
-inline constexpr char kNewTabPagePrefetchDescription[] =
-    "If enabled, NewTabPage can trigger prefetch";
-
 inline constexpr char kEnableDrDcName[] =
     "Enables Display Compositor to use a new gpu thread.";
 inline constexpr char kEnableDrDcDescription[] =
@@ -690,12 +676,6 @@ inline constexpr char kUseSurfaceViewForThinWebViewName[] =
     "Use SurfaceView for ThinWebView";
 inline constexpr char kUseSurfaceViewForThinWebViewDescription[] =
     "Enables the use of SurfaceView for ThinWebView on Android.";
-
-inline constexpr char kTextBasedAudioDescriptionName[] =
-    "Enable audio descriptions.";
-inline constexpr char kTextBasedAudioDescriptionDescription[] =
-    "When enabled, HTML5 video elements with a 'descriptions' WebVTT track "
-    "will speak the audio descriptions aloud as the video plays.";
 
 inline constexpr char kUseAndroidStagingSmdsName[] =
     "Use Android staging SM-DS";
@@ -1262,16 +1242,6 @@ inline constexpr char kAudioDuckingName[] = "Audio Ducking";
 inline constexpr char kAudioDuckingDescription[] =
     "Allows Chrome to duck (attenuate) "
     "audio from other tabs.";
-
-inline constexpr char kDsePreload2Name[] = "Default Search Engine preload 2";
-inline constexpr char kDsePreload2Description[] =
-    "Enables new DSE preload instead of existing one, which uses //content "
-    "prefetch";
-
-inline constexpr char kDsePreload2OnPressName[] =
-    "Default Search Engine preload 2, on-press triggers";
-inline constexpr char kDsePreload2OnPressDescription[] =
-    "Enables on-press triggers of DsePreload2";
 
 inline constexpr char kHttpCacheCustomBackendName[] =
     "Use custom disk cache backend for HTTP Cache";
@@ -1983,12 +1953,6 @@ inline constexpr char kEnableLensStandaloneName[] =
 inline constexpr char kEnableLensStandaloneDescription[] =
     "Enables Lens image and region search to learn about the visual content "
     "you see while you browse and shop on the web.";
-
-inline constexpr char kEnableManagedConfigurationWebApiName[] =
-    "Enable Managed Configuration Web API";
-inline constexpr char kEnableManagedConfigurationWebApiDescription[] =
-    "Allows website to access a managed configuration provided by the device "
-    "administrator for the origin.";
 
 inline constexpr char kEnablePixelCanvasRecordingName[] =
     "Enable pixel canvas recording";
@@ -2740,12 +2704,6 @@ inline constexpr char kMediaRouterCastAllowAllIPsName[] =
 inline constexpr char kMediaRouterCastAllowAllIPsDescription[] =
     "Have the Media Router connect to Cast devices on all IP addresses, not "
     "just RFC1918/RFC4193 private addresses.";
-
-inline constexpr char kMigrateSyncingUserToSignedInName[] =
-    "Migrate syncing user to signed in state";
-inline constexpr char kMigrateSyncingUserToSignedInDescription[] =
-    "When enabled, a syncing user is migrated to the signed in non-syncing "
-    "state on the next browser startup.";
 
 inline constexpr char kMojoUseEventFdName[] =
     "Notify about new Mojo Channel messages using eventfd";
@@ -3529,19 +3487,6 @@ inline constexpr char kTreesInVizDescription[] =
     "instead of a CompositorFrame. This allows viz to generate and submit "
     "the CompositorFrame directly.";
 
-inline constexpr char kEnableOmniboxSearchPrefetchName[] =
-    "Omnibox prefetch Search";
-inline constexpr char kEnableOmniboxSearchPrefetchDescription[] =
-    "Allows omnibox to prefetch likely search suggestions provided by the "
-    "Default Search Engine";
-
-inline constexpr char kEnableOmniboxClientSearchPrefetchName[] =
-    "Omnibox client prefetch Search";
-inline constexpr char kEnableOmniboxClientSearchPrefetchDescription[] =
-    "Allows omnibox to prefetch search suggestions provided by the Default "
-    "Search Engine that the client thinks are likely to be navigated. Requires "
-    "chrome://flags/#omnibox-search-prefetch";
-
 inline constexpr char kNtpComposeboxUsesChromeComposeClientName[] =
     "Composebox uses chrome-compose client";
 inline constexpr char kNtpComposeboxUsesChromeComposeClientDescription[] =
@@ -3812,25 +3757,6 @@ inline constexpr char kSaasUsageReportingName[] = "Saas Usage Reporting";
 inline constexpr char kSaasUsageReportingDescription[] =
     "Enable reporting of SaaS usage. This feature only takes effect if a "
     "related enterprise policy is also configured by an administrator.";
-
-inline constexpr char kSecurePaymentConfirmationBrowserBoundKeysName[] =
-    "Secure Payment Confirmation Browser Bound Key";
-inline constexpr char kSecurePaymentConfirmationBrowserBoundKeysDescription[] =
-    "This flag enables an additional browser-bound signature in secure payment "
-    "confirmation in PaymentRequest and for WebAuthn payment credentials.";
-
-inline constexpr char kSecurePaymentConfirmationFallbackName[] =
-    "Secure Payment Confirmation Fallback UX";
-inline constexpr char kSecurePaymentConfirmationFallbackDescription[] =
-    "Enable the fallback experience in Secure Payment Confirmation, where a "
-    "transaction dialog-like UX is shown even if no credentials match.";
-
-inline constexpr char kSecurePaymentConfirmationUxRefreshName[] =
-    "Secure Payment Confirmation UX Refresh";
-inline constexpr char kSecurePaymentConfirmationUxRefreshDescription[] =
-    "This flag enables new UX in the secure payment confirmation dialog "
-    "including new output states, payment instrument details and payment "
-    "entities logos.";
 
 inline constexpr char kSegmentationSurveyPageName[] =
     "Segmentation survey internals page and model";
@@ -4200,12 +4126,6 @@ inline constexpr char kTpcdMetadataGrantsName[] =
 inline constexpr char kTpcdMetadataGrantsDescription[] =
     "Provides a control for enabling/disabling Third-Party Cookie Deprecation "
     "Metadata Grants (WRT its default state) for testing.";
-
-inline constexpr char kUndoMigrationOfSyncingUserToSignedInName[] =
-    "Undo the migration of syncing users to signed-in state";
-inline constexpr char kUndoMigrationOfSyncingUserToSignedInDescription[] =
-    "When enabled, reverts the migration of syncing users who were previously "
-    "migrated to the signed-in, non-syncing state.";
 
 inline constexpr char kUseSearchClickForRightClickName[] =
     "Use Search+Click for right click";
@@ -7797,11 +7717,6 @@ inline constexpr char kCrosCachedLocationProviderDescription[] =
     "algorithm will be based on elapsed time and proximity information such as"
     "wifi/cellular scan data. Enabling this feature will NOT incur extra power "
     "overhead.";
-
-inline constexpr char kLockedModeName[] = "Enable the Locked Mode API.";
-inline constexpr char kLockedModeDescription[] =
-    "Enabled the Locked Mode Web API which allows admin-allowlisted sites "
-    "to enter a locked down fullscreen mode.";
 
 inline constexpr char kPlatformKeysChangesWave1Name[] =
     "Platform Keys Changes Wave 1";

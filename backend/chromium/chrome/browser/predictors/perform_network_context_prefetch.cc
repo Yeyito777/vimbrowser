@@ -187,10 +187,6 @@ void PrefetchResource(
 
   // TODO(crbug.com/342445996): Support interception by extensions.
 
-  // TODO(crbug.com/342445996): Factor out the URLLoaderThrottle code from
-  // chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_request.cc
-  // and reuse it here.
-
   network_context->Prefetch(
       content::GlobalRequestID::MakeBrowserInitiated().request_id,
       network::mojom::kURLLoadOptionBlockLocalRequest, request,

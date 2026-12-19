@@ -4,45 +4,26 @@
 
 #include "chrome/browser/ui/tab_helpers.h"
 
-#include <cstdint>
 #include <memory>
-#include <optional>
-#include <utility>
 
-#include "base/command_line.h"
-#include "base/feature_list.h"
-#include "base/logging.h"
+#include "base/functional/bind.h"
+#include "base/supports_user_data.h"
 #include "base/time/default_tick_clock.h"
-#include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "chrome/browser/bookmarks/bookmark_model_factory.h"
-#include "chrome/browser/breadcrumbs/breadcrumb_manager_tab_helper.h"
-#include "chrome/browser/browser_process.h"
 #include "chrome/browser/buildflags.h"
-#include "chrome/browser/chained_back_navigation_tracker.h"
-#include "chrome/browser/chrome_content_browser_client.h"
-#include "chrome/browser/complex_tasks/task_tab_helper.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/content_settings/mixed_content_settings_tab_helper.h"
 #include "chrome/browser/content_settings/page_specific_content_settings_delegate.h"
 #include "chrome/browser/content_settings/sound_content_setting_observer.h"
 #include "chrome/browser/external_protocol/external_protocol_observer.h"
 #include "chrome/browser/favicon/favicon_utils.h"
-#include "chrome/browser/file_system_access/file_system_access_features.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_request_manager.h"
 #include "chrome/browser/file_system_access/file_system_access_tab_helper.h"
-#include "chrome/browser/finds/core/finds_tab_helper.h"
-#include "chrome/browser/finds/finds_service_factory.h"
-#include "chrome/browser/history/history_tab_helper.h"
-#include "chrome/browser/history/top_sites_factory.h"
-#include "chrome/browser/image_fetcher/image_fetcher_service_factory.h"
-#include "chrome/browser/login_detection/login_detection_tab_helper.h"
 #include "chrome/browser/lookalikes/safety_tip_web_contents_observer.h"
 #include "chrome/browser/media/media_engagement_service.h"
-#include "chrome/browser/metrics/desktop_session_duration/desktop_session_duration_observer.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor_preconnect_client.h"
 #include "chrome/browser/net/net_error_tab_helper.h"
-#include "chrome/browser/page_load_metrics/page_load_metrics_initialize.h"
+#include "chrome/browser/predictors/paint_observer.h"
 #include "chrome/browser/permissions/one_time_permissions_tracker_helper.h"
 #include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
 #include "chrome/browser/predictors/loading_predictor_factory.h"
@@ -52,90 +33,46 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_key.h"
 #include "chrome/browser/sessions/session_tab_helper_factory.h"
-#include "chrome/browser/site_protection/site_protection_metrics_observer.h"
 #include "chrome/browser/ssl/chrome_security_blocking_page_factory.h"
 #include "chrome/browser/ssl/chrome_security_state_tab_helper.h"
-#include "chrome/browser/ssl/connection_help_tab_helper.h"
 #include "chrome/browser/ssl/https_only_mode_tab_helper.h"
 #include "chrome/browser/storage_access_api/storage_access_api_service_factory.h"
 #include "chrome/browser/storage_access_api/storage_access_api_service_impl.h"
 #include "chrome/browser/storage_access_api/storage_access_api_tab_helper.h"
-#include "chrome/browser/tab_contents/navigation_metrics_recorder.h"
 #include "chrome/browser/tpcd/metadata/devtools_observer.h"
+#include "chrome/browser/ui/blocked_content/framebust_block_tab_helper.h"
+#include "chrome/browser/ui/bookmarks/bookmark_tab_helper.h"
 #include "chrome/browser/ui/find_bar/find_bar_state.h"
-#include "chrome/browser/ui/focus_tab_after_navigation_helper.h"
+#include "chrome/browser/ui/javascript_dialogs/javascript_tab_modal_dialog_manager_delegate_desktop.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
 #include "chrome/browser/ui/recently_audible_helper.h"
-#include "chrome/browser/ui/search_engines/search_engine_tab_helper.h"
+#include "chrome/browser/ui/sad_tab_helper.h"
 #include "chrome/browser/ui/tab_contents/core_tab_helper.h"
 #include "chrome/browser/ui/tab_dialogs.h"
 #include "chrome/browser/ui/views/tab_sharing/tab_capture_contents_border_helper.h"
 #include "chrome/browser/ui/webui_browser/webui_browser.h"
-#include "chrome/browser/vr/vr_tab_helper.h"
 #include "chrome/common/buildflags.h"
-#include "chrome/common/chrome_features.h"
-#include "chrome/common/chrome_isolated_world_ids.h"
-#include "chrome/common/chrome_switches.h"
 #include "components/blocked_content/popup_blocker_tab_helper.h"
 #include "components/blocked_content/popup_opener_tab_helper.h"
-#include "components/breadcrumbs/core/breadcrumbs_status.h"
 #include "components/captive_portal/core/buildflags.h"
 #include "components/client_hints/browser/client_hints_web_contents_observer.h"
-#include "components/commerce/core/commerce_feature_list.h"
 #include "components/content_settings/browser/page_specific_content_settings.h"
 #include "components/download/content/factory/navigation_monitor_factory.h"
 #include "components/download/content/public/download_navigation_observer.h"
-#include "components/enterprise/buildflags/buildflags.h"
-#include "components/history/content/browser/web_contents_top_sites_observer.h"
-#include "components/history/core/browser/top_sites.h"
 #include "components/infobars/content/content_infobar_manager.h"
 #include "components/javascript_dialogs/tab_modal_dialog_manager.h"
 #include "components/offline_pages/buildflags/buildflags.h"
-#include "components/omnibox/common/omnibox_feature_configs.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "components/performance_manager/public/features.h"
-#include "components/permissions/features.h"
-#include "components/permissions/permission_recovery_success_rate_tracker.h"
 #include "components/permissions/permission_request_manager.h"
-#include "components/safe_browsing/content/browser/async_check_tracker.h"
-#include "components/safe_browsing/core/common/features.h"
-#include "components/search/ntp_features.h"
 #include "components/site_engagement/content/site_engagement_helper.h"
 #include "components/site_engagement/content/site_engagement_service.h"
-#include "components/tabs/public/tab_interface.h"
-#include "components/tracing/common/tracing_switches.h"
-#include "components/ukm/content/source_url_recorder.h"
-#include "components/webapps/browser/installable/installable_manager.h"
-#include "components/webapps/browser/installable/ml_installability_promoter.h"
-#include "content/public/browser/web_contents.h"
-#include "content/public/common/buildflags.h"
-#include "media/base/media_switches.h"
-#include "pdf/buildflags.h"
-#include "printing/buildflags/buildflags.h"
-#include "rlz/buildflags/buildflags.h"
-#include "ui/accessibility/accessibility_features.h"
-
-#include "chrome/browser/banners/app_banner_manager_desktop.h"
-#include "chrome/browser/preloading/prefetch/zero_suggest_prefetch/zero_suggest_prefetch_tab_helper.h"
-#include "chrome/browser/tab_contents/form_interaction_tab_helper.h"
-#include "chrome/browser/ui/bookmarks/bookmark_tab_helper.h"
-#include "chrome/browser/ui/intent_picker_tab_helper.h"
-#include "chrome/browser/ui/javascript_dialogs/javascript_tab_modal_dialog_manager_delegate_desktop.h"
-#include "chrome/browser/ui/sad_tab_helper.h"
-#include "chrome/browser/ui/search/search_tab_helper.h"
-#include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/ui/uma_browsing_activity_observer.h"
-#include "components/image_fetcher/core/image_fetcher_service.h"
-#include "components/omnibox/browser/omnibox_field_trial.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
 #include "components/zoom/zoom_controller.h"
-
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-#include "chrome/browser/ui/blocked_content/framebust_block_tab_helper.h"
-#endif
-
+#include "content/public/browser/web_contents.h"
+#include "content/public/common/buildflags.h"
+#include "printing/buildflags/buildflags.h"
+#include "rlz/buildflags/buildflags.h"
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 #include "chrome/browser/captive_portal/captive_portal_service_factory.h"
@@ -151,11 +88,9 @@
 #include "chrome/browser/printing/printing_init.h"
 #endif
 
-
 #if BUILDFLAG(ENABLE_RLZ)
 #include "chrome/browser/rlz/chrome_rlz_tracker_web_contents_observer.h"
 #endif
-
 
 using content::WebContents;
 
@@ -167,25 +102,12 @@ const char kTabContentsAttachedTabHelpersUserDataKey[] =
 }  // namespace
 
 // static
-// WARNING: Do not use this class for desktop chrome. Use TabFeatures instead.
-// See
-// https://chromium.googlesource.com/chromium/src/+/main/docs/chrome_browser_design_principles.md
 void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
-  // vimbrowser: metrics/survey/promo/commerce/topics/login-detection/
-  // tailored-security/extension-reenable helpers that nothing else queries are
-  // not attached (and not built).
-  // If already adopted, nothing to be done.
-  base::SupportsUserData::Data* adoption_tag =
-      web_contents->GetUserData(&kTabContentsAttachedTabHelpersUserDataKey);
-  if (adoption_tag) {
+  if (web_contents->GetUserData(&kTabContentsAttachedTabHelpersUserDataKey)) {
     return;
   }
-
-  // Mark as adopted.
   web_contents->SetUserData(&kTabContentsAttachedTabHelpersUserDataKey,
                             std::make_unique<base::SupportsUserData::Data>());
-
-  // Create all the tab helpers.
 
   // SessionTabHelper comes first because it sets up the tab ID, and other
   // helpers may rely on that.
@@ -200,16 +122,8 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   Profile* profile =
       Profile::FromBrowserContext(web_contents->GetBrowserContext());
 
-  // --- Section 1: Common tab helpers ---
-  // vimbrowser: no autofill client, password manager client, password reuse
-  // detection or manage-passwords UI controller (no autofill/passwords).
-
   AutoPictureInPictureTabHelper::CreateForWebContents(web_contents);
 
-  if (breadcrumbs::IsEnabled(g_browser_process->local_state())) {
-    BreadcrumbManagerTabHelper::CreateForWebContents(web_contents);
-  }
-  ChainedBackNavigationTracker::CreateForWebContents(web_contents);
   chrome_browser_net::NetErrorTabHelper::CreateForWebContents(web_contents);
 #if BUILDFLAG(ENABLE_RLZ)
   ChromeRLZTrackerWebContentsObserver::CreateForWebContentsIfNeeded(
@@ -230,22 +144,18 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   download::DownloadNavigationObserver::CreateForWebContents(
       web_contents,
       download::NavigationMonitorFactory::GetForKey(profile->GetProfileKey()));
-  HistoryTabHelper::GetOrCreateForWebContents(web_contents);
   HttpsOnlyModeTabHelper::CreateForWebContents(web_contents);
-  // vimbrowser: no web-app installability checks (web apps are not built).
   if (MediaEngagementService::IsEnabled()) {
     MediaEngagementService::CreateWebContentsObserver(web_contents);
   }
   MixedContentSettingsTabHelper::CreateForWebContents(web_contents);
   NavigationPredictorPreconnectClient::CreateForWebContents(web_contents);
-  InitializePageLoadMetricsForWebContents(web_contents);
+  predictors::ObservePaintForPrediction(web_contents);
   if (auto* pm_registry =
           performance_manager::PerformanceManagerRegistry::GetInstance()) {
     pm_registry->SetPageType(web_contents, performance_manager::PageType::kTab);
   }
   permissions::PermissionRequestManager::CreateForWebContents(web_contents);
-  permissions::PermissionRecoverySuccessRateTracker::CreateForWebContents(
-      web_contents);
   blocked_content::PopupBlockerTabHelper::CreateForWebContents(web_contents);
   blocked_content::PopupOpenerTabHelper::CreateForWebContents(
       web_contents, base::DefaultTickClock::GetInstance(),
@@ -258,7 +168,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   RecentlyAudibleHelper::CreateForWebContents(web_contents);
 
   SafetyTipWebContentsObserver::CreateForWebContents(web_contents);
-  SearchEngineTabHelper::CreateForWebContents(web_contents);
   if (site_engagement::SiteEngagementService::IsEnabled()) {
     site_engagement::SiteEngagementService::Helper::CreateForWebContents(
         web_contents,
@@ -269,50 +178,23 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   StorageAccessAPITabHelper::CreateForWebContents(
       web_contents, StorageAccessAPIServiceFactory::GetForBrowserContext(
                         web_contents->GetBrowserContext()));
-  tasks::TaskTabHelper::CreateForWebContents(web_contents);
   tpcd::metadata::TpcdMetadataDevtoolsObserver::CreateForWebContents(
       web_contents);
   TabCaptureContentsBorderHelper::CreateForWebContents(web_contents);
-  ukm::InitializeSourceUrlRecorderForWebContents(web_contents);
-  vr::VrTabHelper::CreateForWebContents(web_contents);
   OneTimePermissionsTrackerHelper::CreateForWebContents(web_contents);
 
-  // NO! Do not just add your tab helper here. This is a large alphabetized
-  // block; please insert your tab helper above in alphabetical order.
-
-  // --- Section 2: Platform-specific tab helpers ---
-
   BookmarkTabHelper::CreateForWebContents(web_contents);
-  FocusTabAfterNavigationHelper::CreateForWebContents(web_contents);
-  FormInteractionTabHelper::CreateForWebContents(web_contents);
   FramebustBlockTabHelper::CreateForWebContents(web_contents);
-  // vimbrowser: no intent picker (it only offers installed web apps).
   javascript_dialogs::TabModalDialogManager::CreateForWebContents(
       web_contents,
       std::make_unique<JavaScriptTabModalDialogManagerDelegateDesktop>(
           web_contents));
 
-
   if (!webui_browser::IsWebUIBrowserEnabled()) {
     SadTabHelper::CreateForWebContents(web_contents);
   }
-  SearchTabHelper::CreateForWebContents(web_contents);
   TabDialogs::CreateForWebContents(web_contents);
-  UMABrowsingActivityObserver::TabHelper::CreateForWebContents(web_contents);
   web_modal::WebContentsModalDialogManager::CreateForWebContents(web_contents);
-
-
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-#endif
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-#endif
-
-
-  // --- Section 3: Feature tab helpers behind BUILDFLAGs ---
-  // NOT for "if enabled"; put those in section 1.
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
   captive_portal::CaptivePortalTabHelper::CreateForWebContents(
@@ -327,31 +209,7 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   offline_pages::RecentTabHelper::CreateForWebContents(web_contents);
 #endif
 
-// Only enable ChromeOS print preview if `kPrintPreviewCrosPrimary` is enabled
-// and is a ChromeOS build. Otherwise instantiate browser print preview.
-#if BUILDFLAG(ENABLE_PRINTING) && BUILDFLAG(IS_CHROMEOS)
-  if (base::FeatureList::IsEnabled(::features::kPrintPreviewCrosPrimary)) {
-    chromeos::printing::InitializePrintingForWebContents(web_contents);
-  } else {
-    printing::InitializePrintingForWebContents(web_contents);
-  }
-#elif BUILDFLAG(ENABLE_PRINTING)
+#if BUILDFLAG(ENABLE_PRINTING)
   printing::InitializePrintingForWebContents(web_contents);
 #endif
-
-  // --- Section 4: The warning ---
-
-  // NONO    NO   NONONO   !
-  // NO NO   NO  NO    NO  !
-  // NO  NO  NO  NO    NO  !
-  // NO   NO NO  NO    NO  !
-  // NO    NONO   NONONO   !
-
-  // Do NOT just drop your tab helpers here! There are three sections above (1.
-  // All platforms, 2. Some platforms, 3. Behind BUILDFLAGs). Each is in rough
-  // alphabetical order. PLEASE PLEASE PLEASE add your flag to the correct
-  // section in the correct order.
-
-  // This is common code for all of us. PLEASE DO YOUR PART to keep it tidy and
-  // organized.
 }

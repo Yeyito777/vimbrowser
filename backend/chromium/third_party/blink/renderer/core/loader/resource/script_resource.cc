@@ -39,8 +39,6 @@
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/web_url.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_code_cache.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_consumer.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_producer.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/loader/modulescript/module_script_creation_params.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/web_memory_allocator_dump.h"
@@ -103,18 +101,13 @@ ScriptResource* ScriptResource::Fetch(
     ResourceClient* client,
     v8::Isolate* isolate,
     StreamingAllowed streaming_allowed,
-    v8_compile_hints::V8CrowdsourcedCompileHintsProducer*
-        v8_compile_hints_producer,
-    v8_compile_hints::V8CrowdsourcedCompileHintsConsumer*
-        v8_compile_hints_consumer,
     v8_compile_hints::MagicCommentMode magic_comment_mode) {
   DCHECK(IsRequestContextSupported(
       params.GetResourceRequest().GetRequestContext()));
   auto* resource = To<ScriptResource>(fetcher->RequestResource(
       params,
       ScriptResourceFactory(isolate, streaming_allowed,
-                            v8_compile_hints_producer,
-                            v8_compile_hints_consumer, magic_comment_mode,
+                            magic_comment_mode,
                             params.GetScriptType()),
       client));
   return resource;
@@ -132,8 +125,6 @@ ScriptResource* ScriptResource::CreateForTest(
       TextResourceDecoderOptions::kPlainTextContent, encoding);
   return MakeGarbageCollected<ScriptResource>(
       request, options, decoder_options, isolate, kNoStreaming,
-      /*v8_compile_hints_producer=*/nullptr,
-      /*v8_compile_hints_consumer=*/nullptr,
       v8_compile_hints::MagicCommentMode::kNone, script_type);
 }
 
@@ -143,10 +134,6 @@ ScriptResource::ScriptResource(
     const TextResourceDecoderOptions& decoder_options,
     v8::Isolate* isolate,
     StreamingAllowed streaming_allowed,
-    v8_compile_hints::V8CrowdsourcedCompileHintsProducer*
-        v8_compile_hints_producer,
-    v8_compile_hints::V8CrowdsourcedCompileHintsConsumer*
-        v8_compile_hints_consumer,
     v8_compile_hints::MagicCommentMode magic_comment_mode,
     mojom::blink::ScriptType initial_request_script_type)
     : TextResource(resource_request,
@@ -160,8 +147,6 @@ ScriptResource::ScriptResource(
       initial_request_script_type_(initial_request_script_type),
       stream_text_decoder_(
           std::make_unique<TextResourceDecoder>(decoder_options)),
-      v8_compile_hints_producer_(v8_compile_hints_producer),
-      v8_compile_hints_consumer_(v8_compile_hints_consumer),
       magic_comment_mode_(magic_comment_mode) {
   static bool script_streaming_enabled =
       base::FeatureList::IsEnabled(features::kScriptStreaming);
@@ -200,8 +185,6 @@ void ScriptResource::Trace(Visitor* visitor) const {
   visitor->Trace(streamer_);
   visitor->Trace(cached_metadata_handler_);
   visitor->Trace(cache_consumer_);
-  visitor->Trace(v8_compile_hints_producer_);
-  visitor->Trace(v8_compile_hints_consumer_);
   visitor->Trace(background_streamer_);
   TextResource::Trace(visitor);
 }

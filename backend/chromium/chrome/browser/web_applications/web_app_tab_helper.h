@@ -26,10 +26,6 @@ namespace content {
 class WebContents;
 }
 
-namespace webapps {
-class LaunchQueue;
-}
-
 namespace web_app {
 
 class WebAppProvider;
@@ -129,8 +125,6 @@ class WebAppTabHelper : public content::WebContentsUserData<WebAppTabHelper>,
   // window instead of in a browser tab.
   bool is_in_app_window() const { return window_app_id_.has_value(); }
 
-  webapps::LaunchQueue& EnsureLaunchQueue();
-
   // content::WebContentsObserver:
   void ReadyToCommitNavigation(
       content::NavigationHandle* navigation_handle) override;
@@ -222,10 +216,6 @@ class WebAppTabHelper : public content::WebContentsUserData<WebAppTabHelper>,
   // The audio focus group id is used to group media sessions together for apps.
   // We store the applied group id locally on the helper for testing.
   base::UnguessableToken audio_focus_group_id_ = base::UnguessableToken::Null();
-
-  // Use unique_ptr for lazy instantiation as most browser tabs have no need to
-  // incur this memory overhead.
-  std::unique_ptr<webapps::LaunchQueue> launch_queue_;
 
   // A callback that runs whenever the `tab` is destroyed, navigates or goes to
   // the background.

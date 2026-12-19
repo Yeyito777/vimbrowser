@@ -189,10 +189,6 @@ Response PermissionDescriptorToPermissionType(
       *permission_type = PermissionType::CLIPBOARD_READ_WRITE;
     else
       *permission_type = PermissionType::CLIPBOARD_SANITIZED_WRITE;
-  } else if (name == "payment-handler") {
-    *permission_type = PermissionType::PAYMENT_HANDLER;
-  } else if (name == "background-fetch") {
-    *permission_type = PermissionType::BACKGROUND_FETCH;
   } else if (name == "idle-detection") {
     *permission_type = PermissionType::IDLE_DETECTION;
   } else if (name == "periodic-background-sync") {
@@ -270,10 +266,6 @@ Response FromProtocolPermissionType(
     *out_type = PermissionType::BACKGROUND_SYNC;
   } else if (type == protocol::Browser::PermissionTypeEnum::Sensors) {
     *out_type = PermissionType::SENSORS;
-  } else if (type == protocol::Browser::PermissionTypeEnum::PaymentHandler) {
-    *out_type = PermissionType::PAYMENT_HANDLER;
-  } else if (type == protocol::Browser::PermissionTypeEnum::BackgroundFetch) {
-    *out_type = PermissionType::BACKGROUND_FETCH;
   } else if (type == protocol::Browser::PermissionTypeEnum::IdleDetection) {
     *out_type = PermissionType::IDLE_DETECTION;
   } else if (type ==

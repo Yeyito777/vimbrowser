@@ -9,13 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=698dff0451a53cab171074185f9df332b064bdfc$
+// $hash=123fcca1b07327de0931678e6b40f2a6303518fe$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
 #include "libcef_dll/cpptoc/life_span_handler_cpptoc.h"
 #include "libcef_dll/ctocpp/browser_ctocpp.h"
-#include "libcef_dll/ctocpp/dictionary_value_ctocpp.h"
 #include "libcef_dll/ctocpp/frame_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 #include "libcef_dll/template_util.h"
@@ -24,7 +23,7 @@ namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK life_span_handler_on_before_popup(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, int popup_id, const cef_string_t* target_url, const cef_string_t* target_frame_name, cef_window_open_disposition_t target_disposition, int user_gesture, const cef_popup_features_t* popupFeatures, cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t** extra_info, int* no_javascript_access) {
+int CEF_CALLBACK life_span_handler_on_before_popup(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, int popup_id, const cef_string_t* target_url, const cef_string_t* target_frame_name, cef_window_open_disposition_t target_disposition, int user_gesture, const cef_popup_features_t* popupFeatures, cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* no_javascript_access) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -71,11 +70,6 @@ int CEF_CALLBACK life_span_handler_on_before_popup(struct _cef_life_span_handler
     DCHECK(false) << "invalid settings->[base.]size";
     return 0;
   }
-  // Verify param: extra_info; type: refptr_diff_byref
-  DCHECK(extra_info);
-  if (!extra_info) {
-    return 0;
-  }
   // Verify param: no_javascript_access; type: bool_byaddr
   DCHECK(no_javascript_access);
   if (!no_javascript_access) {
@@ -101,12 +95,6 @@ int CEF_CALLBACK life_span_handler_on_before_popup(struct _cef_life_span_handler
   if (settings) {
     settingsObj.AttachTo(*settings);
   }
-  // Translate param: extra_info; type: refptr_diff_byref
-  CefRefPtr<CefDictionaryValue> extra_infoPtr;
-  if (extra_info && *extra_info) {
-    extra_infoPtr = CefDictionaryValueCToCpp_Wrap(*extra_info);
-  }
-  CefDictionaryValue* extra_infoOrig = extra_infoPtr.get();
   // Translate param: no_javascript_access; type: bool_byaddr
   bool no_javascript_accessBool = (no_javascript_access && *no_javascript_access)?true:false;
 
@@ -123,7 +111,6 @@ int CEF_CALLBACK life_span_handler_on_before_popup(struct _cef_life_span_handler
       windowInfoObj,
       clientPtr,
       settingsObj,
-      extra_infoPtr,
       &no_javascript_accessBool);
 
   // Restore param: windowInfo; type: struct_byref
@@ -143,16 +130,6 @@ int CEF_CALLBACK life_span_handler_on_before_popup(struct _cef_life_span_handler
   // Restore param: settings; type: struct_byref
   if (settings) {
     settingsObj.DetachTo(*settings);
-  }
-  // Restore param: extra_info; type: refptr_diff_byref
-  if (extra_info) {
-    if (extra_infoPtr.get()) {
-      if (extra_infoPtr.get() != extra_infoOrig) {
-        *extra_info = CefDictionaryValueCToCpp_Unwrap(extra_infoPtr);
-      }
-    } else {
-      *extra_info = nullptr;
-    }
   }
   // Restore param: no_javascript_access; type: bool_byaddr
   if (no_javascript_access) {
@@ -184,7 +161,7 @@ void CEF_CALLBACK life_span_handler_on_before_popup_aborted(struct _cef_life_spa
       popup_id);
 }
 
-void CEF_CALLBACK life_span_handler_on_before_dev_tools_popup(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t** extra_info, int* use_default_window) {
+void CEF_CALLBACK life_span_handler_on_before_dev_tools_popup(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* use_default_window) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -221,11 +198,6 @@ void CEF_CALLBACK life_span_handler_on_before_dev_tools_popup(struct _cef_life_s
     DCHECK(false) << "invalid settings->[base.]size";
     return;
   }
-  // Verify param: extra_info; type: refptr_diff_byref
-  DCHECK(extra_info);
-  if (!extra_info) {
-    return;
-  }
   // Verify param: use_default_window; type: bool_byaddr
   DCHECK(use_default_window);
   if (!use_default_window) {
@@ -248,12 +220,6 @@ void CEF_CALLBACK life_span_handler_on_before_dev_tools_popup(struct _cef_life_s
   if (settings) {
     settingsObj.AttachTo(*settings);
   }
-  // Translate param: extra_info; type: refptr_diff_byref
-  CefRefPtr<CefDictionaryValue> extra_infoPtr;
-  if (extra_info && *extra_info) {
-    extra_infoPtr = CefDictionaryValueCToCpp_Wrap(*extra_info);
-  }
-  CefDictionaryValue* extra_infoOrig = extra_infoPtr.get();
   // Translate param: use_default_window; type: bool_byaddr
   bool use_default_windowBool = (use_default_window && *use_default_window)?true:false;
 
@@ -263,7 +229,6 @@ void CEF_CALLBACK life_span_handler_on_before_dev_tools_popup(struct _cef_life_s
       windowInfoObj,
       clientPtr,
       settingsObj,
-      extra_infoPtr,
       &use_default_windowBool);
 
   // Restore param: windowInfo; type: struct_byref
@@ -283,16 +248,6 @@ void CEF_CALLBACK life_span_handler_on_before_dev_tools_popup(struct _cef_life_s
   // Restore param: settings; type: struct_byref
   if (settings) {
     settingsObj.DetachTo(*settings);
-  }
-  // Restore param: extra_info; type: refptr_diff_byref
-  if (extra_info) {
-    if (extra_infoPtr.get()) {
-      if (extra_infoPtr.get() != extra_infoOrig) {
-        *extra_info = CefDictionaryValueCToCpp_Unwrap(extra_infoPtr);
-      }
-    } else {
-      *extra_info = nullptr;
-    }
   }
   // Restore param: use_default_window; type: bool_byaddr
   if (use_default_window) {
