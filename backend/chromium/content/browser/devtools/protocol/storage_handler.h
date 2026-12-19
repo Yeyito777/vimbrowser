@@ -17,6 +17,7 @@
 #include "content/browser/devtools/protocol/devtools_domain_handler.h"
 #include "content/browser/devtools/protocol/storage.h"
 #include "content/public/browser/global_routing_id.h"
+#include "net/cookies/canonical_cookie.h"
 #include "storage/browser/quota/quota_manager.h"
 
 namespace storage {
