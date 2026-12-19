@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/singleton_tabs.h"
 
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_list.h"
 #include "chrome/browser/ui/browser_navigator.h"
@@ -16,29 +15,8 @@
 #include "chrome/browser/ui/scoped_tabbed_browser_displayer.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/common/url_constants.h"
-#include "components/omnibox/browser/autocomplete_match.h"
-#include "components/search_engines/template_url_service.h"
 #include "content/public/browser/browser_url_handler.h"
 #include "content/public/browser/web_contents.h"
-namespace {
-
-// Returns true if two URLs are equal after taking |replacements| into account.
-bool CompareURLsWithReplacements(const GURL& url,
-                                 const GURL& other,
-                                 const GURL::Replacements& replacements,
-                                 TemplateURLService* template_url_service) {
-  GURL url_replaced = url.ReplaceComponents(replacements);
-  GURL other_replaced = other.ReplaceComponents(replacements);
-  AutocompleteInput input;
-  return AutocompleteMatch::GURLToStrippedGURL(
-             url_replaced, input, template_url_service, std::u16string(),
-             /*keep_search_intent_params=*/false) ==
-         AutocompleteMatch::GURLToStrippedGURL(
-             other_replaced, input, template_url_service, std::u16string(),
-             /*keep_search_intent_params=*/false);
-}
-
-}  // namespace
 
 void ShowSingletonTab(Profile* profile, const GURL& url) {
   chrome::ScopedTabbedBrowserDisplayer displayer(profile);
@@ -123,8 +101,6 @@ int GetIndexOfExistingTab(BrowserWindowInterface* browser,
   content::BrowserURLHandler::GetInstance()->RewriteURLIfNecessary(
       &rewritten_url, browser->GetProfile());
 
-  TemplateURLService* turl_service =
-      TemplateURLServiceFactory::GetForProfile(browser->GetProfile());
   // If there are several matches: prefer the active tab by starting there.
   int start_index =
       std::max(0, browser->GetFeatures().tab_strip_model()->active_index());
@@ -154,10 +130,12 @@ int GetIndexOfExistingTab(BrowserWindowInterface* browser,
       replacements.ClearQuery();
     }
 
-    if (CompareURLsWithReplacements(tab_url, params.url, replacements,
-                                    turl_service) ||
-        CompareURLsWithReplacements(rewritten_tab_url, rewritten_url,
-                                    replacements, turl_service)) {
+    // Singleton tabs compare canonical URLs. Different origins and search
+    // queries never become interchangeable through suggestion deduplication.
+    if (tab_url.ReplaceComponents(replacements) ==
+            params.url.ReplaceComponents(replacements) ||
+        rewritten_tab_url.ReplaceComponents(replacements) ==
+            rewritten_url.ReplaceComponents(replacements)) {
       return tab_index;
     }
   }

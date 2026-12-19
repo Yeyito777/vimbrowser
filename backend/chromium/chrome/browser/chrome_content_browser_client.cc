@@ -64,6 +64,7 @@
 #include "chrome/browser/btm/stateful_bounce_counter.h"
 #include "chrome/browser/child_process_host_flags.h"
 #include "chrome/browser/chrome_browser_main.h"
+#include "chrome/browser/vimbrowser_host.h"
 #include "chrome/browser/chrome_content_browser_client_binder_policies.h"
 #include "chrome/browser/chrome_content_browser_client_navigation_throttles.h"
 #include "chrome/browser/chrome_content_browser_client_parts.h"
@@ -138,7 +139,6 @@
 #include "chrome/browser/ssl/https_upgrades_interceptor.h"
 #include "chrome/browser/ssl/sct_reporting_service.h"
 #include "chrome/browser/ssl/ssl_client_certificate_selector.h"
-#include "chrome/browser/tab_group_sync/tab_group_sync_utils.h"
 #include "chrome/browser/tracing/chrome_tracing_delegate.h"
 #include "chrome/browser/ui/blocked_content/blocked_window_params.h"
 #include "chrome/browser/ui/blocked_content/chrome_popup_navigation_delegate.h"
@@ -207,7 +207,6 @@
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
 #include "components/language/core/browser/pref_names.h"
-#include "components/lens/buildflags.h"
 #include "components/live_caption/caption_util.h"
 #include "components/media_device_salt/media_device_salt_service.h"
 #include "components/metrics/client_info.h"
@@ -366,7 +365,6 @@
 #include "chrome/browser/devtools/chrome_devtools_manager_delegate.h"
 #include "chrome/browser/devtools/devtools_availability_checker.h"
 #include "chrome/browser/devtools/devtools_window.h"
-#include "chrome/browser/new_tab_page/new_tab_page_util.h"
 #include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/themes/theme_service_factory.h"
@@ -376,11 +374,9 @@
 #include "chrome/browser/ui/chrome_pages.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
-#include "chrome/browser/ui/waap/waap_utils.h"
 #include "chrome/browser/ui/webui/chrome_content_browser_client_webui_part.h"
 #include "chrome/browser/ui/webui/webui_util_desktop.h"
 #include "chrome/grit/chrome_unscaled_resources.h"  // nogncheck crbug.com/1125897
-#include "components/commerce/core/commerce_feature_list.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
 
@@ -1171,9 +1167,10 @@ void ChromeContentBrowserClient::MaybeProxyNetworkBoundRequest(
 }
 
 std::unique_ptr<content::BrowserMainParts>
-ChromeContentBrowserClient::CreateBrowserMainParts(bool is_integration_test) {
+ChromeContentBrowserClient::BuildBrowserMainParts(
+    std::unique_ptr<VimbrowserHost> host) {
   return ChromeBrowserMainParts::Create(
-      is_integration_test, &startup_data_,
+      std::move(host),
       base::BindOnce(&ChromeContentBrowserClient::InitOnUIThread,
                      weak_factory_.GetWeakPtr()));
 }
@@ -1709,10 +1706,6 @@ void ChromeContentBrowserClient::PersistIsolatedOrigin(
     content::ChildProcessSecurityPolicy::IsolatedOriginSource source) {
   site_isolation::SiteIsolationPolicy::PersistIsolatedOrigin(context, origin,
                                                              source);
-}
-
-bool ChromeContentBrowserClient::IsInitialWebUIURL(const GURL& url) {
-  return waap::IsForInitialWebUI(url);
 }
 
 bool ChromeContentBrowserClient::IsTopChromeWebUIURL(const GURL& url) {
@@ -3960,8 +3953,8 @@ void ChromeContentBrowserClient::OnNetworkServiceCreated(
     DCHECK(g_browser_process->local_state());
     local_state = g_browser_process->local_state();
   } else {
-    DCHECK(startup_data_.chrome_feature_list_creator()->local_state());
-    local_state = startup_data_.chrome_feature_list_creator()->local_state();
+    DCHECK(ChromeFeatureListCreator::GetInstance()->local_state());
+    local_state = ChromeFeatureListCreator::GetInstance()->local_state();
   }
 
   // Create SystemNetworkContextManager if it has not been created yet. We need
@@ -4333,7 +4326,7 @@ bool ChromeContentBrowserClient::ShouldRunOutOfProcessSystemDnsResolution() {
   if (g_browser_process) {
     local_state = g_browser_process->local_state();
   } else {
-    local_state = startup_data_.chrome_feature_list_creator()->local_state();
+    local_state = ChromeFeatureListCreator::GetInstance()->local_state();
   }
   if (local_state && local_state->HasPrefPath(
                          prefs::kOutOfProcessSystemDnsResolutionEnabled)) {

@@ -4,8 +4,6 @@
 
 source_set("common") {
   sources = [
-    "input_state.cc",
-    "input_state.h",
     "logger.cc",
     "logger.h",
     "omnibox_feature_configs.cc",

@@ -6,12 +6,10 @@
 #define COMPONENTS_OMNIBOX_BROWSER_LOCATION_BAR_MODEL_DELEGATE_H_
 
 #include <memory>
-#include <string>
 
 #include "base/memory/scoped_refptr.h"
 #include "components/security_state/core/security_state.h"
 
-class AutocompleteClassifier;
 class GURL;
 class TemplateURLService;
 
@@ -27,12 +25,6 @@ class X509Certificate;
 class LocationBarModelDelegate {
  public:
   LocationBarModelDelegate() = default;
-
-  // Formats |url| using AutocompleteInput::FormattedStringWithEquivalentMeaning
-  // providing an appropriate AutocompleteSchemeClassifier for the embedder.
-  virtual std::u16string FormattedStringWithEquivalentMeaning(
-      const GURL& url,
-      const std::u16string& formatted_url) const = 0;
 
   // Returns true and sets |url| to the current navigation entry URL if it
   // exists. Otherwise returns false and leaves |url| unmodified.
@@ -86,18 +78,6 @@ class LocationBarModelDelegate {
 
   // Returns whether |url| corresponds to the user's home page.
   virtual bool IsHomePage(const GURL& url) const;
-
-  // Returns true if the current page is a contextual tasks UI page (i.e.
-  // chrome://contextual-tasks/).
-  virtual bool IsContextualTasksPage() const;
-
-  // Returns the inner frame URL associated with the current contextual tasks UI
-  // page. If the current page is not a contextual tasks UI page, this will
-  // return an empty URL.
-  virtual GURL GetContextualTasksInnerFrameURL() const;
-
-  // Returns the AutocompleteClassifier instance for the current page.
-  virtual AutocompleteClassifier* GetAutocompleteClassifier();
 
   // Returns the TemplateURLService instance for the current page.
   virtual TemplateURLService* GetTemplateURLService();

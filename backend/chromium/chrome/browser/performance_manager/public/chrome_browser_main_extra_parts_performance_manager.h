@@ -9,7 +9,6 @@
 
 #include "base/scoped_multi_source_observation.h"
 #include "build/build_config.h"
-#include "chrome/browser/chrome_browser_main_extra_parts.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager_observer.h"
 #include "chrome/browser/profiles/profile_observer.h"
@@ -44,8 +43,7 @@ class ScopedGlobalScenarioMemory;
 // Handles the initialization of the performance manager and a few dependent
 // classes that create/manage graph nodes.
 class ChromeBrowserMainExtraPartsPerformanceManager
-    : public ChromeBrowserMainExtraParts,
-      public ProfileManagerObserver,
+    : public ProfileManagerObserver,
       public ProfileObserver {
  public:
   ChromeBrowserMainExtraPartsPerformanceManager();
@@ -66,13 +64,12 @@ class ChromeBrowserMainExtraPartsPerformanceManager
   // sure that the performance manager is available.
   content::FeatureObserverClient* GetFeatureObserverClient();
 
+  void PostCreateThreads();
+  void PostBrowserStart();
+  void PostMainMessageLoopRun();
+
  private:
   static void CreatePoliciesAndDecorators(performance_manager::Graph* graph);
-
-  // ChromeBrowserMainExtraParts overrides.
-  void PostCreateThreads() override;
-  void PostBrowserStart() override;
-  void PostMainMessageLoopRun() override;
 
   // ProfileManagerObserver:
   void OnProfileAdded(Profile* profile) override;

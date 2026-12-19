@@ -10,7 +10,6 @@
 #include "build/buildflag.h"
 #include "cef/libcef/features/features.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/data_sharing/data_sharing_navigation_throttle.h"
 #include "chrome/browser/first_party_sets/first_party_sets_navigation_throttle.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/interstitials/enterprise_util.h"
@@ -37,7 +36,6 @@
 #include "components/dom_distiller/core/url_utils.h"
 #include "components/error_page/content/browser/net_error_auto_reloader.h"
 #include "components/history/content/browser/visited_link_navigation_throttle.h"
-#include "components/lens/lens_features.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/common/omnibox_features.h"
 #include "components/policy/content/policy_blocklist_navigation_throttle.h"
@@ -62,8 +60,6 @@
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/page_info/web_view_side_panel_throttle.h"
 #include "chrome/browser/preloading/preview/preview_navigation_throttle.h"
-#include "chrome/browser/themes/theme_service_factory.h"
-#include "chrome/browser/ui/lens/lens_overlay_side_panel_navigation_throttle.h"
 
 
 #if BUILDFLAG(ENABLE_PDF)
@@ -250,16 +246,6 @@ void CreateAndAddChromeThrottlesForNavigation(
   }
 
 
-  if (lens::features::IsLensOverlayEnabled()) {
-    if (profile) {
-      if (ThemeService* theme_service =
-              ThemeServiceFactory::GetForProfile(profile)) {
-        lens::LensOverlaySidePanelNavigationThrottle::MaybeCreateAndAdd(
-            registry, theme_service);
-      }
-    }
-  }
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   offline_pages::OfflinePageNavigationThrottle::MaybeCreateAndAdd(registry);
 #endif
@@ -293,5 +279,4 @@ void CreateAndAddChromeThrottlesForNavigation(
 
   MaybeCreateAndAddVisitedLinkNavigationThrottle(registry);
 
-  data_sharing::DataSharingNavigationThrottle::MaybeCreateAndAdd(registry);
 }

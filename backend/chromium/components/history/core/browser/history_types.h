@@ -608,23 +608,6 @@ using MostVisitedURLList = std::vector<MostVisitedURL>;
 using KeywordSearchTermVisitList =
     std::vector<std::unique_ptr<KeywordSearchTermVisit>>;
 
-struct MostVisitedURLWithRank {
-  MostVisitedURL url;
-  int rank;
-};
-
-using MostVisitedURLWithRankList = std::vector<MostVisitedURLWithRank>;
-
-struct TopSitesDelta {
-  TopSitesDelta();
-  TopSitesDelta(const TopSitesDelta& other);
-  ~TopSitesDelta();
-
-  MostVisitedURLList deleted;
-  MostVisitedURLWithRankList added;
-  MostVisitedURLWithRankList moved;
-};
-
 // Map from origins to a count of matching URLs and the last visited time to any
 // URL under that origin.
 using OriginCountAndLastVisitMap = std::map<GURL, std::pair<int, base::Time>>;

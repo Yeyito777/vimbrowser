@@ -13,7 +13,7 @@
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "cef/libcef/browser/certificate_query.h"
-#include "cef/libcef/browser/chrome/chrome_browser_main_extra_parts_cef.h"
+#include "cef/libcef/browser/chrome/cef_vimbrowser_host.h"
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/net/throttle_handler.h"
 #include "cef/libcef/browser/net_service/cookie_manager_impl.h"
@@ -26,7 +26,7 @@
 #include "cef/libcef/common/app_manager.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "cef/libcef/common/command_line_impl.h"
-#include "chrome/browser/chrome_browser_main.h"
+#include "content/public/browser/browser_main_parts.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/chrome_paths.h"
@@ -167,20 +167,16 @@ ChromeContentBrowserClientCef::ChromeContentBrowserClientCef() = default;
 ChromeContentBrowserClientCef::~ChromeContentBrowserClientCef() = default;
 
 void ChromeContentBrowserClientCef::CleanupOnUIThread() {
-  browser_main_parts_ = nullptr;
+  host_services_ = nullptr;
   ChromeContentBrowserClient::CleanupOnUIThread();
 }
 
 std::unique_ptr<content::BrowserMainParts>
 ChromeContentBrowserClientCef::CreateBrowserMainParts(
     bool is_integration_test) {
-  auto main_parts =
-      ChromeContentBrowserClient::CreateBrowserMainParts(is_integration_test);
-  auto browser_main_parts = std::make_unique<ChromeBrowserMainExtraPartsCef>();
-  browser_main_parts_ = browser_main_parts.get();
-  static_cast<ChromeBrowserMainParts*>(main_parts.get())
-      ->AddParts(std::move(browser_main_parts));
-  return main_parts;
+  auto host = std::make_unique<CefVimbrowserHost>();
+  host_services_ = host.get();
+  return BuildBrowserMainParts(std::move(host));
 }
 
 void ChromeContentBrowserClientCef::AppendExtraCommandLineSwitches(
@@ -563,12 +559,10 @@ bool ChromeContentBrowserClientCef::ConfigureNetworkContextParams(
       cert_verifier_creation_params);
 
   auto cef_context = CefBrowserContext::FromBrowserContext(context);
-  if (!cef_context) {
-    // The Profile may not be associated with a CefBrowserContext yet if this
-    // method is called during profile initialization (before the
-    // ChromeBrowserContext::ProfileCreated callback sets |profile_|). Try to
-    // find the CefBrowserContext by cache path instead, as the path mapping is
-    // registered before profile creation begins.
+  if (!cef_context && !context->IsOffTheRecord()) {
+    // A named context registers its path before ProfileManager initializes
+    // the network service. An OTR profile shares its parent's filesystem
+    // path, but must never inherit the parent's context-specific settings.
     const auto& cache_path = Profile::FromBrowserContext(context)->GetPath();
     if (!cache_path.empty()) {
       cef_context = CefBrowserContext::FromCachePath(cache_path);
@@ -625,22 +619,22 @@ ChromeContentBrowserClientCef::GetWebContentsViewDelegate(
 
 CefRefPtr<CefRequestContextImpl>
 ChromeContentBrowserClientCef::request_context() const {
-  return browser_main_parts_->request_context();
+  return host_services_->request_context();
 }
 
 scoped_refptr<base::SingleThreadTaskRunner>
 ChromeContentBrowserClientCef::background_task_runner() const {
-  return browser_main_parts_->background_task_runner();
+  return host_services_->background_task_runner();
 }
 
 scoped_refptr<base::SingleThreadTaskRunner>
 ChromeContentBrowserClientCef::user_visible_task_runner() const {
-  return browser_main_parts_->user_visible_task_runner();
+  return host_services_->user_visible_task_runner();
 }
 
 scoped_refptr<base::SingleThreadTaskRunner>
 ChromeContentBrowserClientCef::user_blocking_task_runner() const {
-  return browser_main_parts_->user_blocking_task_runner();
+  return host_services_->user_blocking_task_runner();
 }
 
 #if !BUILDFLAG(IS_MAC)

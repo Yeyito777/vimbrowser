@@ -12,8 +12,8 @@
 #include "base/command_line.h"
 #include "base/lazy_instance.h"
 #include "base/path_service.h"
+#include "base/strings/string_split.h"
 #include "base/threading/threading_features.h"
-#include "cef/libcef/browser/chrome/chrome_browser_context.h"
 #include "cef/libcef/browser/chrome/chrome_content_browser_client_cef.h"
 #include "cef/libcef/browser/main_runner.h"
 #include "cef/libcef/common/cef_switches.h"
@@ -26,7 +26,6 @@
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
 #include "components/embedder_support/switches.h"
-#include "components/lens/lens_features.h"
 #include "components/variations/service/buildflags.h"
 #include "content/public/common/content_switches.h"
 #include "net/base/features.h"
@@ -333,8 +332,6 @@ std::optional<int> ChromeMainDelegateCef::BasicStartupComplete() {
     // Disable features that crash during Chrome browser initialization.
     // -- "Gemini in Chrome" Actor UI support. See issue #3982.
     DisableFeatureByDefault(features::kGlicActorUi, disable_features);
-    // -- "Search with Google Lens" support.
-    DisableFeatureByDefault(lens::features::kLensOverlay, disable_features);
 
     if (!disable_features.empty()) {
       DCHECK(!base::FeatureList::GetInstance());
@@ -499,14 +496,6 @@ CefRefPtr<CefRequestContext> ChromeMainDelegateCef::GetGlobalRequestContext() {
     return browser_client->request_context();
   }
   return nullptr;
-}
-
-CefBrowserContext* ChromeMainDelegateCef::CreateNewBrowserContext(
-    const CefRequestContextSettings& settings,
-    base::OnceClosure initialized_cb) {
-  auto context = new ChromeBrowserContext(settings);
-  context->InitializeAsync(std::move(initialized_cb));
-  return context;
 }
 
 scoped_refptr<base::SingleThreadTaskRunner>

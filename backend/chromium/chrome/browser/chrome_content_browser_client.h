@@ -25,7 +25,6 @@
 #include "base/timer/timer.h"
 #include "base/values.h"
 #include "build/build_config.h"
-#include "chrome/browser/startup_data.h"
 #include "chrome/common/renderer_configuration.mojom.h"
 #include "components/file_access/scoped_file_access.h"
 #include "components/safe_browsing/buildflags.h"
@@ -51,6 +50,7 @@
 #include "ui/base/clipboard/clipboard_metadata.h"
 
 class ChromeContentBrowserClientParts;
+class VimbrowserHost;
 class PrefRegistrySimple;
 class ScopedKeepAlive;
 
@@ -151,8 +151,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   static void DisableAdvancedProtectionCachingForTests();
 
   // content::ContentBrowserClient:
-  std::unique_ptr<content::BrowserMainParts> CreateBrowserMainParts(
-      bool is_integration_test) override;
   void PostAfterStartupTask(
       const base::Location& from_here,
       const scoped_refptr<base::SequencedTaskRunner>& task_runner,
@@ -253,7 +251,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const url::Origin& origin,
       content::ChildProcessSecurityPolicy::IsolatedOriginSource source)
       override;
-  bool IsInitialWebUIURL(const GURL& url) override;
   bool IsTopChromeWebUIURL(const GURL& url) override;
   bool IsIsolatedContextAllowedForUrl(content::BrowserContext* browser_context,
                                       const GURL& lock_url) override;
@@ -810,8 +807,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       base::OnceCallback<void(const base::FilePath&)>) override;
   bool HasErrorPage(int http_status_code) override;
 
-  StartupData* startup_data() { return &startup_data_; }
-
   std::unique_ptr<content::IdentityRequestDialogController>
   CreateIdentityRequestDialogController(
       content::WebContents* web_contents) override;
@@ -937,6 +932,9 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   std::string GetDnsTxtResolverUrlPrefix() override;
 
  protected:
+  std::unique_ptr<content::BrowserMainParts> BuildBrowserMainParts(
+      std::unique_ptr<VimbrowserHost> host);
+
   static bool HandleWebUI(GURL* url, content::BrowserContext* browser_context);
   static bool HandleWebUIReverse(GURL* url,
                                  content::BrowserContext* browser_context);
@@ -1056,8 +1054,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   scoped_refptr<safe_browsing::UrlCheckerDelegate>
       safe_browsing_url_checker_delegate_;
-
-  StartupData startup_data_;
 
 
 

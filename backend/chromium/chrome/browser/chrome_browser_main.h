@@ -6,55 +6,42 @@
 #define CHROME_BROWSER_CHROME_BROWSER_MAIN_H_
 
 #include <memory>
-#include <vector>
 
-#include "base/memory/raw_ptr.h"
 #include "base/files/file_path.h"
-#include "base/functional/callback_forward.h"
+#include "base/functional/callback.h"
 #include "build/build_config.h"
 #include "chrome/browser/buildflags.h"
 #include "chrome/common/buildflags.h"
 #include "content/public/browser/browser_main_parts.h"
 #include "content/public/common/result_codes.h"
 
-#if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
-#include "chrome/browser/downgrade/downgrade_manager.h"
-#endif
-
 class BrowserProcessImpl;
-class ChromeBrowserMainExtraParts;
-class StartupData;
-class Profile;
+class ChromeBrowserMainExtraPartsPerformanceManager;
+class ChromeBrowserMainExtraPartsViews;
 class ShutdownWatcherHelper;
-
-
-namespace smart_restart {
-class SmartRestartMetricsObserver;
-}  // namespace smart_restart
+class VimbrowserHost;
+#if BUILDFLAG(IS_MAC)
+namespace display {
+class ScopedNativeScreen;
+}
+#endif
 
 class ChromeBrowserMainParts : public content::BrowserMainParts {
  public:
   static std::unique_ptr<content::BrowserMainParts> Create(
-      bool is_integration_test,
-      StartupData* startup_data,
+      std::unique_ptr<VimbrowserHost> host,
       base::OnceClosure threads_ready_closure);
 
   ChromeBrowserMainParts(const ChromeBrowserMainParts&) = delete;
   ChromeBrowserMainParts& operator=(const ChromeBrowserMainParts&) = delete;
   ~ChromeBrowserMainParts() override;
 
-  // Add additional ChromeBrowserMainExtraParts.
-  void AddParts(std::unique_ptr<ChromeBrowserMainExtraParts> parts);
-
  protected:
-  ChromeBrowserMainParts(bool is_integration_test, StartupData* startup_data);
+  ChromeBrowserMainParts();
 
   // content::BrowserMainParts overrides.
   // These are called in-order by content::BrowserMainLoop.
-  // Each stage calls the same stages in any ChromeBrowserMainExtraParts added
-  // with AddParts() from ChromeContentBrowserClient::CreateBrowserMainParts.
   int PreEarlyInitialization() override;
-  void PostEarlyInitialization() override;
   void ToolkitInitialized() override;
   void PreCreateMainMessageLoop() override;
   void PostCreateMainMessageLoop() override;
@@ -66,14 +53,8 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   void PostMainMessageLoopRun() override;
   void PostDestroyThreads() override;
 
-  // Additional stages for ChromeBrowserMainExtraParts. These stages are called
-  // in order from PreMainMessageLoopRun(). See implementation for details.
   virtual void PreProfileInit();
-  // `PostProfileInit()` is called for each regular profile that is created. The
-  // first call has `is_initial_profile`=true, and subsequent calls have
-  // `is_initial_profile`=false.
-  virtual void PostProfileInit(Profile* profile, bool is_initial_profile);
-  virtual void PreBrowserStart();
+  void PreBrowserStart();
   virtual void PostBrowserStart();
 
   // Displays a warning message that we can't find any locale data files.
@@ -83,14 +64,7 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
     return user_data_dir_;
   }
 
- protected:
-  // Returns whether ChromeContentBrowserClient::CreateBrowserMainParts was
-  // invoked as part of an integration (browser) test.
-  // Avoid writing test-only conditions in product code if at all possible.
-  bool is_integration_test() const { return is_integration_test_; }
-
  private:
-  class ProfileInitManager;
   friend class ChromeBrowserMainPartsTestApi;
 
   // Record time from process startup to present time in an UMA histogram.
@@ -108,14 +82,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   int PreCreateThreadsImpl();
   int PreMainMessageLoopRunImpl();
 
-  // Wrapper for `PostProfileInit()` that provides to it the right
-  // `is_initial_profile` value.
-  void CallPostProfileInit(Profile* profile);
-
-  // Members initialized on construction ---------------------------------------
-  const bool is_integration_test_;
-  const raw_ptr<StartupData> startup_data_;
-
   int result_code_ = content::RESULT_CODE_NORMAL_EXIT;
 
   // Create ShutdownWatcherHelper object for watching jank during shutdown.
@@ -123,35 +89,23 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   // it is destroyed last.
   std::unique_ptr<ShutdownWatcherHelper> shutdown_watcher_;
 
-  // Vector of additional ChromeBrowserMainExtraParts.
-  // Parts are deleted in the inverse order they are added.
-  std::vector<std::unique_ptr<ChromeBrowserMainExtraParts>> chrome_extra_parts_;
-
-  // Members initialized after / released before main_message_loop_ ------------
-
   std::unique_ptr<BrowserProcessImpl> browser_process_;
+
+  // Destruction order matters. Release CEF's global context before tearing
+  // down the performance graph, screen and Views delegates.
+  base::OnceClosure threads_ready_closure_;
+  std::unique_ptr<ChromeBrowserMainExtraPartsViews> views_;
+#if BUILDFLAG(IS_MAC)
+  std::unique_ptr<display::ScopedNativeScreen> screen_;
+#endif
+  std::unique_ptr<ChromeBrowserMainExtraPartsPerformanceManager>
+      performance_manager_;
+  std::unique_ptr<VimbrowserHost> host_;
 
   // Members needed across shutdown methods.
   bool restart_last_session_ = false;
 
-#if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
-  downgrade::DowngradeManager downgrade_manager_;
-#endif
-
   base::FilePath user_data_dir_;
-
-  // Indicates that the initial profile has been created and we started
-  // executing `PostProfileInit()` for it.
-  bool initialized_initial_profile_ = false;
-
-  // Observer that triggers `PostProfileInit()` when new user profiles are
-  // created.
-  // Must be deleted before `browser_process_`.
-  std::unique_ptr<ProfileInitManager> profile_init_manager_;
-
-  // Observer that records metrics related to "Smart Restart" opportunities.
-  std::unique_ptr<smart_restart::SmartRestartMetricsObserver>
-      smart_restart_metrics_observer_;
 };
 
 #endif  // CHROME_BROWSER_CHROME_BROWSER_MAIN_H_
