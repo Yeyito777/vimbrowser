@@ -38,7 +38,6 @@
 
 #if BUILDFLAG(ENABLE_GUEST_VIEW)
 #include "components/guest_view/browser/guest_view_base.h"
-#include "extensions/browser/guest_view/web_view/web_view_content_script_manager.h"
 #endif
 
 using perfetto::protos::pbzero::ChromeTrackEvent;
@@ -287,49 +286,7 @@ bool DoScriptsMatch(const Extension& extension,
 // the `frame` / `url`.
 bool DoWebViewScriptsMatch(const Extension& extension,
                            content::RenderFrameHost& frame) {
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  content::RenderProcessHost& process = *frame.GetProcess();
-  TRACE_EVENT("extensions", "ScriptInjectionTracker/DoWebViewScriptsMatch",
-              ChromeTrackEvent::kRenderProcessHost, process,
-              ChromeTrackEvent::kChromeExtensionId,
-              ExtensionIdForTracing(extension.id()));
-
-  auto* guest = guest_view::GuestViewBase::FromRenderFrameHost(&frame);
-  if (!guest) {
-    // Not a guest; no webview scripts.
-    return false;
-  }
-
-  if (!guest->owner_rfh()) {
-    // If the owner RenderFrameHost is no longer around, the URL can't match.
-    return false;
-  }
-
-  // Return true if `extension` is an owner of `guest` and it registered
-  // content scripts using the `webview.addContentScripts` API.
-  GURL owner_site_url = guest->GetOwnerSiteURL();
-  if (owner_site_url.SchemeIs(kExtensionScheme) &&
-      owner_site_url.host() == extension.id()) {
-    WebViewContentScriptManager* script_manager =
-        WebViewContentScriptManager::Get(frame.GetBrowserContext());
-    int embedder_process_id =
-        guest->owner_rfh()->GetProcess()->GetDeprecatedID();
-    std::set<std::string> script_ids = script_manager->GetContentScriptIDSet(
-        embedder_process_id, guest->view_instance_id());
-
-    // Note - more granular checks (e.g. against URL patterns) are desirable
-    // for performance (to avoid creating unnecessary URLLoaderFactory via
-    // URLLoaderFactoryManager), but not necessarily for security (because
-    // there are anyway no OOPIFs inside the webView process -
-    // https://crbug.com/40470541).  At the same time, more granular checks are
-    // difficult to achieve, because the UserScript objects are not retained
-    // (i.e. only UserScriptIDs are available) by WebViewContentScriptManager.
-    if (!script_ids.empty()) {
-      return true;
-    }
-  }
-#endif
-
+  // vimbrowser: there are no <webview> guests.
   return false;
 }
 

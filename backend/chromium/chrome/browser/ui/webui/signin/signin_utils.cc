@@ -19,7 +19,6 @@
 #include "components/signin/public/identity_manager/primary_account_mutator.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_ui.h"
-#include "extensions/browser/guest_view/web_view/web_view_guest.h"
 #include "google_apis/gaia/core_account_id.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "ui/base/webui/web_ui_util.h"
@@ -55,25 +54,15 @@ EnterpriseProfileCreationDialogParams::
 
 content::RenderFrameHost* GetAuthFrame(content::WebContents* web_contents,
                                        const std::string& parent_frame_name) {
-  content::RenderFrameHost* frame = nullptr;
-  web_contents->ForEachRenderFrameHostWithAction(
-      [&frame, &parent_frame_name](content::RenderFrameHost* rfh) {
-        auto* web_view = extensions::WebViewGuest::FromRenderFrameHost(rfh);
-        if (web_view && web_view->name() == parent_frame_name) {
-          DCHECK_EQ(web_view->GetGuestMainFrame(), rfh);
-          frame = rfh;
-          return content::RenderFrameHost::FrameIterationAction::kStop;
-        }
-        return content::RenderFrameHost::FrameIterationAction::kContinue;
-      });
-  return frame;
+  // vimbrowser: there are no <webview> guests.
+  return nullptr;
 }
 
 extensions::WebViewGuest* GetAuthWebViewGuest(
     content::WebContents* web_contents,
     const std::string& parent_frame_name) {
-  return extensions::WebViewGuest::FromRenderFrameHost(
-      GetAuthFrame(web_contents, parent_frame_name));
+  // vimbrowser: there are no <webview> guests.
+  return nullptr;
 }
 
 Browser* GetDesktopBrowser(content::WebUI* web_ui) {

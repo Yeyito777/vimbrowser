@@ -8,10 +8,7 @@ assert(enable_extensions)
 
 source_set("platform_apps") {
   sources = [
-    "app_load_service.cc",
     "app_load_service.h",
-    "app_load_service_factory.cc",
-    "app_load_service_factory.h",
     "app_termination_observer.h",
     "app_termination_observer_factory.h",
     "app_window_registry_util.h",

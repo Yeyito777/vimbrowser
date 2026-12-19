@@ -18,7 +18,6 @@
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_registry_observer.h"
 #include "extensions/browser/permissions_manager.h"
-#include "extensions/browser/script_executor.h"
 #include "extensions/buildflags/buildflags.h"
 #include "extensions/common/extension_id.h"
 #include "extensions/common/stack_frame.h"
@@ -52,10 +51,6 @@ class TabHelper : public content::WebContentsObserver,
   // Returns whether a page reload is required to apply the user site settings
   // in the tab.
   bool IsReloadRequired();
-
-  ScriptExecutor* script_executor() {
-    return script_executor_.get();
-  }
 
   ExtensionActionRunner* extension_action_runner() {
     return extension_action_runner_.get();
@@ -92,8 +87,6 @@ class TabHelper : public content::WebContentsObserver,
   void SetTabId(content::RenderFrameHost* render_frame_host);
 
   raw_ptr<Profile> profile_;
-
-  std::unique_ptr<ScriptExecutor> script_executor_;
 
   std::unique_ptr<ExtensionActionRunner> extension_action_runner_;
 

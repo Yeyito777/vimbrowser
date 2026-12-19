@@ -15,7 +15,6 @@
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "content/public/browser/guest_page_holder.h"
-#include "extensions/browser/guest_view/web_view/web_view_guest.h"
 #endif
 
 #if !BUILDFLAG(IS_ANDROID)

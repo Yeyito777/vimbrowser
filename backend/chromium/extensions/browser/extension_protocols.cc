@@ -63,6 +63,7 @@
 #include "extensions/browser/process_map.h"
 #include "extensions/browser/process_map_factory.h"
 #include "extensions/browser/url_request_util.h"
+#include "extensions/common/constants.h"
 #include "extensions/common/extension.h"
 #include "extensions/common/extension_features.h"
 #include "extensions/common/extension_id.h"
@@ -102,7 +103,6 @@
 #include "url/url_util.h"
 
 #if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "extensions/browser/guest_view/web_view/web_view_guest.h"
 #endif
 
 #if BUILDFLAG(ENABLE_PDF)
@@ -991,17 +991,9 @@ CreateExtensionURLLoaderFactory(int render_process_id, int render_frame_id) {
   content::RenderProcessHost* process_host =
       content::RenderProcessHost::FromID(render_process_id);
   content::BrowserContext* browser_context = process_host->GetBrowserContext();
-  bool is_web_view_request = false;
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  content::RenderFrameHost* render_frame_host =
-      content::RenderFrameHost::FromID(render_process_id, render_frame_id);
-  is_web_view_request =
-      WebViewGuest::FromRenderFrameHost(render_frame_host) != nullptr;
-#endif
-
-  return ExtensionURLLoaderFactory::Create(browser_context, is_web_view_request,
-                                           render_process_id);
+  // vimbrowser: there are no <webview> guests.
+  return ExtensionURLLoaderFactory::Create(
+      browser_context, /*is_web_view_request=*/false, render_process_id);
 }
 
 void EnsureExtensionURLLoaderFactoryShutdownNotifierFactoryBuilt() {

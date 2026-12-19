@@ -14,13 +14,14 @@
 #include "components/permissions/permission_prompt_decision.h"
 #include "components/permissions/resolvers/permission_prompt_options.h"
 #include "content/public/browser/permission_result.h"
+#include "content/public/browser/render_frame_host.h"
+#include "content/public/browser/web_contents.h"
 #include "extensions/buildflags/buildflags.h"
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #include "chrome/browser/profiles/profile.h"
 #include "components/permissions/permission_request_id.h"
 #include "extensions/browser/extension_registry.h"
-#include "extensions/browser/guest_view/web_view/web_view_permission_helper.h"
 #include "extensions/browser/process_map.h"
 #include "extensions/browser/suggest_permission_util.h"
 #include "extensions/browser/view_type_utils.h"
@@ -30,20 +31,6 @@
 using extensions::APIPermission;
 using extensions::ExtensionRegistry;
 #endif
-
-namespace {
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-void CallbackPermissionStatusWrapper(
-    base::OnceCallback<void(content::PermissionResult)> callback,
-    bool allowed) {
-  std::move(callback).Run(content::PermissionResult(
-      allowed ? PermissionStatus::GRANTED : PermissionStatus::DENIED,
-      content::PermissionStatusSource::UNSPECIFIED));
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-}  // anonymous namespace
 
 GeolocationPermissionContextExtensions::GeolocationPermissionContextExtensions(
     Profile* profile)
@@ -72,14 +59,7 @@ GeolocationPermissionContextExtensions::DecidePermission(
 
   GURL requesting_frame_origin = requesting_frame.DeprecatedGetOriginAsURL();
 
-  extensions::WebViewPermissionHelper* web_view_permission_helper =
-      extensions::WebViewPermissionHelper::FromRenderFrameHost(rfh);
-  if (web_view_permission_helper) {
-    web_view_permission_helper->RequestGeolocationPermission(
-        requesting_frame, user_gesture,
-        base::BindOnce(&CallbackPermissionStatusWrapper, std::move(*callback)));
-    return Decision{.permission_set = false};
-  }
+  // vimbrowser: there are no <webview> guests to ask.
 
   ExtensionRegistry* extension_registry = ExtensionRegistry::Get(profile_);
   if (extension_registry) {

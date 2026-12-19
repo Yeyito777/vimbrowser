@@ -21,9 +21,7 @@
 #include "extensions/browser/event_router.h"
 #include "extensions/browser/extension_util.h"
 #include "extensions/browser/extensions_browser_client.h"
-#include "extensions/browser/guest_view/extension_options/extension_options_guest.h"
 #include "extensions/browser/guest_view/guest_view_events.h"
-#include "extensions/browser/guest_view/web_view/web_view_guest.h"
 #include "extensions/browser/process_manager.h"
 #include "extensions/browser/process_map.h"
 #include "extensions/browser/view_type_utils.h"
@@ -35,9 +33,6 @@
 #include "extensions/common/utils/extension_utils.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_object.mojom-forward.h"
 
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-#include "extensions/browser/guest_view/app_view/app_view_guest.h"
-#endif
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "extensions/browser/guest_view/mime_handler_view/mime_handler_view_guest.h"
 #endif
@@ -165,23 +160,13 @@ bool ExtensionsGuestViewManagerDelegate::IsOwnedByControlledFrameEmbedder(
 
 void ExtensionsGuestViewManagerDelegate::RegisterAdditionalGuestViewTypes(
     GuestViewManager* manager) {
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-  manager->RegisterGuestViewType(AppViewGuest::Type,
-                                 base::BindRepeating(&AppViewGuest::Create),
-                                 base::NullCallback());
-#endif
-  manager->RegisterGuestViewType(
-      ExtensionOptionsGuest::Type,
-      base::BindRepeating(&ExtensionOptionsGuest::Create),
-      base::NullCallback());
+  // vimbrowser: only the PDF viewer's MimeHandlerViewGuest; there are no
+  // <appview>, <extensionoptions> or <webview> guests.
 #if BUILDFLAG(ENABLE_EXTENSIONS)
   manager->RegisterGuestViewType(
       MimeHandlerViewGuest::Type,
       base::BindRepeating(&MimeHandlerViewGuest::Create), base::NullCallback());
 #endif
-  manager->RegisterGuestViewType(WebViewGuest::Type,
-                                 base::BindRepeating(&WebViewGuest::Create),
-                                 base::BindRepeating(&WebViewGuest::CleanUp));
 }
 
 }  // namespace extensions

@@ -100,10 +100,6 @@
 #include "components/safe_browsing/content/common/file_type_policies.h"
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "extensions/browser/guest_view/web_view/web_view_guest.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-
 namespace {
 
 using FileRequestData =
@@ -766,25 +762,7 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
       return;
     }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-    // A permission request from a webview is normally delegated to its embedder
-    // without showing a prompt. However, filesystem permissions are known to be
-    // broken:
-    // TODO(crbug.com/352520731): Remove this once the bug is fixed.
-    // Until that's fixed, we auto-grant for WebUI embedders to enable use cases
-    // that need this capability: crbug.com/391586357.
-    if (auto* guest = extensions::WebViewGuest::FromRenderFrameHost(rfh);
-        guest != nullptr && guest->IsOwnedByWebUI()) {
-      PermissionRequestOutcome outcome =
-          PermissionRequestOutcome::kGrantedByAncestorPersistentPermission;
-      RecordPermissionRequestOutcome(outcome);
-      // May destroy `this`.
-      SetStatus(PermissionStatus::GRANTED,
-                PersistedPermissionOptions::kDoNotUpdatePersistedPermission);
-      std::move(callback).Run(outcome);
-      return;
-    }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
+    // vimbrowser: there are no <webview> guests.
 
     auto* request_manager =
         FileSystemAccessPermissionRequestManager::FromWebContents(web_contents);
@@ -2062,24 +2040,7 @@ void ChromeFileSystemAccessPermissionContext::PerformAfterWriteChecks(
 base::expected<void, std::string>
 ChromeFileSystemAccessPermissionContext::CanShowFilePicker(
     content::RenderFrameHost* rfh) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-  // Because permission is scoped to profile, <webview> and <controlledframe>,
-  // despite having isolated StoragePartition, will share File System Access
-  // permission with the rest of the profile. Therefore, we want to disable FSA
-  // for these contexts. However, <webview> is allowed to use FSA in avoidance
-  // of breaking existing usage.
-  if (auto* guest = extensions::WebViewGuest::FromRenderFrameHost(rfh);
-      guest != nullptr) {
-    // Disables file picker for <controlledframe> but allows <webview> to use
-    // it.
-    // TODO(crbug.com/40066989): Fix origin-keyed permission sharing between
-    // <webview> and rest of profile.
-    if (guest->IsOwnedByControlledFrameEmbedder()) {
-      return base::unexpected(kDefaultNotAllowedMessage);
-    }
-    return base::ok();
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
+  // vimbrowser: there are no <webview> or <controlledframe> guests.
 
   // Disable any other non-default StoragePartition contexts. However, unique
   // schemes (e.g. isolated-app://) are exempt here.

@@ -10,11 +10,6 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/web_contents.h"
 
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "content/public/common/content_features.h"
-#include "extensions/browser/guest_view/web_view/web_view_guest.h"
-#endif
-
 namespace extensions {
 
 namespace {
@@ -28,38 +23,16 @@ content::GlobalRenderFrameHostId GetFrameRoutingId(
   return host->GetGlobalId();
 }
 
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-std::optional<ExtensionNavigationUIData::WebViewData> GetWebViewData(
-    WebViewGuest* web_view) {
-  if (!web_view) {
-    return {};
-  }
-
-  ExtensionNavigationUIData::WebViewData web_view_data;
-  web_view_data.web_view_instance_id = web_view->view_instance_id();
-  web_view_data.web_view_rules_registry_id = web_view->rules_registry_id();
-  web_view_data.web_view_embedder_process_id =
-      web_view->owner_rfh()->GetProcess()->GetID();
-  return web_view_data;
-}
-#endif
-
 std::optional<ExtensionNavigationUIData::WebViewData> GetWebViewData(
     content::NavigationHandle* navigation_handle) {
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  return GetWebViewData(WebViewGuest::FromNavigationHandle(navigation_handle));
-#else
+  // vimbrowser: there are no <webview> guests.
   return {};
-#endif
 }
 
 std::optional<ExtensionNavigationUIData::WebViewData> GetWebViewData(
     content::RenderFrameHost* frame_host) {
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  return GetWebViewData(WebViewGuest::FromRenderFrameHost(frame_host));
-#else
+  // vimbrowser: there are no <webview> guests.
   return {};
-#endif
 }
 
 }  // namespace
@@ -117,10 +90,6 @@ ExtensionNavigationUIData::CreateForMainFrameNavigation(
     content::WebContents* web_contents,
     int tab_id,
     int window_id) {
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  CHECK(base::FeatureList::IsEnabled(features::kGuestViewMPArch) ||
-        !WebViewGuest::FromWebContents(web_contents));
-#endif
   return base::WrapUnique(new ExtensionNavigationUIData(
       web_contents, tab_id, window_id, ExtensionApiFrameIdMap::kTopFrameId,
       ExtensionApiFrameIdMap::kInvalidFrameId,

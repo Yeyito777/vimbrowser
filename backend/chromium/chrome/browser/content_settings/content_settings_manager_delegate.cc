@@ -16,7 +16,6 @@
 #include "extensions/buildflags/buildflags.h"
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/guest_view/web_view/web_view_permission_helper.h"
 #include "extensions/browser/guest_view/web_view/web_view_renderer_state.h"
 #endif
 
@@ -44,18 +43,9 @@ void OnFileSystemAccessedInGuestView(
     const GURL& url,
     bool allowed,
     base::OnceCallback<void(bool)> callback) {
-  extensions::WebViewPermissionHelper* web_view_permission_helper =
-      extensions::WebViewPermissionHelper::FromRenderFrameHost(
-          content::RenderFrameHost::FromFrameToken(frame_token));
-  auto continuation =
-      base::BindOnce(&OnFileSystemAccessedInGuestViewContinuation, frame_token,
-                     url, std::move(callback));
-  if (!web_view_permission_helper) {
-    std::move(continuation).Run(allowed);
-    return;
-  }
-  web_view_permission_helper->RequestFileSystemPermission(
-      url, allowed, std::move(continuation));
+  // vimbrowser: there are no <webview> guests to ask.
+  OnFileSystemAccessedInGuestViewContinuation(frame_token, url,
+                                              std::move(callback), allowed);
 }
 
 void PostTaskOnSequence(scoped_refptr<base::SequencedTaskRunner> task_runner,

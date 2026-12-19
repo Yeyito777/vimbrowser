@@ -51,12 +51,6 @@ group("api_implementations") {
       "//extensions/browser/api/mime_handler_private",
     ]
   }
-
-  if (enable_guest_view) {
-    public_deps += [
-      "//extensions/browser/api/guest_view/web_view",
-    ]
-  }
 }
 
 # A helper to instantiate all keyed service factories needed for any extension

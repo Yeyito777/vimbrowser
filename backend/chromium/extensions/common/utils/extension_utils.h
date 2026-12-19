@@ -5,15 +5,17 @@
 #ifndef EXTENSIONS_COMMON_UTILS_EXTENSION_UTILS_H_
 #define EXTENSIONS_COMMON_UTILS_EXTENSION_UTILS_H_
 
+#include "base/strings/string_util.h"
+#include "extensions/common/extension.h"
 #include "extensions/common/extension_id.h"
 #include "extensions/common/mojom/host_id.mojom.h"
 
 namespace extensions {
 
-class Extension;
-
 // Returns the extension ID or an empty string if null.
-const ExtensionId& MaybeGetExtensionId(const Extension* extension);
+inline const ExtensionId& MaybeGetExtensionId(const Extension* extension) {
+  return extension ? extension->id() : base::EmptyString();
+}
 
 // Returns a HostID instance based on an `extension_id`.
 inline mojom::HostID GenerateHostIdFromExtensionId(

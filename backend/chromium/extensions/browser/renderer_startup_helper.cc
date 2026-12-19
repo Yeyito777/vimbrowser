@@ -53,11 +53,6 @@
 #include "ui/base/webui/web_ui_util.h"
 #include "url/origin.h"
 
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "extensions/browser/guest_view/web_view/web_view_guest.h"
-#include "extensions/browser/guest_view/web_view/web_view_renderer_state.h"
-#endif
-
 namespace extensions {
 
 namespace {
@@ -265,15 +260,7 @@ void RendererStartupHelper::InitializeProcess(
   renderer->SetScriptingAllowlist(
       ExtensionsClient::Get()->GetScriptingAllowlist());
 
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  // If the new render process is a WebView guest process, propagate the WebView
-  // partition ID to it.
-  if (WebViewRendererState::GetInstance()->IsGuest(
-          process->GetDeprecatedID())) {
-    std::string webview_partition_id = WebViewGuest::GetPartitionID(process);
-    renderer->SetWebViewPartitionID(webview_partition_id);
-  }
-#endif
+  // vimbrowser: there are no <webview> guest processes.
 
   BrowserContext* renderer_context = process->GetBrowserContext();
 

@@ -21,7 +21,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/common/webplugininfo.h"
-#include "extensions/browser/guest_view/web_view/web_view_guest.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 
@@ -49,10 +48,6 @@ PluginObserver::~PluginObserver() = default;
 void PluginObserver::OpenPDF(const GURL& url) {
   content::RenderFrameHost* render_frame_host =
       plugin_host_receivers_.GetCurrentTargetFrame();
-  // WebViews should never trigger PDF downloads.
-  if (extensions::WebViewGuest::FromRenderFrameHost(render_frame_host))
-    return;
-
   content::Referrer referrer;
   if (!CanOpenPdfUrl(render_frame_host, url,
                      web_contents()->GetLastCommittedURL(), &referrer)) {
