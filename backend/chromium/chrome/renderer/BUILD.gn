@@ -101,8 +101,6 @@ static_library("renderer") {
     "supervised_user/supervised_user_error_page_controller_delegate.h",
     "supervised_user/supervised_user_error_page_controller_delegate_impl.cc",
     "supervised_user/supervised_user_error_page_controller_delegate_impl.h",
-    "trusted_vault_encryption_keys_extension.cc",
-    "trusted_vault_encryption_keys_extension.h",
     "url_loader_throttle_provider_impl.cc",
     "url_loader_throttle_provider_impl.h",
     "v8_unwinder.cc",
@@ -304,7 +302,6 @@ static_library("renderer") {
   deps += [
     "//chrome/renderer/webui_browser",
     "//components/crx_file",
-    "//components/trusted_vault",
     "//services/screen_ai/buildflags",
     "//services/screen_ai/public/mojom",
     "//services/strings",
