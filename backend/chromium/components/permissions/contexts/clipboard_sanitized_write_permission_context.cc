@@ -4,8 +4,6 @@
 
 #include "components/permissions/contexts/clipboard_sanitized_write_permission_context.h"
 
-#include <optional>
-
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/permissions/content_setting_permission_context_base.h"
@@ -17,28 +15,14 @@ namespace permissions {
 
 ClipboardSanitizedWritePermissionContext::
     ClipboardSanitizedWritePermissionContext(
-        content::BrowserContext* browser_context,
-        std::unique_ptr<ClipboardPermissionContextDelegate> delegate)
+        content::BrowserContext* browser_context)
     : ContentSettingPermissionContextBase(
           browser_context,
           ContentSettingsType::CLIPBOARD_SANITIZED_WRITE,
-          network::mojom::PermissionsPolicyFeature::kClipboardWrite),
-      delegate_(std::move(delegate)) {}
+          network::mojom::PermissionsPolicyFeature::kClipboardWrite) {}
 
 ClipboardSanitizedWritePermissionContext::
     ~ClipboardSanitizedWritePermissionContext() = default;
-
-void ClipboardSanitizedWritePermissionContext::DecidePermission(
-    std::unique_ptr<PermissionRequestData> request_data,
-    BrowserPermissionCallback callback) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  auto [callback_delegate, callback_base] =
-      base::SplitOnceCallback(std::move(callback));
-
-  ContentSettingPermissionContextBase::DecidePermission(
-      std::move(request_data), std::move(callback_base));
-}
 
 ContentSetting
 ClipboardSanitizedWritePermissionContext::GetContentSettingStatusInternal(

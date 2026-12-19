@@ -16,8 +16,6 @@ source_set("webrtc") {
     "audio_debug_recordings_handler.h",
     "capture_policy_utils.cc",
     "capture_policy_utils.h",
-    "chrome_camera_pan_tilt_zoom_permission_context_delegate.cc",
-    "chrome_camera_pan_tilt_zoom_permission_context_delegate.h",
     "chrome_screen_enumerator.cc",
     "chrome_screen_enumerator.h",
     "delegated_source_list_capturer.h",

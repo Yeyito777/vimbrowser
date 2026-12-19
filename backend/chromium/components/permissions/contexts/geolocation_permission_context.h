@@ -16,12 +16,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "services/device/public/mojom/geolocation_control.mojom.h"
 
-class PrefService;
-
-namespace content {
-class WebContents;
-}
-
 namespace permissions {
 
 // This context handles geolocation permission requests.
@@ -44,34 +38,7 @@ namespace permissions {
 //           is persisted as a PermissionSetting.
 class GeolocationPermissionContext : public PermissionContextBase {
  public:
-  // Delegate which allows embedders to modify the logic of the geolocation
-  // permission context.
-  class Delegate {
-   public:
-    virtual ~Delegate() = default;
-
-    // Allows the delegate to override the context's DecidePermission() logic.
-    // If this returns true, the base context's DecidePermission() will not be
-    // called.
-    virtual bool DecidePermission(const PermissionRequestData& request_data,
-                                  BrowserPermissionCallback* callback,
-                                  GeolocationPermissionContext* context) = 0;
-
-#if BUILDFLAG(IS_ANDROID)
-    // Returns whether or not this |web_contents| is interactable.
-    virtual bool IsInteractable(content::WebContents* web_contents) = 0;
-
-    // Gets the pref service associated with |browser_context|.
-    virtual PrefService* GetPrefs(content::BrowserContext* browser_context) = 0;
-
-    // Returns whether |requesting_origin| is the default search engine.
-    virtual bool IsRequestingOriginDSE(content::BrowserContext* browser_context,
-                                       const GURL& requesting_origin) = 0;
-#endif
-  };
-
-  GeolocationPermissionContext(content::BrowserContext* browser_context,
-                               std::unique_ptr<Delegate> delegate);
+  explicit GeolocationPermissionContext(content::BrowserContext* browser_context);
 
   GeolocationPermissionContext(const GeolocationPermissionContext&) = delete;
   GeolocationPermissionContext& operator=(const GeolocationPermissionContext&) =
@@ -79,18 +46,9 @@ class GeolocationPermissionContext : public PermissionContextBase {
 
   ~GeolocationPermissionContext() override;
 
-  void DecidePermission(
-      std::unique_ptr<permissions::PermissionRequestData> request_data,
-      BrowserPermissionCallback callback) override;
-
   base::WeakPtr<GeolocationPermissionContext> GetWeakPtr();
 
-  // Make this public for use by the delegate implementation.
-  using PermissionContextBase::NotifyPermissionSet;
-
  protected:
-  std::unique_ptr<Delegate> delegate_;
-
   std::unique_ptr<PermissionResolver> CreatePermissionResolver(
       const blink::mojom::PermissionDescriptorPtr& permission_descriptor)
       const override;

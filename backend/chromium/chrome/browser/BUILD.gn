@@ -1085,8 +1085,6 @@ static_library("browser") {
     "//chrome/browser/finds",
     "//chrome/browser/finds/core",
     "//chrome/browser/first_party_sets",
-    "//chrome/browser/geolocation",
-    "//chrome/browser/geolocation:impl",
     "//chrome/browser/gpu",
     "//chrome/browser/gpu:impl",
     "//chrome/browser/hang_monitor",

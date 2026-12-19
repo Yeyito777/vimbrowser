@@ -61,7 +61,6 @@ source_set("permissions") {
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/display_capture",
     "//chrome/browser/favicon",
-    "//chrome/browser/geolocation",
     "//chrome/browser/metrics",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",
