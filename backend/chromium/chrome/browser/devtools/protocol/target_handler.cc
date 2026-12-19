@@ -30,7 +30,7 @@
 #include "ui/gfx/geometry/rect.h"
 
 #if BUILDFLAG(ENABLE_CEF)
-#include "cef/libcef/browser/devtools/devtools_chrome_hooks.h"
+#include "cef/libcef/browser/devtools/devtools_chrome_hooks.h"  // nogncheck
 #endif
 
 namespace {

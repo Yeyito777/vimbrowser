@@ -66,7 +66,7 @@
 
 #if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/browser/chrome/extensions/chrome_extension_util.h"
-#include "cef/libcef/browser/devtools/devtools_chrome_hooks.h"
+#include "cef/libcef/browser/devtools/devtools_chrome_hooks.h"  // nogncheck
 #endif
 
 using content::DevToolsAgentHost;
