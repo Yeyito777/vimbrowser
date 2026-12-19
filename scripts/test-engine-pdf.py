@@ -363,6 +363,13 @@ def exercise(release, profile, base, disabled=False):
             js("window.viewer?.loadProgress_ === 100", f["id"])), None))
         assert js("""!viewer.browserApi.getStreamInfo().allowJavascript &&
             viewer.plugin_.getAttribute('javascript') === 'block'""", fid)
+        # No script edit was made. An edited-save request is invalid until
+        # the user types, and must reject without closing the PDF renderer.
+        js("""window.rejectedEmptySave = false;
+            viewer.save_('EDITED').catch(() => { window.rejectedEmptySave = true; });
+            0""", fid)
+        wait("empty edited save rejected", lambda: js("window.rejectedEmptySave", fid))
+        assert not (downloads / "restricted.pdf").exists()
         edit_form(fid, "restricted.pdf", False)
         print("PASS PDF JavaScript blocked by context setting, edits still work")
     except Exception:

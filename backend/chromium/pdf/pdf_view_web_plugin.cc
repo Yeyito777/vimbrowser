@@ -2091,11 +2091,10 @@ void PdfViewWebPlugin::SaveToBuffer(pdf::mojom::SaveRequestType request_type,
     if (IsSaveDataSizeValid(data.size())) {
       data_to_save = base::Value(std::move(data));
     }
-  } else {
-    // TODO(crbug.com/425604529): Remove `use_save_data`?
-    NOTREACHED();
   }
 
+  // A stale edited-save request can arrive without any edits to serialize.
+  // A null buffer rejects that request in the viewer and leaves the form live.
   message.Set("dataToSave", std::move(data_to_save));
   client_->PostMessage(std::move(message));
 }
