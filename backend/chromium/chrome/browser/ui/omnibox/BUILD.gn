@@ -117,7 +117,6 @@ source_set("impl") {
     "//chrome/browser/ui/bookmarks",
     "//chrome/browser/ui/contextual_search",
     "//chrome/browser/ui/extensions/",
-    "//chrome/browser/ui/hats",
     "//chrome/browser/ui/lens",
     "//chrome/browser/ui/location_bar",
     "//chrome/browser/ui/omnibox",

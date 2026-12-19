@@ -40,9 +40,6 @@
 #include "chrome/browser/ui/browser_element_identifiers.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/hats/hats_service.h"
-#include "chrome/browser/ui/hats/hats_service_factory.h"
-#include "chrome/browser/ui/hats/survey_config.h"
 #include "chrome/browser/ui/lens/lens_search_controller.h"
 #include "chrome/browser/ui/side_panel/side_panel_entry.h"
 #include "chrome/browser/ui/side_panel/side_panel_entry_scope.h"
@@ -81,43 +78,6 @@
 #include "ui/views/controls/webview/webview.h"
 
 namespace {
-
-// LINT.IfChange(GetContextualTasksArmShortName)
-std::string GetContextualTasksArmShortName() {
-  using contextual_tasks::ExpandButtonOption;
-  ExpandButtonOption expand_button = contextual_tasks::GetExpandButtonOption();
-  bool open_on_link = contextual_tasks::kOpenSidePanelOnLinkClicked.Get();
-  bool lens_enabled = contextual_tasks::GetEnableLensInContextualTasks();
-  bool tab_auto_chip = contextual_tasks::GetIsTabAutoSuggestionChipEnabled();
-
-  if (expand_button == ExpandButtonOption::kSidePanelExpandButton) {
-    if (open_on_link && lens_enabled && tab_auto_chip) {
-      return "Arm 1";
-    }
-    if (!open_on_link && lens_enabled && tab_auto_chip) {
-      return "Arm 2";
-    }
-    if (open_on_link && !lens_enabled && tab_auto_chip) {
-      return "Arm 3";
-    }
-    if (open_on_link && lens_enabled && !tab_auto_chip) {
-      return "Arm 4";
-    }
-  } else if (expand_button == ExpandButtonOption::kToolbarCloseButton) {
-    if (open_on_link && lens_enabled && tab_auto_chip) {
-      return "Arm 5";
-    }
-    if (open_on_link && !lens_enabled && tab_auto_chip) {
-      return "Arm 6";
-    }
-    if (open_on_link && lens_enabled && !tab_auto_chip) {
-      return "Arm 7";
-    }
-  }
-
-  return "Default";
-}
-// LINT.ThenChange(chrome/browser/about_flags.cc)
 
 std::unique_ptr<content::WebContents> CreateWebContents(
     BrowserWindowInterface* browser_window,
@@ -236,37 +196,9 @@ ContextualTasksPanelController* ContextualTasksPanelController::From(
 void ContextualTasksSidePanelCoordinator::Show(
     bool transition_from_tab,
     omnibox::ChromeAimEntryPoint entry_point) {
-  // Increment the impression count and attempt to show the HaTS survey.
+  // Increment the impression count.
   int impression_count =
       pref_service_->GetInteger(prefs::kContextualTasksNextPanelOpenCount);
-  if (base::FeatureList::IsEnabled(
-          features::kHappinessTrackingSurveysForDesktopNextPanel) &&
-      impression_count >= 1) {
-    HatsService* hats_service =
-        HatsServiceFactory::GetForProfile(browser_window_->GetProfile(),
-                                          /* create_if_necessary = */ true);
-    if (hats_service) {
-      std::string experiment_id = GetContextualTasksArmShortName();
-
-      hats_service->LaunchDelayedSurvey(
-          kHatsSurveyTriggerNextPanel, 90000, {},
-          {{"Experiment ID", experiment_id},
-           {"ContextualTasksExpandButtonOptions",
-            contextual_tasks::GetExpandButtonOption() ==
-                    contextual_tasks::ExpandButtonOption::kSidePanelExpandButton
-                ? "side-panel-expand-button"
-                : "toolbar-close-button"},
-           {"ContextualTasksOpenSidePanelOnLinkClicked",
-            contextual_tasks::kOpenSidePanelOnLinkClicked.Get() ? "true"
-                                                                : "false"},
-           {"ContextualTasksEnableLensInContextualTasks",
-            contextual_tasks::GetEnableLensInContextualTasks() ? "true"
-                                                               : "false"},
-           {"ContextualTasksTabAutoSuggestionChipEnabled",
-            contextual_tasks::GetIsTabAutoSuggestionChipEnabled() ? "true"
-                                                                  : "false"}});
-    }
-  }
   pref_service_->SetInteger(prefs::kContextualTasksNextPanelOpenCount,
                             impression_count + 1);
 

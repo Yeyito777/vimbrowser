@@ -157,7 +157,6 @@ vimbrowser_link_dead_sources = [
   "//chrome/browser/sync/sync_ui_util.cc",
   "//chrome/browser/themes/theme_local_data_batch_uploader.cc",
   "//chrome/browser/ui/confirm_bubble_model.cc",
-  "//chrome/browser/ui/hats/hats_service.cc",
   "//chrome/browser/ui/profiles/profile_customization_util.cc",
   "//chrome/browser/ui/side_panel/side_panel_entry.cc",
   "//chrome/browser/ui/side_panel/side_panel_entry_scope.cc",

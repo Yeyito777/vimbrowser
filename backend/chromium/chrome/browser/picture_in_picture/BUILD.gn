@@ -108,7 +108,6 @@ source_set("impl") {
     "//chrome/app:generated_resources",
     "//chrome/browser/ui:browser_tab_strip",
     "//chrome/browser/ui/color:color_headers",
-    "//chrome/browser/ui/hats",
     "//components/strings:components_strings",
     "//components/url_formatter",
     "//net",

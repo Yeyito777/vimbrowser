@@ -150,6 +150,7 @@ source_set("impl") {
       "//chrome/browser/ui/dialogs",
       "//chrome/browser/ui/toolbar",
       "//components/image_fetcher/core",
+      "//components/pref_registry",
       "//components/sessions",
       "//components/tabs:public",
       "//components/vector_icons",

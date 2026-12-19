@@ -11,8 +11,6 @@
 #include "chrome/browser/download/download_stats.h"
 #include "chrome/browser/download/download_ui_safe_browsing_util.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/hats/trust_safety_sentiment_service.h"
-#include "chrome/browser/ui/hats/trust_safety_sentiment_service_factory.h"
 #include "chrome/browser/ui/views/chrome_layout_provider.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
@@ -195,19 +193,6 @@ void DownloadDangerPromptViews::RunDone(Action action) {
     // If this download is no longer dangerous, is already canceled or
     // completed, don't send any report.
     if (download_->IsDangerous() && !download_->IsDone()) {
-      // Survey triggered on ACCEPT action, since this is where the user
-      // confirms their choice to keep a dangerous download, rather than
-      // triggering a survey after selecting to KEEP in the downloads page UI.
-      if (safe_browsing::IsSafeBrowsingSurveysEnabled(*profile_->GetPrefs()) &&
-          accept) {
-        TrustSafetySentimentService* trust_safety_sentiment_service =
-            TrustSafetySentimentServiceFactory::GetForProfile(profile_);
-        if (trust_safety_sentiment_service) {
-          trust_safety_sentiment_service->InteractedWithDownloadWarningUI(
-              DownloadItemWarningData::WarningSurface::DOWNLOAD_PROMPT,
-              DownloadItemWarningData::WarningAction::PROCEED);
-        }
-      }
       // Log here for "Shown" unconditionally, and for "Proceed" iff the dialog
       // was accepted. This assumes the dialog cannot be dismissed once it is
       // shown without taking some action on it.

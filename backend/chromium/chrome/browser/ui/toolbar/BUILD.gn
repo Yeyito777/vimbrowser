@@ -133,7 +133,6 @@ source_set("impl") {
     "//chrome/browser/ui/bookmarks",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/global_error",
-    "//chrome/browser/ui/hats",
     "//chrome/browser/ui/lens",
     "//chrome/browser/ui/profiles",
     "//chrome/browser/ui/safety_hub",

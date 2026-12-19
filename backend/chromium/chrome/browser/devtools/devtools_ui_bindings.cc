@@ -57,8 +57,6 @@
 #include "chrome/browser/sync/sync_service_factory.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
-#include "chrome/browser/ui/hats/hats_service.h"
-#include "chrome/browser/ui/hats/hats_service_factory.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
@@ -2573,25 +2571,12 @@ void ShowSurveyCallback(DevToolsUIBindings::DispatchCallback callback,
 
 void DevToolsUIBindings::ShowSurvey(DispatchCallback callback,
                                     const std::string& trigger) {
-  HatsService* hats_service =
-      HatsServiceFactory::GetForProfile(profile_->GetOriginalProfile(), true);
-  if (!hats_service) {
-    ShowSurveyCallback(std::move(callback), false);
-    return;
-  }
-  auto split_callback = base::SplitOnceCallback(std::move(callback));
-  hats_service->LaunchSurvey(
-      trigger,
-      base::BindOnce(ShowSurveyCallback, std::move(split_callback.first), true),
-      base::BindOnce(ShowSurveyCallback, std::move(split_callback.second),
-                     false));
+  ShowSurveyCallback(std::move(callback), false);
 }
 
 void DevToolsUIBindings::CanShowSurvey(DispatchCallback callback,
                                        const std::string& trigger) {
-  HatsService* hats_service =
-      HatsServiceFactory::GetForProfile(profile_->GetOriginalProfile(), true);
-  bool can_show = hats_service ? hats_service->CanShowSurvey(trigger) : false;
+  bool can_show = false;
   base::DictValue response_dict;
   response_dict.Set("canShowSurvey", can_show);
   base::Value response = base::Value(std::move(response_dict));

@@ -13,8 +13,6 @@
 #include "base/time/time.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/extensions/extensions_overrides/simple_overrides.h"
-#include "chrome/browser/ui/hats/hats_service.h"
-#include "chrome/browser/ui/hats/hats_service_factory.h"
 #include "chrome/common/chrome_features.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "extensions/browser/disable_reason.h"
@@ -238,17 +236,6 @@ void ExtensionSettingsOverriddenDialog::HandleDialogResult(
     CHECK(base::FeatureList::IsEnabled(
         extensions_features::kSearchEngineExplicitChoiceDialog));
     std::move(dialog_result_callback_).Run(result);
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kHappinessTrackingSurveysForDesktopSEHijacking) &&
-      !base::FeatureList::IsEnabled(
-          extensions_features::kSearchEngineExplicitChoiceDialog)) {
-    HatsService* hats_service = HatsServiceFactory::GetForProfile(
-        base::to_address(profile_), /*create_if_necessary=*/true);
-    if (hats_service) {
-      hats_service->LaunchDelayedSurvey(kHatsSurveyTriggerSEHijacking, 5000);
-    }
   }
 }
 

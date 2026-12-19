@@ -52,7 +52,6 @@ source_set("safety_hub") {
   ]
 
   public_deps += [
-    "//chrome/browser/ui/hats",
     "//extensions/browser",
   ]
 }
@@ -93,7 +92,6 @@ source_set("impl") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/ui",
-    "//chrome/browser/ui/hats",
     "//components/content_settings/core/browser",
     "//components/permissions",
     "//components/permissions:permissions_common",

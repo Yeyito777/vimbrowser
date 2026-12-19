@@ -23,8 +23,6 @@
 #include "chrome/browser/save_to_drive/resumable_drive_uploader.h"
 #include "chrome/browser/save_to_drive/save_to_drive_event_dispatcher.h"
 #include "chrome/browser/save_to_drive/save_to_drive_utils.h"
-#include "chrome/browser/ui/hats/hats_service.h"
-#include "chrome/browser/ui/hats/survey_config.h"
 #include "chrome/browser/ui/save_to_drive/get_account.h"
 #include "chrome/common/extensions/api/pdf_viewer_private.h"
 #include "components/prefs/pref_service.h"
@@ -47,7 +45,6 @@ using extensions::api::pdf_viewer_private::SaveToDriveErrorType;
 using extensions::api::pdf_viewer_private::SaveToDriveProgress;
 using extensions::api::pdf_viewer_private::SaveToDriveStatus;
 
-constexpr base::TimeDelta kHatsSurveyTimeout = base::Seconds(4);
 constexpr base::ByteCount kMultipartUploadThreshold = base::MiB(5);
 
 WebContents* GetTabWebContents(RenderFrameHost* render_frame_host) {
@@ -197,35 +194,8 @@ void SaveToDriveFlow::OnUploadProgress(SaveToDriveProgress progress) {
   }
 }
 
-void SaveToDriveFlow::ShowHatsSurveyWithDelay() {
-  SurveyBitsData product_specific_bits_data = {
-      {"Upload status",
-       upload_progress_ &&
-           upload_progress_->status == SaveToDriveStatus::kUploadCompleted},
-      {"Multipart upload",
-       drive_uploader_ && drive_uploader_->get_drive_uploader_type() ==
-                              DriveUploaderType::kMultipart},
-      {"Resumable upload",
-       drive_uploader_ && drive_uploader_->get_drive_uploader_type() ==
-                              DriveUploaderType::kResumable}};
-  hats_service_->LaunchDelayedSurvey(GetHatsSurveyTriggerId(),
-                                     kHatsSurveyTimeout.InMilliseconds(),
-                                     std::move(product_specific_bits_data));
-}
-
-std::string SaveToDriveFlow::GetHatsSurveyTriggerId() {
-  if (save_to_drive_account_info_ && save_to_drive_account_info_->is_managed) {
-    return kHatsSurveyEnterpriseTriggerPdfSaveToDrive;
-  }
-  return kHatsSurveyConsumerTriggerPdfSaveToDrive;
-}
-
 void SaveToDriveFlow::Stop() {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  if (base::FeatureList::IsEnabled(
-          chrome_pdf::features::kPdfSaveToDriveSurvey)) {
-    ShowHatsSurveyWithDelay();
-  }
   DeleteForCurrentDocument(&render_frame_host());
   // Don't do anything else here. The flow will be destroyed after this line.
 }

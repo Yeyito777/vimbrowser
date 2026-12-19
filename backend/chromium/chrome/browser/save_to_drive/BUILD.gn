@@ -45,7 +45,6 @@ source_set("save_to_drive") {
     "//chrome/browser/pdf",
     "//chrome/browser/pdf:pdf_pref_names",
     "//chrome/browser/signin",
-    "//chrome/browser/ui/hats",
     "//chrome/browser/ui/save_to_drive",
     "//chrome/common/extensions",
     "//chrome/common/extensions/api",
