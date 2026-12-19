@@ -995,10 +995,6 @@ void PageHandler::Navigate(const std::string& url,
   navigate_callbacks_[navigation_token] = std::move(callback);
 }
 
-namespace optimization_guide::proto {
-class AnnotatedPageContent;
-}
-
 void PageHandler::GetAnnotatedPageContent(
     std::optional<bool> include_actionable_information,
     std::unique_ptr<GetAnnotatedPageContentCallback> callback) {

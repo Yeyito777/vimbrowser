@@ -625,12 +625,6 @@ inline constexpr char kEnableCrossDevicePrefTrackerDescription[] =
     "Enables the tracking and sharing of select non-syncing preference values "
     "across a user's signed-in devices.";
 
-inline constexpr char kEnableExtensionInstallPolicyFetchingName[] =
-    "Enable Extension Install Policy Fetching";
-inline constexpr char kEnableExtensionInstallPolicyFetchingDescription[] =
-    "Enables fetching of extension install policies from the cloud for the "
-    "ExtensionInstallCloudPolicyChecksEnabled policy.";
-
 inline constexpr char kEnableToolbarSwipeOnNonDesktopLffName[] =
     "Enable Toolbar Swipe On Non-Desktop LFF";
 inline constexpr char kEnableToolbarSwipeOnNonDesktopLffDescription[] =
@@ -2317,11 +2311,6 @@ inline constexpr char kForceUiDirectionDescription[] =
     "Explicitly force the UI to left-to-right (LTR) or right-to-left (RTL) "
     "mode, overriding the default direction of the UI language.";
 
-inline constexpr char kPolicyRegistrationDelayName[] =
-    "Policy Registration Delay";
-inline constexpr char kPolicyRegistrationDelayDescription[] =
-    "Enables a configurable delay for policy registration.";
-
 inline constexpr char kInitializePoliciesForSignedInUserInNewEntryPointsName[] =
     "Initialize policy for signed in user in new entry points";
 inline constexpr char
@@ -2434,11 +2423,6 @@ inline constexpr char kCastEnableStreamingWithHiDPIDescription[] =
     "Enables HiDPI tab capture during Cast Streaming mirroring sessions. May "
     "reduce performance on some platforms and also improve quality of video "
     "frames.";
-
-inline constexpr char kChromeWebStoreNavigationThrottleName[] =
-    "Chrome Web Store navigation throttle";
-inline constexpr char kChromeWebStoreNavigationThrottleDescription[] =
-    "When enabled, passes DM Token to the Chrome Web Store.";
 
 inline constexpr char kChromeFindsInternalsName[] = "Chrome Finds Internals";
 inline constexpr char kChromeFindsInternalsDescription[] =
@@ -3532,11 +3516,6 @@ inline constexpr char kReportNotificationContentDetectionDataDescription[] =
     "Enables reporting a notification's contents to Google, when the user taps "
     "the `Report` button on the notification.";
 
-inline constexpr char kReportOmniboxAutofocusHeaderName[] =
-    "Option to report 'X-Omnibox-Autofocus' header";
-inline constexpr char kReportOmniboxAutofocusHeaderDescription[] =
-    "Enables reporting 'X-Omnibox-Autofocus' header to Google.";
-
 inline constexpr char kReportUnsafeSiteName[] = "Report Unsafe Site";
 inline constexpr char kReportUnsafeSiteDescription[] =
     "Enables the 'Report Unsafe Site' menu item in the app Help menu, which "
@@ -3643,17 +3622,6 @@ inline constexpr char kPrivacySandboxInternalsName[] =
     "Privacy Sandbox Internals Page";
 inline constexpr char kPrivacySandboxInternalsDescription[] =
     "Enables the chrome://privacy-sandbox-internals debugging page.";
-
-inline constexpr char kPrivateMetricsEnablePumaName[] =
-    "Enable Private User Metrics";
-inline constexpr char kPrivateMetricsEnablePumaDescription[] =
-    "Enables collection of Private User Metrics.";
-
-inline constexpr char kPrivateMetricsEnablePumaRcName[] =
-    "Enable Private User Metrics for Regional Capabilities";
-inline constexpr char kPrivateMetricsEnablePumaRcDescription[] =
-    "Enables collection of Private User Metrics for Regional Capabilities. For "
-    "it to work, Private User Metrics need to be enabled too.";
 
 inline constexpr char kProfileSignalsReportingEnabledName[] =
     "Profile Signals Reporting Enabled";
@@ -8095,10 +8063,6 @@ inline constexpr char kPdfInk2Description[] =
 inline constexpr char kPdfSaveToDriveName[] = "Save PDF to Drive";
 inline constexpr char kPdfSaveToDriveDescription[] =
     "Enables the ability to save PDFs to Google Drive.";
-
-inline constexpr char kPdfOopifName[] = "OOPIF for PDF Viewer";
-inline constexpr char kPdfOopifDescription[] =
-    "Use an OOPIF for the PDF Viewer, instead of a GuestView.";
 
 inline constexpr char kPdfPortfolioName[] = "PDF portfolio";
 inline constexpr char kPdfPortfolioDescription[] =

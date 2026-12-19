@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4fe80222330f175a0dd0df6b7c6ac3178188b63a$
+// $hash=d6039205e475f2ea2da9dd60090443ed19d6e5d5$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_PRINT_DIALOG_CALLBACK_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_print_handler.h"
-#include "include/capi/cef_print_handler_capi_versions.h"
+#include "include/capi/cef_print_handler_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefPrintDialogCallback_0_CppToC
-    : public CefCppToCRefCounted<CefPrintDialogCallback_0_CppToC, CefPrintDialogCallback, cef_print_dialog_callback_0_t> {
+class CefPrintDialogCallbackCppToC
+    : public CefCppToCRefCounted<CefPrintDialogCallbackCppToC, CefPrintDialogCallback, cef_print_dialog_callback_t> {
  public:
-  CefPrintDialogCallback_0_CppToC();
-  virtual ~CefPrintDialogCallback_0_CppToC();
+  CefPrintDialogCallbackCppToC();
+  virtual ~CefPrintDialogCallbackCppToC();
 };
 
-constexpr auto CefPrintDialogCallbackCppToC_Wrap = CefPrintDialogCallback_0_CppToC::Wrap;
-constexpr auto CefPrintDialogCallbackCppToC_Unwrap = CefPrintDialogCallback_0_CppToC::Unwrap;
+constexpr auto CefPrintDialogCallbackCppToC_Wrap = CefPrintDialogCallbackCppToC::Wrap;
+constexpr auto CefPrintDialogCallbackCppToC_Unwrap = CefPrintDialogCallbackCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_PRINT_DIALOG_CALLBACK_CPPTOC_H_

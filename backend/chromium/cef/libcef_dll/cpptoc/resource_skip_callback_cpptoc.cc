@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ae079ce78e7e6683680be6d899b4acfad17d5ec8$
+// $hash=44cc778e5b54822cc8e824136d53be0380856a33$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/resource_skip_callback_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK resource_skip_callback_cont(struct _cef_resource_skip_callback_0_t* self, int64_t bytes_skipped) {
+void CEF_CALLBACK resource_skip_callback_cont(struct _cef_resource_skip_callback_t* self, int64_t bytes_skipped) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -31,31 +30,28 @@ void CEF_CALLBACK resource_skip_callback_cont(struct _cef_resource_skip_callback
   }
 
   // Execute
-  CefResourceSkipCallback_0_CppToC::Get(self)->Continue(
+  CefResourceSkipCallbackCppToC::Get(self)->Continue(
       bytes_skipped);
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefResourceSkipCallback_0_CppToC::CefResourceSkipCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefResourceSkipCallbackCppToC::CefResourceSkipCallbackCppToC() {
   GetStruct()->cont = resource_skip_callback_cont;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefResourceSkipCallback_0_CppToC::~CefResourceSkipCallback_0_CppToC() {
+CefResourceSkipCallbackCppToC::~CefResourceSkipCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefResourceSkipCallback> CefCppToCRefCounted<CefResourceSkipCallback_0_CppToC, CefResourceSkipCallback, cef_resource_skip_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_resource_skip_callback_0_t* s) {
+template<> CefRefPtr<CefResourceSkipCallback> CefCppToCRefCounted<CefResourceSkipCallbackCppToC, CefResourceSkipCallback, cef_resource_skip_callback_t>::UnwrapDerived(CefWrapperType type, cef_resource_skip_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefResourceSkipCallback_0_CppToC, CefResourceSkipCallback, cef_resource_skip_callback_0_t>::kWrapperType = WT_RESOURCE_SKIP_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefResourceSkipCallbackCppToC, CefResourceSkipCallback, cef_resource_skip_callback_t>::kWrapperType = WT_RESOURCE_SKIP_CALLBACK;
 
 

@@ -4,6 +4,7 @@
 
 #include "chrome/browser/download/download_auto_open_policy_handler.h"
 
+#include "base/files/file_path.h"
 #include "build/build_config.h"
 #include "chrome/common/pref_names.h"
 #include "components/policy/core/browser/policy_error_map.h"

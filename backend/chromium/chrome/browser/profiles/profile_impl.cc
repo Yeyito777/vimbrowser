@@ -126,11 +126,7 @@
 #include "components/keyed_service/core/simple_keyed_service_factory.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/language/core/common/locale_util.h"
-#include "components/metrics/metrics_service.h"
 #include "components/permissions/permission_manager.h"
-#include "components/policy/core/common/cloud/cloud_policy_manager.h"
-#include "components/policy/core/common/cloud/profile_cloud_policy_manager.h"
-#include "components/policy/core/common/cloud/user_cloud_policy_manager.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
@@ -419,44 +415,8 @@ void ProfileImpl::LoadPrefsForNormalStartup(bool async_prefs) {
       connector->GetExtensionInstallPolicySchema(),
       connector->GetSchemaRegistry());
 
-  // If we are creating the profile synchronously, then we should load the
-  // policy data immediately.
-  bool force_immediate_policy_load = !async_prefs;
-
-  policy::CloudPolicyManager* cloud_policy_manager;
-  policy::ConfigurationPolicyProvider* policy_provider;
-  {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-    ProfileManager* profile_manager = g_browser_process->profile_manager();
-    ProfileAttributesEntry* entry =
-        profile_manager->GetProfileAttributesStorage()
-            .GetProfileAttributesWithPath(GetPath());
-
-    if (entry && (!entry->GetProfileManagementEnrollmentToken().empty() ||
-                  entry->IsDasherlessManagement())) {
-      profile_cloud_policy_manager_ = policy::ProfileCloudPolicyManager::Create(
-          GetPath(), GetPolicySchemaRegistryService()->registry(),
-          force_immediate_policy_load, io_task_runner_,
-          base::BindRepeating(&content::GetNetworkConnectionTracker),
-          entry->IsDasherlessManagement());
-      cloud_policy_manager = profile_cloud_policy_manager_.get();
-    } else {
-#else
-    {
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-      user_cloud_policy_manager_ = policy::UserCloudPolicyManager::Create(
-          GetPath(), GetPolicySchemaRegistryService()->registry(),
-          force_immediate_policy_load, io_task_runner_,
-          base::BindRepeating(&content::GetNetworkConnectionTracker));
-      cloud_policy_manager = user_cloud_policy_manager_.get();
-    }
-    policy_provider = cloud_policy_manager;
-  }
-  profile_policy_connector_ =
-      policy::CreateProfilePolicyConnectorForBrowserContext(
-          schema_registry_service_->registry(), cloud_policy_manager,
-          policy_provider, g_browser_process->browser_policy_connector(),
-          force_immediate_policy_load, this);
+  profile_policy_connector_ = policy::CreateAndInitProfilePolicyConnector(
+      schema_registry_service_->registry(), connector);
 
   bool is_signin_profile = false;
   ::RegisterProfilePrefs(is_signin_profile,
@@ -678,8 +638,6 @@ ProfileImpl::~ProfileImpl() {
   SimpleKeyMap::GetInstance()->Dissociate(this);
 
   profile_policy_connector_->Shutdown();
-  if (configuration_policy_provider())
-    configuration_policy_provider()->Shutdown();
 
   // This must be called before ProfileIOData::ShutdownOnUIThread but after
   // other profile-related destroy notifications are dispatched.
@@ -912,33 +870,6 @@ PrefService* ProfileImpl::GetReadOnlyOffTheRecordPrefs() {
 
 policy::SchemaRegistryService* ProfileImpl::GetPolicySchemaRegistryService() {
   return schema_registry_service_.get();
-}
-
-policy::UserCloudPolicyManager* ProfileImpl::GetUserCloudPolicyManager() {
-  return user_cloud_policy_manager_.get();
-}
-
-policy::ProfileCloudPolicyManager* ProfileImpl::GetProfileCloudPolicyManager() {
-  return profile_cloud_policy_manager_.get();
-}
-
-policy::CloudPolicyManager* ProfileImpl::GetCloudPolicyManager() {
-  if (user_cloud_policy_manager_) {
-    return GetUserCloudPolicyManager();
-  }
-  if (profile_cloud_policy_manager_) {
-    return GetProfileCloudPolicyManager();
-  }
-  return nullptr;
-}
-
-policy::ConfigurationPolicyProvider*
-ProfileImpl::configuration_policy_provider() {
-  if (user_cloud_policy_manager_.get()) {
-    return user_cloud_policy_manager_.get();
-  } else {
-    return profile_cloud_policy_manager_.get();
-  }
 }
 
 policy::ProfilePolicyConnector* ProfileImpl::GetProfilePolicyConnector() {

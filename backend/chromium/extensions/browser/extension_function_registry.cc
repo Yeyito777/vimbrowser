@@ -6,7 +6,6 @@
 
 #include "base/no_destructor.h"
 #include "extensions/browser/extension_function.h"
-#include "extensions/browser/extensions_browser_client.h"
 
 // static
 ExtensionFunctionRegistry& ExtensionFunctionRegistry::GetInstance() {
@@ -14,13 +13,7 @@ ExtensionFunctionRegistry& ExtensionFunctionRegistry::GetInstance() {
   return *instance;
 }
 
-ExtensionFunctionRegistry::ExtensionFunctionRegistry() {
-  extensions::ExtensionsBrowserClient* client =
-      extensions::ExtensionsBrowserClient::Get();
-  if (client) {
-    client->RegisterExtensionFunctions(this);
-  }
-}
+ExtensionFunctionRegistry::ExtensionFunctionRegistry() = default;
 
 ExtensionFunctionRegistry::~ExtensionFunctionRegistry() = default;
 

@@ -39,7 +39,6 @@
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
 #include "chrome/browser/media/webrtc/permission_bubble_media_access_handler.h"
 #include "chrome/browser/memory/enterprise_memory_limit_pref_observer.h"
-#include "chrome/browser/metrics/chrome_metrics_service_client.h"
 #include "chrome/browser/metrics/tab_stats/tab_stats_tracker.h"
 #include "chrome/browser/net/net_error_tab_helper.h"
 #include "chrome/browser/net/profile_network_context_service.h"
@@ -58,7 +57,6 @@
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/rlz/chrome_rlz_tracker_delegate.h"
 #include "chrome/browser/search/background/ntp_custom_background_service.h"
-#include "chrome/browser/signin/chrome_signin_client.h"
 #include "chrome/browser/signin/signin_promo_util.h"
 #include "chrome/browser/ssl/ssl_config_service_manager.h"
 #include "chrome/browser/subscription_eligibility/subscription_eligibility_prefs.h"
@@ -90,7 +88,6 @@
 #include "components/domain_reliability/domain_reliability_prefs.h"
 #include "components/embedder_support/origin_trials/origin_trial_prefs.h"
 #include "components/enterprise/browser/identifiers/identifiers_prefs.h"
-#include "components/enterprise/browser/promotion/promotion_prefs.h"
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/feature_engagement/public/pref_names.h"
 #include "components/history_clusters/core/history_clusters_prefs.h"
@@ -101,8 +98,8 @@
 #include "components/lens/buildflags.h"
 #include "components/lookalikes/core/lookalike_url_util.h"
 #include "components/media_device_salt/media_device_id_salt.h"
+#include "components/metrics/cloned_install_detector.h"
 #include "components/metrics/demographics/user_demographics.h"
-#include "components/metrics/metrics_pref_names.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/ntp_tiles/custom_links_manager_impl.h"
 #include "components/ntp_tiles/enterprise/enterprise_shortcuts_manager_impl.h"
@@ -113,17 +110,12 @@
 #include "components/omnibox/browser/aim_eligibility_service.h"
 #include "components/omnibox/browser/document_provider.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
-#include "components/optimization_guide/core/model_execution/model_execution_prefs.h"
-#include "components/optimization_guide/core/optimization_guide_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
 #include "components/permissions/permission_hats_trigger_helper.h"
 #include "components/permissions/pref_names.h"
-#include "components/policy/core/browser/browser_policy_connector.h"
 #include "components/policy/core/browser/url_list/url_blocklist_manager.h"
-#include "components/policy/core/common/local_test_policy_provider.h"
 #include "components/policy/core/common/management/management_service.h"
 #include "components/policy/core/common/policy_pref_names.h"
-#include "components/policy/core/common/policy_statistics_collector.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_registry.h"
 #include "components/prefs/pref_registry_simple.h"
@@ -161,7 +153,7 @@
 #include "components/tracing/common/pref_names.h"
 #include "components/unified_consent/pref_names.h"
 #include "components/update_client/update_client.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 #include "components/wallet/core/common/wallet_prefs.h"
 #include "components/webui/chrome_urls/pref_names.h"
 #include "components/webui/flags/pref_service_flags_storage.h"
@@ -208,7 +200,7 @@
 #include "chrome/browser/media/router/media_router_feature.h"
 #include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"
 #include "chrome/browser/signin/signin_promo.h"
-#include "chrome/browser/themes/theme_syncable_service.h"
+#include "chrome/browser/themes/theme_service_utils.h"
 #include "chrome/browser/ui/read_anything/read_anything_prefs.h"
 #include "chrome/browser/ui/side_panel/side_panel_prefs.h"
 #include "chrome/browser/ui/tabs/pinned_tab_codec.h"
@@ -230,7 +222,6 @@
 
 #if BUILDFLAG(IS_MAC)
 #include "chrome/browser/media/webrtc/system_media_capture_permissions_stats_mac.h"
-#include "chrome/browser/ui/cocoa/apps/quit_with_apps_controller_mac.h"
 #include "chrome/browser/ui/cocoa/confirm_quit.h"
 #include "chrome/browser/web_applications/os_integration/mac/app_shim_registry.h"
 #endif
@@ -796,13 +787,13 @@ void RegisterProfilePrefsForMigration(
 }  // namespace
 
 std::string GetCountry() {
-  if (!g_browser_process || !g_browser_process->variations_service()) {
+  if (!g_browser_process || !g_browser_process->country_codes()) {
     // This should only happen in tests. Ideally this would be guarded by
     // CHECK_IS_TEST, but that is not set on Android, so no specific guard.
     return std::string();
   }
   return std::string(
-      g_browser_process->variations_service()->GetStoredPermanentCountry());
+      g_browser_process->country_codes()->permanent);
 }
 
 void RegisterLocalState(PrefRegistrySimple* registry) {
@@ -815,8 +806,7 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   ChromeContentBrowserClient::RegisterLocalStatePrefs(registry);
   chrome_labs_prefs::RegisterLocalStatePrefs(registry);
   chrome_urls::RegisterPrefs(registry);
-  ChromeMetricsServiceClient::RegisterPrefs(registry);
-  ChromeSigninClient::RegisterLocalStatePrefs(registry);
+  metrics::ClonedInstallDetector::RegisterPrefs(registry);
   enterprise_util::RegisterLocalStatePrefs(registry);
   component_updater::RegisterPrefs(registry);
   domain_reliability::RegisterPrefs(registry);
@@ -833,12 +823,7 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   metrics::TabStatsTracker::RegisterPrefs(registry);
   network_time::NetworkTimeTracker::RegisterPrefs(registry);
   omnibox::RegisterLocalStatePrefs(registry);
-  optimization_guide::prefs::RegisterLocalStatePrefs(registry);
-  optimization_guide::model_execution::prefs::RegisterLocalStatePrefs(registry);
-  policy::BrowserPolicyConnector::RegisterPrefs(registry);
-  policy::LocalTestPolicyProvider::RegisterLocalStatePrefs(registry);
   policy::ManagementService::RegisterLocalStatePrefs(registry);
-  policy::PolicyStatisticsCollector::RegisterPrefs(registry);
   PrefProxyConfigTrackerImpl::RegisterPrefs(registry);
   ProfileAttributesEntry::RegisterLocalStatePrefs(registry);
   ProfileAttributesStorage::RegisterPrefs(registry);
@@ -867,7 +852,7 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   tpcd::metadata::RegisterLocalStatePrefs(registry);
   tracing::RegisterPrefs(registry);
   update_client::RegisterPrefs(registry);
-  variations::VariationsService::RegisterPrefs(registry);
+  variations::CountryCodes::RegisterPrefs(registry);
 
   // Individual preferences. If you have multiple preferences that should
   // clearly be grouped together, please group them together into a helper
@@ -902,18 +887,12 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   UpgradeDetector::RegisterPrefs(registry);
   registry->RegisterIntegerPref(prefs::kLastWhatsNewVersion, 0);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions::ExtensionPrefs::RegisterBrowserPrefs(registry);
-#endif
-
-
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 #endif
 
 
 #if BUILDFLAG(IS_MAC)
   confirm_quit::RegisterLocalState(registry);
-  QuitWithAppsController::RegisterPrefs(registry);
   system_media_permissions::RegisterSystemMediaPermissionStatesPrefs(registry);
   AppShimRegistry::Get()->RegisterLocalPrefs(registry);
 
@@ -957,11 +936,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(prefs::kOsUpdateHandlerEnabled, false);
   platform_experience::prefs::RegisterPrefs(*registry);
 #endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-
-#if BUILDFLAG(ENABLE_PDF)
-  registry->RegisterBooleanPref(prefs::kPdfViewerOutOfProcessIframeEnabled,
-                                true);
-#endif  // BUILDFLAG(ENABLE_PDF)
 
 #if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
   registry->RegisterStringPref(
@@ -1030,7 +1004,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   contextual_search::ContextualSearchService::RegisterProfilePrefs(registry);
   cross_device::RegisterProfilePrefs(registry);
   enterprise::RegisterIdentifiersProfilePrefs(registry);
-  enterprise_promotion::RegisterProfilePrefs(registry);
   enterprise_reporting::RegisterProfilePrefs(registry);
   DownloadPrefs::RegisterProfilePrefs(registry);
   permissions::PermissionHatsTriggerHelper::RegisterProfilePrefs(registry);
@@ -1050,17 +1023,12 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   metrics::RegisterDemographicsProfilePrefs(registry);
   ntp_tiles::CustomLinksManagerImpl::RegisterProfilePrefs(registry);
   ntp_tiles::MostVisitedSites::RegisterProfilePrefs(registry);
-  optimization_guide::prefs::RegisterProfilePrefs(registry);
-  optimization_guide::model_execution::prefs::RegisterProfilePrefs(registry);
   PageColorsController::RegisterProfilePrefs(registry);
   performance_manager::user_tuning::prefs::RegisterProfilePrefs(registry);
   permissions::RegisterProfilePrefs(registry);
   PermissionBubbleMediaAccessHandler::RegisterProfilePrefs(registry);
   PlatformNotificationServiceImpl::RegisterProfilePrefs(registry);
   policy::URLBlocklistManager::RegisterProfilePrefs(registry);
-  // vimbrowser: chrome://policy is gone; signin code still reads this pref.
-  registry->RegisterBooleanPref(policy::policy_prefs::kPolicyTestPageEnabled,
-                                true);
   PrefProxyConfigTrackerImpl::RegisterProfilePrefs(registry);
   prefetch::RegisterPredictionOptionsProfilePrefs(registry);
   PrefetchOriginDecider::RegisterPrefs(registry);

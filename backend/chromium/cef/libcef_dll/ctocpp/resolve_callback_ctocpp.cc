@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2811e932c56a7656e04c22da1bdb40b81d2bd3ee$
+// $hash=f03e06090790abbc8fc172428327fd1ae9fc82f1$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/resolve_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 #include "libcef_dll/transfer_util.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefResolveCallback_0_CToCpp::OnResolveCompleted(cef_errorcode_t result, const std::vector<CefString>& resolved_ips) {
+NO_SANITIZE("cfi-icall") void CefResolveCallbackCToCpp::OnResolveCompleted(cef_errorcode_t result, const std::vector<CefString>& resolved_ips) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -50,23 +49,21 @@ NO_SANITIZE("cfi-icall") void CefResolveCallback_0_CToCpp::OnResolveCompleted(ce
   }
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefResolveCallback_0_CToCpp::CefResolveCallback_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefResolveCallbackCToCpp::CefResolveCallbackCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefResolveCallback_0_CToCpp::~CefResolveCallback_0_CToCpp() {
+CefResolveCallbackCToCpp::~CefResolveCallbackCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_resolve_callback_0_t* CefCToCppRefCounted<CefResolveCallback_0_CToCpp, CefResolveCallback, cef_resolve_callback_0_t>::UnwrapDerived(CefWrapperType type, CefResolveCallback* c) {
+template<> cef_resolve_callback_t* CefCToCppRefCounted<CefResolveCallbackCToCpp, CefResolveCallback, cef_resolve_callback_t>::UnwrapDerived(CefWrapperType type, CefResolveCallback* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefResolveCallback_0_CToCpp, CefResolveCallback, cef_resolve_callback_0_t>::kWrapperType = WT_RESOLVE_CALLBACK;
+template<> CefWrapperType CefCToCppRefCounted<CefResolveCallbackCToCpp, CefResolveCallback, cef_resolve_callback_t>::kWrapperType = WT_RESOLVE_CALLBACK;
 
 

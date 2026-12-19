@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7bfa4ccafc44216cdb09e440e1508abee50462e6$
+// $hash=c151f72fb5835f78f91326c698ad987b9fcba080$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_BINARY_VALUE_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_values.h"
-#include "include/capi/cef_values_capi_versions.h"
+#include "include/capi/cef_values_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefBinaryValue_0_CppToC
-    : public CefCppToCRefCounted<CefBinaryValue_0_CppToC, CefBinaryValue, cef_binary_value_0_t> {
+class CefBinaryValueCppToC
+    : public CefCppToCRefCounted<CefBinaryValueCppToC, CefBinaryValue, cef_binary_value_t> {
  public:
-  CefBinaryValue_0_CppToC();
-  virtual ~CefBinaryValue_0_CppToC();
+  CefBinaryValueCppToC();
+  virtual ~CefBinaryValueCppToC();
 };
 
-constexpr auto CefBinaryValueCppToC_Wrap = CefBinaryValue_0_CppToC::Wrap;
-constexpr auto CefBinaryValueCppToC_Unwrap = CefBinaryValue_0_CppToC::Unwrap;
+constexpr auto CefBinaryValueCppToC_Wrap = CefBinaryValueCppToC::Wrap;
+constexpr auto CefBinaryValueCppToC_Unwrap = CefBinaryValueCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_BINARY_VALUE_CPPTOC_H_

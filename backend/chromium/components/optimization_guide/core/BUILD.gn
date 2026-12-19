@@ -2,11 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-# vimbrowser: the optimization guide (hints, model delivery and execution,
-# on-device models, model quality logging) is gone. What is left are the
-# feature/pref/switch definitions that chrome://flags, policy and prefs code
-# still name, and the bloom filter the search-integrity allowlist uses.
-
+# Only the local search-integrity allowlist uses this data structure.
 source_set("bloomfilter") {
   sources = [
     "filters/bloom_filter.cc",
@@ -17,62 +13,4 @@ source_set("bloomfilter") {
     "//third_party/smhasher:murmurhash3",
   ]
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
-}
-
-component("features") {
-  sources = [
-    "feature_registry/enterprise_policy_registry.cc",
-    "feature_registry/enterprise_policy_registry.h",
-    "feature_registry/feature_registration.cc",
-    "feature_registry/feature_registration.h",
-    "feature_registry/mqls_feature_registry.cc",
-    "feature_registry/mqls_feature_registry.h",
-    "feature_registry/settings_ui_registry.cc",
-    "feature_registry/settings_ui_registry.h",
-    "model_execution/feature_keys.h",
-    "model_execution/model_execution_prefs.cc",
-    "model_execution/model_execution_prefs.h",
-    "model_execution/on_device_features.cc",
-    "model_execution/on_device_features.h",
-    "optimization_guide_constants.cc",
-    "optimization_guide_constants.h",
-    "optimization_guide_enums.h",
-    "optimization_guide_features.cc",
-    "optimization_guide_features.h",
-    "optimization_guide_prefs.cc",
-    "optimization_guide_prefs.h",
-    "optimization_guide_switches.cc",
-    "optimization_guide_switches.h",
-  ]
-  public_deps = [
-    "//base",
-    "//components/optimization_guide/public/mojom",
-    "//ui/accessibility",
-  ]
-  deps = [
-    "//components/optimization_guide:machine_learning_tflite_buildflags",
-    "//components/optimization_guide/proto:optimization_guide_proto",
-    "//components/optimization_guide/public/mojom:mojom_shared_cpp_sources",
-    "//components/prefs",
-    "//components/variations",
-    "//google_apis",
-    "//net",
-    "//services/preferences/public/cpp",
-    "//third_party/metrics_proto",
-    "//ui/base",
-  ]
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-  defines = [ "IS_OPTIMIZATION_GUIDE_FEATURES_IMPL" ]
-}
-
-source_set("model_execution_features") {
-  sources = [
-    "model_execution/model_execution_features.cc",
-    "model_execution/model_execution_features.h",
-  ]
-  public_deps = [
-    ":features",
-    "//components/optimization_guide/proto:optimization_guide_proto",
-  ]
-  deps = [ "//base" ]
 }

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5fa96e643f675608d624190deaa505b78704d754$
+// $hash=24e24a0e848ad8bf163dffeeb2f40f37764be64b$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_RESOURCE_BUNDLE_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_resource_bundle_handler.h"
-#include "include/capi/cef_resource_bundle_handler_capi_versions.h"
+#include "include/capi/cef_resource_bundle_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefResourceBundleHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefResourceBundleHandler_0_CToCpp, CefResourceBundleHandler, cef_resource_bundle_handler_0_t> {
+class CefResourceBundleHandlerCToCpp
+    : public CefCToCppRefCounted<CefResourceBundleHandlerCToCpp, CefResourceBundleHandler, cef_resource_bundle_handler_t> {
  public:
-  CefResourceBundleHandler_0_CToCpp();
-  virtual ~CefResourceBundleHandler_0_CToCpp();
+  CefResourceBundleHandlerCToCpp();
+  virtual ~CefResourceBundleHandlerCToCpp();
 
   // CefResourceBundleHandler methods.
   bool GetLocalizedString(int string_id, CefString& string) override;
@@ -38,7 +38,7 @@ class CefResourceBundleHandler_0_CToCpp
   bool GetDataResourceForScale(int resource_id, ScaleFactor scale_factor, void*& data, size_t& data_size) override;
 };
 
-constexpr auto CefResourceBundleHandlerCToCpp_Wrap = CefResourceBundleHandler_0_CToCpp::Wrap;
-constexpr auto CefResourceBundleHandlerCToCpp_Unwrap = CefResourceBundleHandler_0_CToCpp::Unwrap;
+constexpr auto CefResourceBundleHandlerCToCpp_Wrap = CefResourceBundleHandlerCToCpp::Wrap;
+constexpr auto CefResourceBundleHandlerCToCpp_Unwrap = CefResourceBundleHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_RESOURCE_BUNDLE_HANDLER_CTOCPP_H_

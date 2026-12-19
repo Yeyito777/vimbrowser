@@ -60,7 +60,6 @@ class BrowserCommandController : public CommandUpdater,
   void PrintingStateChanged();
   void LoadingStateChanged(bool is_loading, bool force);
   void FindBarVisibilityChanged();
-  void ExtensionStateChanged();
   void TabKeyboardFocusChangedTo(std::optional<int> index);
   void WebContentsFocusChanged();
 
@@ -150,9 +149,6 @@ class BrowserCommandController : public CommandUpdater,
   // app windows.
   void UpdateCommandsForHostedAppAvailability();
 
-  // Update commands that are used in the Extensions menu in the app menu.
-  void UpdateCommandsForExtensionsMenu();
-
 
   // Updates the printing command state.
   void UpdatePrintingState();
@@ -219,10 +215,6 @@ class BrowserCommandController : public CommandUpdater,
   // display.
   CustomizeChromeSection customize_chrome_section_ =
       CustomizeChromeSection::kUnspecified;
-
-  // Observes for extension state changes (load/unload).
-  class ExtensionStateObserver;
-  std::unique_ptr<ExtensionStateObserver> extension_state_observer_;
 };
 
 }  // namespace chrome

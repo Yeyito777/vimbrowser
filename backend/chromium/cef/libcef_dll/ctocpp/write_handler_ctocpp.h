@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ddb5284643c8cd323af71b6200aa6724a1397e88$
+// $hash=bbb4ee9caaf7198268dbc0fb2bd4d77f4053d69f$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_WRITE_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_stream.h"
-#include "include/capi/cef_stream_capi_versions.h"
+#include "include/capi/cef_stream_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefWriteHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefWriteHandler_0_CToCpp, CefWriteHandler, cef_write_handler_0_t> {
+class CefWriteHandlerCToCpp
+    : public CefCToCppRefCounted<CefWriteHandlerCToCpp, CefWriteHandler, cef_write_handler_t> {
  public:
-  CefWriteHandler_0_CToCpp();
-  virtual ~CefWriteHandler_0_CToCpp();
+  CefWriteHandlerCToCpp();
+  virtual ~CefWriteHandlerCToCpp();
 
   // CefWriteHandler methods.
   size_t Write(const void* ptr, size_t size, size_t n) override;
@@ -40,7 +40,7 @@ class CefWriteHandler_0_CToCpp
   bool MayBlock() override;
 };
 
-constexpr auto CefWriteHandlerCToCpp_Wrap = CefWriteHandler_0_CToCpp::Wrap;
-constexpr auto CefWriteHandlerCToCpp_Unwrap = CefWriteHandler_0_CToCpp::Unwrap;
+constexpr auto CefWriteHandlerCToCpp_Wrap = CefWriteHandlerCToCpp::Wrap;
+constexpr auto CefWriteHandlerCToCpp_Unwrap = CefWriteHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_WRITE_HANDLER_CTOCPP_H_

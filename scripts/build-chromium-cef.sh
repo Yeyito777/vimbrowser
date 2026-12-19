@@ -118,11 +118,8 @@ ozone_platform_x11=true
 # Chromium's own build/args/headless.gn. (Web Bluetooth, H04, needs no arg:
 # nothing links //device/bluetooth any more, so use_bluez is not declared.)
 use_cups=false
-# Phase 2: no Dawn native backend. WebGPU is then unavailable (navigator.gpu
-# has no adapter); Skia uses Ganesh/GL. Together with the content/utility
-# guard and use_on_device_model_service=false: -673 C/C++ compiles, -13
-# crates. Linux only: macOS composites through Dawn/Metal (IOSurface shared
-# images, Skia Graphite), which Chromium does not support turning off.
+# Linux uses Ganesh/GL. macOS composites through Dawn/Metal (IOSurface
+# shared images, Skia Graphite) and needs Dawn enabled.
 use_dawn=false
 skia_use_dawn=false
 EOF
@@ -165,13 +162,14 @@ enable_webui_tab_strip=false
 enable_bound_session_credentials=false
 enable_click_to_call=false
 enable_paint_preview=false
+# The PDF viewer has its own document-bound loader and Mojo interface.
+enable_extensions=false
+enable_extensions_core=false
+enable_guest_view=false
 enable_platform_apps=false
 enable_background_contents=false
 enable_captive_portal_detection=false
 enable_webui_certificate_viewer=false
-# Phase 2: no on-device AI model runtime (Chrome's local Gemini service and
-# its llguidance/constraint Rust crates). Linux also drops Dawn (above).
-use_on_device_model_service=false
 # No XNNPACK (TFLite's CPU delegate; TFLite itself is off, see "debloat3
 # services" below). WebNN's XNNPACK dependency follows this flag.
 build_tflite_with_xnnpack=false

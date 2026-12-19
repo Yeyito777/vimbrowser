@@ -14,7 +14,6 @@
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/common/origin_util.h"
-#include "extensions/common/constants.h"
 #include "url/gurl.h"
 
 MediaStreamDevicePolicy GetDevicePolicy(const Profile* profile,

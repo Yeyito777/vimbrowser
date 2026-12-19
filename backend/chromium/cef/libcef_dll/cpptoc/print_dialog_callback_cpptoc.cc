@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5b3293fdc303cd2c461eb8f87e0aba371acf67df$
+// $hash=f6023b0899b6fa97f3088aa306eab4bb113373aa$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/print_dialog_callback_cpptoc.h"
 #include "libcef_dll/cpptoc/print_settings_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK print_dialog_callback_cont(struct _cef_print_dialog_callback_0_t* self, struct _cef_print_settings_0_t* settings) {
+void CEF_CALLBACK print_dialog_callback_cont(struct _cef_print_dialog_callback_t* self, struct _cef_print_settings_t* settings) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -37,11 +36,11 @@ void CEF_CALLBACK print_dialog_callback_cont(struct _cef_print_dialog_callback_0
   }
 
   // Execute
-  CefPrintDialogCallback_0_CppToC::Get(self)->Continue(
+  CefPrintDialogCallbackCppToC::Get(self)->Continue(
       CefPrintSettingsCppToC_Unwrap(settings));
 }
 
-void CEF_CALLBACK print_dialog_callback_cancel(struct _cef_print_dialog_callback_0_t* self) {
+void CEF_CALLBACK print_dialog_callback_cancel(struct _cef_print_dialog_callback_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -52,31 +51,28 @@ void CEF_CALLBACK print_dialog_callback_cancel(struct _cef_print_dialog_callback
   }
 
   // Execute
-  CefPrintDialogCallback_0_CppToC::Get(self)->Cancel();
+  CefPrintDialogCallbackCppToC::Get(self)->Cancel();
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefPrintDialogCallback_0_CppToC::CefPrintDialogCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefPrintDialogCallbackCppToC::CefPrintDialogCallbackCppToC() {
   GetStruct()->cont = print_dialog_callback_cont;
   GetStruct()->cancel = print_dialog_callback_cancel;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefPrintDialogCallback_0_CppToC::~CefPrintDialogCallback_0_CppToC() {
+CefPrintDialogCallbackCppToC::~CefPrintDialogCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefPrintDialogCallback> CefCppToCRefCounted<CefPrintDialogCallback_0_CppToC, CefPrintDialogCallback, cef_print_dialog_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_print_dialog_callback_0_t* s) {
+template<> CefRefPtr<CefPrintDialogCallback> CefCppToCRefCounted<CefPrintDialogCallbackCppToC, CefPrintDialogCallback, cef_print_dialog_callback_t>::UnwrapDerived(CefWrapperType type, cef_print_dialog_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefPrintDialogCallback_0_CppToC, CefPrintDialogCallback, cef_print_dialog_callback_0_t>::kWrapperType = WT_PRINT_DIALOG_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefPrintDialogCallbackCppToC, CefPrintDialogCallback, cef_print_dialog_callback_t>::kWrapperType = WT_PRINT_DIALOG_CALLBACK;
 
 

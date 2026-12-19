@@ -63,10 +63,6 @@ class BlobStorageContext;
 class SpecialStoragePolicy;
 }  // namespace storage
 
-namespace variations {
-class VariationsClient;
-}  // namespace variations
-
 namespace perfetto {
 template <typename>
 class TracedProto;
@@ -222,7 +218,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
       const net::HttpRequestHeaders& additional_headers,
       std::unique_ptr<PrefetchRequestStatusListener> request_status_listener,
       base::TimeDelta ttl,
-      bool should_append_variations_header,
       bool should_disable_block_until_head_timeout,
       bool should_bypass_http_cache);
 
@@ -457,10 +452,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // API implementation can give some benefits over the in-memory
   // implementation.
   virtual bool CanUseDiskWhenOffTheRecord();
-
-  // Returns the VariationsClient associated with the context if any, or
-  // nullptr if there isn't one.
-  virtual variations::VariationsClient* GetVariationsClient();
 
   // Creates the media service for storing/retrieving video decoding performance
   // stats.  Exposed here rather than StoragePartition because all SiteInstances

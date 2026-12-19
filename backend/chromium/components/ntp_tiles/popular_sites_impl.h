@@ -27,7 +27,7 @@ class PrefRegistrySyncable;
 }
 
 namespace variations {
-class VariationsService;
+struct CountryCodes;
 }
 
 class PrefService;
@@ -42,7 +42,7 @@ class PopularSitesImpl : public PopularSites {
   PopularSitesImpl(
       PrefService* prefs,
       const TemplateURLService* template_url_service,
-      variations::VariationsService* variations_service,
+      const variations::CountryCodes* countries,
       scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory);
 
   PopularSitesImpl(const PopularSitesImpl&) = delete;
@@ -77,7 +77,7 @@ class PopularSitesImpl : public PopularSites {
   // Parameters set from constructor.
   const raw_ptr<PrefService> prefs_;
   const raw_ptr<const TemplateURLService> template_url_service_;
-  const raw_ptr<variations::VariationsService> variations_;
+  const raw_ptr<const variations::CountryCodes> countries_;
   scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_;
 
   // Set by MaybeStartFetch() and called after fetch completes.

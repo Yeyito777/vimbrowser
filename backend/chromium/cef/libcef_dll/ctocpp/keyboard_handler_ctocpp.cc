@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8869f9955f84c8b3627c8a8f2a30dd7fe62f56b6$
+// $hash=2e388699a5ef4d9d957ea318dd9f18d7e46f3272$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/ctocpp/keyboard_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefKeyboardHandler_0_CToCpp::OnPreKeyEvent(CefRefPtr<CefBrowser> browser, const CefKeyEvent& event, CefEventHandle os_event, bool* is_keyboard_shortcut) {
+NO_SANITIZE("cfi-icall") bool CefKeyboardHandlerCToCpp::OnPreKeyEvent(CefRefPtr<CefBrowser> browser, const CefKeyEvent& event, CefEventHandle os_event, bool* is_keyboard_shortcut) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -60,7 +59,7 @@ NO_SANITIZE("cfi-icall") bool CefKeyboardHandler_0_CToCpp::OnPreKeyEvent(CefRefP
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefKeyboardHandler_0_CToCpp::OnKeyEvent(CefRefPtr<CefBrowser> browser, const CefKeyEvent& event, CefEventHandle os_event) {
+NO_SANITIZE("cfi-icall") bool CefKeyboardHandlerCToCpp::OnKeyEvent(CefRefPtr<CefBrowser> browser, const CefKeyEvent& event, CefEventHandle os_event) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -86,23 +85,21 @@ NO_SANITIZE("cfi-icall") bool CefKeyboardHandler_0_CToCpp::OnKeyEvent(CefRefPtr<
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefKeyboardHandler_0_CToCpp::CefKeyboardHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefKeyboardHandlerCToCpp::CefKeyboardHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefKeyboardHandler_0_CToCpp::~CefKeyboardHandler_0_CToCpp() {
+CefKeyboardHandlerCToCpp::~CefKeyboardHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_keyboard_handler_0_t* CefCToCppRefCounted<CefKeyboardHandler_0_CToCpp, CefKeyboardHandler, cef_keyboard_handler_0_t>::UnwrapDerived(CefWrapperType type, CefKeyboardHandler* c) {
+template<> cef_keyboard_handler_t* CefCToCppRefCounted<CefKeyboardHandlerCToCpp, CefKeyboardHandler, cef_keyboard_handler_t>::UnwrapDerived(CefWrapperType type, CefKeyboardHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefKeyboardHandler_0_CToCpp, CefKeyboardHandler, cef_keyboard_handler_0_t>::kWrapperType = WT_KEYBOARD_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefKeyboardHandlerCToCpp, CefKeyboardHandler, cef_keyboard_handler_t>::kWrapperType = WT_KEYBOARD_HANDLER;
 
 

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=178e1aa988a5fe715673f5d42cd79bb18cd3d578$
+// $hash=d59d1347ba85b7bf07a48bd8d23b0a22daaa7546$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_V8_INTERCEPTOR_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_v8.h"
-#include "include/capi/cef_v8_capi_versions.h"
+#include "include/capi/cef_v8_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefV8Interceptor_0_CToCpp
-    : public CefCToCppRefCounted<CefV8Interceptor_0_CToCpp, CefV8Interceptor, cef_v8_interceptor_0_t> {
+class CefV8InterceptorCToCpp
+    : public CefCToCppRefCounted<CefV8InterceptorCToCpp, CefV8Interceptor, cef_v8_interceptor_t> {
  public:
-  CefV8Interceptor_0_CToCpp();
-  virtual ~CefV8Interceptor_0_CToCpp();
+  CefV8InterceptorCToCpp();
+  virtual ~CefV8InterceptorCToCpp();
 
   // CefV8Interceptor methods.
   bool Get(const CefString& name, const CefRefPtr<CefV8Value> object, CefRefPtr<CefV8Value>& retval, CefString& exception) override;
@@ -39,7 +39,7 @@ class CefV8Interceptor_0_CToCpp
   bool Set(int index, const CefRefPtr<CefV8Value> object, const CefRefPtr<CefV8Value> value, CefString& exception) override;
 };
 
-constexpr auto CefV8InterceptorCToCpp_Wrap = CefV8Interceptor_0_CToCpp::Wrap;
-constexpr auto CefV8InterceptorCToCpp_Unwrap = CefV8Interceptor_0_CToCpp::Unwrap;
+constexpr auto CefV8InterceptorCToCpp_Wrap = CefV8InterceptorCToCpp::Wrap;
+constexpr auto CefV8InterceptorCToCpp_Unwrap = CefV8InterceptorCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_V8_INTERCEPTOR_CTOCPP_H_

@@ -88,7 +88,6 @@
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/url_constants.h"
-#include "extensions/common/constants.h"
 #include "net/cert/x509_certificate.h"
 #include "services/metrics/public/cpp/ukm_builders.h"
 #include "services/metrics/public/cpp/ukm_recorder.h"
@@ -100,10 +99,6 @@
 #include "ui/events/keycodes/dom/keycode_converter.h"
 #include "ui/events/keycodes/keyboard_code_conversion.h"
 #include "ui/events/keycodes/keyboard_codes.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/browser/view_type_utils.h"
-#endif
 
 #if BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/ui/android/tab_model/tab_model.h"
@@ -1254,11 +1249,6 @@ DevToolsWindow::DevToolsWindow(
     Observe(inspected_web_contents);
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::SetViewType(main_web_contents_,
-                          extensions::mojom::ViewType::kDeveloperTools);
-#endif
-
   // Initialize docked page to be of the right size.
   if (can_dock_ && inspected_web_contents) {
     content::RenderWidgetHostView* inspected_view =
@@ -2166,8 +2156,7 @@ void DevToolsWindow::MaybeShowSharedProcessInfobar() {
   content::SiteInstance* site_instance =
       inspected_web_contents->GetPrimaryMainFrame()->GetSiteInstance();
   const GURL& site_url = site_instance->GetSiteURL();
-  if (site_url.SchemeIs(extensions::kExtensionScheme) ||
-      site_url.SchemeIs(content::kChromeDevToolsScheme) ||
+  if (site_url.SchemeIs(content::kChromeDevToolsScheme) ||
       site_url.SchemeIs(content::kChromeUIScheme)) {
     return;
   }

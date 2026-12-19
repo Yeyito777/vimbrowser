@@ -9,22 +9,22 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=970aa2ab8381e5b5d8cd4931a6a1b4391517ecc0$
+// $hash=7c799138708df71ce6e610fb2866e6158ba39588$
 //
 
-#include "include/capi/cef_app_capi_versions.h"
-#include "include/capi/cef_crash_util_capi_versions.h"
-#include "include/capi/cef_file_util_capi_versions.h"
-#include "include/capi/cef_i18n_util_capi_versions.h"
-#include "include/capi/cef_origin_whitelist_capi_versions.h"
-#include "include/capi/cef_parser_capi_versions.h"
-#include "include/capi/cef_path_util_capi_versions.h"
-#include "include/capi/cef_process_util_capi_versions.h"
-#include "include/capi/cef_scheme_capi_versions.h"
-#include "include/capi/cef_ssl_info_capi_versions.h"
-#include "include/capi/cef_task_capi_versions.h"
-#include "include/capi/cef_trace_capi_versions.h"
-#include "include/capi/cef_v8_capi_versions.h"
+#include "include/capi/cef_app_capi.h"
+#include "include/capi/cef_crash_util_capi.h"
+#include "include/capi/cef_file_util_capi.h"
+#include "include/capi/cef_i18n_util_capi.h"
+#include "include/capi/cef_origin_whitelist_capi.h"
+#include "include/capi/cef_parser_capi.h"
+#include "include/capi/cef_path_util_capi.h"
+#include "include/capi/cef_process_util_capi.h"
+#include "include/capi/cef_scheme_capi.h"
+#include "include/capi/cef_ssl_info_capi.h"
+#include "include/capi/cef_task_capi.h"
+#include "include/capi/cef_trace_capi.h"
+#include "include/capi/cef_v8_capi.h"
 #include "include/cef_app.h"
 #include "include/cef_crash_util.h"
 #include "include/cef_file_util.h"
@@ -54,7 +54,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-NO_STACK_PROTECTOR CEF_EXPORT int cef_execute_process(const cef_main_args_t* args, struct _cef_app_0_t* application, void* windows_sandbox_info) {
+NO_STACK_PROTECTOR CEF_EXPORT int cef_execute_process(const cef_main_args_t* args, struct _cef_app_t* application, void* windows_sandbox_info) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: args; type: simple_byref_const
@@ -77,7 +77,7 @@ NO_STACK_PROTECTOR CEF_EXPORT int cef_execute_process(const cef_main_args_t* arg
   return _retval;
 }
 
-CEF_EXPORT int cef_initialize(const cef_main_args_t* args, const struct _cef_settings_t* settings, struct _cef_app_0_t* application, void* windows_sandbox_info) {
+CEF_EXPORT int cef_initialize(const cef_main_args_t* args, const struct _cef_settings_t* settings, struct _cef_app_t* application, void* windows_sandbox_info) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: args; type: simple_byref_const
@@ -611,7 +611,7 @@ CEF_EXPORT cef_string_userfree_t cef_base64_encode(const void* data, size_t data
   return _retval.DetachToUserFree();
 }
 
-CEF_EXPORT struct _cef_binary_value_0_t* cef_base64_decode(const cef_string_t* data) {
+CEF_EXPORT struct _cef_binary_value_t* cef_base64_decode(const cef_string_t* data) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: data; type: string_byref_const
@@ -665,7 +665,7 @@ CEF_EXPORT cef_string_userfree_t cef_uridecode(const cef_string_t* text, int con
   return _retval.DetachToUserFree();
 }
 
-CEF_EXPORT struct _cef_value_0_t* cef_parse_json(const cef_string_t* json_string, cef_json_parser_options_t options) {
+CEF_EXPORT struct _cef_value_t* cef_parse_json(const cef_string_t* json_string, cef_json_parser_options_t options) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: json_string; type: string_byref_const
@@ -683,7 +683,7 @@ CEF_EXPORT struct _cef_value_0_t* cef_parse_json(const cef_string_t* json_string
   return CefValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT struct _cef_value_0_t* cef_parse_json_buffer(const void* json, size_t json_size, cef_json_parser_options_t options) {
+CEF_EXPORT struct _cef_value_t* cef_parse_json_buffer(const void* json, size_t json_size, cef_json_parser_options_t options) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: json; type: simple_byaddr
@@ -702,7 +702,7 @@ CEF_EXPORT struct _cef_value_0_t* cef_parse_json_buffer(const void* json, size_t
   return CefValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT struct _cef_value_0_t* cef_parse_jsonand_return_error(const cef_string_t* json_string, cef_json_parser_options_t options, cef_string_t* error_msg_out) {
+CEF_EXPORT struct _cef_value_t* cef_parse_jsonand_return_error(const cef_string_t* json_string, cef_json_parser_options_t options, cef_string_t* error_msg_out) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: json_string; type: string_byref_const
@@ -729,7 +729,7 @@ CEF_EXPORT struct _cef_value_0_t* cef_parse_jsonand_return_error(const cef_strin
   return CefValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_string_userfree_t cef_write_json(struct _cef_value_0_t* node, cef_json_writer_options_t options) {
+CEF_EXPORT cef_string_userfree_t cef_write_json(struct _cef_value_t* node, cef_json_writer_options_t options) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: node; type: refptr_same
@@ -768,7 +768,7 @@ CEF_EXPORT int cef_get_path(cef_path_key_t key, cef_string_t* path) {
   return _retval;
 }
 
-CEF_EXPORT int cef_launch_process(struct _cef_command_line_0_t* command_line) {
+CEF_EXPORT int cef_launch_process(struct _cef_command_line_t* command_line) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: command_line; type: refptr_same
@@ -785,7 +785,7 @@ CEF_EXPORT int cef_launch_process(struct _cef_command_line_0_t* command_line) {
   return _retval;
 }
 
-CEF_EXPORT int cef_register_scheme_handler_factory(const cef_string_t* scheme_name, const cef_string_t* domain_name, struct _cef_scheme_handler_factory_0_t* factory) {
+CEF_EXPORT int cef_register_scheme_handler_factory(const cef_string_t* scheme_name, const cef_string_t* domain_name, struct _cef_scheme_handler_factory_t* factory) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: scheme_name; type: string_byref_const
@@ -837,7 +837,7 @@ CEF_EXPORT int cef_currently_on(cef_thread_id_t threadId) {
   return _retval;
 }
 
-CEF_EXPORT int cef_post_task(cef_thread_id_t threadId, struct _cef_task_0_t* task) {
+CEF_EXPORT int cef_post_task(cef_thread_id_t threadId, struct _cef_task_t* task) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: task; type: refptr_diff
@@ -855,7 +855,7 @@ CEF_EXPORT int cef_post_task(cef_thread_id_t threadId, struct _cef_task_0_t* tas
   return _retval;
 }
 
-CEF_EXPORT int cef_post_delayed_task(cef_thread_id_t threadId, struct _cef_task_0_t* task, int64_t delay_ms) {
+CEF_EXPORT int cef_post_delayed_task(cef_thread_id_t threadId, struct _cef_task_t* task, int64_t delay_ms) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: task; type: refptr_diff
@@ -874,7 +874,7 @@ CEF_EXPORT int cef_post_delayed_task(cef_thread_id_t threadId, struct _cef_task_
   return _retval;
 }
 
-CEF_EXPORT int cef_begin_tracing(const cef_string_t* categories, struct _cef_completion_callback_0_t* callback) {
+CEF_EXPORT int cef_begin_tracing(const cef_string_t* categories, struct _cef_completion_callback_t* callback) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Unverified params: categories, callback
@@ -888,7 +888,7 @@ CEF_EXPORT int cef_begin_tracing(const cef_string_t* categories, struct _cef_com
   return _retval;
 }
 
-CEF_EXPORT int cef_end_tracing(const cef_string_t* tracing_file, struct _cef_end_tracing_callback_0_t* callback) {
+CEF_EXPORT int cef_end_tracing(const cef_string_t* tracing_file, struct _cef_end_tracing_callback_t* callback) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Unverified params: tracing_file, callback
@@ -912,7 +912,7 @@ CEF_EXPORT int64_t cef_now_from_system_trace_time() {
   return _retval;
 }
 
-CEF_EXPORT int cef_register_extension(const cef_string_t* extension_name, const cef_string_t* javascript_code, struct _cef_v8_handler_0_t* handler) {
+CEF_EXPORT int cef_register_extension(const cef_string_t* extension_name, const cef_string_t* javascript_code, struct _cef_v8_handler_t* handler) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Verify param: extension_name; type: string_byref_const

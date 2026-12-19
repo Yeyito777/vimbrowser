@@ -70,12 +70,7 @@ class MemoryChunkLiveBytesMap {
   MemoryChunkLiveBytesMap& operator=(const MemoryChunkLiveBytesMap&) = delete;
 
   void Increment(MutablePage* page, intptr_t live);
-  void FlushAndClear();
-  void Erase(MutablePage* page);
-
-#if DEBUG
-  void AssertEmpty();
-#endif  // DEBUG
+  void Flush() const;
 
  private:
   struct Entry {
@@ -110,32 +105,13 @@ void MemoryChunkLiveBytesMap::Increment(MutablePage* page, intptr_t bytes) {
   }
 }
 
-void MemoryChunkLiveBytesMap::Erase(MutablePage* page) {
-  Entry& entry = lookup_entry(page);
-  if (entry.page == page) {
-    entry.page = nullptr;
-    entry.live_bytes = 0;
-  }
-}
-
-void MemoryChunkLiveBytesMap::FlushAndClear() {
-  for (auto& entry : map_) {
+void MemoryChunkLiveBytesMap::Flush() const {
+  for (const auto& entry : map_) {
     if (entry.page) {
       entry.page->IncrementLiveBytesAtomically(entry.live_bytes);
-      entry.page = nullptr;
-      entry.live_bytes = 0;
     }
   }
 }
-
-#if DEBUG
-void MemoryChunkLiveBytesMap::AssertEmpty() {
-  for (auto& entry : map_) {
-    DCHECK_NULL(entry.page);
-    DCHECK_EQ(entry.live_bytes, 0);
-  }
-}
-#endif  // DEBUG
 
 using MemoryChunkTypedSlotsMap =
     ::heap::base::CachedUnorderedMap<MutablePage*, std::unique_ptr<TypedSlots>>;
@@ -216,12 +192,17 @@ class ConcurrentMarkingVisitor final
 };
 
 struct ConcurrentMarking::TaskState {
-  size_t marked_bytes = 0;
-  MemoryChunkLiveBytesMap memory_chunk_live_bytes_map;
-  MemoryChunkTypedSlotsMap memory_chunk_typed_slots_map;
-  NativeContextStats native_context_stats;
-  PretenuringHandler::PretenuringFeedbackMap local_pretenuring_feedback{
-      PretenuringHandler::kInitialFeedbackCapacity};
+  // Task ids are exclusive while running, including on the joining thread.
+  // A worker can yield and resume on another thread with the same id. Keep
+  // its scratch state across pauses until the cycle has joined and flushed.
+  struct MajorData {
+    MemoryChunkLiveBytesMap memory_chunk_live_bytes_map;
+    MemoryChunkTypedSlotsMap memory_chunk_typed_slots_map;
+    NativeContextStats native_context_stats;
+  };
+  std::unique_ptr<MajorData> major;
+  std::unique_ptr<PretenuringHandler::PretenuringFeedbackMap> minor;
+  std::atomic<size_t> marked_bytes{0};
 };
 
 class ConcurrentMarking::JobTaskMajor : public v8::JobTask {
@@ -338,22 +319,16 @@ class ConcurrentMarking::MinorMarkingState {
 };
 
 ConcurrentMarking::ConcurrentMarking(Heap* heap, WeakObjects* weak_objects)
-    : heap_(heap), weak_objects_(weak_objects) {
+    : heap_(heap),
+      weak_objects_(weak_objects),
+      tasks_(
+          v8_flags.concurrent_marking_max_worker_num == 0
+              ? V8::GetCurrentPlatform()->NumberOfWorkerThreads()
+              : static_cast<int>(v8_flags.concurrent_marking_max_worker_num)) {
 #ifndef V8_ATOMIC_OBJECT_FIELD_WRITES
   // Concurrent marking requires atomic object field writes.
   CHECK(!v8_flags.concurrent_marking);
 #endif
-  int max_tasks;
-  if (v8_flags.concurrent_marking_max_worker_num == 0) {
-    max_tasks = V8::GetCurrentPlatform()->NumberOfWorkerThreads();
-  } else {
-    max_tasks = v8_flags.concurrent_marking_max_worker_num;
-  }
-
-  task_state_.reserve(max_tasks + 1);
-  for (int i = 0; i <= max_tasks; ++i) {
-    task_state_.emplace_back(std::make_unique<TaskState>());
-  }
 }
 
 ConcurrentMarking::~ConcurrentMarking() = default;
@@ -364,8 +339,12 @@ void ConcurrentMarking::RunMajor(JobDelegate* delegate,
                                  bool should_keep_ages_unchanged) {
   size_t kBytesUntilInterruptCheck = 64 * KB;
   int kObjectsUntilInterruptCheck = 1000;
-  uint8_t task_id = delegate->GetTaskId() + 1;
-  TaskState* task_state = task_state_[task_id].get();
+  const uint8_t task_id = delegate->GetTaskId();
+  CHECK_LT(task_id, tasks_.size());
+  TaskState& task = tasks_[task_id];
+  DCHECK_NULL(task.minor);
+  if (!task.major) task.major = std::make_unique<TaskState::MajorData>();
+  auto* task_state = task.major.get();
   auto* cpp_heap = CppHeap::From(heap_->cpp_heap());
   MarkingWorklists::Local local_marking_worklists(
       marking_worklists_, cpp_heap
@@ -463,8 +442,7 @@ void ConcurrentMarking::RunMajor(JobDelegate* delegate,
       }
       if (objects_processed > 0) another_ephemeron_iteration = true;
       marked_bytes += current_marked_bytes;
-      base::AsAtomicWord::Relaxed_Store<size_t>(&task_state->marked_bytes,
-                                                marked_bytes);
+      task.marked_bytes.store(marked_bytes, std::memory_order_relaxed);
       if (delegate->ShouldYield()) {
         TRACE_GC_NOTE("ConcurrentMarking::RunMajor Preempted");
         break;
@@ -479,7 +457,7 @@ void ConcurrentMarking::RunMajor(JobDelegate* delegate,
 
     local_marking_worklists.Publish();
     local_weak_objects.Publish();
-    base::AsAtomicWord::Relaxed_Store<size_t>(&task_state->marked_bytes, 0);
+    task.marked_bytes.store(0, std::memory_order_relaxed);
     total_marked_bytes_ += marked_bytes;
 
     if (another_ephemeron_iteration) {
@@ -491,8 +469,6 @@ void ConcurrentMarking::RunMajor(JobDelegate* delegate,
         "Major task %d concurrently marked %dKB in %.2fms\n", task_id,
         static_cast<int>(marked_bytes / KB), time_ms);
   }
-
-  DCHECK(task_state->local_pretenuring_feedback.empty());
 }
 
 namespace {
@@ -521,8 +497,8 @@ V8_INLINE size_t ConcurrentMarking::RunMinorImpl(JobDelegate* delegate,
   size_t marked_bytes = 0;
   size_t current_marked_bytes = 0;
   int objects_processed = 0;
-  YoungGenerationMarkingVisitor<marking_mode> visitor(
-      heap_, &task_state->local_pretenuring_feedback);
+  YoungGenerationMarkingVisitor<marking_mode> visitor(heap_,
+                                                      task_state->minor.get());
   YoungGenerationRememberedSetsMarkingWorklist::Local remembered_sets(
       heap_->minor_mark_sweep_collector()->remembered_sets_marking_handler());
   auto& marking_worklists_local = visitor.marking_worklists_local();
@@ -579,9 +555,14 @@ V8_INLINE size_t ConcurrentMarking::RunMinorImpl(JobDelegate* delegate,
 void ConcurrentMarking::RunMinor(JobDelegate* delegate) {
   DCHECK(heap_->use_new_space());
   DCHECK_NOT_NULL(heap_->new_lo_space());
-  uint8_t task_id = delegate->GetTaskId() + 1;
-  DCHECK_LT(task_id, task_state_.size());
-  TaskState* task_state = task_state_[task_id].get();
+  const uint8_t task_id = delegate->GetTaskId();
+  CHECK_LT(task_id, tasks_.size());
+  TaskState* task_state = &tasks_[task_id];
+  DCHECK_NULL(task_state->major);
+  if (!task_state->minor) {
+    task_state->minor =
+        std::make_unique<PretenuringHandler::PretenuringFeedbackMap>();
+  }
   double time_ms;
   size_t marked_bytes = 0;
   Isolate* isolate = heap_->isolate();
@@ -622,7 +603,7 @@ size_t ConcurrentMarking::GetMajorMaxConcurrency(size_t worker_count) {
   const size_t work = std::max<size_t>(
       {marking_items, weak_objects_->current_ephemerons.Size()});
   size_t jobs = worker_count + work;
-  jobs = std::min<size_t>(task_state_.size() - 1, jobs);
+  jobs = std::min<size_t>(tasks_.size(), jobs);
   if (heap_->ShouldOptimizeForBattery()) {
     return std::min<size_t>(jobs, 1);
   }
@@ -636,7 +617,7 @@ size_t ConcurrentMarking::GetMinorMaxConcurrency(size_t worker_count) {
                                    ->RemainingRememberedSetsMarkingIteams();
   DCHECK(!marking_worklists_->IsPerContextMode());
   size_t jobs = worker_count + marking_items;
-  jobs = std::min<size_t>(task_state_.size() - 1, jobs);
+  jobs = std::min<size_t>(tasks_.size(), jobs);
   if (heap_->ShouldOptimizeForBattery()) {
     return std::min<size_t>(jobs, 1);
   }
@@ -670,24 +651,12 @@ void ConcurrentMarking::TryScheduleJob(GarbageCollector garbage_collector,
     // match.
     DCHECK_EQ(*garbage_collector_, garbage_collector);
   } else {
-    // If a new concurrent marking cycle starts, TaskState should not contain
-    // any data.
-    for (auto& task_state : task_state_) {
-      task_state->memory_chunk_live_bytes_map.AssertEmpty();
-      DCHECK(task_state->memory_chunk_typed_slots_map.empty());
-      DCHECK(task_state->native_context_stats.Empty());
-      DCHECK(task_state->local_pretenuring_feedback.empty());
-      DCHECK_EQ(0, task_state->marked_bytes);
+    for (const auto& task : tasks_) {
+      DCHECK_NULL(task.major);
+      DCHECK_NULL(task.minor);
+      DCHECK_EQ(0, task.marked_bytes.load());
     }
     DCHECK_EQ(0, total_marked_bytes_.load());
-  }
-
-  if (garbage_collector == GarbageCollector::MARK_COMPACTOR) {
-    // The full GC never makes use of local_pretenuring_feedback. It needs to be
-    // empty even if resuming concurrent marking.
-    for (auto& task_state : task_state_) {
-      DCHECK(task_state->local_pretenuring_feedback.empty());
-    }
   }
 
   if (minor_marking_state_) {
@@ -784,11 +753,12 @@ void ConcurrentMarking::RescheduleJobIfNeeded(
 }
 
 void ConcurrentMarking::FlushPretenuringFeedback() {
+  DCHECK(!job_handle_ || !job_handle_->IsValid());
   PretenuringHandler* pretenuring_handler = heap_->pretenuring_handler();
-  for (auto& task_state : task_state_) {
-    pretenuring_handler->MergeAllocationSitePretenuringFeedback(
-        task_state->local_pretenuring_feedback);
-    task_state->local_pretenuring_feedback.clear();
+  for (auto& task : tasks_) {
+    if (!task.minor) continue;
+    pretenuring_handler->MergeAllocationSitePretenuringFeedback(*task.minor);
+    task.minor.reset();
   }
 }
 
@@ -841,33 +811,28 @@ void ConcurrentMarking::Resume() {
   RescheduleJobIfNeeded(garbage_collector_.value());
 }
 
-void ConcurrentMarking::FlushNativeContexts(NativeContextStats* main_stats) {
+void ConcurrentMarking::FlushMajorData(NativeContextStats* main_stats) {
   DCHECK(!job_handle_ || !job_handle_->IsValid());
-  for (size_t i = 1; i < task_state_.size(); i++) {
-    main_stats->Merge(task_state_[i]->native_context_stats);
-    task_state_[i]->native_context_stats.Clear();
-  }
-}
-
-void ConcurrentMarking::FlushMemoryChunkData() {
-  DCHECK(!job_handle_ || !job_handle_->IsValid());
-  for (auto& task_state : task_state_) {
-    task_state->memory_chunk_live_bytes_map.FlushAndClear();
+  for (auto& task : tasks_) {
+    if (!task.major) continue;
+    task.major->memory_chunk_live_bytes_map.Flush();
     for (auto&& [page, typed_slots] :
-         task_state->memory_chunk_typed_slots_map) {
+         task.major->memory_chunk_typed_slots_map) {
       RememberedSet<OLD_TO_OLD>::MergeTyped(page, std::move(typed_slots));
     }
-    task_state->memory_chunk_typed_slots_map.clear();
-    task_state->marked_bytes = 0;
+    main_stats->Merge(task.major->native_context_stats);
+    task.major.reset();
+    task.marked_bytes.store(0, std::memory_order_relaxed);
   }
   total_marked_bytes_ = 0;
 }
 
 size_t ConcurrentMarking::TotalMarkedBytes() {
   size_t result = 0;
-  for (size_t i = 1; i < task_state_.size(); i++) {
-    result +=
-        base::AsAtomicWord::Relaxed_Load<size_t>(&task_state_[i]->marked_bytes);
+  // Only this counter is shared with the marker. Neither payload needs to
+  // be published to the sampling thread.
+  for (const auto& task : tasks_) {
+    result += task.marked_bytes.load(std::memory_order_relaxed);
   }
   result += total_marked_bytes_;
   return result;

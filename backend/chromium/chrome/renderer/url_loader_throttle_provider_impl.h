@@ -12,15 +12,10 @@
 #include "base/sequence_checker.h"
 #include "base/types/pass_key.h"
 #include "components/safe_browsing/content/common/safe_browsing.mojom.h"
-#include "extensions/buildflags/buildflags.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/url_loader_throttle_provider.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/renderer/extension_throttle_manager.h"
-#endif
 
 namespace base {
 class SequencedTaskRunner;
@@ -43,10 +38,6 @@ class URLLoaderThrottleProviderImpl : public blink::URLLoaderThrottleProvider {
       ChromeContentRendererClient* chrome_content_renderer_client,
       mojo::PendingRemote<safe_browsing::mojom::SafeBrowsing>
           pending_safe_browsing,
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-      mojo::PendingRemote<safe_browsing::mojom::ExtensionWebRequestReporter>
-          pending_extension_web_request_reporter,
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
       scoped_refptr<base::SequencedTaskRunner> main_thread_task_runner,
       base::PassKey<URLLoaderThrottleProviderImpl>);
 
@@ -65,10 +56,6 @@ class URLLoaderThrottleProviderImpl : public blink::URLLoaderThrottleProvider {
  private:
   mojo::PendingRemote<safe_browsing::mojom::SafeBrowsing>
   CloneSafeBrowsingPendingRemote();
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  mojo::PendingRemote<safe_browsing::mojom::ExtensionWebRequestReporter>
-  CloneExtensionWebRequestReporterPendingRemote();
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
   blink::URLLoaderThrottleProviderType type_;
   const raw_ptr<ChromeContentRendererClient> chrome_content_renderer_client_;
@@ -76,16 +63,6 @@ class URLLoaderThrottleProviderImpl : public blink::URLLoaderThrottleProvider {
   mojo::PendingRemote<safe_browsing::mojom::SafeBrowsing>
       pending_safe_browsing_;
   mojo::Remote<safe_browsing::mojom::SafeBrowsing> safe_browsing_;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  mojo::PendingRemote<safe_browsing::mojom::ExtensionWebRequestReporter>
-      pending_extension_web_request_reporter_;
-  mojo::Remote<safe_browsing::mojom::ExtensionWebRequestReporter>
-      extension_web_request_reporter_;
-
-  std::unique_ptr<extensions::ExtensionThrottleManager>
-      extension_throttle_manager_;
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
   // Set only when `this` was created on the main thread, or cloned from a
   // provider which was created on the main thread.

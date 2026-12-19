@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=aa60b904f3193aed040cabd25b1cedc1b5af2741$
+// $hash=48941e56dbe7969ec9cdde19a9f7626644327533$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/unresponsive_process_callback_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK unresponsive_process_callback_wait(struct _cef_unresponsive_process_callback_0_t* self) {
+void CEF_CALLBACK unresponsive_process_callback_wait(struct _cef_unresponsive_process_callback_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -31,10 +30,10 @@ void CEF_CALLBACK unresponsive_process_callback_wait(struct _cef_unresponsive_pr
   }
 
   // Execute
-  CefUnresponsiveProcessCallback_0_CppToC::Get(self)->Wait();
+  CefUnresponsiveProcessCallbackCppToC::Get(self)->Wait();
 }
 
-void CEF_CALLBACK unresponsive_process_callback_terminate(struct _cef_unresponsive_process_callback_0_t* self) {
+void CEF_CALLBACK unresponsive_process_callback_terminate(struct _cef_unresponsive_process_callback_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -45,31 +44,28 @@ void CEF_CALLBACK unresponsive_process_callback_terminate(struct _cef_unresponsi
   }
 
   // Execute
-  CefUnresponsiveProcessCallback_0_CppToC::Get(self)->Terminate();
+  CefUnresponsiveProcessCallbackCppToC::Get(self)->Terminate();
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefUnresponsiveProcessCallback_0_CppToC::CefUnresponsiveProcessCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefUnresponsiveProcessCallbackCppToC::CefUnresponsiveProcessCallbackCppToC() {
   GetStruct()->wait = unresponsive_process_callback_wait;
   GetStruct()->terminate = unresponsive_process_callback_terminate;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefUnresponsiveProcessCallback_0_CppToC::~CefUnresponsiveProcessCallback_0_CppToC() {
+CefUnresponsiveProcessCallbackCppToC::~CefUnresponsiveProcessCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefUnresponsiveProcessCallback> CefCppToCRefCounted<CefUnresponsiveProcessCallback_0_CppToC, CefUnresponsiveProcessCallback, cef_unresponsive_process_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_unresponsive_process_callback_0_t* s) {
+template<> CefRefPtr<CefUnresponsiveProcessCallback> CefCppToCRefCounted<CefUnresponsiveProcessCallbackCppToC, CefUnresponsiveProcessCallback, cef_unresponsive_process_callback_t>::UnwrapDerived(CefWrapperType type, cef_unresponsive_process_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefUnresponsiveProcessCallback_0_CppToC, CefUnresponsiveProcessCallback, cef_unresponsive_process_callback_0_t>::kWrapperType = WT_UNRESPONSIVE_PROCESS_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefUnresponsiveProcessCallbackCppToC, CefUnresponsiveProcessCallback, cef_unresponsive_process_callback_t>::kWrapperType = WT_UNRESPONSIVE_PROCESS_CALLBACK;
 
 

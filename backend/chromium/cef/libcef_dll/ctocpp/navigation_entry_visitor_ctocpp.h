@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=df2d9e9bd7d908c9e4bdca2d358e1987aba394d8$
+// $hash=f19c81699c313668f28e3014da55a870ea8ec295$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_NAVIGATION_ENTRY_VISITOR_CTOCPP_H_
@@ -21,24 +21,24 @@
 #endif
 
 #include "include/cef_browser.h"
-#include "include/capi/cef_browser_capi_versions.h"
+#include "include/capi/cef_browser_capi.h"
 #include "include/cef_client.h"
-#include "include/capi/cef_client_capi_versions.h"
+#include "include/capi/cef_client_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefNavigationEntryVisitor_0_CToCpp
-    : public CefCToCppRefCounted<CefNavigationEntryVisitor_0_CToCpp, CefNavigationEntryVisitor, cef_navigation_entry_visitor_0_t> {
+class CefNavigationEntryVisitorCToCpp
+    : public CefCToCppRefCounted<CefNavigationEntryVisitorCToCpp, CefNavigationEntryVisitor, cef_navigation_entry_visitor_t> {
  public:
-  CefNavigationEntryVisitor_0_CToCpp();
-  virtual ~CefNavigationEntryVisitor_0_CToCpp();
+  CefNavigationEntryVisitorCToCpp();
+  virtual ~CefNavigationEntryVisitorCToCpp();
 
   // CefNavigationEntryVisitor methods.
   bool Visit(CefRefPtr<CefNavigationEntry> entry, bool current, int index, int total) override;
 };
 
-constexpr auto CefNavigationEntryVisitorCToCpp_Wrap = CefNavigationEntryVisitor_0_CToCpp::Wrap;
-constexpr auto CefNavigationEntryVisitorCToCpp_Unwrap = CefNavigationEntryVisitor_0_CToCpp::Unwrap;
+constexpr auto CefNavigationEntryVisitorCToCpp_Wrap = CefNavigationEntryVisitorCToCpp::Wrap;
+constexpr auto CefNavigationEntryVisitorCToCpp_Unwrap = CefNavigationEntryVisitorCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_NAVIGATION_ENTRY_VISITOR_CTOCPP_H_

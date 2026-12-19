@@ -20,6 +20,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/feature_engagement/public/tracker.h"
+#include "components/pdf/common/constants.h"
 #include "components/renderer_context_menu/render_view_context_menu_proxy.h"
 #include "components/shared_highlighting/core/common/disabled_sites.h"
 #include "components/shared_highlighting/core/common/fragment_directives_constants.h"
@@ -31,7 +32,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/browser/process_manager.h"
 #include "third_party/blink/public/mojom/annotation/annotation.mojom.h"
 #include "ui/base/clipboard/scoped_clipboard_writer.h"
 #include "ui/base/data_transfer_policy/data_transfer_endpoint.h"
@@ -85,10 +85,7 @@ std::unique_ptr<LinkToTextMenuObserver> LinkToTextMenuObserver::Create(
     content::GlobalRenderFrameHostId render_frame_host_id) {
   // WebContents can be null in tests.
   content::WebContents* web_contents = proxy->GetWebContents();
-  if (web_contents && extensions::ProcessManager::Get(
-                          proxy->GetWebContents()->GetBrowserContext())
-                          ->GetExtensionForWebContents(web_contents)) {
-    // Do not show menu item for extensions, such as the PDF viewer.
+  if (web_contents && web_contents->GetContentsMimeType() == pdf::kPDFMimeType) {
     return nullptr;
   }
 

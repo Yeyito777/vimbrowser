@@ -8,9 +8,9 @@
       "windows": "6455138802eab23393c8874e50de7100278e0dd6"
     },
     "999999": {
-      "comment": "Experimental version last updated August 10, 2026.",
-      "linux": "8f7494aff4cedf7c76f74b87976fb0e7419f27ff",
-      "mac": "36092ecb793dd7ff4b69d2c9dc04e4dca218128d",
+      "comment": "Experimental version last updated December 19, 2026.",
+      "linux": "034d8838fd9faad3ae2020430f9cf9586d0f3bf0",
+      "mac": "58ee75892034fc50774f7a91f1a49e3a6b8a94a8",
       "sandbox_compat": "2c7f1000da15f67f",
       "windows": "df730c59f628e41ed8b0ce3b400d4e7a8a746603"
     }

@@ -61,7 +61,6 @@
 #include "extensions/common/extension_urls.h"
 #include "extensions/common/manifest_constants.h"
 #include "extensions/common/manifest_handlers/background_info.h"
-#include "extensions/common/manifest_handlers/mime_types_handler.h"
 #include "extensions/common/manifest_handlers/sandboxed_page_info.h"
 #include "extensions/common/mojom/manifest.mojom-shared.h"
 #include "extensions/common/permissions/permissions_data.h"
@@ -82,10 +81,6 @@
 #include "extensions/browser/guest_view/web_view/web_view_renderer_state.h"
 #endif
 
-
-#if BUILDFLAG(ENABLE_PDF)
-#include "pdf/pdf_features.h"
-#endif  // BUILDFLAG(ENABLE_PDF)
 
 static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
 
@@ -750,7 +745,6 @@ void ChromeContentBrowserClientExtensionsPart::SiteInstanceGotProcessAndSite(
   // appropriate API methods to it.
 #if BUILDFLAG(ENABLE_PDF)
   const bool is_oopif_pdf_extension =
-      chrome_pdf::features::IsOopifPdfEnabled() &&
       extension->id() == extension_misc::kPdfExtensionId;
 #else
   constexpr bool is_oopif_pdf_extension = false;
@@ -876,21 +870,9 @@ void ChromeContentBrowserClientExtensionsPart::
     return;
   }
 
-  if (auto* extension =
-          ProcessMap::Get(process.GetBrowserContext())
-              ->GetEnabledExtensionByProcessID(process.GetDeprecatedID())) {
+  if (ProcessMap::Get(process.GetBrowserContext())
+          ->GetEnabledExtensionByProcessID(process.GetDeprecatedID())) {
     command_line->AppendSwitch(switches::kExtensionProcess);
-
-    // Blink usually initializes the main-thread Isolate in background mode for
-    // extension processes, assuming that they can't detect visibility. However,
-    // mimehandler processes such as the PDF document viewer can indeed detect
-    // visibility, and benefit from being started in foreground mode. We can
-    // safely start those processes in foreground mode, knowing that
-    // RenderThreadImpl::OnRendererHidden will be called when appropriate.
-    if (std::ranges::contains(MimeTypesHandler::GetMIMETypeAllowlist(),
-                              extension->id())) {
-      command_line->AppendSwitch(::switches::kInitIsolateAsForeground);
-    }
   }
 }
 

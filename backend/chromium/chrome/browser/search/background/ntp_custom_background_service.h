@@ -70,10 +70,6 @@ class NtpCustomBackgroundService : public KeyedService,
   // Virtual for testing.
   virtual void SelectLocalBackgroundImage(const base::FilePath& path);
 
-  // Set bool pref for local background and set id.
-  virtual void SetBackgroundToLocalResourceWithId(const base::Token& id,
-                                                  bool is_inspiration_image);
-
   // Virtual for testing.
   virtual void RefreshBackgroundIfNeeded();
 
@@ -104,11 +100,6 @@ class NtpCustomBackgroundService : public KeyedService,
       const gfx::Image& fetched_image,
       const image_fetcher::RequestMetadata& metadata);
 
-  // TODO(crbug.com/40877728): Make private when color extraction is refactored
-  // outside of this service.
-  // Calculates the most frequent color of the local image and stores it.
-  virtual void UpdateCustomLocalBackgroundColorAsync(const gfx::Image& image);
-
   // Requests an asynchronous fetch of a custom background image's URL headers.
   // Virtual for testing.
   virtual void VerifyCustomBackgroundImageURL();
@@ -135,12 +126,6 @@ class NtpCustomBackgroundService : public KeyedService,
   // Updates custom background prefs with color for the given |image_url|.
   void UpdateCustomBackgroundPrefsWithColor(const GURL& image_url,
                                             SkColor color);
-
-  // Updates prefs with custom background color for local background image.
-  void UpdateLocalCustomBackgroundPrefsWithColor(SkColor color);
-
-  // Process local background image for color extraction
-  void ProcessLocalImageData(std::string image_data);
 
   // Callback that updates custom background information after the fetch of its
   // URL's headers has been completed.

@@ -131,7 +131,7 @@ struct InstructionSelectionPhase {
 
   std::optional<BailoutReason> Run(PipelineData* data, Zone* temp_zone,
                                    const CallDescriptor* call_descriptor,
-                                   Linkage* linkage, CodeTracer* code_tracer);
+                                   Linkage* linkage);
 };
 
 }  // namespace v8::internal::compiler::turboshaft

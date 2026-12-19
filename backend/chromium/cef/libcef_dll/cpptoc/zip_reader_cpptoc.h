@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=eaf82bb3f86630f8fae4117730faea6ae42e0668$
+// $hash=fcf3dcfda504bd42870b5a5c7d83c4f89f971303$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_ZIP_READER_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_zip_reader.h"
-#include "include/capi/cef_zip_reader_capi_versions.h"
+#include "include/capi/cef_zip_reader_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefZipReader_0_CppToC
-    : public CefCppToCRefCounted<CefZipReader_0_CppToC, CefZipReader, cef_zip_reader_0_t> {
+class CefZipReaderCppToC
+    : public CefCppToCRefCounted<CefZipReaderCppToC, CefZipReader, cef_zip_reader_t> {
  public:
-  CefZipReader_0_CppToC();
-  virtual ~CefZipReader_0_CppToC();
+  CefZipReaderCppToC();
+  virtual ~CefZipReaderCppToC();
 };
 
-constexpr auto CefZipReaderCppToC_Wrap = CefZipReader_0_CppToC::Wrap;
-constexpr auto CefZipReaderCppToC_Unwrap = CefZipReader_0_CppToC::Unwrap;
+constexpr auto CefZipReaderCppToC_Wrap = CefZipReaderCppToC::Wrap;
+constexpr auto CefZipReaderCppToC_Unwrap = CefZipReaderCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_ZIP_READER_CPPTOC_H_

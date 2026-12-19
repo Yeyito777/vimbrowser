@@ -97,8 +97,6 @@
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/browser/code_cache/generated_code_cache_context.h"
 #include "content/browser/compositor/surface_utils.h"
-#include "content/browser/field_trial_recorder.h"
-#include "content/browser/field_trial_synchronizer.h"
 #include "content/browser/file_system/file_system_manager_impl.h"
 #include "content/browser/file_system_access/file_system_access_manager_impl.h"
 #include "content/browser/gpu/browser_gpu_client_delegate.h"
@@ -1799,9 +1797,6 @@ bool RenderProcessHostImpl::Init() {
 
   // Call the embedder first so that their IPC filters have priority.
   GetContentClient()->browser()->RenderProcessWillLaunch(this);
-
-  FieldTrialSynchronizer::UpdateRendererVariationsHeader(this);
-
 
   CreateMessageFilters();
   RegisterMojoInterfaces();

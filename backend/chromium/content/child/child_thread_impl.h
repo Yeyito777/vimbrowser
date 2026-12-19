@@ -19,8 +19,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/thread.h"
 #include "build/build_config.h"
-#include "components/variations/child_process_field_trial_syncer.h"
-#include "content/child/child_process_synthetic_trial_syncer.h"
 #include "content/common/associated_interfaces.mojom.h"
 #include "content/common/child_process.mojom.h"
 #include "content/public/child/child_thread.h"
@@ -85,8 +83,6 @@ class ChildThreadImpl : public IPC::Listener, virtual public ChildThread {
   void RecordComputedAction(const std::string& action) override;
   void BindHostReceiver(mojo::GenericPendingReceiver receiver) override;
   scoped_refptr<base::SingleThreadTaskRunner> GetIOTaskRunner() override;
-  void SetFieldTrialGroup(const std::string& trial_name,
-                          const std::string& group_name) override;
 
   IPC::SyncChannel* channel() { return channel_.get(); }
 
@@ -175,10 +171,6 @@ class ChildThreadImpl : public IPC::Listener, virtual public ChildThread {
       background_tracing_agent_provider_;
 
   scoped_refptr<base::SingleThreadTaskRunner> browser_process_io_runner_;
-
-  // Pointer to a global object which is never deleted.
-  raw_ptr<variations::ChildProcessFieldTrialSyncer> field_trial_syncer_ =
-      nullptr;
 
   std::unique_ptr<base::WeakPtrFactory<ChildThreadImpl>>
       channel_connected_factory_;

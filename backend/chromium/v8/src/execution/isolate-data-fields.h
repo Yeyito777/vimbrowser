@@ -76,6 +76,9 @@ static constexpr int kFastCCallAlignmentPaddingCount = 1;
     continuation_preserved_embedder_data)                                      \
   /* Full tables (arbitrary size, potentially slower access). */               \
   V(RootsTable, RootsTable::kEntriesCount* kSystemPointerSize, roots_table)    \
+  V(LoadStubCache, kSystemPointerSize, load_stub_cache)                        \
+  V(StoreStubCache, kSystemPointerSize, store_stub_cache)                      \
+  V(DefineOwnStubCache, kSystemPointerSize, define_own_stub_cache)             \
   V(ExternalReferenceTable, ExternalReferenceTable::kSizeInBytes,              \
     external_reference_table)                                                  \
   V(BuiltinEntryTable, Builtins::kBuiltinCount* kSystemPointerSize,            \

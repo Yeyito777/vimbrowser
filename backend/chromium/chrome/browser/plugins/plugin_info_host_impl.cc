@@ -38,21 +38,11 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/common/content_constants.h"
-#include "extensions/buildflags/buildflags.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "services/metrics/public/cpp/ukm_builders.h"
 #include "services/metrics/public/cpp/ukm_recorder.h"
 #include "url/gurl.h"
 #include "url/origin.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "components/guest_view/browser/guest_view_base.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/guest_view/web_view/web_view_renderer_state.h"
-#include "extensions/common/constants.h"
-#include "extensions/common/extension.h"
-#include "extensions/common/manifest_handlers/webview_info.h"
-#endif
 
 using content::PluginService;
 using content::WebPluginInfo;
@@ -125,45 +115,10 @@ std::unique_ptr<PluginMetadata> GetPluginMetadata(const WebPluginInfo& plugin) {
                                           security_status);
 }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-// Returns whether a request from a plugin to load |resource| from a renderer
-// with process id |process_id| is a request for an internal resource by an app
-// listed in |accessible_resources| in its manifest.
-bool IsPluginLoadingAccessibleResourceInWebView(
-    extensions::ExtensionRegistry* extension_registry,
-    int process_id,
-    const GURL& resource) {
-  extensions::WebViewRendererState* renderer_state =
-      extensions::WebViewRendererState::GetInstance();
-  std::string partition_id;
-  if (!renderer_state->IsGuest(process_id) ||
-      !renderer_state->GetPartitionID(process_id, &partition_id)) {
-    return false;
-  }
-
-  const std::string extension_id = resource.GetHost();
-  const extensions::Extension* extension =
-      extension_registry->enabled_extensions().GetByID(extension_id);
-  if (!extension || !extensions::WebviewInfo::IsResourceWebviewAccessible(
-                        extension, partition_id, resource.GetPath())) {
-    return false;
-  }
-
-  // Make sure the renderer making the request actually belongs to the
-  // same extension.
-  std::string owner_extension;
-  return renderer_state->GetOwnerInfo(process_id, nullptr, &owner_extension) &&
-         owner_extension == extension_id;
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 }  // namespace
 
 PluginInfoHostImpl::Context::Context(int render_process_id, Profile* profile)
     : render_process_id_(render_process_id),
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-      extension_registry_(extensions::ExtensionRegistry::Get(profile)),
-#endif
       host_content_settings_map_(
           HostContentSettingsMapFactory::GetForProfile(profile)) {
 }
@@ -239,18 +194,6 @@ void PluginInfoHostImpl::Context::DecidePluginStatus(
   CHECK(plugin_setting == CONTENT_SETTING_ALLOW ||
         plugin_setting == CONTENT_SETTING_BLOCK);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // If an app has explicitly made internal resources available by listing them
-  // in |accessible_resources| in the manifest, then allow them to be loaded by
-  // plugins inside a guest-view.
-  if (url.SchemeIs(extensions::kExtensionScheme) && !is_managed &&
-      plugin_setting == CONTENT_SETTING_BLOCK &&
-      IsPluginLoadingAccessibleResourceInWebView(extension_registry_,
-                                                 render_process_id_, url)) {
-    plugin_setting = CONTENT_SETTING_ALLOW;
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
   if (plugin_setting == CONTENT_SETTING_ALLOW) {
     *status = chrome::mojom::PluginStatus::kAllowed;
   } else {
@@ -258,18 +201,6 @@ void PluginInfoHostImpl::Context::DecidePluginStatus(
                          : chrome::mojom::PluginStatus::kBlocked;
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Allow an embedder of <webview> to block a plugin from being loaded inside
-  // the guest. In order to do this, set the status to 'Unauthorized' here,
-  // and update the status as appropriate depending on the response from the
-  // embedder.
-  if (*status == chrome::mojom::PluginStatus::kAllowed ||
-      *status == chrome::mojom::PluginStatus::kBlocked) {
-    if (extensions::WebViewRendererState::GetInstance()->IsGuest(
-            render_process_id_))
-      *status = chrome::mojom::PluginStatus::kUnauthorized;
-  }
-#endif
 }
 
 bool PluginInfoHostImpl::Context::FindEnabledPlugin(

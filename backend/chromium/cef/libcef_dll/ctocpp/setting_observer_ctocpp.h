@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=06e73dd54cd392fb052f42e3c3dc8ea9959dcc58$
+// $hash=3eb3933895349a3c91ef501e730af58808e3896e$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_SETTING_OBSERVER_CTOCPP_H_
@@ -21,26 +21,30 @@
 #endif
 
 #include "include/cef_request_context.h"
-#include "include/capi/cef_request_context_capi_versions.h"
+#include "include/capi/cef_request_context_capi.h"
 #include "include/cef_request_context_handler.h"
-#include "include/capi/cef_request_context_handler_capi_versions.h"
+#include "include/capi/cef_request_context_handler_capi.h"
 #include "include/cef_scheme.h"
-#include "include/capi/cef_scheme_capi_versions.h"
+#include "include/capi/cef_scheme_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 13401.
+#if CEF_API_ADDED(13401)
+
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefSettingObserver_13401_CToCpp
-    : public CefCToCppRefCounted<CefSettingObserver_13401_CToCpp, CefSettingObserver, cef_setting_observer_13401_t> {
+class CefSettingObserverCToCpp
+    : public CefCToCppRefCounted<CefSettingObserverCToCpp, CefSettingObserver, cef_setting_observer_t> {
  public:
-  CefSettingObserver_13401_CToCpp();
-  virtual ~CefSettingObserver_13401_CToCpp();
+  CefSettingObserverCToCpp();
+  virtual ~CefSettingObserverCToCpp();
 
   // CefSettingObserver methods.
   void OnSettingChanged(const CefString& requesting_url, const CefString& top_level_url, cef_content_setting_types_t content_type) override;
 };
 
-constexpr auto CefSettingObserverCToCpp_Wrap = CefSettingObserver_13401_CToCpp::Wrap;
-constexpr auto CefSettingObserverCToCpp_Unwrap = CefSettingObserver_13401_CToCpp::Unwrap;
+constexpr auto CefSettingObserverCToCpp_Wrap = CefSettingObserverCToCpp::Wrap;
+constexpr auto CefSettingObserverCToCpp_Unwrap = CefSettingObserverCToCpp::Unwrap;
+
+#endif  // CEF_API_ADDED(13401)
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_SETTING_OBSERVER_CTOCPP_H_

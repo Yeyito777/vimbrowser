@@ -25,7 +25,6 @@
 #include "content/public/common/content_switches.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_thread.h"
-#include "extensions/common/switches.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
 #include "services/network/public/mojom/cors_origin_pattern.mojom.h"
 #include "third_party/blink/public/platform/web_string.h"
@@ -172,12 +171,6 @@ CefRenderManager::GetBrowserManager() {
   return browser_manager_;
 }
 
-// static
-bool CefRenderManager::IsExtensionProcess() {
-  return base::CommandLine::ForCurrentProcess()->HasSwitch(
-      extensions::switches::kExtensionProcess);
-}
-
 void CefRenderManager::BindReceiver(
     mojo::PendingReceiver<cef::mojom::RenderManager> receiver) {
   receivers_.Add(this, std::move(receiver));
@@ -302,9 +295,7 @@ CefRefPtr<CefBrowserImpl> CefRenderManager::MaybeCreateBrowser(
   }
 
   if (params->is_excluded || params->browser_id < 0) {
-    // Don't create a CefBrowser for excluded content (PDF renderer, PDF
-    // extension or print preview dialog), or if the new browser info response
-    // has timed out.
+    // PDFium renderers are excluded from CefBrowser creation.
     excluded_views_.insert(std::make_pair(
         web_view, std::make_unique<CefExcludedView>(this, web_view, config)));
     return nullptr;

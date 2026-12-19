@@ -47,10 +47,6 @@ class RenderFrameHost;
 class WebContents;
 }  // namespace content
 
-namespace extensions {
-class Extension;
-}  // namespace extensions
-
 namespace gfx {
 class Point;
 }
@@ -234,14 +230,10 @@ class RenderViewContextMenu
   ui::IsNewFeatureAtValue GetIsNewFeatureAtValue(
       const std::string& feature_name) const override;
 
-  // Gets the extension (if any) associated with the WebContents that we're in.
-  const extensions::Extension* GetExtension() const;
-
   bool IsInProgressiveWebApp() const;
   bool IsLinkToIsolatedWebApp() const;
 
   void AppendDeveloperItems();
-  void AppendDevtoolsForUnpackedExtensions();
   void AppendLinkItems();
   void AppendCopyLinkLocationItem();
   void AppendOpenWithLinkItems();
@@ -309,7 +301,6 @@ class RenderViewContextMenu
   void ExecOpenLinkInProfile(int profile_index);
   void ExecInspectElement();
   void ExecInspectElementWithGemini();
-  void ExecInspectBackgroundPage();
   void ExecSaveLinkAs();
   void ExecSaveAs();
   void ExecExitFullscreen();
@@ -329,8 +320,6 @@ class RenderViewContextMenu
   void ExecLiveCaption();
   void ExecRotateCW();
   void ExecRotateCCW();
-  void ExecReloadPackagedApp();
-  void ExecRestartPackagedApp();
   void ExecPrint();
   void ExecLanguageSettings(int event_flags);
   void ExecProtocolHandlerSettings(int event_flags);

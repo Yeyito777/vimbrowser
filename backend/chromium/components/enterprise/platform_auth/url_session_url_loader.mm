@@ -12,13 +12,13 @@
 #include "base/check_is_test.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_forward.h"
+#include "base/logging.h"
 #include "base/memory/weak_ptr.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/time/time.h"
 #include "components/enterprise/platform_auth/url_session_helper.h"
 #include "components/enterprise/platform_auth/url_session_test_util.h"
-#include "components/policy/core/common/policy_logger.h"
 #include "net/base/apple/url_conversions.h"
 #include "net/base/net_errors.h"
 #include "net/http/http_version.h"
@@ -53,7 +53,7 @@
   if (!_allowedOrigin.IsSameOriginWith(newUrl)) {
     // Stops the redirect and returns to the original handler with the redirect
     // response.
-    LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+    LOG(ERROR)
         << "[OktaEnterpriseSSO] URLSession request blocked due to "
            "cross-origin redirect.";
     completionHandler(nil);
@@ -123,7 +123,7 @@ void URLSessionURLLoader::Start(
     mojo::PendingReceiver<network::mojom::URLLoader> loader,
     mojo::PendingRemote<network::mojom::URLLoaderClient> client_info_remote,
     base::TimeDelta timeout) {
-  VLOG_POLICY(2, EXTENSIBLE_SSO)
+  VLOG(2)
       << "[OktaEnterpriseSSO] Starting a URLSession request to "
       << request.url.spec();
 
@@ -139,14 +139,14 @@ void URLSessionURLLoader::Start(
   request_start_ = base::TimeTicks::Now();
 
   if (!url_session_helper::IsOktaSSORequest(request)) {
-    LOG_POLICY(WARNING, EXTENSIBLE_SSO)
+    LOG(WARNING)
         << "URLSessionURLLoader started for a non Okta SSO request.";
     OnRequestFailed(SSORequestFailReason::kOther);
     return;
   }
 
   if (!request.request_initiator.has_value()) {
-    LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+    LOG(ERROR)
         << "[OktaEnterpriseSSO] URLSessionURLLoader expects the caller to "
            "verify that |request| "
            "contains a valid |request_initiator|.";
@@ -155,7 +155,7 @@ void URLSessionURLLoader::Start(
   }
 
   if (!request.request_initiator->IsSameOriginWith(request.url)) {
-    LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+    LOG(ERROR)
         << "[OktaEnterpriseSSO] URLSessionURLLoader cross origin request "
            "attempted.";
     OnRequestFailed(SSORequestFailReason::kCorsViolation);
@@ -192,7 +192,7 @@ void URLSessionURLLoader::Start(
         completionHandler:^(NSData* data, NSURLResponse* response,
                             NSError* error) {
           if (error) {
-            LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+            LOG(ERROR)
                 << "[OktaEnterpriseSSO] URLSession request failed with code: "
                 << error.code;
             const SSORequestFailReason reason =
@@ -204,7 +204,7 @@ void URLSessionURLLoader::Start(
                                           weak_ptr, reason));
           } else if (!response) {
             // Happens when the redirect is interrupted.
-            LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+            LOG(ERROR)
                 << "[OktaEnterpriseSSO] URLSession completion handler received "
                    "no error but response was nil. This was most likely caused "
                    "by a blocked corss-origin redirect.";
@@ -249,7 +249,7 @@ void URLSessionURLLoader::OnRequestComplete(NSURLResponse* response,
       head->headers->response_code() < 400) {
     // It might be the case that interrupted redirect returns the redirect
     // response.
-    LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+    LOG(ERROR)
         << "[OktaEnterpriseSSO] URLSession request blocked due to "
            "cross-origin redirect.";
     OnRequestFailed(SSORequestFailReason::kCorsViolation);
@@ -259,7 +259,7 @@ void URLSessionURLLoader::OnRequestComplete(NSURLResponse* response,
   mojo::ScopedDataPipeConsumerHandle consumer_handle;
   if (ns_data && ns_data.length > 0) {
     if (ns_data.length > kDataSizeLimit.InBytes()) {
-      LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+      LOG(ERROR)
           << "[OktaEnterpriseSSO] URLSession response body too big. Received "
           << ns_data.length << " bytes.";
       OnRequestFailed(SSORequestFailReason::kResponseTooBig);
@@ -271,7 +271,7 @@ void URLSessionURLLoader::OnRequestComplete(NSURLResponse* response,
     int mojo_result =
         mojo::CreateDataPipe(data.size(), producer_handle, consumer_handle);
     if (mojo_result != MOJO_RESULT_OK) {
-      LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+      LOG(ERROR)
           << "[OktaEnterpriseSSO] Mojo data pipe creation failed with code: "
           << mojo_result;
       OnRequestFailed(SSORequestFailReason::kOther);
@@ -279,7 +279,7 @@ void URLSessionURLLoader::OnRequestComplete(NSURLResponse* response,
     }
     mojo_result = producer_handle->WriteAllData(data);
     if (mojo_result != MOJO_RESULT_OK) {
-      LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+      LOG(ERROR)
           << "[OktaEnterpriseSSO] Writing to the mojo pipe failed with code "
           << mojo_result;
       OnRequestFailed(SSORequestFailReason::kOther);
@@ -287,7 +287,7 @@ void URLSessionURLLoader::OnRequestComplete(NSURLResponse* response,
     }
   }
 
-  VLOG_POLICY(2, EXTENSIBLE_SSO)
+  VLOG(2)
       << "[OktaEnterpriseSSO] URLSession request completed successfully";
   RecordSuccessMetrics();
   client_->OnReceiveResponse(std::move(head), std::move(consumer_handle),

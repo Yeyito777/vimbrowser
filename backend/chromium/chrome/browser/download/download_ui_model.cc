@@ -284,11 +284,8 @@ std::u16string DownloadUIModel::GetWarningText(const std::u16string& filename,
     case download::DOWNLOAD_DANGER_TYPE_DANGEROUS_URL:
       return l10n_util::GetStringUTF16(IDS_PROMPT_MALICIOUS_DOWNLOAD_URL);
     case download::DOWNLOAD_DANGER_TYPE_DANGEROUS_FILE:
-      return IsExtensionDownload()
-                 ? l10n_util::GetStringUTF16(
-                       IDS_PROMPT_DANGEROUS_DOWNLOAD_EXTENSION)
-                 : l10n_util::GetStringFUTF16(IDS_PROMPT_DANGEROUS_DOWNLOAD,
-                                              filename, offset);
+      return l10n_util::GetStringFUTF16(IDS_PROMPT_DANGEROUS_DOWNLOAD,
+                                        filename, offset);
     case download::DOWNLOAD_DANGER_TYPE_DANGEROUS_CONTENT:
     case download::DOWNLOAD_DANGER_TYPE_DANGEROUS_HOST:
     case download::DOWNLOAD_DANGER_TYPE_DANGEROUS_ACCOUNT_COMPROMISE:
@@ -360,11 +357,7 @@ std::u16string DownloadUIModel::GetWarningText(const std::u16string& filename,
 }
 
 std::u16string DownloadUIModel::GetWarningConfirmButtonText() const {
-  const auto kDangerousFile = download::DOWNLOAD_DANGER_TYPE_DANGEROUS_FILE;
-  return l10n_util::GetStringUTF16(
-      (GetDangerType() == kDangerousFile && IsExtensionDownload())
-          ? IDS_CONTINUE_EXTENSION_DOWNLOAD
-          : IDS_CONFIRM_DOWNLOAD);
+  return l10n_util::GetStringUTF16(IDS_CONFIRM_DOWNLOAD);
 }
 
 std::u16string DownloadUIModel::GetShowInFolderText() const {
@@ -764,10 +757,6 @@ std::string DownloadUIModel::GetMimeType() const {
   return "text/html";
 }
 
-bool DownloadUIModel::IsExtensionDownload() const {
-  return false;
-}
-
 std::u16string DownloadUIModel::StatusTextBuilder::GetInProgressStatusText()
     const {
   DCHECK_EQ(DownloadItem::IN_PROGRESS, model_->GetState());
@@ -780,12 +769,6 @@ std::u16string DownloadUIModel::StatusTextBuilder::GetInProgressStatusText()
 
   // Indication of progress. (E.g.:"100/200 MB" or "100MB")
   std::u16string size_ratio = GetProgressSizesString();
-
-  // The download is a CRX (app, extension, theme, ...) and it is being unpacked
-  // and validated.
-  if (model_->AllDataSaved() && model_->IsExtensionDownload()) {
-    return l10n_util::GetStringUTF16(IDS_DOWNLOAD_STATUS_CRX_INSTALL_RUNNING);
-  }
 
   // A paused download: "100/120 MB, Paused"
   if (model_->IsPaused()) {
@@ -853,10 +836,6 @@ DownloadUIModel::BubbleStatusTextBuilder::GetBubbleWarningStatusText() const {
 
   switch (model_->GetDangerType()) {
     case download::DOWNLOAD_DANGER_TYPE_DANGEROUS_FILE:
-      if (model_->IsExtensionDownload()) {
-        // "Blocked • Unknown source"
-        return get_blocked_warning(IDS_DOWNLOAD_BUBBLE_STATUS_UNKNOWN_SOURCE);
-      }
       if (WasSafeBrowsingVerdictObtained(model_->GetDownloadItem())) {
         // "Suspicious download blocked"
         return l10n_util::GetStringUTF16(
@@ -980,23 +959,6 @@ DownloadUIModel::BubbleStatusTextBuilder::GetInProgressStatusText() const {
 
   const auto completed_bytes = model_->GetCompletedBytes();
   const auto total_bytes = model_->GetTotalBytes();
-
-  // If the detail message is "Done" and the total_bytes is "120 MB", then
-  // this returns "120 MB • Done".
-  auto get_total_string = [total_bytes](std::u16string detail_message) {
-    return StatusTextBuilderUtils::GetBubbleStatusMessageWithBytes(
-        ui::FormatBytes(
-            base::ByteSize(base::checked_cast<uint64_t>(total_bytes))),
-        detail_message);
-  };
-
-  // The download is a CRX (app, extension, theme, ...) and it is being unpacked
-  // and validated.
-  if (model_->AllDataSaved() && model_->IsExtensionDownload()) {
-    // "120 MB • Adding to Chrome..."
-    return get_total_string(
-        l10n_util::GetStringUTF16(IDS_DOWNLOAD_STATUS_CRX_INSTALL_RUNNING));
-  }
 
   // A paused download: "100/120 MB • Paused"
   if (model_->IsPaused()) {

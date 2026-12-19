@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=59a3bf2d4062bbb08545142ba45fa087df4a5719$
+// $hash=8c5adfcec32d0dd0a933ec68ea37fb870d461df8$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_READ_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_stream.h"
-#include "include/capi/cef_stream_capi_versions.h"
+#include "include/capi/cef_stream_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefReadHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefReadHandler_0_CToCpp, CefReadHandler, cef_read_handler_0_t> {
+class CefReadHandlerCToCpp
+    : public CefCToCppRefCounted<CefReadHandlerCToCpp, CefReadHandler, cef_read_handler_t> {
  public:
-  CefReadHandler_0_CToCpp();
-  virtual ~CefReadHandler_0_CToCpp();
+  CefReadHandlerCToCpp();
+  virtual ~CefReadHandlerCToCpp();
 
   // CefReadHandler methods.
   size_t Read(void* ptr, size_t size, size_t n) override;
@@ -40,7 +40,7 @@ class CefReadHandler_0_CToCpp
   bool MayBlock() override;
 };
 
-constexpr auto CefReadHandlerCToCpp_Wrap = CefReadHandler_0_CToCpp::Wrap;
-constexpr auto CefReadHandlerCToCpp_Unwrap = CefReadHandler_0_CToCpp::Unwrap;
+constexpr auto CefReadHandlerCToCpp_Wrap = CefReadHandlerCToCpp::Wrap;
+constexpr auto CefReadHandlerCToCpp_Unwrap = CefReadHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_READ_HANDLER_CTOCPP_H_

@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=c38dd1f9f566654e8dcd43a09c9c408617a5a109$
+// $hash=3c97a4639004c5559c5eb91706efe4a1d1bad91b$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/ctocpp/frame_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefFrameHandler_0_CToCpp::OnFrameCreated(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) {
+NO_SANITIZE("cfi-icall") void CefFrameHandlerCToCpp::OnFrameCreated(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -48,7 +47,7 @@ NO_SANITIZE("cfi-icall") void CefFrameHandler_0_CToCpp::OnFrameCreated(CefRefPtr
       CefFrameCppToC_Wrap(frame));
 }
 
-NO_SANITIZE("cfi-icall") void CefFrameHandler_0_CToCpp::OnFrameDestroyed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) {
+NO_SANITIZE("cfi-icall") void CefFrameHandlerCToCpp::OnFrameDestroyed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -75,7 +74,7 @@ NO_SANITIZE("cfi-icall") void CefFrameHandler_0_CToCpp::OnFrameDestroyed(CefRefP
       CefFrameCppToC_Wrap(frame));
 }
 
-NO_SANITIZE("cfi-icall") void CefFrameHandler_0_CToCpp::OnFrameAttached(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, bool reattached) {
+NO_SANITIZE("cfi-icall") void CefFrameHandlerCToCpp::OnFrameAttached(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, bool reattached) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -103,7 +102,7 @@ NO_SANITIZE("cfi-icall") void CefFrameHandler_0_CToCpp::OnFrameAttached(CefRefPt
       reattached);
 }
 
-NO_SANITIZE("cfi-icall") void CefFrameHandler_0_CToCpp::OnFrameDetached(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) {
+NO_SANITIZE("cfi-icall") void CefFrameHandlerCToCpp::OnFrameDetached(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -130,7 +129,7 @@ NO_SANITIZE("cfi-icall") void CefFrameHandler_0_CToCpp::OnFrameDetached(CefRefPt
       CefFrameCppToC_Wrap(frame));
 }
 
-NO_SANITIZE("cfi-icall") void CefFrameHandler_0_CToCpp::OnMainFrameChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> old_frame, CefRefPtr<CefFrame> new_frame) {
+NO_SANITIZE("cfi-icall") void CefFrameHandlerCToCpp::OnMainFrameChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> old_frame, CefRefPtr<CefFrame> new_frame) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -154,23 +153,21 @@ NO_SANITIZE("cfi-icall") void CefFrameHandler_0_CToCpp::OnMainFrameChanged(CefRe
       CefFrameCppToC_Wrap(new_frame));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefFrameHandler_0_CToCpp::CefFrameHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefFrameHandlerCToCpp::CefFrameHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefFrameHandler_0_CToCpp::~CefFrameHandler_0_CToCpp() {
+CefFrameHandlerCToCpp::~CefFrameHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_frame_handler_0_t* CefCToCppRefCounted<CefFrameHandler_0_CToCpp, CefFrameHandler, cef_frame_handler_0_t>::UnwrapDerived(CefWrapperType type, CefFrameHandler* c) {
+template<> cef_frame_handler_t* CefCToCppRefCounted<CefFrameHandlerCToCpp, CefFrameHandler, cef_frame_handler_t>::UnwrapDerived(CefWrapperType type, CefFrameHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefFrameHandler_0_CToCpp, CefFrameHandler, cef_frame_handler_0_t>::kWrapperType = WT_FRAME_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefFrameHandlerCToCpp, CefFrameHandler, cef_frame_handler_t>::kWrapperType = WT_FRAME_HANDLER;
 
 

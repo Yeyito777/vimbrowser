@@ -102,8 +102,7 @@ BoundSessionCookieRefreshServiceFactory::BuildServiceInstanceForBrowserContext(
               *key_service,
               BoundSessionParamsStorage::CreateForProfile(*profile),
               profile->GetDefaultStoragePartition(),
-              content::GetNetworkConnectionTracker(), profile->GetPrefs(),
-              profile->IsOffTheRecord());
+              content::GetNetworkConnectionTracker(), profile->GetPrefs());
   bound_session_cookie_refresh_service->Initialize();
   return bound_session_cookie_refresh_service;
 }

@@ -56,11 +56,6 @@ inline constexpr char kProtectedContentIdentifiersAllowed[] =
 inline constexpr char kFeedbackSurveysEnabled[] =
     "policy.feedback_surveys_enabled";
 
-// 64-bit serialization of the time last policy usage statistics were collected
-// by UMA_HISTOGRAM_ENUMERATION.
-inline constexpr char kLastPolicyStatisticsUpdate[] =
-    "policy.last_statistics_update";
-
 // Enum specifying if/how the SafeSites content filter should be applied.
 // See the SafeSitesFilterBehavior policy for details.
 inline constexpr char kSafeSitesFilterBehavior[] =
@@ -82,16 +77,6 @@ inline constexpr char kUrlBlocklist[] = "policy.url_blocklist";
 // Allows access to the listed host patterns, as exceptions to the blacklist.
 inline constexpr char kUrlAllowlist[] = "policy.url_allowlist";
 
-// Integer that specifies the policy refresh rate for user-policy in
-// milliseconds. Not all values are meaningful, so it is clamped to a sane range
-// by the cloud policy subsystem.
-inline constexpr char kUserPolicyRefreshRate[] = "policy.user_refresh_rate";
-
-// Boolean indicates whether the cloud management enrollment is mandatory or
-// not.
-inline constexpr char kCloudManagementEnrollmentMandatory[] =
-    "policy.cloud_management_enrollment_mandatory";
-
 // Integer that sets the minimal limit on the data size in the clipboard to be
 // checked against Data Leak Prevention rules.
 inline constexpr char kDlpClipboardCheckSizeLimit[] =
@@ -112,16 +97,6 @@ inline constexpr char kNativeWindowOcclusionEnabled[] =
 // IntensiveWakeUpThrottling web feature. Only applied if the policy is managed.
 inline constexpr char kIntensiveWakeUpThrottlingEnabled[] =
     "policy.intensive_wake_up_throttling_enabled";
-
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-// Last time that a check for cloud policy management was done. This time is
-// recorded on Android and iOS so that retries aren't attempted on every
-// startup. Instead the cloud policy registration is retried at least 1 or 3
-// days later.
-inline constexpr char kLastPolicyCheckTime[] = "policy.last_policy_check_time";
-#endif
-
 
 // Boolean controlling whether SafeSearch is mandatory for Google Web Searches.
 inline constexpr char kForceGoogleSafeSearch[] =
@@ -147,11 +122,6 @@ inline constexpr char kIncognitoModeAvailability[] =
 inline constexpr char kStandardizedBrowserZoomEnabled[] =
     "policy.standardized_browser_zoom_enabled";
 
-// Boolean indicating whether Policy Test Page is Enabled.
-// The value is controlled by the PolicyTestPageEnabled policy.
-// If this is set to True, the page will be accessible.
-inline constexpr char kPolicyTestPageEnabled[] = "policy_test_page_enabled";
-
 // Boolean indicating if the user has permanently dismissed the promotion
 // banner on the chrome://policy page. If it's true, it means the user
 // has clicked the "dismiss" button and has the banner turned off, if the
@@ -172,9 +142,6 @@ inline constexpr char
     kAllowBackForwardCacheForCacheControlNoStorePageEnabled[] =
         "policy.allow_back_forward_cache_for_cache_control_no_store_page_"
         "enabled";
-
-inline constexpr char kLocalTestPoliciesForNextStartup[] =
-    "local_test_policies_for_next_startup";
 
 // A boolean pref that controls XSLT.
 inline constexpr char kXSLTEnabled[] = "policy.xslt_enabled";

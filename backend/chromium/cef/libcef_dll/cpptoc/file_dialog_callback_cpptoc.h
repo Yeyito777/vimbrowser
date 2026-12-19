@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=0132ec71358ba52eeb2e7995e1e40e2f1828f950$
+// $hash=c3a4cc556c20271e3a56907688118ae951731292$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_FILE_DIALOG_CALLBACK_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_dialog_handler.h"
-#include "include/capi/cef_dialog_handler_capi_versions.h"
+#include "include/capi/cef_dialog_handler_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefFileDialogCallback_0_CppToC
-    : public CefCppToCRefCounted<CefFileDialogCallback_0_CppToC, CefFileDialogCallback, cef_file_dialog_callback_0_t> {
+class CefFileDialogCallbackCppToC
+    : public CefCppToCRefCounted<CefFileDialogCallbackCppToC, CefFileDialogCallback, cef_file_dialog_callback_t> {
  public:
-  CefFileDialogCallback_0_CppToC();
-  virtual ~CefFileDialogCallback_0_CppToC();
+  CefFileDialogCallbackCppToC();
+  virtual ~CefFileDialogCallbackCppToC();
 };
 
-constexpr auto CefFileDialogCallbackCppToC_Wrap = CefFileDialogCallback_0_CppToC::Wrap;
-constexpr auto CefFileDialogCallbackCppToC_Unwrap = CefFileDialogCallback_0_CppToC::Unwrap;
+constexpr auto CefFileDialogCallbackCppToC_Wrap = CefFileDialogCallbackCppToC::Wrap;
+constexpr auto CefFileDialogCallbackCppToC_Unwrap = CefFileDialogCallbackCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_FILE_DIALOG_CALLBACK_CPPTOC_H_

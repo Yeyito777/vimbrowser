@@ -17,8 +17,6 @@ source_set("internal") {
     "boolean_disabling_policy_handler.h",
     "browser_policy_connector.cc",
     "browser_policy_connector.h",
-    "browser_policy_connector_base.cc",
-    "browser_policy_connector_base.h",
     "configuration_policy_handler.cc",
     "configuration_policy_handler.h",
     "configuration_policy_handler_list.cc",
@@ -31,8 +29,6 @@ source_set("internal") {
     "policy_conversions.h",
     "policy_conversions_client.cc",
     "policy_conversions_client.h",
-    "policy_data_utils.cc",
-    "policy_data_utils.h",
     "policy_error_map.cc",
     "policy_error_map.h",
     "signin/profile_separation_policies.cc",
@@ -50,13 +46,6 @@ source_set("internal") {
   ]
 
   sources += [
-    "cloud/user_policy_signin_service_base.cc",
-    "cloud/user_policy_signin_service_base.h",
-    "cloud/user_policy_signin_service_util.cc",
-    "cloud/user_policy_signin_service_util.h",
-  ]
-
-  sources += [
     "incognito/incognito_mode_policy_handler.cc",
     "incognito/incognito_mode_policy_handler.h",
   ]
@@ -70,15 +59,12 @@ source_set("internal") {
     "//components/keyed_service/core",
     "//components/pref_registry",
     "//components/prefs",
-    "//components/reporting/proto:record_proto",
-    "//components/signin/public/identity_manager",
     "//components/strings",
     "//components/url_formatter",
     "//components/url_matcher",
     "//components/version_info",
     "//extensions/buildflags",
     "//net",
-    "//services/network/public/cpp",
     "//third_party/re2",
     "//ui/base",
     "//url",
@@ -86,7 +72,6 @@ source_set("internal") {
 
   public_deps += [ "//components/policy/core/common:internal" ]
   deps += [
-    "//google_apis",
     "//net",
     "//third_party/icu",
   ]

@@ -8,7 +8,7 @@
 #include <string>
 
 #include "chrome/common/mac/app_shim.mojom-forward.h"
-#include "components/variations/net/variations_command_line.h"
+#include "components/variations/variations_command_line.h"
 #include "mojo/public/cpp/bindings/struct_traits.h"
 
 namespace mojo {

@@ -23,7 +23,7 @@
 #include "base/task/task_traits.h"
 #include "build/build_config.h"
 #include "components/tracing/common/tracing_switches.h"
-#include "components/variations/active_field_trials.h"
+#include "base/metrics/field_trial.h"
 #include "content/browser/child_process_launcher.h"
 #include "content/common/pseudonymization_salt.h"
 #include "content/public/browser/browser_thread.h"
@@ -111,7 +111,7 @@ void PassFieldTrialSharedMemoryHandle(
     [[maybe_unused]] FileMappedForLaunch* files_to_register) {
   base::shared_memory::SharedMemorySwitch shared_memory_switch(
       switches::kFieldTrialHandle, 'fldt', kFieldTrialDescriptor);
-  variations::PopulateLaunchOptionsWithVariationsInfo(
+  base::FieldTrialList::PopulateLaunchOptionsWithFieldTrialState(
       &shared_memory_switch, &command_line, launch_options);
   TransferSharedMemorySwitchDescriptor(shared_memory_switch, files_to_register);
 }

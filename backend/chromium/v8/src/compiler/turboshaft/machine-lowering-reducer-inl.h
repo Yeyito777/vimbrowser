@@ -62,13 +62,6 @@ class MachineLoweringReducer : public Next {
     }
   }
 
-  V<Float64OrWord32> REDUCE(TypeHint)(V<Float64OrWord32> input,
-                                      TypeHintOp::Type) {
-    // As far as Machine operations are concerned, Int32/Uint32 are both Word32,
-    // and Float64/HoleyFloat64 are both Float64.
-    return input;
-  }
-
   V<Untagged> REDUCE(ChangeOrDeopt)(V<Untagged> input,
                                     V<FrameState> frame_state,
                                     ChangeOrDeoptOp::Kind kind,
@@ -1555,8 +1548,8 @@ class MachineLoweringReducer : public Next {
             builder.AddParam(MachineType::TaggedPointer());
             auto desc = Linkage::GetSimplifiedCDescriptor(__ graph_zone(),
                                                           builder.Get());
-            auto ts_desc = TSCallDescriptor::Create(
-                desc, CanThrow::kNo, LazyDeoptOnThrow::kNo, __ graph_zone());
+            auto ts_desc =
+                TSCallDescriptor::Create(desc, CanThrow::kNo, __ graph_zone());
             OpIndex callee = __ ExternalConstant(
                 ExternalReference::string_to_array_index_function());
             // NOTE: String::ToArrayIndex() currently returns int32_t.
@@ -2383,7 +2376,7 @@ class MachineLoweringReducer : public Next {
         // TerminationRequested.
         IF (UNLIKELY(__ TaggedEqual(result, __ TagSmi(1)))) {
           __ template CallRuntime<runtime::TerminateExecution>(
-              frame_state, __ NoContextConstant(), {}, LazyDeoptOnThrow::kNo);
+              frame_state, __ NoContextConstant(), {});
         }
 
         // Check for exception sentinel: Smi 0 is returned to signal
@@ -2661,15 +2654,14 @@ class MachineLoweringReducer : public Next {
   V<String> REDUCE(StringToCaseIntl)(V<String> string,
                                      V<FrameState> frame_state,
                                      V<Context> context,
-                                     StringToCaseIntlOp::Kind kind,
-                                     LazyDeoptOnThrow lazy_deopt_on_throw) {
+                                     StringToCaseIntlOp::Kind kind) {
     if (kind == StringToCaseIntlOp::Kind::kLower) {
       return __ template CallBuiltin<builtin::StringToLowerCaseIntl>(
-          frame_state, context, {.string = string}, lazy_deopt_on_throw);
+          frame_state, context, {.string = string});
     } else {
       DCHECK_EQ(kind, StringToCaseIntlOp::Kind::kUpper);
       return __ template CallRuntime<runtime::StringToUpperCaseIntl>(
-          frame_state, context, {.string = string}, lazy_deopt_on_throw);
+          frame_state, context, {.string = string});
     }
   }
 #endif  // V8_INTL_SUPPORT
@@ -3558,7 +3550,7 @@ class MachineLoweringReducer : public Next {
           try_string_to_index_or_lookup_existing, {isolate_ptr, value},
           TSCallDescriptor::Create(
               Linkage::GetSimplifiedCDescriptor(__ graph_zone(), builder.Get()),
-              CanThrow::kNo, LazyDeoptOnThrow::kNo, __ graph_zone())));
+              CanThrow::kNo, __ graph_zone())));
 
       // Now see if the results match.
       __ DeoptimizeIfNot(__ TaggedEqual(expected, value_internalized),
@@ -4236,8 +4228,8 @@ class MachineLoweringReducer : public Next {
         __ graph_zone(), callable.descriptor(),
         callable.descriptor().GetStackParameterCount(),
         CallDescriptor::kNoFlags, Operator::kFoldable | Operator::kNoThrow);
-    auto ts_descriptor = TSCallDescriptor::Create(
-        descriptor, CanThrow::kNo, LazyDeoptOnThrow::kNo, __ graph_zone());
+    auto ts_descriptor =
+        TSCallDescriptor::Create(descriptor, CanThrow::kNo, __ graph_zone());
     return __ Call(__ HeapConstant(callable.code()), V<FrameState>::Invalid(),
                    base::VectorOf(args), ts_descriptor);
   }

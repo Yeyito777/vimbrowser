@@ -18,8 +18,6 @@
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "cc/base/switches.h"
-#include "components/language_detection/content/common/language_detection.mojom.h"
-#include "components/optimization_guide/public/mojom/model_broker.mojom.h"
 #include "components/viz/host/gpu_client.h"
 #include "content/browser/background_fetch/background_fetch_service_impl.h"
 #include "content/browser/bad_message.h"
@@ -117,7 +115,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/features_generated.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
-#include "third_party/blink/public/mojom/ai/ai_manager.mojom.h"
 #include "third_party/blink/public/mojom/background_fetch/background_fetch.mojom.h"
 #include "third_party/blink/public/mojom/background_sync/background_sync.mojom.h"
 #include "third_party/blink/public/mojom/blob/blob_url_store.mojom.h"
@@ -961,29 +958,6 @@ void PopulateBinderMapWithContext(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::BindNonAssociatedLocalFrameHost>);
 
-  map->Add<blink::mojom::AIManager>(base::BindRepeating(
-      [](ContentBrowserClient* browser_client, RenderFrameHost* host,
-         mojo::PendingReceiver<blink::mojom::AIManager> receiver) {
-        browser_client->BindAIManager(
-            host->GetBrowserContext(),
-            &RenderFrameHostImpl::From(host)->document_associated_data(), host,
-            std::move(receiver));
-      },
-      base::Unretained(GetContentClient()->browser())));
-
-
-  map->Add<language_detection::mojom::ContentLanguageDetectionDriver>(
-      base::BindRepeating(
-          [](RenderFrameHost* host,
-             mojo::PendingReceiver<
-                 language_detection::mojom::ContentLanguageDetectionDriver>
-                 receiver) {
-            GetContentClient()->browser()->BindLanguageDetectionDriver(
-                host->GetBrowserContext(),
-                &RenderFrameHostImpl::From(host)->document_associated_data(),
-                std::move(receiver));
-          }));
-
   map->Add<blink::mojom::BackgroundFetchService>(
       &BackgroundFetchServiceImpl::CreateForFrame);
   map->Add<blink::mojom::ColorChooserFactory>(&BindColorChooserFactoryForFrame);
@@ -1048,9 +1022,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::OriginTrialStateHost>(
       &OriginTrialStateHostImpl::Create);
   map->Add<blink::mojom::StorageAccessHandle>(&StorageAccessHandle::Create);
-
-  map->Add<optimization_guide::mojom::ModelBroker>(
-      &EmptyBinderForFrame<optimization_guide::mojom::ModelBroker>);
 
   // This should be last to allow overrides of any interface.
   GetContentClient()->browser()->RegisterBrowserInterfaceBindersForFrame(host,
@@ -1157,22 +1128,6 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
       host->GetAncestorRenderFrameHostId(),
       RenderProcessHost::NotificationServiceCreatorType::kDedicatedWorker,
       host));
-  map->Add<blink::mojom::AIManager>(
-      base::BindRepeating(&ContentBrowserClient::BindAIManager,
-                          base::Unretained(GetContentClient()->browser()),
-                          host->GetProcessHost()->GetBrowserContext(),
-                          base::Unretained(host), /*rfh=*/nullptr));
-  map->Add<language_detection::mojom::ContentLanguageDetectionDriver>(
-      base::BindRepeating(
-          [](DedicatedWorkerHost* host,
-             mojo::PendingReceiver<
-                 language_detection::mojom::ContentLanguageDetectionDriver>
-                 receiver) {
-            GetContentClient()->browser()->BindLanguageDetectionDriver(
-                host->GetProcessHost()->GetBrowserContext(), host,
-                std::move(receiver));
-          },
-          base::Unretained(host)));
 }
 
 void PopulateBinderMapWithContext(
@@ -1246,11 +1201,6 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
       &CreateReportingServiceProxyForSharedWorker, base::Unretained(host)));
   map->Add<blink::mojom::BucketManagerHost>(base::BindRepeating(
       &SharedWorkerHost::CreateBucketManagerHost, base::Unretained(host)));
-  map->Add<blink::mojom::AIManager>(
-      base::BindRepeating(&ContentBrowserClient::BindAIManager,
-                          base::Unretained(GetContentClient()->browser()),
-                          host->GetProcessHost()->GetBrowserContext(),
-                          base::Unretained(host), /*rfh=*/nullptr));
   map->Add<blink::mojom::LockManager>(base::BindRepeating(
       &SharedWorkerHost::CreateLockManager, base::Unretained(host)));
 
@@ -1266,18 +1216,6 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
         &BindWebNNContextProviderForWorker<SharedWorkerHost>,
         base::Unretained(host)));
   }
-  map->Add<language_detection::mojom::ContentLanguageDetectionDriver>(
-      base::BindRepeating(
-          [](SharedWorkerHost* host,
-             mojo::PendingReceiver<
-                 language_detection::mojom::ContentLanguageDetectionDriver>
-                 receiver) {
-            GetContentClient()->browser()->BindLanguageDetectionDriver(
-                host->GetProcessHost()->GetBrowserContext(), host,
-                std::move(receiver));
-          },
-          base::Unretained(host)));
-
 
   // RenderProcessHost binders
   map->Add<media::mojom::VideoDecodePerfHistory>(BindWorkerReceiver(
@@ -1358,29 +1296,12 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
       &CreateReportingServiceProxyForServiceWorker, base::Unretained(host)));
   map->Add<blink::mojom::BucketManagerHost>(base::BindRepeating(
       &ServiceWorkerHost::CreateBucketManagerHost, base::Unretained(host)));
-  map->Add<blink::mojom::AIManager>(base::BindRepeating(
-      &ServiceWorkerHost::BindAIManager, base::Unretained(host)));
-
   if (base::FeatureList::IsEnabled(
           webnn::mojom::features::kWebMachineLearningNeuralNetwork)) {
     map->Add<webnn::mojom::WebNNContextProvider>(base::BindRepeating(
         &BindWebNNContextProviderForWorker<ServiceWorkerHost>,
         base::Unretained(host)));
   }
-  map->Add<language_detection::mojom::ContentLanguageDetectionDriver>(
-      base::BindRepeating(
-          [](ServiceWorkerHost* host,
-             mojo::PendingReceiver<
-                 language_detection::mojom::ContentLanguageDetectionDriver>
-                 receiver) {
-            if (auto* process_host = static_cast<RenderProcessHostImpl*>(
-                    RenderProcessHost::FromID(host->worker_process_id()))) {
-              GetContentClient()->browser()->BindLanguageDetectionDriver(
-                  process_host->GetBrowserContext(), host, std::move(receiver));
-            }
-          },
-          base::Unretained(host)));
-
   // RenderProcessHost binders
   map->Add<media::mojom::VideoDecodePerfHistory>(BindServiceWorkerReceiver(
       &RenderProcessHostImpl::BindVideoDecodePerfHistory, host));

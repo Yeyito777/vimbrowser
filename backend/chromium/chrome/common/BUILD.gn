@@ -176,9 +176,7 @@ static_library("common_lib") {
     "//components/error_page/common",
     "//components/favicon_base",
     "//components/gcm_driver/common",
-    "//components/language_detection/content/common",
     "//components/metrics",
-    "//components/metrics:net",
     "//components/net_log",
     "//components/network_session_configurator/common",
     "//components/ntp_tiles",
@@ -198,7 +196,7 @@ static_library("common_lib") {
     "//components/supervised_user/core/common",
     "//components/url_formatter",
     "//components/variations",
-    "//components/variations/net",
+    "//components/variations:command_line",
     "//components/visitedlink/common",
     "//components/webui/flags:switches",
     "//content/public/common:buildflags",
@@ -278,11 +276,6 @@ static_library("common_lib") {
   }
 
   if (is_mac) {
-    assert(enable_extensions)
-    sources += [
-      "extensions/image_writer/image_writer_util_mac.cc",
-      "extensions/image_writer/image_writer_util_mac.h",
-    ]
     public_deps += [ ":app_mode_app_support" ]
   }
 
@@ -546,7 +539,7 @@ mojom("mojo_bindings") {
         ]
         traits_headers = [ "mac/app_shim_mojom_traits.h" ]
         traits_sources = [ "mac/app_shim_mojom_traits.cc" ]
-        traits_public_deps = [ "//components/variations/net" ]
+        traits_public_deps = [ "//components/variations:command_line" ]
       },
     ]
   }

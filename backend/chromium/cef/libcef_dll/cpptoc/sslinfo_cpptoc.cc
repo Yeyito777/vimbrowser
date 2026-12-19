@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4efdd7b381a3bcb4df6a3226a780d830fc8e3f42$
+// $hash=39a024ffcda1865731425c0439ee26b7d1036df1$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/sslinfo_cpptoc.h"
 #include "libcef_dll/cpptoc/x509_certificate_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-cef_cert_status_t CEF_CALLBACK sslinfo_get_cert_status(struct _cef_sslinfo_0_t* self) {
+cef_cert_status_t CEF_CALLBACK sslinfo_get_cert_status(struct _cef_sslinfo_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -32,13 +31,13 @@ cef_cert_status_t CEF_CALLBACK sslinfo_get_cert_status(struct _cef_sslinfo_0_t* 
   }
 
   // Execute
-  cef_cert_status_t _retval = CefSSLInfo_0_CppToC::Get(self)->GetCertStatus();
+  cef_cert_status_t _retval = CefSSLInfoCppToC::Get(self)->GetCertStatus();
 
   // Return type: simple
   return _retval;
 }
 
-struct _cef_x509_certificate_0_t* CEF_CALLBACK sslinfo_get_x509_certificate(struct _cef_sslinfo_0_t* self) {
+struct _cef_x509_certificate_t* CEF_CALLBACK sslinfo_get_x509_certificate(struct _cef_sslinfo_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -49,7 +48,7 @@ struct _cef_x509_certificate_0_t* CEF_CALLBACK sslinfo_get_x509_certificate(stru
   }
 
   // Execute
-  CefRefPtr<CefX509Certificate> _retval = CefSSLInfo_0_CppToC::Get(self)->GetX509Certificate();
+  CefRefPtr<CefX509Certificate> _retval = CefSSLInfoCppToC::Get(self)->GetX509Certificate();
 
   // Return type: refptr_same
   return CefX509CertificateCppToC_Wrap(_retval);
@@ -57,26 +56,23 @@ struct _cef_x509_certificate_0_t* CEF_CALLBACK sslinfo_get_x509_certificate(stru
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefSSLInfo_0_CppToC::CefSSLInfo_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefSSLInfoCppToC::CefSSLInfoCppToC() {
   GetStruct()->get_cert_status = sslinfo_get_cert_status;
   GetStruct()->get_x509_certificate = sslinfo_get_x509_certificate;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefSSLInfo_0_CppToC::~CefSSLInfo_0_CppToC() {
+CefSSLInfoCppToC::~CefSSLInfoCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefSSLInfo> CefCppToCRefCounted<CefSSLInfo_0_CppToC, CefSSLInfo, cef_sslinfo_0_t>::UnwrapDerived(CefWrapperType type, cef_sslinfo_0_t* s) {
+template<> CefRefPtr<CefSSLInfo> CefCppToCRefCounted<CefSSLInfoCppToC, CefSSLInfo, cef_sslinfo_t>::UnwrapDerived(CefWrapperType type, cef_sslinfo_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefSSLInfo_0_CppToC, CefSSLInfo, cef_sslinfo_0_t>::kWrapperType = WT_SSLINFO;
+template<> CefWrapperType CefCppToCRefCounted<CefSSLInfoCppToC, CefSSLInfo, cef_sslinfo_t>::kWrapperType = WT_SSLINFO;
 
 

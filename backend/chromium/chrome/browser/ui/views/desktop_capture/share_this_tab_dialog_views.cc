@@ -16,7 +16,6 @@
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
-#include "chrome/browser/ui/extensions/extensions_container.h"
 #include "chrome/browser/ui/layout_constants.h"
 #include "chrome/browser/ui/views/chrome_layout_provider.h"
 #include "chrome/browser/ui/views/desktop_capture/desktop_media_picker_views.h"
@@ -188,14 +187,6 @@ ShareThisTabDialogView::ShareThisTabDialogView(
   // Make sure web modal dialogs are supported before trying to show the picker
   // as a web model dialog.
   if (MediaPickerCanShowAsWebModal(params.web_contents)) {
-    Browser* browser = chrome::FindBrowserWithTab(params.web_contents);
-    // Close the extension popup to prevent spoofing.
-    if (browser) {
-      ExtensionsContainer* container = ExtensionsContainer::From(*browser);
-      if (container) {
-        container->HideActivePopup();
-      }
-    }
     constrained_window::ShowWebModalDialogViews(this, params.web_contents);
   } else {
 #if BUILDFLAG(IS_MAC)

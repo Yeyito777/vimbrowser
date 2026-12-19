@@ -15,6 +15,7 @@
 #include "base/containers/flat_set.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_forward.h"
+#include "base/logging.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
@@ -22,7 +23,6 @@
 #include "base/strings/to_string.h"
 #include "base/time/time.h"
 #include "components/enterprise/platform_auth/platform_auth_features.h"
-#include "components/policy/core/common/policy_logger.h"
 #include "net/base/apple/url_conversions.h"
 #include "net/http/http_request_headers.h"
 #include "net/http/http_status_code.h"
@@ -156,14 +156,14 @@ std::vector<std::string> ParseAccessControlAllowHeaders(
       allowed_headers.push_back(base::ToLowerASCII(it.value()));
     }
   } else {
-    LOG_POLICY(WARNING, EXTENSIBLE_SSO)
+    LOG(WARNING)
         << "[OktaEnterpriseSSO] The Access-Control-Allow-Origin header is "
            "missing from the SSO request's response. No headers will be "
            "propagated to the renderer process.";
   }
 
   if (allowed_headers.empty()) {
-    LOG_POLICY(WARNING, EXTENSIBLE_SSO)
+    LOG(WARNING)
         << "[OktaEnterpriseSSO] The Access-Control-Allow-Origin header is "
            "empty. No headers will be "
            "propagated to the renderer process.";
@@ -188,7 +188,7 @@ scoped_refptr<net::HttpResponseHeaders> ConvertNSHTTPURLResponseToHeaders(
   NSString* ns_allowed_origin =
       [http_response valueForHTTPHeaderField:@("access-control-allow-origin")];
   if (!ns_allowed_origin) {
-    LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+    LOG(ERROR)
         << "[OktaEnterpriseSSO] SSO URL request response rejected because the "
            "header access-control-allow-origin is missing.";
     return nullptr;
@@ -196,7 +196,7 @@ scoped_refptr<net::HttpResponseHeaders> ConvertNSHTTPURLResponseToHeaders(
   const std::string allowed_origin = base::SysNSStringToUTF8(ns_allowed_origin);
   if (allowed_origin != "*" &&
       !request_initiator.IsSameOriginWith(GURL(allowed_origin))) {
-    LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+    LOG(ERROR)
         << "[OktaEnterpriseSSO] SSO URL request response rejected because the "
            "header access-control-allow-origin does not match the request "
            "initiator.";
@@ -231,7 +231,7 @@ scoped_refptr<net::HttpResponseHeaders> ConvertNSHTTPURLResponseToHeaders(
   std::optional<net::HttpStatusCode> status_code =
       net::TryToGetHttpStatusCode(http_response.statusCode);
   if (!status_code.has_value()) {
-    LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+    LOG(ERROR)
         << "[OktaEnterpriseSSO] SSO URL request response rejected because the "
            "status code is missing";
     return nullptr;
@@ -309,7 +309,7 @@ network::mojom::URLResponseHeadPtr ConvertNSURLResponse(
     }
     response->headers = std::move(headers);
   } else {
-    LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+    LOG(ERROR)
         << "[OktaEnterpriseSSO] SSO URL request response rejected because it "
            "was not a NSHTTPURLResponse";
     return nullptr;

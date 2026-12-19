@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=668a9228353d9942beb58b9868ef2bf0a35c162a$
+// $hash=ee8a30a2347486b8cb88a5e18d19b18f4b96da39$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/cpptoc/process_message_cpptoc.h"
@@ -36,9 +35,9 @@
 #include "libcef_dll/ctocpp/request_handler_ctocpp.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefCommandHandler> CefClient_0_CToCpp::GetCommandHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefCommandHandler> CefClientCToCpp::GetCommandHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_command_handler) {
     return nullptr;
@@ -53,7 +52,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefCommandHandler> CefClient_0_CToCpp::GetCom
   return CefCommandHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefContextMenuHandler> CefClient_0_CToCpp::GetContextMenuHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefContextMenuHandler> CefClientCToCpp::GetContextMenuHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_context_menu_handler) {
     return nullptr;
@@ -68,7 +67,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefContextMenuHandler> CefClient_0_CToCpp::Ge
   return CefContextMenuHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefDialogHandler> CefClient_0_CToCpp::GetDialogHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefDialogHandler> CefClientCToCpp::GetDialogHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_dialog_handler) {
     return nullptr;
@@ -83,7 +82,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefDialogHandler> CefClient_0_CToCpp::GetDial
   return CefDialogHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefDisplayHandler> CefClient_0_CToCpp::GetDisplayHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefDisplayHandler> CefClientCToCpp::GetDisplayHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_display_handler) {
     return nullptr;
@@ -98,7 +97,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefDisplayHandler> CefClient_0_CToCpp::GetDis
   return CefDisplayHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefDownloadHandler> CefClient_0_CToCpp::GetDownloadHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefDownloadHandler> CefClientCToCpp::GetDownloadHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_download_handler) {
     return nullptr;
@@ -113,7 +112,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefDownloadHandler> CefClient_0_CToCpp::GetDo
   return CefDownloadHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefDragHandler> CefClient_0_CToCpp::GetDragHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefDragHandler> CefClientCToCpp::GetDragHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_drag_handler) {
     return nullptr;
@@ -128,7 +127,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefDragHandler> CefClient_0_CToCpp::GetDragHa
   return CefDragHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefFindHandler> CefClient_0_CToCpp::GetFindHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefFindHandler> CefClientCToCpp::GetFindHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_find_handler) {
     return nullptr;
@@ -143,7 +142,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefFindHandler> CefClient_0_CToCpp::GetFindHa
   return CefFindHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefFocusHandler> CefClient_0_CToCpp::GetFocusHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefFocusHandler> CefClientCToCpp::GetFocusHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_focus_handler) {
     return nullptr;
@@ -158,7 +157,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefFocusHandler> CefClient_0_CToCpp::GetFocus
   return CefFocusHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefFrameHandler> CefClient_0_CToCpp::GetFrameHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefFrameHandler> CefClientCToCpp::GetFrameHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_frame_handler) {
     return nullptr;
@@ -173,7 +172,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefFrameHandler> CefClient_0_CToCpp::GetFrame
   return CefFrameHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefPermissionHandler> CefClient_0_CToCpp::GetPermissionHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefPermissionHandler> CefClientCToCpp::GetPermissionHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_permission_handler) {
     return nullptr;
@@ -188,7 +187,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefPermissionHandler> CefClient_0_CToCpp::Get
   return CefPermissionHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefJSDialogHandler> CefClient_0_CToCpp::GetJSDialogHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefJSDialogHandler> CefClientCToCpp::GetJSDialogHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_jsdialog_handler) {
     return nullptr;
@@ -203,7 +202,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefJSDialogHandler> CefClient_0_CToCpp::GetJS
   return CefJSDialogHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefKeyboardHandler> CefClient_0_CToCpp::GetKeyboardHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefKeyboardHandler> CefClientCToCpp::GetKeyboardHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_keyboard_handler) {
     return nullptr;
@@ -218,7 +217,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefKeyboardHandler> CefClient_0_CToCpp::GetKe
   return CefKeyboardHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefLifeSpanHandler> CefClient_0_CToCpp::GetLifeSpanHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefLifeSpanHandler> CefClientCToCpp::GetLifeSpanHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_life_span_handler) {
     return nullptr;
@@ -233,7 +232,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefLifeSpanHandler> CefClient_0_CToCpp::GetLi
   return CefLifeSpanHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefLoadHandler> CefClient_0_CToCpp::GetLoadHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefLoadHandler> CefClientCToCpp::GetLoadHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_load_handler) {
     return nullptr;
@@ -248,7 +247,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefLoadHandler> CefClient_0_CToCpp::GetLoadHa
   return CefLoadHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefPrintHandler> CefClient_0_CToCpp::GetPrintHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefPrintHandler> CefClientCToCpp::GetPrintHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_print_handler) {
     return nullptr;
@@ -263,7 +262,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefPrintHandler> CefClient_0_CToCpp::GetPrint
   return CefPrintHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefRenderHandler> CefClient_0_CToCpp::GetRenderHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefRenderHandler> CefClientCToCpp::GetRenderHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_render_handler) {
     return nullptr;
@@ -278,7 +277,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefRenderHandler> CefClient_0_CToCpp::GetRend
   return CefRenderHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestHandler> CefClient_0_CToCpp::GetRequestHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestHandler> CefClientCToCpp::GetRequestHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_request_handler) {
     return nullptr;
@@ -293,7 +292,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestHandler> CefClient_0_CToCpp::GetReq
   return CefRequestHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") bool CefClient_0_CToCpp::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefProcessId source_process, CefRefPtr<CefProcessMessage> message) {
+NO_SANITIZE("cfi-icall") bool CefClientCToCpp::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefProcessId source_process, CefRefPtr<CefProcessMessage> message) {
   auto* _struct = GetStruct();
   if (!_struct->on_process_message_received) {
     return false;
@@ -328,22 +327,20 @@ NO_SANITIZE("cfi-icall") bool CefClient_0_CToCpp::OnProcessMessageReceived(CefRe
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefClient_0_CToCpp::CefClient_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefClientCToCpp::CefClientCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefClient_0_CToCpp::~CefClient_0_CToCpp() {
+CefClientCToCpp::~CefClientCToCpp() {
 }
 
-template<> cef_client_0_t* CefCToCppRefCounted<CefClient_0_CToCpp, CefClient, cef_client_0_t>::UnwrapDerived(CefWrapperType type, CefClient* c) {
+template<> cef_client_t* CefCToCppRefCounted<CefClientCToCpp, CefClient, cef_client_t>::UnwrapDerived(CefWrapperType type, CefClient* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefClient_0_CToCpp, CefClient, cef_client_0_t>::kWrapperType = WT_CLIENT;
+template<> CefWrapperType CefCToCppRefCounted<CefClientCToCpp, CefClient, cef_client_t>::kWrapperType = WT_CLIENT;
 
 

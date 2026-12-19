@@ -5,9 +5,7 @@
 #include "src/objects/bytecode-array.h"
 
 #include <iomanip>
-#include <sstream>
 
-#include "src/base/string-format.h"
 #include "src/codegen/handler-table.h"
 #include "src/codegen/source-position-table.h"
 #include "src/common/globals.h"
@@ -42,59 +40,6 @@ int BytecodeArray::SourceStatementPosition(int offset) const {
     }
   }
   return position;
-}
-
-void BytecodeArray::PrintJson(std::ostream& os) {
-  DisallowGarbageCollection no_gc;
-
-  BytecodeArray handle_storage = *this;
-  Handle<BytecodeArray> handle(reinterpret_cast<Address*>(&handle_storage));
-  interpreter::BytecodeArrayIterator iterator(handle);
-  bool first_data = true;
-
-  os << "{\"data\": [";
-
-  while (!iterator.done()) {
-    if (!first_data) os << ", ";
-    first_data = false;
-
-    os << "{\"offset\":" << iterator.current_offset() << ", \"disassembly\":\"";
-    std::stringstream disassembly_stream;
-    iterator.PrintCurrentBytecodeTo(disassembly_stream);
-
-    if (interpreter::Bytecodes::IsJump(iterator.current_bytecode())) {
-      disassembly_stream << " (" << iterator.GetJumpTargetOffset() << ")";
-    }
-
-    if (interpreter::Bytecodes::IsSwitch(iterator.current_bytecode())) {
-      disassembly_stream << " {";
-      bool first_entry = true;
-      for (interpreter::JumpTableTargetOffset entry :
-           iterator.GetJumpTableTargetOffsets()) {
-        if (!first_entry) disassembly_stream << ", ";
-        first_entry = false;
-        disassembly_stream << entry.target_offset;
-      }
-      disassembly_stream << "}";
-    }
-    os << base::JSONEscaped(disassembly_stream.str()) << "\"}";
-    iterator.Advance();
-  }
-
-  os << "]";
-
-  uint32_t constant_pool_length = constant_pool()->ulength().value();
-  if (constant_pool_length > 0) {
-    os << ", \"constantPool\": [";
-    for (uint32_t i = 0; i < constant_pool_length; i++) {
-      Tagged<Object> object = constant_pool()->get(i);
-      if (i > 0) os << ", ";
-      os << "\"" << base::JSONEscaped(object) << "\"";
-    }
-    os << "]";
-  }
-
-  os << "}";
 }
 
 void BytecodeArray::Disassemble(std::ostream& os) {

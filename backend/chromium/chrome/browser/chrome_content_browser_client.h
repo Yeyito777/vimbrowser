@@ -88,10 +88,6 @@ class IsolationInfo;
 class SiteForCookies;
 }  // namespace net
 
-namespace optimization_guide {
-class ModelBrokerClient;
-}  // namespace optimization_guide
-
 namespace safe_browsing {
 class AsyncCheckTracker;
 class RealTimeUrlLookupServiceBase;
@@ -854,7 +850,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
           process_selection_user_data,
       const GURL& site_url) override;
   bool DisallowV8FeatureFlagOverridesForSite(const GURL& site_url) override;
-  ukm::UkmService* GetUkmService() override;
 
   blink::mojom::OriginTrialsSettingsPtr GetOriginTrialsSettings() override;
 
@@ -974,25 +969,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool ShouldBtmDeleteInteractionRecords(uint64_t remove_mask) override;
 
   bool ShouldSuppressAXLoadComplete(content::RenderFrameHost* rfh) override;
-
-  void BindAIManager(
-      content::BrowserContext* browser_context,
-      base::SupportsUserData* context_user_data,
-      content::RenderFrameHost* rfh,
-      mojo::PendingReceiver<blink::mojom::AIManager> receiver) override;
-
-
-  // Binds to a new instance of
-  // `language_detection::ContentLanguageDetectionDriver` which receives the
-  // model from Optimization Guide. The instance becomes owned
-  // `context_user_data` to ensure it does not outlive the execution context for
-  // which it was created.
-  void BindLanguageDetectionDriver(
-      content::BrowserContext* browser_context,
-      base::SupportsUserData* context_user_data,
-      mojo::PendingReceiver<
-          language_detection::mojom::ContentLanguageDetectionDriver> receiver)
-      override;
 
 
   bool ShouldDispatchPagehideDuringCommit(

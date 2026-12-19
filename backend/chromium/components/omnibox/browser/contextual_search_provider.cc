@@ -491,7 +491,7 @@ void ContextualSearchProvider::MakeSuggestRequest(AutocompleteInput input) {
       client()
           ->GetRemoteSuggestionsService(/*create_if_necessary=*/true)
           ->StartZeroPrefixSuggestionsRequest(
-              RemoteRequestType::kZeroSuggest, client()->IsOffTheRecord(),
+              RemoteRequestType::kZeroSuggest,
               client()->GetTemplateURLService()->GetDefaultSearchProvider(),
               search_terms_args,
               client()->GetTemplateURLService()->search_terms_data(),

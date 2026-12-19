@@ -33,7 +33,6 @@
 #include "content/public/browser/ssl_status.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/url_constants.h"
-#include "extensions/common/constants.h"
 #include "url/gurl.h"
 
 #if !BUILDFLAG(IS_ANDROID)
@@ -86,9 +85,6 @@ bool ChromeLocationBarModelDelegate::ShouldPreventElision() {
 
 bool ChromeLocationBarModelDelegate::ShouldDisplayURL() const {
   // Note: The order here is important.
-  // - The WebUI test must come before the extension scheme test because there
-  //   can be WebUIs that have extension schemes (e.g. the bookmark manager). In
-  //   that case, we should prefer what the WebUI instance says.
   // - The view-source test must come before the NTP test because of the case
   //   of view-source:chrome://newtab, which should display its URL despite what
   //   chrome://newtab says.
@@ -182,10 +178,6 @@ const gfx::VectorIcon* ChromeLocationBarModelDelegate::GetVectorIconOverride()
 
   if (url.SchemeIs(content::kChromeUIScheme)) {
     return &omnibox::kProductChromeRefreshIcon;
-  }
-
-  if (url.SchemeIs(extensions::kExtensionScheme)) {
-    return &vector_icons::kExtensionChromeRefreshIcon;
   }
 #endif
 

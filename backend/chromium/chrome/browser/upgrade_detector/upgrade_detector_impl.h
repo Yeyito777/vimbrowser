@@ -16,7 +16,6 @@
 #include "chrome/browser/upgrade_detector/build_state_observer.h"
 #include "chrome/browser/upgrade_detector/installed_version_poller.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
-#include "components/variations/service/variations_service.h"
 
 namespace base {
 class Clock;
@@ -25,8 +24,7 @@ class TickClock;
 
 // This class contains the non-CrOS desktop implementation of the detector.
 class UpgradeDetectorImpl : public UpgradeDetector,
-                            public BuildStateObserver,
-                            public variations::VariationsService::Observer {
+                            public BuildStateObserver {
  public:
   // Returns the global instance.
   static UpgradeDetectorImpl* GetInstance();
@@ -51,9 +49,6 @@ class UpgradeDetectorImpl : public UpgradeDetector,
   // Sends out a notification and starts a one shot timer to wait until
   // notifying the user.
   void UpgradeDetected(UpgradeAvailable upgrade_available);
-
-  // variations::VariationsService::Observer:
-  void OnExperimentChangesDetected(Severity severity) override;
 
   // Trigger an "on upgrade" notification based on the specified |time_passed|
   // interval. Exposed as protected for testing.

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2681d8c4e3696df677348f7690509a34b2d8e70c$
+// $hash=2bf8c0f212053ebbfb125985aa10d605572581ad$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_RESOURCE_READ_CALLBACK_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_resource_handler.h"
-#include "include/capi/cef_resource_handler_capi_versions.h"
+#include "include/capi/cef_resource_handler_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefResourceReadCallback_0_CppToC
-    : public CefCppToCRefCounted<CefResourceReadCallback_0_CppToC, CefResourceReadCallback, cef_resource_read_callback_0_t> {
+class CefResourceReadCallbackCppToC
+    : public CefCppToCRefCounted<CefResourceReadCallbackCppToC, CefResourceReadCallback, cef_resource_read_callback_t> {
  public:
-  CefResourceReadCallback_0_CppToC();
-  virtual ~CefResourceReadCallback_0_CppToC();
+  CefResourceReadCallbackCppToC();
+  virtual ~CefResourceReadCallbackCppToC();
 };
 
-constexpr auto CefResourceReadCallbackCppToC_Wrap = CefResourceReadCallback_0_CppToC::Wrap;
-constexpr auto CefResourceReadCallbackCppToC_Unwrap = CefResourceReadCallback_0_CppToC::Unwrap;
+constexpr auto CefResourceReadCallbackCppToC_Wrap = CefResourceReadCallbackCppToC::Wrap;
+constexpr auto CefResourceReadCallbackCppToC_Unwrap = CefResourceReadCallbackCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_RESOURCE_READ_CALLBACK_CPPTOC_H_

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4abba398ce31752244f48d86ec5176f6fd358a71$
+// $hash=d4d7327a24e82711c344b7cbc9f78bd14337a88c$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_ACCESSIBILITY_HANDLER_CTOCPP_H_
@@ -21,23 +21,23 @@
 #endif
 
 #include "include/cef_accessibility_handler.h"
-#include "include/capi/cef_accessibility_handler_capi_versions.h"
+#include "include/capi/cef_accessibility_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefAccessibilityHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefAccessibilityHandler_0_CToCpp, CefAccessibilityHandler, cef_accessibility_handler_0_t> {
+class CefAccessibilityHandlerCToCpp
+    : public CefCToCppRefCounted<CefAccessibilityHandlerCToCpp, CefAccessibilityHandler, cef_accessibility_handler_t> {
  public:
-  CefAccessibilityHandler_0_CToCpp();
-  virtual ~CefAccessibilityHandler_0_CToCpp();
+  CefAccessibilityHandlerCToCpp();
+  virtual ~CefAccessibilityHandlerCToCpp();
 
   // CefAccessibilityHandler methods.
   void OnAccessibilityTreeChange(CefRefPtr<CefValue> value) override;
   void OnAccessibilityLocationChange(CefRefPtr<CefValue> value) override;
 };
 
-constexpr auto CefAccessibilityHandlerCToCpp_Wrap = CefAccessibilityHandler_0_CToCpp::Wrap;
-constexpr auto CefAccessibilityHandlerCToCpp_Unwrap = CefAccessibilityHandler_0_CToCpp::Unwrap;
+constexpr auto CefAccessibilityHandlerCToCpp_Wrap = CefAccessibilityHandlerCToCpp::Wrap;
+constexpr auto CefAccessibilityHandlerCToCpp_Unwrap = CefAccessibilityHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_ACCESSIBILITY_HANDLER_CTOCPP_H_

@@ -322,7 +322,6 @@ void GetSecurityPolicyForURL(const network::ResourceRequest& request,
   // original PDF has a COEP: require-corp header.
   const auto origin = extension.origin();
   should_pdf_resource_send_cors_header =
-      chrome_pdf::features::IsOopifPdfEnabled() &&
       origin.scheme() == extensions::kExtensionScheme &&
       origin.host() == extension_misc::kPdfExtensionId &&
       resource_path == "/index.html";

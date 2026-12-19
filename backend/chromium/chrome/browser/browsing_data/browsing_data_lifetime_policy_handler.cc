@@ -4,11 +4,11 @@
 
 #include "chrome/browser/browsing_data/browsing_data_lifetime_policy_handler.h"
 
+#include "base/logging.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "components/browsing_data/core/browsing_data_policies_utils.h"
 #include "components/policy/core/browser/policy_error_map.h"
-#include "components/policy/core/common/policy_logger.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/policy_constants.h"
 #include "components/prefs/pref_value_map.h"
@@ -121,6 +121,6 @@ void BrowsingDataLifetimePolicyHandler::ApplyPolicySettings(
   std::string log_message = browsing_data::DisableSyncTypes(
       forced_disabled_sync_types_, prefs, policy_name());
   if (!log_message.empty()) {
-    LOG_POLICY(INFO, POLICY_PROCESSING) << log_message;
+    LOG(INFO) << log_message;
   }
 }

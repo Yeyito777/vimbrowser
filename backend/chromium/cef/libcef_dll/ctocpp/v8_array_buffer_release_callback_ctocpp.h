@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=be7047bd78c85e036504b882c28c1c9a5d8e12f1$
+// $hash=b1039b8f15f43d085abcc566bb99a464e98d6a4f$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_V8_ARRAY_BUFFER_RELEASE_CALLBACK_CTOCPP_H_
@@ -21,22 +21,22 @@
 #endif
 
 #include "include/cef_v8.h"
-#include "include/capi/cef_v8_capi_versions.h"
+#include "include/capi/cef_v8_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefV8ArrayBufferReleaseCallback_0_CToCpp
-    : public CefCToCppRefCounted<CefV8ArrayBufferReleaseCallback_0_CToCpp, CefV8ArrayBufferReleaseCallback, cef_v8_array_buffer_release_callback_0_t> {
+class CefV8ArrayBufferReleaseCallbackCToCpp
+    : public CefCToCppRefCounted<CefV8ArrayBufferReleaseCallbackCToCpp, CefV8ArrayBufferReleaseCallback, cef_v8_array_buffer_release_callback_t> {
  public:
-  CefV8ArrayBufferReleaseCallback_0_CToCpp();
-  virtual ~CefV8ArrayBufferReleaseCallback_0_CToCpp();
+  CefV8ArrayBufferReleaseCallbackCToCpp();
+  virtual ~CefV8ArrayBufferReleaseCallbackCToCpp();
 
   // CefV8ArrayBufferReleaseCallback methods.
   void ReleaseBuffer(void* buffer) override;
 };
 
-constexpr auto CefV8ArrayBufferReleaseCallbackCToCpp_Wrap = CefV8ArrayBufferReleaseCallback_0_CToCpp::Wrap;
-constexpr auto CefV8ArrayBufferReleaseCallbackCToCpp_Unwrap = CefV8ArrayBufferReleaseCallback_0_CToCpp::Unwrap;
+constexpr auto CefV8ArrayBufferReleaseCallbackCToCpp_Wrap = CefV8ArrayBufferReleaseCallbackCToCpp::Wrap;
+constexpr auto CefV8ArrayBufferReleaseCallbackCToCpp_Unwrap = CefV8ArrayBufferReleaseCallbackCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_V8_ARRAY_BUFFER_RELEASE_CALLBACK_CTOCPP_H_

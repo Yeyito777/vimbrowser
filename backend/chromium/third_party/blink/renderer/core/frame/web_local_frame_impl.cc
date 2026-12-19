@@ -2701,11 +2701,6 @@ bool WebLocalFrameImpl::IsInFencedFrameTree() const {
   return result;
 }
 
-const std::optional<base::UnguessableToken>&
-WebLocalFrameImpl::GetEmbeddingToken() const {
-  return frame_->GetEmbeddingToken();
-}
-
 void WebLocalFrameImpl::SendPings(const WebURL& destination_url) {
   DCHECK(GetFrame());
   if (Node* node = ContextMenuNodeInner()) {

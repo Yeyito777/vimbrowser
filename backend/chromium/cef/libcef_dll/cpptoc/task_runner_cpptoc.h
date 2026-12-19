@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=83e5bb0270dbcc9e4678b89bda27b3a3054d7ef7$
+// $hash=30650d161b218e54217fc2c09fee68a0d005b145$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_TASK_RUNNER_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_task.h"
-#include "include/capi/cef_task_capi_versions.h"
+#include "include/capi/cef_task_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefTaskRunner_0_CppToC
-    : public CefCppToCRefCounted<CefTaskRunner_0_CppToC, CefTaskRunner, cef_task_runner_0_t> {
+class CefTaskRunnerCppToC
+    : public CefCppToCRefCounted<CefTaskRunnerCppToC, CefTaskRunner, cef_task_runner_t> {
  public:
-  CefTaskRunner_0_CppToC();
-  virtual ~CefTaskRunner_0_CppToC();
+  CefTaskRunnerCppToC();
+  virtual ~CefTaskRunnerCppToC();
 };
 
-constexpr auto CefTaskRunnerCppToC_Wrap = CefTaskRunner_0_CppToC::Wrap;
-constexpr auto CefTaskRunnerCppToC_Unwrap = CefTaskRunner_0_CppToC::Unwrap;
+constexpr auto CefTaskRunnerCppToC_Wrap = CefTaskRunnerCppToC::Wrap;
+constexpr auto CefTaskRunnerCppToC_Unwrap = CefTaskRunnerCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_TASK_RUNNER_CPPTOC_H_

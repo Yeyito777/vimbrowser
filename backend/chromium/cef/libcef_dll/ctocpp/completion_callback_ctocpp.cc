@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=08df0ecfe38e4d1f2b4fe32eb766e9aaa7d38939$
+// $hash=4dd1b1f8380c5e4b1b9453ad294f4fb15f78d83d$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/completion_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefCompletionCallback_0_CToCpp::OnComplete() {
+NO_SANITIZE("cfi-icall") void CefCompletionCallbackCToCpp::OnComplete() {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -33,23 +32,21 @@ NO_SANITIZE("cfi-icall") void CefCompletionCallback_0_CToCpp::OnComplete() {
   _struct->on_complete(_struct);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefCompletionCallback_0_CToCpp::CefCompletionCallback_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefCompletionCallbackCToCpp::CefCompletionCallbackCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefCompletionCallback_0_CToCpp::~CefCompletionCallback_0_CToCpp() {
+CefCompletionCallbackCToCpp::~CefCompletionCallbackCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_completion_callback_0_t* CefCToCppRefCounted<CefCompletionCallback_0_CToCpp, CefCompletionCallback, cef_completion_callback_0_t>::UnwrapDerived(CefWrapperType type, CefCompletionCallback* c) {
+template<> cef_completion_callback_t* CefCToCppRefCounted<CefCompletionCallbackCToCpp, CefCompletionCallback, cef_completion_callback_t>::UnwrapDerived(CefWrapperType type, CefCompletionCallback* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefCompletionCallback_0_CToCpp, CefCompletionCallback, cef_completion_callback_0_t>::kWrapperType = WT_COMPLETION_CALLBACK;
+template<> CefWrapperType CefCToCppRefCounted<CefCompletionCallbackCToCpp, CefCompletionCallback, cef_completion_callback_t>::kWrapperType = WT_COMPLETION_CALLBACK;
 
 

@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//content/browser/devtools/features.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//printing/buildflags/buildflags.gni")
 
 if (enable_devtools_frontend) {
@@ -24,8 +23,6 @@ _protocol_generated = [
 
 if (enable_devtools_frontend) {
   _protocol_generated += [
-    "protocol/extensions.cc",
-    "protocol/extensions.h",
     "protocol/emulation.cc",
     "protocol/emulation.h",
     "protocol/page.cc",
@@ -219,7 +216,6 @@ static_library("devtools") {
     "//chrome/browser/ui/webui_browser:headers",
     "//chrome/browser/web_applications",
     "//chrome/common",
-    "//components/guest_view/browser",
     "//components/input",
     "//components/keep_alive_registry",
     "//components/keyed_service/content",
@@ -310,8 +306,6 @@ static_library("devtools") {
     "protocol/browser_handler.h",
     "protocol/emulation_handler.cc",
     "protocol/emulation_handler.h",
-    "protocol/extensions_handler.cc",
-    "protocol/extensions_handler.h",
     "protocol/page_handler.cc",
     "protocol/page_handler.h",
     "protocol/security_handler.cc",
@@ -326,10 +320,4 @@ static_library("devtools") {
 
   sources += rebase_path(_protocol_generated, ".", target_gen_dir)
 
-  if (enable_extensions) {
-    deps += [
-      "//chrome/common/extensions/api",
-      "//extensions/browser",
-    ]
-  }
 }

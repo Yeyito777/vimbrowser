@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=dfbd4ebacd16c1c76df56263b3472343c51c18a4$
+// $hash=9f1e3ef7e58778dae6dca06875d3003d90263465$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/callback_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
@@ -24,9 +23,9 @@
 #include "libcef_dll/ctocpp/response_filter_ctocpp.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefCookieAccessFilter> CefResourceRequestHandler_0_CToCpp::GetCookieAccessFilter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request) {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefCookieAccessFilter> CefResourceRequestHandlerCToCpp::GetCookieAccessFilter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request) {
   auto* _struct = GetStruct();
   if (!_struct->get_cookie_access_filter) {
     return nullptr;
@@ -51,7 +50,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefCookieAccessFilter> CefResourceRequestHand
   return CefCookieAccessFilterCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefResourceRequestHandler::ReturnValue CefResourceRequestHandler_0_CToCpp::OnBeforeResourceLoad(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefCallback> callback) {
+NO_SANITIZE("cfi-icall") CefResourceRequestHandler::ReturnValue CefResourceRequestHandlerCToCpp::OnBeforeResourceLoad(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefCallback> callback) {
   auto* _struct = GetStruct();
   if (!_struct->on_before_resource_load) {
     return RV_CONTINUE;
@@ -82,7 +81,7 @@ NO_SANITIZE("cfi-icall") CefResourceRequestHandler::ReturnValue CefResourceReque
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceHandler> CefResourceRequestHandler_0_CToCpp::GetResourceHandler(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request) {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceHandler> CefResourceRequestHandlerCToCpp::GetResourceHandler(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request) {
   auto* _struct = GetStruct();
   if (!_struct->get_resource_handler) {
     return nullptr;
@@ -107,7 +106,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceHandler> CefResourceRequestHandler
   return CefResourceHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") void CefResourceRequestHandler_0_CToCpp::OnResourceRedirect(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefResponse> response, CefString& new_url) {
+NO_SANITIZE("cfi-icall") void CefResourceRequestHandlerCToCpp::OnResourceRedirect(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefResponse> response, CefString& new_url) {
   auto* _struct = GetStruct();
   if (!_struct->on_resource_redirect) {
     return;
@@ -136,7 +135,7 @@ NO_SANITIZE("cfi-icall") void CefResourceRequestHandler_0_CToCpp::OnResourceRedi
       new_url.GetWritableStruct());
 }
 
-NO_SANITIZE("cfi-icall") bool CefResourceRequestHandler_0_CToCpp::OnResourceResponse(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefResponse> response) {
+NO_SANITIZE("cfi-icall") bool CefResourceRequestHandlerCToCpp::OnResourceResponse(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefResponse> response) {
   auto* _struct = GetStruct();
   if (!_struct->on_resource_response) {
     return false;
@@ -167,7 +166,7 @@ NO_SANITIZE("cfi-icall") bool CefResourceRequestHandler_0_CToCpp::OnResourceResp
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefResponseFilter> CefResourceRequestHandler_0_CToCpp::GetResourceResponseFilter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefResponse> response) {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefResponseFilter> CefResourceRequestHandlerCToCpp::GetResourceResponseFilter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefResponse> response) {
   auto* _struct = GetStruct();
   if (!_struct->get_resource_response_filter) {
     return nullptr;
@@ -198,7 +197,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefResponseFilter> CefResourceRequestHandler_
   return CefResponseFilterCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") void CefResourceRequestHandler_0_CToCpp::OnResourceLoadComplete(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefResponse> response, URLRequestStatus status, int64_t received_content_length) {
+NO_SANITIZE("cfi-icall") void CefResourceRequestHandlerCToCpp::OnResourceLoadComplete(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefResponse> response, URLRequestStatus status, int64_t received_content_length) {
   auto* _struct = GetStruct();
   if (!_struct->on_resource_load_complete) {
     return;
@@ -228,7 +227,7 @@ NO_SANITIZE("cfi-icall") void CefResourceRequestHandler_0_CToCpp::OnResourceLoad
       received_content_length);
 }
 
-NO_SANITIZE("cfi-icall") void CefResourceRequestHandler_0_CToCpp::OnProtocolExecution(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool& allow_os_execution) {
+NO_SANITIZE("cfi-icall") void CefResourceRequestHandlerCToCpp::OnProtocolExecution(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool& allow_os_execution) {
   auto* _struct = GetStruct();
   if (!_struct->on_protocol_execution) {
     return;
@@ -257,22 +256,20 @@ NO_SANITIZE("cfi-icall") void CefResourceRequestHandler_0_CToCpp::OnProtocolExec
   allow_os_execution = allow_os_executionInt?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefResourceRequestHandler_0_CToCpp::CefResourceRequestHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefResourceRequestHandlerCToCpp::CefResourceRequestHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefResourceRequestHandler_0_CToCpp::~CefResourceRequestHandler_0_CToCpp() {
+CefResourceRequestHandlerCToCpp::~CefResourceRequestHandlerCToCpp() {
 }
 
-template<> cef_resource_request_handler_0_t* CefCToCppRefCounted<CefResourceRequestHandler_0_CToCpp, CefResourceRequestHandler, cef_resource_request_handler_0_t>::UnwrapDerived(CefWrapperType type, CefResourceRequestHandler* c) {
+template<> cef_resource_request_handler_t* CefCToCppRefCounted<CefResourceRequestHandlerCToCpp, CefResourceRequestHandler, cef_resource_request_handler_t>::UnwrapDerived(CefWrapperType type, CefResourceRequestHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefResourceRequestHandler_0_CToCpp, CefResourceRequestHandler, cef_resource_request_handler_0_t>::kWrapperType = WT_RESOURCE_REQUEST_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefResourceRequestHandlerCToCpp, CefResourceRequestHandler, cef_resource_request_handler_t>::kWrapperType = WT_RESOURCE_REQUEST_HANDLER;
 
 

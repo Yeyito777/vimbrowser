@@ -26,7 +26,6 @@ namespace compiler {
 class JSGraph;
 class NodeObserver;
 class SourcePositionTable;
-class NodeOriginTable;
 
 enum class BytecodeGraphBuilderFlag : uint8_t {
   kSkipFirstStackAndTierupCheck = 1 << 0,
@@ -45,9 +44,9 @@ void BuildGraphFromBytecode(
     BytecodeArrayRef bytecode, FeedbackCellRef feedback_cell,
     BytecodeOffset osr_offset, JSGraph* jsgraph,
     CallFrequency const& invocation_frequency,
-    SourcePositionTable* source_positions, NodeOriginTable* node_origins,
-    int inlining_id, CodeKind code_kind, BytecodeGraphBuilderFlags flags,
-    TickCounter* tick_counter, ObserveNodeInfo const& observe_node_info = {});
+    SourcePositionTable* source_positions, int inlining_id, CodeKind code_kind,
+    BytecodeGraphBuilderFlags flags, TickCounter* tick_counter,
+    ObserveNodeInfo const& observe_node_info = {});
 
 }  // namespace compiler
 }  // namespace internal

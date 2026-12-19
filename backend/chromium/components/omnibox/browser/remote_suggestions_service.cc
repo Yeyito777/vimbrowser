@@ -25,7 +25,6 @@
 #include "components/omnibox/browser/page_classification_functions.h"
 #include "components/search/search.h"
 #include "components/search_engines/template_url_service.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "net/base/load_flags.h"
 #include "net/base/url_util.h"
 #include "net/http/http_response_headers.h"
@@ -165,17 +164,6 @@ void LogResponseTimeAndCode(
                          page_context, RequestTypeToString(request_type),
                          ResponseCodeToSuccessString(response_code)),
       response_time);
-}
-
-void AddVariationHeaders(network::ResourceRequest* request,
-                         bool is_off_the_record) {
-  // We only care about the experiment IDs from the variations server which do
-  // not require knowing the signed-in state.
-  variations::AppendVariationsHeaderUnknownSignedIn(
-      request->url,
-      is_off_the_record ? variations::InIncognito::kYes
-                        : variations::InIncognito::kNo,
-      request);
 }
 
 // Adds query params to the url from the search terms args
@@ -402,7 +390,6 @@ GURL RemoteSuggestionsService::EndpointUrl(
 std::unique_ptr<network::SimpleURLLoader>
 RemoteSuggestionsService::StartSuggestionsRequest(
     RemoteRequestType request_type,
-    bool is_off_the_record,
     const TemplateURL* template_url,
     TemplateURLRef::SearchTermsArgs search_terms_args,
     const SearchTermsData& search_terms_data,
@@ -449,7 +436,6 @@ RemoteSuggestionsService::StartSuggestionsRequest(
   // Set the SiteForCookies to the request URL's site to avoid cookie blocking.
   request->site_for_cookies = net::SiteForCookies::FromUrl(suggest_url);
   // Add Chrome experiment state to the request headers.
-  AddVariationHeaders(request.get(), is_off_the_record);
 
   // Create a unique identifier for the request.
   const base::UnguessableToken request_id = base::UnguessableToken::Create();
@@ -477,7 +463,6 @@ RemoteSuggestionsService::StartSuggestionsRequest(
 std::unique_ptr<network::SimpleURLLoader>
 RemoteSuggestionsService::StartZeroPrefixSuggestionsRequest(
     RemoteRequestType request_type,
-    bool is_off_the_record,
     const TemplateURL* template_url,
     TemplateURLRef::SearchTermsArgs search_terms_args,
     const SearchTermsData& search_terms_data,
@@ -530,7 +515,6 @@ RemoteSuggestionsService::StartZeroPrefixSuggestionsRequest(
   // Set the SiteForCookies to the request URL's site to avoid cookie blocking.
   request->site_for_cookies = net::SiteForCookies::FromUrl(suggest_url);
   // Add Chrome experiment state to the request headers.
-  AddVariationHeaders(request.get(), is_off_the_record);
 
   // Create a unique identifier for the request.
   const base::UnguessableToken request_id = base::UnguessableToken::Create();
@@ -560,7 +544,6 @@ RemoteSuggestionsService::StartZeroPrefixSuggestionsRequest(
 
 void RemoteSuggestionsService::CreateDocumentSuggestionsRequest(
     const std::u16string& query,
-    bool is_off_the_record,
     metrics::OmniboxEventProto::PageClassification page_classification,
     StartCallback start_callback,
     CompletionCallback completion_callback) {
@@ -573,7 +556,7 @@ void RemoteSuggestionsService::CreateDocumentSuggestionsRequest(
 
   base::ElapsedTimer request_timer;
   document_suggestions_service_->CreateDocumentSuggestionsRequest(
-      query, is_off_the_record,
+      query,
       base::BindOnce(&RemoteSuggestionsService::OnRequestCreated,
                      weak_ptr_factory_.GetWeakPtr(), request_id),
       base::BindOnce(&RemoteSuggestionsService::OnRequestStartedAsync,
@@ -640,7 +623,6 @@ void RemoteSuggestionsService::
 std::unique_ptr<network::SimpleURLLoader>
 RemoteSuggestionsService::StartDeletionRequest(
     const std::string& deletion_url,
-    bool is_off_the_record,
     CompletionCallback completion_callback) {
   const GURL url(deletion_url);
   DCHECK(url.is_valid());
@@ -685,7 +667,6 @@ RemoteSuggestionsService::StartDeletionRequest(
   // Set the SiteForCookies to the request URL's site to avoid cookie blocking.
   request->site_for_cookies = net::SiteForCookies::FromUrl(url);
   // Add Chrome experiment state to the request headers.
-  AddVariationHeaders(request.get(), is_off_the_record);
 
   // Create a unique identifier for the request.
   const base::UnguessableToken request_id = base::UnguessableToken::Create();

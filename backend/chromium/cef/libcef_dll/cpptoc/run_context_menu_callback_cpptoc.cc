@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=358d63bec07d8d7da864b6f699b479bff074b03f$
+// $hash=871ff518aa456296b4ddc0e455065799b040187e$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/run_context_menu_callback_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK run_context_menu_callback_cont(struct _cef_run_context_menu_callback_0_t* self, int command_id, cef_event_flags_t event_flags) {
+void CEF_CALLBACK run_context_menu_callback_cont(struct _cef_run_context_menu_callback_t* self, int command_id, cef_event_flags_t event_flags) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -31,12 +30,12 @@ void CEF_CALLBACK run_context_menu_callback_cont(struct _cef_run_context_menu_ca
   }
 
   // Execute
-  CefRunContextMenuCallback_0_CppToC::Get(self)->Continue(
+  CefRunContextMenuCallbackCppToC::Get(self)->Continue(
       command_id,
       event_flags);
 }
 
-void CEF_CALLBACK run_context_menu_callback_cancel(struct _cef_run_context_menu_callback_0_t* self) {
+void CEF_CALLBACK run_context_menu_callback_cancel(struct _cef_run_context_menu_callback_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -47,31 +46,28 @@ void CEF_CALLBACK run_context_menu_callback_cancel(struct _cef_run_context_menu_
   }
 
   // Execute
-  CefRunContextMenuCallback_0_CppToC::Get(self)->Cancel();
+  CefRunContextMenuCallbackCppToC::Get(self)->Cancel();
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefRunContextMenuCallback_0_CppToC::CefRunContextMenuCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefRunContextMenuCallbackCppToC::CefRunContextMenuCallbackCppToC() {
   GetStruct()->cont = run_context_menu_callback_cont;
   GetStruct()->cancel = run_context_menu_callback_cancel;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefRunContextMenuCallback_0_CppToC::~CefRunContextMenuCallback_0_CppToC() {
+CefRunContextMenuCallbackCppToC::~CefRunContextMenuCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefRunContextMenuCallback> CefCppToCRefCounted<CefRunContextMenuCallback_0_CppToC, CefRunContextMenuCallback, cef_run_context_menu_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_run_context_menu_callback_0_t* s) {
+template<> CefRefPtr<CefRunContextMenuCallback> CefCppToCRefCounted<CefRunContextMenuCallbackCppToC, CefRunContextMenuCallback, cef_run_context_menu_callback_t>::UnwrapDerived(CefWrapperType type, cef_run_context_menu_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefRunContextMenuCallback_0_CppToC, CefRunContextMenuCallback, cef_run_context_menu_callback_0_t>::kWrapperType = WT_RUN_CONTEXT_MENU_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefRunContextMenuCallbackCppToC, CefRunContextMenuCallback, cef_run_context_menu_callback_t>::kWrapperType = WT_RUN_CONTEXT_MENU_CALLBACK;
 
 

@@ -12,7 +12,6 @@
 #include "chrome/browser/plugins/plugin_observer_common.h"
 #include "chrome/common/buildflags.h"
 #include "components/download/public/common/download_url_parameters.h"
-#include "components/metrics_services_manager/metrics_services_manager.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/render_frame_host.h"

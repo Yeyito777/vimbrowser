@@ -29,8 +29,6 @@
 #include "chrome/browser/extensions/chrome_extension_host_delegate.h"
 #include "chrome/browser/extensions/chrome_extension_system_factory.h"
 #include "chrome/browser/extensions/chrome_extension_web_contents_observer.h"
-#include "chrome/browser/extensions/chrome_extensions_browser_api_provider.h"
-#include "chrome/browser/extensions/chrome_extensions_browser_interface_binders.h"
 #include "chrome/browser/extensions/chrome_kiosk_delegate.h"
 #include "chrome/browser/extensions/chrome_url_request_util.h"
 #include "chrome/browser/extensions/event_router_forwarder.h"
@@ -69,7 +67,6 @@
 #include "content/public/browser/storage_partition_config.h"
 #include "content/public/common/content_switches.h"
 #include "extensions/browser/api/content_settings/content_settings_service.h"
-#include "extensions/browser/api/core_extensions_browser_api_provider.h"
 #include "extensions/browser/api/extensions_api_client.h"
 #include "extensions/browser/component_extension_resource_manager.h"
 #include "extensions/browser/extension_management_client.h"
@@ -147,8 +144,6 @@ ChromeExtensionsBrowserClient::ChromeExtensionsBrowserClient()
           std::make_unique<ChromeComponentExtensionResourceManager>()),
       api_client_(std::make_unique<ChromeExtensionsAPIClient>()),
       event_router_forwarder_(base::MakeRefCounted<EventRouterForwarder>()) {
-  AddAPIProvider(std::make_unique<CoreExtensionsBrowserAPIProvider>());
-  AddAPIProvider(std::make_unique<ChromeExtensionsBrowserAPIProvider>());
   SetCurrentChannel(chrome::GetChannel());
 }
 
@@ -398,8 +393,7 @@ void ChromeExtensionsBrowserClient::RegisterBrowserInterfaceBindersForFrame(
     content::RenderFrameHost* render_frame_host,
     const Extension* extension) const {
   PopulateExtensionFrameBinders(binder_map, render_frame_host, extension);
-  PopulateChromeFrameBindersForExtension(binder_map, render_frame_host,
-                                         extension);
+
 }
 
 std::unique_ptr<RuntimeAPIDelegate>

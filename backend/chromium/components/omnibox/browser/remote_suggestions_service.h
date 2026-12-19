@@ -202,7 +202,6 @@ class RemoteSuggestionsService : public KeyedService {
   // `completion_callback` will be invoked when the transfer is done.
   std::unique_ptr<network::SimpleURLLoader> StartSuggestionsRequest(
       RemoteRequestType request_type,
-      bool is_off_the_record,
       const TemplateURL* template_url,
       TemplateURLRef::SearchTermsArgs search_terms_args,
       const SearchTermsData& search_terms_data,
@@ -222,7 +221,6 @@ class RemoteSuggestionsService : public KeyedService {
   // https://source.chromium.org/chromium/chromium/src/+/main:services/network/public/cpp/simple_url_loader.cc;l=758-764;drc=128f35b3fb019f2fa67e1e798e113ed95f766096
   std::unique_ptr<network::SimpleURLLoader> StartZeroPrefixSuggestionsRequest(
       RemoteRequestType request_type,
-      bool is_off_the_record,
       const TemplateURL* template_url,
       TemplateURLRef::SearchTermsArgs search_terms_args,
       const SearchTermsData& search_terms_data,
@@ -233,7 +231,6 @@ class RemoteSuggestionsService : public KeyedService {
   // after obtaining an OAuth2 token for the signed-in users.
   void CreateDocumentSuggestionsRequest(
       const std::u16string& query,
-      bool is_off_the_record,
       metrics::OmniboxEventProto::PageClassification page_classification,
       StartCallback start_callback,
       CompletionCallback completion_callback);
@@ -262,7 +259,6 @@ class RemoteSuggestionsService : public KeyedService {
   // `completion_callback` will be invoked when the transfer is done.
   std::unique_ptr<network::SimpleURLLoader> StartDeletionRequest(
       const std::string& deletion_url,
-      bool is_off_the_record,
       CompletionCallback completion_callback);
 
   void AddObserver(Observer* observer);

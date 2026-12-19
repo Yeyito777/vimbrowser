@@ -22,10 +22,7 @@ class PolicyServiceStub : public PolicyService {
   void AddObserver(PolicyDomain domain, Observer* observer) override;
   void RemoveObserver(PolicyDomain domain, Observer* observer) override;
 
-  void AddProviderUpdateObserver(ProviderUpdateObserver*) override;
-  void RemoveProviderUpdateObserver(ProviderUpdateObserver*) override;
 
-  bool HasProvider(ConfigurationPolicyProvider*) const override;
 
   bool IsFirstPolicyLoadComplete(PolicyDomain) const override;
 

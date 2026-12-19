@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=df9429fef416bbe46dd7e80f6b727c7a0c45c6ad$
+// $hash=77b5f9919e6feb5f2c8b63577bc408d3667e0717$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/callback_cpptoc.h"
 #include "libcef_dll/cpptoc/request_cpptoc.h"
 #include "libcef_dll/cpptoc/resource_read_callback_cpptoc.h"
@@ -22,9 +21,9 @@
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefResourceHandler_0_CToCpp::Open(CefRefPtr<CefRequest> request, bool& handle_request, CefRefPtr<CefCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefResourceHandlerCToCpp::Open(CefRefPtr<CefRequest> request, bool& handle_request, CefRefPtr<CefCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -61,7 +60,7 @@ NO_SANITIZE("cfi-icall") bool CefResourceHandler_0_CToCpp::Open(CefRefPtr<CefReq
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefResourceHandler_0_CToCpp::ProcessRequest(CefRefPtr<CefRequest> request, CefRefPtr<CefCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefResourceHandlerCToCpp::ProcessRequest(CefRefPtr<CefRequest> request, CefRefPtr<CefCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -91,7 +90,7 @@ NO_SANITIZE("cfi-icall") bool CefResourceHandler_0_CToCpp::ProcessRequest(CefRef
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefResourceHandler_0_CToCpp::GetResponseHeaders(CefRefPtr<CefResponse> response, int64_t& response_length, CefString& redirectUrl) {
+NO_SANITIZE("cfi-icall") void CefResourceHandlerCToCpp::GetResponseHeaders(CefRefPtr<CefResponse> response, int64_t& response_length, CefString& redirectUrl) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -114,7 +113,7 @@ NO_SANITIZE("cfi-icall") void CefResourceHandler_0_CToCpp::GetResponseHeaders(Ce
       redirectUrl.GetWritableStruct());
 }
 
-NO_SANITIZE("cfi-icall") bool CefResourceHandler_0_CToCpp::Skip(int64_t bytes_to_skip, int64_t& bytes_skipped, CefRefPtr<CefResourceSkipCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefResourceHandlerCToCpp::Skip(int64_t bytes_to_skip, int64_t& bytes_skipped, CefRefPtr<CefResourceSkipCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -140,7 +139,7 @@ NO_SANITIZE("cfi-icall") bool CefResourceHandler_0_CToCpp::Skip(int64_t bytes_to
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefResourceHandler_0_CToCpp::Read(void* data_out, int bytes_to_read, int& bytes_read, CefRefPtr<CefResourceReadCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefResourceHandlerCToCpp::Read(void* data_out, int bytes_to_read, int& bytes_read, CefRefPtr<CefResourceReadCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -172,7 +171,7 @@ NO_SANITIZE("cfi-icall") bool CefResourceHandler_0_CToCpp::Read(void* data_out, 
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefResourceHandler_0_CToCpp::ReadResponse(void* data_out, int bytes_to_read, int& bytes_read, CefRefPtr<CefCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefResourceHandlerCToCpp::ReadResponse(void* data_out, int bytes_to_read, int& bytes_read, CefRefPtr<CefCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -204,7 +203,7 @@ NO_SANITIZE("cfi-icall") bool CefResourceHandler_0_CToCpp::ReadResponse(void* da
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefResourceHandler_0_CToCpp::Cancel() {
+NO_SANITIZE("cfi-icall") void CefResourceHandlerCToCpp::Cancel() {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -218,23 +217,21 @@ NO_SANITIZE("cfi-icall") void CefResourceHandler_0_CToCpp::Cancel() {
   _struct->cancel(_struct);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefResourceHandler_0_CToCpp::CefResourceHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefResourceHandlerCToCpp::CefResourceHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefResourceHandler_0_CToCpp::~CefResourceHandler_0_CToCpp() {
+CefResourceHandlerCToCpp::~CefResourceHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_resource_handler_0_t* CefCToCppRefCounted<CefResourceHandler_0_CToCpp, CefResourceHandler, cef_resource_handler_0_t>::UnwrapDerived(CefWrapperType type, CefResourceHandler* c) {
+template<> cef_resource_handler_t* CefCToCppRefCounted<CefResourceHandlerCToCpp, CefResourceHandler, cef_resource_handler_t>::UnwrapDerived(CefWrapperType type, CefResourceHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefResourceHandler_0_CToCpp, CefResourceHandler, cef_resource_handler_0_t>::kWrapperType = WT_RESOURCE_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefResourceHandlerCToCpp, CefResourceHandler, cef_resource_handler_t>::kWrapperType = WT_RESOURCE_HANDLER;
 
 

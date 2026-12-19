@@ -9,17 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4a29e71a7abb0a536d7520d661e21bb8d73a0c86$
+// $hash=6e89e33c8ee637568361ccf5347e856e09b8ff27$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/setting_observer_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
+#if CEF_API_ADDED(13401)
 
-// VIRTUAL METHODS FOR VERSION 13401 - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefSettingObserver_13401_CToCpp::OnSettingChanged(const CefString& requesting_url, const CefString& top_level_url, cef_content_setting_types_t content_type) {
+// VIRTUAL METHODS - Body may be edited by hand.
+
+NO_SANITIZE("cfi-icall") void CefSettingObserverCToCpp::OnSettingChanged(const CefString& requesting_url, const CefString& top_level_url, cef_content_setting_types_t content_type) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -38,23 +39,22 @@ NO_SANITIZE("cfi-icall") void CefSettingObserver_13401_CToCpp::OnSettingChanged(
       content_type);
 }
 
-// CONSTRUCTOR FOR VERSION 13401 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefSettingObserver_13401_CToCpp::CefSettingObserver_13401_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 13401) << __func__ << " called with invalid version " << version;
+CefSettingObserverCToCpp::CefSettingObserverCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 13401 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefSettingObserver_13401_CToCpp::~CefSettingObserver_13401_CToCpp() {
+CefSettingObserverCToCpp::~CefSettingObserverCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_setting_observer_13401_t* CefCToCppRefCounted<CefSettingObserver_13401_CToCpp, CefSettingObserver, cef_setting_observer_13401_t>::UnwrapDerived(CefWrapperType type, CefSettingObserver* c) {
+template<> cef_setting_observer_t* CefCToCppRefCounted<CefSettingObserverCToCpp, CefSettingObserver, cef_setting_observer_t>::UnwrapDerived(CefWrapperType type, CefSettingObserver* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefSettingObserver_13401_CToCpp, CefSettingObserver, cef_setting_observer_13401_t>::kWrapperType = WT_SETTING_OBSERVER;
+template<> CefWrapperType CefCToCppRefCounted<CefSettingObserverCToCpp, CefSettingObserver, cef_setting_observer_t>::kWrapperType = WT_SETTING_OBSERVER;
 
 
+#endif  // CEF_API_ADDED(13401)

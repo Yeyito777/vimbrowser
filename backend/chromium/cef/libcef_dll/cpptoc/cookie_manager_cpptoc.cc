@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=420dae9aee8937fa35a651f940d2bacefd4d1cd9$
+// $hash=6d42fef83d651f6ac2d10022ceaa0b90e2e9d4c7$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/cookie_manager_cpptoc.h"
 #include "libcef_dll/ctocpp/completion_callback_ctocpp.h"
 #include "libcef_dll/ctocpp/cookie_visitor_ctocpp.h"
@@ -22,7 +21,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_cookie_manager_0_t* cef_cookie_manager_get_global_manager(struct _cef_completion_callback_0_t* callback) {
+CEF_EXPORT cef_cookie_manager_t* cef_cookie_manager_get_global_manager(struct _cef_completion_callback_t* callback) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Unverified params: callback
@@ -37,9 +36,9 @@ CEF_EXPORT cef_cookie_manager_0_t* cef_cookie_manager_get_global_manager(struct 
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK cookie_manager_visit_all_cookies(struct _cef_cookie_manager_0_t* self, struct _cef_cookie_visitor_0_t* visitor) {
+int CEF_CALLBACK cookie_manager_visit_all_cookies(struct _cef_cookie_manager_t* self, struct _cef_cookie_visitor_t* visitor) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -53,14 +52,14 @@ int CEF_CALLBACK cookie_manager_visit_all_cookies(struct _cef_cookie_manager_0_t
   }
 
   // Execute
-  bool _retval = CefCookieManager_0_CppToC::Get(self)->VisitAllCookies(
+  bool _retval = CefCookieManagerCppToC::Get(self)->VisitAllCookies(
       CefCookieVisitorCToCpp_Wrap(visitor));
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK cookie_manager_visit_url_cookies(struct _cef_cookie_manager_0_t* self, const cef_string_t* url, int includeHttpOnly, struct _cef_cookie_visitor_0_t* visitor) {
+int CEF_CALLBACK cookie_manager_visit_url_cookies(struct _cef_cookie_manager_t* self, const cef_string_t* url, int includeHttpOnly, struct _cef_cookie_visitor_t* visitor) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -79,7 +78,7 @@ int CEF_CALLBACK cookie_manager_visit_url_cookies(struct _cef_cookie_manager_0_t
   }
 
   // Execute
-  bool _retval = CefCookieManager_0_CppToC::Get(self)->VisitUrlCookies(
+  bool _retval = CefCookieManagerCppToC::Get(self)->VisitUrlCookies(
       CefString(url),
       includeHttpOnly?true:false,
       CefCookieVisitorCToCpp_Wrap(visitor));
@@ -88,7 +87,7 @@ int CEF_CALLBACK cookie_manager_visit_url_cookies(struct _cef_cookie_manager_0_t
   return _retval;
 }
 
-int CEF_CALLBACK cookie_manager_set_cookie(struct _cef_cookie_manager_0_t* self, const cef_string_t* url, const struct _cef_cookie_t* cookie, struct _cef_set_cookie_callback_0_t* callback) {
+int CEF_CALLBACK cookie_manager_set_cookie(struct _cef_cookie_manager_t* self, const cef_string_t* url, const struct _cef_cookie_t* cookie, struct _cef_set_cookie_callback_t* callback) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -118,7 +117,7 @@ int CEF_CALLBACK cookie_manager_set_cookie(struct _cef_cookie_manager_0_t* self,
   }
 
   // Execute
-  bool _retval = CefCookieManager_0_CppToC::Get(self)->SetCookie(
+  bool _retval = CefCookieManagerCppToC::Get(self)->SetCookie(
       CefString(url),
       cookieObj,
       CefSetCookieCallbackCToCpp_Wrap(callback));
@@ -127,7 +126,7 @@ int CEF_CALLBACK cookie_manager_set_cookie(struct _cef_cookie_manager_0_t* self,
   return _retval;
 }
 
-int CEF_CALLBACK cookie_manager_delete_cookies(struct _cef_cookie_manager_0_t* self, const cef_string_t* url, const cef_string_t* cookie_name, struct _cef_delete_cookies_callback_0_t* callback) {
+int CEF_CALLBACK cookie_manager_delete_cookies(struct _cef_cookie_manager_t* self, const cef_string_t* url, const cef_string_t* cookie_name, struct _cef_delete_cookies_callback_t* callback) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -137,7 +136,7 @@ int CEF_CALLBACK cookie_manager_delete_cookies(struct _cef_cookie_manager_0_t* s
   // Unverified params: url, cookie_name, callback
 
   // Execute
-  bool _retval = CefCookieManager_0_CppToC::Get(self)->DeleteCookies(
+  bool _retval = CefCookieManagerCppToC::Get(self)->DeleteCookies(
       CefString(url),
       CefString(cookie_name),
       CefDeleteCookiesCallbackCToCpp_Wrap(callback));
@@ -146,7 +145,7 @@ int CEF_CALLBACK cookie_manager_delete_cookies(struct _cef_cookie_manager_0_t* s
   return _retval;
 }
 
-int CEF_CALLBACK cookie_manager_flush_store(struct _cef_cookie_manager_0_t* self, struct _cef_completion_callback_0_t* callback) {
+int CEF_CALLBACK cookie_manager_flush_store(struct _cef_cookie_manager_t* self, struct _cef_completion_callback_t* callback) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -156,7 +155,7 @@ int CEF_CALLBACK cookie_manager_flush_store(struct _cef_cookie_manager_0_t* self
   // Unverified params: callback
 
   // Execute
-  bool _retval = CefCookieManager_0_CppToC::Get(self)->FlushStore(
+  bool _retval = CefCookieManagerCppToC::Get(self)->FlushStore(
       CefCompletionCallbackCToCpp_Wrap(callback));
 
   // Return type: bool
@@ -165,12 +164,9 @@ int CEF_CALLBACK cookie_manager_flush_store(struct _cef_cookie_manager_0_t* self
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefCookieManager_0_CppToC::CefCookieManager_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefCookieManagerCppToC::CefCookieManagerCppToC() {
   GetStruct()->visit_all_cookies = cookie_manager_visit_all_cookies;
   GetStruct()->visit_url_cookies = cookie_manager_visit_url_cookies;
   GetStruct()->set_cookie = cookie_manager_set_cookie;
@@ -178,15 +174,15 @@ CefCookieManager_0_CppToC::CefCookieManager_0_CppToC() {
   GetStruct()->flush_store = cookie_manager_flush_store;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefCookieManager_0_CppToC::~CefCookieManager_0_CppToC() {
+CefCookieManagerCppToC::~CefCookieManagerCppToC() {
 }
 
-template<> CefRefPtr<CefCookieManager> CefCppToCRefCounted<CefCookieManager_0_CppToC, CefCookieManager, cef_cookie_manager_0_t>::UnwrapDerived(CefWrapperType type, cef_cookie_manager_0_t* s) {
+template<> CefRefPtr<CefCookieManager> CefCppToCRefCounted<CefCookieManagerCppToC, CefCookieManager, cef_cookie_manager_t>::UnwrapDerived(CefWrapperType type, cef_cookie_manager_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefCookieManager_0_CppToC, CefCookieManager, cef_cookie_manager_0_t>::kWrapperType = WT_COOKIE_MANAGER;
+template<> CefWrapperType CefCppToCRefCounted<CefCookieManagerCppToC, CefCookieManager, cef_cookie_manager_t>::kWrapperType = WT_COOKIE_MANAGER;
 
 

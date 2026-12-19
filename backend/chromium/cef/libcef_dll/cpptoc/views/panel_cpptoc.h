@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=a2b3ef85b654b13a6754a5e66e5383edf8902913$
+// $hash=dba72bd262837f357646de748f353c70652f4e83$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_VIEWS_PANEL_CPPTOC_H_
@@ -21,27 +21,27 @@
 #endif
 
 #include "include/views/cef_panel.h"
-#include "include/capi/views/cef_panel_capi_versions.h"
+#include "include/capi/views/cef_panel_capi.h"
 #include "include/views/cef_box_layout.h"
-#include "include/capi/views/cef_box_layout_capi_versions.h"
+#include "include/capi/views/cef_box_layout_capi.h"
 #include "include/views/cef_fill_layout.h"
-#include "include/capi/views/cef_fill_layout_capi_versions.h"
+#include "include/capi/views/cef_fill_layout_capi.h"
 #include "include/views/cef_layout.h"
-#include "include/capi/views/cef_layout_capi_versions.h"
+#include "include/capi/views/cef_layout_capi.h"
 #include "include/views/cef_window.h"
-#include "include/capi/views/cef_window_capi_versions.h"
+#include "include/capi/views/cef_window_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefPanel_0_CppToC
-    : public CefCppToCRefCounted<CefPanel_0_CppToC, CefPanel, cef_panel_0_t> {
+class CefPanelCppToC
+    : public CefCppToCRefCounted<CefPanelCppToC, CefPanel, cef_panel_t> {
  public:
-  CefPanel_0_CppToC();
-  virtual ~CefPanel_0_CppToC();
+  CefPanelCppToC();
+  virtual ~CefPanelCppToC();
 };
 
-constexpr auto CefPanelCppToC_Wrap = CefPanel_0_CppToC::Wrap;
-constexpr auto CefPanelCppToC_Unwrap = CefPanel_0_CppToC::Unwrap;
+constexpr auto CefPanelCppToC_Wrap = CefPanelCppToC::Wrap;
+constexpr auto CefPanelCppToC_Unwrap = CefPanelCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_VIEWS_PANEL_CPPTOC_H_

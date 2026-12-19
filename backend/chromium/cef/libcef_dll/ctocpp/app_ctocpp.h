@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6157143ddd25316498b571eba5964e74d3dede84$
+// $hash=d53aca98af5146be71c63908229eaeb671e18fb1$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_APP_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_app.h"
-#include "include/capi/cef_app_capi_versions.h"
+#include "include/capi/cef_app_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefApp_0_CToCpp
-    : public CefCToCppRefCounted<CefApp_0_CToCpp, CefApp, cef_app_0_t> {
+class CefAppCToCpp
+    : public CefCToCppRefCounted<CefAppCToCpp, CefApp, cef_app_t> {
  public:
-  CefApp_0_CToCpp();
-  virtual ~CefApp_0_CToCpp();
+  CefAppCToCpp();
+  virtual ~CefAppCToCpp();
 
   // CefApp methods.
   void OnBeforeCommandLineProcessing(const CefString& process_type, CefRefPtr<CefCommandLine> command_line) override;
@@ -40,7 +40,7 @@ class CefApp_0_CToCpp
   CefRefPtr<CefRenderProcessHandler> GetRenderProcessHandler() override;
 };
 
-constexpr auto CefAppCToCpp_Wrap = CefApp_0_CToCpp::Wrap;
-constexpr auto CefAppCToCpp_Unwrap = CefApp_0_CToCpp::Unwrap;
+constexpr auto CefAppCToCpp_Wrap = CefAppCToCpp::Wrap;
+constexpr auto CefAppCToCpp_Unwrap = CefAppCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_APP_CTOCPP_H_

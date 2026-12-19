@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=b4c6a410ec662afb988b2983cd7643f3f98af173$
+// $hash=dba2ed700dff678e01efc56f8f4c81dd8478d393$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_RESPONSE_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_response.h"
-#include "include/capi/cef_response_capi_versions.h"
+#include "include/capi/cef_response_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefResponse_0_CppToC
-    : public CefCppToCRefCounted<CefResponse_0_CppToC, CefResponse, cef_response_0_t> {
+class CefResponseCppToC
+    : public CefCppToCRefCounted<CefResponseCppToC, CefResponse, cef_response_t> {
  public:
-  CefResponse_0_CppToC();
-  virtual ~CefResponse_0_CppToC();
+  CefResponseCppToC();
+  virtual ~CefResponseCppToC();
 };
 
-constexpr auto CefResponseCppToC_Wrap = CefResponse_0_CppToC::Wrap;
-constexpr auto CefResponseCppToC_Unwrap = CefResponse_0_CppToC::Unwrap;
+constexpr auto CefResponseCppToC_Wrap = CefResponseCppToC::Wrap;
+constexpr auto CefResponseCppToC_Unwrap = CefResponseCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_RESPONSE_CPPTOC_H_

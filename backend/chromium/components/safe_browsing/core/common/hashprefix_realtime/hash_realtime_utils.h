@@ -13,7 +13,7 @@
 class PrefService;
 
 namespace variations {
-class VariationsService;
+struct CountryCodes;
 }
 
 // These are utils for hash-prefix real-time lookups.
@@ -98,13 +98,13 @@ bool IsHashRealTimeLookupEligibleInSession();
 bool IsHashRealTimeLookupEligibleInSessionAndLocation(
     std::optional<std::string> latest_country);
 
-// Returns the latest country. If |variations_service| is null, returns
+// Returns the latest country. If |countries| is null, returns
 // std::nullopt. This should be used only as a helper to determine the country
 // code to pass into |IsHashRealTimeLookupEligibleInSessionAndLocation| and
 // |DetermineHashRealTimeSelection|. This is separated out into a function
 // to simplify tests.
 std::optional<std::string> GetCountryCode(
-    variations::VariationsService* variations_service);
+    const variations::CountryCodes* countries);
 
 // Based on the user's settings and session, determines which hash-prefix
 // real-time lookup should be used, if any. If |log_usage_histograms| is true,

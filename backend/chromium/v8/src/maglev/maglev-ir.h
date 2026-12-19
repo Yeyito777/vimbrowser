@@ -150,7 +150,6 @@ class ExceptionHandlerInfo;
 #define FLOAT64_OPERATIONS_NODE_LIST(V) \
   V(Float64Abs)                         \
   V(Float64Add)                         \
-  V(Float64SpeculateSafeAdd)            \
   V(Float64Subtract)                    \
   V(Float64Multiply)                    \
   V(Float64Divide)                      \
@@ -190,19 +189,6 @@ class ExceptionHandlerInfo;
   V(BuiltinStringFromCharCode)                   \
   V(BuiltinStringPrototypeCharCodeOrCodePointAt) \
   V(BuiltinSeqOneByteStringCharCodeAt)
-
-#define TURBOLEV_VALUE_NODE_LIST(V) \
-  V(CreateFastArrayElements)        \
-  V(NewConsString)                  \
-  V(MapPrototypeGet)                \
-  V(MapPrototypeGetInt32Key)        \
-  V(SetPrototypeHas)                \
-  V(ObjectIsArray)
-
-#define TURBOLEV_NON_VALUE_NODE_LIST(V) \
-  V(TransitionAndStoreArrayElement)     \
-  V(TurbofanStaticAssert)               \
-  V(AssumeMap)
 
 #define CONVERSION_NODE_LIST(V)         \
   V(ChangeInt32ToFloat64)               \
@@ -323,9 +309,6 @@ class ExceptionHandlerInfo;
   V(Phi)                                                              \
   V(RegisterInput)                                                    \
   V(CheckedInternalizedString)                                        \
-  V(TruncateCheckedNumberAsSafeIntToInt32)                            \
-  V(TruncateUnsafeNumberAsSafeIntToInt32)                             \
-  V(TruncateFloat64AsSafeIntToInt32)                                  \
   V(TruncateCheckedNumberOrOddballToInt32)                            \
   V(TruncateUnsafeNumberOrOddballToInt32)                             \
   V(TruncateFloat64ToInt32)                                           \
@@ -379,7 +362,6 @@ class ExceptionHandlerInfo;
   V(UpdateJSArrayLength)                                              \
   V(VirtualObject)                                                    \
   V(GetContinuationPreservedEmbedderData)                             \
-  V(ReturnedValue)                                                    \
   V(StringSlice)                                                      \
   CONSTANT_VALUE_NODE_LIST(V)                                         \
   CONVERSION_NODE_LIST(V)                                             \
@@ -387,8 +369,7 @@ class ExceptionHandlerInfo;
   FLOAT64_OPERATIONS_NODE_LIST(V)                                     \
   SMI_OPERATIONS_NODE_LIST(V)                                         \
   GENERIC_OPERATIONS_NODE_LIST(V)                                     \
-  INLINE_BUILTIN_NODE_LIST(V)                                         \
-  TURBOLEV_VALUE_NODE_LIST(V)
+  INLINE_BUILTIN_NODE_LIST(V)
 
 #define GAP_MOVE_NODE_LIST(V) \
   V(ConstantGapMove)          \
@@ -396,8 +377,6 @@ class ExceptionHandlerInfo;
 
 #define NON_VALUE_NODE_LIST(V)                \
   V(AssertInt32)                              \
-  V(AssertRangeInt32)                         \
-  V(AssertRangeFloat64)                       \
   V(CheckDynamicValue)                        \
   V(CheckInt32IsSmi)                          \
   V(CheckUint32IsSmi)                         \
@@ -469,8 +448,7 @@ class ExceptionHandlerInfo;
   V(SetContinuationPreservedEmbedderData)     \
   V(FulfillPromise)                           \
   V(CheckMaglevType)                          \
-  GAP_MOVE_NODE_LIST(V)                       \
-  TURBOLEV_NON_VALUE_NODE_LIST(V)
+  GAP_MOVE_NODE_LIST(V)
 
 #define NODE_LIST(V)     \
   NON_VALUE_NODE_LIST(V) \
@@ -598,7 +576,6 @@ constexpr bool IsConversionNode(Opcode opcode) {
 constexpr bool IsCommutativeNode(Opcode opcode) {
   switch (opcode) {
     case Opcode::kFloat64Add:
-    case Opcode::kFloat64SpeculateSafeAdd:
     case Opcode::kFloat64Min:
     case Opcode::kFloat64Max:
     case Opcode::kFloat64Multiply:
@@ -690,9 +667,6 @@ constexpr bool IsTruncatingToInt32(Opcode opcode) {
     case Opcode::kTruncateUint32ToInt32:
     case Opcode::kTruncateFloat64ToInt32:
     case Opcode::kTruncateHoleyFloat64ToInt32:
-    case Opcode::kTruncateCheckedNumberAsSafeIntToInt32:
-    case Opcode::kTruncateUnsafeNumberAsSafeIntToInt32:
-    case Opcode::kTruncateFloat64AsSafeIntToInt32:
     case Opcode::kTruncateCheckedNumberOrOddballToInt32:
     case Opcode::kTruncateUnsafeNumberOrOddballToInt32:
       return true;
@@ -754,7 +728,6 @@ constexpr bool CanBeTheHoleValue(Opcode opcode) {
 constexpr bool HasRangeField(Opcode opcode) {
   switch (opcode) {
     case Opcode::kFloat64Add:
-    case Opcode::kFloat64SpeculateSafeAdd:
     case Opcode::kFloat64Subtract:
     case Opcode::kFloat64Multiply:
     case Opcode::kFloat64Divide:
@@ -2251,7 +2224,6 @@ class NodeBase : public ZoneObject {
 
   inline void UnwrapDeoptFrames();
   inline void OverwriteWithIdentityTo(ValueNode* node);
-  inline void OverwriteWithReturnValue(ValueNode* node);
 
   void CheckInputIs(int idx, ValueRepresentation expected) const;
   void CheckInputIs(int idx, Opcode opcode) const;
@@ -2761,8 +2733,7 @@ inline const ValueNode* ValueNode::UnwrapIdentities() const {
 
 inline ValueNode* ValueNode::Unwrap() {
   ValueNode* node = this;
-  while (node->Is<Identity>() || node->Is<ReturnedValue>() ||
-         node->is_conversion()) {
+  while (node->Is<Identity>() || node->is_conversion()) {
     node = node->input(0).node();
   }
   return node;
@@ -3445,26 +3416,6 @@ class Float64BinaryNodeWithCall : public FixedInputValueNodeT<2, Derived> {
 
  protected:
   explicit Float64BinaryNodeWithCall(uint64_t bitfield) : Base(bitfield) {}
-};
-
-// Many additions can be optimized to Int32 if the result is
-// truncated to 32 bits and the intermediate values stay within the "safe
-// integer" range (where Float64 can represent integers exactly).
-//
-// We use Float64SpeculateSafeAdd to represent an addition where
-// feedback suggests the result will be a safe integer. This node is
-// currently ONLY used to enable Int32 truncations during the truncation pass.
-class Float64SpeculateSafeAdd
-    : public Float64BinaryNode<Float64SpeculateSafeAdd, Operation::kAdd> {
-  using Base = Float64BinaryNode<Float64SpeculateSafeAdd, Operation::kAdd>;
-
- public:
-  static constexpr OpProperties kProperties =
-      OpProperties::Float64() | OpProperties::EagerDeopt();
-
-  explicit Float64SpeculateSafeAdd(uint64_t bitfield) : Base(bitfield) {}
-  void SetValueLocationConstraints() { UNREACHABLE(); }
-  void GenerateCode(MaglevAssembler*, const ProcessingState&) { UNREACHABLE(); }
 };
 
 #define DEF_FLOAT64_BINARY_NODE(Name) \
@@ -4410,56 +4361,6 @@ class TruncateUnsafeNumberOrOddballToInt32
  private:
   using TaggedToFloat64ConversionTypeOffset =
       NextBitField<TaggedToFloat64ConversionType, 2>;
-};
-
-// This node checks that the input is a Number and that it is in the SafeInt
-// range.
-class TruncateCheckedNumberAsSafeIntToInt32
-    : public FixedInputValueNodeT<1, TruncateCheckedNumberAsSafeIntToInt32> {
- public:
-  explicit TruncateCheckedNumberAsSafeIntToInt32(uint64_t bitfield)
-      : Base(bitfield) {}
-
-  static constexpr OpProperties kProperties =
-      OpProperties::EagerDeopt() | OpProperties::Int32();
-  DECLARE_UNOP(Tagged)
-
-  void SetValueLocationConstraints() { UNREACHABLE(); }
-  void GenerateCode(MaglevAssembler*, const ProcessingState&) { UNREACHABLE(); }
-  void PrintParams(std::ostream&) const {}
-};
-
-// This node assumes the input is a Number and only checks that it is in the
-// SafeInt range.
-class TruncateUnsafeNumberAsSafeIntToInt32
-    : public FixedInputValueNodeT<1, TruncateUnsafeNumberAsSafeIntToInt32> {
- public:
-  explicit TruncateUnsafeNumberAsSafeIntToInt32(uint64_t bitfield)
-      : Base(bitfield) {}
-
-  static constexpr OpProperties kProperties =
-      OpProperties::EagerDeopt() | OpProperties::Int32();
-  DECLARE_UNOP(Tagged)
-
-  void SetValueLocationConstraints() { UNREACHABLE(); }
-  void GenerateCode(MaglevAssembler*, const ProcessingState&) { UNREACHABLE(); }
-  void PrintParams(std::ostream&) const {}
-};
-
-// This node checks that the input is in the SafeInt range.
-class TruncateFloat64AsSafeIntToInt32
-    : public FixedInputValueNodeT<1, TruncateFloat64AsSafeIntToInt32> {
- public:
-  explicit TruncateFloat64AsSafeIntToInt32(uint64_t bitfield)
-      : Base(bitfield) {}
-
-  static constexpr OpProperties kProperties =
-      OpProperties::EagerDeopt() | OpProperties::Int32();
-  DECLARE_UNOP(Float64)
-
-  void SetValueLocationConstraints() { UNREACHABLE(); }
-  void GenerateCode(MaglevAssembler*, const ProcessingState&) { UNREACHABLE(); }
-  void PrintParams(std::ostream&) const {}
 };
 
 class TruncateCheckedNumberOrOddballToInt32
@@ -6569,40 +6470,6 @@ class AssertInt32 : public FixedInputNodeT<2, AssertInt32> {
   AbortReason reason_;
 };
 
-class AssertRangeInt32 : public FixedInputNodeT<1, AssertRangeInt32> {
- public:
-  AssertRangeInt32(uint64_t bitfield, Range range)
-      : Base(bitfield), range_(range) {}
-
-  DECLARE_UNOP(Int32)
-
-  void SetValueLocationConstraints();
-  void GenerateCode(MaglevAssembler*, const ProcessingState&);
-  void PrintParams(std::ostream&) const;
-
-  Range range() const { return range_; }
-
- private:
-  Range range_;
-};
-
-class AssertRangeFloat64 : public FixedInputNodeT<1, AssertRangeFloat64> {
- public:
-  AssertRangeFloat64(uint64_t bitfield, Range range)
-      : Base(bitfield), range_(range) {}
-
-  DECLARE_UNOP(Float64)
-
-  void SetValueLocationConstraints();
-  void GenerateCode(MaglevAssembler*, const ProcessingState&);
-  void PrintParams(std::ostream&) const;
-
-  Range range() const { return range_; }
-
- private:
-  Range range_;
-};
-
 class CheckHomomorphicMap : public FixedInputNodeT<1, CheckHomomorphicMap> {
   using Base = FixedInputNodeT<1, CheckHomomorphicMap>;
 
@@ -7311,53 +7178,6 @@ class CheckInt32Condition : public FixedInputNodeT<2, CheckInt32Condition> {
                                                  kNumAssertConditions))>;
 };
 
-// AssumeMap is a hint for Turboshaft's LateLoadElimination: it tells it that
-// the input has a specific map (or set of possible maps). LateLoadElimination
-// then uses this for alias analysis: 2 objects with different maps cannot
-// alias. AssumeMaps are removed from the graph after LateLoadElimination.
-// Note that we only need to insert AssumeMap when Maglev has knowledge about
-// the map of something without inserting CheckMaps: when the graph contains a
-// CheckMap, the MachineLoweringPhase of Turboshaft will take care of inserting
-// an AssumeMap when lowering the CheckMap. So for instance, when Maglev loads a
-// property backing store, it doesn't insert a CheckMap because it knows that
-// the map is {property_array_map}, but Turboshaft needs an AssumeMap in order
-// to realize this.
-class AssumeMap : public FixedInputNodeT<1, AssumeMap> {
- public:
-  explicit AssumeMap(uint64_t bitfield, const compiler::ZoneRefSet<Map>& maps)
-      : Base(bitfield), maps_(maps) {}
-
-  DECLARE_INPUTS(Object)
-  DECLARE_INPUT_TYPES(Tagged)
-
-  // AssumeMap doesn't really read memory (it doesn't do anything: it's just a
-  // no-op eventually), but it's validity depends on memory not changing, so we
-  // mark it as CanRead.
-  static constexpr OpProperties kProperties = OpProperties::CanRead();
-
-  void SetValueLocationConstraints();
-  void GenerateCode(MaglevAssembler*, const ProcessingState&);
-
-  const compiler::ZoneRefSet<Map>& maps() { return maps_; }
-
-  auto options() const { return std::tuple{maps_}; }
-
- private:
-  using CheckTypeBitField = NextBitField<CheckType, 1>;
-  const compiler::ZoneRefSet<Map> maps_;
-};
-
-class TurbofanStaticAssert : public FixedInputNodeT<1, TurbofanStaticAssert> {
- public:
-  explicit TurbofanStaticAssert(uint64_t bitfield) : Base(bitfield) {}
-
-  DECLARE_INPUTS(Check)
-  DECLARE_INPUT_TYPES(Tagged)
-
-  void SetValueLocationConstraints();
-  void GenerateCode(MaglevAssembler*, const ProcessingState&);
-};
-
 class MajorGCForCompilerTesting
     : public FixedInputNodeT<0, MajorGCForCompilerTesting> {
  public:
@@ -7583,63 +7403,6 @@ class BuiltinSeqOneByteStringCharCodeAt
   NodeType type() const { return NodeType::kNumber; }
 };
 
-class MapPrototypeGet : public FixedInputValueNodeT<2, MapPrototypeGet> {
- public:
-  explicit MapPrototypeGet(uint64_t bitfield) : Base(bitfield) {}
-
-  static constexpr OpProperties kProperties =
-      OpProperties::Call() | OpProperties::CanAllocate() |
-      OpProperties::CanRead() | OpProperties::TaggedValue();
-  DECLARE_INPUTS(Table, Key)
-  DECLARE_INPUT_TYPES(Tagged, Tagged)
-
-  int MaxCallStackArgs() const {
-    // Only implemented in Turbolev.
-    UNREACHABLE();
-  }
-
-  void SetValueLocationConstraints();
-  void GenerateCode(MaglevAssembler*, const ProcessingState&);
-};
-
-class MapPrototypeGetInt32Key
-    : public FixedInputValueNodeT<2, MapPrototypeGetInt32Key> {
- public:
-  explicit MapPrototypeGetInt32Key(uint64_t bitfield) : Base(bitfield) {}
-
-  static constexpr OpProperties kProperties = OpProperties::CanAllocate() |
-                                              OpProperties::CanRead() |
-                                              OpProperties::TaggedValue();
-  DECLARE_INPUTS(Table, Key)
-  DECLARE_INPUT_TYPES(Tagged, Int32)
-
-  void SetValueLocationConstraints();
-  void GenerateCode(MaglevAssembler*, const ProcessingState&);
-};
-
-class SetPrototypeHas : public FixedInputValueNodeT<2, SetPrototypeHas> {
- public:
-  explicit SetPrototypeHas(uint64_t bitfield) : Base(bitfield) {}
-
-  // CanAllocate is needed, since finding strings in hash tables does an
-  // equality comparison which flattens strings.
-  static constexpr OpProperties kProperties =
-      OpProperties::Call() | OpProperties::CanAllocate() |
-      OpProperties::CanRead() | OpProperties::TaggedValue();
-  DECLARE_INPUTS(Table, Key)
-  DECLARE_INPUT_TYPES(Tagged, Tagged)
-
-  int MaxCallStackArgs() const {
-    // Only implemented in Turbolev.
-    UNREACHABLE();
-  }
-
-  NodeType type() const { return NodeType::kBoolean; }
-
-  void SetValueLocationConstraints();
-  void GenerateCode(MaglevAssembler*, const ProcessingState&);
-};
-
 class StringSlice : public FixedInputValueNodeT<3, StringSlice> {
  public:
   explicit StringSlice(uint64_t bitfield) : Base(bitfield) {}
@@ -7657,92 +7420,6 @@ class StringSlice : public FixedInputValueNodeT<3, StringSlice> {
 
   void SetValueLocationConstraints();
   void GenerateCode(MaglevAssembler*, const ProcessingState&);
-};
-
-class ObjectIsArray : public FixedInputValueNodeT<1, ObjectIsArray> {
- public:
-  explicit ObjectIsArray(uint64_t bitfield) : Base(bitfield) {}
-
-  static constexpr OpProperties kProperties =
-      OpProperties::Call() | OpProperties::CanAllocate() |
-      OpProperties::CanThrow() | OpProperties::CanRead() |
-      OpProperties::TaggedValue();
-
-  int MaxCallStackArgs() const {
-    // Only implemented in Turbolev.
-    UNREACHABLE();
-  }
-
-  DECLARE_INPUTS(Value)
-  DECLARE_INPUT_TYPES(Tagged)
-
-  NodeType type() const { return NodeType::kBoolean; }
-
-  void SetValueLocationConstraints();
-  void GenerateCode(MaglevAssembler*, const ProcessingState&);
-};
-
-class CreateFastArrayElements
-    : public FixedInputValueNodeT<1, CreateFastArrayElements> {
- public:
-  explicit CreateFastArrayElements(uint64_t bitfield,
-                                   AllocationType allocation_type)
-      : Base(bitfield), allocation_type_(allocation_type) {}
-
-  AllocationType allocation_type() const { return allocation_type_; }
-
-  static constexpr OpProperties kProperties =
-      OpProperties::CanAllocate() | OpProperties::NotIdempotent();
-  DECLARE_INPUTS(Length)
-  DECLARE_INPUT_TYPES(Int32)
-
-  void SetValueLocationConstraints();
-  void GenerateCode(MaglevAssembler*, const ProcessingState&);
-
- private:
-  const AllocationType allocation_type_;
-};
-
-class NewConsString : public FixedInputValueNodeT<3, NewConsString> {
- public:
-  explicit NewConsString(uint64_t bitfield) : Base(bitfield) {}
-
-  static constexpr OpProperties kProperties = OpProperties::CanAllocate();
-  DECLARE_INPUTS(Length, First, Second)
-  DECLARE_INPUT_TYPES(Int32, Tagged, Tagged)
-
-  void SetValueLocationConstraints();
-  void GenerateCode(MaglevAssembler*, const ProcessingState&);
-
-  NodeType type() const { return NodeType::kString; }
-};
-
-class TransitionAndStoreArrayElement
-    : public FixedInputNodeT<3, TransitionAndStoreArrayElement> {
- public:
-  explicit TransitionAndStoreArrayElement(uint64_t bitfield,
-                                          const compiler::MapRef& fast_map,
-                                          const compiler::MapRef& double_map)
-      : Base(bitfield), fast_map_(fast_map), double_map_(double_map) {}
-
-  static constexpr OpProperties kProperties =
-      OpProperties::AnySideEffects() | OpProperties::DeferredCall();
-  DECLARE_INPUTS(Array, Index, Value)
-  DECLARE_INPUT_TYPES(Tagged, Int32, Tagged)
-
-  compiler::MapRef fast_map() const { return fast_map_; }
-  compiler::MapRef double_map() const { return double_map_; }
-
-  int MaxCallStackArgs() const {
-    // Only implemented in Turbolev.
-    UNREACHABLE();
-  }
-  void SetValueLocationConstraints();
-  void GenerateCode(MaglevAssembler*, const ProcessingState&);
-
- private:
-  const compiler::MapRef fast_map_;
-  const compiler::MapRef double_map_;
 };
 
 class PolymorphicAccessInfo {
@@ -10211,35 +9888,6 @@ class CallKnownJSFunction : public VarargsValueNodeT<4, CallKnownJSFunction> {
   UseRepresentationSet use_repr_hints_ = {};
   compiler::FeedbackSource feedback_source_;
 };
-
-// This node overwrites CallKnownJSFunction in-place after inlining.
-// Although ReturnedValue has only a single input, it is not a
-// FixedInputValueNode, since it accepts any input type and it
-// cannot declare a kInputRepresentations.
-class ReturnedValue : public ValueNodeT<ReturnedValue> {
- public:
-  static_assert(CallKnownJSFunction::kFixedInputCount > 1);
-  explicit ReturnedValue(uint64_t bitfield) : Base(bitfield) {}
-  static constexpr OpProperties kProperties =
-      OpProperties::CanAllocate() | OpProperties::DeferredCall();
-  Range range() const { return input_node(0)->GetStaticRange(); }
-  void VerifyInputs() const {
-    // It doesn't make sense if the input is already tagged. Otherwise it can be
-    // anything.
-    DCHECK(!input(0).node()->is_tagged());
-    DCHECK_EQ(input_count(), 1);
-  }
-#ifdef V8_COMPRESS_POINTERS
-  void MarkTaggedInputsAsDecompressing() { UNREACHABLE(); }
-#endif
-  int MaxCallStackArgs() const { return 0; }
-  void SetValueLocationConstraints() { UNREACHABLE(); }
-  void GenerateCode(MaglevAssembler*, const ProcessingState&) { UNREACHABLE(); }
-  NodeType type(compiler::JSHeapBroker* broker) {
-    return input_node(0)->GetStaticType(broker);
-  }
-};
-static_assert(sizeof(ReturnedValue) <= sizeof(CallKnownJSFunction));
 
 class CallKnownApiFunction : public VarargsValueNodeT<1, CallKnownApiFunction> {
  public:

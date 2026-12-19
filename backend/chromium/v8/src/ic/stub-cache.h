@@ -16,67 +16,30 @@ namespace internal {
 // It maps (map, name, type) to property access handlers. The cache does not
 // need explicit invalidation when a prototype chain is modified, since the
 // handlers verify the chain.
-
-class SCTableReference {
- public:
-  Address address() const { return address_; }
-
- private:
-  explicit SCTableReference(Address address) : address_(address) {}
-
-  Address address_;
-
-  friend class StubCache;
-};
-
+//
+// IsolateData embeds a single pointer per access kind. Generated probes load
+// it from the root register. Both hash tables occupy one allocation, made on
+// the first insertion and released at the same safepoint that invalidates it.
 class V8_EXPORT_PRIVATE StubCache {
  public:
   struct Entry {
-    // {key} is a tagged Name pointer, may be cleared by setting to empty
-    // string.
+    // Empty entries are all Smi::zero(). A property name is never a Smi.
     StrongTaggedValue key;
-    // {value} is a tagged heap object reference (weak or strong), equivalent
-    // to a Tagged<MaybeObject>'s payload.
     TaggedValue value;
-    // {map} is a tagged Map pointer, may be cleared by setting to Smi::zero().
     StrongTaggedValue map;
   };
 
-  void Initialize();
-  // Access cache for entry hash(name, map).
-  void Set(Tagged<Name> name, Tagged<Map> map, Tagged<MaybeObject> handler);
-  Tagged<MaybeObject> Get(Tagged<Name> name, Tagged<Map> map);
-  // Clear the lookup table (@ mark compact collection).
-  void Clear();
+  StubCache() = default;
+  ~StubCache() { Clear(); }
+  StubCache(const StubCache&) = delete;
+  StubCache& operator=(const StubCache&) = delete;
 
-  enum Table { kPrimary, kSecondary };
-
-  SCTableReference key_reference(StubCache::Table table) {
-    return SCTableReference(
-        reinterpret_cast<Address>(&first_entry(table)->key));
+  void Set(Isolate* isolate, Tagged<Name> name, Tagged<Map> map,
+           Tagged<MaybeObject> handler);
+  void Clear() {
+    delete[] entries_;
+    entries_ = nullptr;
   }
-
-  SCTableReference map_reference(StubCache::Table table) {
-    return SCTableReference(
-        reinterpret_cast<Address>(&first_entry(table)->map));
-  }
-
-  SCTableReference value_reference(StubCache::Table table) {
-    return SCTableReference(
-        reinterpret_cast<Address>(&first_entry(table)->value));
-  }
-
-  StubCache::Entry* first_entry(StubCache::Table table) {
-    switch (table) {
-      case StubCache::kPrimary:
-        return StubCache::primary_;
-      case StubCache::kSecondary:
-        return StubCache::secondary_;
-    }
-    UNREACHABLE();
-  }
-
-  Isolate* isolate() { return isolate_; }
 
   // Setting kCacheIndexShift to Name::HashBits::kShift is convenient because it
   // causes the bit field inside the hash field to get shifted out implicitly.
@@ -92,11 +55,6 @@ class V8_EXPORT_PRIVATE StubCache {
 
   static int PrimaryOffsetForTesting(Tagged<Name> name, Tagged<Map> map);
   static int SecondaryOffsetForTesting(Tagged<Name> name, Tagged<Map> map);
-
-  // The constructor is made public only for the purposes of testing.
-  explicit StubCache(Isolate* isolate);
-  StubCache(const StubCache&) = delete;
-  StubCache& operator=(const StubCache&) = delete;
 
  private:
   // The stub cache has a primary and secondary level.  The two levels have
@@ -130,14 +88,11 @@ class V8_EXPORT_PRIVATE StubCache {
                                     offset * multiplier);
   }
 
- private:
-  Entry primary_[kPrimaryTableSize];
-  Entry secondary_[kSecondaryTableSize];
-  Isolate* isolate_;
-
-  friend class Isolate;
-  friend class SCTableReference;
+  Entry* entries_ = nullptr;
 };
+
+static_assert(sizeof(StubCache) == kSystemPointerSize);
+
 }  // namespace internal
 }  // namespace v8
 

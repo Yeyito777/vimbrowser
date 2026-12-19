@@ -8,6 +8,7 @@ from typing import Dict, List
 from clang_util import clang_eval
 from file_util import *
 import hashlib
+import json
 import os
 import re
 import sys
@@ -21,7 +22,6 @@ INCLUDE_DIRS = [
     '..',  # Includes relative to the 'src' directory.
 ]
 PLATFORM_DEFINES = {
-    'windows': ['OS_WIN', 'ARCH_CPU_X86_64'],
     'mac': ['OS_MAC', 'OS_POSIX', 'ARCH_CPU_ARM64'],
     'linux': ['OS_LINUX', 'OS_POSIX', 'CEF_X11', 'ARCH_CPU_X86_64'],
 }
@@ -244,10 +244,10 @@ def _get_filenames(header_dir) -> List[str]:
   cef_paths2 = eval_file(os.path.join(cef_dir, 'cef_paths2.gypi'))
   cef_paths2 = cef_paths2['variables']
 
-  # List of all C API include/ files.
+  # This fork ships Linux and macOS headers. Windows headers are absent.
   paths = cef_paths2['includes_capi'] + cef_paths2['includes_common_capi'] + \
       cef_paths2['includes_linux_capi'] + cef_paths2['includes_mac_capi'] + \
-      cef_paths2['includes_win_capi'] + cef_paths['autogen_capi_includes']
+      cef_paths['autogen_capi_includes']
 
   return [
       os.path.relpath(os.path.join(cef_dir, filename), header_dir).replace(
@@ -399,7 +399,4 @@ if __name__ == '__main__':
                       options.verbose)
   revisions = calc.calculate(EXP_VERSION, [])
 
-  print('{')
-  for k in sorted(revisions.keys()):
-    print(format('"' + k + '"', '>12s') + ': "' + revisions[k] + '"')
-  print('}')
+  print(json.dumps(revisions, sort_keys=True, indent=2))

@@ -203,7 +203,6 @@ BrowserContext::StartBrowserPrefetchRequest(
     const net::HttpRequestHeaders& additional_headers,
     std::unique_ptr<PrefetchRequestStatusListener> request_status_listener,
     base::TimeDelta ttl,
-    bool should_append_variations_header,
     bool should_disable_block_until_head_timeout,
     bool should_bypass_http_cache) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -226,7 +225,7 @@ BrowserContext::StartBrowserPrefetchRequest(
       /*referring_origin=*/std::nullopt, std::move(no_vary_search_hint),
       std::move(priority),
       /*attempt=*/nullptr, additional_headers,
-      std::move(request_status_listener), ttl, should_append_variations_header,
+      std::move(request_status_listener), ttl,
       should_disable_block_until_head_timeout, should_bypass_http_cache);
   return prefetch_service->AddPrefetchRequestWithHandle(std::move(request));
 }
@@ -407,10 +406,6 @@ ContentIndexProvider* BrowserContext::GetContentIndexProvider() {
 
 bool BrowserContext::CanUseDiskWhenOffTheRecord() {
   return false;
-}
-
-variations::VariationsClient* BrowserContext::GetVariationsClient() {
-  return nullptr;
 }
 
 std::unique_ptr<media::VideoDecodePerfHistory>

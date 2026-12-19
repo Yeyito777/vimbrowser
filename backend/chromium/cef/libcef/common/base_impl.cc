@@ -12,7 +12,6 @@
 #include "cef/include/internal/cef_logging_internal.h"
 #include "cef/include/internal/cef_thread_internal.h"
 #include "cef/include/internal/cef_trace_event_internal.h"
-#include "cef/libcef/common/api_version_util.h"
 
 namespace {
 
@@ -235,10 +234,4 @@ CEF_EXPORT int cef_dump_without_crashing(long long mseconds_between_dumps,
   return base::debug::DumpWithoutCrashing(
       base::Location::Current(function_name, file_name, line_number),
       base::Milliseconds(mseconds_between_dumps));
-}
-
-CEF_EXPORT int cef_dump_without_crashing_unthrottled() {
-  CEF_API_REQUIRE_REMOVED(13500);
-  NOTIMPLEMENTED();
-  return 0;
 }

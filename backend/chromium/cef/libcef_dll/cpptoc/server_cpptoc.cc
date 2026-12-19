@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=701340f7b0c5b44576b8499eb74d054912537e0f$
+// $hash=537bfa54a0bb75b28d76bdc2af111562a6c570c3$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/server_cpptoc.h"
 #include "libcef_dll/cpptoc/task_runner_cpptoc.h"
 #include "libcef_dll/ctocpp/server_handler_ctocpp.h"
@@ -21,7 +20,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT void cef_server_create(const cef_string_t* address, uint16_t port, int backlog, struct _cef_server_handler_0_t* handler) {
+CEF_EXPORT void cef_server_create(const cef_string_t* address, uint16_t port, int backlog, struct _cef_server_handler_t* handler) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -47,9 +46,9 @@ CEF_EXPORT void cef_server_create(const cef_string_t* address, uint16_t port, in
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-struct _cef_task_runner_0_t* CEF_CALLBACK server_get_task_runner(struct _cef_server_0_t* self) {
+struct _cef_task_runner_t* CEF_CALLBACK server_get_task_runner(struct _cef_server_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -60,13 +59,13 @@ struct _cef_task_runner_0_t* CEF_CALLBACK server_get_task_runner(struct _cef_ser
   }
 
   // Execute
-  CefRefPtr<CefTaskRunner> _retval = CefServer_0_CppToC::Get(self)->GetTaskRunner();
+  CefRefPtr<CefTaskRunner> _retval = CefServerCppToC::Get(self)->GetTaskRunner();
 
   // Return type: refptr_same
   return CefTaskRunnerCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK server_shutdown(struct _cef_server_0_t* self) {
+void CEF_CALLBACK server_shutdown(struct _cef_server_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -77,10 +76,10 @@ void CEF_CALLBACK server_shutdown(struct _cef_server_0_t* self) {
   }
 
   // Execute
-  CefServer_0_CppToC::Get(self)->Shutdown();
+  CefServerCppToC::Get(self)->Shutdown();
 }
 
-int CEF_CALLBACK server_is_running(struct _cef_server_0_t* self) {
+int CEF_CALLBACK server_is_running(struct _cef_server_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -91,13 +90,13 @@ int CEF_CALLBACK server_is_running(struct _cef_server_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefServer_0_CppToC::Get(self)->IsRunning();
+  bool _retval = CefServerCppToC::Get(self)->IsRunning();
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK server_get_address(struct _cef_server_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK server_get_address(struct _cef_server_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -108,13 +107,13 @@ cef_string_userfree_t CEF_CALLBACK server_get_address(struct _cef_server_0_t* se
   }
 
   // Execute
-  CefString _retval = CefServer_0_CppToC::Get(self)->GetAddress();
+  CefString _retval = CefServerCppToC::Get(self)->GetAddress();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK server_has_connection(struct _cef_server_0_t* self) {
+int CEF_CALLBACK server_has_connection(struct _cef_server_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -125,13 +124,13 @@ int CEF_CALLBACK server_has_connection(struct _cef_server_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefServer_0_CppToC::Get(self)->HasConnection();
+  bool _retval = CefServerCppToC::Get(self)->HasConnection();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK server_is_valid_connection(struct _cef_server_0_t* self, int connection_id) {
+int CEF_CALLBACK server_is_valid_connection(struct _cef_server_t* self, int connection_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -142,14 +141,14 @@ int CEF_CALLBACK server_is_valid_connection(struct _cef_server_0_t* self, int co
   }
 
   // Execute
-  bool _retval = CefServer_0_CppToC::Get(self)->IsValidConnection(
+  bool _retval = CefServerCppToC::Get(self)->IsValidConnection(
       connection_id);
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK server_send_http200_response(struct _cef_server_0_t* self, int connection_id, const cef_string_t* content_type, const void* data, size_t data_size) {
+void CEF_CALLBACK server_send_http200_response(struct _cef_server_t* self, int connection_id, const cef_string_t* content_type, const void* data, size_t data_size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -170,14 +169,14 @@ void CEF_CALLBACK server_send_http200_response(struct _cef_server_0_t* self, int
   }
 
   // Execute
-  CefServer_0_CppToC::Get(self)->SendHttp200Response(
+  CefServerCppToC::Get(self)->SendHttp200Response(
       connection_id,
       CefString(content_type),
       data,
       data_size);
 }
 
-void CEF_CALLBACK server_send_http404_response(struct _cef_server_0_t* self, int connection_id) {
+void CEF_CALLBACK server_send_http404_response(struct _cef_server_t* self, int connection_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -188,11 +187,11 @@ void CEF_CALLBACK server_send_http404_response(struct _cef_server_0_t* self, int
   }
 
   // Execute
-  CefServer_0_CppToC::Get(self)->SendHttp404Response(
+  CefServerCppToC::Get(self)->SendHttp404Response(
       connection_id);
 }
 
-void CEF_CALLBACK server_send_http500_response(struct _cef_server_0_t* self, int connection_id, const cef_string_t* error_message) {
+void CEF_CALLBACK server_send_http500_response(struct _cef_server_t* self, int connection_id, const cef_string_t* error_message) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -208,12 +207,12 @@ void CEF_CALLBACK server_send_http500_response(struct _cef_server_0_t* self, int
   }
 
   // Execute
-  CefServer_0_CppToC::Get(self)->SendHttp500Response(
+  CefServerCppToC::Get(self)->SendHttp500Response(
       connection_id,
       CefString(error_message));
 }
 
-void CEF_CALLBACK server_send_http_response(struct _cef_server_0_t* self, int connection_id, int response_code, const cef_string_t* content_type, int64_t content_length, cef_string_multimap_t extra_headers) {
+void CEF_CALLBACK server_send_http_response(struct _cef_server_t* self, int connection_id, int response_code, const cef_string_t* content_type, int64_t content_length, cef_string_multimap_t extra_headers) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -234,7 +233,7 @@ void CEF_CALLBACK server_send_http_response(struct _cef_server_0_t* self, int co
   transfer_string_multimap_contents(extra_headers, extra_headersMultimap);
 
   // Execute
-  CefServer_0_CppToC::Get(self)->SendHttpResponse(
+  CefServerCppToC::Get(self)->SendHttpResponse(
       connection_id,
       response_code,
       CefString(content_type),
@@ -242,7 +241,7 @@ void CEF_CALLBACK server_send_http_response(struct _cef_server_0_t* self, int co
       extra_headersMultimap);
 }
 
-void CEF_CALLBACK server_send_raw_data(struct _cef_server_0_t* self, int connection_id, const void* data, size_t data_size) {
+void CEF_CALLBACK server_send_raw_data(struct _cef_server_t* self, int connection_id, const void* data, size_t data_size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -258,13 +257,13 @@ void CEF_CALLBACK server_send_raw_data(struct _cef_server_0_t* self, int connect
   }
 
   // Execute
-  CefServer_0_CppToC::Get(self)->SendRawData(
+  CefServerCppToC::Get(self)->SendRawData(
       connection_id,
       data,
       data_size);
 }
 
-void CEF_CALLBACK server_close_connection(struct _cef_server_0_t* self, int connection_id) {
+void CEF_CALLBACK server_close_connection(struct _cef_server_t* self, int connection_id) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -275,11 +274,11 @@ void CEF_CALLBACK server_close_connection(struct _cef_server_0_t* self, int conn
   }
 
   // Execute
-  CefServer_0_CppToC::Get(self)->CloseConnection(
+  CefServerCppToC::Get(self)->CloseConnection(
       connection_id);
 }
 
-void CEF_CALLBACK server_send_web_socket_message(struct _cef_server_0_t* self, int connection_id, const void* data, size_t data_size) {
+void CEF_CALLBACK server_send_web_socket_message(struct _cef_server_t* self, int connection_id, const void* data, size_t data_size) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -295,7 +294,7 @@ void CEF_CALLBACK server_send_web_socket_message(struct _cef_server_0_t* self, i
   }
 
   // Execute
-  CefServer_0_CppToC::Get(self)->SendWebSocketMessage(
+  CefServerCppToC::Get(self)->SendWebSocketMessage(
       connection_id,
       data,
       data_size);
@@ -303,12 +302,9 @@ void CEF_CALLBACK server_send_web_socket_message(struct _cef_server_0_t* self, i
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefServer_0_CppToC::CefServer_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefServerCppToC::CefServerCppToC() {
   GetStruct()->get_task_runner = server_get_task_runner;
   GetStruct()->shutdown = server_shutdown;
   GetStruct()->is_running = server_is_running;
@@ -324,16 +320,16 @@ CefServer_0_CppToC::CefServer_0_CppToC() {
   GetStruct()->send_web_socket_message = server_send_web_socket_message;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefServer_0_CppToC::~CefServer_0_CppToC() {
+CefServerCppToC::~CefServerCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefServer> CefCppToCRefCounted<CefServer_0_CppToC, CefServer, cef_server_0_t>::UnwrapDerived(CefWrapperType type, cef_server_0_t* s) {
+template<> CefRefPtr<CefServer> CefCppToCRefCounted<CefServerCppToC, CefServer, cef_server_t>::UnwrapDerived(CefWrapperType type, cef_server_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefServer_0_CppToC, CefServer, cef_server_0_t>::kWrapperType = WT_SERVER;
+template<> CefWrapperType CefCppToCRefCounted<CefServerCppToC, CefServer, cef_server_t>::kWrapperType = WT_SERVER;
 
 

@@ -41,10 +41,6 @@ namespace signin {
 class IdentityManager;
 }  // namespace signin
 
-namespace variations {
-class VariationsClient;
-}  // namespace variations
-
 namespace lens {
 
 class ImageCrop;
@@ -93,7 +89,6 @@ class LensOverlayQueryController {
       LensOverlayInteractionResponseCallback interaction_callback,
       LensOverlayThumbnailCreatedCallback thumbnail_created_callback,
       UploadProgressCallback page_content_upload_progress_callback,
-      variations::VariationsClient* variations_client,
       signin::IdentityManager* identity_manager,
       Profile* profile,
       lens::LensOverlayInvocationSource invocation_source,
@@ -904,7 +899,6 @@ class LensOverlayQueryController {
       visual_search_interaction_data_;
 
   // Owned by Profile, and thus guaranteed to outlive this instance.
-  const raw_ptr<variations::VariationsClient> variations_client_;
 
   // Unowned IdentityManager for fetching access tokens. Could be null for
   // incognito profiles.

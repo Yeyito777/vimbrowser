@@ -89,7 +89,6 @@
 #include "components/language/core/common/language_experiments.h"
 #include "components/lens/buildflags.h"
 #include "components/lens/lens_features.h"
-#include "components/metrics/private_metrics/private_metrics_features.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "components/ntp_tiles/features.h"
 #include "components/offline_pages/core/offline_page_feature.h"
@@ -98,9 +97,6 @@
 #include "components/omnibox/common/omnibox_feature_configs.h"
 #include "components/omnibox/common/omnibox_features.h"
 #include "components/open_from_clipboard/clipboard_recent_content_features.h"
-#include "components/optimization_guide/core/model_execution/model_execution_features.h"
-#include "components/optimization_guide/core/optimization_guide_features.h"
-#include "components/optimization_guide/core/optimization_guide_switches.h"
 #include "components/page_content_annotations/core/page_content_annotations_features.h"
 #include "components/page_content_annotations/core/page_content_annotations_switches.h"
 #include "components/page_info/core/features.h"
@@ -108,7 +104,6 @@
 #include "components/paint_preview/features/features.h"
 #include "components/performance_manager/public/features.h"
 #include "components/permissions/features.h"
-#include "components/policy/core/common/features.h"
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/regional_capabilities/regional_capabilities_switches.h"
 #include "components/remote_cocoa/app_shim/features.h"
@@ -143,7 +138,6 @@
 #include "components/touch_to_search/core/browser/contextual_search_field_trial.h"
 #include "components/touch_to_search/core/browser/public.h"
 #include "components/tracing/common/tracing_switches.h"
-#include "components/variations/variations_switches.h"
 #include "components/version_info/channel.h"
 #include "components/version_info/version_info.h"
 #include "components/visited_url_ranking/public/features.h"
@@ -153,7 +147,6 @@
 #include "components/webui/flags/feature_entry_macros.h"
 #include "components/webui/flags/flags_state.h"
 #include "components/webui/flags/flags_storage.h"
-#include "components/webui/flags/flags_ui_metrics.h"
 #include "components/webui/flags/flags_ui_switches.h"
 #include "components/webui/flags/pref_service_flags_storage.h"
 #include "content/common/features.h"
@@ -186,7 +179,6 @@
 #include "services/media_session/public/cpp/features.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/network_switches.h"
-#include "services/on_device_model/public/cpp/features.h"
 #include "services/tracing/public/cpp/tracing_features.h"
 #include "services/webnn/public/mojom/features.mojom-features.h"
 #include "storage/browser/blob/features.h"
@@ -218,7 +210,6 @@
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/web_applications/preinstalled_app_install_features.h"
 
-#include "components/variations/net/variations_command_line.h"
 
 #if BUILDFLAG(IS_MAC)
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
@@ -234,7 +225,6 @@
     BUILDFLAG(IS_WIN)
 #include "chrome/browser/enterprise/data_protection/data_protection_features.h"
 #include "chrome/browser/enterprise/profile_management/profile_management_features.h"
-#include "chrome/browser/enterprise/webstore/features.h"
 #include "components/infobars/core/features.h"
 #endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) ||
         // BUILDFLAG(IS_WIN)
@@ -355,9 +345,6 @@ const FeatureEntry::Choice kEnableBenchmarkingChoices[] = {
     {flag_descriptions::kEnableBenchmarkingChoiceDisabled, "", ""},
     {flag_descriptions::kEnableBenchmarkingChoiceDefaultFeatureStates,
      switches::kEnableBenchmarking, ""},
-    {flag_descriptions::kEnableBenchmarkingChoiceMatchFieldTrialTestingConfig,
-     switches::kEnableBenchmarking,
-     variations::switches::kEnableFieldTrialTestingConfig},
 };
 
 const FeatureEntry::Choice kOverlayStrategiesChoices[] = {
@@ -575,32 +562,6 @@ const FeatureEntry::Choice kMemlogSamplingRateChoices[] = {
      heap_profiling::kMemlogSamplingRate,
      heap_profiling::kMemlogSamplingRate5MB},
 };
-
-const FeatureEntry::FeatureParam
-    kOptimizationGuideOnDeviceModelBypassPerfParams[] = {
-        {"compatible_on_device_performance_classes", "*"},
-};
-const FeatureEntry::FeatureParam
-    kOptimizationGuideOnDeviceModelBypassPerfSmallModelParams[] = {
-        {"compatible_on_device_performance_classes", "*"},
-        {"compatible_low_tier_on_device_performance_classes", "*"},
-};
-const FeatureEntry::FeatureVariation
-    kOptimizationGuideOnDeviceModelVariations[] = {
-        {"BypassPerfRequirement",
-         kOptimizationGuideOnDeviceModelBypassPerfParams, nullptr},
-        {"Force Small Model",
-         kOptimizationGuideOnDeviceModelBypassPerfSmallModelParams, nullptr},
-};
-
-const FeatureEntry::FeatureParam kTextSafetyClassifierNoRetractParams[] = {
-    {"on_device_retract_unsafe_content", "false"},
-};
-const FeatureEntry::FeatureVariation kTextSafetyClassifierVariations[] = {
-    {"Executes safety classifier but no retraction of output",
-     kTextSafetyClassifierNoRetractParams, nullptr},
-};
-
 
 const FeatureEntry::FeatureParam kPageActionsMigrationParams[] = {
     {"ai_mode", "true"},
@@ -2561,14 +2522,6 @@ const FeatureEntry::FeatureVariation
         {"(retroactive)", kInvalidateChoiceOnRestoreIsRetroactiveOption,
          nullptr}};
 
-const FeatureEntry::FeatureParam kAILangsParam[] = {{"langs", "*"}};
-
-const FeatureEntry::FeatureVariation kAILangsVariation[] = {
-    {"Multilingual", kAILangsParam, nullptr},
-};
-
-
-
 const FeatureEntry::FeatureParam kLensOverlayEduActionChipAllPages[] = {
     {"url-allow-filters", "[\"*\"]"},
     {"url-path-forced-allowed-match-patterns", "[\".\"]"},
@@ -2690,25 +2643,6 @@ const FeatureEntry::FeatureVariation kNtpCustomizeChromeAutoOpenVariations[] = {
 };
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
         // BUILDFLAG(IS_CHROMEOS)
-
-const FeatureEntry::FeatureParam kPolicyRegistrationDelay2m[] = {
-    {"PolicyRegistrationDelay", "2m"}};
-const FeatureEntry::FeatureParam kPolicyRegistrationDelay1h[] = {
-    {"PolicyRegistrationDelay", "1h"}};
-const FeatureEntry::FeatureParam kPolicyRegistrationDelay6h[] = {
-    {"PolicyRegistrationDelay", "6h"}};
-const FeatureEntry::FeatureParam kPolicyRegistrationDelay12h[] = {
-    {"PolicyRegistrationDelay", "12h"}};
-const FeatureEntry::FeatureParam kPolicyRegistrationDelay24h[] = {
-    {"PolicyRegistrationDelay", "24h"}};
-
-const FeatureEntry::FeatureVariation kPolicyRegistrationDelayVariations[] = {
-    {"2 minutes", kPolicyRegistrationDelay2m, nullptr},
-    {"1 hour", kPolicyRegistrationDelay1h, nullptr},
-    {"6 hours", kPolicyRegistrationDelay6h, nullptr},
-    {"12 hours", kPolicyRegistrationDelay12h, nullptr},
-    {"24 hours", kPolicyRegistrationDelay24h, nullptr},
-};
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 const FeatureEntry::FeatureParam kPolicyDisclaimerRegistrationRetryDelay2m[] = {
@@ -3752,33 +3686,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kOmniboxCalcProviderDescription, kOsAll,
      FEATURE_VALUE_TYPE(omnibox_feature_configs::CalcProvider::kCalcProvider)},
 
-    {"optimization-guide-debug-logs",
-     flag_descriptions::kOptimizationGuideDebugLogsName,
-     flag_descriptions::kOptimizationGuideDebugLogsDescription, kOsAll,
-     SINGLE_VALUE_TYPE(optimization_guide::switches::kDebugLoggingEnabled)},
-
-    {"optimization-guide-on-device-model",
-     flag_descriptions::kOptimizationGuideOnDeviceModelName,
-     flag_descriptions::kOptimizationGuideOnDeviceModelDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         optimization_guide::features::kOnDeviceModelPerformanceParams,
-         kOptimizationGuideOnDeviceModelVariations,
-         "OptimizationGuideOnDeviceModel")},
-
-    {"optimization-guide-on-device-model-android",
-     flag_descriptions::kOptimizationGuideOnDeviceModelAndroidName,
-     flag_descriptions::kOptimizationGuideOnDeviceModelAndroidDescription,
-     kOsAndroid,
-     FEATURE_VALUE_TYPE(
-         optimization_guide::features::kOptimizationGuideOnDeviceModel)},
-
-    {"text-safety-classifier", flag_descriptions::kTextSafetyClassifierName,
-     flag_descriptions::kTextSafetyClassifierDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         optimization_guide::features::kTextSafetyClassifier,
-         kTextSafetyClassifierVariations,
-         "TextSafetyClassifier")},
-
     {"organic-repeatable-queries",
      flag_descriptions::kOrganicRepeatableQueriesName,
      flag_descriptions::kOrganicRepeatableQueriesDescription,
@@ -4155,10 +4062,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kAccessiblePDFFormDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(chrome_pdf::features::kAccessiblePDFForm)},
 
-    {"pdf-oopif", flag_descriptions::kPdfOopifName,
-     flag_descriptions::kPdfOopifDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(chrome_pdf::features::kPdfOopif)},
-
     {"pdf-portfolio", flag_descriptions::kPdfPortfolioName,
      flag_descriptions::kPdfPortfolioDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(chrome_pdf::features::kPdfPortfolio)},
@@ -4456,13 +4359,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kEnableExperimentalCookieFeaturesDescription, kOsAll,
      MULTI_VALUE_TYPE(kEnableExperimentalCookieFeaturesChoices)},
 
-    {"enable-extension-install-policy-fetching",
-     flag_descriptions::kEnableExtensionInstallPolicyFetchingName,
-     flag_descriptions::kEnableExtensionInstallPolicyFetchingDescription,
-     kOsWin | kOsMac | kOsLinux | kOsCrOS,
-     FEATURE_VALUE_TYPE(
-         policy::features::kEnableExtensionInstallPolicyFetching)},
-
     {"canvas-2d-layers", flag_descriptions::kCanvas2DLayersName,
      flag_descriptions::kCanvas2DLayersDescription, kOsAll,
      SINGLE_VALUE_TYPE(switches::kEnableCanvas2DLayers)},
@@ -4695,17 +4591,6 @@ const FeatureEntry kFeatureEntries[] = {
      SINGLE_VALUE_TYPE(switches::kEnableUnsafeSwiftShader)},
 #endif  // BUILDFLAG(ENABLE_SWIFTSHADER)
 
-    // The entry in kFeatureEntries
-    {"policy-registration-delay",
-     flag_descriptions::kPolicyRegistrationDelayName,
-     flag_descriptions::kPolicyRegistrationDelayDescription, kOsAndroid,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         policy::features::kCustomPolicyRegistrationDelay,
-         kPolicyRegistrationDelayVariations,
-         "CustomPolicyRegistrationDelay")},
-
-
-
     {"prerender2", flag_descriptions::kPrerender2Name,
      flag_descriptions::kPrerender2Description, kOsAll,
      FEATURE_VALUE_TYPE(blink::features::kPrerender2)},
@@ -4879,15 +4764,6 @@ const FeatureEntry kFeatureEntries[] = {
      kOsDesktop,
      FEATURE_VALUE_TYPE(
          ntp_features::kCustomizeChromeWallpaperSearchInspirationCard)},
-
-    {"wallpaper-search-settings-visibility",
-     flag_descriptions::kWallpaperSearchSettingsVisibilityName,
-     flag_descriptions::kWallpaperSearchSettingsVisibilityDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(optimization_guide::features::internal::
-                            kWallpaperSearchSettingsVisibility)},
-
-
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_CHROMEOS)
@@ -5325,77 +5201,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kReplaceSyncPromosWithSignInPromosDescription,
      kOsDesktop, MULTI_VALUE_TYPE(kReplaceSyncPromosWithSignInPromosChoices)},
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
-
-
-
-    {"optimization-guide-enable-dogfood-logging",
-     flag_descriptions::kOptimizationGuideEnableDogfoodLoggingName,
-     flag_descriptions::kOptimizationGuideEnableDogfoodLoggingDescription,
-     kOsAll,
-     SINGLE_VALUE_TYPE(
-         optimization_guide::switches::kEnableModelQualityDogfoodLogging)},
-
-
-
-
-    {"prompt-api-for-gemini-nano",
-     flag_descriptions::kPromptAPIForGeminiNanoName,
-     flag_descriptions::kPromptAPIForGeminiNanoDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(blink::features::kAIPromptAPI,
-                                    kAILangsVariation,
-                                    "kAIPromptAPI"),
-     flag_descriptions::kAIAPIsForGeminiNanoLinks},
-
-    {"prompt-api-for-gemini-nano-multimodal-input",
-     flag_descriptions::kPromptAPIForGeminiNanoMultimodalInputName,
-     flag_descriptions::kPromptAPIForGeminiNanoMultimodalInputDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(blink::features::kAIPromptAPIMultimodalInput),
-     flag_descriptions::kAIAPIsForGeminiNanoLinks},
-
-    {"writer-api-for-gemini-nano",
-     flag_descriptions::kWriterAPIForGeminiNanoName,
-     flag_descriptions::kWriterAPIForGeminiNanoDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(blink::features::kAIWriterAPI,
-                                    kAILangsVariation,
-                                    "kAIWriterAPI"),
-     flag_descriptions::kAIAPIsForGeminiNanoLinks},
-
-    {"rewriter-api-for-gemini-nano",
-     flag_descriptions::kRewriterAPIForGeminiNanoName,
-     flag_descriptions::kRewriterAPIForGeminiNanoDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(blink::features::kAIRewriterAPI,
-                                    kAILangsVariation,
-                                    "kAIRewriterAPI"),
-     flag_descriptions::kAIAPIsForGeminiNanoLinks},
-
-    {"proofreader-api-for-gemini-nano",
-     flag_descriptions::kProofreaderAPIForGeminiNanoName,
-     flag_descriptions::kProofreaderAPIForGeminiNanoDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(blink::features::kAIProofreadingAPI),
-     flag_descriptions::kAIAPIsForGeminiNanoLinks},
-
-    {"summarizer-api-performance-preference",
-     flag_descriptions::kSummarizerAPIWithPerformancePreferenceName,
-     flag_descriptions::kSummarizerAPIWithPerformancePreferenceDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(blink::features::kAISummarizationPerformancePreference),
-     flag_descriptions::kSummarizerAPIWithPerformancePreferenceLink},
-
-    {"summarizer-api-for-gemini-nano",
-     flag_descriptions::kSummarizerAPIForGeminiNanoName,
-     flag_descriptions::kSummarizerAPIForGeminiNanoDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(blink::features::kAISummarizationAPI,
-                                    kAILangsVariation,
-                                    "kAISummarizationAPI"),
-     flag_descriptions::kAIAPIsForGeminiNanoLinks},
-
-    {"on-device-model-litert-lm-backend",
-     flag_descriptions::kOnDeviceModelLitertLmBackendName,
-     flag_descriptions::kOnDeviceModelLitertLmBackendDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(
-         on_device_model::features::kOnDeviceModelLitertLmBackend)},
 
     {"css-grid-lanes-layout", flag_descriptions::kCSSGridLanesLayoutName,
      flag_descriptions::kCSSGridLanesLayoutDescription, kOsAll,
@@ -5915,15 +5720,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(
          feature_engagement::kIPHAutofillCreditCardBenefitFeature)},
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-    {"chrome-web-store-navigation-throttle",
-     flag_descriptions::kChromeWebStoreNavigationThrottleName,
-     flag_descriptions::kChromeWebStoreNavigationThrottleDescription,
-     kOsLinux | kOsMac | kOsWin,
-     FEATURE_VALUE_TYPE(
-         enterprise::webstore::kChromeWebStoreNavigationThrottle)},
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
 
     {"supervised-user-block-interstitial-v3",
      flag_descriptions::kSupervisedUserBlockInterstitialV3Name,
@@ -6378,10 +6174,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"variations-seed-corpus", flag_descriptions::kVariationsSeedCorpusName,
-     flag_descriptions::kVariationsSeedCorpusDescription, kOsAll,
-     STRING_VALUE_TYPE(variations::switches::kVariationsSeedCorpus, "")},
-
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
 
@@ -6633,11 +6425,6 @@ const FeatureEntry kFeatureEntries[] = {
     BUILDFLAG(IS_CHROMEOS)
 #endif
 
-    {"cws-promotion-banner-flag",
-     flag_descriptions::kEnableShouldShowPromotionName,
-     flag_descriptions::kEnableShouldShowPromotionDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(extensions_features::kEnableShouldShowPromotion)},
-
 
 
 
@@ -6650,16 +6437,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-
-    {"private-metrics-enable-puma",
-     flag_descriptions::kPrivateMetricsEnablePumaName,
-     flag_descriptions::kPrivateMetricsEnablePumaDescription, kOsAll,
-     FEATURE_VALUE_TYPE(metrics::private_metrics::kPrivateMetricsPuma)},
-
-    {"private-metrics-enable-puma-rc",
-     flag_descriptions::kPrivateMetricsEnablePumaRcName,
-     flag_descriptions::kPrivateMetricsEnablePumaRcDescription, kOsAll,
-     FEATURE_VALUE_TYPE(metrics::private_metrics::kPrivateMetricsPumaRc)},
 
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
@@ -6718,23 +6495,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(safe_browsing::kBundledSecuritySettingsSecureDnsV2)},
 
 
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-    {"search-engine-explicit-choice-dialog",
-     flag_descriptions::kSearchEngineExplicitChoiceDialogName,
-     flag_descriptions::kSearchEngineExplicitChoiceDialogDescription,
-     kOsWin | kOsMac,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         extensions_features::kSearchEngineExplicitChoiceDialog,
-         kSearchEngineExplicitChoiceDialogVariations,
-         "SearchEngineExplicitChoiceDialogVariations")},
-
-    {"search-engine-unconditional-dialog",
-     flag_descriptions::kSearchEngineUnconditionalDialogName,
-     flag_descriptions::kSearchEngineUnconditionalDialogDescription,
-     kOsWin | kOsMac,
-     FEATURE_VALUE_TYPE(extensions_features::kSearchEngineUnconditionalDialog)},
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 
     {"enable-webmcp-testing", flag_descriptions::kWebMCPTestingName,
      flag_descriptions::kWebMCPTestingDescription, kOsAll,
@@ -6872,10 +6632,10 @@ void ConvertFlagsToSwitches(flags_ui::FlagsStorage* flags_storage,
       switches::kDisableFeatures);
 }
 
-std::vector<std::string> RegisterAllFeatureVariationParameters(
+void RegisterAllFeatureVariationParameters(
     flags_ui::FlagsStorage* flags_storage,
     base::FeatureList* feature_list) {
-  return FlagsStateSingleton::GetFlagsState()
+  FlagsStateSingleton::GetFlagsState()
       ->RegisterAllFeatureVariationParameters(flags_storage, feature_list);
 }
 
@@ -6936,17 +6696,6 @@ void RemoveFlagsSwitches(base::CommandLine::SwitchMap* switch_list) {
 
 void ResetAllFlags(flags_ui::FlagsStorage* flags_storage) {
   FlagsStateSingleton::GetFlagsState()->ResetAllFlags(flags_storage);
-}
-
-void RecordUMAStatistics(flags_ui::FlagsStorage* flags_storage,
-                         const std::string& histogram_name) {
-  std::set<std::string> switches;
-  std::set<std::string> features;
-  std::set<std::string> variation_ids;
-  FlagsStateSingleton::GetFlagsState()->GetSwitchesAndFeaturesFromFlags(
-      flags_storage, &switches, &features, &variation_ids);
-  // Don't report variation IDs since we don't have an UMA histogram for them.
-  flags_ui::ReportAboutFlagsHistogram(histogram_name, switches, features);
 }
 
 namespace testing {

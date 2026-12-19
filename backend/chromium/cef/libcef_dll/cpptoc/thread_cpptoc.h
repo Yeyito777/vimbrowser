@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2031686517324050adcec0ba171969f92ad6118a$
+// $hash=82025be2b3c3f1c318026b93c80257919d7ee9c2$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_THREAD_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_thread.h"
-#include "include/capi/cef_thread_capi_versions.h"
+#include "include/capi/cef_thread_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefThread_0_CppToC
-    : public CefCppToCRefCounted<CefThread_0_CppToC, CefThread, cef_thread_0_t> {
+class CefThreadCppToC
+    : public CefCppToCRefCounted<CefThreadCppToC, CefThread, cef_thread_t> {
  public:
-  CefThread_0_CppToC();
-  virtual ~CefThread_0_CppToC();
+  CefThreadCppToC();
+  virtual ~CefThreadCppToC();
 };
 
-constexpr auto CefThreadCppToC_Wrap = CefThread_0_CppToC::Wrap;
-constexpr auto CefThreadCppToC_Unwrap = CefThread_0_CppToC::Unwrap;
+constexpr auto CefThreadCppToC_Wrap = CefThreadCppToC::Wrap;
+constexpr auto CefThreadCppToC_Unwrap = CefThreadCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_THREAD_CPPTOC_H_

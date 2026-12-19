@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=208ef631cb68a4996abf33601f24b9e33fe5d4bf$
+// $hash=8baf4a3c915686e3358a34621f5a65e21141d98a$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/value_cpptoc.h"
 #include "libcef_dll/ctocpp/accessibility_handler_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefAccessibilityHandler_0_CToCpp::OnAccessibilityTreeChange(CefRefPtr<CefValue> value) {
+NO_SANITIZE("cfi-icall") void CefAccessibilityHandlerCToCpp::OnAccessibilityTreeChange(CefRefPtr<CefValue> value) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -41,7 +40,7 @@ NO_SANITIZE("cfi-icall") void CefAccessibilityHandler_0_CToCpp::OnAccessibilityT
       CefValueCppToC_Wrap(value));
 }
 
-NO_SANITIZE("cfi-icall") void CefAccessibilityHandler_0_CToCpp::OnAccessibilityLocationChange(CefRefPtr<CefValue> value) {
+NO_SANITIZE("cfi-icall") void CefAccessibilityHandlerCToCpp::OnAccessibilityLocationChange(CefRefPtr<CefValue> value) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -62,23 +61,21 @@ NO_SANITIZE("cfi-icall") void CefAccessibilityHandler_0_CToCpp::OnAccessibilityL
       CefValueCppToC_Wrap(value));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefAccessibilityHandler_0_CToCpp::CefAccessibilityHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefAccessibilityHandlerCToCpp::CefAccessibilityHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefAccessibilityHandler_0_CToCpp::~CefAccessibilityHandler_0_CToCpp() {
+CefAccessibilityHandlerCToCpp::~CefAccessibilityHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_accessibility_handler_0_t* CefCToCppRefCounted<CefAccessibilityHandler_0_CToCpp, CefAccessibilityHandler, cef_accessibility_handler_0_t>::UnwrapDerived(CefWrapperType type, CefAccessibilityHandler* c) {
+template<> cef_accessibility_handler_t* CefCToCppRefCounted<CefAccessibilityHandlerCToCpp, CefAccessibilityHandler, cef_accessibility_handler_t>::UnwrapDerived(CefWrapperType type, CefAccessibilityHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefAccessibilityHandler_0_CToCpp, CefAccessibilityHandler, cef_accessibility_handler_0_t>::kWrapperType = WT_ACCESSIBILITY_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefAccessibilityHandlerCToCpp, CefAccessibilityHandler, cef_accessibility_handler_t>::kWrapperType = WT_ACCESSIBILITY_HANDLER;
 
 

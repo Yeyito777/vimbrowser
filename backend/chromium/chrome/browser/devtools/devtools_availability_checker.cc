@@ -15,17 +15,11 @@
 #include "content/public/browser/web_contents.h"
 #include "url/gurl.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/browser/extension_host.h"
-#include "extensions/browser/process_manager.h"
-#endif
-
 #include "chrome/browser/web_applications/web_app.h"
 #include "chrome/browser/web_applications/web_app_provider.h"
 #include "chrome/browser/web_applications/web_app_registrar.h"
 #include "chrome/browser/web_applications/web_app_tab_helper.h"
 #include "chrome/browser/web_applications/web_app_utils.h"
-
 
 namespace {
 
@@ -41,9 +35,13 @@ policy::DeveloperToolsPolicyHandler::Availability GetDevToolsAvailability(
 
 bool IsInspectionAllowed(Profile* profile, content::WebContents* web_contents) {
   if (!web_contents) {
-    // For contexts without web_contents, we can only check the general policy.
-    return IsInspectionAllowed(
-        profile, static_cast<const extensions::Extension*>(nullptr));
+    // Without a specific context the DevTools UI must be able to load if
+    // policy allows any sites. Their targets are checked individually below.
+    return GetDevToolsAvailability(profile) !=
+               policy::DeveloperToolsPolicyHandler::Availability::kDisallowed ||
+           !profile->GetPrefs()
+                ->GetList(prefs::kDeveloperToolsAvailabilityAllowlist)
+                .empty();
   }
   policy::DeveloperToolsPolicyChecker* checker =
       policy::DeveloperToolsPolicyCheckerFactory::GetForBrowserContext(profile);
@@ -86,20 +84,6 @@ bool IsInspectionAllowed(Profile* profile, content::WebContents* web_contents) {
     case Availability::kDisallowedForForceInstalledExtensions: {
 // This policy only restricts extensions and web apps. Regular pages are
 // allowed.
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-      const extensions::Extension* extension = nullptr;
-      if (auto* process_manager = extensions::ProcessManager::Get(
-              web_contents->GetBrowserContext())) {
-        extension = process_manager->GetExtensionForWebContents(web_contents);
-      }
-      if (extension) {
-        if (extensions::Manifest::IsPolicyLocation(extension->location()) ||
-            (extensions::Manifest::IsComponentLocation(extension->location()) &&
-             profile->GetProfilePolicyConnector()->IsManaged())) {
-          return false;
-        }
-      }
-#endif
       if (web_app::AreWebAppsEnabled(profile)) {
         const webapps::AppId* app_id =
             web_app::WebAppTabHelper::GetAppId(web_contents);
@@ -119,72 +103,6 @@ bool IsInspectionAllowed(Profile* profile, content::WebContents* web_contents) {
     }
     default:
       NOTREACHED();
-  }
-}
-
-bool IsInspectionAllowed(Profile* profile,
-                         const extensions::Extension* extension) {
-  if (extension) {
-    policy::DeveloperToolsPolicyChecker* checker =
-        policy::DeveloperToolsPolicyCheckerFactory::GetForBrowserContext(
-            profile);
-    auto url_availability =
-        checker->GetDevToolsAvailabilityForUrl(extension->url());
-    switch (url_availability) {
-      case policy::DeveloperToolsPolicyChecker::DevToolsAvailability::kAllowed:
-        return true;
-      case policy::DeveloperToolsPolicyChecker::DevToolsAvailability::
-          kDisallowed:
-        return false;
-      case policy::DeveloperToolsPolicyChecker::DevToolsAvailability::kNotSet:
-        // The URL is not covered by the URL-based policies, so we fall back to
-        // the general enum-based policy.
-        break;
-    }
-  }
-  using Availability = policy::DeveloperToolsPolicyHandler::Availability;
-  Availability availability;
-  if (extension) {
-    availability =
-        policy::DeveloperToolsPolicyHandler::GetEffectiveAvailability(profile);
-  } else {
-    // Perform additional checks for browser windows (extension == null).
-    availability = GetDevToolsAvailability(profile);
-  }
-  switch (availability) {
-    case Availability::kDisallowed:
-      if (!extension) {
-        // When no specific context is given, we can't check for exceptions
-        // like the allowlist. But if the allowlist is not empty, we should
-        // allow the DevTools UI to load its resources, so it can be used for
-        // allowlisted contexts.
-        const base::ListValue& allowlist = profile->GetPrefs()->GetList(
-            prefs::kDeveloperToolsAvailabilityAllowlist);
-        if (!allowlist.empty()) {
-          return true;
-        }
-      }
-      return false;
-    case Availability::kAllowed:
-      return true;
-    case Availability::kDisallowedForForceInstalledExtensions:
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-      if (!extension) {
-        return true;
-      }
-      if (extensions::Manifest::IsPolicyLocation(extension->location())) {
-        return false;
-      }
-      // We also disallow inspecting component extensions, but only for managed
-      // profiles.
-      if (extensions::Manifest::IsComponentLocation(extension->location()) &&
-          profile->GetProfilePolicyConnector()->IsManaged()) {
-        return false;
-      }
-#endif
-      return true;
-    default:
-      NOTREACHED() << "Unknown developer tools policy";
   }
 }
 

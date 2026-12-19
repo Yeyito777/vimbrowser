@@ -27,7 +27,6 @@
 #include "chrome/common/profiler/main_thread_stack_sampling_profiler.h"
 #include "components/crash/core/app/crash_switches.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
-#include "components/metrics/persistent_system_profile.h"
 #include "content/app/content_main_runner_impl.h"
 #include "content/browser/scheduler/browser_task_executor.h"
 #include "content/public/app/content_main.h"
@@ -226,13 +225,6 @@ int CefMainRunner::ContentMainInitialize(const CefMainArgs& args,
 
 int CefMainRunner::ContentMainRun(bool* initialized,
                                   base::OnceClosure context_initialized) {
-  if (multi_threaded_message_loop_) {
-    // Detach from the main thread so that these objects can be attached and
-    // modified from the UI thread going forward.
-    metrics::GlobalPersistentSystemProfile::GetInstance()
-        ->DetachFromCurrentThread();
-  }
-
   int exit_code = -1;
 
   if (multi_threaded_message_loop_) {

@@ -20,7 +20,6 @@
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
-#include "components/language_detection/content/common/language_detection.mojom.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_processor_impl.h"
 #include "components/performance_manager/embedder/binders.h"
@@ -57,8 +56,7 @@
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager.h"
 
 #if BUILDFLAG(ENABLE_PDF)
-#include "chrome/browser/pdf/pdf_help_bubble_handler_factory.h"
-#include "ui/webui/resources/cr_components/help_bubble/help_bubble.mojom.h"
+#include "chrome/browser/pdf/pdf_viewer_host.h"
 #endif
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW)
@@ -186,8 +184,7 @@ void PopulateChromeFrameBinders(
       &BindOnDeviceSpeechRecognitionHandler);
 
 #if BUILDFLAG(ENABLE_PDF)
-  map->Add<help_bubble::mojom::PdfHelpBubbleHandlerFactory>(
-      &pdf::PdfHelpBubbleHandlerFactory::Create);
+  map->Add<pdf::mojom::ViewerHost>(&pdf::BindViewerHost);
 #endif
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW)

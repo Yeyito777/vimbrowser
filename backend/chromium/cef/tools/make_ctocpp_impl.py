@@ -4,7 +4,6 @@
 
 from __future__ import absolute_import
 from cef_parser import *
-import functools
 
 
 def make_ctocpp_impl_proto(clsname, name, func, parts):
@@ -28,8 +27,8 @@ def make_ctocpp_impl_proto(clsname, name, func, parts):
   return proto
 
 
-def make_ctocpp_function_impl_existing(cls, name, func, impl, version):
-  clsname = None if cls is None else cls.get_name(version=version)
+def make_ctocpp_function_impl_existing(cls, name, func, impl):
+  clsname = None if cls is None else cls.get_name()
   notify_name = name if clsname is None else '%sCToCpp::%s' % (clsname, name)
 
   notify(notify_name + ' has manual edits')
@@ -45,13 +44,12 @@ def make_ctocpp_function_impl_existing(cls, name, func, impl, version):
          changes+impl['body']+'\n}\n'
 
 
-def make_ctocpp_function_impl_new(cls, name, func, base_scoped, version,
-                                  version_finder):
+def make_ctocpp_function_impl_new(cls, name, func, base_scoped):
   # Special handling for the CefShutdown global function.
   is_cef_shutdown = name == 'CefShutdown' and isinstance(
       func.parent, obj_header)
 
-  clsname = None if cls is None else cls.get_name(version=version)
+  clsname = None if cls is None else cls.get_name()
   notify_name = name if clsname is None else '%sCToCpp::%s' % (clsname, name)
 
   invalid = []
@@ -81,16 +79,6 @@ def make_ctocpp_function_impl_new(cls, name, func, base_scoped, version,
 
   is_virtual = isinstance(func, obj_function_virtual)
 
-  if is_virtual and not version is None and not func.exists_at_version(version):
-    notreached = format_notreached(
-        True,
-        '" should not be called at version %d"' % version,
-        default_retval=retval_default.strip())
-    result += '\n  // AUTO-GENERATED CONTENT' + \
-              '\n  ' + notreached + \
-              '\n}\n'
-    return result
-
   if isinstance(func.parent, obj_class) and \
       not func.parent.has_attrib('no_debugct_check') and \
       not base_scoped:
@@ -102,7 +90,7 @@ def make_ctocpp_function_impl_new(cls, name, func, base_scoped, version,
       result += '\n  auto* _struct = GetStruct();'
     else:
       result += '\n  auto* _struct = reinterpret_cast<'+\
-                func.parent.get_capi_name(version=version)+'*>(GetStruct());'
+                func.parent.get_capi_name()+'*>(GetStruct());'
 
     result += '\n  if (!_struct->' + func.get_capi_name() + ') {'\
               '\n    return' + retval_default + ';'\
@@ -111,7 +99,7 @@ def make_ctocpp_function_impl_new(cls, name, func, base_scoped, version,
   # add API hash check
   if func.has_attrib('api_hash_check'):
     result += '\n  const char* api_hash = cef_api_hash(CEF_API_VERSION, 0);'\
-              '\n  CHECK(!strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<'\
+              '\n  CHECK(api_hash && !strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<'\
               '\n      "API hashes for libcef and libcef_dll_wrapper do not match.";\n'
 
   if len(invalid) > 0:
@@ -246,8 +234,6 @@ def make_ctocpp_function_impl_new(cls, name, func, base_scoped, version,
     elif arg_type == 'refptr_same_byref' or arg_type == 'refptr_diff_byref':
       ptr_class = arg.get_type().get_ptr_type()
       ptr_struct = arg.get_type().get_result_ptr_type_root()
-      if not version_finder is None:
-        ptr_struct = version_finder(ptr_struct)
       if arg_type == 'refptr_same_byref':
         assign = ptr_class + 'CToCpp_Unwrap(' + arg_name + ')'
       else:
@@ -287,8 +273,6 @@ def make_ctocpp_function_impl_new(cls, name, func, base_scoped, version,
          arg_type == 'refptr_vec_same_byref' or arg_type == 'refptr_vec_diff_byref':
       count_func = arg.get_attrib_count_func()
       vec_type = arg.get_type().get_result_vector_type_root()
-      if not version_finder is None:
-        vec_type = version_finder(vec_type)
 
       if arg_type == 'refptr_vec_same_byref':
         ptr_class = arg.get_type().get_ptr_type()
@@ -321,8 +305,6 @@ def make_ctocpp_function_impl_new(cls, name, func, base_scoped, version,
          arg_type == 'rawptr_vec_same_byref_const' or arg_type == 'rawptr_vec_diff_byref_const':
       count_func = arg.get_attrib_count_func()
       vec_type = arg.get_type().get_result_vector_type_root()
-      if not version_finder is None:
-        vec_type = version_finder(vec_type)
 
       if arg_type == 'simple_vec_byref_const' or arg_type == 'bool_vec_byref_const':
         assign = arg_name + '[i]'
@@ -535,8 +517,7 @@ def make_ctocpp_function_impl_new(cls, name, func, base_scoped, version,
   return result
 
 
-def make_ctocpp_function_impl(cls, funcs, existing, base_scoped, version,
-                              version_finder):
+def make_ctocpp_function_impl(cls, funcs, existing, base_scoped):
   impl = ''
 
   customized = False
@@ -545,20 +526,16 @@ def make_ctocpp_function_impl(cls, funcs, existing, base_scoped, version,
     name = func.get_name()
     value = get_next_function_impl(existing, name)
 
-    if version is None:
-      pre, post = get_version_surround(func, long=True)
-    else:
-      pre = post = ''
+    pre, post = get_version_surround(func, long=True)
 
     if not value is None \
         and value['body'].find('// AUTO-GENERATED CONTENT') < 0:
       # an implementation exists that was not auto-generated
       customized = True
-      impl += pre + make_ctocpp_function_impl_existing(cls, name, func, value,
-                                                       version) + post + '\n'
+      impl += pre + make_ctocpp_function_impl_existing(cls, name, func, value) + post + '\n'
     else:
       impl += pre + make_ctocpp_function_impl_new(
-          cls, name, func, base_scoped, version, version_finder) + post + '\n'
+          cls, name, func, base_scoped) + post + '\n'
 
   if not customized and impl.find('// COULD NOT IMPLEMENT') >= 0:
     customized = True
@@ -566,11 +543,10 @@ def make_ctocpp_function_impl(cls, funcs, existing, base_scoped, version,
   return (impl, customized)
 
 
-def make_ctocpp_virtual_function_impl(header, cls, existing, base_scoped,
-                                      version, version_finder):
+def make_ctocpp_virtual_function_impl(header, cls, existing, base_scoped):
   impl, customized = make_ctocpp_function_impl(
       cls,
-      cls.get_virtual_funcs(), existing, base_scoped, version, version_finder)
+      cls.get_virtual_funcs(), existing, base_scoped)
 
   cur_cls = cls
   while True:
@@ -583,8 +559,7 @@ def make_ctocpp_virtual_function_impl(header, cls, existing, base_scoped,
         raise Exception('Class does not exist: ' + parent_name)
       pimpl, pcustomized = make_ctocpp_function_impl(
           cls,
-          parent_cls.get_virtual_funcs(), existing, base_scoped, version,
-          version_finder)
+          parent_cls.get_virtual_funcs(), existing, base_scoped)
       impl += pimpl
       if pcustomized and not customized:
         customized = True
@@ -593,15 +568,12 @@ def make_ctocpp_virtual_function_impl(header, cls, existing, base_scoped,
   return (impl, customized)
 
 
-def make_ctocpp_unwrap_derived(header, cls, base_scoped, version):
+def make_ctocpp_unwrap_derived(header, cls, base_scoped):
   # identify all classes that derive from cls
   derived_classes = []
   clsname = cls.get_name()
 
-  if version is None:
-    capiname = cls.get_capi_name()
-  else:
-    capiname = cls.get_capi_name(version=version)
+  capiname = cls.get_capi_name()
 
   allclasses = header.get_classes()
   for cur_cls in allclasses:
@@ -616,12 +588,7 @@ def make_ctocpp_unwrap_derived(header, cls, base_scoped, version):
     impl = ['', '']
     for clsname in derived_classes:
       derived_cls = header.get_class(clsname)
-      if version is None:
-        pre, post = get_version_surround(derived_cls)
-      else:
-        if not derived_cls.exists_at_version(version):
-          continue
-        pre = post = ''
+      pre, post = get_version_surround(derived_cls)
 
       impl[0] += pre + '  if (type == '+get_wrapper_type_enum(clsname)+') {\n'+\
                  '    return reinterpret_cast<'+capiname+'*>('+\
@@ -635,129 +602,13 @@ def make_ctocpp_unwrap_derived(header, cls, base_scoped, version):
     impl = ''
     for clsname in derived_classes:
       derived_cls = header.get_class(clsname)
-      if version is None:
-        pre, post = get_version_surround(derived_cls)
-      else:
-        if not derived_cls.exists_at_version(version):
-          continue
-        pre = post = ''
+      pre, post = get_version_surround(derived_cls)
 
       impl += pre + '  if (type == '+get_wrapper_type_enum(clsname)+') {\n'+\
               '    return reinterpret_cast<'+capiname+'*>('+\
               clsname+'CToCpp_Unwrap(reinterpret_cast<'+clsname+'*>(c)));\n'+\
               '  }\n' + post
   return impl
-
-
-def make_ctocpp_version_wrappers(header, cls, base_scoped, versions):
-  assert len(versions) > 0
-
-  clsname = cls.get_name()
-  typename = clsname + 'CToCpp'
-  structname = cls.get_capi_name(version=versions[0])
-
-  rversions = sorted(versions, reverse=True)
-
-  notreached = format_notreached(
-      True,
-      '" called with invalid version " << version',
-      default_retval='nullptr')
-
-  impl = ''
-
-  if base_scoped:
-    impl += 'CefOwnPtr<' + clsname + '> ' + typename + '_Wrap(' + structname + '* s) {\n' + \
-            '  const int version = cef_api_version();\n'
-
-    for version in rversions:
-      vstr = str(version)
-      impl += '  if (version >= ' + vstr + ') {\n'
-      if versions[0] == version:
-        impl += '    return ' + clsname + '_' + vstr + '_CToCpp::Wrap(s);\n'
-      else:
-        impl += '    return ' + clsname + '_' + vstr + '_CToCpp::Wrap(reinterpret_cast<' + cls.get_capi_name(
-            version) + '*>(s));\n'
-      impl += '  }\n'
-
-    impl += '  ' + notreached + '\n'+ \
-            '}\n\n' + \
-            structname + '* ' + typename + '_UnwrapOwn(CefOwnPtr<' + clsname + '> c) {\n' + \
-            '  const int version = cef_api_version();\n'
-
-    for version in rversions:
-      vstr = str(version)
-      impl += '  if (version >= ' + vstr + ') {\n'
-      if versions[0] == version:
-        impl += '    return ' + clsname + '_' + vstr + '_CToCpp::UnwrapOwn(std::move(c));\n'
-      else:
-        impl += '    return reinterpret_cast<' + structname + '*>(' + clsname + '_' + vstr + '_CToCpp::UnwrapOwn(std::move(c)));\n'
-      impl += '  }\n'
-
-    impl += '  ' + notreached + '\n'+ \
-            '}\n\n' + \
-            structname + '* ' + typename + '_UnwrapRaw(CefRawPtr<' + clsname + '> c) {\n' + \
-            '  const int version = cef_api_version();\n'
-
-    for version in rversions:
-      vstr = str(version)
-      impl += '  if (version >= ' + vstr + ') {\n'
-      if versions[0] == version:
-        impl += '    return ' + clsname + '_' + vstr + '_CToCpp::UnwrapRaw(std::move(c));\n'
-      else:
-        impl += '    return reinterpret_cast<' + structname + '*>(' + clsname + '_' + vstr + '_CToCpp::UnwrapRaw(std::move(c)));\n'
-      impl += '  }\n'
-
-    impl += '  ' + notreached + '\n'+ \
-            '}\n'
-  else:
-    impl += 'CefRefPtr<' + clsname + '> ' + typename + '_Wrap(' + structname + '* s) {\n' + \
-            '  const int version = cef_api_version();\n'
-
-    for version in rversions:
-      vstr = str(version)
-      impl += '  if (version >= ' + vstr + ') {\n'
-      if versions[0] == version:
-        impl += '    return ' + clsname + '_' + vstr + '_CToCpp::Wrap(s);\n'
-      else:
-        impl += '    return ' + clsname + '_' + vstr + '_CToCpp::Wrap(reinterpret_cast<' + cls.get_capi_name(
-            version) + '*>(s));\n'
-      impl += '  }\n'
-
-    impl += '  ' + notreached + '\n'+ \
-            '}\n\n' + \
-            structname + '* ' + typename + '_Unwrap(CefRefPtr<' + clsname + '> c) {\n' + \
-            '  const int version = cef_api_version();\n'
-
-    for version in rversions:
-      vstr = str(version)
-      impl += '  if (version >= ' + vstr + ') {\n'
-      if versions[0] == version:
-        impl += '    return ' + clsname + '_' + vstr + '_CToCpp::Unwrap(c);\n'
-      else:
-        impl += '    return reinterpret_cast<' + structname + '*>(' + clsname + '_' + vstr + '_CToCpp::Unwrap(c));\n'
-      impl += '  }\n'
-
-    impl += '  ' + notreached + '\n'+ \
-            '}\n'
-
-  return impl + '\n'
-
-
-def _version_finder(header, version, name):
-  assert version is None or isinstance(version, int), version
-
-  # normalize ptr values
-  if name[-1] == '*':
-    name = name[0:-1]
-    suffix = '*'
-  else:
-    suffix = ''
-
-  cls = header.get_capi_class(name)
-  if not cls is None:
-    name = cls.get_capi_name(first_version=True)
-
-  return name + suffix
 
 
 def make_ctocpp_class_impl(header, clsname, impl):
@@ -772,107 +623,76 @@ def make_ctocpp_class_impl(header, clsname, impl):
   else:
     template_class = 'CefCToCppRefCounted'
 
-  with_versions = cls.is_client_side()
-  versions = list(cls.get_all_versions()) if with_versions else (None,)
-
   # retrieve the existing static function implementations
   existing_static = get_function_impls(impl, clsname + '::')
 
   staticout = virtualout = ''
   customized = False
-  first = True
-  idx = 0
 
-  for version in versions:
-    version_finder = functools.partial(_version_finder, header,
-                                       version) if with_versions else None
+  # generate static functions
+  staticimpl, scustomized = make_ctocpp_function_impl(
+      cls,
+      cls.get_static_funcs(), existing_static, base_scoped)
+  if len(staticimpl) > 0:
+    staticout += '\n// STATIC METHODS - Body may be edited by hand.\n\n' + staticimpl
+  if scustomized:
+    customized = True
 
-    if first:
-      first = False
+  typename = cls.get_name() + 'CToCpp'
 
-      # generate static functions
-      staticimpl, scustomized = make_ctocpp_function_impl(
-          cls,
-          cls.get_static_funcs(), existing_static, base_scoped, version,
-          version_finder)
-      if len(staticimpl) > 0:
-        staticout += '\n// STATIC METHODS - Body may be edited by hand.\n\n' + staticimpl
-      if scustomized:
-        customized = True
+  # retrieve the existing virtual function implementations
+  existing_virtual = get_function_impls(impl, typename + '::')
 
-      if len(versions) > 1:
-        staticout += '// HELPER FUNCTIONS - Do not edit by hand.\n\n'
-        staticout += make_ctocpp_version_wrappers(header, cls, base_scoped,
-                                                  versions)
+  # generate virtual functions
+  virtualimpl, vcustomized = make_ctocpp_virtual_function_impl(
+      header, cls, existing_virtual, base_scoped)
+  if len(virtualimpl) > 0:
+    virtualout += '\n// VIRTUAL METHODS' + ' - Body may be edited by hand.\n\n' + virtualimpl
+  if vcustomized:
+    customized = True
 
-    comment = '' if version is None else (' FOR VERSION %d' % version)
-    typename = cls.get_name(version=version) + 'CToCpp'
+  # any derived classes can be unwrapped
+  unwrapderived = make_ctocpp_unwrap_derived(header, cls, base_scoped)
 
-    # retrieve the existing virtual function implementations
-    existing_virtual = get_function_impls(impl, typename + '::')
+  capiname = cls.get_capi_name()
 
-    # generate virtual functions
-    virtualimpl, vcustomized = make_ctocpp_virtual_function_impl(
-        header, cls, existing_virtual, base_scoped, version, version_finder)
-    if len(virtualimpl) > 0:
-      virtualout += '\n// VIRTUAL METHODS' + comment + ' - Body may be edited by hand.\n\n' + virtualimpl
-    if vcustomized:
-      customized = True
+  const =  '// CONSTRUCTOR - Do not edit by hand.\n\n'+ \
+           typename+'::'+typename+'() {\n'
 
-    # any derived classes can be unwrapped
-    unwrapderived = make_ctocpp_unwrap_derived(header, cls, base_scoped,
-                                               version)
+  const += '}\n\n'+ \
+           '// DESTRUCTOR - Do not edit by hand.\n\n'+ \
+           typename+'::~'+typename+'() {\n'
 
-    capiname = cls.get_capi_name(version=version)
+  if not cls.has_attrib('no_debugct_check') and not base_scoped:
+    const += '  shutdown_checker::AssertNotShutdown();\n'
 
-    const =  '// CONSTRUCTOR' + comment + ' - Do not edit by hand.\n\n'+ \
-             typename+'::'+typename+'() {\n'
+  const += '}\n\n'
 
-    if not version is None:
-      if idx < len(versions) - 1:
-        condition = 'version < %d || version >= %d' % (version, versions[idx
-                                                                         + 1])
-      else:
-        condition = 'version < %d' % version
+  parent_sig = template_class + '<' + typename + ', ' + clsname + ', ' + capiname + '>'
+  notreached = format_notreached(
+      cls.is_client_side(),
+      '" called with unexpected class type " << type',
+      default_retval='nullptr')
 
-      const += '  const int version = cef_api_version();\n' + \
-               '  LOG_IF(FATAL, ' + condition + ') << __func__ << " called with invalid version " << version;\n'
+  if base_scoped:
+    const += 'template<> '+capiname+'* '+parent_sig+'::UnwrapDerivedOwn(CefWrapperType type, CefOwnPtr<'+clsname+'> c) {\n'+ \
+             unwrapderived[0] + \
+             '  ' + notreached + '\n'+ \
+             '}\n\n' + \
+             'template<> '+capiname+'* '+parent_sig+'::UnwrapDerivedRaw(CefWrapperType type, CefRawPtr<'+clsname+'> c) {\n'+ \
+             unwrapderived[1] + \
+             '  ' + notreached + '\n'+ \
+             '}\n\n'
+  else:
+    const += 'template<> '+capiname+'* '+parent_sig+'::UnwrapDerived(CefWrapperType type, '+clsname+'* c) {\n'+ \
+             unwrapderived + \
+             '  ' + notreached + '\n'+ \
+             '}\n\n'
 
-    const += '}\n\n'+ \
-             '// DESTRUCTOR' + comment + ' - Do not edit by hand.\n\n'+ \
-             typename+'::~'+typename+'() {\n'
+  const += 'template<> CefWrapperType ' + parent_sig + '::kWrapperType = ' + get_wrapper_type_enum(
+      clsname) + ';\n\n'
 
-    if not cls.has_attrib('no_debugct_check') and not base_scoped:
-      const += '  shutdown_checker::AssertNotShutdown();\n'
-
-    const += '}\n\n'
-
-    parent_sig = template_class + '<' + typename + ', ' + clsname + ', ' + capiname + '>'
-    notreached = format_notreached(
-        with_versions,
-        '" called with unexpected class type " << type',
-        default_retval='nullptr')
-
-    if base_scoped:
-      const += 'template<> '+capiname+'* '+parent_sig+'::UnwrapDerivedOwn(CefWrapperType type, CefOwnPtr<'+clsname+'> c) {\n'+ \
-               unwrapderived[0] + \
-               '  ' + notreached + '\n'+ \
-               '}\n\n' + \
-               'template<> '+capiname+'* '+parent_sig+'::UnwrapDerivedRaw(CefWrapperType type, CefRawPtr<'+clsname+'> c) {\n'+ \
-               unwrapderived[1] + \
-               '  ' + notreached + '\n'+ \
-               '}\n\n'
-    else:
-      const += 'template<> '+capiname+'* '+parent_sig+'::UnwrapDerived(CefWrapperType type, '+clsname+'* c) {\n'+ \
-               unwrapderived + \
-               '  ' + notreached + '\n'+ \
-               '}\n\n'
-
-    const += 'template<> CefWrapperType ' + parent_sig + '::kWrapperType = ' + get_wrapper_type_enum(
-        clsname) + ';\n\n'
-
-    virtualout += const
-    idx += 1
+  virtualout += const
 
   out = staticout + virtualout
 
@@ -880,25 +700,21 @@ def make_ctocpp_class_impl(header, clsname, impl):
   # classes are being used
   includes = format_translation_includes(
       header,
-      out + (unwrapderived[0] if base_scoped else unwrapderived),
-      with_versions=with_versions)
+      out + (unwrapderived[0] if base_scoped else unwrapderived))
 
   # build the final output
   result = get_copyright()
 
   result += includes + '\n'
 
-  if with_versions:
-    pre = post = ''
-  else:
-    pre, post = get_version_surround(cls, long=True)
-    if len(pre) > 0:
-      result += pre + '\n'
+  pre, post = get_version_surround(cls, long=True)
+  if len(pre) > 0:
+    result += pre + '\n'
 
   result += out + '\n'
 
   if len(post) > 0:
-    result += post + '\n'
+    result += post
 
   return (result, customized)
 
@@ -910,7 +726,7 @@ def make_ctocpp_global_impl(header, impl):
   # generate static functions
   impl, customized = make_ctocpp_function_impl(None,
                                                header.get_funcs(), existing,
-                                               False, None, None)
+                                               False)
   if len(impl) > 0:
     impl = '\n// GLOBAL METHODS - Body may be edited by hand.\n\n' + impl
 

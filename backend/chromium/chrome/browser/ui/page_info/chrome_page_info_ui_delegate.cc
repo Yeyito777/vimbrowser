@@ -35,7 +35,6 @@
 #include "ui/events/event.h"
 #include "url/gurl.h"
 
-#include "chrome/browser/extensions/window_controller_list.h"  // nogncheck
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/web_applications/web_app_ui_utils.h"
@@ -150,10 +149,10 @@ bool ChromePageInfoUiDelegate::ShouldShowSiteSettings(int* link_text_id,
 bool ChromePageInfoUiDelegate::IsMultipleTabsOpen() {
   int count = 0;
   auto site_origin = site_url_.DeprecatedGetOriginAsURL();
-  for (extensions::WindowController* window :
-       *extensions::WindowControllerList::GetInstance()) {
-    for (int i = 0; i < window->GetTabCount(); ++i) {
-      content::WebContents* const web_contents = window->GetWebContentsAt(i);
+  for (Browser* browser : chrome::FindAllBrowsersWithProfile(GetProfile())) {
+    TabStripModel* tabs = browser->tab_strip_model();
+    for (int i = 0; i < tabs->count(); ++i) {
+      content::WebContents* const web_contents = tabs->GetWebContentsAt(i);
       if (web_contents->GetLastCommittedURL().DeprecatedGetOriginAsURL() ==
           site_origin) {
         count++;

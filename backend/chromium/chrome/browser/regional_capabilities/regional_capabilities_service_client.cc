@@ -7,17 +7,17 @@
 #include "base/functional/callback.h"
 #include "base/strings/string_util.h"
 #include "components/country_codes/country_codes.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 
 using ::country_codes::CountryId;
 
 namespace regional_capabilities {
 
 RegionalCapabilitiesServiceClient::RegionalCapabilitiesServiceClient(
-    variations::VariationsService* variations_service)
+    const variations::CountryCodes* countries)
     : variations_latest_country_id_(
-          variations_service ? CountryId(base::ToUpperASCII(
-                                   variations_service->GetLatestCountry()))
+          countries ? CountryId(base::ToUpperASCII(
+                                   countries->latest))
                              : CountryId()) {}
 
 RegionalCapabilitiesServiceClient::~RegionalCapabilitiesServiceClient() =

@@ -70,9 +70,6 @@ class CefRenderManager : public cef::mojom::RenderManager {
   // Connects to CefBrowserManager in the browser process.
   mojo::Remote<cef::mojom::BrowserManager>& GetBrowserManager();
 
-  // Returns true if this renderer process is hosting an extension.
-  static bool IsExtensionProcess();
-
  private:
   friend class CefBrowserImpl;
   friend class CefExcludedView;

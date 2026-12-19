@@ -29,14 +29,14 @@
 
 
 #if BUILDFLAG(ENABLE_CEF)
-#include "cef/libcef/browser/chrome/extensions/chrome_extension_util.h"
+#include "cef/libcef/browser/alloy/alloy_contents.h"
 #endif
 
 namespace {
 
 bool IsAlloyContents(content::WebContents* web_contents) {
 #if BUILDFLAG(ENABLE_CEF)
-  return cef::IsAlloyContents(web_contents, /*primary_only=*/true);
+  return cef::IsAlloyContents(web_contents);
 #else
   return false;
 #endif

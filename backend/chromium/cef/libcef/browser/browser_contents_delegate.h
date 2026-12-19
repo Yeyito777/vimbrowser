@@ -133,6 +133,7 @@ class CefBrowserContentsDelegate : public content::WebContentsDelegate,
   void OnFrameFocused(content::RenderFrameHost* render_frame_host) override;
   void PrimaryMainDocumentElementAvailable() override;
   void LoadProgressChanged(double progress) override;
+  void OnAudioStateChanged(bool audible) override;
   void DidStopLoading() override;
   void DidFinishNavigation(
       content::NavigationHandle* navigation_handle) override;

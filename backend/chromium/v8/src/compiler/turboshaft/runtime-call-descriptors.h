@@ -29,10 +29,7 @@ struct runtime : CallDescriptorBuilder {
   struct Descriptor {
     static const TSCallDescriptor* Create(size_t actual_argument_count,
                                           Zone* zone,
-                                          LazyDeoptOnThrow lazy_deopt_on_throw,
                                           bool caller_can_deopt = true) {
-      DCHECK_IMPLIES(lazy_deopt_on_throw == LazyDeoptOnThrow::kYes,
-                     Derived::kCanTriggerLazyDeopt);
       auto descriptor = Linkage::GetRuntimeCallDescriptor(
           zone, Derived::kFunction, static_cast<int>(actual_argument_count),
           Derived::kProperties,
@@ -45,8 +42,7 @@ struct runtime : CallDescriptorBuilder {
       CanThrow can_throw = (Derived::kProperties & Operator::kNoThrow)
                                ? CanThrow::kNo
                                : CanThrow::kYes;
-      return TSCallDescriptor::Create(descriptor, can_throw,
-                                      lazy_deopt_on_throw, zone);
+      return TSCallDescriptor::Create(descriptor, can_throw, zone);
     }
 
 #ifdef DEBUG

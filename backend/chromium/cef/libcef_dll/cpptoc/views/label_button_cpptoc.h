@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=97d16fefb0f5a56a10f5990316dc7c41a0c11c88$
+// $hash=5b0602b63aae16cb16765e6ebf121e093b02b5f3$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_VIEWS_LABEL_BUTTON_CPPTOC_H_
@@ -21,21 +21,21 @@
 #endif
 
 #include "include/views/cef_label_button.h"
-#include "include/capi/views/cef_label_button_capi_versions.h"
+#include "include/capi/views/cef_label_button_capi.h"
 #include "include/views/cef_menu_button.h"
-#include "include/capi/views/cef_menu_button_capi_versions.h"
+#include "include/capi/views/cef_menu_button_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefLabelButton_0_CppToC
-    : public CefCppToCRefCounted<CefLabelButton_0_CppToC, CefLabelButton, cef_label_button_0_t> {
+class CefLabelButtonCppToC
+    : public CefCppToCRefCounted<CefLabelButtonCppToC, CefLabelButton, cef_label_button_t> {
  public:
-  CefLabelButton_0_CppToC();
-  virtual ~CefLabelButton_0_CppToC();
+  CefLabelButtonCppToC();
+  virtual ~CefLabelButtonCppToC();
 };
 
-constexpr auto CefLabelButtonCppToC_Wrap = CefLabelButton_0_CppToC::Wrap;
-constexpr auto CefLabelButtonCppToC_Unwrap = CefLabelButton_0_CppToC::Unwrap;
+constexpr auto CefLabelButtonCppToC_Wrap = CefLabelButtonCppToC::Wrap;
+constexpr auto CefLabelButtonCppToC_Unwrap = CefLabelButtonCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_VIEWS_LABEL_BUTTON_CPPTOC_H_

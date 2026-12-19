@@ -11,8 +11,6 @@
 
 #include "base/check_deref.h"
 #include "chrome/browser/ui/lens/lens_overlay_controller.h"
-#include "extensions/browser/extension_registrar.h"
-#include "extensions/browser/extension_registry.h"
 
 
 #if BUILDFLAG(IS_MAC)
@@ -35,50 +33,11 @@
 #include "chrome/browser/ui/shortcuts/desktop_shortcuts_utils.h"
 #endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
 
-
-static_assert(BUILDFLAG(ENABLE_EXTENSIONS));
-
-using Extension = extensions::Extension;
-using ExtensionRegistry = extensions::ExtensionRegistry;
-using ExtensionRegistryObserver = extensions::ExtensionRegistryObserver;
-using UnloadedExtensionReason = extensions::UnloadedExtensionReason;
 using WebExposedIsolationLevel = content::WebExposedIsolationLevel;
 
 namespace chrome {
 
 // vimbrowser: gutted (anonymous-namespace helpers dropped).
-
-///////////////////////////////////////////////////////////////////////////////
-// BrowserCommandController::ExtensionStateObserver
-
-// Observes for extension state changes and notifies the controller.
-class BrowserCommandController::ExtensionStateObserver
-    : public ExtensionRegistryObserver {
- public:
-  ExtensionStateObserver(BrowserCommandController* controller, Profile* profile)
-      : controller_(CHECK_DEREF(controller)) {
-    registry_observation_.Observe(ExtensionRegistry::Get(profile));
-  }
-  ExtensionStateObserver(const ExtensionStateObserver&) = delete;
-  ExtensionStateObserver& operator=(const ExtensionStateObserver&) = delete;
-  ~ExtensionStateObserver() override = default;
-
-  // ExtensionRegistryObserver:
-  void OnExtensionLoaded(content::BrowserContext* browser_context,
-                         const Extension* extension) override {
-    controller_->ExtensionStateChanged();
-  }
-  void OnExtensionUnloaded(content::BrowserContext* browser_context,
-                           const Extension* extension,
-                           UnloadedExtensionReason reason) override {
-    controller_->ExtensionStateChanged();
-  }
-
- private:
-  raw_ref<BrowserCommandController> controller_;
-  base::ScopedObservation<ExtensionRegistry, ExtensionRegistryObserver>
-      registry_observation_{this};
-};
 
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserCommandController, public:
@@ -112,8 +71,6 @@ void BrowserCommandController::LoadingStateChanged(bool is_loading,
                                                    bool force) {}
 
 void BrowserCommandController::FindBarVisibilityChanged() {}
-
-void BrowserCommandController::ExtensionStateChanged() {}
 
 void BrowserCommandController::TabKeyboardFocusChangedTo(
     std::optional<int> index) {}
@@ -191,8 +148,6 @@ void BrowserCommandController::UpdateSharedCommandsForIncognitoAvailability(
     Profile* profile) {}
 
 void BrowserCommandController::UpdateCommandsForIncognitoAvailability() {}
-
-void BrowserCommandController::UpdateCommandsForExtensionsMenu() {}
 
 void BrowserCommandController::UpdateCommandsForTabState() {}
 

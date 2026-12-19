@@ -4,17 +4,16 @@
 
 #include "cef/libcef/browser/browser_info_manager.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "base/command_line.h"
 #include "base/logging.h"
 #include "base/task/sequenced_task_runner.h"
-#include "cef/libcef/browser/browser_guest_util.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "cef/libcef/common/api_version_util.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "cef/libcef/common/frame_util.h"
 #include "cef/libcef/common/values_impl.h"
@@ -461,28 +460,36 @@ void CefBrowserInfoManager::ContinueNewBrowserInfo(
   }
 }
 
+CefBrowserInfoManager::BrowserInfoList::iterator
+CefBrowserInfoManager::LowerBound(int browser_id) {
+  browser_info_lock_.AssertAcquired();
+  return std::ranges::lower_bound(browser_info_list_, browser_id, {},
+                                  &CefBrowserInfo::browser_id);
+}
+
+scoped_refptr<CefBrowserInfo> CefBrowserInfoManager::GetBrowserInfoById(
+    int browser_id) {
+  base::AutoLock lock_scope(browser_info_lock_);
+  auto it = LowerBound(browser_id);
+  if (it == browser_info_list_.end() || (*it)->browser_id() != browser_id) {
+    return nullptr;
+  }
+  return *it;
+}
+
 void CefBrowserInfoManager::RemoveBrowserInfo(
     scoped_refptr<CefBrowserInfo> browser_info) {
   base::AutoLock lock_scope(browser_info_lock_);
-
-  for (auto it = browser_info_list_.begin(); it != browser_info_list_.end();
-       ++it) {
-    if (*it == browser_info) {
-      browser_info_list_.erase(it);
-      return;
-    }
+  auto it = LowerBound(browser_info->browser_id());
+  if (it != browser_info_list_.end() && *it == browser_info) {
+    browser_info_list_.erase(it);
+    return;
   }
-
   DCHECK(false);
 }
 
 void CefBrowserInfoManager::DestroyAllBrowsers() {
-  BrowserInfoList list;
-
-  {
-    base::AutoLock lock_scope(browser_info_lock_);
-    list = browser_info_list_;
-  }
+  auto list = GetBrowserInfoList();
 
   // Destroy any remaining browser windows.
   if (!list.empty()) {
@@ -542,8 +549,7 @@ bool CefBrowserInfoManager::MaybeAllowNavigation(
 bool CefBrowserInfoManager::ShouldCreateViewsHostedPopup(
     CefRefPtr<CefBrowserHostBase> opener,
     bool use_default_browser_creation) {
-  if (CEF_API_IS_ADDED(14600) &&
-      CefContext::Get()->settings().use_views_default_popup) {
+  if (CefContext::Get()->settings().use_views_default_popup) {
     return true;
   }
 
@@ -565,19 +571,10 @@ CefRefPtr<CefFrameHostImpl> CefBrowserInfoManager::GetFrameHost(
   CEF_REQUIRE_UIT();
   DCHECK(rfh);
 
-  const bool is_pdf_process = rfh->GetProcess()->IsPdf();
-  auto* web_contents = content::WebContents::FromRenderFrameHost(rfh);
-  const bool is_browser_process_guest = IsBrowserPluginGuest(web_contents);
-  const bool is_print_preview_dialog = IsPrintPreviewDialog(web_contents);
-
-  bool excluded =
-      is_pdf_process || is_browser_process_guest || is_print_preview_dialog;
-
+  // Exclude the sandboxed PDFium renderer. The viewer UI is a regular
+  // cross-process subframe of the tab and remains available to native hints.
+  const bool excluded = IsExcludedFrameHost(rfh);
   CefRefPtr<CefFrameHostImpl> frame;
-
-  // A BrowserHost may match an excluded RFH type. Some associations are
-  // registered directly via CefBrowserInfo::MaybeCreateFrame and some are
-  // discovered indirectly via GetOwnerForGuestContents.
   auto browser = CefBrowserHostBase::GetBrowserForHost(rfh);
   if (browser && !excluded) {
     frame = browser->browser_info()->GetFrameForHost(rfh, prefer_speculative);
@@ -596,9 +593,7 @@ CefRefPtr<CefFrameHostImpl> CefBrowserInfoManager::GetFrameHost(
         frame_util::GetFrameDebugString(rfh->GetGlobalFrameToken());
     const bool is_main = rfh->GetParent() == nullptr;
 
-    VLOG(1) << "frame " << debug_string << ", pdf_process=" << is_pdf_process
-            << ", browser_process_guest=" << is_browser_process_guest
-            << ", print_preview_dialog=" << is_print_preview_dialog
+    VLOG(1) << "frame " << debug_string << ", pdf_process=" << excluded
             << ", main=" << is_main << (browser ? "" : ", has no BrowserHost")
             << (frame ? "" : ", has no FrameHost");
   }
@@ -611,30 +606,13 @@ bool CefBrowserInfoManager::IsExcludedFrameHost(content::RenderFrameHost* rfh) {
   CEF_REQUIRE_UIT();
   DCHECK(rfh);
 
-  const bool is_pdf_process = rfh->GetProcess()->IsPdf();
-  if (is_pdf_process) {
-    return true;
-  }
-
-  auto* web_contents = content::WebContents::FromRenderFrameHost(rfh);
-  const bool is_browser_process_guest = IsBrowserPluginGuest(web_contents);
-  if (is_browser_process_guest) {
-    return true;
-  }
-  const bool is_print_preview_dialog = IsPrintPreviewDialog(web_contents);
-  if (is_print_preview_dialog) {
-    return true;
-  }
-
-  return false;
+  return rfh->GetProcess()->IsPdf();
 }
 
 CefBrowserInfoManager::BrowserInfoList
 CefBrowserInfoManager::GetBrowserInfoList() {
   base::AutoLock lock_scope(browser_info_lock_);
-  BrowserInfoList copy;
-  copy.assign(browser_info_list_.begin(), browser_info_list_.end());
-  return copy;
+  return browser_info_list_;
 }
 
 void CefBrowserInfoManager::RenderProcessHostDestroyed(
@@ -843,15 +821,6 @@ void CefBrowserInfoManager::TimeoutNewBrowserInfoResponse(
       return;
     }
 
-    // Cases where we expect to time out are:
-    // - With Chrome style when chrome::AddWebContents or WebContents::Create
-    //   are called directly from the Chrome UI (profile settings, etc). A RFH
-    //   will exist without a matching CefBrowserHost.
-    // - When the PDF renderer is loaded in the print preview dialog. There will
-    //   be no RFH in this case.
-    // Any additional cases should be debugged and, if possible,
-    // GetOwnerForGuestContents should be improved to find the associated
-    // CefBrowserHost.
     const bool has_rfh =
         !!content::RenderFrameHost::FromFrameToken(global_token);
 

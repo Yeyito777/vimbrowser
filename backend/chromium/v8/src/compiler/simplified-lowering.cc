@@ -24,14 +24,12 @@
 #include "src/compiler/linkage.h"
 #include "src/compiler/node-matchers.h"
 #include "src/compiler/node-observer.h"
-#include "src/compiler/node-origin-table.h"
 #include "src/compiler/opcodes.h"
 #include "src/compiler/operation-typer.h"
 #include "src/compiler/operator-properties.h"
 #include "src/compiler/representation-change.h"
 #include "src/compiler/simplified-lowering-verifier.h"
 #include "src/compiler/simplified-operator.h"
-#include "src/compiler/turbofan-graph-visualizer.h"
 #include "src/compiler/type-cache.h"
 #include "src/flags/flags.h"
 #include "src/numbers/conversions-inl.h"
@@ -250,23 +248,6 @@ inline bool IsLargeBigInt(Type type) {
          !type.Is(Type::UnsignedBigInt64());
 }
 
-class JSONGraphWriterWithVerifierTypes : public JSONGraphWriter {
- public:
-  JSONGraphWriterWithVerifierTypes(std::ostream& os, const TFGraph* graph,
-                                   const SourcePositionTable* positions,
-                                   const NodeOriginTable* origins,
-                                   SimplifiedLoweringVerifier* verifier)
-      : JSONGraphWriter(os, graph, positions, origins), verifier_(verifier) {}
-
- protected:
-  std::optional<Type> GetType(Node* node) override {
-    return verifier_->GetType(node);
-  }
-
- private:
-  SimplifiedLoweringVerifier* verifier_;
-};
-
 bool IsLoadFloat16ArrayElement(Node* node) {
   Operator::Opcode opcode = node->op()->opcode();
   return (opcode == IrOpcode::kLoadTypedElement ||
@@ -363,7 +344,6 @@ class RepresentationSelector {
   RepresentationSelector(JSGraph* jsgraph, JSHeapBroker* broker, Zone* zone,
                          RepresentationChanger* changer,
                          SourcePositionTable* source_positions,
-                         NodeOriginTable* node_origins,
                          TickCounter* tick_counter, Linkage* linkage,
                          ObserveNodeManager* observe_node_manager,
                          SimplifiedLoweringVerifier* verifier)
@@ -381,7 +361,6 @@ class RepresentationSelector {
         revisit_queue_(zone),
         traversal_nodes_(zone),
         source_positions_(source_positions),
-        node_origins_(node_origins),
         type_cache_(TypeCache::Get()),
         op_typer_(broker, graph_zone()),
         tick_counter_(tick_counter),
@@ -780,8 +759,6 @@ class RepresentationSelector {
       // Reuse {VisitNode()} so the representation rules are in one place.
       SourcePositionTable::Scope scope(
           source_positions_, source_positions_->GetSourcePosition(node));
-      NodeOriginTable::Scope origin_scope(node_origins_, "simplified lowering",
-                                          node);
       VisitNode<LOWER>(node, info->truncation(), lowering);
     }
 
@@ -800,7 +777,7 @@ class RepresentationSelector {
     }
   }
 
-  void RunVerifyPhase(OptimizedCompilationInfo* compilation_info) {
+  void RunVerifyPhase() {
     DCHECK_NOT_NULL(verifier_);
 
     TRACE("--{Verify Phase}--\n");
@@ -831,31 +808,9 @@ class RepresentationSelector {
       }
     }
 
-    // Print graph.
-    if (compilation_info != nullptr && compilation_info->trace_turbo_json()) {
-      UnparkedScopeIfNeeded scope(broker_);
-      AllowHandleDereference allow_deref;
-
-      TurboJsonFile json_of(compilation_info, std::ios_base::app);
-      JSONGraphWriter writer(json_of, graph(), source_positions_,
-                             node_origins_);
-      writer.PrintPhase("V8.TFSimplifiedLowering [after lower]");
-    }
-
     // Verify all nodes.
     for (Node* node : traversal_nodes_) {
       verifier_->VisitNode(node, op_typer_);
-    }
-
-    // Print graph.
-    if (compilation_info != nullptr && compilation_info->trace_turbo_json()) {
-      UnparkedScopeIfNeeded scope(broker_);
-      AllowHandleDereference allow_deref;
-
-      TurboJsonFile json_of(compilation_info, std::ios_base::app);
-      JSONGraphWriterWithVerifierTypes writer(
-          json_of, graph(), source_positions_, node_origins_, verifier_);
-      writer.PrintPhase("V8.TFSimplifiedLowering [after verify]");
     }
 
     // Eliminate all introduced hints.
@@ -872,7 +827,7 @@ class RepresentationSelector {
     RunRetypePhase();
     RunLowerPhase(lowering);
     if (verification_enabled()) {
-      RunVerifyPhase(lowering->info_);
+      RunVerifyPhase();
     }
   }
 
@@ -5164,7 +5119,6 @@ class RepresentationSelector {
   // lowering. Once this phase becomes a vanilla reducer, it should get source
   // position information via the SourcePositionWrapper like all other reducers.
   SourcePositionTable* source_positions_;
-  NodeOriginTable* node_origins_;
   TypeCache const* type_cache_;
   OperationTyper op_typer_;  // helper for the feedback typer
   Type singleton_true_;
@@ -5350,20 +5304,19 @@ void RepresentationSelector::InsertUnreachableIfNecessary<LOWER>(Node* node) {
   }
 }
 
-SimplifiedLowering::SimplifiedLowering(
-    JSGraph* jsgraph, JSHeapBroker* broker, Zone* zone,
-    SourcePositionTable* source_positions, NodeOriginTable* node_origins,
-    TickCounter* tick_counter, Linkage* linkage, OptimizedCompilationInfo* info,
-    ObserveNodeManager* observe_node_manager)
+SimplifiedLowering::SimplifiedLowering(JSGraph* jsgraph, JSHeapBroker* broker,
+                                       Zone* zone,
+                                       SourcePositionTable* source_positions,
+                                       TickCounter* tick_counter,
+                                       Linkage* linkage,
+                                       ObserveNodeManager* observe_node_manager)
     : jsgraph_(jsgraph),
       broker_(broker),
       zone_(zone),
       type_cache_(TypeCache::Get()),
       source_positions_(source_positions),
-      node_origins_(node_origins),
       tick_counter_(tick_counter),
       linkage_(linkage),
-      info_(info),
       observe_node_manager_(observe_node_manager) {}
 
 void SimplifiedLowering::LowerAllNodes() {
@@ -5372,9 +5325,9 @@ void SimplifiedLowering::LowerAllNodes() {
     verifier = zone_->New<SimplifiedLoweringVerifier>(zone_, graph());
   }
   RepresentationChanger changer(jsgraph(), broker_, verifier);
-  RepresentationSelector selector(
-      jsgraph(), broker_, zone_, &changer, source_positions_, node_origins_,
-      tick_counter_, linkage_, observe_node_manager_, verifier);
+  RepresentationSelector selector(jsgraph(), broker_, zone_, &changer,
+                                  source_positions_, tick_counter_, linkage_,
+                                  observe_node_manager_, verifier);
   selector.Run(this);
 }
 

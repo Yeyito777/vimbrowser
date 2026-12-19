@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=81f83bc34537ce4c0716d3d0527d0af5c03ee3ef$
+// $hash=1cd80ab2e0a9810a9fdfc4abd3bbeb01cbc6e331$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/command_line_cpptoc.h"
 #include "libcef_dll/cpptoc/scheme_registrar_cpptoc.h"
 #include "libcef_dll/ctocpp/app_ctocpp.h"
@@ -21,9 +20,9 @@
 #include "libcef_dll/ctocpp/resource_bundle_handler_ctocpp.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefApp_0_CToCpp::OnBeforeCommandLineProcessing(const CefString& process_type, CefRefPtr<CefCommandLine> command_line) {
+NO_SANITIZE("cfi-icall") void CefAppCToCpp::OnBeforeCommandLineProcessing(const CefString& process_type, CefRefPtr<CefCommandLine> command_line) {
   auto* _struct = GetStruct();
   if (!_struct->on_before_command_line_processing) {
     return;
@@ -44,7 +43,7 @@ NO_SANITIZE("cfi-icall") void CefApp_0_CToCpp::OnBeforeCommandLineProcessing(con
       CefCommandLineCppToC_Wrap(command_line));
 }
 
-NO_SANITIZE("cfi-icall") void CefApp_0_CToCpp::OnRegisterCustomSchemes(CefRawPtr<CefSchemeRegistrar> registrar) {
+NO_SANITIZE("cfi-icall") void CefAppCToCpp::OnRegisterCustomSchemes(CefRawPtr<CefSchemeRegistrar> registrar) {
   auto* _struct = GetStruct();
   if (!_struct->on_register_custom_schemes) {
     return;
@@ -66,7 +65,7 @@ NO_SANITIZE("cfi-icall") void CefApp_0_CToCpp::OnRegisterCustomSchemes(CefRawPtr
       registrarStruct);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceBundleHandler> CefApp_0_CToCpp::GetResourceBundleHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceBundleHandler> CefAppCToCpp::GetResourceBundleHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_resource_bundle_handler) {
     return nullptr;
@@ -81,7 +80,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceBundleHandler> CefApp_0_CToCpp::Ge
   return CefResourceBundleHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserProcessHandler> CefApp_0_CToCpp::GetBrowserProcessHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserProcessHandler> CefAppCToCpp::GetBrowserProcessHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_browser_process_handler) {
     return nullptr;
@@ -96,7 +95,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserProcessHandler> CefApp_0_CToCpp::Ge
   return CefBrowserProcessHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefRenderProcessHandler> CefApp_0_CToCpp::GetRenderProcessHandler() {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefRenderProcessHandler> CefAppCToCpp::GetRenderProcessHandler() {
   auto* _struct = GetStruct();
   if (!_struct->get_render_process_handler) {
     return nullptr;
@@ -111,22 +110,20 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefRenderProcessHandler> CefApp_0_CToCpp::Get
   return CefRenderProcessHandlerCToCpp_Wrap(_retval);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefApp_0_CToCpp::CefApp_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefAppCToCpp::CefAppCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefApp_0_CToCpp::~CefApp_0_CToCpp() {
+CefAppCToCpp::~CefAppCToCpp() {
 }
 
-template<> cef_app_0_t* CefCToCppRefCounted<CefApp_0_CToCpp, CefApp, cef_app_0_t>::UnwrapDerived(CefWrapperType type, CefApp* c) {
+template<> cef_app_t* CefCToCppRefCounted<CefAppCToCpp, CefApp, cef_app_t>::UnwrapDerived(CefWrapperType type, CefApp* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefApp_0_CToCpp, CefApp, cef_app_0_t>::kWrapperType = WT_APP;
+template<> CefWrapperType CefCToCppRefCounted<CefAppCToCpp, CefApp, cef_app_t>::kWrapperType = WT_APP;
 
 

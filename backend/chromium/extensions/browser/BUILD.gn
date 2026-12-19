@@ -275,7 +275,6 @@ source_set("browser_sources") {
     "extension_webkit_preferences.h",
     "extension_zoom_request_client.cc",
     "extension_zoom_request_client.h",
-    "extensions_browser_api_provider.h",
     "extensions_browser_client.cc",
     "extensions_browser_client.h",
     "extensions_browser_interface_binders.cc",

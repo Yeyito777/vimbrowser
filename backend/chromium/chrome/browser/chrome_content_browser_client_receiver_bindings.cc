@@ -53,7 +53,6 @@
 #endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/chrome_extensions_browser_interface_binders.h"
 #endif
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS) || BUILDFLAG(IS_WIN)
@@ -72,6 +71,7 @@
 
 
 #if BUILDFLAG(ENABLE_PDF)
+#include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
 #include "chrome/browser/ui/pdf/chrome_pdf_document_helper_client.h"
 #include "components/pdf/browser/pdf_document_helper.h"
 #endif
@@ -203,21 +203,6 @@ void ChromeContentBrowserClient::
         mojo::BinderMapWithContext<
             const content::ServiceWorkerVersionBaseInfo&>* map) {
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  const GURL& site = service_worker_version_info.scope;
-  if (!site.SchemeIs(extensions::kExtensionScheme)) {
-    return;
-  }
-
-  auto* extension = extensions::ExtensionRegistry::Get(browser_context)
-                        ->enabled_extensions()
-                        .GetByID(site.GetHost());
-  if (!extension) {
-    return;
-  }
-  extensions::PopulateChromeServiceWorkerBindersForExtension(
-      map, browser_context, extension);
-#endif
 }
 
 void ChromeContentBrowserClient::
@@ -331,6 +316,13 @@ void ChromeContentBrowserClient::
   associated_registry.AddInterface<pdf::mojom::PdfHost>(base::BindRepeating(
       [](content::RenderFrameHost* render_frame_host,
          mojo::PendingAssociatedReceiver<pdf::mojom::PdfHost> receiver) {
+        auto* manager =
+            pdf::PdfViewerStreamManager::FromRenderFrameHost(render_frame_host);
+        if (!manager || !render_frame_host->IsActive() ||
+            !render_frame_host->GetProcess()->IsPdf() ||
+            !manager->IsPdfContentHost(render_frame_host)) {
+          return;
+        }
         pdf::PDFDocumentHelper::BindPdfHost(
             std::move(receiver), render_frame_host,
             std::make_unique<ChromePDFDocumentHelperClient>());

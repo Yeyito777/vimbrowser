@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=c3e00bc96734237e3ff7c6d6de30992f46c976b9$
+// $hash=c4f906e4644f9d9fd1ce4b93f9abd2d4bf0a7320$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_SSLSTATUS_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_ssl_status.h"
-#include "include/capi/cef_ssl_status_capi_versions.h"
+#include "include/capi/cef_ssl_status_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefSSLStatus_0_CppToC
-    : public CefCppToCRefCounted<CefSSLStatus_0_CppToC, CefSSLStatus, cef_sslstatus_0_t> {
+class CefSSLStatusCppToC
+    : public CefCppToCRefCounted<CefSSLStatusCppToC, CefSSLStatus, cef_sslstatus_t> {
  public:
-  CefSSLStatus_0_CppToC();
-  virtual ~CefSSLStatus_0_CppToC();
+  CefSSLStatusCppToC();
+  virtual ~CefSSLStatusCppToC();
 };
 
-constexpr auto CefSSLStatusCppToC_Wrap = CefSSLStatus_0_CppToC::Wrap;
-constexpr auto CefSSLStatusCppToC_Unwrap = CefSSLStatus_0_CppToC::Unwrap;
+constexpr auto CefSSLStatusCppToC_Wrap = CefSSLStatusCppToC::Wrap;
+constexpr auto CefSSLStatusCppToC_Unwrap = CefSSLStatusCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_SSLSTATUS_CPPTOC_H_

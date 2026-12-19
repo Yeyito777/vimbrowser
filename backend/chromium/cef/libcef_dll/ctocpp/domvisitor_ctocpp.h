@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=86a45ebe6e5ba27d0b07da133387ec9e4fca3de3$
+// $hash=75b8e5dd17598126dfac6834af0b6904ed60883a$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DOMVISITOR_CTOCPP_H_
@@ -21,22 +21,22 @@
 #endif
 
 #include "include/cef_dom.h"
-#include "include/capi/cef_dom_capi_versions.h"
+#include "include/capi/cef_dom_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefDOMVisitor_0_CToCpp
-    : public CefCToCppRefCounted<CefDOMVisitor_0_CToCpp, CefDOMVisitor, cef_domvisitor_0_t> {
+class CefDOMVisitorCToCpp
+    : public CefCToCppRefCounted<CefDOMVisitorCToCpp, CefDOMVisitor, cef_domvisitor_t> {
  public:
-  CefDOMVisitor_0_CToCpp();
-  virtual ~CefDOMVisitor_0_CToCpp();
+  CefDOMVisitorCToCpp();
+  virtual ~CefDOMVisitorCToCpp();
 
   // CefDOMVisitor methods.
   void Visit(CefRefPtr<CefDOMDocument> document) override;
 };
 
-constexpr auto CefDOMVisitorCToCpp_Wrap = CefDOMVisitor_0_CToCpp::Wrap;
-constexpr auto CefDOMVisitorCToCpp_Unwrap = CefDOMVisitor_0_CToCpp::Unwrap;
+constexpr auto CefDOMVisitorCToCpp_Wrap = CefDOMVisitorCToCpp::Wrap;
+constexpr auto CefDOMVisitorCToCpp_Unwrap = CefDOMVisitorCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_DOMVISITOR_CTOCPP_H_

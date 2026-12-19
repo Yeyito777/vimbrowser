@@ -202,9 +202,6 @@ source_set("webrtc") {
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/web_applications",
-    "//extensions/browser",
-    "//extensions/browser/kiosk",
-    "//extensions/common",
   ]
 
   if (enable_screen_capture) {

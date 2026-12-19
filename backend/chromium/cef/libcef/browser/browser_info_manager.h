@@ -6,7 +6,6 @@
 #define CEF_LIBCEF_BROWSER_BROWSER_INFO_MANAGER_H_
 #pragma once
 
-#include <list>
 #include <map>
 #include <memory>
 #include <vector>
@@ -141,8 +140,11 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
   scoped_refptr<CefBrowserInfo> GetBrowserInfo(
       const content::GlobalRenderFrameHostToken& global_token);
 
+  // Return one owning reference without retaining the other tabs.
+  scoped_refptr<CefBrowserInfo> GetBrowserInfoById(int browser_id);
+
   // Returns all existing CefBrowserInfo objects.
-  using BrowserInfoList = std::list<scoped_refptr<CefBrowserInfo>>;
+  using BrowserInfoList = std::vector<scoped_refptr<CefBrowserInfo>>;
   BrowserInfoList GetBrowserInfoList();
 
   // Returns true if the navigation should be allowed to proceed, or false if
@@ -292,6 +294,9 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
 
   // Access to the below members must be protected by |browser_info_lock_|.
 
+  // IDs increase while holding the same lock as both insertion paths.
+  // Erasure preserves creation order, including gaps from closed popups.
+  BrowserInfoList::iterator LowerBound(int browser_id);
   BrowserInfoList browser_info_list_;
   int next_browser_id_ = 0;
 

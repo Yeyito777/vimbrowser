@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=b3b4d449c65089740f5d5c2f479b66c1c7c25dd7$
+// $hash=d1a6925a6b8250618b526ec267b9ca09103d1e29$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/string_visitor_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefStringVisitor_0_CToCpp::Visit(const CefString& string) {
+NO_SANITIZE("cfi-icall") void CefStringVisitorCToCpp::Visit(const CefString& string) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -36,23 +35,21 @@ NO_SANITIZE("cfi-icall") void CefStringVisitor_0_CToCpp::Visit(const CefString& 
       string.GetStruct());
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefStringVisitor_0_CToCpp::CefStringVisitor_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefStringVisitorCToCpp::CefStringVisitorCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefStringVisitor_0_CToCpp::~CefStringVisitor_0_CToCpp() {
+CefStringVisitorCToCpp::~CefStringVisitorCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_string_visitor_0_t* CefCToCppRefCounted<CefStringVisitor_0_CToCpp, CefStringVisitor, cef_string_visitor_0_t>::UnwrapDerived(CefWrapperType type, CefStringVisitor* c) {
+template<> cef_string_visitor_t* CefCToCppRefCounted<CefStringVisitorCToCpp, CefStringVisitor, cef_string_visitor_t>::UnwrapDerived(CefWrapperType type, CefStringVisitor* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefStringVisitor_0_CToCpp, CefStringVisitor, cef_string_visitor_0_t>::kWrapperType = WT_STRING_VISITOR;
+template<> CefWrapperType CefCToCppRefCounted<CefStringVisitorCToCpp, CefStringVisitor, cef_string_visitor_t>::kWrapperType = WT_STRING_VISITOR;
 
 

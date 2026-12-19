@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=659580fb776bad52bf93cd721ea503401eebed38$
+// $hash=3752d54050f4dee24726be2b1da9bad809aa09dd$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_SET_COOKIE_CALLBACK_CTOCPP_H_
@@ -21,22 +21,22 @@
 #endif
 
 #include "include/cef_cookie.h"
-#include "include/capi/cef_cookie_capi_versions.h"
+#include "include/capi/cef_cookie_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefSetCookieCallback_0_CToCpp
-    : public CefCToCppRefCounted<CefSetCookieCallback_0_CToCpp, CefSetCookieCallback, cef_set_cookie_callback_0_t> {
+class CefSetCookieCallbackCToCpp
+    : public CefCToCppRefCounted<CefSetCookieCallbackCToCpp, CefSetCookieCallback, cef_set_cookie_callback_t> {
  public:
-  CefSetCookieCallback_0_CToCpp();
-  virtual ~CefSetCookieCallback_0_CToCpp();
+  CefSetCookieCallbackCToCpp();
+  virtual ~CefSetCookieCallbackCToCpp();
 
   // CefSetCookieCallback methods.
   void OnComplete(bool success) override;
 };
 
-constexpr auto CefSetCookieCallbackCToCpp_Wrap = CefSetCookieCallback_0_CToCpp::Wrap;
-constexpr auto CefSetCookieCallbackCToCpp_Unwrap = CefSetCookieCallback_0_CToCpp::Unwrap;
+constexpr auto CefSetCookieCallbackCToCpp_Wrap = CefSetCookieCallbackCToCpp::Wrap;
+constexpr auto CefSetCookieCallbackCToCpp_Unwrap = CefSetCookieCallbackCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_SET_COOKIE_CALLBACK_CTOCPP_H_

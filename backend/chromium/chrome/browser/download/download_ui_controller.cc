@@ -13,7 +13,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/download/bubble/download_bubble_utils.h"
-#include "chrome/browser/download/download_crx_util.h"
 #include "chrome/browser/download/download_item_model.h"
 #include "chrome/browser/download/download_stats.h"
 #include "chrome/common/pref_names.h"
@@ -92,12 +91,6 @@ void DownloadBubbleUIControllerDelegate::OnNewDownloadReady(
 #endif
   if (!DownloadItemModel(item).ShouldShowInBubble())
     return;
-  // crx downloads are handled by the DownloadBubbleUpdateService.
-  // TODO(chlily): Consolidate these code paths.
-  if (download_crx_util::IsExtensionDownload(*item)) {
-    return;
-  }
-
   DownloadBubbleUpdateService* download_bubble_update_service =
       DownloadBubbleUpdateServiceFactory::GetForProfile(profile_);
   if (!download_bubble_update_service) {

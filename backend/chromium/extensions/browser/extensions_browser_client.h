@@ -21,7 +21,6 @@
 #include "content/public/browser/frame_tree_node_id.h"
 #include "extensions/browser/extension_event_histogram_value.h"
 #include "extensions/browser/extension_prefs_observer.h"
-#include "extensions/browser/extensions_browser_api_provider.h"
 #include "extensions/common/extension_id.h"
 #include "extensions/common/mojom/view_type.mojom.h"
 #include "extensions/common/url_pattern_set.h"
@@ -33,7 +32,6 @@
 #include "ui/base/page_transition_types.h"
 #include "url/gurl.h"
 
-class ExtensionFunctionRegistry;
 class PrefService;
 
 namespace base {
@@ -135,12 +133,6 @@ class ExtensionsBrowserClient {
 
   // Sets and initializes the single instance.
   static void Set(ExtensionsBrowserClient* client);
-
-  // Registers all extension functions.
-  void RegisterExtensionFunctions(ExtensionFunctionRegistry* registry);
-
-  // Adds a new API provider to the client.
-  void AddAPIProvider(std::unique_ptr<ExtensionsBrowserAPIProvider> provider);
 
   /////////////////////////////////////////////////////////////////////////////
   // Virtual Methods
@@ -623,9 +615,6 @@ class ExtensionsBrowserClient {
 
  protected:
   std::unique_ptr<ExtensionAssetsManager> assets_manager_;
-
- private:
-  std::vector<std::unique_ptr<ExtensionsBrowserAPIProvider>> providers_;
 };
 
 }  // namespace extensions

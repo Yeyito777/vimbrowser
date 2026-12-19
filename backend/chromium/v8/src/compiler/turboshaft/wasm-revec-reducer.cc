@@ -938,7 +938,7 @@ PackNode* SLPTree::BuildTreeRec(const NodeGroup& node_group,
   }
 
   // Check if this node group can be packed.
-  if (graph_.BlockIndexOf(node0) != graph_.BlockIndexOf(node1)) {
+  if (!graph_.InSameBlock(node0, node1)) {
     TRACE("Can't pack operations in different basic blocks\n");
     return nullptr;
   }

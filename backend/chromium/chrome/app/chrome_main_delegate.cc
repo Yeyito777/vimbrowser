@@ -76,11 +76,8 @@
 #include "components/devtools/devtools_pipe/devtools_pipe.h"
 #include "components/memory_system/initializer.h"
 #include "components/memory_system/parameters.h"
-#include "components/metrics/persistent_histograms.h"
 #include "components/sampling_profiler/thread_profiler.h"
 #include "components/startup_metric_utils/common/startup_metric_utils.h"
-#include "components/variations/service/variations_network_clock.h"
-#include "components/variations/variations_ids_provider.h"
 #include "components/version_info/channel.h"
 #include "components/version_info/version_info.h"
 #include "content/public/app/initialize_mojo_core.h"
@@ -569,11 +566,6 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
   // instance that handled the command-line.
   if (auto process_singleton_result = AcquireProcessSingleton(user_data_dir);
       process_singleton_result.has_value()) {
-    // To ensure that the histograms emitted in this process are reported in
-    // case of early exit, report the metrics accumulated this session with a
-    // future session's metrics.
-    DeferBrowserMetrics(user_data_dir);
-
 #if BUILDFLAG(IS_WIN) && !BUILDFLAG(ENABLE_CEF)
     // In the case the process is not the singleton process, the uninstall tasks
     // need to be executed here. A window will be displayed asking to close all
@@ -590,16 +582,6 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
     return process_singleton_result;
   }
 #endif
-
-
-  // Schedule the cleanup of persistent histogram files. These tasks must only
-  // be scheduled in the main browser after taking the process singleton. They
-  // cannot be scheduled immediately after InstantiatePersistentHistograms()
-  // because ThreadPool is not ready at that time yet.
-  base::FilePath metrics_dir;
-  if (base::PathService::Get(chrome::DIR_USER_DATA, &metrics_dir)) {
-    PersistentHistogramsCleanup(metrics_dir);
-  }
 
   // Chrome disallows cookies by default. All code paths that want to use
   // cookies need to go through one of Chrome's URLRequestContexts which have
@@ -641,18 +623,6 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
       invoked_in_browser->is_running_test);
   chrome_feature_list_creator->SetApplicationLocale(actual_locale);
 
-  // On Chrome OS, initialize D-Bus clients that depend on feature list.
-
-
-#if !BUILDFLAG(ENABLE_CEF)
-  // Avoid CEF crash with multi-threaded-message-loop.
-  bool record = true;
-  if (record) {
-    chrome_content_browser_client_->startup_data()->RecordCoreSystemProfile();
-  }
-#endif  // !BUILDFLAG(ENABLE_CEF)
-
-
 #if BUILDFLAG(IS_MAC)
   chrome::CacheChannelInfo();
 #endif
@@ -680,22 +650,6 @@ bool ChromeMainDelegate::ShouldCreateFeatureList(InvokedIn invoked_in) {
 
 bool ChromeMainDelegate::ShouldInitializeMojo(InvokedIn invoked_in) {
   return ShouldCreateFeatureList(invoked_in);
-}
-
-::variations::VariationsIdsProvider*
-ChromeMainDelegate::CreateVariationsIdsProvider() {
-  // At the time this method is called, the global browser instance is not yet
-  // created. This means the `NetworkTimeTracker` is still owned by the
-  // 'ChromeFeatureListCreator', which is within the `startup_data` held by the
-  // `ChromeContentBrowserClient`. Once the global browser instance is
-  // created, it will take over ownership of the NetworkTimeTracker.
-
-  return ::variations::VariationsIdsProvider::CreateInstance(
-      ::variations::VariationsIdsProvider::Mode::kUseSignedInState,
-      std::make_unique<::variations::VariationsNetworkClock>(
-          chrome_content_browser_client_->startup_data()
-              ->chrome_feature_list_creator()
-              ->network_time_tracker()));
 }
 
 void ChromeMainDelegate::CreateThreadPool(std::string_view name) {
@@ -1026,26 +980,6 @@ void ChromeMainDelegate::SandboxInitialized(const std::string& process_type) {
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
   AdjustLinuxOOMScore(process_type);
 #endif
-
-  // If this is a browser process, initialize the persistent histograms system
-  // unless headless mode is in effect. This is done as soon as possible to
-  // ensure metrics collection coverage. For Fuchsia, persistent histogram
-  // initialization is done after field trial initialization (so that it can be
-  // controlled from the serverside and experimented with). Note: this is done
-  // before field trial initialization, so the values of
-  // `kPersistentHistogramsFeature` and `kPersistentHistogramsStorage` will
-  // not be used. Persist histograms to a memory-mapped file.
-  if (process_type.empty() && !headless::IsHeadlessMode()) {
-    base::FilePath metrics_dir;
-    if (base::PathService::Get(chrome::DIR_USER_DATA, &metrics_dir)) {
-      InstantiatePersistentHistograms(
-          metrics_dir,
-          /*persistent_histograms_enabled=*/true,
-          /*storage=*/kPersistentHistogramStorageMappedFile);
-    } else {
-      DUMP_WILL_BE_NOTREACHED();
-    }
-  }
 }
 
 std::variant<int, content::MainFunctionParams> ChromeMainDelegate::RunProcess(

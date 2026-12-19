@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=36d077313e4eff6be5ee2bc45df376ff52de113d$
+// $hash=c89ef98cbb886bdf5aba83cc9944d220d4688a11$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/pdf_print_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefPdfPrintCallback_0_CToCpp::OnPdfPrintFinished(const CefString& path, bool ok) {
+NO_SANITIZE("cfi-icall") void CefPdfPrintCallbackCToCpp::OnPdfPrintFinished(const CefString& path, bool ok) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -37,23 +36,21 @@ NO_SANITIZE("cfi-icall") void CefPdfPrintCallback_0_CToCpp::OnPdfPrintFinished(c
       ok);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefPdfPrintCallback_0_CToCpp::CefPdfPrintCallback_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefPdfPrintCallbackCToCpp::CefPdfPrintCallbackCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefPdfPrintCallback_0_CToCpp::~CefPdfPrintCallback_0_CToCpp() {
+CefPdfPrintCallbackCToCpp::~CefPdfPrintCallbackCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_pdf_print_callback_0_t* CefCToCppRefCounted<CefPdfPrintCallback_0_CToCpp, CefPdfPrintCallback, cef_pdf_print_callback_0_t>::UnwrapDerived(CefWrapperType type, CefPdfPrintCallback* c) {
+template<> cef_pdf_print_callback_t* CefCToCppRefCounted<CefPdfPrintCallbackCToCpp, CefPdfPrintCallback, cef_pdf_print_callback_t>::UnwrapDerived(CefWrapperType type, CefPdfPrintCallback* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefPdfPrintCallback_0_CToCpp, CefPdfPrintCallback, cef_pdf_print_callback_0_t>::kWrapperType = WT_PDF_PRINT_CALLBACK;
+template<> CefWrapperType CefCToCppRefCounted<CefPdfPrintCallbackCToCpp, CefPdfPrintCallback, cef_pdf_print_callback_t>::kWrapperType = WT_PDF_PRINT_CALLBACK;
 
 

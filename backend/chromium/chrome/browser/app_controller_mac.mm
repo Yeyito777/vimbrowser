@@ -35,19 +35,16 @@
 #include "base/threading/thread_restrictions.h"
 #include "build/branding_buildflags.h"
 #include "chrome/app/chrome_command_ids.h"
-#include "chrome/browser/apps/platform_apps/app_window_registry_util.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browser_process_platform_part.h"
 #include "chrome/browser/command_updater_impl.h"
 #include "chrome/browser/download/download_core_service.h"
 #include "chrome/browser/download/download_core_service_factory.h"
-#include "chrome/browser/extensions/extension_service.h"
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/mac/auth_session_request.h"
 #include "chrome/browser/mac/key_window_notifier.h"
-#include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/profile.h"
@@ -69,7 +66,6 @@
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
 #include "chrome/browser/ui/chrome_pages.h"
-#include "chrome/browser/ui/cocoa/apps/quit_with_apps_controller_mac.h"
 #import "chrome/browser/ui/cocoa/bookmarks/bookmark_menu_bridge.h"
 #import "chrome/browser/ui/cocoa/confirm_quit.h"
 #import "chrome/browser/ui/cocoa/confirm_quit_panel_controller.h"
@@ -80,7 +76,6 @@
 #import "chrome/browser/ui/cocoa/tab_group_menu_bridge.h"
 #import "chrome/browser/ui/cocoa/tab_menu_bridge.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
-#include "chrome/browser/ui/extensions/application_launch.h"
 #include "chrome/browser/ui/profiles/profile_picker.h"
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/ui/tabs/tab_enums.h"
@@ -90,14 +85,12 @@
 #include "chrome/browser/web_applications/web_app_helpers.h"
 #include "chrome/common/chrome_paths_internal.h"
 #include "chrome/common/chrome_switches.h"
-#include "chrome/common/extensions/extension_constants.h"
 #include "chrome/common/mac/app_mode_common.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/enterprise/browser/controller/chrome_browser_cloud_management_controller.h"
 #include "components/handoff/handoff_manager.h"
 #include "components/handoff/handoff_utility.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
@@ -106,8 +99,6 @@
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/download_manager.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/extension_system.h"
 #include "net/base/apple/url_conversions.h"
 #include "net/base/filename_util.h"
 #import "ui/base/cocoa/nsmenu_additions.h"
@@ -366,10 +357,6 @@ Profile* GetLastProfileMac() {
 // |webContents| should be the new, active WebContents.
 - (void)updateHandoffManager:(content::WebContents*)webContents;
 
-// Return false if Chrome startup is paused by dialog and AppController is
-// called without any initialized Profile.
-- (BOOL)isProfileReady;
-
 // Reset `_keepAlive` if Chrome is running in hidden mode, recreating it when
 // Chrome is no longer hidden.
 - (void)resetKeepAliveWhileHidden;
@@ -510,17 +497,11 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   std::unique_ptr<PrefChangeRegistrar> _profilePrefRegistrar;
   PrefChangeRegistrar _localPrefRegistrar;
 
-  // Displays a notification when quitting while apps are running.
-  scoped_refptr<QuitWithAppsController> _quitWithAppsController;
-
   // Responsible for maintaining all state related to the Handoff feature.
   HandoffManager* __strong _handoffManager;
 
   // Observes changes to the active web contents.
   std::unique_ptr<HandoffObserver> _handoffObserver;
-
-  // This will be true after receiving a NSWorkspaceWillPowerOffNotification.
-  BOOL _isPoweringOff;
 
   // This will be true after receiving a |-applicationWillTerminate:| event.
   BOOL _isShuttingDown;
@@ -681,12 +662,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
              name:NSWindowDidBecomeMainNotification
            object:nil];
 
-  [NSWorkspace.sharedWorkspace.notificationCenter
-      addObserver:self
-         selector:@selector(willPowerOff:)
-             name:NSWorkspaceWillPowerOffNotification
-           object:nil];
-
   // Set up the command updater for when there are no windows open
   [self initMenuState];
 
@@ -708,10 +683,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 }
 
 - (BOOL)tryToTerminateApplication:(NSApplication*)app {
-  // Reset this now that we've received the call to terminate.
-  BOOL isPoweringOff = _isPoweringOff;
-  _isPoweringOff = NO;
-
   // Check for in-process downloads, and prompt the user if they really want
   // to quit (and thus cancel downloads). Only check if we're not already
   // shutting down, else the user might be prompted multiple times if the
@@ -723,24 +694,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   // TODO(viettrungluu): Remove Apple Event handlers here? (It's safe to leave
   // them in, but I'm not sure about UX; we'd also want to disable other things
   // though.) http://crbug.com/40861
-
-  // Check for active apps. If quitting is prevented, only close browsers and
-  // sessions.
-  if (!browser_shutdown::IsTryingToQuit() && !isPoweringOff &&
-      _quitWithAppsController.get() && !_quitWithAppsController->ShouldQuit()) {
-
-    chrome::OnClosingAllBrowsers(true);
-    // This will close all browser sessions.
-    chrome::CloseAllBrowsers();
-
-    // At this point, the user has already chosen to cancel downloads. If we
-    // were to shut down as usual, the downloads would be cancelled in
-    // DownloadCoreService::Shutdown().
-    DownloadCoreService::CancelAllDownloads(
-        DownloadCoreService::CancelDownloadsTrigger::kShutdown);
-
-    return NO;
-  }
 
   const BOOL should_terminate =
       !KeepAliveRegistry::GetInstance()->IsOriginRegistered(
@@ -775,8 +728,7 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 
 - (BOOL)runConfirmQuitPanel {
   // If there are no windows, quit immediately.
-  if (!GetLastActiveBrowserWindowInterfaceWithAnyProfile() &&
-      !AppWindowRegistryUtil::IsAppWindowVisibleInAnyProfile(0)) {
+  if (!GetLastActiveBrowserWindowInterfaceWithAnyProfile()) {
     return YES;
   }
 
@@ -931,13 +883,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   }
 }
 
-// Called when shutting down or logging out.
-- (void)willPowerOff:(NSNotification*)notify {
-  // Don't attempt any shutdown here. Cocoa will shortly call
-  // -[BrowserCrApplication terminate:].
-  _isPoweringOff = YES;
-}
-
 - (void)checkForAnyKeyWindows {
   if ([NSApp keyWindow])
     return;
@@ -986,19 +931,7 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 // This is called after profiles have been loaded and preferences registered.
 // It is safe to access the default profile here.
 - (void)applicationDidFinishLaunching:(NSNotification*)notify {
-  if (g_browser_process->browser_policy_connector()
-          ->chrome_browser_cloud_management_controller()
-          ->IsEnterpriseStartupDialogShowing()) {
-    // As Chrome is not ready when the Enterprise startup dialog is being shown.
-    // Store the notification as it will be reposted when the dialog is closed.
-    return;
-  }
-
   [self setUpdateCheckInterval];
-
-  // If enabled, keep Chrome alive when apps are open instead of quitting all
-  // apps.
-  _quitWithAppsController = new QuitWithAppsController();
 
   // Dynamically update shortcuts for "Close Window" and "Close Tab" menu items.
   [self fileMenu].delegate = self;
@@ -1251,7 +1184,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
         case IDC_CLEAR_BROWSING_DATA:
         case IDC_SHOW_DOWNLOADS:
         case IDC_IMPORT_SETTINGS:
-        case IDC_MANAGE_EXTENSIONS:
         case IDC_HELP_PAGE_VIA_MENU:
         case IDC_OPTIONS:
           enable = canOpenNewBrowser && ![self keyWindowIsModal];
@@ -1413,12 +1345,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
       else
         chrome::OpenDownloadsWindow(profile);
       break;
-    case IDC_MANAGE_EXTENSIONS:
-      if (Browser* browser = ActivateBrowser(profile))
-        chrome::ShowExtensions(browser);
-      else
-        chrome::OpenExtensionsWindow(profile);
-      break;
     case IDC_HELP_PAGE_VIA_MENU:
       if (Browser* browser = ActivateBrowser(profile))
         chrome::ShowHelp(browser, chrome::HelpSource::kMenu);
@@ -1495,7 +1421,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   _menuState->UpdateCommandEnabled(IDC_SHOW_BOOKMARK_MANAGER, true);
   _menuState->UpdateCommandEnabled(IDC_SHOW_HISTORY, true);
   _menuState->UpdateCommandEnabled(IDC_SHOW_DOWNLOADS, true);
-  _menuState->UpdateCommandEnabled(IDC_MANAGE_EXTENSIONS, true);
   _menuState->UpdateCommandEnabled(IDC_HELP_PAGE_VIA_MENU, true);
   _menuState->UpdateCommandEnabled(IDC_IMPORT_SETTINGS, true);
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
@@ -1565,9 +1490,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   if (_lastProfile)
     return _lastProfile;
 
-  if (![self isProfileReady])
-    return nullptr;
-
   ProfileManager* profile_manager = g_browser_process->profile_manager();
   if (!profile_manager)
     return nullptr;
@@ -1584,9 +1506,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   Profile* lastLoadedProfile = [self lastProfileIfLoaded];
   if (lastLoadedProfile)
     return lastLoadedProfile;
-
-  if (![self isProfileReady])
-    return nullptr;
 
   return GetLastProfileMac();
 }
@@ -1969,12 +1888,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   // Handoff is not allowed from an incognito profile. To err on the safe side,
   // also disallow Handoff from a guest profile.
   return profile->IsRegularProfile();
-}
-
-- (BOOL)isProfileReady {
-  return !g_browser_process->browser_policy_connector()
-              ->chrome_browser_cloud_management_controller()
-              ->IsEnterpriseStartupDialogShowing();
 }
 
 #pragma mark - HandoffObserverDelegate

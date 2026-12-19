@@ -18,7 +18,7 @@
 #include "components/contextual_search/contextual_search_service.h"
 #include "components/contextual_search/contextual_search_session_handle.h"
 
-void LensSearchController::Initialize(variations::VariationsClient* variations_client, signin::IdentityManager* identity_manager, PrefService* pref_service, syncer::SyncService* sync_service, ThemeService* theme_service) {}
+void LensSearchController::Initialize(signin::IdentityManager* identity_manager, PrefService* pref_service, syncer::SyncService* sync_service, ThemeService* theme_service) {}
 tabs::TabInterface* LensSearchController::GetTabInterface() { return nullptr; }
 LensSearchController* LensSearchController::FromTabWebContents(content::WebContents* tab_web_contents) { return nullptr; }
 LensSearchController* LensSearchController::FromWebUIWebContents(content::WebContents* webui_web_contents) { return nullptr; }

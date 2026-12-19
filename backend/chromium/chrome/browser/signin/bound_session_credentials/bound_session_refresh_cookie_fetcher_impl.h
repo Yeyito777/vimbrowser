@@ -41,7 +41,6 @@ class BoundSessionRefreshCookieFetcherImpl
       const GURL& cookie_url,
       bound_session_credentials::SessionOrigin session_origin,
       base::flat_set<std::string> cookie_names,
-      bool is_off_the_record_profile,
       Trigger trigger,
       bound_session_credentials::RotationDebugInfo debug_info);
   ~BoundSessionRefreshCookieFetcherImpl() override;
@@ -114,10 +113,6 @@ class BoundSessionRefreshCookieFetcherImpl
   // Otherwise, the request is considered a failure.
   const GURL expected_cookie_domain_;
   const base::flat_set<std::string> expected_cookie_names_;
-
-  // Required to attach X-Client-Data header to cookie rotation request for
-  // GWS-visible Finch experiment.
-  const bool is_off_the_record_profile_;
 
   // What triggered the refresh request. Useful for metrics.
   const Trigger trigger_;

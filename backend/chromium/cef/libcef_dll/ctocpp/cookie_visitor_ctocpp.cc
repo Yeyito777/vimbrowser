@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=49c4155ec947ea1988237bc568df8bb37748c7e9$
+// $hash=e71fb67a9974fef3e9a15a44a2a9bfdceff4acfb$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/cookie_visitor_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefCookieVisitor_0_CToCpp::Visit(const CefCookie& cookie, int count, int total, bool& deleteCookie) {
+NO_SANITIZE("cfi-icall") bool CefCookieVisitorCToCpp::Visit(const CefCookie& cookie, int count, int total, bool& deleteCookie) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -46,23 +45,21 @@ NO_SANITIZE("cfi-icall") bool CefCookieVisitor_0_CToCpp::Visit(const CefCookie& 
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefCookieVisitor_0_CToCpp::CefCookieVisitor_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefCookieVisitorCToCpp::CefCookieVisitorCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefCookieVisitor_0_CToCpp::~CefCookieVisitor_0_CToCpp() {
+CefCookieVisitorCToCpp::~CefCookieVisitorCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_cookie_visitor_0_t* CefCToCppRefCounted<CefCookieVisitor_0_CToCpp, CefCookieVisitor, cef_cookie_visitor_0_t>::UnwrapDerived(CefWrapperType type, CefCookieVisitor* c) {
+template<> cef_cookie_visitor_t* CefCToCppRefCounted<CefCookieVisitorCToCpp, CefCookieVisitor, cef_cookie_visitor_t>::UnwrapDerived(CefWrapperType type, CefCookieVisitor* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefCookieVisitor_0_CToCpp, CefCookieVisitor, cef_cookie_visitor_0_t>::kWrapperType = WT_COOKIE_VISITOR;
+template<> CefWrapperType CefCToCppRefCounted<CefCookieVisitorCToCpp, CefCookieVisitor, cef_cookie_visitor_t>::kWrapperType = WT_COOKIE_VISITOR;
 
 

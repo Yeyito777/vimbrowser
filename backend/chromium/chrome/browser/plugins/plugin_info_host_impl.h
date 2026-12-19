@@ -16,7 +16,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/keyed_service/core/keyed_service_shutdown_notifier.h"
 #include "content/public/browser/browser_thread.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/media_buildflags.h"
 
 class GURL;
@@ -26,10 +25,6 @@ class Profile;
 namespace content {
 struct WebPluginInfo;
 }  // namespace content
-
-namespace extensions {
-class ExtensionRegistry;
-}
 
 namespace url {
 class Origin;
@@ -65,10 +60,6 @@ class PluginInfoHostImpl : public chrome::mojom::PluginInfoHost {
 
    private:
     int render_process_id_;
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    raw_ptr<extensions::ExtensionRegistry, DanglingUntriaged>
-        extension_registry_;
-#endif
     raw_ptr<const HostContentSettingsMap, AcrossTasksDanglingUntriaged>
         host_content_settings_map_;
   };

@@ -46,12 +46,10 @@
 #include "content/child/browser_exposed_child_interfaces.h"
 #include "content/child/child_performance_coordinator.h"
 #include "content/child/child_process.h"
-#include "content/child/child_process_synthetic_trial_syncer.h"
 #include "content/child/memory_coordinator/child_memory_coordinator.h"
 #include "content/common/child_process.mojom.h"
 #include "content/common/content_constants_internal.h"
 #include "content/common/features.h"
-#include "content/common/field_trial_recorder.mojom.h"
 #include "content/common/in_process_child_thread_params.h"
 #include "content/public/child/child_thread.h"
 #include "content/public/common/content_client.h"
@@ -250,14 +248,6 @@ mojo::IncomingInvitation InitializeMojoIPCChannel() {
   }
 
   return mojo::IncomingInvitation::Accept(std::move(endpoint), flags);
-}
-
-// Callback passed to variations::ChildProcessFieldTrialSyncer. Notifies the
-// browser process that a field trial group was activated in this process.
-void FieldTrialActivatedCallback(
-    mojo::SharedRemote<mojom::FieldTrialRecorder> recorder,
-    const std::string& trial_name) {
-  recorder->FieldTrialActivated(trial_name);
 }
 
 }  // namespace
@@ -528,14 +518,6 @@ scoped_refptr<base::SingleThreadTaskRunner> ChildThreadImpl::GetIOTaskRunner() {
   return ChildProcess::current()->io_task_runner();
 }
 
-void ChildThreadImpl::SetFieldTrialGroup(const std::string& trial_name,
-                                         const std::string& group_name) {
-  if (!field_trial_syncer_)
-    return;
-
-  field_trial_syncer_->SetFieldTrialGroupFromBrowser(trial_name, group_name);
-}
-
 void ChildThreadImpl::Init(const Options& options) {
   TRACE_EVENT0("startup", "ChildThreadImpl::Init");
   on_channel_error_called_ = false;
@@ -689,19 +671,6 @@ void ChildThreadImpl::Init(const Options& options) {
                      channel_connected_factory_->GetWeakPtr(),
                      connection_timeout),
       base::Seconds(connection_timeout));
-
-  // In single-process mode, there is no need to synchronize trials to the
-  // browser process (because it's the same process).
-  if (!IsInBrowserProcess()) {
-    mojo::PendingRemote<mojom::FieldTrialRecorder> pending_remote;
-    BindHostReceiver(pending_remote.InitWithNewPipeAndPassReceiver());
-    mojo::SharedRemote<mojom::FieldTrialRecorder> shared_remote(
-        std::move(pending_remote));
-    field_trial_syncer_ =
-        variations::ChildProcessFieldTrialSyncer::CreateInstance(
-            base::BindRepeating(&FieldTrialActivatedCallback,
-                                std::move(shared_remote)));
-  }
 }
 
 ChildThreadImpl::~ChildThreadImpl() {
@@ -778,8 +747,7 @@ void ChildThreadImpl::ExposeInterfacesToBrowser(mojo::BinderMap binders) {
   // NOTE: Do not add new binders directly within this method. Instead, modify
   // the definition of |ExposeChildInterfacesToBrowser()|, ensuring security
   // review coverage.
-  ExposeChildInterfacesToBrowser(GetIOTaskRunner(), IsInBrowserProcess(),
-                                 &binders);
+  ExposeChildInterfacesToBrowser(GetIOTaskRunner(), &binders);
 
   ChildThreadImpl::GetIOTaskRunner()->PostTask(
       FROM_HERE, base::BindOnce(&IOThreadState::ExposeInterfacesToBrowser,

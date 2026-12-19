@@ -154,12 +154,6 @@ inline constexpr char kPrefIncognitoContentSettings[] =
 inline constexpr char kGlobalShortcutsUuid[] =
     "extensions.global_shortcuts.uuid";
 
-// Boolean that specifies whether ExtensionInstallCloudPolicyChecks is enabled.
-// This pref is used by both the profile and the browser, it can be found in the
-// local state as well as the profile prefs.
-inline constexpr char kExtensionInstallCloudPolicyChecksEnabled[] =
-    "extensions.install.cloud_policy_checks_enabled";
-
 // A pref that stores the expiration time for the enterprise promotion banner
 // on the Chrome Web Store. After this time, the banner will not be shown
 // anymore.

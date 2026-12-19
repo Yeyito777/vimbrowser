@@ -7,7 +7,7 @@
 #include <algorithm>
 
 #include "content/public/common/url_constants.h"
-#include "extensions/common/constants.h"
+#include "components/pdf/common/constants.h"
 #include "url/url_constants.h"
 #include "url/url_util.h"
 
@@ -21,7 +21,7 @@ bool IsInternalHandledScheme(std::string_view scheme) {
       content::kChromeUIScheme,
       content::kChromeUIUntrustedScheme,
       url::kDataScheme,
-      extensions::kExtensionScheme,
+      pdf::kViewerScheme,
       url::kFileScheme,
       url::kFileSystemScheme,
       url::kHttpScheme,

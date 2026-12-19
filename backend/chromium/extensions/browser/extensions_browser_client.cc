@@ -46,17 +46,6 @@ void ExtensionsBrowserClient::Set(ExtensionsBrowserClient* client) {
   g_extension_browser_client = client;
 }
 
-void ExtensionsBrowserClient::RegisterExtensionFunctions(
-    ExtensionFunctionRegistry* registry) {
-  for (const auto& provider : providers_)
-    provider->RegisterExtensionFunctions(registry);
-}
-
-void ExtensionsBrowserClient::AddAPIProvider(
-    std::unique_ptr<ExtensionsBrowserAPIProvider> provider) {
-  providers_.push_back(std::move(provider));
-}
-
 void ExtensionsBrowserClient::StartTearDown() {}
 
 scoped_refptr<update_client::UpdateClient>

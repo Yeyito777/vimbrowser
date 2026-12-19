@@ -26,10 +26,8 @@
 #include "src/compiler/linkage.h"
 #include "src/compiler/machine-operator.h"
 #include "src/compiler/node-matchers.h"
-#include "src/compiler/node-origin-table.h"
 #include "src/compiler/node-properties.h"
 #include "src/compiler/pipeline.h"
-#include "src/compiler/turbofan-graph-visualizer.h"
 #include "src/compiler/turbofan-graph.h"
 #include "src/compiler/turboshaft/wasm-turboshaft-compiler.h"
 #include "src/compiler/wasm-call-descriptors.h"
@@ -596,22 +594,6 @@ Node* WasmGraphBuilder::SetType(Node* node, wasm::ValueType type) {
   }
   return node;
 }
-
-class WasmDecorator final : public GraphDecorator {
- public:
-  explicit WasmDecorator(NodeOriginTable* origins, wasm::Decoder* decoder)
-      : origins_(origins), decoder_(decoder) {}
-
-  void Decorate(Node* node) final {
-    origins_->SetNodeOrigin(
-        node, NodeOrigin("wasm graph creation", "n/a",
-                         NodeOrigin::kWasmBytecode, decoder_->position()));
-  }
-
- private:
-  compiler::NodeOriginTable* origins_;
-  wasm::Decoder* decoder_;
-};
 
 namespace {
 

@@ -14,7 +14,6 @@
 #include "base/trace_event/typed_macros.h"
 #include "chrome/browser/signin/bound_session_credentials/bound_session_params_util.h"
 #include "chrome/browser/signin/bound_session_credentials/rotation_debug_info.pb.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "google_apis/gaia/gaia_urls.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "services/network/public/cpp/resource_request.h"
@@ -38,12 +37,10 @@ BoundSessionRefreshCookieDebugReportFetcher::
         scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
         std::string_view session_id,
         const GURL& refresh_url,
-        bool is_off_the_record_profile,
         bound_session_credentials::RotationDebugInfo debug_info)
     : url_loader_factory_(std::move(url_loader_factory)),
       session_id_(session_id),
       refresh_url_(refresh_url),
-      is_off_the_record_profile_(is_off_the_record_profile),
       debug_info_(std::move(debug_info)) {}
 
 BoundSessionRefreshCookieDebugReportFetcher::
@@ -75,12 +72,8 @@ void BoundSessionRefreshCookieDebugReportFetcher::Start(
   request->trusted_params->isolation_info =
       net::IsolationInfo::CreateForInternalRequest(origin);
 
-  url_loader_ =
-      variations::CreateSimpleURLLoaderWithVariationsHeaderUnknownSignedIn(
-          std::move(request),
-          is_off_the_record_profile_ ? variations::InIncognito::kYes
-                                     : variations::InIncognito::kNo,
-          kTrafficAnnotation);
+  url_loader_ = network::SimpleURLLoader::Create(std::move(request),
+                                                  kTrafficAnnotation);
   url_loader_->SetRetryOptions(
       3, network::SimpleURLLoader::RETRY_ON_NETWORK_CHANGE);
   // `base::Unretained(this)` is safe as `this` owns `url_loader_`.

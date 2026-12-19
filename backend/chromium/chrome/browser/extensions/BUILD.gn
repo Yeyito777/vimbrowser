@@ -60,8 +60,6 @@ source_set("extensions") {
     "api/downloads/downloads_api.h",
     "api/management/chrome_management_api_delegate.cc",
     "api/management/chrome_management_api_delegate.h",
-    "api/metrics_private/chrome_metrics_private_delegate.cc",
-    "api/metrics_private/chrome_metrics_private_delegate.h",
     "api/storage/managed_value_store_cache.cc",
     "api/storage/managed_value_store_cache.h",
     "api/storage/policy_value_store.cc",
@@ -80,15 +78,7 @@ source_set("extensions") {
     "api/storage/syncable_settings_storage.h",
     "api/tab_capture/tab_capture_registry.cc",
     "api/tab_capture/tab_capture_registry.h",
-    "api/tabs/tabs_api.cc",
-    "api/tabs/tabs_api.h",
     "api/tabs/tabs_constants.h",
-    "api/tabs/tabs_event_router.cc",
-    "api/tabs/tabs_event_router.h",
-    "api/tabs/tabs_windows_api.cc",
-    "api/tabs/tabs_windows_api.h",
-    "api/tabs/windows_event_router.cc",
-    "api/tabs/windows_event_router.h",
     "api/tabs/windows_util.cc",
     "api/tabs/windows_util.h",
     "blocklist_factory.h",
@@ -133,10 +123,6 @@ source_set("extensions") {
     "chrome_extension_system_factory.h",
     "chrome_extension_web_contents_observer.cc",
     "chrome_extension_web_contents_observer.h",
-    "chrome_extensions_browser_api_provider.cc",
-    "chrome_extensions_browser_api_provider.h",
-    "chrome_extensions_browser_interface_binders.cc",
-    "chrome_extensions_browser_interface_binders.h",
     "chrome_kiosk_delegate.h",
     "chrome_url_request_util.cc",
     "chrome_url_request_util.h",
@@ -314,7 +300,6 @@ source_set("extensions") {
     "//chrome/browser/download",
     "//chrome/browser/extensions:cws_item_service_proto",
     "//chrome/browser/extensions:external_loader",
-    "//chrome/browser/extensions/api:api_registration",
     "//chrome/browser/favicon",
     "//chrome/browser/google",
     "//chrome/browser/history",
@@ -357,7 +342,6 @@ source_set("extensions") {
     "//components/embedder_support",
     "//components/enterprise",
     "//components/enterprise/browser/identifiers",
-    "//components/enterprise/browser/promotion",
     "//components/favicon/content",
     "//components/guest_view/buildflags",
     "//components/guest_view/common",
@@ -427,8 +411,6 @@ source_set("extensions") {
 
   sources += [
     "api/chrome_extensions_api_client_non_android.cc",
-    "api/tabs/tabs_event_router_platform_delegate_non_android.cc",
-    "api/tabs/tabs_event_router_platform_delegate_non_android.h",
     "chrome_extension_host_delegate_non_android.cc",
   ]
   public_deps += [
@@ -454,13 +436,7 @@ source_set("extensions") {
       # here.
       "api/bookmark_manager_private/bookmark_manager_private_api.cc",
       "api/bookmark_manager_private/bookmark_manager_private_api.h",
-      "api/file_system/chrome_file_system_delegate.cc",
-      "api/file_system/chrome_file_system_delegate.h",
-      "api/file_system/file_entry_picker.cc",
-      "api/file_system/file_entry_picker.h",
       "api/management/chrome_management_api_delegate_nonandroid.cc",
-      "api/mime_handlers/dispatch_mime_handler_event.cc",
-      "api/mime_handlers/dispatch_mime_handler_event.h",
       "api/side_panel/side_panel_service.cc",
       "api/side_panel/side_panel_service.h",
       "app_tab_helper.cc",
@@ -480,8 +456,6 @@ source_set("extensions") {
       # TODO(b/40251079): Remove this circular dependency.
       "//chrome/browser/apps/app_service/app_icon",
 
-      # Lots of APIs use headers from the list above.
-      "//chrome/browser/extensions/api:api_registration",
 
       # TODO(crbug.com/346472679): Remove this circular dependency.
       "//chrome/browser/web_applications/extensions",
@@ -509,7 +483,6 @@ source_set("extensions") {
     # browser, then we can clean up these dependencies.
     public_deps += [
       "//chrome/browser:browser_public_dependencies",
-      "//chrome/browser/extensions/api:api_registration",
       "//chrome/browser/ui:browser_list",
       "//chrome/browser/ui:browser_tab_strip",
       "//chrome/browser/ui/bookmarks",
@@ -586,7 +559,6 @@ source_set("extensions") {
       "//chrome/browser/web_applications",
       "//components/cbor",
       "//components/commerce/core:pref_names",
-      "//components/optimization_guide/core:features",
       "//components/security_interstitials/content:security_interstitial_page",
       "//components/security_state/content",
       "//components/site_engagement/core/mojom:mojo_bindings",
@@ -731,13 +703,6 @@ source_set("extensions") {
       sources += [
         "system_display/display_info_provider_aura.cc",
         "system_display/display_info_provider_aura.h",
-      ]
-    }
-
-    if (enable_plugins) {
-      sources += [
-        "plugin_manager.cc",
-        "plugin_manager.h",
       ]
     }
 

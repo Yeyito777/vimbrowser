@@ -16,13 +16,6 @@ void PolicyServiceStub::AddObserver(PolicyDomain domain, Observer* observer) {}
 void PolicyServiceStub::RemoveObserver(PolicyDomain domain,
                                        Observer* observer) {}
 
-void PolicyServiceStub::AddProviderUpdateObserver(ProviderUpdateObserver*) {}
-void PolicyServiceStub::RemoveProviderUpdateObserver(ProviderUpdateObserver*) {}
-
-bool PolicyServiceStub::HasProvider(ConfigurationPolicyProvider*) const {
-  return true;
-}
-
 bool PolicyServiceStub::IsFirstPolicyLoadComplete(PolicyDomain) const {
   return true;
 }
