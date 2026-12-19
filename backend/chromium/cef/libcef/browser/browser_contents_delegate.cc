@@ -512,9 +512,11 @@ void CefBrowserContentsDelegate::DidFinishNavigation(
   }
 
   if (navigation_handle->IsInPrimaryMainFrame() &&
-      navigation_handle->HasCommitted()) {
-    // A primary main frame navigation has occured.
-    has_document_ = false;
+      navigation_handle->HasCommitted() && !navigation_handle->IsSameDocument()) {
+    // A fragment navigation keeps its document. Restoring a suspended page
+    // does not create a new document element or fire the availability event.
+    has_document_ = navigation_handle->IsServedFromBackForwardCache() ||
+                    navigation_handle->IsPrerenderedPageActivation();
     OnStateChanged(State::kDocument);
   }
 

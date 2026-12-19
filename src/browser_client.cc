@@ -1160,6 +1160,10 @@ bool BrowserClient::OnProcessMessageReceived(
                                                   source_process, message);
 }
 
+void BrowserClient::OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser>) {
+  if (owner_) owner_->NotifyPageReady(tab_id_);
+}
+
 bool BrowserClient::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
                                    CefRefPtr<CefFrame> frame,
                                    CefRefPtr<CefRequest> request,
