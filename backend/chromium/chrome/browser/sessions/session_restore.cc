@@ -291,7 +291,6 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
         use_new_window ? Browser::Create(Browser::CreateParams(profile_, true))
                        : browser_.get();
 
-    RecordAppLaunchForTab(browser, tab, selected_index);
 
     WebContents* web_contents;
     if (disposition == WindowOpenDisposition::CURRENT_TAB) {
