@@ -264,21 +264,9 @@ void ChromePageInfoDelegate::OpenContentSettingsExceptions(
 }
 
 void ChromePageInfoDelegate::OnPageInfoActionOccurred(
-    page_info::PageInfoAction action) {
-  if (sentiment_service_) {
-    if (action == page_info::PAGE_INFO_OPENED) {
-      sentiment_service_->PageInfoOpened();
-    } else {
-      sentiment_service_->InteractedWithPageInfo();
-    }
-  }
-}
+    page_info::PageInfoAction action) {}
 
-void ChromePageInfoDelegate::OnUIClosing() {
-  if (sentiment_service_) {
-    sentiment_service_->PageInfoClosed();
-  }
-}
+void ChromePageInfoDelegate::OnUIClosing() {}
 
 std::u16string ChromePageInfoDelegate::GetSubjectName(const GURL& url) {
   CHECK(web_contents_);

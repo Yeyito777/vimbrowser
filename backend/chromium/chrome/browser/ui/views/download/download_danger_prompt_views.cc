@@ -36,8 +36,6 @@
 #include "ui/views/window/dialog_delegate.h"
 #include "url/gurl.h"
 
-using safe_browsing::ClientSafeBrowsingReportRequest;
-
 // Views-specific implementation of download danger prompt dialog, which
 // implements danger warning bypass from the downloads extension API. We use
 // this class rather than a TabModalConfirmDialog so that we can use custom
