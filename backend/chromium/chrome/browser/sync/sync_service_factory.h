@@ -10,49 +10,33 @@
 
 #include "base/no_destructor.h"
 #include "chrome/browser/profiles/profile_keyed_service_factory.h"
-#include "components/sync/engine/net/http_post_provider_factory.h"
 
 class Profile;
 
 namespace syncer {
-class SyncServiceImpl;
 class SyncService;
 }  // namespace syncer
 
+// vimbrowser: Chrome Sync is removed. The factory builds no service, so
+// GetForProfile() always returns null (as Chrome does with --disable-sync).
 class SyncServiceFactory : public ProfileKeyedServiceFactory {
  public:
-  // Returns the SyncService for the given profile.
+  // Returns the SyncService for the given profile: always null.
   static syncer::SyncService* GetForProfile(Profile* profile);
-
-  // Returns the SyncServiceImpl for the given profile. DO NOT USE unless
-  // absolutely necessary! Prefer GetForProfile instead.
-  static syncer::SyncServiceImpl* GetAsSyncServiceImplForProfileForTesting(
-      Profile* profile);
 
   SyncServiceFactory(const SyncServiceFactory&) = delete;
   SyncServiceFactory& operator=(const SyncServiceFactory&) = delete;
 
-  // Returns whether a SyncService has already been created for the profile.
-  // Note that GetForProfile will create the service if it doesn't exist yet.
+  // Returns whether a SyncService has already been created: always false.
   static bool HasSyncService(Profile* profile);
 
-  // Checks whether sync is configurable by the user. Returns false if sync is
-  // disallowed by the command line or controlled by configuration management.
-  // `profile` must not be nullptr.
+  // Whether sync is configurable by the user: always false.
   static bool IsSyncAllowed(Profile* profile);
 
   static SyncServiceFactory* GetInstance();
 
-  // Iterates over all profiles that have been loaded so far and extract their
-  // SyncService if present. Returned pointers are guaranteed to be not null.
+  // The SyncServices of all loaded profiles: always empty.
   static std::vector<const syncer::SyncService*> GetAllSyncServices();
-
-  // Returns the default factory, most useful in tests where it's null by
-  // default. `create_http_post_provider_factory_for_test` allow tests to
-  // override network connections.
-  static TestingFactory GetDefaultFactory(
-      std::optional<syncer::CreateHttpPostProviderFactory>
-          create_http_post_provider_factory_for_test = std::nullopt);
 
  private:
   friend base::NoDestructor<SyncServiceFactory>;

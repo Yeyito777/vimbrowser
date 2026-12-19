@@ -4,100 +4,9 @@
 
 #include "chrome/browser/sync/sync_service_factory.h"
 
-#include <string>
-#include <utility>
-
-#include "base/check_is_test.h"
-#include "base/containers/extend.h"
-#include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
+#include "base/check.h"
 #include "base/no_destructor.h"
-#include "build/build_config.h"
-#include "chrome/browser/autocomplete/aim_eligibility_service_factory.h"
-#include "chrome/browser/bookmarks/bookmark_model_factory.h"
-#include "chrome/browser/browser_process.h"
-#include "chrome/browser/collaboration/collaboration_service_factory.h"
-#include "chrome/browser/consent_auditor/consent_auditor_factory.h"
-#include "chrome/browser/data_sharing/data_sharing_service_factory.h"
-#include "chrome/browser/favicon/favicon_service_factory.h"
-#include "chrome/browser/gcm/gcm_profile_service_factory.h"
-#include "chrome/browser/history/history_service_factory.h"
-#include "chrome/browser/metrics/variations/google_groups_manager_factory.h"
-#include "chrome/browser/prefs/pref_service_syncable_util.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/profiles/profile_key.h"
-#include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/reading_list/reading_list_model_factory.h"
-#include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/security_events/security_event_recorder_factory.h"
-#include "chrome/browser/signin/about_signin_internals_factory.h"
-#include "chrome/browser/signin/identity_manager_factory.h"
-#include "chrome/browser/supervised_user/family_link_settings_service_factory.h"
-#include "chrome/browser/supervised_user/supervised_user_service_factory.h"
-#include "chrome/browser/sync/account_bookmark_sync_service_factory.h"
-#include "chrome/browser/sync/chrome_sync_client.h"
-#include "chrome/browser/sync/chrome_sync_controller_builder.h"
-#include "chrome/browser/sync/data_type_store_service_factory.h"
-#include "chrome/browser/sync/device_info_sync_service_factory.h"
-#include "chrome/browser/sync/glue/extensions_activity_monitor.h"
-#include "chrome/browser/sync/local_or_syncable_bookmark_sync_service_factory.h"
-#include "chrome/browser/sync/session_sync_service_factory.h"
-#include "chrome/browser/sync/sync_invalidations_service_factory.h"
-#include "chrome/browser/sync/user_event_service_factory.h"
-#include "chrome/browser/tab_group_sync/feature_utils.h"
-#include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
-#include "chrome/browser/tab_group_sync/tab_group_trial.h"
-#include "chrome/browser/themes/theme_service_factory.h"
-#include "chrome/browser/trusted_vault/trusted_vault_service_factory.h"
-#include "chrome/browser/undo/bookmark_undo_service_factory.h"
-#include "chrome/browser/webdata_services/web_data_service_factory.h"
-#include "chrome/common/buildflags.h"
-#include "chrome/common/channel_info.h"
-#include "chrome/common/chrome_paths.h"
-#include "components/collaboration/public/collaboration_service.h"
-#include "components/saved_tab_groups/public/features.h"
-#include "components/saved_tab_groups/public/tab_group_sync_service.h"
-#include "components/sync/base/command_line_switches.h"
-#include "components/sync/base/features.h"
-#include "components/sync/engine/net/http_bridge.h"
-#include "components/sync/service/sync_service_impl.h"
-#include "components/sync_preferences/pref_service_syncable.h"
-#include "components/variations/service/google_groups_manager.h"
-#include "content/public/browser/browser_context.h"
-#include "content/public/browser/browser_thread.h"
-#include "content/public/browser/network_service_instance.h"
-#include "content/public/browser/storage_partition.h"
-#include "extensions/buildflags/buildflags.h"
-#include "services/network/public/cpp/shared_url_loader_factory.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/browser/api/storage/storage_frontend.h"        // nogncheck
-#include "extensions/browser/extension_system_provider.h"           // nogncheck
-#include "extensions/browser/extensions_browser_client.h"           // nogncheck
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/web_applications/web_app_provider.h"
-#include "chrome/browser/web_applications/web_app_provider_factory.h"
-#include "chrome/browser/web_applications/web_app_utils.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
-
-#include "chrome/browser/contextual_tasks/contextual_tasks_service_factory.h"
-
-namespace {
-
-std::unique_ptr<KeyedService> BuildSyncService(
-    std::optional<syncer::CreateHttpPostProviderFactory>
-        create_http_post_provider_factory_for_test,
-    content::BrowserContext* context) {
-  // vimbrowser: sync is not built (the browser already runs with
-  // --disable-sync). No SyncServiceImpl, no data-type controllers.
-  return nullptr;
-}
-
-}  // namespace
 
 // static
 SyncServiceFactory* SyncServiceFactory::GetInstance() {
@@ -107,18 +16,7 @@ SyncServiceFactory* SyncServiceFactory::GetInstance() {
 
 // static
 syncer::SyncService* SyncServiceFactory::GetForProfile(Profile* profile) {
-  if (!syncer::IsSyncAllowedByFlag()) {
-    return nullptr;
-  }
-
-  return static_cast<syncer::SyncService*>(
-      GetInstance()->GetServiceForBrowserContext(profile, /*create=*/true));
-}
-
-// static
-syncer::SyncServiceImpl*
-SyncServiceFactory::GetAsSyncServiceImplForProfileForTesting(Profile* profile) {
-  return static_cast<syncer::SyncServiceImpl*>(GetForProfile(profile));
+  return nullptr;
 }
 
 SyncServiceFactory::SyncServiceFactory()
@@ -127,55 +25,15 @@ SyncServiceFactory::SyncServiceFactory()
           ProfileSelections::Builder()
               .WithRegular(ProfileSelection::kOriginalOnly)
               .WithAshInternals(ProfileSelection::kNone)
-              .Build()) {
-  // The SyncServiceImpl depends on various KeyedServices being around
-  // when it is shut down.  Specify those dependencies here to build the proper
-  // destruction order. Note that some of the dependencies are listed here but
-  // actually plumbed in ChromeSyncClient, which this factory constructs.
-  DependsOn(AccountBookmarkSyncServiceFactory::GetInstance());
-  DependsOn(AimEligibilityServiceFactory::GetInstance());
-  DependsOn(BookmarkModelFactory::GetInstance());
-  DependsOn(BookmarkUndoServiceFactory::GetInstance());
-  DependsOn(browser_sync::UserEventServiceFactory::GetInstance());
-  DependsOn(collaboration::CollaborationServiceFactory::GetInstance());
-  DependsOn(ConsentAuditorFactory::GetInstance());
-  DependsOn(DataTypeStoreServiceFactory::GetInstance());
-  DependsOn(DeviceInfoSyncServiceFactory::GetInstance());
-  DependsOn(data_sharing::DataSharingServiceFactory::GetInstance());
-  DependsOn(FaviconServiceFactory::GetInstance());
-  DependsOn(gcm::GCMProfileServiceFactory::GetInstance());
-  DependsOn(GoogleGroupsManagerFactory::GetInstance());
-  DependsOn(HistoryServiceFactory::GetInstance());
-  DependsOn(IdentityManagerFactory::GetInstance());
-  DependsOn(LocalOrSyncableBookmarkSyncServiceFactory::GetInstance());
-
-  DependsOn(SecurityEventRecorderFactory::GetInstance());
-  DependsOn(SyncInvalidationsServiceFactory::GetInstance());
-  DependsOn(supervised_user::FamilyLinkSettingsServiceFactory::GetInstance());
-  DependsOn(SessionSyncServiceFactory::GetInstance());
-  DependsOn(TemplateURLServiceFactory::GetInstance());
-  DependsOn(ThemeServiceFactory::GetInstance());
-  DependsOn(TrustedVaultServiceFactory::GetInstance());
-  DependsOn(WebDataServiceFactory::GetInstance());
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  DependsOn(
-      extensions::ExtensionsBrowserClient::Get()->GetExtensionSystemFactory());
-  DependsOn(extensions::StorageFrontend::GetFactoryInstance());
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
-}
+              .Build()) {}
 
 SyncServiceFactory::~SyncServiceFactory() = default;
 
 std::unique_ptr<KeyedService>
 SyncServiceFactory::BuildServiceInstanceForBrowserContext(
     content::BrowserContext* context) const {
-  return BuildSyncService(
-      /*create_http_post_provider_factory_for_test=*/std::nullopt, context);
+  // vimbrowser: Chrome Sync is removed; no SyncServiceImpl.
+  return nullptr;
 }
 
 bool SyncServiceFactory::ServiceIsNULLWhileTesting() const {
@@ -184,45 +42,17 @@ bool SyncServiceFactory::ServiceIsNULLWhileTesting() const {
 
 // static
 bool SyncServiceFactory::HasSyncService(Profile* profile) {
-  return GetInstance()->GetServiceForBrowserContext(profile, false) != nullptr;
+  return false;
 }
 
 // static
 bool SyncServiceFactory::IsSyncAllowed(Profile* profile) {
   DCHECK(profile);
-
-  if (HasSyncService(profile)) {
-    syncer::SyncService* sync_service = GetForProfile(profile);
-    return !sync_service->HasDisableReason(
-        syncer::SyncService::DISABLE_REASON_ENTERPRISE_POLICY);
-  }
-
-  // No SyncServiceImpl created yet - we don't want to create one, so just
-  // infer the accessible state by looking at prefs/command line flags.
-  syncer::SyncPrefs prefs(profile->GetPrefs());
-  return syncer::IsSyncAllowedByFlag() &&
-         (!prefs.IsSyncClientDisabledByPolicy() || prefs.IsLocalSyncEnabled());
+  return false;
 }
 
 // static
 std::vector<const syncer::SyncService*>
 SyncServiceFactory::GetAllSyncServices() {
-  std::vector<Profile*> profiles =
-      g_browser_process->profile_manager()->GetLoadedProfiles();
-  std::vector<const syncer::SyncService*> sync_services;
-  for (Profile* profile : profiles) {
-    if (HasSyncService(profile)) {
-      sync_services.push_back(GetForProfile(profile));
-    }
-  }
-  return sync_services;
-}
-
-// static
-BrowserContextKeyedServiceFactory::TestingFactory
-SyncServiceFactory::GetDefaultFactory(
-    std::optional<syncer::CreateHttpPostProviderFactory>
-        create_http_post_provider_factory_for_test) {
-  return base::BindRepeating(
-      &BuildSyncService, std::move(create_http_post_provider_factory_for_test));
+  return {};
 }

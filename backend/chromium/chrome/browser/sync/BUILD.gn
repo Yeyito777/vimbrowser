@@ -43,8 +43,6 @@ source_set("sync") {
     "sync_startup_tracker.h",
     "sync_ui_util.cc",
     "sync_ui_util.h",
-    "user_event_service_factory.cc",
-    "user_event_service_factory.h",
   ]
   public_deps = [
     ":factories",
@@ -121,7 +119,6 @@ source_set("sync") {
     "//components/sync_bookmarks",
     "//components/sync_preferences:features",
     "//components/sync_preferences/cross_device_pref_tracker",
-    "//components/sync_user_events",
     "//components/user_manager",
     "//components/variations/service",
     "//components/webapps/browser",
