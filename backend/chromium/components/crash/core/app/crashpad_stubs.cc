@@ -53,6 +53,10 @@ base::FilePath::StringType::const_pointer GetCrashpadDatabasePathImpl() {
 
 void ClearReportsBetweenImpl(time_t begin, time_t end) {}
 
+#if BUILDFLAG(IS_MAC)
+void DumpProcessWithoutCrashing(task_t task_port) {}
+#endif
+
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 void SetFirstChanceExceptionHandler(bool (*handler)(int, siginfo_t*, void*)) {}
 
