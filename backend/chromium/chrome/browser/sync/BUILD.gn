@@ -10,41 +10,25 @@ assert(is_win || is_mac || is_linux || is_chromeos)
 
 source_set("sync") {
   sources = [
-    "account_bookmark_sync_service_factory.cc",
-    "account_bookmark_sync_service_factory.h",
     "chrome_sync_client.h",
     "chrome_sync_controller_builder.h",
     "data_type_store_service_factory.cc",
     "data_type_store_service_factory.h",
-    "device_info_sync_client_impl.cc",
-    "device_info_sync_client_impl.h",
     "device_info_sync_service_factory.cc",
     "device_info_sync_service_factory.h",
     "glue/extensions_activity_monitor.h",
     "glue/sync_start_util.cc",
     "glue/sync_start_util.h",
-    "local_or_syncable_bookmark_sync_service_factory.cc",
-    "local_or_syncable_bookmark_sync_service_factory.h",
     "prefs/chrome_syncable_prefs_database.cc",
     "prefs/chrome_syncable_prefs_database.h",
     "session_sync_service_factory.cc",
     "session_sync_service_factory.h",
-    "sessions/sync_sessions_router_tab_helper.cc",
-    "sessions/sync_sessions_router_tab_helper.h",
-    "sessions/sync_sessions_web_contents_router.cc",
-    "sessions/sync_sessions_web_contents_router.h",
-    "sessions/sync_sessions_web_contents_router_factory.cc",
-    "sessions/sync_sessions_web_contents_router_factory.h",
-    "sync_invalidations_service_factory.cc",
-    "sync_invalidations_service_factory.h",
     "sync_service_factory.cc",
     "sync_service_factory.h",
     "sync_startup_tracker.cc",
     "sync_startup_tracker.h",
     "sync_ui_util.cc",
     "sync_ui_util.h",
-    "user_event_service_factory.cc",
-    "user_event_service_factory.h",
   ]
   public_deps = [
     ":factories",
@@ -77,7 +61,6 @@ source_set("sync") {
     "//chrome/browser:browser_process",
     "//chrome/browser/bookmarks",
     "//chrome/browser/collaboration",
-    "//chrome/browser/consent_auditor",
     "//chrome/browser/data_sharing",
 
     # TODO(crbug.com/483063966) Investigate why putting contextual_tasks
@@ -104,7 +87,6 @@ source_set("sync") {
     "//chrome/common:buildflags",
     "//chrome/common:channel_info",
     "//chrome/common:constants",
-    "//components/consent_auditor",
     "//components/data_sharing/public",
     "//components/dom_distiller/core",
     "//components/favicon/content",
@@ -121,13 +103,10 @@ source_set("sync") {
     "//components/sync_bookmarks",
     "//components/sync_preferences:features",
     "//components/sync_preferences/cross_device_pref_tracker",
-    "//components/sync_user_events",
     "//components/user_manager",
     "//components/variations/service",
     "//components/webapps/browser",
   ]
-
-  allow_circular_includes_from = []
 
   if (enable_extensions) {
     deps += [ "//chrome/browser/web_applications" ]
@@ -140,10 +119,6 @@ source_set("sync") {
     ]
   }
 
-  sources += [
-    "sessions/browser_list_router_helper.cc",
-    "sessions/browser_list_router_helper.h",
-  ]
   public_deps += [
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui/tabs:tab_strip_model_observer",
@@ -173,7 +148,6 @@ source_set("sync") {
     ]
   }
 
-  allow_circular_includes_from += [ "//chrome/browser/consent_auditor" ]
 }
 
 # Code that depends on this target must be linked into //chrome/browser:browser

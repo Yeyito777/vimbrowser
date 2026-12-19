@@ -7,7 +7,6 @@
 
 #include "chrome/browser/profiles/profile_keyed_service_factory.h"
 
-class GURL;
 class Profile;
 
 namespace base {
@@ -27,8 +26,6 @@ class SessionSyncServiceFactory : public ProfileKeyedServiceFactory {
   SessionSyncServiceFactory(const SessionSyncServiceFactory&) = delete;
   SessionSyncServiceFactory& operator=(const SessionSyncServiceFactory&) =
       delete;
-
-  static bool ShouldSyncURLForTestingAndMetrics(const GURL& url);
 
  private:
   friend base::NoDestructor<SessionSyncServiceFactory>;

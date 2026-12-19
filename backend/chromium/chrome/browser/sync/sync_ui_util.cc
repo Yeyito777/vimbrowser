@@ -30,7 +30,6 @@
 
 
 #include "chrome/browser/search_engines/ui_thread_search_terms_data.h"
-#include "chrome/browser/trusted_vault/trusted_vault_encryption_keys_tab_helper.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_navigator.h"
 #include "chrome/browser/ui/singleton_tabs.h"
@@ -48,17 +47,8 @@ void OpenTabForSyncTrustedVaultUserAction(
   NavigateParams params(GetSingletonTabNavigateParams(browser, url));
   // Allow the window to close itself.
   params.opened_by_another_window = true;
-  base::WeakPtr<content::NavigationHandle> navigation_handle =
-      Navigate(&params);
-
-  if (navigation_handle && trigger) {
-    TrustedVaultEncryptionKeysTabHelper* encryption_keys_tab_helper =
-        TrustedVaultEncryptionKeysTabHelper::FromWebContents(
-            navigation_handle->GetWebContents());
-    if (encryption_keys_tab_helper) {
-      encryption_keys_tab_helper->SetUserActionTrigger(*trigger);
-    }
-  }
+  // vimbrowser: no trusted vault tab helper to record the trigger on.
+  Navigate(&params);
 }
 
 

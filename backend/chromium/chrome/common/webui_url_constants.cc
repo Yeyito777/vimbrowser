@@ -77,7 +77,6 @@ base::span<const base::cstring_view> ChromeURLHosts() {
       kChromeUISuggestInternalsHost,
       kChromeUINTPTilesInternalsHost,
       safe_browsing::kChromeUISafeBrowsingHost,
-      kChromeUISyncInternalsHost,
       kChromeUITabSearchHost,
       kChromeUITermsHost,
       kChromeUITranslateInternalsHost,

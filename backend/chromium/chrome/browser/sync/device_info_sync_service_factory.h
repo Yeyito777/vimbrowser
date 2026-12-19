@@ -30,12 +30,6 @@ class DeviceInfoSyncServiceFactory : public ProfileKeyedServiceFactory {
   DeviceInfoSyncServiceFactory& operator=(const DeviceInfoSyncServiceFactory&) =
       delete;
 
-  // Iterates over all of the profiles that have been loaded so far, and
-  // extracts their tracker if present. If some profiles don't have trackers, no
-  // indication is given in the passed vector.
-  static void GetAllDeviceInfoTrackers(
-      std::vector<const syncer::DeviceInfoTracker*>* trackers);
-
  private:
   friend base::NoDestructor<DeviceInfoSyncServiceFactory>;
 

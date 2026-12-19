@@ -2,58 +2,14 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+# vimbrowser: no bookmark sync; only the constants and the feature switch that
+# signin code still reads remain.
 static_library("sync_bookmarks") {
   sources = [
-    "bookmark_data_type_controller.cc",
-    "bookmark_data_type_controller.h",
-    "bookmark_data_type_processor.cc",
-    "bookmark_data_type_processor.h",
-    "bookmark_local_changes_builder.cc",
-    "bookmark_local_changes_builder.h",
-    "bookmark_local_data_batch_uploader.cc",
-    "bookmark_local_data_batch_uploader.h",
-    "bookmark_model_merger.cc",
-    "bookmark_model_merger.h",
-    "bookmark_model_observer_impl.cc",
-    "bookmark_model_observer_impl.h",
-    "bookmark_model_view.cc",
-    "bookmark_model_view.h",
-    "bookmark_remote_updates_handler.cc",
-    "bookmark_remote_updates_handler.h",
-    "bookmark_specifics_conversions.cc",
-    "bookmark_specifics_conversions.h",
-    "bookmark_sync_service.cc",
-    "bookmark_sync_service.h",
     "constants.h",
-    "local_bookmark_to_account_merger.cc",
-    "local_bookmark_to_account_merger.h",
-    "parent_guid_preprocessing.cc",
-    "parent_guid_preprocessing.h",
     "switches.cc",
     "switches.h",
-    "synced_bookmark_tracker.cc",
-    "synced_bookmark_tracker.h",
-    "synced_bookmark_tracker_entity.cc",
-    "synced_bookmark_tracker_entity.h",
   ]
 
-  if (is_win || is_mac || is_linux) {
-    sources += [
-      "initial_account_bookmark_deduplicator.cc",
-      "initial_account_bookmark_deduplicator.h",
-    ]
-  }
-
-  deps = [
-    "//base",
-    "//components/bookmarks/browser",
-    "//components/favicon/core",
-    "//components/keyed_service/core",
-    "//components/strings:components_strings_grit",
-    "//components/sync",
-    "//components/undo",
-    "//components/version_info",
-    "//ui/base",
-    "//ui/gfx",
-  ]
+  deps = [ "//base" ]
 }
