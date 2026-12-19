@@ -212,6 +212,12 @@ if [[ -n "${GN_DEFINES:-}" ]]; then
   printf '\n# Appended from GN_DEFINES\n%s\n' "${GN_DEFINES}" >> "${args_tmp}"
 fi
 
+# Define only //:vimbrowser and its dependencies. Without a root pattern GN
+# defines every target in each BUILD file it loads, including test targets
+# whose //testing support was deleted with the debloat. Ninja's regeneration
+# rule keeps the pattern.
+gn_root_args=(--root-pattern=//:vimbrowser)
+
 args_changed=1
 if [[ -f "${args_path}" ]] && cmp -s "${args_tmp}" "${args_path}"; then
   args_changed=0
@@ -222,7 +228,7 @@ fi
 
 if [[ "${args_changed}" == "1" || ! -f "out/${build_dir}/build.ninja" || -n "${GN_ARGUMENTS:-}" || "${VIMBROWSER_FORCE_GN_GEN:-0}" == "1" ]]; then
   echo "[+] Generating Chromium/CEF GN files in backend/chromium/out/${build_dir}"
-  gn gen "out/${build_dir}" ${GN_ARGUMENTS:-}
+  gn gen "out/${build_dir}" "${gn_root_args[@]}" ${GN_ARGUMENTS:-}
   generated=1
 else
   echo "[+] Reusing existing Chromium/CEF GN files in backend/chromium/out/${build_dir}"
@@ -232,7 +238,7 @@ fi
 if [[ "${VIMBROWSER_GN_ONLY:-0}" == "1" ]]; then
   # Generate (or refresh) the build graph without compiling anything; used by
   # scripts/debloat-graph-stats.sh and for cheap graph checks on small hosts.
-  [[ "${generated:-0}" == "1" ]] || gn gen "out/${build_dir}" ${GN_ARGUMENTS:-}
+  [[ "${generated:-0}" == "1" ]] || gn gen "out/${build_dir}" "${gn_root_args[@]}" ${GN_ARGUMENTS:-}
   echo "[+] VIMBROWSER_GN_ONLY=1: generated out/${build_dir}; skipping build."
   exit 0
 fi

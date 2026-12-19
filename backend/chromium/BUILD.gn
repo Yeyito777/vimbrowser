@@ -11,6 +11,10 @@ group("vimbrowser") {
   if (is_mac) {
     deps = [ "//cef:cef_framework" ]
   } else {
-    deps = [ "//cef:libcef" ]
+    # make_distrib packages chrome-sandbox next to libcef.so.
+    deps = [
+      "//cef:libcef",
+      "//sandbox/linux:chrome_sandbox",
+    ]
   }
 }
