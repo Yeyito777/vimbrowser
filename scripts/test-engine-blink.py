@@ -2,7 +2,7 @@
 """Check the live Blink surface and/or libcef's compile graph.
 
   scripts/test-engine-blink.py --out out/Release_GN_x64
-  xvfb-run -a scripts/test-engine-blink.py --browser build-ci/Release/vimbrowser
+  xvfb-run -a scripts/test-engine-blink.py --browser build-ci/Release/vimbrowser --software-gl
   scripts/test-engine-blink.py --browser /path/to/vimbrowser.app/Contents/MacOS/vimbrowser
 
 Use --require-gl on a display with a working GL driver. Otherwise the test
@@ -83,10 +83,10 @@ def check_graph(out, dawn):
     print(f"PASS libcef compile graph ({len(sources)} unique .cc files, Dawn={dawn})")
 
 
-def check_browser(binary, dawn, require_gl):
+def check_browser(binary, dawn, require_gl, software_gl):
     result = queue.Queue()
     js = Path(__file__).with_suffix(".js").read_text()
-    settings = json.dumps(dict(dawn=dawn, requireGL=require_gl))
+    settings = json.dumps(dict(dawn=dawn, requireGL=require_gl or software_gl))
     page = f'<!doctype html><body><script>const settings = {settings};</script><script defer src="/test.js"></script>'
 
     # Exercise the regular demuxer and media pipeline without external assets.
@@ -107,7 +107,24 @@ def check_browser(binary, dawn, require_gl):
                 self.send_error(404)
                 return
             mime, body = resources[self.path]
-            self.send_response(200)
+            if self.path == "/clip.wav":
+                # A media demuxer needs range support to seek through HTTP.
+                total = len(body)
+                span = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+                if span:
+                    start = int(span[1])
+                    end = min(int(span[2] or total - 1), total - 1)
+                    if start > end:
+                        self.send_error(416)
+                        return
+                    self.send_response(206)
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
+                    body = body[start:end + 1]
+                else:
+                    self.send_response(200)
+                self.send_header("Accept-Ranges", "bytes")
+            else:
+                self.send_response(200)
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
@@ -129,7 +146,8 @@ def check_browser(binary, dawn, require_gl):
         url = f"http://127.0.0.1:{server.server_port}/"
         env = dict(os.environ, VIMBROWSER_PROFILE_DIR=root, VIMBROWSER_IPC=root + "/ipc",
                    VIMBROWSER_STATE_PATH=root + "/state")
-        with subprocess.Popen([binary, f"--profile-dir={root}", url], cwd=binary.parent,
+        gl = ["--use-gl=angle", "--use-angle=swiftshader"] if software_gl else []
+        with subprocess.Popen([binary, *gl, f"--profile-dir={root}", url], cwd=binary.parent,
                               env=env, start_new_session=True) as browser:
             try:
                 report = result.get(timeout=45)
@@ -154,10 +172,12 @@ if __name__ == "__main__":
     parser.add_argument("--browser", type=Path)
     parser.add_argument("--webgpu", action="store_true", default=sys.platform == "darwin")
     parser.add_argument("--require-gl", action="store_true")
+    parser.add_argument("--software-gl", action="store_true",
+                        help="require WebGL with bundled SwiftShader on a disposable Xvfb display")
     args = parser.parse_args()
     if not (args.out or args.browser):
         parser.error("specify --out and/or --browser")
     if args.out:
         check_graph(args.out, args.webgpu)
     if args.browser:
-        check_browser(args.browser, args.webgpu, args.require_gl)
+        check_browser(args.browser, args.webgpu, args.require_gl, args.software_gl)

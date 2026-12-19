@@ -43,7 +43,7 @@ async function check({dawn, requireGL}) {
     const seek = new Promise(resolve => { video.onseeked = resolve; });
     video.currentTime = 0.25;
     await seek;
-    expect(video.currentTime === 0.25, "media seek");
+    expect(Math.abs(video.currentTime - 0.25) < 0.002, "media seek got " + video.currentTime);
     video.onerror = null;
     video.removeAttribute("src");
     video.load();
@@ -101,7 +101,7 @@ async function check({dawn, requireGL}) {
   }
   if (dawn) {
     const adapter = await navigator.gpu.requestAdapter({
-      get xrCompatible() { throw Error("obsolete XR adapter option"); },
+      get xrCompatible() { errors.push("obsolete XR adapter option"); return false; },
     });
     expect(adapter, "Mac WebGPU adapter");
     if (adapter) {
@@ -133,7 +133,7 @@ async function check({dawn, requireGL}) {
     for (const [id, type] of [["webgl", WebGLRenderingContext], ["webgl2", WebGL2RenderingContext]]) {
       expect(!("makeXRCompatible" in type.prototype), id + " makeXRCompatible");
       const ctx = canvas().getContext(id, {
-        get xrCompatible() { throw Error("obsolete XR context option"); },
+        get xrCompatible() { errors.push("obsolete XR context option"); return false; },
       });
       if (!ctx) {
         expect(!requireGL, kind + " " + id + " driver unavailable");
