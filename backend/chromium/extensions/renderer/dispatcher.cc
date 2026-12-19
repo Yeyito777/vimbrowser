@@ -122,13 +122,6 @@ namespace extensions {
 
 namespace {
 
-// A feature flag for the crash issue in crbug.com/389971360.
-BASE_FEATURE(kSpeculativeFixForServiceWorkerDataInDidStartServiceWorkerContext,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-// A feature flag for the crash issue in crbug.com/424476776.
-BASE_FEATURE(kSpeculativeFixForNoExtensionInDidStartServiceWorkerContext,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 static const char kOnSuspendEvent[] = "runtime.onSuspend";
 static const char kOnSuspendCanceledEvent[] = "runtime.onSuspendCanceled";
 
@@ -162,34 +155,6 @@ enum class ExtensionRendererLoadStatus {
   kExtensionUnloaded = 2,
   kMaxValue = kExtensionUnloaded,
 };
-
-// Returns whether or not extension APIs are allowed for the specified
-// `script_url` and `scope`. The script must be specified in the extension's
-// manifest background section and the scope must be the root scope of the
-// extension.
-bool ExtensionAPIEnabledForServiceWorkerScript(const GURL& scope,
-                                               const GURL& script_url) {
-  if (!script_url.SchemeIs(kExtensionScheme)) {
-    return false;
-  }
-
-  // This code runs on the service worker thread, so it needs to use the
-  // thread-safe refcounted version of GetExtensionOrAppByURL.
-  scoped_refptr<const Extension> extension =
-      RendererExtensionRegistry::Get()->GetRefCountedExtensionOrAppByURL(
-          script_url);
-
-  if (!extension || !BackgroundInfo::IsServiceWorkerBased(extension.get())) {
-    return false;
-  }
-
-  if (scope != extension->url()) {
-    return false;
-  }
-
-  return BackgroundInfo::GetBackgroundServiceWorkerScriptURL(extension.get()) ==
-         script_url;
-}
 
 // Calls a method |method_name| in a module |module_name| belonging to the
 // module system from |context|. Intended as a callback target from
@@ -302,11 +267,6 @@ Dispatcher::Dispatcher(
   // vimbrowser: only the built-in PDF viewer runs as an extension, so there
   // are no content scripts, user scripts or declarative content watchers.
   PopulateSourceMap();
-  // Ideally this should be done after checking
-  // ExtensionAPIEnabledInExtensionServiceWorkers(), but the Dispatcher is
-  // created so early that sending an IPC from browser/ process to synchronize
-  // this enabled-ness is too late.
-  WorkerThreadDispatcher::Get()->Init(RenderThread::Get());
 
   // Register WebSecurityPolicy allowlists for the chrome-extension:// scheme.
   WebString extension_scheme(WebString::FromASCII(kExtensionScheme));
@@ -369,13 +329,9 @@ WorkerScriptContextSet* Dispatcher::GetWorkerScriptContextSet() {
 // static
 bool Dispatcher::ShouldNotifyServiceWorkerOnWebSocketActivity(
     v8::Local<v8::Context> v8_context) {
-  ScriptContext* script_context =
-      GetWorkerScriptContextSet()->GetContextByV8Context(v8_context);
-  // Only notify on web socket activity if the service worker is the background
-  // service worker for an extension.
-  return script_context &&
-         ExtensionAPIEnabledForServiceWorkerScript(
-             script_context->service_worker_scope(), script_context->url());
+  // vimbrowser: no extension service workers (only the PDF viewer runs as an
+  // extension, without a background worker).
+  return false;
 }
 
 void Dispatcher::OnRenderThreadStarted(content::RenderThread* thread) {
@@ -495,28 +451,7 @@ void Dispatcher::DidInitializeServiceWorkerContextOnWorkerThread(
     blink::WebServiceWorkerContextProxy* context_proxy,
     const GURL& service_worker_scope,
     const GURL& script_url) {
-  if (!script_url.SchemeIs(kExtensionScheme))
-    return;
-
-  // Defer `PrepareForEvaluation` until `ModuleSystem` is created.
-  context_proxy->DeferPrepareForEvaluation();
-
-  {
-    base::AutoLock lock(service_workers_paused_for_on_loaded_message_lock_);
-    ExtensionId extension_id =
-        RendererExtensionRegistry::Get()->GetExtensionOrAppIDByURL(script_url);
-    // If the extension is already loaded we don't have to suspend the service
-    // worker. The service worker will continue in
-    // Dispatcher::WillEvaluateServiceWorkerOnWorkerThread().
-    if (RendererExtensionRegistry::Get()->GetByID(extension_id))
-      return;
-
-    // Suspend the service worker until loaded message of the extension comes.
-    // The service worker will be resumed in Dispatcher::OnLoaded().
-    context_proxy->PauseEvaluation();
-    service_workers_paused_for_on_loaded_message_.emplace(
-        extension_id, std::make_unique<PendingServiceWorker>(context_proxy));
-  }
+  // vimbrowser: no extension service workers.
 }
 
 void Dispatcher::WillEvaluateServiceWorkerOnWorkerThread(
@@ -526,144 +461,9 @@ void Dispatcher::WillEvaluateServiceWorkerOnWorkerThread(
     const GURL& service_worker_scope,
     const GURL& script_url,
     const blink::ServiceWorkerToken& service_worker_token) {
-  service_worker_context_state = ServiceWorkerContextState::kInitializing;
-
-  // TODO(crbug.com/40626913): We may want to give service workers not
-  // registered by extensions minimal bindings, the same as other webpage-like
-  // contexts.
-  if (!script_url.SchemeIs(kExtensionScheme)) {
-    // Early-out if this isn't a chrome-extension:// scheme, because looking up
-    // the extension registry is unnecessary if it's not. Checking this will
-    // also skip over hosted apps, which is the desired behavior - hosted app
-    // service workers are not our concern.
-    service_worker_context_state =
-        ServiceWorkerContextState::kScriptUrlIsNotExtensionScheme;
-    return;
-  }
-
-  // Runs the deferred `PrepareForEvaluation` before this returns.
-  base::ScopedClosureRunner run_at_return(base::BindOnce(
-      [](blink::WebServiceWorkerContextProxy* context_proxy) {
-        context_proxy->RunDeferredPrepareForEvaluation();
-      },
-      context_proxy));
-
-  // This function is called from a service worker thread, so we use the
-  // thread-safe refcounted version of GetExtensionOrAppByURL.
-  scoped_refptr<const Extension> extension =
-      RendererExtensionRegistry::Get()->GetRefCountedExtensionOrAppByURL(
-          script_url);
-
-  ExtensionRendererLoadStatus load_status =
-      ExtensionRendererLoadStatus::kUnknownExtension;
-  if (extension) {
-    load_status = ExtensionRendererLoadStatus::kExtensionLoaded;
-  } else if (unloaded_extensions_.contains(script_url.GetHost())) {
-    // script_url.host() is the extension's ID.
-    load_status = ExtensionRendererLoadStatus::kExtensionUnloaded;
-  }
-  base::UmaHistogramEnumeration(
-      "Extensions.ServiceWorkerRenderer."
-      "ExtensionLoadStatusInWorkerScriptEvaluation",
-      load_status);
-
-  if (!extension) {
-    // Set the context state based on the extension load status.
-    if (load_status == ExtensionRendererLoadStatus::kExtensionUnloaded) {
-      service_worker_context_state =
-          ServiceWorkerContextState::kUnloadedExtension;
-    } else {
-      service_worker_context_state = ServiceWorkerContextState::kNoExtension;
-    }
-
-    // TODO(kalman): This is no good. Instead we need to either:
-    //
-    // - Hold onto the v8::Context and create the ScriptContext and install
-    //   our bindings when this extension is loaded.
-    // - Deal with there being an extension ID (script_url.host()) but no
-    //   extension associated with it.
-    //
-    // The former is safer, but is unfriendly to caching (e.g. session restore).
-    // It seems to contradict the service worker idiom.
-    //
-    // The latter is friendly to caching, but running extension code without an
-    // installed extension makes me nervous, and means that we won't be able to
-    // expose arbitrary (i.e. capability-checked) extension APIs to service
-    // workers. We will probably need to relax some assertions - we just need
-    // to find them.
-    //
-    // Perhaps this could be solved with our own event on the service worker
-    // saying that an extension is ready, and documenting that extension APIs
-    // won't work before that event has fired?
-    return;
-  }
-
-  if (!ExtensionAPIEnabledForServiceWorkerScript(service_worker_scope,
-                                                 script_url)) {
-    service_worker_context_state = ServiceWorkerContextState::
-        kExtensionAPIIsNotEnabledForServiceWorkerScript;
-    return;
-  }
-
-  const int thread_id = content::WorkerThread::GetCurrentId();
-  CHECK_NE(thread_id, kMainThreadId);
-
-  // Only the script specific in the manifest's background data gets bindings.
-  //
-  // TODO(crbug.com/40626913): We may want to give other service workers
-  // registered by extensions minimal bindings, just as we might want to give
-  // them to service workers that aren't registered by extensions.
-  ScriptContext* context = new ScriptContext(
-      v8_context, nullptr, GenerateHostIdFromExtensionId(extension->id()),
-      extension.get(), /*blink_isolated_world_id=*/std::nullopt,
-      mojom::ContextType::kPrivilegedExtension, extension.get(),
-      mojom::ContextType::kPrivilegedExtension);
-  context->set_url(script_url);
-  context->set_service_worker_scope(service_worker_scope);
-  context->set_service_worker_version_id(service_worker_version_id);
-
-  WorkerThreadDispatcher* worker_dispatcher = WorkerThreadDispatcher::Get();
-  std::optional<base::UnguessableToken> worker_activation_token =
-      RendererExtensionRegistry::Get()->GetWorkerActivationToken(
-          extension->id());
-
-  std::unique_ptr<IPCMessageSender> ipc_sender =
-      IPCMessageSender::CreateWorkerThreadIPCMessageSender(
-          worker_dispatcher, context_proxy, service_worker_version_id);
-
-  CHECK(extension);
-  CHECK(worker_activation_token.has_value());
-
-  worker_dispatcher->AddWorkerData(
-      context_proxy, service_worker_version_id, worker_activation_token,
-      service_worker_token, context,
-      CreateBindingsSystem(worker_dispatcher, std::move(ipc_sender)));
-
-  // TODO(lazyboy): Make sure accessing |source_map_| in worker thread is
-  // safe.
-  context->SetModuleSystem(
-      std::make_unique<ModuleSystem>(context, &source_map_));
-
-  ModuleSystem* module_system = context->module_system();
-  // Enable natives in startup.
-  ModuleSystem::NativesEnabledScope natives_enabled_scope(module_system);
-  NativeExtensionBindingsSystem* worker_bindings_system =
-      WorkerThreadDispatcher::GetBindingsSystem();
-  RegisterNativeHandlers(module_system, context, worker_bindings_system,
-                         WorkerThreadDispatcher::GetV8SchemaRegistry());
-
-  worker_bindings_system->DidCreateScriptContext(context);
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  // TODO(lazyboy): Get rid of RequireGuestViewModules() as this doesn't seem
-  // necessary for Extension SW.
-  RequireGuestViewModules(context);
-#endif
-
-  WorkerThreadDispatcher::GetServiceWorkerData()->Init();
-  g_worker_script_context_set.Get().Insert(base::WrapUnique(context));
-
-  service_worker_context_state = ServiceWorkerContextState::kInitialized;
+  // vimbrowser: no extension service workers.
+  service_worker_context_state =
+      ServiceWorkerContextState::kScriptUrlIsNotExtensionScheme;
 }
 
 void Dispatcher::WillReleaseScriptContext(
@@ -684,62 +484,7 @@ void Dispatcher::DidStartServiceWorkerContextOnWorkerThread(
     const GURL& service_worker_scope,
     const GURL& script_url,
     const blink::ServiceWorkerToken& service_worker_token) {
-  if (!ExtensionAPIEnabledForServiceWorkerScript(service_worker_scope,
-                                                 script_url)) {
-    return;
-  }
-
-  // Even if the extension appears in the registry there's a timing issue where
-  // an extension that is reloaded could race with this (stale) async task being
-  // posted for a previously evaluated worker script.
-  // In that case we'd see this start notification for the previous worker
-  // instance that was quickly terminated (for example: a JS syntax error on
-  // script evaluation, but not limited to that) and we wouldn't have a
-  // ServiceWorkerData/ScriptContext to use later in this function.
-  // We'll get another DidStartServiceWorkerContextOnWorkerThread() when the
-  // next worker instance starts so returning early here shouldn't cause any
-  // issues.
-  if (base::FeatureList::IsEnabled(
-          kSpeculativeFixForNoExtensionInDidStartServiceWorkerContext) &&
-      service_worker_context_state ==
-          ServiceWorkerContextState::kUnloadedExtension) {
-    return;
-  }
-
-  // TODO(crbug.com/389971360) Remove this once the bug is fixed.
-  SCOPED_CRASH_KEY_NUMBER("extensions", "worker_context_state",
-                          static_cast<int>(service_worker_context_state));
-
-  const int thread_id = content::WorkerThread::GetCurrentId();
-  CHECK_NE(thread_id, kMainThreadId);
-  auto* service_worker_data = WorkerThreadDispatcher::GetServiceWorkerData();
-  if (base::FeatureList::IsEnabled(
-          kSpeculativeFixForServiceWorkerDataInDidStartServiceWorkerContext)) {
-    // `service_worker_data` can be nullptr if the extension is already unloaded
-    // and the worker thread termination started.
-    //
-    // TODO(crbug.com/389971360) If this does seem to fix it, we should check
-    // `thread_state_` or `requested_to_terminate_` to confirm we're in
-    // termination when `service_worker_data` is false here.
-    if (service_worker_data) {
-      const ExtensionId& extension_id =
-          service_worker_data->context()->GetExtensionID();
-      CHECK(!extension_id.empty());
-      service_worker_data->GetServiceWorkerHost()->DidStartServiceWorkerContext(
-          extension_id, *service_worker_data->activation_sequence(),
-          service_worker_scope, service_worker_version_id, thread_id,
-          service_worker_token);
-    }
-  } else {
-    CHECK(service_worker_data);
-    const ExtensionId& extension_id =
-        service_worker_data->context()->GetExtensionID();
-    CHECK(!extension_id.empty());
-    service_worker_data->GetServiceWorkerHost()->DidStartServiceWorkerContext(
-        extension_id, *service_worker_data->activation_sequence(),
-        service_worker_scope, service_worker_version_id, thread_id,
-        service_worker_token);
-  }
+  // vimbrowser: no extension service workers.
 }
 
 void Dispatcher::WillDestroyServiceWorkerContextOnWorkerThread(
@@ -748,58 +493,7 @@ void Dispatcher::WillDestroyServiceWorkerContextOnWorkerThread(
     const GURL& service_worker_scope,
     const GURL& script_url,
     const blink::ServiceWorkerToken& service_worker_token) {
-  // Note that using ExtensionAPIEnabledForServiceWorkerScript() won't work here
-  // as RendererExtensionRegistry might have already unloaded this extension.
-  // Use the existence of ServiceWorkerData as the source of truth instead.
-  if (auto* service_worker_data =
-          WorkerThreadDispatcher::GetServiceWorkerData()) {
-    service_worker_context_state = ServiceWorkerContextState::kDestroying;
-    const int thread_id = content::WorkerThread::GetCurrentId();
-    CHECK_NE(thread_id, kMainThreadId);
-
-    // TODO(lazyboy/devlin): Should this cleanup happen in a worker class, like
-    // WorkerThreadDispatcher? If so, we should move the initialization as well.
-    ScriptContext* script_context = service_worker_data->context();
-    const ExtensionId& extension_id =
-        service_worker_data->context()->GetExtensionID();
-    CHECK(!extension_id.empty());
-    NativeExtensionBindingsSystem* worker_bindings_system =
-        service_worker_data->bindings_system();
-    if (worker_bindings_system) {
-      worker_bindings_system->WillReleaseScriptContext(script_context);
-      worker_bindings_system->messaging_service()->InvalidatePorts(
-          script_context);
-      service_worker_data->GetServiceWorkerHost()->DidStopServiceWorkerContext(
-          extension_id, *service_worker_data->activation_sequence(),
-          service_worker_scope, service_worker_version_id, thread_id,
-          service_worker_token);
-    }
-    // Note: we have to remove the context (and thus perform invalidation on
-    // the native handlers) prior to removing the worker data, which destroys
-    // the associated bindings system.
-    g_worker_script_context_set.Get().Remove(v8_context, script_url);
-    WorkerThreadDispatcher::Get()->RemoveWorkerData(service_worker_version_id);
-
-    // TODO(crbug.com/389971360) Remove this after the fix. If ServiceWorkerData
-    // in `WorkerThreadDispatcher` is removed, update the eligibility status so
-    // that we make sure if ServiceWorkerData is already removed or not in the
-    // crash at `DidStartServiceWorkerContextOnWorkerThread()`.
-    service_worker_context_state = ServiceWorkerContextState::kDestroyed;
-  } else {
-    // If extension APIs in service workers aren't enabled, we just need to
-    // remove the context.
-    g_worker_script_context_set.Get().Remove(v8_context, script_url);
-    // TODO(crbug.com/424476776) Remove this after the fix.
-    service_worker_context_state =
-        ServiceWorkerContextState::kDestroyedWithoutWorkerData;
-  }
-
-  ExtensionId extension_id =
-      RendererExtensionRegistry::Get()->GetExtensionOrAppIDByURL(script_url);
-  {
-    base::AutoLock lock(service_workers_paused_for_on_loaded_message_lock_);
-    service_workers_paused_for_on_loaded_message_.erase(extension_id);
-  }
+  // vimbrowser: no extension service workers.
 }
 
 void Dispatcher::DidCreateDocumentElement(blink::WebLocalFrame* frame) {
@@ -1395,23 +1089,12 @@ void Dispatcher::UpdateAllBindings(bool api_permissions_changed) {
   bindings_system_->UpdateBindings(ExtensionId() /* all contexts */,
                                    api_permissions_changed,
                                    script_context_set_iterator());
-
-  WorkerThreadDispatcher::Get()->UpdateAllServiceWorkerBindings();
 }
 
 void Dispatcher::UpdateBindingsForExtension(const Extension& extension) {
   bindings_system_->UpdateBindings(extension.id(),
                                    true /* permissions_changed */,
                                    script_context_set_iterator());
-
-  // Update Service Worker bindings too, if applicable.
-  if (!BackgroundInfo::IsServiceWorkerBased(&extension))
-    return;
-
-  const bool updated =
-      WorkerThreadDispatcher::Get()->UpdateBindingsForWorkers(extension.id());
-  // TODO(lazyboy): When can this fail?
-  DCHECK(updated) << "Some or all workers failed to update bindings.";
 }
 
 // NOTE: please use the naming convention "foo_natives" for these.
