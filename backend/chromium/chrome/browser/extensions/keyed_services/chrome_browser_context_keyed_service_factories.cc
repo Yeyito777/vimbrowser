@@ -12,7 +12,6 @@
 #include "chrome/browser/extensions/component_loader_factory.h"
 #include "chrome/browser/extensions/extension_action_dispatcher.h"
 #include "chrome/browser/extensions/extension_management.h"
-#include "chrome/browser/extensions/menu_manager_factory.h"
 #include "chrome/browser/extensions/plugin_manager.h"
 #include "extensions/browser/permissions/permissions_updater.h"
 
@@ -36,7 +35,6 @@ void EnsureChromeBrowserContextKeyedServiceFactoriesBuilt() {
   extensions::ComponentLoaderFactory::GetInstance();
   extensions::ExtensionActionDispatcher::GetFactoryInstance();
   extensions::ExtensionManagementFactory::GetInstance();
-  extensions::MenuManagerFactory::GetInstance();
   extensions::PermissionsUpdater::EnsureAssociatedFactoryBuilt();
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
