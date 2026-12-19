@@ -19,7 +19,6 @@ class TickCounter;
 namespace compiler {
 
 // Forward declarations.
-class NodeOriginTable;
 class ObserveNodeManager;
 class RepresentationChanger;
 class RepresentationSelector;
@@ -30,8 +29,7 @@ class V8_EXPORT_PRIVATE SimplifiedLowering final {
  public:
   SimplifiedLowering(JSGraph* jsgraph, JSHeapBroker* broker, Zone* zone,
                      SourcePositionTable* source_position,
-                     NodeOriginTable* node_origins, TickCounter* tick_counter,
-                     Linkage* linkage, OptimizedCompilationInfo* info,
+                     TickCounter* tick_counter, Linkage* linkage,
                      ObserveNodeManager* observe_node_manager = nullptr);
   ~SimplifiedLowering() = default;
 
@@ -80,11 +78,9 @@ class V8_EXPORT_PRIVATE SimplifiedLowering final {
   // lowering. Once this phase becomes a vanilla reducer, it should get source
   // position information via the SourcePositionWrapper like all other reducers.
   SourcePositionTable* source_positions_;
-  NodeOriginTable* node_origins_;
 
   TickCounter* const tick_counter_;
   Linkage* const linkage_;
-  OptimizedCompilationInfo* info_;
 
   ObserveNodeManager* const observe_node_manager_;
 

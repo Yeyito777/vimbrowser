@@ -50,7 +50,6 @@ class CallArguments;
 struct CatchBlockDetails {
   BasicBlockRef* ref = nullptr;
   bool exception_handler_was_used = false;
-  bool block_already_exists = false;
   int deopt_frame_distance = 0;
 };
 
@@ -64,18 +63,7 @@ struct MaglevCallerDetails {
   CatchBlockDetails catch_block;
   int loop_depth;
   int peeled_iteration_count;
-  bool is_eager_inline;
-  bool is_small_function;
   float call_frequency;
-  InliningTreeDebugInfo* parent_inlining_tree_debug_info;
-};
-
-struct MaglevCallSiteInfo {
-  MaglevCallerDetails caller_details;
-  CallKnownJSFunction* generic_call_node;
-  compiler::FeedbackCellRef feedback_cell;
-  float score;
-  int bytecode_length;
 };
 
 class MaglevGraphBuilder {
@@ -205,12 +193,8 @@ class MaglevGraphBuilder {
 
   BasicBlock* current_block() const;
   void set_current_block(BasicBlock* block);
-  BasicBlock* FinishInlinedBlockForCaller(
-      ControlNode* control_node, ZoneVector<Node*> rem_nodes_in_call_block);
 
   uint32_t NewObjectId() { return graph_->NewObjectId(); }
-
-  bool is_turbolev() const { return is_turbolev_; }
 
   bool should_abort_compilation() const { return should_abort_compilation_; }
 
@@ -416,8 +400,6 @@ class MaglevGraphBuilder {
     return merge_states_[catch_block_stack_.top().handler];
   }
   CatchBlockDetails GetCurrentTryCatchBlock();
-  CatchBlockDetails GetTryCatchBlockForNonEagerInlining(
-      ExceptionHandlerInfo* info);
 
   bool ContextMayAlias(ValueNode* context,
                        compiler::OptionalScopeInfoRef scope_info);
@@ -851,7 +833,6 @@ class MaglevGraphBuilder {
   V(ArrayForEach)                              \
   V(ArrayIsArray)                              \
   V(ArrayIteratorPrototypeNext)                \
-  V(ArrayMap)                                  \
   V(ArrayPrototypeAt)                          \
   V(ArrayPrototypeEntries)                     \
   V(ArrayPrototypeSlice)                       \
@@ -879,7 +860,6 @@ class MaglevGraphBuilder {
   V(FunctionPrototypeApply)                    \
   V(FunctionPrototypeCall)                     \
   V(FunctionPrototypeHasInstance)              \
-  V(MapPrototypeGet)                           \
   V(ObjectPrototypeGetProto)                   \
   V(ObjectGetPrototypeOf)                      \
   V(ReflectGetPrototypeOf)                     \
@@ -893,7 +873,6 @@ class MaglevGraphBuilder {
   V(MathClz32)                                 \
   V(MathMin)                                   \
   V(MathMax)                                   \
-  V(SetPrototypeHas)                           \
   V(StringConstructor)                         \
   V(StringFromCharCode)                        \
   V(StringPrototypeCharAt)                     \
@@ -1004,10 +983,7 @@ class MaglevGraphBuilder {
       const compiler::FeedbackSource& feedback_source);
   bool CanInlineCall(compiler::SharedFunctionInfoRef shared,
                      float call_frequency);
-  bool IsFunctionCandidateForEagerInlining(
-      compiler::SharedFunctionInfoRef shared, CallArguments& args);
-  bool ShouldEagerInlineCall(compiler::SharedFunctionInfoRef shared,
-                             CallArguments& args);
+  bool ShouldEagerInlineCall(compiler::SharedFunctionInfoRef shared);
   ReduceResult BuildEagerInlineCall(ValueNode* context, ValueNode* function,
                                     ValueNode* new_target,
                                     compiler::SharedFunctionInfoRef shared,
@@ -1015,7 +991,6 @@ class MaglevGraphBuilder {
                                     CallArguments& args, float call_frequency);
   MaybeReduceResult TryBuildInlineCall(
       ValueNode* context, ValueNode* function, ValueNode* new_target,
-      JSDispatchHandle dispatch_handle,
       compiler::SharedFunctionInfoRef shared,
       compiler::FeedbackCellRef feedback_cell, CallArguments& args,
       const compiler::FeedbackSource& feedback_source);
@@ -1605,7 +1580,6 @@ class MaglevGraphBuilder {
   ReduceResult BuildFloat64BinarySmiOperationNodeForToNumber(
       NodeType allowed_input_type);
 
-  ReduceResult BuildFloat64SpeculateSafeAdd(ValueNode* left, ValueNode* right);
 
   template <Operation kOperation>
   ReduceResult VisitUnaryOperation();
@@ -1893,7 +1867,6 @@ class MaglevGraphBuilder {
   LocalIsolate* const local_isolate_;
   MaglevCompilationUnit* const compilation_unit_;
   MaglevCallerDetails* caller_details_;
-  InliningTreeDebugInfo* current_inlining_tree_debug_info_ = nullptr;
 
   // Cache the heap broker since we access it a bunch.
   compiler::JSHeapBroker* broker_ = compilation_unit_->broker();
@@ -2016,7 +1989,6 @@ class MaglevGraphBuilder {
 
   ValueNode* inlined_new_target_ = nullptr;
 
-  bool is_turbolev_ = false;
   bool should_abort_compilation_ = false;
 
   // Bytecode offset at which compilation should start.

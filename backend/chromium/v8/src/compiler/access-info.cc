@@ -1378,12 +1378,8 @@ PropertyAccessInfo AccessInfoFactory::LookupSpecialFieldAccessorInHolder(
         if (getter->shared()->HasBuiltinId() &&
             getter->shared()->builtin_id() ==
                 Builtin::kTypedArrayPrototypeLength) {
-          if (v8_flags.turbolev ||
-              broker_->dependencies()
+          if (broker_->dependencies()
                   ->DependOnArrayBufferDetachingProtector()) {
-            // Maglev and Turbolev will add the ArrayBufferDetachingProtector
-            // dependency themselves and handle the case where they cannot do
-            // so. Turbofan doesn't.
             dependencies()->DependOnStablePrototypeChain(
                 receiver_map, kStartAtPrototype, holder);
             return PropertyAccessInfo::TypedArrayLength(zone(), receiver_map);

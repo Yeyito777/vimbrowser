@@ -53,7 +53,6 @@
 #include "src/execution/isolate.h"
 #include "src/flags/flags.h"
 #include "src/logging/runtime-call-stats.h"
-#include "src/maglev/maglev-node-type.h"
 #include "src/objects/dictionary.h"
 #include "src/objects/elements-kind.h"
 #include "src/objects/fixed-array.h"
@@ -1198,8 +1197,8 @@ class GraphEmitter : public Next {
     DCHECK_NOT_NULL(Asm().current_block());
     OpIndex result = Asm().output_graph().next_operation_index();
     Op& op = Asm().output_graph().template Add<Op>(args...);
-    Asm().output_graph().operation_origins()[result] =
-        Asm().current_operation_origin();
+    Asm().output_graph().RecordSourcePosition(result,
+                                              Asm().current_source_position());
 #ifdef DEBUG
     if (v8_flags.turboshaft_trace_intermediate_reductions) {
       std::cout << std::setw(Asm().intermediate_tracing_depth()) << ' ' << "["
@@ -1554,77 +1553,6 @@ class AssemblerOpInterface : public Next {
 
   // Methods to be used by the reducers to reducer operations with the whole
   // reducer stack.
-
-  V<Float64OrWord32> TypeHint(V<Float64OrWord32> input, TypeHintOp::Type type) {
-    return ReduceIfReachableTypeHint(input, type);
-  }
-
-  V<Word32> TypeHintUint32(V<Word32> input) {
-    return V<Word32>::Cast(TypeHint(input, TypeHintOp::Type::kUint32));
-  }
-  V<Word32> TypeHintInt32(V<Word32> input) {
-    return V<Word32>::Cast(TypeHint(input, TypeHintOp::Type::kInt32));
-  }
-  V<Float64> TypeHintFloat64(V<Float64> input) {
-    return V<Float64>::Cast(TypeHint(input, TypeHintOp::Type::kFloat64));
-  }
-  V<Float64> TypeHintHoleyFloat64(V<Float64> input) {
-    return V<Float64>::Cast(TypeHint(input, TypeHintOp::Type::kHoleyFloat64));
-  }
-
-  V<Object> GenericBinop(V<Object> left, V<Object> right,
-                         V<turboshaft::FrameState> frame_state,
-                         V<Context> context, GenericBinopOp::Kind kind,
-                         LazyDeoptOnThrow lazy_deopt_on_throw) {
-    return ReduceIfReachableGenericBinop(left, right, frame_state, context,
-                                         kind, lazy_deopt_on_throw);
-  }
-#define DECL_GENERIC_BINOP(Name)                                              \
-  V<Object> Generic##Name(                                                    \
-      V<Object> left, V<Object> right, V<turboshaft::FrameState> frame_state, \
-      V<Context> context, LazyDeoptOnThrow lazy_deopt_on_throw) {             \
-    return GenericBinop(left, right, frame_state, context,                    \
-                        GenericBinopOp::Kind::k##Name, lazy_deopt_on_throw);  \
-  }
-  GENERIC_BINOP_LIST(DECL_GENERIC_BINOP)
-#undef DECL_GENERIC_BINOP
-
-  V<Object> GenericUnop(V<Object> input, V<turboshaft::FrameState> frame_state,
-                        V<Context> context, GenericUnopOp::Kind kind,
-                        LazyDeoptOnThrow lazy_deopt_on_throw) {
-    return ReduceIfReachableGenericUnop(input, frame_state, context, kind,
-                                        lazy_deopt_on_throw);
-  }
-#define DECL_GENERIC_UNOP(Name)                                            \
-  V<Object> Generic##Name(                                                 \
-      V<Object> input, V<turboshaft::FrameState> frame_state,              \
-      V<Context> context, LazyDeoptOnThrow lazy_deopt_on_throw) {          \
-    return GenericUnop(input, frame_state, context,                        \
-                       GenericUnopOp::Kind::k##Name, lazy_deopt_on_throw); \
-  }
-  GENERIC_UNOP_LIST(DECL_GENERIC_UNOP)
-#undef DECL_GENERIC_UNOP
-
-  V<Object> ToNumberOrNumeric(V<Object> input,
-                              V<turboshaft::FrameState> frame_state,
-                              V<Context> context, Object::Conversion kind,
-                              LazyDeoptOnThrow lazy_deopt_on_throw) {
-    return ReduceIfReachableToNumberOrNumeric(input, frame_state, context, kind,
-                                              lazy_deopt_on_throw);
-  }
-  V<Object> ToNumber(V<Object> input, V<turboshaft::FrameState> frame_state,
-                     V<Context> context, LazyDeoptOnThrow lazy_deopt_on_throw) {
-    return ToNumberOrNumeric(input, frame_state, context,
-                             Object::Conversion::kToNumber,
-                             lazy_deopt_on_throw);
-  }
-  V<Object> ToNumeric(V<Object> input, V<turboshaft::FrameState> frame_state,
-                      V<Context> context,
-                      LazyDeoptOnThrow lazy_deopt_on_throw) {
-    return ToNumberOrNumeric(input, frame_state, context,
-                             Object::Conversion::kToNumeric,
-                             lazy_deopt_on_throw);
-  }
 
 #define DECL_MULTI_REP_BINOP(name, operation, rep_type, kind)               \
   OpIndex name(OpIndex left, OpIndex right, rep_type rep) {                 \
@@ -3618,8 +3546,7 @@ class AssemblerOpInterface : public Next {
   template <typename Descriptor>
   detail::index_type_for_t<typename Descriptor::results_t> CallBuiltin(
       Isolate* isolate, FrameStateForCall frame_state, V<Context> context,
-      const typename Descriptor::arguments_t& args,
-      LazyDeoptOnThrow lazy_deopt_on_throw = LazyDeoptOnThrow::kNo)
+      const typename Descriptor::arguments_t& args)
     requires(Descriptor::kNeedsFrameState && Descriptor::kNeedsContext)
   {
     using result_t = detail::index_type_for_t<typename Descriptor::results_t>;
@@ -3637,13 +3564,13 @@ class AssemblerOpInterface : public Next {
               std::forward<decltype(as)>(as)..., context};
         },
         args);
-    return result_t::Cast(CallBuiltinImpl(
-        isolate, Descriptor::kFunction, frame_state.get(),
-        base::VectorOf(arguments),
-        Descriptor::Create(StubCallMode::kCallCodeObject,
-                           Asm().output_graph().graph_zone(),
-                           lazy_deopt_on_throw, compiling_builtins),
-        Descriptor::kEffects));
+    return result_t::Cast(
+        CallBuiltinImpl(isolate, Descriptor::kFunction, frame_state.get(),
+                        base::VectorOf(arguments),
+                        Descriptor::Create(StubCallMode::kCallCodeObject,
+                                           Asm().output_graph().graph_zone(),
+                                           compiling_builtins),
+                        Descriptor::kEffects));
   }
 
   template <typename Descriptor>
@@ -3674,8 +3601,7 @@ class AssemblerOpInterface : public Next {
   template <typename Descriptor>
   detail::index_type_for_t<typename Descriptor::results_t> CallBuiltin(
       Isolate* isolate, FrameStateForCall frame_state,
-      const typename Descriptor::arguments_t& args,
-      LazyDeoptOnThrow lazy_deopt_on_throw = LazyDeoptOnThrow::kNo)
+      const typename Descriptor::arguments_t& args)
     requires(Descriptor::kNeedsFrameState && !Descriptor::kNeedsContext)
   {
     using result_t = detail::index_type_for_t<typename Descriptor::results_t>;
@@ -3692,13 +3618,13 @@ class AssemblerOpInterface : public Next {
               std::forward<decltype(as)>(as)...};
         },
         args);
-    return result_t::Cast(CallBuiltinImpl(
-        isolate, Descriptor::kFunction, frame_state.get(),
-        base::VectorOf(arguments),
-        Descriptor::Create(StubCallMode::kCallCodeObject,
-                           Asm().output_graph().graph_zone(),
-                           lazy_deopt_on_throw, compiling_builtins),
-        Descriptor::kEffects));
+    return result_t::Cast(
+        CallBuiltinImpl(isolate, Descriptor::kFunction, frame_state.get(),
+                        base::VectorOf(arguments),
+                        Descriptor::Create(StubCallMode::kCallCodeObject,
+                                           Asm().output_graph().graph_zone(),
+                                           compiling_builtins),
+                        Descriptor::kEffects));
   }
   template <typename Descriptor>
   detail::index_type_for_t<typename Descriptor::results_t> CallBuiltin(
@@ -3828,8 +3754,7 @@ class AssemblerOpInterface : public Next {
     requires(!Desc::kNeedsContext && Desc::kCanTriggerLazyDeopt)
   detail::index_type_for_t<typename Desc::returns_t> CallBuiltin(
       OptionalV<turboshaft::FrameState> frame_state,
-      const Desc::Arguments& args,
-      LazyDeoptOnThrow lazy_deopt_on_throw = LazyDeoptOnThrow::kNo) {
+      const Desc::Arguments& args) {
     using result_t = detail::index_type_for_t<typename Desc::returns_t>;
     if (V8_UNLIKELY(Asm().generating_unreachable_operations())) {
       return result_t::Invalid();
@@ -3843,8 +3768,7 @@ class AssemblerOpInterface : public Next {
     return result_t::Cast(CallBuiltinImpl(
         isolate, Desc::kFunction, frame_state, base::VectorOf(arguments),
         Desc::Create(StubCallMode::kCallCodeObject,
-                     Asm().output_graph().graph_zone(), lazy_deopt_on_throw,
-                     !compiling_builtins),
+                     Asm().output_graph().graph_zone(), !compiling_builtins),
         Desc::kEffects));
   }
 
@@ -3852,8 +3776,7 @@ class AssemblerOpInterface : public Next {
     requires(Desc::kNeedsContext && Desc::kCanTriggerLazyDeopt)
   detail::index_type_for_t<typename Desc::returns_t> CallBuiltin(
       OptionalV<turboshaft::FrameState> frame_state, V<Context> context,
-      const Desc::Arguments& args,
-      LazyDeoptOnThrow lazy_deopt_on_throw = LazyDeoptOnThrow::kNo) {
+      const Desc::Arguments& args) {
     using result_t = detail::index_type_for_t<typename Desc::returns_t>;
     if (V8_UNLIKELY(Asm().generating_unreachable_operations())) {
       return result_t::Invalid();
@@ -3869,8 +3792,7 @@ class AssemblerOpInterface : public Next {
     return result_t::Cast(CallBuiltinImpl(
         isolate, Desc::kFunction, frame_state, base::VectorOf(arguments),
         Desc::Create(StubCallMode::kCallCodeObject,
-                     Asm().output_graph().graph_zone(), lazy_deopt_on_throw,
-                     !compiling_builtins),
+                     Asm().output_graph().graph_zone(), !compiling_builtins),
         Desc::kEffects));
   }
 
@@ -3926,7 +3848,7 @@ class AssemblerOpInterface : public Next {
   template <typename Desc>
   typename Desc::returns_t CallRuntimeImpl(
       OptionalV<turboshaft::FrameState> frame_state, V<Context> context,
-      const Desc::Arguments& args, LazyDeoptOnThrow lazy_deopt_on_throw) {
+      const Desc::Arguments& args) {
     using returns_t = typename Desc::returns_t;
     if (V8_UNLIKELY(Asm().generating_unreachable_operations())) {
       return returns_t::Invalid();
@@ -3952,7 +3874,7 @@ class AssemblerOpInterface : public Next {
 
     const TSCallDescriptor* desc =
         Desc::Create(actual_argument_count, Asm().output_graph().graph_zone(),
-                     lazy_deopt_on_throw, !compiling_builtins);
+                     !compiling_builtins);
     return returns_t::Cast(Call(CEntryStubConstant(isolate, result_size),
                                 frame_state, base::VectorOf(arguments), desc));
   }
@@ -3961,9 +3883,8 @@ class AssemblerOpInterface : public Next {
     requires(Desc::kCanTriggerLazyDeopt)
   typename Desc::returns_t CallRuntime(
       OptionalV<turboshaft::FrameState> frame_state, V<Context> context,
-      const Desc::Arguments& args, LazyDeoptOnThrow lazy_deopt_on_throw) {
-    return CallRuntimeImpl<Desc>(frame_state, context, args,
-                                 lazy_deopt_on_throw);
+      const Desc::Arguments& args) {
+    return CallRuntimeImpl<Desc>(frame_state, context, args);
   }
 
   template <typename Desc>
@@ -3971,7 +3892,7 @@ class AssemblerOpInterface : public Next {
   typename Desc::returns_t CallRuntime(V<Context> context,
                                        const Desc::Arguments& args) {
     return CallRuntimeImpl<Desc>(OptionalV<turboshaft::FrameState>::Nullopt(),
-                                 context, args, LazyDeoptOnThrow::kNo);
+                                 context, args);
   }
 
   V<Any> CallBuiltinImpl(Isolate* isolate, Builtin builtin,
@@ -3981,99 +3902,6 @@ class AssemblerOpInterface : public Next {
     Callable callable = Builtins::CallableFor(isolate, builtin);
     return Call(HeapConstant(callable.code()), frame_state, arguments, desc,
                 effects);
-  }
-
-  V<Object> CallBuiltinWithVarStackArgs(Isolate* isolate, Zone* graph_zone,
-                                        Builtin builtin,
-                                        V<turboshaft::FrameState> frame_state,
-                                        int num_stack_args,
-                                        base::Vector<OpIndex> arguments,
-                                        LazyDeoptOnThrow lazy_deopt_on_throw) {
-    Callable callable = Builtins::CallableFor(isolate, builtin);
-    const CallInterfaceDescriptor& descriptor = callable.descriptor();
-    CallDescriptor* call_descriptor =
-        Linkage::GetStubCallDescriptor(graph_zone, descriptor, num_stack_args,
-                                       CallDescriptor::kNeedsFrameState);
-    V<Code> stub_code = __ HeapConstant(callable.code());
-
-    return Call<Object>(
-        stub_code, frame_state, arguments,
-        TSCallDescriptor::Create(call_descriptor, CanThrow::kYes,
-                                 lazy_deopt_on_throw, graph_zone));
-  }
-
-  V<Object> CallBuiltin_CallWithSpread(Isolate* isolate, Zone* graph_zone,
-                                       V<turboshaft::FrameState> frame_state,
-                                       V<Context> context, V<Object> function,
-                                       int num_args_no_spread, V<Object> spread,
-                                       base::Vector<V<Object>> args_no_spread,
-                                       LazyDeoptOnThrow lazy_deopt_on_throw) {
-    base::SmallVector<OpIndex, 16> arguments;
-    arguments.push_back(function);
-    arguments.push_back(Word32Constant(num_args_no_spread));
-    arguments.push_back(spread);
-    arguments.insert(arguments.end(), args_no_spread.begin(),
-                     args_no_spread.end());
-
-    arguments.push_back(context);
-
-    return CallBuiltinWithVarStackArgs(
-        isolate, graph_zone, Builtin::kCallWithSpread, frame_state,
-        num_args_no_spread, base::VectorOf(arguments), lazy_deopt_on_throw);
-  }
-  V<Object> CallBuiltin_CallWithArrayLike(
-      Isolate* isolate, Zone* graph_zone, V<turboshaft::FrameState> frame_state,
-      V<Context> context, V<Object> receiver, V<Object> function,
-      V<Object> arguments_list, LazyDeoptOnThrow lazy_deopt_on_throw) {
-    // CallWithArrayLike is a weird builtin that expects a receiver as top of
-    // the stack, but doesn't explicitly list it as an extra argument. We thus
-    // manually create the call descriptor with 1 stack argument.
-    constexpr int kNumberOfStackArguments = 1;
-
-    OpIndex arguments[] = {function, arguments_list, receiver, context};
-
-    return CallBuiltinWithVarStackArgs(
-        isolate, graph_zone, Builtin::kCallWithArrayLike, frame_state,
-        kNumberOfStackArguments, base::VectorOf(arguments),
-        lazy_deopt_on_throw);
-  }
-  V<Object> CallBuiltin_CallForwardVarargs(
-      Isolate* isolate, Zone* graph_zone, Builtin builtin,
-      V<turboshaft::FrameState> frame_state, V<Context> context,
-      V<JSFunction> function, int num_args, int start_index,
-      base::Vector<V<Object>> args, LazyDeoptOnThrow lazy_deopt_on_throw) {
-    DCHECK(builtin == Builtin::kCallFunctionForwardVarargs ||
-           builtin == Builtin::kCallForwardVarargs);
-    base::SmallVector<OpIndex, 16> arguments;
-    arguments.push_back(function);
-    arguments.push_back(__ Word32Constant(num_args));
-    arguments.push_back(__ Word32Constant(start_index));
-    arguments.insert(arguments.end(), args.begin(), args.end());
-    arguments.push_back(context);
-
-    return CallBuiltinWithVarStackArgs(
-        isolate, graph_zone, builtin, frame_state, num_args,
-        base::VectorOf(arguments), lazy_deopt_on_throw);
-  }
-  V<Object> CallBuiltin_ConstructForwardVarargs(
-      Isolate* isolate, Zone* graph_zone, Builtin builtin,
-      V<turboshaft::FrameState> frame_state, V<Context> context,
-      V<JSFunction> target, V<JSFunction> new_target, int num_args,
-      int start_index, base::Vector<V<Object>> args,
-      LazyDeoptOnThrow lazy_deopt_on_throw) {
-    DCHECK(builtin == Builtin::kConstructFunctionForwardVarargs ||
-           builtin == Builtin::kConstructForwardVarargs);
-    base::SmallVector<OpIndex, 16> arguments;
-    arguments.push_back(target);
-    arguments.push_back(new_target);
-    arguments.push_back(__ Word32Constant(num_args));
-    arguments.push_back(__ Word32Constant(start_index));
-    arguments.insert(arguments.end(), args.begin(), args.end());
-    arguments.push_back(context);
-
-    return CallBuiltinWithVarStackArgs(
-        isolate, graph_zone, builtin, frame_state, num_args,
-        base::VectorOf(arguments), lazy_deopt_on_throw);
   }
 
 #if V8_ENABLE_WEBASSEMBLY
@@ -4102,8 +3930,7 @@ class AssemblerOpInterface : public Next {
             __ graph_zone(), f, fun->nargs, Operator::kNoProperties,
             CallDescriptor::kNoFlags);
     const TSCallDescriptor* ts_call_descriptor = TSCallDescriptor::Create(
-        call_descriptor, compiler::CanThrow::kYes,
-        compiler::LazyDeoptOnThrow::kNo, __ graph_zone());
+        call_descriptor, compiler::CanThrow::kYes, __ graph_zone());
     return __ Call(centry_stub, OpIndex::Invalid(), base::VectorOf(centry_args),
                    ts_call_descriptor);
   }
@@ -4272,12 +4099,6 @@ class AssemblerOpInterface : public Next {
     CHECK(v8_flags.turboshaft_enable_debug_features);
     return ReduceIfReachableCheckTurboshaftTypeOf(input, rep, expected_type,
                                                   successful);
-  }
-
-  void CheckMaglevType(V<Object> input, maglev::NodeType type,
-                       bool allow_widening_smi_to_int32) {
-    CHECK(v8_flags.maglev_assert_types);
-    ReduceIfReachableCheckMaglevType(input, type, allow_widening_smi_to_int32);
   }
 
   // This is currently only usable during graph building on the main thread.
@@ -4494,8 +4315,8 @@ class AssemblerOpInterface : public Next {
         CallDescriptor::kNoFlags, Operator::kNoThrow | Operator::kNoDeopt);
     DCHECK_EQ(call_descriptor->NeedsFrameState(), frame_state.valid());
 
-    const TSCallDescriptor* ts_call_descriptor = TSCallDescriptor::Create(
-        call_descriptor, can_throw, LazyDeoptOnThrow::kNo, graph_zone);
+    const TSCallDescriptor* ts_call_descriptor =
+        TSCallDescriptor::Create(call_descriptor, can_throw, graph_zone);
 
     OpIndex callee = Asm().HeapConstant(callable.code());
 
@@ -4731,8 +4552,8 @@ class AssemblerOpInterface : public Next {
                              V<turboshaft::FrameState> frame_state,
                              V<Context> context,
                              StringToCaseIntlOp::Kind kind) {
-    return ReduceIfReachableStringToCaseIntl(string, frame_state, context, kind,
-                                             LazyDeoptOnThrow::kNo);
+    return ReduceIfReachableStringToCaseIntl(string, frame_state, context,
+                                             kind);
   }
   V<String> StringToLowerCaseIntl(V<String> string,
                                   V<turboshaft::FrameState> frame_state,
@@ -5788,8 +5609,22 @@ class Assembler : public AssemblerData,
     }
   }
 
+  void SetCurrentSourcePosition(SourcePosition position) {
+    current_source_position_ = position;
+  }
+  SourcePosition current_source_position() const {
+    return current_source_position_;
+  }
+
+  // During copying, keep only the current input operation for reducers
+  // that consult their analysis. Its source position flows to any number
+  // of output operations. Newly synthesized control flow has no origin.
   void SetCurrentOrigin(OpIndex operation_origin) {
     current_operation_origin_ = operation_origin;
+    const auto& positions = this->input_graph().source_positions();
+    SetCurrentSourcePosition(operation_origin.valid() && !positions.empty()
+                                 ? positions[operation_origin]
+                                 : SourcePosition::Unknown());
   }
 
 #ifdef DEBUG
@@ -6123,8 +5958,7 @@ class Assembler : public AssemblerData,
   // and those who forgot a Bind.
   bool conceptually_in_a_block_ = false;
 
-  // TODO(dmercadier,tebbi): remove {current_operation_origin_} and pass instead
-  // additional parameters to ReduceXXX methods.
+  SourcePosition current_source_position_;
   V<AnyOrNone> current_operation_origin_ = V<AnyOrNone>::Invalid();
 
 #ifdef DEBUG

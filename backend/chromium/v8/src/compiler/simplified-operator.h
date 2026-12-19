@@ -196,8 +196,7 @@ V8_EXPORT_PRIVATE FieldAccess const& FieldAccessOf(const Operator* op)
     V8_WARN_UNUSED_RESULT;
 
 template <>
-void Operator1<FieldAccess>::PrintParameter(std::ostream& os,
-                                            PrintVerbosity verbose) const;
+void Operator1<FieldAccess>::PrintTo(std::ostream& os) const;
 
 // An access descriptor for loads/stores of indexed structures like characters
 // in strings or off-heap backing stores. Accesses from either tagged or

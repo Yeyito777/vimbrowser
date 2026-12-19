@@ -2979,12 +2979,9 @@ Tagged<Object> Isolate::UnwindAndFindHandler() {
           // call is still stored in the isolate, so we can just load it from
           // there.
           Address fast_call_pc = isolate_data()->fast_c_call_caller_pc();
-          std::optional<Tagged<GcSafeCode>> result =
+          Tagged<GcSafeCode> caller_code =
               inner_pointer_to_code_cache()->GetCacheEntry(fast_call_pc)->code;
-
-          CHECK(!result->is_null());
-
-          Tagged<GcSafeCode> caller_code = result.value();
+          CHECK(!caller_code.is_null());
           int caller_offset =
               caller_code->GetOffsetFromInstructionStart(this, fast_call_pc);
           // Check if there is actually an exception handler registered at the
@@ -5016,13 +5013,6 @@ Isolate::~Isolate() {
   delete descriptor_lookup_cache_;
   descriptor_lookup_cache_ = nullptr;
 
-  delete load_stub_cache_;
-  load_stub_cache_ = nullptr;
-  delete store_stub_cache_;
-  store_stub_cache_ = nullptr;
-  delete define_own_stub_cache_;
-  define_own_stub_cache_ = nullptr;
-
   delete materialized_object_store_;
   materialized_object_store_ = nullptr;
 
@@ -5810,9 +5800,6 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   eternal_handles_ = new EternalHandles();
   bootstrapper_ = new Bootstrapper(this);
   handle_scope_implementer_ = new HandleScopeImplementer(this);
-  load_stub_cache_ = new StubCache(this);
-  store_stub_cache_ = new StubCache(this);
-  define_own_stub_cache_ = new StubCache(this);
   materialized_object_store_ = new MaterializedObjectStore(this);
   regexp_stack_ = RegExpStack::New();
   isolate_data_.set_regexp_static_result_offsets_vector(
@@ -6110,8 +6097,7 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
     setup_delegate_->SetupBuiltins(this, false);
   }
 
-  if ((v8_flags.trace_turbo || v8_flags.trace_turbo_graph ||
-       v8_flags.turbo_profiling) &&
+  if ((v8_flags.trace_turbo_graph || v8_flags.turbo_profiling) &&
       !v8_flags.concurrent_turbo_tracing) {
     PrintF("Concurrent recompilation has been disabled for tracing.\n");
   } else if (OptimizingCompileDispatcher::Enabled()) {
@@ -6135,9 +6121,6 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   }
   InitializeBuiltinJSDispatchTable();
   if (DEBUG_BOOL) VerifyStaticRoots();
-  load_stub_cache_->Initialize();
-  store_stub_cache_->Initialize();
-  define_own_stub_cache_->Initialize();
   interpreter_->Initialize();
   heap_.NotifyDeserializationComplete();
 
@@ -6173,11 +6156,6 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   // Quiet the heap NaN if needed on target platform.
   if (!create_heap_objects)
     Assembler::QuietNaN(ReadOnlyRoots(this).nan_value());
-
-  if (v8_flags.trace_turbo) {
-    // Create an empty file.
-    std::ofstream(GetTurboCfgFileName(this).c_str(), std::ios_base::trunc);
-  }
 
   isolate_data_.continuation_preserved_embedder_data_ =
       *factory()->undefined_value();
@@ -6524,11 +6502,10 @@ bool Isolate::AllowsCodeCompaction() const {
 bool Isolate::NeedsSourcePositions() const {
   return
       // Static conditions.
-      v8_flags.trace_deopt || v8_flags.trace_turbo ||
-      v8_flags.trace_turbo_graph || v8_flags.turbo_profiling ||
-      v8_flags.print_maglev_code || v8_flags.perf_prof || v8_flags.log_maps ||
-      v8_flags.log_ic || v8_flags.log_function_events ||
-      v8_flags.heap_snapshot_on_oom ||
+      v8_flags.trace_deopt || v8_flags.trace_turbo_graph ||
+      v8_flags.turbo_profiling || v8_flags.print_maglev_code ||
+      v8_flags.perf_prof || v8_flags.log_maps || v8_flags.log_ic ||
+      v8_flags.log_function_events || v8_flags.heap_snapshot_on_oom ||
       // Dynamic conditions; changing any of these conditions triggers source
       // position collection for the entire heap
       // (CollectSourcePositionsForAllBytecodeArrays).
@@ -7486,20 +7463,6 @@ void Isolate::CountUsage(
 }
 
 int Isolate::GetNextScriptId() { return heap()->NextScriptId(); }
-
-// static
-std::string Isolate::GetTurboCfgFileName(Isolate* isolate) {
-  if (const char* filename = v8_flags.trace_turbo_cfg_file) return filename;
-  std::ostringstream os;
-  os << "turbo-" << base::OS::GetCurrentProcessId() << "-";
-  if (isolate != nullptr) {
-    os << isolate->id();
-  } else {
-    os << "any";
-  }
-  os << ".cfg";
-  return os.str();
-}
 
 // Heap::detached_contexts tracks detached contexts as pairs
 // (the context, number of GC since the context was detached).

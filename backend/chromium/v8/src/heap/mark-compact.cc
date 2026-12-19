@@ -830,8 +830,7 @@ void MarkCompactCollector::FinishConcurrentMarking() {
             GarbageCollector::MARK_COMPACTOR);
   if (v8_flags.parallel_marking || v8_flags.concurrent_marking) {
     heap_->concurrent_marking()->Join();
-    heap_->concurrent_marking()->FlushMemoryChunkData();
-    heap_->concurrent_marking()->FlushNativeContexts(&native_context_stats_);
+    heap_->concurrent_marking()->FlushMajorData(&native_context_stats_);
   }
   if (auto* cpp_heap = CppHeap::From(heap_->cpp_heap_)) {
     cpp_heap->FinishConcurrentMarkingIfNeeded();

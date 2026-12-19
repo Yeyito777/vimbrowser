@@ -18,8 +18,7 @@
 namespace v8 {
 namespace internal {
 
-PretenuringHandler::PretenuringHandler(Heap* heap)
-    : heap_(heap), global_pretenuring_feedback_(kInitialFeedbackCapacity) {}
+PretenuringHandler::PretenuringHandler(Heap* heap) : heap_(heap) {}
 
 PretenuringHandler::~PretenuringHandler() = default;
 
@@ -188,7 +187,7 @@ void PretenuringHandler::MergeAllocationSitePretenuringFeedback(
     DCHECK_LT(0, value);
     if (site->IncrementMementoFoundCount(value) >= kMinMementoCount) {
       // For sites in the global map the count is accessed through the site.
-      global_pretenuring_feedback_.insert(std::make_pair(site, 0));
+      global_pretenuring_feedback_.insert(site);
     }
   }
 }
@@ -224,8 +223,6 @@ void PretenuringHandler::ProcessPretenuringFeedback(
   int allocation_sites = 0;
   int active_allocation_sites = 0;
 
-  Tagged<AllocationSite> site;
-
   // Step 1: Digest feedback for recorded allocation sites.
   // This is the pretenuring trigger for allocation sites that are in maybe
   // tenure state. When we switched to a large enough new space size we
@@ -235,11 +232,8 @@ void PretenuringHandler::ProcessPretenuringFeedback(
       new_space_capacity_target_capacity >=
       min_new_space_capacity_for_pretenuring;
 
-  for (auto& site_and_count : global_pretenuring_feedback_) {
+  for (Tagged<AllocationSite> site : global_pretenuring_feedback_) {
     allocation_sites++;
-    site = site_and_count.first;
-    // Count is always access through the site.
-    DCHECK_EQ(0, site_and_count.second);
     int found_count = site->memento_found_count();
     // An entry in the storage does not imply that the count is > 0 because
     // allocation sites might have been reset due to too many objects dying
@@ -327,7 +321,6 @@ void PretenuringHandler::ProcessPretenuringFeedback(
   }
 
   global_pretenuring_feedback_.clear();
-  global_pretenuring_feedback_.reserve(kInitialFeedbackCapacity);
 }
 
 void PretenuringHandler::PretenureAllocationSiteOnNextCollection(

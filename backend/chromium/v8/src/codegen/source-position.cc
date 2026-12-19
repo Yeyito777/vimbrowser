@@ -115,17 +115,6 @@ void SourcePosition::Print(std::ostream& out,
   out << ":" << pos.line + 1 << ":" << pos.column + 1 << ">";
 }
 
-void SourcePosition::PrintJson(std::ostream& out) const {
-  if (IsExternal()) {
-    out << "{ \"line\" : " << ExternalLine() << ", "
-        << "  \"fileId\" : " << ExternalFileId() << ", "
-        << "  \"inliningId\" : " << InliningId() << "}";
-  } else {
-    out << "{ \"scriptOffset\" : " << ScriptOffset() << ", "
-        << "  \"inliningId\" : " << InliningId() << "}";
-  }
-}
-
 void SourcePosition::Print(std::ostream& out, Tagged<Code> code) const {
   Tagged<DeoptimizationData> deopt_data = code->deoptimization_data();
   if (!isInlined()) {

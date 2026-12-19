@@ -1204,16 +1204,12 @@ void FlagList::ResolveContradictionsWhenFuzzing() {
       CONTRADICTION(disable_optimizing_compilers,
                     stress_concurrent_inlining_attach_code),
       CONTRADICTION(disable_optimizing_compilers, stress_maglev),
-      CONTRADICTION(disable_optimizing_compilers,
-                    turboshaft_wasm_in_js_inlining),
       CONTRADICTION(jit_fuzzing, max_lazy),
       CONTRADICTION(jitless, maglev_as_top_tier),
       CONTRADICTION(jitless, maglev_future),
       CONTRADICTION(jitless, stress_concurrent_inlining),
       CONTRADICTION(jitless, stress_concurrent_inlining_attach_code),
       CONTRADICTION(jitless, stress_maglev),
-      CONTRADICTION(jitless, turbolev_future),
-      CONTRADICTION(jitless, turboshaft_wasm_in_js_inlining),
       CONTRADICTION(jitless, verify_turboshaft),
       CONTRADICTION(lite_mode, maglev_as_top_tier),
       CONTRADICTION(lite_mode, maglev_future),
@@ -1221,19 +1217,18 @@ void FlagList::ResolveContradictionsWhenFuzzing() {
       CONTRADICTION(lite_mode, stress_concurrent_inlining),
       CONTRADICTION(lite_mode, stress_concurrent_inlining_attach_code),
       CONTRADICTION(lite_mode, stress_maglev),
-      CONTRADICTION(lite_mode, turbolev_future),
-      CONTRADICTION(lite_mode, turboshaft_wasm_in_js_inlining),
       CONTRADICTION(lite_mode, verify_turboshaft),
       CONTRADICTION(maglev_as_top_tier, stress_concurrent_inlining),
       CONTRADICTION(maglev_as_top_tier, stress_concurrent_inlining_attach_code),
-      CONTRADICTION(maglev_as_top_tier, turbolev_future),
       CONTRADICTION(optimize_for_size, predictable_gc_schedule),
       CONTRADICTION(predictable, stress_concurrent_inlining_attach_code),
       CONTRADICTION(predictable_gc_schedule, stress_compaction),
       CONTRADICTION(single_threaded, stress_concurrent_inlining_attach_code),
+#ifdef V8_ENABLE_DEBUG_CODE
       CONTRADICTION(stress_concurrent_inlining, turboshaft_assert_types),
       CONTRADICTION(stress_concurrent_inlining_attach_code,
                     turboshaft_assert_types),
+#endif  // V8_ENABLE_DEBUG_CODE
       CONTRADICTION(turboshaft, stress_concurrent_inlining),
       CONTRADICTION(turboshaft, stress_concurrent_inlining_attach_code),
       CONTRADICTION(minor_ms, handle_weak_ref_weakly_in_minor_gc),
@@ -1261,7 +1256,9 @@ void FlagList::ResolveContradictionsWhenFuzzing() {
       // flags.
       RESET_WHEN_CORRECTNESS_FUZZING(assert_types),
       RESET_WHEN_CORRECTNESS_FUZZING(maglev_assert_types),
+#ifdef V8_ENABLE_DEBUG_CODE
       RESET_WHEN_CORRECTNESS_FUZZING(turboshaft_assert_types),
+#endif  // V8_ENABLE_DEBUG_CODE
 #if V8_ENABLE_WEBASSEMBLY
       RESET_WHEN_CORRECTNESS_FUZZING(wasm_assert_types),
 #endif  // V8_ENABLE_WEBASSEMBLY
@@ -1300,11 +1297,11 @@ void FlagList::ResolveContradictionsWhenFuzzing() {
               << " due to conflicting flags" << std::endl;
     flag1->Reset();
   }
-  if ((v8_flags.trace_turbo || v8_flags.trace_turbo_graph) &&
+  if (v8_flags.trace_turbo_graph &&
       v8_flags.fuzzing_and_concurrent_recompilation) {
     std::cerr
         << "Use --nofuzzing-and-concurrent-recompilation to force "
-           "enable --trace-turbo, and friends. This is not thread-safe.\n";
+           "enable --trace-turbo-graph and friends. This is not thread-safe.\n";
   }
 }
 

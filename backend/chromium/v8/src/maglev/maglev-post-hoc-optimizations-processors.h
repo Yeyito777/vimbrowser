@@ -105,14 +105,6 @@ class RecomputePhiUseHintsProcessor {
         if (node->is_conversion()) {
           use_repr = UseRepresentationFromValue(
               node->Cast<ValueNode>()->value_representation());
-        } else if (node->Is<ReturnedValue>()) {
-          ValueNode* unwrapped = node->input_node(0);
-          while (unwrapped->Is<ReturnedValue>()) {
-            unwrapped = unwrapped->input_node(0);
-          }
-          DCHECK(!unwrapped->is_conversion());
-          use_repr =
-              UseRepresentationFromValue(unwrapped->value_representation());
         } else if (IsTruncatingToInt32(node->opcode())) {
           use_repr = UseRepresentation::kTruncatedInt32;
         } else if (node->Is<NumberToString>()) {

@@ -382,8 +382,7 @@ void MinorMarkSweepCollector::StartMarking(bool force_use_background_threads) {
         heap_->paged_new_space()->paged_space()));
   }
   pretenuring_feedback_ =
-      std::make_unique<PretenuringHandler::PretenuringFeedbackMap>(
-          PretenuringHandler::kInitialFeedbackCapacity);
+      std::make_unique<PretenuringHandler::PretenuringFeedbackMap>();
   main_marking_visitor_ = std::make_unique<YoungGenerationMainMarkingVisitor>(
       heap_, pretenuring_feedback_.get());
   DCHECK_NULL(remembered_sets_marking_handler_);

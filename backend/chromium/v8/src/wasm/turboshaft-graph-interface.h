@@ -18,7 +18,6 @@ class AccountingAllocator;
 struct WasmInliningPosition;
 
 namespace compiler {
-class NodeOriginTable;
 namespace turboshaft {
 class Graph;
 class PipelineData;

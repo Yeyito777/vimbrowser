@@ -3173,9 +3173,8 @@ void AccessorAssembler::GenericPropertyLoad(
       Comment("stub cache probe for fast property load");
       TVARIABLE(MaybeObject, var_handler);
       Label found_handler(this, &var_handler), stub_cache_miss(this);
-      TryProbeStubCache(isolate()->load_stub_cache(), lookup_start_object,
-                        lookup_start_object_map, name, &found_handler,
-                        &var_handler, &stub_cache_miss);
+      TryProbeStubCache(IsolateFieldId::kLoadStubCache, lookup_start_object_map,
+                        name, &found_handler, &var_handler, &stub_cache_miss);
       BIND(&found_handler);
       {
         LazyLoadICParameters lazy_p(p);
@@ -3307,11 +3306,6 @@ void AccessorAssembler::GenericPropertyLoad(
 
 //////////////////// Stub cache access helpers.
 
-enum AccessorAssembler::StubCacheTable : int {
-  kPrimary = static_cast<int>(StubCache::kPrimary),
-  kSecondary = static_cast<int>(StubCache::kSecondary)
-};
-
 TNode<IntPtrT> AccessorAssembler::StubCachePrimaryOffset(TNode<Name> name,
                                                          TNode<Map> map) {
   // Compute the hash of the name (use entire hash field).
@@ -3356,33 +3350,30 @@ TNode<IntPtrT> AccessorAssembler::StubCacheSecondaryOffset(TNode<Name> name,
 }
 
 void AccessorAssembler::TryProbeStubCacheTable(
-    StubCache* stub_cache, StubCacheTable table_id, TNode<IntPtrT> entry_offset,
+    TNode<RawPtrT> entries, int table_offset, TNode<IntPtrT> entry_offset,
     TNode<Object> name, TNode<Map> map, Label* if_handler,
     TVariable<MaybeObject>* var_handler, Label* if_miss) {
-  StubCache::Table table = static_cast<StubCache::Table>(table_id);
-  // The {table_offset} holds the entry offset times four (due to masking
+  // The {entry_offset} holds the entry offset times four (due to masking
   // and shifting optimizations).
   const int kMultiplier =
       sizeof(StubCache::Entry) >> StubCache::kCacheIndexShift;
   entry_offset = IntPtrMul(entry_offset, IntPtrConstant(kMultiplier));
 
-  TNode<ExternalReference> key_base = ExternalConstant(
-      ExternalReference::Create(stub_cache->key_reference(table)));
+  entry_offset = IntPtrAdd(entry_offset, IntPtrConstant(table_offset));
 
-  // Check that the key in the entry matches the name.
-  DCHECK_EQ(0, offsetof(StubCache::Entry, key));
-  TNode<HeapObject> cached_key =
-      CAST(Load(MachineType::TaggedPointer(), key_base, entry_offset));
+  // Empty slots contain Smi::zero(), so load the key as Object.
+  static_assert(offsetof(StubCache::Entry, key) == 0);
+  TNode<Object> cached_key = Load<Object>(entries, entry_offset);
   GotoIf(TaggedNotEqual(name, cached_key), if_miss);
 
   // Check that the map in the entry matches.
   TNode<Object> cached_map = Load<Object>(
-      key_base,
+      entries,
       IntPtrAdd(entry_offset, IntPtrConstant(offsetof(StubCache::Entry, map))));
   GotoIf(TaggedNotEqual(map, cached_map), if_miss);
 
   TNode<MaybeObject> handler = ReinterpretCast<MaybeObject>(
-      Load(MachineType::AnyTagged(), key_base,
+      Load(MachineType::AnyTagged(), entries,
            IntPtrAdd(entry_offset,
                      IntPtrConstant(offsetof(StubCache::Entry, value)))));
 
@@ -3391,8 +3382,7 @@ void AccessorAssembler::TryProbeStubCacheTable(
   Goto(if_handler);
 }
 
-void AccessorAssembler::TryProbeStubCache(StubCache* stub_cache,
-                                          TNode<JSAny> lookup_start_object,
+void AccessorAssembler::TryProbeStubCache(IsolateFieldId cache_field,
                                           TNode<Map> lookup_start_object_map,
                                           TNode<Name> name, Label* if_handler,
                                           TVariable<MaybeObject>* var_handler,
@@ -3402,10 +3392,14 @@ void AccessorAssembler::TryProbeStubCache(StubCache* stub_cache,
   Counters* counters = isolate()->counters();
   IncrementCounter(counters->megamorphic_stub_cache_probes(), 1);
 
+  // There are no calls or safepoints between this load and either probe.
+  TNode<RawPtrT> entries = Load<RawPtrT>(IsolateField(cache_field));
+  GotoIf(WordEqual(entries, IntPtrConstant(0)), &miss);
+
   // Probe the primary table.
   TNode<IntPtrT> primary_offset =
       StubCachePrimaryOffset(name, lookup_start_object_map);
-  TryProbeStubCacheTable(stub_cache, kPrimary, primary_offset, name,
+  TryProbeStubCacheTable(entries, 0, primary_offset, name,
                          lookup_start_object_map, if_handler, var_handler,
                          &try_secondary);
 
@@ -3414,9 +3408,10 @@ void AccessorAssembler::TryProbeStubCache(StubCache* stub_cache,
     // Probe the secondary table.
     TNode<IntPtrT> secondary_offset =
         StubCacheSecondaryOffset(name, lookup_start_object_map);
-    TryProbeStubCacheTable(stub_cache, kSecondary, secondary_offset, name,
-                           lookup_start_object_map, if_handler, var_handler,
-                           &miss);
+    TryProbeStubCacheTable(
+        entries, StubCache::kPrimaryTableSize * sizeof(StubCache::Entry),
+        secondary_offset, name, lookup_start_object_map, if_handler,
+        var_handler, &miss);
   }
 
   BIND(&miss);
@@ -3733,9 +3728,8 @@ void AccessorAssembler::LoadIC_Noninlined(const LoadICParameters* p,
 
     BIND(&try_megamorphic);
     {
-      TryProbeStubCache(isolate()->load_stub_cache(), p->lookup_start_object(),
-                        lookup_start_object_map, CAST(p->name()), if_handler,
-                        var_handler, miss);
+      TryProbeStubCache(IsolateFieldId::kLoadStubCache, lookup_start_object_map,
+                        CAST(p->name()), if_handler, var_handler, miss);
     }
 
     BIND(&try_homomorphic);
@@ -4280,8 +4274,8 @@ void AccessorAssembler::StoreIC(const StoreICParameters* p) {
     // Check megamorphic case.
     GotoIfNot(TaggedEqual(strong_feedback, MegamorphicSymbolConstant()), &miss);
 
-    TryProbeStubCache(p->stub_cache(isolate()), p->receiver(), receiver_map,
-                      CAST(p->name()), &if_handler, &var_handler, &miss);
+    TryProbeStubCache(p->stub_cache_field(), receiver_map, CAST(p->name()),
+                      &if_handler, &var_handler, &miss);
   }
 
   BIND(&no_feedback);
@@ -4772,8 +4766,7 @@ void AccessorAssembler::GenerateLoadIC_Megamorphic() {
   LoadICParameters p =
       MakeLoadICParameters(context, receiver, name, slot, vector);
 
-  TryProbeStubCache(isolate()->load_stub_cache(),
-                    p.receiver_and_lookup_start_object(),
+  TryProbeStubCache(IsolateFieldId::kLoadStubCache,
                     p.receiver_and_lookup_start_object_map(), CAST(name),
                     &if_handler, &var_handler, &miss);
 
@@ -5416,9 +5409,8 @@ void AccessorAssembler::GenerateStoreIC_Megamorphic() {
       MakeStoreICParameters(context, receiver, name, value, flags, slot, vector,
                             StoreICMode::kDefault);
 
-  TryProbeStubCache(isolate()->store_stub_cache(), p.receiver(),
-                    p.receiver_map(), CAST(name), &if_handler, &var_handler,
-                    &miss);
+  TryProbeStubCache(IsolateFieldId::kStoreStubCache, p.receiver_map(),
+                    CAST(name), &if_handler, &var_handler, &miss);
 
   BIND(&if_handler);
   {

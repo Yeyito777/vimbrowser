@@ -24,7 +24,6 @@
 #include "src/maglev/maglev-graph-processor.h"
 #include "src/maglev/maglev-graph-verifier.h"
 #include "src/maglev/maglev-graph.h"
-#include "src/maglev/maglev-inlining.h"
 #include "src/maglev/maglev-interpreter-frame-state.h"
 #include "src/maglev/maglev-ir-inl.h"
 #include "src/maglev/maglev-ir.h"
@@ -107,14 +106,6 @@ bool MaglevCompiler::Compile(LocalIsolate* local_isolate,
       VerifyGraph(graph);
     }
 
-    if (v8_flags.maglev_non_eager_inlining) {
-      TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
-                   "V8.Maglev.Inlining");
-      MaglevInliner inliner(graph);
-      if (!inliner.Run()) return false;
-      VerifyGraph(graph);
-    }
-
     if (v8_flags.maglev_truncation && graph->may_have_truncation()) {
       TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
                    "V8.Maglev.Truncation");
@@ -160,8 +151,7 @@ bool MaglevCompiler::Compile(LocalIsolate* local_isolate,
     if (graph->may_have_unreachable_blocks()) {
       graph->RemoveUnreachableBlocks();
     }
-    GraphMultiProcessor<ReturnedValueRepresentationSelector,
-                        AnyUseMarkingProcessor,
+    GraphMultiProcessor<AnyUseMarkingProcessor,
                         RegallocNodeInfoAllocationProcessor>
         processor;
     processor.ProcessGraph(graph);

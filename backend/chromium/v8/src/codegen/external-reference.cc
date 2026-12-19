@@ -24,7 +24,6 @@
 #include "src/execution/simulator.h"
 #include "src/heap/heap-inl.h"
 #include "src/heap/heap.h"
-#include "src/ic/stub-cache.h"
 #include "src/interpreter/interpreter.h"
 #include "src/logging/counters.h"
 #include "src/logging/log.h"
@@ -400,11 +399,6 @@ ExternalReference ExternalReference::Create(StatsCounter* counter) {
 ExternalReference ExternalReference::Create(IsolateFieldId id,
                                             Isolate* isolate) {
   return ExternalReference(isolate->isolate_data()->GetAddress(id));
-}
-
-// static
-ExternalReference ExternalReference::Create(const SCTableReference& table_ref) {
-  return ExternalReference(table_ref.address());
 }
 
 namespace {

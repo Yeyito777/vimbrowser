@@ -6,6 +6,8 @@
 #define V8_HEAP_PRETENURING_HANDLER_H_
 
 #include <memory>
+#include <unordered_map>
+#include <unordered_set>
 
 #include "src/objects/allocation-site.h"
 #include "src/objects/heap-object.h"
@@ -20,8 +22,6 @@ class Heap;
 
 class PretenuringHandler final {
  public:
-  static constexpr int kInitialFeedbackCapacity = 256;
-
   using PretenuringFeedbackMap =
       std::unordered_map<Tagged<AllocationSite>, size_t, Object::Hasher>;
   enum FindMementoMode { kForRuntime, kForGC };
@@ -87,12 +87,10 @@ class PretenuringHandler final {
  private:
   Heap* const heap_;
 
-  // The feedback storage is used to store allocation sites (keys) and how often
-  // they have been visited (values) by finding a memento behind an object. The
-  // storage is only alive temporary during a GC. The invariant is that all
-  // pointers in this map are already fixed, i.e., they do not point to
-  // forwarding pointers.
-  PretenuringFeedbackMap global_pretenuring_feedback_;
+  // Workers count mementos in local maps. Once forwarded sites have been
+  // resolved, the count lives on the site and we only need deduplication.
+  std::unordered_set<Tagged<AllocationSite>, Object::Hasher>
+      global_pretenuring_feedback_;
 
   std::unique_ptr<GlobalHandleVector<AllocationSite>>
       allocation_sites_to_pretenure_;

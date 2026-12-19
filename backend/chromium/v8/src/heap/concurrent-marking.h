@@ -8,6 +8,7 @@
 #include <atomic>
 #include <memory>
 #include <optional>
+#include <vector>
 
 #include "include/v8-platform.h"
 #include "src/base/atomic-utils.h"
@@ -59,10 +60,8 @@ class V8_EXPORT_PRIVATE ConcurrentMarking {
   void RescheduleJobIfNeeded(
       GarbageCollector garbage_collector,
       TaskPriority priority = TaskPriority::kUserVisible);
-  // Flushes native context sizes to the given table of the main thread.
-  void FlushNativeContexts(NativeContextStats* main_stats);
-  // Flushes memory chunk data.
-  void FlushMemoryChunkData();
+  // Publish page liveness, typed slots and native context sizes after Join.
+  void FlushMajorData(NativeContextStats* main_stats);
   // Flushes pretenuring feedback.
   void FlushPretenuringFeedback();
 
@@ -112,7 +111,9 @@ class V8_EXPORT_PRIVATE ConcurrentMarking {
   std::optional<GarbageCollector> garbage_collector_;
   MarkingWorklists* marking_worklists_;
   WeakObjects* const weak_objects_;
-  std::vector<std::unique_ptr<TaskState>> task_state_;
+  // Stable slots indexed by JobDelegate::GetTaskId(). Progress is observable
+  // while the marking job runs, payloads are private to the owning task.
+  std::vector<TaskState> tasks_;
   std::atomic<size_t> total_marked_bytes_{0};
   std::atomic<bool> another_ephemeron_iteration_{false};
   std::optional<uint64_t> current_job_trace_id_;
