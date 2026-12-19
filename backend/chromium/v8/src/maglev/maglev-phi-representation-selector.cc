@@ -67,9 +67,7 @@ MaglevPhiRepresentationSelector::MaglevPhiRepresentationSelector(Graph* graph)
     : graph_(graph),
       reducer_(this, graph),
       phi_taggings_(zone()),
-      predecessors_(zone()),
-      enable_truncated_int32_phis_(
-          graph->compilation_info()->flags().enable_truncated_int32_phis) {}
+      predecessors_(zone()) {}
 
 BlockProcessResult MaglevPhiRepresentationSelector::PreProcessBasicBlock(
     BasicBlock* block) {
@@ -303,7 +301,6 @@ MaglevPhiRepresentationSelector::ProcessPhi(Phi* node) {
     TRACE_UNTAGGING("  + use_reprs  : " << use_reprs << " (all uses)");
   }
 
-  bool has_ignored_tagged_use = false;
   if (!input_reprs.contains_any({ValueRepresentation::kFloat64,
                                  ValueRepresentation::kHoleyFloat64})) {
     // If we don't have any Float64/HoleyFloat64 inputs, we ignore Tagged uses
@@ -311,9 +308,6 @@ MaglevPhiRepresentationSelector::ProcessPhi(Phi* node) {
     // possible for Int32 phis to not fit in Smi range, but we're trying to be
     // optimistic here!
     use_reprs.Remove(UseRepresentation::kTagged);
-    // We need to remember that we removed a Tagged use when we later consider
-    // untagging to TruncatedInt32: tagged uses prevent this untagging.
-    has_ignored_tagged_use = true;
   }
 
   TRACE_UNTAGGING("  + input_reprs: " << input_reprs);
@@ -424,12 +418,6 @@ MaglevPhiRepresentationSelector::ProcessPhi(Phi* node) {
           UseRepresentation::kInt32, UseRepresentation::kTruncatedInt32})) {
     TRACE_UNTAGGING("  => Untagging to Int32");
     ConvertTaggedPhiTo(node, ValueRepresentation::kInt32, untagging_kinds);
-    return ProcessPhiResult::kChanged;
-  } else if (enable_truncated_int32_phis_ && !has_ignored_tagged_use &&
-             use_reprs.contains_only(UseRepresentation::kTruncatedInt32)) {
-    TRACE_UNTAGGING("  => Untagging to TruncatedInt32");
-    ConvertTaggedPhiTo(node, ValueRepresentation::kInt32, untagging_kinds,
-                       /*truncating=*/true);
     return ProcessPhiResult::kChanged;
   } else if (intersection.contains(ValueRepresentation::kFloat64)) {
     TRACE_UNTAGGING("  => Untagging to kFloat64");

@@ -28,14 +28,8 @@
 #include "src/compiler/turboshaft/register-allocation-phase.h"
 #include "src/compiler/turboshaft/sidetable.h"
 #include "src/compiler/turboshaft/tracing.h"
-#include "src/compiler/turboshaft/turbolev-frontend-pipeline.h"
-#include "src/compiler/turboshaft/turbolev-graph-builder.h"
 #include "src/compiler/turboshaft/type-assertions-phase.h"
 #include "src/compiler/turboshaft/typed-optimizations-phase.h"
-
-#if V8_ENABLE_WEBASSEMBLY
-#include "src/compiler/turboshaft/wasm-in-js-inlining-phase.h"
-#endif  // V8_ENABLE_WEBASSEMBLY
 
 namespace v8::internal::compiler::turboshaft {
 
@@ -152,35 +146,6 @@ class V8_EXPORT_PRIVATE Pipeline {
     }
   }
 
-  bool CreateGraphWithMaglev(Linkage* linkage) {
-    UnparkedScopeIfNeeded unparked_scope(data_->broker());
-
-    // TODO(victorgomes): Should we rename this to V8.TurbolevFrontend instead?
-    PhaseScopeKind scope_kind(data_->pipeline_statistics(),
-                              "V8.TFGraphCreation");
-    turboshaft::Tracing::Scope tracing_scope(data_->info());
-
-    TurbolevFrontendPipeline frontend(data_, linkage);
-    maglev::MaglevGraphLabellerScope current_thread_graph_labeller(
-        frontend.graph_labeller());
-
-    std::optional<maglev::Graph*> maglev_graph = frontend.Run();
-    if (!maglev_graph.has_value()) {
-      data_->info()->AbortOptimization(
-          BailoutReason::kMaglevGraphBuildingFailed);
-      return false;
-    }
-
-    std::optional<BailoutReason> bailout =
-        Run<turboshaft::TurbolevGraphBuildingPhase>(*maglev_graph);
-    if (bailout.has_value()) {
-      data_->info()->AbortOptimization(bailout.value());
-      return false;
-    }
-
-    return true;
-  }
-
   bool CreateGraphFromTurbofan(compiler::TFPipelineData* turbofan_data,
                                Linkage* linkage) {
     UnparkedScopeIfNeeded scope(data_->broker(),
@@ -206,18 +171,6 @@ class V8_EXPORT_PRIVATE Pipeline {
     turboshaft::Tracing::Scope tracing_scope(data_->info());
 
     BeginPhaseKind("V8.TurboshaftOptimize");
-
-#ifdef V8_ENABLE_WEBASSEMBLY
-    // TODO(dlehmann,353475584): Once the Wasm-in-JS TS inlining MVP is feature-
-    // complete and cleaned-up, move its reducer into the beginning of the
-    // `MachineLoweringPhase` since we can reuse the `DataViewLoweringReducer`
-    // there and avoid a separate phase.
-    if (v8_flags.turboshaft_wasm_in_js_inlining ||
-        (v8_flags.turbolev_inline_js_wasm_wrappers &&
-         data_->turbolev_graph_has_inlineable_wasm_calls())) {
-      RUN_MAYBE_ABORT(turboshaft::WasmInJSInliningPhase);
-    }
-#endif  // !V8_ENABLE_WEBASSEMBLY
 
     RUN_MAYBE_ABORT(turboshaft::MachineLoweringPhase);
 

@@ -36,7 +36,6 @@
 #include "src/compiler/turboshaft/zone-with-name.h"
 #include "src/compiler/write-barrier-kind.h"
 #include "src/flags/flags.h"
-#include "src/maglev/maglev-node-type.h"
 #include "src/wasm/effect-handler.h"
 
 #if V8_ENABLE_WEBASSEMBLY
@@ -48,7 +47,6 @@ class HeapObject;
 }  // namespace v8::internal
 namespace v8::internal::compiler {
 class CallDescriptor;
-class JSWasmCallParameters;
 class DeoptimizeParameters;
 class FrameStateInfo;
 class Node;
@@ -280,7 +278,6 @@ using Variable = SnapshotTable<OpIndex, VariableData>::Key;
   V(TransitionElementsKindOrCheckMap)           \
   V(DebugPrint)                                 \
   V(CheckTurboshaftTypeOf)                      \
-  V(CheckMaglevType)                            \
   V(TypeHint)
 
 // These Operations are the lowest level handled by Turboshaft, and are
@@ -4292,31 +4289,21 @@ struct TSCallDescriptor : public NON_EXPORTED_BASE(ZoneObject) {
   base::Vector<const RegisterRepresentation> out_reps;
   CanThrow can_throw;
   LazyDeoptOnThrow lazy_deopt_on_throw;
-  // TODO(dlehmann,353475584): Since the `JSWasmCallParameters` are specific to
-  // one particular call site, this assumes that (only works correctly if)
-  // `TSCallDescriptor`s are not shared across different calls (which they are
-  // not at the moment).
-  // For sharing call descriptors, the `JSWasmCallParameters` need to be moved
-  // to the CallOp, which causes a lot of code churn (needs touching all
-  // `REDUCE(Call)`).
-  const JSWasmCallParameters* js_wasm_call_parameters;
 
   TSCallDescriptor(const CallDescriptor* descriptor,
                    base::Vector<const RegisterRepresentation> in_reps,
                    base::Vector<const RegisterRepresentation> out_reps,
-                   CanThrow can_throw, LazyDeoptOnThrow lazy_deopt_on_throw,
-                   const JSWasmCallParameters* js_wasm_call_parameters)
+                   CanThrow can_throw, LazyDeoptOnThrow lazy_deopt_on_throw)
       : descriptor(descriptor),
         in_reps(in_reps),
         out_reps(out_reps),
         can_throw(can_throw),
-        lazy_deopt_on_throw(lazy_deopt_on_throw),
-        js_wasm_call_parameters(js_wasm_call_parameters) {}
+        lazy_deopt_on_throw(lazy_deopt_on_throw) {}
 
-  static const TSCallDescriptor* Create(
-      const CallDescriptor* descriptor, CanThrow can_throw,
-      LazyDeoptOnThrow lazy_deopt_on_throw, Zone* graph_zone,
-      const JSWasmCallParameters* js_wasm_call_parameters = nullptr) {
+  static const TSCallDescriptor* Create(const CallDescriptor* descriptor,
+                                        CanThrow can_throw,
+                                        LazyDeoptOnThrow lazy_deopt_on_throw,
+                                        Zone* graph_zone) {
     DCHECK_IMPLIES(can_throw == CanThrow::kNo,
                    lazy_deopt_on_throw == LazyDeoptOnThrow::kNo);
     base::Vector<RegisterRepresentation> in_reps =
@@ -4334,8 +4321,7 @@ struct TSCallDescriptor : public NON_EXPORTED_BASE(ZoneObject) {
           descriptor->GetReturnType(i).representation());
     }
     return graph_zone->New<TSCallDescriptor>(descriptor, in_reps, out_reps,
-                                             can_throw, lazy_deopt_on_throw,
-                                             js_wasm_call_parameters);
+                                             can_throw, lazy_deopt_on_throw);
   }
 };
 
@@ -4923,30 +4909,6 @@ struct CheckTurboshaftTypeOfOp
       : Base(input), rep(rep), type(std::move(type)), successful(successful) {}
 
   auto options() const { return std::tuple{rep, type, successful}; }
-};
-
-struct CheckMaglevTypeOp : FixedArityOperationT<1, CheckMaglevTypeOp> {
-  maglev::NodeType type;
-  bool allow_widening_smi_to_int32;
-
-  static constexpr OpEffects effects =
-      OpEffects().CanDependOnChecks().CanReadMemory().RequiredWhenUnused();
-  base::Vector<const RegisterRepresentation> outputs_rep() const { return {}; }
-
-  base::Vector<const MaybeRegisterRepresentation> inputs_rep(
-      ZoneVector<MaybeRegisterRepresentation>& storage) const {
-    return MaybeRepVector<MaybeRegisterRepresentation::Tagged()>();
-  }
-
-  V<Object> input() const { return Base::input<Object>(0); }
-
-  CheckMaglevTypeOp(V<Object> input, maglev::NodeType type,
-                    bool allow_widening_smi_to_int32)
-      : Base(input),
-        type(type),
-        allow_widening_smi_to_int32(allow_widening_smi_to_int32) {}
-
-  auto options() const { return std::tuple{type, allow_widening_smi_to_int32}; }
 };
 
 struct ObjectIsOp : FixedArityOperationT<1, ObjectIsOp> {

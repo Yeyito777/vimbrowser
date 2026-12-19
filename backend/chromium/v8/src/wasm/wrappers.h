@@ -15,31 +15,6 @@
 #include "src/wasm/turboshaft-graph-interface.h"
 #include "src/wasm/wasm-engine.h"
 
-namespace v8::internal::compiler::turboshaft {
-struct WasmBodyInliningResult {
-  enum class Type {
-    kSuccessWithValue,  // Inlining succeeded and produced a value.
-    kSuccessVoid,       // Inlining succeeded for a void function (no value).
-    kFailed             // Inlining failed, e.g., because of bailing out due to
-                        // unsupported operations in the inlinee.
-  };
-
-  Type type = Type::kFailed;
-  OptionalV<Any> value = OptionalV<Any>::Nullopt();
-
-  static WasmBodyInliningResult SuccessWithValue(V<Any> result_value) {
-    return {Type::kSuccessWithValue, result_value};
-  }
-  static WasmBodyInliningResult SuccessVoid() {
-    return {Type::kSuccessVoid, OptionalV<Any>::Nullopt()};
-  }
-  static WasmBodyInliningResult Failed() {
-    return {Type::kFailed, OptionalV<Any>::Nullopt()};
-  }
-  bool IsSuccess() const { return type != Type::kFailed; }
-};
-}  // namespace v8::internal::compiler::turboshaft
-
 namespace v8::internal::wasm {
 
 #include "src/compiler/turboshaft/define-assembler-macros.inc"
@@ -82,22 +57,9 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
  public:
   using WasmGraphBuilderBase<Assembler>::Asm;
 
-  struct InlinedFunctionData {
-    NativeModule* native_module = nullptr;
-    uint32_t function_index = 0;
-  };
-
-  WasmWrapperTSGraphBuilder(
-      Zone* zone, Assembler& assembler, const CanonicalSig* sig,
-      bool is_inlining_into_js,
-      std::optional<InlinedFunctionData> inlined_function_data = {})
-      : WasmGraphBuilderBase<Assembler>(zone, assembler),
-        is_inlining_into_js_(is_inlining_into_js),
-        sig_(sig),
-        inlined_function_data_(std::move(inlined_function_data)) {
-    DCHECK_IMPLIES(is_inlining_into_js_, __ data()->isolate());
-    DCHECK_IMPLIES(inlined_function_data_, __ data()->isolate());
-  }
+  WasmWrapperTSGraphBuilder(Zone* zone, Assembler& assembler,
+                            const CanonicalSig* sig)
+      : WasmGraphBuilderBase<Assembler>(zone, assembler), sig_(sig) {}
 
   void AbortIfNot(V<Word32> condition, AbortReason abort_reason);
 
@@ -184,23 +146,11 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
         context);
   }
 
-  void BuildCallWasmFromWrapper(Zone* zone, const CanonicalSig* sig,
-                                V<Word32> callee,
-                                const base::Vector<OpIndex> args,
-                                base::Vector<OpIndex> returns,
-                                OptionalV<FrameState> frame_state,
-                                compiler::LazyDeoptOnThrow lazy_deopt_on_throw);
+  void BuildCallWasmFromWrapper(V<Word32> callee, base::Vector<OpIndex> args,
+                                base::Vector<OpIndex> returns);
 
   OpIndex BuildCallAndReturn(V<Context> js_context, V<HeapObject> function_data,
-                             base::Vector<OpIndex> args, bool do_conversion,
-                             OptionalV<FrameState> frame_state,
-                             compiler::LazyDeoptOnThrow lazy_deopt_on_throw);
-
-  V<Any> BuildJSToWasmWrapperImpl(
-      bool receiver_is_first_param, V<JSFunction> js_closure,
-      V<Context> js_context, base::Vector<const OpIndex> arguments,
-      OptionalV<FrameState> frame_state,
-      compiler::LazyDeoptOnThrow lazy_deopt_on_throw);
+                             base::Vector<OpIndex> args);
 
   void BuildJSToWasmWrapper(bool receiver_is_first_param);
 
@@ -705,15 +655,7 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
   }
 
  private:
-  V<Object> InlineWasmFunctionInsideWrapper(
-      V<Context> js_context, V<WasmFunctionData> function_data,
-      base::Vector<OpIndex> inlined_args, bool do_conversion,
-      OptionalV<FrameState> frame_state,
-      compiler::LazyDeoptOnThrow lazy_deopt_on_throw);
-
-  bool is_inlining_into_js_;
   const CanonicalSig* const sig_;
-  std::optional<InlinedFunctionData> inlined_function_data_;
 };
 
 #include "src/compiler/turboshaft/undef-assembler-macros.inc"

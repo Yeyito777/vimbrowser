@@ -46,15 +46,11 @@ class V8_NODISCARD MaglevCompilationHandleScope final {
   PersistentHandlesScope persistent_;
 };
 
-static bool SpecializeToFunctionContext(
-    Isolate* isolate, BytecodeOffset osr_offset,
-    DirectHandle<JSFunction> function,
-    std::optional<bool> specialize_to_function_context_override) {
+static bool SpecializeToFunctionContext(Isolate* isolate,
+                                        BytecodeOffset osr_offset,
+                                        DirectHandle<JSFunction> function) {
   if (osr_offset != BytecodeOffset::None()) return false;
   if (!v8_flags.maglev_function_context_specialization) return false;
-  if (specialize_to_function_context_override.has_value()) {
-    return specialize_to_function_context_override.value();
-  }
   if (function->shared()->function_context_independent_compiled()) {
     return false;
   }
@@ -66,26 +62,19 @@ static bool SpecializeToFunctionContext(
 
 MaglevCompilationInfo::MaglevCompilationInfo(
     Isolate* isolate, IndirectHandle<JSFunction> function,
-    BytecodeOffset osr_offset, std::optional<compiler::JSHeapBroker*> js_broker,
-    std::optional<bool> specialize_to_function_context, bool is_turbolev)
+    BytecodeOffset osr_offset)
     : zone_(isolate->allocator(), kMaglevZoneName),
-      broker_(js_broker.has_value()
-                  ? js_broker.value()
-                  : new compiler::JSHeapBroker(isolate, zone(),
-                                               v8_flags.trace_heap_broker,
-                                               CodeKind::MAGLEV)),
+      broker_(new compiler::JSHeapBroker(
+          isolate, zone(), v8_flags.trace_heap_broker, CodeKind::MAGLEV)),
       toplevel_function_(function),
       osr_offset_(osr_offset),
       trace_id_(static_cast<uint16_t>(
           reinterpret_cast<uint64_t>(this) ^ function.address() ^
           function->shared()->function_literal_id(kRelaxedLoad))),
-      owns_broker_(!js_broker.has_value()),
-      is_turbolev_(is_turbolev),
-      flags_(is_turbolev ? CompilationFlags::ForTurbolev()
-                         : CompilationFlags::ForMaglev()),
-      specialize_to_function_context_(SpecializeToFunctionContext(
-          isolate, osr_offset, function, specialize_to_function_context)) {
-  if (owns_broker_) {
+      flags_(CompilationFlags::ForMaglev()),
+      specialize_to_function_context_(
+          SpecializeToFunctionContext(isolate, osr_offset, function)) {
+  {
     canonical_handles_ = std::make_unique<CanonicalHandlesMap>(
         isolate->heap(), ZoneAllocationPolicy(&zone_));
     compiler::CurrentHeapBrokerScope current_broker(broker_);
@@ -109,9 +98,6 @@ MaglevCompilationInfo::MaglevCompilationInfo(
 
     toplevel_compilation_unit_ =
         MaglevCompilationUnit::New(zone(), this, function);
-  } else {
-    toplevel_compilation_unit_ =
-        MaglevCompilationUnit::New(zone(), this, function);
   }
 
   if (FlagsMightEnableMaglevTracing()) {
@@ -123,11 +109,7 @@ MaglevCompilationInfo::MaglevCompilationInfo(
   collect_source_positions_ = isolate->NeedsDetailedOptimizedCodeLineInfo();
 }
 
-MaglevCompilationInfo::~MaglevCompilationInfo() {
-  if (owns_broker_) {
-    delete broker_;
-  }
-}
+MaglevCompilationInfo::~MaglevCompilationInfo() { delete broker_; }
 
 void MaglevCompilationInfo::set_graph_labeller(
     MaglevGraphLabeller* graph_labeller) {

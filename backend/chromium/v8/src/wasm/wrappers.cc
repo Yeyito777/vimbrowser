@@ -54,9 +54,7 @@ void BuildWasmWrapper(compiler::turboshaft::PipelineData* data,
       compiler::turboshaft::DataViewLoweringReducer,
       compiler::turboshaft::VariableReducer>;
   WrapperAssembler assembler(data, graph, graph, &zone);
-  WasmWrapperTSGraphBuilder<WrapperAssembler> builder(
-      &zone, assembler, sig,
-      /*is_inlining_into_js*/ false);
+  WasmWrapperTSGraphBuilder<WrapperAssembler> builder(&zone, assembler, sig);
   if (wrapper_info.code_kind == CodeKind::JS_TO_WASM_FUNCTION) {
     builder.BuildJSToWasmWrapper(wrapper_info.receiver_is_first_param);
   } else if (wrapper_info.code_kind == CodeKind::WASM_TO_JS_FUNCTION) {

@@ -16,7 +16,6 @@
 
 namespace v8::internal::wasm {
 
-using compiler::turboshaft::WasmBodyInliningResult;
 
 #include "src/compiler/turboshaft/define-assembler-macros.inc"
 
@@ -67,11 +66,7 @@ auto WasmWrapperTSGraphBuilder<Assembler>::ToJS(OpIndex ret,
   if (type.is_numeric()) {
     switch (type.numeric_kind()) {
       case NumericKind::kI32:
-        // When inlining into JS, emit a "high-level" JS conversion to allow
-        // further optimizations. These are lowered in the MachineLoweringPhase
-        // in the JS pipeline.
-        return is_inlining_into_js_ ? __ ConvertInt32ToNumber(ret)
-                                    : BuildChangeInt32ToNumber(ret);
+        return BuildChangeInt32ToNumber(ret);
       case NumericKind::kI64:
         return this->BuildChangeInt64ToBigInt(
             ret, StubCallMode::kCallBuiltinPointer);
@@ -149,32 +144,22 @@ auto WasmWrapperTSGraphBuilder<Assembler>::ToJS(OpIndex ret,
 
 template <typename Assembler>
 void WasmWrapperTSGraphBuilder<Assembler>::BuildCallWasmFromWrapper(
-    Zone* zone, const CanonicalSig* sig, V<Word32> callee,
-    const base::Vector<OpIndex> args, base::Vector<OpIndex> returns,
-    OptionalV<FrameState> frame_state,
-    compiler::LazyDeoptOnThrow lazy_deopt_on_throw) {
-  const bool needs_frame_state = frame_state.valid();
-
-  // If we have a current_catch_block() there is a catch handler, the reduction
-  // was triggered from AssembleOutputGraphCheckException, and we don't need to
-  // lazy-deoptimize. Otherwise we use the LazyDeoptOnThrow value from the call
-  // descriptor of the Call we are inlining.
-  DCHECK_IMPLIES(lazy_deopt_on_throw == compiler::LazyDeoptOnThrow::kYes,
-                 !__ current_catch_block());
+    V<Word32> callee, base::Vector<OpIndex> args,
+    base::Vector<OpIndex> returns) {
   const TSCallDescriptor* descriptor = TSCallDescriptor::Create(
       compiler::GetWasmCallDescriptor(
-          __ graph_zone(), sig, compiler::WasmCallKind::kWasmIndirectFunction,
-          needs_frame_state),
-      compiler::CanThrow::kYes, lazy_deopt_on_throw, __ graph_zone());
+          __ graph_zone(), sig_, compiler::WasmCallKind::kWasmIndirectFunction,
+          /*needs_frame_state=*/false),
+      compiler::CanThrow::kYes, compiler::LazyDeoptOnThrow::kNo,
+      __ graph_zone());
 
-  OpIndex call = __ Call(callee, frame_state, base::VectorOf(args), descriptor,
-                         OpEffects().CanCallAnything());
+  OpIndex call = __ Call(callee, {}, args, descriptor);
 
-  if (sig->return_count() == 1) {
+  if (sig_->return_count() == 1) {
     returns[0] = call;
-  } else if (sig->return_count() > 1) {
-    for (uint32_t i = 0; i < sig->return_count(); i++) {
-      CanonicalValueType type = sig->GetReturn(i);
+  } else if (sig_->return_count() > 1) {
+    for (uint32_t i = 0; i < sig_->return_count(); i++) {
+      CanonicalValueType type = sig_->GetReturn(i);
       returns[i] = __ Projection(call, i, this->RepresentationFor(type));
     }
   }
@@ -183,9 +168,7 @@ void WasmWrapperTSGraphBuilder<Assembler>::BuildCallWasmFromWrapper(
 template <typename Assembler>
 auto WasmWrapperTSGraphBuilder<Assembler>::BuildCallAndReturn(
     V<Context> js_context, V<HeapObject> function_data,
-    base::Vector<OpIndex> args, bool do_conversion,
-    OptionalV<FrameState> frame_state,
-    compiler::LazyDeoptOnThrow lazy_deopt_on_throw) -> OpIndex {
+    base::Vector<OpIndex> args) -> OpIndex {
   const int rets_count = static_cast<int>(sig_->return_count());
   base::SmallVector<OpIndex, 1> rets(rets_count);
 
@@ -196,17 +179,14 @@ auto WasmWrapperTSGraphBuilder<Assembler>::BuildCallAndReturn(
   auto [target, implicit_arg] =
       this->BuildFunctionTargetAndImplicitArg(internal);
   args[0] = implicit_arg;
-  BuildCallWasmFromWrapper(__ phase_zone(), sig_, target, args,
-                           base::VectorOf(rets), frame_state,
-                           lazy_deopt_on_throw);
+  BuildCallWasmFromWrapper(target, args, base::VectorOf(rets));
 
   V<Object> jsval;
   if (sig_->return_count() == 0) {
     DCHECK_NOT_NULL(__ data()->isolate());
     jsval = __ HeapConstant(__ data()->isolate()->factory()->undefined_value());
   } else if (sig_->return_count() == 1) {
-    jsval =
-        do_conversion ? ToJS(rets[0], sig_->GetReturn(), js_context) : rets[0];
+    jsval = ToJS(rets[0], sig_->GetReturn(), js_context);
   } else {
     int32_t return_count = static_cast<int32_t>(sig_->return_count());
     V<Smi> size = __ SmiConstant(Smi::FromInt(return_count));
@@ -227,78 +207,25 @@ auto WasmWrapperTSGraphBuilder<Assembler>::BuildCallAndReturn(
 }
 
 template <typename Assembler>
-auto WasmWrapperTSGraphBuilder<Assembler>::InlineWasmFunctionInsideWrapper(
-    V<Context> js_context, V<WasmFunctionData> function_data,
-    base::Vector<OpIndex> inlined_args, bool do_conversion,
-    OptionalV<FrameState> frame_state,
-    compiler::LazyDeoptOnThrow lazy_deopt_on_throw) -> V<Object> {
-  if constexpr (requires(const Assembler& assembler) {
-                  assembler.has_wasm_in_js_inlining_reducer;
-                }) {
-    if (inlined_function_data_.has_value()) {
-      CHECK(v8_flags.turboshaft_wasm_in_js_inlining);
-      WasmBodyInliningResult inlining_result =
-          static_cast<Assembler*>(&Asm())->TryInlineWasmBody(
-              inlined_function_data_->native_module,
-              inlined_function_data_->function_index, inlined_args,
-              lazy_deopt_on_throw);
-      switch (inlining_result.type) {
-        case WasmBodyInliningResult::Type::kSuccessWithValue:
-          DCHECK_EQ(sig_->return_count(), 1);
-          DCHECK(inlining_result.value.valid());
-          return ToJS(inlining_result.value.value(), sig_->GetReturn(),
-                      js_context);
-        case WasmBodyInliningResult::Type::kSuccessVoid:
-          DCHECK_EQ(sig_->return_count(), 0);
-          DCHECK_NOT_NULL(__ data()->isolate());
-          DCHECK(!inlining_result.value.valid());
-          return __ HeapConstant(
-              __ data()->isolate()->factory()->undefined_value());
-        case WasmBodyInliningResult::Type::kFailed:
-          // Do nothing, building non-inlined call is handled below.
-          break;
-      }
-    }
-  }
-
-  // If the wasm function was not inlined, we need to call it.
-  return BuildCallAndReturn(js_context, function_data, inlined_args,
-                            do_conversion, frame_state, lazy_deopt_on_throw);
-}
-
-template <typename Assembler>
-auto WasmWrapperTSGraphBuilder<Assembler>::BuildJSToWasmWrapperImpl(
-    bool receiver_is_first_param, V<JSFunction> js_closure,
-    V<Context> js_context, base::Vector<const OpIndex> arguments,
-    OptionalV<FrameState> frame_state,
-    compiler::LazyDeoptOnThrow lazy_deopt_on_throw) -> V<Any> {
+void WasmWrapperTSGraphBuilder<Assembler>::BuildJSToWasmWrapper(
+    bool receiver_is_first_param) {
+  // JS-to-Wasm wrappers are compiled per isolate.
+  DCHECK_NOT_NULL(__ data()->isolate());
   const int wasm_param_count = static_cast<int>(sig_->parameter_count());
 
   __ Bind(__ NewBlock());
 
   base::SmallVector<OpIndex, 16> params(wasm_param_count);
   const int param_offset = receiver_is_first_param ? 0 : 1;
-  if (js_closure.valid()) {
-    DCHECK(js_context.valid());
-
-    // Prepare Param() nodes. Param() nodes can only be created once, so we
-    // need to use the same nodes along all possible transformation paths.
-    for (int i = 0; i < wasm_param_count; ++i) {
-      params[i] = arguments[i + param_offset];
-    }
-  } else {
-    // Create the js_closure and js_context parameters.
-    js_closure = __ Parameter(compiler::Linkage::kJSCallClosureParamIndex,
-                              RegisterRepresentation::Tagged());
-    js_context = __ Parameter(
-        compiler::Linkage::GetJSCallContextParamIndex(wasm_param_count + 1),
-        RegisterRepresentation::Tagged());
-
-    // Prepare Param() nodes.
-    for (int i = 0; i < wasm_param_count; ++i) {
-      params[i] =
-          __ Parameter(i + param_offset, RegisterRepresentation::Tagged());
-    }
+  V<JSFunction> js_closure =
+      __ Parameter(compiler::Linkage::kJSCallClosureParamIndex,
+                   RegisterRepresentation::Tagged());
+  V<Context> js_context = __ Parameter(
+      compiler::Linkage::GetJSCallContextParamIndex(wasm_param_count + 1),
+      RegisterRepresentation::Tagged());
+  for (int i = 0; i < wasm_param_count; ++i) {
+    params[i] =
+        __ Parameter(i + param_offset, RegisterRepresentation::Tagged());
   }
 
   if (!IsJSCompatibleSignature(sig_)) {
@@ -308,7 +235,7 @@ auto WasmWrapperTSGraphBuilder<Assembler>::BuildJSToWasmWrapperImpl(
     __ WasmCallRuntime(__ phase_zone(), Runtime::kWasmThrowJSTypeError, {},
                        js_context);
     __ Unreachable();
-    return OpIndex::Invalid();
+    return;
   }
 
   V<SharedFunctionInfo> sfi =
@@ -319,44 +246,15 @@ auto WasmWrapperTSGraphBuilder<Assembler>::BuildJSToWasmWrapperImpl(
       __ LoadTrustedPointer(sfi, LoadOp::Kind::TaggedBase().Immutable(),
                             kWasmExportedFunctionDataIndirectPointerTag,
                             SharedFunctionInfo::kTrustedFunctionDataOffset));
-  // If we are not inlining the Wasm body, we don't need the Wasm instance.
-
-  V<WasmTrustedInstanceData> instance_data =
-      inlined_function_data_.has_value()
-          ? V<WasmTrustedInstanceData>::Cast(__ LoadProtectedPointerField(
-                function_data, LoadOp::Kind::TaggedBase().Immutable(),
-                WasmExportedFunctionData::kProtectedInstanceDataOffset))
-          : OpIndex::Invalid();
 
   // Convert JS parameters to wasm numbers using the default transformation
   // and build the call.
-  const int args_count = wasm_param_count + /* instance_data */ 1;
-  base::SmallVector<OpIndex, 16> args(args_count);
-  args[0] = instance_data;
+  // BuildCallAndReturn fills slot zero with the callee's implicit argument.
+  base::SmallVector<OpIndex, 16> args(wasm_param_count + 1);
   for (int i = 0; i < wasm_param_count; ++i) {
-    args[i + 1] = FromJS(params[i], js_context, sig_->GetParam(i), frame_state,
-                         lazy_deopt_on_throw);
+    args[i + 1] = FromJS(params[i], js_context, sig_->GetParam(i));
   }
-
-  // Inline the wasm function, if possible.
-  V<Object> jsval = InlineWasmFunctionInsideWrapper(
-      js_context, function_data, VectorOf(args), /* do_conversion */ true,
-      frame_state, lazy_deopt_on_throw);
-  return jsval;
-}
-
-template <typename Assembler>
-void WasmWrapperTSGraphBuilder<Assembler>::BuildJSToWasmWrapper(
-    bool receiver_is_first_param) {
-  // JS-to-Wasm wrappers are compiled per isolate, so they can emit
-  // isolate-dependent code.
-  DCHECK_NOT_NULL(__ data()->isolate());
-  V<Any> result = BuildJSToWasmWrapperImpl(
-      receiver_is_first_param, OpIndex::Invalid(), OpIndex::Invalid(), {}, {},
-      compiler::LazyDeoptOnThrow::kNo);
-  if (result != OpIndex::Invalid()) {  // Invalid signature.
-    __ Return(result);
-  }
+  __ Return(BuildCallAndReturn(js_context, function_data, VectorOf(args)));
 }
 
 template <typename Assembler>
@@ -592,8 +490,7 @@ void WasmWrapperTSGraphBuilder<Assembler>::BuildWasmStackEntryWrapper() {
 
   base::Vector<OpIndex> returns =
       __ phase_zone() -> template AllocateVector<OpIndex>(sig_->return_count());
-  BuildCallWasmFromWrapper(__ phase_zone(), sig_, target, args, returns, {},
-                           compiler::LazyDeoptOnThrow::kNo);
+  BuildCallWasmFromWrapper(target, args, returns);
 
   auto [size, alignment] = GetBufferSizeAndAlignmentFor(sig_->returns());
   // The stack is not freed immediately on return, so the pointer stays valid

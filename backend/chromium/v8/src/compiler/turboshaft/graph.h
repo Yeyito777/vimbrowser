@@ -580,7 +580,6 @@ class Graph {
   enum class Origin {
     kInvalid,
     kCreatedFromTurbofan,
-    kCreatedFromMaglev,
     kPureTurboshaft
   };
 
@@ -1109,7 +1108,6 @@ class Graph {
   bool IsCreatedFromTurbofan() const {
     return origin_ == Origin::kCreatedFromTurbofan;
   }
-  bool IsTurbolev() const { return origin_ == Origin::kCreatedFromMaglev; }
 #endif  // DEBUG
 
   void set_loop_unrolling_analyzer(

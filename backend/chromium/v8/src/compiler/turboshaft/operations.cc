@@ -117,7 +117,7 @@ void ValidateOpInputRep(
       }
     }
     if (input_rep.AllowImplicitRepresentationChangeTo(
-            expected_rep, graph.IsCreatedFromTurbofan(), graph.IsTurbolev())) {
+            expected_rep, graph.IsCreatedFromTurbofan())) {
       return;
     }
   }

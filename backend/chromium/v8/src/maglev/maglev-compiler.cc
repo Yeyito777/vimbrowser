@@ -24,7 +24,6 @@
 #include "src/maglev/maglev-graph-processor.h"
 #include "src/maglev/maglev-graph-verifier.h"
 #include "src/maglev/maglev-graph.h"
-#include "src/maglev/maglev-inlining.h"
 #include "src/maglev/maglev-interpreter-frame-state.h"
 #include "src/maglev/maglev-ir-inl.h"
 #include "src/maglev/maglev-ir.h"
@@ -104,14 +103,6 @@ bool MaglevCompiler::Compile(LocalIsolate* local_isolate,
           local_isolate, compilation_info->toplevel_compilation_unit(), graph);
       if (!graph_builder.Build()) return false;
       PrintGraph(graph, v8_flags.print_maglev_graphs, "After graph building");
-      VerifyGraph(graph);
-    }
-
-    if (v8_flags.maglev_non_eager_inlining) {
-      TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
-                   "V8.Maglev.Inlining");
-      MaglevInliner inliner(graph);
-      if (!inliner.Run()) return false;
       VerifyGraph(graph);
     }
 
