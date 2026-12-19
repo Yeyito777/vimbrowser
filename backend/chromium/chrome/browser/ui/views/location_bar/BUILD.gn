@@ -25,9 +25,7 @@ source_set("location_bar") {
       "merchant_trust_chip_button_controller.h",
       "omnibox_chip_button.h",
       "omnibox_chip_theme.h",
-      "omnibox_popup_file_selector.h",
       "selected_keyword_view.h",
-      "webui_location_bar.h",
       "zoom_bubble_coordinator.h",
     ]
 
@@ -75,7 +73,6 @@ source_set("impl") {
       "//chrome/app:generated_resources",
       "//chrome/app/vector_icons",
       "//chrome/browser:primitives",
-      "//chrome/browser/autocomplete",
       "//chrome/browser/autocomplete:aim_eligibility_service",
       "//chrome/browser/contextual_search",
       "//chrome/browser/page_info",
@@ -90,8 +87,6 @@ source_set("impl") {
       "//chrome/browser/ui/contextual_search",
       "//chrome/browser/ui/find_bar",
       "//chrome/browser/ui/lens",
-      "//chrome/browser/ui/omnibox",
-      "//chrome/browser/ui/search",
       "//chrome/browser/ui/tabs:tabs_public",
       "//chrome/browser/ui/tabs/saved_tab_groups",
       "//chrome/browser/ui/views/frame:toolbar_button_provider",
@@ -102,7 +97,6 @@ source_set("impl") {
       "//chrome/browser/ui/views/zoom",
       "//chrome/browser/ui/web_applications",
       "//chrome/browser/ui/webui:webui_util",
-      "//chrome/browser/ui/webui/cr_components/composebox",
       "//chrome/browser/web_applications",
       "//chrome/browser/web_applications:features",
       "//components/commerce/core:feature_list",
@@ -156,7 +150,6 @@ source_set("icon_label_bubble") {
 
     deps = [
       "//chrome/browser/ui:layout_constants",
-      "//chrome/browser/ui/omnibox",
       "//components/omnibox/common",
       "//ui/gfx",
     ]

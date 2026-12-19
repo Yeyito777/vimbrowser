@@ -21,8 +21,7 @@ namespace internal {
 // GetInterface() handler callbacks for chrome-specific document-scoped
 // interfaces.
 void PopulateChromeFrameBinders(
-    mojo::BinderMapWithContext<content::RenderFrameHost*>* map,
-    content::RenderFrameHost* render_frame_host);
+    mojo::BinderMapWithContext<content::RenderFrameHost*>* map);
 
 }  // namespace internal
 }  // namespace chrome

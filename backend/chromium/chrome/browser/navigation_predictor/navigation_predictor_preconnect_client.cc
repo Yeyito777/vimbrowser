@@ -13,15 +13,9 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor_features.h"
-#include "chrome/browser/navigation_predictor/navigation_predictor_keyed_service.h"
-#include "chrome/browser/navigation_predictor/navigation_predictor_keyed_service_factory.h"
-#include "chrome/browser/navigation_predictor/search_engine_preconnector.h"
-#include "chrome/browser/navigation_predictor/search_engine_preconnector_keyed_service_factory.h"
 #include "chrome/browser/predictors/loading_predictor.h"
 #include "chrome/browser/predictors/loading_predictor_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "components/search_engines/template_url_service.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
@@ -37,92 +31,28 @@ NavigationPredictorPreconnectClient::NavigationPredictorPreconnectClient(
       browser_context_(web_contents->GetBrowserContext()),
       current_visibility_(web_contents->GetVisibility()) {}
 
-NavigationPredictorPreconnectClient::~NavigationPredictorPreconnectClient() {
-  auto* search_engine_preconnector = GetSearchEnginePreconnector();
-  if (search_engine_preconnector) {
-    search_engine_preconnector->OnWebContentsDestroyed(web_contents());
-  }
-}
-
-NavigationPredictorKeyedService*
-NavigationPredictorPreconnectClient::GetNavigationPredictorKeyedService()
-    const {
-  return NavigationPredictorKeyedServiceFactory::GetForProfile(
-      Profile::FromBrowserContext(browser_context_));
-}
-
-SearchEnginePreconnector*
-NavigationPredictorPreconnectClient::GetSearchEnginePreconnector() {
-  if (SearchEnginePreconnector::ShouldBeEnabledAsKeyedService()) {
-    // If we have `SearchEnginePreconnectorKeyedService` enabled, the
-    // `SearchEnginePreconnector` should be fetched directly from the
-    // `KeyedService`.
-    return SearchEnginePreconnectorKeyedServiceFactory::GetForProfile(
-        Profile::FromBrowserContext(browser_context_));
-  }
-
-  auto* navigation_predictor_service = GetNavigationPredictorKeyedService();
-  if (navigation_predictor_service) {
-    return navigation_predictor_service->search_engine_preconnector();
-  }
-  return nullptr;
-}
+NavigationPredictorPreconnectClient::~NavigationPredictorPreconnectClient() =
+    default;
 
 void NavigationPredictorPreconnectClient::DidFinishNavigation(
     content::NavigationHandle* navigation_handle) {
-  // Notify search engine preconnector of any same-document navigations that
-  // may be captured here. Same-document navigations imply that user is
-  // interacting with the browser app.
-  auto* search_engine_preconnector = GetSearchEnginePreconnector();
-  if (search_engine_preconnector) {
-    search_engine_preconnector->OnWebContentsVisibilityChanged(
-        web_contents(), current_visibility_ == content::Visibility::VISIBLE);
-  }
-
   if (!navigation_handle->IsInPrimaryMainFrame() ||
       !navigation_handle->HasCommitted()) {
     return;
   }
 
-  if (!navigation_handle->IsSameDocument()) {
-    is_publicly_routable_ = false;
-
-    std::optional<bool> is_publicly_routable =
-        IsPubliclyRoutable(navigation_handle);
-
-    if (is_publicly_routable) {
-      is_publicly_routable_ = is_publicly_routable.value();
-    }
-  }
-
   if (navigation_handle->IsSameDocument()) {
     return;
   }
-
-  if (!navigation_handle->GetURL().SchemeIsHTTPOrHTTPS())
-    return;
+  is_publicly_routable_ = IsPubliclyRoutable(navigation_handle).value_or(false);
 
   // New page, so stop the preconnect timer.
   timer_.Stop();
-
-  if (navigation_handle->IsSameDocument()) {
-    constexpr int delay_ms = 3000;
-    timer_.Start(
-        FROM_HERE, base::Milliseconds(delay_ms),
-        base::BindOnce(&NavigationPredictorPreconnectClient::MaybePreconnectNow,
-                       base::Unretained(this), /*preconnects_attempted=*/0u));
-  }
 }
 
 void NavigationPredictorPreconnectClient::OnVisibilityChanged(
     content::Visibility visibility) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  auto* search_engine_preconnector = GetSearchEnginePreconnector();
-  if (search_engine_preconnector) {
-    search_engine_preconnector->OnWebContentsVisibilityChanged(
-        web_contents(), current_visibility_ == content::Visibility::VISIBLE);
-  }
 
   // Check for same state.
   if (current_visibility_ == visibility)
@@ -172,14 +102,6 @@ void NavigationPredictorPreconnectClient::MaybePreconnectNow(
   if (preconnects_attempted >= 5u)
     return;
 
-  // On search engine results page, next navigation is likely to be a
-  // different origin. Currently, the preconnect is only allowed for same
-  // origins. Hence, preconnect is currently disabled on search engine results
-  // page. If preconnect to DSE is enabled, skip this check.
-  if (!base::FeatureList::IsEnabled(features::kPreconnectToSearch) &&
-      IsSearchEnginePage())
-    return;
-
   url::Origin preconnect_origin =
       web_contents()->GetPrimaryMainFrame()->GetLastCommittedOrigin();
   if (preconnect_origin.scheme() != url::kHttpScheme &&
@@ -222,15 +144,6 @@ void NavigationPredictorPreconnectClient::MaybePreconnectNow(
 int NavigationPredictorPreconnectClient::GetPreconnectInterval() const {
   constexpr int kPreconnectIntervalSec = 60;
   return preconnect_interval_for_testing_.value_or(kPreconnectIntervalSec);
-}
-
-bool NavigationPredictorPreconnectClient::IsSearchEnginePage() const {
-  auto* template_service = TemplateURLServiceFactory::GetForProfile(
-      Profile::FromBrowserContext(browser_context_));
-  if (!template_service)
-    return false;
-  return template_service->IsSearchResultsPageFromDefaultSearchProvider(
-      web_contents()->GetLastCommittedURL());
 }
 
 std::optional<bool> NavigationPredictorPreconnectClient::IsPubliclyRoutable(

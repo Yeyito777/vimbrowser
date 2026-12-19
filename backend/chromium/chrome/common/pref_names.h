@@ -354,15 +354,6 @@ inline constexpr char kShowForwardButton[] = "browser.show_forward_button";
 // toolbar.
 inline constexpr char kPinSplitTabButton[] = "browser.pin_split_tab_button";
 
-// A boolean pref set to true if the contextual task button should be pinned to
-// the toolbar.
-inline constexpr char kPinContextualTaskButton[] =
-    "browser.pin_contextual_task_button";
-
-// An integer pref that tracks how many times the next panel has been opened.
-inline constexpr char kContextualTasksNextPanelOpenCount[] =
-    "contextual_tasks.next_panel_open_count";
-
 // A boolean pref set to true if links/tabs can be dragged to create split tabs.
 inline constexpr char kSplitViewDragAndDropEnabled[] =
     "browser.split_view_drag_and_drop_enabled";
@@ -929,22 +920,6 @@ inline constexpr char kManagedWebHidAllowDevicesForUrlsOnLoginScreen[] =
 inline constexpr char kManagedWebHidAllowDevicesWithHidUsagesForUrls[] =
     "managed.web_hid_allow_devices_with_hid_usages_for_urls";
 
-// Directory of the last profile used.
-inline constexpr char kProfileLastUsed[] = "profile.last_used";
-
-// List of directories of the profiles last active in browser windows. It does
-// not include profiles active in app windows. When a browser window is opened,
-// if it's the only browser window open in the profile, its profile is added to
-// this list. When a browser window is closed, and there are no other browser
-// windows open in the profile, its profile is removed from this list. When
-// Chrome is launched with --session-restore, each of the profiles in this list
-// have their sessions restored.
-inline constexpr char kProfilesLastActive[] = "profile.last_active_profiles";
-
-// Total number of profiles created for this Chrome build. Used to tag profile
-// directories.
-inline constexpr char kProfilesNumCreated[] = "profile.profiles_created";
-
 // String containing the version of Chrome that the profile was created by.
 // If profile was created before this feature was added, this pref will default
 // to "1.0.0.0".
@@ -960,10 +935,6 @@ inline constexpr char kProfileAttributes[] = "profile.info_cache";
 // be seen and modified on the profile picker using the drag and drop
 // functionality.
 inline constexpr char kProfilesOrder[] = "profile.profiles_order";
-
-// A list of profile paths that should be deleted on shutdown. The deletion does
-// not happen if the browser crashes, so we remove the profile on next start.
-inline constexpr char kProfilesDeleted[] = "profiles.profile_basenames_deleted";
 
 // On Chrome OS, total number of non-Chrome user process crashes
 // since the last report.

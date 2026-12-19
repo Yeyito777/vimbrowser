@@ -115,15 +115,8 @@
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/field_trial_settings.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_keep_alive_request_tracker.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_url_loader.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_url_loader_interceptor.h"
-#include "chrome/browser/preloading/preloading_features.h"
 #include "chrome/browser/preloading/preloading_prefs.h"
-#include "chrome/browser/preloading/preloading_utils.h"
 #include "chrome/browser/preloading/prerender/prerender_web_contents_delegate.h"
-#include "chrome/browser/preloading/search_preload/search_preload_features.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_settings_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_io_data.h"
@@ -134,7 +127,6 @@
 #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
 #include "chrome/browser/renderer_preferences_util.h"
 #include "chrome/browser/safe_browsing/url_checker_delegate_impl.h"
-#include "chrome/browser/search/search.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/signin/chrome_signin_proxying_url_loader_factory.h"
 #include "chrome/browser/signin/chrome_signin_url_loader_throttle.h"
@@ -165,7 +157,6 @@
 #include "chrome/browser/ui/webui/internal_debug_pages_disabled/internal_debug_pages_disabled_ui.h"
 #include "chrome/browser/ui/webui/log_web_ui_url.h"
 #include "chrome/browser/universal_web_contents_observers.h"
-#include "chrome/browser/webapps/web_app_offline.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_constants.h"
@@ -200,7 +191,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/cookie_settings_base.h"
-#include "components/contextual_tasks/public/features.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
 #include "components/custom_handlers/protocol_handler_throttle.h"
 #include "components/dom_distiller/core/dom_distiller_switches.h"
@@ -266,7 +256,6 @@
 #include "components/user_prefs/user_prefs.h"
 #include "components/variations/variations_switches.h"
 #include "components/version_info/version_info.h"
-#include "components/webapps/common/web_app_id.h"
 #include "components/webui/chrome_urls/pref_names.h"
 #include "content/public/browser/attribution_data_model.h"
 #include "content/public/browser/browser_accessibility_state.h"
@@ -282,7 +271,6 @@
 #include "content/public/browser/client_certificate_delegate.h"
 #include "content/public/browser/digital_identity_provider.h"
 #include "content/public/browser/internal_webui_config.h"
-#include "content/public/browser/isolated_web_apps_policy.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/network_service_instance.h"
@@ -380,16 +368,11 @@
 #include "sandbox/policy/mac/sandbox_mac.h"
 #endif
 
-#include "chrome/browser/contextual_tasks/contextual_tasks_ui_service.h"
-#include "chrome/browser/contextual_tasks/contextual_tasks_ui_service_factory.h"
-#include "chrome/browser/contextual_tasks/contextual_tasks_url_loader_factory_interceptor.h"
 #include "chrome/browser/devtools/chrome_devtools_manager_delegate.h"
 #include "chrome/browser/devtools/devtools_availability_checker.h"
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/new_tab_page/new_tab_page_util.h"
 #include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
-#include "chrome/browser/search/instant_service.h"
-#include "chrome/browser/search/instant_service_factory.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/browser.h"
@@ -401,26 +384,10 @@
 #include "chrome/browser/ui/waap/waap_utils.h"
 #include "chrome/browser/ui/webui/chrome_content_browser_client_webui_part.h"
 #include "chrome/browser/ui/webui/webui_util_desktop.h"
-#include "chrome/browser/web_applications/isolated_web_apps/chrome_content_browser_client_isolated_web_apps_part.h"
-#include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_error_page.h"
-#include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_url_info.h"
-#include "chrome/browser/web_applications/isolated_web_apps/iwa_permissions_policy_cache.h"
-#include "chrome/browser/web_applications/isolated_web_apps/policy/isolated_web_app_policy_manager.h"
-#include "chrome/browser/web_applications/locks/app_lock.h"
-#include "chrome/browser/web_applications/policy/web_app_policy_manager.h"
-#include "chrome/browser/web_applications/proto/web_app_install_state.pb.h"
-#include "chrome/browser/web_applications/web_app_filter.h"
-#include "chrome/browser/web_applications/web_app_helpers.h"
-#include "chrome/browser/web_applications/web_app_provider.h"
-#include "chrome/browser/web_applications/web_app_registrar.h"
-#include "chrome/browser/web_applications/web_app_utils.h"
 #include "chrome/grit/chrome_unscaled_resources.h"  // nogncheck crbug.com/1125897
 #include "components/commerce/core/commerce_feature_list.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
-#include "components/webapps/isolated_web_apps/types/iwa_origin.h"
-#include "components/webapps/isolated_web_apps/url_loading/url_loader_factory.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
-#include "third_party/blink/public/mojom/installedapp/related_application.mojom.h"
 
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
@@ -429,11 +396,6 @@
 #endif
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-#include "components/webapps/isolated_web_apps/scheme.h"
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 #include "components/captive_portal/content/captive_portal_tab_helper.h"
@@ -498,7 +460,6 @@ using content_settings::JavascriptOptimizerSetting;
 
 using content::PosixFileDescriptorInfo;
 
-using web_apps::ChromeContentBrowserClientIsolatedWebAppsPart;
 
 namespace {
 
@@ -519,10 +480,6 @@ bool IsViewerProcess(content::RenderProcessHost* host) {
 // Whether to disable caching of the advanced-protection state in
 // ShouldEnableStrictSiteIsolation().
 bool g_disable_advanced_protection_caching_for_tests = false;
-
-// Warm up the ServiceWorker registration for DSE.
-BASE_FEATURE(kPrewarmServiceWorkerRegistrationForDSE,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY)
 // Kill-switch for the request integrity headers support for prefetches
@@ -709,15 +666,6 @@ GetNoStatePrefetchCanceler(
       ->AddNoStatePrefetchCancelerReceiver(
           canceler.InitWithNewPipeAndPassReceiver());
   return canceler;
-}
-
-mojo::AssociatedRemote<chrome::mojom::RendererConfiguration>
-GetRendererConfiguration(content::RenderProcessHost* render_process_host) {
-  IPC::ChannelProxy* channel = render_process_host->GetChannel();
-  mojo::AssociatedRemote<chrome::mojom::RendererConfiguration>
-      renderer_configuration;
-  channel->GetRemoteAssociatedInterface(&renderer_configuration);
-  return renderer_configuration;
 }
 
 bool ShouldHonorPolicies() {
@@ -975,12 +923,6 @@ ProfileSelections GetHumanProfileSelections() {
       .Build();
 }
 
-bool IsPrewarmUrl(const GURL& url, const url::Origin& dse_origin) {
-  const GURL prewarm_url = GURL(features::kPrewarmUrl.Get());
-  return prewarm_url.is_valid() && url == prewarm_url &&
-         dse_origin.IsSameOriginWith(prewarm_url);
-}
-
 bool IsDefaultSearchEngine(Profile* profile, const GURL& url) {
   auto* template_url_service =
       TemplateURLServiceFactory::GetForProfile(profile);
@@ -996,16 +938,7 @@ bool IsDefaultSearchEngine(Profile* profile, const GURL& url) {
     return false;
   }
 
-  if (template_url_service->IsSearchResultsPageFromDefaultSearchProvider(url)) {
-    return true;
-  }
-
-  if (base::FeatureList::IsEnabled(features::kConsiderDSEWarmUpPageAsSRP)) {
-    return IsPrewarmUrl(url,
-                        template_url_service->GetDefaultSearchProviderOrigin());
-  }
-
-  return false;
+  return template_url_service->IsSearchResultsPageFromDefaultSearchProvider(url);
 }
 
 }  // namespace
@@ -1273,28 +1206,6 @@ void ChromeContentBrowserClient::ThreadPoolWillTerminate() {
   sampling_profiler_.reset();
 }
 
-content::StoragePartitionConfig
-ChromeContentBrowserClient::GetStoragePartitionConfigForSite(
-    content::BrowserContext* browser_context,
-    const GURL& site) {
-  // Default to the browser-wide storage partition and override based on |site|
-  // below.
-  content::StoragePartitionConfig default_storage_partition_config =
-      content::StoragePartitionConfig::CreateDefault(browser_context);
-
-  // A non-default storage partition is used in the following situations:
-  // - To enforce process isolation between a more-trusted content (Chrome Apps,
-  // Extensions, and Isolated Web Apps) and regular web content.
-  // - For the <webview> tag, which Chrome Apps, Isolated Web Apps and WebUI use
-  // to create temporary storage buckets for loading various kinds of web
-  // content.
-  //
-  // In general, those use cases aren't considered part of the user's normal
-  // browsing activity.
-
-  return default_storage_partition_config;
-}
-
 std::unique_ptr<content::WebContentsViewDelegate>
 ChromeContentBrowserClient::GetWebContentsViewDelegate(
     content::WebContents* web_contents) {
@@ -1341,41 +1252,7 @@ std::optional<GURL> ChromeContentBrowserClient::GetEffectiveURL(
     return std::nullopt;
   }
 
-  // If the input |url| should be assigned to the Instant renderer, make its
-  // effective URL distinct from other URLs on the search provider's domain.
-  // This needs to happen even if |url| corresponds to an isolated origin; see
-  // https://crbug.com/41339429.
-  if (search::ShouldAssignURLToInstantRenderer(url, profile)) {
-    return search::GetEffectiveURLForInstant(url, profile);
-  }
-
   return std::nullopt;
-}
-
-void ChromeContentBrowserClient::OnRendererProcessLockedStateUpdated(
-    content::RenderProcessHost* host,
-    const GURL& site_url) {
-  // If the feature `kInstantUsesSpareRenderer` is not enabled, we continue
-  // relying on the `kInstantProcess` command line switch to handle instant
-  // process related logic.
-  if (!base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    return;
-  }
-  Profile* profile = Profile::FromBrowserContext(host->GetBrowserContext());
-  const bool is_instant_process =
-      search::ShouldAssignURLToInstantRenderer(site_url, profile);
-  if (is_instant_process) {
-    // Grant commit scheme access to chrome-search for instant processes.
-    // Browser-side enforcement ensures non-instant processes cannot access
-    // chrome-search URLs.
-    content::ChildProcessSecurityPolicy::GetInstance()->GrantCommitScheme(
-        host->GetDeprecatedID(), chrome::kChromeSearchScheme);
-  }
-  chrome::mojom::StaticParamsPtr params = chrome::mojom::StaticParams::New();
-  params->is_instant_process = is_instant_process;
-  auto renderer_configuration = GetRendererConfiguration(host);
-  renderer_configuration->SetConfigurationOnProcessLockUpdate(
-      std::move(params));
 }
 
 bool ChromeContentBrowserClient::
@@ -1402,10 +1279,6 @@ bool ChromeContentBrowserClient::ShouldUseProcessPerSite(
   // reduce process count associated with NTP tabs.
   if (site_url == GURL(chrome::kChromeUINewTabURL) ||
       site_url == GURL(chrome::kChromeUINewTabPageURL)) {
-    return true;
-  }
-
-  if (search::ShouldUseProcessPerSiteForInstantSiteURL(site_url, profile)) {
     return true;
   }
 
@@ -1469,23 +1342,6 @@ bool ChromeContentBrowserClient::ShouldUseSpareRenderProcessHost(
     return false;
   }
 
-  // Instant renderers passed by command line should not use a spare process,
-  // because they require passing switches::kInstantProcess to the renderer
-  // process when it launches. A spare process is launched earlier, before
-  // it is known which navigation will use it, so it lacks this flag. But
-  // with the feature kInstantUsesSpareRenderer enabled, the instant process
-  // is passed later in ProcessLock status changed, we can pass the flag
-  // to spare process.
-  if (search::ShouldAssignURLToInstantRenderer(site_url, profile) &&
-      !base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    // The NTP page chrome://new-tab-page and chrome://new-tab-page-third-party
-    // are using WebUI and will not use instant renderer.
-    // The only usecase is chrome-search:// URLs.
-    refused_reason =
-        SpareProcessRefusedByEmbedderReason::InstantRendererForNewTabPage;
-    return false;
-  }
-
   // Viewer processes must be marked before launch. A prewarmed web renderer
   // must never acquire a viewer's bindings or access to its bundled resources.
   if (site_url.SchemeIs(pdf::kViewerScheme)) {
@@ -1508,24 +1364,6 @@ bool ChromeContentBrowserClient::
         const GURL& precursor,
         const GURL& url) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  return true;
-}
-
-bool ChromeContentBrowserClient::DoesWebUIUrlRequireProcessLock(
-    const GURL& url) {
-  // Note: This method can be called from multiple threads. It is not safe to
-  // assume it runs only on the UI thread.
-
-  // We only allow the most visited tiles on third-party NTPs to not require a
-  // process lock. Everything else, including the actual third-party NTP which
-  // embeds those tiles, should be locked.  This allows most visited tiles to
-  // stay in their parent (i.e., third-party NTP's) process.
-  if (url.SchemeIs(chrome::kChromeSearchScheme) &&
-      url.GetHost() == chrome::kChromeSearchMostVisitedHost) {
-    return false;
-  }
-
-  // All other WebUIs must be locked to origin.
   return true;
 }
 
@@ -1632,37 +1470,15 @@ bool ChromeContentBrowserClient::HasCustomSchemeHandler(
 bool ChromeContentBrowserClient::CanCommitURL(
     content::RenderProcessHost* process_host,
     const GURL& url) {
+  // Keep the legacy scheme reserved. No renderer can commit Instant pages.
+  if (url.SchemeIs(chrome::kChromeSearchScheme)) {
+    return false;
+  }
   // content also checks the process lock, committed origin and precursor.
   // The loader and navigation throttle independently validate the frame.
   return !url.SchemeIs(pdf::kViewerScheme) ||
          (IsViewerProcess(process_host) &&
           IsPdfExtensionOrigin(url::Origin::Create(url)));
-}
-
-void ChromeContentBrowserClient::OverrideNavigationParams(
-    std::optional<GURL> source_process_site_url,
-    ui::PageTransition* transition,
-    bool* is_renderer_initiated,
-    content::Referrer* referrer,
-    std::optional<url::Origin>* initiator_origin) {
-  DCHECK(transition);
-  DCHECK(is_renderer_initiated);
-  DCHECK(referrer);
-  // IsNTPURL only looks at the origin of the parameter, so it is safe to use
-  // the effective site URL for the source process.
-  if (source_process_site_url &&
-      search::IsNTPURL(source_process_site_url.value()) &&
-      ui::PageTransitionCoreTypeIs(*transition, ui::PAGE_TRANSITION_LINK)) {
-    // Clicks on tiles of the new tab page should be treated as if a user
-    // clicked on a bookmark.  This is consistent with native implementations
-    // like Android's.  This also helps ensure that security features (like
-    // Sec-Fetch-Site and SameSite-cookies) will treat the navigation as
-    // browser-initiated.
-    *transition = ui::PAGE_TRANSITION_AUTO_BOOKMARK;
-    *is_renderer_initiated = false;
-    *referrer = content::Referrer();
-    *initiator_origin = std::nullopt;
-  }
 }
 
 void ChromeContentBrowserClient::CrossProcessSubframeRenderProcessGone(
@@ -1671,25 +1487,6 @@ void ChromeContentBrowserClient::CrossProcessSubframeRenderProcessGone(
           GetFrameNodeForRenderFrameHost(render_frame_host)) {
     frame_node->CrossProcessSubframeRenderProcessGone();
   }
-}
-
-bool ChromeContentBrowserClient::ShouldStayInParentProcessForNTP(
-    const GURL& url,
-    const GURL& parent_site_url) {
-  // Allow most visited iframes to stay in the parent process but only if that
-  // process is for NTP.
-  //
-  // TODO(alexmos): Consider further tightening this exception to just the
-  // third-party remote NTP in the parent, rather than any NTP.
-  //
-  // TODO(crbug.com/40447789): place those iframes into OOPIFs and remove this
-  // exception. Relaxing site isolation like this is a bad idea and should be
-  // avoided.
-  //
-  // TODO(crbug.com/41261582): clean up the logic for detecting NTP.
-  return url.SchemeIs(chrome::kChromeSearchScheme) &&
-         url.GetHost() == chrome::kChromeSearchMostVisitedHost &&
-         search::IsNTPURL(parent_site_url);
 }
 
 bool ChromeContentBrowserClient::IsSuitableHost(
@@ -1701,30 +1498,6 @@ bool ChromeContentBrowserClient::IsSuitableHost(
   // share any host.
   if (!profile) {
     return true;
-  }
-
-  // Instant URLs should only be in the instant process and instant process
-  // should only have Instant URLs.
-  InstantService* instant_service =
-      InstantServiceFactory::GetForProfile(profile);
-  if (instant_service) {
-    bool is_instant_process =
-        instant_service->IsInstantProcess(process_host->GetDeprecatedID());
-    bool should_be_in_instant_process =
-        search::ShouldAssignURLToInstantRenderer(site_url, profile);
-    if (is_instant_process) {
-      return should_be_in_instant_process;
-    }
-    if (should_be_in_instant_process) {
-      // If the host is a spare process that was used for instant URLs,
-      // `IsInstantProcess` is false as `InstantService::AddInstantProcess`
-      // hasn't been called yet. In this case, it's safe to allow the site
-      // to be in the spare process.
-      bool is_spare_taken =
-          (base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer) &&
-           process_host->HostHasNotBeenUsed());
-      return is_instant_process || is_spare_taken;
-    }
   }
 
   return IsViewerProcess(process_host) == IsViewerSite(site_url);
@@ -1748,42 +1521,6 @@ bool ChromeContentBrowserClient::MayReuseHost(
 
 size_t ChromeContentBrowserClient::GetProcessCountToIgnoreForLimit() {
   return 0;
-}
-
-bool ChromeContentBrowserClient::
-    SupportsBaselinePermissionsPolicyForIsolatedApp() {
-  return true;
-}
-
-std::vector<blink::mojom::IsolatedAppPermissionPolicyEntryPtr>
-ChromeContentBrowserClient::GetBaselinePermissionsPolicyForIsolatedApp(
-    content::BrowserContext* browser_context,
-    const url::Origin& app_origin) {
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  web_app::IwaPermissionsPolicyCache* cache =
-      web_app::IwaPermissionsPolicyCacheFactory::GetForProfile(profile);
-  if (!cache) {
-    return {};
-  }
-
-  ASSIGN_OR_RETURN(
-      web_app::IwaOrigin origin,
-      web_app::IwaOrigin::Create(app_origin.GetURL()), [](auto) {
-        return std::vector<blink::mojom::IsolatedAppPermissionPolicyEntryPtr>();
-      });
-
-  const web_app::IwaPermissionsPolicyCache::CacheEntry* policy =
-      cache->GetPolicy(origin);
-  if (!policy) {
-    // If we can't calculate a baseline permissions policy for a valid IWA
-    // origin for some reason, use a strict fallback.
-    return {};
-  }
-
-  return base::ToVector(*policy, [](const auto& entry) {
-    return blink::mojom::IsolatedAppPermissionPolicyEntry::New(
-        entry.feature, entry.allowed_origins);
-  });
 }
 
 bool ChromeContentBrowserClient::ShouldTryToUseExistingProcessHost(
@@ -1822,17 +1559,6 @@ void ChromeContentBrowserClient::SiteInstanceGotProcessAndSite(
                         std::make_unique<base::SupportsUserData::Data>());
       ChildProcessSecurityPolicy::GetInstance()->GrantRequestOrigin(
           host->GetDeprecatedID(), url::Origin::Create(GURL(pdf::kViewerUrl)));
-    }
-  }
-
-  // Remember the ID of the Instant process to signal the renderer process
-  // on startup in |AppendExtraCommandLineSwitches| below.
-  if (search::ShouldAssignURLToInstantRenderer(site_instance->GetSiteURL(),
-                                               profile)) {
-    InstantService* instant_service =
-        InstantServiceFactory::GetForProfile(profile);
-    if (instant_service) {
-      instant_service->AddInstantProcess(site_instance->GetProcess());
     }
   }
 
@@ -1992,12 +1718,6 @@ void ChromeContentBrowserClient::PersistIsolatedOrigin(
     content::ChildProcessSecurityPolicy::IsolatedOriginSource source) {
   site_isolation::SiteIsolationPolicy::PersistIsolatedOrigin(context, origin,
                                                              source);
-}
-
-bool ChromeContentBrowserClient::ShouldUrlUseApplicationIsolationLevel(
-    content::BrowserContext* browser_context,
-    const GURL& url) {
-  return false;
 }
 
 bool ChromeContentBrowserClient::IsInitialWebUIURL(const GURL& url) {
@@ -2212,14 +1932,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
       if (!prefs->GetBoolean(prefs::kReduceAcceptLanguageEnabled)) {
         command_line->AppendSwitch(
             blink::switches::kDisableReduceAcceptLanguage);
-      }
-
-      InstantService* instant_service =
-          InstantServiceFactory::GetForProfile(profile);
-      if (instant_service &&
-          instant_service->IsInstantProcess(process->GetDeprecatedID()) &&
-          !base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-        command_line->AppendSwitch(switches::kInstantProcess);
       }
 
       // Enable SharedArrayBuffer on desktop if allowed by Enterprise Policy.
@@ -2882,21 +2594,7 @@ bool ChromeContentBrowserClient::IsServiceWorkerSyntheticResponseAllowed(
     return false;
   }
 
-  if (!IsDefaultSearchEngine(profile, url)) {
-    return false;
-  }
-
-  // Prewarm page can be treated as a DSE. As we don't want to enable synthetic
-  // response on the prewarm page, manually exclude it.
-  auto* template_url_service =
-      TemplateURLServiceFactory::GetForProfile(profile);
-  CHECK(template_url_service);
-  if (IsPrewarmUrl(url,
-                   template_url_service->GetDefaultSearchProviderOrigin())) {
-    return false;
-  }
-
-  return true;
+  return IsDefaultSearchEngine(profile, url);
 }
 
 void ChromeContentBrowserClient::GrantCookieAccessDueToHeuristic(
@@ -2930,61 +2628,6 @@ bool ChromeContentBrowserClient::AreThirdPartyCookiesGenerallyAllowed(
     return true;
   }
   return !cookie_settings->ShouldBlockThirdPartyCookies();
-}
-
-void ChromeContentBrowserClient::PrewarmServiceWorkerRegistrationForDSE(
-    content::BrowserContext* browser_context,
-    content::ServiceWorkerContext& service_worker_context) {
-  TRACE_EVENT(
-      "ServiceWorker",
-      "ChromeContentBrowserClient::PrewarmServiceWorkerRegistrationForDSE");
-
-  if (ChromeContentBrowserClient::
-          PrewarmServiceWorkerRegistrationForDSECalledCountForTesting()) {
-    CHECK_IS_TEST();
-    ++(*ChromeContentBrowserClient::
-           PrewarmServiceWorkerRegistrationForDSECalledCountForTesting());
-  }
-
-  if (!base::FeatureList::IsEnabled(kPrewarmServiceWorkerRegistrationForDSE)) {
-    return;
-  }
-
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-
-  if (!profile) {
-    return;
-  }
-
-  TemplateURLService* template_url_service =
-      TemplateURLServiceFactory::GetForProfile(profile);
-
-  if (!template_url_service) {
-    return;
-  }
-
-  GURL url =
-      template_url_service->GenerateSearchURLForDefaultSearchProvider(u"");
-
-  if (!content::OriginCanAccessServiceWorkers(url)) {
-    return;
-  }
-
-  const blink::StorageKey key =
-      blink::StorageKey::CreateFirstParty(url::Origin::Create(url));
-
-  if (!service_worker_context.MaybeHasRegistrationForStorageKey(key)) {
-    return;
-  }
-
-  service_worker_context.CheckHasServiceWorker(url, key, base::DoNothing());
-}
-
-// static
-std::optional<int>& ChromeContentBrowserClient::
-    PrewarmServiceWorkerRegistrationForDSECalledCountForTesting() {
-  static std::optional<int> call_count;
-  return call_count;
 }
 
 bool ChromeContentBrowserClient::CanSendSCTAuditingReport(
@@ -3385,30 +3028,6 @@ bool ChromeContentBrowserClient::CanCreateWindow(
   DCHECK(profile);
   *no_javascript_access = false;
 
-  // This block gives the Contextual Tasks feature the opportunity to intercept
-  // tab creation in the event it doesn't go directly through the feature's
-  // navigation throttle. When a new tab/window is created, it is done before
-  // the WebContents is created, so if we only let the navigation throttle
-  // handle it, we would end up with an empty tab or window.
-  contextual_tasks::ContextualTasksUiService* contextual_tasks_ui_service =
-      contextual_tasks::ContextualTasksUiServiceFactory::GetForBrowserContext(
-          profile);
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks)) {
-    content::OpenURLParams url_params(
-        target_url, referrer, disposition,
-        ui::PageTransition::PAGE_TRANSITION_AUTO_TOPLEVEL, true);
-    content::WebContents* responsible_web_contents =
-        web_contents->GetResponsibleWebContents();
-    bool is_from_embedded_page = web_contents != responsible_web_contents;
-    if (contextual_tasks_ui_service &&
-        contextual_tasks_ui_service->HandleNavigation(
-            std::move(url_params), responsible_web_contents,
-            is_from_embedded_page,
-            /*is_to_new_tab=*/true)) {
-      return false;
-    }
-  }
-
   // Background windows require an extension permission that we never grant.
   if (container_type == content::mojom::WindowContainerType::BACKGROUND) {
     return false;
@@ -3428,18 +3047,6 @@ bool ChromeContentBrowserClient::CanCreateWindow(
              (*g_popup_navigation_delegate_factory)(std::move(nav_params)),
              nullptr /*=open_url_params*/, blocked_params.features(),
              HostContentSettingsMapFactory::GetForProfile(profile)) != nullptr;
-}
-
-void ChromeContentBrowserClient::MaybeOverrideManifest(
-    content::RenderFrameHost* render_frame_host,
-    blink::mojom::ManifestPtr& manifest) {
-  Profile* profile =
-      Profile::FromBrowserContext(render_frame_host->GetBrowserContext());
-  auto* provider = web_app::WebAppProvider::GetForWebApps(profile);
-  if (provider) {
-    provider->policy_manager().MaybeOverrideManifest(render_frame_host,
-                                                     manifest);
-  }
 }
 
 void ChromeContentBrowserClient::OverrideWebPreferences(
@@ -3548,8 +3155,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
   web_prefs->data_saver_enabled = IsDataSaverEnabled(profile);
 
   if (web_contents) {
-
-    // web_app_scope value is platform specific.
 
   }
 
@@ -3734,10 +3339,6 @@ void ChromeContentBrowserClient::BrowserURLHandlerCreated(
   handler->AddHandlerPair(&HandleChromeAboutAndChromeSyncRewrite,
                           BrowserURLHandler::null_handler());
 
-  // Handler to rewrite chrome://newtab for InstantExtended.
-  handler->AddHandlerPair(&search::HandleNewTabURLRewrite,
-                          &search::HandleNewTabURLReverseRewrite);
-
 #if !BUILDFLAG(ENABLE_CEF)
   // chrome: & friends.
   handler->AddHandlerPair(&ChromeContentBrowserClient::HandleWebUI,
@@ -3816,11 +3417,6 @@ void ChromeContentBrowserClient::GetAdditionalAllowedSchemesForFileSystem(
   additional_allowed_schemes->push_back(content::kChromeDevToolsScheme);
   additional_allowed_schemes->push_back(content::kChromeUIScheme);
   additional_allowed_schemes->push_back(content::kChromeUIUntrustedScheme);
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  additional_allowed_schemes->push_back(webapps::kIsolatedAppScheme);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
   for (auto& extra_part : extra_parts_) {
     extra_part->GetAdditionalAllowedSchemesForFileSystem(
         additional_allowed_schemes);
@@ -4217,36 +3813,11 @@ mojo::PendingRemote<network::mojom::URLLoaderFactory>
 ChromeContentBrowserClient::CreateNonNetworkNavigationURLLoaderFactory(
     const std::string& scheme,
     content::FrameTreeNodeId frame_tree_node_id) {
-  content::WebContents* web_contents =
-      content::WebContents::FromFrameTreeNodeId(frame_tree_node_id);
-  content::BrowserContext* browser_context = web_contents->GetBrowserContext();
-
 #if BUILDFLAG(ENABLE_PDF)
   if (scheme == pdf::kViewerScheme) {
     return pdf::CreateViewerNavigationFactory(frame_tree_node_id);
   }
 #endif
-
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  // KeyedServices could be disabled based on the profile type, e.g. System
-  // Profile doesn't construct services by default.
-  if (AreKeyedServicesDisabledForProfileByDefault(profile)) {
-    return {};
-  }
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (scheme == webapps::kIsolatedAppScheme) {
-    if (content::AreIsolatedWebAppsEnabled(browser_context) &&
-        !browser_context->ShutdownStarted()) {
-      return web_app::IsolatedWebAppURLLoaderFactory::CreateForFrame(
-          browser_context, /*app_origin=*/std::nullopt, frame_tree_node_id);
-    }
-
-    return {};
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
   return {};
 }
@@ -4258,16 +3829,6 @@ void ChromeContentBrowserClient::
   DCHECK(browser_context);
   DCHECK(factories);
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (content::AreIsolatedWebAppsEnabled(browser_context) &&
-      !browser_context->ShutdownStarted()) {
-    factories->emplace(webapps::kIsolatedAppScheme,
-                       web_app::IsolatedWebAppURLLoaderFactory::Create(
-                           browser_context, /*app_origin=*/std::nullopt));
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
 }
 
@@ -4278,16 +3839,6 @@ void ChromeContentBrowserClient::
   DCHECK(browser_context);
   DCHECK(factories);
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (content::AreIsolatedWebAppsEnabled(browser_context) &&
-      !browser_context->ShutdownStarted()) {
-    factories->emplace(webapps::kIsolatedAppScheme,
-                       web_app::IsolatedWebAppURLLoaderFactory::Create(
-                           browser_context, /*app_origin=*/std::nullopt));
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
 }
 
@@ -4315,32 +3866,6 @@ void ChromeContentBrowserClient::
       RenderFrameHost::FromID(render_process_id, render_frame_id);
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  {
-    auto* rph = content::RenderProcessHost::FromID(render_process_id);
-    content::BrowserContext* browser_context = rph->GetBrowserContext();
-    DCHECK(browser_context);
-    bool is_initiator_iwa =
-        request_initiator_origin.has_value() &&
-        request_initiator_origin->scheme() == webapps::kIsolatedAppScheme;
-    if (content::AreIsolatedWebAppsEnabled(browser_context) &&
-        !browser_context->ShutdownStarted() && is_initiator_iwa) {
-      if (frame_host != nullptr) {
-        factories->emplace(
-            webapps::kIsolatedAppScheme,
-            web_app::IsolatedWebAppURLLoaderFactory::CreateForFrame(
-                browser_context, request_initiator_origin,
-                frame_host->GetFrameTreeNodeId()));
-      } else {
-        factories->emplace(webapps::kIsolatedAppScheme,
-                           web_app::IsolatedWebAppURLLoaderFactory::Create(
-                               browser_context, request_initiator_origin));
-      }
-    }
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(ENABLE_PDF)
   if (frame_host && request_initiator_origin &&
@@ -4400,10 +3925,6 @@ void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
   }
 #endif
 
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks)) {
-    contextual_tasks::MaybeInterceptURLLoaderFactory(frame, factory_builder);
-  }
-
   // WARNING: This must be the last interceptor in the chain as the proxying
   // URLLoaderFactory installed by this needs to be the one actually sending
   // packets over the network (to effectively target `bound_network`).
@@ -4438,9 +3959,6 @@ ChromeContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
   }
 #endif
 
-  interceptors.push_back(std::make_unique<SearchPrefetchURLLoaderInterceptor>(
-      frame_tree_node_id, navigation_id, navigation_response_task_runner));
-
   if (!force_no_https_upgrade) {
     auto https_upgrades_interceptor =
         HttpsUpgradesInterceptor::MaybeCreateInterceptor(frame_tree_node_id,
@@ -4451,17 +3969,6 @@ ChromeContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
   }
 
   return interceptors;
-}
-
-content::ContentBrowserClient::URLLoaderRequestHandler
-ChromeContentBrowserClient::
-    CreateURLLoaderHandlerForServiceWorkerInitiatedNavigationRequest(
-        content::FrameTreeNodeId frame_tree_node_id,
-        const network::ResourceRequest& resource_request) {
-  SearchPrefetchURLLoader::RequestHandler prefetch_handler =
-      SearchPrefetchURLLoaderInterceptor::MaybeCreateLoaderForRequest(
-          resource_request, frame_tree_node_id);
-  return prefetch_handler;
 }
 
 void ChromeContentBrowserClient::OnNetworkServiceCreated(
@@ -5146,22 +4653,6 @@ bool ChromeContentBrowserClient::
   return url.SchemeIsLocal();
 }
 
-void ChromeContentBrowserClient::
-    GrantAdditionalRequestPrivilegesToWorkerProcess(int child_id,
-                                                    const GURL& script_url) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  // IWA Service Workers need to be explicitly granted access to their origin
-  // because isolated-app: isn't a web-safe scheme that can be accessed by
-  // default.
-  if (script_url.SchemeIs(webapps::kIsolatedAppScheme)) {
-    ChildProcessSecurityPolicy::GetInstance()->GrantRequestOrigin(
-        child_id, url::Origin::Create(script_url));
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-}
-
 content::ContentBrowserClient::LocalNetworkAccessRequestPolicyOverride
 ChromeContentBrowserClient::ShouldOverrideLocalNetworkAccessRequestPolicy(
     content::BrowserContext* browser_context,
@@ -5519,46 +5010,6 @@ bool ChromeContentBrowserClient::WillProvidePublicFirstPartySets() {
              switches::kDisableComponentUpdate);
 }
 
-content::mojom::AlternativeErrorPageOverrideInfoPtr
-ChromeContentBrowserClient::GetAlternativeErrorPageOverrideInfo(
-    const GURL& url,
-    content::RenderFrameHost* render_frame_host,
-    content::BrowserContext* browser_context,
-    int32_t error_code) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (content::AreIsolatedWebAppsEnabled(browser_context) &&
-      url.SchemeIs(webapps::kIsolatedAppScheme)) {
-    content::mojom::AlternativeErrorPageOverrideInfoPtr
-        alternative_error_page_override_info =
-            web_app::MaybeGetIsolatedWebAppErrorPageInfo(
-                url, render_frame_host, browser_context, error_code);
-    if (alternative_error_page_override_info) {
-      alternative_error_page_override_info->alternative_error_page_params.Set(
-          error_page::kOverrideErrorPage, base::Value(true));
-      return alternative_error_page_override_info;
-    }
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-
-  if (error_code == net::ERR_INTERNET_DISCONNECTED) {
-    content::mojom::AlternativeErrorPageOverrideInfoPtr
-        alternative_error_page_override_info = web_app::GetOfflinePageInfo(
-            url, render_frame_host, browser_context);
-    if (alternative_error_page_override_info) {
-      // Use the alternative error page dictionary to override the error page.
-      alternative_error_page_override_info->alternative_error_page_params.Set(
-          error_page::kOverrideErrorPage, base::Value(true));
-      web_app::TrackOfflinePageVisibility(render_frame_host);
-      return alternative_error_page_override_info;
-    }
-  }
-
-
-  return nullptr;
-}
-
 void ChromeContentBrowserClient::OnSharedStorageWorkletHostCreated(
     content::RenderFrameHost* rfh) {
   if (auto* observer =
@@ -5575,12 +5026,6 @@ void ChromeContentBrowserClient::OnSharedStorageSelectURLCalled(
               WebContents::FromRenderFrameHost(main_rfh))) {
     observer->OnSharedStorageSelectURLCalled(main_rfh);
   }
-}
-
-bool ChromeContentBrowserClient::AreIsolatedWebAppsEnabled(
-    content::BrowserContext* browser_context) {
-  return ChromeContentBrowserClientIsolatedWebAppsPart::
-      AreIsolatedWebAppsEnabled(browser_context);
 }
 
 bool ChromeContentBrowserClient::AreDeprecatedAutomaticBeaconCredentialsAllowed(
@@ -5806,16 +5251,6 @@ bool ChromeContentBrowserClient::ShouldSuppressAXLoadComplete(
          url == GURL(chrome::kChromeUINewTabPageURL);
 }
 
-void ChromeContentBrowserClient::QueryInstalledWebAppsByManifestId(
-    const GURL& frame_url,
-    const GURL& manifest_id,
-    content::BrowserContext* browser_context,
-    base::OnceCallback<void(std::optional<blink::mojom::RelatedApplication>)>
-        callback) {
-  // vimbrowser: web apps are not built, so no related app is ever installed.
-  std::move(callback).Run(std::nullopt);
-}
-
 void ChromeContentBrowserClient::SetSamplingProfiler(
     std::unique_ptr<MainThreadStackSamplingProfiler> sampling_profiler) {
   sampling_profiler_ = std::move(sampling_profiler);
@@ -5908,18 +5343,7 @@ ChromeContentBrowserClient::MaybeCreateKeepAliveRequestTracker(
   if (chrome_tracker) {
     trackers.push_back(std::move(chrome_tracker));
   }
-  std::unique_ptr<SearchPrefetchKeepAliveRequestTracker> search_tracker =
-      SearchPrefetchKeepAliveRequestTracker::MaybeCreateKeepAliveRequestTracker(
-          request, browser_context);
-  if (search_tracker) {
-    trackers.push_back(std::move(search_tracker));
-  }
   return trackers;
-}
-
-bool ChromeContentBrowserClient::UsePrefetchPrerenderIntegration() {
-  return base::FeatureList::IsEnabled(features::kBookmarkTriggerForPrefetch) ||
-         base::FeatureList::IsEnabled(features::kNewTabPageTriggerForPrefetch);
 }
 
 bool ChromeContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(
@@ -5950,30 +5374,6 @@ std::string ChromeContentBrowserClient::GetDnsTxtResolverUrlPrefix() {
   static constexpr char kGoogleDnsResolverUrl[] =
       "https://dns.google/resolve?type=txt&do=1&name=";
   return kGoogleDnsResolverUrl;
-}
-
-bool ChromeContentBrowserClient::ShouldAllowPrefetchRedirection(
-    content::BrowserContext& browser_context,
-    const GURL& url,
-    const std::string& embedder_histogram_suffix) {
-  // TODO(crbug.com/413259638): Use the constant in `preloading_utils` once it
-  // is created, currently this is set to be the same constant in
-  // c/b/p/b_p/bookmarkbar_preload_pipeline.cc.
-  // This function is only interested in specific triggers. The related triggers
-  // don't generate parameters to be identified by search results providers, so
-  // the triggering search related urls is avoided. See crbug.com/40282403 for
-  // more details.
-  if (embedder_histogram_suffix != preloading_utils::kBookmarkBarMetricSuffix &&
-      embedder_histogram_suffix != preloading_utils::kNewTabPageMetricSuffix) {
-    return true;
-  }
-  auto* profile = Profile::FromBrowserContext(&browser_context);
-  TemplateURLService* template_url_service =
-      TemplateURLServiceFactory::GetForProfile(profile);
-  return !((template_url_service &&
-            template_url_service->IsSearchResultsPageFromDefaultSearchProvider(
-                url)) ||
-           google_util::IsGoogleSearchUrl(url));
 }
 
 void ChromeContentBrowserClient::ModifyRequestHeadersForPrefetch(

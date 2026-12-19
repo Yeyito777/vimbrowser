@@ -9,8 +9,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "build/build_config.h"
-#include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
-#include "chrome/browser/autocomplete/chrome_autocomplete_provider_client.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/search_engines/template_url_service_test_util.h"
@@ -20,10 +18,6 @@
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/test/base/browser_with_test_window_test.h"
 #include "chrome/test/base/testing_browser_process.h"
-#include "components/omnibox/browser/autocomplete_classifier.h"
-#include "components/omnibox/browser/autocomplete_controller.h"
-#include "components/omnibox/browser/autocomplete_controller_config.h"
-#include "components/omnibox/browser/test_scheme_classifier.h"
 #include "components/signin/public/base/list_accounts_test_utils.h"
 #include "content/public/test/test_utils.h"
 #include "services/network/test/test_url_loader_factory.h"
@@ -32,22 +26,6 @@
 #include "chrome/browser/ash/input_method/input_method_configuration.h"
 #include "ui/base/ime/ash/mock_input_method_manager_impl.h"
 #endif
-
-namespace {
-
-std::unique_ptr<KeyedService> CreateAutocompleteClassifier(
-    content::BrowserContext* context) {
-  Profile* profile = Profile::FromBrowserContext(context);
-  return std::make_unique<AutocompleteClassifier>(
-      std::make_unique<AutocompleteController>(
-          std::make_unique<ChromeAutocompleteProviderClient>(profile),
-          AutocompleteControllerConfig{
-              .provider_types =
-                  AutocompleteClassifier::DefaultOmniboxProviders()}),
-      std::make_unique<TestSchemeClassifier>());
-}
-
-}  // namespace
 
 TestWithBrowserView::~TestWithBrowserView() = default;
 
@@ -86,13 +64,6 @@ TestingProfile* TestWithBrowserView::CreateProfile(
       BrowserWithTestWindowTest::CreateProfile(profile_name);
   // TemplateURLService is normally null during testing. Instant extended
   // needs this service so set a custom factory function.
-  TemplateURLServiceFactory::GetInstance()->SetTestingFactory(
-      profile,
-      TemplateURLServiceTestUtil::GetTemplateURLServiceTestingFactory());
-  // TODO(jamescook): Eliminate this by introducing a mock toolbar or mock
-  // location bar.
-  AutocompleteClassifierFactory::GetInstance()->SetTestingFactory(
-      profile, base::BindRepeating(&CreateAutocompleteClassifier));
   TemplateURLServiceFactory::GetInstance()->SetTestingFactory(
       profile,
       TemplateURLServiceTestUtil::GetTemplateURLServiceTestingFactory());

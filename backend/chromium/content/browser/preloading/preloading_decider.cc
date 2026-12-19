@@ -5,14 +5,13 @@
 #include "content/browser/preloading/preloading_decider.h"
 
 #include <algorithm>
-#include <cmath>
 #include <vector>
 
 #include "base/check_is_test.h"
 #include "base/check_op.h"
 #include "base/containers/enum_set.h"
 #include "base/feature_list.h"
-#include "base/numerics/safe_conversions.h"
+#include "base/notreached.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/devtools/devtools_preload_storage.h"
 #include "content/browser/preloading/prefetch/no_vary_search_helper.h"
@@ -31,7 +30,6 @@
 #include "content/public/browser/weak_document_ptr.h"
 #include "content/public/browser/web_contents.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/mojom/preloading/anchor_element_interaction_host.mojom.h"
 #include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom-shared.h"
 
 namespace content {
@@ -71,106 +69,10 @@ bool PredictionOccursInOtherWebContents(
 
 }  // namespace
 
-class PreloadingDecider::BehaviorConfig {
- public:
-  BehaviorConfig()
-      : ml_model_enacts_candidates_(
-            blink::features::kPreloadingModelEnactCandidates.Get()),
-        ml_model_prefetch_moderate_threshold_{std::clamp(
-            blink::features::kPreloadingModelPrefetchModerateThreshold.Get(),
-            0,
-            100)},
-        ml_model_prerender_moderate_threshold_{std::clamp(
-            blink::features::kPreloadingModelPrerenderModerateThreshold.Get(),
-            0,
-            100)} {
-    pointer_down_eagerness_ =
-        EagernessSet{blink::mojom::SpeculationEagerness::kConservative,
-                     blink::mojom::SpeculationEagerness::kModerate};
-
-    pointer_hover_eagerness_ =
-        EagernessSet{blink::mojom::SpeculationEagerness::kModerate};
-
-    if (base::FeatureList::IsEnabled(
-            blink::features::kPreloadingEagerHoverHeuristics)) {
-      pointer_down_eagerness_.Put(blink::mojom::SpeculationEagerness::kEager);
-      pointer_hover_eagerness_.Put(blink::mojom::SpeculationEagerness::kEager);
-    }
-
-    CHECK(pointer_down_eagerness_.HasAll(pointer_hover_eagerness_));
-  }
-
-  EagernessSet EagernessSetForPredictor(
-      const PreloadingPredictor& predictor) const {
-    if (predictor == preloading_predictor::kUrlPointerDownOnAnchor) {
-      return pointer_down_eagerness_;
-    } else if (predictor == preloading_predictor::kUrlPointerHoverOnAnchor) {
-      return pointer_hover_eagerness_;
-    } else if (predictor == preloading_predictor::kModerateViewportHeuristic) {
-      return EagernessSet{blink::mojom::SpeculationEagerness::kModerate};
-    } else if (predictor == preloading_predictor::kEagerViewportHeuristic) {
-      return EagernessSet{blink::mojom::SpeculationEagerness::kEager};
-    } else if (predictor ==
-               preloading_predictor::kPreloadingHeuristicsMLModel) {
-      return EagernessSet{blink::mojom::SpeculationEagerness::kModerate};
-    } else {
-      NOTREACHED() << "unexpected predictor " << predictor.name() << "/"
-                   << predictor.ukm_value();
-    }
-  }
-
-  PreloadingConfidence GetThreshold(
-      const PreloadingPredictor& predictor,
-      blink::mojom::SpeculationAction action) const {
-    if (predictor == preloading_predictor::kUrlPointerDownOnAnchor) {
-      return kNoThreshold;
-    } else if (predictor == preloading_predictor::kUrlPointerHoverOnAnchor) {
-      return kNoThreshold;
-    } else if (predictor == preloading_predictor::kModerateViewportHeuristic) {
-      return kNoThreshold;
-    } else if (predictor == preloading_predictor::kEagerViewportHeuristic) {
-      return kNoThreshold;
-    } else if (predictor ==
-               preloading_predictor::kPreloadingHeuristicsMLModel) {
-      switch (action) {
-        case blink::mojom::SpeculationAction::kPrefetch:
-          return ml_model_prefetch_moderate_threshold_;
-        // TODO(https://crbug.com/428500219): Revisit the threshold for
-        // prerender-until-script; it could be lower than the threshold for
-        // prerender.
-        case blink::mojom::SpeculationAction::kPrerenderUntilScript:
-        case blink::mojom::SpeculationAction::kPrerender:
-          return ml_model_prerender_moderate_threshold_;
-      }
-    } else {
-      NOTREACHED() << "unexpected predictor " << predictor.name() << "/"
-                   << predictor.ukm_value();
-    }
-  }
-
-  bool ml_model_enacts_candidates() const {
-    return ml_model_enacts_candidates_;
-  }
-
- private:
-  // Any confidence value is >= kNoThreshold, so the associated action will
-  // happen regardless of the confidence value.
-  static constexpr PreloadingConfidence kNoThreshold{0};
-
-  EagernessSet pointer_down_eagerness_;
-  EagernessSet pointer_hover_eagerness_;
-  const bool ml_model_enacts_candidates_ = false;
-  const PreloadingConfidence ml_model_prefetch_moderate_threshold_{
-      kNoThreshold};
-  const PreloadingConfidence ml_model_prerender_moderate_threshold_{
-      kNoThreshold};
-};
-
 DOCUMENT_USER_DATA_KEY_IMPL(PreloadingDecider);
 
 PreloadingDecider::PreloadingDecider(RenderFrameHost* rfh)
     : DocumentUserData<PreloadingDecider>(rfh),
-      behavior_config_(std::make_unique<BehaviorConfig>()),
       observer_for_testing_(nullptr),
       preconnector_(render_frame_host()),
       prefetcher_(render_frame_host()),
@@ -253,39 +155,8 @@ void PreloadingDecider::OnPointerDown(const GURL& url) {
                       /*eagerness_to_exclude=*/{});
 }
 
-void PreloadingDecider::OnPreloadingHeuristicsModelDone(const GURL& url,
-                                                        float score) {
-  CHECK(base::FeatureList::IsEnabled(
-      blink::features::kPreloadingHeuristicsMLModel));
-  WebContents* web_contents =
-      WebContents::FromRenderFrameHost(&render_frame_host());
-  auto* preloading_data = static_cast<PreloadingDataImpl*>(
-      PreloadingData::GetOrCreateForWebContents(web_contents));
-  preloading_data->AddExperimentalPreloadingPrediction(
-      /*name=*/"OnPreloadingHeuristicsMLModel",
-      /*url_match_predicate=*/PreloadingData::GetSameURLMatcher(url),
-      /*score=*/score,
-      /*min_score=*/0.0,
-      /*max_score=*/1.0,
-      /*buckets=*/100);
-
-  if (!behavior_config_->ml_model_enacts_candidates()) {
-    return;
-  }
-
-  ml_model_available_ = true;
-
-  const PreloadingConfidence confidence{std::clamp(
-      base::saturated_cast<int>(std::nearbyint(score * 100.f)), 0, 100)};
-
-  MaybeEnactCandidate(url, preloading_predictor::kPreloadingHeuristicsMLModel,
-                      confidence, /*fallback_to_preconnect=*/false,
-                      /*eagerness_to_exclude=*/{});
-}
-
 void PreloadingDecider::OnPointerHover(
     const GURL& url,
-    blink::mojom::AnchorElementPointerDataPtr mouse_data,
     blink::mojom::SpeculationEagerness target_eagerness) {
   // In non-test code, target eagerness must be either "moderate" or "eager".
   if (target_eagerness != blink::mojom::SpeculationEagerness::kModerate &&
@@ -297,18 +168,6 @@ void PreloadingDecider::OnPointerHover(
   if (observer_for_testing_) {
     observer_for_testing_->OnPointerHover(url, target_eagerness);
   }
-
-  WebContents* web_contents =
-      WebContents::FromRenderFrameHost(&render_frame_host());
-  auto* preloading_data = static_cast<PreloadingDataImpl*>(
-      PreloadingData::GetOrCreateForWebContents(web_contents));
-  preloading_data->AddExperimentalPreloadingPrediction(
-      /*name=*/"OnPointerHoverWithMotionEstimator",
-      /*url_match_predicate=*/PreloadingData::GetSameURLMatcher(url),
-      /*score=*/std::clamp(mouse_data->mouse_velocity, 0.0, 500.0),
-      /*min_score=*/0,
-      /*max_score=*/500,
-      /*buckets=*/100);
 
   // Preconnecting on hover events should not be done if the link is not safe
   // to prefetch or prerender.
@@ -323,35 +182,6 @@ void PreloadingDecider::OnPointerHover(
   MaybeEnactCandidate(url, preloading_predictor::kUrlPointerHoverOnAnchor,
                       PreloadingConfidence{100}, fallback_to_preconnect,
                       eagerness_to_exclude);
-}
-
-void PreloadingDecider::OnModerateViewportHeuristicTriggered(const GURL& url) {
-  CHECK(base::FeatureList::IsEnabled(
-      blink::features::kPreloadingModerateViewportHeuristics));
-  static const base::FeatureParam<bool> kShouldEnactCandidates{
-      &blink::features::kPreloadingModerateViewportHeuristics,
-      "enact_candidates", BUILDFLAG(IS_ANDROID)};
-  const bool should_enact_candidates = kShouldEnactCandidates.Get();
-  if (!should_enact_candidates) {
-    AddPreloadingPrediction(url,
-                            preloading_predictor::kModerateViewportHeuristic,
-                            PreloadingConfidence(100));
-    return;
-  }
-
-  MaybeEnactCandidate(url, preloading_predictor::kModerateViewportHeuristic,
-                      PreloadingConfidence{100},
-                      /*fallback_to_preconnect=*/false,
-                      /*eagerness_to_exclude=*/{});
-}
-
-void PreloadingDecider::OnEagerViewportHeuristicTriggered(const GURL& url) {
-  CHECK(base::FeatureList::IsEnabled(
-      blink::features::kPreloadingEagerViewportHeuristics));
-  MaybeEnactCandidate(url, preloading_predictor::kEagerViewportHeuristic,
-                      PreloadingConfidence{100},
-                      /*fallback_to_preconnect=*/false,
-                      /*eagerness_to_exclude=*/{});
 }
 
 void PreloadingDecider::MaybeEnactCandidate(
@@ -393,8 +223,7 @@ void PreloadingDecider::MaybeEnactCandidate(
     return;
   }
 
-  if (MaybePrefetch(url, enacting_predictor, confidence,
-                    eagerness_to_exclude)) {
+  if (MaybePrefetch(url, enacting_predictor, eagerness_to_exclude)) {
     return;
   }
   // Ideally it is preferred to fallback to preconnect asynchronously if a
@@ -469,22 +298,6 @@ void PreloadingDecider::UpdateSpeculationCandidates(
       preloading_predictor::kUrlPointerDownOnAnchor, is_new_link_nav);
   preloading_data->SetIsNavigationInDomainCallback(
       preloading_predictor::kUrlPointerHoverOnAnchor, is_new_link_nav);
-  if (base::FeatureList::IsEnabled(
-          blink::features::kPreloadingHeuristicsMLModel) &&
-      behavior_config_->ml_model_enacts_candidates()) {
-    preloading_data->SetIsNavigationInDomainCallback(
-        preloading_predictor::kPreloadingHeuristicsMLModel, is_new_link_nav);
-  }
-  if (base::FeatureList::IsEnabled(
-          blink::features::kPreloadingModerateViewportHeuristics)) {
-    preloading_data->SetIsNavigationInDomainCallback(
-        preloading_predictor::kModerateViewportHeuristic, is_new_link_nav);
-  }
-  if (base::FeatureList::IsEnabled(
-          blink::features::kPreloadingEagerViewportHeuristics)) {
-    preloading_data->SetIsNavigationInDomainCallback(
-        preloading_predictor::kEagerViewportHeuristic, is_new_link_nav);
-  }
 
   // Here we look for all preloading candidates that are safe to perform, but
   // their eagerness level is not high enough to perform without the trigger
@@ -599,13 +412,12 @@ std::vector<std::optional<std::string>>
 PreloadingDecider::GetMergedSpeculationTagsFromSuitableCandidates(
     const PreloadingDecider::SpeculationCandidateKey& lookup_key,
     const PreloadingPredictor& enacting_predictor,
-    PreloadingConfidence confidence,
     EagernessSet eagerness_to_exclude) {
   std::vector<std::optional<std::string>> merged_tags;
 
   // Find all suitable candidates.
   auto suitable_candidates = FindSuitableCandidates(
-      lookup_key, enacting_predictor, confidence, eagerness_to_exclude);
+      lookup_key, enacting_predictor, eagerness_to_exclude);
 
   // Iterate through all suitable candidates and merge their tags.
   for (const auto& candidate_pair : suitable_candidates) {
@@ -622,16 +434,15 @@ PreloadingDecider::GetMergedSpeculationTagsFromSuitableCandidates(
 bool PreloadingDecider::MaybePrefetch(
     const GURL& url,
     const PreloadingPredictor& enacting_predictor,
-    PreloadingConfidence confidence,
     EagernessSet eagerness_to_exclude) {
   SpeculationCandidateKey key{url, blink::mojom::SpeculationAction::kPrefetch};
   std::vector<std::optional<std::string>> merged_tags =
       GetMergedSpeculationTagsFromSuitableCandidates(
-          key, enacting_predictor, confidence, eagerness_to_exclude);
+          key, enacting_predictor, eagerness_to_exclude);
   std::optional<std::pair<PreloadingDecider::SpeculationCandidateKey,
                           blink::mojom::SpeculationCandidatePtr>>
       matched_candidate_pair = GetMatchedPreloadingCandidate(
-          key, enacting_predictor, confidence, eagerness_to_exclude);
+          key, enacting_predictor, eagerness_to_exclude);
   if (!matched_candidate_pair.has_value()) {
     return false;
   }
@@ -655,11 +466,10 @@ std::optional<std::pair<PreloadingDecider::SpeculationCandidateKey,
 PreloadingDecider::GetMatchedPreloadingCandidate(
     const PreloadingDecider::SpeculationCandidateKey& lookup_key,
     const PreloadingPredictor& enacting_predictor,
-    PreloadingConfidence confidence,
     EagernessSet eagerness_to_exclude) const {
   // Find all suitable candidates.
   auto suitable_candidates = FindSuitableCandidates(
-      lookup_key, enacting_predictor, confidence, eagerness_to_exclude);
+      lookup_key, enacting_predictor, eagerness_to_exclude);
 
   if (suitable_candidates.empty()) {
     return std::nullopt;
@@ -675,7 +485,6 @@ template <typename Visitor>
 void PreloadingDecider::EnumerateNoVarySearchMatchedCandidates(
     const SpeculationCandidateKey& lookup_key,
     const PreloadingPredictor& enacting_predictor,
-    PreloadingConfidence confidence,
     EagernessSet eagerness_to_exclude,
     Visitor&& visitor) const {
   // Remove query and ref from the URL for NVS matching.
@@ -702,7 +511,6 @@ void PreloadingDecider::EnumerateNoVarySearchMatchedCandidates(
               on_standby_candidate->no_vary_search_hint)
               .AreEquivalent(lookup_key.first, preload_url) &&
           IsSuitableCandidate(on_standby_candidate, enacting_predictor,
-                              confidence, standby_key.second,
                               eagerness_to_exclude)) {
         // If visitor returns true, stop enumeration early.
         if (visitor(standby_key, on_standby_candidate)) {
@@ -718,7 +526,6 @@ std::vector<std::pair<PreloadingDecider::SpeculationCandidateKey,
 PreloadingDecider::FindSuitableCandidates(
     const PreloadingDecider::SpeculationCandidateKey& lookup_key,
     const PreloadingPredictor& enacting_predictor,
-    PreloadingConfidence confidence,
     EagernessSet eagerness_to_exclude) const {
   std::vector<
       std::pair<SpeculationCandidateKey, blink::mojom::SpeculationCandidatePtr>>
@@ -728,8 +535,8 @@ PreloadingDecider::FindSuitableCandidates(
   auto it = on_standby_candidates_.find(lookup_key);
   if (it != on_standby_candidates_.end()) {
     for (const auto& candidate : it->second) {
-      if (IsSuitableCandidate(candidate, enacting_predictor, confidence,
-                              lookup_key.second, eagerness_to_exclude)) {
+      if (IsSuitableCandidate(candidate, enacting_predictor,
+                              eagerness_to_exclude)) {
         suitable_candidates.emplace_back(lookup_key, candidate.Clone());
       }
     }
@@ -742,7 +549,7 @@ PreloadingDecider::FindSuitableCandidates(
 
   // Use NVS matching to collect all suitable candidates.
   EnumerateNoVarySearchMatchedCandidates(
-      lookup_key, enacting_predictor, confidence, eagerness_to_exclude,
+      lookup_key, enacting_predictor, eagerness_to_exclude,
       [&](const SpeculationCandidateKey& standby_key,
           const blink::mojom::SpeculationCandidatePtr& candidate) {
         suitable_candidates.emplace_back(standby_key, candidate.Clone());
@@ -775,11 +582,11 @@ std::pair<bool, bool> PreloadingDecider::MaybePrerenderForAction(
   SpeculationCandidateKey key{url, action};
   std::vector<std::optional<std::string>> merged_tags =
       GetMergedSpeculationTagsFromSuitableCandidates(
-          key, enacting_predictor, confidence, eagerness_to_exclude);
+          key, enacting_predictor, eagerness_to_exclude);
   std::optional<std::pair<PreloadingDecider::SpeculationCandidateKey,
                           blink::mojom::SpeculationCandidatePtr>>
       matched_candidate_pair = GetMatchedPreloadingCandidate(
-          key, enacting_predictor, confidence, eagerness_to_exclude);
+          key, enacting_predictor, eagerness_to_exclude);
   if (!matched_candidate_pair.has_value()) {
     return result;
   }
@@ -822,23 +629,26 @@ bool PreloadingDecider::ShouldWaitForPrerenderResult(const GURL& url) {
 bool PreloadingDecider::IsSuitableCandidate(
     const blink::mojom::SpeculationCandidatePtr& candidate,
     const PreloadingPredictor& predictor,
-    PreloadingConfidence confidence,
-    blink::mojom::SpeculationAction action,
     EagernessSet eagerness_to_exclude) const {
-  EagernessSet eagerness_set_for_predictor =
-      behavior_config_->EagernessSetForPredictor(predictor);
-  eagerness_set_for_predictor.RemoveAll(eagerness_to_exclude);
-
-  // If the ML model is available, its decisions supersede the hover heuristic.
-  if (ml_model_available_ &&
-      predictor == preloading_predictor::kUrlPointerHoverOnAnchor) {
-    eagerness_set_for_predictor.RemoveAll(
-        behavior_config_->EagernessSetForPredictor(
-            preloading_predictor::kPreloadingHeuristicsMLModel));
+  using Eagerness = blink::mojom::SpeculationEagerness;
+  const auto eagerness = candidate->eagerness;
+  if (eagerness_to_exclude.Has(eagerness)) {
+    return false;
   }
-
-  return eagerness_set_for_predictor.Has(candidate->eagerness) &&
-         confidence >= behavior_config_->GetThreshold(predictor, action);
+  CHECK(predictor == preloading_predictor::kUrlPointerDownOnAnchor ||
+        predictor == preloading_predictor::kUrlPointerHoverOnAnchor);
+  switch (eagerness) {
+    case Eagerness::kConservative:
+      return predictor == preloading_predictor::kUrlPointerDownOnAnchor;
+    case Eagerness::kModerate:
+      return true;
+    case Eagerness::kEager:
+      return base::FeatureList::IsEnabled(
+          blink::features::kPreloadingEagerHoverHeuristics);
+    case Eagerness::kImmediate:
+      return false;
+  }
+  NOTREACHED();
 }
 
 PreloadingDeciderObserverForTesting* PreloadingDecider::SetObserverForTesting(

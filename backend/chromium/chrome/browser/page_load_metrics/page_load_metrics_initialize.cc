@@ -14,7 +14,6 @@
 #include "chrome/browser/page_load_metrics/observers/loading_predictor_page_load_metrics_observer.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/search/search.h"
 #include "chrome/browser/ui/waap/waap_utils.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "components/page_load_metrics/browser/features.h"
@@ -97,12 +96,8 @@ void PageLoadMetricsEmbedder::RegisterObservers(
 }
 
 bool PageLoadMetricsEmbedder::IsNewTabPageUrl(const GURL& url) {
-  Profile* profile =
-      Profile::FromBrowserContext(web_contents()->GetBrowserContext());
-  if (!profile) {
-    return false;
-  }
-  return search::IsInstantNTPURL(url, profile);
+  return url == chrome::kChromeUINewTabURL ||
+         url == chrome::kChromeUINewTabPageURL;
 }
 
 bool PageLoadMetricsEmbedder::IsNoStatePrefetch(

@@ -37,13 +37,6 @@ namespace os_crypt_async {
 class OSCryptAsync;
 }  // namespace os_crypt_async
 
-// This file includes multiple helper functions to create the Profile's
-// PrefService. Note: please update all of the callers if updating any helper
-// function. Currently, these code are called in both ProfileImpl and
-// StartupData.
-
-void CreateProfileReadme(const base::FilePath& profile_path);
-
 // Called to register all of the prefs before creating the PrefService.
 void RegisterProfilePrefs(bool is_signin_profile,
                           const std::string& locale,

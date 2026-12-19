@@ -145,7 +145,6 @@ namespace blink {
 class AXContext;
 class AXObjectCache;
 class Agent;
-class AnchorElementInteractionTracker;
 class AnimationClock;
 class AriaNotificationOptions;
 class Attr;
@@ -1435,8 +1434,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool queryCommandSupported(const String& command, ExceptionState&);
   String queryCommandValue(const String& command, ExceptionState&);
 
-  KURL OpenSearchDescriptionURL();
-
   // designMode support
   bool InDesignMode() const { return design_mode_; }
   String designMode() const;
@@ -1852,10 +1849,6 @@ class CORE_EXPORT Document : public ContainerNode,
   RootScrollerController& GetRootScrollerController() const {
     DCHECK(root_scroller_controller_);
     return *root_scroller_controller_;
-  }
-
-  AnchorElementInteractionTracker* GetAnchorElementInteractionTracker() const {
-    return anchor_element_interaction_tracker_.Get();
   }
 
   // Returns true if this document has a frame and it is a main frame.
@@ -2732,7 +2725,6 @@ class CORE_EXPORT Document : public ContainerNode,
   Member<Element> document_element_;
   UserActionElementSet user_action_elements_;
   Member<RootScrollerController> root_scroller_controller_;
-  Member<AnchorElementInteractionTracker> anchor_element_interaction_tracker_;
 
   HeapHashSet<Member<FocusedElementChangeObserver>>
       focused_element_change_observers_;

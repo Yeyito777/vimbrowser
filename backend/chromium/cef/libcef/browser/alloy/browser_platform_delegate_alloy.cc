@@ -8,22 +8,14 @@
 
 #include "base/logging.h"
 #include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
-#include "cef/libcef/common/net/url_util.h"
+#include "cef/libcef/browser/frame_host_impl.h"
 #include "chrome/browser/history/history_tab_helper.h"
 #include "chrome/browser/ui/tab_helpers.h"
-#include "components/find_in_page/find_tab_helper.h"
-#include "components/find_in_page/find_types.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "content/browser/renderer_host/render_widget_host_impl.h"
+#include "content/public/browser/browser_context.h"
 #include "content/public/browser/render_view_host.h"
-#include "pdf/pdf_features.h"
-#include "third_party/blink/public/mojom/frame/find_in_page.mojom.h"
-
-namespace {
-
-const char kAttachedHelpersUserDataKey[] = "CefAttachedHelpers";
-
-}  // namespace
+#include "content/public/browser/web_contents.h"
 
 CefBrowserPlatformDelegateAlloy::CefBrowserPlatformDelegateAlloy()
     : weak_ptr_factory_(this) {}
@@ -178,17 +170,6 @@ void CefBrowserPlatformDelegateAlloy::SetOwnedWebContents(
 
 void CefBrowserPlatformDelegateAlloy::AttachHelpers(
     content::WebContents* web_contents) {
-  // If already attached, nothing to be done.
-  base::SupportsUserData::Data* attached_tag =
-      web_contents->GetUserData(&kAttachedHelpersUserDataKey);
-  if (attached_tag) {
-    return;
-  }
-
-  // Mark as attached.
-  web_contents->SetUserData(&kAttachedHelpersUserDataKey,
-                            std::make_unique<base::SupportsUserData::Data>());
-
   if (IsWindowless()) {
     // Logic from ChromeContentBrowserClientCef::GetWebContentsViewDelegate
     // which is not called for windowless browsers. Needs to be done before
@@ -199,16 +180,11 @@ void CefBrowserPlatformDelegateAlloy::AttachHelpers(
     }
   }
 
-  // Adopt the WebContents now, so all observers are in place, as the network
-  // requests for its initial navigation will start immediately
+  // Install the common security and navigation observers before the first
+  // request. Only an actual browser tab gets a history writer. A speculative
+  // WebContents may already have the common observers when Alloy adopts it.
   TabHelpers::AttachTabHelpers(web_contents);
-
-  // Support visited links. The HistoryTabHelper object is created in
-  // TabHelpers::AttachTabHelpers.
-  if (auto* history_tab_helper =
-          HistoryTabHelper::FromWebContents(web_contents)) {
-    // Bypass the Chrome-specific check in
-    // HistoryTabHelper::DidFinishNavigation.
-    history_tab_helper->SetForceEligibleTabForTesting(true);
+  if (!web_contents->GetBrowserContext()->IsOffTheRecord()) {
+    HistoryTabHelper::CreateForWebContents(web_contents);
   }
 }

@@ -20,7 +20,7 @@
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/startup/startup_browser_creator.h"
+#include "chrome/browser/ui/startup/session_startup.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
@@ -177,7 +177,7 @@ void SessionDataDeleter::DeleteSessionOnlyData(bool skip_session_cookies,
   DCHECK(!browser_shutdown::IsTryingToQuit());
 
   SessionStartupPref startup_pref =
-      StartupBrowserCreator::GetSessionStartupPref(
+      startup::GetSessionStartupPref(
           *base::CommandLine::ForCurrentProcess(), profile_);
 
   bool delete_only_by_session_only_policy =

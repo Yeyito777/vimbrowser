@@ -140,6 +140,10 @@ CefRefPtr<CefRequestContext> CefRequestContext::CreateContext(
 
   CefRequestContextImpl::Config config;
   config.settings = settings;
+  if (!CefContext::Get()->NormalizeRequestContextSettings(&config.settings)) {
+    LOG(ERROR) << "Cannot open Vimbrowser request context";
+    return nullptr;
+  }
   config.handler = handler;
   config.unique_id = g_next_id.GetNext();
   return CefRequestContextImpl::GetOrCreateRequestContext(std::move(config));
@@ -772,11 +776,6 @@ void CefRequestContextImpl::Initialize() {
   }
 
   if (!browser_context_) {
-    if (!config_.is_global) {
-      // User-specified settings need to be normalized.
-      CefContext::Get()->NormalizeRequestContextSettings(&config_.settings);
-    }
-
     const base::FilePath& cache_path =
         base::FilePath(CefString(&config_.settings.cache_path));
     if (!cache_path.empty()) {

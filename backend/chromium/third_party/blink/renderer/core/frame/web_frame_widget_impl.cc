@@ -107,7 +107,6 @@
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
-#include "third_party/blink/renderer/core/html/anchor_element_viewport_position_tracker.h"
 #include "third_party/blink/renderer/core/html/fenced_frame/document_fenced_frames.h"
 #include "third_party/blink/renderer/core/html/fenced_frame/html_fenced_frame_element.h"
 #include "third_party/blink/renderer/core/html/forms/text_control_element.h"
@@ -1335,20 +1334,10 @@ void WebFrameWidgetImpl::DragTargetDragEnterOrOver(
 
 void WebFrameWidgetImpl::SendEndOfScrollEvents(
     const cc::CompositorCommitData& commit_data) {
-  HeapHashSet<Member<AnchorElementViewportPositionTracker>> handled_trackers;
   for (const cc::ElementId& id : commit_data.scroll_end_data.done_containers) {
     Node* target_node = View()->FindNodeFromScrollableCompositorElementId(id);
     if (!target_node) {
       continue;
-    }
-
-    if (auto* viewport_position_tracker =
-            AnchorElementViewportPositionTracker::MaybeGetOrCreateFor(
-                target_node->GetDocument())) {
-      if (!handled_trackers.Contains(viewport_position_tracker)) {
-        viewport_position_tracker->OnScrollEnd();
-        handled_trackers.insert(viewport_position_tracker);
-      }
     }
 
     if (ScrollableArea* scrollable_area =

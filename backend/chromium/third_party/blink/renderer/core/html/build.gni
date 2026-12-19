@@ -3,12 +3,6 @@
 # found in the LICENSE file.
 
 blink_core_sources_html = [
-  "anchor_element_metrics.cc",
-  "anchor_element_metrics.h",
-  "anchor_element_metrics_sender.cc",
-  "anchor_element_metrics_sender.h",
-  "anchor_element_viewport_position_tracker.h",
-  "anchor_element_viewport_position_tracker.cc",
   "anchor_element_utils.cc",
   "anchor_element_utils.h",
   "blocking_attribute.cc",
@@ -663,8 +657,6 @@ blink_core_hot_sources_html = [
 ]
 
 blink_core_tests_html = [
-  "anchor_element_metrics_sender_test.cc",
-  "anchor_element_metrics_test.cc",
   "blocking_attribute_test.cc",
   "canvas/canvas_async_blob_creator_test.cc",
   "canvas/canvas_font_cache_test.cc",

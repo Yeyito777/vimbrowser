@@ -174,14 +174,10 @@ static_library("ui") {
     "//chrome/browser:flags",
     "//chrome/browser:font_pref",
     "//chrome/browser:global_features",
-    "//chrome/browser/autocomplete",
     "//chrome/browser/autocomplete:aim_eligibility_service",
-    "//chrome/browser/banners",
     "//chrome/browser/bitmap_fetcher",
     "//chrome/browser/bookmarks",
     "//chrome/browser/bookmarks:impl",
-    "//chrome/browser/breadcrumbs",
-    "//chrome/browser/complex_tasks",
     "//chrome/browser/content_settings",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/content_settings:content_settings_factory_impl",
@@ -209,7 +205,6 @@ static_library("ui") {
     "//chrome/browser/new_tab_page/chrome_colors:generate_chrome_colors_info",
     "//chrome/browser/new_tab_page/chrome_colors:selected_colors_info",
     "//chrome/browser/obsolete_system",
-    "//chrome/browser/omnibox",
     "//chrome/browser/page_info",
     "//chrome/browser/permissions",
     "//chrome/browser/picture_in_picture",
@@ -217,7 +212,6 @@ static_library("ui") {
     "//chrome/browser/predictors",
     "//chrome/browser/prefs",
     "//chrome/browser/prefs:impl",
-    "//chrome/browser/preloading",
     "//chrome/browser/preloading:prefs",
     "//chrome/browser/preloading/prefetch/no_state_prefetch",
     "//chrome/browser/privacy_sandbox:headers",
@@ -232,7 +226,6 @@ static_library("ui") {
     "//chrome/browser/search_engine_choice:impl",
     "//chrome/browser/search_engines",
     "//chrome/browser/segmentation_platform",
-    "//chrome/browser/sessions",
     "//chrome/browser/signin",
     "//chrome/browser/signin:identity_manager_provider",
     "//chrome/browser/signin:impl",
@@ -255,8 +248,6 @@ static_library("ui") {
     "//chrome/browser/ui/javascript_dialogs",
     "//chrome/browser/ui/javascript_dialogs:impl",
     "//chrome/browser/ui/login",
-    "//chrome/browser/ui/omnibox",
-    "//chrome/browser/ui/omnibox:impl",
     "//chrome/browser/ui/page_action:icon_type",
     "//chrome/browser/ui/page_info",
     "//chrome/browser/ui/page_info:impl",
@@ -264,7 +255,6 @@ static_library("ui") {
     "//chrome/browser/ui/prefs:impl",
     "//chrome/browser/ui/profiles",
     "//chrome/browser/ui/profiles:impl",
-    "//chrome/browser/ui/search_engines",
     "//chrome/browser/ui/startup",
     "//chrome/browser/ui/startup:impl",
     "//chrome/browser/ui/sync",
@@ -281,15 +271,11 @@ static_library("ui") {
     "//chrome/browser/ui/zoom",
     "//chrome/common",
     "//chrome/common/net",
-    "//chrome/common/search:mojo_bindings",
     "//chrome/installer/util:with_no_strings",
     "//components/account_id",
     "//components/blocked_content",
     "//components/bookmarks/browser",
     "//components/bookmarks/managed",
-    "//components/breadcrumbs/core",
-    "//components/breadcrumbs/core:status",
-    "//components/browser_sync",
     "//components/browsing_data/content",
     "//components/browsing_data/core",
     "//components/browsing_data/core:cookie_or_cache_deletion_choice",
@@ -405,7 +391,6 @@ static_library("ui") {
     "//components/sync_sessions",
     "//components/tab_groups",
     "//components/tracing:tracing_config",
-    "//components/ukm/content",
     "//components/undo",
     "//components/unified_consent",
     "//components/update_client",
@@ -512,7 +497,6 @@ static_library("ui") {
 
     "//chrome/browser/permissions",
     "//chrome/browser/search",
-    "//chrome/browser/ui/omnibox:impl",
 
     # TODO(crbug.com/344921703): Remove circular dependencies.
     "//chrome/browser/sync",
@@ -571,7 +555,6 @@ static_library("ui") {
   sources += [
     "accelerator_table.cc",
     "accelerator_table.h",
-    "breadcrumb_manager_browser_agent.h",
     "browser.cc",
     "browser.h",
     "browser_action_prefs_listener.h",
@@ -583,8 +566,6 @@ static_library("ui") {
     "browser_content_setting_bubble_model_delegate.h",
     "browser_finder.cc",
     "browser_finder.h",
-    "browser_live_tab_context.cc",
-    "browser_live_tab_context.h",
     "browser_location_bar_model_delegate.h",
     "browser_manager_service.cc",
     "browser_manager_service.h",
@@ -596,8 +577,6 @@ static_library("ui") {
     "browser_select_file_dialog_controller.h",
     "browser_tab_menu_model_delegate.h",
     "browser_tab_strip_tracker.cc",
-    "browser_tabrestore.cc",
-    "browser_tabrestore.h",
     "browser_tabstrip.cc",
     "browser_tabstrip.h",
     "browser_view_prefs.cc",
@@ -610,8 +589,6 @@ static_library("ui") {
     "chrome_pages.h",
     "collected_cookies_infobar_delegate.cc",
     "collected_cookies_infobar_delegate.h",
-    "focus_tab_after_navigation_helper.cc",
-    "focus_tab_after_navigation_helper.h",
     "intent_picker_tab_helper.h",
     "read_anything/read_anything_prefs.h",
     "sad_tab.cc",
@@ -627,8 +604,6 @@ static_library("ui") {
     "singleton_tabs.h",
     "tab_modal_confirm_dialog_delegate.cc",
     "tab_modal_confirm_dialog_delegate.h",
-    "uma_browsing_activity_observer.cc",
-    "uma_browsing_activity_observer.h",
     "unload_controller.h",
     "views/eye_dropper/eye_dropper.h",
     "views/file_system_access/file_system_access_scroll_panel.cc",
@@ -653,8 +628,6 @@ static_library("ui") {
     "webui/ntp/ntp_resource_cache.h",
     "webui/ntp/ntp_resource_cache_factory.cc",
     "webui/ntp/ntp_resource_cache_factory.h",
-    "webui/omnibox_popup/omnibox_popup_web_contents_helper.cc",
-    "webui/omnibox_popup/omnibox_popup_web_contents_helper.h",
     "webui/policy_indicator_localized_strings_provider.h",
     "webui/privacy_sandbox/private_state_tokens/private_state_tokens_handler.h",
     "webui/privacy_sandbox/related_website_sets/related_website_sets_handler.h",
@@ -708,8 +681,6 @@ static_library("ui") {
     "//chrome/browser/ui/contextual_search",
     "//chrome/browser/ui/interaction",
     "//chrome/browser/ui/location_bar",
-    "//chrome/browser/ui/search",
-    "//chrome/browser/ui/search:impl",
     "//chrome/browser/ui/tab_sharing",
     "//chrome/browser/ui/tab_sharing:impl",
     "//chrome/browser/ui/tabs/organization",
@@ -720,7 +691,6 @@ static_library("ui") {
     "//chrome/browser/ui/web_applications",
     "//chrome/browser/ui/web_applications:impl",
     "//chrome/browser/ui/web_applications:launch_utils",
-    "//chrome/browser/ui/webui/omnibox_popup/mojom",
     "//chrome/browser/ui/webui/sanitized_image:sanitized_image_source",
 
     # No reason for this dependencies be out of alphabetical order.
@@ -773,23 +743,17 @@ static_library("ui") {
     "//chrome/browser/ui/tabs/back_to_opener",
     "//chrome/browser/ui/toolbar/pinned_toolbar",
     "//chrome/browser/ui/toolbar/pinned_toolbar:impl",
-    "//chrome/browser/ui/views/contextual_tasks",
-    "//chrome/browser/ui/views/contextual_tasks:impl",
     "//chrome/browser/ui/views/js_optimization",
     "//chrome/browser/ui/views/location_bar",
     "//chrome/browser/ui/views/toolbar",
     "//chrome/browser/ui/views/toolbar:impl",
     "//chrome/browser/ui/views/zoom",
     "//chrome/browser/ui/webui:webui_util",
-    "//chrome/browser/ui/webui/cr_components/composebox",
-    "//chrome/browser/ui/webui/cr_components/searchbox:searchbox_impl",
     "//chrome/browser/ui/webui/cr_components/theme_color_picker",
     "//chrome/browser/ui/webui/infobar_internals",
     "//chrome/browser/ui/webui/metrics_reporter",
     "//chrome/browser/ui/webui/metrics_reporter:impl",
-    "//chrome/browser/ui/webui/new_tab_page/composebox/variations",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
-    "//chrome/browser/ui/webui/searchbox",
     "//chrome/browser/ui/webui/signin",
     "//chrome/browser/ui/webui/signin:signin_impl",
     "//chrome/browser/ui/webui/signin:signin_utils",
@@ -807,7 +771,6 @@ static_library("ui") {
     "//chrome/common:buildflags",
     "//chrome/common:version_header",
     "//chrome/common/read_anything:mojo_bindings",
-    "//chrome/common/search:mojo_bindings",
     "//chrome/common/themes:autogenerated_theme_util",
     "//components/app_constants",
     "//components/app_icon_loader",
@@ -917,14 +880,10 @@ static_library("ui") {
     "//chrome/browser/ui/tabs/alert:impl",
     "//chrome/browser/ui/tabs/organization:impl",
     "//chrome/browser/ui/tabs/saved_tab_groups:impl",
-    "//chrome/browser/ui/views/contextual_tasks:impl",
     "//chrome/browser/ui/views/toolbar",
     "//chrome/browser/ui/views/toolbar:impl",
-    "//chrome/browser/ui/webui/searchbox",
-    "//chrome/browser/ui/webui/cr_components/searchbox:searchbox_impl",
     "//chrome/browser/ui/webui_browser",
     "//chrome/browser/ui/webui_browser:impl",
-    "//chrome/browser/ui/search:impl",
 
     # TODO(crbug.com/382237520): Remove this once NTP code is modularized.
     "//chrome/browser/ui/lens:impl",
@@ -1028,7 +987,6 @@ static_library("ui") {
       "views/profiles/profile_menu_view_base.h",
     ]
     deps += [
-      "//chrome/browser/contextual_tasks:ui",
       "//chrome/browser/lifetime:termination_notification",
       "//chrome/browser/search/background",
       "//chrome/browser/themes",
@@ -1316,14 +1274,6 @@ static_library("ui") {
       "//ui/linux:linux_ui_factory",
       "//ui/platform_window",
     ]
-
-    if (use_dbus) {
-      sources += [
-        "views/frame/dbus_appmenu.h",
-        "views/frame/dbus_appmenu_registrar.h",
-      ]
-      deps += [ "//components/dbus" ]
-    }
   }
 
   # Device signals sharing currently only supports win, mac, linux and
@@ -1537,20 +1487,6 @@ static_library("ui") {
       "views/media_picker_utils.h",
       "views/message_box_dialog.cc",
       "views/message_box_dialog.h",
-      "views/omnibox/omnibox_header_view.h",
-      "views/omnibox/omnibox_local_answer_header_view.h",
-      "views/omnibox/omnibox_match_cell_view.h",
-      "views/omnibox/omnibox_mouse_enter_exit_handler.h",
-      "views/omnibox/omnibox_popup_closer.cc",
-      "views/omnibox/omnibox_popup_closer.h",
-      "views/omnibox/omnibox_popup_view_views.h",
-      "views/omnibox/omnibox_result_view.h",
-      "views/omnibox/omnibox_row_grouped_view.h",
-      "views/omnibox/omnibox_row_view.h",
-      "views/omnibox/omnibox_suggestion_button_row_view.h",
-      "views/omnibox/omnibox_text_view.h",
-      "views/omnibox/omnibox_view_views.h",
-      "views/omnibox/rounded_omnibox_results_frame.h",
       "views/overlay/back_to_tab_button.cc",
       "views/overlay/back_to_tab_button.h",
       "views/overlay/back_to_tab_label_button.h",
@@ -1949,7 +1885,6 @@ static_library("ui") {
       # TODO(crbug.com/434882143): Remove this circular dependency when the following
       # headers get componentized:
       # c/b/ui/views/frame/browser_view.h
-      # c/b/ui/views/omnibox/omnibox_view_views.h
       # c/b/ui/webui/new_tab_page/new_tab_page_ui.h
       # c/b/ui/webui/new_tab_page_third_party/new_tab_page_third_party_ui.h
       # c/b/ui/webui/ntp/new_tab_ui.h

@@ -91,14 +91,6 @@ class ChromePermissionsClient : public permissions::PermissionsClient {
   std::optional<permissions::PermissionAction> GetAutoApprovalStatus(
       content::BrowserContext* browser_context,
       const GURL& origin) override;
-  bool CanBypassEmbeddingOriginCheck(const GURL& requesting_origin,
-                                     const GURL& embedding_origin) override;
-  std::optional<GURL> GetCanonicalOriginOverride(
-      const GURL& requesting_origin,
-      const GURL& embedding_origin) override;
-  std::optional<GURL> GetEmbeddingOriginOverride(
-      const GURL& requesting_origin,
-      content::WebContents* web_contents) override;
 #if BUILDFLAG(IS_ANDROID)
   bool IsDseOrigin(content::BrowserContext* browser_context,
                    const url::Origin& origin) override;

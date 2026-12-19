@@ -28,10 +28,8 @@
 #include "chrome/common/chrome_constants.h"
 #include "chrome/common/chrome_isolated_world_ids.h"
 #include "chrome/common/chrome_switches.h"
-#include "chrome/common/open_search_description_document_handler.mojom.h"
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/renderer/media/media_feeds.h"
-#include "chrome/renderer/process_state.h"
 #include "components/crash/core/common/crash_key.h"
 #include "components/lens/lens_metadata.mojom.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_helper.h"
@@ -68,11 +66,6 @@
 #include "ui/gfx/codec/webp_codec.h"
 #include "ui/gfx/geometry/size_f.h"
 #include "url/gurl.h"
-
-#if !BUILDFLAG(IS_ANDROID)
-#include "chrome/renderer/searchbox/searchbox_extension.h"
-#endif  // !BUILDFLAG(IS_ANDROID)
-
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/common/mhtml_page_notifier.mojom.h"
@@ -219,23 +212,6 @@ void ChromeRenderFrameObserver::ReadyToCommitNavigation(
 
 }
 
-void ChromeRenderFrameObserver::DidFinishLoad() {
-  WebLocalFrame* frame = render_frame()->GetWebFrame();
-  // Don't do anything for subframes.
-  if (frame->Parent() || frame->IsInFencedFrameTree())
-    return;
-
-  GURL osdd_url = frame->GetDocument().OpenSearchDescriptionURL();
-  if (!osdd_url.is_empty()) {
-    mojo::Remote<chrome::mojom::OpenSearchDescriptionDocumentHandler>
-        osdd_handler;
-    render_frame()->GetBrowserInterfaceBroker().GetInterface(
-        osdd_handler.BindNewPipeAndPassReceiver());
-    osdd_handler->PageHasOpenSearchDescriptionDocument(
-        frame->GetDocument().Url(), osdd_url);
-  }
-}
-
 void ChromeRenderFrameObserver::DidCreateNewDocument() {
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   DCHECK(render_frame());
@@ -289,13 +265,6 @@ void ChromeRenderFrameObserver::DidCommitProvisionalLoad(
 }
 
 void ChromeRenderFrameObserver::DidClearWindowObject() {
-#if !BUILDFLAG(IS_ANDROID)
-  if (process_state::IsInstantProcess()) {
-    SearchBoxExtension::Install(render_frame()->GetWebFrame());
-  }
-
-#endif  // !BUILDFLAG(IS_ANDROID)
-
 }
 
 void ChromeRenderFrameObserver::DidMeaningfulLayout(

@@ -162,17 +162,12 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   void SetBrowserStartupIsCompleteForTesting() override;
   bool IsShuttingDown() override;
   void ThreadPoolWillTerminate() override;
-  content::StoragePartitionConfig GetStoragePartitionConfigForSite(
-      content::BrowserContext* browser_context,
-      const GURL& site) override;
   std::unique_ptr<content::WebContentsViewDelegate> GetWebContentsViewDelegate(
       content::WebContents* web_contents) override;
   void RenderProcessWillLaunch(content::RenderProcessHost* host) override;
   bool AllowGpuLaunchRetryOnIOThread() override;
   std::optional<GURL> GetEffectiveURL(content::BrowserContext* browser_context,
                                       const GURL& url) override;
-  void OnRendererProcessLockedStateUpdated(content::RenderProcessHost* host,
-                                           const GURL& site_url) override;
   bool ShouldCompareEffectiveURLsForSiteInstanceSelection(
       content::BrowserContext* browser_context,
       content::SiteInstance* candidate_site_instance,
@@ -197,7 +192,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context,
       const GURL& precursor,
       const GURL& url) override;
-  bool DoesWebUIUrlRequireProcessLock(const GURL& url) override;
   bool ShouldTreatURLSchemeAsFirstPartyWhenTopLevel(
       std::string_view scheme,
       bool is_embedded_origin_secure) override;
@@ -228,25 +222,12 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
                               const std::string& scheme) override;
   bool CanCommitURL(content::RenderProcessHost* process_host,
                     const GURL& url) override;
-  void OverrideNavigationParams(
-      std::optional<GURL> source_process_site_url,
-      ui::PageTransition* transition,
-      bool* is_renderer_initiated,
-      content::Referrer* referrer,
-      std::optional<url::Origin>* initiator_origin) override;
   void CrossProcessSubframeRenderProcessGone(
       content::RenderFrameHost* render_frame_host) override;
-  bool ShouldStayInParentProcessForNTP(const GURL& url,
-                                       const GURL& parent_site_url) override;
   bool IsSuitableHost(content::RenderProcessHost* process_host,
                       const GURL& site_url) override;
   bool MayReuseHost(content::RenderProcessHost* process_host) override;
   size_t GetProcessCountToIgnoreForLimit() override;
-  bool SupportsBaselinePermissionsPolicyForIsolatedApp() override;
-  std::vector<blink::mojom::IsolatedAppPermissionPolicyEntryPtr>
-  GetBaselinePermissionsPolicyForIsolatedApp(
-      content::BrowserContext* browser_context,
-      const url::Origin& app_origin) override;
   bool ShouldTryToUseExistingProcessHost(
       content::BrowserContext* browser_context,
       const GURL& url) override;
@@ -274,9 +255,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const url::Origin& origin,
       content::ChildProcessSecurityPolicy::IsolatedOriginSource source)
       override;
-  bool ShouldUrlUseApplicationIsolationLevel(
-      content::BrowserContext* browser_context,
-      const GURL& url) override;
   bool IsInitialWebUIURL(const GURL& url) override;
   bool IsTopChromeWebUIURL(const GURL& url) override;
   bool IsIsolatedContextAllowedForUrl(content::BrowserContext* browser_context,
@@ -437,11 +415,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool AreThirdPartyCookiesGenerallyAllowed(
       content::BrowserContext* browser_context,
       content::WebContents* web_contents) override;
-  void PrewarmServiceWorkerRegistrationForDSE(
-      content::BrowserContext* browser_context,
-      content::ServiceWorkerContext& service_worker_context) override;
-  static std::optional<int>&
-  PrewarmServiceWorkerRegistrationForDSECalledCountForTesting();
   bool CanSendSCTAuditingReport(
       content::BrowserContext* browser_context) override;
   void OnNewSCTAuditingReportSent(
@@ -495,8 +468,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
                        bool user_gesture,
                        bool opener_suppressed,
                        bool* no_javascript_access) override;
-  void MaybeOverrideManifest(content::RenderFrameHost* render_frame_host,
-                             blink::mojom::ManifestPtr& manifest) override;
   void OverrideWebPreferences(content::WebContents* web_contents,
                               content::SiteInstance& main_frame_site,
                               blink::web_pref::WebPreferences* prefs) override;
@@ -658,10 +629,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       bool force_no_https_upgrade,
       scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner)
       override;
-  content::ContentBrowserClient::URLLoaderRequestHandler
-  CreateURLLoaderHandlerForServiceWorkerInitiatedNavigationRequest(
-      content::FrameTreeNodeId frame_tree_node_id,
-      const network::ResourceRequest& resource_request) override;
   void OnNetworkServiceCreated(
       network::mojom::NetworkService* network_service) override;
   bool ConfigureNetworkContextParams(
@@ -823,9 +790,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const GURL& url) override;
   bool ShouldServiceWorkerInheritPolicyContainerFromCreator(
       const GURL& url) override;
-  void GrantAdditionalRequestPrivilegesToWorkerProcess(
-      int child_id,
-      const GURL& script_url) override;
   LocalNetworkAccessRequestPolicyOverride
   ShouldOverrideLocalNetworkAccessRequestPolicy(
       content::BrowserContext* browser_context,
@@ -889,12 +853,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool ShouldDisableOriginAgentClusterDefault(
       content::BrowserContext* browser_context) override;
 
-  content::mojom::AlternativeErrorPageOverrideInfoPtr
-  GetAlternativeErrorPageOverrideInfo(
-      const GURL& url,
-      content::RenderFrameHost* render_frame_host,
-      content::BrowserContext* browser_context,
-      int32_t error_code) override;
 
   void OnSharedStorageWorkletHostCreated(
       content::RenderFrameHost* rfh) override;
@@ -902,8 +860,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   void OnSharedStorageSelectURLCalled(
       content::RenderFrameHost* main_rfh) override;
 
-  bool AreIsolatedWebAppsEnabled(
-      content::BrowserContext* browser_context) override;
 
   bool AreDeprecatedAutomaticBeaconCredentialsAllowed(
       content::BrowserContext* browser_context,
@@ -959,12 +915,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   bool ShouldSuppressAXLoadComplete(content::RenderFrameHost* rfh) override;
 
-  void QueryInstalledWebAppsByManifestId(
-      const GURL& frame_url,
-      const GURL& manifest_id,
-      content::BrowserContext* browser_context,
-      base::OnceCallback<void(std::optional<blink::mojom::RelatedApplication>)>
-          callback) override;
 
   bool ShouldDispatchPagehideDuringCommit(
       content::BrowserContext* browser_context,
@@ -999,8 +949,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::KeepAliveRequestTracker::IsContextDetachedCallback
           is_context_detached_callback) override;
 
-  bool UsePrefetchPrerenderIntegration() override;
-
   void ModifyRequestHeadersForPrefetch(
       const GURL& url,
       std::vector<std::string>& removed_headers,
@@ -1013,11 +961,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context) override;
 
   std::string GetDnsTxtResolverUrlPrefix() override;
-
-  bool ShouldAllowPrefetchRedirection(
-      content::BrowserContext& browser_context,
-      const GURL& url,
-      const std::string& embedder_histogram_suffix) override;
 
  protected:
   static bool HandleWebUI(GURL* url, content::BrowserContext* browser_context);

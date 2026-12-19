@@ -4,7 +4,9 @@
 
 #include "chrome/browser/profiles/profile_impl.h"
 
+#include <errno.h>
 #include <stddef.h>
+#include <sys/stat.h>
 
 #include <memory>
 #include <set>
@@ -77,7 +79,6 @@
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_metrics.h"
 #include "chrome/browser/profiles/profile_selections.h"
-#include "chrome/browser/reading_list/reading_list_model_factory.h"
 #include "chrome/browser/reduce_accept_language/reduce_accept_language_factory.h"
 #include "chrome/browser/sessions/exit_type_service.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
@@ -86,10 +87,9 @@
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
 #include "chrome/browser/startup_data.h"
 #include "chrome/browser/storage/storage_notification_service_factory.h"
-#include "chrome/browser/sync/sync_service_factory.h"
 #include "chrome/browser/transition_manager/full_browser_transition_manager.h"
 #include "chrome/browser/ui/signin/dice_migration_service.h"
-#include "chrome/browser/ui/startup/startup_browser_creator.h"
+#include "chrome/browser/ui/startup/session_startup.h"
 #include "chrome/browser/ui/webui/prefs_internals_source.h"
 #include "chrome/browser/webid/federated_identity_api_permission_context.h"
 #include "chrome/browser/webid/federated_identity_api_permission_context_factory.h"
@@ -108,7 +108,6 @@
 #include "chrome/grit/branded_strings.h"
 #include "components/background_sync/background_sync_controller_impl.h"
 #include "components/bookmarks/browser/bookmark_model.h"
-#include "components/browser_sync/sync_to_signin_migration.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/pref_names.h"
@@ -120,7 +119,6 @@
 #include "components/keyed_service/core/simple_keyed_service_factory.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/language/core/common/locale_util.h"
-#include "components/omnibox/browser/autocomplete_classifier.h"
 #include "components/permissions/permission_manager.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/pref_registry/pref_registry_syncable.h"
@@ -177,13 +175,8 @@
 #include "chrome/browser/plugins/chrome_plugin_service_filter.h"
 #endif
 
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-#include "chrome/browser/sessions/session_service_factory.h"
-#endif
 
 
-
-#include "chrome/browser/themes/theme_service_factory.h"
 
 using bookmarks::BookmarkModel;
 using content::BrowserThread;
@@ -199,55 +192,36 @@ BASE_FEATURE(kStorageNotificationService,
              base::FEATURE_ENABLED_BY_DEFAULT);
 #endif
 
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-// Delay before we explicitly create the SessionService.
-static constexpr base::TimeDelta kCreateSessionServiceDelay =
-    base::Milliseconds(500);
-#endif
-
-// Gets the creation time for |path|, returning base::Time::Now() on failure.
-base::Time GetCreationTimeForPath(const base::FilePath& path) {
-  base::File::Info info;
-  if (base::GetFileInfo(path, &info))
-    return info.creation_time;
-  return base::Time::Now();
-}
-
-// Creates the profile directory synchronously if it doesn't exist. If
-// |create_readme| is true, the profile README will be created asynchronously in
-// the profile directory. Returns the creation time/date of the profile
-// directory.
-base::Time CreateProfileDirectory(base::SequencedTaskRunner* io_task_runner,
-                                  const base::FilePath& path,
-                                  bool create_readme) {
-  // Create the profile directory synchronously otherwise we would need to
-  // sequence every otherwise independent I/O operation inside the profile
-  // directory with this operation. base::PathExists() and
-  // base::CreateDirectory() should be lightweight I/O operations and avoiding
-  // the headache of sequencing all otherwise unrelated I/O after these
-  // justifies running them on the main thread.
-  ScopedAllowBlockingForProfile allow_io_to_create_directory;
-
-  // If the readme exists, the profile directory must also already exist.
-  if (base::PathExists(path.Append(chrome::kReadmeFilename)))
-    return GetCreationTimeForPath(path);
-
-  DVLOG(1) << "Creating directory " << path.value();
-  if (base::CreateDirectory(path)) {
-    if (create_readme) {
-      base::ThreadPool::PostTask(
-          FROM_HERE,
-          {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
-           base::TaskShutdownBehavior::BLOCK_SHUTDOWN},
-          base::BindOnce(&CreateProfileReadme, path));
-    }
-    return GetCreationTimeForPath(path);
+// Create only missing directories and inspect the leaf again after mkdir.
+// The configured root may have been deliberately relocated.
+bool EnsureProfileDirectory(const base::FilePath& path, base::File::Info* info) {
+  ScopedAllowBlockingForProfile allow_io;
+  base::stat_wrapper_t status;
+  if (base::File::Lstat(path, &status) != 0 &&
+      (errno != ENOENT || !base::CreateDirectory(path) ||
+       base::File::Lstat(path, &status) != 0)) {
+    return false;
   }
-  return base::Time::Now();
+  if (!S_ISDIR(status.st_mode)) {
+    return false;
+  }
+  if (info) {
+    info->FromStat(status);
+  }
+  return true;
 }
-
 
 }  // namespace
+
+// static
+bool ProfileImpl::IsUsableProfileDirectory(const base::FilePath& path) {
+  ScopedAllowBlockingForProfile allow_io;
+  base::stat_wrapper_t info;
+  if (base::File::Lstat(path, &info) != 0) {
+    return errno == ENOENT;
+  }
+  return S_ISDIR(info.st_mode);
+}
 
 // static
 std::unique_ptr<Profile> Profile::CreateProfile(const base::FilePath& path,
@@ -262,27 +236,17 @@ std::unique_ptr<Profile> Profile::CreateProfile(const base::FilePath& path,
   scoped_refptr<base::SequencedTaskRunner> io_task_runner =
       base::ThreadPool::CreateSequencedTaskRunner(
           {base::TaskShutdownBehavior::BLOCK_SHUTDOWN, base::MayBlock()});
-  base::Time creation_time = base::Time::Now();
-  switch (create_mode) {
-    case CreateMode::kAsynchronous:
-      DCHECK(delegate);
-      creation_time = CreateProfileDirectory(io_task_runner.get(), path, true);
-      break;
-    case CreateMode::kSynchronous:
-      if (base::PathExists(path)) {
-        creation_time = GetCreationTimeForPath(path);
-      } else {
-        // TODO(rogerta): http://crbug/160553 - Bad things happen if we can't
-        // write to the profile directory.  We should eventually be able to run
-        // in this situation.
-        if (!base::CreateDirectory(path)) {
-          return nullptr;
-        }
-
-        CreateProfileReadme(path);
-      }
-      break;
+  // Even asynchronous contexts need a real directory before any stores or
+  // background tasks start. A failed mkdir must not become a transient profile.
+  base::File::Info directory;
+  base::FilePath cache;
+  chrome::GetUserCacheDirectory(path, &cache);
+  if (!EnsureProfileDirectory(path, &directory) ||
+      (cache != path && !EnsureProfileDirectory(cache, nullptr))) {
+    LOG(ERROR) << "Cannot open profile or cache directory for " << path;
+    return nullptr;
   }
+  const auto creation_time = directory.creation_time;
 
   std::unique_ptr<Profile> profile = base::WrapUnique(new ProfileImpl(
       path, delegate, create_mode, creation_time, io_task_runner));
@@ -490,14 +454,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
       base::BindRepeating(&ProfileImpl::UpdateIsEphemeralInStorage,
                           base::Unretained(this)));
 
-  base::FilePath base_cache_path;
-  // It would be nice to use PathService for fetching this directory, but
-  // the cache directory depends on the profile directory, which isn't available
-  // to PathService.
-  chrome::GetUserCacheDirectory(path_, &base_cache_path);
-  // Always create the cache directory asynchronously.
-  CreateProfileDirectory(io_task_runner_.get(), base_cache_path, false);
-
   // Initialize components that depend on the current value.
   UpdateSupervisedUserIdInStorage();
   UpdateIsEphemeralInStorage();
@@ -587,10 +543,6 @@ void ProfileImpl::set_last_selected_directory(const base::FilePath& path) {
 
 ProfileImpl::~ProfileImpl() {
   MaybeSendDestroyedNotification();
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  StopCreateSessionServiceTimer();
-#endif
 
   // Remove pref observers
   pref_change_registrar_.RemoveAll();
@@ -736,19 +688,6 @@ void ProfileImpl::OnLocaleReady(CreateMode create_mode) {
   // Migrate obsolete prefs.
   MigrateObsoleteProfilePrefs(GetPrefs(), GetPath());
 
-  // Run the sync->signin-migration now that PrefService is ready but none of
-  // the services affected by the migration are.
-  // TODO(crbug.com/369297671): Remove one year after launching
-  // kForceMigrateSyncingUserToSignedIn on all //chrome platforms.
-  CHECK(GetPrefs());
-  CHECK(!IdentityManagerFactory::GetForProfileIfExists(this));
-  CHECK(!SyncServiceFactory::HasSyncService(this));
-  CHECK(!BookmarkModelFactory::GetForBrowserContextIfExists(this));
-  CHECK(!ReadingListModelFactory::HasModel(this));
-  CHECK(!ThemeServiceFactory::GetForProfileIfExists(this));
-  browser_sync::MaybeMigrateSyncingUserToSignedIn(GetPath(), GetPrefs());
-
-
   g_browser_process->profile_manager()->InitProfileUserPrefs(this);
 
 
@@ -786,15 +725,6 @@ void ProfileImpl::OnPrefsLoaded(CreateMode create_mode, bool success) {
   }
 
   OnLocaleReady(create_mode);
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  // SessionService depends on Profile::GetPrefs() and therefore shouldn't be
-  // forced initialized before prefs are loaded. Starting this Timer before
-  // that point resulted in a racy use-before-initialized in the past.
-  create_session_service_timer_.Start(
-      FROM_HERE, kCreateSessionServiceDelay, this,
-      &ProfileImpl::EnsureSessionServiceCreated);
-#endif
 }
 
 bool ProfileImpl::WasCreatedByVersionOrLater(const std::string& version) {
@@ -805,7 +735,7 @@ bool ProfileImpl::WasCreatedByVersionOrLater(const std::string& version) {
 
 bool ProfileImpl::ShouldRestoreOldSessionCookies() {
   SessionStartupPref startup_pref =
-      StartupBrowserCreator::GetSessionStartupPref(
+      startup::GetSessionStartupPref(
           *base::CommandLine::ForCurrentProcess(), this);
   return ExitTypeService::GetLastSessionExitType(this) == ExitType::kCrashed ||
          startup_pref.ShouldRestoreLastSession();
@@ -964,16 +894,6 @@ ProfileKey* ProfileImpl::GetProfileKey() const {
   DCHECK(key_);
   return key_.get();
 }
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-void ProfileImpl::StopCreateSessionServiceTimer() {
-  create_session_service_timer_.Stop();
-}
-
-void ProfileImpl::EnsureSessionServiceCreated() {
-  SessionServiceFactory::GetForProfile(this);
-}
-#endif
 
 
 bool ProfileImpl::IsNewProfile() const {

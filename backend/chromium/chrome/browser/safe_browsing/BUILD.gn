@@ -37,7 +37,6 @@ static_library("safe_browsing") {
     "//chrome/browser/sync",
     "//chrome/common",
     "//chrome/common:constants",
-    "//components/browser_sync",
     "//components/content_settings/browser/ui",
     "//components/enterprise",
     "//components/enterprise/buildflags",

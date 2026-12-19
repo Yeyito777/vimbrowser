@@ -81,7 +81,6 @@ source_set("impl") {
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/lens",
-    "//chrome/browser/ui/search",
     "//chrome/browser/ui/tabs/saved_tab_groups",
     "//chrome/browser/ui/views/interaction",
     "//chrome/browser/ui/views/location_bar",

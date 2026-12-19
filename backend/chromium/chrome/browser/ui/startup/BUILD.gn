@@ -4,10 +4,6 @@
 
 import("//build/buildflag_header.gni")
 import("//build/config/chrome_build.gni")
-import("//build/config/ui.gni")
-import("//components/signin/features.gni")
-import("//rlz/buildflags/buildflags.gni")
-
 # Allow browser tests that startup with --gcpw-signin flag only on
 # non-Google Chrome builds.
 can_test_gcpw_signin_startup = !is_chrome_branded
@@ -27,197 +23,39 @@ source_set("startup_tab") {
   public_deps = [ "//url" ]
 }
 
+# Shell startup has no Chrome window, launcher, or first-run tab provider.
 source_set("startup") {
-  sources = []
-  public_deps = [
-    "//components/infobars/core",
-    "//url",
-  ]
-
-  sources += [
+  sources = [
     "google_chrome_scheme_util.h",
-    "infobar_utils.h",
-    "profile_launch_observer.h",
-    "startup_browser_creator.h",
-    "startup_browser_creator_impl.h",
-    "startup_tab_provider.h",
-    "startup_types.h",
+    "session_startup.h",
   ]
-  public_deps += [
-    ":startup_tab",
+  public_deps = [
     "//base",
     "//chrome/browser/prefs:util",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/search_integrity",
-    "//chrome/browser/sessions",
-    "//chrome/browser/ui/browser_window",
-    "//components/infobars/content",
-    "//components/signin/public/base:signin_buildflags",
+    "//url",
   ]
-
-  if (is_chrome_for_testing) {
-    sources += [ "chrome_for_testing_infobar_delegate.h" ]
-  }
-
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    sources += [ "web_app_startup_utils.h" ]
-    public_deps += [ "//components/services/app_service/public/cpp:app_types" ]
-  }
-
-  if (is_win || is_mac || is_linux) {
-    sources += [
-      "web_app_info_recorder_utils.h",
-    ]
-
-    public_deps += [
-      "//chrome/browser/profiles:profile",
-      "//chrome/browser/ui/profiles",
-      "//components/keyed_service/core",
-    ]
-  }
 }
 
 source_set("impl") {
-  sources = []
+  sources = [
+    "google_chrome_scheme_util.cc",
+    "session_startup.cc",
+  ]
   deps = [
     ":startup",
     "//base",
-    "//cc/base",
-    "//chrome/app:branded_strings",
-    "//chrome/app:generated_resources",
     "//chrome/browser:browser_process",
-    "//chrome/browser/devtools",
-    "//chrome/browser/infobars",
+    "//chrome/browser:browser_public_dependencies",
+    "//chrome/browser:shell_integration",
+    "//chrome/browser/headless",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/profiles:profile_util",
-    "//chrome/browser/signin",
-    "//chrome/browser/sync",
-    "//chrome/browser/sync:factories",
-    "//chrome/browser/ui/dialogs",
-    "//chrome/browser/ui/profiles",
+    "//chrome/common",
     "//chrome/common:chrome_features",
     "//chrome/common:constants",
-    "//chrome/common:non_code_constants",
-    "//components/history_clusters/core",
-    "//components/infobars/content",
-    "//components/infobars/core",
-    "//components/network_session_configurator/common",
     "//components/prefs",
-    "//components/signin/public/base",
-    "//components/signin/public/identity_manager",
-    "//components/startup_metric_utils",
-    "//components/vector_icons",
     "//content/public/browser",
     "//content/public/common",
-    "//google_apis",
-    "//gpu/config",
-    "//media",
-    "//media:media_buildflags",
-    "//sandbox/policy",
-    "//services/network/public/cpp:flags_and_switches",
-    "//services/webnn:webnn_switches",
-    "//third_party/abseil-cpp:absl",
-    "//third_party/blink/public:runtime_features_for_public",
-    "//ui/base",
-    "//ui/gfx",
     "//url",
   ]
-  public_deps = [ "//chrome/browser:browser_public_dependencies" ]
-
-  sources += [
-    "google_chrome_scheme_util.cc",
-    "infobar_utils.cc",
-    "profile_launch_observer.cc",
-    "startup_browser_creator.cc",
-    "startup_browser_creator_impl.cc",
-    "startup_tab_provider.cc",
-  ]
-  deps += [
-    ":startup_tab",
-    "//base:i18n",
-    "//build:branding_buildflags",
-    "//build:buildflag_header_h",
-    "//chrome/browser:global_features",
-    "//chrome/browser:shell_integration",
-    "//chrome/browser/app_mode",
-    "//chrome/browser/apps/app_service",
-    "//chrome/browser/custom_handlers",
-    "//chrome/browser/headless",
-    "//chrome/browser/headless:command_processor",
-    "//chrome/browser/obsolete_system",
-    "//chrome/browser/prefs",
-    "//chrome/browser/prefs:util",
-    "//chrome/browser/privacy_sandbox:headers",
-    "//chrome/browser/profiles:profile_io_data",
-    "//chrome/browser/profiles/keep_alive",
-    "//chrome/browser/search",
-    "//chrome/browser/search_engines",
-    "//chrome/browser/ui:browser_list",
-    "//chrome/browser/ui:browser_navigator_params_headers",
-    "//chrome/browser/ui:ui_features",
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/startup/focus",
-    "//chrome/browser/ui/tabs",
-    "//chrome/browser/ui/tabs:tab_group",
-    "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/browser/ui/waap:manager",
-    "//chrome/browser/web_applications",
-    "//chrome/common",
-    "//chrome/common:buildflags",
-    "//chrome/common:version_header",
-    "//chrome/installer/util:with_no_strings",
-    "//components/custom_handlers",
-    "//components/google/core/common",
-    "//components/headless/policy",
-    "//components/keep_alive_registry",
-    "//components/privacy_sandbox:features",
-    "//components/search_engines",
-    "//components/services/app_service/public/cpp:app_types",
-    "//components/strings:components_strings",
-    "//components/url_formatter",
-    "//net",
-    "//printing/buildflags",
-  ]
-  if (is_win || is_mac) {
-    deps += [
-      "//chrome/browser/ui/pdf/infobar",
-    ]
-  }
-
-  if (is_win || is_mac || is_linux) {
-    deps += [ "//chrome/browser/ui/views/session_restore_infobar" ]
-  }
-
-  if (is_win && is_chrome_branded) {
-    deps += [ "//chrome/browser/win/installer_downloader:controller" ]
-  }
-  if (enable_rlz) {
-    deps += [ "//components/rlz" ]
-  }
-
-  if (toolkit_views) {
-    deps += [ "//ui/views" ]
-  }
-
-  if (is_chrome_for_testing) {
-    sources += [ "chrome_for_testing_infobar_delegate.cc" ]
-  }
-
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    sources += [ "web_app_startup_utils.cc" ]
-    deps += [
-      "//chrome/browser/lifetime:termination_notification",
-      "//components/webapps/common",
-    ]
-  }
-
-  if (is_win || is_mac || is_linux) {
-    sources += [
-      "web_app_info_recorder_utils.cc",
-    ]
-    deps += [
-      "//chrome/browser/ui/web_applications",
-    ]
-  }
 }

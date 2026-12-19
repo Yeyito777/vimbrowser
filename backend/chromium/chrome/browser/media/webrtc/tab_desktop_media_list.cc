@@ -104,7 +104,7 @@ void TabDesktopMediaList::Refresh(bool update_thumbnails) {
     // When going through DesktopMediaPickerController::Show(), it can be that
     // no WebContents was ever associated. In that case, fall back on the
     // legacy behavior of using the last-used profile.
-    profile = ProfileManager::GetLastUsedProfileAllowedByPolicy();
+    profile = ProfileManager::GetPrimaryProfileAllowedByPolicy();
   }
   if (!profile) {
     OnRefreshComplete();

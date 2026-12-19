@@ -137,7 +137,7 @@ ChromeDevToolsManagerDelegate::ChromeDevToolsManagerDelegate() {
     // can retrieve it without risking disk access even when all pages are
     // closed. Keep-a-living the very first loaded profile looks like a
     // reasonable option.
-    if (Profile* profile = ProfileManager::GetLastUsedProfile()) {
+    if (Profile* profile = ProfileManager::GetPrimaryProfile()) {
       if (profile->IsOffTheRecord()) {
         profile = profile->GetOriginalProfile();
       }
@@ -338,7 +338,7 @@ scoped_refptr<DevToolsAgentHost> ChromeDevToolsManagerDelegate::CreateNewTarget(
 #if BUILDFLAG(ENABLE_CEF)
   // vimbrowser: open an ordinary shell tab, never a Chrome-style Browser.
   content::WebContents* contents = cef::CreateDevToolsNewTarget(
-      url, ProfileManager::GetLastUsedProfile(), /*background=*/false);
+      url, ProfileManager::GetPrimaryProfile(), /*background=*/false);
   if (!contents) {
     return nullptr;
   }
@@ -346,7 +346,7 @@ scoped_refptr<DevToolsAgentHost> ChromeDevToolsManagerDelegate::CreateNewTarget(
              ? DevToolsAgentHost::GetOrCreateForTab(contents)
              : DevToolsAgentHost::GetOrCreateFor(contents);
 #else
-  NavigateParams params(ProfileManager::GetLastUsedProfile(), url,
+  NavigateParams params(ProfileManager::GetPrimaryProfile(), url,
                         ui::PAGE_TRANSITION_AUTO_TOPLEVEL);
   params.disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
   Navigate(&params);

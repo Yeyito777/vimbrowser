@@ -27,7 +27,6 @@ class InstallerDownloaderController;
 }
 
 
-class ProfileLaunchObserver;
 
 
 #if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
@@ -76,16 +75,7 @@ class GlobalFeatures {
   void PreBrowserProcessInitCore();
   void PostBrowserProcessInitCore();
 
-  // Each of these is called exactly once when the browser starts to shutdown,
-  // in the named browser shutdown lifecycle phases. Importantly,
-  // `PostMainMessageLoopRun()` must be called before the `ProfileManager` is
-  // destroyed, and `PostDestroyThreads()` must be called after the
-  // `ProfileManager` and `ResourceCoordinatorParts` are destroyed.
-  //
-  // In unit tests, it is recommended that you call
-  // TestingBrowserProcess::GetGlobal()->TearDownGlobalFeaturesForTesting() for
-  // convenience instead of calling these methods directly.
-  void PostMainMessageLoopRun();
+  // Called after the ProfileManager and ResourceCoordinatorParts are gone.
   void PostDestroyThreads();
 
   // Public accessors for features, e.g.
@@ -112,12 +102,6 @@ class GlobalFeatures {
 
   static ui::UserDataFactoryWithOwner<BrowserProcess>&
   GetUserDataFactoryForTesting();
-
-  // Prefer using ProfileLaunchObserver::GetInstance() over calling this method
-  // directly.
-  ProfileLaunchObserver* profile_launch_observer() {
-    return profile_launch_observer_.get();
-  }
 
  protected:
   GlobalFeatures();
@@ -154,8 +138,6 @@ class GlobalFeatures {
       unexportable_keys::UnexportableKeyObsoleteProfileGarbageCollector>
       unexportable_key_obsolete_profile_garbage_collector_;
 #endif  // BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-
-  std::unique_ptr<ProfileLaunchObserver> profile_launch_observer_;
 };
 
 #endif  // CHROME_BROWSER_GLOBAL_FEATURES_H_

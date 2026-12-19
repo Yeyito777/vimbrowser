@@ -25,16 +25,12 @@
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/sessions/tab_restore_service_factory.h"
 #include "chrome/browser/themes/theme_service.h"
-#include "chrome/browser/ui/cocoa/group_menu_util.h"
 #import "chrome/browser/ui/cocoa/history_menu_cocoa_controller.h"
-#include "chrome/browser/ui/tabs/tab_group_theme.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/history/core/browser/history_types.h"
-#include "components/tab_groups/tab_group_visual_data.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/models/image_model.h"
 #include "ui/base/resource/resource_bundle.h"
@@ -54,16 +50,12 @@ const int kVisitedScope = 90;
 // The number of visited results to get.
 const int kVisitedCount = 15;
 
-// The number of recently closed items to get.
-const unsigned int kRecentlyClosedCount = 10;
-
 }  // namespace
 
-HistoryMenuBridge::HistoryItem::HistoryItem()
-    : session_id(SessionID::InvalidValue()) {}
+HistoryMenuBridge::HistoryItem::HistoryItem() = default;
 
 HistoryMenuBridge::HistoryItem::HistoryItem(const HistoryItem& copy)
-    : title(copy.title), url(copy.url), session_id(copy.session_id) {}
+    : title(copy.title), url(copy.url) {}
 
 HistoryMenuBridge::HistoryItem::~HistoryItem() = default;
 
@@ -78,13 +70,12 @@ HistoryMenuBridge::HistoryMenuBridge(Profile* profile)
   }
 
   // Set the visibility of menu items according to profile type.
-  // "Recently Visited", "Recently Closed" and "Show Full History" sections
+  // "Recently Visited" and "Show Full History" sections
   // should be hidden for incognito mode, while incognito disclaimer should be
   // visible.
   SetVisibilityOfMenuItems();
 
-  // If the profile is incognito, no need to set history and tab restore
-  // services.
+  // Never populate the history menu in an off-the-record profile.
   if (profile_->IsOffTheRecord()) {
     return;
   }
@@ -104,22 +95,6 @@ HistoryMenuBridge::HistoryMenuBridge(Profile* profile)
     }
   }
 
-  tab_restore_service_ = TabRestoreServiceFactory::GetForProfile(profile_);
-  if (tab_restore_service_) {
-    tab_restore_service_observation_.Observe(tab_restore_service_.get());
-    // If the tab entries are already loaded, invoke the observer method to
-    // build the "Recently Closed" section. Otherwise it will be when the
-    // backend loads.
-    if (!tab_restore_service_->IsLoaded()) {
-      tab_restore_service_keep_alive_ =
-          std::make_unique<ScopedProfileKeepAlive>(
-              profile_, ProfileKeepAliveOrigin::kHistoryMenuBridge);
-      tab_restore_service_->LoadTabsFromLastSession();
-    } else {
-      TabRestoreServiceChanged(tab_restore_service_);
-    }
-  }
-
   ui::ResourceBundle& rb = ui::ResourceBundle::GetSharedInstance();
   default_favicon_ = rb.GetNativeImageNamed(IDR_DEFAULT_FAVICON).ToNSImage();
 
@@ -131,71 +106,9 @@ HistoryMenuBridge::HistoryMenuBridge(Profile* profile)
 // task cancellation is not done manually here in the dtor.
 HistoryMenuBridge::~HistoryMenuBridge() = default;
 
-void HistoryMenuBridge::TabRestoreServiceChanged(
-    sessions::TabRestoreService* service) {
-  const sessions::TabRestoreService::Entries& entries = service->entries();
-
-  // Clear the history menu before rebuilding.
-  NSMenu* menu = HistoryMenu();
-  ClearMenuSection(menu, kRecentlyClosed);
-
-  // Index for the next menu item.
-  NSInteger index = [menu indexOfItemWithTag:kRecentlyClosedTitle] + 1;
-  NSUInteger added_count = 0;
-
-  for (const auto& entry : entries) {
-    if (added_count >= kRecentlyClosedCount) {
-      break;
-    }
-    if (entry->type == sessions::tab_restore::Type::WINDOW) {
-      bool added = AddWindowEntryToMenu(
-          static_cast<sessions::tab_restore::Window*>(entry.get()), menu,
-          kRecentlyClosed, index);
-      if (added) {
-        ++index;
-        ++added_count;
-      }
-    } else if (entry->type == sessions::tab_restore::Type::TAB) {
-      const auto& tab = static_cast<sessions::tab_restore::Tab&>(*entry);
-      std::unique_ptr<HistoryItem> item =
-          HistoryItemForTab(tab, /*attach_group_icon=*/true);
-      if (item) {
-        AddItemToMenu(std::move(item), menu, kRecentlyClosed, index++);
-        ++added_count;
-      }
-    } else if (entry->type == sessions::tab_restore::Type::GROUP) {
-      bool added = AddGroupEntryToMenu(
-          static_cast<sessions::tab_restore::Group*>(entry.get()), menu,
-          kRecentlyClosed, index);
-      if (added) {
-        ++index;
-        ++added_count;
-      }
-    }
-  }
-
-  tab_restore_service_keep_alive_.reset();
-}
-
-void HistoryMenuBridge::TabRestoreServiceDestroyed(
-    sessions::TabRestoreService* service) {
-  DCHECK_EQ(service, tab_restore_service_);
-  tab_restore_service_observation_.Reset();
-  tab_restore_service_ = nullptr;
-}
-
-void HistoryMenuBridge::TabRestoreServiceLoaded(
-    sessions::TabRestoreService* service) {
-  // `TabRestoreServiceChanged()` is not called if the tab restore service is
-  // empty when it is loaded. The menu still needs to be updated and
-  // `tab_restore_service_keep_alive_` must be released.
-  TabRestoreServiceChanged(service);
-}
-
 void HistoryMenuBridge::ResetMenu() {
   NSMenu* menu = HistoryMenu();
   ClearMenuSection(menu, kVisited);
-  ClearMenuSection(menu, kRecentlyClosed);
   DCHECK(menu_item_map_.empty());
 }
 
@@ -257,11 +170,6 @@ void HistoryMenuBridge::ClearMenuSection(NSMenu* menu, NSInteger tag) {
         menu_item_map_.erase(menu_item);
       }
 
-      // If this menu item has a submenu, recurse.
-      if ([menu_item hasSubmenu]) {
-        ClearMenuSection([menu_item submenu], tag + 1);
-      }
-
       // Now actually remove the item from the menu.
       [menu removeItem:menu_item];
     }
@@ -288,22 +196,11 @@ NSMenuItem* HistoryMenuBridge::AddItemToMenu(std::unique_ptr<HistoryItem> item,
   [item->menu_item setTarget:controller_];
   [item->menu_item setAction:@selector(openHistoryMenuItem:)];
   [item->menu_item setTag:tag];
-  if (item->icon) {
-    [item->menu_item setImage:item->icon];
-  } else if (item->tabs.empty()) {
-    [item->menu_item setImage:default_favicon_];
-  }
-
-  chrome::UpdateGroupIndicatorForMenuItem(item->menu_item,
-                                          item->tab_group_color_id);
-
-  // Add a tooltip if the history item is for a single tab.
-  if (item->tabs.empty()) {
-    NSString* tooltip = [NSString
-        stringWithFormat:@"%@\n%@", base::SysUTF16ToNSString(full_title),
-                         base::SysUTF8ToNSString(url)];
-    [item->menu_item setToolTip:tooltip];
-  }
+  [item->menu_item setImage:item->icon ?: default_favicon_];
+  NSString* tooltip = [NSString
+      stringWithFormat:@"%@\n%@", base::SysUTF16ToNSString(full_title),
+                       base::SysUTF8ToNSString(url)];
+  [item->menu_item setToolTip:tooltip];
 
   [menu insertItem:item->menu_item atIndex:index];
 
@@ -311,134 +208,6 @@ NSMenuItem* HistoryMenuBridge::AddItemToMenu(std::unique_ptr<HistoryItem> item,
   auto it = menu_item_map_.emplace(menu_item, std::move(item));
   CHECK(it.second);
   return menu_item;
-}
-
-bool HistoryMenuBridge::AddWindowEntryToMenu(
-    sessions::tab_restore::Window* window,
-    NSMenu* menu,
-    NSInteger tag,
-    NSInteger index) {
-  const std::vector<std::unique_ptr<sessions::tab_restore::Tab>>& tabs =
-      window->tabs;
-  if (tabs.empty()) {
-    return false;
-  }
-
-  // Create the item for the parent/window. Do not set the title yet because
-  // the actual number of items that are in the menu will not be known until
-  // things like the NTP are filtered out, which is done when the tab items
-  // are actually created.
-  auto item = std::make_unique<HistoryItem>();
-  item->session_id = window->id;
-
-  // Create the submenu.
-  NSMenu* submenu = [[NSMenu alloc] init];
-  int added_count = AddTabsToSubmenu(submenu, item.get(), tabs);
-
-  // Sometimes it is possible for there to not be any subitems for a given
-  // window; if that is the case, do not add the entry to the main menu.
-  if (added_count == 0) {
-    return false;
-  }
-
-  // Now that the number of tabs that has been added is known, set the title
-  // of the parent menu item.
-  item->title = l10n_util::GetPluralStringFUTF16(IDS_RECENTLY_CLOSED_WINDOW,
-                                                 item->tabs.size());
-
-  // Create the menu item parent.
-  NSMenuItem* parent_item = AddItemToMenu(std::move(item), menu, tag, index);
-  parent_item.submenu = submenu;
-  return true;
-}
-
-bool HistoryMenuBridge::AddGroupEntryToMenu(sessions::tab_restore::Group* group,
-                                            NSMenu* menu,
-                                            NSInteger tag,
-                                            NSInteger index) {
-  const std::vector<std::unique_ptr<sessions::tab_restore::Tab>>& tabs =
-      group->tabs;
-  if (tabs.empty()) {
-    return false;
-  }
-
-  // Create the item for the parent/group.
-  auto item = std::make_unique<HistoryItem>();
-  item->session_id = group->id;
-
-  // Set the title of the group.
-  if (group->visual_data.title().empty()) {
-    item->title = l10n_util::GetPluralStringFUTF16(
-        IDS_RECENTLY_CLOSED_GROUP_UNNAMED, tabs.size());
-  } else {
-    item->title = l10n_util::GetPluralStringFUTF16(IDS_RECENTLY_CLOSED_GROUP,
-                                                   tabs.size());
-    item->title = base::ReplaceStringPlaceholders(
-        item->title, group->visual_data.title(), nullptr);
-  }
-
-  // Set the icon of the group to the group color circle.
-  const auto& color_provider =
-      [AppController.sharedController lastActiveColorProvider];
-  const ui::ColorId color_id =
-      GetTabGroupContextMenuColorId(group->visual_data.color());
-  gfx::ImageSkia group_icon = gfx::CreateVectorIcon(
-      kTabGroupIcon, gfx::kFaviconSize, color_provider.GetColor(color_id));
-
-  // Create the submenu.
-  NSMenu* submenu = [[NSMenu alloc] init];
-  AddTabsToSubmenu(submenu, item.get(), tabs);
-
-  NSImage* image = NSImageFromImageSkia(group_icon);
-  item->icon = image;
-  [item->menu_item setImage:item->icon];
-
-  // Create the menu item parent.
-  NSMenuItem* parent_item = AddItemToMenu(std::move(item), menu, tag, index);
-  [parent_item setSubmenu:submenu];
-  return true;
-}
-
-int HistoryMenuBridge::AddTabsToSubmenu(
-    NSMenu* submenu,
-    HistoryItem* item,
-    const std::vector<std::unique_ptr<sessions::tab_restore::Tab>>& tabs) {
-  // Create standard items within the submenu.
-  // Duplicate the HistoryItem otherwise the different NSMenuItems will
-  // point to the same HistoryItem, which would then be double-freed when
-  // removing the items from the map or in the dtor.
-  auto restore_item = std::make_unique<HistoryItem>(*item);
-  NSString* restore_title =
-      l10n_util::GetNSString(IDS_HISTORY_CLOSED_RESTORE_WINDOW_MAC);
-  restore_item->menu_item =
-      [[NSMenuItem alloc] initWithTitle:restore_title
-                                 action:@selector(openHistoryMenuItem:)
-                          keyEquivalent:@""];
-  NSMenuItem* restore_menu_item = restore_item->menu_item;
-  [restore_menu_item setTag:kRecentlyClosed + 1];  // +1 for submenu item.
-  [restore_menu_item setTarget:controller_];
-  auto it = menu_item_map_.emplace(restore_menu_item, std::move(restore_item));
-  CHECK(it.second);
-  [submenu addItem:restore_menu_item];
-  [submenu addItem:[NSMenuItem separatorItem]];
-
-  // Loop over the tabs and add them to the submenu. This filters out
-  // uninteresting tabs like the NTP.
-  NSInteger subindex = [[submenu itemArray] count];
-  int added_count = 0;
-  for (const auto& tab : tabs) {
-    // Do not attach group icon to tabs in sub menu.
-    std::unique_ptr<HistoryItem> tab_item =
-        HistoryItemForTab(*tab, /*attach_group_icon=*/false);
-    if (tab_item) {
-      item->tabs.push_back(tab_item.get());
-      AddItemToMenu(std::move(tab_item), submenu, kRecentlyClosed + 1,
-                    subindex++);
-      ++added_count;
-    }
-  }
-
-  return added_count;
 }
 
 void HistoryMenuBridge::Init() {
@@ -542,29 +311,6 @@ void HistoryMenuBridge::OnVisitedHistoryResults(history::QueryResults results) {
   create_in_progress_ = false;
 }
 
-std::unique_ptr<HistoryMenuBridge::HistoryItem>
-HistoryMenuBridge::HistoryItemForTab(const sessions::tab_restore::Tab& entry,
-                                     bool attach_group_icon) {
-  DCHECK(!entry.navigations.empty());
-
-  const sessions::SerializedNavigationEntry& current_navigation =
-      entry.navigations.at(entry.current_navigation_index);
-  auto item = std::make_unique<HistoryItem>();
-  item->title = current_navigation.title();
-  item->url = current_navigation.virtual_url();
-  item->session_id = entry.id;
-
-  // Tab navigations don't come with icons, so we always have to request them.
-  GetFaviconForHistoryItem(item.get());
-
-  if (base::FeatureList::IsEnabled(features::kShowTabGroupsMacSystemMenu) &&
-      entry.group_visual_data.has_value() && attach_group_icon) {
-    item->tab_group_color_id = entry.group_visual_data.value().color();
-  }
-
-  return item;
-}
-
 void HistoryMenuBridge::GetFaviconForHistoryItem(HistoryItem* item) {
   favicon::FaviconService* service = FaviconServiceFactory::GetForProfile(
       profile_, ServiceAccessType::EXPLICIT_ACCESS);
@@ -654,8 +400,6 @@ bool HistoryMenuBridge::ShouldMenuItemBeVisible(NSMenuItem* item) {
     case IDC_FORWARD:
       return true;
     // The original profile specific menu items
-    case kRecentlyClosedSeparator:
-    case kRecentlyClosedTitle:
     case kVisitedSeparator:
     case kVisitedTitle:
     case kShowFullSeparator:
@@ -683,7 +427,5 @@ void HistoryMenuBridge::OnProfileWillBeDestroyed() {
   profile_ = nullptr;
   history_service_observation_.Reset();
   history_service_ = nullptr;
-  tab_restore_service_observation_.Reset();
-  tab_restore_service_ = nullptr;
   finish_create_menu_timer_.Stop();
 }

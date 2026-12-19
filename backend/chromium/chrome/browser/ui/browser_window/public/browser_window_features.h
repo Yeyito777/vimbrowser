@@ -15,12 +15,10 @@ class ContextHighlightWindowFeature;
 
 class BookmarkBarController;
 class BookmarksSidePanelCoordinator;
-class BreadcrumbManagerBrowserAgent;
 class Browser;
 class BrowserActions;
 class BrowserContentSettingBubbleModelDelegate;
 class BrowserElements;
-class BrowserLiveTabContext;
 class BrowserLocationBarModelDelegate;
 class BrowserView;
 class BrowserWindowInterface;
@@ -124,7 +122,6 @@ class LensOverlayEntryPointController;
 }  // namespace lens
 
 namespace tab_groups {
-class SessionServiceTabGroupSyncObserver;
 class SharedTabGroupFeedbackController;
 class MostRecentSharedTabUpdateStore;
 }  // namespace tab_groups
@@ -380,7 +377,6 @@ class BrowserWindowFeatures {
     return nullptr;
   }
 
-  BrowserLiveTabContext* live_tab_context() { return nullptr; }
 
   ui::AcceleratorProvider* accelerator_provider() {
     return accelerator_provider_;

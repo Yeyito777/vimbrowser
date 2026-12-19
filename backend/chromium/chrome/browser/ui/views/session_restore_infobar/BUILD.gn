@@ -20,7 +20,6 @@ source_set("session_restore_infobar") {
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/infobars",
     "//chrome/browser/profiles",
-    "//chrome/browser/sessions",
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui:browser_navigator_params_headers",
     "//chrome/browser/ui:browser_tab_strip",

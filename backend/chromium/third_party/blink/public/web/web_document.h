@@ -107,8 +107,6 @@ class BLINK_EXPORT WebDocument : public WebNode {
   WebString ContentLanguage() const;
   WebString GetReferrer() const;
   std::optional<SkColor> ThemeColor();
-  // The url of the OpenSearch Description Document (if any).
-  WebURL OpenSearchDescriptionURL() const;
 
   // Returns the frame the document belongs to or 0 if the document is
   // frameless.

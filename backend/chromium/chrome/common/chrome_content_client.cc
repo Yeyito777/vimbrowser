@@ -206,11 +206,7 @@ void ChromeContentClient::AddAdditionalSchemes(Schemes* schemes) {
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
-  schemes->savable_schemes.push_back(chrome::kChromeSearchScheme);
   schemes->savable_schemes.push_back(dom_distiller::kDomDistillerScheme);
-
-  // chrome-search: resources shouldn't trigger insecure content warnings.
-  schemes->secure_schemes.push_back(chrome::kChromeSearchScheme);
 
 #if BUILDFLAG(ENABLE_PDF)
   // Viewer resources are immutable and only loaded from the application pack.

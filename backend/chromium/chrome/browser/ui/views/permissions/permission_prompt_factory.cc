@@ -8,9 +8,7 @@
 #include "base/command_line.h"
 #include "base/memory/raw_ptr.h"
 #include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/lens/lens_overlay_controller.h"
 #include "chrome/browser/ui/permission_bubble/permission_prompt.h"
-#include "chrome/browser/ui/tabs/public/tab_features.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/location_bar/location_bar_view.h"
 #include "chrome/browser/ui/views/permissions/embedded_permission_prompt.h"
@@ -20,7 +18,6 @@
 #include "chrome/browser/ui/views/permissions/permission_prompt_quiet_icon.h"
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"
 #include "chrome/browser/ui/webui/webui_embedding_context.h"
-#include "chrome/common/webui_url_constants.h"
 #include "components/permissions/permission_request.h"
 #include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permission_util.h"
@@ -61,12 +58,6 @@ LocationBar* GetLocationBar(Browser* browser) {
   return browser_view ? browser_view->GetLocationBar() : nullptr;
 }
 
-// A permission request should be auto-ignored if:
-//    - a user interacts with the LocationBar. The only exception is the NTP
-//      page where the user needs to press on a microphone icon to get a
-//      permission request.
-//    - The Lens Overlay is open covering the context. We suppress permission
-//      prompts until the Lens Overlay is closed.
 bool ShouldIgnorePermissionRequest(
     content::WebContents* web_contents,
     Browser* browser,
@@ -74,33 +65,9 @@ bool ShouldIgnorePermissionRequest(
   DCHECK(web_contents);
   DCHECK(browser);
 
-  // Allow permission prompts for WebUI pages that should bypass the omnibox
-  // empty or editing state check:
-  // - NTP has an empty omnibox.
-  // - Contextual Tasks Tab has an empty omnibox.
-  // - Omnibox Popup is an embedded WebUI that itself may request permissions.
-  const GURL visible_url = web_contents->GetVisibleURL();
-  const GURL committed_url = web_contents->GetLastCommittedURL();
-  if (visible_url == GURL(chrome::kChromeUINewTabURL) ||
-      committed_url.host() == chrome::kChromeUIOmniboxPopupHost ||
-      committed_url.host() == chrome::kChromeUIContextualTasksHost) {
-    return false;
-  }
-
   // Suppress permission prompts if the omnibox is being edited or is empty.
   LocationBar* location_bar = GetLocationBar(browser);
-  bool can_display_prompt = !(location_bar && location_bar->IsEditingOrEmpty());
-
-  LensOverlayController* lens_overlay_controller =
-      browser->tab_strip_model()
-          ->GetActiveTab()
-          ->GetTabFeatures()
-          ->lens_overlay_controller();
-  // Don't show prompt if Lens Overlay is showing
-  // TODO(b/331940245): Refactor to be decoupled from LensOverlayController
-  if (lens_overlay_controller && lens_overlay_controller->IsOverlayShowing()) {
-    can_display_prompt = false;
-  }
+  const bool can_display_prompt = !(location_bar && location_bar->IsEditingOrEmpty());
 
   permissions::PermissionUmaUtil::RecordPermissionPromptAttempt(
       delegate->Requests(), can_display_prompt);

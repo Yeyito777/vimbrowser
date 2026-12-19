@@ -136,7 +136,6 @@ mojom("mojom_platform") {
     "loader/keep_alive_handle_factory.mojom",
     "loader/local_resource_loader_config.mojom",
     "loader/mixed_content.mojom",
-    "loader/navigation_predictor.mojom",
     "loader/pause_subresource_loading_handle.mojom",
     "loader/referrer.mojom",
     "loader/request_context_frame_type.mojom",
