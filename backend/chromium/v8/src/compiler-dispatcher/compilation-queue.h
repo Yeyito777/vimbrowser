@@ -33,17 +33,16 @@ class CompilationQueue final {
     }
   }
 
-  // Return true on the transition from empty to non-empty. One install
-  // interrupt suffices until the main thread has drained the output queue.
-  bool Enqueue(std::unique_ptr<Job> job) {
+  // A queue belongs to the isolate, while StackGuard interrupts belong to
+  // the current thread. Each completed job must request its own installation
+  // even if the output queue was non-empty when the isolate changed threads.
+  void Enqueue(std::unique_ptr<Job> job) {
     DCHECK_NOT_NULL(job);
     DCHECK_NULL(job->next_in_queue_);
     base::MutexGuard lock(&mutex_);
-    const bool was_empty = !head_;
     *tail_ = std::move(job);
     tail_ = &(*tail_)->next_in_queue_;
     size_.store(size() + 1, std::memory_order_relaxed);
-    return was_empty;
   }
 
   std::unique_ptr<Job> Dequeue() {

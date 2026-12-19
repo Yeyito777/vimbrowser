@@ -288,9 +288,8 @@ class MaglevConcurrentDispatcher::JobTask final : public v8::JobTask {
         CompilationJob::Status status =
             job->ExecuteJob(local_isolate.runtime_call_stats(), &local_isolate);
         if (status == CompilationJob::SUCCEEDED) {
-          if (queues_->outgoing.Enqueue(std::move(job))) {
-            isolate_->stack_guard()->RequestInstallMaglevCode();
-          }
+          queues_->outgoing.Enqueue(std::move(job));
+          isolate_->stack_guard()->RequestInstallMaglevCode();
         } else {
           UnparkedScope unparked_scope(&local_isolate);
           job.reset();

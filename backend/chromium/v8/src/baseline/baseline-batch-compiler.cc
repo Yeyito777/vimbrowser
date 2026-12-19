@@ -171,9 +171,8 @@ class ConcurrentBaselineCompiler {
         auto job = compiler_->incoming_queue_.Dequeue();
         if (!job) break;
         job->Compile(&local_isolate);
-        if (compiler_->outgoing_queue_.Enqueue(std::move(job))) {
-          isolate->stack_guard()->RequestInstallBaselineCode();
-        }
+        compiler_->outgoing_queue_.Enqueue(std::move(job));
+        isolate->stack_guard()->RequestInstallBaselineCode();
       }
     }
 
