@@ -131,8 +131,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebAutofillClient* AutofillClient() override;
   void SetRecordReplayClient(WebRecordReplayClient*) override;
   WebRecordReplayClient* RecordReplayClient() override;
-  void SetContentCaptureClient(WebContentCaptureClient*) override;
-  WebContentCaptureClient* ContentCaptureClient() const override;
   BrowserInterfaceBrokerProxy& GetBrowserInterfaceBroker() override;
   WebDocument GetDocument() const override;
   WebString AssignedName() const override;
@@ -691,8 +689,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebAutofillClient* autofill_client_ = nullptr;
 
   WebRecordReplayClient* record_replay_client_ = nullptr;
-
-  WebContentCaptureClient* content_capture_client_ = nullptr;
 
   WebContentSettingsClient* content_settings_client_ = nullptr;
 

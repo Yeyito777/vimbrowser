@@ -103,7 +103,6 @@ class ResourceError;
 class ResourceRequest;
 class ResourceResponse;
 class SourceLocation;
-class WebContentCaptureClient;
 class WebDedicatedWorkerHostFactoryClient;
 class WebLocalFrame;
 class WebMediaPlayer;
@@ -126,10 +125,6 @@ class TaskAttributionId;
 class CORE_EXPORT LocalFrameClient : public FrameClient {
  public:
   ~LocalFrameClient() override = default;
-
-  virtual WebContentCaptureClient* GetWebContentCaptureClient() const {
-    return nullptr;
-  }
 
   virtual WebLocalFrame* GetWebFrame() const { return nullptr; }
 

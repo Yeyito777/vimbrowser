@@ -161,9 +161,6 @@ RendererMainThreadTaskExecution::TaskType TaskTypeToProto(TaskType task_type) {
     case TaskType::kServiceWorkerClientMessage:
       return RendererMainThreadTaskExecution::
           TASK_TYPE_SERVICE_WORKER_CLIENT_MESSAGE;
-    case TaskType::kInternalContentCapture:
-      return RendererMainThreadTaskExecution::
-          TASK_TYPE_INTERNAL_CONTENT_CAPTURE;
     case TaskType::kMainThreadTaskQueueMemoryPurge:
       return RendererMainThreadTaskExecution::
           TASK_TYPE_MAIN_THREAD_TASK_QUEUE_MEMORY_PURGE;

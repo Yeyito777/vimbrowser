@@ -20,7 +20,6 @@
 #include "third_party/blink/renderer/core/paint/text_decoration_info.h"
 #include "third_party/blink/renderer/core/paint/text_paint_style.h"
 #include "third_party/blink/renderer/platform/geometry/physical_offset.h"
-#include "third_party/blink/renderer/platform/graphics/dom_node_id.h"
 #include "third_party/blink/renderer/platform/graphics/graphics_context.h"
 #include "third_party/blink/renderer/platform/transforms/affine_transform.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
@@ -97,14 +96,12 @@ class CORE_EXPORT HighlightPainter {
     void PaintSelectedText(TextPainter& text_painter,
                            const TextFragmentPaintInfo&,
                            const TextPaintStyle& text_style,
-                           DOMNodeId node_id,
                            const AutoDarkMode& auto_dark_mode);
 
     void PaintSuppressingTextProperWhereSelected(
         TextPainter& text_painter,
         const TextFragmentPaintInfo&,
         const TextPaintStyle& text_style,
-        DOMNodeId node_id,
         const AutoDarkMode& auto_dark_mode);
 
    private:
@@ -189,9 +186,8 @@ class CORE_EXPORT HighlightPainter {
   // PaintCase() == kFastSpellingGrammar only
   void FastPaintSpellingGrammarDecorations();
 
-  void PaintOriginatingShadow(const TextPaintStyle&, DOMNodeId);
+  void PaintOriginatingShadow(const TextPaintStyle&);
   void PaintHighlightOverlays(const TextPaintStyle&,
-                              DOMNodeId,
                               bool paint_marker_backgrounds,
                               std::optional<AffineTransform> rotation);
 

@@ -37,7 +37,6 @@
 #include "third_party/blink/renderer/platform/fonts/character_range.h"
 #include "third_party/blink/renderer/platform/fonts/text_fragment_paint_info.h"
 #include "third_party/blink/renderer/platform/geometry/path_builder.h"
-#include "third_party/blink/renderer/platform/graphics/dom_node_id.h"
 #include "third_party/blink/renderer/platform/graphics/graphics_context_state_saver.h"
 #include "third_party/blink/renderer/platform/graphics/paint/drawing_recorder.h"
 #include "third_party/blink/renderer/platform/transforms/affine_transform.h"
@@ -527,11 +526,6 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
                                  &text_item);
   }
 
-  DOMNodeId node_id = kInvalidDOMNodeId;
-  if (node) {
-    if (auto* layout_text = DynamicTo<LayoutText>(node->GetLayoutObject()))
-      node_id = layout_text->EnsureNodeId();
-  }
   InlinePaintContext::ScopedPaintOffset scoped_paint_offset(paint_offset,
                                                             inline_context_);
 
@@ -548,14 +542,14 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
       bool paint_shadows_first =
           text_style.shadow && style.HasAppliedTextDecorations();
       if (paint_shadows_first) {
-        highlight_painter.PaintOriginatingShadow(text_style, node_id);
+        highlight_painter.PaintOriginatingShadow(text_style);
       }
       decoration_painter.Begin(text_item, TextDecorationPainter::kOriginating);
       decoration_painter.PaintExceptLineThrough(fragment_paint_info);
-      text_painter.Paint(
-          fragment_paint_info, text_style, node_id, auto_dark_mode,
-          paint_shadows_first ? TextPainter::kTextProperOnly
-                              : TextPainter::kBothShadowsAndTextProper);
+      text_painter.Paint(fragment_paint_info, text_style, auto_dark_mode,
+                         paint_shadows_first
+                             ? TextPainter::kTextProperOnly
+                             : TextPainter::kBothShadowsAndTextProper);
       decoration_painter.PaintOnlyLineThrough();
       if (highlight_case == HighlightPainter::kFastSpellingGrammar) {
         highlight_painter.FastPaintSpellingGrammarDecorations();
@@ -563,15 +557,14 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
     } break;
     case HighlightPainter::kFastSelection:
       highlight_painter.Selection()->PaintSuppressingTextProperWhereSelected(
-          text_painter, fragment_paint_info, text_style, node_id,
-          auto_dark_mode);
+          text_painter, fragment_paint_info, text_style, auto_dark_mode);
       break;
     case HighlightPainter::kOverlay:
       // Paint originating shadows at the bottom, below all highlight pseudos.
-      highlight_painter.PaintOriginatingShadow(text_style, node_id);
+      highlight_painter.PaintOriginatingShadow(text_style);
       // Paint each highlight overlay, including originating and selection.
       highlight_painter.PaintHighlightOverlays(
-          text_style, node_id, paint_marker_backgrounds, rotation);
+          text_style, paint_marker_backgrounds, rotation);
       break;
     case HighlightPainter::kSelectionOnly:
       // Do nothing, and paint the selection later.
@@ -597,15 +590,13 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
     switch (highlight_case) {
       case HighlightPainter::kFastSelection:
         highlight_painter.Selection()->PaintSelectedText(
-            text_painter, fragment_paint_info, text_style, node_id,
-            auto_dark_mode);
+            text_painter, fragment_paint_info, text_style, auto_dark_mode);
         break;
       case HighlightPainter::kSelectionOnly:
         decoration_painter.Begin(text_item, TextDecorationPainter::kSelection);
         decoration_painter.PaintExceptLineThrough(fragment_paint_info);
         highlight_painter.Selection()->PaintSelectedText(
-            text_painter, fragment_paint_info, text_style, node_id,
-            auto_dark_mode);
+            text_painter, fragment_paint_info, text_style, auto_dark_mode);
         decoration_painter.PaintOnlyLineThrough();
         break;
       case HighlightPainter::kOverlay:

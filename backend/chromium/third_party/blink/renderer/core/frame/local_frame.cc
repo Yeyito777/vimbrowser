@@ -87,7 +87,6 @@
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_url_request.h"
 #include "third_party/blink/public/web/web_autofill_client.h"
-#include "third_party/blink/public/web/web_content_capture_client.h"
 #include "third_party/blink/public/web/web_frame.h"
 #include "third_party/blink/public/web/web_link_preview_triggerer.h"
 #include "third_party/blink/public/web/web_local_frame_client.h"
@@ -96,7 +95,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_local_compile_hints_producer.h"
 #include "third_party/blink/renderer/bindings/core/v8/window_proxy_manager.h"
 #include "third_party/blink/renderer/core/clipboard/system_clipboard.h"
-#include "third_party/blink/renderer/core/content_capture/content_capture_manager.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/core_probe_sink.h"
@@ -544,7 +542,6 @@ void LocalFrame::Trace(Visitor* visitor) const {
   visitor->Trace(selection_);
   visitor->Trace(event_handler_);
   visitor->Trace(console_);
-  visitor->Trace(content_capture_manager_);
   visitor->Trace(system_clipboard_);
   visitor->Trace(virtual_keyboard_overlay_changed_observers_);
   visitor->Trace(widget_creation_observers_);
@@ -820,11 +817,6 @@ bool LocalFrame::DetachImpl(FrameDetachType type) {
   if (inspector_trace_events_)
     probe_sink_->RemoveInspectorTraceEvents(inspector_trace_events_);
   inspector_task_runner_->Dispose();
-
-  if (content_capture_manager_) {
-    content_capture_manager_->Shutdown();
-    content_capture_manager_ = nullptr;
-  }
 
   if (text_fragment_handler_)
     text_fragment_handler_->DidDetachDocumentOrFrame();
@@ -2339,29 +2331,6 @@ void LocalFrame::MaybeStartOutermostMainFrameNavigation(
       .MaybeStartOutermostMainFrameNavigation(urls);
 }
 
-ContentCaptureManager* LocalFrame::GetOrResetContentCaptureManager() {
-  DCHECK(Client());
-  if (!IsLocalRoot())
-    return nullptr;
-
-  // WebContentCaptureClient is set on each navigation and it could become null
-  // because the url is in disallowed list, so ContentCaptureManager
-  // is created or released as needed to save the resources.
-  // It is a little bit odd that ContentCaptureManager is created or released on
-  // demand, and that this is something that could be improved with an explicit
-  // signal for creating / destroying content capture managers.
-  if (Client()->GetWebContentCaptureClient()) {
-    if (!content_capture_manager_) {
-      content_capture_manager_ =
-          MakeGarbageCollected<ContentCaptureManager>(*this);
-    }
-  } else if (content_capture_manager_) {
-    content_capture_manager_->Shutdown();
-    content_capture_manager_ = nullptr;
-  }
-  return content_capture_manager_.Get();
-}
-
 BrowserInterfaceBrokerProxy& LocalFrame::GetBrowserInterfaceBroker() {
   if (!browser_interface_broker_proxy_.is_bound()) {
     // This branch is taken in unit tests.
@@ -2490,10 +2459,6 @@ void LocalFrame::WasHidden() {
     return;
   hidden_ = true;
 
-  if (auto* content_capture_manager = GetOrResetContentCaptureManager()) {
-    content_capture_manager->OnFrameWasHidden();
-  }
-
   // An iframe may get a "was hidden" notification before it has been attached
   // to the frame tree; in that case, skip further processing.
   if (!Owner() || IsProvisional())
@@ -2531,10 +2496,6 @@ void LocalFrame::WasShown() {
   hidden_ = false;
   if (LocalFrameView* frame_view = View())
     frame_view->ScheduleAnimation();
-
-  if (auto* content_capture_manager = GetOrResetContentCaptureManager()) {
-    content_capture_manager->OnFrameWasShown();
-  }
 }
 
 bool LocalFrame::ClipsContent() const {

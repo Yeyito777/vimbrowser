@@ -240,8 +240,7 @@ enum class TaskType : unsigned char {
   // Tasks used at IntersectionObserver.
   kInternalIntersectionObserver = 44,
 
-  // Task used for ContentCapture.
-  kInternalContentCapture = 61,
+  // 61 was used for Android content capture. Do not reuse.
 
   // Navigation tasks and tasks which have to run in order with them, including
   // legacy IPCs and channel associated interfaces.

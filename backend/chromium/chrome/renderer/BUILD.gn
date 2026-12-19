@@ -124,8 +124,6 @@ static_library("renderer") {
     "//chrome/services/speech/buildflags",
     "//components/base32",
     "//components/cdm/renderer",
-    "//components/content_capture/common",
-    "//components/content_capture/renderer",
     "//components/content_settings/common:mojom",
     "//components/content_settings/renderer",
     "//components/continuous_search/renderer",

@@ -70,8 +70,6 @@
 #include "chrome/renderer/webui_browser/webui_browser_renderer_extension.h"
 #include "chrome/renderer/worker_content_settings_client.h"
 #include "chrome/services/speech/buildflags/buildflags.h"
-#include "components/content_capture/common/content_capture_features.h"
-#include "components/content_capture/renderer/content_capture_sender.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/continuous_search/renderer/search_result_extractor_impl.h"
 #include "components/country_codes/country_codes.h"
@@ -558,19 +556,11 @@ void ChromeContentRendererClient::RenderFrameCreated(
     }
   }
 
-  blink::AssociatedInterfaceRegistry* associated_interfaces =
-      render_frame_observer->associated_interfaces();
-
   // vimbrowser: no autofill, password or record/replay agents; forms are
   // plain HTML.
 
-  if (content_capture::features::IsContentCaptureEnabled()) {
-    new content_capture::ContentCaptureSender(render_frame,
-                                              associated_interfaces);
-  }
-
 #if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_GUEST_VIEW)
-  associated_interfaces
+  render_frame_observer->associated_interfaces()
       ->AddInterface<extensions::mojom::MimeHandlerViewContainerManager>(
           base::BindRepeating(
               &extensions::MimeHandlerViewContainerManager::BindReceiver,

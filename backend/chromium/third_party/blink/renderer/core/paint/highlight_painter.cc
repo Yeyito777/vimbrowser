@@ -356,12 +356,11 @@ void HighlightPainter::SelectionPaintState::PaintSelectedText(
     TextPainter& text_painter,
     const TextFragmentPaintInfo& fragment_paint_info,
     const TextPaintStyle& text_style,
-    DOMNodeId node_id,
     const AutoDarkMode& auto_dark_mode) {
-  text_painter.PaintSelectedText(
-      fragment_paint_info, selection_status_.start, selection_status_.end,
-      text_style, selection_style_.style, LineRelativeSelectionRect(), node_id,
-      auto_dark_mode);
+  text_painter.PaintSelectedText(fragment_paint_info, selection_status_.start,
+                                 selection_status_.end, text_style,
+                                 selection_style_.style,
+                                 LineRelativeSelectionRect(), auto_dark_mode);
 }
 
 // Paint the given text range in the given style, suppressing the text proper
@@ -371,11 +370,10 @@ void HighlightPainter::SelectionPaintState::
         TextPainter& text_painter,
         const TextFragmentPaintInfo& fragment_paint_info,
         const TextPaintStyle& text_style,
-        DOMNodeId node_id,
         const AutoDarkMode& auto_dark_mode) {
   // First paint the shadows for the whole range.
   if (text_style.shadow) {
-    text_painter.Paint(fragment_paint_info, text_style, node_id, auto_dark_mode,
+    text_painter.Paint(fragment_paint_info, text_style, auto_dark_mode,
                        TextPainter::kShadowsOnly);
   }
 
@@ -384,12 +382,12 @@ void HighlightPainter::SelectionPaintState::
   if (fragment_paint_info.from < selection_status_.start) {
     text_painter.Paint(
         fragment_paint_info.WithEndOffset(selection_status_.start), text_style,
-        node_id, auto_dark_mode, TextPainter::kTextProperOnly);
+        auto_dark_mode, TextPainter::kTextProperOnly);
   }
   if (selection_status_.end < fragment_paint_info.to) {
     text_painter.Paint(
         fragment_paint_info.WithStartOffset(selection_status_.end), text_style,
-        node_id, auto_dark_mode, TextPainter::kTextProperOnly);
+        auto_dark_mode, TextPainter::kTextProperOnly);
   }
 }
 
@@ -586,7 +584,7 @@ void HighlightPainter::PaintNonCssMarkers(Phase phase) {
         }
         text_painter_.Paint(
             fragment_paint_info_.Slice(paint_start_offset, paint_end_offset),
-            text_style, kInvalidDOMNodeId, foreground_auto_dark_mode_);
+            text_style, foreground_auto_dark_mode_);
       } break;
 
       case DocumentMarker::kComposition:
@@ -795,11 +793,11 @@ void HighlightPainter::PaintOneSpellingGrammarDecoration(
       LineFor(marker_type));
 }
 
-void HighlightPainter::PaintOriginatingShadow(const TextPaintStyle& text_style,
-                                              DOMNodeId node_id) {
+void HighlightPainter::PaintOriginatingShadow(
+    const TextPaintStyle& text_style) {
   // Paint the shadows for the whole range.
   if (text_style.shadow) {
-    text_painter_.Paint(fragment_paint_info_, text_style, node_id,
+    text_painter_.Paint(fragment_paint_info_, text_style,
                         foreground_auto_dark_mode_, TextPainter::kShadowsOnly);
   }
 }
@@ -833,7 +831,6 @@ const PhysicalRect HighlightPainter::ComputeBackgroundRectForSelection(
 
 void HighlightPainter::PaintHighlightOverlays(
     const TextPaintStyle& originating_text_style,
-    DOMNodeId node_id,
     bool paint_marker_backgrounds,
     std::optional<AffineTransform> rotation) {
   DCHECK_EQ(paint_case_, kOverlay);
@@ -904,7 +901,7 @@ void HighlightPainter::PaintHighlightOverlays(
           text_shadow_style.current_color = merged.inner.current_color;
           text_painter_.Paint(
               fragment_paint_info_.Slice(merged.from, merged.to),
-              text_shadow_style, node_id, foreground_auto_dark_mode_,
+              text_shadow_style, foreground_auto_dark_mode_,
               TextPainter::kShadowsOnly);
         };
     for (const HighlightPart& part : parts_) {
@@ -970,7 +967,7 @@ void HighlightPainter::PaintHighlightOverlays(
           &start, &end);
 
       text_painter_.Paint(fragment_paint_info_.Slice(start, end), part.style,
-                          node_id, foreground_auto_dark_mode_,
+                          foreground_auto_dark_mode_,
                           TextPainter::kTextProperOnly);
     }
 
@@ -1245,7 +1242,7 @@ void HighlightPainter::PaintTextForCompositionMarker(
 
   text_painter_.Paint(
       fragment_paint_info_.Slice(paint_start_offset, paint_end_offset),
-      text_style, kInvalidDOMNodeId, foreground_auto_dark_mode_);
+      text_style, foreground_auto_dark_mode_);
 
   decoration_painter.PaintOnlyLineThrough();
 }

@@ -1326,7 +1326,6 @@ static_library("browser") {
     "//components/commerce/core:pref_names",
     "//components/component_updater",
     "//components/component_updater/installer_policies",
-    "//components/content_capture/browser",
     "//components/content_relationship_verification",
     "//components/content_settings/browser",
     "//components/content_settings/common:mojom",
