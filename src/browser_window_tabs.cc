@@ -245,7 +245,6 @@ bool BrowserWindow::EnsureTabBrowser(size_t index) {
   browser_settings.background_color = theme::kAppBg;
   browser_settings.tab_to_links = STATE_ENABLED;
   ApplyBrowserFontSettings(browser_settings);
-  ++tab_client_count_;
   tab.client = new BrowserClient(this);
   tab.client->tab_id_ = tab.id;
   tab.view = CefBrowserView::CreateBrowserView(tab.client, tab.url,
@@ -253,7 +252,6 @@ bool BrowserWindow::EnsureTabBrowser(size_t index) {
                                                request_context, this);
   if (!tab.view) {
     tab.client = nullptr;
-    --tab_client_count_;
     return false;
   }
   tab.view->SetPreferAccelerators(true);
@@ -355,7 +353,8 @@ void BrowserWindow::InsertPopupTab(CefRefPtr<CefBrowserView> popup_browser_view,
                      .sidebar_sort_order = sidebar_sort_order,
                      .context = std::move(context_name)});
   tab.client = popup_client;
-  ++tab_client_count_;
+  // Popup delivery can predate adoption of this already-live client.
+  tab.audible = popup_client->is_currently_audible();
   tab.view = popup_browser_view;
   tab.view->SetPreferAccelerators(true);
   tab.view->SetVisible(false);
@@ -497,7 +496,6 @@ bool BrowserWindow::ActivateRelativeAudible(int delta) {
   if (tabs_.empty() || delta == 0) {
     return false;
   }
-  RefreshAudibleTabs();
 
   const size_t count = tabs_.size();
   const int direction = delta > 0 ? 1 : -1;
@@ -782,9 +780,6 @@ void BrowserWindow::CloseTabBackend(Tab& tab) {
   }
   if (tab.client) {
     tab.client->DetachOwner();
-    if (tab_client_count_ > 0) {
-      --tab_client_count_;
-    }
   }
   tab.view = nullptr;
   tab.client = nullptr;

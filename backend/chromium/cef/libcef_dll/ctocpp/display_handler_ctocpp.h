@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6cd7f3008f077181a59c586b3cb471d5601acf93$
+// $hash=150487073b364cb19261554138d2ad7ab7ed3d5c$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DISPLAY_HANDLER_CTOCPP_H_
@@ -47,6 +47,7 @@ class CefDisplayHandler_0_CToCpp
   void OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool has_video_access, bool has_audio_access) override;
   bool OnContentsBoundsChange(CefRefPtr<CefBrowser> browser, const CefRect& new_bounds) override;
   bool GetRootWindowScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) override;
+  void OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) override;
 };
 
 // Wrap a C structure with a C++ class at API version 13700.
@@ -71,6 +72,32 @@ class CefDisplayHandler_13700_CToCpp
   void OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool has_video_access, bool has_audio_access) override;
   bool OnContentsBoundsChange(CefRefPtr<CefBrowser> browser, const CefRect& new_bounds) override;
   bool GetRootWindowScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) override;
+  void OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) override;
+};
+
+// Wrap a C structure with a C++ class at API version 999999.
+// This class may be instantiated and accessed DLL-side only.
+class CefDisplayHandler_999999_CToCpp
+    : public CefCToCppRefCounted<CefDisplayHandler_999999_CToCpp, CefDisplayHandler, cef_display_handler_999999_t> {
+ public:
+  CefDisplayHandler_999999_CToCpp();
+  virtual ~CefDisplayHandler_999999_CToCpp();
+
+  // CefDisplayHandler methods.
+  void OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& url) override;
+  void OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString& title) override;
+  void OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::vector<CefString>& icon_urls) override;
+  void OnFullscreenModeChange(CefRefPtr<CefBrowser> browser, bool fullscreen) override;
+  bool OnTooltip(CefRefPtr<CefBrowser> browser, CefString& text) override;
+  void OnStatusMessage(CefRefPtr<CefBrowser> browser, const CefString& value) override;
+  bool OnConsoleMessage(CefRefPtr<CefBrowser> browser, cef_log_severity_t level, const CefString& message, const CefString& source, int line) override;
+  bool OnAutoResize(CefRefPtr<CefBrowser> browser, const CefSize& new_size) override;
+  void OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress) override;
+  bool OnCursorChange(CefRefPtr<CefBrowser> browser, CefCursorHandle cursor, cef_cursor_type_t type, const CefCursorInfo& custom_cursor_info) override;
+  void OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool has_video_access, bool has_audio_access) override;
+  bool OnContentsBoundsChange(CefRefPtr<CefBrowser> browser, const CefRect& new_bounds) override;
+  bool GetRootWindowScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) override;
+  void OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) override;
 };
 
 // Helpers to return objects at the globally configured API version.

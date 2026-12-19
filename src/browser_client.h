@@ -78,6 +78,7 @@ public:
   void OnAddressChange(CefRefPtr<CefBrowser> browser,
                        CefRefPtr<CefFrame> frame,
                        const CefString& url) override;
+  void OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) override;
   void OnTitleChange(CefRefPtr<CefBrowser> browser,
                      const CefString& title) override;
   bool OnBeforeUnloadDialog(

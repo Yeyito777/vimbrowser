@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=1413dc54fa3a474ed895bf2857e1e80e9158ba08$
+// $hash=56007d418ac1d339f4df13e3783a975943a1911a$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_DISPLAY_HANDLER_CAPI_H_
@@ -177,6 +177,14 @@ typedef struct _cef_display_handler_t {
   /// cef_browser_host_t::NotifyScreenInfoChanged.
   ///
   int (CEF_CALLBACK *get_root_window_screen_rect)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, cef_rect_t* rect);
+#endif
+
+#if CEF_API_ADDED(CEF_EXPERIMENTAL)
+  ///
+  /// Called on the UI thread when the page starts or stops emitting audio. This
+  /// reflects the combined output of all frames and embedded pages.
+  ///
+  void (CEF_CALLBACK *on_audio_state_changed)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, int audible);
 #endif
 } cef_display_handler_t;
 

@@ -3986,26 +3986,12 @@ void BrowserWindow::RefreshSidebarRow(size_t index) {
   }
 }
 
-void BrowserWindow::RefreshAudibleTabs() {
-  bool changed = false;
-  size_t clients_seen = 0;
-  for (Tab &tab : tabs_) {
-    if (!tab.client) {
-      continue;
-    }
-    ++clients_seen;
-    const bool audible = tab.client && tab.client->is_currently_audible();
-    if (tab.audible != audible) {
-      tab.audible = audible;
-      changed = true;
-    }
-    if (clients_seen >= tab_client_count_) {
-      break;
-    }
-  }
-  if (changed) {
-    RefreshSidebar();
-  }
+void BrowserWindow::OnClientAudioStateChanged(BrowserClient* client,
+                                             bool audible) {
+  auto index = IndexOfClient(client);
+  if (!index || tabs_[*index].audible == audible) return;
+  tabs_[*index].audible = audible;
+  ScheduleSidebarRefresh();
 }
 
 void BrowserWindow::SetFocusArea(FocusArea area) {
@@ -6315,7 +6301,7 @@ void BrowserWindow::UpdateFpsIndicator() {
 }
 
 void BrowserWindow::ScheduleFpsIndicatorUpdate() {
-  if (fps_update_scheduled_ || !window_) {
+  if (fps_update_scheduled_ || !window_ || !show_fps_indicator_) {
     return;
   }
   fps_update_scheduled_ = true;
@@ -6330,15 +6316,14 @@ void BrowserWindow::OnFpsIndicatorUpdateTimer() {
   if (!window_) {
     return;
   }
-  // Reuse the existing lightweight chrome-status tick to keep sidebar audio
-  // indicators in sync even when the optional FPS overlay is hidden.
-  RefreshAudibleTabs();
+  if (!show_fps_indicator_) return;
   UpdateFpsIndicator();
   ScheduleFpsIndicatorUpdate();
 }
 
 void BrowserWindow::SetShowFpsIndicator(bool visible) {
   show_fps_indicator_ = visible;
+  ScheduleFpsIndicatorUpdate();
   SaveState();
   UpdateFpsIndicator();
   Layout();

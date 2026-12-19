@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=122301850bc69d24dbbd749599f9f292a4db99ae$
+// $hash=4991f50fb083a4bbbe75be41423f5dc198fd1c43$
 //
 
 #include "libcef_dll/cpptoc/display_handler_cpptoc.h"
@@ -383,6 +383,29 @@ int CEF_CALLBACK display_handler_get_root_window_screen_rect(struct _cef_display
 }
 #endif  // CEF_API_ADDED(13700)
 
+#if CEF_API_ADDED(CEF_EXPERIMENTAL)
+void CEF_CALLBACK display_handler_on_audio_state_changed(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, int audible) {
+  shutdown_checker::AssertNotShutdown();
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  DCHECK(self);
+  if (!self) {
+    return;
+  }
+  // Verify param: browser; type: refptr_diff
+  DCHECK(browser);
+  if (!browser) {
+    return;
+  }
+
+  // Execute
+  CefDisplayHandlerCppToC::Get(self)->OnAudioStateChanged(
+      CefBrowserCToCpp_Wrap(browser),
+      audible?true:false);
+}
+#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
+
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
@@ -404,6 +427,9 @@ CefDisplayHandlerCppToC::CefDisplayHandlerCppToC() {
 #endif
 #if CEF_API_ADDED(13700)
   GetStruct()->get_root_window_screen_rect = display_handler_get_root_window_screen_rect;
+#endif
+#if CEF_API_ADDED(CEF_EXPERIMENTAL)
+  GetStruct()->on_audio_state_changed = display_handler_on_audio_state_changed;
 #endif
 }
 

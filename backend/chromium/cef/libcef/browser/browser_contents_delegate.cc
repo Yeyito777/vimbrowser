@@ -469,6 +469,14 @@ void CefBrowserContentsDelegate::PrimaryMainDocumentElementAvailable() {
   }
 }
 
+void CefBrowserContentsDelegate::OnAudioStateChanged(bool audible) {
+  if (auto c = client()) {
+    if (auto handler = c->GetDisplayHandler()) {
+      handler->OnAudioStateChanged(browser(), audible);
+    }
+  }
+}
+
 void CefBrowserContentsDelegate::LoadProgressChanged(double progress) {
   if (auto c = client()) {
     if (auto handler = c->GetDisplayHandler()) {

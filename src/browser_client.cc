@@ -1072,6 +1072,10 @@ void BrowserClient::OnAddressChange(CefRefPtr<CefBrowser> browser,
   }
 }
 
+void BrowserClient::OnAudioStateChanged(CefRefPtr<CefBrowser>, bool audible) {
+  if (owner_) owner_->OnClientAudioStateChanged(this, audible);
+}
+
 void BrowserClient::OnTitleChange(CefRefPtr<CefBrowser> browser,
                                   const CefString& title) {
   if (owner_) {

@@ -65,6 +65,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void OnClientLoadStart(BrowserClient* client, const std::string& url);
   void OnClientLoadEnd(BrowserClient* client);
   void OnClientAddressChange(BrowserClient* client, const std::string& url);
+  void OnClientAudioStateChanged(BrowserClient* client, bool audible);
   void OnClientTitleChange(BrowserClient* client, const std::string& title);
   void OnClientLoadingStateChange(BrowserClient* client,
                                   bool is_loading,
@@ -646,7 +647,6 @@ class BrowserWindow final : public CefWindowDelegate,
   void RestoreSidebarSearchOrigin();
   std::string SidebarJson() const;
   std::string FoldersJson() const;
-  void RefreshAudibleTabs();
   void SetFocusArea(FocusArea area);
   void FocusRelative(int delta);
   void ToggleSidebar();
@@ -866,7 +866,6 @@ class BrowserWindow final : public CefWindowDelegate,
   std::atomic<int> context_menu_mouse_height_{0};
   std::atomic<int> context_menu_mouse_row_count_{0};
   std::atomic<unsigned long> context_menu_mouse_window_{0};
-  size_t tab_client_count_ = 0;
   int laid_out_content_width_ = 0;
   int laid_out_content_height_ = 0;
   TabStrip<Tab> tabs_;

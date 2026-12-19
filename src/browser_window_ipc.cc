@@ -2738,7 +2738,6 @@ std::string BrowserWindow::HandleSyncIpcCommand(
     return IpcVersionJson();
   }
   if (command == "status" || command == "json") {
-    RefreshAudibleTabs();
     return IpcStatusJson();
   }
   if (command == "diagnose-tab") {
@@ -2761,7 +2760,6 @@ std::string BrowserWindow::HandleSyncIpcCommand(
     return out + "}";
   }
   if (command == "tabs") {
-    RefreshAudibleTabs();
     return TabsJson();
   }
   if (command == "commands") {
