@@ -29,14 +29,11 @@
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/renderer/chrome_content_settings_agent_delegate.h"
-#include "chrome/renderer/media/media_feeds.h"
 #include "components/crash/core/common/crash_key.h"
-#include "components/lens/lens_metadata.mojom.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_helper.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_utils.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/web_cache/renderer/web_cache_impl.h"
-#include "content/public/common/bindings_policy.h"
 #include "content/public/common/buildflags.h"
 #include "content/public/common/content_features.h"
 #include "content/public/renderer/render_frame.h"
@@ -45,26 +42,18 @@
 #include "content/public/renderer/window_features_converter.h"
 #include "printing/buildflags/buildflags.h"
 #include "services/service_manager/public/cpp/binder_registry.h"
-#include "skia/ext/image_operations.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/web_url_request.h"
 #include "third_party/blink/public/web/web_console_message.h"
 #include "third_party/blink/public/web/web_document.h"
 #include "third_party/blink/public/web/web_document_loader.h"
-#include "third_party/blink/public/web/web_element.h"
 #include "third_party/blink/public/web/web_frame_content_dumper.h"
 #include "third_party/blink/public/web/web_local_frame.h"
 #include "third_party/blink/public/web/web_local_frame_client.h"
 #include "third_party/blink/public/web/web_node.h"
 #include "third_party/blink/public/web/web_security_policy.h"
 #include "third_party/blink/public/web/web_view.h"
-#include "third_party/libwebp/src/src/webp/decode.h"
-#include "third_party/skia/include/core/SkBitmap.h"
-#include "ui/gfx/codec/jpeg_codec.h"
-#include "ui/gfx/codec/png_codec.h"
-#include "ui/gfx/codec/webp_codec.h"
-#include "ui/gfx/geometry/size_f.h"
 #include "url/gurl.h"
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
@@ -76,7 +65,6 @@
 #endif
 
 using blink::WebDocumentLoader;
-using blink::WebElement;
 using blink::WebFrameContentDumper;
 using blink::WebLocalFrame;
 using blink::WebNode;
@@ -92,16 +80,7 @@ static const size_t kMaxIndexChars = 65535;
 // the refresh delay is less than this value (in seconds).
 static constexpr base::TimeDelta kLocationChangeInterval = base::Seconds(10);
 
-// For the context menu, we want to keep transparency as is instead of
-// replacing transparent pixels with black ones
-static const bool kDiscardTransparencyForContextMenu = false;
-
 namespace {
-
-const char kImageGif[] = "image/gif";
-const char kImageJpeg[] = "image/jpeg";
-const char kImagePng[] = "image/png";
-const char kImageWebp[] = "image/webp";
 
 #if BUILDFLAG(IS_ANDROID)
 base::Lock& GetFrameHeaderMapLock() {
@@ -258,14 +237,6 @@ void ChromeRenderFrameObserver::DidCommitProvisionalLoad(
   static crash_reporter::CrashKeyString<8> view_count_key("view-count");
   view_count_key.Set(base::NumberToString(blink::WebView::GetWebViewCount()));
 
-#if !BUILDFLAG(IS_ANDROID)
-  if (render_frame()->GetEnabledBindings().HasAny(
-          content::kWebUIBindingsPolicySet)) {
-    for (const auto& script : webui_javascript_)
-      render_frame()->ExecuteJavaScript(script);
-    webui_javascript_.clear();
-  }
-#endif
 }
 
 void ChromeRenderFrameObserver::DidClearWindowObject() {
@@ -294,207 +265,6 @@ void ChromeRenderFrameObserver::SetWindowFeatures(
       content::ConvertMojoWindowFeaturesToWebWindowFeatures(*window_features));
 }
 
-void ChromeRenderFrameObserver::ExecuteWebUIJavaScript(
-    const std::u16string& javascript) {
-#if !BUILDFLAG(IS_ANDROID)
-  webui_javascript_.push_back(javascript);
-#endif
-}
-
-void ChromeRenderFrameObserver::RequestImageForContextNode(
-    int32_t thumbnail_min_area_pixels,
-    const gfx::Size& thumbnail_max_size_pixels,
-    chrome::mojom::ImageFormat image_format,
-    int32_t quality,
-    RequestImageForContextNodeCallback callback) {
-  WebNode context_node = render_frame()->GetWebFrame()->ContextMenuImageNode();
-  std::vector<uint8_t> image_data;
-  gfx::Size original_size;
-  std::string mime_type;
-  std::vector<lens::mojom::LatencyLogPtr> latency_logs;
-
-  // Map for converting between multiple mojom ImageFormat structures to
-  // prevent a circular dependency (go/lens-logging-in-chromium)
-  // TODO(shivpatel): add default value UNKNOWN for if ImageFormat is updated
-  const std::map<chrome::mojom::ImageFormat, lens::mojom::ImageFormat>
-      image_format_conversion = {
-          {chrome::mojom::ImageFormat::ORIGINAL,
-           lens::mojom::ImageFormat::ORIGINAL},
-          {chrome::mojom::ImageFormat::PNG, lens::mojom::ImageFormat::PNG},
-          {chrome::mojom::ImageFormat::JPEG, lens::mojom::ImageFormat::JPEG},
-          {chrome::mojom::ImageFormat::WEBP, lens::mojom::ImageFormat::WEBP},
-      };
-
-  if (context_node.IsNull() || !context_node.IsElementNode()) {
-    // The downscaled size is the original size, since no downscaling was
-    // required.
-    std::move(callback).Run(image_data, original_size,
-                            /*downscaled_size=*/original_size, mime_type,
-                            std::move(latency_logs));
-    return;
-  }
-
-  WebElement web_element = context_node.To<WebElement>();
-  original_size = web_element.GetImageSize();
-  mime_type = web_element.ImageMimeType().Utf8();
-  bool needs_downscale = NeedsDownscale(
-      original_size, thumbnail_min_area_pixels, thumbnail_max_size_pixels);
-  bool needs_encode = NeedsEncodeImage(mime_type, image_format) ||
-                      IsAnimatedWebp(web_element.CopyOfImageData());
-  if (!needs_encode && !needs_downscale) {
-    image_data = web_element.CopyOfImageData();
-    // The downscaled size is the original size, since no downscaling was
-    // required.
-    std::move(callback).Run(std::move(image_data), original_size,
-                            /*downscaled_size=*/original_size, mime_type,
-                            std::move(latency_logs));
-    return;
-  }
-  SkBitmap image = web_element.ImageContents();
-  if (needs_downscale) {
-    latency_logs.push_back(lens::mojom::LatencyLog::New(
-        lens::mojom::Phase::DOWNSCALE_START, original_size, gfx::Size(),
-        image_format_conversion.at(image_format), base::Time::Now(),
-        /*encoded_size_bytes=*/0));
-  }
-  SkBitmap thumbnail =
-      Downscale(image, thumbnail_min_area_pixels, thumbnail_max_size_pixels);
-  gfx::Size downscaled_size = gfx::Size(thumbnail.width(), thumbnail.height());
-  if (needs_downscale) {
-    latency_logs.push_back(lens::mojom::LatencyLog::New(
-        lens::mojom::Phase::DOWNSCALE_END, original_size, downscaled_size,
-        image_format_conversion.at(image_format), base::Time::Now(),
-        /*encoded_size_bytes=*/0));
-  }
-
-  SkBitmap bitmap;
-  if (thumbnail.colorType() == kN32_SkColorType) {
-    bitmap = thumbnail;
-  } else {
-    SkImageInfo info = thumbnail.info().makeColorType(kN32_SkColorType);
-    if (bitmap.tryAllocPixels(info)) {
-      thumbnail.readPixels(info, bitmap.getPixels(), bitmap.rowBytes(), 0, 0);
-    }
-  }
-
-  if (image_format == chrome::mojom::ImageFormat::ORIGINAL) {
-    // ORIGINAL will only fall back to here if the image needs to downscale.
-    // Let's PNG downscale to PNG and JEPG downscale to JPEG.
-    if (mime_type == kImagePng) {
-      image_format = chrome::mojom::ImageFormat::PNG;
-    } else if (mime_type == kImageJpeg) {
-      image_format = chrome::mojom::ImageFormat::JPEG;
-    }
-  }
-
-  if (needs_encode) {
-    latency_logs.push_back(lens::mojom::LatencyLog::New(
-        lens::mojom::Phase::ENCODE_START, original_size, downscaled_size,
-        image_format_conversion.at(image_format), base::Time::Now(),
-        /*encoded_size_bytes=*/0));
-  }
-  std::optional<std::vector<uint8_t>> data;
-  switch (image_format) {
-    case chrome::mojom::ImageFormat::PNG:
-      data = gfx::PNGCodec::EncodeBGRASkBitmap(
-          bitmap, kDiscardTransparencyForContextMenu);
-      if (data) {
-        image_data.swap(data.value());
-        mime_type = kImagePng;
-      }
-      break;
-    case chrome::mojom::ImageFormat::WEBP:
-      data = gfx::WebpCodec::Encode(bitmap, quality);
-      if (data) {
-        image_data.swap(data.value());
-        mime_type = kImageWebp;
-      }
-      break;
-    case chrome::mojom::ImageFormat::ORIGINAL:
-    // Any format other than PNG and JPEG fall back to here.
-    case chrome::mojom::ImageFormat::JPEG:
-      data = gfx::JPEGCodec::Encode(bitmap, quality);
-      if (data) {
-        image_data.swap(data.value());
-        mime_type = kImageJpeg;
-      }
-      break;
-  }
-  if (needs_encode) {
-    latency_logs.push_back(lens::mojom::LatencyLog::New(
-        lens::mojom::Phase::ENCODE_END, original_size, downscaled_size,
-        image_format_conversion.at(image_format), base::Time::Now(),
-        sizeof(uint8_t) * image_data.size()));
-  }
-
-  std::move(callback).Run(image_data, original_size, downscaled_size, mime_type,
-                          std::move(latency_logs));
-}
-
-void ChromeRenderFrameObserver::RequestBitmapForContextNode(
-    RequestBitmapForContextNodeCallback callback) {
-  WebNode context_node = render_frame()->GetWebFrame()->ContextMenuImageNode();
-  SkBitmap image;
-  if (context_node.IsNull() || !context_node.IsElementNode()) {
-    std::move(callback).Run(image);
-    return;
-  }
-
-  WebElement web_element = context_node.To<WebElement>();
-  image = web_element.ImageContents();
-  std::move(callback).Run(image);
-}
-
-void ChromeRenderFrameObserver::RequestBitmapForContextNodeWithBoundsHint(
-    RequestBitmapForContextNodeWithBoundsHintCallback callback) {
-  WebNode context_node = render_frame()->GetWebFrame()->ContextMenuImageNode();
-  SkBitmap image;
-  gfx::Rect bounds;
-  if (context_node.IsNull() || !context_node.IsElementNode()) {
-    std::move(callback).Run(image, bounds);
-    return;
-  }
-
-  WebElement web_element = context_node.To<WebElement>();
-  image = web_element.ImageContents();
-  bounds = web_element.BoundsInWidget();
-  std::move(callback).Run(image, bounds);
-}
-
-void ChromeRenderFrameObserver::RequestBoundsHintForAllImages(
-    RequestBoundsHintForAllImagesCallback callback) {
-  std::vector<blink::WebElement> image_elements;
-  std::vector<gfx::Rect> all_bounds;
-  const blink::WebDocument doc = render_frame()->GetWebFrame()->GetDocument();
-  if (doc.IsNull() || doc.Body().IsNull()) {
-    return;
-  }
-  FindImageElements(doc.Body(), image_elements);
-
-  for (auto& element : image_elements) {
-    all_bounds.emplace_back(
-        render_frame()->ConvertViewportToWindow(element.BoundsInWidget()));
-  }
-  std::move(callback).Run(all_bounds);
-}
-
-// Depth-first search for recursively traversing DOM elements and pulling out
-// references for images.
-void ChromeRenderFrameObserver::FindImageElements(
-    blink::WebElement element,
-    std::vector<blink::WebElement>& images) {
-  if (element.ImageContents().isNull()) {
-    for (blink::WebNode child = element.FirstChild(); !child.IsNull();
-         child = child.NextSibling()) {
-      if (child.IsElementNode()) {
-        FindImageElements(child.To<blink::WebElement>(), images);
-      }
-    }
-  } else {
-    images.emplace_back(element);
-  }
-}
-
 void ChromeRenderFrameObserver::RequestReloadImageForContextNode() {
   WebLocalFrame* frame = render_frame()->GetWebFrame();
   // TODO(dglazkov): This code is clearly in the wrong place. Need
@@ -515,11 +285,6 @@ void ChromeRenderFrameObserver::SetCCTClientHeader(const std::string& header) {
   GetFrameHeaderMap()[web_frame->GetLocalFrameToken()] = header;
 }
 #endif
-
-void ChromeRenderFrameObserver::GetMediaFeedURL(
-    GetMediaFeedURLCallback callback) {
-  std::move(callback).Run(MediaFeeds::GetMediaFeedURL(render_frame()));
-}
 
 void ChromeRenderFrameObserver::LoadBlockedPlugins(
     const std::string& identifier) {
@@ -619,76 +384,4 @@ void ChromeRenderFrameObserver::CapturePageText(
             .Utf16());
   }
 
-}
-
-// static
-bool ChromeRenderFrameObserver::NeedsDownscale(
-    const gfx::Size& original_image_size,
-    int32_t requested_image_min_area_pixels,
-    const gfx::Size& requested_image_max_size) {
-  if (original_image_size.GetArea() < requested_image_min_area_pixels)
-    return false;
-  if (original_image_size.width() <= requested_image_max_size.width() &&
-      original_image_size.height() <= requested_image_max_size.height())
-    return false;
-  return true;
-}
-
-// static
-SkBitmap ChromeRenderFrameObserver::Downscale(
-    const SkBitmap& image,
-    int requested_image_min_area_pixels,
-    const gfx::Size& requested_image_max_size) {
-  if (image.isNull())
-    return SkBitmap();
-
-  gfx::Size image_size(image.width(), image.height());
-
-  if (!NeedsDownscale(image_size, requested_image_min_area_pixels,
-                      requested_image_max_size))
-    return image;
-
-  gfx::SizeF scaled_size = gfx::SizeF(image_size);
-
-  if (scaled_size.width() > requested_image_max_size.width()) {
-    scaled_size.Scale(requested_image_max_size.width() / scaled_size.width());
-  }
-
-  if (scaled_size.height() > requested_image_max_size.height()) {
-    scaled_size.Scale(requested_image_max_size.height() / scaled_size.height());
-  }
-
-  return skia::ImageOperations::Resize(image,
-                                       skia::ImageOperations::RESIZE_GOOD,
-                                       static_cast<int>(scaled_size.width()),
-                                       static_cast<int>(scaled_size.height()));
-}
-
-// static
-bool ChromeRenderFrameObserver::NeedsEncodeImage(
-    const std::string& mime_type,
-    chrome::mojom::ImageFormat image_format) {
-  switch (image_format) {
-    case chrome::mojom::ImageFormat::PNG:
-      return mime_type != kImagePng;
-    case chrome::mojom::ImageFormat::WEBP:
-      return mime_type != kImageWebp;
-    case chrome::mojom::ImageFormat::JPEG:
-      return mime_type != kImageJpeg;
-    case chrome::mojom::ImageFormat::ORIGINAL:
-      return mime_type != kImageGif && mime_type != kImageJpeg &&
-             mime_type != kImagePng;
-  }
-
-  // Should never hit this code since all cases were handled above.
-  NOTREACHED();
-}
-
-// static
-bool ChromeRenderFrameObserver::IsAnimatedWebp(
-    const std::vector<uint8_t>& image_data) {
-  WebPBitstreamFeatures features{};
-  VP8StatusCode status =
-      WebPGetFeatures(image_data.data(), image_data.size(), &features);
-  return status == VP8_STATUS_OK && features.has_animation;
 }

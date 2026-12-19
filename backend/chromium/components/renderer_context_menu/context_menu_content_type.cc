@@ -96,10 +96,6 @@ bool ContextMenuContentType::SupportsGroupInternal(int group) {
     case ITEM_GROUP_MEDIA_IMAGE:
       return params_.media_type == ContextMenuDataMediaType::kImage;
 
-    case ITEM_GROUP_SEARCHWEBFORIMAGE:
-      // Image menu items imply search web for image item.
-      return SupportsGroupInternal(ITEM_GROUP_MEDIA_IMAGE);
-
     case ITEM_GROUP_GLICSHAREIMAGE:
       // Image menu items imply glic share image item.
       return SupportsGroupInternal(ITEM_GROUP_MEDIA_IMAGE);

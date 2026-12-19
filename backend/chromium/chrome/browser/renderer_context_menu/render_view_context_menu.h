@@ -16,19 +16,14 @@
 #include "base/scoped_observation.h"
 #include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
-#include "chrome/common/chrome_render_frame.mojom.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
-#include "components/lens/buildflags.h"
-#include "components/lens/lens_overlay_invocation_source.h"
 #include "components/renderer_context_menu/context_menu_content_type.h"
 #include "components/renderer_context_menu/render_view_context_menu_base.h"
 #include "components/renderer_context_menu/render_view_context_menu_observer.h"
 #include "components/renderer_context_menu/render_view_context_menu_proxy.h"
-#include "components/search_engines/template_url.h"
 #include "content/public/browser/context_menu_params.h"
 #include "content/public/common/buildflags.h"
 #include "extensions/buildflags/buildflags.h"
-#include "mojo/public/cpp/bindings/associated_remote.h"
 #include "printing/buildflags/buildflags.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom-forward.h"
 #include "ui/base/interaction/element_identifier.h"
@@ -68,9 +63,6 @@ class RenderViewContextMenu
  public:
   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kExitFullscreenMenuItem);
   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kOpenLinkInSplitMenuItem);
-  DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kRegionSearchItem);
-  DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kSearchForImageItem);
-  DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kSearchForVideoFrameItem);
 
   using ExecutePluginActionCallback =
       base::OnceCallback<void(content::RenderFrameHost*,
@@ -106,10 +98,6 @@ class RenderViewContextMenu
       base::OnceCallback<void(content::RenderFrameHost*,
                               blink::mojom::PluginActionType)> cb);
 
-  bool lens_region_search_controller_started_for_testing() const {
-    return lens_region_search_controller_started_for_testing_;
-  }
-
   void AddObserverForTesting(RenderViewContextMenuObserver* observer);
   void RemoveObserverForTesting(RenderViewContextMenuObserver* observer);
 
@@ -133,25 +121,6 @@ class RenderViewContextMenu
   // This may return nullptr (e.g. for WebUI dialogs). Virtual to allow tests to
   // override.
   virtual Browser* GetBrowser() const;
-
-  // May return nullptr if the WebContents does not have an associated
-  // BrowserWindowInterface (e.g. in isolated WebUI, or in tests).
-
-  // Returns the correct IDC for the Search by Image context menu string
-  int GetSearchForImageIdc() const;
-
-  // Returns the correct IDC for the Region Search context menu string
-  int GetRegionSearchIdc() const;
-
-  // Returns the correct IDC for the Video Frame Search context menu string
-  int GetSearchForVideoFrameIdc() const;
-
-  // Returns the provider for image search.
-  const TemplateURL* GetImageSearchProvider() const;
-
-  // Returns the correct provider name for the Search by Image context menu
-  // string
-  std::u16string GetImageSearchProviderName(const TemplateURL* provider) const;
 
   // Returns a (possibly truncated) version of the current selection text
   // suitable for putting in the title of a menu item.
@@ -204,10 +173,6 @@ class RenderViewContextMenu
   // Writes the specified url to the system clipboard.
   void WriteURLToClipboard(const GURL& url, int id);
 
-  // Issues a preconnection request to the given url.
-  void IssuePreconnectionToUrl(const std::string& anonymization_key_url,
-                               const std::string& preconnect_url);
-
   // RenderViewContextMenuBase:
   void InitMenu() override;
   void RecordShownItem(int id, bool is_submenu) override;
@@ -256,10 +221,8 @@ class RenderViewContextMenu
   void AppendSpellingAndSearchSuggestionItems();
   void AppendOtherEditableItems();
   void AppendPrintPreviewItems();
-  void AppendSearchWebForImageItems();
   void AppendProtocolHandlerSubMenu();
   void AppendSharingItems();
-  void AppendRegionSearchItem();
   void AppendLiveCaptionItem();
   void AppendUserNotesItems();
   bool AppendQRCodeGeneratorItem(bool for_image,
@@ -290,7 +253,6 @@ class RenderViewContextMenu
   bool IsPrintPreviewEnabled() const;
   bool IsQRCodeGeneratorEnabled() const;
   bool IsOpenLinkAllowedByDlp(const GURL& link_url) const;
-  bool IsRegionSearchEnabled() const;
   bool IsAddANoteEnabled() const;
   bool IsVideoFrameItemEnabled(int id) const;
 
@@ -306,17 +268,12 @@ class RenderViewContextMenu
   void ExecExitFullscreen();
   void ExecCopyLinkText();
   void ExecCopyImageAt();
-  void ExecSearchLensForImage(int event_flags);
   void ExecAddANote();
-  void ExecRegionSearch(int event_flags,
-                        bool is_google_default_search_provider);
-  void ExecSearchWebForImage();
   void ExecLoadImage();
   void ExecLoop();
   void ExecControls();
   void ExecSaveVideoFrameAs();
   void ExecCopyVideoFrame();
-  void ExecSearchForVideoFrame(int event_flags, bool is_lens_query);
   void ExecLiveCaption();
   void ExecRotateCW();
   void ExecRotateCCW();
@@ -326,10 +283,6 @@ class RenderViewContextMenu
   void ExecPictureInPicture();
 
   void MediaPlayerAction(const blink::mojom::MediaPlayerAction& action);
-  void SearchForVideoFrame(int event_flags,
-                           bool is_lens_query,
-                           const SkBitmap& bitmap,
-                           const gfx::Rect& region_bounds);
   void PluginActionAt(const gfx::Point& location,
                       blink::mojom::PluginActionType plugin_action);
 
@@ -340,27 +293,6 @@ class RenderViewContextMenu
 
   // ProtocolHandlerRegistry::Observer:
   void OnProtocolHandlerRegistryChanged() override;
-
-  // Under the correct conditions, issues a preconnection to the Lens URL and
-  // warms up a renderer process.
-  void MaybePrepareForLensQuery();
-
-
-  // Opens the Lens overlay to search a region defined by the given bounds of
-  // the view and the image to be searched. Tab bounds and view bounds are
-  // relative to the screen and in DP, while image bounds are relative to the
-  // view and in physical pixels. The device scale factor is supplied to scale
-  // the image bounds properly.
-  void OpenLensOverlayWithPreselectedRegion(
-      mojo::AssociatedRemote<chrome::mojom::ChromeRenderFrame>
-          chrome_render_frame,
-      lens::LensOverlayInvocationSource invocation_source,
-      const gfx::Rect& tab_bounds,
-      const gfx::Rect& view_bounds,
-      float device_scale_factor,
-      const SkBitmap& region_bytes,
-      const gfx::Rect& region_bitmap);
-
 
   // Opens the link in a new split view so that the linked page will be visible
   // next to the active tab. If the active tab is already in the split view,
@@ -416,10 +348,6 @@ class RenderViewContextMenu
   // A one-time callback that will be called the next time a plugin action is
   // executed from a given render frame.
   ExecutePluginActionCallback execute_plugin_action_callback_;
-
-  // Used in testing to determine whether the lens region search controller has
-  // started due to interaction with the region search entrypoint in the menu.
-  bool lens_region_search_controller_started_for_testing_ = false;
 
   // Whether the "Paste" menu item should be enabled.
   const bool is_paste_enabled_;

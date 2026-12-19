@@ -520,7 +520,7 @@ mojom("mojo_bindings") {
     "renderer_configuration.mojom",
   ]
 
-  deps = [ "//components/lens:lens_mojo" ]
+  deps = []
 
   cpp_typemaps = []
 

@@ -30,7 +30,6 @@
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
-#include "base/system/sys_info.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
@@ -51,10 +50,7 @@
 #include "chrome/browser/navigation_predictor/navigation_predictor_features.h"
 #include "chrome/browser/platform_util.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
-#include "chrome/browser/predictors/loading_predictor.h"
-#include "chrome/browser/predictors/loading_predictor_factory.h"
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
-#include "chrome/browser/preloading/preloading_prefs.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
@@ -64,8 +60,6 @@
 #include "chrome/browser/profiles/profile_window.h"
 #include "chrome/browser/renderer_context_menu/context_menu_content_type_factory.h"
 #include "chrome/browser/renderer_context_menu/link_to_text_menu_observer.h"
-#include "chrome/browser/search/search.h"
-#include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_finder.h"
@@ -79,12 +73,10 @@
 #include "chrome/browser/ui/chrome_pages.h"
 #include "chrome/browser/ui/exclusive_access/exclusive_access_manager.h"
 #include "chrome/browser/ui/exclusive_access/keyboard_lock_controller.h"
-#include "chrome/browser/ui/lens/lens_overlay_entry_point_controller.h"
-#include "chrome/browser/ui/lens/lens_search_controller.h"
-#include "chrome/browser/ui/lens/lens_string_utils.h"
 #include "chrome/browser/ui/profiles/profile_colors_util.h"
 #include "chrome/browser/ui/profiles/profile_view_utils.h"
-#include "chrome/browser/ui/tab_contents/core_tab_helper.h"
+#include "chrome/browser/ui/tab_contents/page_content_restrictions.h"
+#include "chrome/browser/ui/tab_helpers.h"
 #include "chrome/browser/ui/tabs/public/tab_features.h"
 #include "chrome/browser/ui/tabs/split_tab_metrics.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
@@ -109,11 +101,6 @@
 #include "components/download/public/common/download_url_parameters.h"
 #include "components/google/core/common/google_util.h"
 #include "components/language/core/browser/language_model_manager.h"
-#include "components/lens/lens_constants.h"
-#include "components/lens/lens_features.h"
-#include "components/lens/lens_metadata.mojom.h"
-#include "components/lens/lens_metrics.h"
-#include "components/lens/lens_overlay_invocation_source.h"
 #include "components/live_caption/caption_util.h"
 #include "components/live_caption/pref_names.h"
 #include "components/pdf/common/pdf_util.h"
@@ -122,8 +109,6 @@
 #include "components/prefs/pref_member.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/search_engines_pref_names.h"
-#include "components/search_engines/template_url.h"
-#include "components/search_engines/template_url_service.h"
 #include "components/services/app_service/public/cpp/app_launch_params.h"
 #include "components/services/app_service/public/cpp/app_launch_util.h"
 #include "components/strings/grit/components_strings.h"
@@ -140,7 +125,6 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/render_widget_host_view.h"
-#include "content/public/browser/spare_render_process_host_manager.h"
 #include "content/public/browser/ssl_status.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/buildflags.h"
@@ -149,12 +133,9 @@
 #include "content/public/common/url_utils.h"
 #include "media/base/media_switches.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
-#include "net/base/network_anonymization_key.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "pdf/buildflags.h"
 #include "printing/buildflags/buildflags.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "services/service_manager/public/cpp/interface_provider.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/common/context_menu_data/context_menu_data.h"
@@ -332,7 +313,6 @@ const std::map<int, int>& GetIdcToUmaMap(UmaEnumIdLookupType type) {
        {IDC_SPELLCHECK_MENU, 54},
        {IDC_CONTENT_CONTEXT_SPELLING_TOGGLE, 55},
        {IDC_SPELLCHECK_LANGUAGES_FIRST, 56},
-       {IDC_CONTENT_CONTEXT_SEARCHWEBFORIMAGE, 57},
        {IDC_SPELLCHECK_SUGGESTION_0, 58},
        {IDC_SPELLCHECK_ADD_TO_DICTIONARY, 59},
        {IDC_SPELLPANEL_TOGGLE, 60},
@@ -384,10 +364,7 @@ const std::map<int, int>& GetIdcToUmaMap(UmaEnumIdLookupType type) {
        {IDC_CONTENT_CONTEXT_GENERATE_QR_CODE, 110},
        // Removed: {IDC_CONTENT_CLIPBOARD_HISTORY_MENU, 111},
        {IDC_CONTENT_CONTEXT_COPYLINKTOTEXT, 112},
-       {IDC_CONTENT_CONTEXT_SEARCHLENSFORIMAGE, 113},
        {IDC_CONTENT_CONTEXT_REMOVELINKTOTEXT, 114},
-       {IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH, 115},
-       {IDC_CONTENT_CONTEXT_WEB_REGION_SEARCH, 116},
        {IDC_CONTENT_CONTEXT_RESHARELINKTOTEXT, 117},
        {IDC_CONTENT_CONTEXT_OPEN_IN_READING_MODE, 118},
        // Removed: {IDC_FOLLOW, 119},
@@ -412,8 +389,6 @@ const std::map<int, int>& GetIdcToUmaMap(UmaEnumIdLookupType type) {
        {IDC_CONTEXT_COMPOSE, 139},
        // Removed: {IDC_CONTENT_CONTEXT_AUTOFILL_FALLBACK_PAYMENTS, 140},
        {IDC_CONTENT_CONTEXT_SAVEVIDEOFRAMEAS, 141},
-       {IDC_CONTENT_CONTEXT_SEARCHLENSFORVIDEOFRAME, 142},
-       {IDC_CONTENT_CONTEXT_SEARCHWEBFORVIDEOFRAME, 143},
        {IDC_CONTENT_CONTEXT_OPENLINKPREVIEW, 144},
        {IDC_CONTENT_CONTEXT_AUTOFILL_FALLBACK_PLUS_ADDRESS, 145},
        // Removed: {IDC_CONTENT_CONTEXT_AUTOFILL_FALLBACK_PASSWORDS, 146},
@@ -458,7 +433,6 @@ const std::map<int, int>& GetIdcToUmaMap(UmaEnumIdLookupType type) {
        {IDC_CONTENT_CONTEXT_OPENIMAGENEWTAB, 6},
        {IDC_CONTENT_CONTEXT_COPYIMAGE, 7},
        {IDC_CONTENT_CONTEXT_COPYIMAGELOCATION, 8},
-       {IDC_CONTENT_CONTEXT_SEARCHWEBFORIMAGE, 9},
        {IDC_CONTENT_CONTEXT_OPENLINKNEWWINDOW, 10},
        {IDC_PRINT, 11},
        {IDC_CONTENT_CONTEXT_SEARCHWEBFOR, 12},
@@ -470,9 +444,6 @@ const std::map<int, int>& GetIdcToUmaMap(UmaEnumIdLookupType type) {
        {IDC_CONTENT_CONTEXT_PASTE, 18},
        {IDC_CONTENT_CONTEXT_GOTOURL, 19},
        {IDC_CONTENT_CONTEXT_COPYLINKTOTEXT, 20},
-       {IDC_CONTENT_CONTEXT_SEARCHLENSFORIMAGE, 21},
-       {IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH, 22},
-       {IDC_CONTENT_CONTEXT_WEB_REGION_SEARCH, 23},
        {IDC_CONTENT_CONTEXT_RESHARELINKTOTEXT, 24},
        {IDC_OPEN_LINK_IN_PROFILE_FIRST, 25},
        // Removed: {IDC_CONTENT_CONTEXT_ADD_A_NOTE, 26},
@@ -683,17 +654,6 @@ bool MaybePdfViewerHandlesSave(RenderFrameHost* frame_host) {
 }
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-bool IsLensOptionEnteredThroughKeyboard(int event_flags) {
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  // This check must be done inside the BUILDFLAG block because
-  // GetMenuSourceType is only available in this case.
-  return ui::GetMenuSourceType(event_flags) ==
-         ui::mojom::MenuSourceType::kKeyboard;
-#else
-  return false;
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
-}
-
 }  // namespace
 
 // static
@@ -705,12 +665,6 @@ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu,
                                       kExitFullscreenMenuItem);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu,
                                       kOpenLinkInSplitMenuItem);
-DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu, kRegionSearchItem);
-DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu,
-                                      kSearchForImageItem);
-DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(RenderViewContextMenu,
-                                      kSearchForVideoFrameItem);
-
 RenderViewContextMenu::RenderViewContextMenu(
     content::RenderFrameHost& render_frame_host,
     const content::ContextMenuParams& params,
@@ -796,31 +750,6 @@ void RenderViewContextMenu::WriteURLToClipboard(const GURL& url, int id) {
   scw.WriteText(FormatURLForClipboard(url));
 }
 
-void RenderViewContextMenu::IssuePreconnectionToUrl(
-    const std::string& anonymization_key_url,
-    const std::string& preconnect_url) {
-  Profile* profile = Profile::FromBrowserContext(browser_context_);
-  if (prefetch::IsSomePreloadingEnabled(*profile->GetPrefs()) !=
-      content::PreloadingEligibility::kEligible) {
-    return;
-  }
-
-  auto* loading_predictor =
-      predictors::LoadingPredictorFactory::GetForProfile(profile);
-  if (!loading_predictor) {
-    return;
-  }
-
-  GURL anonymization_key_gurl(anonymization_key_url);
-  net::SchemefulSite anonymization_key_schemeful_site(anonymization_key_gurl);
-  auto network_anonymization_key =
-      net::NetworkAnonymizationKey::CreateCrossSite(
-          anonymization_key_schemeful_site);
-  loading_predictor->PreconnectURLIfAllowed(GURL(preconnect_url),
-                                            /*allow_credentials=*/true,
-                                            network_anonymization_key);
-}
-
 ui::IsNewFeatureAtValue RenderViewContextMenu::GetIsNewFeatureAtValue(
     const std::string& feature_name) const {
   // vimbrowser: no "new" badges (user_education is gone).
@@ -850,11 +779,6 @@ void RenderViewContextMenu::InitMenu() {
       ContextMenuContentType::ITEM_GROUP_MEDIA_IMAGE);
   if (media_image) {
     AppendImageItems();
-  }
-
-  if (content_type_->SupportsGroup(
-          ContextMenuContentType::ITEM_GROUP_SEARCHWEBFORIMAGE)) {
-    AppendSearchWebForImageItems();
   }
 
   if (content_type_->SupportsGroup(
@@ -977,66 +901,6 @@ Profile* RenderViewContextMenu::GetProfile() const {
   return Profile::FromBrowserContext(browser_context_);
 }
 
-int RenderViewContextMenu::GetSearchForImageIdc() const {
-  if (base::FeatureList::IsEnabled(lens::features::kLensStandalone) &&
-      search::DefaultSearchProviderIsGoogle(GetProfile())) {
-    return IDC_CONTENT_CONTEXT_SEARCHLENSFORIMAGE;
-  }
-  return IDC_CONTENT_CONTEXT_SEARCHWEBFORIMAGE;
-}
-
-int RenderViewContextMenu::GetRegionSearchIdc() const {
-  return search::DefaultSearchProviderIsGoogle(GetProfile())
-             ? IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH
-             : IDC_CONTENT_CONTEXT_WEB_REGION_SEARCH;
-}
-
-int RenderViewContextMenu::GetSearchForVideoFrameIdc() const {
-  return search::DefaultSearchProviderIsGoogle(GetProfile())
-             ? IDC_CONTENT_CONTEXT_SEARCHLENSFORVIDEOFRAME
-             : IDC_CONTENT_CONTEXT_SEARCHWEBFORVIDEOFRAME;
-}
-
-const TemplateURL* RenderViewContextMenu::GetImageSearchProvider() const {
-  if (!GetBrowser()) {
-    return nullptr;
-  }
-
-  // TODO(b/266624865): Image Search items do not function correctly when
-  // |GetBrowser| returns nullptr, as is the case for a context menu in the
-  // side panel, so for now we do not append image items in that case.
-  // TODO(nguyenbryan): Refactor to use lens_region_search_helper.cc after PDF
-  // support is cleaned up.
-  auto* service = TemplateURLServiceFactory::GetForProfile(GetProfile());
-  if (!service) {
-    return nullptr;
-  }
-
-  const TemplateURL* provider = service->GetDefaultSearchProvider();
-  if (!provider) {
-    return nullptr;
-  }
-
-  if (provider->image_url().empty() ||
-      !provider->image_url_ref().IsValid(service->search_terms_data())) {
-    return nullptr;
-  }
-
-  return provider;
-}
-
-std::u16string RenderViewContextMenu::GetImageSearchProviderName(
-    const TemplateURL* provider) const {
-  if (search::DefaultSearchProviderIsGoogle(GetProfile())) {
-    // The image search branding label should always be 'Google'.
-    return provider->short_name();
-  }
-
-  // image_search_branding_label() returns the provider short name if no
-  // image_search_branding_label is set.
-  return provider->image_search_branding_label();
-}
-
 void RenderViewContextMenu::RecordUsedItem(int id) {
   // Log general ID.
 
@@ -1076,17 +940,6 @@ void RenderViewContextMenu::RecordUsedItem(int id) {
       base::RecordAction(base::UserMetricsAction(
           "NewTabPage.LinkOpenedFromContextMenu.WebUI"));
     }
-  }
-
-  // Log UKM for Lens context menu items.
-  if (id == IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH ||
-      id == IDC_CONTENT_CONTEXT_SEARCHLENSFORIMAGE) {
-    // Enum id should correspond to the RenderViewContextMenuItem enum.
-    ukm::SourceId source_id =
-        source_web_contents_->GetPrimaryMainFrame()->GetPageUkmSourceId();
-    ukm::builders::RenderViewContextMenu_Used(source_id)
-        .SetSelectedMenuItem(enum_id)
-        .Record(ukm::UkmRecorder::Get());
   }
 
   // Log for specific contexts. Note that since the menu is displayed for
@@ -1532,51 +1385,6 @@ void RenderViewContextMenu::AppendImageItems() {
   }
 }
 
-void RenderViewContextMenu::AppendSearchWebForImageItems() {
-  if (!params_.has_image_contents) {
-    return;
-  }
-
-  const auto* provider = GetImageSearchProvider();
-  if (!provider) {
-    return;
-  }
-
-  const int search_for_image_idc = GetSearchForImageIdc();
-  auto* entry_point_controller =
-      GetBrowser()
-          ? GetBrowser()->GetFeatures().lens_overlay_entry_point_controller()
-          : nullptr;
-  if (entry_point_controller && entry_point_controller->IsEnabled() &&
-      lens::features::UseLensOverlayForImageSearch()) {
-    // If the entrypoint is ephermally hidden, don't add the item.
-    if (!entry_point_controller->AreVisible()) {
-      return;
-    }
-    const gfx::VectorIcon& icon =
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-        vector_icons::kGoogleLensMonochromeLogoIcon;
-#else
-        vector_icons::kSearchChromeRefreshIcon;
-#endif
-    menu_model_.AddItemWithStringIdAndIcon(
-        search_for_image_idc,
-        lens::GetLensOverlayImageEntrypointLabelAltIds(
-            IDS_CONTENT_CONTEXT_LENS_OVERLAY),
-        ui::ImageModel::FromVectorIcon(icon));
-  } else {
-    menu_model_.AddItem(
-        search_for_image_idc,
-        l10n_util::GetStringFUTF16(IDS_CONTENT_CONTEXT_SEARCHLENSFORIMAGE,
-                                   provider->short_name()));
-  }
-  const int command_index =
-      menu_model_.GetIndexOfCommandId(search_for_image_idc).value();
-  menu_model_.SetElementIdentifierAt(command_index, kSearchForImageItem);
-
-  MaybePrepareForLensQuery();
-}
-
 void RenderViewContextMenu::AppendAudioItems() {
   AppendMediaItems();
   menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
@@ -1616,50 +1424,6 @@ void RenderViewContextMenu::AppendVideoItems() {
   menu_model_.AddCheckItemWithStringId(IDC_CONTENT_CONTEXT_PICTUREINPICTURE,
                                        IDS_CONTENT_CONTEXT_PICTUREINPICTURE);
 
-  // Search for video frame menu item.
-  if (base::FeatureList::IsEnabled(media::kContextMenuSearchForVideoFrame)) {
-    const int search_for_video_frame_idc = GetSearchForVideoFrameIdc();
-    auto* entry_point_controller =
-        GetBrowser()
-            ? GetBrowser()->GetFeatures().lens_overlay_entry_point_controller()
-            : nullptr;
-    if (entry_point_controller && entry_point_controller->IsEnabled() &&
-        lens::features::UseLensOverlayForVideoFrameSearch()) {
-      // If the entrypoint is ephermally hidden, exit early so the item is not
-      // added.
-      if (!entry_point_controller->AreVisible()) {
-        return;
-      }
-      const gfx::VectorIcon& icon =
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-          vector_icons::kGoogleLensMonochromeLogoIcon;
-#else
-          vector_icons::kSearchChromeRefreshIcon;
-#endif
-      menu_model_.AddItemWithStringIdAndIcon(
-          search_for_video_frame_idc,
-          lens::GetLensOverlayVideoEntrypointLabelAltIds(
-              IDS_CONTENT_CONTEXT_LENS_OVERLAY),
-          ui::ImageModel::FromVectorIcon(icon));
-    } else {
-      const auto* provider = GetImageSearchProvider();
-      if (!provider) {
-        return;
-      }
-
-      menu_model_.AddItem(
-          search_for_video_frame_idc,
-          l10n_util::GetStringFUTF16(IDS_CONTENT_CONTEXT_SEARCHFORVIDEOFRAME,
-                                     GetImageSearchProviderName(provider)));
-    }
-
-    // Used for interactive tests. See LensOverlayControllerCUJTest.
-    const int command_index =
-        menu_model_.GetIndexOfCommandId(search_for_video_frame_idc).value();
-    menu_model_.SetElementIdentifierAt(command_index, kSearchForVideoFrameItem);
-
-    MaybePrepareForLensQuery();
-  }
 }
 
 void RenderViewContextMenu::AppendMediaItems() {
@@ -1704,13 +1468,9 @@ void RenderViewContextMenu::AppendPageItems() {
   AppendLiveCaptionItem();
 
   if (features::IsReadAnythingMenuShuffleExperimentEnabled()) {
-    // This will be set to false in AppendRegionSearchItem() if it is called.
     const auto experiment_group =
         features::GetReadAnythingMenuShuffleExperimentGroup();
 
-    if (IsRegionSearchEnabled()) {
-      AppendRegionSearchItem();
-    }
 
     if (experiment_group ==
         features::ReadAnythingMenuShuffleExperimentGroup::kDefault) {
@@ -1722,9 +1482,6 @@ void RenderViewContextMenu::AppendPageItems() {
       AppendReadAnythingItem();
     }
   } else {  // No ReadAnythingMenuShuffleExperiment -- keep default code.
-    if (IsRegionSearchEnabled()) {
-      AppendRegionSearchItem();
-    }
     AppendReadAnythingItem();
   }
 
@@ -1940,53 +1697,6 @@ void RenderViewContextMenu::AppendSharingItems() {
   }
 }
 
-void RenderViewContextMenu::AppendRegionSearchItem() {
-  auto* entry_point_controller =
-      GetBrowser()
-          ? GetBrowser()->GetFeatures().lens_overlay_entry_point_controller()
-          : nullptr;
-  if (entry_point_controller && entry_point_controller->IsEnabled()) {
-    // If the entrypoint is ephermally hidden, exit early so the item is not
-    // added.
-    if (!entry_point_controller->AreVisible()) {
-      return;
-    }
-    const gfx::VectorIcon& icon =
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-        vector_icons::kGoogleLensMonochromeLogoIcon;
-#else
-        vector_icons::kSearchChromeRefreshIcon;
-#endif
-    menu_model_.AddItemWithStringIdAndIcon(
-        IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH,
-        lens::GetLensOverlayEntrypointLabelAltIds(
-            IDS_CONTENT_CONTEXT_LENS_OVERLAY),
-        ui::ImageModel::FromVectorIcon(icon));
-    const int command_index =
-        menu_model_.GetIndexOfCommandId(IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH)
-            .value();
-    menu_model_.SetElementIdentifierAt(command_index, kRegionSearchItem);
-    return;
-  }
-
-  // GetImageSearchProvider can return null in unit tests or when the default
-  // search provider is disabled by policy. In these cases, we align with the
-  // search web for image menu item by not adding the region search menu item.
-  const TemplateURL* provider = GetImageSearchProvider();
-  if (provider) {
-    const int region_search_idc = GetRegionSearchIdc();
-    const int resource_id = IDS_CONTENT_CONTEXT_LENS_REGION_SEARCH;
-    menu_model_.AddItem(region_search_idc,
-                        l10n_util::GetStringFUTF16(
-                            resource_id, GetImageSearchProviderName(provider)));
-    menu_model_.SetElementIdentifierAt(
-        menu_model_.GetIndexOfCommandId(region_search_idc).value(),
-        kRegionSearchItem);
-
-    MaybePrepareForLensQuery();
-  }
-}
-
 void RenderViewContextMenu::AppendLiveCaptionItem() {
   if (captions::IsLiveCaptionFeatureSupported() &&
       base::FeatureList::IsEnabled(media::kLiveCaptionRightClick)) {
@@ -2035,12 +1745,8 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
     }
   }
 
-  CoreTabHelper* core_tab_helper =
-      CoreTabHelper::FromWebContents(source_web_contents_);
-  int content_restrictions = 0;
-  if (core_tab_helper) {
-    content_restrictions = core_tab_helper->content_restrictions();
-  }
+  const int content_restrictions = PageContentRestrictions::Get(
+      source_web_contents_->GetPrimaryPage());
   if (id == IDC_PRINT && (content_restrictions & CONTENT_RESTRICTION_PRINT)) {
     return false;
   }
@@ -2122,8 +1828,6 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
     case IDC_CONTENT_CONTEXT_OPEN_ORIGINAL_IMAGE_NEW_TAB:
     case IDC_CONTENT_CONTEXT_LOAD_IMAGE:
     case IDC_CONTENT_CONTEXT_OPENIMAGENEWTAB:
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFORIMAGE:
-    case IDC_CONTENT_CONTEXT_SEARCHLENSFORIMAGE:
       return navigation_allowed && params_.src_url.is_valid() &&
              (params_.src_url.GetScheme() != content::kChromeUIScheme);
 
@@ -2151,8 +1855,6 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
 
     case IDC_CONTENT_CONTEXT_SAVEVIDEOFRAMEAS:
     case IDC_CONTENT_CONTEXT_COPYVIDEOFRAME:
-    case IDC_CONTENT_CONTEXT_SEARCHLENSFORVIDEOFRAME:
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFORVIDEOFRAME:
       return IsVideoFrameItemEnabled(id);
 
     case IDC_CONTENT_CONTEXT_COPYAVLOCATION:
@@ -2213,12 +1915,6 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
     case IDC_CONTENT_CONTEXT_LANGUAGE_SETTINGS:
     case IDC_SEND_TAB_TO_SELF:
       return true;
-
-    case IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH:
-    case IDC_CONTENT_CONTEXT_WEB_REGION_SEARCH:
-      // These region search items will not be added if there is no default
-      // search provider available.
-      return navigation_allowed;
 
     case IDC_CONTENT_CONTEXT_GENERATE_QR_CODE:
       return IsQRCodeGeneratorEnabled();
@@ -2450,30 +2146,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
 
     case IDC_CONTENT_CONTEXT_COPYVIDEOFRAME:
       ExecCopyVideoFrame();
-      break;
-
-    case IDC_CONTENT_CONTEXT_SEARCHLENSFORVIDEOFRAME:
-      ExecSearchForVideoFrame(event_flags, /*is_lens_query=*/true);
-      break;
-
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFORVIDEOFRAME:
-      ExecSearchForVideoFrame(event_flags, /*is_lens_query=*/false);
-      break;
-
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFORIMAGE:
-      ExecSearchWebForImage();
-      break;
-
-    case IDC_CONTENT_CONTEXT_SEARCHLENSFORIMAGE:
-      ExecSearchLensForImage(event_flags);
-      break;
-
-
-    case IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH:
-      ExecRegionSearch(event_flags, true);
-      break;
-    case IDC_CONTENT_CONTEXT_WEB_REGION_SEARCH:
-      ExecRegionSearch(event_flags, false);
       break;
 
     case IDC_CONTENT_CONTEXT_OPEN_ORIGINAL_IMAGE_NEW_TAB:
@@ -2785,9 +2457,8 @@ bool RenderViewContextMenu::IsUntrustedNetworkDisabled() const {
 // Controller functions --------------------------------------------------------
 
 bool RenderViewContextMenu::IsReloadEnabled() const {
-  CoreTabHelper* core_tab_helper =
-      CoreTabHelper::FromWebContents(embedder_web_contents_);
-  return core_tab_helper && chrome::CanReload(GetBrowser());
+  return TabHelpers::AreAttached(embedder_web_contents_) &&
+         chrome::CanReload(GetBrowser());
 }
 
 bool RenderViewContextMenu::IsViewSourceEnabled() const {
@@ -2855,9 +2526,7 @@ bool RenderViewContextMenu::IsSaveAsEnabled() const {
 }
 
 bool RenderViewContextMenu::IsSavePageEnabled() const {
-  CoreTabHelper* core_tab_helper =
-      CoreTabHelper::FromWebContents(embedder_web_contents_);
-  if (!core_tab_helper) {
+  if (!TabHelpers::AreAttached(embedder_web_contents_)) {
     return false;
   }
 
@@ -2920,21 +2589,6 @@ bool RenderViewContextMenu::IsPrintPreviewEnabled() const {
 
 bool RenderViewContextMenu::IsQRCodeGeneratorEnabled() const {
   // vimbrowser: the QR code generator is not built.
-  return false;
-}
-
-bool RenderViewContextMenu::IsRegionSearchEnabled() const {
-  if (!GetBrowser()) {
-    return false;
-  }
-
-  if (GetBrowser()
-          ->GetFeatures()
-          .lens_overlay_entry_point_controller()
-          ->IsEnabled()) {
-    return true;
-  }
-
   return false;
 }
 
@@ -3195,137 +2849,6 @@ void RenderViewContextMenu::ExecCopyImageAt() {
   frame_host->CopyImageAt(params_.x, params_.y);
 }
 
-void RenderViewContextMenu::ExecSearchLensForImage(int event_flags) {
-  CoreTabHelper* core_tab_helper =
-      CoreTabHelper::FromWebContents(source_web_contents_);
-  if (!core_tab_helper) {
-    return;
-  }
-  RenderFrameHost* render_frame_host = GetRenderFrameHost();
-  if (!render_frame_host) {
-    return;
-  }
-
-  // TODO(crbug.com/428031945): Clean up once LensOverlayKeyboardSelection
-  // lands.
-  bool use_keyboard_accessibility_fallback =
-      IsLensOptionEnteredThroughKeyboard(event_flags) &&
-      !lens::features::IsLensOverlayKeyboardSelectionEnabled();
-  bool lens_overlay_for_image_search_enabled =
-      GetBrowser()
-          ->GetFeatures()
-          .lens_overlay_entry_point_controller()
-          ->IsEnabled() &&
-      lens::features::UseLensOverlayForImageSearch();
-  if (lens_overlay_for_image_search_enabled &&
-      !use_keyboard_accessibility_fallback) {
-    lens::RecordAmbientSearchQuery(
-        lens::AmbientSearchEntryPoint::
-            CONTEXT_MENU_SEARCH_IMAGE_WITH_LENS_OVERLAY);
-
-    auto view_bounds = render_frame_host->GetView()->GetViewBounds();
-    auto tab_bounds = source_web_contents_->GetViewBounds();
-    float device_scale_factor =
-        render_frame_host->GetView()->GetDeviceScaleFactor();
-    mojo::AssociatedRemote<chrome::mojom::ChromeRenderFrame>
-        chrome_render_frame;
-    render_frame_host->GetRemoteAssociatedInterfaces()->GetInterface(
-        &chrome_render_frame);
-    // Bind the InterfacePtr into the callback so that it's kept alive until
-    // there's either a connection error or a response.
-    auto* frame = chrome_render_frame.get();
-
-    frame->RequestBitmapForContextNodeWithBoundsHint(base::BindOnce(
-        &RenderViewContextMenu::OpenLensOverlayWithPreselectedRegion,
-        weak_pointer_factory_.GetWeakPtr(), std::move(chrome_render_frame),
-        lens::LensOverlayInvocationSource::kContentAreaContextMenuImage,
-        tab_bounds, view_bounds, device_scale_factor));
-  } else {
-    // If keyboard selection in Lens Overlay is disabled, when the Lens image
-    // search feature is entered via the context menu with a Keyboard action,
-    // use the Lens region search flow through core_tab_helper instead of the
-    // Lens Overlay flow.
-    lens::RecordAmbientSearchQuery(
-        lens_overlay_for_image_search_enabled
-            ? lens::AmbientSearchEntryPoint::
-                  CONTEXT_MENU_SEARCH_IMAGE_WITH_LENS_OVERLAY_ACCESSIBILITY_FALLBACK
-            : lens::AmbientSearchEntryPoint::
-                  CONTEXT_MENU_SEARCH_IMAGE_WITH_GOOGLE_LENS);
-    core_tab_helper->SearchWithLens(
-        render_frame_host, params().src_url,
-        lens::EntryPoint::CHROME_SEARCH_WITH_GOOGLE_LENS_CONTEXT_MENU_ITEM);
-  }
-}
-
-void RenderViewContextMenu::OpenLensOverlayWithPreselectedRegion(
-    mojo::AssociatedRemote<chrome::mojom::ChromeRenderFrame>
-        chrome_render_frame,
-    lens::LensOverlayInvocationSource invocation_source,
-    const gfx::Rect& tab_bounds,
-    const gfx::Rect& view_bounds,
-    float device_scale_factor,
-    const SkBitmap& region_bitmap,
-    const gfx::Rect& region_bounds) {
-  // Scale the region bounds, which are in physical pixels, to device pixels.
-  auto scaled_region_bounds =
-      gfx::ScaleToEnclosedRect(region_bounds, 1.f / device_scale_factor);
-  LensSearchController* const controller =
-      LensSearchController::FromTabWebContents(source_web_contents_);
-  CHECK(controller);
-  controller->OpenLensOverlayWithPendingRegionFromBounds(
-      invocation_source, tab_bounds, view_bounds, scaled_region_bounds,
-      region_bitmap);
-}
-
-void RenderViewContextMenu::ExecRegionSearch(
-    int event_flags,
-    bool is_google_default_search_provider) {
-  Browser* browser = GetBrowser();
-  CHECK(browser);
-
-  bool lens_overlay_for_region_search_enabled =
-      GetBrowser()
-          ->GetFeatures()
-          .lens_overlay_entry_point_controller()
-          ->IsEnabled();
-  // If Lens overlay is enabled but keyboard selection is disabled and the user
-  // triggered the context menu option via keyboard, use the Lens region search
-  // flow (with results forced into a new tab) instead of the Lens Overlay flow.
-  // TODO(crbug.com/428031945): Clean up once LensOverlayKeyboardSelection
-  // lands.
-  bool use_keyboard_accessibility_fallback =
-      IsLensOptionEnteredThroughKeyboard(event_flags) &&
-      !lens::features::IsLensOverlayKeyboardSelectionEnabled();
-  if (lens_overlay_for_region_search_enabled) {
-    if (!use_keyboard_accessibility_fallback) {
-      lens::RecordAmbientSearchQuery(
-          lens::AmbientSearchEntryPoint::
-              CONTEXT_MENU_SEARCH_REGION_WITH_LENS_OVERLAY);
-      LensSearchController* const controller =
-          LensSearchController::FromTabWebContents(embedder_web_contents_);
-      CHECK(controller);
-      controller->OpenLensOverlay(
-          lens::LensOverlayInvocationSource::kContentAreaContextMenuPage);
-      return;
-    }
-  }
-}
-
-void RenderViewContextMenu::ExecSearchWebForImage() {
-  CoreTabHelper* core_tab_helper =
-      CoreTabHelper::FromWebContents(source_web_contents_);
-  if (!core_tab_helper) {
-    return;
-  }
-  RenderFrameHost* render_frame_host = GetRenderFrameHost();
-  if (!render_frame_host) {
-    return;
-  }
-  lens::RecordAmbientSearchQuery(
-      lens::AmbientSearchEntryPoint::CONTEXT_MENU_SEARCH_IMAGE_WITH_WEB);
-  core_tab_helper->SearchByImage(render_frame_host, params().src_url);
-}
-
 void RenderViewContextMenu::ExecLoadImage() {
   RenderFrameHost* render_frame_host = GetRenderFrameHost();
   if (!render_frame_host) {
@@ -3364,24 +2887,6 @@ void RenderViewContextMenu::ExecCopyVideoFrame() {
   MediaPlayerAction(blink::mojom::MediaPlayerAction(
       blink::mojom::MediaPlayerActionType::kCopyVideoFrame,
       /*enable=*/true));}
-
-void RenderViewContextMenu::ExecSearchForVideoFrame(int event_flags,
-                                                    bool is_lens_query) {
-  base::RecordAction(UserMetricsAction("MediaContextMenu_SearchForVideoFrame"));
-
-  RenderFrameHost* frame_host = GetRenderFrameHost();
-  if (!frame_host) {
-    return;
-  }
-
-  frame_host->RequestVideoFrameAtWithBoundsHint(
-      gfx::Point(params_.x, params_.y),
-      gfx::Size(lens::kMaxPixelsForImageSearch, lens::kMaxPixelsForImageSearch),
-      lens::kMaxAreaForImageSearch,
-      base::BindOnce(&RenderViewContextMenu::SearchForVideoFrame,
-                     weak_pointer_factory_.GetWeakPtr(), event_flags,
-                     is_lens_query));
-}
 
 void RenderViewContextMenu::ExecLiveCaption() {
   PrefService* prefs = GetPrefs(browser_context_);
@@ -3465,75 +2970,6 @@ void RenderViewContextMenu::MediaPlayerAction(
   }
 }
 
-void RenderViewContextMenu::SearchForVideoFrame(
-    int event_flags,
-    bool is_lens_query,
-    const SkBitmap& bitmap,
-    const gfx::Rect& region_bounds) {
-  if (bitmap.isNull()) {
-    return;
-  }
-
-  bool lens_overlay_for_video_search_enabled =
-      GetBrowser()
-          ->GetFeatures()
-          .lens_overlay_entry_point_controller()
-          ->IsEnabled() &&
-      lens::features::UseLensOverlayForVideoFrameSearch() && is_lens_query;
-  // TODO(crbug/353984457): Clean this branching when the new server
-  // results flow is ready.
-  if (lens_overlay_for_video_search_enabled) {
-    RenderFrameHost* render_frame_host = GetRenderFrameHost();
-    if (!render_frame_host) {
-      return;
-    }
-
-    auto tab_bounds = source_web_contents_->GetViewBounds();
-    auto view_bounds = render_frame_host->GetView()->GetViewBounds();
-    float device_scale_factor =
-        render_frame_host->GetView()->GetDeviceScaleFactor();
-
-    RecordAmbientSearchQuery(
-        lens::AmbientSearchEntryPoint::
-            CONTEXT_MENU_SEARCH_VIDEO_FRAME_WITH_LENS_OVERLAY);
-
-    // OpenLensOverlayWithPreselectedRegion() only takes a `ChromeRenderFrame`
-    // to keep it alive while the mojo calls run, which is not needed here.
-    OpenLensOverlayWithPreselectedRegion(
-        /*chrome_render_frame=*/mojo::AssociatedRemote<
-            chrome::mojom::ChromeRenderFrame>(),
-        lens::LensOverlayInvocationSource::kContentAreaContextMenuVideo,
-        tab_bounds, view_bounds, device_scale_factor, bitmap, region_bounds);
-    return;
-  }
-
-  // If not using Lens overlay for video frame search, fallback to use
-  // CoreTabHelper.
-  CoreTabHelper* core_tab_helper =
-      CoreTabHelper::FromWebContents(source_web_contents_);
-  if (!core_tab_helper) {
-    return;
-  }
-
-  auto image =
-      gfx::Image(gfx::ImageSkia::CreateFromBitmap(bitmap, /*scale=*/1));
-
-  if (is_lens_query) {
-    RecordAmbientSearchQuery(
-        lens_overlay_for_video_search_enabled
-            ? lens::AmbientSearchEntryPoint::
-                  CONTEXT_MENU_SEARCH_VIDEO_WITH_LENS_OVERLAY_ACCESSIBILITY_FALLBACK
-            : lens::AmbientSearchEntryPoint::
-                  CONTEXT_MENU_SEARCH_VIDEO_FRAME_WITH_GOOGLE_LENS);
-    core_tab_helper->SearchWithLens(
-        image, lens::EntryPoint::CHROME_VIDEO_FRAME_SEARCH_CONTEXT_MENU_ITEM);
-  } else {
-    RecordAmbientSearchQuery(lens::AmbientSearchEntryPoint::
-                                 CONTEXT_MENU_SEARCH_VIDEO_FRAME_WITH_WEB);
-    core_tab_helper->SearchByImage(image);
-  }
-}
-
 void RenderViewContextMenu::PluginActionAt(
     const gfx::Point& location,
     blink::mojom::PluginActionType plugin_action) {
@@ -3563,23 +2999,6 @@ void RenderViewContextMenu::PluginActionAt(
 
 Browser* RenderViewContextMenu::GetBrowser() const {
   return chrome::FindBrowserWithTab(embedder_web_contents_);
-}
-
-
-void RenderViewContextMenu::MaybePrepareForLensQuery() {
-  if (!search::DefaultSearchProviderIsGoogle(GetProfile())) {
-    return;
-  }
-
-  // Lens preparation
-  if (lens::features::GetShouldIssuePreconnectForLens()) {
-    IssuePreconnectionToUrl(lens::features::GetPreconnectKeyForLens(),
-                            lens::features::GetHomepageURLForLens());
-  }
-  if (lens::features::GetShouldIssueProcessPrewarmingForLens() &&
-      !base::SysInfo::IsLowEndDevice()) {
-    content::SpareRenderProcessHostManager::Get().WarmupSpare(browser_context_);
-  }
 }
 
 
