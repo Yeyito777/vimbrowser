@@ -70,9 +70,6 @@ namespace signin {
 class ActivePrimaryAccountsMetricsRecorder;
 }
 
-namespace supervised_user {
-class DeviceParentalControls;
-}  // namespace supervised_user
 
 namespace variations {
 class VariationsService;
@@ -194,14 +191,6 @@ class BrowserProcess {
   virtual void CreateDevToolsAutoOpener() = 0;
 
   virtual bool IsShuttingDown() = 0;
-
-  // Returns a handle to the manager of device parental controls, which
-  // are independent from the profile. This handler is member of browser process
-  // directly and cannot be moved to GlobalFeatures, because it is also required
-  // early to initialize the pref service on Android.
-  // Platforms not implementing device parental control return a no-op stub.
-  virtual supervised_user::DeviceParentalControls&
-  device_parental_controls() = 0;
 
   virtual IntranetRedirectDetector* intranet_redirect_detector() = 0;
 

@@ -29,8 +29,6 @@
 #include "chrome/browser/ssl/https_defaulted_callbacks.h"
 #include "chrome/browser/ssl/https_upgrades_navigation_throttle.h"
 #include "chrome/browser/ssl/typed_navigation_upgrade_throttle.h"
-#include "chrome/browser/supervised_user/classify_url_navigation_throttle.h"
-#include "chrome/browser/supervised_user/supervised_user_google_auth_navigation_throttle.h"
 #include "chrome/browser/ui/blocked_content/tab_under_navigation_throttle.h"
 #include "chrome/browser/ui/login/login_navigation_throttle.h"
 #include "chrome/browser/ui/web_applications/navigation_capturing_redirection_throttle.h"
@@ -291,8 +289,6 @@ void CreateAndAddChromeThrottlesForNavigation(
 
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
-  SupervisedUserGoogleAuthNavigationThrottle::MaybeCreateAndAdd(registry);
-  supervised_user::ClassifyUrlNavigationThrottle::MaybeCreateAndAdd(registry);
 
   LookalikeUrlNavigationThrottle::MaybeCreateAndAdd(registry);
 

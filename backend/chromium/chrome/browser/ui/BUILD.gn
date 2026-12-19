@@ -28,7 +28,6 @@ import("//tools/metrics/generate_allowlist_from_histograms_file.gni")
 import("//ui/base/ui_features.gni")
 import("//ui/views/features.gni")
 
-assert(enable_supervised_users)
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
 generate_allowlist_from_histograms_file("webui_name_variants") {
@@ -1234,13 +1233,6 @@ static_library("ui") {
   }
 
   if (enable_extensions) {
-    sources += [
-      "views/supervised_user/parent_permission_dialog_view.cc",
-      "views/supervised_user/parent_permission_dialog_view.h",
-    ]
-
-    public_deps += [ "//chrome/browser/ui/supervised_user" ]
-
     deps += [ "//chrome/browser/extensions/api/web_navigation" ]
   }
 

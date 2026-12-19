@@ -138,7 +138,6 @@ source_set("impl") {
     "//components/site_engagement/content",
     "//components/soda:constants",
     "//components/supervised_user/core/browser",
-    "//components/supervised_user/core/browser:device_parental_controls",
     "//components/sync_preferences",
     "//components/sync_preferences/cross_device_pref_tracker/prefs",
     "//components/sync_sessions",

@@ -21,7 +21,6 @@ import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/widevine/cdm/widevine.gni")
 import("//tools/grit/grit_rule.gni")
 
-assert(enable_supervised_users)
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
 fuzzer_test("ini_parser_fuzzer") {
@@ -160,7 +159,6 @@ static_library("common_lib") {
     ":mojo_bindings",
     ":offline_page_auto_fetcher_mojom",
     ":request_code_constants",
-    ":supervised_user_commands_mojom",
     ":url_constants",
     "//base",
     "//base:base_static",
@@ -624,10 +622,6 @@ mojom("mojo_bindings") {
   if (enable_bound_session_credentials) {
     enabled_features += [ "enable_bound_session_credentials" ]
   }
-}
-
-mojom("supervised_user_commands_mojom") {
-  sources = [ "supervised_user_commands.mojom" ]
 }
 
 mojom("offline_page_auto_fetcher_mojom") {

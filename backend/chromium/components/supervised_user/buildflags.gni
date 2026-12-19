@@ -4,7 +4,7 @@
 
 declare_args() {
   # Enables supervision for Family Link users.
-  enable_supervised_users =
-      # Platforms which fully support supervision features:
-      is_chromeos || is_ios || is_linux || is_mac || is_win
+  # vimbrowser: no supervised (Family Link) profiles; the service, URL filter,
+  # interstitials and parent-approval UI are removed on every platform.
+  enable_supervised_users = false
 }

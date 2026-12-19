@@ -25,7 +25,6 @@
 #include "components/renderer_context_menu/render_view_context_menu_observer.h"
 #include "components/renderer_context_menu/render_view_context_menu_proxy.h"
 #include "components/search_engines/template_url.h"
-#include "components/supervised_user/core/browser/supervised_user_url_filtering_service.h"
 #include "content/public/browser/context_menu_params.h"
 #include "content/public/common/buildflags.h"
 #include "extensions/buildflags/buildflags.h"
@@ -378,11 +377,6 @@ class RenderViewContextMenu
   // Under the correct conditions, issues a preconnection to the Lens URL and
   // warms up a renderer process.
   void MaybePrepareForLensQuery();
-
-  // Does not execute "Save link as" if the URL is blocked by the URL filter.
-  void CheckSupervisedUserURLFilterAndSaveLinkAs();
-  void OnSupervisedUserURLFilterChecked(
-      supervised_user::WebFilteringResult result);
 
 
   // Opens the Lens overlay to search a region defined by the given bounds of
