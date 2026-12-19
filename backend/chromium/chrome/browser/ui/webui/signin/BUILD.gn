@@ -96,12 +96,10 @@ source_set("signin") {
   }
 
   sources += [
-    "history_sync_optin_helper.h",
     "signin_email_confirmation_dialog.h",
     "signin_email_confirmation_ui.h",
     "signin_error_handler.h",
     "signin_error_ui.h",
-    "turn_sync_on_helper_policy_fetch_tracker.h",
   ]
   public_deps += [
     ":signin_utils",
@@ -111,12 +109,7 @@ source_set("signin") {
   ]
 
   if (is_win || is_mac || is_linux) {
-    sources += [
-      "history_sync_optin/history_sync_optin_handler.h",
-      "history_sync_optin/history_sync_optin_ui.h",
-    ]
     public_deps += [
-      "history_sync_optin:mojo_bindings",
       "//chrome/browser/ui/webui/signin:profile",
       "//ui/webui",
     ]
@@ -160,8 +153,6 @@ source_set("signin_impl") {
   }
 
   sources += [
-    "history_sync_optin_helper.cc",
-    "turn_sync_on_helper_policy_fetch_tracker.cc",
   ]
 
   deps += [
@@ -177,13 +168,6 @@ source_set("signin_impl") {
     "//ui/webui",
   ]
 
-  if (is_win || is_mac || is_linux) {
-    sources += [
-    ]
-    deps += [
-      "//chrome/browser/resources/signin/history_sync_optin:resources_grit",
-    ]
-  }
 }
 
 source_set("login_ui_service") {
