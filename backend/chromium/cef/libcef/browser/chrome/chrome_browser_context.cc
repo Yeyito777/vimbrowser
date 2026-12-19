@@ -76,36 +76,19 @@ void ChromeBrowserContext::InitializeAsync(base::OnceClosure initialized_cb) {
 
   CefBrowserContext::Initialize();
 
-  if (!cache_path_.empty()) {
-    auto* profile_manager = g_browser_process->profile_manager();
-    const auto& user_data_dir = profile_manager->user_data_dir();
-
-    if (cache_path_ == user_data_dir) {
-      // Use the default disk-based profile.
-      auto profile = ProfileManager::GetPrimaryProfile();
-      ProfileCreated(CreateStatus::kInitialized, profile);
-      return;
-    } else if (cache_path_.DirName() == user_data_dir) {
-      // Create or load a specific disk-based profile. May continue
-      // synchronously or asynchronously.
-      profile_manager->CreateProfileAsync(
-          cache_path_,
-          base::BindOnce(&ChromeBrowserContext::ProfileCreated,
-                         weak_ptr_factory_.GetWeakPtr(),
-                         CreateStatus::kInitialized),
-          base::BindOnce(&ChromeBrowserContext::ProfileCreated,
-                         weak_ptr_factory_.GetWeakPtr(),
-                         CreateStatus::kCreated));
-      return;
-    } else {
-      // All profile directories must be relative to |user_data_dir|.
-      LOG(ERROR) << "Cannot create profile at path "
-                 << cache_path_.AsUTF8Unsafe();
-    }
+  if (cache_path_.empty()) {
+    ProfileCreated(CreateStatus::kOffTheRecord, nullptr);
+    return;
   }
 
-  // Default to creating a new/unique OffTheRecord profile.
-  ProfileCreated(CreateStatus::kDefault, nullptr);
+  // The primary profile is already loaded. Explicit named profiles may
+  // complete asynchronously. Neither can fall back to another identity.
+  g_browser_process->profile_manager()->CreateProfileAsync(
+      cache_path_,
+      base::BindOnce(&ChromeBrowserContext::ProfileCreated,
+                     weak_ptr_factory_.GetWeakPtr(), CreateStatus::kInitialized),
+      base::BindOnce(&ChromeBrowserContext::ProfileCreated,
+                     weak_ptr_factory_.GetWeakPtr(), CreateStatus::kCreated));
 }
 
 void ChromeBrowserContext::Shutdown() {
@@ -134,16 +117,13 @@ void ChromeBrowserContext::ProfileCreated(CreateStatus status,
   Profile* parent_profile = nullptr;
   OffTheRecordProfileImpl* otr_profile = nullptr;
 
-  if (status != CreateStatus::kCreated &&
-      status != CreateStatus::kInitialized) {
+  if (status == CreateStatus::kOffTheRecord) {
     CHECK(!profile);
     CHECK(!profile_);
 
     // Profile creation may access the filesystem.
     base::ScopedAllowBlockingForTesting allow_blocking;
 
-    // Creation of a disk-based profile failed for some reason. Create a
-    // new/unique OffTheRecord profile instead.
     const auto& profile_id = Profile::OTRProfileID::CreateUniqueForCEF();
     parent_profile = ProfileManager::GetPrimaryProfile();
     profile_ = parent_profile->GetOffTheRecordProfile(
@@ -194,7 +174,9 @@ void ChromeBrowserContext::ProfileCreated(CreateStatus status,
 
       browser_prefs::SetInitialProfilePrefs(profile_);
     } else {
-      destroyed_ = true;
+      LOG(ERROR) << "Failed to initialize request context " << cache_path_;
+      init_callbacks_.clear();
+      return;
     }
 
     if (!init_callbacks_.empty()) {

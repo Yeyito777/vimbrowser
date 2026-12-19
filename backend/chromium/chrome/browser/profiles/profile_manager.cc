@@ -45,7 +45,6 @@
 #include "chrome/browser/browsing_data/chrome_browsing_data_lifetime_manager_factory.h"
 #include "chrome/browser/buildflags.h"
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
-#include "chrome/browser/profiles/delete_profile_helper.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_init_params.h"
@@ -55,6 +54,7 @@
 #include "chrome/browser/profiles/profile_key.h"
 #include "chrome/browser/profiles/profile_manager_observer.h"
 #include "chrome/browser/profiles/profile_selections.h"
+#include "chrome/browser/profiles/profile_impl.h"
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/signin/account_reconcilor_factory.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
@@ -104,11 +104,6 @@
 #include "chrome/browser/sessions/session_data_service.h"
 #include "chrome/browser/sessions/session_data_service_factory.h"
 #endif
-
-#include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
-#include "chrome/browser/profiles/nuke_profile_directory_utils.h"
-
-
 
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_DICE_SUPPORT)
 #include "chrome/browser/signin/signin_util_win.h"
@@ -176,15 +171,6 @@ void OnProfileInitialized(ProfileManager::ProfileLoadedCallback client_callback,
                      : profile);
 }
 
-// Helper function for `ProfileManager` to identify if a profile is ephemeral.
-bool IsRegisteredAsEphemeral(ProfileAttributesStorage* storage,
-                             const base::FilePath& profile_dir) {
-  ProfileAttributesEntry* entry =
-      storage->GetProfileAttributesWithPath(profile_dir);
-  return entry && entry->IsEphemeral();
-}
-
-
 bool IsForceEphemeralProfilesEnabled(Profile* profile) {
   return profile->GetPrefs()->GetBoolean(prefs::kForceEphemeralProfiles);
 }
@@ -215,7 +201,6 @@ std::ostream& operator<<(
   out << "]";
   return out;
 }
-
 
 void RunCallbacks(std::vector<base::OnceCallback<void(Profile*)>>& callbacks,
                   Profile* profile) {
@@ -251,8 +236,7 @@ bool ShouldGoOffTheRecord(Profile* profile) {
 }  // namespace
 
 ProfileManager::ProfileManager(const base::FilePath& user_data_dir)
-    : user_data_dir_(user_data_dir),
-      delete_profile_helper_(std::make_unique<DeleteProfileHelper>(*this)) {}
+    : user_data_dir_(user_data_dir) {}
 
 ProfileManager::~ProfileManager() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
@@ -280,8 +264,7 @@ void ProfileManager::StartSessionDataCleanup() {
 
 void ProfileManager::ClearBrowsingDataOnExit() {
   for (Profile* profile : GetLoadedProfiles()) {
-    if (profile->IsOffTheRecord() ||
-        IsProfileDirectoryMarkedForDeletion(profile->GetPath())) {
+    if (profile->IsOffTheRecord()) {
       continue;
     }
     if (profile->IsGuestSession()) {
@@ -468,18 +451,32 @@ Profile* ProfileManager::GetProfileByPathInternal(
 }
 
 bool ProfileManager::IsAllowedProfilePath(const base::FilePath& path) const {
-  return path.DirName() == user_data_dir();
+  return path.IsAbsolute() && !path.EndsWithSeparator() &&
+         !path.ReferencesParent() && path != user_data_dir() &&
+         path.BaseName().value() != "." && path.DirName() == user_data_dir();
 }
 
 bool ProfileManager::CanCreateProfileAtPath(const base::FilePath& path) const {
-  if (!IsAllowedProfilePath(path)) {
-    LOG(ERROR) << "Cannot create profile at path " << path.AsUTF8Unsafe();
+  if (!IsAllowedProfilePath(path) ||
+      !ProfileImpl::IsUsableProfileDirectory(path)) {
+    LOG(ERROR) << "Refusing invalid or linked profile directory " << path;
     return false;
   }
 
-  if (IsProfileDirectoryMarkedForDeletion(path))
-    return false;
-
+  // A previous Chrome deletion list cannot authorize deleting or redirecting
+  // a Vimbrowser context. Refuse ambiguous or explicitly ephemeral identities
+  // before opening their files, including during asynchronous named loads.
+  const auto& attributes =
+      g_browser_process->local_state()->GetDict(prefs::kProfileAttributes);
+  if (const auto* info = attributes.Find(path.BaseName().AsUTF8Unsafe())) {
+    const auto* dict = info->GetIfDict();
+    const auto* ephemeral =
+        dict ? dict->Find(ProfileAttributesEntry::kProfileIsEphemeral) : nullptr;
+    if (!dict || (ephemeral && ephemeral->GetIfBool().value_or(true))) {
+      LOG(ERROR) << "Refusing ephemeral or invalid profile metadata for " << path;
+      return false;
+    }
+  }
   return true;
 }
 
@@ -532,31 +529,6 @@ base::FilePath ProfileManager::GetSystemProfilePath() {
   return system_path.Append(chrome::kSystemProfileDir);
 }
 #endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-
-base::FilePath ProfileManager::GenerateNextProfileDirectoryPath() {
-  PrefService* local_state = g_browser_process->local_state();
-  DCHECK(local_state);
-  DCHECK(profiles::IsMultipleProfilesEnabled());
-  int next_directory = local_state->GetInteger(prefs::kProfilesNumCreated);
-  base::FilePath new_path = GetNextExpectedProfileDirectoryPath();
-  local_state->SetInteger(prefs::kProfilesNumCreated, ++next_directory);
-  return new_path;
-}
-
-base::FilePath ProfileManager::GetNextExpectedProfileDirectoryPath() {
-  PrefService* local_state = g_browser_process->local_state();
-  DCHECK(local_state);
-
-  DCHECK(profiles::IsMultipleProfilesEnabled());
-
-  // Create the next profile in the next available directory slot.
-  int next_directory = local_state->GetInteger(prefs::kProfilesNumCreated);
-  std::string profile_name = chrome::kMultiProfileDirPrefix;
-  profile_name.append(base::NumberToString(next_directory));
-  base::FilePath new_path = user_data_dir_;
-  new_path = new_path.Append(profile_name);
-  return new_path;
-}
 
 ProfileAttributesStorage& ProfileManager::GetProfileAttributesStorage() {
   TRACE_EVENT0("browser", "ProfileManager::GetProfileAttributesStorage");
@@ -739,19 +711,6 @@ void ProfileManager::RemoveKeepAlive(Profile* profile,
 
   DCHECK(info->keep_alives.contains(origin));
 
-  // When removing the last keep alive of an ephemeral profile, schedule the
-  // profile for deletion if it is not yet marked.
-  bool ephemeral =
-      IsRegisteredAsEphemeral(&GetProfileAttributesStorage(), profile_path);
-  bool marked_for_deletion = IsProfileDirectoryMarkedForDeletion(profile_path);
-  if (ephemeral && !marked_for_deletion &&
-      GetTotalRefCount(info->keep_alives) == 1) {
-    delete_profile_helper_->ScheduleEphemeralProfileForDeletion(
-        profile_path,
-        std::make_unique<ScopedProfileKeepAlive>(
-            profile, ProfileKeepAliveOrigin::kProfileDeletionProcess));
-  }
-
   info->keep_alives[origin]--;
   DCHECK_LE(0, info->keep_alives[origin]);
 
@@ -780,12 +739,6 @@ void ProfileManager::ClearFirstBrowserWindowKeepAlive(Profile* profile) {
           << "). keep_alives=" << info->keep_alives;
 
   UnloadProfileIfNoKeepAlive(info);
-}
-
-void ProfileManager::NotifyOnProfileMarkedForPermanentDeletion(
-    Profile* profile) {
-  for (auto& observer : observers_)
-    observer.OnProfileMarkedForPermanentDeletion(profile);
 }
 
 void ProfileManager::UnloadProfileIfNoKeepAlive(const ProfileInfo* info) {
@@ -858,7 +811,6 @@ void ProfileManager::DoFinalInitForServices(Profile* profile,
   extensions::ExtensionSystem::Get(profile)->InitForRegularProfile(
       extensions_enabled);
 
-
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
   IdentityManagerFactory::GetForProfile(profile)->OnNetworkInitialized();
@@ -875,7 +827,6 @@ void ProfileManager::DoFinalInitForServices(Profile* profile,
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_DICE_SUPPORT)
   signin_util::SigninWithCredentialProviderIfPossible(profile);
 #endif
-
 
 }
 
@@ -933,32 +884,7 @@ void ProfileManager::UnloadProfile(const base::FilePath& profile_dir) {
 
   DCHECK(profiles_info_.contains(profile_dir));
 
-  bool ephemeral =
-      IsRegisteredAsEphemeral(&GetProfileAttributesStorage(), profile_dir);
-  bool marked_for_deletion = IsProfileDirectoryMarkedForDeletion(profile_dir);
-
-  // Remove from |profiles_info_|, eventually causing the Profile object's
-  // destruction.
   profiles_info_.erase(profile_dir);
-
-  if (!ephemeral && !marked_for_deletion)
-    return;
-
-  // If the profile is ephemeral or deleted via ScheduleProfileForDeletion(),
-  // also do some cleanup.
-
-  // TODO(crbug.com/40594327): There could still be pending tasks that write to
-  // disk, and don't need the Profile. If they run after
-  // NukeProfileFromDisk(), they may still leave files behind.
-  //
-  // TODO(crbug.com/40756611): This can also fail if an object is holding a lock
-  // to a file in the profile directory. This happens flakily, e.g. with the
-  // LevelDB for GCMStore. The locked files don't get deleted properly.
-  base::ThreadPool::PostTask(
-      FROM_HERE,
-      {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
-       base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN},
-      base::BindOnce(&NukeProfileFromDisk, profile_dir, base::OnceClosure()));
 }
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 
@@ -1045,6 +971,12 @@ void ProfileManager::OnProfileCreationFinished(Profile* profile,
   std::vector<base::OnceCallback<void(Profile*)>> init_callbacks;
   info->init_callbacks.swap(init_callbacks);
 
+  // A disk-backed request must never expose a context forbidden by policy.
+  if (success && IsForceEphemeralProfilesEnabled(profile)) {
+    LOG(ERROR) << "Cannot open a persistent context under ephemeral policy";
+    success = false;
+  }
+
   // Invoke CREATED callback for normal profiles.
   bool go_off_the_record = ShouldGoOffTheRecord(profile);
   if (success && !go_off_the_record)
@@ -1094,12 +1026,6 @@ void ProfileManager::OnProfileCreationStarted(Profile* profile,
   // initialization.
   RegisterUnownedProfile(profile);
 }
-
-
-DeleteProfileHelper& ProfileManager::GetDeleteProfileHelper() {
-  return *delete_profile_helper_;
-}
-
 
 ProfileManager::ProfileInfo* ProfileManager::RegisterOwnedProfile(
     std::unique_ptr<Profile> profile) {
@@ -1198,7 +1124,6 @@ void ProfileManager::AddProfileToStorage(Profile* profile) {
 
   init_params.supervised_user_id =
       profile->GetPrefs()->GetString(prefs::kSupervisedUserId);
-
 
   init_params.gaia_id = account_info.gaia;
   init_params.user_name = username;

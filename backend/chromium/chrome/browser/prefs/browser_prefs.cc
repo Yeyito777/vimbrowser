@@ -527,9 +527,6 @@ constexpr char kGlicGuestUrlPresetPreprod[] = "glic.guest_url_preset_preprod";
 constexpr char kGlicGuestUrlPresetProd[] = "glic.guest_url_preset_prod";
 
 // Deprecated 02/2026.
-constexpr char kProfilesDeletedOld[] = "profiles.profiles_deleted";
-
-// Deprecated 02/2026.
 inline constexpr char kExplicitBrowserSigninWithoutFeatureEnabled[] =
     "signin.explicit_browser_signin";
 
@@ -619,9 +616,6 @@ void RegisterLocalStatePrefsForMigration(PrefRegistrySimple* registry) {
   registry->RegisterIntegerPref(kTPCDExperimentClientStateVersion, 0);
   registry->RegisterIntegerPref(kTPCDExperimentProfileState, 0);
 
-
-  // Deprecated 02/2026.
-  registry->RegisterListPref(kProfilesDeletedOld);
 }
 
 constexpr char kOldSearchPrefetchCache[] = "prefetch.search_prefetch.cache";
@@ -1409,26 +1403,6 @@ void MigrateObsoleteLocalStatePrefs(PrefService* local_state) {
   local_state->ClearPref(kTPCDExperimentClientStateVersion);
   local_state->ClearPref(kTPCDExperimentProfileState);
 
-
-  // Added 02/2026.
-  if (local_state->HasPrefPath(kProfilesDeletedOld)) {
-    const base::ListValue& old_list = local_state->GetList(kProfilesDeletedOld);
-    if (!old_list.empty()) {
-      ScopedListPrefUpdate update(local_state, prefs::kProfilesDeleted);
-      for (const auto& value : old_list) {
-        std::optional<base::FilePath> path = base::ValueToFilePath(value);
-        if (path) {
-          base::FilePath basename = path->BaseName();
-          // Avoid the edge case where the base name is the root, e.g `/` on
-          // linux.
-          if (!basename.IsAbsolute()) {
-            update->Append(base::FilePathToValue(basename));
-          }
-        }
-      }
-    }
-    local_state->ClearPref(kProfilesDeletedOld);
-  }
 
   // Please don't delete the following line. It is used by PRESUBMIT.py.
   // END_MIGRATE_OBSOLETE_LOCAL_STATE_PREFS

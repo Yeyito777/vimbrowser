@@ -1737,8 +1737,6 @@ static_library("browser") {
     "preloading/preview/preview_zoom_controller.h",
     "process_singleton_startup_lock.cc",
     "process_singleton_startup_lock.h",
-    "profiles/delete_profile_helper.cc",
-    "profiles/delete_profile_helper.h",
     "profiles/profile_window.cc",
     "profiles/profile_window.h",
     "renderer_context_menu/link_to_text_menu_observer.cc",

@@ -947,10 +947,6 @@ inline constexpr char kManagedWebHidAllowDevicesForUrlsOnLoginScreen[] =
 inline constexpr char kManagedWebHidAllowDevicesWithHidUsagesForUrls[] =
     "managed.web_hid_allow_devices_with_hid_usages_for_urls";
 
-// Total number of profiles created for this Chrome build. Used to tag profile
-// directories.
-inline constexpr char kProfilesNumCreated[] = "profile.profiles_created";
-
 // String containing the version of Chrome that the profile was created by.
 // If profile was created before this feature was added, this pref will default
 // to "1.0.0.0".
@@ -966,10 +962,6 @@ inline constexpr char kProfileAttributes[] = "profile.info_cache";
 // be seen and modified on the profile picker using the drag and drop
 // functionality.
 inline constexpr char kProfilesOrder[] = "profile.profiles_order";
-
-// A list of profile paths that should be deleted on shutdown. The deletion does
-// not happen if the browser crashes, so we remove the profile on next start.
-inline constexpr char kProfilesDeleted[] = "profiles.profile_basenames_deleted";
 
 // On Chrome OS, total number of non-Chrome user process crashes
 // since the last report.

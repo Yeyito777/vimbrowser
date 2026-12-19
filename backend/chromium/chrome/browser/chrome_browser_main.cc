@@ -140,7 +140,6 @@
 
 #include "chrome/browser/headless/chrome_browser_main_extra_parts_headless.h"
 #include "chrome/browser/lifetime/smart_restart_metrics_observer.h"
-#include "chrome/browser/profiles/delete_profile_helper.h"
 #include "chrome/browser/resources_integrity.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
 
@@ -298,9 +297,13 @@ void HandleTestParameters(const base::CommandLine& command_line) {
 Profile* LoadPrimaryProfile(ProfileManager& manager) {
   const auto path = manager.GetPrimaryProfilePath();
   auto* profile = manager.GetProfile(path);
-  auto* entry = manager.GetProfileAttributesStorage().GetProfileAttributesWithPath(
-      path);
-  if (!profile || !entry || entry->IsSigninRequired()) {
+  if (!profile) {
+    return nullptr;
+  }
+  auto* entry =
+      manager.GetProfileAttributesStorage().GetProfileAttributesWithPath(path);
+  if (!entry || entry->IsSigninRequired() || entry->IsEphemeral() ||
+      profile->GetPrefs()->GetBoolean(prefs::kForceEphemeralProfiles)) {
     LOG(ERROR) << "Cannot open Vimbrowser's primary profile";
     return nullptr;
   }
@@ -950,15 +953,6 @@ void ChromeBrowserMainParts::PreProfileInit() {
   }
 
   DisallowKeyedServiceFactoryRegistration();
-
-  // Ephemeral profiles may have been left behind if the browser crashed.
-  g_browser_process->profile_manager()
-      ->GetDeleteProfileHelper()
-      .CleanUpEphemeralProfiles();
-  // Files of deleted profiles can also be left behind after a crash.
-  g_browser_process->profile_manager()
-      ->GetDeleteProfileHelper()
-      .CleanUpDeletedProfiles();
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
   javascript_dialog_extensions_client::InstallClient();

@@ -261,7 +261,13 @@ ProfileAttributesStorage::ProfileAttributesStorage(
   ScopedDictPrefUpdate update(prefs_, prefs::kProfileAttributes);
   base::DictValue& attributes = update.Get();
   for (auto kv : attributes) {
-    DCHECK(kv.second.is_dict());
+    // Old window metadata is not a source of profile paths. Skip entries
+    // which cannot represent a direct child, without rewriting them.
+    if (!kv.second.is_dict() || kv.first.empty() || kv.first == "." ||
+        kv.first == ".." || kv.first.find('/') != std::string::npos ||
+        kv.first.find('\0') != std::string::npos) {
+      continue;
+    }
     base::DictValue& info = kv.second.GetDict();
     std::string* name = info.FindString(ProfileAttributesEntry::kNameKey);
 
@@ -296,9 +302,6 @@ ProfileAttributesStorage::ProfileAttributesStorage(
   for (ProfileAttributesEntry* entry : GetAllProfilesAttributes()) {
     entry->InitializeLastNameToDisplay();
   }
-
-  // vimbrowser: high-res avatars are never downloaded.
-  LoadGAIAPictureIfNeeded();
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
   bool migrate_legacy_profile_names =
@@ -501,6 +504,9 @@ bool ProfileAttributesStorage::IsProfilesOrderPrefValid() const {
 
   base::flat_set<ProfileAttributesEntry*> entries_set;
   for (const base::Value& keyValue : profile_keys_order) {
+    if (!keyValue.is_string()) {
+      return false;
+    }
     const std::string& key = keyValue.GetString();
 
     auto key_entry_it = key_entry_map.find(key);
@@ -980,21 +986,6 @@ ProfileAttributesEntry* ProfileAttributesStorage::InitEntryWithKey(
   new_entry->Initialize(this, path, prefs_);
   new_entry->SetIsOmittedInternal(is_omitted);
   return new_entry;
-}
-
-void ProfileAttributesStorage::LoadGAIAPictureIfNeeded() {
-  std::vector<ProfileAttributesEntry*> entries = GetAllProfilesAttributes();
-  for (ProfileAttributesEntry* entry : entries) {
-    if (entry->GetSigninState() == SigninState::kNotSignedIn)
-      continue;
-
-    bool is_using_GAIA_picture =
-        entry->GetBool(ProfileAttributesEntry::kUseGAIAPictureKey);
-    bool is_using_default_avatar = entry->IsUsingDefaultAvatar();
-    // Load from disk into memory GAIA picture if it exists.
-    if (is_using_GAIA_picture || is_using_default_avatar)
-      entry->GetGAIAPicture();
-  }
 }
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)

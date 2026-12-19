@@ -112,7 +112,6 @@ source_set("profile_io_data") {
 
 source_set("profile_util") {
   sources = [
-    "nuke_profile_directory_utils.h",
     "pref_service_builder_utils.h",
     "profile_attributes_entry.h",
     "profile_attributes_init_params.h",
@@ -143,7 +142,6 @@ source_set("profile_util") {
 
 source_set("profile_util_impl") {
   sources = [
-    "nuke_profile_directory_utils.cc",
     "pref_service_builder_utils.cc",
     "profile_attributes_entry.cc",
     "profile_attributes_init_params.cc",

@@ -4,7 +4,9 @@
 
 #include "chrome/browser/profiles/profile_impl.h"
 
+#include <errno.h>
 #include <stddef.h>
+#include <sys/stat.h>
 
 #include <memory>
 #include <set>
@@ -269,6 +271,16 @@ base::Time CreateProfileDirectory(base::SequencedTaskRunner* io_task_runner,
 
 
 }  // namespace
+
+// static
+bool ProfileImpl::IsUsableProfileDirectory(const base::FilePath& path) {
+  ScopedAllowBlockingForProfile allow_io;
+  base::stat_wrapper_t info;
+  if (base::File::Lstat(path, &info) != 0) {
+    return errno == ENOENT;
+  }
+  return S_ISDIR(info.st_mode);
+}
 
 // static
 std::unique_ptr<Profile> Profile::CreateProfile(const base::FilePath& path,

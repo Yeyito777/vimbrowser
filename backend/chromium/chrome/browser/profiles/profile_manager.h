@@ -24,9 +24,6 @@
 #include "chrome/browser/profiles/profile_metrics.h"
 #include "chrome/common/buildflags.h"
 
-#include "chrome/browser/profiles/delete_profile_helper.h"
-
-class DeleteProfileHelper;
 class ProfileAttributesStorage;
 enum class ProfileKeepAliveOrigin;
 class ProfileManagerObserver;
@@ -144,25 +141,9 @@ class ProfileManager : public Profile::Delegate {
   static base::FilePath GetSystemProfilePath();
 #endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
 
-  // Get the path of the next profile directory and increment the internal
-  // count.
-  // Lack of side effects:
-  // This function doesn't actually create the directory or touch the file
-  // system.
-  base::FilePath GenerateNextProfileDirectoryPath();
-
-  // Get the path of the next profile directory without incrementing the
-  // internal count.
-  // This function should only be used for path checking before
-  // 'GenerateNextProfileDirectoryPath' as this will return the path generated
-  // the next time `GenerateNextProfileDirectoryPath` is called.
-  base::FilePath GetNextExpectedProfileDirectoryPath();
-
   // Returns a ProfileAttributesStorage object which can be used to get
   // information about profiles without having to load them from disk.
   ProfileAttributesStorage& GetProfileAttributesStorage();
-
-  DeleteProfileHelper& GetDeleteProfileHelper();
 
   // Initializes user prefs of |profile|. This includes profile name and
   // avatar values.
@@ -202,8 +183,8 @@ class ProfileManager : public Profile::Delegate {
   // Returns whether |path| is allowed for profile creation.
   bool IsAllowedProfilePath(const base::FilePath& path) const;
 
-  // Notifies `OnProfileMarkedForPermanentDeletion()` to the observers.
-  void NotifyOnProfileMarkedForPermanentDeletion(Profile* profile);
+  // Validates a disk-backed CEF request before handing out a context.
+  bool CanCreateProfileAtPath(const base::FilePath& path) const;
 
  protected:
   // Creates a new profile by calling into the profile's profile creation
@@ -337,9 +318,6 @@ class ProfileManager : public Profile::Delegate {
   // should be used carefully.
   Profile* GetProfileByPathInternal(const base::FilePath& path) const;
 
-  // Whether a new profile can be created at |path|.
-  bool CanCreateProfileAtPath(const base::FilePath& path) const;
-
   // Adds |profile| to the profile attributes storage if it hasn't been added
   // yet.
   void AddProfileToStorage(Profile* profile);
@@ -367,8 +345,6 @@ class ProfileManager : public Profile::Delegate {
 
   // The path to the user data directory (DIR_USER_DATA).
   const base::FilePath user_data_dir_;
-
-  std::unique_ptr<DeleteProfileHelper> delete_profile_helper_;
 
   // Maps profile path to `ProfileInfo` (if profile has been loaded). Use
   // `RegisterProfile()` to add into this map. This map owns all loaded profile

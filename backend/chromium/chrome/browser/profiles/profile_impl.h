@@ -55,6 +55,9 @@ class ProfileImpl : public Profile {
   ProfileImpl& operator=(const ProfileImpl&) = delete;
   ~ProfileImpl() override;
 
+  // The configured parent may be relocated. Never follow a profile leaf.
+  static bool IsUsableProfileDirectory(const base::FilePath& path);
+
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
   // content::BrowserContext implementation:
