@@ -825,30 +825,6 @@ BASE_FEATURE(kRunVideoCaptureServiceInBrowserProcess,
 // Update scheduler settings using resourced on ChromeOS.
 BASE_FEATURE(kSchedQoSOnResourcedForChrome, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Browser-side feature flag for Secure Payment Confirmation (SPC) that also
-// controls the render side feature state. SPC is not currently available on
-// Linux or ChromeOS, as it requires platform authenticator support.
-BASE_FEATURE(kSecurePaymentConfirmation,
-             "SecurePaymentConfirmationBrowser",
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-             base::FEATURE_ENABLED_BY_DEFAULT
-#else
-             base::FEATURE_DISABLED_BY_DEFAULT
-#endif
-);
-
-// Used to control whether to remove the restriction that PaymentCredential in
-// WebAuthn and secure payment confirmation method in PaymentRequest API must
-// use a user verifying platform authenticator. When enabled, this allows using
-// such devices as UbiKey on Linux, which can make development easier.
-BASE_FEATURE(kSecurePaymentConfirmationDebug,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Service worker based payment apps as defined by w3c here:
-// https://w3c.github.io/webpayments-payment-apps-api/
-// TODO(rouslan): Remove this.
-BASE_FEATURE(kServiceWorkerPaymentApps, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // If enabled, UI thread tasks can check ServiceWorker registration information
 // from the thread pool without waiting for running the receiving task. Please
 // see crbug.com/421530699 for more details.
@@ -1065,9 +1041,6 @@ BASE_FEATURE(kWebBluetoothNewPermissionsBackend,
 // Controls which backend is used to retrieve OTP on Android. When disabled
 // we use User Consent API.
 BASE_FEATURE(kWebOtpBackendAuto, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// The JavaScript API for payments on the web.
-BASE_FEATURE(kWebPayments, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Enables code caching for scripts used on WebUI pages.
 BASE_FEATURE(kWebUICodeCache, base::FEATURE_DISABLED_BY_DEFAULT);

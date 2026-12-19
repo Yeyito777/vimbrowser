@@ -500,7 +500,6 @@ void OpenWindow(const GURL& url,
                 int worker_id,
                 int worker_process_id,
                 const base::WeakPtr<ServiceWorkerContextCore>& context,
-                WindowType type,
                 NavigationCallback callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
@@ -531,15 +530,13 @@ void OpenWindow(const GURL& url,
       url,
       Referrer::SanitizeForRequest(
           url, Referrer(script_url, network::mojom::ReferrerPolicy::kDefault)),
-      type == WindowType::PAYMENT_HANDLER_WINDOW
-          ? WindowOpenDisposition::NEW_POPUP
-          : WindowOpenDisposition::NEW_FOREGROUND_TAB,
+      WindowOpenDisposition::NEW_FOREGROUND_TAB,
       ui::PAGE_TRANSITION_AUTO_TOPLEVEL, true /* is_renderer_initiated */);
 
   // Technically this field is equivalent to (disposition == NEW_FOREGROUND_TAB)
   // && (transition == AUTO_TOPLEVEL) && is_renderer_initiated; this
   // constellation of params is unique to just service worker navigations.
-  params.is_service_worker_open_window = type == WindowType::NEW_TAB_WINDOW;
+  params.is_service_worker_open_window = true;
   params.initiator_origin =
       url::Origin::Create(script_url.DeprecatedGetOriginAsURL());
 

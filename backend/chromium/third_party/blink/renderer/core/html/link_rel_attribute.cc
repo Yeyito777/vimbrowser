@@ -84,8 +84,6 @@ LinkRelAttribute::LinkRelAttribute(const String& rel) : LinkRelAttribute() {
       is_terms_of_service_ = true;
     } else if (EqualIgnoringAsciiCase(link_type, "expect")) {
       is_expect_ = true;
-    } else if (EqualIgnoringAsciiCase(link_type, "facilitated-payment")) {
-      is_facilitated_payment_ = true;
     }
 
     // Adding or removing a value here whose processing model is web-visible

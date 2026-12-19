@@ -55,8 +55,6 @@ source_set("permissions") {
     "contexts/midi_permission_context.h",
     "contexts/midi_sysex_permission_context.cc",
     "contexts/midi_sysex_permission_context.h",
-    "contexts/payment_handler_permission_context.cc",
-    "contexts/payment_handler_permission_context.h",
     "contexts/pointer_lock_permission_context.cc",
     "contexts/pointer_lock_permission_context.h",
     "contexts/sensor_permission_context.cc",

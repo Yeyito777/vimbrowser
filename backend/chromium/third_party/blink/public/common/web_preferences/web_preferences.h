@@ -393,10 +393,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // browser controls shown ratio on Android.
   bool dynamic_safe_area_insets_enabled = false;
 
-  // Whether PaymentRequest is enabled. Controlled by WebView settings on
-  // WebView and by `kWebPayments` feature flag everywhere.
-  bool payment_request_enabled = false;
-
   // Enables the origin trial Built-in AI APIs, for use within DevTools and
   // devtools extension panels.
   bool ai_ot_apis_enabled = false;

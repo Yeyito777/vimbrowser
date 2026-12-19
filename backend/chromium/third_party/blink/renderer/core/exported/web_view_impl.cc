@@ -1835,9 +1835,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
     RuntimeEnabledFeatures::SetStrictMimeTypesForWorkersEnabled(false);
   }
 
-  RuntimeEnabledFeatures::SetPaymentRequestEnabled(
-      prefs.payment_request_enabled);
-
   if (prefs.ai_ot_apis_enabled) {
     RuntimeEnabledFeatures::SetAIPromptAPIEnabled(true);
     RuntimeEnabledFeatures::SetAIPromptAPIMultimodalInputEnabled(true);

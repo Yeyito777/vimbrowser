@@ -193,7 +193,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->modal_context_menu = data.modal_context_menu();
   out->subapps_apis_require_user_gesture_and_authorization =
       data.require_transient_activation_and_user_confirmation_for_subapps_api();
-  out->payment_request_enabled = data.payment_request_enabled();
   out->ai_ot_apis_enabled = data.ai_ot_apis_enabled();
 
 #if BUILDFLAG(IS_MAC)

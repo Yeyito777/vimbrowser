@@ -508,12 +508,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
 
   void DidReceiveUserActivation();
 
-  // Returns the state of the |payment_request_token_| in this document.
-  bool IsPaymentRequestTokenActive() const;
-
-  // Consumes the |payment_request_token_| if it was active in this document.
-  bool ConsumePaymentRequestToken();
-
   // Returns the state of the |fullscreen_request_token_| in this document.
   bool IsFullscreenRequestTokenActive() const;
 
@@ -647,7 +641,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
 
   // Trackers for delegated payment, fullscreen, and display-capture requests.
   // These are related to |Frame::user_activation_state_|.
-  DelegatedCapabilityRequestToken payment_request_token_;
   DelegatedCapabilityRequestToken fullscreen_request_token_;
   DelegatedCapabilityRequestToken display_capture_request_token_;
 

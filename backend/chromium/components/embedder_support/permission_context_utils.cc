@@ -19,7 +19,6 @@
 #include "components/permissions/contexts/loopback_network_permission_context.h"
 #include "components/permissions/contexts/midi_permission_context.h"
 #include "components/permissions/contexts/midi_sysex_permission_context.h"
-#include "components/permissions/contexts/payment_handler_permission_context.h"
 #include "components/permissions/contexts/pointer_lock_permission_context.h"
 #include "components/permissions/contexts/sensor_permission_context.h"
 #include "components/permissions/contexts/wake_lock_permission_context.h"
@@ -145,9 +144,6 @@ CreateDefaultPermissionContexts(content::BrowserContext* browser_context,
           browser_context);
   // vimbrowser: no NFC permission context (Web NFC is not built); the
   // permission manager answers DENIED for types without a context.
-  permission_contexts[ContentSettingsType::PAYMENT_HANDLER] =
-      std::make_unique<payments::PaymentHandlerPermissionContext>(
-          browser_context);
   permission_contexts[ContentSettingsType::POINTER_LOCK] =
       std::make_unique<permissions::PointerLockPermissionContext>(
           browser_context);

@@ -15,6 +15,8 @@ async function check({dawn, requireGL}) {
       expect(!(key in self), "window." + key);
     }
     expect(document.createElement("install") instanceof HTMLUnknownElement, "install tag");
+    expect(!("PaymentRequest" in self || "PaymentResponse" in self ||
+             "paymentManager" in ServiceWorkerRegistration.prototype), "payment requests");
     expect("showPicker" in HTMLInputElement.prototype, "file picker");
     expect("get" in navigator.credentials && "IdentityCredential" in self, "FedCM");
     expect(!CSS.supports("selector(:xr-overlay)"), "XR overlay selector");
@@ -80,13 +82,14 @@ async function check({dawn, requireGL}) {
     const response = new Promise(resolve => { channel.port1.onmessage = e => resolve(e.data); });
     reg.active.postMessage(null, [channel.port2]);
     const sw = await response;
+    expect(!sw.payment, "service worker payment handler");
     expect(!sw.backgroundFetch, "service worker background fetch");
     expect(sw.sync, "service worker background sync");
     expect(!sw.index, "service worker content index");
     expect(!sw.push && !sw.badge, "service worker push or badge");
     expect(sw.notifications && sw.cache, "service worker notification or cache APIs");
     await reg.unregister();
-    for (const name of ["push", "background-fetch"]) {
+    for (const name of ["push", "background-fetch", "payment-handler"]) {
       try {
         await navigator.permissions.query({name});
         errors.push(name + " permission descriptor");
@@ -169,6 +172,8 @@ if ("document" in self) {
     const cache = await caches.open("blink-test");
     await cache.put("/item", new Response("stored"));
     event.ports[0].postMessage({
+      payment: "paymentManager" in registration || "onpaymentrequest" in self ||
+          "oncanmakepayment" in self || "onabortpayment" in self,
       backgroundFetch: "backgroundFetch" in registration || "BackgroundFetchEvent" in self ||
           ["abort", "click", "fail", "success"].some(type => ("onbackgroundfetch" + type) in self),
       sync: "sync" in registration && "onsync" in self,
