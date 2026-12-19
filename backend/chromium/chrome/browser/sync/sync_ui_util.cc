@@ -23,36 +23,14 @@
 #include "components/sync/base/features.h"
 #include "components/sync/service/sync_service.h"
 #include "components/sync/service/sync_user_settings.h"
-#include "google_apis/gaia/gaia_urls.h"
 #include "google_apis/gaia/google_service_auth_error.h"
-#include "net/base/url_util.h"
 #include "ui/base/l10n/l10n_util.h"
 
 
-#include "chrome/browser/search_engines/ui_thread_search_terms_data.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_navigator.h"
-#include "chrome/browser/ui/singleton_tabs.h"
 #include "content/public/browser/navigation_handle.h"
 
-namespace {
-
-
-void OpenTabForSyncTrustedVaultUserAction(
-    Browser* browser,
-    const GURL& url,
-    std::optional<trusted_vault::TrustedVaultUserActionTriggerForUMA> trigger) {
-  DCHECK(browser);
-
-  NavigateParams params(GetSingletonTabNavigateParams(browser, url));
-  // Allow the window to close itself.
-  params.opened_by_another_window = true;
-  // vimbrowser: no trusted vault tab helper to record the trigger on.
-  Navigate(&params);
-}
-
-
-}  // namespace
 
 const char kBookmarksLimitExceededHelpCenter[] =
     "https://support.google.com/chrome?p=manage_bookmarks_desktop";
@@ -295,35 +273,6 @@ void ShowSyncPassphraseDialogAndDecryptData(Browser& browser) {
           browser.profile()->GetWeakPtr()));
 }
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-
-void OpenTabForSyncKeyRetrieval(
-    Browser* browser,
-    trusted_vault::TrustedVaultUserActionTriggerForUMA trigger) {
-  syncer::RecordKeyRetrievalTrigger(trigger);
-  const GURL continue_url =
-      GURL(UIThreadSearchTermsData().GoogleBaseURLValue());
-  GURL retrieval_url =
-      GaiaUrls::GetInstance()->signin_chrome_sync_keys_retrieval_url();
-  if (continue_url.is_valid()) {
-    retrieval_url = net::AppendQueryParameter(retrieval_url, "continue",
-                                              continue_url.spec());
-  }
-  OpenTabForSyncTrustedVaultUserAction(browser, retrieval_url, trigger);
-}
-
-void OpenTabForSyncKeyRecoverabilityDegraded(
-    Browser* browser,
-    trusted_vault::TrustedVaultUserActionTriggerForUMA trigger) {
-  syncer::RecordRecoverabilityDegradedFixTrigger(trigger);
-  const GURL continue_url =
-      GURL(UIThreadSearchTermsData().GoogleBaseURLValue());
-  GURL url = GaiaUrls::GetInstance()
-                 ->signin_chrome_sync_keys_recoverability_degraded_url();
-  if (continue_url.is_valid()) {
-    url = net::AppendQueryParameter(url, "continue", continue_url.spec());
-  }
-  OpenTabForSyncTrustedVaultUserAction(browser, url, std::nullopt);
-}
 
 void ShowBookmarksLimitExceededHelp(
     Browser* browser,

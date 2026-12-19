@@ -77,7 +77,6 @@ static_library("service") {
     "//components/sync/nigori",
     "//components/sync/protocol",
     "//components/sync/protocol:util",
-    "//components/trusted_vault",
     "//components/url_formatter",
     "//net",
     "//url",
