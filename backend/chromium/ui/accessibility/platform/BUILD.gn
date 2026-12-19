@@ -50,14 +50,6 @@ component("platform") {
     "compute_attributes.h",
   ]
 
-  # vimbrowser: link-dead on Linux, but the macOS accessibility inspect code uses them.
-  if (is_mac) {
-    sources += [
-      "inspect/ax_inspect_scenario.cc",
-      "inspect/ax_inspect_utils.cc",
-    ]
-  }
-
   configs += [
     "//build/config/compiler:wexit_time_destructors",
     "//build/config/compiler:wglobal_constructors",
