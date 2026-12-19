@@ -133,8 +133,6 @@
 
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-#include "chrome/browser/profiles/profile_statistics.h"
-#include "chrome/browser/profiles/profile_statistics_factory.h"
 #endif
 
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_DICE_SUPPORT)
