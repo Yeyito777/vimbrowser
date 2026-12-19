@@ -15,9 +15,7 @@ source_set("webui_browser") {
     "find_bar_owner_webui_browser.h",
     "webui_browser_exclusive_access_context.h",
     "webui_browser_side_panel_ui.h",
-    "webui_browser_ui.h",
     "webui_browser_window.h",
-    "webui_stub_location_bar.h",
   ]
   public_deps = [
     ":browser_mojo_bindings",

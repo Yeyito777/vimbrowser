@@ -77,7 +77,6 @@ browser_exposed_mojom_targets = [
   "//components/content_settings/core/common:content_settings_types",
   "//components/content_settings/core/common:mojo_bindings",
   "//components/continuous_search/common/public/mojom:mojom",
-  "//components/data_sharing/data_sharing_internals/webui:mojo_bindings",
   "//components/digital_goods/mojom:mojom",
   "//components/discardable_memory/public/mojom:mojom",
   "//components/download/public/common:interfaces",

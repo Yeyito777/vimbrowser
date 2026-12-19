@@ -36,7 +36,6 @@ class ContentsBorderController;
 class ContextualTasksEphemeralButtonController;
 class ContextualTasksCloseButtonController;
 class CookieControlsBubbleCoordinator;
-class DataSharingBubbleController;
 class DesktopBrowserWindowCapabilities;
 class DevtoolsUIController;
 class EmbedderBrowserWindowFeatures;
@@ -612,7 +611,6 @@ class BrowserWindowFeatures {
   // non-NULL, it may or may not be visible.
   std::unique_ptr<FindBarController> find_bar_controller_;
 
-  std::unique_ptr<DataSharingBubbleController> data_sharing_bubble_controller_;
 
   std::unique_ptr<TabListBridge> tab_list_bridge_;
 
