@@ -73,7 +73,7 @@ bool FragmentItems::IsSubSpan(const Span& span) const {
 }
 
 void FragmentItems::FinalizeAfterLayout(
-    const HeapVector<Member<const LayoutResult>, 1>& results,
+    base::span<const Member<const LayoutResult>> results,
     LayoutBlockFlow& container) {
   // This class keeps the parent GC objecct and index in case the backing buffer
   // is moved, because `FragmentItem` is a traceable DISALLOW_NEW objects,

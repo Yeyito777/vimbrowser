@@ -150,7 +150,7 @@ struct SameSizeAsLayoutBox : public LayoutBoxModelObject {
   MinMaxSizes intrinsic_logical_widths;
   Member<void*> min_max_sizes_cache;
   Member<void*> cache;
-  HeapVector<Member<const LayoutResult>, 1> layout_results;
+  Member<void*> single_result;
   wtf_size_t first_fragment_item_index_;
   Member<void*> members[2];
 };
@@ -473,6 +473,7 @@ LayoutBoxRareData::LayoutBoxRareData()
 void LayoutBoxRareData::Trace(Visitor* visitor) const {
   visitor->Trace(layout_child_);
   visitor->Trace(previous_gap_geometries_);
+  visitor->Trace(fragmented_results_);
 }
 
 LayoutBox::LayoutBox(ContainerNode* node) : LayoutBoxModelObject(node) {
@@ -483,7 +484,7 @@ LayoutBox::LayoutBox(ContainerNode* node) : LayoutBoxModelObject(node) {
 void LayoutBox::Trace(Visitor* visitor) const {
   visitor->Trace(min_max_sizes_cache_);
   visitor->Trace(measure_cache_);
-  visitor->Trace(layout_results_);
+  visitor->Trace(single_result_);
   visitor->Trace(overflow_);
   visitor->Trace(rare_data_);
   LayoutBoxModelObject::Trace(visitor);
@@ -553,7 +554,7 @@ void LayoutBox::DisassociatePhysicalFragments() {
   if (measure_cache_) {
     measure_cache_->LayoutObjectWillBeDestroyed();
   }
-  for (const auto& result : layout_results_) {
+  for (const auto& result : GetLayoutResults()) {
     result->GetPhysicalFragment().LayoutObjectWillBeDestroyed();
   }
 }
@@ -2587,7 +2588,7 @@ bool LayoutBox::PhysicalFragmentList::SlowHasFragmentItems() const {
 wtf_size_t LayoutBox::PhysicalFragmentList::IndexOf(
     const PhysicalBoxFragment& fragment) const {
   wtf_size_t index = 0;
-  for (const auto& result : layout_results_) {
+  for (const auto& result : box_.GetLayoutResults()) {
     if (&result->GetPhysicalFragment() == &fragment) {
       return index;
     }
@@ -2670,8 +2671,8 @@ void LayoutBox::SetLayoutResult(const LayoutResult* result, wtf_size_t index) {
   const auto& box_fragment =
       To<PhysicalBoxFragment>(result->GetPhysicalFragment());
 
-  if (index != kNotFound && layout_results_.size() > index) {
-    if (layout_results_.size() > index + 1) {
+  if (index != kNotFound && PhysicalFragmentCount() > index) {
+    if (PhysicalFragmentCount() > index + 1) {
       // If we have reached the end, remove surplus results from previous
       // layout.
       //
@@ -2703,7 +2704,7 @@ void LayoutBox::SetLayoutResult(const LayoutResult* result, wtf_size_t index) {
     return;
   }
 
-  DCHECK(index == layout_results_.size() || index == kNotFound);
+  DCHECK(index == PhysicalFragmentCount() || index == kNotFound);
   AppendLayoutResult(result);
 
   if (!box_fragment.GetBreakToken()) {
@@ -2714,9 +2715,20 @@ void LayoutBox::SetLayoutResult(const LayoutResult* result, wtf_size_t index) {
 void LayoutBox::AppendLayoutResult(const LayoutResult* result) {
   NOT_DESTROYED();
   const auto& fragment = To<PhysicalBoxFragment>(result->GetPhysicalFragment());
-  // |layout_results_| is particularly critical when side effects are disabled.
+  // Never change cached results when side effects are disabled.
   DCHECK(!DisableLayoutSideEffectsScope::IsDisabled());
-  layout_results_.push_back(std::move(result));
+  if (single_result_) [[unlikely]] {
+    auto& results = EnsureRareData().fragmented_results_;
+    DCHECK(results.empty());
+    results.ReserveInitialCapacity(2);
+    results.push_back(single_result_);
+    results.push_back(result);
+    single_result_.Clear();
+  } else if (rare_data_ && !rare_data_->fragmented_results_.empty()) {
+    rare_data_->fragmented_results_.push_back(result);
+  } else {
+    single_result_ = result;
+  }
   InvalidateCachedGeometry();
   CheckDidAddFragment(*this, fragment);
 }
@@ -2724,8 +2736,8 @@ void LayoutBox::AppendLayoutResult(const LayoutResult* result) {
 void LayoutBox::ReplaceLayoutResult(const LayoutResult* result,
                                     wtf_size_t index) {
   NOT_DESTROYED();
-  DCHECK_LE(index, layout_results_.size());
-  const LayoutResult* old_result = layout_results_[index];
+  DCHECK_LT(index, PhysicalFragmentCount());
+  const LayoutResult* old_result = GetLayoutResults()[index];
   if (old_result == result)
     return;
   const auto& fragment = To<PhysicalBoxFragment>(result->GetPhysicalFragment());
@@ -2746,19 +2758,19 @@ void LayoutBox::ReplaceLayoutResult(const LayoutResult* result,
     // since it's fine to just check the stitched sizes when not fragmented.
     // Unconditionally requiring full paint invalidation at size changes may be
     // unnecessary and expensive.
-    if (layout_results_.size() > 1 && fragment.Size() != old_fragment.Size()) {
+    if (PhysicalFragmentCount() > 1 && fragment.Size() != old_fragment.Size()) {
       SetShouldDoFullPaintInvalidation();
     }
   }
-  // |layout_results_| is particularly critical when side effects are disabled.
+  // Never change cached results when side effects are disabled.
   DCHECK(!DisableLayoutSideEffectsScope::IsDisabled());
-  layout_results_[index] = std::move(result);
+  MutableLayoutResults()[index] = result;
   InvalidateCachedGeometry();
   CheckDidAddFragment(*this, fragment, index);
 
   if (got_new_fragment && !fragment.GetBreakToken()) {
     // If this is the last result, the results vector better agree on that.
-    DCHECK_EQ(index, layout_results_.size() - 1);
+    DCHECK_EQ(index, PhysicalFragmentCount() - 1);
 
     FinalizeLayoutResults();
   }
@@ -2766,15 +2778,15 @@ void LayoutBox::ReplaceLayoutResult(const LayoutResult* result,
 
 void LayoutBox::FinalizeLayoutResults() {
   NOT_DESTROYED();
-  DCHECK(!layout_results_.empty());
-  DCHECK(!layout_results_.back()->GetPhysicalFragment().GetBreakToken());
+  DCHECK(!GetLayoutResults().empty());
+  DCHECK(!GetLayoutResults().back()->GetPhysicalFragment().GetBreakToken());
 #if EXPENSIVE_DCHECKS_ARE_ON()
   CheckMayHaveFragmentItems();
 #endif
   // If we've added all the results we were going to, and the node establishes
   // an inline formatting context, we have some finalization to do.
   if (HasFragmentItems()) {
-    FragmentItems::FinalizeAfterLayout(layout_results_,
+    FragmentItems::FinalizeAfterLayout(GetLayoutResults(),
                                        *To<LayoutBlockFlow>(this));
   }
 }
@@ -2787,7 +2799,7 @@ void LayoutBox::RebuildFragmentTreeSpine() {
   LayoutBox* container = this;
   while (container && container->PhysicalFragmentCount() &&
          !container->NeedsLayout()) {
-    for (auto& result : container->layout_results_)
+    for (auto& result : container->MutableLayoutResults())
       result = LayoutResult::CloneWithPostLayoutFragments(*result);
     if (MeasureCache* measure_cache = container->measure_cache_) {
       // In case any of the now-replaced cached results above were in fact
@@ -2812,13 +2824,20 @@ void LayoutBox::RebuildFragmentTreeSpine() {
 
 void LayoutBox::ShrinkLayoutResults(wtf_size_t results_to_keep) {
   NOT_DESTROYED();
-  DCHECK_GE(layout_results_.size(), results_to_keep);
+  DCHECK_GE(PhysicalFragmentCount(), results_to_keep);
   // Invalidate if inline |DisplayItemClient|s will be destroyed.
-  for (wtf_size_t i = results_to_keep; i < layout_results_.size(); i++)
-    InvalidateItems(*layout_results_[i]);
-  // |layout_results_| is particularly critical when side effects are disabled.
+  for (wtf_size_t i = results_to_keep; i < PhysicalFragmentCount(); i++)
+    InvalidateItems(*GetLayoutResults()[i]);
+  // Never change cached results when side effects are disabled.
   DCHECK(!DisableLayoutSideEffectsScope::IsDisabled());
-  layout_results_.Shrink(results_to_keep);
+  if (results_to_keep > 1) {
+    rare_data_->fragmented_results_.Shrink(results_to_keep);
+  } else if (results_to_keep < PhysicalFragmentCount()) {
+    single_result_ = results_to_keep ? GetLayoutResult(0) : nullptr;
+    if (rare_data_) {
+      rare_data_->fragmented_results_.clear();
+    }
+  }
   InvalidateCachedGeometry();
 }
 
@@ -2851,9 +2870,9 @@ const LayoutResult* LayoutBox::GetCachedLayoutResult(
     const BlockBreakToken* break_token) const {
   NOT_DESTROYED();
   wtf_size_t index = FragmentIndex(break_token);
-  if (index >= layout_results_.size())
+  if (index >= PhysicalFragmentCount())
     return nullptr;
-  const LayoutResult* result = layout_results_[index];
+  const LayoutResult* result = GetLayoutResults()[index];
   DCHECK(!result->GetPhysicalFragment().IsLayoutObjectDestroyedOrMoved() ||
          BeingDestroyed());
   return result;
@@ -2874,7 +2893,7 @@ const LayoutResult* LayoutBox::GetCachedMeasureResult(
   // invalid. But it seems safer to stop such attempts here, so that we don't
   // hand out results that may cause problems if we end up with simplified
   // layout inside.
-  if (!layout_results_.empty()) {
+  if (!GetLayoutResults().empty()) {
     const PhysicalBoxFragment* first_fragment = GetPhysicalFragment(0);
     if (first_fragment->GetBreakToken()) {
       return nullptr;
@@ -2888,7 +2907,7 @@ const LayoutResult* LayoutBox::GetCachedMeasureResult(
 }
 
 const LayoutResult* LayoutBox::GetSingleCachedLayoutResult() const {
-  DCHECK_LE(layout_results_.size(), 1u);
+  DCHECK_LE(PhysicalFragmentCount(), 1u);
   return GetCachedLayoutResult(nullptr);
 }
 
@@ -2899,7 +2918,7 @@ const LayoutResult* LayoutBox::GetSingleCachedMeasureResultForTesting() const {
 
 const LayoutResult* LayoutBox::GetLayoutResult(wtf_size_t i) const {
   NOT_DESTROYED();
-  return layout_results_[i].Get();
+  return GetLayoutResults()[i].Get();
 }
 
 const PhysicalBoxFragment&
@@ -2909,11 +2928,12 @@ LayoutBox::PhysicalFragmentList::Iterator::operator*() const {
 
 const PhysicalBoxFragment& LayoutBox::PhysicalFragmentList::front() const {
   return To<PhysicalBoxFragment>(
-      layout_results_.front()->GetPhysicalFragment());
+      box_.GetLayoutResults().front()->GetPhysicalFragment());
 }
 
 const PhysicalBoxFragment& LayoutBox::PhysicalFragmentList::back() const {
-  return To<PhysicalBoxFragment>(layout_results_.back()->GetPhysicalFragment());
+  return To<PhysicalBoxFragment>(
+      box_.GetLayoutResults().back()->GetPhysicalFragment());
 }
 
 const FragmentData* LayoutBox::FragmentDataFromPhysicalFragment(
@@ -3393,7 +3413,7 @@ void LayoutBox::SetScrollableOverflowFromLayoutResults() {
 
   // Iterate over all the fragments and unite their individual
   // scrollable-overflow to determine the final scrollable-overflow.
-  for (const auto& layout_result : layout_results_) {
+  for (const auto& layout_result : GetLayoutResults()) {
     const auto& fragment =
         To<PhysicalBoxFragment>(layout_result->GetPhysicalFragment());
 
@@ -3481,7 +3501,7 @@ RecalcScrollableOverflowResult LayoutBox::RecalcScrollableOverflowNG() {
   bool scrollable_overflow_changed = false;
 
   if (rebuild_fragment_tree || should_recalculate_scrollable_overflow) {
-    for (auto& layout_result : layout_results_) {
+    for (auto& layout_result : GetLayoutResults()) {
       const auto& fragment =
           To<PhysicalBoxFragment>(layout_result->GetPhysicalFragment());
       std::optional<PhysicalRect> scrollable_overflow;
@@ -3544,7 +3564,7 @@ RecalcScrollableOverflowResult LayoutBox::RecalcChildScrollableOverflowNG() {
   PhysicalBoxFragment::AllowPostLayoutScope allow_post_layout_scope;
 #endif
   RecalcScrollableOverflowResult result;
-  for (auto& layout_result : layout_results_) {
+  for (auto& layout_result : GetLayoutResults()) {
     const auto& fragment =
         To<PhysicalBoxFragment>(layout_result->GetPhysicalFragment());
     if (fragment.HasItems()) {

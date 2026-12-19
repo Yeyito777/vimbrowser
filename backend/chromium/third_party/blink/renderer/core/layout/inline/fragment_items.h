@@ -72,7 +72,7 @@ class CORE_EXPORT FragmentItems final {
   // Associate |FragmentItem|s with |LayoutObject|s and finalize the items
   // (set which ones are the first / last for the LayoutObject).
   static void FinalizeAfterLayout(
-      const HeapVector<Member<const LayoutResult>, 1>& results,
+      base::span<const Member<const LayoutResult>> results,
       LayoutBlockFlow& container);
 
   // Disassociate |FragmentItem|s with |LayoutObject|s. And more.
