@@ -21,7 +21,6 @@
 #include "src/compiler/machine-graph.h"
 #include "src/compiler/machine-operator.h"
 #include "src/compiler/node-observer.h"
-#include "src/compiler/node-origin-table.h"
 #include "src/compiler/phase.h"
 #include "src/compiler/pipeline-statistics.h"
 #include "src/compiler/schedule.h"
@@ -72,9 +71,6 @@ class TFPipelineData {
     PhaseScope scope(pipeline_statistics, "V8.TFInitPipelineData");
     graph_ = graph_zone_->New<TFGraph>(graph_zone_);
     source_positions_ = graph_zone_->New<SourcePositionTable>(graph_);
-    node_origins_ = info->trace_turbo_json()
-                        ? graph_zone_->New<NodeOriginTable>(graph_)
-                        : nullptr;
     simplified_ = graph_zone_->New<SimplifiedOperatorBuilder>(graph_zone_);
     machine_ = graph_zone_->New<MachineOperatorBuilder>(
         graph_zone_, MachineType::PointerRepresentation(),
@@ -95,15 +91,13 @@ class TFPipelineData {
 #if V8_ENABLE_WEBASSEMBLY
   // For WebAssembly compile entry point.
   TFPipelineData(ZoneStats* zone_stats, OptimizedCompilationInfo* info,
-                 MachineGraph* mcgraph, SourcePositionTable* source_positions,
-                 NodeOriginTable* node_origins)
+                 MachineGraph* mcgraph, SourcePositionTable* source_positions)
       : isolate_(nullptr),
         info_(info),
         zone_stats_(zone_stats),
         graph_zone_(zone_stats_, kGraphZoneName),
         graph_(mcgraph->graph()),
         source_positions_(source_positions),
-        node_origins_(node_origins),
         machine_(mcgraph->machine()),
         common_(mcgraph->common()) {
     simplified_ = graph_zone_->New<SimplifiedOperatorBuilder>(graph_zone_);
@@ -117,7 +111,6 @@ class TFPipelineData {
   TFPipelineData(ZoneStats* zone_stats, OptimizedCompilationInfo* info,
                  Isolate* isolate, TFGraph* graph, JSGraph* jsgraph,
                  Schedule* schedule, SourcePositionTable* source_positions,
-                 NodeOriginTable* node_origins,
                  const ProfileDataFromFile* profile_data)
       : isolate_(isolate),
         info_(info),
@@ -125,7 +118,6 @@ class TFPipelineData {
         graph_zone_(zone_stats_, kGraphZoneName),
         graph_(graph),
         source_positions_(source_positions),
-        node_origins_(node_origins),
         schedule_(schedule),
         profile_data_(profile_data) {
     if (jsgraph) {
@@ -178,7 +170,6 @@ class TFPipelineData {
     return temp;
   }
   SourcePositionTable* source_positions() const { return source_positions_; }
-  NodeOriginTable* node_origins() const { return node_origins_; }
   MachineOperatorBuilder* machine() const { return machine_; }
   SimplifiedOperatorBuilder* simplified() const { return simplified_; }
   CommonOperatorBuilder* common() const { return common_; }
@@ -247,7 +238,6 @@ class TFPipelineData {
   void DeleteGraphZone() {
     graph_ = nullptr;
     source_positions_ = nullptr;
-    node_origins_ = nullptr;
     simplified_ = nullptr;
     machine_ = nullptr;
     common_ = nullptr;
@@ -320,7 +310,6 @@ class TFPipelineData {
   turboshaft::ZoneWithName<kGraphZoneName> graph_zone_;
   TFGraph* graph_ = nullptr;
   SourcePositionTable* source_positions_ = nullptr;
-  NodeOriginTable* node_origins_ = nullptr;
   SimplifiedOperatorBuilder* simplified_ = nullptr;
   MachineOperatorBuilder* machine_ = nullptr;
   CommonOperatorBuilder* common_ = nullptr;

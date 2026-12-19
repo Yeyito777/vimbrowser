@@ -597,11 +597,7 @@ class Graph {
         source_positions_(graph_zone, this),
         operation_origins_(graph_zone, this),
         operation_types_(graph_zone, this),
-#ifdef DEBUG
-        block_type_refinement_(graph_zone),
-#endif
-        stack_checks_to_remove_(graph_zone) {
-  }
+        stack_checks_to_remove_(graph_zone) {}
 
   // Reset the graph to recycle its memory.
   void Reset() {
@@ -617,11 +613,6 @@ class Graph {
     operation_types_.Reset();
     dominator_tree_depth_ = 0;
     max_merge_pred_count_ = 0;
-#ifdef DEBUG
-    block_type_refinement_.Reset();
-    // Do not reset of graph_kind_ as it is propagated along
-    // the phases.
-#endif
   }
 
   V8_INLINE const Operation& Get(OpIndex i) const {
@@ -1033,18 +1024,6 @@ class Graph {
     return operation_types_;
   }
   GrowingOpIndexSidetable<Type>& operation_types() { return operation_types_; }
-#ifdef DEBUG
-  // Store refined types per block here for --trace-turbo printing.
-  // TODO(nicohartmann@): Remove this once we have a proper way to print
-  // type information inside the reducers.
-  using TypeRefinements = std::vector<std::pair<OpIndex, Type>>;
-  const GrowingBlockSidetable<TypeRefinements>& block_type_refinement() const {
-    return block_type_refinement_;
-  }
-  GrowingBlockSidetable<TypeRefinements>& block_type_refinement() {
-    return block_type_refinement_;
-  }
-#endif  // DEBUG
 
   void ReorderBlocks(base::Vector<uint32_t> permutation) {
     DCHECK_EQ(permutation.size(), bound_blocks_.size());
@@ -1087,7 +1066,6 @@ class Graph {
     operation_origins_.SwapData(companion.operation_origins_);
     operation_types_.SwapData(companion.operation_types_);
 #ifdef DEBUG
-    std::swap(block_type_refinement_, companion.block_type_refinement_);
     // Update generation index.
     DCHECK_EQ(generation_ + 1, companion.generation_);
     generation_ = companion.generation_++;
@@ -1227,7 +1205,6 @@ class Graph {
   uint32_t max_merge_pred_count_ = 0;
   GrowingOpIndexSidetable<Type> operation_types_;
 #ifdef DEBUG
-  GrowingBlockSidetable<TypeRefinements> block_type_refinement_;
   JSHeapBroker* broker_ = nullptr;
 #endif
 

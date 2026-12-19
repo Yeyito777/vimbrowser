@@ -43,7 +43,6 @@ class CallDescriptor;
 class TFGraph;
 class MachineGraph;
 class Node;
-class NodeOriginTable;
 class Operator;
 class SourcePositionTable;
 struct WasmCompilationData;

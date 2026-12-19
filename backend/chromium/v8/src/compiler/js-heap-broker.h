@@ -535,7 +535,7 @@ class V8_NODISCARD TraceScope {
 //   b) Said JSHeapBroker has a LocalIsolate and thus a LocalHeap,
 //   c) Said LocalHeap has been parked and
 //   d) The given condition evaluates to true.
-// Used, for example, when printing the graph with --trace-turbo with a
+// Used, for example, when printing the graph with --trace-turbo-graph with a
 // previously parked LocalHeap.
 class V8_NODISCARD UnparkedScopeIfNeeded {
  public:

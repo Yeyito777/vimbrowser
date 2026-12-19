@@ -60,7 +60,6 @@ InstructionSelector::InstructionSelector(
     InstructionSelector::EnableScheduling enable_scheduling,
     InstructionSelector::EnableRootsRelativeAddressing
         enable_roots_relative_addressing,
-    InstructionSelector::EnableTraceTurboJson trace_turbo,
     InstructionSelector::EnsureDeterministicNan ensure_deterministic_nan)
     : OperationMatcher(*schedule),
       zone_(zone),
@@ -88,8 +87,6 @@ InstructionSelector::InstructionSelector(
       state_values_cache_(zone),
       frame_(frame),
       instruction_selection_failed_(false),
-      instr_origins_(sequence->zone()),
-      trace_turbo_(trace_turbo),
       ensure_deterministic_nan_(ensure_deterministic_nan),
       tick_counter_(tick_counter),
       broker_(broker),
@@ -111,10 +108,6 @@ InstructionSelector::InstructionSelector(
   instructions_.reserve(node_count);
   continuation_inputs_.reserve(5);
   continuation_outputs_.reserve(2);
-
-  if (trace_turbo_) {
-    instr_origins_.assign(node_count, {-1, 0});
-  }
 }
 
 std::optional<BailoutReason> InstructionSelector::SelectInstructions() {
@@ -1541,10 +1534,6 @@ void InstructionSelector::VisitBlock(const Block* block) {
 
       if (!FinishEmittedInstructions(node, current_node_end)) return;
     }
-    if (trace_turbo_) {
-      instr_origins_[node.id()] = {current_num_instructions(),
-                                   current_node_end};
-    }
   }
 
   // We're done with the block.
@@ -2703,7 +2692,6 @@ void InstructionSelector::VisitControl(const Block* block) {
 #endif  // DEBUG
   const Operation& op = block->LastOperation(*schedule());
   OpIndex node = schedule()->Index(op);
-  int instruction_end = static_cast<int>(instructions_.size());
   switch (op.opcode) {
     case Opcode::kGoto:
       VisitGoto(op.Cast<GotoOp>().destination);
@@ -2767,12 +2755,6 @@ void InstructionSelector::VisitControl(const Block* block) {
       PrintF("\033[31mNo ISEL support for: %s\033[m\n", op_string.c_str());
       FATAL("Unexpected operation #%d:%s", node.id(), op_string.c_str());
     }
-  }
-
-  if (trace_turbo_) {
-    DCHECK(node.valid());
-    int instruction_start = static_cast<int>(instructions_.size());
-    instr_origins_[node.id()] = {instruction_start, instruction_end};
   }
 }
 
@@ -4127,14 +4109,13 @@ InstructionSelector InstructionSelector::ForTurboshaft(
     size_t* max_pushed_argument_count, SourcePositionMode source_position_mode,
     CpuFeatureSet features, EnableScheduling enable_scheduling,
     EnableRootsRelativeAddressing enable_roots_relative_addressing,
-    EnableTraceTurboJson trace_turbo,
     EnsureDeterministicNan ensure_deterministic_nan) {
   return InstructionSelector(
       zone, node_count, linkage, sequence, graph, &graph->source_positions(),
       frame, enable_switch_jump_table, tick_counter, broker,
       max_unoptimized_frame_height, max_pushed_argument_count,
       source_position_mode, features, enable_scheduling,
-      enable_roots_relative_addressing, trace_turbo, ensure_deterministic_nan);
+      enable_roots_relative_addressing, ensure_deterministic_nan);
 }
 
 #undef VISIT_UNSUPPORTED_OP

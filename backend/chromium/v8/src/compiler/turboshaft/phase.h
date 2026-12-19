@@ -17,7 +17,6 @@
 #include "src/compiler/backend/instruction.h"
 #include "src/compiler/compilation-dependencies.h"
 #include "src/compiler/compiler-source-position-table.h"
-#include "src/compiler/node-origin-table.h"
 #include "src/compiler/osr.h"
 #include "src/compiler/phase.h"
 #include "src/compiler/turboshaft/builtin-compiler.h"
@@ -133,7 +132,6 @@ struct GraphComponent : public ComponentWithZone<kGraphZoneName> {
 
   Pointer<Graph> graph = nullptr;
   Pointer<SourcePositionTable> source_positions = nullptr;
-  Pointer<NodeOriginTable> node_origins = nullptr;
   bool graph_has_special_rpo = false;
   bool graph_has_lowered_fast_api_calls = false;
 };
@@ -190,7 +188,12 @@ class V8_EXPORT_PRIVATE PipelineData {
         pipeline_kind_(pipeline_kind),
         isolate_(isolate),
         info_(info),
-        debug_name_(info_ ? info_->GetDebugName() : std::unique_ptr<char[]>{}),
+        // Resolve names while handles are accessible. Only verifier failures
+        // and stack access instrumentation consume them in the backend.
+        debug_name_(info_ && (v8_flags.turbo_verify_allocation ||
+                              v8_flags.trace_turbo_stack_accesses)
+                        ? info_->GetDebugName()
+                        : nullptr),
         start_source_position_(start_source_position),
         assembler_options_(assembler_options) {
 #if V8_ENABLE_WEBASSEMBLY
@@ -228,25 +231,17 @@ class V8_EXPORT_PRIVATE PipelineData {
     graph_component_->graph = zone.New<Graph>(zone, origin);
     graph_component_->source_positions =
         GraphComponent::Pointer<SourcePositionTable>(source_positions);
-    if (info_ && info_->trace_turbo_json()) {
-      graph_component_->node_origins = zone.New<NodeOriginTable>(zone);
-    }
   }
 
   void InitializeGraphComponentWithGraphZone(
       ZoneWithName<kGraphZoneName> graph_zone,
       ZoneWithNamePointer<SourcePositionTable, kGraphZoneName> source_positions,
-      ZoneWithNamePointer<NodeOriginTable, kGraphZoneName> node_origins,
       Graph::Origin origin) {
     DCHECK(!graph_component_.has_value());
     graph_component_.emplace(std::move(graph_zone));
     auto& zone = graph_component_->zone;
     graph_component_->graph = zone.New<Graph>(zone, origin);
     graph_component_->source_positions = source_positions;
-    graph_component_->node_origins = node_origins;
-    if (!graph_component_->node_origins && info_ && info_->trace_turbo_json()) {
-      graph_component_->node_origins = zone.New<NodeOriginTable>(zone);
-    }
   }
 
   void ClearGraphComponent() {
@@ -331,7 +326,6 @@ class V8_EXPORT_PRIVATE PipelineData {
   TurboshaftPipelineKind pipeline_kind() const { return pipeline_kind_; }
   Isolate* isolate() const { return isolate_; }
   OptimizedCompilationInfo* info() const { return info_; }
-  const char* debug_name() const { return debug_name_.get(); }
   JSHeapBroker* broker() const { return broker_; }
   CompilationDependencies* depedencies() const { return dependencies_; }
   const AssemblerOptions& assembler_options() const {
@@ -359,10 +353,6 @@ class V8_EXPORT_PRIVATE PipelineData {
   turboshaft::Graph& graph() const { return *graph_component_->graph; }
   GraphComponent::Pointer<SourcePositionTable> source_positions() const {
     return graph_component_->source_positions;
-  }
-  GraphComponent::Pointer<NodeOriginTable> node_origins() const {
-    if (!graph_component_.has_value()) return nullptr;
-    return graph_component_->node_origins;
   }
   RegisterAllocationData* register_allocation_data() const {
     return register_component_->allocation_data;
@@ -489,11 +479,6 @@ class V8_EXPORT_PRIVATE PipelineData {
     if (osr_helper_) osr_helper_->SetupFrame(codegen_component_->frame);
   }
 
-  void set_source_position_output(std::string source_position_output) {
-    source_position_output_ = std::move(source_position_output);
-  }
-  std::string source_position_output() const { return source_position_output_; }
-
   bool graph_has_special_rpo() const {
     return graph_component_->graph_has_special_rpo;
   }
@@ -525,7 +510,6 @@ class V8_EXPORT_PRIVATE PipelineData {
   int start_source_position_ = kNoSourcePosition;
   const AssemblerOptions assembler_options_;
   MaybeIndirectHandle<Code> code_;
-  std::string source_position_output_;
   RuntimeCallStats* runtime_call_stats_ = nullptr;
   const Linkage* linkage_ = nullptr;
   // Components
@@ -550,13 +534,7 @@ class V8_EXPORT_PRIVATE PipelineData {
 #endif  // V8_ENABLE_WEBASSEMBLY
 };
 
-void PrintTurboshaftGraph(PipelineData* data, CodeTracer* code_tracer,
-                          const char* phase_name);
-void PrintTurboshaftGraphForTurbolizer(std::ofstream& stream,
-                                       const Graph& graph,
-                                       const char* phase_name,
-                                       NodeOriginTable* node_origins,
-                                       Zone* temp_zone);
+void PrintTurboshaftGraph(PipelineData* data, const char* phase_name);
 
 }  // namespace v8::internal::compiler::turboshaft
 

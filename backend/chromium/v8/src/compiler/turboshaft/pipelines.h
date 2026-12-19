@@ -6,13 +6,13 @@
 #define V8_COMPILER_TURBOSHAFT_PIPELINES_H_
 
 #include <optional>
+#include <sstream>
 
 #include "src/base/logging.h"
 #include "src/codegen/optimized-compilation-info.h"
 #include "src/compiler/backend/register-allocator-verifier.h"
 #include "src/compiler/basic-block-call-graph-profiler.h"
 #include "src/compiler/pipeline-statistics.h"
-#include "src/compiler/turbofan-graph-visualizer.h"
 #include "src/compiler/turboshaft/block-instrumentation-phase.h"
 #include "src/compiler/turboshaft/build-graph-phase.h"
 #include "src/compiler/turboshaft/code-elimination-and-simplification-phase.h"
@@ -27,9 +27,9 @@
 #include "src/compiler/turboshaft/phase.h"
 #include "src/compiler/turboshaft/register-allocation-phase.h"
 #include "src/compiler/turboshaft/sidetable.h"
-#include "src/compiler/turboshaft/tracing.h"
 #include "src/compiler/turboshaft/type-assertions-phase.h"
 #include "src/compiler/turboshaft/typed-optimizations-phase.h"
+#include "src/diagnostics/code-tracer.h"
 
 namespace v8::internal::compiler::turboshaft {
 
@@ -82,8 +82,6 @@ class V8_EXPORT_PRIVATE Pipeline {
     PhaseScope phase_scope(data_->pipeline_statistics(), Phase::phase_name());
     ZoneWithName<Phase::kPhaseName> temp_zone(data_->zone_stats(),
                                               Phase::phase_name());
-    NodeOriginTable::PhaseScope origin_scope(data_->node_origins(),
-                                             Phase::phase_name());
 #ifdef V8_RUNTIME_CALL_STATS
     RuntimeCallTimerScope runtime_call_timer_scope(data_->runtime_call_stats(),
                                                    Phase::kRuntimeCallCounterId,
@@ -112,30 +110,12 @@ class V8_EXPORT_PRIVATE Pipeline {
   }
 
   void PrintGraph(const char* phase_name) {
-    CodeTracer* code_tracer = nullptr;
-    if (data_->info()->trace_turbo_graph()) {
-      // NOTE: We must not call `GetCodeTracer` if tracing is not enabled,
-      // because it may not yet be initialized then and doing so from the
-      // background thread is not threadsafe.
-      code_tracer = data_->GetCodeTracer();
-      DCHECK_NOT_NULL(code_tracer);
+    if (V8_UNLIKELY(info()->trace_turbo_graph())) {
+      PrintTurboshaftGraph(data_, phase_name);
     }
-    PrintTurboshaftGraph(data_, code_tracer, phase_name);
   }
 
   void TraceSequence(const char* phase_name) {
-    if (info()->trace_turbo_json()) {
-      UnparkedScopeIfNeeded scope(data()->broker());
-      AllowHandleDereference allow_deref;
-      TurboJsonFile json_of(info(), std::ios_base::app);
-      json_of
-          << "{\"name\":\"" << phase_name << "\",\"type\":\"sequence\""
-          << ",\"blocks\":" << InstructionSequenceAsJSON{data()->sequence()}
-          << ",\"register_allocation\":{"
-          << RegisterAllocationDataAsJSON{*(data()->register_allocation_data()),
-                                          *(data()->sequence())}
-          << "}},\n";
-    }
     if (info()->trace_turbo_graph()) {
       UnparkedScopeIfNeeded scope(data()->broker());
       AllowHandleDereference allow_deref;
@@ -152,8 +132,6 @@ class V8_EXPORT_PRIVATE Pipeline {
                                 v8_flags.turboshaft_trace_reduction ||
                                     v8_flags.turboshaft_trace_emitted);
 
-    turboshaft::Tracing::Scope tracing_scope(data_->info());
-
     if (std::optional<BailoutReason> bailout =
             Run<turboshaft::BuildGraphPhase>(turbofan_data, linkage)) {
       info()->AbortOptimization(*bailout);
@@ -167,8 +145,6 @@ class V8_EXPORT_PRIVATE Pipeline {
     UnparkedScopeIfNeeded scope(data_->broker(),
                                 v8_flags.turboshaft_trace_reduction ||
                                     v8_flags.turboshaft_trace_emitted);
-
-    turboshaft::Tracing::Scope tracing_scope(data_->info());
 
     BeginPhaseKind("V8.TurboshaftOptimize");
 
@@ -270,43 +246,14 @@ class V8_EXPORT_PRIVATE Pipeline {
     data_->InitializeFrameData(call_descriptor);
 
     // Select and schedule instructions covering the scheduled graph.
-    CodeTracer* code_tracer = nullptr;
-    if (info()->trace_turbo_graph()) {
-      // NOTE: We must not call `GetCodeTracer` if tracing is not enabled,
-      // because it may not yet be initialized then and doing so from the
-      // background thread is not threadsafe.
-      code_tracer = data_->GetCodeTracer();
-    }
-
-    if (std::optional<BailoutReason> bailout = Run<InstructionSelectionPhase>(
-            call_descriptor, linkage, code_tracer)) {
+    if (std::optional<BailoutReason> bailout =
+            Run<InstructionSelectionPhase>(call_descriptor, linkage)) {
       data_->info()->AbortOptimization(*bailout);
       EndPhaseKind();
       return false;
     }
-
+    TraceSequence("after instruction selection");
     return true;
-
-    // TODO(nicohartmann@): We might need to provide this.
-    // if (info()->trace_turbo_json()) {
-    //   UnparkedScopeIfNeeded scope(turbofan_data->broker());
-    //   AllowHandleDereference allow_deref;
-    //   TurboCfgFile tcf(isolate());
-    //   tcf << AsC1V("CodeGen", turbofan_data->schedule(),
-    //                turbofan_data->source_positions(),
-    //                turbofan_data->sequence());
-
-    //   std::ostringstream source_position_output;
-    //   // Output source position information before the graph is deleted.
-    //   if (data_->source_positions() != nullptr) {
-    //     data_->source_positions()->PrintJson(source_position_output);
-    //   } else {
-    //     source_position_output << "{}";
-    //   }
-    //   source_position_output << ",\n\"nodeOrigins\" : ";
-    //   data_->node_origins()->PrintJson(source_position_output);
-    //   data_->set_source_position_output(source_position_output.str());
-    // }
   }
 
   V8_WARN_UNUSED_RESULT bool AllocateRegisters(
@@ -345,11 +292,6 @@ class V8_EXPORT_PRIVATE Pipeline {
     return !info()->was_cancelled();
   }
 
-  bool MayHaveUnverifiableGraph() const {
-    // TODO(nicohartmann): Are there any graph which are still verifiable?
-    return true;
-  }
-
   void VerifyGeneratedCodeIsIdempotent() {
     JumpOptimizationInfo* jump_opt = data()->jump_optimization_info();
     if (jump_opt == nullptr) return;
@@ -384,15 +326,6 @@ class V8_EXPORT_PRIVATE Pipeline {
     UnparkedScopeIfNeeded unparked_scope(data()->broker());
 
     RUN_MAYBE_ABORT(AssembleCodePhase);
-    if (info()->trace_turbo_json()) {
-      TurboJsonFile json_of(info(), std::ios_base::app);
-      json_of
-          << "{\"name\":\"code generation\"" << ", \"type\":\"instructions\""
-          << InstructionStartsAsJSON{&data()->code_generator()->instr_starts()}
-          << TurbolizerCodeOffsetsInfoAsJSON{
-                 &data()->code_generator()->offsets_info()};
-      json_of << "},\n";
-    }
 
     data()->ClearInstructionComponent();
     EndPhaseKind();
@@ -442,35 +375,7 @@ class V8_EXPORT_PRIVATE Pipeline {
           CachedTieringDecision::kNormal);
     }
 
-    if (info()->trace_turbo_json()) {
-      TurboJsonFile json_of(info(), std::ios_base::app);
-
-      json_of << "{\"name\":\"disassembly\",\"type\":\"disassembly\""
-              << BlockStartsAsJSON{&data_->code_generator()->block_starts()}
-              << "\"data\":\"";
-#ifdef ENABLE_DISASSEMBLER
-      std::stringstream disassembly_stream;
-      code->Disassemble(nullptr, disassembly_stream, data_->isolate());
-      std::string disassembly_string(disassembly_stream.str());
-      for (const auto& c : disassembly_string) {
-        json_of << AsEscapedUC16ForJSON(c);
-      }
-#endif  // ENABLE_DISASSEMBLER
-      json_of << "\"}\n],\n";
-      json_of << "\"nodePositions\":";
-      // TODO(nicohartmann): We should try to always provide source positions.
-      json_of << (data_->source_position_output().empty()
-                      ? "{}"
-                      : data_->source_position_output())
-              << ",\n";
-      JsonPrintAllSourceWithPositions(json_of, data_->info(), data_->isolate());
-      if (info()->has_bytecode_array()) {
-        json_of << ",\n";
-        JsonPrintAllBytecodeSources(json_of, info(), data_->isolate());
-      }
-      json_of << "\n}";
-    }
-    if (info()->trace_turbo_json() || info()->trace_turbo_graph()) {
+    if (info()->trace_turbo_graph()) {
       CodeTracer::StreamScope tracing_scope(data_->GetCodeTracer());
       tracing_scope.stream()
           << "---------------------------------------------------\n"

@@ -1361,22 +1361,12 @@ DEFINE_BOOL(
     "make OptimizeMaglevOnNextCall optimize to turbofan instead of maglev")
 
 DEFINE_STRING(turbo_filter, "*", "optimization filter for TurboFan compiler")
-DEFINE_BOOL(trace_turbo, false, "trace generated TurboFan IR")
-DEFINE_NEG_IMPLICATION(trace_turbo, concurrent_builtin_generation)
-DEFINE_WEAK_IMPLICATION(trace_turbo, concurrent_turbo_tracing)
-DEFINE_STRING(trace_turbo_path, nullptr,
-              "directory to dump generated TurboFan IR to")
 DEFINE_STRING(trace_turbo_filter, "*",
               "filter for tracing turbofan compilation")
 DEFINE_BOOL(trace_turbo_graph, false, "trace generated TurboFan graphs")
 DEFINE_NEG_IMPLICATION(trace_turbo_graph, concurrent_builtin_generation)
 DEFINE_BOOL(trace_turbo_scheduled, false, "trace TurboFan IR with schedule")
 DEFINE_IMPLICATION(trace_turbo_scheduled, trace_turbo_graph)
-DEFINE_STRING(trace_turbo_file_prefix, "turbo",
-              "trace turbo graph to a file with given prefix")
-DEFINE_STRING(trace_turbo_cfg_file, nullptr,
-              "trace turbo cfg graph (for C1 visualizer) to a given file name")
-DEFINE_BOOL(trace_turbo_types, true, "trace TurboFan's types")
 DEFINE_BOOL(trace_turbo_scheduler, false, "trace TurboFan's scheduler")
 DEFINE_BOOL(trace_turbo_reduction, false, "trace TurboFan's various reducers")
 DEFINE_BOOL(trace_turbo_bailouts, false, "trace TurboFan's various bailouts")
@@ -1412,8 +1402,6 @@ DEFINE_BOOL(fuzzing_and_concurrent_recompilation, true,
 DEFINE_NEG_NEG_IMPLICATION(fuzzing, fuzzing_and_concurrent_recompilation)
 DEFINE_NEG_NEG_IMPLICATION(concurrent_recompilation,
                            fuzzing_and_concurrent_recompilation)
-DEFINE_DISABLE_FLAG_IMPLICATION(fuzzing_and_concurrent_recompilation,
-                                trace_turbo)
 DEFINE_DISABLE_FLAG_IMPLICATION(fuzzing_and_concurrent_recompilation,
                                 trace_turbo_graph)
 DEFINE_DISABLE_FLAG_IMPLICATION(fuzzing_and_concurrent_recompilation,
@@ -3521,9 +3509,6 @@ DEFINE_BOOL(target_is_simulator, false,
 DEFINE_STRING(turbo_profiling_input, nullptr,
               "Path of the input file containing basic information for "
               "builtins. (mksnapshot only)")
-DEFINE_STRING(turbo_log_builtins_count_input, nullptr,
-              "Path of the input file containing basic block counters for "
-              "builtins for logging in turbolizer. (mksnapshot only)")
 
 // On some platforms, the .text section only has execute permissions.
 DEFINE_BOOL(text_is_readable, true,
@@ -4018,8 +4003,6 @@ DEFINE_BOOL(is_standalone_d8_shell, false,
             "Tells V8 it's running as part of the d8. This flag should not be "
             "set in other cases.")
 DEFINE_WEAK_NEG_IMPLICATION(is_standalone_d8_shell, logfile_per_isolate)
-DEFINE_WEAK_VALUE_IMPLICATION(is_standalone_d8_shell, trace_turbo_cfg_file,
-                              "turbo.cfg")
 DEFINE_WEAK_VALUE_IMPLICATION(is_standalone_d8_shell, redirect_code_traces_to,
                               "code.asm")
 

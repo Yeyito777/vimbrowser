@@ -6097,8 +6097,7 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
     setup_delegate_->SetupBuiltins(this, false);
   }
 
-  if ((v8_flags.trace_turbo || v8_flags.trace_turbo_graph ||
-       v8_flags.turbo_profiling) &&
+  if ((v8_flags.trace_turbo_graph || v8_flags.turbo_profiling) &&
       !v8_flags.concurrent_turbo_tracing) {
     PrintF("Concurrent recompilation has been disabled for tracing.\n");
   } else if (OptimizingCompileDispatcher::Enabled()) {
@@ -6157,11 +6156,6 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   // Quiet the heap NaN if needed on target platform.
   if (!create_heap_objects)
     Assembler::QuietNaN(ReadOnlyRoots(this).nan_value());
-
-  if (v8_flags.trace_turbo) {
-    // Create an empty file.
-    std::ofstream(GetTurboCfgFileName(this).c_str(), std::ios_base::trunc);
-  }
 
   isolate_data_.continuation_preserved_embedder_data_ =
       *factory()->undefined_value();
@@ -6508,11 +6502,10 @@ bool Isolate::AllowsCodeCompaction() const {
 bool Isolate::NeedsSourcePositions() const {
   return
       // Static conditions.
-      v8_flags.trace_deopt || v8_flags.trace_turbo ||
-      v8_flags.trace_turbo_graph || v8_flags.turbo_profiling ||
-      v8_flags.print_maglev_code || v8_flags.perf_prof || v8_flags.log_maps ||
-      v8_flags.log_ic || v8_flags.log_function_events ||
-      v8_flags.heap_snapshot_on_oom ||
+      v8_flags.trace_deopt || v8_flags.trace_turbo_graph ||
+      v8_flags.turbo_profiling || v8_flags.print_maglev_code ||
+      v8_flags.perf_prof || v8_flags.log_maps || v8_flags.log_ic ||
+      v8_flags.log_function_events || v8_flags.heap_snapshot_on_oom ||
       // Dynamic conditions; changing any of these conditions triggers source
       // position collection for the entire heap
       // (CollectSourcePositionsForAllBytecodeArrays).
@@ -7470,20 +7463,6 @@ void Isolate::CountUsage(
 }
 
 int Isolate::GetNextScriptId() { return heap()->NextScriptId(); }
-
-// static
-std::string Isolate::GetTurboCfgFileName(Isolate* isolate) {
-  if (const char* filename = v8_flags.trace_turbo_cfg_file) return filename;
-  std::ostringstream os;
-  os << "turbo-" << base::OS::GetCurrentProcessId() << "-";
-  if (isolate != nullptr) {
-    os << isolate->id();
-  } else {
-    os << "any";
-  }
-  os << ".cfg";
-  return os.str();
-}
 
 // Heap::detached_contexts tracks detached contexts as pairs
 // (the context, number of GC since the context was detached).

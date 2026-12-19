@@ -96,8 +96,6 @@ CodeGenerator::CodeGenerator(Zone* codegen_zone, Frame* frame, Linkage* linkage,
       protected_instructions_(codegen_zone),
 #endif  // V8_ENABLE_WEBASSEMBLY
       result_(kSuccess),
-      block_starts_(codegen_zone),
-      instr_starts_(codegen_zone),
       debug_name_(debug_name) {
   for (int i = 0; i < instructions->InstructionBlockCount(); ++i) {
     new (&labels_[i]) Label;
@@ -231,7 +229,6 @@ void CodeGenerator::AssembleCode() {
   if (info->source_positions()) {
     AssembleSourcePosition(start_source_position());
   }
-  offsets_info_.code_start_register_check = masm()->pc_offset();
 
   masm()->CodeEntry();
 
@@ -256,7 +253,6 @@ void CodeGenerator::AssembleCode() {
     AssembleDispatchHandleRegisterCheck();
   }
 
-  offsets_info_.deopt_check = masm()->pc_offset();
   // We want to bailout only from JS functions, which are the only ones
   // that are optimized.
   if (info->IsOptimizing()) {
@@ -282,12 +278,7 @@ void CodeGenerator::AssembleCode() {
   unwinding_info_writer_.SetNumberOfInstructionBlocks(
       instructions()->InstructionBlockCount());
 
-  if (info->trace_turbo_json()) {
-    block_starts_.assign(instructions()->instruction_blocks().size(), -1);
-    instr_starts_.assign(instructions()->instructions().size(), {});
-  }
   // Assemble instructions in assembly order.
-  offsets_info_.blocks_start = masm()->pc_offset();
   for (const InstructionBlock* block : instructions()->ao_blocks()) {
     // Align loop headers on vendor recommended boundaries.
     if (block->ShouldAlignLoopHeader()) {
@@ -298,9 +289,6 @@ void CodeGenerator::AssembleCode() {
       masm()->BranchTargetAlign();
     }
 
-    if (info->trace_turbo_json()) {
-      block_starts_[block->rpo_number().ToInt()] = masm()->pc_offset();
-    }
     // Bind a label for a block.
     current_block_ = block->rpo_number();
     unwinding_info_writer_.BeginInstructionBlock(masm()->pc_offset(), block);
@@ -353,7 +341,6 @@ void CodeGenerator::AssembleCode() {
   }
 
   // Assemble all out-of-line code.
-  offsets_info_.out_of_line_code = masm()->pc_offset();
   if (ools_) {
     masm()->RecordComment("-- Out of line code --");
     for (OutOfLineCode* ool = ools_; ool; ool = ool->next()) {
@@ -375,7 +362,6 @@ void CodeGenerator::AssembleCode() {
   deopt_exit_start_offset_ = masm()->pc_offset();
 
   // Assemble deoptimization exits.
-  offsets_info_.deoptimization_exits = masm()->pc_offset();
   int last_updated = 0;
   // We sort the deoptimization exits here so that the lazy ones will be visited
   // last. We need this as lazy deopts might need additional instructions.
@@ -428,14 +414,12 @@ void CodeGenerator::AssembleCode() {
   masm()->EndBlockPools();
 #endif  // defined(V8_TARGET_ARCH_RISCV32) || defined(V8_TARGET_ARCH_RISCV64)
 
-  offsets_info_.pools = masm()->pc_offset();
   // TODO(jgruber): Move all inlined metadata generation into a new,
   // architecture-independent version of FinishCode. Currently, this includes
   // the safepoint table, handler table, constant pool, and code comments, in
   // that order.
   FinishCode();
 
-  offsets_info_.jump_tables = masm()->pc_offset();
   // Emit the jump tables.
   if (jump_tables_) {
     masm()->Align(kSystemPointerSize);
@@ -777,9 +761,6 @@ RpoNumber CodeGenerator::ComputeBranchInfo(BranchInfo* branch,
 CodeGenerator::CodeGenResult CodeGenerator::AssembleInstruction(
     int instruction_index, const InstructionBlock* block) {
   Instruction* instr = instructions()->InstructionAt(instruction_index);
-  if (info()->trace_turbo_json()) {
-    instr_starts_[instruction_index].gap_pc_offset = masm()->pc_offset();
-  }
   int first_unused_stack_slot;
   FlagsMode mode = FlagsModeField::decode(instr->opcode());
   if (mode != kFlags_trap) {
@@ -805,16 +786,9 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleInstruction(
   if (instr->IsJump() && block->must_deconstruct_frame()) {
     AssembleDeconstructFrame();
   }
-  if (info()->trace_turbo_json()) {
-    instr_starts_[instruction_index].arch_instr_pc_offset = masm()->pc_offset();
-  }
   // Assemble architecture-specific code for the instruction.
   CodeGenResult result = AssembleArchInstruction(instr);
   if (result != kSuccess) return result;
-
-  if (info()->trace_turbo_json()) {
-    instr_starts_[instruction_index].condition_pc_offset = masm()->pc_offset();
-  }
 
   FlagsCondition condition = FlagsConditionField::decode(instr->opcode());
   switch (mode) {
@@ -935,9 +909,7 @@ void CodeGenerator::AssembleSourcePosition(SourcePosition source_position) {
     }
     std::ostringstream buffer;
     buffer << "-- ";
-    // Turbolizer only needs the source position, as it can reconstruct
-    // the inlining stack from other information.
-    if (info->trace_turbo_json() || !masm()->isolate() ||
+    if (!masm()->isolate() ||
         masm()->isolate()->concurrent_recompilation_enabled()) {
       buffer << source_position;
     } else {

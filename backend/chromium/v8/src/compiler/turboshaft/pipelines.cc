@@ -62,12 +62,6 @@ bool Pipeline::AllocateRegisters(const RegisterConfiguration* config,
               ->RangesDefinedInDeferredStayInDeferred());
   }
 
-  if (data_->info()->trace_turbo_json() && !MayHaveUnverifiableGraph()) {
-    TurboCfgFile tcf(data_->isolate());
-    tcf << AsC1VRegisterAllocationData("PreAllocation",
-                                       data_->register_allocation_data());
-  }
-
   RUN_MAYBE_ABORT(AllocateGeneralRegistersPhase<LinearScanAllocator>);
 
   if (data_->sequence()->HasFPVirtualRegisters()) {
@@ -105,12 +99,6 @@ bool Pipeline::AllocateRegisters(const RegisterConfiguration* config,
   if (verifier != nullptr) {
     verifier->VerifyAssignment("End of regalloc pipeline.");
     verifier->VerifyGapMoves();
-  }
-
-  if (data_->info()->trace_turbo_json() && !MayHaveUnverifiableGraph()) {
-    TurboCfgFile tcf(data_->isolate());
-    tcf << AsC1VRegisterAllocationData("CodeGen",
-                                       data_->register_allocation_data());
   }
 
   data()->ClearRegisterComponent();
@@ -151,8 +139,6 @@ bool Pipeline::AllocateRegisters(const RegisterConfiguration* config,
 }
 
 void BuiltinPipeline::OptimizeBuiltin() {
-  Tracing::Scope tracing_scope(data()->info());
-
   CHECK(Run<CsaEarlyMachineOptimizationPhase>());
   CHECK(Run<CsaLoadEliminationPhase>());
   CHECK(Run<CsaLateEscapeAnalysisPhase>());

@@ -28,7 +28,6 @@ class Zone;
 namespace compiler {
 
 class JSGraphAssembler;
-class NodeOriginTable;
 class Schedule;
 class SourcePositionTable;
 class JSHeapBroker;

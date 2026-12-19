@@ -8,7 +8,6 @@
 #include <optional>
 
 #include "src/codegen/bailout-reason.h"
-#include "src/compiler/node-origin-table.h"
 #include "src/compiler/turboshaft/graph.h"
 
 namespace v8::internal::compiler {

@@ -7,7 +7,6 @@
 
 #include "src/compiler/graph-reducer.h"
 #include "src/compiler/js-graph.h"
-#include "src/compiler/node-origin-table.h"
 
 #if V8_ENABLE_WEBASSEMBLY
 #include "src/wasm/names-provider.h"
@@ -33,7 +32,6 @@ class JSInliner final : public AdvancedReducer {
   JSInliner(Editor* editor, Zone* local_zone, OptimizedCompilationInfo* info,
             JSGraph* jsgraph, JSHeapBroker* broker,
             SourcePositionTable* source_positions,
-            NodeOriginTable* node_origins,
             const wasm::NativeModule* wasm_native_module)
       : AdvancedReducer(editor),
         local_zone_(local_zone),
@@ -41,7 +39,6 @@ class JSInliner final : public AdvancedReducer {
         jsgraph_(jsgraph),
         broker_(broker),
         source_positions_(source_positions),
-        node_origins_(node_origins),
         wasm_native_module_(wasm_native_module) {
     USE(wasm_native_module_);  // When WebAssembly is disabled.
   }
@@ -85,7 +82,6 @@ class JSInliner final : public AdvancedReducer {
   JSGraph* const jsgraph_;
   JSHeapBroker* const broker_;
   SourcePositionTable* const source_positions_;
-  NodeOriginTable* const node_origins_;
   const wasm::NativeModule* wasm_native_module_;
 
   OptionalSharedFunctionInfoRef DetermineCallTarget(Node* node);

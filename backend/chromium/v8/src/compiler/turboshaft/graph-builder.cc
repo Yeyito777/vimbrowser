@@ -24,7 +24,6 @@
 #include "src/compiler/machine-operator.h"
 #include "src/compiler/node-aux-data.h"
 #include "src/compiler/node-matchers.h"
-#include "src/compiler/node-origin-table.h"
 #include "src/compiler/node-properties.h"
 #include "src/compiler/opcodes.h"
 #include "src/compiler/operator.h"
@@ -72,7 +71,6 @@ struct GraphBuilder {
                                SimplifiedOptimizationReducer, VariableReducer>;
   AssemblerT assembler;
   SourcePositionTable* source_positions;
-  NodeOriginTable* origins;
   TurboshaftPipelineKind pipeline_kind;
 
   GraphBuilder(PipelineData* data, Zone* phase_zone, Schedule& schedule,
@@ -85,7 +83,6 @@ struct GraphBuilder {
         graph_zone(data->graph_zone()),
         assembler(data, data->graph(), data->graph(), phase_zone),
         source_positions(data->source_positions()),
-        origins(data->node_origins()),
         pipeline_kind(data->pipeline_kind()) {}
 
   struct BlockData {
@@ -333,13 +330,6 @@ std::optional<BailoutReason> GraphBuilder::Run() {
           __ output_graph().operation_origins()[index].DecodeTurbofanNodeId();
       __ output_graph().source_positions()[index] =
           source_positions->GetSourcePosition(origin);
-    }
-  }
-
-  if (origins) {
-    for (OpIndex index : __ output_graph().AllOperationIndices()) {
-      OpIndex origin = __ output_graph().operation_origins()[index];
-      origins->SetNodeOrigin(index.id(), origin.DecodeTurbofanNodeId());
     }
   }
 

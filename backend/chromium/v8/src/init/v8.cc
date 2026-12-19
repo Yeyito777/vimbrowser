@@ -4,8 +4,6 @@
 
 #include "src/init/v8.h"
 
-#include <fstream>
-
 #include "include/cppgc/platform.h"
 #include "include/v8-sandbox.h"
 #include "src/api/api.h"
@@ -190,12 +188,6 @@ void V8::Initialize() {
 
   // Verify the abort mode was not changed by flag implications.
   DCHECK_EQ(ChooseAbortMode(), base::g_abort_mode);
-
-  if (v8_flags.trace_turbo) {
-    // Create an empty file shared by the process (e.g. the wasm engine).
-    std::ofstream(Isolate::GetTurboCfgFileName(nullptr).c_str(),
-                  std::ios_base::trunc);
-  }
 
   // The --jitless and --interpreted-frames-native-stack flags are incompatible
   // since the latter requires code generation while the former prohibits code

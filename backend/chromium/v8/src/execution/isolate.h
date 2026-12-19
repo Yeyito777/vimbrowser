@@ -1816,8 +1816,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   // separately for each feature.
   void CountUsage(base::Vector<const v8::Isolate::UseCounterFeature> features);
 
-  static std::string GetTurboCfgFileName(Isolate* isolate);
-
   int GetNextScriptId();
 
   uint32_t next_unique_sfi_id() const {

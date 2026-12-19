@@ -86,7 +86,6 @@ class SourcePosition final {
   SourcePositionInfo FirstInfo(Isolate* isolate, Tagged<Code> code) const;
 
   void Print(std::ostream& out, Tagged<Code> code) const;
-  void PrintJson(std::ostream& out) const;
 
   int ScriptOffset() const {
     DCHECK(IsJavaScript());
