@@ -806,11 +806,6 @@ void WebSettingsImpl::SetAccessibilityIncludeSvgGElement(bool include) {
   settings_->SetAccessibilityIncludeSvgGElement(include);
 }
 
-void WebSettingsImpl::SetWebXRImmersiveArAllowed(
-    bool webxr_immersive_ar_allowed) {
-  settings_->SetWebXRImmersiveArAllowed(webxr_immersive_ar_allowed);
-}
-
 void WebSettingsImpl::SetModalContextMenu(bool is_available) {
   settings_->SetModalContextMenu(is_available);
 }

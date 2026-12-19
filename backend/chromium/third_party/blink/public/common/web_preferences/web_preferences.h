@@ -376,10 +376,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // `touch_drag_drop_enabled` in Windows.
   bool touch_dragend_context_menu = false;
 
-  // By default, WebXR's immersive-ar session creation is allowed, but this can
-  // change depending on the enterprise policy if the platform supports it.
-  bool webxr_immersive_ar_allowed = true;
-
   // Whether lookup of frames in the associated WebView (e.g. lookup via
   // window.open or via <a target=...>) should be renderer-wide (i.e. going
   // beyond the usual opener-relationship-based BrowsingInstance boundaries).

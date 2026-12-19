@@ -60,6 +60,7 @@ def check_graph(out, dawn):
         r"/media_control_cast_button_element\.cc$|/media_remoting_interstitial\.cc$",
         r"/remote_playback_controller\.cc$|/presentation/presentation\.mojom",
         r"/v8/v8_(presentation|remote_playback)",
+        r"/modules/xr/|/platform/graphics/gpu/xr_|/v8/v8_xr_|/vr_service\.mojom-blink",
         r"/push_messaging/|/push_messaging_service\.cc$|/v8/v8_push_",
         r"/renderer/modules/(app_banner|awc|badging|installation|installedapp|launch|"
         r"subapps|web_install|webshare|window_controls_overlay)/",

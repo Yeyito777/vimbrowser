@@ -188,7 +188,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->accessibility_viewport_collapse = data.accessibility_viewport_collapse();
   out->touch_drag_drop_enabled = data.touch_drag_drop_enabled();
   out->touch_dragend_context_menu = data.touch_dragend_context_menu();
-  out->webxr_immersive_ar_allowed = data.webxr_immersive_ar_allowed();
   out->renderer_wide_named_frame_lookup =
       data.renderer_wide_named_frame_lookup();
   out->modal_context_menu = data.modal_context_menu();

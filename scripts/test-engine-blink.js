@@ -4,7 +4,7 @@ async function check({dawn, requireGL}) {
   const expect = (ok, label) => { if (!ok) errors.push(label); };
   expect(isSecureContext, "insecure test origin");
   for (const key of ["setAppBadge", "clearAppBadge", "share", "canShare", "getInstalledRelatedApps",
-                     "presentation", "install", "subApps", "windowControlsOverlay"]) {
+                     "xr", "presentation", "install", "subApps", "windowControlsOverlay"]) {
     expect(!(key in navigator), "navigator." + key);
   }
   if ("document" in self) {
@@ -87,7 +87,9 @@ async function check({dawn, requireGL}) {
     expect((key in self) === dawn, key);
   }
   if (dawn) {
-    const adapter = await navigator.gpu.requestAdapter();
+    const adapter = await navigator.gpu.requestAdapter({
+      get xrCompatible() { throw Error("obsolete XR adapter option"); },
+    });
     expect(adapter, "Mac WebGPU adapter");
     if (adapter) {
       const device = await adapter.requestDevice();
@@ -116,11 +118,15 @@ async function check({dawn, requireGL}) {
     expect(canvas().getContext("bitmaprenderer") instanceof ImageBitmapRenderingContext,
            kind + " bitmaprenderer");
     for (const [id, type] of [["webgl", WebGLRenderingContext], ["webgl2", WebGL2RenderingContext]]) {
-      const ctx = canvas().getContext(id);
+      expect(!("makeXRCompatible" in type.prototype), id + " makeXRCompatible");
+      const ctx = canvas().getContext(id, {
+        get xrCompatible() { throw Error("obsolete XR context option"); },
+      });
       if (!ctx) {
         expect(!requireGL, kind + " " + id + " driver unavailable");
         continue;
       }
+      expect(!("xrCompatible" in ctx.getContextAttributes()), id + " xrCompatible");
       const pixels = new Uint8Array(4);
       ctx.clearColor(0, 1, 0, 1);
       ctx.clear(ctx.COLOR_BUFFER_BIT);

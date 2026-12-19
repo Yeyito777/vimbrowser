@@ -71,5 +71,4 @@ dictionary CanvasContextCreationAttributesModule {
     boolean preserveDrawingBuffer = false;
     CanvasPowerPreference powerPreference = "default";
     boolean failIfMajorPerformanceCaveat = false;
-    [RuntimeEnabled=WebXR] boolean xrCompatible = false;
 };

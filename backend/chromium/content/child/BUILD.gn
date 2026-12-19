@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/ui.gni")
-import("//device/vr/buildflags/buildflags.gni")
 import("//third_party/blink/public/public_features.gni")
 
 if (is_component_build) {
@@ -77,7 +76,6 @@ target(link_target_type, "child") {
     "//content/public/common:common_sources",
     "//device/base",
     "//device/gamepad/public/cpp:switches",
-    "//device/vr/buildflags",
     "//gpu/command_buffer/client",
     "//media",
     "//mojo/core/embedder",
@@ -144,10 +142,6 @@ target(link_target_type, "child") {
       "child_process_sandbox_support_impl_mac.cc",
       "child_process_sandbox_support_impl_mac.h",
     ]
-  }
-
-  if (enable_vr) {
-    deps += [ "//device/vr/public/cpp:features" ]
   }
 
   configs += [ "//content:content_implementation" ]

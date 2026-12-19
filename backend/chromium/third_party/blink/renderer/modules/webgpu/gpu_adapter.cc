@@ -9,7 +9,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_object_builder.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_device_descriptor.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_queue_descriptor.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_request_adapter_options.h"
 #include "third_party/blink/renderer/core/dom/dom_exception.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/modules/webgpu/dawn_enum_conversions.h"
@@ -55,8 +54,7 @@ GPUSupportedFeatures* MakeFeatureNameSet(wgpu::Adapter adapter) {
 GPUAdapter::GPUAdapter(
     GPU* gpu,
     wgpu::Adapter handle,
-    scoped_refptr<DawnControlClientHolder> dawn_control_client,
-    const GPURequestAdapterOptions* options)
+    scoped_refptr<DawnControlClientHolder> dawn_control_client)
     : DawnObject(dawn_control_client, std::move(handle), String()), gpu_(gpu) {
   wgpu::AdapterInfo info = {};
   wgpu::ChainedStructOut** propertiesChain = &info.nextInChain;
@@ -90,9 +88,6 @@ GPUAdapter::GPUAdapter(
   GetHandle().GetInfo(&info);
   adapter_type_ = info.adapterType;
   backend_type_ = info.backendType;
-
-  // TODO(crbug.com/359418629): Report xr compatibility in GetInfo()
-  is_xr_compatible_ = options->xrCompatible();
 
   vendor_ = String::FromUTF8(info.vendor);
   architecture_ = String::FromUTF8(info.architecture);
