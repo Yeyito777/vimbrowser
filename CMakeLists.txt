@@ -272,6 +272,14 @@ add_executable(vimbrowser-ipc
 )
 
 if(BUILD_TESTING)
+  find_package(Threads REQUIRED)
+  add_executable(vimbrowser-ipc-server-test tests/ipc_server_test.cc src/ipc_server.cc)
+  target_include_directories(vimbrowser-ipc-server-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  target_compile_options(vimbrowser-ipc-server-test PRIVATE -UNDEBUG)
+  target_link_libraries(vimbrowser-ipc-server-test PRIVATE Threads::Threads)
+  add_test(NAME vimbrowser-ipc-server COMMAND vimbrowser-ipc-server-test)
+  set_tests_properties(vimbrowser-ipc-server PROPERTIES TIMEOUT 20)
+
   add_library(vimbrowser-test-config STATIC src/config.cc src/config.h)
   target_include_directories(vimbrowser-test-config PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"

@@ -1149,8 +1149,20 @@ void BrowserWindow::OnWindowCreated(CefRefPtr<CefWindow> window) {
                           true);
   window_->SetAccelerator(kAcceleratorCommandShiftEscape, 0x1B, true, false,
                           false, true);
-  ipc_server_ =
-      std::make_unique<IpcServer>(this, IpcSocketPathForStatePath(state_path_));
+  ipc_server_ = std::make_unique<IpcServer>(
+      IpcSocketPathForStatePath(state_path_),
+      [](IpcServer::Task task) {
+        return CefPostTask(TID_UI, base::BindOnce(
+            [](IpcServer::Task run) { run(); }, std::move(task)));
+      },
+      [owner = weak_factory_.GetWeakPtr()](const std::string& command,
+                                           IpcServer::Reply reply) {
+        if (owner) {
+          owner->HandleIpcCommandAsync(command, std::move(reply));
+        } else {
+          reply("ERR no owner\n");
+        }
+      });
   ipc_server_->Start();
   BuildChrome();
   auto initial_tabs = std::move(initial_tabs_);

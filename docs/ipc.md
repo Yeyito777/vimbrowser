@@ -31,6 +31,16 @@ Each connection carries exactly one command and one response.
 3. The browser runs the command on the CEF UI thread. Commands that need native asynchronous CEF/renderer callbacks hold the connection until the callback replies or the IPC server times out.
 4. The browser writes one response, terminated by `\n`, then closes the connection.
 
+The server admits up to 16 normal connections and reserves four more for
+health probes. The first line on each connection is the command. The limit
+is 1 MiB before the LF terminator. The server rejects an overlong command
+without executing its prefix. It closes incomplete requests after two seconds.
+
+The UI runs one command at a time, in the order the server receives complete
+lines. If two actions depend on each other, wait for the first response
+before sending the next command. The server can read new commands and deliver
+health probes while it waits for the UI or for a client to read its reply.
+
 Current command text is simple whitespace-tokenized UTF-8-ish text. This keeps the protocol scriptable; commands that need spaces in a URL/search query join the remaining arguments themselves.
 
 Opaque JavaScript is transported by automation clients through `js-base64` and
