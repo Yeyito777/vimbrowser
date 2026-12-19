@@ -968,7 +968,6 @@ Document::Document(const DocumentInit& initializer,
       dom_window_(initializer.GetWindow()),
       execution_context_(initializer.GetExecutionContext()),
       agent_(initializer.GetAgent()),
-      http_refresh_scheduler_(MakeGarbageCollected<HttpRefreshScheduler>(this)),
       fallback_base_url_(initializer.FallbackBaseURL()),
       cookie_url_(dom_window_ ? initializer.GetCookieUrl()
                               : KURL(g_empty_string)),
@@ -989,10 +988,6 @@ Document::Document(const DocumentInit& initializer,
       // to ensure that the quirk of when we set the ready state is not
       // web-observable.
       ready_state_(dom_window_ ? kLoading : kComplete),
-      script_runner_(MakeGarbageCollected<ScriptRunner>(this)),
-      script_runner_delayer_(MakeGarbageCollected<ScriptRunnerDelayer>(
-          script_runner_,
-          ScriptRunner::DelayReason::kMilestone)),
       document_classes_(document_classes),
       is_srcdoc_document_(initializer.IsSrcdocDocument()),
       // We already intentionally fire load event asynchronously and here we use
@@ -1025,7 +1020,6 @@ Document::Document(const DocumentInit& initializer,
       viewport_data_(MakeGarbageCollected<ViewportData>(*this)),
       is_for_external_handler_(initializer.IsForExternalHandler()),
       base_auction_nonce_(initializer.BaseAuctionNonce()),
-      fragment_directive_(MakeGarbageCollected<FragmentDirective>(*this)),
       display_lock_document_state_(
           MakeGarbageCollected<DisplayLockDocumentState>(this)),
       render_blocking_resource_manager_(
@@ -1037,14 +1031,12 @@ Document::Document(const DocumentInit& initializer,
   DCHECK(agent_);
   if (base::FeatureList::IsEnabled(features::kDelayAsyncScriptExecution) &&
       features::kDelayAsyncScriptExecutionDelayByDefaultParam.Get()) {
-    script_runner_delayer_->Activate();
+    DelayAsyncScriptExecution();
   }
   if (is_prerendering_ &&
       GetPage()->ShouldPauseJavaScriptExecutionOnPrerender()) {
-    prerender_script_runner_delayer_ =
-        MakeGarbageCollected<ScriptRunnerDelayer>(
-            script_runner_, ScriptRunner::DelayReason::kPausedForPrerender);
-    prerender_script_runner_delayer_->Activate();
+    GetScriptRunner()->AddDelayReason(
+        ScriptRunner::DelayReason::kPausedForPrerender);
   }
   if (LocalFrame* frame = GetFrame()) {
     DCHECK(frame->GetPage());
@@ -3324,7 +3316,10 @@ void Document::Shutdown() {
     AccessSVGExtensions().PauseAnimations();
 
   CancelPendingJavaScriptUrls();
-  http_refresh_scheduler_->Cancel();
+  if (http_refresh_scheduler_) {
+    http_refresh_scheduler_->Cancel();
+    http_refresh_scheduler_.Clear();
+  }
 
   GetDocumentAnimations().DetachCompositorTimelines();
   GetDocumentAnimations().DetachCompositorTriggers();
@@ -3969,7 +3964,10 @@ void Document::CancelParsing() {
   if (!LoadEventFinished())
     load_event_progress_ = kLoadEventCompleted;
   CancelPendingJavaScriptUrls();
-  http_refresh_scheduler_->Cancel();
+  if (http_refresh_scheduler_) {
+    http_refresh_scheduler_->Cancel();
+    http_refresh_scheduler_.Clear();
+  }
 }
 
 DocumentParser* Document::OpenForNavigation(
@@ -4391,7 +4389,9 @@ bool Document::CheckCompletedInternal() {
   // The readystatechanged or load event may have disconnected this frame.
   if (!GetFrame() || !GetFrame()->IsAttached())
     return false;
-  http_refresh_scheduler_->MaybeStartTimer();
+  if (http_refresh_scheduler_) {
+    http_refresh_scheduler_->MaybeStartTimer();
+  }
   View()->HandleLoadCompleted();
   // The document itself is complete, but if a child frame was restarted due to
   // an event, this document is still considered to be in progress.
@@ -4951,7 +4951,11 @@ void Document::SetURL(const KURL& url) {
 
   // Strip the fragment directive from the URL fragment. E.g. "#id:~:text=a"
   // --> "#id". See https://github.com/WICG/scroll-to-text-fragment.
-  new_url = fragment_directive_->ConsumeFragmentDirective(new_url);
+  // Once exposed, keep the same object and update its navigation state
+  // even when the new URL no longer contains a fragment.
+  if (fragment_directive_ || new_url.HasFragmentIdentifier()) {
+    new_url = fragmentDirective().ConsumeFragmentDirective(new_url);
+  }
 
   url_ = new_url;
   UpdateBaseURL();
@@ -5235,8 +5239,9 @@ void Document::UnblockScriptExecutionForPrerenderActivation() {
 
   // TODO(https://crbug.com/42850021): Consider deactivating it later, because
   // async scripts may not be critical for LCP.
-  if (prerender_script_runner_delayer_) {
-    prerender_script_runner_delayer_->Deactivate();
+  if (script_runner_) {
+    script_runner_->RemoveDelayReason(
+        ScriptRunner::DelayReason::kPausedForPrerender);
   }
 }
 
@@ -5301,11 +5306,15 @@ void Document::MaybeHandleHttpRefresh(const String& content,
   if (http_refresh_type == kHttpRefreshFromHeader) {
     UseCounter::Count(this, WebFeature::kRefreshHeader);
   }
+  if (!http_refresh_scheduler_) {
+    http_refresh_scheduler_ = MakeGarbageCollected<HttpRefreshScheduler>(this);
+  }
   http_refresh_scheduler_->Schedule(delay, refresh_url, http_refresh_type);
 }
 
 bool Document::IsHttpRefreshScheduledWithin(base::TimeDelta interval) {
-  return http_refresh_scheduler_->IsScheduledWithin(interval);
+  return http_refresh_scheduler_ &&
+         http_refresh_scheduler_->IsScheduledWithin(interval);
 }
 
 bool Document::HasDocumentPictureInPictureWindow() const {
@@ -7105,7 +7114,10 @@ void Document::PermissionServiceConnectionError() {
   data_->permission_service_.reset();
 }
 
-FragmentDirective& Document::fragmentDirective() const {
+FragmentDirective& Document::fragmentDirective() {
+  if (!fragment_directive_) {
+    fragment_directive_ = MakeGarbageCollected<FragmentDirective>(*this);
+  }
   return *fragment_directive_;
 }
 
@@ -7876,13 +7888,11 @@ void Document::setAllowDeclarativeShadowRoots(bool val) {
 
 void Document::MaybeExecuteDelayedAsyncScripts(
     MilestoneForDelayedAsyncScript milestone) {
-  // This is called on each paint when DelayAsyncScriptDelayType is kEachPaint,
-  // which causes regression. Cache the feature status to avoid frequent
-  // calculation.
-  static const bool delay_async_script_execution_is_enabled =
-      base::FeatureList::IsEnabled(features::kDelayAsyncScriptExecution);
-  if (!delay_async_script_execution_is_enabled)
+  // A document with no active milestone delay has no work on paint.
+  if (!script_runner_ ||
+      !script_runner_->IsActive(ScriptRunner::DelayReason::kMilestone)) {
     return;
+  }
 
   const features::DelayAsyncScriptDelayType delay_async_script_delay_type =
       features::kDelayAsyncScriptExecutionDelayParam.Get();
@@ -7893,21 +7903,21 @@ void Document::MaybeExecuteDelayedAsyncScripts(
       // (whichever comes first).
       if (milestone == MilestoneForDelayedAsyncScript::kFirstPaint ||
           milestone == MilestoneForDelayedAsyncScript::kFinishedParsing) {
-        script_runner_delayer_->Deactivate();
+        ResumeAsyncScriptExecution();
       }
       break;
     case features::DelayAsyncScriptDelayType::kFinishedParsing:
       // Notify the ScriptRunner if we're finished parsing and we're delaying
       // async scripts until finished parsing occurs.
       if (milestone == MilestoneForDelayedAsyncScript::kFinishedParsing)
-        script_runner_delayer_->Deactivate();
+        ResumeAsyncScriptExecution();
       break;
     case features::DelayAsyncScriptDelayType::kTillFirstLcpCandidate:
       // Notify the ScriptRunner if a LCP candidate is reported.
       if (milestone == MilestoneForDelayedAsyncScript::kLcpCandidate) {
         // Flush all async scripts that are already prepared but forced to be
         // delayed.
-        script_runner_delayer_->Deactivate();
+        ResumeAsyncScriptExecution();
       }
       break;
   }
@@ -9481,12 +9491,21 @@ StylePropertyMapReadOnly* Document::RemoveComputedStyleMapItem(
   return element_computed_style_map_.Take(element);
 }
 
+ScriptRunner* Document::GetScriptRunner() {
+  if (!script_runner_) {
+    script_runner_ = MakeGarbageCollected<ScriptRunner>(this);
+  }
+  return script_runner_.Get();
+}
+
 void Document::DelayAsyncScriptExecution() {
-  script_runner_delayer_->Activate();
+  GetScriptRunner()->AddDelayReason(ScriptRunner::DelayReason::kMilestone);
 }
 
 void Document::ResumeAsyncScriptExecution() {
-  script_runner_delayer_->Deactivate();
+  if (script_runner_) {
+    script_runner_->RemoveDelayReason(ScriptRunner::DelayReason::kMilestone);
+  }
 }
 
 void Document::Trace(Visitor* visitor) const {
@@ -9506,8 +9525,6 @@ void Document::Trace(Visitor* visitor) const {
   visitor->Trace(css_target_);
   visitor->Trace(current_script_stack_);
   visitor->Trace(script_runner_);
-  visitor->Trace(script_runner_delayer_);
-  visitor->Trace(prerender_script_runner_delayer_);
   visitor->Trace(lists_invalidated_at_document_);
   visitor->Trace(node_lists_);
   visitor->Trace(top_layer_elements_);
