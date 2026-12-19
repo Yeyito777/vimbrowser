@@ -13,7 +13,6 @@
 
 #include "base/types/id_type.h"
 #include "cc/cc_export.h"
-#include "cc/metrics/frame_sequence_tracker_collection.h"
 #include "cc/trees/begin_main_frame_trace_id.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 
@@ -30,8 +29,6 @@ struct CC_EXPORT BeginMainFrameAndCommitState {
   std::unique_ptr<CompositorCommitData> commit_data;
   std::vector<std::pair<int, bool>> completed_image_decode_requests;
   std::unique_ptr<MutatorEvents> mutator_events;
-  // Bit encoding of the FrameSequenceTrackerType for active trackers
-  ActiveFrameSequenceTrackers active_sequence_trackers = 0;
   bool evicted_ui_resources = false;
   BeginMainFrameTraceId trace_id;
 };

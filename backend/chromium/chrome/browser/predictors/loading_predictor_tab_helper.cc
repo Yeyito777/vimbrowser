@@ -4,32 +4,28 @@
 
 #include "chrome/browser/predictors/loading_predictor_tab_helper.h"
 
-#include <memory>
-#include <set>
 #include <string>
+#include <utility>
 
 #include "base/check_is_test.h"
-#include "base/command_line.h"
+#include "base/feature_list.h"
+#include "base/functional/bind.h"
 #include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
+#include "base/task/single_thread_task_runner.h"
 #include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_util.h"
 #include "chrome/browser/predictors/loading_predictor.h"
 #include "chrome/browser/predictors/loading_predictor_factory.h"
-#include "chrome/browser/predictors/predictors_enums.h"
-#include "chrome/browser/predictors/predictors_features.h"
-#include "chrome/browser/predictors/predictors_switches.h"
+#include "chrome/browser/predictors/page_request_summary.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/common/chrome_features.h"
-#include "components/google/core/common/google_util.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
 #include "content/public/browser/browser_thread.h"
+#include "content/public/browser/document_user_data.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
-#include "net/base/network_anonymization_key.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
+#include "net/base/request_priority.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/loader/lcp_critical_path_predictor_util.h"
@@ -102,15 +98,6 @@ bool IsHandledNavigation(content::NavigationHandle* navigation_handle) {
          !navigation_handle->IsSameDocument() &&
          !navigation_handle->IsPageActivation() &&
          navigation_handle->GetURL().SchemeIsHTTPOrHTTPS();
-}
-
-bool ShouldConsultOptimizationGuide(const GURL& current_main_frame_url,
-                                    content::WebContents* web_contents) {
-  GURL previous_main_frame_url = web_contents->GetLastCommittedURL();
-
-  // Consult the Optimization Guide on all cross-origin page loads.
-  return url::Origin::Create(current_main_frame_url) !=
-         url::Origin::Create(previous_main_frame_url);
 }
 
 // These values are persisted to logs. Entries should not be renumbered and
@@ -200,86 +187,24 @@ void MaybePrewarmMainResourceAndSubresourcesOnNavigation(
                                   navigation_handle.GetURL());
 }
 
-NavigationId GetNextId() {
-  static NavigationId::Generator generator;
-  return generator.GenerateNextId();
-}
+// Only the committed document can contribute to local origin learning.
+// Destruction before onload discards the partial summary automatically.
+class DocumentRequests final
+    : public content::DocumentUserData<DocumentRequests> {
+ public:
+  DocumentRequests(content::RenderFrameHost* frame,
+                   const GURL& initial_url,
+                   const GURL& final_url)
+      : content::DocumentUserData<DocumentRequests>(frame),
+        summary(initial_url, final_url) {}
+
+  PageRequestSummary summary;
+  DOCUMENT_USER_DATA_KEY_DECL();
+};
+
+DOCUMENT_USER_DATA_KEY_IMPL(DocumentRequests);
 
 }  // namespace
-
-LoadingPredictorTabHelper::PageData::PageData() : navigation_id_(GetNextId()) {}
-LoadingPredictorTabHelper::PageData::~PageData() = default;
-
-LoadingPredictorTabHelper::PageData*
-LoadingPredictorTabHelper::PageData::GetForNavigationHandle(
-    content::NavigationHandle& navigation_handle) {
-  auto* navigation_holder =
-      NavigationPageDataHolder::GetForNavigationHandle(navigation_handle);
-  if (!navigation_holder)
-    return nullptr;
-
-  return navigation_holder->page_data_.get();
-}
-
-LoadingPredictorTabHelper::PageData&
-LoadingPredictorTabHelper::PageData::CreateForNavigationHandle(
-    content::NavigationHandle& navigation_handle) {
-  NavigationPageDataHolder* navigation_holder =
-      NavigationPageDataHolder::GetOrCreateForNavigationHandle(
-          navigation_handle);
-  navigation_holder->page_data_->navigation_page_data_holder_ =
-      navigation_holder->weak_factory_.GetWeakPtr();
-  return *navigation_holder->page_data_;
-}
-
-LoadingPredictorTabHelper::PageData*
-LoadingPredictorTabHelper::PageData::GetForDocument(
-    content::RenderFrameHost& render_frame_host) {
-  DocumentPageDataHolder* document_holder =
-      DocumentPageDataHolder::GetForCurrentDocument(&render_frame_host);
-  if (!document_holder)
-    return nullptr;
-
-  return document_holder->page_data_.get();
-}
-
-void LoadingPredictorTabHelper::PageData::
-    TransferFromNavigationHandleToDocument(
-        content::NavigationHandle& navigation_handle,
-        content::RenderFrameHost& render_frame_host) {
-  auto* navigation_holder =
-      NavigationPageDataHolder::GetForNavigationHandle(navigation_handle);
-  DCHECK(navigation_holder);
-
-  auto* document_holder =
-      DocumentPageDataHolder::GetOrCreateForCurrentDocument(&render_frame_host);
-  document_holder->page_data_ = std::move(navigation_holder->page_data_);
-  document_holder->page_data_->document_page_data_holder_ =
-      document_holder->weak_factory_.GetWeakPtr();
-
-  NavigationPageDataHolder::DeleteForNavigationHandle(navigation_handle);
-}
-
-LoadingPredictorTabHelper::DocumentPageDataHolder::DocumentPageDataHolder(
-    content::RenderFrameHost* rfh)
-    : content::DocumentUserData<DocumentPageDataHolder>(rfh),
-      page_data_(base::MakeRefCounted<PageData>()) {}
-
-LoadingPredictorTabHelper::DocumentPageDataHolder::~DocumentPageDataHolder() {
-  if (page_data_->predictor_) {
-    page_data_->predictor_->loading_data_collector()->RecordPageDestroyed(
-        page_data_->navigation_id_,
-        page_data_->last_optimization_guide_prediction_);
-  }
-  page_data_->last_optimization_guide_prediction_ = std::nullopt;
-}
-
-LoadingPredictorTabHelper::NavigationPageDataHolder::NavigationPageDataHolder(
-    content::NavigationHandle& navigation_handle)
-    : page_data_(base::MakeRefCounted<PageData>()),
-      navigation_handle_(navigation_handle.GetSafeRef()) {}
-LoadingPredictorTabHelper::NavigationPageDataHolder::
-    ~NavigationPageDataHolder() = default;
 
 LoadingPredictorTabHelper::LoadingPredictorTabHelper(
     content::WebContents* web_contents)
@@ -288,8 +213,9 @@ LoadingPredictorTabHelper::LoadingPredictorTabHelper(
   Profile* profile =
       Profile::FromBrowserContext(web_contents->GetBrowserContext());
   auto* predictor = LoadingPredictorFactory::GetForProfile(profile);
-  if (predictor)
+  if (predictor) {
     predictor_ = predictor->GetWeakPtr();
+  }
 }
 
 LoadingPredictorTabHelper::~LoadingPredictorTabHelper() = default;
@@ -312,95 +238,70 @@ void LoadingPredictorTabHelper::DidStartNavigation(
     return;
   }
 
-  const bool should_consult_optimization_guide = ShouldConsultOptimizationGuide(
-      navigation_handle->GetURL(), web_contents());
-
-  PageData& page_data = PageData::CreateForNavigationHandle(*navigation_handle);
-  page_data.predictor_ = predictor_;
-
-  predictor_->OnNavigationStarted(
-      page_data.navigation_id_,
-      ukm::ConvertToSourceId(navigation_handle->GetNavigationId(),
-                             ukm::SourceIdType::NAVIGATION_ID),
-      navigation_handle->GetURL(), navigation_handle->NavigationStart());
+  predictor_->OnNavigationStarted(navigation_handle->GetNavigationId(),
+                                  navigation_handle->GetURL(),
+                                  navigation_handle->NavigationStart());
 
   if (base::FeatureList::IsEnabled(
           blink::features::kLCPPPrefetchSubresourceAsync)) {
     base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
         FROM_HERE,
-        base::BindOnce(
-            &LoadingPredictorTabHelper::PrepareForPageLoad,
-            weak_ptr_factory_.GetWeakPtr(), base::WrapRefCounted(&page_data),
-            navigation_handle->GetInitiatorOrigin(),
-            navigation_handle->GetURL(), should_consult_optimization_guide));
-  } else {
-    PrepareForPageLoad(base::WrapRefCounted(&page_data),
+        base::BindOnce(&LoadingPredictorTabHelper::PrepareForPageLoad,
+                       weak_ptr_factory_.GetWeakPtr(),
                        navigation_handle->GetInitiatorOrigin(),
-                       navigation_handle->GetURL(),
-                       should_consult_optimization_guide);
+                       navigation_handle->GetURL()));
+  } else {
+    PrepareForPageLoad(navigation_handle->GetInitiatorOrigin(),
+                       navigation_handle->GetURL());
   }
 }
 
 void LoadingPredictorTabHelper::PrepareForPageLoad(
-    scoped_refptr<PageData> page_data,
-    const std::optional<url::Origin> initiator_origin,
-    const GURL main_frame_url,
-    bool should_consult_optimization_guide) {
+    const std::optional<url::Origin>& initiator_origin,
+    const GURL& main_frame_url) {
   TRACE_EVENT("navigation", "LoadingPredictorTabHelper::PrepareForPageLoad.");
   is_prepare_for_pageload_called_for_testing_ = true;
   if (!predictor_ || predictor_->WasShutdown()) {
     return;
   }
-  page_data->has_local_preconnect_predictions_for_current_navigation_ =
-      predictor_->PrepareForPageLoad(initiator_origin, main_frame_url,
-                                     HintOrigin::NAVIGATION);
-  // vimbrowser: no optimization guide, so no remote predictions.
+  predictor_->PrepareForPageLoad(initiator_origin, main_frame_url,
+                                 HintOrigin::NAVIGATION);
 }
 
 void LoadingPredictorTabHelper::DidRedirectNavigation(
     content::NavigationHandle* navigation_handle) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!predictor_)
+  if (!predictor_) {
     return;
+  }
 
   MaybeSetLCPPNavigationHint(*navigation_handle, *predictor_);
 
   MaybePrewarmMainResourceAndSubresourcesOnNavigation(*navigation_handle,
                                                       *predictor_);
-
-  if (!IsHandledNavigation(navigation_handle)) {
-    return;
-  }
-
-  // vimbrowser: no optimization guide prediction to refresh on redirect.
 }
 
 void LoadingPredictorTabHelper::DidFinishNavigation(
     content::NavigationHandle* navigation_handle) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!predictor_)
+  if (!predictor_) {
     return;
+  }
 
-  if (!IsHandledNavigation(navigation_handle))
+  if (!navigation_handle->IsInPrimaryMainFrame() ||
+      navigation_handle->IsSameDocument() ||
+      navigation_handle->IsPageActivation()) {
     return;
-
-  auto* page_data = PageData::GetForNavigationHandle(*navigation_handle);
-  // PageData may not be created in DidStartNavigation if IsHandledNavigation()
-  // changes after the start of the navigation.
-  if (!page_data)
-    return;
-
-  predictor_->OnNavigationFinished(
-      page_data->navigation_id_, navigation_handle->GetRedirectChain().front(),
-      navigation_handle->GetURL(), navigation_handle->IsErrorPage());
-
-  // Transfer the state from the NavigationHandle to the (committed) main
-  // document.
-  if (!navigation_handle->HasCommitted())
-    return;
-  page_data->has_committed_ = true;
-  PageData::TransferFromNavigationHandleToDocument(
-      *navigation_handle, *navigation_handle->GetRenderFrameHost());
+  }
+  auto initial_url =
+      predictor_->OnNavigationFinished(navigation_handle->GetNavigationId());
+  if (initial_url && navigation_handle->HasCommitted() &&
+      !navigation_handle->IsErrorPage() &&
+      IsHandledNavigation(navigation_handle)) {
+    DocumentRequests::CreateForCurrentDocument(
+        navigation_handle->GetRenderFrameHost(), *initial_url,
+        navigation_handle->GetURL());
+  }
 }
 
 void LoadingPredictorTabHelper::ResourceLoadComplete(
@@ -408,19 +309,19 @@ void LoadingPredictorTabHelper::ResourceLoadComplete(
     const content::GlobalRequestID& request_id,
     const blink::mojom::ResourceLoadInfo& resource_load_info) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!predictor_)
+  if (!predictor_) {
     return;
+  }
 
   bool is_main_frame = render_frame_host->GetParent() == nullptr;
-  if (!is_main_frame)
+  if (!is_main_frame) {
     return;
+  }
 
-  auto* page_data = PageData::GetForDocument(*render_frame_host);
-  if (!page_data)
-    return;
-
-  predictor_->loading_data_collector()->RecordResourceLoadComplete(
-      page_data->navigation_id_, resource_load_info);
+  if (auto* requests =
+          DocumentRequests::GetForCurrentDocument(render_frame_host)) {
+    requests->summary.UpdateOrAddResource(resource_load_info);
+  }
 }
 
 void LoadingPredictorTabHelper::DidLoadResourceFromMemoryCache(
@@ -429,12 +330,14 @@ void LoadingPredictorTabHelper::DidLoadResourceFromMemoryCache(
     const std::string& mime_type,
     network::mojom::RequestDestination request_destination) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!predictor_)
+  if (!predictor_) {
     return;
+  }
 
-  auto* page_data = PageData::GetForDocument(*render_frame_host);
-  if (!page_data)
+  auto* requests = DocumentRequests::GetForCurrentDocument(render_frame_host);
+  if (!requests) {
     return;
+  }
 
   blink::mojom::ResourceLoadInfo resource_load_info;
   resource_load_info.original_url = url;
@@ -446,27 +349,26 @@ void LoadingPredictorTabHelper::DidLoadResourceFromMemoryCache(
       GetRequestPriority(resource_load_info.request_destination);
   resource_load_info.network_info =
       blink::mojom::CommonNetworkInfo::New(false, false, std::nullopt);
-  predictor_->loading_data_collector()->RecordResourceLoadComplete(
-      page_data->navigation_id_, resource_load_info);
+  requests->summary.UpdateOrAddResource(resource_load_info);
 }
 
 void LoadingPredictorTabHelper::DocumentOnLoadCompletedInPrimaryMainFrame() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!predictor_)
+  if (!predictor_) {
     return;
+  }
 
-  auto* page_data =
-      PageData::GetForDocument(*web_contents()->GetPrimaryMainFrame());
-  if (!page_data)
+  auto* frame = web_contents()->GetPrimaryMainFrame();
+  auto* requests = DocumentRequests::GetForCurrentDocument(frame);
+  if (!requests || predictor_->WasShutdown()) {
     return;
-
-  predictor_->loading_data_collector()->RecordMainFrameLoadComplete(
-      page_data->navigation_id_);
+  }
+  auto summary = std::move(requests->summary);
+  DocumentRequests::DeleteForCurrentDocument(frame);
+  predictor_->StartInitialization();
+  predictor_->resource_prefetch_predictor()->RecordPageRequestSummary(summary);
 }
 
-NAVIGATION_HANDLE_USER_DATA_KEY_IMPL(
-    LoadingPredictorTabHelper::NavigationPageDataHolder);
-DOCUMENT_USER_DATA_KEY_IMPL(LoadingPredictorTabHelper::DocumentPageDataHolder);
 WEB_CONTENTS_USER_DATA_KEY_IMPL(LoadingPredictorTabHelper);
 
 }  // namespace predictors

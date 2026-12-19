@@ -189,22 +189,14 @@ class CC_EXPORT LayerTreeHostClient {
   virtual void DidPresentCompositorFrame(
       uint32_t frame_token,
       const viz::FrameTimingDetails& frame_timing_details) = 0;
-  // Mark the frame start and end time for UMA and UKM metrics that require
-  // the time from the start of BeginMainFrame to the Commit, or early out.
+  // Bracket main frame timing, including frames aborted before commit.
   virtual void RecordStartOfFrameMetrics() = 0;
   // This is called immediately after notifying the impl thread that it should
   // do a commit, possibly before the commit has finished. It is meant to record
   // the time when the main thread is finished with its part of a main frame,
   // and will return control to the main thread event loop.
-  virtual void RecordEndOfFrameMetrics(
-      base::TimeTicks frame_begin_time,
-      ActiveFrameSequenceTrackers trackers) = 0;
-  // Return metrics information for the stages of BeginMainFrame. This is
-  // ultimately implemented by Blink's LocalFrameUKMAggregator. It must be a
-  // distinct call from the FrameMetrics above because the BeginMainFrameMetrics
-  // for compositor latency must be gathered before the layer tree is
-  // committed to the compositor, which is before the call to
-  // RecordEndOfFrameMetrics.
+  virtual void RecordEndOfFrameMetrics() = 0;
+  // Transfer the completed Blink stages before the compositor commit.
   virtual std::unique_ptr<BeginMainFrameMetrics> GetBeginMainFrameMetrics() = 0;
   virtual void NotifyCompositorMetricsTrackerResults(
       CustomTrackerResults results) = 0;

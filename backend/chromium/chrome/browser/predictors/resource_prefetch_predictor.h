@@ -88,22 +88,6 @@ struct PreconnectPrediction {
   std::vector<PrefetchRequest> prefetch_requests;
 };
 
-// vimbrowser: mirrors optimization_guide::OptimizationGuideDecision; the
-// optimization guide is removed, so no prediction is ever made.
-enum class OptimizationGuideDecision { kUnknown, kTrue, kFalse };
-
-// Stores a result of a prediction from the optimization guide.
-struct OptimizationGuidePrediction {
-  OptimizationGuidePrediction();
-  OptimizationGuidePrediction(const OptimizationGuidePrediction& other);
-  ~OptimizationGuidePrediction();
-
-  OptimizationGuideDecision decision = OptimizationGuideDecision::kUnknown;
-  PreconnectPrediction preconnect_prediction;
-  std::vector<GURL> predicted_subresources;
-  std::optional<base::TimeTicks> optimization_guide_prediction_arrived;
-};
-
 // Contains logic for learning what can be prefetched and for kicking off
 // speculative prefetching.
 // - The class is a profile keyed service owned by the profile.
@@ -112,33 +96,18 @@ struct OptimizationGuidePrediction {
 //
 // The overall flow of the resource prefetching algorithm is as follows:
 //
-// * LoadingPredictorObserver - Listens for URL requests, responses and
-//   redirects (client-side redirects are not supported) on the IO thread (via
-//   ResourceDispatcherHostDelegate) and posts tasks to the
-//   LoadingDataCollector on the UI thread. This is owned by the ProfileIOData
-//   for the profile.
+// * LoadingPredictorTabHelper collects origins on the committed document
+//   and sends the summary to the predictor at the load event.
 // * ResourcePrefetchPredictorTables - Persists ResourcePrefetchPredictor data
 //   to a sql database. Runs entirely on the DB sequence provided by the client
 //   to the constructor of this class. Owned by the PredictorDatabase.
 // * ResourcePrefetchPredictor - Learns about resource requirements per URL in
-//   the UI thread through the LoadingPredictorObserver and persists it to disk
+//   the UI thread through LoadingPredictorTabHelper and persists it to disk
 //   in the DB sequence through the ResourcePrefetchPredictorTables. It
 //   initiates resource prefetching using the ResourcePrefetcherManager. Owned
 //   by profile.
 class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
  public:
-  // Used for reporting redirect prediction success/failure in histograms.
-  // NOTE: This enumeration is used in histograms, so please do not add entries
-  // in the middle.
-  enum class RedirectStatus {
-    NO_REDIRECT,
-    NO_REDIRECT_BUT_PREDICTED,
-    REDIRECT_NOT_PREDICTED,
-    REDIRECT_WRONG_PREDICTED,
-    REDIRECT_CORRECTLY_PREDICTED,
-    MAX
-  };
-
   using RedirectDataMap =
       sqlite_proto::KeyValueData<RedirectData, internal::LastVisitTimeCompare>;
   using OriginDataMap =
@@ -169,7 +138,7 @@ class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
   virtual bool PredictPreconnectOrigins(const GURL& url,
                                         PreconnectPrediction* prediction) const;
 
-  // Called by the collector after a page has finished loading resources and
+  // Called by the tab helper after a page has finished loading resources and
   // assembled a PageRequestSummary.
   virtual void RecordPageRequestSummary(const PageRequestSummary& summary);
 
@@ -205,7 +174,6 @@ class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
  private:
   friend class LoadingPredictor;
   friend class ::PredictorsHandler;
-  friend class LoadingDataCollector;
   friend class ResourcePrefetchPredictorTest;
   friend class PredictorInitializer;
 

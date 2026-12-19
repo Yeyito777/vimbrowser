@@ -28,7 +28,6 @@
 #include "cc/debug/layer_tree_debug_state.h"
 #include "cc/input/layer_selection_bound.h"
 #include "cc/layers/layer.h"
-#include "cc/metrics/ukm_manager.h"
 #include "cc/tiles/raster_dark_mode_filter.h"
 #include "cc/trees/layer_tree_host.h"
 #include "cc/trees/layer_tree_mutator.h"
@@ -39,7 +38,6 @@
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
 #include "components/viz/common/quads/compositor_frame_metadata.h"
-#include "services/metrics/public/cpp/mojo_ukm_recorder.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/strings/grit/blink_strings.h"
@@ -54,27 +52,6 @@ class Layer;
 }
 
 namespace blink {
-
-namespace {
-// This factory is used to defer binding of the InterfacePtr to the compositor
-// thread.
-class UkmRecorderFactoryImpl : public cc::UkmRecorderFactory {
- public:
-  UkmRecorderFactoryImpl() = default;
-  ~UkmRecorderFactoryImpl() override = default;
-
-  // This method gets called on the compositor thread.
-  std::unique_ptr<ukm::UkmRecorder> CreateRecorder() override {
-    mojo::Remote<ukm::mojom::UkmRecorderFactory> factory;
-
-    // Calling these methods on the compositor thread are thread safe.
-    Platform::Current()->GetBrowserInterfaceBroker()->GetInterface(
-        factory.BindNewPipeAndPassReceiver());
-    return ukm::MojoUkmRecorder::Create(*factory);
-  }
-};
-
-}  // namespace
 
 LayerTreeView::LayerTreeView(
     LayerTreeViewDelegate* delegate,
@@ -101,7 +78,6 @@ void LayerTreeView::Initialize(
   params.main_task_runner = std::move(main_thread);
   params.mutator_host = animation_host_.get();
   params.dark_mode_filter = &RasterDarkModeFilterImpl::Instance();
-  params.ukm_recorder_factory = std::make_unique<UkmRecorderFactoryImpl>();
   if (base::ThreadPoolInstance::Get()) {
     // The image worker thread needs to allow waiting since it makes discardable
     // shared memory allocations which need to make synchronous calls to the
@@ -473,12 +449,10 @@ void LayerTreeView::RecordStartOfFrameMetrics() {
   delegate_->RecordStartOfFrameMetrics();
 }
 
-void LayerTreeView::RecordEndOfFrameMetrics(
-    base::TimeTicks frame_begin_time,
-    cc::ActiveFrameSequenceTrackers trackers) {
+void LayerTreeView::RecordEndOfFrameMetrics() {
   if (!delegate_)
     return;
-  delegate_->RecordEndOfFrameMetrics(frame_begin_time, trackers);
+  delegate_->RecordEndOfFrameMetrics();
 }
 
 std::unique_ptr<cc::BeginMainFrameMetrics>

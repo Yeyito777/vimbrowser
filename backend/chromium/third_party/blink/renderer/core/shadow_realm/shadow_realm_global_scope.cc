@@ -120,10 +120,6 @@ bool ShadowRealmGlobalScope::IsIsolatedContext() const {
   return false;
 }
 
-ukm::UkmRecorder* ShadowRealmGlobalScope::UkmRecorder() {
-  NOTREACHED();
-}
-
 ukm::SourceId ShadowRealmGlobalScope::UkmSourceID() const {
   NOTREACHED();
 }

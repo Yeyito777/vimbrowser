@@ -36,7 +36,6 @@ namespace base {
 
 class BucketRanges;
 class HistogramSnapshotManager;
-class RecordHistogramChecker;
 
 // In-memory recorder of usage statistics (aka metrics, aka histograms).
 //
@@ -298,23 +297,6 @@ class BASE_EXPORT StatisticsRecorder {
   [[nodiscard]] static std::unique_ptr<StatisticsRecorder>
   CreateTemporaryForTesting();
 
-  // Sets the record checker for determining if a histogram should be recorded.
-  // Record checker doesn't affect any already recorded histograms, so this
-  // method must be called very early, before any threads have started.
-  // Record checker methods can be called on any thread, so they shouldn't
-  // mutate any state.
-  static void SetRecordChecker(
-      std::unique_ptr<RecordHistogramChecker> record_checker);
-
-  // Checks if the given histogram should be recorded based on the
-  // ShouldRecord() method of the record checker. If the record checker is not
-  // set, returns true.
-  // |histogram_hash| corresponds to the result of HashMetricNameAs32Bits() or
-  // ParseMetricHashTo32Bits().
-  //
-  // This method is thread safe.
-  static bool ShouldRecordHistogram(uint32_t histogram_hash);
-
   // Sorts histograms by name.
   static Histograms Sort(Histograms histograms);
 
@@ -429,7 +411,6 @@ class BASE_EXPORT StatisticsRecorder {
   ObserverMap observers_;
   HistogramProviders providers_;
   RangesManager ranges_manager_;
-  std::unique_ptr<RecordHistogramChecker> record_checker_;
 
   // Previous global recorder that existed when this one was created.
   raw_ptr<StatisticsRecorder> previous_ = nullptr;

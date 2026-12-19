@@ -35,6 +35,7 @@
 #include "base/functional/function_ref.h"
 #include "base/gtest_prod_util.h"
 #include "base/time/time.h"
+#include "cc/metrics/begin_main_frame_metrics.h"
 #include "third_party/blink/public/common/metrics/document_update_reason.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/viewport_intersection_state.mojom-blink.h"
@@ -44,7 +45,6 @@
 #include "third_party/blink/renderer/core/dom/document_resize_options.h"
 #include "third_party/blink/renderer/core/frame/frame_view.h"
 #include "third_party/blink/renderer/core/frame/layout_subtree_root_list.h"
-#include "third_party/blink/renderer/core/frame/local_frame_ukm_aggregator.h"
 #include "third_party/blink/renderer/core/frame/overlay_interstitial_ad_detector.h"
 #include "third_party/blink/renderer/core/frame/sticky_ad_detector.h"
 #include "third_party/blink/renderer/core/layout/hit_test_request.h"
@@ -111,7 +111,6 @@ class LayoutShiftTracker;
 class LayoutSVGRoot;
 class LayoutView;
 class LocalFrame;
-class MobileFriendlinessChecker;
 class Page;
 class PaginationState;
 class PaintArtifact;
@@ -126,7 +125,6 @@ class RootFrameViewport;
 class ScrollableArea;
 class Scrollbar;
 class ScrollMarkerGroupPseudoElement;
-class TapFriendlinessChecker;
 class TransformState;
 class WebPluginContainerImpl;
 struct DraggableRegionValue;
@@ -201,10 +199,6 @@ class CORE_EXPORT LocalFrameView final
   void ScheduleRelayoutOfSubtree(LayoutObject*);
   bool LayoutPending() const;
   bool IsInPerformLayout() const;
-
-  // Methods to capture forced layout metrics.
-  void WillStartForcedLayout(DocumentUpdateReason);
-  void DidFinishForcedLayout();
 
   void ClearLayoutSubtreeRoot(const LayoutObject&);
 
@@ -544,8 +538,6 @@ class CORE_EXPORT LocalFrameView final
                          base::Location location = base::Location::Current(),
                          bool urgent = false);
 
-  void OnCommitRequested();
-
   // FIXME: This should probably be renamed as the 'inSubtreeLayout' parameter
   // passed around the LocalFrameView layout methods can be true while this
   // returns false.
@@ -784,20 +776,30 @@ class CORE_EXPORT LocalFrameView final
     return *paint_timing_detector_;
   }
 
-  MobileFriendlinessChecker* GetMobileFriendlinessChecker() const {
-    return mobile_friendliness_checker_.Get();
-  }
-  void RegisterTapEvent(Element* target);
-
-  // Returns the UKM aggregator for this frame's local root, creating it if
-  // necessary. Returns null if no aggregator is needed, such as for SVG images.
-  LocalFrameUkmAggregator* GetUkmAggregator();
-  void ResetUkmAggregatorForTesting();
-
   // Report the First Contentful Paint signal to the LocalFrameView.
-  // This causes Deferred Commits to be restarted and tells the UKM
-  // aggregator that FCP has been reached.
   void OnFirstContentfulPaint();
+
+  // One timing object per compositor update, shared by the local frame tree.
+  // Transfer ownership on commit, or discard it if the update is aborted.
+  void BeginFrameTiming();
+  std::unique_ptr<cc::BeginMainFrameMetrics> TakeFrameTiming();
+  void EndFrameTiming();
+
+  class CORE_EXPORT ScopedFrameTiming {
+    STACK_ALLOCATED();
+
+   public:
+    using Stage = base::TimeDelta cc::BeginMainFrameMetrics::*;
+    ScopedFrameTiming(LocalFrameView& view, Stage stage);
+    ~ScopedFrameTiming();
+    ScopedFrameTiming(const ScopedFrameTiming&) = delete;
+    ScopedFrameTiming& operator=(const ScopedFrameTiming&) = delete;
+
+   private:
+    LocalFrameView* const root_;
+    const Stage stage_;
+    base::TimeTicks start_;
+  };
 
 #if DCHECK_IS_ON()
   void SetIsUpdatingDescendantDependentFlags(bool val) {
@@ -1146,6 +1148,8 @@ class CORE_EXPORT LocalFrameView final
   EmbeddedContentSet part_update_set_;
 
   Member<LocalFrame> frame_;
+  std::unique_ptr<cc::BeginMainFrameMetrics> frame_timing_;
+  bool reached_first_contentful_paint_ = false;
 
   bool can_have_scrollbars_;
   bool invalidation_disallowed_ = false;
@@ -1294,22 +1298,12 @@ class CORE_EXPORT LocalFrameView final
 
   MainThreadScrollingReasons main_thread_scrolling_reasons_;
 
-  scoped_refptr<LocalFrameUkmAggregator> ukm_aggregator_;
-  unsigned forced_layout_stack_depth_;
-  std::optional<LocalFrameUkmAggregator::ScopedForcedLayoutTimer>
-      forced_layout_timer_;
-
   // From the beginning of the document, how many frames have painted.
   size_t paint_frame_count_;
 
   UniqueObjectId unique_id_;
   Member<LayoutShiftTracker> layout_shift_tracker_;
   Member<PaintTimingDetector> paint_timing_detector_;
-
-  // Non-null in the outermost main frame of an ordinary page only.
-  Member<MobileFriendlinessChecker> mobile_friendliness_checker_;
-
-  Member<TapFriendlinessChecker> tap_friendliness_checker_;
 
   HeapHashSet<WeakMember<LifecycleNotificationObserver>> lifecycle_observers_;
 

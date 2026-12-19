@@ -179,11 +179,6 @@ HistogramBase* Histogram::Factory::Build() {
   HistogramBase* histogram =
       StatisticsRecorder::FindHistogram(name_hash, name_);
   if (!histogram) {
-    bool should_record = StatisticsRecorder::ShouldRecordHistogram(
-        ParseMetricHashTo32Bits(name_hash));
-    if (!should_record) {
-      return DummyHistogram::GetInstance();
-    }
     // To avoid racy destruction at shutdown, the following will be leaked.
     const BucketRanges* created_ranges = CreateRanges();
 

@@ -247,7 +247,6 @@ class CORE_EXPORT HTMLCanvasElement final
   bool ShouldAccelerate2dContext() const override;
   bool LowLatencyEnabled() const override;
   void SetTransferToGPUTextureWasInvoked() override;
-  UkmParameters GetUkmParameters() override;
   void SetNeedsCompositingUpdate() override;
 
   // ImageBitmapSource implementation

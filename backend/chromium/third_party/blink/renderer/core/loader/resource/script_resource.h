@@ -49,10 +49,6 @@ class ResourceFetcher;
 
 enum class ResolvedModuleType;
 
-namespace v8_compile_hints {
-class V8CrowdsourcedCompileHintsConsumer;
-class V8CrowdsourcedCompileHintsProducer;
-}  // namespace v8_compile_hints
 
 // ScriptResource is a resource representing a JavaScript classic
 // script or a (JS, CSS, JSON or Wasm) module script. Based on discussions
@@ -79,8 +75,6 @@ class CORE_EXPORT ScriptResource final : public TextResource {
       ResourceClient*,
       v8::Isolate*,
       StreamingAllowed,
-      v8_compile_hints::V8CrowdsourcedCompileHintsProducer*,
-      v8_compile_hints::V8CrowdsourcedCompileHintsConsumer*,
       v8_compile_hints::MagicCommentMode magic_comment_mode);
 
   // Public for testing
@@ -95,8 +89,6 @@ class CORE_EXPORT ScriptResource final : public TextResource {
                  const TextResourceDecoderOptions&,
                  v8::Isolate*,
                  StreamingAllowed,
-                 v8_compile_hints::V8CrowdsourcedCompileHintsProducer*,
-                 v8_compile_hints::V8CrowdsourcedCompileHintsConsumer*,
                  v8_compile_hints::MagicCommentMode magic_comment_mode,
                  mojom::blink::ScriptType);
   ~ScriptResource() override;
@@ -180,16 +172,6 @@ class CORE_EXPORT ScriptResource final : public TextResource {
   // Visible for tests.
   void SetRevalidatingRequest(const ResourceRequestHead&) override;
 
-  v8_compile_hints::V8CrowdsourcedCompileHintsProducer*
-  GetV8CrowdsourcedCompileHintsProducer() const {
-    return v8_compile_hints_producer_.Get();
-  }
-
-  v8_compile_hints::V8CrowdsourcedCompileHintsConsumer*
-  GetV8CrowdsourcedCompileHintsConsumer() const {
-    return v8_compile_hints_consumer_.Get();
-  }
-
   v8_compile_hints::MagicCommentMode GetV8CompileHintsMagicCommentMode() const {
     return magic_comment_mode_;
   }
@@ -255,18 +237,12 @@ class CORE_EXPORT ScriptResource final : public TextResource {
     explicit ScriptResourceFactory(
         v8::Isolate* isolate,
         StreamingAllowed streaming_allowed,
-        v8_compile_hints::V8CrowdsourcedCompileHintsProducer*
-            v8_compile_hints_producer,
-        v8_compile_hints::V8CrowdsourcedCompileHintsConsumer*
-            v8_compile_hints_consumer,
         v8_compile_hints::MagicCommentMode magic_comment_mode,
         mojom::blink::ScriptType initial_request_script_type)
         : ResourceFactory(ResourceType::kScript,
                           TextResourceDecoderOptions::kPlainTextContent),
           isolate_(isolate),
           streaming_allowed_(streaming_allowed),
-          v8_compile_hints_producer_(v8_compile_hints_producer),
-          v8_compile_hints_consumer_(v8_compile_hints_consumer),
           magic_comment_mode_(magic_comment_mode),
           initial_request_script_type_(initial_request_script_type) {}
 
@@ -276,17 +252,12 @@ class CORE_EXPORT ScriptResource final : public TextResource {
         const TextResourceDecoderOptions& decoder_options) const override {
       return MakeGarbageCollected<ScriptResource>(
           request, options, decoder_options, isolate_, streaming_allowed_,
-          v8_compile_hints_producer_, v8_compile_hints_consumer_,
           magic_comment_mode_, initial_request_script_type_);
     }
 
    private:
     v8::Isolate* isolate_;
     StreamingAllowed streaming_allowed_;
-    v8_compile_hints::V8CrowdsourcedCompileHintsProducer*
-        v8_compile_hints_producer_;
-    v8_compile_hints::V8CrowdsourcedCompileHintsConsumer*
-        v8_compile_hints_consumer_;
     // For transmitting the status of the runtime enabled feature to script
     // streaming, which can access the ScriptResource but not the
     // ExecutionContext.
@@ -335,22 +306,6 @@ class CORE_EXPORT ScriptResource final : public TextResource {
   ConsumeCacheState consume_cache_state_;
   const mojom::blink::ScriptType initial_request_script_type_;
   std::unique_ptr<TextResourceDecoder> stream_text_decoder_;
-
-  Member<v8_compile_hints::V8CrowdsourcedCompileHintsProducer>
-      v8_compile_hints_producer_;
-  // The data V8CrowdsourcedCompileHintsConsumer consumes is tied to a Page.
-  // It's possible that another Page requests the same script while streaming is
-  // ongoing, and starts using the same ScriptResource. This is safe to do, as
-  // compile hints only affect what's compiled upfront, but don't change the
-  // semantics of JavaScript. It might lead to compiling a non-optimal set of
-  // functions (compiling too much and consuming memory, or not compiling enough
-  // and increasing the execution time). In practice, the compile hints are
-  // probably mostly reasonable, e.g., pages often use a common library in a
-  // similar way. As this situation is rare and nothing will go too badly wrong,
-  // we don't do anything to avoid false sharing of compile hints via a common
-  // ScriptResource.
-  Member<v8_compile_hints::V8CrowdsourcedCompileHintsConsumer>
-      v8_compile_hints_consumer_;
 
   // For transmitting the status of the runtime enabled feature to script
   // streaming, which can access the ScriptResource but not the

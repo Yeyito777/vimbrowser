@@ -36,7 +36,6 @@
 #include "encrypted_media_utils.h"
 #include "media/base/content_decryption_module.h"
 #include "media/base/eme_constants.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/public/platform/web_content_decryption_module.h"
 #include "third_party/blink/public/platform/web_content_decryption_module_exception.h"
@@ -549,10 +548,6 @@ ScriptPromise<IDLUndefined> MediaKeySession::generateRequest(
   }
 
   // Log the usage of generateRequest().
-  EncryptedMediaUtils::ReportUsage(EmeApiType::kGenerateRequest,
-                                   GetExecutionContext(), config_.key_system,
-                                   config_.use_hardware_secure_codecs,
-                                   IsPersistentSessionType(session_type_));
 
   // 7. Let init data be a copy of the contents of the initData parameter.
   DOMArrayBuffer* init_data_buffer =
@@ -657,10 +652,6 @@ ScriptPromise<IDLBoolean> MediaKeySession::load(
   }
 
   // Log the usage of loadSession().
-  EncryptedMediaUtils::ReportUsage(EmeApiType::kLoad, GetExecutionContext(),
-                                   config_.key_system,
-                                   config_.use_hardware_secure_codecs,
-                                   /*is_persistent_session=*/true);
 
   // 6. Let origin be the origin of this object's Document.
   //    (Available as getExecutionContext()->getSecurityOrigin() anytime.)
@@ -790,10 +781,6 @@ ScriptPromise<IDLUndefined> MediaKeySession::update(
   DOMArrayBuffer* response_copy = DOMArrayBuffer::Create(response.ByteSpan());
 
   // Log the usage of update().
-  EncryptedMediaUtils::ReportUsage(EmeApiType::kUpdate, GetExecutionContext(),
-                                   config_.key_system,
-                                   config_.use_hardware_secure_codecs,
-                                   IsPersistentSessionType(session_type_));
 
   // 5. Let promise be a new promise.
   auto* resolver = MakeGarbageCollected<ScriptPromiseResolver<IDLUndefined>>(
@@ -1098,9 +1085,6 @@ void MediaKeySession::OnSessionKeysChange(
   // 4.1 Empty statuses.
   key_statuses_map_->Clear();
 
-  auto* ukm_recorder = GetExecutionContext()->UkmRecorder();
-  const ukm::SourceId source_id = GetExecutionContext()->UkmSourceID();
-
   // 4.2 For each pair in input statuses.
   for (size_t i = 0; i < keys.size(); ++i) {
     // 4.2.1 Let pair be the pair.
@@ -1109,10 +1093,6 @@ void MediaKeySession::OnSessionKeysChange(
     //       value of pair's MediaKeyStatus value.
     key_statuses_map_->AddEntry(
         key.Id(), EncryptedMediaUtils::ConvertKeyStatusToEnum(key.Status()));
-
-    ukm::builders::Media_EME_CdmSystemCode(source_id)
-        .SetCdmSystemCode(key.SystemCode())
-        .Record(ukm_recorder);
   }
 
   // 5. Queue a task to fire a simple event named keystatuseschange

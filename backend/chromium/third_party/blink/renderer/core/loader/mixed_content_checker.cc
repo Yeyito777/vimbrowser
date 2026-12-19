@@ -1144,7 +1144,6 @@ void MixedContentChecker::UpgradeInsecureRequest(
             MixedContentChecker::CreateConsoleMessageAboutFetchAutoupgrade(
                 fetch_client_settings_object->GlobalObjectUrl(),
                 resource_request.Url()));
-        resource_request.SetUkmSourceId(window->document()->UkmSourceID());
         AuditsIssue::ReportMixedContentIssue(
             fetch_client_settings_object->GlobalObjectUrl(),
             resource_request.Url(), context, window->document()->GetFrame(),

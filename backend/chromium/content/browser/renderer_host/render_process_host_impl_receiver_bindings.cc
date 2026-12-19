@@ -35,9 +35,6 @@
 #include "services/device/public/mojom/power_monitor.mojom.h"
 #include "services/device/public/mojom/screen_orientation.mojom.h"
 #include "services/device/public/mojom/time_zone_monitor.mojom.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
-#include "services/metrics/public/mojom/ukm_interface.mojom.h"
-#include "services/metrics/ukm_recorder_factory_impl.h"
 #include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/resource_coordinator/public/mojom/memory_instrumentation/memory_instrumentation.mojom.h"
 #include "third_party/blink/public/mojom/plugins/plugin_registry.mojom.h"
@@ -357,12 +354,6 @@ void RenderProcessHostImpl::IOThreadHostImpl::BindHostReceiver(
       discardable_memory::DiscardableSharedMemoryManager::Get()->Bind(
           std::move(r));
     }
-    return;
-  }
-
-  if (auto r = receiver.As<ukm::mojom::UkmRecorderFactory>()) {
-    metrics::UkmRecorderFactoryImpl::Create(ukm::UkmRecorder::Get(),
-                                            std::move(r));
     return;
   }
 

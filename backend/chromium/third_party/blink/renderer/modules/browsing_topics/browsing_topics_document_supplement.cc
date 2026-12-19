@@ -7,7 +7,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "components/browsing_topics/common/common_types.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/mojom/permissions_policy/document_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
@@ -23,19 +22,6 @@
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
 
 namespace blink {
-
-namespace {
-
-void RecordInvalidRequestingContextUkmMetrics(Document& document) {
-  ukm::builders::BrowsingTopics_DocumentBrowsingTopicsApiResult2 builder(
-      document.UkmSourceID());
-
-  builder.SetFailureReason(static_cast<int64_t>(
-      browsing_topics::ApiAccessResult::kInvalidRequestingContext));
-  builder.Record(document.UkmRecorder());
-}
-
-}  // namespace
 
 // static
 const char BrowsingTopicsDocumentSupplement::kSupplementName[] =
@@ -92,7 +78,6 @@ BrowsingTopicsDocumentSupplement::GetBrowsingTopics(
     exception_state.ThrowDOMException(DOMExceptionCode::kInvalidAccessError,
                                       "A browsing context is required when "
                                       "calling document.browsingTopics().");
-    RecordInvalidRequestingContextUkmMetrics(document);
     return ScriptPromise<IDLSequence<BrowsingTopic>>();
   }
 
@@ -112,7 +97,6 @@ BrowsingTopicsDocumentSupplement::GetBrowsingTopics(
         "document.browsingTopics() is not allowed in an opaque origin "
         "context."));
 
-    RecordInvalidRequestingContextUkmMetrics(document);
     return promise;
   }
 
@@ -122,7 +106,6 @@ BrowsingTopicsDocumentSupplement::GetBrowsingTopics(
     resolver->Reject(V8ThrowDOMException::CreateOrEmpty(
         script_state->GetIsolate(), DOMExceptionCode::kInvalidAccessError,
         "document.browsingTopics() is not allowed in a fenced frame."));
-    RecordInvalidRequestingContextUkmMetrics(document);
     return promise;
   }
 
@@ -133,7 +116,6 @@ BrowsingTopicsDocumentSupplement::GetBrowsingTopics(
         script_state->GetIsolate(), DOMExceptionCode::kInvalidAccessError,
         "document.browsingTopics() is not allowed when the page is being "
         "prerendered."));
-    RecordInvalidRequestingContextUkmMetrics(document);
     return promise;
   }
 
@@ -144,7 +126,6 @@ BrowsingTopicsDocumentSupplement::GetBrowsingTopics(
         "The \"browsing-topics\" Permissions Policy denied the use of "
         "document.browsingTopics()."));
 
-    RecordInvalidRequestingContextUkmMetrics(document);
     return promise;
   }
 
@@ -156,7 +137,6 @@ BrowsingTopicsDocumentSupplement::GetBrowsingTopics(
         "The \"interest-cohort\" Permissions Policy denied the use of "
         "document.browsingTopics()."));
 
-    RecordInvalidRequestingContextUkmMetrics(document);
     return promise;
   }
 

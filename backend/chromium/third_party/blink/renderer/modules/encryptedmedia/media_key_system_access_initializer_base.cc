@@ -6,8 +6,6 @@
 
 #include "base/metrics/histogram_functions.h"
 #include "media/base/eme_constants.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_media_key_system_media_capability.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -94,8 +92,7 @@ MediaKeySystemAccessInitializerBase::MediaKeySystemAccessInitializerBase(
     : ExecutionContextClient(context),
       resolver_(resolver),
       key_system_(key_system),
-      supported_configurations_(supported_configurations.size()),
-      is_from_media_capabilities_(is_from_media_capabilities) {
+      supported_configurations_(supported_configurations.size()) {
   for (wtf_size_t i = 0; i < supported_configurations.size(); ++i) {
     const MediaKeySystemConfiguration* config = supported_configurations[i];
     WebMediaKeySystemConfiguration web_config;
@@ -166,7 +163,6 @@ bool MediaKeySystemAccessInitializerBase::IsExecutionContextValid() const {
 void MediaKeySystemAccessInitializerBase::GenerateWarningAndReportMetrics()
     const {
   const char kWidevineKeySystem[] = "com.widevine.alpha";
-  const char kWidevineHwSecureAllRobustness[] = "HW_SECURE_ALL";
 
   // Only check for widevine key system for now.
   if (KeySystem() != kWidevineKeySystem)
@@ -174,22 +170,19 @@ void MediaKeySystemAccessInitializerBase::GenerateWarningAndReportMetrics()
 
   bool has_video_capabilities = false;
   bool has_empty_robustness = false;
-  bool has_hw_secure_all = false;
 
   for (const auto& config : supported_configurations_) {
     for (const auto& capability : config.video_capabilities) {
       has_video_capabilities = true;
       if (capability.robustness.IsEmpty()) {
         has_empty_robustness = true;
-      } else if (capability.robustness == kWidevineHwSecureAllRobustness) {
-        has_hw_secure_all = true;
       }
 
-      if (has_empty_robustness && has_hw_secure_all)
+      if (has_empty_robustness)
         break;
     }
 
-    if (has_empty_robustness && has_hw_secure_all)
+    if (has_empty_robustness)
       break;
   }
 
@@ -211,26 +204,6 @@ void MediaKeySystemAccessInitializerBase::GenerateWarningAndReportMetrics()
             "specifying the robustness level could result in unexpected "
             "behavior."));
   }
-
-  if (!DomWindow())
-    return;
-
-  LocalFrame* frame = DomWindow()->GetFrame();
-  ukm::builders::Media_EME_RequestMediaKeySystemAccess builder(
-      DomWindow()->UkmSourceID());
-  builder.SetKeySystem(KeySystemForUkmLegacy::kWidevine);
-  builder.SetIsAdFrame(static_cast<int>(frame->IsAdFrame()));
-  builder.SetIsCrossOrigin(
-      static_cast<int>(frame->IsCrossOriginToOutermostMainFrame()));
-  builder.SetIsTopFrame(static_cast<int>(frame->IsOutermostMainFrame()));
-  builder.SetVideoCapabilities(static_cast<int>(has_video_capabilities));
-  builder.SetVideoCapabilities_HasEmptyRobustness(
-      static_cast<int>(has_empty_robustness));
-  builder.SetVideoCapabilities_HasHwSecureAllRobustness(
-      static_cast<int>(has_hw_secure_all));
-  builder.SetIsFromMediaCapabilities(
-      static_cast<int>(is_from_media_capabilities_));
-  builder.Record(DomWindow()->UkmRecorder());
 }
 
 }  // namespace blink

@@ -264,10 +264,7 @@ const char* LookalikeUrlNavigationThrottle::GetNameForLogging() {
 
 ThrottleCheckResult LookalikeUrlNavigationThrottle::ShowInterstitial(
     const GURL& safe_domain,
-    const GURL& lookalike_domain,
-    ukm::SourceId source_id,
-    LookalikeUrlMatchType match_type,
-    bool triggered_by_initial_url) {
+    const GURL& lookalike_domain) {
   content::NavigationHandle* handle = navigation_handle();
   content::WebContents* web_contents = handle->GetWebContents();
 
@@ -276,8 +273,8 @@ ThrottleCheckResult LookalikeUrlNavigationThrottle::ShowInterstitial(
 
   std::unique_ptr<LookalikeUrlBlockingPage> blocking_page(
       new LookalikeUrlBlockingPage(
-          web_contents, safe_domain, lookalike_domain, source_id, match_type,
-          handle->IsSignedExchangeInnerResponse(), triggered_by_initial_url,
+          web_contents, safe_domain, lookalike_domain,
+          handle->IsSignedExchangeInnerResponse(),
           std::move(controller)));
 
   std::optional<std::string> error_page_contents =
@@ -334,9 +331,7 @@ ThrottleCheckResult
 LookalikeUrlNavigationThrottle::CheckAndMaybeShowInterstitial(
     const GURL& safe_domain,
     const GURL& lookalike_domain,
-    ukm::SourceId source_id,
-    LookalikeUrlMatchType match_type,
-    bool triggered_by_initial_url) {
+    LookalikeUrlMatchType match_type) {
   // Cancel the prerender to show an interstitial after activation.
   if (navigation_handle()->IsInPrerenderedMainFrame()) {
     return content::NavigationThrottle::CANCEL;
@@ -347,8 +342,7 @@ LookalikeUrlNavigationThrottle::CheckAndMaybeShowInterstitial(
 
   // Punycode interstitial doesn't have a target site, so safe_domain isn't
   // valid.
-  return ShowInterstitial(safe_domain, lookalike_domain, source_id, match_type,
-                          triggered_by_initial_url);
+  return ShowInterstitial(safe_domain, lookalike_domain);
 }
 
 void LookalikeUrlNavigationThrottle::PerformChecksDeferred(
@@ -476,11 +470,6 @@ ThrottleCheckResult LookalikeUrlNavigationThrottle::PerformChecks(
   // IMPORTANT: Do not modify first_is_lookalike or last_is_lookalike beyond
   // this line. See crbug.com/1138138 for an example bug.
 
-  // source_id corresponds to last_url, even when first_url is what triggered.
-  // UKM records first_is_lookalike/triggered_by_initial_url to disambiguate.
-  ukm::SourceId source_id = ukm::ConvertToSourceId(
-      navigation_handle()->GetNavigationId(), ukm::SourceIdType::NAVIGATION_ID);
-
   LookalikeUrlMatchType match_type =
       first_is_lookalike ? first_match_type : last_match_type;
   std::string etld_plus_one = first_is_lookalike
@@ -493,15 +482,13 @@ ThrottleCheckResult LookalikeUrlNavigationThrottle::PerformChecks(
   if (first_is_lookalike &&
       action_type == LookalikeActionType::kShowInterstitial) {
     return CheckAndMaybeShowInterstitial(
-        first_suggested_url, first_url, source_id, first_match_type,
-        /*triggered_by_initial_url=*/first_is_lookalike);
+        first_suggested_url, first_url, first_match_type);
   }
 
   if (last_is_lookalike &&
       action_type == LookalikeActionType::kShowInterstitial) {
     return CheckAndMaybeShowInterstitial(
-        last_suggested_url, last_url, source_id, last_match_type,
-        /*triggered_by_initial_url=*/first_is_lookalike);
+        last_suggested_url, last_url, last_match_type);
   }
 
   // IMPORTANT: Every time that a new lookalike heuristic is added, before
@@ -520,13 +507,5 @@ ThrottleCheckResult LookalikeUrlNavigationThrottle::PerformChecks(
       perform_checks_start, is_lookalike_url_duration,
       total_get_domain_info_duration);
 
-  // ...but only record interstitial UKM if we aren't going to show a safety
-  // tip. Otherwise, we'll double record UKM, both here and in safety tips.
-  if (action_type == LookalikeActionType::kRecordMetrics) {
-    lookalikes::RecordUkmForLookalikeUrlBlockingPage(
-        source_id, match_type,
-        lookalikes::LookalikeUrlBlockingPageUserAction::kInterstitialNotShown,
-        first_is_lookalike);
-  }
   return NavigationThrottle::PROCEED;
 }

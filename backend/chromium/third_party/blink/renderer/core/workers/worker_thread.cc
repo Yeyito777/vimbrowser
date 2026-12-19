@@ -644,7 +644,6 @@ void WorkerThread::InitializeOnWorkerThread(
   base::ElapsedTimer timer;
   DCHECK(IsCurrentThread());
   backing_thread_weak_factory_.emplace(this);
-  worker_reporting_proxy_.WillInitializeWorkerContext();
   {
     TRACE_EVENT0("blink.worker", "WorkerThread::InitializeWorkerContext");
     base::AutoLock locker(lock_);

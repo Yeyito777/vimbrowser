@@ -368,12 +368,6 @@ void ServiceWorkerContextClient::DidEvaluateScript(bool success) {
                                 GetWeakPtr(), status));
 }
 
-void ServiceWorkerContextClient::WillInitializeWorkerContext() {
-  GetContentClient()
-      ->renderer()
-      ->WillInitializeServiceWorkerContextOnWorkerThread();
-}
-
 void ServiceWorkerContextClient::WillDestroyWorkerContext(
     v8::Local<v8::Context> context) {
   DCHECK(worker_task_runner_->RunsTasksInCurrentSequence());

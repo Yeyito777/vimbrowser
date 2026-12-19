@@ -192,9 +192,7 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
                                 base::TimeTicks commit_finish_time) override;
   void DidCompletePageScaleAnimation() override;
   void RecordStartOfFrameMetrics() override;
-  void RecordEndOfFrameMetrics(
-      base::TimeTicks frame_begin_time,
-      cc::ActiveFrameSequenceTrackers trackers) override;
+  void RecordEndOfFrameMetrics() override;
   std::unique_ptr<cc::BeginMainFrameMetrics> GetBeginMainFrameMetrics()
       override;
   void BeginUpdateLayers() override;
@@ -215,10 +213,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   cc::AnimationTimeline* ScrollAnimationTimeline() const;
   cc::LayerTreeHost* LayerTreeHost() const;
   scheduler::WidgetScheduler* WidgetScheduler();
-
-  // Returns if we should gather begin main frame metrics. If there is no
-  // compositor thread this returns false.
-  static bool ShouldRecordBeginMainFrameMetrics();
 
   // Set the current cursor relay to browser if necessary.
   void SetCursor(const ui::Cursor& cursor);
@@ -493,6 +487,7 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   mojo::Receiver<mojom::blink::RenderInputRouterClient> viz_input_receiver_{
       this};
 
+  base::TimeDelta input_dispatch_duration_;
   std::unique_ptr<LayerTreeView> layer_tree_view_;
   scoped_refptr<WidgetInputHandlerManager> widget_input_handler_manager_;
   scoped_refptr<scheduler::WidgetScheduler> widget_scheduler_;

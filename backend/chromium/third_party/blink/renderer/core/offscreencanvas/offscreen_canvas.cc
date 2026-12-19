@@ -26,7 +26,6 @@
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_factory.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_resource_tracker.h"
 #include "third_party/blink/renderer/core/html/canvas/image_data.h"
-#include "third_party/blink/renderer/core/html/canvas/ukm_parameters.h"
 #include "third_party/blink/renderer/core/html/canvas/unique_font_selector.h"
 #include "third_party/blink/renderer/core/imagebitmap/image_bitmap.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
@@ -397,7 +396,6 @@ CanvasRenderingContext* OffscreenCanvas::GetCanvasRenderingContext(
 
     context_ = factory->Create(execution_context, this, recomputed_attributes);
     if (context_) {
-      context_->RecordUKMCanvasRenderingAPI();
       context_->RecordUMACanvasRenderingAPI();
     }
   }
@@ -519,11 +517,6 @@ bool OffscreenCanvas::ShouldAccelerate2dContext() const {
       SharedGpuContext::ContextProviderWrapper();
   return context_provider_wrapper &&
          context_provider_wrapper->Utils()->Accelerated2DCanvasFeatureEnabled();
-}
-
-UkmParameters OffscreenCanvas::GetUkmParameters() {
-  auto* context = GetExecutionContext();
-  return {context->UkmRecorder(), context->UkmSourceID()};
 }
 
 void OffscreenCanvas::NotifyGpuContextLost() {

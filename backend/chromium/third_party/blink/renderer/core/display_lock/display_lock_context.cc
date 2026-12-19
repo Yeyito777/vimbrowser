@@ -394,9 +394,6 @@ void DisplayLockContext::CommitForActivation(
     // next frame, we need to ensure that we stay unlocked for two frames.
     SetKeepUnlockedUntilLifecycleCount(2);
   }
-
-  if (reason == DisplayLockActivationReason::kFindInPage)
-    document_->MarkHasFindInPageContentVisibilityActiveMatch();
 }
 
 void DisplayLockContext::SetKeepUnlockedUntilLifecycleCount(int count) {

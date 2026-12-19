@@ -1,0 +1,25 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+module chrome.mojom;
+
+import "mojo/public/mojom/base/time.mojom";
+
+// Frame-local offsets from navigation start. A nonempty image with a zero
+// timestamp is still loading and can be superseded at presentation.
+struct PredictorPaintTiming {
+  mojo_base.mojom.TimeDelta? first_contentful;
+  mojo_base.mojom.TimeDelta? first_meaningful;
+  mojo_base.mojom.TimeDelta? activation;
+  mojo_base.mojom.TimeDelta? first_input_or_scroll;
+  mojo_base.mojom.TimeDelta largest_image;
+  mojo_base.mojom.TimeDelta largest_text;
+  uint64 image_size;
+  uint64 text_size;
+};
+
+// Associated with the frame channel for ordering with document commits.
+interface PredictorPaint {
+  Update(PredictorPaintTiming timing);
+};

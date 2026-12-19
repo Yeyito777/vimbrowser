@@ -267,22 +267,12 @@ CdmAdapter::CdmAdapter(
   CHECK(session_keys_change_cb_);
   CHECK(session_expiration_update_cb_);
 
-  cdm_metrics_data_.cdm_origin = cdm_origin_;
-
   helper_->SetFileReadCB(
       base::BindRepeating(&CdmAdapter::OnFileRead, weak_factory_.GetWeakPtr()));
 }
 
 CdmAdapter::~CdmAdapter() {
   DVLOG(1) << __func__;
-
-  // Only Cdms using an interface version greater than 10 have access to the
-  // ReportMetrics function, so to prevent from reporting a lot of metrics that
-  // are left unset, check in the cases where if at least one of the CDM
-  // values are set. Otherwise, too many impractical values will be reported.
-  if (cdm_metrics_data_.IsCdmValueSet()) {
-    helper_->RecordUkm(cdm_metrics_data_);
-  }
 
   // Reject any outstanding promises and close all the existing sessions.
   cdm_promise_adapter_.Clear(CdmPromiseAdapter::ClearReason::kDestruction);
@@ -420,8 +410,6 @@ void CdmAdapter::UpdateSession(const std::string& session_id,
   CHECK(!session_id.empty());
   CHECK(!response.empty());
   TRACE_EVENT1("media", "CdmAdapter::UpdateSession", "session_id", session_id);
-
-  cdm_metrics_data_.number_of_update_calls++;
 
   uint32_t promise_id =
       cdm_promise_adapter_.SavePromise(std::move(promise), __func__);
@@ -678,7 +666,6 @@ void CdmAdapter::DecryptAndDecodeVideo(scoped_refptr<DecoderBuffer> encrypted,
 
   decoded_frame->metadata().protected_video = is_video_encrypted_;
 
-  ++cdm_metrics_data_.video_frames_processed;
   ++frames_processed_;
 
   std::move(video_decode_cb).Run(Decryptor::kSuccess, decoded_frame);
@@ -891,8 +878,6 @@ void CdmAdapter::OnSessionMessage(const char* session_id,
   std::string session_id_str(session_id, session_id_size);
   DVLOG(2) << __func__ << ": session_id = " << session_id_str;
   CHECK(task_runner_->BelongsToCurrentThread());
-
-  cdm_metrics_data_.number_of_on_message_events++;
 
   TRACE_EVENT2("media", "CdmAdapter::OnSessionMessage", "session_id",
                session_id_str, "message_type", message_type);
@@ -1132,30 +1117,10 @@ void CdmAdapter::RequestStorageId(uint32_t version) {
 }
 
 void CdmAdapter::ReportMetrics(cdm::MetricName metric_name, uint64_t value) {
-  switch (metric_name) {
-    case cdm::kSdkVersion:
-      cdm_metrics_data_.license_sdk_version = value;
-      return;
-    case cdm::kCertificateSerialNumber:
-      cdm_metrics_data_.certificate_serial_number = value;
-      return;
-    case cdm::kDecoderBypassBlockCount:
-      cdm_metrics_data_.decoder_bypass_block_count =
-          cdm_metrics_data_.decoder_bypass_block_count.value_or(0) + value;
-      ReportDecoderBypassBlockCountUMA(value, frames_processed_);
-      return;
-    case cdm::kDecoderCheck1SuccessCount:
-      cdm_metrics_data_.decoder_check1_success_count =
-          cdm_metrics_data_.decoder_check1_success_count.value_or(0) + value;
-      return;
-    case cdm::kDecoderCheck1WarningCount:
-      cdm_metrics_data_.decoder_check1_warning_count =
-          cdm_metrics_data_.decoder_check1_warning_count.value_or(0) + value;
-      return;
-    case cdm::kDecoderCheck1ErrorCount:
-      cdm_metrics_data_.decoder_check1_error_count =
-          cdm_metrics_data_.decoder_check1_error_count.value_or(0) + value;
-      return;
+  // Retain the CDM host ABI and local decoder diagnostics, without collecting
+  // user-keyed session or certificate metadata.
+  if (metric_name == cdm::kDecoderBypassBlockCount) {
+    ReportDecoderBypassBlockCountUMA(value, frames_processed_);
   }
 }
 

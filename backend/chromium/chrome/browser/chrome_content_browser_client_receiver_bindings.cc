@@ -21,9 +21,9 @@
 #include "chrome/browser/predictors/loading_predictor_factory.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_features.h"
-#include "components/metrics/call_stacks/call_stack_profile_collector.h"
 #include "components/offline_pages/buildflags/buildflags.h"
-#include "components/page_load_metrics/browser/metrics_web_contents_observer.h"
+#include "chrome/browser/predictors/paint_observer.h"
+#include "chrome/common/predictor_paint.mojom.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/safe_browsing/content/browser/mojo_safe_browsing_impl.h"
 #include "components/safe_browsing/core/common/features.h"
@@ -50,7 +50,6 @@
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
 #include "chrome/browser/media/output_protection_impl.h"
-#include "services/metrics/ukm_recorder_factory_impl.h"
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
 #if BUILDFLAG(ENABLE_MOJO_CDM) && BUILDFLAG(IS_ANDROID)
@@ -88,8 +87,6 @@ void ChromeContentBrowserClient::ExposeInterfacesToRenderer(
     content::RenderProcessHost* render_process_host) {
   scoped_refptr<base::SingleThreadTaskRunner> ui_task_runner =
       content::GetUIThreadTaskRunner({});
-  registry->AddInterface<metrics::mojom::CallStackProfileCollector>(
-      base::BindRepeating(&metrics::CallStackProfileCollector::Create));
 
   if (NetBenchmarking::CheckBenchmarkingEnabled()) {
     Profile* profile =
@@ -125,12 +122,6 @@ void ChromeContentBrowserClient::BindMediaServiceReceiver(
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   if (auto r = receiver.As<media::mojom::OutputProtection>()) {
     OutputProtectionImpl::Create(render_frame_host, std::move(r));
-    return;
-  }
-
-  if (auto r = receiver.As<ukm::mojom::UkmRecorderFactory>()) {
-    metrics::UkmRecorderFactoryImpl::Create(ukm::UkmRecorder::Get(),
-                                            std::move(r));
     return;
   }
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
@@ -239,15 +230,8 @@ void ChromeContentBrowserClient::
           },
           &render_frame_host));
 #endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  associated_registry.AddInterface<page_load_metrics::mojom::PageLoadMetrics>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<
-                 page_load_metrics::mojom::PageLoadMetrics> receiver) {
-            page_load_metrics::MetricsWebContentsObserver::BindPageLoadMetrics(
-                std::move(receiver), render_frame_host);
-          },
-          &render_frame_host));
+  associated_registry.AddInterface<chrome::mojom::PredictorPaint>(
+      base::BindRepeating(&predictors::BindPredictorPaint, &render_frame_host));
 #if BUILDFLAG(ENABLE_PDF)
   associated_registry.AddInterface<pdf::mojom::PdfHost>(base::BindRepeating(
       [](content::RenderFrameHost* render_frame_host,
@@ -296,23 +280,6 @@ void ChromeContentBrowserClient::
             BindInterstitialCommands(std::move(receiver), render_frame_host);
       },
       &render_frame_host));
-}
-
-void ChromeContentBrowserClient::BindGpuHostReceiver(
-    mojo::GenericPendingReceiver receiver) {
-  if (auto r = receiver.As<metrics::mojom::CallStackProfileCollector>()) {
-    metrics::CallStackProfileCollector::Create(std::move(r));
-    return;
-  }
-
-}
-
-void ChromeContentBrowserClient::BindUtilityHostReceiver(
-    mojo::GenericPendingReceiver receiver) {
-  if (auto r = receiver.As<metrics::mojom::CallStackProfileCollector>()) {
-    metrics::CallStackProfileCollector::Create(std::move(r));
-    return;
-  }
 }
 
 void ChromeContentBrowserClient::BindHostReceiverForRenderer(

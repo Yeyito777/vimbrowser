@@ -32,11 +32,6 @@ HistogramBase* SparseHistogram::FactoryGet(std::string_view name,
   uint64_t name_hash = HashMetricName(name);
   HistogramBase* histogram = StatisticsRecorder::FindHistogram(name_hash, name);
   if (!histogram) {
-    bool should_record = StatisticsRecorder::ShouldRecordHistogram(
-        ParseMetricHashTo32Bits(name_hash));
-    if (!should_record) {
-      return DummyHistogram::GetInstance();
-    }
     // Try to create the histogram using a "persistent" allocator. If the
     // allocator doesn't exist or if allocating from it fails, code below will
     // allocate the histogram from the process heap.

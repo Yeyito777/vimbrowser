@@ -814,12 +814,9 @@ void SingleThreadProxy::CompositeImmediatelyForTest(
     // a commit here.
     commit_requested_ = true;
     StopDeferringCommits(PaintHoldingCommitTrigger::kFeatureDisabled);
-    layer_tree_host_->RecordStartOfFrameMetrics();
     DoBeginMainFrame(begin_frame_args);
     commit_requested_ = false;
     DoPainting();
-    layer_tree_host_->RecordEndOfFrameMetrics(frame_begin_time,
-                                              /* trackers */ 0u);
     DoCommit(begin_frame_args);
     DoPostCommit();
 
@@ -940,15 +937,7 @@ bool SingleThreadProxy::MainFrameWillHappenForTesting() {
   return scheduler_on_impl_thread_->MainFrameForTestingWillHappen();
 }
 
-void SingleThreadProxy::SetSourceURL(ukm::SourceId source_id, const GURL& url) {
-  DCHECK(task_runner_provider_->IsMainThread());
-  // Single-threaded mode is only for browser compositing and for renderers in
-  // layout tests. This will still get called in the latter case, but we don't
-  // need to record UKM in that case.
-}
-
-void SingleThreadProxy::SetUkmDroppedFramesDestination(
-    base::WritableSharedMemoryMapping ukm_smoothness_data) {
+void SingleThreadProxy::SetSourceURL(const GURL& url) {
   DCHECK(task_runner_provider_->IsMainThread());
 }
 
@@ -1124,7 +1113,6 @@ void SingleThreadProxy::BeginMainFrame(
   if (IsDeferringCommits() && frame_start_time > commits_restart_time_)
     StopDeferringCommits(ReasonToTimeoutTrigger(*paint_holding_reason_));
 
-  layer_tree_host_->RecordStartOfFrameMetrics();
   DoBeginMainFrame(begin_frame_args);
 
   // New commits requested inside UpdateLayers should be respected.
@@ -1138,15 +1126,11 @@ void SingleThreadProxy::BeginMainFrame(
                          TRACE_EVENT_SCOPE_THREAD);
     BeginMainFrameAbortedOnImplThread(
         CommitEarlyOutReason::kAbortedDeferredCommit);
-    layer_tree_host_->RecordEndOfFrameMetrics(frame_start_time,
-                                              /* trackers */ 0u);
     layer_tree_host_->DidBeginMainFrame();
     return;
   }
 
   DoPainting();
-  layer_tree_host_->RecordEndOfFrameMetrics(frame_start_time,
-                                            /* trackers */ 0u);
 }
 
 void SingleThreadProxy::DoBeginMainFrame(

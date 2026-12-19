@@ -24,7 +24,6 @@
 #include "chrome/browser/chrome_process_singleton.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/common/chrome_result_codes.h"
-#include "chrome/common/profiler/main_thread_stack_sampling_profiler.h"
 #include "components/crash/core/app/crash_switches.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "content/app/content_main_runner_impl.h"
@@ -239,7 +238,6 @@ int CefMainRunner::ContentMainRun(bool* initialized,
     if (!CreateUIThread(base::BindOnce(
             [](CefMainRunner* runner, base::WaitableEvent* event,
                int* exit_code) {
-              runner->BeforeUIThreadInitialize();
               *exit_code = content::ContentMainRun(runner->main_runner_.get());
               event->Signal();
             },
@@ -254,7 +252,6 @@ int CefMainRunner::ContentMainRun(bool* initialized,
     uithread_startup_event.Wait();
   } else {
     *initialized = true;
-    BeforeUIThreadInitialize();
     exit_code = content::ContentMainRun(main_runner_.get());
   }
 
@@ -379,13 +376,6 @@ void CefMainRunner::FinishShutdownOnUIThread() {
 
   static_cast<content::ContentMainRunnerImpl*>(main_runner_.get())
       ->ShutdownOnUIThread();
-}
-
-void CefMainRunner::BeforeUIThreadInitialize() {
-  static_cast<ChromeContentBrowserClient*>(
-      CefAppManager::Get()->GetContentClient()->browser())
-      ->SetSamplingProfiler(
-          std::make_unique<MainThreadStackSamplingProfiler>());
 }
 
 void CefMainRunner::BeforeUIThreadShutdown() {

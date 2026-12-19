@@ -18,7 +18,7 @@
 #include "base/trace_event/trace_event.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_util.h"
-#include "chrome/browser/predictors/loading_data_collector.h"
+#include "chrome/browser/predictors/page_request_summary.h"
 #include "chrome/browser/predictors/predictor_database.h"
 #include "chrome/browser/predictors/predictor_database_factory.h"
 #include "chrome/browser/predictors/predictors_features.h"
@@ -95,11 +95,6 @@ PreconnectPrediction& PreconnectPrediction::operator=(
     const PreconnectPrediction& other) = default;
 PreconnectPrediction& PreconnectPrediction::operator=(
     PreconnectPrediction&& other) = default;
-
-OptimizationGuidePrediction::OptimizationGuidePrediction() = default;
-OptimizationGuidePrediction::OptimizationGuidePrediction(
-    const OptimizationGuidePrediction& prediction) = default;
-OptimizationGuidePrediction::~OptimizationGuidePrediction() = default;
 
 ////////////////////////////////////////////////////////////////////////////////
 // ResourcePrefetchPredictor static functions.

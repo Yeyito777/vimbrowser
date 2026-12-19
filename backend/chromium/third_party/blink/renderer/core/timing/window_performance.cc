@@ -46,7 +46,6 @@
 #include "base/trace_event/trace_id_helper.h"
 #include "cc/base/features.h"
 #include "components/viz/common/frame_timing_details.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "services/network/public/mojom/load_timing_info.mojom-blink.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
@@ -315,12 +314,7 @@ MemoryInfo* WindowPerformance::memory(ScriptState* script_state) const {
   auto* memory_info = MakeGarbageCollected<MemoryInfo>(
       is_locked_to_site ? MemoryInfo::Precision::kPrecise
                         : MemoryInfo::Precision::kBucketized);
-  // Record Web Memory UKM.
-  const uint64_t kBytesInKB = 1024;
   auto* execution_context = ExecutionContext::From(script_state);
-  ukm::builders::PerformanceAPI_Memory_Legacy(execution_context->UkmSourceID())
-      .SetJavaScript(memory_info->usedJSHeapSize() / kBytesInKB)
-      .Record(execution_context->UkmRecorder());
   if (!is_locked_to_site) {
     UseCounter::Count(
         execution_context,

@@ -106,8 +106,6 @@ class PLATFORM_EXPORT V8PerIsolateData final {
                                  scoped_refptr<base::SingleThreadTaskRunner>,
                                  scoped_refptr<base::SingleThreadTaskRunner>,
                                  V8ContextSnapshotMode,
-                                 v8::CreateHistogramCallback,
-                                 v8::AddHistogramSampleCallback,
                                  std::unique_ptr<v8::CppHeap>);
 
   static V8PerIsolateData* From(v8::Isolate* isolate) {
@@ -265,8 +263,6 @@ class PLATFORM_EXPORT V8PerIsolateData final {
                    scoped_refptr<base::SingleThreadTaskRunner>,
                    scoped_refptr<base::SingleThreadTaskRunner>,
                    V8ContextSnapshotMode,
-                   v8::CreateHistogramCallback,
-                   v8::AddHistogramSampleCallback,
                    std::unique_ptr<v8::CppHeap>);
   ~V8PerIsolateData();
 
@@ -343,17 +339,6 @@ class PLATFORM_EXPORT V8PerIsolateData final {
   raw_ptr<DictionaryConversionContext> top_of_dictionary_stack_ = nullptr;
   bool omit_exception_context_information_ = false;
 };
-
-// Creates a histogram for V8. The returned value is a base::Histogram, but
-// typed to void* for v8.
-PLATFORM_EXPORT void* CreateHistogram(const char* name,
-                                      int min,
-                                      int max,
-                                      size_t buckets);
-
-// Adds an entry to the supplied histogram. `hist` was previously returned from
-// CreateHistogram().
-PLATFORM_EXPORT void AddHistogramSample(void* hist, int sample);
 
 }  // namespace blink
 

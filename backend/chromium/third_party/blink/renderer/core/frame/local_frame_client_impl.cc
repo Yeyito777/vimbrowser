@@ -564,26 +564,10 @@ void LocalFrameClientImpl::DispatchDidCommitLoad(
 
       web_frame_->FrameWidgetImpl()->DidNavigate();
 
-      // The navigation state pushed to the compositor is limited to outermost
-      // main frames. This is particularly important for UKM metrics, since we
-      // only record URL keyed data if the URL is being displayed in the main
-      // frame.
+      // Only the outermost main frame drives compositor navigation state.
       if (IsCompositedOutermostMainFrame(web_frame_)) {
-        WebFrameWidgetImpl* frame_widget = web_frame_->FrameWidgetImpl();
-
-        // Update the navigation states (URL, the document source id used to key
-        // UKM metrics in the compositor. Note that the metrics for all frames
-        // are keyed to the main frame's URL.
-        frame_widget->UpdateNavigationStateForCompositor(
-            web_frame_->GetDocument().GetUkmSourceId(),
-            KURL(web_frame_->Client()->LastCommittedUrlForUKM()));
-
-        auto dropped_frames_shmem =
-            frame_widget->CreateSharedMemoryForDroppedFramesUkm();
-        if (dropped_frames_shmem.IsValid()) {
-          web_frame_->Client()->SetUpSharedMemoryForDroppedFrames(
-              std::move(dropped_frames_shmem));
-        }
+        web_frame_->FrameWidgetImpl()->UpdateNavigationStateForCompositor(
+            KURL(web_frame_->Client()->LastCommittedUrlForCompositor()));
       }
     }
   }

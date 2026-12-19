@@ -51,7 +51,6 @@ import(
 import("//third_party/blink/renderer/core/loader/build.gni")
 import("//third_party/blink/renderer/core/mathml/build.gni")
 import("//third_party/blink/renderer/core/messaging/build.gni")
-import("//third_party/blink/renderer/core/mobile_metrics/build.gni")
 import("//third_party/blink/renderer/core/mojo/build.gni")
 import("//third_party/blink/renderer/core/navigation_api/build.gni")
 import("//third_party/blink/renderer/core/offscreencanvas/build.gni")
@@ -294,8 +293,6 @@ component("core") {
   sources += rebase_path(blink_core_sources_loader, "", "loader")
   sources += rebase_path(blink_core_sources_mathml, "", "mathml")
   sources += rebase_path(blink_core_sources_messaging, "", "messaging")
-  sources +=
-      rebase_path(blink_core_sources_mobile_metrics, "", "mobile_metrics")
   sources += rebase_path(blink_core_sources_mojo, "", "mojo")
   sources +=
       rebase_path(blink_core_sources_navigation_api, "", "navigation_api")
@@ -388,7 +385,6 @@ component("core") {
     "//printing/mojom:mojom_blink",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/metrics/public/cpp:ukm_builders",
-    "//services/metrics/public/mojom",
     "//services/network/public/cpp",
     "//services/service_manager/public/cpp",
     "//skia",

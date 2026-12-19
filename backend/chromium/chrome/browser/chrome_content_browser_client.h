@@ -111,7 +111,6 @@ enum class Channel;
 }  // namespace version_info
 
 class HttpAuthCoordinator;
-class MainThreadStackSamplingProfiler;
 class WindowsSystemTracingClient;
 struct NavigateParams;
 
@@ -161,7 +160,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool IsBrowserStartupComplete() override;
   void SetBrowserStartupIsCompleteForTesting() override;
   bool IsShuttingDown() override;
-  void ThreadPoolWillTerminate() override;
   std::unique_ptr<content::WebContentsViewDelegate> GetWebContentsViewDelegate(
       content::WebContents* web_contents) override;
   void RenderProcessWillLaunch(content::RenderProcessHost* host) override;
@@ -550,8 +548,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   void RegisterAssociatedInterfaceBindersForRenderFrameHost(
       content::RenderFrameHost& render_frame_host,
       blink::AssociatedInterfaceRegistry& associated_registry) override;
-  void BindGpuHostReceiver(mojo::GenericPendingReceiver receiver) override;
-  void BindUtilityHostReceiver(mojo::GenericPendingReceiver receiver) override;
   void BindHostReceiverForRenderer(
       content::RenderProcessHost* render_process_host,
       mojo::GenericPendingReceiver receiver) override;
@@ -691,12 +687,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool ShouldSandboxAudioService() override;
   bool ShouldSandboxNetworkService() override;
   bool ShouldRunOutOfProcessSystemDnsResolution() override;
-
-  void LogWebFeatureForCurrentPage(content::RenderFrameHost* render_frame_host,
-                                   blink::mojom::WebFeature feature) override;
-  void LogWebDXFeatureForCurrentPage(
-      content::RenderFrameHost* render_frame_host,
-      blink::mojom::WebDXFeature feature) override;
 
   std::string GetProduct() override;
   std::string GetUserAgent() override;
@@ -854,12 +844,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context) override;
 
 
-  void OnSharedStorageWorkletHostCreated(
-      content::RenderFrameHost* rfh) override;
-
-  void OnSharedStorageSelectURLCalled(
-      content::RenderFrameHost* main_rfh) override;
-
 
   bool AreDeprecatedAutomaticBeaconCredentialsAllowed(
       content::BrowserContext* browser_context,
@@ -927,9 +911,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::NavigationHandle* navigation_handle) override;
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-  void SetSamplingProfiler(
-      std::unique_ptr<MainThreadStackSamplingProfiler> sampling_profiler);
-
   void AddExtraPartForTesting(
       std::unique_ptr<ChromeContentBrowserClientParts> part);
 
@@ -940,14 +921,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool ShouldPrioritizeForBackForwardCache(
       content::BrowserContext* browser_context,
       const GURL& url) override;
-
-  std::vector<std::unique_ptr<content::KeepAliveRequestTracker>>
-  MaybeCreateKeepAliveRequestTracker(
-      const network::ResourceRequest& request,
-      std::optional<ukm::SourceId> ukm_source_id,
-      content::BrowserContext* browser_context,
-      content::KeepAliveRequestTracker::IsContextDetachedCallback
-          is_context_detached_callback) override;
 
   void ModifyRequestHeadersForPrefetch(
       const GURL& url,
@@ -1127,8 +1100,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   // Tracks whether the browser was started in "minimal" mode (as opposed to
   // full browser mode), where most subsystems are not initialized.
   bool is_minimal_mode_ = false;
-
-  std::unique_ptr<MainThreadStackSamplingProfiler> sampling_profiler_;
 
 
   base::WeakPtrFactory<ChromeContentBrowserClient> weak_factory_{this};
