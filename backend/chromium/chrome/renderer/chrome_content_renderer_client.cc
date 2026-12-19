@@ -889,13 +889,10 @@ void ChromeContentRendererClient::WillSendRequest(
     const url::Origin* initiator_origin,
     GURL* new_url) {
   if (target_url.ProtocolIs(pdf::kViewerScheme)) {
-    // Only the packaged embedder stylesheet is public. The viewer and the
-    // isolated PDF content frame load their own resources and stream.
-    const GURL target(target_url);
-    if (!IsPdfExtensionOrigin(url::Origin::Create(target)) ||
-        (target.path() != "/pdf_embedder.css" &&
-         !IsPdfExtensionOrigin(frame->GetSecurityOrigin()) &&
-         !(frame->Parent() &&
+    // Only the viewer and its PDF child may load packaged assets or streams.
+    if (!IsPdfExtensionOrigin(url::Origin::Create(GURL(target_url))) ||
+        !(IsPdfExtensionOrigin(frame->GetSecurityOrigin()) ||
+          (frame->Parent() &&
            IsPdfExtensionOrigin(frame->Parent()->GetSecurityOrigin())))) {
       *new_url = GURL("chrome-extension://invalid/");
     }
@@ -1049,9 +1046,7 @@ bool ChromeContentRendererClient::IsSafeRedirectTarget(
     const GURL& upstream_url,
     const GURL& target_url,
     const std::optional<url::Origin>& request_initiator) {
-  return !target_url.SchemeIs(pdf::kViewerScheme) ||
-         (IsPdfExtensionOrigin(url::Origin::Create(target_url)) &&
-          target_url.path() == "/pdf_embedder.css");
+  return !target_url.SchemeIs(pdf::kViewerScheme);
 }
 
 void ChromeContentRendererClient::DidSetUserAgent(

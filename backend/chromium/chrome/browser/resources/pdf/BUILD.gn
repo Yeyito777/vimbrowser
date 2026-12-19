@@ -13,7 +13,6 @@ build_webui("build") {
   static_files = [
     "index.css",
     "index.html",
-    "pdf_embedder.css",
   ]
 
   # TODO(crbug.com/362783117): Check in the .html.ts files for these two

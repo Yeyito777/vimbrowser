@@ -15,10 +15,9 @@
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/mojom/cef.mojom.h"
-#include "chrome/common/webui_url_constants.h"
+#include "components/pdf/common/pdf_util.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/common/url_constants.h"
-#include "extensions/common/constants.h"
 #include "url/gurl.h"
 #include "url/origin.h"
 
@@ -294,13 +293,10 @@ void GetCrossOriginWhitelistEntries(
 
 bool HasCrossOriginWhitelistEntry(const url::Origin& source,
                                   const url::Origin& target) {
-  // Components of chrome that are implemented as extensions or platform apps
-  // are allowed to use chrome://resources/ and chrome://theme/ URLs.
-  // See also RegisterNonNetworkSubresourceURLLoaderFactories.
-  if (source.scheme() == extensions::kExtensionScheme &&
+  // Match the restricted PDF WebUI resource factory.
+  if (IsPdfExtensionOrigin(source) &&
       target.scheme() == content::kChromeUIScheme &&
-      (target.host() == chrome::kChromeUIThemeHost ||
-       target.host() == content::kChromeUIResourcesHost)) {
+      target.host() == content::kChromeUIResourcesHost) {
     return true;
   }
 

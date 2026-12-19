@@ -16,6 +16,8 @@ source_set("pdf") {
     "pdf_stream.h",
     "pdf_viewer_host.cc",
     "pdf_viewer_host.h",
+    "pdf_viewer_loader.cc",
+    "pdf_viewer_loader.h",
     "pdf_viewer_stream_manager.cc",
     "pdf_viewer_stream_manager.h",
   ]
@@ -44,7 +46,9 @@ source_set("pdf") {
     "//components/pdf/common:util",
     "//components/prefs",
     "//components/zoom",
+    "//mojo/public/cpp/system",
     "//net",
+    "//services/network/public/cpp",
     "//services/network/public/mojom",
     "//pdf:features",
     "//third_party/blink/public/common:headers",

@@ -287,7 +287,6 @@
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/client_certificate_delegate.h"
 #include "content/public/browser/digital_identity_provider.h"
-#include "content/public/browser/file_url_loader.h"
 #include "content/public/browser/internal_webui_config.h"
 #include "content/public/browser/isolated_web_apps_policy.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
@@ -345,7 +344,6 @@
 #include "services/network/public/cpp/network_switches.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/cpp/resource_request.h"
-#include "services/network/public/cpp/self_deleting_url_loader_factory.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/cert_verifier_service.mojom.h"
 #include "services/network/public/mojom/network_service.mojom.h"
@@ -453,10 +451,8 @@
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
 #include "chrome/browser/extensions/chrome_extension_cookies.h"
-#include "extensions/browser/extension_protocols.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_util.h"
-#include "extensions/browser/extension_web_contents_observer.h"
 #include "extensions/browser/process_map.h"
 #include "extensions/browser/script_injection_tracker.h"
 #include "extensions/common/constants.h"
@@ -492,6 +488,7 @@
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/chrome_pdf_stream_delegate.h"
+#include "chrome/browser/pdf/pdf_viewer_loader.h"
 #include "components/pdf/browser/pdf_url_loader_request_interceptor.h"
 #include "components/pdf/common/constants.h"
 #include "pdf/pdf_features.h"
@@ -4681,18 +4678,11 @@ ChromeContentBrowserClient::CreateNonNetworkNavigationURLLoaderFactory(
       content::WebContents::FromFrameTreeNodeId(frame_tree_node_id);
   content::BrowserContext* browser_context = web_contents->GetBrowserContext();
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (scheme == extensions::kExtensionScheme) {
-    if (!ChromeContentBrowserClientExtensionsPart::
-            AreExtensionsDisabledForProfile(browser_context)) {
-      // vimbrowser: there are no <webview> guests.
-      return extensions::CreateExtensionNavigationURLLoaderFactory(
-          browser_context, /*is_web_view_request=*/false);
-    }
-
-    return {};
+#if BUILDFLAG(ENABLE_PDF)
+  if (scheme == pdf::kViewerScheme) {
+    return pdf::CreateViewerNavigationFactory(frame_tree_node_id);
   }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+#endif
 
   Profile* profile = Profile::FromBrowserContext(browser_context);
   // KeyedServices could be disabled based on the profile type, e.g. System
@@ -4738,15 +4728,6 @@ void ChromeContentBrowserClient::
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  DCHECK(!ChromeContentBrowserClientExtensionsPart::
-             AreExtensionsDisabledForProfile(browser_context));
-
-  factories->emplace(
-      extensions::kExtensionScheme,
-      extensions::CreateExtensionWorkerMainResourceURLLoaderFactory(
-          browser_context));
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 }
 
 void ChromeContentBrowserClient::
@@ -4767,81 +4748,9 @@ void ChromeContentBrowserClient::
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (ChromeContentBrowserClientExtensionsPart::AreExtensionsDisabledForProfile(
-          browser_context)) {
-    return;
-  }
-
-  factories->emplace(
-      extensions::kExtensionScheme,
-      extensions::CreateExtensionServiceWorkerScriptURLLoaderFactory(
-          browser_context));
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 }
 
 namespace {
-
-// The SpecialAccessFileURLLoaderFactory provided to the extension background
-// pages.  Checks with the ChildProcessSecurityPolicy to validate the file
-// access.
-class SpecialAccessFileURLLoaderFactory
-    : public network::SelfDeletingURLLoaderFactory {
- public:
-  // Returns mojo::PendingRemote to a newly constructed
-  // SpecialAccessFileURLLoaderFactory.  The factory is self-owned - it will
-  // delete itself once there are no more receivers (including the receiver
-  // associated with the returned mojo::PendingRemote and the receivers bound by
-  // the Clone method).
-  static mojo::PendingRemote<network::mojom::URLLoaderFactory> Create(
-      int child_id) {
-    mojo::PendingRemote<network::mojom::URLLoaderFactory> pending_remote;
-
-    // The SpecialAccessFileURLLoaderFactory will delete itself when there are
-    // no more receivers - see the
-    // network::SelfDeletingURLLoaderFactory::OnDisconnect method.
-    new SpecialAccessFileURLLoaderFactory(
-        child_id, pending_remote.InitWithNewPipeAndPassReceiver());
-
-    return pending_remote;
-  }
-
-  SpecialAccessFileURLLoaderFactory(const SpecialAccessFileURLLoaderFactory&) =
-      delete;
-  SpecialAccessFileURLLoaderFactory& operator=(
-      const SpecialAccessFileURLLoaderFactory&) = delete;
-
- private:
-  explicit SpecialAccessFileURLLoaderFactory(
-      int child_id,
-      mojo::PendingReceiver<network::mojom::URLLoaderFactory> factory_receiver)
-      : network::SelfDeletingURLLoaderFactory(std::move(factory_receiver)),
-        child_id_(child_id) {}
-
-  // network::mojom::URLLoaderFactory:
-  void CreateLoaderAndStart(
-      mojo::PendingReceiver<network::mojom::URLLoader> loader,
-      int32_t request_id,
-      uint32_t options,
-      const network::ResourceRequest& request,
-      mojo::PendingRemote<network::mojom::URLLoaderClient> client,
-      const net::MutableNetworkTrafficAnnotationTag& traffic_annotation)
-      override {
-    if (!content::ChildProcessSecurityPolicy::GetInstance()->CanRequestURL(
-            child_id_, request.url)) {
-      mojo::Remote<network::mojom::URLLoaderClient>(std::move(client))
-          ->OnComplete(
-              network::URLLoaderCompletionStatus(net::ERR_ACCESS_DENIED));
-      return;
-    }
-    content::CreateFileURLLoaderBypassingSecurityChecks(
-        request, std::move(loader), std::move(client),
-        /*observer=*/nullptr,
-        /* allow_directory_listing */ true);
-  }
-
-  int child_id_;
-};
 
 bool IsDisabledInternalWebUI(const GURL& url) {
   if (!content::IsInternalWebUI(url)) {
@@ -4853,93 +4762,6 @@ bool IsDisabledInternalWebUI(const GURL& url) {
   return !local_state->GetBoolean(chrome_urls::kInternalOnlyUisEnabled);
 }
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-void InitializeFileURLLoaderFactoryForExtension(
-    int render_process_id,
-    content::BrowserContext* browser_context,
-    const extensions::Extension* extension,
-    ChromeContentBrowserClient::NonNetworkURLLoaderFactoryMap* factories) {
-  // Extensions with the necessary permissions get access to file:// URLs that
-  // gets approval from ChildProcessSecurityPolicy. Keep this logic in sync with
-  // ExtensionWebContentsObserver::RenderFrameCreated.
-  Manifest::Type type = extension->GetType();
-  if ((type == Manifest::TYPE_EXTENSION ||
-       type == Manifest::TYPE_LEGACY_PACKAGED_APP) &&
-      extensions::util::AllowFileAccess(extension->id(), browser_context)) {
-    factories->emplace(
-        url::kFileScheme,
-        SpecialAccessFileURLLoaderFactory::Create(render_process_id));
-  }
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-void AddChromeSchemeFactories(
-    int render_process_id,
-    content::RenderFrameHost* frame_host,
-    content::WebContents* web_contents,
-    const extensions::Extension* extension,
-    ChromeContentBrowserClient::NonNetworkURLLoaderFactoryMap* factories) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  Profile* profile =
-      Profile::FromBrowserContext(web_contents->GetBrowserContext());
-  InstantService* instant_service =
-      InstantServiceFactory::GetForProfile(profile);
-  // The test below matches when a remote 3P NTP is loaded. The effective
-  // URL is chrome-search://remote-ntp. This is to allow the use of the NTP
-  // public api and to embed most-visited tiles
-  // (chrome-search://most-visited/title.html).
-  //
-  // InstantService might be null for some irregular profiles, e.g. the System
-  // Profile.
-  if (instant_service && instant_service->IsInstantProcess(render_process_id)) {
-    factories->emplace(chrome::kChromeSearchScheme,
-                       content::CreateWebUIURLLoaderFactory(
-                           frame_host, chrome::kChromeSearchScheme,
-                           /*allowed_hosts=*/base::flat_set<std::string>()));
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
-  extensions::ExtensionWebContentsObserver* web_observer =
-      extensions::ExtensionWebContentsObserver::GetForWebContents(web_contents);
-
-  // There is nothing to do if no ExtensionWebContentsObserver is attached
-  // to the |web_contents| or no enabled extension exists.
-  if (!web_observer || !extension) {
-    return;
-  }
-
-  std::vector<std::string> allowed_webui_hosts;
-  // Support for chrome:// scheme if appropriate.
-  if ((extension->is_extension() || extension->is_platform_app()) &&
-      Manifest::IsComponentLocation(extension->location())) {
-    // Components of chrome that are implemented as extensions or platform apps
-    // are allowed to use chrome://resources/ and chrome://theme/ URLs.
-    allowed_webui_hosts.emplace_back(content::kChromeUIResourcesHost);
-    allowed_webui_hosts.emplace_back(chrome::kChromeUIThemeHost);
-    // For testing purposes chrome://webui-test/ is also allowed.
-    allowed_webui_hosts.emplace_back(chrome::kChromeUIWebUITestHost);
-  }
-  if (extension->is_extension() || extension->is_legacy_packaged_app() ||
-      (extension->is_platform_app() &&
-       Manifest::IsComponentLocation(extension->location()))) {
-    // Extensions, legacy packaged apps, and component platform apps are allowed
-    // to use chrome://favicon/, chrome://extension-icon/ and chrome://app-icon
-    // URLs. Hosted apps are not allowed because they are served via web servers
-    // (and are generally never given access to Chrome APIs).
-    allowed_webui_hosts.emplace_back(chrome::kChromeUIExtensionIconHost);
-    allowed_webui_hosts.emplace_back(chrome::kChromeUIFaviconHost);
-    allowed_webui_hosts.emplace_back(chrome::kChromeUIAppIconHost);
-  }
-  if (!allowed_webui_hosts.empty()) {
-    factories->emplace(content::kChromeUIScheme,
-                       content::CreateWebUIURLLoaderFactory(
-                           frame_host, content::kChromeUIScheme,
-                           std::move(allowed_webui_hosts)));
-  }
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 }  // namespace
 
 void ChromeContentBrowserClient::
@@ -4951,7 +4773,6 @@ void ChromeContentBrowserClient::
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_EXTENSIONS_CORE) ||  !0
   content::RenderFrameHost* frame_host =
       RenderFrameHost::FromID(render_process_id, render_frame_id);
-  WebContents* web_contents = WebContents::FromRenderFrameHost(frame_host);
 #endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_EXTENSIONS_CORE) || \
         // !BUILDFLAG(IS_ANDROID)
 
@@ -4983,46 +4804,22 @@ void ChromeContentBrowserClient::
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  content::BrowserContext* browser_context =
-      content::RenderProcessHost::FromID(render_process_id)
-          ->GetBrowserContext();
-  if (ChromeContentBrowserClientExtensionsPart::AreExtensionsDisabledForProfile(
-          browser_context)) {
-    return;
+#if BUILDFLAG(ENABLE_PDF)
+  if (frame_host && request_initiator_origin &&
+      IsPdfExtensionOrigin(*request_initiator_origin)) {
+    if (auto resources = pdf::CreateViewerResourceFactory(frame_host)) {
+      factories->emplace(pdf::kViewerScheme, std::move(resources));
+      // The viewer imports only the shared WebUI library. No file, theme,
+      // favicon, worker, guest or arbitrary chrome:// resource access.
+      content::ChildProcessSecurityPolicy::GetInstance()->GrantRequestOrigin(
+          render_process_id, url::Origin::Create(GURL("chrome://resources/")));
+      factories->emplace(content::kChromeUIScheme,
+                         content::CreateWebUIURLLoaderFactory(
+                             frame_host, content::kChromeUIScheme,
+                             {content::kChromeUIResourcesHost}));
+    }
   }
-
-  factories->emplace(extensions::kExtensionScheme,
-                     extensions::CreateExtensionURLLoaderFactory(
-                         render_process_id, render_frame_id));
-
-  const extensions::Extension* extension = nullptr;
-  if (request_initiator_origin != std::nullopt) {
-    extensions::ExtensionRegistry* registry =
-        extensions::ExtensionRegistry::Get(
-            Profile::FromBrowserContext(browser_context));
-    DCHECK(registry);
-    extension = registry->enabled_extensions().GetExtensionOrAppByURL(
-        request_initiator_origin->GetURL());
-  }
-
-  // For service worker contexts, we only allow file access. The remainder of
-  // this code is used to allow extensions to access chrome:-scheme
-  // resources, which we are moving away from.
-  // TODO(crbug.com/40811448) Factories should not be created for unloaded
-  // extensions.
-  if (extension) {
-    InitializeFileURLLoaderFactoryForExtension(
-        render_process_id, browser_context, extension, factories);
-  }
-
-  // This logic should match
-  // ChromeExtensionWebContentsObserver::RenderFrameCreated.
-  if (web_contents) {
-    AddChromeSchemeFactories(render_process_id, frame_host, web_contents,
-                             extension, factories);
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+#endif
 }
 
 void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
@@ -5940,23 +5737,12 @@ ChromeContentBrowserClient::GetXrIntegrationClient() {
 
 bool ChromeContentBrowserClient::
     ShouldInheritCrossOriginEmbedderPolicyImplicitly(const GURL& url) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return url.SchemeIs(extensions::kExtensionScheme);
-#else
-  return false;
-#endif
+  return IsPdfExtensionOrigin(url::Origin::Create(url));
 }
 
 bool ChromeContentBrowserClient::
     ShouldServiceWorkerInheritPolicyContainerFromCreator(const GURL& url) {
-  if (url.SchemeIsLocal()) {
-    return true;
-  }
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return url.SchemeIs(extensions::kExtensionScheme);
-#else
-  return false;
-#endif
+  return url.SchemeIsLocal();
 }
 
 void ChromeContentBrowserClient::

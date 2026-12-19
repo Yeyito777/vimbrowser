@@ -765,6 +765,8 @@ source_set("libcef_static") {
     "//components/webui/flags",
     "//components/network_session_configurator/common",
     "//components/pdf/browser",
+    "//components/pdf/common:constants",
+    "//components/pdf/common:util",
     "//components/pdf/renderer",
     "//components/plugins/renderer",
     "//components/pref_registry",
