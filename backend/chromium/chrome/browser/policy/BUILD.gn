@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//components/signin/features.gni")
-import("//extensions/buildflags/buildflags.gni")
 
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
@@ -53,18 +52,4 @@ source_set("policy_util") {
     "//components/prefs",
     "//url",
   ]
-}
-
-if (enable_extensions) {
-  source_set("policy_migrator") {
-    sources = [
-      "chrome_extension_policy_migrator.h",
-    ]
-    public_deps = [ "//components/policy/core/common" ]
-    deps = [
-      "//base",
-      "//components/strings:components_strings",
-      "//extensions/common",
-    ]
-  }
 }

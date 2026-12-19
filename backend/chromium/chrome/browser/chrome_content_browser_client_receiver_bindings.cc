@@ -21,7 +21,6 @@
 #include "chrome/browser/predictors/loading_predictor_factory.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_features.h"
-#include "components/content_capture/browser/onscreen_content_provider.h"
 #include "components/metrics/call_stacks/call_stack_profile_collector.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/page_load_metrics/browser/metrics_web_contents_observer.h"
@@ -44,16 +43,6 @@
 #include "third_party/widevine/cdm/buildflags.h"
 
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "content/public/browser/site_instance.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/extension_web_contents_observer.h"
-#include "extensions/browser/extensions_browser_client.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#endif
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS) || BUILDFLAG(IS_WIN)
 #include "chrome/browser/media/cdm_document_service_impl.h"
@@ -85,7 +74,7 @@
 #endif  // BUILDFLAG(ENABLE_PRINTING)
 
 #if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/plugin_observer.h"
+#include "chrome/browser/plugins/pdf_placeholder_host.h"
 #include "chrome/common/plugin.mojom.h"
 #endif
 
@@ -166,23 +155,6 @@ void ChromeContentBrowserClient::RegisterBrowserInterfaceBindersForFrame(
     mojo::BinderMapWithContext<content::RenderFrameHost*>* map) {
   chrome::internal::PopulateChromeFrameBinders(map);
   chrome::internal::PopulateChromeWebUIFrameBinders(map, render_frame_host);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  const GURL& site = render_frame_host->GetSiteInstance()->GetSiteURL();
-  if (!site.SchemeIs(extensions::kExtensionScheme))
-    return;
-
-  content::BrowserContext* browser_context =
-      render_frame_host->GetProcess()->GetBrowserContext();
-  auto* extension = extensions::ExtensionRegistry::Get(browser_context)
-                        ->enabled_extensions()
-                        .GetByID(site.GetHost());
-  if (!extension)
-    return;
-  extensions::ExtensionsBrowserClient::Get()
-      ->RegisterBrowserInterfaceBindersForFrame(map, render_frame_host,
-                                                extension);
-#endif
 }
 
 void ChromeContentBrowserClient::RegisterTrustedWebUIInterfaceBrokers(
@@ -253,45 +225,9 @@ void ChromeContentBrowserClient::
           },
           &render_frame_host));
 #if BUILDFLAG(ENABLE_PLUGINS)
-  // vimbrowser: there are no <webview> embedders to ask for plugin
-  // permission; drop the receiver so the renderer is never killed for asking.
-  associated_registry.AddInterface<chrome::mojom::PluginAuthHost>(
-      base::BindRepeating(
-          [](mojo::PendingAssociatedReceiver<chrome::mojom::PluginAuthHost>) {
-          }));
+  associated_registry.AddInterface<chrome::mojom::PdfPlaceholderHost>(
+      base::BindRepeating(&PdfPlaceholderHost::Bind, &render_frame_host));
 #endif
-#if BUILDFLAG(ENABLE_PLUGINS) || BUILDFLAG(IS_ANDROID)
-    using PluginObserverImpl = PluginObserver;
-  associated_registry.AddInterface<chrome::mojom::PluginHost>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<chrome::mojom::PluginHost>
-                 receiver) {
-            PluginObserverImpl::BindPluginHost(std::move(receiver),
-                                               render_frame_host);
-          },
-          &render_frame_host));
-#endif  // BUILDFLAG(ENABLE_PLUGINS) || BUILDFLAG(IS_ANDROID)
-  associated_registry.AddInterface<
-      content_capture::mojom::ContentCaptureReceiver>(base::BindRepeating(
-      [](content::RenderFrameHost* render_frame_host,
-         mojo::PendingAssociatedReceiver<
-             content_capture::mojom::ContentCaptureReceiver> receiver) {
-        content_capture::OnscreenContentProvider::BindContentCaptureReceiver(
-            std::move(receiver), render_frame_host);
-      },
-      &render_frame_host));
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  associated_registry.AddInterface<extensions::mojom::LocalFrameHost>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<extensions::mojom::LocalFrameHost>
-                 receiver) {
-            extensions::ExtensionWebContentsObserver::BindLocalFrameHost(
-                std::move(receiver), render_frame_host);
-          },
-          &render_frame_host));
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   associated_registry.AddInterface<offline_pages::mojom::MhtmlPageNotifier>(
       base::BindRepeating(

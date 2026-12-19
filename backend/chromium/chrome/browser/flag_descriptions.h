@@ -14,7 +14,6 @@
 #include "components/webui/flags/feature_entry.h"
 #include "content/public/common/content_features.h"
 #include "device/vr/buildflags/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/gpu/buildflags.h"
 #include "media/media_buildflags.h"
 #include "net/net_buildflags.h"
@@ -375,12 +374,6 @@ inline constexpr char kCSSGridLanesLayoutDescription[] =
     "etc.). More details on grid-lanes syntax can be found at "
     "https://www.w3.org/TR/css-grid-3/#masonry-model.";
 
-inline constexpr char kCustomizeChromeSidePanelExtensionsCardName[] =
-    "Customize Chrome Side Panel Extension Card";
-inline constexpr char kCustomizeChromeSidePanelExtensionsCardDescription[] =
-    "If enabled, shows an extension card within the Customize Chrome Side "
-    "Panel for access to the Chrome Web Store extensions.";
-
 inline constexpr char kCustomizeChromeWallpaperSearchName[] =
     "Customize Chrome Wallpaper Search";
 inline constexpr char kCustomizeChromeWallpaperSearchDescription[] =
@@ -683,12 +676,6 @@ inline constexpr char kUseSurfaceViewForThinWebViewName[] =
     "Use SurfaceView for ThinWebView";
 inline constexpr char kUseSurfaceViewForThinWebViewDescription[] =
     "Enables the use of SurfaceView for ThinWebView on Android.";
-
-inline constexpr char kTextBasedAudioDescriptionName[] =
-    "Enable audio descriptions.";
-inline constexpr char kTextBasedAudioDescriptionDescription[] =
-    "When enabled, HTML5 video elements with a 'descriptions' WebVTT track "
-    "will speak the audio descriptions aloud as the video plays.";
 
 inline constexpr char kUseAndroidStagingSmdsName[] =
     "Use Android staging SM-DS";
@@ -1603,12 +1590,6 @@ inline constexpr char kDesktopPWAsAppTitleName[] =
 inline constexpr char kDesktopPWAsAppTitleDescription[] =
     "Enable PWAs to set a custom title for their windows.";
 
-inline constexpr char kDesktopPWAsElidedExtensionsMenuName[] =
-    "Desktop PWAs elided extensions menu";
-inline constexpr char kDesktopPWAsElidedExtensionsMenuDescription[] =
-    "Moves the Extensions \"puzzle piece\" icon from the title bar into the "
-    "app menu for web app windows.";
-
 inline constexpr char kDesktopPWAsTabStripName[] = "Desktop PWA tab strips";
 inline constexpr char kDesktopPWAsTabStripDescription[] =
     "Tabbed application mode - enables the `tabbed` display mode which allows "
@@ -2092,85 +2073,6 @@ inline constexpr char kSymphoniaAudioDecodingDescription[] =
 inline constexpr char kEnableWebHidInWebViewName[] = "Web HID in WebView";
 inline constexpr char kEnableWebHidInWebViewDescription[] =
     "Enable WebViews to access Web HID upon embedder's permission.";
-
-inline constexpr char kExperimentalOmniboxLabsName[] =
-    "Enable extension permission omnibox.directInput";
-inline constexpr char kExperimentalOmniboxLabsDescription[] =
-    "Allows extensions to request permission omnibox.directInput, which "
-    "enables unscoped mode in the Omnibox";
-inline constexpr char kExtensionAiDataCollectionName[] =
-    "Enables AI Data collection via extension";
-inline constexpr char kExtensionAiDataCollectionDescription[] =
-    "Enables an extension API to allow specific extensions to collect data "
-    "from browser process. This data may contain profile specific information "
-    " and may be otherwise unavailable to an extension.";
-inline constexpr char kExtensionsCollapseMainMenuName[] =
-    "Collapse Extensions Submenu";
-inline constexpr char kExtensionsCollapseMainMenuDescription[] =
-    "Enables a mode where if the current profile has no extensions, the "
-    "extensions submenu in the application menu is replaced by a single item, "
-    "e.g. \"Explore Extensions\".";
-inline constexpr char kExtensionsMenuAccessControlName[] =
-    "Extensions Menu Access Control";
-inline constexpr char kExtensionsMenuAccessControlDescription[] =
-    "Enables a redesigned extensions menu that allows the user to control "
-    "extensions site access.";
-inline constexpr char kIPHExtensionsMenuFeatureName[] = "IPH Extensions Menu";
-inline constexpr char kIPHExtensionsMenuFeatureDescription[] =
-    "Enables In-Product-Help that appears when at least one extension has "
-    "access to the current page. This feature is gated by "
-    "extensions-menu-access-control.";
-inline constexpr char kIPHExtensionsRequestAccessButtonFeatureName[] =
-    "IPH Extensions Request Access Button Feature";
-inline constexpr char kIPHExtensionsRequestAccessButtonFeatureDescription[] =
-    "Enables In-Product-Help that appears when at least one extension is "
-    "requesting access to the current page. This feature is gated by "
-    "extensions-menu-access-control.";
-inline constexpr char kExtensionManifestV2DeprecationDisabledName[] =
-    "Extension Manifest V2 Deprecation Disabled Stage";
-inline constexpr char kExtensionManifestV2DeprecationDisabledDescription[] =
-    "Displays a warning that affected MV2 extensions were turned off due to "
-    "the Manifest V2 deprecation.";
-inline constexpr char kExtensionManifestV2DeprecationUnsupportedName[] =
-    "Extension Manifest V2 Deprecation Unsupported Stage";
-inline constexpr char kExtensionManifestV2DeprecationUnsupportedDescription[] =
-    "Displays a warning that affected MV2 extensions were turned off due to "
-    "the Manifest V2 deprecation and cannot be re-enabled.";
-
-inline constexpr char kCWSInfoFastCheckName[] = "CWS Info Fast Check";
-inline constexpr char kCWSInfoFastCheckDescription[] =
-    "When enabled, Chrome checks and fetches metadata for installed extensions "
-    "more frequently.";
-
-inline constexpr char kExtensionDisableUnsupportedDeveloperName[] =
-    "Extension Disable Unsupported Developer";
-inline constexpr char kExtensionDisableUnsupportedDeveloperDescription[] =
-    "When enabled, disable unpacked extensions if developer mode is off.";
-
-inline constexpr char kExtensionsToolbarZeroStateName[] =
-    "Extensions Toolbar Zero State";
-inline constexpr char kExtensionsToolbarZeroStateDescription[] =
-    "When enabled, show an IPH to prompt users with zero extensions installed "
-    "to interact with the Extensions Toolbar Button. Upon the user clicking "
-    "the toolbar button, display a submenu that suggests exploring the Chrome "
-    "Web Store.";
-inline constexpr char kExtensionsToolbarZeroStateChoicesDisabled[] = "Disabled";
-inline constexpr char kExtensionsToolbarZeroStateVistWebStore[] =
-    "Visit Chrome Web Store";
-inline constexpr char kExtensionsToolbarZeroStateExploreExtensionsByCategory[] =
-    "Explore CWS extensions by category";
-
-inline constexpr char kExtensionsOnChromeUrlsName[] =
-    "Extensions on chrome:// URLs";
-inline constexpr char kExtensionsOnChromeUrlsDescription[] =
-    "Enables running extensions on chrome:// URLs, where extensions explicitly "
-    "request this permission.";
-
-inline constexpr char kExtensionsOnExtensionUrlsName[] =
-    "Extensions on chrome-extension:// URLs";
-inline constexpr char kExtensionsOnExtensionUrlsDescription[] =
-    "Enables running extensions on chrome-extension:// URLs, where extensions "
-    "explicitly request this permission.";
 
 inline constexpr char kFractionalScrollOffsetsName[] =
     "Fractional Scroll Offsets";
@@ -3855,25 +3757,6 @@ inline constexpr char kSaasUsageReportingName[] = "Saas Usage Reporting";
 inline constexpr char kSaasUsageReportingDescription[] =
     "Enable reporting of SaaS usage. This feature only takes effect if a "
     "related enterprise policy is also configured by an administrator.";
-
-inline constexpr char kSecurePaymentConfirmationBrowserBoundKeysName[] =
-    "Secure Payment Confirmation Browser Bound Key";
-inline constexpr char kSecurePaymentConfirmationBrowserBoundKeysDescription[] =
-    "This flag enables an additional browser-bound signature in secure payment "
-    "confirmation in PaymentRequest and for WebAuthn payment credentials.";
-
-inline constexpr char kSecurePaymentConfirmationFallbackName[] =
-    "Secure Payment Confirmation Fallback UX";
-inline constexpr char kSecurePaymentConfirmationFallbackDescription[] =
-    "Enable the fallback experience in Secure Payment Confirmation, where a "
-    "transaction dialog-like UX is shown even if no credentials match.";
-
-inline constexpr char kSecurePaymentConfirmationUxRefreshName[] =
-    "Secure Payment Confirmation UX Refresh";
-inline constexpr char kSecurePaymentConfirmationUxRefreshDescription[] =
-    "This flag enables new UX in the secure payment confirmation dialog "
-    "including new output states, payment instrument details and payment "
-    "entities logos.";
 
 inline constexpr char kSegmentationSurveyPageName[] =
     "Segmentation survey internals page and model";

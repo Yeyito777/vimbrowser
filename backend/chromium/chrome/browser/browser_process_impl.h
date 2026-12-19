@@ -32,7 +32,6 @@
 #include "components/prefs/pref_change_registrar.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/variations/service/country_codes.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/media_buildflags.h"
 #include "services/network/public/cpp/network_quality_tracker.h"
 #include "ui/base/unowned_user_data/unowned_user_data_host.h"
@@ -155,11 +154,6 @@ class BrowserProcessImpl : public BrowserProcess,
   void SetApplicationLocale(const std::string& actual_locale) override;
   DownloadStatusUpdater* download_status_updater() override;
   DownloadRequestLimiter* download_request_limiter() override;
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-  BackgroundModeManager* background_mode_manager() override;
-  void set_background_mode_manager_for_test(
-      std::unique_ptr<BackgroundModeManager> manager) override;
-#endif
   StatusTray* status_tray() override;
 
 
@@ -198,7 +192,6 @@ class BrowserProcessImpl : public BrowserProcess,
   void CreateProfileManager();
   void CreateIconManager();
   void CreateNotificationUIManager();
-  void CreateBackgroundModeManager();
   void InitializeNetworkTimeTracker();
 
   void ApplyDefaultBrowserPolicy();
@@ -246,12 +239,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
   std::unique_ptr<GpuModeManager> gpu_mode_manager_;
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  std::unique_ptr<extensions::ExtensionsBrowserClient>
-      extensions_browser_client_;
-#endif
-
-
   std::unique_ptr<RemoteDebuggingServer> remote_debugging_server_;
   std::unique_ptr<DevToolsAutoOpener> devtools_auto_opener_;
 
@@ -265,13 +252,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
   // Use SystemNotificationHelper::GetInstance to get this instance.
   std::unique_ptr<SystemNotificationHelper> system_notification_helper_;
-
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-  // Must be destroyed after the profile manager, because it doesn't remove
-  // itself as a profile attributes storage observer on destruction.
-  std::unique_ptr<BackgroundModeManager> background_mode_manager_;
-#endif
-
 
   bool shutting_down_ = false;
 

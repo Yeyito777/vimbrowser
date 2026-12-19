@@ -17,7 +17,6 @@
 #include "chrome/browser/apps/app_service/app_service_proxy_factory.h"  // nogncheck
 #include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"  // nogncheck
 #include "chrome/browser/apps/link_capturing/link_capturing_navigation_throttle.h"  // nogncheck
-#include "chrome/browser/apps/platform_apps/browser_context_keyed_service_factories.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/navigation_capturing_process.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/navigation_capturing_redirection_throttle.h"  // nogncheck
@@ -62,7 +61,6 @@
 std::string apps::GetAppIdForWebContents(content::WebContents* web_contents) { return {}; }
 bool apps::IsInstalledApp(Profile* profile, const std::string& app_id) { return false; }
 void apps::SetAppIdForWebContents(Profile* profile, content::WebContents* web_contents, const std::string& app_id) {}
-void chrome_apps::EnsureBrowserContextKeyedServiceFactoriesBuilt() {}
 bool web_app::AreWebAppsEnabled(Profile* profile) { return false; }
 bool web_app::AreWebAppsUserInstallable(Profile* profile) { return false; }
 bool web_app::CanCreateWebApp(const Browser* browser) { return false; }

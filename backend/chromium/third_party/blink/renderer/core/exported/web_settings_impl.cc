@@ -626,10 +626,6 @@ void WebSettingsImpl::SetEmbeddedMediaExperienceEnabled(bool enabled) {
   settings_->SetEmbeddedMediaExperienceEnabled(enabled);
 }
 
-void WebSettingsImpl::SetImmersiveModeEnabled(bool enabled) {
-  settings_->SetImmersiveModeEnabled(enabled);
-}
-
 void WebSettingsImpl::SetViewportEnabled(bool enabled) {
   dev_tools_emulator_->SetViewportEnabled(enabled);
 }

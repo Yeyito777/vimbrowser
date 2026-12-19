@@ -59,8 +59,6 @@ static_library("renderer") {
     "browser_exposed_renderer_interfaces.h",
     "chrome_content_renderer_client.cc",
     "chrome_content_renderer_client.h",
-    "chrome_content_settings_agent_delegate.cc",
-    "chrome_content_settings_agent_delegate.h",
     "chrome_render_frame_observer.cc",
     "chrome_render_frame_observer.h",
     "chrome_render_thread_observer.cc",
@@ -114,11 +112,8 @@ static_library("renderer") {
     "//chrome/common:mojo_bindings",
     "//chrome/common/net",
     "//chrome/common/request_header_integrity:buildflags",
-    "//chrome/services/speech/buildflags",
     "//components/base32",
     "//components/cdm/renderer",
-    "//components/content_capture/common",
-    "//components/content_capture/renderer",
     "//components/content_settings/common:mojom",
     "//components/content_settings/renderer",
     "//components/continuous_search/renderer",
@@ -150,6 +145,7 @@ static_library("renderer") {
     "//components/security_interstitials/core:",
     "//components/security_interstitials/core/common/mojom:",
     "//components/spellcheck:buildflags",
+    "//components/strings",
     "//components/supervised_user/core/common:buildflags",
     "//components/surface_embed/buildflags",
     "//components/visitedlink/renderer",
@@ -200,14 +196,6 @@ static_library("renderer") {
 
   if (enable_cef) {
     configs += [ "//cef/libcef/features:config" ]
-  }
-
-  if (enable_plugins) {
-    sources += [
-      "plugins/chrome_plugin_placeholder.cc",
-      "plugins/chrome_plugin_placeholder.h",
-    ]
-    deps += [ "//components/strings" ]
   }
 
   if (enable_pdf) {

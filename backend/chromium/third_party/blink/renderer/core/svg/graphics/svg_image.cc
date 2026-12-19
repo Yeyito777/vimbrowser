@@ -566,7 +566,9 @@ bool SVGImage::MaybeAnimated() {
   if (!root_element)
     return false;
   const Document& document = root_element->GetDocument();
-  return HasSmilAnimations(document) || document.Timeline().HasPendingUpdates();
+  auto* timeline = document.ExistingTimeline();
+  return HasSmilAnimations(document) ||
+         (timeline && timeline->HasPendingUpdates());
 }
 
 void SVGImage::ServiceAnimations(

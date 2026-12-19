@@ -402,8 +402,6 @@ class Internals final : public ScriptWrappable {
   void setMaxNumberOfFramesToTen(bool);
 
   String effectivePreload(HTMLMediaElement*);
-  void mediaPlayerRemoteRouteAvailabilityChanged(HTMLMediaElement*, bool);
-  void mediaPlayerPlayingRemotelyChanged(HTMLMediaElement*, bool);
   void setPersistent(HTMLVideoElement*, bool);
   void forceStaleStateForMediaElement(HTMLMediaElement*, int target_state);
   bool isMediaElementSuspended(HTMLMediaElement*);

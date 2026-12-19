@@ -269,8 +269,9 @@ void ScopedStyleResolver::KeyframesRulesAdded(const TreeScope& tree_scope) {
   }
 
   // If we have animations running, added/removed @keyframes may affect these.
-  tree_scope.GetDocument().Timeline().InvalidateKeyframeEffects(tree_scope,
-                                                                reason);
+  if (auto* timeline = tree_scope.GetDocument().ExistingTimeline()) {
+    timeline->InvalidateKeyframeEffects(tree_scope, reason);
+  }
 }
 
 // The `scope_root` represents the node that should match the `:scope`

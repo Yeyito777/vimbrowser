@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//chrome/browser/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 import("//testing/test.gni")
 
@@ -292,10 +291,8 @@ source_set("web_applications") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   assert_no_deps = [
-    # TODO: Exclude "//extensions" as well.
     "//chrome/browser/apps/app_service",
     "//chrome/browser/ash/system_web_apps",
-    "//chrome/browser/extensions",
   ]
 
   deps = [

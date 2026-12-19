@@ -1,7 +1,6 @@
 include_rules = [
   "+ash/webui/file_manager/url_constants.h",
   "+chrome/grit",
-  "+chrome/services/speech/buildflags/buildflags.h",
   "+components/autofill/content/common",
   "+components/autofill/core/common",
   "+components/cdm/renderer",
@@ -11,8 +10,6 @@ include_rules = [
   "+components/commerce/core/commerce_heuristics_data.h",
   "+components/commerce/core/heuristics/commerce_heuristics_provider.h",
   "+components/commerce/core/commerce_feature_list.h",
-  "+components/content_capture/common",
-  "+components/content_capture/renderer",
   "+components/content_settings/core/common",
   "+components/content_settings/renderer",
   "+components/continuous_search",

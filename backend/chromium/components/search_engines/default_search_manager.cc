@@ -181,11 +181,6 @@ const TemplateURLData* DefaultSearchManager::GetDefaultSearchEngine(
       *source = FROM_POLICY_RECOMMENDED;
     return prefs_default_search_.Get();
   }
-  if (extension_default_search_) {
-    if (source)
-      *source = FROM_EXTENSION;
-    return extension_default_search_.get();
-  }
   if (prefs_default_search_.Get()) {
     if (source)
       *source = FROM_USER;
@@ -322,7 +317,6 @@ void DefaultSearchManager::LoadDefaultSearchEngineFromPrefs() {
     return;
 
   prefs_default_search_.SetAndReconcile({});
-  extension_default_search_.reset();
   const PrefService::Preference* pref =
       pref_service_->FindPreference(kDefaultSearchProviderDataPrefName);
   DCHECK(pref);
@@ -345,12 +339,7 @@ void DefaultSearchManager::LoadDefaultSearchEngineFromPrefs() {
   if (!turl_data)
     return;
 
-  // Check if default search preference is overridden by extension.
-  if (pref->IsExtensionControlled()) {
-    extension_default_search_ = std::move(turl_data);
-  } else {
-    prefs_default_search_.SetAndReconcile(std::move(turl_data));
-  }
+  prefs_default_search_.SetAndReconcile(std::move(turl_data));
 }
 
 void DefaultSearchManager::LoadSavedGuestSearch() {

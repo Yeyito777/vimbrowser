@@ -32,7 +32,6 @@
 #include "components/safe_browsing/buildflags.h"
 #include "media/media_buildflags.h"
 
-class BackgroundModeManager;
 class BrowserProcessPlatformPart;
 class BuildState;
 class DownloadRequestLimiter;
@@ -191,13 +190,6 @@ class BrowserProcess {
 
   virtual DownloadStatusUpdater* download_status_updater() = 0;
   virtual DownloadRequestLimiter* download_request_limiter() = 0;
-
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-  // Returns the object that manages background applications.
-  virtual BackgroundModeManager* background_mode_manager() = 0;
-  virtual void set_background_mode_manager_for_test(
-      std::unique_ptr<BackgroundModeManager> manager) = 0;
-#endif
 
   // Returns the StatusTray, which provides an API for displaying status icons
   // in the system status tray. Returns NULL if status icons are not supported

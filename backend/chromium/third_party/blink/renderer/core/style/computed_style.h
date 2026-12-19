@@ -3045,7 +3045,9 @@ class ComputedStyleBuilder final : public ComputedStyleBuilderBase {
   }
 
   // background
+  const FillLayer& BackgroundLayers() const { return BackgroundInternal(); }
   FillLayer& AccessBackgroundLayers() { return MutableBackgroundInternal(); }
+  void SetVimbrowserTransparentBackground();
   void AdjustBackgroundLayers() {
     if (BackgroundInternal().Next()) {
       AccessBackgroundLayers().CullEmptyLayers();

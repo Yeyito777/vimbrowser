@@ -5,7 +5,6 @@
 import("//build/config/chrome_build.gni")
 import("//build/config/ui.gni")
 import("//cef/libcef/features/features.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//tools/grit/repack.gni")
 
 assert(!is_ios, "Chromium/iOS shouldn't use anything in //chrome")
@@ -76,11 +75,6 @@ template("chrome_repack_locales") {
     if (enable_cef) {
       source_patterns += [ "${root_gen_dir}/cef/cef_strings_" ]
       deps += [ "//cef:cef_strings" ]
-    }
-    if (enable_extensions_core) {
-      source_patterns +=
-          [ "${root_gen_dir}/extensions/strings/extensions_strings_" ]
-      deps += [ "//extensions/strings" ]
     }
 
     # src-internal strings only available on Chrome branded builds.

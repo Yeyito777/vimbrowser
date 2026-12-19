@@ -14,12 +14,7 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/gfx/native_ui_types.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/common/extension.h"
-#endif
 
 #if defined(USE_AURA)
 #include "ui/aura/window.h"
@@ -317,16 +312,6 @@ void CaptureAccessHandlerBase::UpdateVideoScreenCaptureStatus(
              << " is_capturing_link_secure: " << is_secure;
   }
 }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-bool CaptureAccessHandlerBase::IsExtensionAllowedForScreenCapture(
-    const extensions::Extension* extension) {
-  if (!extension)
-    return false;
-
-  return false;
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 bool CaptureAccessHandlerBase::IsBuiltInFeedbackUI(const GURL& origin) {
   return origin.spec() == chrome::kChromeUIFeedbackURL;

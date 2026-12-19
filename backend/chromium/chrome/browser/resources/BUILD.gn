@@ -21,10 +21,6 @@ group("resources") {
     "saved_tab_groups_unsupported:resources",
   ]
 
-  if (enable_extensions_core) {
-    public_deps += [ ":component_extension_resources" ]
-  }
-
   public_deps += [
     ":app_icon_resources",
     ":dev_ui_paks",
@@ -40,11 +36,6 @@ group("resources") {
     "web_app_internals:resources",
     "//components/browser_apis/tab_strip/resources",
   ]
-  if (enable_extensions) {
-    public_deps += [
-      "accessibility:reading_mode_gdocs_extension_resources",
-    ]
-  }
 
   if (is_mac) {
     public_deps += [
@@ -64,10 +55,6 @@ group("resources") {
   public_deps += [
     "signin/profile_picker:resources",
   ]
-
-  if (enable_extensions_core) {
-    public_deps += [ "extensions:resources" ]
-  }
 
   if (enable_pdf) {
     public_deps += [ "pdf:resources" ]
@@ -96,28 +83,6 @@ if (is_chromeos && enable_js_type_check) {
       "chromeos/contact_center_insights:closure_compile",
       "gaia_auth_host:closure_compile",
     ]
-  }
-}
-
-if (enable_extensions_core) {
-  grit("component_extension_resources") {
-    source = "component_extension_resources.grd"
-
-    defines = chrome_grit_defines
-    if (enable_hangout_services_extension) {
-      defines += [ "enable_hangout_services_extension" ]
-    }
-
-    # Some resources within component_extension_resources.grd are generated at
-    # build time so we include them as explicit dependencies here
-
-    outputs = [
-      "grit/component_extension_resources.h",
-      "grit/component_extension_resources_map.cc",
-      "grit/component_extension_resources_map.h",
-      "component_extension_resources.pak",
-    ]
-    output_dir = "$root_gen_dir/chrome"
   }
 }
 

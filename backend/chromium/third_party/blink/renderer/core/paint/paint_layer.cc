@@ -928,7 +928,7 @@ void PaintLayer::AppendSingleFragmentForHitTesting(
   if (container_fragment) {
     fragment = *container_fragment;
   } else {
-    fragment.fragment_data = &GetLayoutObject().FirstFragment();
+    fragment.owner = &GetLayoutObject();
     if (GetLayoutObject().CanTraversePhysicalFragments()) {
       // Make sure that we actually traverse the fragment tree, by providing a
       // physical fragment. Otherwise we'd fall back to LayoutObject traversal.
@@ -938,10 +938,10 @@ void PaintLayer::AppendSingleFragmentForHitTesting(
     fragment.fragment_idx = 0;
   }
 
-  ClipRectsContext clip_rects_context(this, fragment.fragment_data,
+  ClipRectsContext clip_rects_context(this, fragment.GetFragmentData(),
                                       kExcludeOverlayScrollbarSizeForHitTesting,
                                       respect_overflow_clip);
-  Clipper().CalculateRects(clip_rects_context, *fragment.fragment_data,
+  Clipper().CalculateRects(clip_rects_context, *fragment.GetFragmentData(),
                            fragment.layer_offset, fragment.background_rect,
                            fragment.foreground_rect);
 
@@ -1006,7 +1006,7 @@ void PaintLayer::CollectFragments(
                              fragment.layer_offset, fragment.background_rect,
                              fragment.foreground_rect);
 
-    fragment.fragment_data = fragment_data;
+    fragment.owner = &GetLayoutObject();
 
     if (layout_box_with_fragments) {
       fragment.physical_fragment =
@@ -1248,7 +1248,7 @@ PaintLayer* PaintLayer::HitTestLayer(
     double* z_offset,
     bool overflow_controls_only) {
   const FragmentData* container_fragment_data =
-      container_fragment ? container_fragment->fragment_data : nullptr;
+      container_fragment ? container_fragment->GetFragmentData() : nullptr;
   const auto& container_layout_object = transform_container.GetLayoutObject();
   DCHECK(container_layout_object.CanContainFixedPositionObjects());
   DCHECK(container_layout_object.CanContainAbsolutePositionObjects());
@@ -1691,7 +1691,7 @@ PaintLayer* PaintLayer::HitTestTransformedLayerInFragments(
     bool overflow_controls_only,
     ShouldRespectOverflowClipType clip_behavior) {
   const FragmentData* container_fragment_data =
-      container_fragment ? container_fragment->fragment_data : nullptr;
+      container_fragment ? container_fragment->GetFragmentData() : nullptr;
   PaintLayerFragments fragments;
   ClearCollectionScope<PaintLayerFragments> scope(&fragments);
 
@@ -1738,9 +1738,9 @@ PaintLayer* PaintLayer::HitTestLayerByApplyingTransform(
   HitTestingTransformState new_transform_state = CreateLocalTransformState(
       transform_container,
       container_fragment
-          ? *container_fragment->fragment_data
+          ? *container_fragment->GetFragmentData()
           : transform_container.GetLayoutObject().FirstFragment(),
-      *local_fragment.fragment_data, recursion_data, root_transform_state);
+      *local_fragment.GetFragmentData(), recursion_data, root_transform_state);
 
   // If the transform can't be inverted, then don't hit test this layer at all.
   if (!new_transform_state.AccumulatedTransform().IsInvertible())
@@ -2068,7 +2068,7 @@ bool PaintLayer::HitTestClippedOutByBorderRadius(
   DCHECK(clip_rect.HasRadius());
   const FragmentData& container_fragment_data =
       container_fragment
-          ? *container_fragment->fragment_data
+          ? *container_fragment->GetFragmentData()
           : transform_container.GetLayoutObject().FirstFragment();
   // `hit_test_location` is relative to `transform_container`.
   const auto& current_transform =

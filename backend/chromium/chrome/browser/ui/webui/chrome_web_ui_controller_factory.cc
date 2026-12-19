@@ -39,7 +39,6 @@
 #include "content/public/common/content_client.h"
 #include "content/public/common/url_utils.h"
 #include "crypto/crypto_buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/media_buildflags.h"
 #include "ui/accessibility/accessibility_features.h"
 #include "ui/base/resource/resource_bundle.h"
@@ -71,11 +70,6 @@
 #include "components/webapps/isolated_web_apps/scheme.h"
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/extension_url_overrides.h"
-#include "extensions/common/constants.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 using content::WebUI;
 using content::WebUIController;
@@ -218,15 +212,6 @@ void ChromeWebUIControllerFactory::GetFaviconForURL(
   // overrides. This changes urls in |kChromeUIScheme| to extension urls, and
   // allows to use ExtensionUrlOverrides::GetFaviconForURL.
   GURL url(page_url);
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  ExtensionUrlOverrides::HandleChromeURLOverride(&url, profile);
-
-  // All extensions get their favicon from the icons part of the manifest.
-  if (url.SchemeIs(extensions::kExtensionScheme)) {
-    ExtensionUrlOverrides::GetFaviconForURL(profile, url, std::move(callback));
-    return;
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
   std::vector<favicon_base::FaviconRawBitmapResult> favicon_bitmap_results;
 

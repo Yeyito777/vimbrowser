@@ -25,7 +25,6 @@
 #include "components/keyed_service/core/simple_factory_key.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "content/public/browser/host_zoom_map.h"
-#include "extensions/buildflags/buildflags.h"
 
 class PrefService;
 
@@ -108,7 +107,6 @@ class ProfileImpl : public Profile {
   Profile* GetOriginalProfile() override;
   const Profile* GetOriginalProfile() const override;
   bool IsChild() const override;
-  ExtensionSpecialStoragePolicy* GetExtensionSpecialStoragePolicy() override;
   PrefService* GetPrefs() override;
   const PrefService* GetPrefs() const override;
   ChromeZoomLevelPrefs* GetZoomLevelPrefs() override;
@@ -197,10 +195,6 @@ class ProfileImpl : public Profile {
   std::unique_ptr<sync_preferences::PrefServiceSyncable> prefs_;
   std::unique_ptr<sync_preferences::PrefServiceSyncable> dummy_otr_prefs_;
   PrefChangeRegistrar pref_change_registrar_;
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  scoped_refptr<ExtensionSpecialStoragePolicy>
-      extension_special_storage_policy_;
-#endif
 
   std::map<OTRProfileID, std::unique_ptr<Profile>> otr_profiles_;
 

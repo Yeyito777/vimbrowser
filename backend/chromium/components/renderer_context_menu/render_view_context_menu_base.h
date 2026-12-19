@@ -161,10 +161,6 @@ class RenderViewContextMenuBase : public ui::SimpleMenuModel::Delegate,
   // Increments histogram value for visible context menu item specified by |id|.
   virtual void RecordShownItem(int id, bool is_submenu) = 0;
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-  virtual void HandleAuthorizeAllPlugins() = 0;
-#endif
-
   // Subclasses should send notification.
   virtual void NotifyMenuShown() = 0;
 

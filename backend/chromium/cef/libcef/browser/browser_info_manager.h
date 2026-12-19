@@ -6,16 +6,13 @@
 #define CEF_LIBCEF_BROWSER_BROWSER_INFO_MANAGER_H_
 #pragma once
 
-#include <map>
 #include <memory>
 #include <vector>
 
 #include "base/memory/raw_ptr.h"
 #include "base/synchronization/lock.h"
-#include "base/task/sequenced_task_runner.h"
 #include "cef/include/cef_client.h"
 #include "cef/libcef/browser/browser_info.h"
-#include "cef/libcef/common/mojom/cef.mojom.h"
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/render_process_host_observer.h"
 #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
@@ -51,21 +48,8 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
   // Returns this singleton instance of this class.
   static CefBrowserInfoManager* GetInstance();
 
-  // Called immediately before a new CefBrowserHost implementation is created
-  // directly.
-  scoped_refptr<CefBrowserInfo> CreateBrowserInfo(
-      bool is_devtools_popup,
-      const cef::BrowserConfig& config,
-      CefRefPtr<CefDictionaryValue> extra_info);
-
-  // Called from WebContentsDelegate::WebContentsCreated when a new browser is
-  // being created for a traditional popup (e.g. window.open() or targeted
-  // link). If any OnGetNewBrowserInfo requests are pending for the popup the
-  // response will be sent when this method is called.
-  scoped_refptr<CefBrowserInfo> CreatePopupBrowserInfo(
-      content::WebContents* new_contents,
-      const cef::BrowserConfig& config,
-      CefRefPtr<CefDictionaryValue> extra_info);
+  // Popups and ordinary tabs use the same browser-side identity.
+  scoped_refptr<CefBrowserInfo> CreateBrowserInfo(bool is_popup);
 
   // Called from ContentBrowserClient::CanCreateWindow. See comments on
   // PendingPopup for more information.
@@ -99,24 +83,11 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
       CefBrowserSettings& settings,
       CefRefPtr<CefClient>& client,
       std::unique_ptr<CefBrowserPlatformDelegate>& platform_delegate,
-      CefRefPtr<CefDictionaryValue>& extra_info,
       content::WebContents* new_contents);
 
   // Called from ChromeBrowserDelegate::AddWebContents. See comments on
   // PendingPopup for more information. Returns true for custom handling.
   bool AddWebContents(content::WebContents* source_contents);
-
-  // Called from CefBrowserManager::GetNewBrowserInfo for delivering browser
-  // info to the renderer process. If the browser info already exists the
-  // response will be sent immediately. Otherwise, the response will be sent
-  // either when CreatePopupBrowserInfo creates the browser info or when
-  // OnMainFrameCreated is called. The info may already exist for explicitly
-  // created browsers, and it may also be available for traditional popups
-  // depending on timing. See comments on PendingPopup and OnMainFrameCreated
-  // for further details.
-  void OnGetNewBrowserInfo(
-      const content::GlobalRenderFrameHostToken& global_token,
-      cef::mojom::BrowserManager::GetNewBrowserInfoCallback callback);
 
   // Called from CefBrowserHostBase::DestroyBrowser() when a browser is
   // destroyed.
@@ -124,21 +95,6 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
 
   // Called from CefContext::FinishShutdownOnUIThread() to destroy all browsers.
   void DestroyAllBrowsers();
-
-  // Called from CefBrowserInfo::MaybeCreateFrame when a frame is created.
-  // In rare cases this may be called after OnGetNewBrowserInfo and complete a
-  // pending request.
-  void OnMainFrameCreated(
-      const content::GlobalRenderFrameHostToken& global_token,
-      scoped_refptr<CefBrowserInfo> browser_info);
-
-  // Returns the CefBrowserInfo matching the specified ID/token or nullptr if no
-  // match is found. It is allowed to add new callers of this method but
-  // consider using CefBrowserHostBase::GetBrowserForGlobalId/Token() instead.
-  scoped_refptr<CefBrowserInfo> GetBrowserInfo(
-      const content::GlobalRenderFrameHostId& global_id);
-  scoped_refptr<CefBrowserInfo> GetBrowserInfo(
-      const content::GlobalRenderFrameHostToken& global_token);
 
   // Return one owning reference without retaining the other tabs.
   scoped_refptr<CefBrowserInfo> GetBrowserInfoById(int browser_id);
@@ -156,15 +112,6 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
 
   static bool ShouldCreateViewsHostedPopup(CefRefPtr<CefBrowserHostBase> opener,
                                            bool use_default_browser_creation);
-
-  // Returns the FrameHost associated with |rfh|, if any. |browser_info| and
-  // |is_excluded| will be populated if non-nullptr. An excluded type will not
-  // have a FrameHost but |browser_info| may still be populated if the
-  // association is known.
-  static CefRefPtr<CefFrameHostImpl> GetFrameHost(content::RenderFrameHost* rfh,
-                                                  bool prefer_speculative,
-                                                  CefBrowserInfo** browser_info,
-                                                  bool* is_excluded);
 
   // Returns true if |rfh| should be excluded (no FrameHost created).
   static bool IsExcludedFrameHost(content::RenderFrameHost* rfh);
@@ -192,8 +139,6 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
   //   OnAfterCreated).
   // - AddWebContents (UIT) (Chrome style only):
   //   Creates the Browser or tab representation for the popup.
-  // - CefBrowserManager::GetNewBrowserInfo (IOT)
-  //   Passes information about the popup to the renderer process.
   struct PendingPopup {
     ~PendingPopup();
 
@@ -223,7 +168,6 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
     // Values specified by OnBeforePopup.
     CefBrowserSettings settings;
     CefRefPtr<CefClient> client;
-    CefRefPtr<CefDictionaryValue> extra_info;
 
     // Platform delegate specific to the new popup.
     std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate;
@@ -252,61 +196,15 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
       PendingPopup::Step previous_step_chrome,
       content::WebContents* new_contents);
 
-  // Retrieves the BrowserInfo matching the specified ID/token.
-  scoped_refptr<CefBrowserInfo> GetBrowserInfoInternal(
-      const content::GlobalRenderFrameHostId& global_id);
-  scoped_refptr<CefBrowserInfo> GetBrowserInfoInternal(
-      const content::GlobalRenderFrameHostToken& global_token);
-
-  // Check for excluded frames that can be responded to immediately.
-  static void CheckExcludedNewBrowserInfoOnUIThread(
-      const content::GlobalRenderFrameHostToken& global_token);
-
-  void ContinueNewBrowserInfo(
-      const content::GlobalRenderFrameHostToken& global_token,
-      scoped_refptr<CefBrowserInfo> browser_info,
-      bool is_excluded);
-
-  // Send the response for a pending OnGetNewBrowserInfo request.
-  static void SendNewBrowserInfoResponse(
-      scoped_refptr<CefBrowserInfo> browser_info,
-      bool is_excluded,
-      cef::mojom::BrowserManager::GetNewBrowserInfoCallback callback,
-      scoped_refptr<base::SequencedTaskRunner> callback_runner);
-
-  // Pending request for OnGetNewBrowserInfo.
-  struct PendingNewBrowserInfo {
-    content::GlobalRenderFrameHostToken global_token;
-    int timeout_id;
-    cef::mojom::BrowserManager::GetNewBrowserInfoCallback callback;
-    scoped_refptr<base::SequencedTaskRunner> callback_runner;
-  };
-
-  // Cancel a response that is still pending.
-  static void CancelNewBrowserInfoResponse(PendingNewBrowserInfo* pending_info);
-
-  // Time out a response if it's still pending.
-  static void TimeoutNewBrowserInfoResponse(
-      const content::GlobalRenderFrameHostToken& global_token,
-      int timeout_id);
-
   mutable base::Lock browser_info_lock_;
 
   // Access to the below members must be protected by |browser_info_lock_|.
 
-  // IDs increase while holding the same lock as both insertion paths.
+  // IDs increase while holding the insertion lock.
   // Erasure preserves creation order, including gaps from closed popups.
   BrowserInfoList::iterator LowerBound(int browser_id);
   BrowserInfoList browser_info_list_;
   int next_browser_id_ = 0;
-
-  // Map of global ID to info. These IDs are guaranteed to uniquely
-  // identify a RFH for its complete lifespan. See documentation on
-  // RenderFrameHost::GetFrameTreeNodeId() for background.
-  using PendingNewBrowserInfoMap =
-      std::map<content::GlobalRenderFrameHostToken,
-               std::unique_ptr<PendingNewBrowserInfo>>;
-  PendingNewBrowserInfoMap pending_new_browser_info_map_;
 
   // Only accessed on the UI thread.
   using PendingPopupList = std::vector<std::unique_ptr<PendingPopup>>;

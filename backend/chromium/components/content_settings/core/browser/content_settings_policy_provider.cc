@@ -469,7 +469,6 @@ void PolicyProvider::GetContentSettingsFromPreferences() {
         !pref->HasUserSetting() ||
         pref->name() ==
             prefs::kManagedAccessToGetAllScreensMediaInSessionAllowedForUrls);
-    DCHECK(!pref->HasExtensionSetting());
 
     if (!pref->GetValue()->is_list()) {
       NOTREACHED() << "Could not read patterns from " << entry.pref_name;
@@ -544,7 +543,6 @@ void PolicyProvider::GetAutoSelectCertificateSettingsFromPreferences() {
   const PrefService::Preference* pref = prefs_->FindPreference(pref_name);
   DCHECK(pref);
   DCHECK(!pref->HasUserSetting());
-  DCHECK(!pref->HasExtensionSetting());
 
   if (!pref->GetValue()->is_list()) {
     NOTREACHED();

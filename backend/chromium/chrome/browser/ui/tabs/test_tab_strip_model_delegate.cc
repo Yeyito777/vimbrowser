@@ -6,7 +6,6 @@
 
 #include <vector>
 
-#include "chrome/browser/extensions/tab_helper.h"
 #include "chrome/browser/ui/tabs/split_tab_metrics.h"
 #include "components/tab_groups/tab_group_id.h"
 
@@ -31,7 +30,6 @@ Browser* TestTabStripModelDelegate::CreateNewStripWithTabs(
 void TestTabStripModelDelegate::WillAddWebContents(
     content::WebContents* contents) {
   // Required to determine if tabs are app tabs.
-  extensions::TabHelper::CreateForWebContents(contents);
 }
 
 int TestTabStripModelDelegate::GetDragActions() const {

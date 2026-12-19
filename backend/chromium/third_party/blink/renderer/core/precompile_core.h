@@ -24,10 +24,13 @@
 
 // Precompiling these headers has not been found to be helpful on Windows
 // compiles in 2020.
-#include "third_party/blink/renderer/core/dom/document.h"
-#include "third_party/blink/renderer/core/layout/layout_object.h"
 #else
 #include "third_party/blink/renderer/build/linux/prefix.h"
+#endif
+
+#if defined(__cplusplus) && (defined(__APPLE__) || defined(__linux__))
+#include "third_party/blink/renderer/core/dom/document.h"
+#include "third_party/blink/renderer/core/layout/layout_object.h"
 #endif
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_PRECOMPILE_CORE_H_

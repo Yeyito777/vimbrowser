@@ -50,7 +50,6 @@
 #include "chrome/browser/ui/tab_dialogs.h"
 #include "chrome/browser/ui/views/tab_sharing/tab_capture_contents_border_helper.h"
 #include "chrome/browser/ui/webui_browser/webui_browser.h"
-#include "chrome/browser/vr/vr_tab_helper.h"
 #include "chrome/common/buildflags.h"
 #include "components/blocked_content/popup_blocker_tab_helper.h"
 #include "components/blocked_content/popup_opener_tab_helper.h"
@@ -71,7 +70,6 @@
 #include "components/zoom/zoom_controller.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "printing/buildflags/buildflags.h"
 #include "rlz/buildflags/buildflags.h"
 
@@ -80,27 +78,9 @@
 #include "components/captive_portal/content/captive_portal_tab_helper.h"
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/app_tab_helper.h"
-#include "chrome/browser/ui/extensions/extension_side_panel_utils.h"
-#include "extensions/common/extension_features.h"
-#include "extensions/common/mojom/view_type.mojom.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/api/web_navigation/web_navigation_tab_observer.h"
-#include "chrome/browser/extensions/navigation_extension_enabler.h"
-#include "chrome/browser/extensions/tab_helper.h"
-#include "extensions/browser/view_type_utils.h"
-#endif
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_tab_helper.h"
 #include "chrome/browser/offline_pages/recent_tab_helper.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/plugin_observer.h"
 #endif
 
 #if BUILDFLAG(ENABLE_PRINTING)
@@ -205,7 +185,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   tpcd::metadata::TpcdMetadataDevtoolsObserver::CreateForWebContents(
       web_contents);
   TabCaptureContentsBorderHelper::CreateForWebContents(web_contents);
-  vr::VrTabHelper::CreateForWebContents(web_contents);
   OneTimePermissionsTrackerHelper::CreateForWebContents(web_contents);
 
   BookmarkTabHelper::CreateForWebContents(web_contents);
@@ -229,35 +208,9 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
           web_contents, false));
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // If the web contents already have a view type, don't overwrite it here. One
-  // case where this can happen is when the user opens undocked developer tools.
-  // For all developer tools web contents, the view type is set to
-  // `kDeveloperTools` by the `DevToolsWindow` before tab helpers are attached.
-  if (extensions::GetViewType(web_contents) ==
-      extensions::mojom::ViewType::kInvalid) {
-    extensions::SetViewType(web_contents,
-                            extensions::mojom::ViewType::kTabContents);
-  }
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions::AppTabHelper::CreateForWebContents(web_contents);
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // These helpers are used on Win/Mac/Linux and also desktop Android.
-  extensions::WebNavigationTabObserver::CreateForWebContents(web_contents);
-  extensions::TabHelper::CreateForWebContents(web_contents);
-#endif
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   offline_pages::OfflinePageTabHelper::CreateForWebContents(web_contents);
   offline_pages::RecentTabHelper::CreateForWebContents(web_contents);
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  PluginObserver::CreateForWebContents(web_contents);
 #endif
 
 #if BUILDFLAG(ENABLE_PRINTING)

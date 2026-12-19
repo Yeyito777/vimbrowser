@@ -2,8 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//extensions/buildflags/buildflags.gni")
-
 source_set("profiler") {
   public = [
     "chrome_thread_group_profiler_client.h",
@@ -37,15 +35,10 @@ source_set("profiler") {
     "//components/sampling_profiler",
     "//components/version_info",
     "//content/public/common",
-    "//extensions/buildflags",
     "//third_party/abseil-cpp:absl",
   ]
 
   sources += [ "core_unwinders.cc" ]
-
-  if (enable_extensions) {
-    deps += [ "//extensions/common" ]
-  }
 
   friend = [ ":unit_tests" ]
 }

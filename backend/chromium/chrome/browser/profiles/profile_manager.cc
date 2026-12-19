@@ -90,13 +90,8 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/content_switches.h"
-#include "extensions/buildflags/buildflags.h"
 #include "google_apis/gaia/gaia_auth_util.h"
 #include "ui/base/l10n/l10n_util.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/browser/extension_system.h"
-#endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 #include "chrome/browser/sessions/session_data_service.h"
@@ -818,13 +813,6 @@ void ProfileManager::DoFinalInitForServices(Profile* profile,
   }
 
   TRACE_EVENT0("browser", "ProfileManager::DoFinalInitForServices");
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  bool extensions_enabled = !go_off_the_record;
-  extensions::ExtensionSystem::Get(profile)->InitForRegularProfile(
-      extensions_enabled);
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
   IdentityManagerFactory::GetForProfile(profile)->OnNetworkInitialized();
 

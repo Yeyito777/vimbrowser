@@ -505,4 +505,3 @@ void ProcessInterceptedChromeURLNavigationInIncognito(Browser* browser,
                                                       const GURL& url) {}
 
 }  // namespace chrome
-

@@ -27,7 +27,6 @@ source_set("location_bar") {
       "omnibox_chip_theme.h",
       "selected_keyword_view.h",
       "zoom_bubble_coordinator.h",
-      "zoom_bubble_view.h",
     ]
 
     public_deps = [

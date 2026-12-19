@@ -27,6 +27,7 @@
 #include "third_party/blink/renderer/platform/fonts/shaping/shape_result_view.h"
 #include "third_party/blink/renderer/platform/fonts/text_fragment_paint_info.h"
 #include "third_party/blink/renderer/platform/geometry/stroke_data.h"
+#include "third_party/blink/renderer/platform/graphics/dom_node_id.h"
 #include "third_party/blink/renderer/platform/graphics/draw_looper_builder.h"
 #include "third_party/blink/renderer/platform/graphics/graphics_context.h"
 #include "third_party/blink/renderer/platform/graphics/graphics_context_state_saver.h"
@@ -360,7 +361,6 @@ void DrawPaintOrderPasses(const OrderedPaints& ordered_paints,
 
 void TextPainter::Paint(const TextFragmentPaintInfo& fragment_paint_info,
                         const TextPaintStyle& text_style,
-                        DOMNodeId node_id,
                         const AutoDarkMode& auto_dark_mode,
                         ShadowMode shadow_mode) {
   // TODO(layout-dev): We shouldn't be creating text fragments without text.
@@ -384,10 +384,10 @@ void TextPainter::Paint(const TextFragmentPaintInfo& fragment_paint_info,
         DarkModeFilter::ElementRole::kSVG,
         auto_dark_mode.enabled &&
             !svg_text_paint_state_->IsRenderingClipPathAsMaskImage());
-    PaintSvgTextFragment(fragment_paint_info, node_id, svg_text_auto_dark_mode);
+    PaintSvgTextFragment(fragment_paint_info, svg_text_auto_dark_mode);
   } else {
     graphics_context_.DrawText(font_, fragment_paint_info,
-                               gfx::PointF(text_origin_), node_id,
+                               gfx::PointF(text_origin_), kInvalidDOMNodeId,
                                auto_dark_mode);
   }
 
@@ -425,7 +425,6 @@ void TextPainter::PaintSelectedText(
     const TextPaintStyle& text_style,
     const TextPaintStyle& selection_style,
     const LineRelativeRect& selection_rect,
-    DOMNodeId node_id,
     const AutoDarkMode& auto_dark_mode) {
   if (!fragment_paint_info.shape_result)
     return;
@@ -449,7 +448,7 @@ void TextPainter::PaintSelectedText(
       is_painting_selection_reset.emplace(&state->is_painting_selection_, true);
     }
     Paint(fragment_paint_info.Slice(selection_start, selection_end),
-          selection_style, node_id, auto_dark_mode);
+          selection_style, auto_dark_mode);
     return;
   }
 
@@ -472,14 +471,14 @@ void TextPainter::PaintSelectedText(
     selection_style.shadow->AdjustRectForShadow(selection_shadow_rect);
     graphics_context_.Clip(selection_shadow_rect);
     Paint(fragment_paint_info.Slice(selection_start, selection_end),
-          selection_style, node_id, auto_dark_mode, TextPainter::kShadowsOnly);
+          selection_style, auto_dark_mode, TextPainter::kShadowsOnly);
   }
   // Then draw the glyphs outside the selection area, with the original style.
   {
     GraphicsContextStateSaver state_saver(graphics_context_);
     graphics_context_.ClipOut(float_selection_rect);
     Paint(fragment_paint_info.Slice(selection_start, selection_end), text_style,
-          node_id, auto_dark_mode, TextPainter::kTextProperOnly);
+          auto_dark_mode, TextPainter::kTextProperOnly);
   }
   // Then draw the glyphs inside the selection area, with the selection style.
   {
@@ -490,8 +489,7 @@ void TextPainter::PaintSelectedText(
     GraphicsContextStateSaver state_saver(graphics_context_);
     graphics_context_.Clip(float_selection_rect);
     Paint(fragment_paint_info.Slice(selection_start, selection_end),
-          selection_style, node_id, auto_dark_mode,
-          TextPainter::kTextProperOnly);
+          selection_style, auto_dark_mode, TextPainter::kTextProperOnly);
   }
 }
 
@@ -600,7 +598,6 @@ void TextPainter::ClipDecorationLine(
 
 void TextPainter::PaintSvgTextFragment(
     const TextFragmentPaintInfo& fragment_paint_info,
-    DOMNodeId node_id,
     const AutoDarkMode& auto_dark_mode) {
   SvgPaints paints;
   const SvgTextPaintState& state = svg_text_paint_state_.value();
@@ -610,8 +607,8 @@ void TextPainter::PaintSvgTextFragment(
       OrderPaints(paints, state.Style().PaintOrder());
   DrawPaintOrderPasses(ordered_paints, [&](const cc::PaintFlags& flags) {
     graphics_context_.DrawText(font_, fragment_paint_info,
-                               gfx::PointF(text_origin_), flags, node_id,
-                               auto_dark_mode);
+                               gfx::PointF(text_origin_), flags,
+                               kInvalidDOMNodeId, auto_dark_mode);
   });
 }
 

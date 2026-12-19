@@ -46,7 +46,6 @@ source_set("impl") {
     "//chrome/common:constants",
     "//chrome/common:mojo_bindings",
     "//components/content_settings/core/browser",
-    "//extensions/buildflags",
     "//services/metrics/public/cpp:ukm_builders",
   ]
 

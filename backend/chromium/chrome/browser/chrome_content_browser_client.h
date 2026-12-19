@@ -27,7 +27,6 @@
 #include "build/build_config.h"
 #include "chrome/common/renderer_configuration.mojom.h"
 #include "components/file_access/scoped_file_access.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/safe_browsing/buildflags.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/content_browser_client.h"
@@ -116,11 +115,6 @@ class MainThreadStackSamplingProfiler;
 class WindowsSystemTracingClient;
 struct NavigateParams;
 
-#if BUILDFLAG(ENABLE_VR)
-namespace vr {
-class ChromeXrIntegrationClient;
-}
-#endif
 
 class ChromeContentBrowserClient : public content::ContentBrowserClient {
  public:
@@ -166,9 +160,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   void SetBrowserStartupIsCompleteForTesting() override;
   bool IsShuttingDown() override;
   void ThreadPoolWillTerminate() override;
-  content::StoragePartitionConfig GetStoragePartitionConfigForSite(
-      content::BrowserContext* browser_context,
-      const GURL& site) override;
   std::unique_ptr<content::WebContentsViewDelegate> GetWebContentsViewDelegate(
       content::WebContents* web_contents) override;
   void RenderProcessWillLaunch(content::RenderProcessHost* host) override;
@@ -227,7 +218,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool IsHandledURL(const GURL& url) override;
   bool HasCustomSchemeHandler(content::BrowserContext* browser_context,
                               const std::string& scheme) override;
-  bool HasWebRequestAPIProxy(content::BrowserContext* browser_context) override;
   bool CanCommitURL(content::RenderProcessHost* process_host,
                     const GURL& url) override;
   void CrossProcessSubframeRenderProcessGone(
@@ -636,34 +626,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       bool force_no_https_upgrade,
       scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner)
       override;
-  bool WillInterceptWebSocket(content::RenderFrameHost* frame) override;
-  void CreateWebSocket(
-      content::RenderFrameHost* frame,
-      WebSocketFactory factory,
-      const GURL& url,
-      const net::SiteForCookies& site_for_cookies,
-      const std::optional<std::string>& user_agent,
-      mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>
-          handshake_client) override;
-  void WillCreateWebTransport(
-      int process_id,
-      int frame_routing_id,
-      const GURL& url,
-      const url::Origin& initiator_origin,
-      mojo::PendingRemote<network::mojom::WebTransportHandshakeClient>
-          handshake_client,
-      WillCreateWebTransportCallback callback) override;
-
-  bool WillCreateRestrictedCookieManager(
-      network::mojom::RestrictedCookieManagerRole role,
-      content::BrowserContext* browser_context,
-      const url::Origin& origin,
-      const net::IsolationInfo& isolation_info,
-      bool is_service_worker,
-      int process_id,
-      int routing_id,
-      mojo::PendingReceiver<network::mojom::RestrictedCookieManager>* receiver)
-      override;
   void OnNetworkServiceCreated(
       network::mojom::NetworkService* network_service) override;
   bool ConfigureNetworkContextParams(
@@ -820,9 +782,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool IsDragAllowedByPolicy(const content::ClipboardEndpoint& source,
                              const content::DropData& drop_data) override;
 
-#if BUILDFLAG(ENABLE_VR)
-  content::XrIntegrationClient* GetXrIntegrationClient() override;
-#endif
 
   bool ShouldInheritCrossOriginEmbedderPolicyImplicitly(
       const GURL& url) override;
@@ -895,13 +854,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   void OnSharedStorageSelectURLCalled(
       content::RenderFrameHost* main_rfh) override;
-
-  bool ShouldSendOutermostOriginToRenderer(
-      const url::Origin& outermost_origin) override;
-
-  bool IsFileSystemURLNavigationAllowed(
-      content::BrowserContext* browser_context,
-      const GURL& url) override;
 
 
   bool AreDeprecatedAutomaticBeaconCredentialsAllowed(
@@ -1043,14 +995,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       base::OnceCallback<void(bool)> callback,
       bool allow);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-  void GuestPermissionRequestHelper(
-      const GURL& url,
-      const std::vector<content::GlobalRenderFrameHostId>& render_frames,
-      base::OnceCallback<void(bool)> callback,
-      bool allow);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-
   // Returns the existing UrlCheckerDelegate object if it is already created.
   // Otherwise, creates a new one and returns it. Updates the
   // |allowlist_domains| in the UrlCheckerDelegate object before returning. It
@@ -1138,9 +1082,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       safe_browsing_url_checker_delegate_;
 
 
-#if BUILDFLAG(ENABLE_VR)
-  std::unique_ptr<vr::ChromeXrIntegrationClient> xr_integration_client_;
-#endif
 
   // Returned from GetNetworkContextsParentDirectory() but created on the UI
   // thread because it needs to access the Local State prefs.

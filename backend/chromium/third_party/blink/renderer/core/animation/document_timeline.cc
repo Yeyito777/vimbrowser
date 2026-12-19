@@ -30,6 +30,8 @@
 
 #include "third_party/blink/renderer/core/animation/document_timeline.h"
 
+#include <algorithm>
+
 #include "cc/animation/animation_id_provider.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_document_timeline_options.h"
@@ -50,7 +52,8 @@ namespace {
 // converted.
 base::TimeTicks CurrentAnimationTime(Document* document) {
   base::TimeTicks animation_time = document->GetAnimationClock().CurrentTime();
-  base::TimeTicks document_zero_time = document->Timeline().CalculateZeroTime();
+  base::TimeTicks document_zero_time =
+      DocumentTimeline::DefaultZeroTime(*document);
 
   // The AnimationClock time may be null or less than the local document's
   // zero time if we have not generated any frames for this document yet. If
@@ -82,11 +85,8 @@ DocumentTimeline::DocumentTimeline(Document* document,
       origin_time_(origin_time),
       zero_time_(base::TimeTicks() + origin_time_),
       playback_rate_(1),
+      timing_(timing),
       zero_time_initialized_(false) {
-  if (!timing)
-    timing_ = MakeGarbageCollected<DocumentTimelineTiming>(this);
-  else
-    timing_ = timing;
   if (Platform::Current()->IsThreadedAnimationEnabled())
     EnsureCompositorTimeline();
 
@@ -130,6 +130,9 @@ void DocumentTimeline::ScheduleNextService() {
   if (next_effect_delay < kMinimumDelay) {
     ScheduleServiceOnNextFrame();
   } else {
+    if (!timing_) {
+      timing_ = MakeGarbageCollected<DocumentTimelineTiming>(this);
+    }
     timing_->WakeAfter(base::Seconds(next_effect_delay - kMinimumDelay));
   }
 }
@@ -145,6 +148,27 @@ void DocumentTimeline::DocumentTimelineTiming::Trace(Visitor* visitor) const {
   visitor->Trace(timeline_);
   visitor->Trace(timer_);
   DocumentTimeline::PlatformTiming::Trace(visitor);
+}
+
+base::TimeTicks DocumentTimeline::DefaultZeroTime(Document& document) {
+  if (auto* timeline = document.ExistingTimeline()) {
+    return timeline->CalculateZeroTime();
+  }
+  if (auto* loader = document.Loader()) {
+    return loader->GetTiming().ReferenceMonotonicTime();
+  }
+  return base::TimeTicks();
+}
+
+double DocumentTimeline::DefaultCurrentTimeMilliseconds(Document& document) {
+  if (auto* timeline = document.ExistingTimeline()) {
+    // Preserve playback-rate overrides and zero-time changes.
+    return timeline->CurrentTimeMilliseconds().value();
+  }
+  DCHECK(document.GetPage());
+  const auto now = document.GetAnimationClock().CurrentTime();
+  const auto zero = DefaultZeroTime(document);
+  return std::max(now - zero, base::TimeDelta()).InMillisecondsF();
 }
 
 base::TimeTicks DocumentTimeline::CalculateZeroTime() {

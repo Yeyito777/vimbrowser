@@ -2,9 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//components/guest_view/buildflags/buildflags.gni")
 import("//content/public/common/features.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//pdf/features.gni")
 
 assert(is_win || is_mac || is_linux || is_chromeos)
@@ -37,13 +35,6 @@ source_set("content_settings") {
 
   allow_circular_includes_from = []
   deps += [ "//components/content_settings/browser/ui" ]
-
-  if (enable_extensions) {
-    public_deps += [ "//chrome/browser/extensions" ]
-
-    # _perf* uses extensions and extensions uses pref.
-    allow_circular_includes_from = [ "//chrome/browser/extensions" ]
-  }
 }
 
 source_set("impl") {
@@ -76,7 +67,6 @@ source_set("impl") {
     "//components/content_settings/browser/ui",
     "//components/content_settings/core/browser",
     "//components/content_settings/core/browser:cookie_settings",
-    "//components/guest_view/buildflags",
     "//components/pref_registry",
     "//components/supervised_user/core/browser",
     "//pdf:features",
@@ -84,14 +74,6 @@ source_set("impl") {
     "//ui/webui",
   ]
   deps += [ "//chrome/browser/ui/tabs" ]
-
-  if (enable_guest_view) {
-    deps += [ "//components/guest_view/browser" ]
-  }
-
-  if (enable_extensions_core) {
-    deps += [ "//extensions/browser" ]
-  }
 
   if (enable_pdf) {
     deps += [ "//chrome/browser/pdf" ]
@@ -136,10 +118,6 @@ source_set("content_settings_factory_impl") {
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
-
-  if (enable_extensions) {
-    deps += [ "//extensions/browser" ]
-  }
 }
 
 # Fixes circular deps with different components. For example -

@@ -8,7 +8,6 @@ import("//cef/libcef/features/features.gni")
 import("//chrome/browser/buildflags.gni")
 import("//chrome/common/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//pdf/features.gni")
 import("//ui/base/ui_features.gni")
 import("//ui/webui/webui_features.gni")
@@ -73,10 +72,6 @@ template("chrome_repack_percent") {
       sources += [ "$root_gen_dir/third_party/search_engines_data/search_engines_resources_${percent}_percent.pak" ]
       deps += [ "//third_party/search_engines_data:resources" ]
     }
-    if (enable_extensions_core) {
-      sources += [ "$root_gen_dir/extensions/extensions_browser_resources_${percent}_percent.pak" ]
-      deps += [ "//extensions:extensions_browser_resources" ]
-    }
 
     output = "${invoker.output_dir}/chrome_${percent}_percent.pak"
   }
@@ -96,7 +91,6 @@ template("chrome_extra_paks") {
       "$root_gen_dir/base/tracing/protos/tracing_proto_resources.pak",
       "$root_gen_dir/chrome/browser_resources.pak",
       "$root_gen_dir/chrome/chrome_unscaled_resources.pak",
-      "$root_gen_dir/chrome/common_resources.pak",
       "$root_gen_dir/chrome/saved_tab_groups_unsupported_resources.pak",
       "$root_gen_dir/components/chrome_urls_resources.pak",
       "$root_gen_dir/components/components_resources.pak",
@@ -127,7 +121,6 @@ template("chrome_extra_paks") {
       "//chrome/browser:resources",
       "//chrome/browser/resources",
       "//chrome/browser/resources/saved_tab_groups_unsupported:resources",
-      "//chrome/common:resources",
       "//components/resources",
       "//content:content_resources",
       "//content/browser/resources",
@@ -144,11 +137,6 @@ template("chrome_extra_paks") {
     }
     if (defined(invoker.additional_paks)) {
       sources += invoker.additional_paks
-    }
-
-    if (enable_extensions_core) {
-      sources += [ "$root_gen_dir/chrome/component_extension_resources.pak" ]
-      deps += [ "//chrome/browser/resources:component_extension_resources" ]
     }
 
     # New paks should be added here by default.
@@ -215,18 +203,6 @@ template("chrome_extra_paks") {
     if (enable_cef) {
       sources += [ "$root_gen_dir/cef/cef_resources.pak" ]
       deps += [ "//cef:cef_resources" ]
-    }
-
-    if (enable_extensions_core) {
-      sources += [
-        "$root_gen_dir/chrome/extensions_resources.pak",
-        "$root_gen_dir/extensions/extensions_renderer_resources.pak",
-        "$root_gen_dir/extensions/extensions_resources.pak",
-      ]
-      deps += [
-        "//chrome/browser/resources/extensions:resources",
-        "//extensions:extensions_resources",
-      ]
     }
 
     if (enable_pdf) {

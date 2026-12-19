@@ -417,7 +417,6 @@ source_set("impl") {
     "//chrome/browser/ui/views/toolbar",
     "//chrome/browser/ui/web_applications",
     "//chrome/browser/ui/webui:webui_util",
-    "//chrome/browser/vr",
     "//chrome/browser/web_applications",
     "//components/content_settings/core/browser",
     "//components/enterprise",

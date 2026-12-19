@@ -24,6 +24,28 @@ typedef void (*vimbrowser_control_inspection_callback_t)(
     const char* json,
     size_t json_size);
 
+// Commands target one committed document. An empty frame identifier selects
+// the main frame. Only evaluation takes source text. If accepted, callback
+// runs once on the UI thread with borrowed UTF-8 valid until it returns.
+typedef enum {
+  VIMBROWSER_DOCUMENT_MARKUP,
+  VIMBROWSER_DOCUMENT_TEXT,
+  VIMBROWSER_DOCUMENT_EVALUATE,
+} vimbrowser_document_command_t;
+typedef void (*vimbrowser_document_callback_t)(void* user_data,
+                                              const char* data,
+                                              size_t size);
+CEF_EXPORT bool vimbrowser_run_document_command(
+    int browser_id,
+    const char* frame_identifier,
+    size_t frame_identifier_size,
+    vimbrowser_document_command_t command,
+    const char* source,
+    size_t source_size,
+    int timeout_ms,
+    vimbrowser_document_callback_t callback,
+    void* user_data);
+
 // On success the callback receives a borrowed base64 PNG for the duration
 // of the call. An empty result indicates capture failure. A false return
 // means the request was rejected and the callback will not run.
@@ -43,6 +65,9 @@ CEF_EXPORT void vimbrowser_set_request_policy(int browser_id,
 // UI thread only. The browser rejects stale IDs and owns the lease until
 // disabled or the WebContents is destroyed.
 CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id, bool active);
+
+// UI thread only. Applies to current and future renderers in this session.
+CEF_EXPORT void vimbrowser_set_shader_enabled(bool enabled);
 
 CEF_EXPORT bool vimbrowser_frame_is_out_of_process(
     int browser_id,

@@ -9,7 +9,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "build/build_config.h"
-#include "chrome/browser/extensions/extension_action_test_util.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/search_engines/template_url_service_test_util.h"
@@ -21,7 +20,6 @@
 #include "chrome/test/base/testing_browser_process.h"
 #include "components/signin/public/base/list_accounts_test_utils.h"
 #include "content/public/test/test_utils.h"
-#include "extensions/browser/load_error_reporter.h"
 #include "services/network/test/test_url_loader_factory.h"
 
 #if BUILDFLAG(IS_CHROMEOS)
@@ -69,11 +67,6 @@ TestingProfile* TestWithBrowserView::CreateProfile(
   TemplateURLServiceFactory::GetInstance()->SetTestingFactory(
       profile,
       TemplateURLServiceTestUtil::GetTemplateURLServiceTestingFactory());
-  // ToolbarActionsModel must exist before the toolbar initializes the
-  // extensions area.
-  extensions::LoadErrorReporter::Init(/*enable_noisy_errors=*/false);
-  extensions::extension_action_test_util::CreateToolbarModelForProfile(profile);
-
   // Configure the GaiaCookieManagerService to return no accounts.
   signin::SetListAccountsResponseHttpNotFound(test_url_loader_factory());
   return profile;

@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/ui.gni")
-import("//extensions/buildflags/buildflags.gni")
 
 source_set("web_applications") {
   sources = []
@@ -19,44 +18,6 @@ source_set("web_applications") {
   if (toolkit_views) {
     public_deps += [ "//chrome/browser/ui/views/page_action" ]
   }
-
-  if (enable_extensions) {
-    sources += [
-      "app_browser_controller.h",
-      "navigation_capturing_process.h",
-      "navigation_capturing_redirection_throttle.h",
-      "navigation_handle_user_data_forwarder.h",
-      "web_app_browser_controller.h",
-      "web_app_dialogs.h",
-      "web_app_info_image_source.h",
-      "web_app_launch_navigation_handle_user_data.h",
-      "web_app_menu_model.h",
-      "web_app_tabbed_utils.h",
-      "web_app_ui_manager_impl.h",
-      "web_app_ui_utils.h",
-    ]
-    public_deps += [
-      "//chrome/browser/themes",
-      "//chrome/browser/ui/browser_window",
-      "//chrome/browser/ui/page_action:icon_type",
-      "//chrome/browser/ui/tabs:tab_strip_model_observer",
-      "//components/keyed_service/content",
-      "//components/keyed_service/core",
-      "//components/site_engagement/content",
-      "//components/url_formatter",
-      "//components/webapps/browser",
-      "//components/webapps/common",
-      "//content/public/browser",
-      "//skia:skia_core_public_headers",
-      "//ui/actions:actions_headers",
-      "//ui/base",
-      "//ui/color:color_headers",
-      "//ui/color:color_provider_key",
-      "//ui/gfx",
-      "//ui/views",
-      "//url",
-    ]
-  }
 }
 
 # TODO(crbug.com/438226511): web_app_launch_utils.h includes browser.h, and makes
@@ -68,18 +29,6 @@ source_set("launch_utils") {
   sources = []
   public_deps = []
 
-  if (enable_extensions) {
-    sources += [ "web_app_launch_utils.h" ]
-    public_deps += [
-      "//base",
-      "//chrome/browser/web_applications",
-      "//components/services/app_service/public/cpp:app_types",
-      "//components/webapps/common",
-      "//content/public/browser",
-      "//third_party/blink/public/common",
-      "//ui/gfx/geometry",
-    ]
-  }
   public_deps += [ "//chrome/browser:browser_public_dependencies" ]
 }
 
@@ -108,38 +57,5 @@ source_set("impl") {
   if (toolkit_views) {
   }
 
-  if (enable_extensions) {
-    sources += [
-      "web_app_info_image_source.cc",
-      "web_app_tabbed_utils.cc",
-    ]
-
-    deps += [
-      ":launch_utils",
-      "//chrome/browser:browser_process",
-      "//chrome/browser/app_mode",
-      "//chrome/browser/apps:icon_standardizer",
-      "//chrome/browser/apps/app_service",
-      "//chrome/browser/apps/link_capturing",
-      "//chrome/browser/engagement",
-      "//chrome/browser/infobars",
-      "//chrome/browser/media/router:media_router_feature",
-      "//chrome/browser/notifications",
-      "//chrome/browser/permissions",
-      "//chrome/browser/policy:policy_util",
-      "//chrome/browser/ui:ui_features",
-      "//chrome/browser/ui/extensions",
-      "//chrome/browser/ui/tabs:tab_menu",
-      "//chrome/browser/web_applications:features",
-      "//chrome/browser/web_applications/app_service",
-      "//chrome/browser/web_share_target",
-      "//components/infobars/content",
-      "//components/keep_alive_registry",
-      "//components/omnibox/browser:vector_icons",
-      "//components/security_state/content",
-      "//components/services/app_service",
-      "//ui/native_window_tracker",
-    ]
-  }
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }

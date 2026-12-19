@@ -184,10 +184,6 @@
 #include "pdf/pdf_features.h"
 #endif
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/chrome_plugin_service_filter.h"
-#endif
-
 #if BUILDFLAG(ENABLE_PRINTING)
 #include "chrome/browser/printing/print_view_manager_common.h"
 
@@ -1027,13 +1023,6 @@ bool RenderViewContextMenu::IsPressAndHoldEscRequiredToExitFullscreen() const {
                                            ->keyboard_lock_controller();
   return controller->RequiresPressAndHoldEscToExit();
 }
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-void RenderViewContextMenu::HandleAuthorizeAllPlugins() {
-  ChromePluginServiceFilter::GetInstance()->AuthorizeAllPlugins(
-      source_web_contents_->GetPrimaryMainFrame(), false, std::string());
-}
-#endif
 
 void RenderViewContextMenu::AppendPrintPreviewItems() {
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW)

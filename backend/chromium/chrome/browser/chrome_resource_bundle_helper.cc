@@ -18,14 +18,9 @@
 #include "components/language/core/browser/pref_names.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/base/resource/resource_bundle.h"
 
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/common/extension_l10n_util.h"
-#endif
 
 namespace {
 
@@ -66,10 +61,6 @@ std::string InitResourceBundleAndDetermineLocale(
         resources_pack_path, ui::kScaleFactorNone);
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extension_l10n_util::SetProcessLocale(actual_locale);
-  extension_l10n_util::SetPreferredLocale(preferred_locale);
-#endif
   return actual_locale;
 }
 

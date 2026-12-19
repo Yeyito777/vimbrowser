@@ -166,9 +166,6 @@ class WebMediaPlayer {
     // when a muted HTMLMediaElement has started autoplaying and is not rendered
     // in the viewport anymore.
     kAutoplayAutoPause,
-    // The audio description track is lagging behind and we need to pause for it
-    // to catch up.
-    kLetAudioDescriptionFinish,
   };
 
   // For video.requestVideoFrameCallback(). https://wicg.github.io/video-rvfc/
@@ -212,11 +209,6 @@ class WebMediaPlayer {
   // Sets a flag indicating that the WebMediaPlayer should apply pitch
   // adjustments when using a playback rate other than 1.0.
   virtual void SetPreservesPitch(bool preserves_pitch) = 0;
-
-  // Sets a flag indicating whether the audio stream was played with user
-  // activation and high media engagement.
-  virtual void SetWasPlayedWithUserActivationAndHighMediaEngagement(
-      bool was_played_with_user_activation_and_high_media_engagement) = 0;
 
   // Sets a flag indicating whether media playback should be paused when the
   // the iframe is hidden.

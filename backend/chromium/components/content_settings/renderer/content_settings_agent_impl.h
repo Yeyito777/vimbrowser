@@ -24,7 +24,6 @@
 #include "url/origin.h"
 
 namespace blink {
-class WebFrame;
 class WebURL;
 }  // namespace blink
 
@@ -40,25 +39,7 @@ class ContentSettingsAgentImpl
       public blink::WebContentSettingsClient,
       public mojom::ContentSettingsAgent {
  public:
-  class Delegate {
-   public:
-    virtual ~Delegate();
-
-    // Return true if this frame should be allowlisted for accessing storage.
-    virtual bool IsFrameAllowlistedForStorageAccess(
-        blink::WebFrame* frame) const;
-
-    // Return true if this scheme should be allowlisted for content settings.
-    virtual bool IsSchemeAllowlisted(const std::string& scheme);
-
-    // Allows the delegate to override logic for various
-    // blink::WebContentSettingsClient methods.
-    virtual bool AllowReadFromClipboard();
-    virtual bool AllowWriteToClipboard();
-  };
-
-  ContentSettingsAgentImpl(content::RenderFrame* render_frame,
-                           std::unique_ptr<Delegate> delegate);
+  explicit ContentSettingsAgentImpl(content::RenderFrame* render_frame);
 
   ContentSettingsAgentImpl(const ContentSettingsAgentImpl&) = delete;
   ContentSettingsAgentImpl& operator=(const ContentSettingsAgentImpl&) = delete;
@@ -76,8 +57,6 @@ class ContentSettingsAgentImpl
   void AllowStorageAccess(StorageType storage_type,
                           base::OnceCallback<void(bool)> callback) override;
   bool AllowStorageAccessSync(StorageType type) override;
-  bool AllowReadFromClipboard() override;
-  bool AllowWriteToClipboard() override;
   void DidNotAllowImage() override;
   void DidNotAllowScript() override;
   bool AllowRunningInsecureContent(bool allowed_per_settings,
@@ -139,8 +118,6 @@ class ContentSettingsAgentImpl
   // Caches the result of AllowStorageAccess.
   using StoragePermissionsKey = std::pair<url::Origin, StorageType>;
   base::flat_map<StoragePermissionsKey, bool> cached_storage_permissions_;
-
-  std::unique_ptr<Delegate> delegate_;
 
   mojo::AssociatedReceiverSet<mojom::ContentSettingsAgent> receivers_;
 };

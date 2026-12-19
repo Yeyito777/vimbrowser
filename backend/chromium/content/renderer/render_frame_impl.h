@@ -57,7 +57,6 @@
 #include "content/renderer/media/media_factory.h"
 #include "content/renderer/navigation_client.h"
 #include "media/base/routing_token_callback.h"
-#include "media/base/speech_recognition_client.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
@@ -484,10 +483,6 @@ class CONTENT_EXPORT RenderFrameImpl
       scoped_refptr<base::TaskRunner> compositor_worker_task_runner) override;
   std::unique_ptr<blink::WebContentSettingsClient>
   CreateWorkerContentSettingsClient() override;
-#if !BUILDFLAG(IS_ANDROID)
-  std::unique_ptr<media::SpeechRecognitionClient>
-  CreateSpeechRecognitionClient() override;
-#endif
   scoped_refptr<blink::WebWorkerFetchContext> CreateWorkletFetchContext()
       override;
   scoped_refptr<blink::WebWorkerFetchContext> CreateWorkerFetchContext(

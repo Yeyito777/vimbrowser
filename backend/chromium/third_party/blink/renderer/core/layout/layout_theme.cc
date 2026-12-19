@@ -554,6 +554,16 @@ void LayoutTheme::AdjustSliderThumbSize(ComputedStyleBuilder&) const {}
 void LayoutTheme::AdjustSearchFieldCancelButtonStyle(
     ComputedStyleBuilder&) const {}
 
+void LayoutTheme::SetVimbrowserShaderEnabled(bool enabled) {
+  if (vimbrowser_shader_enabled_ == enabled) {
+    return;
+  }
+  vimbrowser_shader_enabled_ = enabled;
+  // This clears matched styles, schedules subtree restyle and invalidates
+  // paint (including selection) without changing any document state.
+  Page::PlatformColorsChanged();
+}
+
 void LayoutTheme::PlatformColorsDidChange() {
   Page::PlatformColorsChanged();
 }

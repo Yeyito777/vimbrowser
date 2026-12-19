@@ -96,10 +96,6 @@ struct CefBrowserCreateParams {
   // Request context to use when creating the browser. If nullptr the global
   // request context will be used.
   CefRefPtr<CefRequestContext> request_context;
-
-  // Extra information that will be passed to
-  // CefRenderProcessHandler::OnBrowserCreated.
-  CefRefPtr<CefDictionaryValue> extra_info;
 };
 
 // Base class for CefBrowserHost implementations. Includes functionality that is
@@ -140,12 +136,6 @@ class CefBrowserHostBase : public CefBrowserHost,
   // Returns the browser associated with the specified WebContents.
   static CefRefPtr<CefBrowserHostBase> GetBrowserForContents(
       const content::WebContents* contents);
-  // Returns the browser associated with the specified global ID.
-  static CefRefPtr<CefBrowserHostBase> GetBrowserForGlobalId(
-      const content::GlobalRenderFrameHostId& global_id);
-  // Returns the browser associated with the specified global token.
-  static CefRefPtr<CefBrowserHostBase> GetBrowserForGlobalToken(
-      const content::GlobalRenderFrameHostToken& global_token);
   // Returns the browser associated with the specified top-level window.
   static CefRefPtr<CefBrowserHostBase> GetBrowserForTopLevelNativeWindow(
       gfx::NativeWindow owning_window);

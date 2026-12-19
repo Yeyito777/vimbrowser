@@ -3128,7 +3128,9 @@ void Node::DidMoveToNewDocument(Document& old_document) {
   DCHECK_NE(&GetDocument(), &old_document);
 
   if (auto* text_node = DynamicTo<Text>(this)) {
-    old_document.Markers().RemoveMarkersForNode(*text_node);
+    if (auto* markers = old_document.ExistingMarkers()) {
+      markers->RemoveMarkersForNode(*text_node);
+    }
   }
 }
 

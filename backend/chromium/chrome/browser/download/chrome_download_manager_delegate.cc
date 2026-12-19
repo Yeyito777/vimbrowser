@@ -87,7 +87,6 @@
 #include "content/public/browser/service_process_host.h"
 #include "content/public/common/buildflags.h"
 #include "content/public/common/origin_util.h"
-#include "extensions/buildflags/buildflags.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "net/base/filename_util.h"
@@ -99,12 +98,6 @@
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/api/downloads/downloads_api.h"
-#include "extensions/common/constants.h"
-#include "extensions/common/user_script.h"
-#endif
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_utils.h"
@@ -127,10 +120,6 @@ using download::PathValidationResult;
 using safe_browsing::DownloadFileType;
 using ConnectionType = net::NetworkChangeNotifier::ConnectionType;
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-using extensions::CrxInstallError;
-#endif
 
 namespace {
 
@@ -395,13 +384,6 @@ bool ChromeDownloadManagerDelegate::ShouldAutomaticallyOpenFile(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   if (path.Extension().empty())
     return false;
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // TODO(crbug.com/40129365): This determination is done based on |path|, while
-  // ShouldOpenDownload() detects extension downloads based on the
-  // characteristics of the download. Reconcile this.
-  if (path.MatchesExtension(extensions::kExtensionFileExtension))
-    return false;
-#endif
 
   bool should_open = download_prefs_->IsAutoOpenEnabled(url, path);
 
@@ -414,13 +396,6 @@ bool ChromeDownloadManagerDelegate::ShouldAutomaticallyOpenFileByPolicy(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   if (path.Extension().empty())
     return false;
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // TODO(crbug.com/40129365): This determination is done based on |path|, while
-  // ShouldOpenDownload() detects extension downloads based on the
-  // characteristics of the download. Reconcile this.
-  if (path.MatchesExtension(extensions::kExtensionFileExtension))
-    return false;
-#endif
   return download_prefs_->IsAutoOpenByPolicy(url, path);
 }
 
@@ -681,16 +656,6 @@ void ChromeDownloadManagerDelegate::NotifyExtensions(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DCHECK(!download->IsTransient());
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::ExtensionDownloadsEventRouter* router =
-      DownloadCoreServiceFactory::GetForBrowserContext(profile_)
-          ->GetExtensionEventRouter();
-  if (router) {
-    router->OnDeterminingFilename(download, virtual_path.BaseName(),
-                                  std::move(callback));
-    return;
-  }
-#endif
   std::move(callback).Run(base::FilePath(),
                           DownloadPathReservationTracker::UNIQUIFY);
 }

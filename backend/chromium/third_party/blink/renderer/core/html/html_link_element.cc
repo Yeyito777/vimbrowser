@@ -102,11 +102,6 @@ void HTMLLinkElement::ParseAttribute(
     if (rel_attribute_.IsTermsOfService()) {
       UseCounter::Count(&GetDocument(), WebFeature::kLinkRelTermsOfService);
     }
-    if (rel_attribute_.IsFacilitatedPayment() &&
-        GetDocument().IsInOutermostMainFrame()) {
-      UseCounter::Count(&GetDocument(), WebFeature::kLinkRelFacilitatedPayment);
-      MaybeHandlePaymentLink();
-    }
     if (rel_attribute_.IsPreconnect()) {
       TRACE_EVENT_INSTANT(
           TRACE_DISABLED_BY_DEFAULT("devtools.timeline"), "LinkPreconnect",
@@ -141,7 +136,6 @@ void HTMLLinkElement::ParseAttribute(
     // Log href attribute before logging resource fetching in process().
     LogUpdateAttributeIfIsolatedWorldAndInDocument("link", params);
     HandleExpectHrefChanges(params.old_value, value);
-    MaybeHandlePaymentLink();
     // We can respond to attribute mutations as usual, per the above code, but
     // the link fetch & processing model must not be re-invoked for idempotent
     // attribute mutations. See https://github.com/whatwg/html/issues/11400.
@@ -322,8 +316,6 @@ Node::InsertionNotificationRequest HTMLLinkElement::InsertedInto(
   if (!insertion_point.isConnected())
     return kInsertionDone;
   DCHECK(isConnected());
-
-  MaybeHandlePaymentLink();
 
   GetDocument().GetStyleEngine().AddStyleSheetCandidateNode(*this);
 
@@ -604,17 +596,6 @@ void HTMLLinkElement::AddExpectRenderBlockingLinkIfNeeded(
     render_blocking_resource_manager->AddPendingParsingElementLink(
         ParseSameDocumentIdFromHref(href), this, blocking_level);
   }
-}
-
-void HTMLLinkElement::MaybeHandlePaymentLink() {
-#if BUILDFLAG(IS_ANDROID)
-  KURL payment_link = GetNonEmptyURLAttribute(html_names::kHrefAttr);
-  if (rel_attribute_.IsFacilitatedPayment() && !payment_link.IsEmpty() &&
-      isConnected() && GetDocument().IsInOutermostMainFrame() &&
-      RuntimeEnabledFeatures::PaymentLinkDetectionEnabled()) {
-    GetDocument().HandlePaymentLink(payment_link);
-  }
-#endif
 }
 
 }  // namespace blink

@@ -109,7 +109,6 @@ class CORE_EXPORT AnnotationAgentContainerImpl final
   void CreateAgentFromSelection(
       mojom::blink::AnnotationType type,
       CreateAgentFromSelectionCallback callback) override;
-  void RemoveAgentsOfType(mojom::blink::AnnotationType type) override;
 
   void OpenedContextMenuOverSelection();
 

@@ -71,7 +71,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_focus_options.h"
 #include "third_party/blink/renderer/core/accessibility/histogram_macros.h"
 #include "third_party/blink/renderer/core/clipboard/data_transfer_access_policy.h"
-#include "third_party/blink/renderer/core/content_capture/content_capture_manager.h"
 #include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/css/media_value_change.h"
 #include "third_party/blink/renderer/core/css/properties/longhands.h"
@@ -1700,15 +1699,6 @@ void WebFrameWidgetImpl::FocusChanged(mojom::blink::FocusState focus_state) {
   View()->SetPageFocus(focus_state == mojom::blink::FocusState::kFocused);
 }
 
-bool WebFrameWidgetImpl::ShouldAckSyntheticInputImmediately() {
-  // TODO(bokan): The RequestPresentation API appears not to function in VR. As
-  // a short term workaround for https://crbug.com/940063, ACK input
-  // immediately rather than using RequestPresentation.
-  if (GetPage()->GetSettings().GetImmersiveModeEnabled())
-    return true;
-  return false;
-}
-
 void WebFrameWidgetImpl::UpdateVisualProperties(
     const VisualProperties& properties) {
   VisualProperties visual_properties(properties);
@@ -3032,12 +3022,6 @@ WebInputEventResult WebFrameWidgetImpl::HandleInputEvent(
   // notified as input is only handled by the focused frame.
   Frame* frame = FocusedCoreFrame();
   if (auto* local_frame = DynamicTo<LocalFrame>(frame)) {
-    if (auto* content_capture_manager =
-            local_frame->LocalFrameRoot().GetOrResetContentCaptureManager()) {
-      content_capture_manager->NotifyInputEvent(input_event.GetType(),
-                                                *local_frame);
-    }
-
     if (animation_frame_timing_monitor_) {
       animation_frame_timing_monitor_->WillHandleInput(local_frame);
     }

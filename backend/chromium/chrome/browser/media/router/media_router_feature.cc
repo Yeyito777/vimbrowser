@@ -27,7 +27,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_features.h"
 #include "crypto/random.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/base/buildflags.h"
 
 #include "components/prefs/pref_registry_simple.h"

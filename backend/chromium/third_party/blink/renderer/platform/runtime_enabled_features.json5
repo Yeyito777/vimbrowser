@@ -3208,10 +3208,6 @@
       status: {"Android": "", "default": "test"},
     },
     {
-      name: "InstallOnDeviceSpeechRecognition",
-      status: "stable",
-    },
-    {
       name: "IntegrityPolicyScript",
       status: "stable",
       base_feature: "none",
@@ -3605,15 +3601,6 @@
       base_feature: "none",
     },
     {
-      name: "MediaStreamTrackWebSpeech",
-      status: {
-        "Linux": "stable",
-        "Mac": "stable",
-        "Win": "stable",
-        "default": "experimental",
-      },
-    },
-    {
       // This feature helps to add memory consumer to NGShapeCache, so that
       // the cached shape results would be cleared once exceeding the memory limit.
       name: "MemoryConsumerForNGShapeCache",
@@ -3822,10 +3809,6 @@
     {
       name: "OmitBlurEventOnElementRemoval",
       status: "test"
-    },
-    {
-      name: "OnDeviceWebSpeechAvailable",
-      status: "stable",
     },
     {
       // The OpaqueRange interface provides a live AbstractRange subtype
@@ -4070,29 +4053,6 @@
       name: "PasswordReveal",
     },
     {
-      name: "PaymentApp",
-      public: true,
-      status: "experimental",
-      base_feature: "none",
-    },
-    {
-      // https://chromestatus.com/feature/5198846820352000
-      name: "PaymentLinkDetection",
-      status: "stable",
-    },
-    {
-      name: "PaymentMethodChangeEvent",
-      depends_on: ["PaymentRequest"],
-      status: "stable",
-    },
-    // PaymentRequest is enabled by default on Android
-    {
-      name: "PaymentRequest",
-      public: true,
-      status: "experimental",
-      base_feature: "none",
-    },
-    {
       name: "PerformanceManagerInstrumentation",
       base_feature: "none",
       public: true,
@@ -4116,12 +4076,6 @@
       name: "PeriodicBackgroundSync",
       public: true,
       status: "stable",
-      base_feature: "none",
-    },
-    {
-      name: "PerMethodCanMakePaymentQuota",
-      origin_trial_feature_name: "PerMethodCanMakePaymentQuota",
-      status: "experimental",
       base_feature: "none",
     },
     {
@@ -4682,20 +4636,6 @@
       name: "ScriptBasedOnUnicodeBlock",
       status: "stable",
     },
-    // WebSpeech API with both speech recognition and synthesis functionality
-    // is not fully enabled on all platforms.
-    {
-      name: "ScriptedSpeechRecognition",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
-      name: "ScriptedSpeechSynthesis",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
     {
       name: "ScrollAnchorPriorityCandidateSubtree",
       status: "stable",
@@ -4762,69 +4702,6 @@
     {
       name: "SearchTextHighlightPseudo",
       status: "stable",
-    },
-    // SecurePaymentConfirmation has shipped on some platforms, but its
-    // availability is controlled by the browser process (via the
-    // SecurePaymentConfirmationBrowser feature), as it requires browser
-    // support to function. See //content/public/common/content_features.cc
-    //
-    // The status is set to 'test' here to enable some WPT tests that only
-    // require blink-side support to function.
-    {
-      name: "SecurePaymentConfirmation",
-      public: true,
-      status: "test",
-      base_feature: "none",
-    },
-    // SecurePaymentConfirmationAvailabilityAPI needs to be kept as a runtime
-    // flag in order to disable the API in WebView.
-    {
-      name: "SecurePaymentConfirmationAvailabilityAPI",
-      status: "stable",
-    },
-    {
-      name: "SecurePaymentConfirmationBrowserBoundKeys",
-      status: {
-        "Android": "stable",
-        "Mac": "stable",
-        "Win": "stable",
-        "iOS": "",
-        "default": "test",
-      },
-    },
-    {
-      name: "SecurePaymentConfirmationCapabilities",
-      status: {
-        "Android": "experimental",
-        "Mac": "experimental",
-        "Win": "experimental",
-        "iOS": "",
-        "default": "test",
-      },
-    },
-    {
-      name: "SecurePaymentConfirmationDebug",
-      base_feature: "none",
-      public: true,
-    },
-    {
-      name: "SecurePaymentConfirmationOptOut",
-      origin_trial_feature_name: "SecurePaymentConfirmationOptOut",
-      origin_trial_allows_third_party: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
-      // Implements new UX for SPC including new output states, payment
-      // instrument details and payment entities logos.
-      name: "SecurePaymentConfirmationUxRefresh",
-      status: {
-        "Android": "stable",
-        "Mac": "stable",
-        "Win": "stable",
-        "iOS": "",
-        "default": "test",
-      },
     },
     {
       // SelectAudioOutput API
@@ -5750,11 +5627,6 @@
     {
       name: "UnexposedTaskIds",
     },
-    // This is a kill switch for the unprefixed Web Speech API.
-    {
-      name: "UnprefixedSpeechRecognition",
-      status: "stable",
-    },
     {
       name: "UnrestrictedMeasureUserAgentSpecificMemory",
     },
@@ -6312,16 +6184,6 @@
     {
       name: "WebSocketStreamStandardBinaryChunkType",
       status: "experimental",
-    },
-    {
-      name: "WebSpeechRecognitionContext",
-      status: {
-        "Win": "stable",
-        "Mac": "stable",
-        "Linux": "stable",
-        "ChromeOS": "experimental",
-        "default": "",
-      },
     },
     {
       name: "WebTransportApplicationProtocol",

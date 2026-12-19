@@ -21,10 +21,8 @@
 
 
 class ChromeZoomLevelPrefs;
-class ExtensionSpecialStoragePolicy;
 class GURL;
 class PrefService;
-class PrefStore;
 class ProfileDestroyer;
 class ProfileKey;
 class TestingProfile;
@@ -255,10 +253,6 @@ class Profile : public content::BrowserContext {
   // This condition is fixed for a given profile instance.
   bool AllowsBrowserWindows() const;
 
-  // Accessor. The instance is created upon first access.
-  virtual ExtensionSpecialStoragePolicy*
-      GetExtensionSpecialStoragePolicy() = 0;
-
   // Retrieves a pointer to the PrefService that manages the
   // preferences for this user profile.
   virtual PrefService* GetPrefs() = 0;
@@ -415,12 +409,6 @@ class Profile : public content::BrowserContext {
   static std::unique_ptr<Profile> CreateOffTheRecordProfile(
       Profile* parent,
       const OTRProfileID& otr_profile_id);
-
-  // Returns a newly created ExtensionPrefStore suitable for the supplied
-  // Profile.
-  static scoped_refptr<PrefStore> CreateExtensionPrefStore(
-      Profile*,
-      bool incognito_pref_store);
 
   void NotifyProfileInitializationComplete();
 

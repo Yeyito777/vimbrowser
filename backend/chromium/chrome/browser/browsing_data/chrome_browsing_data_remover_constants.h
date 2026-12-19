@@ -10,7 +10,6 @@
 #include "build/build_config.h"
 #include "chrome/common/buildflags.h"
 #include "content/public/browser/browsing_data_remover.h"
-#include "extensions/buildflags/buildflags.h"
 
 namespace chrome_browsing_data_remover {
 // This is an extension of content::BrowsingDataRemover::RemoveDataMask which
@@ -110,17 +109,9 @@ using OriginType = uint64_t;
 constexpr OriginType ORIGIN_TYPE_EMBEDDER_BEGIN =
     content::BrowsingDataRemover::ORIGIN_TYPE_CONTENT_END << 1;
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-// Packaged apps and extensions (chrome-extension://*).
-constexpr OriginType ORIGIN_TYPE_EXTENSION = ORIGIN_TYPE_EMBEDDER_BEGIN;
-#endif
-
 // All origin types.
 constexpr OriginType ALL_ORIGIN_TYPES =
     content::BrowsingDataRemover::ORIGIN_TYPE_UNPROTECTED_WEB |
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-    ORIGIN_TYPE_EXTENSION |
-#endif
     content::BrowsingDataRemover::ORIGIN_TYPE_PROTECTED_WEB;
 
 // Important sites protect a small set of sites from the deletion of certain

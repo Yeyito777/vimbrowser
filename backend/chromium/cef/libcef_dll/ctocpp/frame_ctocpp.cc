@@ -9,18 +9,14 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=b3f333f7672a97b0b84d27f24c26c85931a4f20d$
+// $hash=d099c7aedced2713b39fe398f3043f1fd7a4ed8d$
 //
 
-#include "libcef_dll/cpptoc/domvisitor_cpptoc.h"
-#include "libcef_dll/cpptoc/string_visitor_cpptoc.h"
 #include "libcef_dll/cpptoc/urlrequest_client_cpptoc.h"
 #include "libcef_dll/ctocpp/browser_ctocpp.h"
 #include "libcef_dll/ctocpp/frame_ctocpp.h"
-#include "libcef_dll/ctocpp/process_message_ctocpp.h"
 #include "libcef_dll/ctocpp/request_ctocpp.h"
 #include "libcef_dll/ctocpp/urlrequest_ctocpp.h"
-#include "libcef_dll/ctocpp/v8_context_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
@@ -167,48 +163,6 @@ NO_SANITIZE("cfi-icall") void CefFrameCToCpp::ViewSource() {
 
   // Execute
   _struct->view_source(_struct);
-}
-
-NO_SANITIZE("cfi-icall") void CefFrameCToCpp::GetSource(CefRefPtr<CefStringVisitor> visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_source) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor.get());
-  if (!visitor.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->get_source(_struct,
-      CefStringVisitorCppToC_Wrap(visitor));
-}
-
-NO_SANITIZE("cfi-icall") void CefFrameCToCpp::GetText(CefRefPtr<CefStringVisitor> visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_text) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor.get());
-  if (!visitor.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->get_text(_struct,
-      CefStringVisitorCppToC_Wrap(visitor));
 }
 
 NO_SANITIZE("cfi-icall") void CefFrameCToCpp::LoadRequest(CefRefPtr<CefRequest> request) {
@@ -402,44 +356,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowser> CefFrameCToCpp::GetBrowser() {
   return CefBrowserCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefV8Context> CefFrameCToCpp::GetV8Context() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_v8_context) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_v8_context(_struct);
-
-  // Return type: refptr_same
-  return CefV8ContextCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") void CefFrameCToCpp::VisitDOM(CefRefPtr<CefDOMVisitor> visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->visit_dom) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor.get());
-  if (!visitor.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->visit_dom(_struct,
-      CefDOMVisitorCppToC_Wrap(visitor));
-}
-
 NO_SANITIZE("cfi-icall") CefRefPtr<CefURLRequest> CefFrameCToCpp::CreateURLRequest(CefRefPtr<CefRequest> request, CefRefPtr<CefURLRequestClient> client) {
   shutdown_checker::AssertNotShutdown();
 
@@ -468,28 +384,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefURLRequest> CefFrameCToCpp::CreateURLReque
 
   // Return type: refptr_same
   return CefURLRequestCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") void CefFrameCToCpp::SendProcessMessage(CefProcessId target_process, CefRefPtr<CefProcessMessage> message) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->send_process_message) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: message; type: refptr_same
-  DCHECK(message.get());
-  if (!message.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->send_process_message(_struct,
-      target_process,
-      CefProcessMessageCToCpp_Unwrap(message));
 }
 
 // CONSTRUCTOR - Do not edit by hand.

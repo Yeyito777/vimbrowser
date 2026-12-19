@@ -434,10 +434,6 @@ BASE_FEATURE_PARAM(int,
 // Controls off-thread code cache consumption.
 BASE_FEATURE(kConsumeCodeCacheOffThread, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables the constant streaming in the ContentCapture task.
-BASE_FEATURE(kContentCaptureConstantStreaming,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // If enabled, content:// URLs are considered local, and won't be allowed
 // to be downloaded.
 BASE_FEATURE(kContentSchemeIsLocal,

@@ -26,6 +26,7 @@
 #include <memory>
 
 #include "base/check_op.h"
+#include "base/containers/span.h"
 #include "base/dcheck_is_on.h"
 #include "base/memory/stack_allocated.h"
 #include "base/notreached.h"
@@ -102,6 +103,9 @@ struct LayoutBoxRareData final : public GarbageCollected<LayoutBoxRareData> {
   // the previous gap geometry for that fragment, or nullptr for fragments
   // that had no gap geometry.
   Member<GCedHeapVector<Member<const GapGeometry>>> previous_gap_geometries_;
+
+  // Only populated while the box has more than one layout result.
+  HeapVector<Member<const LayoutResult>> fragmented_results_;
 };
 
 // LayoutBox implements the full CSS box model.
@@ -623,16 +627,15 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
       std::optional<FragmentGeometry>* initial_fragment_geometry,
       LayoutCacheStatus* out_cache_status);
 
-  using LayoutResultList = HeapVector<Member<const LayoutResult>, 1>;
+  using LayoutResultList = base::span<const Member<const LayoutResult>>;
   class PhysicalFragmentList {
     STACK_ALLOCATED();
 
    public:
-    explicit PhysicalFragmentList(const LayoutResultList& layout_results)
-        : layout_results_(layout_results) {}
+    explicit PhysicalFragmentList(const LayoutBox& box) : box_(box) {}
 
-    wtf_size_t Size() const { return layout_results_.size(); }
-    bool IsEmpty() const { return layout_results_.empty(); }
+    wtf_size_t Size() const { return box_.PhysicalFragmentCount(); }
+    bool IsEmpty() const { return !Size(); }
 
     bool MayHaveFragmentItems() const;
     bool HasFragmentItems() const {
@@ -655,7 +658,7 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
       using reference = PhysicalBoxFragment&;
 
       constexpr Iterator() = default;
-      explicit Iterator(const LayoutResultList::const_iterator& iterator)
+      explicit Iterator(const LayoutResultList::iterator& iterator)
           : iterator_(iterator) {}
 
       const PhysicalBoxFragment& operator*() const;
@@ -677,34 +680,44 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
       }
 
      private:
-      LayoutResultList::const_iterator iterator_;
+      LayoutResultList::iterator iterator_;
     };
 
-    Iterator begin() const { return Iterator(layout_results_.begin()); }
-    Iterator end() const { return Iterator(layout_results_.end()); }
+    Iterator begin() const {
+      return Iterator(box_.GetLayoutResults().begin());
+    }
+    Iterator end() const { return Iterator(box_.GetLayoutResults().end()); }
 
     const PhysicalBoxFragment& front() const;
     const PhysicalBoxFragment& back() const;
 
    private:
-    const LayoutResultList& layout_results_;
+    const LayoutBox& box_;
   };
 
   PhysicalFragmentList PhysicalFragments() const {
     NOT_DESTROYED();
-    return PhysicalFragmentList(layout_results_);
+    return PhysicalFragmentList(*this);
   }
   const LayoutResult* GetLayoutResult(wtf_size_t i) const;
-  const LayoutResultList& GetLayoutResults() const {
+  // As with vector iterators, the view expires on structural changes.
+  LayoutResultList GetLayoutResults() const {
     NOT_DESTROYED();
-    return layout_results_;
+    if (single_result_) [[likely]] {
+      return base::span_from_ref(single_result_);
+    }
+    return rare_data_ ? LayoutResultList(rare_data_->fragmented_results_)
+                      : LayoutResultList();
   }
   const PhysicalBoxFragment* GetPhysicalFragment(wtf_size_t i) const;
   const FragmentData* FragmentDataFromPhysicalFragment(
       const PhysicalBoxFragment&) const;
   wtf_size_t PhysicalFragmentCount() const {
     NOT_DESTROYED();
-    return layout_results_.size();
+    if (single_result_) [[likely]] {
+      return 1;
+    }
+    return rare_data_ ? rare_data_->fragmented_results_.size() : 0;
   }
 
   bool IsFragmentLessBox() const final {
@@ -1417,7 +1430,18 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
   Member<MinMaxSizesCache> min_max_sizes_cache_;
 
   Member<MeasureCache> measure_cache_;
-  LayoutResultList layout_results_;
+
+  // Unfragmented boxes need just one traced slot. On the second fragment
+  // migrate the entire list to rare data so iteration stays contiguous.
+  Member<const LayoutResult> single_result_;
+
+  base::span<Member<const LayoutResult>> MutableLayoutResults() {
+    if (single_result_) [[likely]] {
+      return base::span_from_ref(single_result_);
+    }
+    CHECK(rare_data_);
+    return base::span(rare_data_->fragmented_results_);
+  }
 
   friend class LayoutBoxTest;
 

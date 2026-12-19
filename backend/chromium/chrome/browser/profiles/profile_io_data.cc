@@ -12,7 +12,6 @@
 #include "chrome/common/buildflags.h"
 #include "chrome/common/url_constants.h"
 #include "components/dom_distiller/core/url_constants.h"
-#include "extensions/buildflags/buildflags.h"
 #include "net/net_buildflags.h"
 #include "url/gurl.h"
 
@@ -21,10 +20,6 @@
 #include "components/webapps/isolated_web_apps/scheme.h"
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/common/constants.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 // static
 bool ProfileIOData::IsHandledProtocol(std::string_view scheme) {
@@ -40,9 +35,6 @@ bool ProfileIOData::IsHandledProtocol(std::string_view scheme) {
       url::kFileScheme,
       content::kChromeDevToolsScheme,
       dom_distiller::kDomDistillerScheme,
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-      extensions::kExtensionScheme,
-#endif
       content::kChromeUIScheme,
       content::kChromeUIUntrustedScheme,
       url::kDataScheme,

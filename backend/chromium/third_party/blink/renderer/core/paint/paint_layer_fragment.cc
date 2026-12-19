@@ -3,13 +3,19 @@
 // found in the LICENSE file.
 
 #include "third_party/blink/renderer/core/paint/paint_layer_fragment.h"
+
+#include "third_party/blink/renderer/core/layout/layout_object.h"
 #include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
 #include "third_party/blink/renderer/core/paint/fragment_data.h"
 
 namespace blink {
 
+const FragmentData* PaintLayerFragment::GetFragmentData() const {
+  return &owner->FragmentList().at(fragment_idx);
+}
+
 void PaintLayerFragment::Trace(Visitor* visitor) const {
-  visitor->Trace(fragment_data);
+  visitor->Trace(owner);
   visitor->Trace(physical_fragment);
 }
 

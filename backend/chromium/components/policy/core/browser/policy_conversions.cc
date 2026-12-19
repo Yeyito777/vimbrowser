@@ -11,7 +11,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "components/policy/core/browser/policy_conversions_client.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/base/l10n/l10n_util.h"
 
 namespace policy {
@@ -106,39 +105,9 @@ base::DictValue DefaultPolicyConversions::ToValueDict() {
     all_policies.Set("chromePolicies", client()->GetChromePolicies());
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  all_policies.Merge(GetExtensionPolicies());
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
   return all_policies;
 }
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-base::DictValue DefaultPolicyConversions::GetExtensionPolicies() {
-  base::DictValue extension_policies;
-  if (client()->HasUserPolicies()) {
-    extension_policies.Set("extensionPolicies",
-                           GetExtensionPolicies(POLICY_DOMAIN_EXTENSIONS));
-  }
-  return extension_policies;
-}
-
-base::DictValue DefaultPolicyConversions::GetExtensionPolicies(
-    PolicyDomain policy_domain) {
-  base::ListValue policies = client()->GetExtensionPolicies(policy_domain);
-  base::DictValue extension_values;
-  for (auto&& policy : policies) {
-    const std::string* id = policy.GetDict().FindString(kIdKey);
-    base::Value* policies_value = policy.GetDict().Find(kPoliciesKey);
-    DCHECK(id);
-    DCHECK(policies_value);
-    extension_values.Set(*id, std::move(*policies_value));
-  }
-  return extension_values;
-}
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 /**
  * ChromePolicyConversions

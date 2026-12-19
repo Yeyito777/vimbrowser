@@ -419,7 +419,6 @@ void PageInfo::InitializeUiState(PageInfoUI* ui, base::OnceClosure done) {
 
   PresentSitePermissions();
   PresentSiteIdentity();
-  PresentPageFeatureInfo();
   PresentSiteData(std::move(done));
   PresentAdPersonalizationData();
 }
@@ -1485,14 +1484,6 @@ void PageInfo::PresentSiteIdentity() {
   info.show_ssl_decision_revoke_button = show_ssl_decision_revoke_button_;
   info.show_change_password_buttons = show_change_password_buttons_;
   ui_->SetIdentityInfo(info);
-}
-
-void PageInfo::PresentPageFeatureInfo() {
-  PageInfoUI::PageFeatureInfo info;
-  info.is_vr_presentation_in_headset =
-      delegate_->IsContentDisplayedInVrHeadset();
-
-  ui_->SetPageFeatureInfo(info);
 }
 
 void PageInfo::PresentAdPersonalizationData() {

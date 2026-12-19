@@ -15,11 +15,6 @@
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/webdata_services/web_data_service_factory.h"
 #include "content/public/browser/browser_context.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/extension_prefs_factory.h"
-#endif
 
 #if BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/feed/feed_service_factory.h"
@@ -62,10 +57,6 @@ ChromeBrowsingDataRemoverDelegateFactory::
   DependsOn(TemplateURLServiceFactory::GetInstance());
   DependsOn(WebDataServiceFactory::GetInstance());
   DependsOn(WebHistoryServiceFactory::GetInstance());
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  DependsOn(extensions::ExtensionPrefsFactory::GetInstance());
-#endif
 
   // In Android, depends on offline_pages::OfflinePageModelFactory in
   // SimpleDependencyManager.

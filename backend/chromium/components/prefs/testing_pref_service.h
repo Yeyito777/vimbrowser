@@ -55,18 +55,6 @@ class TestingPrefServiceBase : public SuperPrefService {
   void SetSupervisedUserPref(const std::string& path, base::ListValue list);
   void RemoveSupervisedUserPref(const std::string& path);
 
-  // Similar to the above, but for extension preferences.
-  // Does not really know about extensions and their order of installation.
-  // Useful in tests that only check that a preference is overridden by an
-  // extension.
-  const base::Value* GetExtensionPref(const std::string& path) const;
-  void SetExtensionPref(const std::string& path,
-                        std::unique_ptr<base::Value> value);
-  void SetExtensionPref(const std::string& path, base::Value value);
-  void SetExtensionPref(const std::string& path, base::DictValue dict);
-  void SetExtensionPref(const std::string& path, base::ListValue list);
-  void RemoveExtensionPref(const std::string& path);
-
   // Similar to the above, but for user preferences.
   const base::Value* GetUserPref(const std::string& path) const;
   void SetUserPref(const std::string& path, std::unique_ptr<base::Value> value);
@@ -96,7 +84,6 @@ class TestingPrefServiceBase : public SuperPrefService {
   TestingPrefServiceBase(
       scoped_refptr<TestingPrefStore> managed_prefs,
       scoped_refptr<TestingPrefStore> supervised_user_prefs,
-      scoped_refptr<TestingPrefStore> extension_prefs,
       scoped_refptr<TestingPrefStore> user_prefs,
       scoped_refptr<TestingPrefStore> recommended_prefs,
       scoped_refptr<ConstructionPrefRegistry> pref_registry,
@@ -120,7 +107,6 @@ class TestingPrefServiceBase : public SuperPrefService {
   // Pointers to the pref stores our value store uses.
   scoped_refptr<TestingPrefStore> managed_prefs_;
   scoped_refptr<TestingPrefStore> supervised_user_prefs_;
-  scoped_refptr<TestingPrefStore> extension_prefs_;
   scoped_refptr<TestingPrefStore> user_prefs_;
   scoped_refptr<TestingPrefStore> recommended_prefs_;
 };
@@ -148,7 +134,6 @@ template <>
 TestingPrefServiceBase<PrefService, PrefRegistry>::TestingPrefServiceBase(
     scoped_refptr<TestingPrefStore> managed_prefs,
     scoped_refptr<TestingPrefStore> supervised_user_prefs,
-    scoped_refptr<TestingPrefStore> extension_prefs,
     scoped_refptr<TestingPrefStore> user_prefs,
     scoped_refptr<TestingPrefStore> recommended_prefs,
     scoped_refptr<PrefRegistry> pref_registry,
@@ -233,44 +218,6 @@ template <class SuperPrefService, class ConstructionPrefRegistry>
 void TestingPrefServiceBase<SuperPrefService, ConstructionPrefRegistry>::
     RemoveSupervisedUserPref(const std::string& path) {
   RemovePref(supervised_user_prefs_.get(), path);
-}
-
-template <class SuperPrefService, class ConstructionPrefRegistry>
-const base::Value* TestingPrefServiceBase<
-    SuperPrefService,
-    ConstructionPrefRegistry>::GetExtensionPref(const std::string& path) const {
-  return GetPref(extension_prefs_.get(), path);
-}
-
-template <class SuperPrefService, class ConstructionPrefRegistry>
-void TestingPrefServiceBase<SuperPrefService, ConstructionPrefRegistry>::
-    SetExtensionPref(const std::string& path,
-                     std::unique_ptr<base::Value> value) {
-  SetPref(extension_prefs_.get(), path, std::move(value));
-}
-
-template <class SuperPrefService, class ConstructionPrefRegistry>
-void TestingPrefServiceBase<SuperPrefService, ConstructionPrefRegistry>::
-    SetExtensionPref(const std::string& path, base::Value value) {
-  SetExtensionPref(path, base::Value::ToUniquePtrValue(std::move(value)));
-}
-
-template <class SuperPrefService, class ConstructionPrefRegistry>
-void TestingPrefServiceBase<SuperPrefService, ConstructionPrefRegistry>::
-    SetExtensionPref(const std::string& path, base::DictValue dict) {
-  SetExtensionPref(path, std::make_unique<base::Value>(std::move(dict)));
-}
-
-template <class SuperPrefService, class ConstructionPrefRegistry>
-void TestingPrefServiceBase<SuperPrefService, ConstructionPrefRegistry>::
-    SetExtensionPref(const std::string& path, base::ListValue list) {
-  SetExtensionPref(path, std::make_unique<base::Value>(std::move(list)));
-}
-
-template <class SuperPrefService, class ConstructionPrefRegistry>
-void TestingPrefServiceBase<SuperPrefService, ConstructionPrefRegistry>::
-    RemoveExtensionPref(const std::string& path) {
-  RemovePref(extension_prefs_.get(), path);
 }
 
 template <class SuperPrefService, class ConstructionPrefRegistry>
@@ -378,7 +325,6 @@ void TestingPrefServiceBase<SuperPrefService, ConstructionPrefRegistry>::
     SetInitializationCompleted() {
   managed_prefs_->SetInitializationCompleted();
   supervised_user_prefs_->SetInitializationCompleted();
-  extension_prefs_->SetInitializationCompleted();
   recommended_prefs_->SetInitializationCompleted();
   // |user_prefs_| is initialized in PrefService constructor so no need to set
   // initialization status again.

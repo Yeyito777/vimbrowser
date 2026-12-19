@@ -31,7 +31,6 @@ source_set("app_management") {
     "//components/app_constants",
     "//components/prefs",
     "//content/public/browser",
-    "//extensions/common:common_constants",
     "//third_party/blink/public/common:headers",
     "//ui/base",
     "//ui/events:event_constants",

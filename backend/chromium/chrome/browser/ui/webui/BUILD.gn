@@ -6,7 +6,6 @@ import("//chrome/common/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//components/safe_browsing/buildflags.gni")
 import("//components/signin/features.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//tools/metrics/generate_allowlist_from_histograms_file.gni")
 
 generate_allowlist_from_histograms_file("webui_url_hashes") {
@@ -44,7 +43,6 @@ source_set("configs") {
     "//chrome/browser/ui/webui/internal_debug_pages_disabled",
     "//components/security_interstitials/content:security_interstitial_page",
     "//content/public/browser",
-    "//extensions/buildflags",
     "//printing/buildflags",
     "//skia",
     "//third_party/abseil-cpp:absl",
@@ -98,11 +96,7 @@ source_set("webui") {
     ":webui_hosts",
     ":webui_url_hashes",
     "//chrome/common",
-    "//extensions/buildflags",
   ]
-  if (enable_extensions_core) {
-    deps += [ "//chrome/browser/extensions" ]
-  }
 
   deps += [ "//ui/web_dialogs" ]
 }

@@ -86,8 +86,4 @@ source_set("internal") {
   if (use_aura) {
     deps += [ "//chrome/browser/ui:overscroll_pref_manager" ]
   }
-
-  if (enable_extensions_core) {
-    deps += [ "//chrome/browser/extensions" ]
-  }
 }

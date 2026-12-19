@@ -34,7 +34,6 @@
 #include "media/base/media_switches.h"
 #include "media/base/output_device_info.h"
 #include "media/base/silent_sink_suspender.h"
-#include "media/base/speech_recognition_client.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/platform/audio/web_audio_device_source_type.h"
 #include "third_party/blink/public/platform/modules/webrtc/webrtc_logging.h"
@@ -290,17 +289,6 @@ RendererWebAudioDeviceImpl::RendererWebAudioDeviceImpl(
   SendLogMessage(
       base::StringPrintf("%s => (sink_params=[%s])", __func__,
                          current_sink_params_.AsHumanReadableString().c_str()));
-
-  if (base::FeatureList::IsEnabled(media::kLiveCaptionWebAudio)) {
-    auto* web_local_frame = WebLocalFrame::FromFrameToken(frame_token_);
-    if (web_local_frame) {
-      speech_recognition_client_ =
-          web_local_frame->Client()->CreateSpeechRecognitionClient();
-      if (speech_recognition_client_) {
-        speech_recognition_client_->Reconfigure(current_sink_params_);
-      }
-    }
-  }
 }
 
 RendererWebAudioDeviceImpl::~RendererWebAudioDeviceImpl() {
@@ -388,13 +376,7 @@ int RendererWebAudioDeviceImpl::Render(
     is_rendering_ = true;
   }
 
-  int frames_filled =
-      webaudio_callback_->Render(delay, delay_timestamp, glitch_info, dest);
-  if (speech_recognition_client_) {
-    speech_recognition_client_->AddAudio(*dest);
-  }
-
-  return frames_filled;
+  return webaudio_callback_->Render(delay, delay_timestamp, glitch_info, dest);
 }
 
 void RendererWebAudioDeviceImpl::OnRenderError() {

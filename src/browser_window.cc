@@ -39,12 +39,11 @@
 #include "include/cef_devtools_message_observer.h"
 #include "include/cef_navigation_entry.h"
 #include "include/cef_parser.h"
-#include "include/cef_process_message.h"
 #include "include/cef_request.h"
 #include "include/cef_response.h"
-#include "include/cef_string_visitor.h"
 #include "include/cef_urlrequest.h"
 #include "include/cef_values.h"
+#include "include/internal/vimbrowser_private_api.h"
 #include "include/views/cef_button.h"
 #include "include/wrapper/cef_closure_task.h"
 #include "ipc_server.h"
@@ -391,7 +390,11 @@ BrowserWindow::BrowserWindow(WindowSession session)
                                    : 0;
 }
 
-void BrowserWindow::Create() { CefWindow::CreateTopLevelWindow(this); }
+void BrowserWindow::Create() {
+  // Seed renderer initialization before the first browser surface exists.
+  vimbrowser_set_shader_enabled(shader_enabled_);
+  CefWindow::CreateTopLevelWindow(this);
+}
 
 std::optional<size_t> BrowserWindow::IndexOfClient(const BrowserClient* client) const {
   if (!client) return std::nullopt;
@@ -559,81 +562,53 @@ void BrowserWindow::UpdateClientUrl(BrowserClient* client,
   RefreshSidebar();
 }
 
-bool BrowserWindow::OnClientProcessMessage(
-    BrowserClient *client, CefRefPtr<CefBrowser> browser,
-    CefRefPtr<CefFrame> frame, CefProcessId source_process,
-    CefRefPtr<CefProcessMessage> message) {
-  if (!message) {
-    return false;
-  }
-  const std::string name = message->GetName().ToString();
-  if (name == kFocusedEditableMessage) {
-    CefRefPtr<CefListValue> args = message->GetArgumentList();
-    const bool focused_editable = args && args->GetSize() >= 1 && args->GetBool(0);
-    std::string purpose =
-        args && args->GetSize() >= 2 ? args->GetString(1).ToString() : "text";
-    if (purpose != "password" && purpose != "search" && purpose != "url" &&
-        purpose != "number") {
-      purpose = "text";
-    }
-    const auto index = IndexOfClient(client);
-    if (!index) return true;
-    Tab& tab = tabs_[*index];
-    tab.focused_editable_node = focused_editable;
-    tab.focused_editable_purpose = std::move(purpose);
-    const bool message_for_active_tab = *index == tabs_.active_index();
-    const bool active_tab_focused_editable = focused_editable && message_for_active_tab;
-    if (active_tab_focused_editable &&
-        ((native_hints_active_ && mode_ == Mode::kNormal &&
-          focus_area_ == FocusArea::kWebView) ||
-         a26_shell_)) {
-      // Only native hints turn focused page text controls into vimbrowser insert
-      // mode.  Ordinary mouse clicks, tab traversal, autofocus, and page script
-      // focus must leave the website vim mode alone so normal-mode keys remain
-      // under vimbrowser's control until the user explicitly enters insert mode.
-      // A26 is the deliberate exception: Moon injects XTEST key events after a
-      // touch-focused DOM input, so that input must already be on the existing
-      // insert/forwarding path before the global keyboard becomes visible.
-      website_mode_ = vim::Mode::kInsert;
-      ResetWebsitePendingKeys();
-      suppress_next_website_char_.reset();
-      if (a26_shell_) {
-        focus_area_ = FocusArea::kWebView;
-        a26_url_focused_ = false;
-        a26_url_editing_ = false;
-        SyncA26KeyboardForActivePage();
-        if (frame && frame->IsValid()) {
-          // Moon resizes the app above its global keyboard. Re-center only the
-          // focused element after that configure settles; never inspect or
-          // return its value.
-          frame->ExecuteJavaScript(
-              "setTimeout(()=>{const e=document.activeElement;"
-              "if(e&&e.scrollIntoView)e.scrollIntoView({block:'center',"
-              "inline:'nearest'});},180);",
-              frame->GetURL(), 0);
-        }
+void BrowserWindow::OnEditableFocusChanged(BrowserClient *client,
+                                           CefRefPtr<CefFrame> frame,
+                                           std::string purpose) {
+  const bool focused_editable = !purpose.empty();
+  if (!focused_editable) purpose = "text";
+  const auto index = IndexOfClient(client);
+  if (!index) return;
+  Tab& tab = tabs_[*index];
+  tab.focused_editable_node = focused_editable;
+  tab.focused_editable_purpose = std::move(purpose);
+  const bool message_for_active_tab = *index == tabs_.active_index();
+  const bool active_tab_focused_editable = focused_editable && message_for_active_tab;
+  if (active_tab_focused_editable &&
+      ((native_hints_active_ && mode_ == Mode::kNormal &&
+        focus_area_ == FocusArea::kWebView) ||
+       a26_shell_)) {
+    // Only native hints turn focused page text controls into vimbrowser insert
+    // mode.  Ordinary mouse clicks, tab traversal, autofocus, and page script
+    // focus must leave the website vim mode alone so normal-mode keys remain
+    // under vimbrowser's control until the user explicitly enters insert mode.
+    // A26 is the deliberate exception: Moon injects XTEST key events after a
+    // touch-focused DOM input, so that input must already be on the existing
+    // insert/forwarding path before the global keyboard becomes visible.
+    website_mode_ = vim::Mode::kInsert;
+    ResetWebsitePendingKeys();
+    suppress_next_website_char_.reset();
+    if (a26_shell_) {
+      focus_area_ = FocusArea::kWebView;
+      a26_url_focused_ = false;
+      a26_url_editing_ = false;
+      SyncA26KeyboardForActivePage();
+      if (frame && frame->IsValid()) {
+        // Moon resizes the app above its global keyboard. Re-center only the
+        // focused element after that configure settles; never inspect or
+        // return its value.
+        frame->ExecuteJavaScript(
+            "setTimeout(()=>{const e=document.activeElement;"
+            "if(e&&e.scrollIntoView)e.scrollIntoView({block:'center',"
+            "inline:'nearest'});},180);",
+            frame->GetURL(), 0);
       }
-      UpdateModeIndicator();
-    } else if (a26_shell_ && message_for_active_tab && !focused_editable &&
-               !a26_url_focused_) {
-      RequestA26Keyboard(A26KeyboardPurpose::kHide);
     }
-    return true;
+    UpdateModeIndicator();
+  } else if (a26_shell_ && message_for_active_tab && !focused_editable &&
+             !a26_url_focused_) {
+    RequestA26Keyboard(A26KeyboardPurpose::kHide);
   }
-
-  if (name != kJsResultMessage) {
-    return false;
-  }
-  CefRefPtr<CefListValue> args = message->GetArgumentList();
-  if (!args || args->GetSize() < 2) {
-    return true;
-  }
-  uint64_t request_id = 0;
-  if (!ParseUint64Arg(args->GetString(0).ToString(), &request_id)) {
-    return true;
-  }
-  CompleteJsIpcRequest(request_id, args->GetString(1).ToString());
-  return true;
 }
 
 bool BrowserWindow::OnClientBeforePopup(BrowserClient *client,
@@ -6327,29 +6302,8 @@ void BrowserWindow::SetShowStatusLine(bool visible) {
 
 void BrowserWindow::SetShaderEnabled(bool enabled) {
   shader_enabled_ = enabled;
+  vimbrowser_set_shader_enabled(enabled);
   SaveState();
-  BroadcastShaderState();
-}
-
-void BrowserWindow::BroadcastShaderState() {
-  for (Tab &tab : tabs_) {
-    if (!tab.client || !tab.client->browser()) {
-      continue;
-    }
-    CefRefPtr<CefBrowser> browser = tab.client->browser();
-    std::vector<CefString> frame_ids;
-    browser->GetFrameIdentifiers(frame_ids);
-    if (frame_ids.empty() && browser->GetMainFrame()) {
-      frame_ids.push_back(browser->GetMainFrame()->GetIdentifier());
-    }
-    for (const CefString &frame_id : frame_ids) {
-      CefRefPtr<CefFrame> frame = browser->GetFrameByIdentifier(frame_id);
-      if (!frame) {
-        continue;
-      }
-      frame->ExecuteJavaScript(kShaderRefreshScript, frame->GetURL(), 0);
-    }
-  }
 }
 
 void BrowserWindow::SaveState() {

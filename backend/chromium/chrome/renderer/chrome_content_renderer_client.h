@@ -17,7 +17,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "chrome/common/media/webrtc_logging.mojom.h"
-#include "chrome/services/speech/buildflags/buildflags.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "content/public/common/buildflags.h"
@@ -31,10 +30,6 @@
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "v8/include/v8-forward.h"
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/common/plugin.mojom.h"
-#endif
 
 class ChromeRenderThreadObserver;
 #if BUILDFLAG(ENABLE_SPELLCHECK)
@@ -160,13 +155,6 @@ class ChromeContentRendererClient
       std::vector<blink::WebContentSecurityPolicyHeader>* csp) override;
   std::unique_ptr<blink::WebLinkPreviewTriggerer> CreateLinkPreviewTriggerer()
       override;
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  static blink::WebPlugin* CreatePlugin(
-      content::RenderFrame* render_frame,
-      const blink::WebPluginParams& params,
-      const chrome::mojom::PluginInfo& plugin_info);
-#endif
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   void InitSpellCheck();

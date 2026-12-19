@@ -143,7 +143,6 @@ PrefServiceSyncable::~PrefServiceSyncable() {
 
 std::unique_ptr<PrefServiceSyncable>
 PrefServiceSyncable::CreateIncognitoPrefService(
-    scoped_refptr<PrefStore> incognito_extension_pref_store,
     const std::vector<const char*>& persistent_pref_names) {
   pref_service_forked_ = true;
   auto pref_notifier = std::make_unique<PrefNotifierImpl>();
@@ -159,14 +158,9 @@ PrefServiceSyncable::CreateIncognitoPrefService(
     incognito_pref_store->RegisterPersistentPref(persistent_pref_name);
   }
 
-  auto pref_value_store = pref_value_store_->CloneAndSpecialize(
-      nullptr,  // managed
-      nullptr,  // supervised_user
-      std::move(incognito_extension_pref_store),
-      nullptr,  // command_line_prefs
-      incognito_pref_store,
-      nullptr,  // recommended
-      forked_registry->defaults().get(), pref_notifier.get());
+  auto pref_value_store = pref_value_store_->CloneForIncognito(
+      incognito_pref_store, forked_registry->defaults().get(),
+      pref_notifier.get());
   return std::make_unique<PrefServiceSyncable>(
       std::move(pref_notifier), std::move(pref_value_store),
       std::move(incognito_pref_store), std::move(forked_registry),

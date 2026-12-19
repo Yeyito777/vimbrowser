@@ -10,7 +10,6 @@
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/accessibility/page_colors_controller_factory.h"
-#include "chrome/browser/background/background_contents_service_factory.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
 #include "chrome/browser/bitmap_fetcher/bitmap_fetcher_service_factory.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
@@ -57,7 +56,6 @@
 #include "chrome/browser/permissions/origin_keyed_permission_action_service_factory.h"
 #include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
-#include "chrome/browser/plugins/plugin_prefs_factory.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/policy/developer_tools_policy_checker_factory.h"
 #include "chrome/browser/predictors/loading_predictor_factory.h"
@@ -89,7 +87,6 @@
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
 #include "chrome/browser/ui/tabs/pinned_tab_service_factory.h"
 #include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model_factory.h"
-#include "chrome/browser/ui/toolbar/toolbar_actions_model_factory.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/webui/ntp/ntp_resource_cache_factory.h"
 #include "chrome/browser/undo/bookmark_undo_service_factory.h"
@@ -115,7 +112,6 @@
 #include "components/sync/base/features.h"
 #include "content/public/common/buildflags.h"
 #include "crypto/crypto_buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/base/media_switches.h"
 #include "pdf/buildflags.h"
 #include "printing/buildflags/buildflags.h"
@@ -187,23 +183,6 @@
 #include "chrome/browser/signin/dice_web_signin_interceptor_factory.h"
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "apps/browser_context_keyed_service_factories.h"
-#include "chrome/browser/apps/platform_apps/browser_context_keyed_service_factories.h"
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/keyed_services/browser_context_keyed_service_factories.h"
-#include "extensions/browser/browser_context_keyed_service_factories.h"
-#include "extensions/browser/extensions_browser_client.h"
-#endif
-
-
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/plugin_info_host_impl.h"
-#endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 #include "chrome/browser/sessions/exit_type_service_factory.h"
@@ -229,21 +208,11 @@ void RegisterVimbrowserProfileServices() {
   // Redirect to those lists for factories that are part of those modules.
   // Module specific registration functions:
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  apps::EnsureBrowserContextKeyedServiceFactoriesBuilt();
-  chrome_apps::EnsureBrowserContextKeyedServiceFactoriesBuilt();
-  chrome_extensions::EnsureBrowserContextKeyedServiceFactoriesBuilt();
-  extensions::EnsureBrowserContextKeyedServiceFactoriesBuilt();
-#endif
-
   // ---------------------------------------------------------------------------
   // Common factory registrations (Please keep this list ordered without taking
   // into consideration buildflags, repeating buildflags is ok):
   AccountConsistencyModeManagerFactory::GetInstance();
   apps::AppServiceProxyFactory::GetInstance();
-#if BUILDFLAG(ENABLE_BACKGROUND_CONTENTS)
-  BackgroundContentsServiceFactory::GetInstance();
-#endif
   BackgroundDownloadServiceFactory::GetInstance();
   BackgroundSyncControllerFactory::GetInstance();
   BitmapFetcherServiceFactory::GetInstance();
@@ -339,8 +308,6 @@ void RegisterVimbrowserProfileServices() {
   offline_pages::RequestCoordinatorFactory::GetInstance();
 #endif
   OfflineItemModelManagerFactory::GetInstance();
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#endif
   OneTimePermissionsTrackerFactory::GetInstance();
   OriginKeyedPermissionActionServiceFactory::GetInstance();
   OriginTrialsFactory::GetInstance();
@@ -349,10 +316,6 @@ void RegisterVimbrowserProfileServices() {
   PersistentRendererPrefsManagerFactory::GetInstance();
   PinnedToolbarActionsModelFactory::GetInstance();
   PlatformNotificationServiceFactory::GetInstance();
-#if BUILDFLAG(ENABLE_PLUGINS)
-  PluginInfoHostImpl::EnsureFactoryBuilt();
-  PluginPrefsFactory::GetInstance();
-#endif
   policy::ManagementServiceFactory::GetInstance();
   predictors::LoadingPredictorFactory::GetInstance();
   predictors::PredictorDatabaseFactory::GetInstance();
@@ -388,15 +351,10 @@ void RegisterVimbrowserProfileServices() {
   TemplateURLServiceFactory::GetInstance();
   ThemeColorsSourceManagerFactory::GetInstance();
   ThemeServiceFactory::GetInstance();
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  ToolbarActionsModelFactory::GetInstance();
-#endif
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
   unexportable_keys::UnexportableKeyProfileGarbageCollectionServiceFactory::
       GetInstance();
 #endif
   UrlLanguageHistogramFactory::GetInstance();
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#endif
   WebDataServiceFactory::GetInstance();
 }

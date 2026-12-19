@@ -5,16 +5,19 @@
 
 #include "cef/libcef/renderer/chrome/chrome_content_renderer_client_cef.h"
 
+#include "cef/libcef/common/app_manager.h"
+#include "cef/libcef/common/net/scheme_info.h"
 #include "cef/libcef/renderer/blink_glue.h"
-#include "cef/libcef/renderer/render_frame_observer.h"
-#include "cef/libcef/renderer/render_manager.h"
+#include "cef/libcef/renderer/frame_endpoint.h"
 #include "cef/libcef/renderer/thread_util.h"
+#include "components/pdf/renderer/internal_plugin_renderer_helpers.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_thread.h"
+#include "third_party/blink/public/platform/web_string.h"
+#include "third_party/blink/public/web/web_security_policy.h"
 #include "third_party/blink/public/web/web_view.h"
 
-ChromeContentRendererClientCef::ChromeContentRendererClientCef()
-    : render_manager_(new CefRenderManager) {}
+ChromeContentRendererClientCef::ChromeContentRendererClientCef() = default;
 
 ChromeContentRendererClientCef::~ChromeContentRendererClientCef() = default;
 
@@ -36,24 +39,24 @@ void ChromeContentRendererClientCef::RenderThreadStarted() {
 void ChromeContentRendererClientCef::RenderThreadConnected() {
   ChromeContentRendererClient::RenderThreadConnected();
 
-  render_manager_->RenderThreadConnected();
+  for (const auto& info : *CefAppManager::Get()->GetCustomSchemes()) {
+    auto scheme = blink::WebString::FromUTF8(info.scheme_name);
+    if (info.is_display_isolated) {
+      blink::WebSecurityPolicy::RegisterURLSchemeAsDisplayIsolated(scheme);
+    }
+    if (info.is_fetch_enabled) {
+      blink_glue::RegisterURLSchemeAsSupportingFetchAPI(scheme);
+    }
+  }
 }
 
 void ChromeContentRendererClientCef::RenderFrameCreated(
     content::RenderFrame* render_frame) {
-  // Will delete itself when no longer needed.
-  CefRenderFrameObserver* render_frame_observer =
-      new CefRenderFrameObserver(render_frame);
-
-  bool browser_created;
-  std::optional<cef::BrowserConfig> config;
-  render_manager_->RenderFrameCreated(render_frame, render_frame_observer,
-                                      browser_created, config);
-  if (browser_created) {
-    CHECK(config.has_value());
-    OnBrowserCreated(render_frame->GetWebView(), *config);
+  // The HTML viewer is a regular isolated frame. Never expose the shell
+  // channel in the PDFium process itself.
+  if (!pdf::IsPdfRenderer()) {
+    CefFrameEndpoint::Register(render_frame);
   }
-
   ChromeContentRendererClient::RenderFrameCreated(render_frame);
 }
 
@@ -63,56 +66,12 @@ void ChromeContentRendererClientCef::WebViewCreated(
     const url::Origin* outermost_origin) {
   ChromeContentRendererClient::WebViewCreated(web_view, was_created_by_renderer,
                                               outermost_origin);
-
-  bool browser_created;
-  std::optional<cef::BrowserConfig> config;
-  render_manager_->WebViewCreated(web_view, browser_created, config);
-  if (browser_created) {
-    CHECK(config.has_value());
-    OnBrowserCreated(web_view, *config);
-  }
-}
-
-void ChromeContentRendererClientCef::DevToolsAgentAttached() {
-  // WebWorkers may be creating agents on a different thread.
-  if (!render_task_runner_->BelongsToCurrentThread()) {
-    render_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ChromeContentRendererClientCef::DevToolsAgentAttached,
-                       base::Unretained(this)));
-    return;
-  }
-
-  render_manager_->DevToolsAgentAttached();
-}
-
-void ChromeContentRendererClientCef::DevToolsAgentDetached() {
-  // WebWorkers may be creating agents on a different thread.
-  if (!render_task_runner_->BelongsToCurrentThread()) {
-    render_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ChromeContentRendererClientCef::DevToolsAgentDetached,
-                       base::Unretained(this)));
-    return;
-  }
-
-  render_manager_->DevToolsAgentDetached();
-}
-
-void ChromeContentRendererClientCef::ExposeInterfacesToBrowser(
-    mojo::BinderMap* binders) {
-  ChromeContentRendererClient::ExposeInterfacesToBrowser(binders);
-
-  render_manager_->ExposeInterfacesToBrowser(binders);
-}
-
-void ChromeContentRendererClientCef::OnBrowserCreated(
-    blink::WebView* web_view,
-    const cef::BrowserConfig& config) {
 #if BUILDFLAG(IS_MAC)
-  blink_glue::SetUseExternalPopupMenus(web_view, !config.is_windowless);
+  // The shell always hosts windowed views.
+  if (!pdf::IsPdfRenderer()) {
+    blink_glue::SetUseExternalPopupMenus(web_view, true);
+  }
 #endif
-  web_view->SetMovePictureInPictureEnabled(config.move_pip_enabled);
-  web_view->SetAllowPictureInPictureWithoutUserActivation(
-      config.allow_pip_without_user_activation);
+  web_view->SetMovePictureInPictureEnabled(false);
+  web_view->SetAllowPictureInPictureWithoutUserActivation(false);
 }

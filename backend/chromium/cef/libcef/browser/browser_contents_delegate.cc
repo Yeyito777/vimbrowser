@@ -308,23 +308,6 @@ bool CefBrowserContentsDelegate::HandleKeyboardEvent(
   return false;
 }
 
-void CefBrowserContentsDelegate::DraggableRegionsChanged(
-    const std::vector<blink::mojom::DraggableRegionPtr>& regions,
-    content::WebContents* contents) {
-  // Already converted to window bounds in WebViewImpl::DraggableRegionsChanged.
-  std::vector<cef::mojom::DraggableRegionEntryPtr> cef_regions;
-  if (!regions.empty()) {
-    cef_regions.reserve(regions.size());
-    for (const auto& region : regions) {
-      auto cef_region = cef::mojom::DraggableRegionEntry::New(
-          region->bounds, region->draggable);
-      cef_regions.emplace_back(std::move(cef_region));
-    }
-  }
-
-  browser_info_->GetMainFrame()->UpdateDraggableRegions(std::move(cef_regions));
-}
-
 void CefBrowserContentsDelegate::RenderFrameCreated(
     content::RenderFrameHost* render_frame_host) {
   browser_info_->MaybeCreateFrame(render_frame_host);
@@ -482,17 +465,6 @@ void CefBrowserContentsDelegate::LoadProgressChanged(double progress) {
 }
 
 void CefBrowserContentsDelegate::DidStopLoading() {
-  // Notify all renderers that loading has stopped. We used to use
-  // RenderFrameObserver::DidStopLoading in the renderer process but that was
-  // removed in https://crrev.com/3e37dd0ead. However, that callback wasn't
-  // necessarily accurate because it wasn't called in all of the cases where
-  // RenderFrameImpl sends the FrameHostMsg_DidStopLoading message. This adds
-  // an additional round trip but should provide the same or improved
-  // functionality.
-  for (const auto& frame : browser_info_->GetAllFrames()) {
-    frame->MaybeSendDidStopLoading();
-  }
-
   OnTitleChange(web_contents()->GetTitle());
 }
 
@@ -512,9 +484,11 @@ void CefBrowserContentsDelegate::DidFinishNavigation(
   }
 
   if (navigation_handle->IsInPrimaryMainFrame() &&
-      navigation_handle->HasCommitted()) {
-    // A primary main frame navigation has occured.
-    has_document_ = false;
+      navigation_handle->HasCommitted() && !navigation_handle->IsSameDocument()) {
+    // A fragment navigation keeps its document. Restoring a suspended page
+    // does not create a new document element or fire the availability event.
+    has_document_ = navigation_handle->IsServedFromBackForwardCache() ||
+                    navigation_handle->IsPrerenderedPageActivation();
     OnStateChanged(State::kDocument);
   }
 
@@ -637,6 +611,40 @@ void CefBrowserContentsDelegate::OnFocusChangedInPage(
   focus_on_editable_field_ =
       details.focus_type != blink::mojom::FocusType::kNone &&
       details.is_editable_node;
+
+  auto c = client();
+  auto handler = c ? c->GetFocusHandler() : nullptr;
+  if (!handler) {
+    return;
+  }
+  auto frame = browser_info_->GetFrameForGlobalId(
+      details.frame_id, /*prefer_speculative=*/true);
+  if (!frame || !frame->IsValid() || !frame->GetRenderFrameHost() ||
+      !frame->GetRenderFrameHost()->IsActive()) {
+    return;
+  }
+  using Purpose = blink::mojom::EditablePurpose;
+  const char* hint = "";
+  switch (details.purpose) {
+    case Purpose::kNone:
+      break;
+    case Purpose::kText:
+      hint = "text";
+      break;
+    case Purpose::kPassword:
+      hint = "password";
+      break;
+    case Purpose::kSearch:
+      hint = "search";
+      break;
+    case Purpose::kUrl:
+      hint = "url";
+      break;
+    case Purpose::kNumber:
+      hint = "number";
+      break;
+  }
+  handler->OnEditableFocusChanged(browser(), frame, hint);
 }
 
 bool CefBrowserContentsDelegate::TakeFocus(content::WebContents* source,

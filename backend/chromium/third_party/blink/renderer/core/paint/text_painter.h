@@ -11,7 +11,6 @@
 #include "third_party/blink/renderer/core/paint/paint_flags.h"
 #include "third_party/blink/renderer/core/style/computed_style_constants.h"
 #include "third_party/blink/renderer/platform/graphics/color.h"
-#include "third_party/blink/renderer/platform/graphics/dom_node_id.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 
 namespace blink {
@@ -90,7 +89,6 @@ class CORE_EXPORT TextPainter {
   enum ShadowMode { kBothShadowsAndTextProper, kShadowsOnly, kTextProperOnly };
   void Paint(const TextFragmentPaintInfo& fragment_paint_info,
              const TextPaintStyle&,
-             DOMNodeId,
              const AutoDarkMode& auto_dark_mode,
              ShadowMode = kBothShadowsAndTextProper);
 
@@ -100,7 +98,6 @@ class CORE_EXPORT TextPainter {
                          const TextPaintStyle& text_style,
                          const TextPaintStyle& selection_style,
                          const LineRelativeRect& selection_rect,
-                         DOMNodeId node_id,
                          const AutoDarkMode& auto_dark_mode);
 
   virtual void ClipDecorationLine(const DecorationGeometry&,
@@ -140,7 +137,6 @@ class CORE_EXPORT TextPainter {
 
  private:
   void PaintSvgTextFragment(const TextFragmentPaintInfo&,
-                            DOMNodeId node_id,
                             const AutoDarkMode& auto_dark_mode);
 
   GraphicsContext& graphics_context_;

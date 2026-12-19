@@ -342,7 +342,7 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
       media_log.get(), decoder_factory_.get(),
       base::BindRepeating(&RenderThreadImpl::GetGpuFactories,
                           base::Unretained(render_thread)),
-      player_id, render_frame_->CreateSpeechRecognitionClient());
+      player_id);
 
   mojo::PendingRemote<media::mojom::MediaMetricsProvider> metrics_provider;
   GetInterfaceBroker().GetInterface(

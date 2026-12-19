@@ -23,7 +23,6 @@
 #include "components/renderer_context_menu/render_view_context_menu_proxy.h"
 #include "content/public/browser/context_menu_params.h"
 #include "content/public/common/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "printing/buildflags/buildflags.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom-forward.h"
 #include "ui/base/interaction/element_identifier.h"
@@ -176,9 +175,6 @@ class RenderViewContextMenu
   // RenderViewContextMenuBase:
   void InitMenu() override;
   void RecordShownItem(int id, bool is_submenu) override;
-#if BUILDFLAG(ENABLE_PLUGINS)
-  void HandleAuthorizeAllPlugins() override;
-#endif
   void NotifyMenuShown() override;
 
   // Returns whether the feature is new and should be shown with a "new" badge.

@@ -25,7 +25,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/webui_config_map.h"
 #include "content/public/common/url_utils.h"
-#include "extensions/buildflags/buildflags.h"
 #include "third_party/blink/public/common/loader/lcp_critical_path_predictor_util.h"
 #include "url/gurl.h"
 
@@ -38,10 +37,6 @@
 
 #include "chrome/common/webui_url_constants.h"
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/common/constants.h"
-#endif
 
 namespace {
 class PageLoadMetricsEmbedder
@@ -110,11 +105,7 @@ bool PageLoadMetricsEmbedder::IsNoStatePrefetch(
 }
 
 bool PageLoadMetricsEmbedder::IsExtensionUrl(const GURL& url) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  return url.SchemeIs(extensions::kExtensionScheme);
-#else
   return false;
-#endif
 }
 
 bool PageLoadMetricsEmbedder::HasWebUIConfig(const GURL& url) {

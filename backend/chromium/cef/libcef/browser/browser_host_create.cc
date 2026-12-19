@@ -16,25 +16,22 @@ class CreateBrowserHelper {
                       CefRefPtr<CefClient> client,
                       const CefString& url,
                       const CefBrowserSettings& settings,
-                      CefRefPtr<CefDictionaryValue> extra_info,
                       CefRefPtr<CefRequestContext> request_context)
       : window_info_(windowInfo),
         client_(client),
         url_(url),
         settings_(settings),
-        extra_info_(extra_info),
         request_context_(request_context) {}
 
   void Run() {
     CefBrowserHost::CreateBrowserSync(window_info_, client_, url_, settings_,
-                                      extra_info_, request_context_);
+                                      request_context_);
   }
 
   CefWindowInfo window_info_;
   CefRefPtr<CefClient> client_;
   CefString url_;
   CefBrowserSettings settings_;
-  CefRefPtr<CefDictionaryValue> extra_info_;
   CefRefPtr<CefRequestContext> request_context_;
 };
 
@@ -46,7 +43,6 @@ bool CefBrowserHost::CreateBrowser(
     CefRefPtr<CefClient> client,
     const CefString& url,
     const CefBrowserSettings& settings,
-    CefRefPtr<CefDictionaryValue> extra_info,
     CefRefPtr<CefRequestContext> request_context) {
   // Verify that the context is in a valid state.
   if (!CONTEXT_STATE_VALID()) {
@@ -80,7 +76,7 @@ bool CefBrowserHost::CreateBrowser(
   }
 
   auto helper = std::make_unique<CreateBrowserHelper>(
-      windowInfo, client, url, settings, extra_info, request_context);
+      windowInfo, client, url, settings, request_context);
 
   auto request_context_impl =
       static_cast<CefRequestContextImpl*>(request_context.get());
@@ -104,7 +100,6 @@ CefRefPtr<CefBrowser> CefBrowserHost::CreateBrowserSync(
     CefRefPtr<CefClient> client,
     const CefString& url,
     const CefBrowserSettings& settings,
-    CefRefPtr<CefDictionaryValue> extra_info,
     CefRefPtr<CefRequestContext> request_context) {
   // Verify that the context is in a valid state.
   if (!CONTEXT_STATE_VALID()) {
@@ -143,7 +138,6 @@ CefRefPtr<CefBrowser> CefBrowserHost::CreateBrowserSync(
   create_params.client = client;
   create_params.url = url;
   create_params.settings = settings;
-  create_params.extra_info = extra_info;
   create_params.request_context = request_context;
 
   return CefBrowserHostBase::Create(create_params);

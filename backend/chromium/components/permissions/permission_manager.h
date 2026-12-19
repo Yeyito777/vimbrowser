@@ -38,7 +38,6 @@ struct PermissionRequestDescription;
 struct PermissionResult;
 }  // namespace content
 
-class GeolocationPermissionContextDelegateTests;
 class SubscriptionInterceptingPermissionManager;
 
 namespace permissions {
@@ -78,7 +77,6 @@ class PermissionManager : public KeyedService,
 
  private:
   friend class PermissionManagerTest;
-  friend class ::GeolocationPermissionContextDelegateTests;
   friend class ::SubscriptionInterceptingPermissionManager;
 
   // The `PendingRequestLocalId` will be unique within the `PermissionManager`

@@ -31,11 +31,7 @@
 #include "third_party/blink/renderer/core/css/resolver/style_resolver.h"
 
 #include <algorithm>
-#include <atomic>
-#include <cctype>
-#include <cstdlib>
 #include <optional>
-#include <string>
 
 // Element shader includes. This is a native Blink style-resolution transform,
 // not JS/CSS injection: every computed style is rewritten before layout/paint.
@@ -44,6 +40,7 @@
 #include "third_party/blink/renderer/core/css/css_gradient_value.h"
 #include "third_party/blink/renderer/core/css/css_numeric_literal_value.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
+#include "third_party/blink/renderer/core/layout/layout_theme.h"
 #include "third_party/blink/renderer/core/style/shadow_data.h"
 #include "third_party/blink/renderer/core/style/shadow_list.h"
 #include "third_party/blink/renderer/core/style/style_generated_image.h"
@@ -53,11 +50,7 @@
 #include "ui/gfx/color_conversions.h"
 
 #include "base/containers/adapters.h"
-#include "base/command_line.h"
-#include "base/files/file_path.h"
-#include "base/files/file_util.h"
 #include "base/memory/stack_allocated.h"
-#include "base/time/time.h"
 #include "base/types/optional_util.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
 #include "third_party/blink/public/web/web_print_page_description.h"
@@ -182,7 +175,7 @@ bool IsForPseudoElement(const Element& element,
 // start_alpha and end_alpha are floats from 0.0 to 1.0
 StyleImage* CreateShaderGradient(float start_alpha, float end_alpha) {
   // Target gradient colors: #00050f to #090d35
-  Color start_color(0x00, 0x05, 0x0f);
+  Color start_color = LayoutTheme::kVimbrowserBackground;
   Color end_color(0x09, 0x0d, 0x35);
 
   // Apply alpha from original gradient
@@ -227,115 +220,6 @@ void GetShaderHSL(const Color& color, double& h, double& s, double& l) {
   h = hf;
   s = sf;
   l = lf;
-}
-
-bool ParseVimbrowserShaderBool(std::string value, bool fallback) {
-  std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
-    return static_cast<char>(std::tolower(c));
-  });
-  if (value == "1" || value == "true" || value == "on" || value == "yes") {
-    return true;
-  }
-  if (value == "0" || value == "false" || value == "off" || value == "no") {
-    return false;
-  }
-  return fallback;
-}
-
-bool InitialVimbrowserElementShaderEnabled() {
-  const base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-  bool enabled = true;
-  if (command_line && command_line->HasSwitch("vimbrowser-shader")) {
-    enabled = ParseVimbrowserShaderBool(
-        command_line->GetSwitchValueASCII("vimbrowser-shader"), true);
-  }
-
-  const char* env = std::getenv("VIMBROWSER_SHADER");
-  if (env && *env) {
-    enabled = ParseVimbrowserShaderBool(env, enabled);
-  }
-  return enabled;
-}
-
-std::atomic<bool>& VimbrowserElementShaderEnabledStorage() {
-  static std::atomic<bool> enabled(InitialVimbrowserElementShaderEnabled());
-  return enabled;
-}
-
-std::atomic<int64_t>& VimbrowserElementShaderNextStateCheckUs() {
-  static std::atomic<int64_t> next_check_us(0);
-  return next_check_us;
-}
-
-bool ParseVimbrowserShaderFromStateText(const std::string& contents,
-                                        bool* enabled) {
-  size_t line_start = 0;
-  while (line_start <= contents.size()) {
-    size_t line_end = contents.find('\n', line_start);
-    if (line_end == std::string::npos) {
-      line_end = contents.size();
-    }
-    const std::string line = contents.substr(line_start, line_end - line_start);
-    if (line.rfind("shader=", 0) == 0) {
-      *enabled = ParseVimbrowserShaderBool(line.substr(7), *enabled);
-      return true;
-    }
-    if (line_end == contents.size()) {
-      break;
-    }
-    line_start = line_end + 1;
-  }
-  return false;
-}
-
-bool ReadVimbrowserShaderStateFile(bool* enabled) {
-  std::string state_path;
-  if (const char* env = std::getenv("VIMBROWSER_STATE_PATH"); env && *env) {
-    state_path = env;
-  } else if (const base::CommandLine* command_line =
-                 base::CommandLine::ForCurrentProcess();
-             command_line && command_line->HasSwitch("vimbrowser-state-path")) {
-    state_path = command_line->GetSwitchValueASCII("vimbrowser-state-path");
-  }
-  if (state_path.empty()) {
-    return false;
-  }
-
-  std::string contents;
-  if (!base::ReadFileToString(base::FilePath(state_path), &contents)) {
-    return false;
-  }
-  return ParseVimbrowserShaderFromStateText(contents, enabled);
-}
-
-void RefreshVimbrowserElementShaderFromStateFile() {
-  // Style resolution is hot. Poll the tiny vimbrowser state file at most four
-  // times per second per renderer, then cache the boolean in an atomic.
-  const int64_t now_us =
-      base::TimeTicks::Now().since_origin().InMicroseconds();
-  int64_t next_check_us =
-      VimbrowserElementShaderNextStateCheckUs().load(std::memory_order_relaxed);
-  if (now_us < next_check_us) {
-    return;
-  }
-  const int64_t new_next_check_us =
-      now_us + base::Milliseconds(250).InMicroseconds();
-  if (!VimbrowserElementShaderNextStateCheckUs().compare_exchange_strong(
-          next_check_us, new_next_check_us, std::memory_order_relaxed)) {
-    return;
-  }
-
-  bool enabled = VimbrowserElementShaderEnabledStorage().load(
-      std::memory_order_relaxed);
-  if (ReadVimbrowserShaderStateFile(&enabled)) {
-    VimbrowserElementShaderEnabledStorage().store(enabled,
-                                                  std::memory_order_relaxed);
-  }
-}
-
-bool VimbrowserElementShaderEnabled() {
-  RefreshVimbrowserElementShaderFromStateFile();
-  return VimbrowserElementShaderEnabledStorage().load(std::memory_order_relaxed);
 }
 
 bool VimbrowserElementShaderDisablesBaseStyleCache() {
@@ -388,8 +272,7 @@ bool SuppressYouTubeCinematicsAmbientMode(StyleResolverState& state) {
 }
 
 void ApplyElementShader(StyleResolverState& state) {
-  if (!VimbrowserElementShaderEnabled() ||
-      IsVimbrowserInternalPage(state.GetDocument())) {
+  if (!VimbrowserElementShaderEnabledForDocument(state.GetDocument())) {
     return;
   }
 
@@ -411,7 +294,7 @@ void ApplyElementShader(StyleResolverState& state) {
       pseudo == kPseudoIdScrollbarTrackPiece ||
       pseudo == kPseudoIdScrollbarCorner) {
     // All scrollbar parts: background #00050f, border-radius 0
-    builder.SetBackgroundColor(StyleColor(Color(0x00, 0x05, 0x0f)));
+    builder.SetBackgroundColor(StyleColor(LayoutTheme::kVimbrowserBackground));
     const LengthSize kZero(Length::Fixed(0), Length::Fixed(0));
     builder.SetBorderTopLeftRadius(kZero);
     builder.SetBorderTopRightRadius(kZero);
@@ -442,7 +325,6 @@ void ApplyElementShader(StyleResolverState& state) {
   }
 
   // Target colors
-  const Color kTargetBackground(0x00, 0x05, 0x0f);  // #00050f
   const Color kTargetText(0xff, 0xff, 0xff);        // #ffffff
   const Color kTargetBorder(0x1d, 0x9b, 0xf0);      // #1d9bf0
   const StyleColor kTargetTextStyle(kTargetText);
@@ -544,9 +426,17 @@ void ApplyElementShader(StyleResolverState& state) {
   builder.SetBorderBottomLeftRadius(kZeroRadius);
   builder.SetBorderBottomRightRadius(kZeroRadius);
 
-  // Check for gradients in background layers and replace them
-  FillLayer& bg_layers = builder.AccessBackgroundLayers();
-  for (FillLayer* layer = &bg_layers; layer; layer = layer->Next()) {
+  // Reading the layers must not detach the shared default background.
+  // Only generated images can contain gradients.
+  FillLayer* bg_layers = nullptr;
+  for (const FillLayer* layer = &builder.BackgroundLayers(); layer;
+       layer = layer->Next()) {
+    if (layer->GetImage() && layer->GetImage()->IsGeneratedImage()) {
+      bg_layers = &builder.AccessBackgroundLayers();
+      break;
+    }
+  }
+  for (FillLayer* layer = bg_layers; layer; layer = layer->Next()) {
     StyleImage* image = layer->GetImage();
     if (image && image->IsGeneratedImage()) {
       // Check if it's a gradient (not paint() or other generated images)
@@ -619,6 +509,10 @@ void ApplyElementShader(StyleResolverState& state) {
 
   // Get the actual color value
   Color bg_color = bg_style_color.GetColor();
+  if (bg_color == Color::kTransparent) {
+    builder.SetVimbrowserTransparentBackground();
+    return;
+  }
 
   // Background: preserve chromatic colors (darken), make grays #00050f
   // Alpha is always preserved, so transparent elements stay transparent.
@@ -660,7 +554,7 @@ void ApplyElementShader(StyleResolverState& state) {
     builder.SetInternalVisitedBackgroundColor(StyleColor(darkened));
   } else {
     // Non-chromatic or large element — use target dark background, preserve alpha
-    Color target_with_alpha(0x00, 0x05, 0x0f);
+    Color target_with_alpha = LayoutTheme::kVimbrowserBackground;
     // Detect highlight states (hover, active, class-based selection) by
     // brightness: if element bg is in the "light grey" range (0.5–0.95),
     // it's deliberately darker than its white/light surroundings.
@@ -1152,7 +1046,8 @@ void ApplyInertness(StyleResolverState& state) {
 }  // namespace
 
 bool VimbrowserElementShaderEnabledForDocument(const Document& document) {
-  return VimbrowserElementShaderEnabled() && !IsVimbrowserInternalPage(document);
+  return LayoutTheme::VimbrowserShaderEnabled() &&
+         !IsVimbrowserInternalPage(document);
 }
 
 static CSSPropertyValueSet* LeftToRightDeclaration() {

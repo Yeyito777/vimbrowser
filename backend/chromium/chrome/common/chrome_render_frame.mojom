@@ -19,9 +19,6 @@ interface ChromeRenderFrame {
   [EnableIf=is_android]
   SetCCTClientHeader(string header);
 
-  // Tells the render frame to load any blocked plugins matching the given
-  // identifier (empty string matches all).
-  LoadBlockedPlugins(string identifier);
 
   // Sets whether the frame needs to defer media loading when it is in
   // background.

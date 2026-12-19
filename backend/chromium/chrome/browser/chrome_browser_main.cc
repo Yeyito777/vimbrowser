@@ -154,15 +154,6 @@
 
 // Feature-specific #includes, in alphabetical order.
 
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-#include "chrome/browser/background/extensions/background_mode_manager.h"
-#endif  // BUILDFLAG(ENABLE_BACKGROUND_MODE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/pref_names.h"
-#include "extensions/components/javascript_dialog_extensions_client/javascript_dialog_extension_client_impl.h"
-#endif
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_info_handler.h"
 #endif
@@ -475,20 +466,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
 
   browser_process_->browser_policy_connector()->OnResourceBundleCreated();
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) &&                                   \
-    (BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-     BUILDFLAG(IS_ANDROID))
-  // Create directory for user-level Native Messaging manifest files. This
-  // makes it less likely that the directory will be created by third-party
-  // software with incorrect owner or permission. See crbug.com/41321051 .
-  base::FilePath user_native_messaging_dir;
-  CHECK(base::PathService::Get(chrome::DIR_USER_NATIVE_MESSAGING,
-                               &user_native_messaging_dir));
-  if (!base::PathExists(user_native_messaging_dir)) {
-    base::CreateDirectory(user_native_messaging_dir);
-  }
-#endif
-
 #if BUILDFLAG(IS_MAC)
 #if defined(ARCH_CPU_X86_64)
   // The use of Rosetta to run the x64 version of Chromium on Arm is neither
@@ -635,10 +612,6 @@ void ChromeBrowserMainParts::PreProfileInit() {
       ->DisallowKeyedServiceFactoryRegistration(
           "RegisterVimbrowserProfileServices()");
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  javascript_dialog_extensions_client::InstallClient();
-#endif
-
 #if BUILDFLAG(IS_MAC)
   if (base::FeatureList::IsEnabled(features::kViewsJSAppModalDialog) ||
       headless::IsHeadlessMode()) {
@@ -648,10 +621,6 @@ void ChromeBrowserMainParts::PreProfileInit() {
   }
 #else
   InstallChromeJavaScriptAppModalDialogViewFactory();
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  SetChromeAppModalDialogManagerDelegate();
 #endif
 }
 
@@ -843,12 +812,6 @@ void ChromeBrowserMainParts::PostDestroyThreads() {
 
   if (restart_last_session_) {
     restart_mode = browser_shutdown::RestartMode::kRestartLastSession;
-
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-    if (BackgroundModeManager::should_restart_in_background()) {
-      restart_mode = browser_shutdown::RestartMode::kRestartInBackground;
-    }
-#endif
   }
 
   browser_process_->PostDestroyThreads();
