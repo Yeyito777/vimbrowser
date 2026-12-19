@@ -72,7 +72,6 @@ source_set("permissions") {
     "//chrome/browser/storage_access_api",
     "//chrome/browser/top_level_storage_access_api:permissions",
     "//chrome/browser/ui/page_info",
-    "//chrome/browser/ui/safety_hub",
     "//chrome/common",
     "//chrome/common:chrome_features",
     "//chrome/common:constants",

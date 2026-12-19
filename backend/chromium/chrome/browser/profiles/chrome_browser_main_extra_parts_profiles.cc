@@ -127,9 +127,6 @@
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/find_bar/find_bar_state_factory.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
-#include "chrome/browser/ui/safety_hub/menu_notification_service_factory.h"
-#include "chrome/browser/ui/safety_hub/revoked_permissions_os_notification_display_manager_factory.h"
-#include "chrome/browser/ui/safety_hub/revoked_permissions_service_factory.h"
 #include "chrome/browser/ui/tabs/pinned_tab_service_factory.h"
 #include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model_factory.h"
 #include "chrome/browser/ui/toolbar/toolbar_actions_model_factory.h"
@@ -513,9 +510,7 @@ void ChromeBrowserMainExtraPartsProfiles::
   ReduceAcceptLanguageFactory::GetInstance();
   RendererUpdaterFactory::GetInstance();
   regional_capabilities::RegionalCapabilitiesServiceFactory::GetInstance();
-  RevokedPermissionsOSNotificationDisplayManagerFactory::GetInstance();
   SafeSearchFactory::GetInstance();
-  SafetyHubMenuNotificationServiceFactory::GetInstance();
   SCTReportingServiceFactory::GetInstance();
   search_engines::SearchEngineChoiceServiceFactory::GetInstance();
   SearchEngineChoiceDialogServiceFactory::GetInstance();
@@ -571,7 +566,6 @@ void ChromeBrowserMainExtraPartsProfiles::
       GetInstance();
 #endif
   UnifiedConsentServiceFactory::GetInstance();
-  RevokedPermissionsServiceFactory::GetInstance();
   UrlLanguageHistogramFactory::GetInstance();
   WaapUIMetricsServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_EXTENSIONS)

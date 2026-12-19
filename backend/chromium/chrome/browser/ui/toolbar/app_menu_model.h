@@ -12,7 +12,6 @@
 #include "base/timer/elapsed_timer.h"
 #include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
-#include "chrome/browser/ui/safety_hub/safety_hub_constants.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "ui/base/accelerators/accelerator.h"
 #include "ui/base/interaction/element_identifier.h"
@@ -287,13 +286,6 @@ class AppMenuModel : public ui::SimpleMenuModel,
   // took to select the command.
   void LogMenuMetrics(int command_id);
 
-  // Logs UMA metrics when the user interacted with a Safety Hub notification
-  // in the menu. When an expected module is provided, the metrics will only be
-  // logged when the module matches the one for which there is an active menu
-  // notification.
-  void LogSafetyHubInteractionMetrics(safety_hub::SafetyHubModuleType sh_module,
-                                      int event_flags);
-
   bool IsCommandIdEnabledInternal(int command_id) const;
 
  private:
@@ -305,10 +297,6 @@ class AppMenuModel : public ui::SimpleMenuModel,
   // Adds actionable default browser prompt menu items to the menu. Returns a
   // boolean indicating whether any menu items were added.
   bool AddDefaultBrowserMenuItems();
-
-  // Adds the Safety Hub menu notifications to the menu. Returns a boolean
-  // indicating whether any menu items were added.
-  [[nodiscard]] bool AddSafetyHubMenuItem();
 
 
   // Time menu has been open. Used by LogMenuMetrics() to record the time
