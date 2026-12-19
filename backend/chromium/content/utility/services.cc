@@ -12,7 +12,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
-#include "components/optimization_guide/core/optimization_guide_features.h"
 #include "components/services/storage/public/mojom/storage_service.mojom.h"
 #include "components/services/storage/storage_service_impl.h"
 #include "content/child/child_process.h"
@@ -29,11 +28,6 @@
 #include "services/audio/service_factory.h"
 #include "services/data_decoder/data_decoder_service.h"
 #include "services/network/network_service.h"
-#include "services/on_device_model/public/cpp/buildflags.h"
-#if BUILDFLAG(USE_ON_DEVICE_MODEL_SERVICE)
-#include "services/on_device_model/on_device_model_service.h"
-#endif
-#include "services/on_device_model/public/mojom/on_device_model_service.mojom.h"
 #include "services/tracing/public/mojom/tracing_service.mojom.h"
 #include "services/tracing/tracing_service.h"
 #include "services/video_capture/public/mojom/video_capture_service.mojom.h"
@@ -253,13 +247,6 @@ auto RunVideoCapture(
   return service;
 }
 
-#if BUILDFLAG(USE_ON_DEVICE_MODEL_SERVICE)
-auto RunOnDeviceModel(
-    mojo::PendingReceiver<on_device_model::mojom::OnDeviceModelService>
-        receiver) {
-  return on_device_model::OnDeviceModelService::Create(std::move(receiver));
-}
-#endif
 
 #if BUILDFLAG(ENABLE_VR) && !BUILDFLAG(IS_ANDROID)
 auto RunXrDeviceService(
@@ -322,12 +309,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
 
 #if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
   services.Add(RunOOPVideoDecoderFactoryProcessService);
-#endif
-
-#if BUILDFLAG(USE_ON_DEVICE_MODEL_SERVICE)
-  if (optimization_guide::features::CanLaunchOnDeviceModelService()) {
-    services.Add(RunOnDeviceModel);
-  }
 #endif
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)

@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Exercise the desktop browser and all worker types on a loopback origin.
+
+Run scripts/test-engine-platform.py build-ci after the Linux CEF and shell build.
+Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral port.
+"""
+
+import argparse
+import http.server
+import json
+import os
+from pathlib import Path
+import queue
+import selectors
+import signal
+import subprocess
+import tempfile
+import threading
+import time
+
+
+PROBE = """
+async function probe() {
+  const response = await fetch('/headers', {cache: 'no-store'});
+  const headers = await response.json();
+  const exposed = ['LanguageModel', 'LanguageDetector', 'Translator', 'Writer',
+                   'Rewriter', 'Summarizer', 'Proofreader'].filter(k => k in self);
+  return {headers, exposed, ua: navigator.userAgent, lang: navigator.language,
+          languages: navigator.languages, secure: isSecureContext,
+          brands: navigator.userAgentData?.brands.map(b => b.brand)};
+}
+"""
+WORKER = PROBE + """
+function reply(port) {
+  probe().then(data => port.postMessage(data), e => port.postMessage(String(e)));
+}
+if ('onconnect' in self) {
+  onconnect = e => reply(e.ports[0]);
+} else if ('clients' in self) {
+  onmessage = e => e.waitUntil(probe().then(data => e.ports[0].postMessage(data)));
+} else {
+  reply(self);
+}
+"""
+PAGE = """<!doctype html><title>platform probe</title><script>
+""" + PROBE + """
+async function check() {
+  document.cookie = 'platform_probe=yes; SameSite=Strict; Path=/';
+  const win = await probe();
+  const worker = new Worker('/worker.js');
+  const dedicated = await new Promise(resolve => worker.onmessage = e => resolve(e.data));
+  const sharedWorker = new SharedWorker('/worker.js');
+  const shared = await new Promise(resolve => sharedWorker.port.onmessage = e => resolve(e.data));
+  await navigator.serviceWorker.register('/service.js');
+  const registration = await navigator.serviceWorker.ready;
+  const channel = new MessageChannel();
+  const message = new Promise(resolve => channel.port1.onmessage = e => resolve(e.data));
+  registration.active.postMessage('probe', [channel.port2]);
+  const service = await message;
+  return {win, dedicated, shared, service};
+}
+check().catch(e => ({error: String(e)})).then(data =>
+    fetch('/result', {method: 'POST', body: JSON.stringify(data)}));
+</script>"""
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/':
+            body, mime = PAGE, 'text/html'
+        elif self.path in ('/worker.js', '/service.js'):
+            body, mime = WORKER, 'text/javascript'
+        elif self.path == '/headers':
+            body = json.dumps({k.lower(): v for k, v in self.headers.items()})
+            mime = 'application/json'
+        else:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header('Content-Type', mime)
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(body.encode())
+
+    def do_POST(self):
+        if self.path != '/result':
+            self.send_error(404)
+            return
+        data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        self.send_response(204)
+        self.end_headers()
+        self.server.results.put(data)
+
+
+def validate(data):
+    if 'error' in data:
+        raise RuntimeError(data['error'])
+    for name in ('win', 'dedicated', 'shared', 'service'):
+        result = data[name]
+        headers = result['headers']
+        if (result['exposed'] or not result['secure'] or not result.get('brands')
+                or result['ua'] != headers['user-agent'] or 'Chrome/' not in result['ua']
+                or result['lang'] != result['languages'][0]
+                or not headers['accept-language'] or not headers['sec-ch-ua']
+                or 'platform_probe=yes' not in headers['cookie']
+                or 'x-client-data' in headers):
+            raise RuntimeError(f'{name} probe failed: {result}')
+        for key in ('ua', 'lang', 'brands'):
+            if result[key] != data['win'][key]:
+                raise RuntimeError(f'{name} disagrees with window on {key}')
+        print(f'PASS {name} user agent, languages, client hints, cookies, API exposure')
+
+
+def run(release, profile, server):
+    env = dict(os.environ, VIMBROWSER_PROFILE_DIR=profile,
+               VIMBROWSER_IPC=f'{profile}/ipc.sock')
+    with subprocess.Popen(['Xvfb', '-displayfd', '1', '-nolisten', 'tcp',
+                           '-screen', '0', '1280x900x24'], stdout=subprocess.PIPE) as x:
+        try:
+            with selectors.DefaultSelector() as ready:
+                ready.register(x.stdout, selectors.EVENT_READ)
+                if not ready.select(10):
+                    raise TimeoutError('Xvfb did not start')
+            env['DISPLAY'] = f':{int(x.stdout.readline())}'
+            url = f'http://127.0.0.1:{server.server_port}/'
+            with subprocess.Popen(['./vimbrowser', '--disable-gpu',
+                                   f'--profile-dir={profile}', url],
+                                  cwd=release, env=env, start_new_session=True) as browser:
+                try:
+                    deadline = time.monotonic() + 60
+                    while browser.poll() is None and time.monotonic() < deadline:
+                        try:
+                            result = server.results.get(timeout=0.25)
+                        except queue.Empty:
+                            continue
+                        validate(result)
+                        return
+                    raise RuntimeError(f'No result, browser exit status {browser.poll()}')
+                finally:
+                    try:
+                        os.killpg(browser.pid, signal.SIGTERM)
+                        browser.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(browser.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+        finally:
+            x.terminate()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('build', type=Path)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as profile, http.server.ThreadingHTTPServer(
+            ('127.0.0.1', 0), Handler) as server:
+        server.results = queue.Queue()
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            run(args.build.resolve() / 'Release', profile, server)
+        finally:
+            server.shutdown()

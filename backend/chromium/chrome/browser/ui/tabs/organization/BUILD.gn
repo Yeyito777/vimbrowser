@@ -4,7 +4,6 @@
 
 source_set("organization") {
   sources = [
-    "logging_util.h",
     "metrics.h",
     "prefs.h",
     "request_factory.h",
@@ -12,9 +11,7 @@ source_set("organization") {
     "tab_organization.h",
     "tab_organization_observer.h",
     "tab_organization_request.h",
-    "tab_organization_service.h",
     "tab_organization_service_factory.h",
-    "tab_organization_session.h",
     "tab_organization_utils.h",
     "tab_sensitivity_cache.h",
     "trigger.h",
@@ -31,7 +28,6 @@ source_set("organization") {
     "//chrome/browser/ui/tabs:tab_strip_model_observer",
     "//chrome/browser/ui/webui/tab_search:mojo_bindings",
     "//components/keyed_service/core",
-    "//components/optimization_guide/proto:optimization_guide_proto",
     "//components/page_content_annotations/core:features",
     "//components/pref_registry",
     "//components/tab_groups",
@@ -63,8 +59,6 @@ source_set("impl") {
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/webui/tab_search:mojo_bindings",
     "//components/keyed_service/core",
-    "//components/optimization_guide/core:features",
-    "//components/optimization_guide/proto:optimization_guide_proto",
     "//components/page_content_annotations/core:features",
     "//components/prefs",
     "//components/signin/public/identity_manager",

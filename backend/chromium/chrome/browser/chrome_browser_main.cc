@@ -127,7 +127,6 @@
 #include "rlz/buildflags/buildflags.h"
 #include "services/network/public/cpp/network_switches.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
-#include "services/on_device_model/public/cpp/buildflags.h"
 #include "services/tracing/public/cpp/stack_sampling/tracing_sampler_profiler.h"
 #include "third_party/blink/public/common/origin_trials/origin_trials_settings_provider.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
@@ -258,9 +257,6 @@
 
 #if defined(USE_AURA)
 #include "ui/aura/env.h"
-#endif
-
-#if BUILDFLAG(USE_ON_DEVICE_MODEL_SERVICE)
 #endif
 
 // Separate per-platform blocks specifically for chrome_browser_main code. Put
@@ -675,9 +671,6 @@ std::unique_ptr<content::BrowserMainParts> ChromeBrowserMainParts::Create(
 
   main_parts->AddParts(
       std::make_unique<headless::ChromeBrowserMainExtraPartsHeadless>());
-
-#if BUILDFLAG(USE_ON_DEVICE_MODEL_SERVICE)
-#endif
 
   // Always add ChromeBrowserMainExtraPartsGpu last to make sure
   // GpuDataManager initialization could pick up about:flags settings.

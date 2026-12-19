@@ -21,7 +21,6 @@
 #include "base/containers/flat_set.h"
 #include "base/functional/callback_forward.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/supports_user_data.h"
 #include "base/time/time.h"
 #include "base/types/strong_alias.h"
 #include "base/values.h"
@@ -30,7 +29,6 @@
 #include "components/browsing_topics/common/common_types.h"
 #include "components/download/public/common/quarantine_connection.h"
 #include "components/file_access/scoped_file_access.h"
-#include "components/language_detection/content/common/language_detection.mojom-forward.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/allow_service_worker_result.h"
 #include "content/public/browser/auction_result.h"
@@ -84,7 +82,6 @@
 #include "storage/browser/file_system/file_system_context.h"
 #include "third_party/blink/public/common/mediastream/media_devices.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
-#include "third_party/blink/public/mojom/ai/ai_manager.mojom-forward.h"
 #include "third_party/blink/public/mojom/browsing_topics/browsing_topics.mojom-forward.h"
 #include "third_party/blink/public/mojom/cpu_performance.mojom-forward.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_cloud_identifier.mojom-forward.h"
@@ -171,10 +168,6 @@ class URLLoader;
 class URLLoaderClient;
 }  // namespace mojom
 }  // namespace network
-
-namespace optimization_guide {
-class ModelBrokerClient;
-}  // namespace optimization_guide
 
 namespace service_manager {
 template <typename...>
@@ -1453,11 +1446,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual void CreateWindowResult(
       RenderFrameHost* opener,
       bool success) {}
-
-  // Allows the embedder to create a ModelBrokerClient.
-  virtual std::unique_ptr<optimization_guide::ModelBrokerClient>
-  CreateModelBrokerClient(BrowserContext* browser_context);
-
 
   // Applies policy-dictated changes to the manifest that was loaded from the
   // provided render_frame_host.
@@ -3059,26 +3047,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // this is used to not move VoiceOver's focus on navigation. This is used
   // today to suppress the event when the user navigates to the new tab page.
   virtual bool ShouldSuppressAXLoadComplete(RenderFrameHost* rfh);
-
-  // Binds the AIManager for a given `browser_context` to `receiver`. The
-  // created AIManager will be owned by the `context_user_data`. The
-  // RenderFrameHost may be null if this is called for a service worker or
-  // shared worker. If present, `rfh` will be used to listen for page visibility
-  // changes, and that will be used to adjust priority of requests.
-  virtual void BindAIManager(
-      BrowserContext* browser_context,
-      base::SupportsUserData* context_user_data,
-      RenderFrameHost* rfh,
-      mojo::PendingReceiver<blink::mojom::AIManager> receiver);
-
-  // Binds to a singleton new instance of
-  // `language_detection::ContentLanguageDetectionDriver` which receives the
-  // model from a local file specified by a flag param..
-  virtual void BindLanguageDetectionDriver(
-      BrowserContext* browser_context,
-      base::SupportsUserData* context_user_data,
-      mojo::PendingReceiver<
-          language_detection::mojom::ContentLanguageDetectionDriver> receiver);
 
   // Given the last committed URL of the RenderFrameHost, |frame_url|, and the
   // |manifest_id| of an app, the embedder should call |callback| with the

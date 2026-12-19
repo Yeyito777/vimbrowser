@@ -519,8 +519,6 @@ source_set("browser_sources") {
     "//services/media_session/public/cpp",
     "//services/media_session/public/mojom",
     "//services/network/public/mojom",
-    "//services/on_device_model/public/cpp",
-    "//services/on_device_model/public/mojom",
     "//services/resource_coordinator/public/cpp:resource_coordinator_cpp",
     "//services/service_manager/public/cpp",
     "//services/tracing/public/cpp",
@@ -540,9 +538,6 @@ source_set("browser_sources") {
   deps = [
     "//cc",
     "//components/input",
-    "//components/language_detection/content/browser",
-    "//components/language_detection/content/common",
-    "//components/language_detection/core/browser:language_detection_model_service",
     "//components/services/storage/public/cpp",
     "//components/variations",
     "//components/viz/host",

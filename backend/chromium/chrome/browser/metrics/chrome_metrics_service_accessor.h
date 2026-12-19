@@ -54,10 +54,6 @@ class UkmConsentParamBrowserTest;
 class CrOSPreConsentMetricsManagerTest;
 }  // namespace metrics
 
-namespace optimization_guide {
-class ChromeOnDeviceModelServiceController;
-}  // namespace optimization_guide
-
 namespace safe_browsing {
 class ChromeSafeBrowsingUIManagerDelegate;
 class DownloadUrlSBClient;
@@ -161,8 +157,6 @@ class ChromeMetricsServiceAccessor : public metrics::MetricsServiceAccessor {
   friend class Browser;
   friend class BrowserProcessImpl;
   friend class GlobalFeatures;
-  friend class OptimizationGuideKeyedService;
-  friend class optimization_guide::ChromeOnDeviceModelServiceController;
   friend class feed::FeedServiceDelegateImpl;
   friend class FirstRunService;
   friend class browser_sync::DeviceInfoSyncClientImpl;

@@ -105,7 +105,6 @@ source_set("impl") {
     "//components/no_state_prefetch/browser",
     "//components/omnibox/browser",
     "//components/omnibox/common",
-    "//components/optimization_guide/proto:optimization_guide_proto",
     "//components/prefs",
     "//components/variations/net",
     "//extensions/buildflags",

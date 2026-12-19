@@ -6668,23 +6668,6 @@ bool ChromeContentBrowserClient::ShouldSuppressAXLoadComplete(
          url == GURL(chrome::kChromeUINewTabPageURL);
 }
 
-void ChromeContentBrowserClient::BindAIManager(
-    content::BrowserContext* browser_context,
-    base::SupportsUserData* context_user_data,
-    content::RenderFrameHost* rfh,
-    mojo::PendingReceiver<blink::mojom::AIManager> receiver) {
-  // vimbrowser: the built-in AI web APIs are removed (their Blink runtime
-  // features are off). Drop the receiver so content's EchoAIManagerImpl
-  // fallback can never answer.
-}
-
-
-void ChromeContentBrowserClient::BindLanguageDetectionDriver(
-    content::BrowserContext*,
-    base::SupportsUserData*,
-    mojo::PendingReceiver<
-        language_detection::mojom::ContentLanguageDetectionDriver>) {}
-
 void ChromeContentBrowserClient::QueryInstalledWebAppsByManifestId(
     const GURL& frame_url,
     const GURL& manifest_id,

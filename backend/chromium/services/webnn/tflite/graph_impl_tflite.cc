@@ -60,11 +60,6 @@
 #include "third_party/xnnpack/src/include/xnnpack.h"  // nogncheck
 #endif
 
-#if BUILDFLAG(WEBNN_USE_CHROME_ML_API)
-#include "services/on_device_model/ml/chrome_ml.h"      // nogncheck
-#include "services/on_device_model/ml/chrome_ml_api.h"  // nogncheck
-#endif
-
 #if BUILDFLAG(WEBNN_ENABLE_TFLITE_PROFILER)
 #include "third_party/tflite/src/tensorflow/lite/profiling/buffered_profiler.h"
 #include "third_party/tflite/src/tensorflow/lite/profiling/profile_summarizer.h"
@@ -174,9 +169,7 @@ class GraphImplTflite::ComputeResources {
     int num_of_threads =
         std::min(4, (base::SysInfo::NumberOfProcessors() + 1) / 2);
     builder.SetNumThreads(num_of_threads);
-    self->SetUpDelegates(builder, context_device,
-                         build_graph_result.graph_requires_fp32_precision,
-                         num_of_threads);
+    self->SetUpDelegates(builder, context_device, num_of_threads);
 
     TfLiteStatus status = builder(&self->interpreter_);
 
@@ -393,7 +386,6 @@ class GraphImplTflite::ComputeResources {
 
   void SetUpDelegates(::tflite::InterpreterBuilder& builder,
                       mojom::Device context_device,
-                      bool graph_requires_fp32_precision,
                       int num_of_threads) {
 #if BUILDFLAG(BUILD_TFLITE_WITH_NNAPI)
     if (context_device == mojom::Device::kNpu) {
@@ -412,30 +404,7 @@ class GraphImplTflite::ComputeResources {
 #endif
 
     if (context_device == mojom::Device::kGpu) {
-#if BUILDFLAG(WEBNN_USE_CHROME_ML_API)
-      // TODO(crbug.com/394119734): Simplify this check once these functions are
-      // always available.
-      auto* chrome_ml = ml::ChromeML::Get();
-      if (chrome_ml && chrome_ml->api().CreateGpuDelegate &&
-          chrome_ml->api().DestroyGpuDelegate) {
-        GpuDelegatePrecision precision = GpuDelegatePrecision::kFp16;
-        if (graph_requires_fp32_precision) {
-          precision = GpuDelegatePrecision::kFp32;
-        }
-        TfLiteDelegate* delegate =
-            ml::ChromeML::Get()->api().CreateGpuDelegateWithPrecision(
-                precision);
-        builder.AddDelegate(delegate);
-        delegates_.emplace_back(
-            TfLiteDelegatePtr(delegate,
-                              [](TfLiteDelegate* delegate) {
-                                ml::ChromeML::Get()->api().DestroyGpuDelegate(
-                                    delegate);
-                              }),
-            mojom::Device::kGpu);
-      }
-
-#elif BUILDFLAG(BUILD_TFLITE_WITH_OPENCL)
+#if BUILDFLAG(BUILD_TFLITE_WITH_OPENCL)
       TfLiteDelegate* delegate = TfLiteGpuDelegateV2Create(nullptr);
       builder.AddDelegate(delegate);
       delegates_.emplace_back(

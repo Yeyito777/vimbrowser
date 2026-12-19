@@ -13,7 +13,6 @@ import("//build/util/process_version.gni")
 import("//chrome/installer/installers.gni")
 import("//chrome/installer/linux/common/key.gni")
 import("//chrome/version.gni")
-import("//components/optimization_guide/features.gni")
 import("//third_party/angle/gni/angle.gni")
 import("//third_party/widevine/cdm/widevine.gni")
 import("//ui/gl/features.gni")
@@ -60,10 +59,6 @@ if (enable_swiftshader) {
   packaging_files_shlibs += [ "$root_out_dir/libvk_swiftshader.so" ]
 }
 
-if (build_with_internal_optimization_guide) {
-  packaging_files_shlibs +=
-      [ "$root_out_dir/liboptimization_guide_internal.so" ]
-}
 
 packaging_files_binaries = packaging_files_executables + packaging_files_shlibs
 
@@ -213,14 +208,6 @@ strip_binary("strip_libvk_swiftshader.shlib") {
   deps = [ "//third_party/swiftshader/src/Vulkan:swiftshader_libvulkan" ]
 }
 
-if (build_with_internal_optimization_guide) {
-  strip_binary("strip_optimization_guide") {
-    binary_input = "$root_out_dir/liboptimization_guide_internal.so"
-    deps = [
-      "//components/optimization_guide/internal:optimization_guide_internal",
-    ]
-  }
-}
 
 if (use_qt5) {
   strip_binary("strip_qt5_shim") {
@@ -450,12 +437,7 @@ group("installer_deps") {
   if (!is_chromeos) {
     public_deps += [ ":rpm_packaging_files" ]
   }
-  if (build_with_internal_optimization_guide) {
-    public_deps += [
-      ":strip_optimization_guide",
-      "//components/optimization_guide/internal:optimization_guide_internal",
-    ]
-  }
+
   if (use_qt5) {
     public_deps += [
       ":strip_qt5_shim",

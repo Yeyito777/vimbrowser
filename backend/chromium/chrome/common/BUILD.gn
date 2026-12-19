@@ -181,7 +181,6 @@ static_library("common_lib") {
     "//components/error_page/common",
     "//components/favicon_base",
     "//components/gcm_driver/common",
-    "//components/language_detection/content/common",
     "//components/metrics",
     "//components/metrics:net",
     "//components/net_log",
