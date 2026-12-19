@@ -34,7 +34,6 @@
 #include "cc/base/features.h"
 #include "cc/base/switches.h"
 #include "chrome/browser/actor/actor_switches.h"
-#include "chrome/browser/apps/app_discovery_service/app_discovery_service.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/default_browser/default_browser_features.h"
