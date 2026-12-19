@@ -49,8 +49,6 @@ source_set("safety_hub") {
 
   sources += [
     "extensions_result.h",
-    "safety_hub_hats_service.h",
-    "safety_hub_hats_service_factory.h",
   ]
 
   public_deps += [
@@ -110,8 +108,6 @@ source_set("impl") {
 
   sources += [
     "extensions_result.cc",
-    "safety_hub_hats_service.cc",
-    "safety_hub_hats_service_factory.cc",
   ]
 
   deps += [

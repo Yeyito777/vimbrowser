@@ -10,12 +10,6 @@
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/ui/hats/hats_service.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "chrome/browser/ui/android/hats/hats_service_android.h"
-#else
-#include "chrome/browser/ui/hats/hats_service_desktop.h"
-#endif
-
 // static
 HatsService* HatsServiceFactory::GetForProfile(Profile* profile,
                                                bool create_if_necessary) {
@@ -45,12 +39,8 @@ HatsServiceFactory::HatsServiceFactory()
 std::unique_ptr<KeyedService>
 HatsServiceFactory::BuildServiceInstanceForBrowserContext(
     content::BrowserContext* context) const {
-  Profile* profile = Profile::FromBrowserContext(context);
-#if BUILDFLAG(IS_ANDROID)
-  return std::make_unique<HatsServiceAndroid>(profile);
-#else
-  return std::make_unique<HatsServiceDesktop>(profile);
-#endif
+  // vimbrowser: no HaTS surveys.
+  return nullptr;
 }
 
 HatsServiceFactory::~HatsServiceFactory() = default;

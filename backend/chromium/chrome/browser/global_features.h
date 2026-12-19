@@ -33,9 +33,6 @@ namespace installer_downloader {
 class InstallerDownloaderController;
 }
 
-namespace safe_browsing {
-class ApplicationAdvancedProtectionStatusDetector;
-}  // namespace safe_browsing
 
 class ProfileLaunchObserver;
 
@@ -122,11 +119,6 @@ class GlobalFeatures {
   }
 #endif
 
-  safe_browsing::ApplicationAdvancedProtectionStatusDetector*
-  application_advanced_protection_status_detector() {
-    return application_advanced_protection_status_detector_.get();
-  }
-
   GlobalBrowserCollection* global_browser_collection() {
     return global_browser_collection_.get();
   }
@@ -172,9 +164,6 @@ class GlobalFeatures {
   std::unique_ptr<installer_downloader::InstallerDownloaderController>
       installer_downloader_controller_;
 #endif
-
-  std::unique_ptr<safe_browsing::ApplicationAdvancedProtectionStatusDetector>
-      application_advanced_protection_status_detector_;
 
   std::unique_ptr<local_network_access::IPAddressSpaceOverridesPrefsObserver>
       ip_address_space_overrides_prefs_observer_;

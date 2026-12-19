@@ -22,6 +22,11 @@ ipc_bin="${build_dir}/Release/vimbrowser-ipc"
 
 profile=$(mktemp -d /tmp/vimbrowser-smoke-profile.XXXXXX)
 export VIMBROWSER_PROFILE_DIR="${profile}"
+# Downloads land in a throwaway XDG download dir inside the profile.
+downloads_dir="${profile}/downloads"
+mkdir -p "${downloads_dir}" "${profile}/xdg-config"
+printf 'XDG_DOWNLOAD_DIR="%s"\n' "${downloads_dir}" > "${profile}/xdg-config/user-dirs.dirs"
+export XDG_CONFIG_HOME="${profile}/xdg-config"
 export VIMBROWSER_IPC="${profile}/ipc.sock"
 pass=0; fail=0
 log() { printf '%s\n' "$*" | tee -a "${out_dir}/summary.txt"; }
@@ -228,6 +233,24 @@ form_submit() {
   [[ "$(top_level_windows "${browser_pid}")" == 1 ]] || { echo "extra top-level window after submit"; return 1; }
 }
 check "form: Enter submits (GET navigation, no extra window)" form_submit
+# A page-initiated download (blob URL + <a download>) is saved to the
+# download dir without a prompt, and the browser stays up.
+page_download() {
+  ipc js "${tab1}" "(()=>{const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob(['vimbrowser smoke download'],{type:'text/plain'}));
+    a.download='vb-smoke-download.txt';document.body.appendChild(a);a.click();return 'clicked';})()" \
+    >/dev/null 2>&1 || { echo "js click failed"; return 1; }
+  for _ in $(seq 1 40); do
+    if [[ -f "${downloads_dir}/vb-smoke-download.txt" ]] &&
+       grep -q 'vimbrowser smoke download' "${downloads_dir}/vb-smoke-download.txt"; then
+      kill -0 "${browser_pid}" 2>/dev/null || { echo "browser exited"; return 1; }
+      return 0
+    fi
+    sleep 0.5
+  done
+  echo "not saved; downloads dir: $(ls -A "${downloads_dir}" | tr '\n' ' ')"; return 1
+}
+check "download: page-initiated file saved" page_download
 
 check "open https tab" ipc open-focus-tab https://example.com/
 sleep 1

@@ -17,7 +17,6 @@
 #include "chrome/browser/local_network_access/ip_address_space_overrides_prefs_observer.h"
 #include "chrome/browser/permissions/system/platform_handle.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/safe_browsing/application_advanced_protection_status_detector.h"
 #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "components/application_locale_storage/application_locale_storage.h"
 #include "components/safe_browsing/core/common/features.h"
@@ -135,20 +134,12 @@ void GlobalFeatures::PostBrowserProcessInitCore() {
             &ChromeMetricsServiceAccessor::IsMetricsAndCrashReportingEnabled)));
   }
 #endif
-
-  if (base::FeatureList::IsEnabled(
-          safe_browsing::kRelaunchNotificationForAdvancedProtection)) {
-    application_advanced_protection_status_detector_ = std::make_unique<
-        safe_browsing::ApplicationAdvancedProtectionStatusDetector>(
-        g_browser_process->profile_manager());
-  }
 }
 
 void GlobalFeatures::PostMainMessageLoopRun() {
   profile_launch_observer_.reset();
 
 
-  application_advanced_protection_status_detector_.reset();
 }
 
 void GlobalFeatures::PostDestroyThreads() {
