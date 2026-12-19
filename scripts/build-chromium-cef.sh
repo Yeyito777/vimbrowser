@@ -114,10 +114,25 @@ ozone_platform="x11"
 ozone_platform_headless=true
 ozone_platform_x11=true
 
+# Approved removals in vimbrowser-debloat-todo.md: Web Bluetooth (H04) and
+# printing (CUPS). Both match Chromium's own build/args/headless.gn.
+# (chrome_browser_main_linux.cc and the Bluetooth metrics provider are patched
+# to not link BlueZ/Floss when use_bluez=false.)
+use_bluez=false
+use_cups=false
+# debloat3 features: no Media Remoting (rendering media on a Cast receiver);
+# casting itself is removed. Linux only: macOS keeps remoting for now.
+enable_media_remoting=false
+EOF
+fi
+
+cat >> "${args_tmp}" <<'EOF'
 # Debloat: stop compiling code that is dead at runtime or developer-only.
 # Each line was measured with scripts/debloat-graph-stats.py; together they
 # remove ~1,155 of ~44,760 C/C++ compile actions from //cef:libcef. See
-# docs/debloat-build-config.md. Linux only until a macOS build can verify them.
+# docs/debloat-build-config.md. Shared by Linux and macOS: the debloat removed
+# the code behind these features, so the macOS framework only links with them
+# off too. Put platform-neutral args here; Linux-only ones go above.
 #
 # PDFium XFA forms: kPdfXfaSupport is FEATURE_DISABLED_BY_DEFAULT, so XFA is
 # compiled but never used. Ordinary PDF viewing/AcroForms/PDF JS are retained.
@@ -135,12 +150,6 @@ v8_wasm_random_fuzzers=false
 is_unsafe_developer_build=false
 enable_pseudolocales=false
 enable_nocompile_tests=false
-# Approved removals in vimbrowser-debloat-todo.md: Web Bluetooth (H04) and
-# printing (CUPS). Both match Chromium's own build/args/headless.gn.
-# (chrome_browser_main_linux.cc and the Bluetooth metrics provider are patched
-# to not link BlueZ/Floss when use_bluez=false.)
-use_bluez=false
-use_cups=false
 # Aggressive pass (owner-approved: keep vimbrowser + its Chromium patches,
 # cut the rest). Chrome product features vimbrowser does not use: WebXR/VR,
 # Compose, local service discovery (printers/cast), GWP-ASan crash sampling,
@@ -199,11 +208,7 @@ enterprise_data_controls=false
 enterprise_telomere_reporting=false
 enable_extractors=false
 enable_compute_pressure=false
-# debloat3 features: no Media Remoting (rendering media on a Cast receiver);
-# casting itself is removed.
-enable_media_remoting=false
 EOF
-fi
 
 if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then
   # Small hosts (~4 GB free): never run two big links at once. Combine with a
