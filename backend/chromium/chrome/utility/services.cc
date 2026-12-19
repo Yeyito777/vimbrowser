@@ -43,8 +43,6 @@
 #include "components/private_ai/oak_session_service/oak_session_service.h"  // nogncheck
 #include "services/proxy_resolver/proxy_resolver_factory_impl.h"  // nogncheck
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
-#include "services/screen_ai/public/mojom/screen_ai_factory.mojom.h"  // nogncheck
-#include "services/screen_ai/screen_ai_service_impl.h"  // nogncheck
 
 #if (BUILDFLAG(SAFE_BROWSING_DOWNLOAD_PROTECTION) && \
      !BUILDFLAG(IS_ANDROID)) ||                      \
@@ -155,11 +153,6 @@ auto RunPassageEmbeddingsService(
       std::move(receiver));
 }
 
-auto RunScreenAIServiceFactory(
-    mojo::PendingReceiver<screen_ai::mojom::ScreenAIServiceFactory> receiver) {
-  return std::make_unique<screen_ai::ScreenAIService>(std::move(receiver));
-}
-
 #if (BUILDFLAG(SAFE_BROWSING_DOWNLOAD_PROTECTION) && \
      !BUILDFLAG(IS_ANDROID)) ||                      \
     BUILDFLAG(IS_CHROMEOS)
@@ -238,7 +231,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
 
   services.Add(RunOakSessionService);
   services.Add(RunProfileImporter);
-  services.Add(RunScreenAIServiceFactory);
 
 
 

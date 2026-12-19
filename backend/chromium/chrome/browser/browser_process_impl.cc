@@ -204,7 +204,6 @@
 #include "chrome/browser/notifications/notification_ui_manager.h"
 #endif
 
-#include "chrome/browser/screen_ai/screen_ai_downloader_non_chromeos.h"
 #include "components/enterprise/browser/controller/chrome_browser_cloud_management_controller.h"
 
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)
@@ -1222,11 +1221,6 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
   InitializeNetworkTimeTracker();
 
   CreateNetworkQualityObserver();
-
-
-
-
-  screen_ai_download_ = screen_ai::ScreenAIInstallState::Create();
 
   base::FilePath user_data_dir;
   bool result = base::PathService::Get(chrome::DIR_USER_DATA, &user_data_dir);

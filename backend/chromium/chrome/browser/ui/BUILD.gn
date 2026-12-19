@@ -881,8 +881,6 @@ static_library("ui") {
     "//chrome/browser/regional_capabilities",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/safe_browsing:advanced_protection",
-    "//chrome/browser/screen_ai:screen_ai_install_state",
-    "//chrome/browser/screen_ai:screen_ai_service_router_factory",
     "//chrome/browser/smart_card",
     "//chrome/browser/tab_group_sync:utils",
     "//chrome/browser/themes",

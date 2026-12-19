@@ -238,8 +238,6 @@ browser_exposed_mojom_targets = [
   "//services/preferences/public/mojom:mojom",
   "//services/proxy_resolver/public/mojom:mojom",
   "//services/resource_coordinator/public/mojom:mojom",
-  "//services/screen_ai/public/mojom:factory",
-  "//services/screen_ai/public/mojom:mojom",
   "//services/service_manager/public/mojom:constants",
   "//services/service_manager/public/mojom:mojom",
   "//services/shape_detection/public/mojom:mojom",

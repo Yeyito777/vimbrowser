@@ -178,7 +178,6 @@
 #include "ui/base/l10n/l10n_util.h"
 
 
-#include "chrome/browser/accessibility/ax_main_node_annotator_controller_factory.h"
 #include "chrome/browser/first_run/first_run.h"
 #include "content/public/common/page_zoom.h"
 #include "ui/accessibility/accessibility_features.h"
@@ -671,10 +670,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
   // preference reconciliation occurs.
   PrivacySandboxServiceFactory::GetForProfile(this);
 
-
-  if (features::IsMainNodeAnnotationsEnabled()) {
-    screen_ai::AXMainNodeAnnotatorControllerFactory::GetForProfile(this);
-  }
 
   // Request an OriginTrialsControllerDelegate to ensure it is initialized.
   // OriginTrialsControllerDelegate needs to be explicitly created here instead

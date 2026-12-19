@@ -2017,10 +2017,6 @@ static_library("browser") {
 
   #!is_android
   sources += [
-    "accessibility/ax_main_node_annotator_controller.cc",
-    "accessibility/ax_main_node_annotator_controller.h",
-    "accessibility/ax_main_node_annotator_controller_factory.cc",
-    "accessibility/ax_main_node_annotator_controller_factory.h",
     "accessibility/embedded_a11y_extension_loader.cc",
     "accessibility/embedded_a11y_extension_loader.h",
     "accessibility/invert_bubble_prefs.cc",
@@ -2323,10 +2319,6 @@ static_library("browser") {
     "//chrome/browser/policy:path_parser",
     "//chrome/browser/private_ai",
     "//chrome/browser/resource_coordinator",
-    "//chrome/browser/screen_ai:prefs",
-    "//chrome/browser/screen_ai:screen_ai_install_state",
-    "//chrome/browser/screen_ai:screen_ai_service_router_factory",
-    "//chrome/browser/screen_ai/public:optical_character_recognizer",
     "//chrome/browser/smart_card",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_list",
@@ -2458,9 +2450,6 @@ static_library("browser") {
     "//components/web_modal",
     "//components/webapps/isolated_web_apps",
     "//services/device/public/cpp/hid",
-    "//services/screen_ai",
-    "//services/screen_ai/public/cpp:utilities",
-    "//services/screen_ai/public/mojom",
     "//ui/views",
     "//ui/web_dialogs",
     "//ui/webui",
@@ -2634,8 +2623,6 @@ static_library("browser") {
 
   #!is_android
   sources += [
-    "component_updater/screen_ai_component_installer.cc",
-    "component_updater/screen_ai_component_installer.h",
     "download/bubble/download_bubble_accessible_alerts_map.cc",
     "download/bubble/download_bubble_accessible_alerts_map.h",
     "download/bubble/download_bubble_display_info.cc",
@@ -2684,8 +2671,6 @@ static_library("browser") {
     "profiles/profile_activity_metrics_recorder.h",
     "profiles/profile_list_desktop.cc",
     "profiles/profile_list_desktop.h",
-    "screen_ai/screen_ai_downloader_non_chromeos.cc",
-    "screen_ai/screen_ai_downloader_non_chromeos.h",
     "signin/force_signin_verifier.cc",
     "signin/force_signin_verifier.h",
   ]

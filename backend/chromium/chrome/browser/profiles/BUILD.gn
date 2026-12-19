@@ -339,7 +339,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/devtools",
     "//chrome/browser/feedback",
     "//chrome/browser/private_ai",
-    "//chrome/browser/screen_ai:screen_ai_service_router_factory",
     "//chrome/browser/search",
     "//chrome/browser/search_engine_choice",
     "//chrome/browser/themes",
