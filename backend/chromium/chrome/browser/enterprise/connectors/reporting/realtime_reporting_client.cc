@@ -19,12 +19,10 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/enterprise/connectors/common.h"
 #include "chrome/browser/enterprise/connectors/connectors_service.h"
-#include "chrome/browser/enterprise/identifiers/profile_id_service_factory.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/reporting_util.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
-#include "components/enterprise/browser/identifiers/profile_id_service.h"
 #include "components/enterprise/connectors/core/content_area_user_provider.h"
 #include "components/enterprise/connectors/core/reporting_service_settings.h"
 #include "components/policy/core/common/cloud/cloud_policy_client.h"
@@ -43,10 +41,7 @@
 
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-#include "chrome/browser/enterprise/signals/signals_aggregator_factory.h"
 #include "chrome/browser/enterprise/signin/enterprise_signin_prefs.h"
-#include "components/device_signals/core/browser/signals_aggregator.h"
-#include "components/device_signals/core/common/signals_constants.h"
 #endif
 
 namespace enterprise_connectors {
@@ -149,116 +144,6 @@ void RealtimeReportingClient::ReportPastEvent(const std::string& name,
                                      /*include_profile_user_name=*/false);
 }
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-
-void AddCrowdstrikeSignalsToEvent(
-    base::DictValue& event,
-    const device_signals::SignalsAggregationResponse& response) {
-  if (!response.agent_signals_response ||
-      !response.agent_signals_response->crowdstrike_signals) {
-    return;
-  }
-  const auto& crowdstrike_signals =
-      response.agent_signals_response->crowdstrike_signals.value();
-
-  base::DictValue crowdstrike_agent_fields;
-  crowdstrike_agent_fields.Set("agent_id", crowdstrike_signals.agent_id);
-  crowdstrike_agent_fields.Set("customer_id", crowdstrike_signals.customer_id);
-  base::DictValue crowdstrike_agent;
-  crowdstrike_agent.Set("crowdstrike", std::move(crowdstrike_agent_fields));
-  base::ListValue agents;
-  agents.Append(std::move(crowdstrike_agent));
-  event.Set("securityAgents", std::move(agents));
-}
-
-void AddCrowdstrikeSignalsToEvent(
-    Event& event,
-    const device_signals::SignalsAggregationResponse& response) {
-  if (!response.agent_signals_response ||
-      !response.agent_signals_response->crowdstrike_signals) {
-    return;
-  }
-
-  const auto& crowdstrike_signals =
-      response.agent_signals_response->crowdstrike_signals.value();
-
-  ::chrome::cros::reporting::proto::SecurityAgent security_agent;
-  ::chrome::cros::reporting::proto::CrowdstrikeAgent* agent =
-      security_agent.mutable_crowdstrike();
-  agent->set_agent_id(crowdstrike_signals.agent_id);
-  agent->set_customer_id(crowdstrike_signals.customer_id);
-
-  switch (event.event_case()) {
-    case Event::kPasswordReuseEvent:
-      *event.mutable_password_reuse_event()->mutable_security_agents()->Add() =
-          std::move(security_agent);
-      break;
-    case Event::kPasswordChangedEvent:
-      *event.mutable_password_changed_event()
-           ->mutable_security_agents()
-           ->Add() = security_agent;
-      break;
-    case Event::kDangerousDownloadEvent:
-      *event.mutable_dangerous_download_event()
-           ->mutable_security_agents()
-           ->Add() = security_agent;
-      break;
-    case Event::kInterstitialEvent:
-      *event.mutable_interstitial_event()->mutable_security_agents()->Add() =
-          security_agent;
-      break;
-    case Event::kSensitiveDataEvent:
-      *event.mutable_sensitive_data_event()->mutable_security_agents()->Add() =
-          security_agent;
-      break;
-    case Event::kUnscannedFileEvent:
-      *event.mutable_unscanned_file_event()->mutable_security_agents()->Add() =
-          security_agent;
-      break;
-    case Event::kLoginEvent:
-      *event.mutable_login_event()->mutable_security_agents()->Add() =
-          security_agent;
-      break;
-    case Event::kPasswordBreachEvent:
-      *event.mutable_password_breach_event()->mutable_security_agents()->Add() =
-          security_agent;
-      break;
-    case Event::kBrowserExtensionInstallEvent:
-      *event.mutable_browser_extension_install_event()
-           ->mutable_security_agents()
-           ->Add() = security_agent;
-      break;
-    case Event::kBrowserCrashEvent:
-      *event.mutable_browser_crash_event()->mutable_security_agents()->Add() =
-          security_agent;
-      break;
-    case Event::kUrlFilteringInterstitialEvent:
-      *event.mutable_url_filtering_interstitial_event()
-           ->mutable_security_agents()
-           ->Add() = security_agent;
-      break;
-    case Event::kExtensionTelemetryEvent:
-      *event.mutable_extension_telemetry_event()
-           ->mutable_security_agents()
-           ->Add() = security_agent;
-      break;
-    // The events below don't have `security_agents` field.
-    case Event::EVENT_NOT_SET:
-    case Event::kPolicyValidationReportEvent:
-    case Event::kReportingRecordEvent:
-    case Event::kContentTransferEvent:
-    case Event::kExtensionAppInstallEvent:
-    case Event::kUrlNavigationEvent:
-    case Event::kSuspiciousUrlEvent:
-    case Event::kPrototypeRawEvent:
-    case Event::kTelomereEvent:
-    case Event::kSaasUsageReportEvent:
-      break;
-  }
-}
-
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-
 void RealtimeReportingClient::SetProfileUserNameForTesting(
     std::string username) {
   username_ = std::move(username);
@@ -283,12 +168,7 @@ std::string RealtimeReportingClient::GetProfileUserName() {
 
 std::string RealtimeReportingClient::GetProfileIdentifier() {
   if (profile_client_) {
-    auto* profile_id_service =
-        enterprise::ProfileIdServiceFactory::GetForProfile(
-            Profile::FromBrowserContext(context_));
-    if (profile_id_service && profile_id_service->GetProfileId().has_value()) {
-      return profile_id_service->GetProfileId().value();
-    }
+    // vimbrowser: no enterprise profile identifiers.
     return std::string();
   }
 
@@ -311,29 +191,7 @@ void RealtimeReportingClient::MaybeCollectDeviceSignalsAndReportEvent(
     Event event,
     policy::CloudPolicyClient* client,
     const ReportingSettings& settings) {
-  Profile* profile = Profile::FromBrowserContext(context_);
-  device_signals::SignalsAggregator* signals_aggregator =
-      enterprise_signals::SignalsAggregatorFactory::GetForProfile(profile);
-  if (signals_aggregator) {
-    device_signals::SignalsAggregationRequest request;
-    request.signal_names.emplace(device_signals::SignalName::kAgent);
-    request.agent_signal_parameters.emplace(
-        device_signals::AgentSignalCollectionType::kCrowdstrikeIdentifiers);
-    signals_aggregator->GetSignals(
-        request,
-        base::BindOnce(&RealtimeReportingClient::PopulateSignalsAndReportEvent,
-                       AsWeakPtrImpl(), std::move(event), client, settings));
-  } else {
-    UploadSecurityEvent(std::move(event), client, settings);
-  }
-}
-
-void RealtimeReportingClient::PopulateSignalsAndReportEvent(
-    Event event,
-    policy::CloudPolicyClient* client,
-    ReportingSettings settings,
-    device_signals::SignalsAggregationResponse response) {
-  AddCrowdstrikeSignalsToEvent(event, response);
+  // vimbrowser: no device signals collection.
   UploadSecurityEvent(std::move(event), client, settings);
 }
 
@@ -343,33 +201,6 @@ void RealtimeReportingClient::MaybeCollectDeviceSignalsAndReportEventDeprecated(
     std::string name,
     const ReportingSettings& settings,
     base::Time time) {
-  Profile* profile = Profile::FromBrowserContext(context_);
-  device_signals::SignalsAggregator* signals_aggregator =
-      enterprise_signals::SignalsAggregatorFactory::GetForProfile(profile);
-  if (signals_aggregator) {
-    device_signals::SignalsAggregationRequest request;
-    request.signal_names.emplace(device_signals::SignalName::kAgent);
-    signals_aggregator->GetSignals(
-        request,
-        base::BindOnce(
-            &RealtimeReportingClient::PopulateSignalsAndReportEventDeprecated,
-            AsWeakPtrImpl(), std::move(event), client, name, settings, context_,
-            time));
-  } else {
-    UploadSecurityEventReportDeprecated(std::move(event), client, name,
-                                        settings, time);
-  }
-}
-
-void RealtimeReportingClient::PopulateSignalsAndReportEventDeprecated(
-    base::DictValue event,
-    policy::CloudPolicyClient* client,
-    std::string name,
-    ReportingSettings settings,
-    content::BrowserContext* context,
-    base::Time time,
-    device_signals::SignalsAggregationResponse response) {
-  AddCrowdstrikeSignalsToEvent(event, response);
   UploadSecurityEventReportDeprecated(std::move(event), client, name, settings,
                                       time);
 }

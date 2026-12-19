@@ -352,22 +352,10 @@ static_library("browser") {
     "enterprise/core/dependency_factory_impl.h",
     "enterprise/encryption/cache_encryption_provider_impl.cc",
     "enterprise/encryption/cache_encryption_provider_impl.h",
-    "enterprise/identifiers/profile_id_delegate_impl.cc",
-    "enterprise/identifiers/profile_id_delegate_impl.h",
-    "enterprise/identifiers/profile_id_service_factory.cc",
-    "enterprise/identifiers/profile_id_service_factory.h",
-    "enterprise/reporting/legacy_tech/legacy_tech_report_generator.cc",
-    "enterprise/reporting/legacy_tech/legacy_tech_report_generator.h",
     "enterprise/reporting/legacy_tech/legacy_tech_report_policy_handler.cc",
     "enterprise/reporting/legacy_tech/legacy_tech_report_policy_handler.h",
-    "enterprise/reporting/legacy_tech/legacy_tech_service.cc",
-    "enterprise/reporting/legacy_tech/legacy_tech_service.h",
     "enterprise/reporting/prefs.cc",
     "enterprise/reporting/prefs.h",
-    "enterprise/reporting/profile_report_generator_delegate_base.cc",
-    "enterprise/reporting/profile_report_generator_delegate_base.h",
-    "enterprise/signals/profile_signals_collector.cc",
-    "enterprise/signals/profile_signals_collector.h",
     "enterprise/signin/interstitials/managed_profile_required_controller_client.h",
     "enterprise/signin/interstitials/managed_profile_required_page.h",
     "enterprise/util/affiliation.cc",
@@ -1989,35 +1977,8 @@ static_library("browser") {
     "download/offline_item_model_manager_factory.h",
     "enterprise/data_protection/data_protection_features.cc",
     "enterprise/data_protection/data_protection_features.h",
-    "enterprise/reporting/browser_report_generator_desktop.cc",
-    "enterprise/reporting/browser_report_generator_desktop.h",
-    "enterprise/reporting/extension_info.cc",
-    "enterprise/reporting/extension_info.h",
-    "enterprise/reporting/extension_request/extension_request_notification.cc",
-    "enterprise/reporting/extension_request/extension_request_notification.h",
-    "enterprise/reporting/extension_request/extension_request_observer.cc",
-    "enterprise/reporting/extension_request/extension_request_observer.h",
-    "enterprise/reporting/extension_request/extension_request_observer_factory.cc",
-    "enterprise/reporting/extension_request/extension_request_observer_factory.h",
     "enterprise/reporting/extension_request/extension_request_policy_handler.cc",
     "enterprise/reporting/extension_request/extension_request_policy_handler.h",
-    "enterprise/reporting/extension_request/extension_request_report_generator.cc",
-    "enterprise/reporting/extension_request/extension_request_report_generator.h",
-    "enterprise/reporting/profile_report_generator_desktop.cc",
-    "enterprise/reporting/profile_report_generator_desktop.h",
-    "enterprise/reporting/real_time_report_controller_desktop.cc",
-    "enterprise/reporting/real_time_report_controller_desktop.h",
-    "enterprise/reporting/real_time_report_generator_desktop.cc",
-    "enterprise/reporting/real_time_report_generator_desktop.h",
-    "enterprise/reporting/report_generator_desktop.cc",
-    "enterprise/reporting/report_generator_desktop.h",
-    "enterprise/reporting/report_scheduler_desktop.cc",
-    "enterprise/reporting/report_scheduler_desktop.h",
-    "enterprise/reporting/reporting_delegate_factory_desktop.cc",
-    "enterprise/reporting/reporting_delegate_factory_desktop.h",
-    "enterprise/signals/context_info_fetcher.h",
-    "enterprise/signals/device_info_fetcher.cc",
-    "enterprise/signals/device_info_fetcher.h",
     "first_run/bookmark_importer.h",
     "first_run/first_run.cc",
     "first_run/first_run.h",
@@ -2690,10 +2651,6 @@ static_library("browser") {
   }
 
   sources += [
-    "enterprise/reporting/cloud_profile_reporting_service.cc",
-    "enterprise/reporting/cloud_profile_reporting_service.h",
-    "enterprise/reporting/cloud_profile_reporting_service_factory.cc",
-    "enterprise/reporting/cloud_profile_reporting_service_factory.h",
     "fullscreen.h",
     "policy/browser_signin_policy_handler.cc",
     "policy/browser_signin_policy_handler.h",
@@ -2793,8 +2750,6 @@ static_library("browser") {
       "enterprise/platform_auth/extensible_enterprise_sso_provider_mac.mm",
       "enterprise/platform_auth/platform_auth_proxying_url_loader_factory.h",
       "enterprise/platform_auth/platform_auth_proxying_url_loader_factory.mm",
-      "enterprise/signals/device_info_fetcher_mac.h",
-      "enterprise/signals/device_info_fetcher_mac.mm",
       "file_select_helper_mac.mm",
       "first_run/first_run_internal_mac.mm",
       "first_run/upgrade_util_mac.cc",
@@ -2845,7 +2800,6 @@ static_library("browser") {
     deps += [
       "//chrome/app_shim",
       "//chrome/browser/apps/app_shim",
-      "//chrome/browser/enterprise/connectors/device_trust/key_management/core/mac",
       "//chrome/browser/renderer_host:history_swiper",
       "//chrome/browser/web_applications/os_integration/mac:web_app_shortcut_copier_lib",
       "//chrome/browser/webshare:storage",
@@ -2921,47 +2875,6 @@ static_library("browser") {
 
   if (is_linux || is_win || is_mac || is_chromeos) {
     sources += [
-      "enterprise/signals/user_delegate_impl.cc",
-      "enterprise/signals/user_delegate_impl.h",
-      "enterprise/signals/user_permission_service_factory.cc",
-      "enterprise/signals/user_permission_service_factory.h",
-    ]
-    deps += [ "//chrome/browser/enterprise/connectors/device_trust/common" ]
-  }
-
-  if (is_linux || is_win || is_mac || is_chromeos) {
-    sources += [
-      "enterprise/connectors/device_trust/attestation/browser/attestation_switches.cc",
-      "enterprise/connectors/device_trust/attestation/browser/attestation_switches.h",
-      "enterprise/connectors/device_trust/attestation/browser/attester.h",
-      "enterprise/connectors/device_trust/attestation/browser/browser_attestation_service.cc",
-      "enterprise/connectors/device_trust/attestation/browser/browser_attestation_service.h",
-      "enterprise/connectors/device_trust/attestation/browser/crypto_utility.cc",
-      "enterprise/connectors/device_trust/attestation/browser/crypto_utility.h",
-      "enterprise/connectors/device_trust/attestation/browser/device_attester.cc",
-      "enterprise/connectors/device_trust/attestation/browser/device_attester.h",
-      "enterprise/connectors/device_trust/attestation/browser/google_keys.cc",
-      "enterprise/connectors/device_trust/attestation/browser/google_keys.h",
-      "enterprise/connectors/device_trust/attestation/browser/profile_attester.cc",
-      "enterprise/connectors/device_trust/attestation/browser/profile_attester.h",
-      "enterprise/connectors/device_trust/device_trust_connector_service.cc",
-      "enterprise/connectors/device_trust/device_trust_connector_service.h",
-      "enterprise/connectors/device_trust/device_trust_connector_service_factory.cc",
-      "enterprise/connectors/device_trust/device_trust_connector_service_factory.h",
-      "enterprise/connectors/device_trust/device_trust_service.cc",
-      "enterprise/connectors/device_trust/device_trust_service.h",
-      "enterprise/connectors/device_trust/device_trust_service_factory.cc",
-      "enterprise/connectors/device_trust/device_trust_service_factory.h",
-      "enterprise/connectors/device_trust/navigation_throttle.cc",
-      "enterprise/connectors/device_trust/navigation_throttle.h",
-      "enterprise/connectors/device_trust/signals/decorators/common/context_signals_decorator.h",
-      "enterprise/connectors/device_trust/signals/signals_filterer.cc",
-      "enterprise/connectors/device_trust/signals/signals_filterer.h",
-      "enterprise/connectors/device_trust/signals/signals_service_factory.cc",
-      "enterprise/connectors/device_trust/signals/signals_service_factory.h",
-      "enterprise/connectors/device_trust/signals/signals_service_impl.cc",
-      "enterprise/connectors/device_trust/signals/signals_service_impl.h",
-
       # These policies are only supported on desktop
       "performance_manager/user_tuning/memory_saver_policy_handler.cc",
       "policy/battery_saver_policy_handler.cc",
@@ -2970,12 +2883,6 @@ static_library("browser") {
       "policy/developer_tools_availability_list_policy_handler.h",
     ]
     deps += [
-      "//chrome/browser/enterprise/connectors/device_trust:features",
-      "//chrome/browser/enterprise/connectors/device_trust/attestation/common",
-      "//chrome/browser/enterprise/connectors/device_trust/attestation/common:types",
-      "//chrome/browser/enterprise/connectors/device_trust/common",
-      "//chrome/browser/enterprise/connectors/device_trust/signals",
-      "//chrome/browser/enterprise/connectors/device_trust/signals/decorators/common",
       "//components/device_signals/core/browser",
       "//components/device_signals/core/common",
       "//components/enterprise/core",
@@ -2991,10 +2898,6 @@ static_library("browser") {
   }
 
   if (is_linux || is_win || is_mac) {
-    sources += [
-      "enterprise/signals/signals_aggregator_factory.cc",
-      "enterprise/signals/signals_aggregator_factory.h",
-    ]
     deps += [ "//components/enterprise/idle" ]
   }
 
@@ -3066,12 +2969,6 @@ static_library("browser") {
   }
 
   if (enterprise_local_content_analysis) {
-    sources += [
-      "enterprise/connectors/analysis/local_binary_upload_service.cc",
-      "enterprise/connectors/analysis/local_binary_upload_service.h",
-      "enterprise/connectors/analysis/local_binary_upload_service_factory.cc",
-      "enterprise/connectors/analysis/local_binary_upload_service_factory.h",
-    ]
     public_deps +=
         [ "//chrome/browser/enterprise/connectors/analysis:sdk_manager" ]
   }
@@ -3091,30 +2988,10 @@ static_library("browser") {
       "browser_switcher/browser_switcher_sitelist.h",
       "browser_switcher/ieem_sitelist_parser.cc",
       "browser_switcher/ieem_sitelist_parser.h",
-      "enterprise/connectors/device_trust/browser/signing_key_policy_observer.cc",
-      "enterprise/connectors/device_trust/browser/signing_key_policy_observer.h",
-      "enterprise/connectors/device_trust/signals/decorators/browser/browser_signals_decorator.cc",
-      "enterprise/connectors/device_trust/signals/decorators/browser/browser_signals_decorator.h",
       "enterprise/profile_management/oidc_auth_response_capture_navigation_throttle.h",
       "enterprise/profile_management/profile_management_features.cc",
       "enterprise/profile_management/profile_management_features.h",
       "enterprise/profile_management/profile_management_navigation_throttle.h",
-      "enterprise/reporting/saas_usage/navigation_handle_data_delegate.cc",
-      "enterprise/reporting/saas_usage/navigation_handle_data_delegate.h",
-      "enterprise/reporting/saas_usage/saas_usage_navigation_observer.cc",
-      "enterprise/reporting/saas_usage/saas_usage_navigation_observer.h",
-      "enterprise/reporting/saas_usage/saas_usage_report_factory_desktop.cc",
-      "enterprise/reporting/saas_usage/saas_usage_report_factory_desktop.h",
-      "enterprise/reporting/saas_usage/saas_usage_report_scheduler_delegate_desktop.cc",
-      "enterprise/reporting/saas_usage/saas_usage_report_scheduler_delegate_desktop.h",
-      "enterprise/reporting/saas_usage/saas_usage_report_uploader_desktop.cc",
-      "enterprise/reporting/saas_usage/saas_usage_report_uploader_desktop.h",
-      "enterprise/reporting/saas_usage/saas_usage_reporting_controller_factory.cc",
-      "enterprise/reporting/saas_usage/saas_usage_reporting_controller_factory.h",
-      "enterprise/reporting/saas_usage/saas_usage_reporting_delegate_factory_desktop.cc",
-      "enterprise/reporting/saas_usage/saas_usage_reporting_delegate_factory_desktop.h",
-      "enterprise/signals/system_signals_service_host_factory.cc",
-      "enterprise/signals/system_signals_service_host_factory.h",
       "enterprise/signin/enterprise_signin_prefs.cc",
       "enterprise/signin/enterprise_signin_prefs.h",
       "enterprise/signin/managed_profile_creation_controller.cc",
@@ -3150,8 +3027,6 @@ static_library("browser") {
       "supervised_user/supervised_user_verification_page_youtube.h",
     ]
     deps += [
-      "//chrome/browser/enterprise/connectors/device_trust/key_management/core",
-      "//chrome/browser/enterprise/connectors/device_trust/key_management/core/persistence",
       "//chrome/browser/headless:metrics",
       "//chrome/browser/search_integrity",
       "//chrome/browser/ui/views/session_restore_infobar",
@@ -3160,7 +3035,6 @@ static_library("browser") {
       "//chrome/browser/ui/webui/signin/history_sync_optin:mojo_bindings",
       "//chrome/browser/ui/webui/updater:mojo_bindings",
       "//chrome/browser/updates:update_metrics",
-      "//chrome/services/system_signals/public/cpp/browser",
       "//chrome/updater:browser_sources",
       "//components/supervised_user/core/common:features",
       "//components/themes:policy",
@@ -3171,8 +3045,6 @@ static_library("browser") {
     sources += [
       "chrome_browser_main_linux.cc",
       "chrome_browser_main_linux.h",
-      "enterprise/signals/device_info_fetcher_linux.cc",
-      "enterprise/signals/device_info_fetcher_linux.h",
       "memory_details_linux.cc",
       "policy/browser_dm_token_storage_linux.cc",
       "policy/browser_dm_token_storage_linux.h",
@@ -4130,9 +4002,6 @@ static_library("browser_generated_files") {
 
   if (is_win || is_mac || is_linux) {
     public_deps += [
-      "//chrome/browser/enterprise/connectors/device_trust/attestation/common/proto:attestation_ca_proto",
-      "//chrome/browser/enterprise/connectors/device_trust/attestation/common/proto:google_key_proto",
-      "//chrome/browser/enterprise/connectors/device_trust/attestation/common/proto:interface_proto",
       "//chrome/browser/ui/webui/app_home:mojo_bindings",
       "//chrome/browser/ui/webui/whats_new:mojo_bindings",
     ]

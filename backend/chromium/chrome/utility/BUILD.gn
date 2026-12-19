@@ -131,10 +131,6 @@ static_library("utility") {
     ]
 
     # Prevent wininet from loading in the renderer. http://crbug.com/460679
-
-    if (is_win || is_mac || is_linux) {
-      deps += [ "//chrome/services/system_signals" ]
-    }
   }
 
   # NSS decryptor is not needed on ChromeOS.

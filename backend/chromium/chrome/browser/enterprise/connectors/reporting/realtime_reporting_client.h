@@ -20,7 +20,6 @@
 #include "components/policy/core/common/cloud/cloud_policy_client.h"
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-#include "components/device_signals/core/browser/signals_types.h"
 #endif
 
 namespace content {
@@ -119,27 +118,11 @@ class RealtimeReportingClient : public RealtimeReportingClientBase {
       const ReportingSettings& settings,
       base::Time time) override;
 
-  // Add Crowdstrike signals to event report and upload it.
-  // DEPRECATED: Use PopulateSignalsAndReportEvent(Event, ...) instead.
-  void PopulateSignalsAndReportEventDeprecated(
-      base::DictValue event,
-      policy::CloudPolicyClient* client,
-      std::string name,
-      ReportingSettings settings,
-      content::BrowserContext* context,
-      base::Time time,
-      device_signals::SignalsAggregationResponse response);
 
   void MaybeCollectDeviceSignalsAndReportEvent(
       ::chrome::cros::reporting::proto::Event event,
       policy::CloudPolicyClient* client,
       const ReportingSettings& settings) override;
-  // Add Crowdstrike signals to event report and upload it.
-  void PopulateSignalsAndReportEvent(
-      ::chrome::cros::reporting::proto::Event event,
-      policy::CloudPolicyClient* client,
-      ReportingSettings settings,
-      device_signals::SignalsAggregationResponse response);
 #endif
 
   // Handle the availability of a cloud policy client.
@@ -155,27 +138,6 @@ class RealtimeReportingClient : public RealtimeReportingClientBase {
   base::WeakPtrFactory<RealtimeReportingClient> weak_ptr_factory_{this};
 };
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-// Populate event dict with CrowdStrike signal values. If those signals are
-// available in `response`, this function returns a Dict with the following
-// fields added:
-// "securityAgents" : [
-//   {
-//     "crowdstrike": {
-//       "agent_id": "agent-123",
-//       "customer_id": "customer-123"
-//     }
-//   }
-// ]
-// These must match proto specified in
-// chrome/cros/reporting/api/proto/browser_events.proto
-void AddCrowdstrikeSignalsToEvent(
-    base::DictValue& event,
-    const device_signals::SignalsAggregationResponse& response);
-void AddCrowdstrikeSignalsToEvent(
-    ::chrome::cros::reporting::proto::Event& event,
-    const device_signals::SignalsAggregationResponse& response);
-#endif
 
 }  // namespace enterprise_connectors
 
