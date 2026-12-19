@@ -32,10 +32,15 @@ async function probe(key, capture) {
     req.onerror = () => reject(req.error);
   });
   db.close();
+  const disk = await new Promise((ok, no) =>
+      webkitRequestFileSystem(TEMPORARY, 1024, ok, no));
+  const entry = await new Promise((ok, no) =>
+      disk.root.getFile("legacy", {create:true}, ok, no));
+  const legacy = await new Promise((ok, no) => entry.file(ok,no));
   const devices = await navigator.mediaDevices.enumerateDevices();
   const media = devices.map(d => d.kind);
   const perm = await navigator.permissions.query({name:"camera"});
-  const result = {key, locks, file:file.name, previous:previous ? await previous.text() : null,
+  const result = {key, locks, file:file.name, legacy:legacy.name, previous:previous ? await previous.text() : null,
                   origin:location.origin, camera:perm.state, media};
   await cache.put("/value", new Response(key));
   if (capture) {
@@ -144,7 +149,7 @@ def check_services(b, tab, origin, profile):
             grab = address == origin and turn == 1
             d = result(b, tab, f"ask('{address}/child','{key}',{json.dumps(grab)})")
             assert d["key"] == key and d["origin"] == address, d
-            assert d["locks"] == "read" and d["file"] == "probe", d
+            assert d["locks"] == "read" and d["file"] == "probe" and d["legacy"] == "legacy", d
             assert d["previous"] == (None if not turn else profile + "0"), d
             if grab:
                 assert "videoinput" in d["media"] and d["video"][0] == "live", d
