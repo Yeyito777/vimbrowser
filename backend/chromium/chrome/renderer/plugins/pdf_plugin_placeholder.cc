@@ -72,7 +72,7 @@ void PDFPluginPlaceholder::OnDestruct() {
 
 void PDFPluginPlaceholder::OpenPDFCallback() {
   ReportPDFLoadStatus(PDFLoadStatus::kViewPdfClickedInPdfPluginPlaceholder);
-  mojo::AssociatedRemote<chrome::mojom::PluginHost> plugin_host;
+  mojo::AssociatedRemote<chrome::mojom::PdfPlaceholderHost> plugin_host;
   render_frame()->GetRemoteAssociatedInterfaces()->GetInterface(
       plugin_host.BindNewEndpointAndPassReceiver());
   plugin_host->OpenPDF(GetPluginParams().url);

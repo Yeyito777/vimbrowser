@@ -179,7 +179,6 @@
 
 #if BUILDFLAG(ENABLE_PLUGINS)
 #include "chrome/browser/plugins/chrome_plugin_service_filter.h"
-#include "chrome/browser/plugins/plugin_prefs.h"
 #endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
@@ -508,9 +507,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
   UpdateSupervisedUserIdInStorage();
   UpdateIsEphemeralInStorage();
 
-  // Background mode and plugins are not used with all profiles. These use
-  // KeyedServices that might not be available such as the ExtensionSystem for
-  // some profiles, e.g. the System profile.
   if (!AreKeyedServicesDisabledForProfileByDefault(this)) {
 #if BUILDFLAG(ENABLE_PLUGINS)
     ChromePluginServiceFilter::GetInstance()->RegisterProfile(this);

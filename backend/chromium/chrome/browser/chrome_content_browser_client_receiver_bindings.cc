@@ -77,7 +77,7 @@
 #endif  // BUILDFLAG(ENABLE_PRINTING)
 
 #if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/plugin_observer.h"
+#include "chrome/browser/plugins/pdf_placeholder_host.h"
 #include "chrome/common/plugin.mojom.h"
 #endif
 
@@ -249,25 +249,9 @@ void ChromeContentBrowserClient::
           },
           &render_frame_host));
 #if BUILDFLAG(ENABLE_PLUGINS)
-  // vimbrowser: there are no <webview> embedders to ask for plugin
-  // permission; drop the receiver so the renderer is never killed for asking.
-  associated_registry.AddInterface<chrome::mojom::PluginAuthHost>(
-      base::BindRepeating(
-          [](mojo::PendingAssociatedReceiver<chrome::mojom::PluginAuthHost>) {
-          }));
+  associated_registry.AddInterface<chrome::mojom::PdfPlaceholderHost>(
+      base::BindRepeating(&PdfPlaceholderHost::Bind, &render_frame_host));
 #endif
-#if BUILDFLAG(ENABLE_PLUGINS) || BUILDFLAG(IS_ANDROID)
-    using PluginObserverImpl = PluginObserver;
-  associated_registry.AddInterface<chrome::mojom::PluginHost>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<chrome::mojom::PluginHost>
-                 receiver) {
-            PluginObserverImpl::BindPluginHost(std::move(receiver),
-                                               render_frame_host);
-          },
-          &render_frame_host));
-#endif  // BUILDFLAG(ENABLE_PLUGINS) || BUILDFLAG(IS_ANDROID)
   associated_registry.AddInterface<
       content_capture::mojom::ContentCaptureReceiver>(base::BindRepeating(
       [](content::RenderFrameHost* render_frame_host,

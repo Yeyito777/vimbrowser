@@ -2795,36 +2795,16 @@ static_library("browser") {
 
   if (enable_plugins) {
     sources += [
-      "plugins/chrome_content_browser_client_plugins_part.cc",
-      "plugins/chrome_content_browser_client_plugins_part.h",
       "plugins/chrome_plugin_service_filter.cc",
       "plugins/chrome_plugin_service_filter.h",
-      "plugins/plugin_info_host_impl.cc",
-      "plugins/plugin_info_host_impl.h",
-      "plugins/plugin_metadata.cc",
-      "plugins/plugin_metadata.h",
-      "plugins/plugin_observer.cc",
-      "plugins/plugin_observer.h",
-      "plugins/plugin_prefs.cc",
-      "plugins/plugin_prefs.h",
-      "plugins/plugin_prefs_factory.cc",
-      "plugins/plugin_prefs_factory.h",
+      "plugins/pdf_placeholder_host.cc",
+      "plugins/pdf_placeholder_host.h",
       "plugins/plugin_response_interceptor_url_loader_throttle.cc",
       "plugins/plugin_response_interceptor_url_loader_throttle.h",
-      "plugins/plugin_utils.cc",
-      "plugins/plugin_utils.h",
-      "plugins/reload_plugin_infobar_delegate.h",
     ]
     deps += [
       "//media:media_buildflags",
       "//services/network/public/mojom",
-    ]
-  }
-
-  if (enable_plugins) {
-    sources += [
-      "plugins/plugin_observer_common.cc",
-      "plugins/plugin_observer_common.h",
     ]
   }
 

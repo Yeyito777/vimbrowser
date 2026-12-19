@@ -2,56 +2,51 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "chrome/browser/plugins/plugin_observer.h"
+#include "chrome/browser/plugins/pdf_placeholder_host.h"
 
+#include <memory>
 #include <utility>
 
-#include "base/functional/bind.h"
-#include "base/memory/raw_ptr.h"
-#include "build/build_config.h"
-#include "chrome/browser/plugins/plugin_observer_common.h"
-#include "chrome/common/buildflags.h"
 #include "components/download/public/common/download_url_parameters.h"
 #include "content/public/browser/browser_context.h"
+#include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
-#include "content/public/browser/render_view_host.h"
 #include "content/public/browser/web_contents.h"
-#include "content/public/browser/web_contents_delegate.h"
-#include "content/public/common/webplugininfo.h"
-#include "mojo/public/cpp/bindings/remote.h"
+#include "content/public/common/referrer.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 
-// PluginObserver -------------------------------------------------------------
+DOCUMENT_USER_DATA_KEY_IMPL(PdfPlaceholderHost);
 
-void PluginObserver::BindPluginHost(
-    mojo::PendingAssociatedReceiver<chrome::mojom::PluginHost> receiver,
-    content::RenderFrameHost* rfh) {
-  auto* web_contents = content::WebContents::FromRenderFrameHost(rfh);
-  if (!web_contents)
-    return;
-  auto* plugin_helper = PluginObserver::FromWebContents(web_contents);
-  if (!plugin_helper)
-    return;
-  plugin_helper->plugin_host_receivers_.Bind(rfh, std::move(receiver));
-}
-
-PluginObserver::PluginObserver(content::WebContents* web_contents)
-    : content::WebContentsObserver(web_contents),
-      content::WebContentsUserData<PluginObserver>(*web_contents),
-      plugin_host_receivers_(web_contents, this) {}
-
-PluginObserver::~PluginObserver() = default;
-
-void PluginObserver::OpenPDF(const GURL& url) {
-  content::RenderFrameHost* render_frame_host =
-      plugin_host_receivers_.GetCurrentTargetFrame();
-  content::Referrer referrer;
-  if (!CanOpenPdfUrl(render_frame_host, url,
-                     web_contents()->GetLastCommittedURL(), &referrer)) {
+// static
+void PdfPlaceholderHost::Bind(
+    content::RenderFrameHost* frame,
+    mojo::PendingAssociatedReceiver<chrome::mojom::PdfPlaceholderHost> receiver) {
+  if (!frame->IsActive()) {
     return;
   }
+  auto* host = GetOrCreateForCurrentDocument(frame);
+  host->receivers_.Add(host, std::move(receiver));
+}
+
+PdfPlaceholderHost::PdfPlaceholderHost(content::RenderFrameHost* frame)
+    : DocumentUserData(frame) {}
+
+PdfPlaceholderHost::~PdfPlaceholderHost() = default;
+
+void PdfPlaceholderHost::OpenPDF(const GURL& url) {
+  auto& frame = render_frame_host();
+  if (!frame.IsActive() ||
+      !content::ChildProcessSecurityPolicy::GetInstance()->CanRequestURL(
+          frame.GetProcess()->GetDeprecatedID(), url)) {
+    return;
+  }
+
+  auto* contents = content::WebContents::FromRenderFrameHost(&frame);
+  const auto referrer = content::Referrer::SanitizeForRequest(
+      url, content::Referrer(contents->GetLastCommittedURL(),
+                             network::mojom::ReferrerPolicy::kDefault));
 
   net::NetworkTrafficAnnotationTag traffic_annotation =
       net::DefineNetworkTrafficAnnotation("pdf_plugin_placeholder", R"(
@@ -79,13 +74,11 @@ void PluginObserver::OpenPDF(const GURL& url) {
           }
         })");
   std::unique_ptr<download::DownloadUrlParameters> params =
-      render_frame_host->CreateDownloadUrlParameters(url, traffic_annotation);
+      frame.CreateDownloadUrlParameters(url, traffic_annotation);
   params->set_referrer(referrer.url);
   params->set_referrer_policy(
       content::Referrer::ReferrerPolicyForUrlRequest(referrer.policy));
 
-  web_contents()->GetBrowserContext()->GetDownloadManager()->DownloadUrl(
+  contents->GetBrowserContext()->GetDownloadManager()->DownloadUrl(
       std::move(params));
 }
-
-WEB_CONTENTS_USER_DATA_KEY_IMPL(PluginObserver);

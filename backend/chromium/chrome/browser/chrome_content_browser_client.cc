@@ -108,7 +108,7 @@
 #include "chrome/browser/performance_manager/public/chrome_content_browser_client_performance_manager_part.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
 #include "chrome/browser/picture_in_picture/scoped_tuck_picture_in_picture.h"
-#include "chrome/browser/plugins/plugin_utils.h"
+#include "chrome/browser/plugins/chrome_plugin_service_filter.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/policy/policy_util.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
@@ -445,7 +445,6 @@
 #endif
 
 #if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/chrome_content_browser_client_plugins_part.h"
 #include "chrome/browser/plugins/plugin_response_interceptor_url_loader_throttle.h"
 #endif
 
@@ -505,10 +504,6 @@ using content::WebContents;
 using content_settings::JavascriptOptimizerSetting;
 
 using content::PosixFileDescriptorInfo;
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-using plugins::ChromeContentBrowserClientPluginsPart;
-#endif
 
 using web_apps::ChromeContentBrowserClientIsolatedWebAppsPart;
 
@@ -1030,12 +1025,6 @@ ChromeContentBrowserClient::GetPopupNavigationDelegateFactoryForTesting() {
 
 ChromeContentBrowserClient::ChromeContentBrowserClient() {
   keepalive_timer_.reset(new base::OneShotTimer());
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  extra_parts_.push_back(
-      std::make_unique<ChromeContentBrowserClientPluginsPart>());
-#endif
-
 
   extra_parts_.push_back(
       std::make_unique<ChromeContentBrowserClientWebUiPart>());
@@ -4992,7 +4981,8 @@ ChromeContentBrowserClient::GetPluginMimeTypesWithExternalHandlers(
     content::BrowserContext* browser_context) {
   base::flat_set<std::string> mime_types;
 #if BUILDFLAG(ENABLE_PLUGINS)
-  if (PluginUtils::ShouldHandlePdf(browser_context)) {
+  if (ChromePluginServiceFilter::GetInstance()->ShouldHandlePdf(
+          browser_context)) {
     mime_types.insert(pdf::kPDFMimeType);
   }
 #endif

@@ -12,6 +12,8 @@ source_set("renderer") {
     "//components/client_hints/common",
     "//components/content_settings/common:mojom",
     "//components/content_settings/core/common",
+    "//components/pdf/common:constants",
+    "//components/pdf/common:util",
     "//content/public/child",
     "//content/public/common",
     "//content/public/renderer",

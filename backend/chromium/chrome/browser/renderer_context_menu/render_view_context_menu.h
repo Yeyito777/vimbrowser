@@ -210,9 +210,6 @@ class RenderViewContextMenu
   // RenderViewContextMenuBase:
   void InitMenu() override;
   void RecordShownItem(int id, bool is_submenu) override;
-#if BUILDFLAG(ENABLE_PLUGINS)
-  void HandleAuthorizeAllPlugins() override;
-#endif
   void NotifyMenuShown() override;
 
   // Returns whether the feature is new and should be shown with a "new" badge.

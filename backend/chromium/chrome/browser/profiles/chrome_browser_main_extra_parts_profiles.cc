@@ -80,7 +80,6 @@
 #include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
 #include "chrome/browser/persisted_state_db/session_proto_db_factory.h"
-#include "chrome/browser/plugins/plugin_prefs_factory.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/policy/developer_tools_policy_checker_factory.h"
 #include "chrome/browser/predictors/autocomplete_action_predictor_factory.h"
@@ -240,10 +239,6 @@
 #include "chrome/browser/signin/dice_web_signin_interceptor_factory.h"
 #endif
 
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/plugin_info_host_impl.h"
-#endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 #include "chrome/browser/sessions/app_session_service_factory.h"
@@ -443,10 +438,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   PersistentRendererPrefsManagerFactory::GetInstance();
   PinnedToolbarActionsModelFactory::GetInstance();
   PlatformNotificationServiceFactory::GetInstance();
-#if BUILDFLAG(ENABLE_PLUGINS)
-  PluginInfoHostImpl::EnsureFactoryBuilt();
-  PluginPrefsFactory::GetInstance();
-#endif
   policy::ManagementServiceFactory::GetInstance();
   predictors::AutocompleteActionPredictorFactory::GetInstance();
   predictors::LoadingPredictorFactory::GetInstance();
