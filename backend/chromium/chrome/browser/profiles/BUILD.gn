@@ -60,7 +60,6 @@ source_set("profile") {
 
   public_deps = [
     "//base",
-    "//components/media_router/common",
   ]
 
   # Cannot depend on //chrome/browser:browser.

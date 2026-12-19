@@ -354,16 +354,14 @@ DesktopMediaID::AudioType GetWindowCaptureAudioType(
       blink::mojom::WindowAudioPreference::kWindow) {
     if (media::IsApplicationLoopbackCaptureSupported()) {
       return DesktopMediaID::AudioType::kApplication;
-    } else if (DesktopMediaPickerController::IsSystemAudioCaptureSupported(
-                   params.request_source)) {
+    } else if (DesktopMediaPickerController::IsSystemAudioCaptureSupported()) {
       return DesktopMediaID::AudioType::kSystem;
     }
   }
 
   if (params.window_audio_preference ==
           blink::mojom::WindowAudioPreference::kSystem &&
-      DesktopMediaPickerController::IsSystemAudioCaptureSupported(
-          params.request_source)) {
+      DesktopMediaPickerController::IsSystemAudioCaptureSupported()) {
     return DesktopMediaID::AudioType::kSystem;
   }
 
@@ -376,11 +374,9 @@ bool DesktopMediaPickerDialogView::AudioSupported(
     DesktopMediaList::Type type) const {
   switch (type) {
     case DesktopMediaList::Type::kScreen:
-      return DesktopMediaPickerController::IsSystemAudioCaptureSupported(
-          request_source_);
+      return DesktopMediaPickerController::IsSystemAudioCaptureSupported();
     case DesktopMediaList::Type::kWindow:
-      return DesktopMediaPickerController::IsSystemAudioCaptureSupported(
-                 request_source_) ||
+      return DesktopMediaPickerController::IsSystemAudioCaptureSupported() ||
              media::IsApplicationLoopbackCaptureSupported();
     case DesktopMediaList::Type::kWebContents:
       return true;

@@ -207,8 +207,6 @@
 #include "chrome/browser/media/unified_autoplay_config.h"
 
 #include "chrome/browser/intranet_redirect_detector.h"
-#include "chrome/browser/media/router/discovery/access_code/access_code_cast_feature.h"
-#include "chrome/browser/media/router/media_router_feature.h"
 #include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"
 #include "chrome/browser/signin/signin_promo.h"
 #include "chrome/browser/themes/theme_syncable_service.h"
@@ -895,7 +893,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
 
   headless::RegisterPrefs(registry);
   IntranetRedirectDetector::RegisterPrefs(registry);
-  media_router::RegisterLocalStatePrefs(registry);
   performance_manager::user_tuning::prefs::RegisterLocalStatePrefs(registry);
   RegisterBrowserPrefs(registry);
   StartupBrowserCreator::RegisterLocalStatePrefs(registry);
@@ -1167,8 +1164,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   registry->RegisterBooleanPref(prefs::kShouldShowPriceTrackFUEBubble, true);
   first_run::RegisterProfilePrefs(registry);
   lens::prefs::RegisterProfilePrefs(registry);
-  media_router::RegisterAccessCodeProfilePrefs(registry);
-  media_router::RegisterProfilePrefs(registry);
   // vimbrowser: the WebUI new tab page and footer are removed; keep the prefs
   // that policy and the remaining NTP utilities still use registered.
   registry->RegisterBooleanPref(prefs::kNtpFooterVisible, true);

@@ -150,8 +150,7 @@ bool ShouldCaptureAudio(const content::DesktopMediaID& media_id,
   // tab/webcontents capture streams.
   const bool audio_supported =
       (media_id.type == content::DesktopMediaID::TYPE_SCREEN &&
-       DesktopMediaPickerController::IsSystemAudioCaptureSupported(
-           DesktopMediaPicker::Params::RequestSource::kExtension)) ||
+       DesktopMediaPickerController::IsSystemAudioCaptureSupported()) ||
       media_id.type == content::DesktopMediaID::TYPE_WEB_CONTENTS;
 
   return audio_permitted && audio_requested && audio_supported;
@@ -288,8 +287,7 @@ void DesktopCaptureAccessHandler::ProcessScreenCaptureAccessRequest(
   const bool capture_audio =
       pending_request->request.audio_type ==
           blink::mojom::MediaStreamType::GUM_DESKTOP_AUDIO_CAPTURE &&
-      DesktopMediaPickerController::IsSystemAudioCaptureSupported(
-          DesktopMediaPicker::Params::RequestSource::kExtension);
+      DesktopMediaPickerController::IsSystemAudioCaptureSupported();
 
   const content::DesktopMediaID screen_id = content::DesktopMediaID(
       content::DesktopMediaID::TYPE_SCREEN, webrtc::kFullDesktopScreenId);

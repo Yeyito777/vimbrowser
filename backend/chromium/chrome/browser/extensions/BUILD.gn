@@ -581,7 +581,6 @@ source_set("extensions") {
       "//chrome/browser/browsing_data:constants",
       "//chrome/browser/devtools",
       "//chrome/browser/image_decoder",
-      "//chrome/browser/media/router:media_router_feature",
       "//chrome/browser/profiles",
       "//chrome/browser/profiles:profile",
       "//chrome/browser/resource_coordinator:mojo_bindings",

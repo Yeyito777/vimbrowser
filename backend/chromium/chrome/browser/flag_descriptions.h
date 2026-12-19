@@ -2346,107 +2346,6 @@ inline constexpr char kGoogleOneOfferFilesBannerName[] =
 inline constexpr char kGoogleOneOfferFilesBannerDescription[] =
     "Shows a Files banner about Google One offer.";
 
-inline constexpr char kCastMessageLoggingName[] =
-    "Enables logging of all Cast messages.";
-inline constexpr char kCastMessageLoggingDescription[] =
-    "Enables logging of all messages exchanged between websites, Chrome, "
-    "and Cast receivers in chrome://media-router-internals.";
-
-inline constexpr char kCastStreamingAv1Name[] =
-    "Enable AV1 video encoding for Cast Streaming";
-inline constexpr char kCastStreamingAv1Description[] =
-    "Offers the AV1 video codec when negotiating Cast Streaming, and uses AV1 "
-    "if selected for the session.";
-
-inline constexpr char kCastStreamingHardwareH264Name[] =
-    "Toggle hardware accelerated H.264 video encoding for Cast Streaming";
-inline constexpr char kCastStreamingHardwareH264Description[] =
-    "The default is to allow hardware H.264 encoding when recommended for the "
-    "platform. If enabled, hardware H.264 encoding will always be allowed when "
-    "supported by the platform. If disabled, hardware H.264 encoding will "
-    "never be used.";
-
-inline constexpr char kCastStreamingHardwareHevcName[] =
-    "Toggle hardware accelerated HEVC video encoding for Cast Streaming";
-inline constexpr char kCastStreamingHardwareHevcDescription[] =
-    "The default is to allow hardware HEVC encoding when recommended for the "
-    "platform. If enabled, hardware HEVC encoding will always be allowed when "
-    "supported by the platform. If disabled, hardware HEVC encoding will "
-    "never be used.";
-
-inline constexpr char kCastStreamingHardwareVp8Name[] =
-    "Toggle hardware accelerated VP8 video encoding for Cast Streaming";
-inline constexpr char kCastStreamingHardwareVp8Description[] =
-    "The default is to allow hardware VP8 encoding when recommended for the "
-    "platform. If enabled, hardware VP8 encoding will always be allowed when "
-    "supported by the platform (regardless of recommendation). If disabled, "
-    "hardware VP8 encoding will never be used.";
-
-inline constexpr char kCastStreamingHardwareVp9Name[] =
-    "Toggle hardware accelerated VP9 video encoding for Cast Streaming";
-inline constexpr char kCastStreamingHardwareVp9Description[] =
-    "The default is to allow hardware VP9 encoding when recommended for the "
-    "platform. If enabled, hardware VP9 encoding will always be allowed when "
-    "supported by the platform (regardless of recommendation). If disabled, "
-    "hardware VP9 encoding will never be used.";
-
-inline constexpr char kCastStreamingMediaVideoEncoderName[] =
-    "Toggles using the media::VideoEncoder implementation for Cast Streaming";
-inline constexpr char kCastStreamingMediaVideoEncoderDescription[] =
-    "When enabled, the media base VideoEncoder implementation is used instead "
-    "of the media cast implementation.";
-
-inline constexpr char kCastStreamingPerformanceOverlayName[] =
-    "Toggle a performance metrics overlay while Cast Streaming";
-inline constexpr char kCastStreamingPerformanceOverlayDescription[] =
-    "When enabled, a text overlay is rendered on top of each frame sent while "
-    "Cast Streaming that includes frame duration, resolution, timestamp, "
-    "low latency mode, capture duration, target playout delay, target bitrate, "
-    "and encoder utilization.";
-
-inline constexpr char kCastStreamingVp8Name[] =
-    "Enable VP8 video encoding for Cast Streaming";
-inline constexpr char kCastStreamingVp8Description[] =
-    "Offers the VP8 video codec when negotiating Cast Streaming, and uses VP8 "
-    "if selected for the session. If true, software VP8 encoding will be "
-    "offered and hardware VP8 encoding may be offered if enabled and available "
-    "on this platform. If false, software VP8 will not be offered and hardware "
-    "VP8 will only be offered if #cast-streaming-hardware-vp8 is explicitly "
-    "set to true.";
-
-inline constexpr char kCastStreamingVp9Name[] =
-    "Enable VP9 video encoding for Cast Streaming";
-inline constexpr char kCastStreamingVp9Description[] =
-    "Offers the VP9 video codec when negotiating Cast Streaming, and uses VP9 "
-    "if selected for the session.";
-
-inline constexpr char kCastStreamingExponentialVideoBitrateAlgorithmName[] =
-    "Cast Streaming Exponential Video Bitrate Algorithm";
-inline constexpr char
-    kCastStreamingExponentialVideoBitrateAlgorithmDescription[] =
-        "Enables the exponential video bitrate algorithm for Cast Streaming. "
-        "This algorithm uses an exponential increase and decrease factor to "
-        "adjust the bitrate based on network conditions.";
-
-inline constexpr char kCastStreamingMacHardwareH264Name[] =
-    "Enable hardware H264 video encoding on for Cast Streaming on macOS";
-inline constexpr char kCastStreamingMacHardwareH264Description[] =
-    "Offers the H264 video codec when negotiating Cast Streaming, and uses "
-    "hardware-accelerated H264 encoding if selected for the session";
-
-inline constexpr char kCastStreamingWinHardwareH264Name[] =
-    "Enable hardware H264 video encoding on for Cast Streaming on Windows";
-inline constexpr char kCastStreamingWinHardwareH264Description[] =
-    "Offers the H264 video codec when negotiating Cast Streaming, and uses "
-    "hardware-accelerated H264 encoding if selected for the session";
-
-inline constexpr char kCastEnableStreamingWithHiDPIName[] =
-    "HiDPI tab capture support for Cast Streaming";
-inline constexpr char kCastEnableStreamingWithHiDPIDescription[] =
-    "Enables HiDPI tab capture during Cast Streaming mirroring sessions. May "
-    "reduce performance on some platforms and also improve quality of video "
-    "frames.";
-
 inline constexpr char kChromeWebStoreNavigationThrottleName[] =
     "Chrome Web Store navigation throttle";
 inline constexpr char kChromeWebStoreNavigationThrottleDescription[] =
@@ -2830,12 +2729,6 @@ inline constexpr char kLogJsConsoleMessagesName[] =
 inline constexpr char kLogJsConsoleMessagesDescription[] =
     "Enable logging JS console messages in system logs, please note that they "
     "may contain PII.";
-
-inline constexpr char kMediaRouterCastAllowAllIPsName[] =
-    "Connect to Cast devices on all IP addresses";
-inline constexpr char kMediaRouterCastAllowAllIPsDescription[] =
-    "Have the Media Router connect to Cast devices on all IP addresses, not "
-    "just RFC1918/RFC4193 private addresses.";
 
 inline constexpr char kMigrateSyncingUserToSignedInName[] =
     "Migrate syncing user to signed in state";
@@ -5943,20 +5836,6 @@ inline constexpr char kPictureInPictureShowWindowAnimationDescription[] =
     "When enabled, Picture-in-Picture windows will use a fade-in show "
     "animation. On Windows OS this is a no-op.";
 
-inline constexpr char kCastMirroringTargetPlayoutDelayName[] =
-    "Changes the target playout delay for Cast mirroring.";
-inline constexpr char kCastMirroringTargetPlayoutDelayDescription[] =
-    "Choose a target playout delay for Cast mirroring. A lower delay will "
-    "decrease latency, but may impact other quality indicators.";
-inline constexpr char kCastMirroringTargetPlayoutDelayDefault[] =
-    "Default (200ms)";
-inline constexpr char kCastMirroringTargetPlayoutDelay100ms[] = "100ms.";
-inline constexpr char kCastMirroringTargetPlayoutDelay150ms[] = "150ms.";
-inline constexpr char kCastMirroringTargetPlayoutDelay250ms[] = "250ms.";
-inline constexpr char kCastMirroringTargetPlayoutDelay300ms[] = "300ms.";
-inline constexpr char kCastMirroringTargetPlayoutDelay350ms[] = "350ms.";
-inline constexpr char kCastMirroringTargetPlayoutDelay400ms[] = "400ms.";
-
 inline constexpr char kEnableHeadlessLiveCaptionName[] =
     "Headless Live Captions";
 inline constexpr char kEnableHeadlessLiveCaptionDescription[] =
@@ -6388,12 +6267,6 @@ inline constexpr char kMacAccessibilityAPIMigrationName[] =
     "Mac A11y API Migration";
 inline constexpr char kMacAccessibilityAPIMigrationDescription[] =
     "Enables the migration to the new Cocoa accessibility API.";
-
-inline constexpr char kMacCatapLoopbackAudioForCastName[] =
-    "Mac Core Audio Tap System Loopback Capture for Cast";
-inline constexpr char kMacCatapLoopbackAudioForCastDescription[] =
-    "Enable system audio loopback capture for Cast using the macOS CoreAudio "
-    "tap API on macOS 14.2+.";
 
 inline constexpr char kMacCatapLoopbackAudioForScreenShareName[] =
     "Mac Core Audio Tap System Loopback Capture for Screen Sharing";
@@ -7925,12 +7798,6 @@ inline constexpr char kEnableArmHwdrmDescription[] =
     "Enable HW backed Widevine L1 DRM";
 
 // Linux -----------------------------------------------------------------------
-
-inline constexpr char kPulseaudioLoopbackForCastName[] =
-    "Linux System Audio Loopback for Cast (pulseaudio)";
-inline constexpr char kPulseaudioLoopbackForCastDescription[] =
-    "Enable system audio mirroring when casting a screen on Linux with "
-    "pulseaudio.";
 
 inline constexpr char kPulseaudioLoopbackForScreenShareName[] =
     "Linux System Audio Loopback for Screen Sharing (pulseaudio)";

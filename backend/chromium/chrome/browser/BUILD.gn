@@ -1126,8 +1126,6 @@ static_library("browser") {
     "//chrome/browser/media:access_handler",
     "//chrome/browser/media:access_handler_impl",
     "//chrome/browser/media/prefs",
-    "//chrome/browser/media/router:media_router_feature",
-    "//chrome/browser/media/router/discovery/access_code:access_code_cast_feature",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/metrics",
     "//chrome/browser/metrics:expired_histograms_array",

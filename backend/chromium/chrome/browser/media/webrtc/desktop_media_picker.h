@@ -49,7 +49,6 @@ class DesktopMediaPicker {
     // Possible sources of the request.
     enum class RequestSource {
       kUnknown,
-      kCast,
       kExtension,
       kGetDisplayMedia,
       kScreenshotDataCollector,

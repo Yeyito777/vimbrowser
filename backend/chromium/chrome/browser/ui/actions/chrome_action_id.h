@@ -580,7 +580,6 @@
   E(kActionPrint, IDC_PRINT) \
   E(kActionSendTabToSelf, IDC_SEND_TAB_TO_SELF) \
   E(kActionQrCodeGenerator, IDC_QRCODE_GENERATOR) \
-  E(kActionRouteMedia, IDC_ROUTE_MEDIA) \
   E(kActionTaskManager, IDC_TASK_MANAGER) \
   E(kActionDevTools, IDC_DEV_TOOLS) \
   E(kActionShowChromeLabs, IDC_SHOW_CHROME_LABS) \

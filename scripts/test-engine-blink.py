@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Check the live Blink surface and/or libcef's compile graph.
 
-  scripts/test-engine-blink.py --out out/Release_GN_x64
+  scripts/test-engine-blink.py --out out/Release_GN_x64 --generated
   xvfb-run -a scripts/test-engine-blink.py --browser build-ci/Release/vimbrowser --software-gl
   scripts/test-engine-blink.py --out out/Release_GN_arm64 --require-gl \
       --browser /path/to/vimbrowser.app/Contents/MacOS/vimbrowser
 
-Use --require-gl on a display with a working GL driver. Otherwise the test
+Use --generated after building to check the generated bindings and IPC schemas.
+Without it, --out needs only GN generation. Use --require-gl on a display with a working GL driver. Otherwise the test
 checks the GL bindings and exercises any contexts the driver can create.
 WebGPU is required on macOS and forbidden on Linux. Pass --webgpu for a
 cross-platform Dawn build. No external site, saved profile or CDP required.
@@ -61,6 +62,7 @@ def check_graph(out, dawn):
         r"/services/webnn/|/mojom/webnn/|/webnn_internals/|/renderer/modules/ml/",
         r"/renderer/modules/(presentation|remoteplayback)/|/content/browser/presentation/",
         r"/mojo_renderer(_factory|_service|_wrapper)?\.cc$|/decrypting_renderer(_factory)?\.cc$",
+        r"/chrome/browser/media/router/|/components/media_router/",
         r"/media/(cast|remoting)/|/media/mojo/mojom/remoting(_common)?\.mojom",
         r"/media/mojo/mojom/renderer(_extensions)?\.mojom",
         r"/renderer_factory_selector\.cc$|/media_playback_renderer_type\.mojom",
@@ -95,6 +97,45 @@ def check_graph(out, dawn):
     if missing or leaks:
         raise SystemExit(f"Missing units {missing}\nUnwanted units {leaks}")
     print(f"PASS {target} compile graph ({len(sources)} unique C++/ObjC++ inputs, Dawn={dawn})")
+
+
+def check_generated(out, dawn):
+    # Inspect files both configurations actively generate. Missing bindings on
+    # disk alone are inconclusive because incremental builds leave stale files.
+    root = CHROMIUM / out / "gen"
+    failures = []
+
+    def check(path, common, optional=(), retired=()):
+        data = (root / path).read_text()
+        for name in (*common, *optional, *retired):
+            expected = name in common or (name in optional and dawn)
+            if (name in data) != expected:
+                failures.append(f"{path}: {name} should be {'present' if expected else 'absent'}")
+
+    check("gpu/ipc/common/gpu_channel.mojom.h",
+          ["GLESCreationAttribs", "RasterCreationAttribs"], ["WebGPUCreationAttribs"])
+    viz = "services/viz/privileged/mojom/gl/"
+    check(viz + "gpu_host.mojom.h", ["DidUpdateGPUInfo"], ["GetIsolationKey"],
+          ["CreateWebNNWeightsFile"])
+    check(viz + "gpu_service.mojom.h", ["GetVideoMemoryUsageStats"], ["GetDawnInfo"],
+          ["BindWebNNContextProvider"])
+    v8 = "third_party/blink/renderer/bindings/modules/v8/v8_"
+    for prefix, two_d in [("", "CanvasRenderingContext2D"),
+                          ("offscreen_", "OffscreenCanvasRenderingContext2D")]:
+        check(v8 + f"union_{prefix}rendering_context.h",
+              [two_d, "WebGLRenderingContext", "WebGL2RenderingContext", "ImageBitmapRenderingContext"],
+              ["GPUCanvasContext"])
+    for prefix in ["", "worker_"]:
+        check(v8 + prefix + "navigator.cc", ['"locks"', '"storage"', '"serviceWorker"'],
+              ['"gpu"'], ['"ml"', '"share"', '"xr"', '"presentation"', '"setAppBadge"'])
+    check(v8 + "service_worker_registration.cc", ['"showNotification"', '"sync"'],
+          retired=['"backgroundFetch"', '"index"', '"paymentManager"', '"pushManager"'])
+    check(v8 + "window.cc", ['"documentPictureInPicture"'],
+          retired=['"speechSynthesis"', '"launchQueue"', '"onbeforeinstallprompt"'])
+
+    if failures:
+        raise SystemExit("\n".join(failures))
+    print(f"PASS generated V8, canvas unions and GPU IPC (Dawn={dawn})")
 
 
 def check_browser(binary, dawn, require_gl, software_gl):
@@ -186,6 +227,8 @@ def check_browser(binary, dawn, require_gl, software_gl):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--generated", action="store_true",
+                        help="also inspect the generated bindings and IPC under --out")
     parser.add_argument("--browser", type=Path)
     parser.add_argument("--webgpu", action="store_true", default=sys.platform == "darwin")
     parser.add_argument("--require-gl", action="store_true")
@@ -194,7 +237,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if not (args.out or args.browser):
         parser.error("specify --out and/or --browser")
+    if args.generated and not args.out:
+        parser.error("--generated needs --out")
     if args.out:
         check_graph(args.out, args.webgpu)
+        if args.generated:
+            check_generated(args.out, args.webgpu)
     if args.browser:
         check_browser(args.browser, args.webgpu, args.require_gl, args.software_gl)

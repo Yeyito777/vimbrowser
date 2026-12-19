@@ -1720,13 +1720,6 @@ inline constexpr char kDebuggingFeaturesRequested[] =
 inline constexpr char kEnableAdbSideloadingRequested[] =
     "EnableAdbSideloadingRequested";
 
-// Pref name for the policy controlling whether to enable Media Router.
-inline constexpr char kEnableMediaRouter[] = "media_router.enable_media_router";
-// Pref name for the policy controlling whether to force the Cast icon to be
-// shown in the toolbar/overflow menu.
-inline constexpr char kShowCastIconInToolbar[] =
-    "media_router.show_cast_icon_in_toolbar";
-
 // Pref name for the policy controlling the way in which users are notified of
 // the need to relaunch the browser for a pending update.
 inline constexpr char kRelaunchNotification[] = "browser.relaunch_notification";
