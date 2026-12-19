@@ -10,7 +10,6 @@
 #include "base/logging.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
-#include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
 #include "base/values.h"
 #include "build/build_config.h"
@@ -196,23 +195,6 @@ bool IdleTimeoutActionsPolicyHandler::CheckPolicySettings(
       base::Value(std::move(clear_data_actions)));
 
   return true;
-}
-
-// TODO(esalma): Move this logic to `ApplyPolicySettings()` after fixing
-// crbug.com/1435069.
-void IdleTimeoutActionsPolicyHandler::PrepareForDisplaying(
-    policy::PolicyMap* policies) const {
-  policy::PolicyMap::Entry* entry = policies->GetMutable(policy_name());
-  if (!entry || forced_disabled_sync_types_.empty()) {
-    return;
-  }
-  // `PolicyConversionsClient::GetPolicyValue()` doesn't support
-  // MessageType::kInfo in the PolicyErrorMap, so add the message to the policy
-  // when it is prepared to be displayed on chrome://policy.
-  entry->AddMessage(policy::PolicyMap::MessageType::kInfo,
-                    IDS_POLICY_BROWSING_DATA_DEPENDENCY_APPLIED_INFO,
-                    {base::UTF8ToUTF16(UserSelectableTypeSetToString(
-                        forced_disabled_sync_types_))});
 }
 
 }  // namespace enterprise_idle

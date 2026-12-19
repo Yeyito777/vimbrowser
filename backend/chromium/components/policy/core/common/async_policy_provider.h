@@ -21,24 +21,19 @@ namespace policy {
 
 class AsyncPolicyLoader;
 class PolicyBundle;
-class SchemaRegistry;
 
 // A policy provider that loads its policies asynchronously on a background
 // thread. Platform-specific providers are created by passing an implementation
 // of AsyncPolicyLoader to a new AsyncPolicyProvider.
 class POLICY_EXPORT AsyncPolicyProvider : public ConfigurationPolicyProvider {
  public:
-  // The AsyncPolicyProvider does a synchronous load in its constructor, and
-  // therefore it needs the |registry| at construction time. The same |registry|
-  // should be passed later to Init().
-  AsyncPolicyProvider(SchemaRegistry* registry,
-                      std::unique_ptr<AsyncPolicyLoader> loader);
+  explicit AsyncPolicyProvider(std::unique_ptr<AsyncPolicyLoader> loader);
   AsyncPolicyProvider(const AsyncPolicyProvider&) = delete;
   AsyncPolicyProvider& operator=(const AsyncPolicyProvider&) = delete;
   ~AsyncPolicyProvider() override;
 
   // ConfigurationPolicyProvider implementation.
-  void Init(SchemaRegistry* registry) override;
+  void Init() override;
   void Shutdown() override;
   void RefreshPolicies(PolicyFetchReason reason) override;
   bool IsFirstPolicyLoadComplete(PolicyDomain domain) const override;

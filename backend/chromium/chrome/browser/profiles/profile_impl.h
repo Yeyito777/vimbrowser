@@ -111,7 +111,6 @@ class ProfileImpl : public Profile {
   const PrefService* GetPrefs() const override;
   ChromeZoomLevelPrefs* GetZoomLevelPrefs() override;
   PrefService* GetReadOnlyOffTheRecordPrefs() override;
-  policy::SchemaRegistryService* GetPolicySchemaRegistryService() override;
   policy::ProfilePolicyConnector* GetProfilePolicyConnector() override;
   const policy::ProfilePolicyConnector* GetProfilePolicyConnector()
       const override;
@@ -187,9 +186,7 @@ class ProfileImpl : public Profile {
   //  that the declaration occurs AFTER things it depends on as destruction
   //  happens in reverse order of declaration.
 
-  // Preferences depend on policy. The connector observes the schema registry,
-  // so it must be destroyed before that registry and after the preferences.
-  std::unique_ptr<policy::SchemaRegistryService> schema_registry_service_;
+  // The connector must outlive the preferences.
   std::unique_ptr<policy::ProfilePolicyConnector> profile_policy_connector_;
 
   // Keep `prefs_` on top for destruction order because `dummy_otr_prefs_`,

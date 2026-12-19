@@ -92,12 +92,6 @@ void ConfigurationPolicyHandlerList::ApplyPolicySettings(
   }
 }
 
-void ConfigurationPolicyHandlerList::PrepareForDisplaying(
-    PolicyMap* policies) const {
-  for (const auto& handler : handlers_)
-    handler->PrepareForDisplaying(policies);
-}
-
 bool ConfigurationPolicyHandlerList::IsPolicySupported(
     const base::flat_set<std::string>& future_policies_allowed,
     PoliciesSet* future_policies_blocked,

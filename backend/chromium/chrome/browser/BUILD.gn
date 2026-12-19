@@ -536,8 +536,6 @@ static_library("browser") {
     "policy/profile_policy_connector.h",
     "policy/profile_policy_connector_builder.cc",
     "policy/profile_policy_connector_builder.h",
-    "policy/schema_registry_service.cc",
-    "policy/schema_registry_service.h",
     "power_bookmarks/power_bookmark_service_factory.cc",
     "power_bookmarks/power_bookmark_service_factory.h",
     "preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.cc",

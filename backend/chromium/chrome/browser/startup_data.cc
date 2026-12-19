@@ -22,7 +22,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
 #include "chrome/browser/policy/profile_policy_connector_builder.h"
-#include "chrome/browser/policy/schema_registry_service.h"
 #include "chrome/browser/prefs/browser_prefs.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.h"
@@ -88,11 +87,6 @@ std::unique_ptr<ProfileKey> StartupData::TakeProfileKey() {
   return std::move(key_);
 }
 
-std::unique_ptr<policy::SchemaRegistryService>
-StartupData::TakeSchemaRegistryService() {
-  return std::move(schema_registry_service_);
-}
-
 std::unique_ptr<policy::ProfilePolicyConnector>
 StartupData::TakeProfilePolicyConnector() {
   return std::move(profile_policy_connector_);
@@ -147,12 +141,8 @@ void StartupData::CreateServicesInternal() {
   policy::ChromeBrowserPolicyConnector* browser_policy_connector =
       g_browser_process->browser_policy_connector();
   CHECK(browser_policy_connector);
-  schema_registry_service_ = std::make_unique<policy::SchemaRegistryService>(
-      browser_policy_connector->GetChromeSchema(),
-      browser_policy_connector->GetSchemaRegistry());
-
-  profile_policy_connector_ = policy::CreateAndInitProfilePolicyConnector(
-      schema_registry_service_->registry(), browser_policy_connector);
+  profile_policy_connector_ =
+      policy::CreateAndInitProfilePolicyConnector(browser_policy_connector);
 
   RegisterProfilePrefs(false /* is_signin_profile */,
                        chrome_feature_list_creator()->actual_locale(),

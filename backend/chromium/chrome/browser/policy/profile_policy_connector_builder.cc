@@ -24,13 +24,12 @@ std::list<ConfigurationPolicyProvider*>* GetTestProviders() {
 }  // namespace
 
 std::unique_ptr<ProfilePolicyConnector> CreateAndInitProfilePolicyConnector(
-    SchemaRegistry* schema_registry,
     ChromeBrowserPolicyConnector* browser_policy_connector) {
   auto connector = std::make_unique<ProfilePolicyConnector>();
 
   std::list<ConfigurationPolicyProvider*>* test_providers = GetTestProviders();
   if (test_providers->empty()) {
-    connector->Init(schema_registry, browser_policy_connector);
+    connector->Init(browser_policy_connector);
   } else {
     auto service = std::make_unique<PolicyServiceImpl>(test_providers->front());
     test_providers->pop_front();

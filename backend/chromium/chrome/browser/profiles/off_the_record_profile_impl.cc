@@ -305,12 +305,6 @@ DownloadManagerDelegate* OffTheRecordProfileImpl::GetDownloadManagerDelegate() {
       ->GetDownloadManagerDelegate();
 }
 
-policy::SchemaRegistryService*
-OffTheRecordProfileImpl::GetPolicySchemaRegistryService() {
-  return nullptr;
-}
-
-
 scoped_refptr<network::SharedURLLoaderFactory>
 OffTheRecordProfileImpl::GetURLLoaderFactory() {
   return GetDefaultStoragePartition()->GetURLLoaderFactoryForBrowserProcess();

@@ -39,7 +39,6 @@ class WebUI;
 }
 
 namespace policy {
-class SchemaRegistryService;
 class ProfilePolicyConnector;
 
 }  // namespace policy
@@ -284,9 +283,6 @@ class Profile : public content::BrowserContext {
   // Returns the key used to index KeyedService instances created by a
   // SimpleKeyedServiceFactory, more strictly typed as a ProfileKey.
   virtual ProfileKey* GetProfileKey() const = 0;
-
-  // Returns the SchemaRegistryService.
-  virtual policy::SchemaRegistryService* GetPolicySchemaRegistryService() = 0;
 
   virtual policy::ProfilePolicyConnector* GetProfilePolicyConnector() = 0;
   virtual const policy::ProfilePolicyConnector* GetProfilePolicyConnector()

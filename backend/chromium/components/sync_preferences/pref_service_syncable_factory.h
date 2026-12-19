@@ -7,13 +7,7 @@
 
 #include <memory>
 
-#include "base/memory/raw_ptr.h"
 #include "components/prefs/pref_service_factory.h"
-
-namespace policy {
-class BrowserPolicyConnector;
-class PolicyService;
-}  // namespace policy
 
 namespace user_prefs {
 class PrefRegistrySyncable;
@@ -24,9 +18,7 @@ namespace sync_preferences {
 class PrefModelAssociatorClient;
 class PrefServiceSyncable;
 
-// A PrefServiceFactory that also knows how to build a
-// PrefServiceSyncable, and may know about Chrome concepts such as
-// PolicyService.
+// A PrefServiceFactory that can build a PrefServiceSyncable.
 class PrefServiceSyncableFactory : public PrefServiceFactory {
  public:
   PrefServiceSyncableFactory();
@@ -36,13 +28,6 @@ class PrefServiceSyncableFactory : public PrefServiceFactory {
       delete;
 
   ~PrefServiceSyncableFactory() override;
-
-  // Set up policy pref stores using the given policy service and connector.
-  // These will assert when policy is not used.
-  void SetManagedPolicies(policy::PolicyService* service,
-                          policy::BrowserPolicyConnector* connector);
-  void SetRecommendedPolicies(policy::PolicyService* service,
-                              policy::BrowserPolicyConnector* connector);
 
   void SetPrefModelAssociatorClient(
       scoped_refptr<PrefModelAssociatorClient> pref_model_associator_client);

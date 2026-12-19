@@ -13,25 +13,23 @@
 #include "base/task/single_thread_task_runner.h"
 #include "components/policy/core/common/async_policy_loader.h"
 #include "components/policy/core/common/policy_bundle.h"
-#include "components/policy/core/common/schema_registry.h"
 
 namespace policy {
 
 AsyncPolicyProvider::AsyncPolicyProvider(
-    SchemaRegistry* registry,
     std::unique_ptr<AsyncPolicyLoader> loader)
     : loader_(std::move(loader)), first_policies_loaded_(false) {
   // Make an immediate synchronous load on startup.
-  OnLoaderReloaded(loader_->InitialLoad(registry->schema_map()));
+  OnLoaderReloaded(loader_->InitialLoad());
 }
 
 AsyncPolicyProvider::~AsyncPolicyProvider() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 }
 
-void AsyncPolicyProvider::Init(SchemaRegistry* registry) {
+void AsyncPolicyProvider::Init() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ConfigurationPolicyProvider::Init(registry);
+  ConfigurationPolicyProvider::Init();
 
   if (!loader_)
     return;
@@ -104,8 +102,8 @@ void AsyncPolicyProvider::ReloadAfterRefreshSync() {
     return;
 
   loader_->task_runner()->PostTask(
-      FROM_HERE, base::BindOnce(&AsyncPolicyLoader::RefreshPolicies,
-                                base::Unretained(loader_.get()), schema_map()));
+      FROM_HERE, base::BindOnce(&AsyncPolicyLoader::Reload,
+                                base::Unretained(loader_.get()), true));
 }
 
 void AsyncPolicyProvider::OnLoaderReloaded(PolicyBundle bundle) {

@@ -14,7 +14,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "components/policy/core/common/management/management_service.h"
-#include "components/policy/core/common/schema_map.h"
 #include "components/policy/policy_export.h"
 
 namespace base {
@@ -69,10 +68,9 @@ class POLICY_EXPORT AsyncPolicyLoader {
   // or base::Time() if it doesn't apply, which is the default.
   virtual base::Time LastModificationTime();
 
-  // Used by the AsyncPolicyProvider to do the initial Load(). The first load
-  // is also used to initialize |last_modification_time_| and
-  // |schema_map_|.
-  PolicyBundle InitialLoad(const scoped_refptr<SchemaMap>& schemas);
+  // Synchronously read the initial settings and snapshot modification time
+  // before the background watcher starts.
+  PolicyBundle InitialLoad();
 
   // Implementations should invoke Reload() when a change is detected. This
   // must be invoked from the background thread and will trigger a Load(),
@@ -91,8 +89,6 @@ class POLICY_EXPORT AsyncPolicyLoader {
   void SetPlatformManagementTrustworthinessAndReload(
       bool force,
       ManagementAuthorityTrustworthiness trustworthiness);
-
-  const scoped_refptr<SchemaMap>& schema_map() const { return schema_map_; }
 
   base::TimeDelta get_reload_interval() const { return reload_interval_; }
 
@@ -115,9 +111,6 @@ class POLICY_EXPORT AsyncPolicyLoader {
   // Invoked on the background thread.
   void Init(scoped_refptr<base::SequencedTaskRunner> ui_thread_task_runner,
             const UpdateCallback& update_callback);
-
-  // Used by the AsyncPolicyProvider to reload with an updated SchemaMap.
-  void RefreshPolicies(scoped_refptr<SchemaMap> schema_map);
 
   // Cancels any pending periodic reload and posts one |delay| time units from
   // now.
@@ -153,9 +146,6 @@ class POLICY_EXPORT AsyncPolicyLoader {
   // wall clock times come from the same source, just in case there is some
   // non-local filesystem involved.
   base::Time last_modification_clock_;
-
-  // The current policy schemas that this provider should load.
-  scoped_refptr<SchemaMap> schema_map_;
 
   // The interval of time between periodic updates. Only relevant when
   // `periodic_updates_` is true to enable periodic updates.

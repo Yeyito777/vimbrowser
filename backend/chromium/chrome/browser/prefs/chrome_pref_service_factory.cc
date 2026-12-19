@@ -239,8 +239,7 @@ void PrepareFactory(sync_preferences::PrefServiceSyncableFactory* factory,
                     scoped_refptr<PersistentPrefStore> user_pref_store,
                     bool async,
                     policy::BrowserPolicyConnector* policy_connector) {
-  factory->SetManagedPolicies(policy_service, policy_connector);
-  factory->SetRecommendedPolicies(policy_service, policy_connector);
+  policy_connector->AttachPolicyStores(factory, policy_service);
   factory->set_async(async);
   factory->set_command_line_prefs(
       base::MakeRefCounted<ChromeCommandLinePrefStore>(

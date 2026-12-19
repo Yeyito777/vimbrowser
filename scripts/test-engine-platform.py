@@ -13,7 +13,8 @@ samples, in microseconds of renderer main-thread CPU per callback or response.
 These are measurements, not pass thresholds.
 Add --prediction to verify local origin and LCP learning. Includes --diagnostics.
 Add --check-policy to build a throwaway copy of the shell with CEF platform
-policy enabled and check initial policy enforcement and live config reload.
+policy enabled. Managed and recommended JSON files exercise enforcement,
+live reload, fallback and user override in the test profile.
 This mode needs the original CMake cache, distribution, and build tools.
 """
 
@@ -204,11 +205,33 @@ async function imageLoads() {
   return Promise.race([loaded, new Promise(resolve =>
       setTimeout(() => resolve(false), 1000))]);
 }
+async function policyLayer() {
+  const frame = document.createElement('iframe');
+  frame.src = '/policy-layer';
+  const actual = await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(Error('no policy layer response')), 5000);
+    const receive = event => {
+      if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+      removeEventListener('message', receive);
+      clearTimeout(timeout);
+      resolve(event.data);
+    };
+    addEventListener('message', receive);
+    document.body.append(frame);
+  });
+  frame.remove();
+  return actual;
+}
+async function expectPolicyLayer(expected) {
+  const actual = await policyLayer();
+  if (actual !== expected) throw Error('expected ' + expected + ', got ' + actual);
+}
 async function check() {
   if (await imageLoads() === CHECK_POLICY) throw Error('unexpected initial image policy');
   if (CHECK_POLICY) {
     // The frame's image setting may be cached. Cookie access, in contrast,
     // consults the browser's current content settings on each request.
+    await expectPolicyLayer('managed');
     document.cookie = 'policy_probe=blocked; Path=/';
     if (document.cookie.includes('policy_probe')) throw Error('cookie allowed with policy');
     const reply = await fetch('/unblock', {method: 'POST'});
@@ -218,6 +241,15 @@ async function check() {
       if (performance.now() > limit) throw Error('cookie policy reload timed out');
       document.cookie = 'policy_probe=allowed; Path=/';
       await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    await expectPolicyLayer('recommended');
+    // Adding the first file to the now-empty managed directory must work
+    // without recreating the profile or losing the recommended layer.
+    if (!(await fetch('/restore', {method: 'POST'})).ok) throw Error('restore failed');
+    const deadline = performance.now() + 20000;
+    while (await policyLayer() !== 'managed') {
+      if (performance.now() > deadline) throw Error('policy restore timed out');
+      await new Promise(resolve => setTimeout(resolve, 250));
     }
   }
   document.cookie = 'platform_probe=yes; SameSite=Strict; Path=/';
@@ -291,6 +323,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(bytes(range(256)) * 512)
             return
+        elif self.path == '/policy-layer' and self.server.policy:
+            body, mime = '<!doctype html><title>policy</title>', 'text/html'
         elif self.path == '/wide':
             self.server.wide_requests += 1
             self.send_response(200)
@@ -398,6 +432,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_response(204)
             self.end_headers()
             return
+        if self.path == '/restore' and self.server.policy:
+            self.server.policy.write_text(json.dumps({
+                'HomepageLocation': 'https://managed.test/',
+            }))
+            self.send_response(204)
+            self.end_headers()
+            return
         if self.path == '/activation-result':
             self.server.activation.put(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
             self.send_response(204)
@@ -450,6 +491,45 @@ def build_policy_shell(build, tmp):
         raise RuntimeError('Cannot locate CEF settings in the test shell')
     main.write_text(source.replace(marker, marker +
         '\n  SetCefString(&settings.chrome_policy_id, config.profile_dir + "/policies");'))
+    # The throwaway shell probes the profile PrefService through CEF's real
+    # UI-thread request context. No production JS bridge or test switch.
+    client = tmp / 'src/browser_client.cc'
+    source = client.read_text()
+    marker = 'void BrowserClient::OnLoadEnd('
+    if source.count(marker) != 1:
+        raise RuntimeError('Cannot locate the test shell load callback')
+    pos = source.index('{', source.index(marker)) + 1
+    fixture = """
+  if (browser && frame && !frame->IsMain() &&
+      frame->GetURL().ToString().find("/policy-layer") != std::string::npos) {
+    auto context = browser->GetHost()->GetRequestContext();
+    auto homepage = [&] {
+      auto pref = context->GetPreference("homepage");
+      return pref ? pref->GetString().ToString() : std::string();
+    };
+    auto value = CefValue::Create();
+    value->SetString("https://user.test/");
+    CefString error;
+    std::string result = "invalid";
+    if (homepage() == "https://managed.test/" &&
+        !context->CanSetPreference("homepage") &&
+        !context->SetPreference("homepage", value, error) &&
+        homepage() == "https://managed.test/") {
+      result = "managed";
+    } else if (homepage() == "https://recommended.test/" &&
+               context->CanSetPreference("homepage") &&
+               context->SetPreference("homepage", value, error) &&
+               homepage() == "https://user.test/" &&
+               context->SetPreference("homepage", nullptr, error) &&
+               homepage() == "https://recommended.test/") {
+      result = "recommended";
+    }
+    frame->ExecuteJavaScript("parent.postMessage('" + result + "', location.origin)",
+                             frame->GetURL(), 0);
+  }
+"""
+    client.write_text('#include "include/cef_request_context.h"\n' +
+                      source[:pos] + fixture + source[pos:])
     out = tmp / 'build'
     subprocess.run(['cmake', '-S', tmp, '-B', out, '-GNinja', '-DBUILD_TESTING=OFF',
                     f'-DCEF_ROOT={cef}'], check=True)
@@ -849,8 +929,13 @@ def run(release, profile, server):
         server.policy.parent.mkdir(parents=True)
         server.policy.write_text(json.dumps({
             'DefaultImagesSetting': 2, 'DefaultCookiesSetting': 2,
+            'HomepageLocation': 'https://managed.test/',
         }))
-        (server.policy.parents[1] / 'recommended').mkdir()
+        recommended = server.policy.parents[1] / 'recommended'
+        recommended.mkdir()
+        (recommended / 'test.json').write_text(json.dumps({
+            'HomepageLocation': 'https://recommended.test/',
+        }))
     env = dict(os.environ, VIMBROWSER_PROFILE_DIR=profile,
                VIMBROWSER_IPC=f'{profile}/ipc.sock')
     with subprocess.Popen(['Xvfb', '-displayfd', '1', '-nolisten', 'tcp',
@@ -891,6 +976,7 @@ def run(release, profile, server):
                             print('PASS Web Audio rendering, Clear Key CDM and background sync')
                         if server.policy:
                             print('PASS Linux image and cookie policy enforcement and live cookie reload')
+                            print('PASS managed homepage lock, recommended fallback, user override, reset and live restore')
                         else:
                             print('PASS image loading with default policy')
                         if (server.other.preflights != {'/allowed', '/denied'}

@@ -5,16 +5,18 @@
 #include "components/policy/core/browser/browser_policy_connector.h"
 
 #include <stddef.h>
+
 #include <utility>
 #include <vector>
 
 #include "base/check.h"
 #include "base/check_is_test.h"
+#include "components/policy/core/browser/configuration_policy_pref_store.h"
 #include "components/policy/core/common/chrome_schema.h"
 #include "components/policy/core/common/configuration_policy_provider.h"
-#include "components/policy/core/common/policy_namespace.h"
 #include "components/policy/core/common/policy_service.h"
 #include "components/policy/core/common/policy_service_impl.h"
+#include "components/prefs/pref_service_factory.h"
 #include "ui/base/resource/resource_bundle.h"
 
 namespace policy {
@@ -29,14 +31,8 @@ PolicyService* g_testing_policy_service = nullptr;
 }  // namespace
 
 BrowserPolicyConnector::BrowserPolicyConnector(
-    const HandlerListFactory& handler_list_factory) {
-  // Initialize the SchemaRegistry with the Chrome schema before creating any
-  // of the policy providers in subclasses.
-  const Schema& chrome_schema = policy::GetChromeSchema();
-  handler_list_ = handler_list_factory.Run(chrome_schema);
-  schema_registry_.RegisterComponent(
-      PolicyNamespace(POLICY_DOMAIN_CHROME, std::string()), chrome_schema);
-}
+    HandlerListFactory handler_list_factory)
+    : handler_list_factory_(handler_list_factory) {}
 
 BrowserPolicyConnector::~BrowserPolicyConnector() {
   if (is_initialized()) {
@@ -57,14 +53,6 @@ void BrowserPolicyConnector::Shutdown() {
   g_created_policy_service = false;
 }
 
-const Schema& BrowserPolicyConnector::GetChromeSchema() const {
-  return policy::GetChromeSchema();
-}
-
-CombinedSchemaRegistry* BrowserPolicyConnector::GetSchemaRegistry() {
-  return &schema_registry_;
-}
-
 PolicyService* BrowserPolicyConnector::GetPolicyService() {
   if (g_testing_policy_service)
     return g_testing_policy_service;
@@ -80,16 +68,42 @@ PolicyService* BrowserPolicyConnector::GetPolicyService() {
   }
   auto* provider = GetPlatformProvider();
   if (provider) {
-    provider->Init(GetSchemaRegistry());
+    provider->Init();
   }
   g_created_policy_service = true;
   policy_service_ = std::make_unique<PolicyServiceImpl>(provider);
   return policy_service_.get();
 }
 
-const ConfigurationPolicyHandlerList*
-BrowserPolicyConnector::GetHandlerList() const {
-  return handler_list_.get();
+void BrowserPolicyConnector::AttachPolicyStores(PrefServiceFactory* factory,
+                                                PolicyService* service) {
+  CHECK(service);
+  const bool shared = service == policy_service_.get();
+  if (shared && !GetPlatformProvider()) {
+    // CEF did not opt into platform policy. This service cannot receive any
+    // future updates. Avoid constructing the policy schema and handler graph.
+    return;
+  }
+  if (!handler_list_) {
+    handler_list_ = handler_list_factory_(policy::GetChromeSchema());
+  }
+  auto make_store = [&](PolicyLevel level) {
+    return base::MakeRefCounted<ConfigurationPolicyPrefStore>(
+        this, service, handler_list_.get(), level);
+  };
+  if (!shared) {
+    // Tests may inject distinct policy services for individual profiles.
+    CHECK_IS_TEST();
+    factory->set_managed_prefs(make_store(POLICY_LEVEL_MANDATORY));
+    factory->set_recommended_prefs(make_store(POLICY_LEVEL_RECOMMENDED));
+    return;
+  }
+  if (!managed_prefs_) {
+    managed_prefs_ = make_store(POLICY_LEVEL_MANDATORY);
+    recommended_prefs_ = make_store(POLICY_LEVEL_RECOMMENDED);
+  }
+  factory->set_managed_prefs(managed_prefs_);
+  factory->set_recommended_prefs(recommended_prefs_);
 }
 
 // static

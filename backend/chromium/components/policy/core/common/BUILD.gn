@@ -72,12 +72,6 @@ source_set("internal") {
     "schema.cc",
     "schema.h",
     "schema_internal.h",
-    "schema_map.cc",
-    "schema_map.h",
-    "schema_registry.cc",
-    "schema_registry.h",
-    "schema_registry_tracking_policy_provider.cc",
-    "schema_registry_tracking_policy_provider.h",
     "values_util.cc",
     "values_util.h",
   ]

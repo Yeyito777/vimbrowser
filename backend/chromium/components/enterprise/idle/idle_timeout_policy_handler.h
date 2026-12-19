@@ -52,11 +52,10 @@ class IdleTimeoutActionsPolicyHandler
                            PrefValueMap* prefs) override;
   bool CheckPolicySettings(const policy::PolicyMap& policies,
                            policy::PolicyErrorMap* errors) override;
-  void PrepareForDisplaying(policy::PolicyMap* policies) const override;
 
  private:
   // Caches sync types required when the policy is checked, to
-  // avoid recomputing when it is applied or prepared for display.
+  // avoid recomputing when it is applied.
   syncer::UserSelectableTypeSet forced_disabled_sync_types_;
 };
 

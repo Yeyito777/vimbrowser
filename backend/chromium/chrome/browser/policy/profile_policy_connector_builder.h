@@ -12,11 +12,9 @@ namespace policy {
 class ChromeBrowserPolicyConnector;
 class ConfigurationPolicyProvider;
 class ProfilePolicyConnector;
-class SchemaRegistry;
 
 // Factory method that creates and initializes a ProfilePolicyConnector.
 std::unique_ptr<ProfilePolicyConnector> CreateAndInitProfilePolicyConnector(
-    SchemaRegistry* schema_registry,
     ChromeBrowserPolicyConnector* browser_policy_connector);
 
 // The next caller to create a ProfilePolicyConnector will get a PolicyService
