@@ -361,22 +361,16 @@ def connect(proc, port, page):
     raise RuntimeError(f"CDP startup failed (browser exit {proc.poll()})")
 
 
-def renderer_private_kib(pid):
-    # Worker isolates in this test live in the page's renderer. Sum over all
-    # descendant renderers so spare process creation is visible in raw samples.
-    pending, seen, private = [pid], set(), 0
-    while pending:
-        child = pending.pop()
-        if child in seen:
+def renderer_private_kib(browser):
+    # Forked renderers can retain --type=zygote in /proc/cmdline. Use CDP
+    # to identify the browser's renderers, including any spare process.
+    private = 0
+    for proc in browser.call("SystemInfo.getProcessInfo")["processInfo"]:
+        if proc["type"] != "renderer":
             continue
-        seen.add(child)
-        folder = Path("/proc") / str(child)
         try:
-            for children in folder.glob("task/*/children"):
-                pending.extend(map(int, children.read_text().split()))
-            if b"--type=renderer" not in (folder / "cmdline").read_bytes().split(b"\0"):
-                continue
-            for line in (folder / "smaps_rollup").read_text().splitlines():
+            rollup = Path("/proc") / str(proc["id"]) / "smaps_rollup"
+            for line in rollup.read_text().splitlines():
                 if line.startswith(("Private_Clean:", "Private_Dirty:")):
                     private += int(line.split()[1])
         except (ProcessLookupError, FileNotFoundError):
@@ -386,8 +380,8 @@ def renderer_private_kib(pid):
     return private
 
 
-def measure(client, proc, workers):
-    out = {"ready_private_KiB": renderer_private_kib(proc.pid)}
+def measure(client, browser, workers):
+    out = {"ready_private_KiB": renderer_private_kib(browser)}
     samples = client.evaluate("warmup()")
     for key in samples[0]:
         out["first_" + key] = samples[0][key]
@@ -419,12 +413,12 @@ def measure(client, proc, workers):
     client.call("Profiler.disable")
     client.call("HeapProfiler.collectGarbage")
     out["heap_used_B"] = client.call("Runtime.getHeapUsage")["usedSize"]
-    out["base_private_KiB"] = renderer_private_kib(proc.pid)
+    out["base_private_KiB"] = renderer_private_kib(browser)
     out["workers_ms"] = client.evaluate(f"spawn({workers})")
-    out["workers_private_KiB"] = renderer_private_kib(proc.pid)
+    out["workers_private_KiB"] = renderer_private_kib(browser)
     out["per_worker_KiB"] = (out["workers_private_KiB"] - out["base_private_KiB"]) / workers
     client.evaluate("activate()")
-    active = renderer_private_kib(proc.pid)
+    active = renderer_private_kib(browser)
     out["active_per_worker_KiB"] = (active - out["base_private_KiB"]) / workers
     client.evaluate("activate(2)")
     client.evaluate("workers.forEach(w => w.terminate()); properties(); locations()")
@@ -451,7 +445,13 @@ def run(release, workers):
             client = connect(proc, port, page.as_uri())
             startup = (time.monotonic()-start)*1000
             try:
-                return dict(page_ready_ms=startup, **measure(client, proc, workers))
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version",
+                                            timeout=2) as f:
+                    browser = CDP(json.load(f)["webSocketDebuggerUrl"])
+                try:
+                    return dict(page_ready_ms=startup, **measure(client, browser, workers))
+                finally:
+                    browser.ws.close()
             finally:
                 client.ws.close()
         finally:
