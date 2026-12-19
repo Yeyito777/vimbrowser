@@ -75,11 +75,9 @@
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
-#include "third_party/blink/public/common/loader/loading_behavior_flag.h"
 #include "third_party/blink/public/common/loader/url_loader_factory_bundle.h"
 #include "third_party/blink/public/common/permissions_policy/document_policy.h"
 #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
-#include "third_party/blink/public/common/subresource_load_metrics.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/public/common/unique_name/unique_name_helper.h"
 #include "third_party/blink/public/mojom/autoplay/autoplay.mojom.h"
@@ -145,7 +143,6 @@ class WebMediaStreamDeviceObserver;
 class WebString;
 class WebURL;
 struct FramePolicy;
-struct JavaScriptFrameworkDetectionResult;
 }  // namespace blink
 
 namespace gfx {
@@ -390,21 +387,12 @@ class CONTENT_EXPORT RenderFrameImpl
 #if BUILDFLAG(IS_ANDROID)
   void NotifyUpdateUserGestureCarryoverInfo() override;
 #endif
-  void NotifyResourceRedirectReceived(
-      const net::RedirectInfo& redirect_info,
-      network::mojom::URLResponseHeadPtr redirect_response) override;
   void NotifyResourceResponseReceived(
-      int64_t request_id,
       const url::SchemeHostPort& final_response_url,
-      network::mojom::URLResponseHeadPtr head,
-      network::mojom::RequestDestination request_destination,
-      bool is_ad_resource) override;
-  void NotifyResourceTransferSizeUpdated(int64_t request_id,
-                                         int32_t transfer_size_diff) override;
+      uint32_t cert_status,
+      network::mojom::RequestDestination request_destination) override;
   void NotifyResourceLoadCompleted(
-      blink::mojom::ResourceLoadInfoPtr resource_load_info,
-      const ::network::URLLoaderCompletionStatus& status) override;
-  void NotifyResourceLoadCanceled(int64_t request_id) override;
+      blink::mojom::ResourceLoadInfoPtr resource_load_info) override;
   void Clone(mojo::PendingReceiver<blink::mojom::ResourceLoadInfoNotifier>
                  pending_resource_load_info_notifier) override;
 
@@ -577,28 +565,7 @@ class CONTENT_EXPORT RenderFrameImpl
       const blink::WebURL& upstream_url) override;
   void OnOverlayPopupAdDetected() override;
   void OnLargeStickyAdDetected() override;
-  void DidLoadResourceFromMemoryCache(
-      const blink::WebURLRequest& request,
-      const blink::WebURLResponse& response) override;
   void DidChangePerformanceTiming() override;
-  void DidObserveUserInteraction(base::TimeTicks max_event_start,
-                                 base::TimeTicks max_event_queued_main_thread,
-                                 base::TimeTicks max_event_commit_finish,
-                                 base::TimeTicks max_event_end,
-                                 uint64_t interaction_offset) override;
-  void DidChangeCpuTiming(base::TimeDelta time) override;
-  void DidObserveLoadingBehavior(blink::LoadingBehaviorFlag behavior) override;
-  void DidObserveJavaScriptFrameworks(
-      const blink::JavaScriptFrameworkDetectionResult&) override;
-  void DidObserveSubresourceLoad(
-      const blink::SubresourceLoadMetrics& subresource_load_metrics) override;
-  void DidObserveNewFeatureUsage(
-      const blink::UseCounterFeature& feature) override;
-  void DidObserveSoftNavigation(
-      blink::SoftNavigationMetricsForReporting metrics) override;
-  void DidObserveSoftLargestContentfulPaint(
-      const blink::LargestContentfulPaintDetailsForReporting& lcp) override;
-  void DidObserveLayoutShift(double score, bool after_input_or_scroll) override;
   void DidCreateScriptContext(v8::Local<v8::Context> context,
                               int world_id) override;
   void WillReleaseScriptContext(v8::Local<v8::Context> context,
@@ -739,16 +706,6 @@ class CONTENT_EXPORT RenderFrameImpl
   // browser.
   void OnDroppedNavigation();
 
-  void DidStartResponse(const url::SchemeHostPort& final_response_url,
-                        int request_id,
-                        network::mojom::URLResponseHeadPtr response_head,
-                        network::mojom::RequestDestination request_destination,
-                        bool is_ad_resource);
-  void DidCompleteResponse(int request_id,
-                           const network::URLLoaderCompletionStatus& status);
-  void DidCancelResponse(int request_id);
-  void DidReceiveTransferSizeUpdate(int request_id, int received_data_length);
-
   // Used in tests to install a fake URLLoaderFactory via
   // RenderViewTest::CreateFakeURLLoaderFactory().
   void SetURLLoaderFactoryOverrideForTest(
@@ -772,16 +729,6 @@ class CONTENT_EXPORT RenderFrameImpl
   // committing a navigation, but in some cases (about:srcdoc, initial empty
   // document) it may be inherited from the parent or opener.
   blink::ChildURLLoaderFactoryBundle* GetLoaderFactoryBundle() override;
-
-  void SetNewFeatureUsageCallback(NewFeatureUsageCallback callback) override;
-  void SetSubresourceLoadCallback(SubresourceLoadCallback callback) override;
-  void SetLoadFromMemoryCacheCallback(
-      LoadFromMemoryCacheCallback callback) override;
-  void SetDidStartResponseCallback(DidStartResponseCallback callback) override;
-  void SetDidCompleteResponseCallback(
-      DidCompleteResponseCallback callback) override;
-  void SetDidCancelResponseCallback(
-      DidCancelResponseCallback callback) override;
 
   std::unique_ptr<NavigationClient> TakeNavigationClient() {
     return std::move(navigation_client_impl_);
@@ -1259,21 +1206,6 @@ class CONTENT_EXPORT RenderFrameImpl
       /*reentrancy=*/
       base::ObserverListReentrancyPolicy::kAllowReentrancyUntriaged>::Unchecked
       observers_;
-
-  // The callback to send the feature usage to the browser process through
-  // PageLoadMetrics.
-  NewFeatureUsageCallback new_feature_usage_callback_;
-  // The callback to send the loaded subresource info to the browser process
-  // through PageLoadMetrics.
-  SubresourceLoadCallback subresource_load_callback_;
-  // The callback to send the loaded resource info from memory cache to the
-  // browser process through PageLoadMetrics.
-  LoadFromMemoryCacheCallback load_from_memory_cache_callback_;
-  // The callback to handle response. These are used in `DidStartResponse()`,
-  // `DidCompleteResponse()`, and `DidCancelResponse()`, respectively.
-  DidStartResponseCallback did_start_response_callback_;
-  DidCompleteResponseCallback did_complete_response_callback_;
-  DidCancelResponseCallback did_cancel_response_callback_;
 
   // The text selection the last time DidChangeSelection got called. May contain
   // additional characters before and after the selected text, for IMEs. The

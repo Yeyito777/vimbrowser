@@ -48,11 +48,8 @@
 #include "services/network/public/mojom/web_sandbox_flags.mojom-shared.h"
 #include "third_party/blink/public/common/dom_storage/session_storage_namespace_id.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
-#include "third_party/blink/public/common/loader/loading_behavior_flag.h"
 #include "third_party/blink/public/common/loader/url_loader_factory_bundle.h"
-#include "third_party/blink/public/common/subresource_load_metrics.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
-#include "third_party/blink/public/common/use_counter/use_counter_feature.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
 #include "third_party/blink/public/mojom/browser_interface_broker.mojom-shared.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom-forward.h"
@@ -93,7 +90,6 @@
 #include "third_party/blink/public/web/web_navigation_params.h"
 #include "third_party/blink/public/web/web_navigation_policy.h"
 #include "third_party/blink/public/web/web_navigation_type.h"
-#include "third_party/blink/public/web/web_performance_metrics_for_reporting.h"
 #include "ui/accessibility/ax_enums.mojom-shared.h"
 #include "ui/accessibility/ax_event.h"
 #include "ui/accessibility/ax_location_and_scroll_updates.h"
@@ -148,7 +144,6 @@ class WebView;
 class WebLinkPreviewTriggerer;
 struct FramePolicy;
 struct Impression;
-struct JavaScriptFrameworkDetectionResult;
 struct WebConsoleMessage;
 struct ContextMenuData;
 struct WebPictureInPictureWindowOptions;
@@ -580,31 +575,11 @@ class BLINK_EXPORT WebLocalFrameClient {
   // OverrideRequestUrl(). Other changes are allowed to the request.
   virtual void FinalizeRequest(WebURLRequest&) {}
 
-  // The specified request was satified from WebCore's memory cache.
-  virtual void DidLoadResourceFromMemoryCache(const WebURLRequest&,
-                                              const WebURLResponse&) {}
-
   // A PingLoader was created, and a request dispatched to a URL.
   virtual void DidDispatchPingLoader(const WebURL&) {}
 
   // A performance timing event (e.g. first paint) occurred
   virtual void DidChangePerformanceTiming() {}
-
-  // A user interaction is observed. A user interaction can be built up from
-  // multiple input events (e.g. keydown then keyup). Each of these events has
-  // an input to next frame latency. This reports the timings of the max
-  // input-to-frame latency for each interaction. `max_event_start` is when
-  // input was received, `max_event_end` is when the next frame was
-  // presented, `max_event_queued_main_thread` is when the input was queued and
-  // `max_event_commit_finish` is when the next commit finished after event has
-  // been processed. See https://web.dev/inp/#whats-in-an-interaction for more
-  // detailed motivation and explanation.
-  virtual void DidObserveUserInteraction(
-      base::TimeTicks max_event_start,
-      base::TimeTicks max_event_queued_main_thread,
-      base::TimeTicks max_event_commit_finish,
-      base::TimeTicks max_event_end,
-      uint64_t interaction_offset) {}
 
   // The first scroll delay, which measures the time between the user's first
   // scrolling and the resultant display update, has been observed.
@@ -613,45 +588,6 @@ class BLINK_EXPORT WebLocalFrameClient {
   virtual void DidObserveFirstScrollDelay(
       base::TimeDelta first_scroll_delay,
       base::TimeTicks first_scroll_timestamp) {}
-
-  // A cpu task or tasks completed.  Triggered when at least 100ms of wall time
-  // was spent in tasks on the frame.
-  virtual void DidChangeCpuTiming(base::TimeDelta time) {}
-
-  // UseCounter ----------------------------------------------------------
-  // Blink exhibited a certain loading behavior that the browser process will
-  // use for segregated histograms.
-  virtual void DidObserveLoadingBehavior(LoadingBehaviorFlag) {}
-
-  // Blink detected a JavaScript framework that the browser process will use for
-  // UKM.
-  virtual void DidObserveJavaScriptFrameworks(
-      const JavaScriptFrameworkDetectionResult&) {}
-
-  // A subresource load is observed.
-  // It is called when there is a subresouce load. The reported values via
-  // arguments are cumulative. They are NOT a difference from the previous call.
-  virtual void DidObserveSubresourceLoad(
-      const SubresourceLoadMetrics& subresource_load_metrics) {}
-
-  // Blink hits the code path for a certain UseCounterFeature for the first time
-  // on this frame. As a performance optimization, features already hit on other
-  // frames associated with the same page in the renderer are not currently
-  // reported.
-  virtual void DidObserveNewFeatureUsage(const UseCounterFeature&) {}
-
-  // A new soft navigation was observed.
-  virtual void DidObserveSoftNavigation(
-      SoftNavigationMetricsForReporting metrics) {}
-
-  // A new largest contentful paint candidate relating to the most recent
-  // soft navigation was observed. Also see DidObserveSoftNavigation().
-  virtual void DidObserveSoftLargestContentfulPaint(
-      const LargestContentfulPaintDetailsForReporting& lcp) {}
-
-  // Reports that visible elements in the frame shifted (bit.ly/lsm-explainer).
-  virtual void DidObserveLayoutShift(double score, bool after_input_or_scroll) {
-  }
 
   // Script notifications ------------------------------------------------
 

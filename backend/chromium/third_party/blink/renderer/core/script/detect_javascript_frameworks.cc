@@ -7,15 +7,15 @@
 #include "base/feature_list.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/loader/javascript_framework_detection.h"
-#include "third_party/blink/public/common/loader/loading_behavior_flag.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/element.h"
 #include "third_party/blink/renderer/core/dom/element_traversal.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/local_frame_client.h"
 #include "third_party/blink/renderer/core/html/html_head_element.h"
 #include "third_party/blink/renderer/core/html/html_meta_element.h"
+#include "third_party/blink/renderer/core/loader/document_loader.h"
+#include "third_party/blink/renderer/core/speculation_rules/auto_speculation_rules_config.h"
 #include "third_party/blink/renderer/platform/bindings/dom_data_store.h"
 #include "third_party/blink/renderer/platform/bindings/dom_wrapper_world.h"
 #include "third_party/blink/renderer/platform/bindings/v8_binding.h"
@@ -362,6 +362,11 @@ void TraverseTreeForFrameworks(Document& document,
 }  // namespace
 
 void DetectJavascriptFrameworksOnLoad(Document& document) {
+  // Framework detection walks the document and inspects JavaScript objects.
+  // Only automatic speculation rules can use the result.
+  if (!base::FeatureList::IsEnabled(features::kAutoSpeculationRules)) {
+    return;
+  }
   LocalFrame* const frame = document.GetFrame();
   if (!frame || !frame->IsOutermostMainFrame() ||
       !document.Url().ProtocolIsInHttpFamily() ||
@@ -387,7 +392,12 @@ void DetectJavascriptFrameworksOnLoad(Document& document) {
   DCHECK(script_state && script_state->ContextIsValid());
 
   ScriptState::Scope scope(script_state);
-  TraverseTreeForFrameworks(document, isolate, context);
+  if (AutoSpeculationRulesConfig::GetInstance().HasFrameworkRules()) {
+    TraverseTreeForFrameworks(document, isolate, context);
+  } else {
+    // URL-based rules still apply, with the same frame and script guards.
+    document.Loader()->DidObserveJavaScriptFrameworks({});
+  }
 }
 
 }  // namespace blink

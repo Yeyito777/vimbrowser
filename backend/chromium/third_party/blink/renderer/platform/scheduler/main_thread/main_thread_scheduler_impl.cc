@@ -2526,8 +2526,6 @@ void MainThreadSchedulerImpl::OnTaskCompleted(
   DCHECK(!main_thread_only().running_queues.empty());
   DCHECK(!queue ||
          main_thread_only().running_queues.top().get() == queue.get());
-  if (task_timing->has_wall_time() && queue && queue->GetFrameScheduler())
-    queue->GetFrameScheduler()->AddTaskTime(task_timing->wall_duration());
   main_thread_only().running_queues.pop();
 
   // Note: Thread time is already subsampled in sequence manager by a factor of
