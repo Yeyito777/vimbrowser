@@ -18,7 +18,6 @@
 #include "third_party/blink/renderer/bindings/modules/v8/v8_midi_permission_descriptor.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_permission_descriptor.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_permission_name.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_push_permission_descriptor.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_top_level_storage_access_permission_descriptor.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
@@ -240,27 +239,6 @@ PermissionDescriptorPtr ParsePermissionDescriptor(
 
     case V8PermissionName::Enum::kNotifications:
       return CreatePermissionDescriptor(PermissionName::NOTIFICATIONS);
-
-    case V8PermissionName::Enum::kPush: {
-      PushPermissionDescriptor* push_permission =
-          NativeValueTraits<PushPermissionDescriptor>::NativeValue(
-              script_state->GetIsolate(), raw_descriptor.V8Value(),
-              exception_state);
-      if (exception_state.HadException()) {
-        return nullptr;
-      }
-
-      // Only "userVisibleOnly" push is supported for now.
-      if (!push_permission->userVisibleOnly()) {
-        exception_state.ThrowDOMException(
-            DOMExceptionCode::kNotSupportedError,
-            "Push Permission without userVisibleOnly:true isn't supported "
-            "yet.");
-        return nullptr;
-      }
-
-      return CreatePermissionDescriptor(PermissionName::NOTIFICATIONS);
-    }
 
     case V8PermissionName::Enum::kMidi: {
       MidiPermissionDescriptor* midi_permission =

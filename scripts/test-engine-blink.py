@@ -49,6 +49,7 @@ def check_graph(out, dawn):
     missing = [item for item in required if not any(s.endswith("/" + item) for s in sources)]
     # Do not infer capability absence from a disabled runtime flag alone.
     forbidden = [
+        r"/push_messaging/|/push_messaging_service\.cc$|/v8/v8_push_",
         r"/renderer/modules/(app_banner|awc|badging|installation|installedapp|launch|"
         r"subapps|web_install|webshare|window_controls_overlay)/",
         r"/renderer/core/html/html_install_element\.cc$",
@@ -77,7 +78,8 @@ def check_browser(binary, dawn, require_gl):
             pass
 
         def do_GET(self):
-            resources = {"/": ("text/html", page), "/test.js": ("text/javascript", js)}
+            resources = {"/": ("text/html", page), "/test.js": ("text/javascript", js),
+                         "/sw.js": ("text/javascript", js)}
             if self.path not in resources:
                 self.send_error(404)
                 return

@@ -19,6 +19,28 @@ async function check({dawn, requireGL}) {
     expect("documentPictureInPicture" in self, "document PiP");
     expect("getUserMedia" in navigator.mediaDevices, "media devices");
   }
+  for (const key of ["PushManager", "PushSubscription", "PushEvent", "PushMessageData"]) {
+    expect(!(key in self), key);
+  }
+  expect(!("pushManager" in ServiceWorkerRegistration.prototype), "registration.pushManager");
+  if ("document" in self) {
+    expect(typeof Notification.requestPermission === "function", "notifications");
+    await navigator.serviceWorker.register("/sw.js");
+    const reg = await navigator.serviceWorker.ready;
+    const channel = new MessageChannel();
+    const response = new Promise(resolve => { channel.port1.onmessage = e => resolve(e.data); });
+    reg.active.postMessage(null, [channel.port2]);
+    const sw = await response;
+    expect(!sw.push && !sw.badge, "service worker push or badge");
+    expect(sw.notifications && sw.cache, "service worker notification or cache APIs");
+    await reg.unregister();
+    try {
+      await navigator.permissions.query({name: "push", userVisibleOnly: true});
+      errors.push("push permission descriptor");
+    } catch (error) {
+      expect(error instanceof TypeError, "wrong push permission exception");
+    }
+  }
   expect(("gpu" in navigator) === dawn, "navigator.gpu");
   for (const key of ["GPU", "GPUDevice", "GPUCanvasContext", "GPUTexture", "GPUBufferUsage"]) {
     expect((key in self) === dawn, key);
@@ -82,6 +104,18 @@ if ("document" in self) {
     return {ok: !windowResult.errors.length && !workerResult.errors.length, windowResult, workerResult};
   })().catch(error => ({ok: false, error: String(error), stack: error.stack}))
     .then(report => fetch("/result", {method: "POST", body: JSON.stringify(report)}));
+} else if (location.pathname === "/sw.js") {
+  onmessage = event => event.waitUntil((async () => {
+    const cache = await caches.open("blink-test");
+    await cache.put("/item", new Response("stored"));
+    event.ports[0].postMessage({
+      push: "onpush" in self || "onpushsubscriptionchange" in self || "PushEvent" in self ||
+          "PushSubscriptionChangeEvent" in self || "pushManager" in registration,
+      badge: "setAppBadge" in navigator || "clearAppBadge" in navigator,
+      notifications: "showNotification" in registration && "onnotificationclick" in self,
+      cache: (await (await cache.match("/item")).text()) === "stored",
+    });
+  })());
 } else {
   onmessage = e => check(e.data).then(result => postMessage(result))
       .catch(error => postMessage({errors: [String(error), error.stack]}));

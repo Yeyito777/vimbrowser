@@ -6,7 +6,6 @@
 enum PermissionName {
     "geolocation",
     "notifications",
-    "push",
     "midi",
     "camera",
     "microphone",

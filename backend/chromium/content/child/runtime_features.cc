@@ -254,10 +254,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
         *mapping.chromium_feature, mapping.option, mapping.feature_enabler);
   }
 
-  if (features::IsPushSubscriptionChangeEventEnabled()) {
-    wf::EnablePushMessagingSubscriptionChange(true);
-  }
-
   // TODO(crbug.com/40571563): Cleanup the inconsistency between custom WRF
   // enabler function and using feature string name with
   // EnableFeatureFromString.

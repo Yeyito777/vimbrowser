@@ -676,18 +676,6 @@ BASE_FEATURE(kProcessSelectionDeferringConditions,
 // require origin-agent-clusters.
 BASE_FEATURE(kOriginKeyedProcessesByDefault, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Fires the `pushsubscriptionchange` event defined here:
-// https://w3c.github.io/push-api/#the-pushsubscriptionchange-event
-// for subscription refreshes, revoked permissions or subscription losses
-BASE_FEATURE(kPushSubscriptionChangeEventOnInvalidation,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Fires the `pushsubscriptionchange` event defined here:
-// https://w3c.github.io/push-api/#the-pushsubscriptionchange-event
-// upon manual resubscription to previously unsubscribed notifications.
-BASE_FEATURE(kPushSubscriptionChangeEventOnResubscribe,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // When enabled, queues navigations instead of cancelling the previous
 // navigation if the previous navigation is already waiting for commit.
 // See https://crbug.com/838348 and https://crbug.com/1220337.
@@ -1215,13 +1203,5 @@ bool IsVideoCaptureServiceEnabledForBrowserProcess() {
   return GetVideoCaptureServiceConfiguration() ==
          VideoCaptureServiceConfiguration::kEnabledForBrowserProcess;
 }
-
-bool IsPushSubscriptionChangeEventEnabled() {
-  return base::FeatureList::IsEnabled(
-             features::kPushSubscriptionChangeEventOnInvalidation) ||
-         base::FeatureList::IsEnabled(
-             features::kPushSubscriptionChangeEventOnResubscribe);
-}
-
 
 }  // namespace features

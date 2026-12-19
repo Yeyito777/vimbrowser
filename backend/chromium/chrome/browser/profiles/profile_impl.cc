@@ -1052,11 +1052,6 @@ ProfileImpl::GetPlatformNotificationService() {
   return nullptr;
 }
 
-content::PushMessagingService* ProfileImpl::GetPushMessagingService() {
-  // vimbrowser: no push messaging service (no GCM).
-  return nullptr;
-}
-
 content::StorageNotificationService*
 ProfileImpl::GetStorageNotificationService() {
 #if BUILDFLAG(ENABLE_CEF)
