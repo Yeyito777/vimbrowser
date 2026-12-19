@@ -108,8 +108,6 @@ static_library("ui") {
     "webui/net_export_ui.h",
     "webui/net_internals/net_internals_ui.cc",
     "webui/net_internals/net_internals_ui.h",
-    "webui/omnibox/omnibox_page_handler.h",
-    "webui/omnibox/omnibox_ui.h",
     "webui/prefs_internals_source.cc",
     "webui/prefs_internals_source.h",
     "webui/privacy_sandbox/privacy_sandbox_internals_handler.h",
@@ -155,10 +153,6 @@ static_library("ui") {
     "//chrome/browser/search",
     "//chrome/browser/ui/dialogs",
     "//chrome/browser/ui/tabs:tab_enums",
-    "//chrome/browser/ui/webui/omnibox/aim_eligibility",
-    "//chrome/browser/ui/webui/omnibox/aim_eligibility:mojo_bindings",
-    "//chrome/browser/ui/webui/omnibox/logging",
-    "//chrome/browser/ui/webui/omnibox/logging:mojo_bindings",
   ]
 
   deps = [
