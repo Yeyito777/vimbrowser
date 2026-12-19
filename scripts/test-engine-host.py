@@ -129,6 +129,27 @@ def context_wave(ipc, until, url, count, restart, pid):
     return measurements
 
 
+def check_legacy_preferences(cache, seed=False):
+    # Existing account values can be read even before the old sync engine
+    # started. Preserve both layers and never copy either to another profile.
+    for profile in ("Default", "contexts-host-test"):
+        pref = cache / profile / "Preferences"
+        data = json.loads(pref.read_text())
+        local = profile == "Default"
+        expected_account = not local
+        key = "enable_do_not_track"
+        if seed:
+            data[key] = local
+            account = data.setdefault("account_values", {})
+            account[key] = expected_account
+            account["host_sentinel"] = profile
+            pref.write_text(json.dumps(data))
+        elif (data.get(key) is not local or
+              data.get("account_values", {}).get(key) is not expected_account or
+              data.get("account_values", {}).get("host_sentinel") != profile):
+            raise AssertionError(f"changed local or account preferences in {profile}")
+
+
 def exercise(release, root, env, url, restart, contexts=0):
     log = root / "browser.log"
     args = ["./vimbrowser", "--disable-gpu", f"--profile-dir={root}", url]
@@ -247,6 +268,10 @@ def exercise(release, root, env, url, restart, contexts=0):
             f"document.cookie='host={value}; Max-Age=3600; Path=/'")
         until(lambda: expected in ipc("js", tab, read))
         check_databases(tab, value)
+        if restart:
+            result = json.loads(ipc("js", tab, "navigator.doNotTrack || '-'"))["result"]
+            if result != ("1" if name else "-"):
+                raise AssertionError(f"{value} did not honor its own account prefs: {result}")
 
     try:
         until(lambda: Path(env["VIMBROWSER_IPC"]).is_socket() and ipc("status"),
@@ -370,7 +395,9 @@ def check_recovery(release, root, env, url):
             "unused", ".", "../link-target", str(root), str(cache), None, 12],
     }
     state.write_text(json.dumps(data))
+    check_legacy_preferences(cache, seed=True)
     exercise(release, root, env, url, restart=True)
+    check_legacy_preferences(cache)
     intact()
     check_history(cache, url)
 
