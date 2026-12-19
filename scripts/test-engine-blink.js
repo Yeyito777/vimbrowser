@@ -119,7 +119,7 @@ async function check({dawn, requireGL}) {
     const surface = canvas();
     const gpu = surface.getContext("webgpu");
     expect(dawn ? gpu instanceof GPUCanvasContext : gpu === null, kind + " WebGPU");
-    const two = (dawn ? canvas() : surface).getContext("2d");
+    const two = (gpu ? canvas() : surface).getContext("2d");
     if (!dawn) {
       for (const op of ["transferToGPUTexture", "transferBackFromGPUTexture", "getTextureFormat"]) {
         expect(!(op in two), kind + " leaked " + op);

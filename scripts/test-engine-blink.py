@@ -34,7 +34,7 @@ def check_graph(out, dawn):
     ninja = CHROMIUM / "third_party/ninja/ninja"
     sources = set()
     with subprocess.Popen([ninja, "-C", CHROMIUM / out, "-t", "commands", "libcef"],
-                          stdout=subprocess.PIPE, text=True) as proc:
+                          stdout=subprocess.PIPE, text=True, errors="surrogateescape") as proc:
         for line in proc.stdout:
             if " -c " in line:
                 match = re.search(r" -c (\S+\.cc)\b", line)
@@ -87,7 +87,7 @@ def check_browser(binary, dawn, require_gl):
     result = queue.Queue()
     js = Path(__file__).with_suffix(".js").read_text()
     settings = json.dumps(dict(dawn=dawn, requireGL=require_gl))
-    page = f'<!doctype html><script>const settings = {settings};</script><script defer src="/test.js"></script>'
+    page = f'<!doctype html><body><script>const settings = {settings};</script><script defer src="/test.js"></script>'
 
     # Exercise the regular demuxer and media pipeline without external assets.
     sample = io.BytesIO()
