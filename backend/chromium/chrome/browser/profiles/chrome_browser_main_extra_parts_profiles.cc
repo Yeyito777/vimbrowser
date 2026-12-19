@@ -12,11 +12,6 @@
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/accessibility/page_colors_controller_factory.h"
 #include "chrome/browser/autocomplete/aim_eligibility_service_factory.h"
-#include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
-#include "chrome/browser/autocomplete/document_suggestions_service_factory.h"
-#include "chrome/browser/autocomplete/in_memory_url_index_factory.h"
-#include "chrome/browser/autocomplete/provider_state_service_factory.h"
-#include "chrome/browser/autocomplete/shortcuts_backend_factory.h"
 #include "chrome/browser/background/background_contents_service_factory.h"
 #include "chrome/browser/background_fetch/background_fetch_delegate_factory.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
@@ -65,7 +60,6 @@
 #include "chrome/browser/net/profile_network_context_service_factory.h"
 #include "chrome/browser/notifications/notification_display_service_factory.h"
 #include "chrome/browser/notifications/platform_notification_service_factory.h"
-#include "chrome/browser/omnibox/autocomplete_controller_emitter_factory.h"
 #include "chrome/browser/origin_trials/origin_trials_factory.h"
 #include "chrome/browser/page_image_service/image_service_factory.h"
 #include "chrome/browser/performance_manager/persistence/site_data/site_data_cache_facade_factory.h"
@@ -231,8 +225,6 @@
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #include "chrome/browser/extensions/keyed_services/browser_context_keyed_service_factories.h"
-#include "chrome/browser/omnibox/omnibox_input_watcher_factory.h"
-#include "chrome/browser/omnibox/omnibox_suggestions_watcher_factory.h"
 #include "chrome/browser/policy/cloud/extension_install_policy_service_factory.h"
 #include "extensions/browser/browser_context_keyed_service_factories.h"
 #include "extensions/browser/extensions_browser_client.h"
@@ -309,8 +301,6 @@ void ChromeBrowserMainExtraPartsProfiles::
 #endif
   AimEligibilityServiceFactory::GetInstance();
   apps::AppServiceProxyFactory::GetInstance();
-  AutocompleteClassifierFactory::GetInstance();
-  AutocompleteControllerEmitterFactory::GetInstance();
 #if BUILDFLAG(ENABLE_BACKGROUND_CONTENTS)
   BackgroundContentsServiceFactory::GetInstance();
 #endif
@@ -361,7 +351,6 @@ void ChromeBrowserMainExtraPartsProfiles::
 #endif
   BtmBrowserSigninDetectorFactory::GetInstance();
   policy::DeveloperToolsPolicyCheckerFactory::GetInstance();
-  DocumentSuggestionsServiceFactory::GetInstance();
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
   DownloadBubbleUpdateServiceFactory::GetInstance();
 #endif
@@ -393,7 +382,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   HostContentSettingsMapFactory::GetInstance();
   HttpsFirstModeServiceFactory::GetInstance();
   IdentityManagerFactory::EnsureFactoryAndDependeeFactoriesBuilt();
-  InMemoryURLIndexFactory::GetInstance();
   visited_url_ranking::VisitedURLRankingServiceFactory::GetInstance();
   LanguageModelManagerFactory::GetInstance();
   LensKeyedServiceFactory::GetInstance();
@@ -422,8 +410,6 @@ void ChromeBrowserMainExtraPartsProfiles::
 #endif
   OfflineItemModelManagerFactory::GetInstance();
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  OmniboxInputWatcherFactory::GetInstance();
-  OmniboxSuggestionsWatcherFactory::GetInstance();
 #endif
   OneTimePermissionsTrackerFactory::GetInstance();
   OriginKeyedPermissionActionServiceFactory::GetInstance();
@@ -454,7 +440,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   PrivacySandboxSettingsFactory::GetInstance();
   ProfileNetworkContextServiceFactory::GetInstance();
   ProtocolHandlerRegistryFactory::GetInstance();
-  ProviderStateServiceFactory::GetInstance();
   ReadingListModelFactory::GetInstance();
   ReduceAcceptLanguageFactory::GetInstance();
   RendererUpdaterFactory::GetInstance();
@@ -475,7 +460,6 @@ void ChromeBrowserMainExtraPartsProfiles::
       discount_infos_db::DiscountInfosContentProto>::GetInstance();
   SessionProtoDBFactory<
       persisted_state_db::PersistedStateContentProto>::GetInstance();
-  ShortcutsBackendFactory::GetInstance();
   SigninDetectionServiceFactoryEnsureFactoryBuilt();
   if (site_engagement::SiteEngagementService::IsEnabled()) {
     site_engagement::SiteEngagementServiceFactory::GetInstance();

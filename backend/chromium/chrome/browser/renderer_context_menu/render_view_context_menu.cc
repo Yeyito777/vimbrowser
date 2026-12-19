@@ -39,7 +39,6 @@
 #include "chrome/browser/apps/app_service/app_service_proxy.h"
 #include "chrome/browser/apps/app_service/app_service_proxy_factory.h"
 #include "chrome/browser/apps/app_service/browser_app_launcher.h"
-#include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
@@ -118,8 +117,6 @@
 #include "components/lens/lens_overlay_invocation_source.h"
 #include "components/live_caption/caption_util.h"
 #include "components/live_caption/pref_names.h"
-#include "components/omnibox/browser/autocomplete_classifier.h"
-#include "components/omnibox/browser/autocomplete_match.h"
 #include "components/pdf/common/pdf_util.h"
 #include "components/policy/core/browser/url_list/policy_blocklist_service.h"
 #include "components/policy/core/common/policy_pref_names.h"
@@ -136,7 +133,6 @@
 #include "components/vector_icons/vector_icons.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
 #include "content/public/browser/browser_context.h"
-#include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/navigation_details.h"
 #include "content/public/browser/navigation_entry.h"
@@ -252,7 +248,6 @@ using blink::ContextMenuData;
 using blink::ContextMenuDataEditFlags;
 using blink::mojom::ContextMenuDataMediaType;
 using content::BrowserContext;
-using content::ChildProcessSecurityPolicy;
 using content::DownloadManager;
 using content::NavigationEntry;
 using content::OpenURLParams;
@@ -723,15 +718,6 @@ bool IsLensOptionEnteredThroughKeyboard(int event_flags) {
 #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
 }
 
-bool IsPrintPreviewContent(const GURL& current_url) {
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  return printing::PrintPreviewDialogController::IsPrintPreviewContentURL(
-      current_url);
-#else
-  return false;
-#endif
-}
-
 }  // namespace
 
 // static
@@ -941,12 +927,6 @@ void RenderViewContextMenu::InitMenu() {
 
   if (!content_type_->SupportsGroup(ContextMenuContentType::ITEM_GROUP_LINK)) {
     AppendSharingItems();
-  }
-
-  if (content_type_->SupportsGroup(
-          ContextMenuContentType::ITEM_GROUP_SEARCH_PROVIDER) &&
-      params_.misspelled_word.empty()) {
-    AppendSearchProvider();
   }
 
   if (!media_image &&
@@ -1897,73 +1877,7 @@ void RenderViewContextMenu::AppendRotationItems() {
   }
 }
 
-void RenderViewContextMenu::AppendSearchProvider() {
-  DCHECK(browser_context_);
-
-  base::TrimWhitespace(params_.selection_text, base::TRIM_ALL,
-                       &params_.selection_text);
-  if (params_.selection_text.empty()) {
-    return;
-  }
-
-  base::ReplaceChars(params_.selection_text, AutocompleteMatch::kInvalidChars,
-                     u" ", &params_.selection_text);
-
-  AutocompleteMatch match;
-  AutocompleteClassifierFactory::GetForProfile(GetProfile())
-      ->Classify(params_.selection_text, false, false,
-                 metrics::OmniboxEventProto::INVALID_SPEC, &match, nullptr);
-  selection_navigation_url_ = match.destination_url;
-  if (!selection_navigation_url_.is_valid()) {
-    return;
-  }
-
-  std::u16string printable_selection_text = PrintableSelectionText();
-  EscapeAmpersands(&printable_selection_text);
-
-  if (AutocompleteMatch::IsSearchType(match.type)) {
-    const TemplateURL* const default_provider =
-        TemplateURLServiceFactory::GetForProfile(GetProfile())
-            ->GetDefaultSearchProvider();
-    if (!default_provider) {
-      return;
-    }
-
-    if (!params_.properties.contains(
-            prefs::kDefaultSearchProviderContextMenuAccessAllowed)) {
-      return;
-    }
-
-    // When the Lens text selection entrypoint flag is enabled, checking for the
-    // availability of Lens requires the browser, so hide the menu item if the
-    // flag is enabled and there is no browser (e.g. when selecting in the side
-    // panel). However, show the menu item in print preview.
-    if (!lens::features::
-            IsLensOverlayTextSelectionContextMenuEntrypointEnabled() ||
-        GetBrowser() || IsPrintPreviewContent(current_url_)) {
-      menu_model_.AddItem(
-          IDC_CONTENT_CONTEXT_SEARCHWEBFOR,
-          l10n_util::GetStringFUTF16(IDS_CONTENT_CONTEXT_SEARCHWEBFOR,
-                                     default_provider->short_name(),
-                                     printable_selection_text));
-    }
-  } else {
-    if ((selection_navigation_url_ != params_.link_url) &&
-        ChildProcessSecurityPolicy::GetInstance()->IsWebSafeScheme(
-            selection_navigation_url_.GetScheme())) {
-      menu_model_.AddItem(
-          IDC_CONTENT_CONTEXT_GOTOURL,
-          l10n_util::GetStringFUTF16(IDS_CONTENT_CONTEXT_GOTOURL,
-                                     printable_selection_text));
-    }
-  }
-}
-
 void RenderViewContextMenu::AppendSpellingAndSearchSuggestionItems() {
-  if (!params_.misspelled_word.empty()) {
-    AppendSearchProvider();
-    menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
-  }
   bool render_separator = false;
   if (params_.misspelled_word.empty()) {
     if ((!params_.form_control_type ||
@@ -2349,15 +2263,6 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
 
     case IDC_PRINT:
       return IsPrintPreviewEnabled();
-
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFOR:
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFORNEWTAB:
-      return navigation_allowed &&
-             IsOpenLinkAllowedByDlp(selection_navigation_url_);
-
-    case IDC_CONTENT_CONTEXT_GOTOURL:
-      return navigation_allowed &&
-             IsOpenLinkAllowedByDlp(selection_navigation_url_);
 
     case IDC_SPELLPANEL_TOGGLE:
     case IDC_CONTENT_CONTEXT_LANGUAGE_SETTINGS:
@@ -2775,20 +2680,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
       source_web_contents_->SelectAll();
       break;
 
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFOR: {
-      RecordAmbientSearchQuery(
-          lens::AmbientSearchEntryPoint::CONTEXT_MENU_SEARCH_WEB_FOR);
-      [[fallthrough]];
-    }
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFORNEWTAB:
-    case IDC_CONTENT_CONTEXT_GOTOURL: {
-      auto disposition = ui::DispositionFromEventFlags(
-          event_flags, WindowOpenDisposition::NEW_FOREGROUND_TAB);
-      OpenURL(selection_navigation_url_, GURL(), {}, disposition,
-              ui::PAGE_TRANSITION_LINK);
-      break;
-    }
-
     case IDC_CONTENT_CONTEXT_LANGUAGE_SETTINGS:
       ExecLanguageSettings(event_flags);
       break;
@@ -2956,16 +2847,6 @@ bool RenderViewContextMenu::IsSaveAsItemAllowedByPolicy(
 bool RenderViewContextMenu::IsUntrustedNetworkDisabled() const {
   return GetRenderFrameHost() &&
          GetRenderFrameHost()->IsUntrustedNetworkDisabled();
-}
-
-bool RenderViewContextMenu::ShouldOpenTextQueryInLens() const {
-  BrowserWindowInterface* browser = GetBrowser();
-  return lens::features::
-             IsLensOverlayTextSelectionContextMenuEntrypointEnabled() &&
-         browser &&
-         browser->GetFeatures()
-             .lens_overlay_entry_point_controller()
-             ->IsEnabled();
 }
 
 // Controller functions --------------------------------------------------------
@@ -3782,23 +3663,6 @@ void RenderViewContextMenu::PluginActionAt(
   if (execute_plugin_action_callback_) {
     std::move(execute_plugin_action_callback_).Run(plugin_rfh, plugin_action);
   }
-}
-
-void RenderViewContextMenu::OpenTextQueryInLens() {
-  auto* const controller =
-      LensSearchController::FromTabWebContents(source_web_contents_);
-  CHECK(controller);
-  controller->IssueTextSearchRequest(
-      lens::LensOverlayInvocationSource::kContentAreaContextMenuText,
-      base::UTF16ToUTF8(params_.selection_text),
-      /*additional_query_parameters=*/{},
-      // TODO(crbug.com/432490312): Match type here is likely not ideal.
-      // Investigate removing match type from this function.
-      AutocompleteMatchType::Type::SEARCH_WHAT_YOU_TYPED,
-      /*is_zero_prefix_suggestion=*/false,
-      /*suppress_contextualization=*/
-      !lens::features::
-          IsLensOverlayTextSelectionContextMenuEntrypointContextualized());
 }
 
 Browser* RenderViewContextMenu::GetBrowser() const {

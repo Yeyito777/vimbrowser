@@ -113,7 +113,6 @@
 #include "components/omnibox/browser/aim_eligibility_service.h"
 #include "components/omnibox/browser/document_provider.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
-#include "components/omnibox/browser/zero_suggest_provider.h"
 #include "components/optimization_guide/core/model_execution/model_execution_prefs.h"
 #include "components/optimization_guide/core/optimization_guide_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
@@ -1104,7 +1103,9 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   tab_groups::prefs::RegisterProfilePrefs(registry);
   wallet::prefs::RegisterProfilePrefs(registry);
   omnibox::RegisterProfilePrefs(registry);
-  ZeroSuggestProvider::RegisterProfilePrefs(registry);
+  // Still cleared by browsing-data removal for existing profiles.
+  registry->RegisterStringPref(omnibox::kZeroSuggestCachedResults, "");
+  registry->RegisterDictionaryPref(omnibox::kZeroSuggestCachedResultsWithURL);
   NtpCustomBackgroundService::RegisterProfilePrefs(registry);
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)

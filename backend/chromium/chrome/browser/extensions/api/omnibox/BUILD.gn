@@ -24,7 +24,6 @@ source_set("omnibox") {
 
   deps = [
     "//chrome/browser/extensions",
-    "//chrome/browser/omnibox",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/search_engines",
     "//chrome/browser/ui/omnibox",

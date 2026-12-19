@@ -31,7 +31,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "chrome/browser/autocomplete/zero_suggest_cache_service_factory.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_constants.h"
@@ -844,12 +843,12 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
           nullable_filter.is_null() || nullable_filter.Run(suggest_url);
     }
 
-    // `zero_suggest_cache_service` is null if `profile_` is off the record.
-    auto* zero_suggest_cache_service =
-        ZeroSuggestCacheServiceFactory::GetForProfile(profile_);
+    // Retain removal of suggestions persisted by older builds, without
+    // constructing an autocomplete service just to empty its cache.
     if (should_clear_zero_suggest_and_session_token &&
-        zero_suggest_cache_service) {
-      zero_suggest_cache_service->ClearCache();
+        !profile_->IsOffTheRecord()) {
+      prefs->ClearPref(omnibox::kZeroSuggestCachedResults);
+      prefs->ClearPref(omnibox::kZeroSuggestCachedResultsWithURL);
     }
 
     if (should_clear_zero_suggest_and_session_token && template_url_service)
