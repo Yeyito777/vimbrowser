@@ -12,6 +12,8 @@
 #include <vector>
 
 #include "base/no_destructor.h"
+#include "build/build_config.h"
+#include "components/safe_browsing/buildflags.h"
 #include "components/safe_browsing/content/browser/web_ui/safe_browsing_ui.h"
 #include "components/safe_browsing/content/browser/web_ui/web_ui_content_info_singleton.h"
 #include "components/safe_browsing/core/browser/web_ui/safe_browsing_ui_util.h"
@@ -20,11 +22,15 @@
 namespace safe_browsing {
 
 namespace web_ui {
+#if BUILDFLAG(SAFE_BROWSING_DOWNLOAD_PROTECTION) && !BUILDFLAG(IS_ANDROID)
 TailoredVerdictOverrideData::TailoredVerdictOverrideData() = default;
 TailoredVerdictOverrideData::~TailoredVerdictOverrideData() = default;
+#endif
+#if BUILDFLAG(SAFE_BROWSING_DOWNLOAD_PROTECTION)
 DeepScanDebugData::DeepScanDebugData() = default;
 DeepScanDebugData::DeepScanDebugData(const DeepScanDebugData&) = default;
 DeepScanDebugData::~DeepScanDebugData() = default;
+#endif
 }  // namespace web_ui
 
 WebUIInfoSingleton::WebUIInfoSingleton() = default;
