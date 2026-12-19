@@ -88,8 +88,6 @@ static_library("ui") {
     "webui/components/components_ui.h",
     "webui/crashes/crashes_ui.h",
     "webui/engagement/site_engagement_ui.h",
-    "webui/extensions/extensions_ui_prefs.cc",
-    "webui/extensions/extensions_ui_prefs.h",
     "webui/fileicon_source.h",
     "webui/flags/flags_ui.h",
     "webui/flags/flags_ui_handler.h",
@@ -252,8 +250,6 @@ static_library("ui") {
     "//chrome/browser/ui/browser_window:create_browser_window",
     "//chrome/browser/ui/browser_window/internal",
     "//chrome/browser/ui/cookie_controls",
-    "//chrome/browser/ui/extensions",
-    "//chrome/browser/ui/extensions:impl",
     "//chrome/browser/ui/file_system_access",
     "//chrome/browser/ui/file_system_access:impl",
     "//chrome/browser/ui/find_bar",
@@ -573,7 +569,6 @@ static_library("ui") {
 
     # TODO(crbug.com/420905611): Remove this circular dependency when c/b/ui/browser_dialogs.h
     # gets componentized.
-    "//chrome/browser/ui/extensions:impl",
   ]
 
   if (enable_vr && is_win) {
@@ -762,8 +757,6 @@ static_library("ui") {
     "//chrome/browser/smart_card",
     "//chrome/browser/tab_group_sync:utils",
     "//chrome/browser/themes",
-    "//chrome/browser/ui/apps",
-    "//chrome/browser/ui/apps:impl",
     "//chrome/browser/ui/bookmarks",
     "//chrome/browser/ui/bookmarks:impl",
     "//chrome/browser/ui/call_to_action",
@@ -939,7 +932,6 @@ static_library("ui") {
     # TODO(crbug.com/359593415): Remove allow_circular_includes_from.
     # //c/b/ui/apps/directory_access_confirmation_dialog.cc includes
     # //c/b/ui/tab_modal_confirm_dialog_delegate.h.
-    "//chrome/browser/ui/apps:impl",
     "//chrome/browser/ui/browser_window/internal",
     "//chrome/browser/ui/content_settings:impl",
     "//chrome/browser/ui/exclusive_access",
@@ -1280,7 +1272,6 @@ static_library("ui") {
       "cocoa/window_size_autosaver.mm",
       "fullscreen_util_mac.cc",
       "fullscreen_util_mac.h",
-      "views/apps/chrome_app_window_client_views_mac.mm",
       "views/certificate_viewer_mac_views.mm",
       "views/eye_dropper/eye_dropper_view_mac.h",
       "views/eye_dropper/eye_dropper_view_mac.mm",
@@ -1309,13 +1300,11 @@ static_library("ui") {
     deps += [
       "//chrome/browser/apps/app_shim",
       "//chrome/browser/updater",
-      "//chrome/browser/web_applications/extensions",
       "//chrome/updater:browser_sources",
       "//components/remote_cocoa/app_shim",
       "//components/remote_cocoa/app_shim:features",
       "//components/remote_cocoa/browser",
       "//device/fido/strings:strings_grit",
-      "//extensions/components/native_app_window",
       "//third_party/google_toolbox_for_mac",
       "//ui/accelerated_widget_mac",
     ]
@@ -1342,7 +1331,6 @@ static_library("ui") {
 
   if (is_linux) {
     sources += [
-      "views/apps/chrome_app_window_client_views_aura.cc",
       "views/frame/browser_desktop_window_tree_host.h",
       "views/frame/browser_desktop_window_tree_host_linux.h",
       "views/frame/browser_native_widget_aura_linux.h",
@@ -1415,8 +1403,6 @@ static_library("ui") {
       "views/accessibility/non_accessible_image_view.h",
       "views/accessibility/theme_tracking_non_accessible_image_view.cc",
       "views/accessibility/theme_tracking_non_accessible_image_view.h",
-      "views/apps/chrome_native_app_window_views.cc",
-      "views/apps/chrome_native_app_window_views.h",
       "views/bookmarks/bookmark_bar_view.h",
       "views/bookmarks/bookmark_bar_view_observer.h",
       "views/bookmarks/bookmark_bubble_view.h",
@@ -1498,20 +1484,6 @@ static_library("ui") {
       "views/dotted_icon.h",
       "views/exclusive_access_bubble_views.h",
       "views/exclusive_access_bubble_views_context.h",
-      "views/extensions/extension_context_menu_controller.h",
-      "views/extensions/extension_keybinding_registry_views.h",
-      "views/extensions/extension_view_utils.h",
-      "views/extensions/extensions_container_views.h",
-      "views/extensions/extensions_menu_coordinator.h",
-      "views/extensions/extensions_request_access_button.h",
-      "views/extensions/extensions_toolbar_button.h",
-      "views/extensions/extensions_toolbar_coordinator.h",
-      "views/extensions/extensions_toolbar_desktop.h",
-      "views/extensions/extensions_toolbar_desktop_view_controller.h",
-      "views/extensions/extensions_ui_stubs.cc",
-      "views/extensions/security_dialog_tracker.cc",
-      "views/extensions/security_dialog_tracker.h",
-      "views/extensions/windows_utils_views.cc",
       "views/file_system_access/file_system_access_bubble_controller.h",
       "views/file_system_access/file_system_access_icon_view.h",
       "views/file_system_access/file_system_access_page_action_controller.cc",
@@ -2063,12 +2035,6 @@ static_library("ui") {
 
     if (is_mac) {
       sources += [
-        "views/apps/app_window_native_widget_mac.h",
-        "views/apps/app_window_native_widget_mac.mm",
-        "views/apps/chrome_native_app_window_views_mac.h",
-        "views/apps/chrome_native_app_window_views_mac.mm",
-        "views/apps/native_app_window_frame_view_mac_client.h",
-        "views/apps/native_app_window_frame_view_mac_client.mm",
         "views/chrome_views_delegate_mac.cc",
         "views/desktop_capture/audio_capture_permission_checker_mac.h",
         "views/desktop_capture/audio_capture_permission_checker_mac.mm",
@@ -2142,12 +2108,6 @@ static_library("ui") {
   if (use_aura) {
     sources += [
       "views/accelerator_utils_aura.cc",
-      "views/apps/app_window_easy_resize_window_targeter.cc",
-      "views/apps/app_window_easy_resize_window_targeter.h",
-      "views/apps/chrome_native_app_window_views_aura.cc",
-      "views/apps/chrome_native_app_window_views_aura.h",
-      "views/apps/shaped_app_window_targeter.cc",
-      "views/apps/shaped_app_window_targeter.h",
       "views/renderer_context_menu/render_view_context_menu_views.cc",
       "views/renderer_context_menu/render_view_context_menu_views.h",
       "views/tab_contents/chrome_web_contents_view_delegate_views.cc",
@@ -2230,8 +2190,6 @@ static_library("ui") {
 
     sources += [
       "views/chrome_javascript_app_modal_view_factory_views.cc",
-      "views/extensions/browser_action_drag_data.h",
-      "views/extensions/extension_view_views.h",
       "views/javascript_app_modal_event_blocker.h",
       "webui/extensions/extension_basic_info.cc",
       "webui/extensions/extension_basic_info.h",

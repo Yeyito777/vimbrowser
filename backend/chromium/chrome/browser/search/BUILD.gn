@@ -65,8 +65,6 @@ source_set("search") {
     "//components/policy:policy_code_generate",
     "//components/policy/core/common",
     "//components/sync_preferences",
-    "//extensions/browser",
-    "//extensions/common",
     "//mojo/public/cpp/bindings",
     "//ui/base",
     "//ui/gfx:color_utils",

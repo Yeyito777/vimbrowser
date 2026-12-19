@@ -25,11 +25,8 @@ source_set("publishers") {
     "//chrome/browser:browser_public_dependencies",
     "//chrome/browser/apps/app_service",
     "//chrome/browser/apps/app_service/app_icon",
-    "//chrome/browser/extensions",
     "//chrome/browser/prefs",
     "//chrome/browser/ui",
-    "//chrome/browser/ui/extensions",
-    "//chrome/browser/ui/extensions:extension_enable_flow_delegate",
     "//chrome/browser/web_applications",
     "//chrome/browser/web_applications/app_service",
   ]

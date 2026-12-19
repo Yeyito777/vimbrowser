@@ -89,7 +89,6 @@ source_set("side_panel") {
     "//chrome/browser/ui/actions",
     "//chrome/browser/ui/bookmarks",
     "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/extensions",
     "//chrome/browser/ui/side_panel",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/tabs:tabs_public",

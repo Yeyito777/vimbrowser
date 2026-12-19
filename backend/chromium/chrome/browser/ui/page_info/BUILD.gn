@@ -44,7 +44,6 @@ source_set("impl") {
     "page_info_infobar_delegate.cc",
   ]
   deps += [
-    "//chrome/browser/extensions",
     "//chrome/browser/smart_card",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/web_applications",

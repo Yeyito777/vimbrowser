@@ -1883,8 +1883,6 @@ static_library("browser") {
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui:browser_list_impl",
     "//chrome/browser/ui/actions:actions_headers",
-    "//chrome/browser/ui/apps",
-    "//chrome/browser/ui/apps:impl",
     "//chrome/browser/ui/bookmarks",
     "//chrome/browser/ui/bookmarks:impl",
     "//chrome/browser/ui/browser_window",
@@ -2047,7 +2045,6 @@ static_library("browser") {
     # - //c/b/lifetime/termination_notification.h,
     # - //c/b/file_system_access/file_system_access_permission_request_manager.h
     # ... and more. Remove circular include entry when these directories get modularized.
-    "//chrome/browser/ui/apps:impl",
 
     # TODO(crbug.com/369756821): Remove this circular dependency when //c/b/feature_engagement
     # gets modularized.
@@ -2273,10 +2270,6 @@ static_library("browser") {
     "signin/wait_for_network_callback_helper_chrome.cc",
     "signin/wait_for_network_callback_helper_chrome.h",
   ]
-
-  if (!enable_extensions_core) {
-    deps += [ "//components/guest_view/browser/slim_web_view:mojo_bindings" ]
-  }
 
   if (enable_background_mode) {
     deps += [

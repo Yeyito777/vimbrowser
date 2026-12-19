@@ -22,7 +22,6 @@
 #include "chrome/browser/devtools/devtools_remote_server_infobar_delegate.h"
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/devtools/protocol/target_handler.h"
-#include "chrome/browser/extensions/extension_tab_util.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "chrome/browser/policy/developer_tools_policy_handler.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
@@ -53,19 +52,13 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_switches.h"
-#include "extensions/browser/extension_host.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/process_manager.h"
-#include "extensions/browser/view_type_utils.h"
-#include "extensions/common/manifest.h"
-#include "extensions/common/mojom/view_type.mojom.h"
 #include "ui/base/resource/resource_bundle.h"
 #include "ui/gfx/switches.h"
 #include "ui/views/controls/webview/webview.h"
 
 
 #if BUILDFLAG(ENABLE_CEF)
-#include "cef/libcef/browser/chrome/extensions/chrome_extension_util.h"
+#include "cef/libcef/browser/alloy/alloy_contents.h"
 #include "cef/libcef/browser/devtools/devtools_chrome_hooks.h"  // nogncheck
 #endif
 
@@ -110,59 +103,6 @@ std::optional<std::string> GetIsolatedWebAppNameAndVersion(
 
 bool IsIsolatedWebApp(content::WebContents* web_contents) {
   return GetIsolatedWebAppNameAndVersion(web_contents).has_value();
-}
-
-bool GetExtensionInfo(content::WebContents* wc,
-                      std::string* name,
-                      std::string* type) {
-  auto* process_manager =
-      extensions::ProcessManager::Get(wc->GetBrowserContext());
-  if (!process_manager) {
-    return false;
-  }
-  const extensions::Extension* extension =
-      process_manager->GetExtensionForWebContents(wc);
-  if (!extension)
-    return false;
-  extensions::ExtensionHost* extension_host =
-      process_manager->GetBackgroundHostForExtension(extension->id());
-  if (extension_host && extension_host->host_contents() == wc) {
-    *name = extension->name();
-    *type = ChromeDevToolsManagerDelegate::kTypeBackgroundPage;
-    return true;
-  }
-  if (extension->is_hosted_app() || extension->is_legacy_packaged_app() ||
-      extension->is_platform_app()) {
-    *name = extension->name();
-    *type = ChromeDevToolsManagerDelegate::kTypeApp;
-    return true;
-  }
-
-  auto view_type = extensions::GetViewType(wc);
-  if (view_type == extensions::mojom::ViewType::kExtensionPopup ||
-      view_type == extensions::mojom::ViewType::kExtensionSidePanel) {
-    // Note that we are intentionally not setting name here, so that we can
-    // construct a name based on the URL or page title in
-    // RenderFrameDevToolsAgentHost::GetTitle()
-    *type = ChromeDevToolsManagerDelegate::kTypePage;
-    return true;
-  }
-
-  if (view_type == extensions::mojom::ViewType::kOffscreenDocument) {
-    // Note that we are intentionally not setting name here, so that we can
-    // construct a name based on the URL or page title in
-    // RenderFrameDevToolsAgentHost::GetTitle()
-    //
-    // Use `kTypeBackgroundPage` for offscreen doc until devtools frontend is
-    // updated to support a new `offscreen_document` target type. Otherwise,
-    // DOM is not inspectable.
-    *type = ChromeDevToolsManagerDelegate::kTypeBackgroundPage;
-    return true;
-  }
-
-  // Set type to other for extensions if not matched previously.
-  *type = DevToolsAgentHost::kTypeOther;
-  return true;
 }
 
 ChromeDevToolsManagerDelegate* g_instance;
@@ -334,18 +274,12 @@ std::string ChromeDevToolsManagerDelegate::GetTargetType(
     return DevToolsAgentHost::kTypePage;
   }
 
-  std::string extension_name;
-  std::string extension_type;
-  if (GetExtensionInfo(web_contents, &extension_name, &extension_type)) {
-    return extension_type;
-  }
-
   if (views::WebView::IsWebViewContents(web_contents)) {
     return DevToolsAgentHost::kTypePage;
   }
 
 #if BUILDFLAG(ENABLE_CEF)
-  if (cef::IsAlloyContents(web_contents, /*primary_only=*/true)) {
+  if (cef::IsAlloyContents(web_contents)) {
     return DevToolsAgentHost::kTypePage;
   }
 #endif
@@ -376,13 +310,7 @@ std::string ChromeDevToolsManagerDelegate::GetTargetTitle(
     return *iwa_name_version;
   }
 
-  std::string extension_name;
-  std::string extension_type;
-  if (!GetExtensionInfo(web_contents, &extension_name, &extension_type)) {
-    return std::string();
-  }
-
-  return extension_name;
+  return {};
 }
 
 bool ChromeDevToolsManagerDelegate::AllowInspectingRenderFrameHost(

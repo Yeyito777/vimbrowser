@@ -165,6 +165,10 @@ enable_webui_tab_strip=false
 enable_bound_session_credentials=false
 enable_click_to_call=false
 enable_paint_preview=false
+# The PDF viewer has its own document-bound loader and Mojo interface.
+enable_extensions=false
+enable_extensions_core=false
+enable_guest_view=false
 enable_platform_apps=false
 enable_background_contents=false
 enable_captive_portal_detection=false
