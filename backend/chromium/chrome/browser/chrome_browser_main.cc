@@ -142,7 +142,6 @@
 #include "chrome/browser/lifetime/smart_restart_metrics_observer.h"
 #include "chrome/browser/profiles/delete_profile_helper.h"
 #include "chrome/browser/resources_integrity.h"
-#include "chrome/browser/ui/uma_browsing_activity_observer.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
 
 #if !BUILDFLAG(IS_ANDROID) || BUILDFLAG(ENABLE_RLZ)
@@ -773,8 +772,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
     crash_keys::AllocateCrashKeyInBrowserAndChildren(kEnrollmentDomain,
                                                      managed_by.value());
   }
-
-  UMABrowsingActivityObserver::Init();
 
   // Reset the command line in the crash report details, since we may have
   // just changed it to include experiments.

@@ -57,7 +57,6 @@
 #include "chrome/browser/performance_manager/extension_watcher.h"
 #endif
 
-#include "chrome/browser/tab_contents/form_interaction_tab_helper.h"
 #include "components/performance_manager/freezing/freezer.h"
 #include "components/performance_manager/freezing/freezing_policy.h"
 #include "components/performance_manager/public/freezing/freezing.h"
@@ -119,13 +118,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::CreatePoliciesAndDecorators(
     graph->PassToGraph(performance_manager::policies::WorkingSetTrimmerPolicy::
                            CreatePolicyForPlatform());
   }
-
-  // vimbrowser: no discard eligibility policy or page discarding helper (tab
-  // discarding is removed).
-
-  graph->PassToGraph(FormInteractionTabHelper::CreateGraphObserver());
-
-  // vimbrowser: no urgent page discarding (tab discarding is removed).
 
   // The freezing policy isn't enabled on Android yet as it doesn't play well
   // with the freezing logic already in place in renderers. This logic should be

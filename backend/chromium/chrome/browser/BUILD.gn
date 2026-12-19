@@ -197,8 +197,6 @@ static_library("browser") {
     "browsing_data/counters/site_settings_counter.cc",
     "browsing_data/counters/site_settings_counter.h",
     "browsing_data/site_data_size_collector.h",
-    "chained_back_navigation_tracker.cc",
-    "chained_back_navigation_tracker.h",
     "child_process_host_flags.h",
     "chrome_browser_field_trials.cc",
     "chrome_browser_field_trials.h",
@@ -1019,7 +1017,6 @@ static_library("browser") {
     "//chrome/browser/bitmap_fetcher",
     "//chrome/browser/bookmarks",
     "//chrome/browser/bookmarks:impl",
-    "//chrome/browser/breadcrumbs",
     "//chrome/browser/browsing_data:constants",
     "//chrome/browser/btm",
     "//chrome/browser/btm:impl",
@@ -1767,8 +1764,6 @@ static_library("browser") {
     "storage/storage_notification_service_factory.h",
     "storage/storage_notification_service_impl.cc",
     "storage/storage_notification_service_impl.h",
-    "tab_contents/form_interaction_tab_helper.cc",
-    "tab_contents/form_interaction_tab_helper.h",
   ]
 
   #!is_android
@@ -1900,7 +1895,6 @@ static_library("browser") {
     "//components/services/app_service",
     "//components/shared_highlighting/core/common",
     "//components/soda:constants",
-    "//components/ukm/content",
     "//components/unexportable_keys",
     "//components/vector_icons",
     "//components/web_modal",

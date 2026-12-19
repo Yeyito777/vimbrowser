@@ -23,7 +23,6 @@
 #include "components/content_settings/core/common/features.h"
 #include "components/guest_view/buildflags/buildflags.h"
 #include "components/permissions/permission_decision_auto_blocker.h"
-#include "components/permissions/permission_recovery_success_rate_tracker.h"
 #include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permission_util.h"
 #include "components/prefs/pref_service.h"
@@ -135,33 +134,6 @@ void PageSpecificContentSettingsDelegate::OnCapturingStateChanged(
 
 void PageSpecificContentSettingsDelegate::UpdateLocationBar() {
   content_settings::UpdateLocationBarUiForWebContents(web_contents());
-
-  PageSpecificContentSettings* pscs = PageSpecificContentSettings::GetForFrame(
-      web_contents()->GetPrimaryMainFrame());
-
-  if (pscs == nullptr) {
-    // There are cases, e.g. MPArch, where there is no active instance of
-    // PageSpecificContentSettings for a frame.
-    return;
-  }
-
-  PageSpecificContentSettings::MicrophoneCameraState state =
-      pscs->GetMicrophoneCameraState();
-
-  if (state.Has(PageSpecificContentSettings::kCameraAccessed) ||
-      state.Has(PageSpecificContentSettings::kMicrophoneAccessed)) {
-    auto* permission_tracker =
-        permissions::PermissionRecoverySuccessRateTracker::FromWebContents(
-            web_contents());
-
-    if (state.Has(PageSpecificContentSettings::kMicrophoneAccessed)) {
-      permission_tracker->TrackUsage(ContentSettingsType::MEDIASTREAM_MIC);
-    }
-
-    if (state.Has(PageSpecificContentSettings::kCameraAccessed)) {
-      permission_tracker->TrackUsage(ContentSettingsType::MEDIASTREAM_CAMERA);
-    }
-  }
 }
 
 PrefService* PageSpecificContentSettingsDelegate::GetPrefs() {

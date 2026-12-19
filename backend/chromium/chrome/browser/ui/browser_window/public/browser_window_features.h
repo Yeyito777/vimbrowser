@@ -16,7 +16,6 @@ class ContextHighlightWindowFeature;
 
 class BookmarkBarController;
 class BookmarksSidePanelCoordinator;
-class BreadcrumbManagerBrowserAgent;
 class Browser;
 class BrowserActions;
 class BrowserContentSettingBubbleModelDelegate;
