@@ -246,8 +246,6 @@ class MultiContentsView : public views::View,
   void OnWebContentsFocused(views::WebView*);
   void OnNtpFooterFocused(views::WebView*);
   void OnActorOverlayFocused(views::WebView*);
-  void OnReadAnythingOverlayFocused(ContentsContainerView* container,
-                                    views::WebView* web_view);
 
   ViewWidths GetViewWidths(gfx::Rect available_space) const;
 

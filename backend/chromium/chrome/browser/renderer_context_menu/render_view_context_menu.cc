@@ -100,9 +100,6 @@
 #include "chrome/browser/ui/passwords/ui_utils.h"
 #include "chrome/browser/ui/profiles/profile_colors_util.h"
 #include "chrome/browser/ui/profiles/profile_view_utils.h"
-#include "chrome/browser/ui/read_anything/read_anything_controller.h"
-#include "chrome/browser/ui/read_anything/read_anything_entry_point_controller.h"
-#include "chrome/browser/ui/read_anything/read_anything_side_panel_controller_utils.h"
 #include "chrome/browser/ui/tab_contents/core_tab_helper.h"
 #include "chrome/browser/ui/tabs/public/tab_features.h"
 #include "chrome/browser/ui/tabs/split_tab_metrics.h"
@@ -2192,12 +2189,8 @@ void RenderViewContextMenu::AppendPrintItem() {
 }
 
 void RenderViewContextMenu::AppendReadAnythingItem() {
-  // Show Read Anything option if it's not already open in the side panel.
-  if (GetBrowser() && GetBrowser()->is_type_normal() &&
-      !IsReadAnythingEntryShowing(GetBrowser())) {
-    menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_OPEN_IN_READING_MODE,
-                                    IDS_CONTENT_CONTEXT_READING_MODE);
-  }
+  // vimbrowser: Reading mode is not built, so there is no "Open in reading
+  // mode" item.
 }
 
 void RenderViewContextMenu::AppendGlicItems() {
@@ -3036,9 +3029,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
       ExecSearchLensForImage(event_flags);
       break;
 
-    case IDC_CONTENT_CONTEXT_OPEN_IN_READING_MODE:
-      ExecOpenInReadAnything();
-      break;
 
     case IDC_CONTENT_CONTEXT_RELOAD_GLIC:
       if (glic::GlicEnabling::IsEnabledByFlags()) {
@@ -3790,11 +3780,6 @@ void RenderViewContextMenu::ExecOpenCompose() {
   }
 }
 #endif
-
-void RenderViewContextMenu::ExecOpenInReadAnything() {
-  read_anything::ReadAnythingEntryPointController::ShowUI(
-      GetBrowser(), ReadAnythingOpenTrigger::kReadAnythingContextMenu);
-}
 
 void RenderViewContextMenu::ExecInspectElement() {
   base::RecordAction(UserMetricsAction("DevTools_InspectElement"));

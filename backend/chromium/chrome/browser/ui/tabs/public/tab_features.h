@@ -29,8 +29,6 @@ class Profile;
 class PwaInstallPageActionController;
 class RecordReplayPageActionController;
 class JsOptimizationsPageActionController;
-class ReadAnythingController;
-class ReadAnythingSidePanelController;
 class RollBackModeBInfoBarController;
 class SidePanelRegistry;
 class TabResourceUsageTabHelper;
@@ -206,13 +204,6 @@ class TabFeatures {
     return side_panel_registry_.get();
   }
 
-  // TODO(crbug.com/447418049): This will be removed in the future when
-  // ownership of this controller is migrated to ReadAnythingController.
-  ReadAnythingSidePanelController* read_anything_side_panel_controller() {
-    return read_anything_side_panel_controller_.get();
-  }
-
-
   contextual_tasks::ContextualTasksTabVisitTracker*
   contextual_tasks_tab_visit_tracker() {
     return contextual_tasks_tab_visit_tracker_.get();
@@ -364,12 +355,6 @@ class TabFeatures {
   // Responsible for the customize chrome tab-scoped side panel.
   std::unique_ptr<customize_chrome::SidePanelController>
       customize_chrome_side_panel_controller_;
-
-  // Responsible for managing the read anything (Reading mode) feature.
-  std::unique_ptr<ReadAnythingController> read_anything_controller_;
-
-  std::unique_ptr<ReadAnythingSidePanelController>
-      read_anything_side_panel_controller_;
 
 
   // The tab-scoped extension side-panel manager. There is a separate

@@ -54,7 +54,6 @@
 #include "chrome/browser/ui/passwords/manage_passwords_ui_controller.h"
 #include "chrome/browser/ui/passwords/passwords_model_delegate.h"
 #include "chrome/browser/ui/performance_controls/memory_saver_bubble_controller.h"
-#include "chrome/browser/ui/read_anything/read_anything_entry_point_controller.h"
 #include "chrome/browser/ui/search/omnibox_utils.h"
 #include "chrome/browser/ui/side_panel/side_panel_action_callback.h"
 #include "chrome/browser/ui/side_panel/side_panel_entry_id.h"
@@ -275,36 +274,15 @@ void BrowserActions::InitializeBrowserActions() {
             .Build());
   }
 
-  if (features::IsReadAnythingOmniboxChipEnabled() ||
-      features::IsImmersiveReadAnythingEnabled()) {
-    actions::ActionItem::InvokeActionCallback read_anything_callback =
-        base::BindRepeating(
-            [](BrowserWindowInterface* bwi, actions::ActionItem* item,
-               actions::ActionInvocationContext context) {
-              read_anything::ReadAnythingEntryPointController::InvokePageAction(
-                  bwi, context);
-            },
-            bwi);
-    root_action_item_->AddChild(
-        actions::ActionItem::Builder(read_anything_callback)
-            .SetActionId(kActionSidePanelShowReadAnything)
-            .SetText(l10n_util::GetStringUTF16(IDS_READING_MODE_TITLE))
-            .SetTooltipText(l10n_util::GetStringUTF16(IDS_READING_MODE_TITLE))
-            .SetImage(ui::ImageModel::FromVectorIcon(kMenuBookChromeRefreshIcon,
-                                                     ui::kColorIcon))
-            .SetProperty(
-                actions::kActionItemPinnableKey,
-                static_cast<
-                    std::underlying_type_t<actions::ActionPinnableState>>(
-                    actions::ActionPinnableState::kPinnable))
-            .Build());
-  } else {
-    root_action_item_->AddChild(
-        SidePanelAction(SidePanelEntryId::kReadAnything, IDS_READING_MODE_TITLE,
-                        IDS_READING_MODE_TITLE, kMenuBookChromeRefreshIcon,
-                        kActionSidePanelShowReadAnything, bwi, true)
-            .Build());
-  }
+  // vimbrowser: Reading mode is not built; keep its action id registered as a
+  // hidden no-op.
+  root_action_item_->AddChild(
+      actions::ActionItem::Builder(base::DoNothing())
+          .SetActionId(kActionSidePanelShowReadAnything)
+          .SetText(l10n_util::GetStringUTF16(IDS_READING_MODE_TITLE))
+          .SetEnabled(false)
+          .SetVisible(false)
+          .Build());
 
   if (lens::features::IsLensOverlayEnabled()) {
     actions::ActionItem::InvokeActionCallback callback = base::BindRepeating(

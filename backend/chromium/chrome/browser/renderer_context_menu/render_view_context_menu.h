@@ -380,7 +380,6 @@ class RenderViewContextMenu
 #if BUILDFLAG(ENABLE_COMPOSE)
   void ExecOpenCompose();
 #endif
-  void ExecOpenInReadAnything();
 
   void MediaPlayerAction(const blink::mojom::MediaPlayerAction& action);
   void SearchForVideoFrame(int event_flags,
