@@ -26,19 +26,3 @@ source_set("origin_trials") {
     "//third_party/blink/public/common",
   ]
 }
-
-static_library("test_support") {
-  testonly = true
-
-  sources = [
-    "mock_origin_trials_settings_storage.cc",
-    "mock_origin_trials_settings_storage.h",
-  ]
-
-  deps = [
-    ":origin_trials",
-    "//testing/gmock",
-  ]
-
-  # fuchsia explicitly needs this for lib/zx.
-}

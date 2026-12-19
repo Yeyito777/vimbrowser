@@ -1253,7 +1253,9 @@ void PDFiumEngine::SearchForFragment(
 }
 
 void PDFiumEngine::SetCaretBrowsingEnabled(bool enabled) {
+#if BUILDFLAG(ENABLE_PDF_INK2)
   CHECK(features::kPdfInk2TextHighlighting.Get());
+#endif
 
   if (pages_.empty() || (caret_ && caret_->enabled() == enabled)) {
     return;

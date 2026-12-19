@@ -6,8 +6,6 @@ static_library("browser") {
   sources = [
     "commerce_internals_ui.cc",
     "commerce_internals_ui.h",
-    "commerce_tab_helper.cc",
-    "commerce_tab_helper.h",
     "web_contents_wrapper.cc",
     "web_contents_wrapper.h",
     "web_extractor_impl.cc",
@@ -27,23 +25,4 @@ static_library("browser") {
   ]
 
   public_deps = [ "//components/commerce/core/internals" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "commerce_tab_helper_unittest.cc",
-    "web_extractor_impl_unittest.cc",
-  ]
-  deps = [
-    ":browser",
-    "//base",
-    "//base/test:test_support",
-    "//components/commerce/core:shopping_service_test_support",
-    "//components/commerce/core/mojom:mojo_bindings",
-    "//components/history/core/browser:features",
-    "//content/public/browser",
-    "//content/test:test_support",
-    "//testing/gtest",
-  ]
 }

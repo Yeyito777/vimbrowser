@@ -4,7 +4,6 @@
 
 source_set("feed_core_common") {
   sources = [
-    "pref_names.cc",
     "pref_names.h",
   ]
   deps = [ "//components/prefs" ]

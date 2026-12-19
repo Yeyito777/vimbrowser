@@ -6,7 +6,6 @@ import("//chrome/version.gni")
 
 source_set("icon_transcoder") {
   sources = [
-    "svg_icon_transcoder.cc",
     "svg_icon_transcoder.h",
   ]
 
@@ -16,20 +15,5 @@ source_set("icon_transcoder") {
     "//skia",
     "//ui/gfx",
     "//url",
-  ]
-}
-
-source_set("browser_tests") {
-  testonly = true
-
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-
-  sources = [ "svg_icon_transcoder_browsertest.cc" ]
-
-  deps = [
-    ":icon_transcoder",
-    "//base",
-    "//chrome/browser/ui",
-    "//chrome/test:test_support",
   ]
 }

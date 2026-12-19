@@ -9,8 +9,6 @@ assert(enable_extensions_core,
 
 source_set("permissions") {
   sources = [
-    "permissions_api.cc",
-    "permissions_api.h",
     "permissions_api_helpers.cc",
     "permissions_api_helpers.h",
     "permissions_event_router.cc",

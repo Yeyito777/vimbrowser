@@ -84,7 +84,6 @@ group("resources") {
     "tab_search:resources",
     "web_app_internals:resources",
     "webui_browser:resources",
-    "webui_gallery:resources",
     "webui_toolbar:resources",
     "whats_new:resources",
     "//components/browser_apis/tab_strip/resources",
@@ -155,9 +154,8 @@ group("resources") {
     public_deps += [ "print_preview:resources" ]
   }
 
-  if (enable_webui_certificate_viewer) {
-    public_deps += [ "certificate_viewer:resources" ]
-  }
+  # vimbrowser: the certificate viewer is always built (see chrome/browser/ui).
+  public_deps += [ "certificate_viewer:resources" ]
 
   if (enable_compose) {
     public_deps += [ "compose:resources" ]
@@ -287,7 +285,6 @@ group("dev_ui_resources") {
     "color_pipeline_internals:resources",
     "infobar_internals:resources",
     "media_router/internals:resources",
-    "on_device_internals:resources",
     "user_education_internals:resources",
     "webui_js_error:resources",
   ]
@@ -354,7 +351,6 @@ repack("dev_ui_paks") {
     "$root_gen_dir/chrome/color_pipeline_internals_resources.pak",
     "$root_gen_dir/chrome/infobar_internals_resources.pak",
     "$root_gen_dir/chrome/media_router_internals_resources.pak",
-    "$root_gen_dir/chrome/on_device_internals_resources.pak",
     "$root_gen_dir/chrome/user_education_internals_resources.pak",
     "$root_gen_dir/chrome/webui_js_error_resources.pak",
   ]

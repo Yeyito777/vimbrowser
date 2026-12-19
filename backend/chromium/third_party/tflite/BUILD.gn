@@ -157,9 +157,6 @@ buildflag_header("buildflags") {
 
 static_library("tflite_builtin_op_resolver_internals") {
   sources = [
-    "src/tensorflow/lite/kernels/internal/mfcc.cc",
-    "src/tensorflow/lite/kernels/internal/mfcc_dct.cc",
-    "src/tensorflow/lite/kernels/internal/mfcc_mel_filterbank.cc",
   ]
 
   deps = [
@@ -180,56 +177,14 @@ static_library("tflite_builtin_op_resolver_internals") {
 
 tflite_static_library("tflite_builtin_op_resolver") {
   sources = [
-    "src/tensorflow/lite/c/c_api_opaque_internal.cc",
     "src/tensorflow/lite/c/c_api_opaque_internal.h",
-    "src/tensorflow/lite/core/c/c_api.cc",
     "src/tensorflow/lite/core/c/c_api.h",
-    "src/tensorflow/lite/core/c/c_api_opaque.cc",
     "src/tensorflow/lite/core/c/c_api_opaque.h",
-    "src/tensorflow/lite/core/c/operator.cc",
     "src/tensorflow/lite/core/c/operator.h",
     "src/tensorflow/lite/core/create_op_resolver.h",
-    "src/tensorflow/lite/core/create_op_resolver_with_builtin_ops.cc",
-    "src/tensorflow/lite/core/kernels/register.cc",
     "src/tensorflow/lite/core/kernels/register.h",
-    "src/tensorflow/lite/kernels/atan2.cc",
-    "src/tensorflow/lite/kernels/atan2_custom.cc",
-    "src/tensorflow/lite/kernels/audio_spectrogram.cc",
-    "src/tensorflow/lite/kernels/bitcast.cc",
-    "src/tensorflow/lite/kernels/bitwise_xor.cc",
-    "src/tensorflow/lite/kernels/broadcast_args.cc",
-    "src/tensorflow/lite/kernels/bucketize.cc",
-    "src/tensorflow/lite/kernels/call_once.cc",
-    "src/tensorflow/lite/kernels/complex_support.cc",
-    "src/tensorflow/lite/kernels/conv3d.cc",
-    "src/tensorflow/lite/kernels/conv3d_transpose.cc",
-    "src/tensorflow/lite/kernels/detection_postprocess.cc",
-    "src/tensorflow/lite/kernels/dilate.cc",
-    "src/tensorflow/lite/kernels/dynamic_update_slice.cc",
-    "src/tensorflow/lite/kernels/hashtable.cc",
-    "src/tensorflow/lite/kernels/hashtable_find.cc",
-    "src/tensorflow/lite/kernels/hashtable_import.cc",
-    "src/tensorflow/lite/kernels/hashtable_size.cc",
     "src/tensorflow/lite/kernels/kernel_util.h",
-    "src/tensorflow/lite/kernels/mfcc.cc",
-    "src/tensorflow/lite/kernels/multinomial.cc",
-    "src/tensorflow/lite/kernels/random_standard_normal_custom.cc",
-    "src/tensorflow/lite/kernels/random_uniform_custom.cc",
-    "src/tensorflow/lite/kernels/right_shift.cc",
     "src/tensorflow/lite/kernels/sign.cc",
-    "src/tensorflow/lite/kernels/sign_custom.cc",
-    "src/tensorflow/lite/kernels/stablehlo_add.cc",
-    "src/tensorflow/lite/kernels/stablehlo_and.cc",
-    "src/tensorflow/lite/kernels/stablehlo_case.cc",
-    "src/tensorflow/lite/kernels/stablehlo_composite.cc",
-    "src/tensorflow/lite/kernels/stablehlo_elementwise.cc",
-    "src/tensorflow/lite/kernels/stablehlo_min_max.cc",
-    "src/tensorflow/lite/kernels/stablehlo_multiply.cc",
-    "src/tensorflow/lite/kernels/stablehlo_pad.cc",
-    "src/tensorflow/lite/kernels/stablehlo_reduce_window.cc",
-    "src/tensorflow/lite/kernels/stablehlo_shift_left.cc",
-    "src/tensorflow/lite/kernels/unsorted_segment.cc",
-    "src/tensorflow/lite/kernels/var_handle.cc",
   ]
 
   deps = [
@@ -1384,55 +1339,4 @@ tflite_static_library("tflite") {
   # target (which is assumed to be for third-party code that is OK to have
   # these switches).
   public_deps_for_standalone = [ "//third_party/neon_2_sse" ]
-}
-
-if (build_with_chromium) {
-  executable("tflite_benchmark") {
-    sources = [
-      "src/tensorflow/lite/tools/benchmark/benchmark_main.cc",
-      "src/tensorflow/lite/tools/benchmark/benchmark_model.cc",
-      "src/tensorflow/lite/tools/benchmark/benchmark_model.h",
-      "src/tensorflow/lite/tools/benchmark/benchmark_tflite_model.cc",
-      "src/tensorflow/lite/tools/benchmark/benchmark_tflite_model.h",
-      "src/tensorflow/lite/tools/benchmark/benchmark_utils.cc",
-      "src/tensorflow/lite/tools/benchmark/benchmark_utils.h",
-      "src/tensorflow/lite/tools/benchmark/profiling_listener.cc",
-      "src/tensorflow/lite/tools/benchmark/profiling_listener.h",
-      "src/tensorflow/lite/tools/command_line_flags.cc",
-      "src/tensorflow/lite/tools/command_line_flags.h",
-      "src/tensorflow/lite/tools/delegates/delegate_provider.cc",
-      "src/tensorflow/lite/tools/delegates/delegate_provider.h",
-      "src/tensorflow/lite/tools/model_loader.cc",
-      "src/tensorflow/lite/tools/model_loader.h",
-      "src/tensorflow/lite/tools/tool_params.cc",
-      "src/tensorflow/lite/tools/tool_params.h",
-      "src/tensorflow/lite/tools/utils.cc",
-      "src/tensorflow/lite/tools/utils.h",
-    ]
-    deps = [
-      ":benchmark_result_proto",
-      ":tflite",
-      ":tflite_builtin_op_resolver",
-      ":tflite_tools_proto",
-      "//third_party/abseil-cpp:absl",
-      "//third_party/fp16",
-      "//third_party/ruy",
-    ]
-
-    public_configs = [ ":tflite_config" ]
-
-    configs -= [ "//build/config/compiler:chromium_code" ]
-    configs += [
-      "//build/config/compiler:no_chromium_code",
-      "//third_party/eigen3:eigen_includes",
-      ":tflite_flags",
-    ]
-
-    if (is_clang) {
-      cflags_cc = [
-        "-Wno-ignored-qualifiers",
-        "-Wno-defaulted-function-deleted",
-      ]
-    }
-  }
 }

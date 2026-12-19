@@ -25,6 +25,8 @@
 
 #include "third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.h"
 
+#include "device/vr/public/mojom/vr_service.mojom-blink.h"
+
 #include <memory>
 #include <utility>
 
@@ -121,7 +123,6 @@
 #include "third_party/blink/renderer/modules/webgl/webgl_uniform_location.h"
 #include "third_party/blink/renderer/modules/webgl/webgl_vertex_array_object.h"
 #include "third_party/blink/renderer/modules/webgl/webgl_vertex_array_object_oes.h"
-#include "third_party/blink/renderer/modules/xr/xr_system.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
 #include "third_party/blink/renderer/platform/bindings/v8_binding_macros.h"
@@ -923,50 +924,21 @@ bool WebGLRenderingContextBase::DidGpuRestart(
                        kNotCompatibleAfterRestart;
 }
 
+// vimbrowser: WebXR is not built, so there is never an XR device.
 XRSystem* WebGLRenderingContextBase::GetXrSystemFromHost(
     CanvasRenderingContextHost* host) {
-  XRSystem* xr = nullptr;
-
-  if (host->IsOffscreenCanvas()) {
-    OffscreenCanvas* offscreen_canvas = static_cast<OffscreenCanvas*>(host);
-    if (auto* window = DynamicTo<LocalDOMWindow>(
-            offscreen_canvas->GetExecutionContext())) {
-      if (Document* document = window->document()) {
-        xr = XRSystem::From(*document);
-      }
-    }
-  } else {
-    HTMLCanvasElement* canvas = static_cast<HTMLCanvasElement*>(host);
-    xr = XRSystem::From(canvas->GetDocument());
-  }
-
-  return xr;
+  return nullptr;
 }
 
 bool WebGLRenderingContextBase::MakeXrCompatibleSync(
     CanvasRenderingContextHost* host) {
-  device::mojom::blink::XrCompatibleResult xr_compatible_result =
-      device::mojom::blink::XrCompatibleResult::kNoDeviceAvailable;
-
-  if constexpr (BUILDFLAG(ENABLE_VR)) {
-    if (XRSystem* xr = GetXrSystemFromHost(host)) {
-      xr->MakeXrCompatibleSync(&xr_compatible_result);
-    }
-  }
-
-  return IsXrCompatibleFromResult(xr_compatible_result);
+  return IsXrCompatibleFromResult(
+      device::mojom::blink::XrCompatibleResult::kNoDeviceAvailable);
 }
 
 void WebGLRenderingContextBase::MakeXrCompatibleAsync() {
-  if (XRSystem* xr = GetXrSystemFromHost(Host())) {
-    // The promise will be completed on the callback.
-    xr->MakeXrCompatibleAsync(
-        blink::BindOnce(&WebGLRenderingContextBase::OnMakeXrCompatibleFinished,
-                        WrapWeakPersistent(this)));
-  } else {
-    xr_compatible_ = false;
-    CompleteXrCompatiblePromiseIfPending(DOMExceptionCode::kAbortError);
-  }
+  xr_compatible_ = false;
+  CompleteXrCompatiblePromiseIfPending(DOMExceptionCode::kAbortError);
 }
 
 void WebGLRenderingContextBase::OnMakeXrCompatibleFinished(

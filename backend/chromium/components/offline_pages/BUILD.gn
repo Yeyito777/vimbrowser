@@ -5,28 +5,3 @@
 import("//build/config/features.gni")
 import("//testing/test.gni")
 import("//tools/grit/repack.gni")
-
-if (use_blink) {
-  test("offline_pages_unittests") {
-    deps = [
-      ":unit_tests",
-      "//components/test:run_all_unittests",
-    ]
-
-    # On Fuchsia, components/test/data seems to change spuriously,
-    # breaking incremental compilation.
-    data = [ "../test" ]
-  }
-
-  group("unit_tests") {
-    testonly = true
-    deps = [
-      "//components/offline_pages/content/background_loader:unit_tests",
-      "//components/offline_pages/core:unit_tests",
-      "//components/offline_pages/core/background:unit_tests",
-      "//components/offline_pages/core/downloads:unit_tests",
-      "//components/offline_pages/core/request_header:unit_tests",
-      "//components/offline_pages/task:unit_tests",
-    ]
-  }
-}

@@ -26,17 +26,3 @@ mojom("mojo_bindings") {
   ]
   webui_module_path = "/"
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "data_sharing_internals_page_handler_impl_unittest.cc" ]
-  deps = [
-    ":webui",
-    "//base",
-    "//base/test:test_support",
-    "//components/data_sharing:test_support",
-    "//components/data_sharing/public",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

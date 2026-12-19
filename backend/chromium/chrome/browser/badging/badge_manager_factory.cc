@@ -40,7 +40,6 @@ BadgeManagerFactory::BadgeManagerFactory()
               // Ash Internals.
               .WithAshInternals(ProfileSelection::kOriginalOnly)
               .Build()) {
-  DependsOn(web_app::WebAppProviderFactory::GetInstance());
 }
 
 BadgeManagerFactory::~BadgeManagerFactory() = default;

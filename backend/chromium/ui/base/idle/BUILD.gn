@@ -62,32 +62,3 @@ component("idle") {
     ]
   }
 }
-
-static_library("test_support") {
-  testonly = true
-
-  sources = [
-    "scoped_set_idle_state.cc",
-    "scoped_set_idle_state.h",
-  ]
-
-  deps = [
-    ":idle",
-    "//base",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = []
-
-  deps = [
-    ":idle",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gtest",
-    "//ui/gfx",
-  ]
-}

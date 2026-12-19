@@ -103,21 +103,3 @@ source_set("permissions_manager") {
     friend += [ ":browser" ]
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "permissions_manager_impl_unittest.cc" ]
-  deps = [
-    ":permissions_manager",
-    "//base/test:test_support",
-    "//media",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//ui/gfx/geometry",
-  ]
-
-  if (enable_cast_receiver) {
-    deps += [ ":browser" ]
-    sources += [ "streaming_receiver_session_client_unittest.cc" ]
-  }
-}

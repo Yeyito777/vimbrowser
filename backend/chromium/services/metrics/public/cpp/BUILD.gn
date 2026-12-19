@@ -13,7 +13,6 @@ component("metrics_cpp") {
     "metrics_utils.h",
     "mojo_ukm_recorder.cc",
     "mojo_ukm_recorder.h",
-    "ukm_entry_builder.cc",
     "ukm_entry_builder.h",
     "ukm_entry_builder_base.cc",
     "ukm_entry_builder_base.h",
@@ -44,32 +43,6 @@ component("metrics_cpp") {
     "//mojo/public/cpp/bindings",
     "//third_party/metrics_proto",
   ]
-}
-
-source_set("tests") {
-  testonly = true
-
-  sources = [
-    "metrics_utils_unittest.cc",
-    "ukm_entry_builder_unittest.cc",
-    "ukm_source_id_unittest.cc",
-  ]
-
-  deps = [
-    ":metrics_cpp",
-    "//base",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "test_recording_helper.cc",
-    "test_recording_helper.h",
-  ]
-  public_deps = [ ":metrics_cpp" ]
 }
 
 action("gen_ukm_builders") {

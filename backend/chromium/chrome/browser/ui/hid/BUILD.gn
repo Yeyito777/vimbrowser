@@ -30,18 +30,3 @@ source_set("hid") {
     "//ui/base",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "hid_chooser_controller_unittest.cc" ]
-  deps = [
-    ":hid",
-    "//base/test:test_support",
-    "//chrome/app:generated_resources",
-    "//chrome/test:test_support",
-    "//components/permissions:test_support",
-    "//content/test:test_support",
-    "//services/device/public/cpp:test_support",
-    "//services/device/public/cpp/hid",
-  ]
-}

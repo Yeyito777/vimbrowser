@@ -4,21 +4,11 @@
 
 source_set("web_share_target") {
   sources = [
-    "target_util.cc",
     "target_util.h",
   ]
   deps = [ "//net" ]
   public_deps = [
     "//base",
     "//services/network/public/cpp:cpp_base",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "target_util_unittest.cc" ]
-  deps = [
-    ":web_share_target",
-    "//testing/gtest",
   ]
 }

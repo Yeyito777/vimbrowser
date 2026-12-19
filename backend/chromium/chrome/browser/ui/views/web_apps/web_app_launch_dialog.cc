@@ -57,20 +57,8 @@ class WebAppLaunchDialogDelegate : public WebAppModalDialogDelegate {
   ~WebAppLaunchDialogDelegate() override = default;
 
   void OnAccept() {
+    // vimbrowser: web apps are not built; nothing to launch.
     std::move(callback_).Run(/*accepted=*/true);
-
-    WebAppProvider* provider = WebAppProvider::GetForWebApps(profile_);
-    if (provider) {
-      apps::AppLaunchParams params(
-          app_id_, apps::LaunchContainer::kLaunchContainerWindow,
-          WindowOpenDisposition::NEW_WINDOW,
-          apps::LaunchSource::kFromWebInstallApi);
-
-      provider->command_manager().ScheduleCommand(
-          std::make_unique<LaunchWebAppCommand>(
-              profile_, provider, std::move(params),
-              LaunchWebAppWindowSetting::kUseLaunchParams, base::DoNothing()));
-    }
   }
 
   void OnCancel() { std::move(callback_).Run(/*accepted=*/false); }

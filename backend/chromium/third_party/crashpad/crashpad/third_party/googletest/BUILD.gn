@@ -16,23 +16,7 @@ import("../../build/crashpad_buildconfig.gni")
 import("../../build/test.gni")
 
 if (crashpad_is_in_chromium) {
-  group("googletest") {
-    testonly = true
-    public_deps = [ "//testing/gtest" ]
-  }
-  group("googlemock") {
-    testonly = true
-    public_deps = [ "//testing/gmock" ]
-  }
 } else if (crashpad_is_in_dart || crashpad_is_in_fuchsia) {
-  group("googletest") {
-    testonly = true
-    public_deps = [ "//third_party/googletest:gtest" ]
-  }
-  group("googlemock") {
-    testonly = true
-    public_deps = [ "//third_party/googletest:gmock" ]
-  }
 } else if (crashpad_is_standalone || crashpad_is_external) {
   if (crashpad_is_standalone) {
     googletest_dir = "googletest"
@@ -50,53 +34,6 @@ if (crashpad_is_in_chromium) {
 
   config("googletest_public_config") {
     include_dirs = [ "$googletest_dir/googletest/include" ]
-  }
-
-  static_library("googletest") {
-    testonly = true
-    sources = [
-      "$googletest_dir/googletest/include/gtest/gtest-assertion-result.h",
-      "$googletest_dir/googletest/include/gtest/gtest-death-test.h",
-      "$googletest_dir/googletest/include/gtest/gtest-matchers.h",
-      "$googletest_dir/googletest/include/gtest/gtest-message.h",
-      "$googletest_dir/googletest/include/gtest/gtest-param-test.h",
-      "$googletest_dir/googletest/include/gtest/gtest-printers.h",
-      "$googletest_dir/googletest/include/gtest/gtest-spi.h",
-      "$googletest_dir/googletest/include/gtest/gtest-test-part.h",
-      "$googletest_dir/googletest/include/gtest/gtest-typed-test.h",
-      "$googletest_dir/googletest/include/gtest/gtest.h",
-      "$googletest_dir/googletest/include/gtest/gtest_pred_impl.h",
-      "$googletest_dir/googletest/include/gtest/gtest_prod.h",
-      "$googletest_dir/googletest/include/gtest/internal/custom/gtest-port.h",
-      "$googletest_dir/googletest/include/gtest/internal/custom/gtest-printers.h",
-      "$googletest_dir/googletest/include/gtest/internal/custom/gtest.h",
-      "$googletest_dir/googletest/include/gtest/internal/gtest-death-test-internal.h",
-      "$googletest_dir/googletest/include/gtest/internal/gtest-filepath.h",
-      "$googletest_dir/googletest/include/gtest/internal/gtest-internal.h",
-      "$googletest_dir/googletest/include/gtest/internal/gtest-param-util.h",
-      "$googletest_dir/googletest/include/gtest/internal/gtest-port-arch.h",
-      "$googletest_dir/googletest/include/gtest/internal/gtest-port.h",
-      "$googletest_dir/googletest/include/gtest/internal/gtest-string.h",
-      "$googletest_dir/googletest/include/gtest/internal/gtest-type-util.h",
-      "$googletest_dir/googletest/src/gtest-all.cc",
-      "$googletest_dir/googletest/src/gtest-assertion-result.cc",
-      "$googletest_dir/googletest/src/gtest-death-test.cc",
-      "$googletest_dir/googletest/src/gtest-filepath.cc",
-      "$googletest_dir/googletest/src/gtest-internal-inl.h",
-      "$googletest_dir/googletest/src/gtest-matchers.cc",
-      "$googletest_dir/googletest/src/gtest-port.cc",
-      "$googletest_dir/googletest/src/gtest-printers.cc",
-      "$googletest_dir/googletest/src/gtest-test-part.cc",
-      "$googletest_dir/googletest/src/gtest-typed-test.cc",
-      "$googletest_dir/googletest/src/gtest.cc",
-    ]
-    sources -= [ "$googletest_dir/googletest/src/gtest-all.cc" ]
-    public_configs = [ ":googletest_public_config" ]
-    configs -= [ "$mini_chromium_dir/build/config:Wexit_time_destructors" ]
-    configs += [ ":googletest_private_config" ]
-    if (crashpad_is_fuchsia) {
-      deps = [ "../fuchsia" ]
-    }
   }
 
   static_library("googletest_main") {
@@ -242,38 +179,6 @@ if (crashpad_is_in_chromium) {
 
   config("googlemock_public_config") {
     include_dirs = [ "$googletest_dir/googlemock/include" ]
-  }
-
-  static_library("googlemock") {
-    testonly = true
-    sources = [
-      "$googletest_dir/googlemock/include/gmock/gmock-actions.h",
-      "$googletest_dir/googlemock/include/gmock/gmock-cardinalities.h",
-      "$googletest_dir/googlemock/include/gmock/gmock-function-mocker.h",
-      "$googletest_dir/googlemock/include/gmock/gmock-matchers.h",
-      "$googletest_dir/googlemock/include/gmock/gmock-more-actions.h",
-      "$googletest_dir/googlemock/include/gmock/gmock-more-matchers.h",
-      "$googletest_dir/googlemock/include/gmock/gmock-nice-strict.h",
-      "$googletest_dir/googlemock/include/gmock/gmock-spec-builders.h",
-      "$googletest_dir/googlemock/include/gmock/gmock.h",
-      "$googletest_dir/googlemock/include/gmock/internal/custom/gmock-generated-actions.h",
-      "$googletest_dir/googlemock/include/gmock/internal/custom/gmock-matchers.h",
-      "$googletest_dir/googlemock/include/gmock/internal/custom/gmock-port.h",
-      "$googletest_dir/googlemock/include/gmock/internal/gmock-internal-utils.h",
-      "$googletest_dir/googlemock/include/gmock/internal/gmock-port.h",
-      "$googletest_dir/googlemock/include/gmock/internal/gmock-pp.h",
-      "$googletest_dir/googlemock/src/gmock-all.cc",
-      "$googletest_dir/googlemock/src/gmock-cardinalities.cc",
-      "$googletest_dir/googlemock/src/gmock-internal-utils.cc",
-      "$googletest_dir/googlemock/src/gmock-matchers.cc",
-      "$googletest_dir/googlemock/src/gmock-spec-builders.cc",
-      "$googletest_dir/googlemock/src/gmock.cc",
-    ]
-    sources -= [ "$googletest_dir/googlemock/src/gmock-all.cc" ]
-    public_configs = [ ":googlemock_public_config" ]
-    configs -= [ "$mini_chromium_dir/build/config:Wexit_time_destructors" ]
-    configs += [ ":googlemock_private_config" ]
-    deps = [ ":googletest" ]
   }
 
   static_library("googlemock_main") {

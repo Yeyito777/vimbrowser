@@ -274,15 +274,7 @@ void CreateAndAddChromeThrottlesForNavigation(
   Profile* profile =
       Profile::FromBrowserContext(handle.GetWebContents()->GetBrowserContext());
 
-  std::unique_ptr<apps::LinkCapturingNavigationThrottle::Delegate>
-      link_capturing_delegate;
-
-  link_capturing_delegate =
-      std::make_unique<web_app::WebAppLinkCapturingDelegate>();
-      apps::LinkCapturingNavigationThrottle::MaybeCreateAndAdd(
-          registry, std::move(link_capturing_delegate));
-
-  web_app::NavigationCapturingRedirectionThrottle::MaybeCreateAndAdd(registry);
+  // vimbrowser: no web-app link capturing (web apps are not built).
 
   if (base::FeatureList::IsEnabled(
           extensions_features::kExtensionProtocolHandlers)) {
@@ -361,12 +353,7 @@ void CreateAndAddChromeThrottlesForNavigation(
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
   WebAppSettingsNavigationThrottle::MaybeCreateAndAdd(registry);
-  profile_management::ProfileManagementNavigationThrottle::MaybeCreateAndAdd(
-      registry);
-  profile_management::OidcAuthResponseCaptureNavigationThrottle::
-      MaybeCreateAndAdd(registry);
-
-  ManagedProfileRequiredNavigationThrottle::MaybeCreateAndAdd(registry);
+  // vimbrowser: no enterprise profile-management / OIDC sign-in throttles.
 
   if (base::FeatureList::IsEnabled(
           enterprise::webstore::kChromeWebStoreNavigationThrottle)) {
@@ -376,12 +363,7 @@ void CreateAndAddChromeThrottlesForNavigation(
   }
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
-    BUILDFLAG(IS_CHROMEOS)
-  enterprise_connectors::DeviceTrustNavigationThrottle::MaybeCreateAndAdd(
-      registry);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) ||
-        // BUILDFLAG(IS_CHROMEOS)
+  // vimbrowser: no device-trust attestation (needs cloud management).
 
   // AimEligibilityRefreshNavigationThrottle must be registered before
   // ContextualTasksNavigationThrottle so it can detect AIM URL navigations

@@ -8,8 +8,6 @@ assert(enable_extensions_core)
 
 source_set("tab_groups") {
   sources = [
-    "tab_groups_api.cc",
-    "tab_groups_api.h",
     "tab_groups_event_router.cc",
     "tab_groups_event_router.h",
     "tab_groups_event_router_factory.cc",

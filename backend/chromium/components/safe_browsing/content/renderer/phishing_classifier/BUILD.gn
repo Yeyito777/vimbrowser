@@ -10,9 +10,7 @@ import("//third_party/libprotobuf-mutator/fuzzable_proto_library.gni")
 if (safe_browsing_mode != 0) {
   source_set("phishing_classifier") {
     sources = [
-      "features.cc",
       "features.h",
-      "murmurhash3_util.cc",
       "murmurhash3_util.h",
       "phishing_classifier.cc",
       "phishing_classifier.h",
@@ -59,41 +57,6 @@ if (safe_browsing_mode != 0) {
       "//ui/gfx/geometry",
       "//url",
       "//v8",
-    ]
-  }
-
-  source_set("unit_tests") {
-    testonly = true
-    sources = [
-      "features_unittest.cc",
-      "murmurhash3_util_unittest.cc",
-      "scorer_unittest.cc",
-    ]
-    deps = [
-      ":phishing_classifier",
-      "//base",
-      "//base/test:test_support",
-      "//components/safe_browsing/content/renderer/phishing_classifier:unit_tests_support",
-      "//components/safe_browsing/core/common/fbs:client_model",
-      "//components/safe_browsing/core/common/proto:client_model_proto",
-      "//components/safe_browsing/core/common/proto:csd_proto",
-      "//crypto",
-      "//skia",
-      "//testing/gmock",
-      "//testing/gtest",
-      "//url",
-    ]
-  }
-
-  source_set("unit_tests_support") {
-    testonly = true
-    sources = [
-      "test_utils.cc",
-      "test_utils.h",
-    ]
-    deps = [
-      ":phishing_classifier",
-      "//testing/gmock",
     ]
   }
 

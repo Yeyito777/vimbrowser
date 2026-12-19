@@ -439,8 +439,8 @@ void ChromeContentBrowserClient::
       [](content::RenderFrameHost* render_frame_host,
          mojo::PendingAssociatedReceiver<
              chrome::mojom::GoogleAccountsPrivateApiExtension> receiver) {
-        GoogleAccountsPrivateApiHost::BindHost(std::move(receiver),
-                                               render_frame_host);
+        // vimbrowser: no Google sign-in; the interface stays registered
+        // (so the renderer is not killed) but the receiver is dropped.
       },
       &render_frame_host));
   associated_registry.AddInterface<

@@ -25,13 +25,7 @@ source_set("contextual_tasks") {
 }
 
 source_set("impl") {
-  sources = [
-    "contextual_tasks_button.cc",
-    "contextual_tasks_close_button_controller.cc",
-    "contextual_tasks_close_tab_button.cc",
-    "contextual_tasks_ephemeral_button_controller.cc",
-    "contextual_tasks_page_action_controller.cc",
-  ]
+  sources = []
 
   deps = [
     ":contextual_tasks",
@@ -40,25 +34,5 @@ source_set("impl") {
     "//chrome/browser/ui/views/side_panel",
     "//components/contextual_tasks/public:feature_list",
     "//components/vector_icons",
-  ]
-}
-
-source_set("interactive_ui_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-  sources = [
-    "contextual_tasks_button_interactive_ui_test.cc",
-    "contextual_tasks_page_action_controller_interactive_ui_test.cc",
-  ]
-  deps = [
-    ":contextual_tasks",
-    "//chrome/browser/autocomplete:aim_eligibility_service",
-    "//chrome/browser/contextual_tasks",
-    "//chrome/browser/contextual_tasks:ui",
-    "//chrome/browser/search_engines",
-    "//chrome/browser/ui:ui_features",
-    "//chrome/test:test_support",
-    "//components/contextual_tasks/public",
-    "//testing/gtest",
   ]
 }

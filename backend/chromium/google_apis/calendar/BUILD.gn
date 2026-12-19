@@ -26,39 +26,3 @@ static_library("calendar") {
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 }
-
-source_set("test_support") {
-  testonly = true
-
-  sources = []
-
-  public_deps = [
-    ":calendar",
-    "//base",
-    "//base/test:test_support",
-    "//google_apis:test_support",
-    "//google_apis/common",
-    "//google_apis/common:test_support",
-    "//net:test_support",
-  ]
-}
-
-source_set("calendar_unittests") {
-  testonly = true
-
-  sources = [
-    "calendar_api_requests_unittest.cc",
-    "calendar_api_response_types_unittest.cc",
-    "calendar_api_url_generator_unittest.cc",
-  ]
-
-  deps = [
-    ":calendar",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//services/network:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

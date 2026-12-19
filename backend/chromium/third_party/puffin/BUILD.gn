@@ -8,7 +8,6 @@ group("all") {
     ":libpuffdiff",
     ":libpuffin-proto",
     ":libpuffpatch",
-    ":puffin",
   ]
 }
 
@@ -72,16 +71,6 @@ static_library("libpuffdiff") {
   ]
 }
 
-executable("puffin") {
-  configs += [ ":target_defaults" ]
-  deps = [
-    ":libpuffdiff",
-    ":libpuffpatch",
-    "//base",
-  ]
-  sources = [ "src/chromium_main.cc" ]
-}
-
 config("test_defaults") {
   cflags = [
     "-Wextra",
@@ -98,32 +87,4 @@ config("test_defaults") {
     "//components",
   ]
   defines = [ "_FILE_OFFSET_BITS=64" ]
-}
-
-executable("puffin_unittest") {
-  testonly = true
-  configs += [ ":test_defaults" ]
-  sources = [
-    "src/bit_io_unittest.cc",
-    "src/brotli_util_unittest.cc",
-    "src/integration_test.cc",
-    "src/patching_unittest.cc",
-    "src/puff_io_unittest.cc",
-    "src/puffin_unittest.cc",
-    "src/stream_unittest.cc",
-    "src/testrunner.cc",
-    "src/unittest_common.cc",
-    "src/utils_unittest.cc",
-  ]
-  data_deps = [ "//components/test/data/update_client/puffin_patch_test:puffin_patch_test_files" ]
-  deps = [
-    ":libpuffdiff",
-    ":libpuffpatch",
-    "//base",
-    "//testing/gtest",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }

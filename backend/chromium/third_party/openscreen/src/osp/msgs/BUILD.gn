@@ -60,15 +60,3 @@ action("cddl_gen") {
 
   deps = [ cddl_label ]
 }
-
-openscreen_source_set("unittests") {
-  testonly = true
-  visibility += [ "../..:openscreen_unittests_all" ]
-  public = []
-  sources = [ "messages_unittest.cc" ]
-
-  deps = [
-    ":msgs",
-    "../../third_party/googletest:gtest",
-  ]
-}

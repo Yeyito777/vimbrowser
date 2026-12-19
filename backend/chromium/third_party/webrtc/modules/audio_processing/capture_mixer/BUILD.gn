@@ -35,25 +35,3 @@ rtc_library("capture_mixer") {
     "../../../rtc_base:checks",
   ]
 }
-
-rtc_library("capture_mixer_unittests") {
-  testonly = true
-
-  sources = [
-    "audio_content_analyzer_unittest.cc",
-    "capture_mixer_unittest.cc",
-    "channel_content_remixer_unittest.cc",
-    "dc_levels_estimator_unittest.cc",
-    "energy_estimator_unittest.cc",
-    "remixing_logic_unittest.cc",
-    "saturation_estimator_unittest.cc",
-  ]
-  deps = [
-    ":capture_mixer",
-    "..:audioproc_test_utils",
-    "../../../api:array_view",
-    "../../../rtc_base:gunit_helpers",
-    "../../../rtc_base:stringutils",
-    "../../../test:test_support",
-  ]
-}

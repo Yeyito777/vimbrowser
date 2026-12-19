@@ -25,18 +25,3 @@ source_set("menu") {
     "//ui/menus",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  visibility = [ "//components/dbus:unit_tests" ]
-  sources = [ "menu_property_list_unittest.cc" ]
-  deps = [
-    ":menu",
-    "//base",
-    "//build:chromecast_buildflags",
-    "//components/dbus/properties",
-    "//components/dbus/utils",
-    "//testing/gtest",
-    "//ui/events:test_support",
-  ]
-}

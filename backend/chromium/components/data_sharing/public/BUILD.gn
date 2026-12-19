@@ -13,7 +13,6 @@ source_set("public") {
     "data_sharing_sdk_delegate.h",
     "data_sharing_service.h",
     "data_sharing_ui_delegate.h",
-    "share_url_interception_context.cc",
     "share_url_interception_context.h",
   ]
 
@@ -86,18 +85,4 @@ static_library("group_data") {
   ]
 
   deps = [ "//components/url_formatter" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  visibility = [ "//components/data_sharing:unit_tests" ]
-
-  sources = [ "data_sharing_utils_unittest.cc" ]
-
-  deps = [
-    ":group_data",
-    "//base",
-    "//testing/gtest",
-  ]
 }

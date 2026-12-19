@@ -44,12 +44,12 @@ if (enable_perfetto_trace_processor) {
       "../../../../include/perfetto/ext/base",
     ]
     deps = [
+      "../:build_id",
       "../../../../gn:default_deps",
       "../../../../include/perfetto/protozero",
-      "../../../../include/perfetto/trace_processor:trace_processor",
+      "../../../../include/perfetto/trace_processor",
       "../../../../protos/perfetto/trace:zero",
       "../../../../protos/perfetto/trace/profiling:zero",
-      "../:build_id",
     ]
     sources = [
       "symbolize_database.cc",
@@ -101,25 +101,5 @@ if (enable_perfetto_llvm_symbolizer) {
       "../../perfetto_sql/intrinsics/functions",
       "./*",
     ]
-  }
-}
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  deps = [
-    ":symbolizer",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../base:test_support",
-  ]
-  sources = [
-    "breakpad_parser_unittest.cc",
-    "breakpad_symbolizer_unittest.cc",
-    "local_symbolizer_unittest.cc",
-  ]
-  if (enable_perfetto_llvm_symbolizer) {
-    sources += [ "llvm_symbolizer_unittest.cc" ]
-    deps += [ ":llvm_symbolizer" ]
-    data_deps = [ ":llvm_symbolizer_wrapper" ]
   }
 }

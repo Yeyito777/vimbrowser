@@ -18,22 +18,6 @@ devtools_frontend_resources_deps = [
   "front_end",
 ]
 
-group("devtools_all_files") {
-  testonly = true
-  data = [
-    # This enables us to test bots with whitespace changes.
-    "scripts/whitespaces.txt",
-  ]
-
-  data_deps = devtools_frontend_resources_deps + [
-                "front_end:web_test_resources",
-                "scripts/hosted_mode",
-                "test",
-              ]
-  deps = [ ":frontend_indexer_tsconfig" ]
-  public_deps = [ "scripts/component_docs" ]
-}
-
 group("devtools_frontend_resources") {
   public_deps = devtools_frontend_resources_deps
   deps = [

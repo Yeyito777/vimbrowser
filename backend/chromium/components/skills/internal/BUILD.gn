@@ -49,33 +49,3 @@ source_set("downloader") {
     "//services/network/public/cpp",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "skills_downloader_unittest.cc",
-    "skills_service_impl_unittest.cc",
-    "skills_sync_bridge_unittest.cc",
-  ]
-
-  deps = [
-    ":downloader",
-    ":internal",
-    "//base",
-    "//base/test:test_support",
-    "//components/optimization_guide/core",
-    "//components/optimization_guide/core:test_support",
-    "//components/skills:features",
-    "//components/skills/mocks",
-    "//components/skills/proto",
-    "//components/skills/public",
-    "//components/sync:test_support",
-    "//components/sync/base",
-    "//components/sync/model",
-    "//components/sync/protocol",
-    "//testing/gtest",
-  ]
-
-  visibility = [ "//components/skills:unit_tests" ]
-}

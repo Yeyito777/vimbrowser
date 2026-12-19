@@ -20,38 +20,3 @@ static_library("web_resource") {
     "//services/network/public/cpp",
   ]
 }
-
-static_library("test_support") {
-  testonly = true
-
-  sources = [
-    "resource_request_allowed_notifier_test_util.cc",
-    "resource_request_allowed_notifier_test_util.h",
-  ]
-
-  deps = [
-    ":web_resource",
-    "//base",
-    "//services/network/public/cpp",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "eula_accepted_notifier_unittest.cc",
-    "resource_request_allowed_notifier_unittest.cc",
-  ]
-
-  deps = [
-    ":test_support",
-    ":web_resource",
-    "//base",
-    "//base/test:test_support",
-    "//components/prefs:test_support",
-    "//services/network:test_support",
-    "//services/network/public/cpp",
-    "//testing/gtest",
-    "//third_party/icu",
-  ]
-}

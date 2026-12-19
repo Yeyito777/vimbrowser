@@ -13,7 +13,6 @@
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/views/autofill/popup/popup_base_view.h"
 #include "chrome/browser/ui/views/chrome_widget_sublevel.h"
-#include "chrome/browser/ui/views/extensions/extension_popup.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/interaction/browser_elements_views.h"
 #include "chrome/browser/ui/views/permissions/embedded_permission_prompt_base_view.h"
@@ -307,7 +306,7 @@ bool PopupMayExceedContentAreaBounds(content::WebContents* web_contents) {
   if (url.SchemeIs(extensions::kExtensionScheme)) {
     views::Widget* widget = views::Widget::GetTopLevelWidgetForNativeView(
         web_contents->GetContentNativeView());
-    return widget && widget->GetName() == ExtensionPopup::kViewClassName;
+    return widget && widget->GetName() == "ExtensionPopup";
   }
   return false;
 }

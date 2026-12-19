@@ -12,7 +12,6 @@ source_set("constants") {
   sources = [
     "install_result_code.cc",
     "install_result_code.h",
-    "uninstall_result_code.cc",
     "uninstall_result_code.h",
     "web_app_error_page_constants.h",
   ]
@@ -48,7 +47,6 @@ source_set("browser") {
     "banners/web_app_banner_data.h",
     "features.cc",
     "features.h",
-    "image_visual_diff.cc",
     "image_visual_diff.h",
     "installable/installable_data.cc",
     "installable/installable_data.h",
@@ -72,24 +70,19 @@ source_set("browser") {
     "installable/installable_task.h",
     "installable/installable_task_queue.cc",
     "installable/installable_task_queue.h",
-    "installable/metrics/site_manifest_metrics_task.cc",
     "installable/metrics/site_manifest_metrics_task.h",
-    "installable/metrics/site_quality_metrics_task.cc",
     "installable/metrics/site_quality_metrics_task.h",
     "installable/ml_install_operation_tracker.cc",
     "installable/ml_install_operation_tracker.h",
     "installable/ml_install_result_reporter.cc",
     "installable/ml_install_result_reporter.h",
-    "installable/ml_installability_promoter.cc",
     "installable/ml_installability_promoter.h",
     "launch_queue/launch_params.cc",
     "launch_queue/launch_params.h",
     "launch_queue/launch_queue.cc",
     "launch_queue/launch_queue.h",
     "launch_queue/launch_queue_delegate.h",
-    "pwa_install_path_tracker.cc",
     "pwa_install_path_tracker.h",
-    "web_contents/web_app_url_loader.cc",
     "web_contents/web_app_url_loader.h",
   ]
   deps = [
@@ -121,53 +114,5 @@ source_set("browser") {
   public_deps = [
     ":constants",
     ":webapps_client",
-  ]
-}
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "installable/fake_installable_manager.cc",
-    "installable/fake_installable_manager.h",
-    "test/service_worker_registration_waiter.cc",
-    "test/service_worker_registration_waiter.h",
-  ]
-  deps = [
-    ":browser",
-    "//base",
-    "//components/webapps/common:mojo_bindings",
-    "//content/test:test_support",
-    "//skia",
-    "//third_party/blink/public/common:headers",
-    "//third_party/blink/public/mojom:mojom_platform_headers",
-    "//url",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "banners/app_banner_settings_helper_unittest.cc",
-    "image_visual_diff_unittest.cc",
-    "install_result_code_unittest.cc",
-    "installable/installable_evaluator_unittest.cc",
-    "installable/installable_task_queue_unittest.cc",
-    "pwa_install_path_tracker_unittest.cc",
-    "web_contents/web_app_url_loader_unittest.cc",
-  ]
-  deps = [
-    ":browser",
-    "//base",
-    "//base/test:test_support",
-    "//components/content_settings/core/browser",
-    "//components/permissions:test_support",
-    "//components/prefs:test_support",
-    "//components/site_engagement/content",
-    "//components/user_prefs",
-    "//content/public/browser",
-    "//content/public/common",
-    "//content/test:test_support",
-    "//testing/gtest",
-    "//third_party/blink/public/mojom:mojom_platform_headers",
   ]
 }

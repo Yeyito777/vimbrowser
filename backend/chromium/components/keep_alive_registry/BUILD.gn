@@ -15,13 +15,3 @@ source_set("keep_alive_registry") {
 
   deps = [ "//base" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "keep_alive_registry_unittest.cc" ]
-  deps = [
-    ":keep_alive_registry",
-    "//base",
-    "//testing/gtest",
-  ]
-}

@@ -52,7 +52,6 @@ source_set("table_functions") {
     "../../../../protozero",
     "../../../containers",
     "../../../core/dataframe",
-    "../../../core/dataframe",
     "../../../importers/proto:full",
     "../../../importers/proto:minimal",
     "../../../sqlite",
@@ -82,31 +81,4 @@ source_set("interface") {
 perfetto_tp_tables("tables") {
   sources = [ "tables.py" ]
   deps = [ "../../../tables:tables_python" ]
-}
-
-source_set("unittests") {
-  testonly = true
-  sources = [
-    "ancestor_unittest.cc",
-    "connected_flow_unittest.cc",
-    "descendant_unittest.cc",
-    "experimental_flat_slice_unittest.cc",
-    "experimental_slice_layout_unittest.cc",
-  ]
-  deps = [
-    ":table_functions",
-    ":tables",
-    "../../../../../gn:default_deps",
-    "../../../../../gn:gtest_and_gmock",
-    "../../../../../gn:sqlite",
-    "../../../../base:test_support",
-    "../../../containers",
-    "../../../core/dataframe",
-    "../../../importers/common",
-    "../../../perfetto_sql/engine",
-    "../../../sqlite",
-    "../../../storage",
-    "../../../tables",
-    "../../../types",
-  ]
 }

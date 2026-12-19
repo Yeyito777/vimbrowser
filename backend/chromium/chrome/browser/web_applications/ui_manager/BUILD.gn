@@ -6,7 +6,7 @@ import("//chrome/browser/buildflags.gni")
 
 source_set("ui_manager") {
   public = [ "update_dialog_types.h" ]
-  sources = [ "update_dialog_types.cc" ]
+  sources = []
   public_deps = [
     "//base",
     "//ui/gfx",

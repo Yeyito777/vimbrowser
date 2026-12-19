@@ -18,7 +18,6 @@ source_set("messaging") {
     "message_service.cc",
     "message_service.h",
     "message_service_bindings.cc",
-    "messaging_delegate.cc",
     "messaging_delegate.h",
     "native_message_port.cc",
     "native_message_port.h",

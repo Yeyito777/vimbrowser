@@ -57,47 +57,6 @@ static_library("common") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 }
 
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "test_ruleset_creator.cc",
-    "test_ruleset_creator.h",
-    "test_ruleset_utils.cc",
-    "test_ruleset_utils.h",
-  ]
-  public_deps = [ ":common" ]
-  deps = [
-    "//base",
-    "//net",
-    "//testing/gtest",
-    "//third_party/protobuf:protobuf_lite",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "document_subresource_filter_unittest.cc",
-    "first_party_origin_unittest.cc",
-    "indexed_ruleset_unittest.cc",
-    "load_policy_unittest.cc",
-    "ruleset_dealer_unittest.cc",
-    "scoped_timers_unittest.cc",
-    "time_measurements_unittest.cc",
-    "unindexed_ruleset_unittest.cc",
-  ]
-  deps = [
-    ":common",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//components/url_pattern_index:test_support",
-    "//testing/gtest",
-    "//third_party/protobuf:protobuf_lite",
-    "//url",
-  ]
-}
-
 fuzzer_test("indexed_ruleset_fuzzer") {
   sources = [ "indexed_ruleset_fuzzer.cc" ]
   deps = [

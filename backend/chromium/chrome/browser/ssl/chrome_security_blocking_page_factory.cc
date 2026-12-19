@@ -71,11 +71,11 @@ EnterpriseManaged g_is_enterprise_managed_for_testing =
 // connect button.
 void OpenLoginPage(content::WebContents* web_contents) {
 #if !BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
-  // OpenLoginTabForWebContents() is not available on Android (the only
-  // platform on which captive portal detection is not enabled). Simply open
-  // the platform's portal detection URL in a new tab.
-  const std::string url = security_interstitials::GetCaptivePortalServerUrl(
-      base::android::AttachCurrentThread());
+  // OpenLoginTabForWebContents() needs captive portal detection, which
+  // vimbrowser builds without. Open Chrome's standard portal probe URL in a
+  // new tab instead; on a captive network the portal intercepts it and shows
+  // its login page.
+  const std::string url = "http://connectivitycheck.gstatic.com/generate_204";
   content::OpenURLParams params(GURL(url), content::Referrer(),
                                 WindowOpenDisposition::NEW_FOREGROUND_TAB,
                                 ui::PAGE_TRANSITION_LINK, false);

@@ -183,7 +183,6 @@ static_library("common_lib") {
     "//chrome/common/search:mojo_bindings",
     "//chrome/installer/util:with_no_strings",
     "//components/client_hints/common",
-    "//components/cloud_devices/common",
     "//components/component_updater",
     "//components/content_settings/core/common",
     "//components/crash/core/common",
@@ -353,7 +352,6 @@ static_library("common_lib") {
 
   if (is_linux || is_chromeos) {
     sources += [
-      "auto_start_linux.cc",
       "auto_start_linux.h",
     ]
     deps += [ "//sandbox/linux:sandbox_services" ]
@@ -526,34 +524,6 @@ static_library("constants") {
       "//media/cdm:cdm_paths",  # Needed by chrome_paths.cc.
       "//third_party/widevine/cdm:headers",
     ]
-  }
-}
-
-# Use a static library here because many test binaries depend on this but don't
-# require many files from it. This makes linking more efficient.
-static_library("test_support") {
-  testonly = true
-  visibility = [ "//chrome/test:*" ]
-
-  sources = [
-    "search/mock_embedded_search_client.cc",
-    "search/mock_embedded_search_client.h",
-  ]
-
-  deps = [
-    ":common",
-    "//base",
-    "//chrome/common/search:mojo_bindings",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  if (enable_extensions_core) {
-    sources += [
-      "extensions/extension_test_util.cc",
-      "extensions/extension_test_util.h",
-    ]
-    deps += [ "//chrome/common/extensions:test_features" ]
   }
 }
 

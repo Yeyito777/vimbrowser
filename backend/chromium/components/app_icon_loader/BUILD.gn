@@ -7,6 +7,6 @@ source_set("app_icon_loader") {
     "app_icon_loader.h",
     "app_icon_loader_delegate.h",
   ]
-  sources = [ "app_icon_loader.cc" ]
+  sources = []
   public_deps = [ "//base" ]
 }

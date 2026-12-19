@@ -58,38 +58,3 @@ source_set("pdf_pref_names") {
     "pdf_pref_names.h",
   ]
 }
-
-source_set("pdf_extension_test_utils") {
-  testonly = true
-  sources = [
-    "pdf_extension_test_util.cc",
-    "pdf_extension_test_util.h",
-  ]
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//chrome/browser/ui",
-    "//chrome/browser/ui/tabs:tab_strip",
-    "//components/pdf/common:util",
-    "//content/public/browser",
-    "//content/test:test_support",
-    "//extensions/browser",
-    "//pdf:features",
-    "//testing/gtest",
-  ]
-}
-
-source_set("pdf_test_utils") {
-  testonly = true
-  sources = [
-    "pdf_test_util.cc",
-    "pdf_test_util.h",
-  ]
-  deps = [
-    "//base",
-    "//extensions/browser",
-    "//net",
-    "//services/network/public/mojom:url_loader_base",
-    "//url",
-  ]
-}

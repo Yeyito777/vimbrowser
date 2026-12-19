@@ -57,8 +57,13 @@
 #include "components/policy/core/common/config_dir_policy_loader.h"
 #endif
 
-#include "chrome/browser/policy/chrome_browser_cloud_management_controller_desktop.h"
 #include "components/enterprise/browser/controller/chrome_browser_cloud_management_controller.h"
+#include "components/enterprise/browser/controller/browser_dm_token_storage.h"
+#if BUILDFLAG(IS_MAC)
+#include "chrome/browser/policy/browser_dm_token_storage_mac.h"
+#elif BUILDFLAG(IS_LINUX)
+#include "chrome/browser/policy/browser_dm_token_storage_linux.h"
+#endif
 #include "components/policy/core/common/cloud/machine_level_user_cloud_policy_manager.h"
 #include "components/policy/core/common/proxy_policy_provider.h"
 
@@ -74,12 +79,19 @@ std::string* PlatformPolicyId() {
 
 ChromeBrowserPolicyConnector::ChromeBrowserPolicyConnector()
     : BrowserPolicyConnector(base::BindRepeating(&BuildHandlerList)) {
-  std::unique_ptr<ChromeBrowserCloudManagementController::Delegate> delegate =
-      std::make_unique<ChromeBrowserCloudManagementControllerDesktop>();
-
+  // vimbrowser: cloud management is stubbed (never enabled), so it gets no
+  // desktop delegate (enrollment, reporting). The DM-token storage delegate
+  // that delegate used to install is still needed: policy UI, dm_token_utils
+  // and others read (empty) tokens from it.
+#if BUILDFLAG(IS_MAC)
+  BrowserDMTokenStorage::SetDelegate(
+      std::make_unique<BrowserDMTokenStorageMac>());
+#elif BUILDFLAG(IS_LINUX)
+  BrowserDMTokenStorage::SetDelegate(
+      std::make_unique<BrowserDMTokenStorageLinux>());
+#endif
   chrome_browser_cloud_management_controller_ =
-      std::make_unique<ChromeBrowserCloudManagementController>(
-          std::move(delegate));
+      std::make_unique<ChromeBrowserCloudManagementController>(nullptr);
 }
 
 ChromeBrowserPolicyConnector::~ChromeBrowserPolicyConnector() {

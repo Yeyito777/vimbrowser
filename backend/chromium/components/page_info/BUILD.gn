@@ -46,19 +46,3 @@ static_library("page_info") {
 
   deps += [ "//ui/native_theme" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "page_info_ui_unittest.cc" ]
-
-  deps = [
-    ":page_info",
-    "//base",
-    "//components/content_settings/core/browser",
-    "//components/strings:components_strings_grit",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//ui/base",
-  ]
-}

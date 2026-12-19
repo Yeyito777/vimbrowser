@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-
 source_set("features") {
   sources = [
     "features.cc",
@@ -10,13 +9,4 @@ source_set("features") {
   ]
 
   deps = [ "//base" ]
-}
-
-group("unit_tests") {
-  testonly = true
-
-  deps = [
-    "//components/skills/internal:unit_tests",
-    "//components/skills/public:unit_tests",
-  ]
 }

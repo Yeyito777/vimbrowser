@@ -92,15 +92,8 @@ void WebAppProfileSwitcher::QueryProfileWebAppRegistryToOpenWebApp(
   new_profile_ = new_profile;
   profiles_observation_.AddObservation(new_profile);
 
-  auto* provider = web_app::WebAppProvider::GetForWebApps(new_profile);
-  CHECK(provider);
-  provider->scheduler().ScheduleCallback(
-      "QueryProfileWebAppRegistryToOpenWebApp",
-      web_app::AppLockDescription(app_id_),
-      base::BindOnce(
-          &WebAppProfileSwitcher::InstallOrOpenWebAppWindowForProfile,
-          weak_factory_.GetWeakPtr()),
-      /*on_complete=*/base::DoNothing());
+  // vimbrowser: web apps are not built; there is no app to open.
+  RunCompletionCallback();
 }
 
 // TODO(crbug.com/379136842): Verify that the allowed states as part of

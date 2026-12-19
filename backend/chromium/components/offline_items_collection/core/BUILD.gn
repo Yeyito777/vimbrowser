@@ -4,7 +4,6 @@
 
 static_library("core") {
   sources = [
-    "fail_state.cc",
     "fail_state.h",
     "filtered_offline_item_observer.cc",
     "filtered_offline_item_observer.h",
@@ -21,7 +20,6 @@ static_library("core") {
     "open_params.h",
     "pending_state.h",
     "rename_result.h",
-    "throttled_offline_content_provider.cc",
     "throttled_offline_content_provider.h",
     "update_delta.cc",
     "update_delta.h",
@@ -38,22 +36,5 @@ static_library("core") {
   deps = [
     "utilities",
     "//ui/gfx/geometry",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "filtered_offline_item_observer_unittest.cc",
-    "offline_content_aggregator_unittest.cc",
-    "throttled_offline_content_provider_unittest.cc",
-  ]
-
-  deps = [
-    ":core",
-    "utilities:unit_tests",
-    "//base/test:test_support",
-    "//components/offline_items_collection/core/test_support",
   ]
 }

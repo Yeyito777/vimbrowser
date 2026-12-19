@@ -54,16 +54,3 @@ source_set("default_socket") {
     "../../base",
   ]
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  deps = [
-    ":common",
-    "../../../gn:default_deps",
-    "../../../gn:gtest_and_gmock",
-    "../../../include/perfetto/ext/ipc",
-    "../../base",
-    "../../base:test_support",
-  ]
-  sources = [ "posix_shared_memory_unittest.cc" ]
-}

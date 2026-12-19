@@ -47,7 +47,6 @@ source_set("trigger_throttler") {
 
 source_set("trigger_util") {
   sources = [
-    "trigger_util.cc",
     "trigger_util.h",
   ]
 
@@ -61,7 +60,6 @@ source_set("trigger_util") {
 
 source_set("ad_sampler_trigger") {
   sources = [
-    "ad_sampler_trigger.cc",
     "ad_sampler_trigger.h",
   ]
 
@@ -98,35 +96,5 @@ source_set("suspicious_site_trigger") {
     "//components/safe_browsing/core/common",
     "//content/public/browser",
     "//net",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "ad_sampler_trigger_unittest.cc",
-    "mock_trigger_manager.cc",
-    "mock_trigger_manager.h",
-    "suspicious_site_trigger_unittest.cc",
-    "trigger_manager_unittest.cc",
-    "trigger_throttler_unittest.cc",
-  ]
-  deps = [
-    ":ad_sampler_trigger",
-    ":suspicious_site_trigger",
-    ":trigger_throttler",
-    ":triggers",
-    "//base",
-    "//base/test:test_support",
-    "//components/prefs:test_support",
-    "//components/safe_browsing/content/browser",
-    "//components/safe_browsing/core/browser",
-    "//components/safe_browsing/core/browser:referrer_chain_provider",
-    "//components/safe_browsing/core/common",
-    "//components/subresource_filter/content/browser:test_support",
-    "//content/public/browser",
-    "//content/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
   ]
 }

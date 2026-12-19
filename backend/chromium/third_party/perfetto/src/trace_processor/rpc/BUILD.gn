@@ -67,20 +67,6 @@ source_set("stdiod") {
   ]
 }
 
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [ "query_result_serializer_unittest.cc" ]
-  deps = [
-    ":rpc",
-    "..:lib",
-    "../../../gn:default_deps",
-    "../../../gn:gtest_and_gmock",
-    "../../../protos/perfetto/trace_processor:zero",
-    "../../base",
-    "../../protozero",
-  ]
-}
-
 if (enable_perfetto_trace_processor_httpd) {
   source_set("httpd") {
     sources = [

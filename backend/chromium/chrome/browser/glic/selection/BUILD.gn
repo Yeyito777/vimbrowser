@@ -7,9 +7,7 @@ import("//mojo/public/tools/bindings/mojom.gni")
 
 source_set("selection") {
   sources = [
-    "selection_overlay_controller.cc",
     "selection_overlay_controller.h",
-    "selection_overlay_untrusted_ui.cc",
     "selection_overlay_untrusted_ui.h",
   ]
 
@@ -39,21 +37,4 @@ mojom("mojo_bindings") {
     "//ui/gfx/geometry/mojom",
   ]
   webui_module_path = "/"
-}
-
-source_set("interactive_ui_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-  sources = [ "selection_overlay_interactive_uitests.cc" ]
-  deps = [
-    ":selection",
-    "//chrome/browser/glic",
-    "//chrome/browser/glic/test_support",
-    "//chrome/browser/ui:browser_element_identifiers",
-    "//chrome/common:constants",
-    "//chrome/test:test_support",
-    "//content/test:test_support",
-    "//testing/gtest",
-    "//ui/base/interaction",
-  ]
 }

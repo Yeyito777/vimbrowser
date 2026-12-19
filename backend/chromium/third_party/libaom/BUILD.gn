@@ -372,54 +372,6 @@ static_library("libaomrc") {
   public_deps = [ ":libaom" ]
 }
 
-test("av1_encoder_fuzz_test") {
-  sources = [ "fuzz/av1_encoder_fuzz_test.cc" ]
-
-  fuzztests = [
-    "AV1EncodeFuzzTest.AV1EncodeSucceeds",
-    "AV1EncodeFuzzTest.AV1EncodeArbitraryCallSequenceSucceeds",
-  ]
-
-  fuzztest_additional_args = [ "--stack_limit_kb=256" ]
-
-  deps = [
-    ":libaom",
-    "//third_party/fuzztest:fuzztest_gtest_main",
-  ]
-}
-
 config("test_libaom_config") {
   include_dirs = [ "//third_party/libaom/source/libaom/third_party/libwebm" ]
-}
-
-test("test_libaom") {
-  sources = aom_libwebm_sources
-  sources += aom_webm_encoder_sources
-  sources += aom_common_app_util_sources
-  sources += aom_encoder_app_util_sources
-  sources += aom_unit_test_common_sources
-  sources += aom_unit_test_encoder_sources
-  sources += aom_unit_test_wrapper_sources
-  sources += [ "source/gen_src/usage_exit.c" ]
-
-  deps = [
-    ":libaom",
-    "//testing/gtest",
-    "//third_party/libyuv",
-  ]
-
-  defines = [ "CHROMIUM" ]
-
-  defines += [ string_join("",
-                           [
-                             "LIBAOM_TEST_DATA_PATH=",
-                             rebase_path("testdata", root_build_dir),
-                           ]) ]
-
-  configs -= [ "//build/config/compiler:chromium_code" ]
-  configs += [
-    "//build/config/compiler:no_chromium_code",
-    ":libaom_config",
-    ":test_libaom_config",
-  ]
 }

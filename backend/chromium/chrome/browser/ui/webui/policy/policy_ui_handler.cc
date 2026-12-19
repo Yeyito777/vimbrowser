@@ -412,41 +412,9 @@ void PolicyUIHandler::HandleUploadReport(const base::ListValue& args) {
   upload_report_count_ += 1;
   DCHECK_EQ(1u, args.size());
   const std::string& callback_id = args[0].GetString();
-  auto* report_scheduler = g_browser_process->browser_policy_connector()
-                               ->chrome_browser_cloud_management_controller()
-                               ->report_scheduler();
-
-  auto* profile_report_scheduler =
-      enterprise_reporting::CloudProfileReportingServiceFactory::GetForProfile(
-          Profile::FromWebUI(web_ui()))
-          ->report_scheduler();
-
-  if (report_scheduler && profile_report_scheduler) {
-    const auto on_report_uploaded = base::BarrierClosure(
-        2, base::BindOnce(&PolicyUIHandler::OnReportUploaded,
-                          weak_factory_.GetWeakPtr(), callback_id));
-    report_scheduler->UploadFullReport(on_report_uploaded);
-    profile_report_scheduler->UploadFullReport(on_report_uploaded);
-    return;
-  }
-
-  if (report_scheduler) {
-    report_scheduler->UploadFullReport(
-        base::BindOnce(&PolicyUIHandler::OnReportUploaded,
-                       weak_factory_.GetWeakPtr(), callback_id));
-    return;
-  }
-
-  if (profile_report_scheduler) {
-    profile_report_scheduler->UploadFullReport(
-        base::BindOnce(&PolicyUIHandler::OnReportUploaded,
-                       weak_factory_.GetWeakPtr(), callback_id));
-    return;
-  }
-
-  // TODO(335639255): Consider disable the button when neither report
-  // scheduler are ready. On at least show an error message to ask people
-  // to try again.
+  // vimbrowser: no cloud reporting (cloud management is stubbed), so there is
+  // never a report scheduler; answer the page right away as upstream does
+  // when neither scheduler is ready.
   OnReportUploaded(callback_id);
 }
 

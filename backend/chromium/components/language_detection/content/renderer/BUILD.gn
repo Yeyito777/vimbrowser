@@ -4,7 +4,6 @@
 
 static_library("renderer") {
   sources = [
-    "language_detection_model_manager.cc",
     "language_detection_model_manager.h",
   ]
 

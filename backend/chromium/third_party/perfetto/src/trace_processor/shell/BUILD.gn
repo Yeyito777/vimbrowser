@@ -37,7 +37,7 @@ source_set("interactive") {
   if (enable_perfetto_trace_processor_linenoise) {
     deps += [ "../../../gn:linenoise" ]
   }
-  public_deps = [ "../../../include/perfetto/trace_processor:trace_processor" ]
+  public_deps = [ "../../../include/perfetto/trace_processor" ]
 }
 
 source_set("metatrace") {
@@ -49,7 +49,7 @@ source_set("metatrace") {
     "../../../gn:default_deps",
     "../../base",
   ]
-  public_deps = [ "../../../include/perfetto/trace_processor:trace_processor" ]
+  public_deps = [ "../../../include/perfetto/trace_processor" ]
 }
 
 source_set("metrics") {
@@ -64,7 +64,7 @@ source_set("metrics") {
   ]
   public_deps = [
     "../../../gn:protobuf_full",
-    "../../../include/perfetto/trace_processor:trace_processor",
+    "../../../include/perfetto/trace_processor",
   ]
 }
 
@@ -78,7 +78,7 @@ source_set("sql_packages") {
     "../../base",
     "../util:stdlib",
   ]
-  public_deps = [ "../../../include/perfetto/trace_processor:trace_processor" ]
+  public_deps = [ "../../../include/perfetto/trace_processor" ]
 }
 
 source_set("shell_utils") {
@@ -90,7 +90,7 @@ source_set("shell_utils") {
     "../../../gn:default_deps",
     "../../base",
   ]
-  public_deps = [ "../../../include/perfetto/trace_processor:trace_processor" ]
+  public_deps = [ "../../../include/perfetto/trace_processor" ]
 }
 
 source_set("query") {
@@ -102,15 +102,5 @@ source_set("query") {
     "../../../gn:default_deps",
     "../../base",
   ]
-  public_deps = [ "../../../include/perfetto/trace_processor:trace_processor" ]
-}
-
-source_set("unittests") {
-  testonly = true
-  sources = [ "find_subcommand_unittest.cc" ]
-  deps = [
-    ":subcommand",
-    "../../../gn:default_deps",
-    "../../../gn:gtest_and_gmock",
-  ]
+  public_deps = [ "../../../include/perfetto/trace_processor" ]
 }

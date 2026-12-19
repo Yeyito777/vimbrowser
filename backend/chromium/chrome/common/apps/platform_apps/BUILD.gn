@@ -9,9 +9,7 @@ assert(enable_extensions,
 
 source_set("platform_apps") {
   sources = [
-    "chrome_apps_api_permissions.cc",
     "chrome_apps_api_permissions.h",
-    "chrome_apps_api_provider.cc",
     "chrome_apps_api_provider.h",
   ]
 

@@ -4,7 +4,6 @@
 
 source_set("contextmenu") {
   sources = [
-    "context_menu_features.cc",
     "context_menu_features.h",
   ]
 

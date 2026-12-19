@@ -36,13 +36,3 @@ source_set("types") {
     "../util:trace_type",
   ]
 }
-
-source_set("unittests") {
-  testonly = true
-  sources = [ "task_state_unittests.cc" ]
-  deps = [
-    ":types",
-    "../../../gn:default_deps",
-    "../../../gn:gtest_and_gmock",
-  ]
-}

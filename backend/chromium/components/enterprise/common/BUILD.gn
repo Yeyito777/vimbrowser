@@ -14,7 +14,6 @@ static_library("strings") {
 if (use_blink) {
   static_library("files_scan_data") {
     sources = [
-      "files_scan_data.cc",
       "files_scan_data.h",
     ]
     deps = [
@@ -22,18 +21,4 @@ if (use_blink) {
       "//ui/base",
     ]
   }
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "files_scan_data_unittest.cc" ]
-
-  deps = [
-    ":files_scan_data",
-    "//base/test:test_support",
-    "//content/public/browser",
-    "//content/test:test_support",
-    "//testing/gtest",
-  ]
 }

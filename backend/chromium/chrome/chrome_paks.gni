@@ -233,7 +233,6 @@ template("chrome_extra_paks") {
       "$root_gen_dir/chrome/web_app_internals_resources.pak",
       "$root_gen_dir/chrome/webnn_internals_resources.pak",
       "$root_gen_dir/chrome/webui_browser_resources.pak",
-      "$root_gen_dir/chrome/webui_gallery_resources.pak",
       "$root_gen_dir/chrome/webui_toolbar_resources.pak",
       "$root_gen_dir/chrome/whats_new_resources.pak",
       "$root_gen_dir/content/browser/tracing/tracing_resources.pak",
@@ -349,10 +348,9 @@ template("chrome_extra_paks") {
       deps += [ "//chrome/browser/resources/tab_strip:resources" ]
     }
 
-    if (enable_webui_certificate_viewer) {
-      sources += [ "$root_gen_dir/chrome/certificate_viewer_resources.pak" ]
-      deps += [ "//chrome/browser/resources/certificate_viewer:resources" ]
-    }
+    # vimbrowser: the certificate viewer is always built.
+    sources += [ "$root_gen_dir/chrome/certificate_viewer_resources.pak" ]
+    deps += [ "//chrome/browser/resources/certificate_viewer:resources" ]
     if (enable_compose) {
       sources += [ "$root_gen_dir/chrome/compose_resources.pak" ]
       deps += [ "//chrome/browser/resources/compose:resources" ]

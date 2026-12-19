@@ -93,7 +93,6 @@ component("gl") {
     "gl_fence_nv.h",
     "gl_gl_api_implementation.cc",
     "gl_gl_api_implementation.h",
-    "gl_helper.cc",
     "gl_helper.h",
     "gl_implementation.cc",
     "gl_implementation.h",
@@ -113,7 +112,6 @@ component("gl") {
     "gl_surface_egl.h",
     "gl_surface_format.cc",
     "gl_surface_format.h",
-    "gl_surface_overlay.cc",
     "gl_surface_overlay.h",
     "gl_surface_presentation_helper.cc",
     "gl_surface_presentation_helper.h",
@@ -129,14 +127,12 @@ component("gl") {
     "gpu_switching_manager.h",
     "gpu_timing.cc",
     "gpu_timing.h",
-    "presenter.cc",
     "presenter.h",
     "progress_reporter.h",
     "scoped_binders.cc",
     "scoped_binders.h",
     "scoped_egl_image.cc",
     "scoped_egl_image.h",
-    "scoped_gl_texture.cc",
     "scoped_gl_texture.h",
     "scoped_make_current.cc",
     "scoped_make_current.h",
@@ -329,142 +325,4 @@ if (is_mac) {
       ]
     }
   }
-}
-
-static_library("gl_unittest_utils") {
-  testonly = true
-  sources = [
-    "egl_bindings_autogen_mock.cc",
-    "egl_bindings_autogen_mock.h",
-    "egl_mock.cc",
-    "egl_mock.h",
-    "gl_bindings_autogen_mock.cc",
-    "gl_bindings_autogen_mock.h",
-    "gl_mock.cc",
-    "gl_mock.h",
-    "gl_mock_autogen_egl.h",
-    "gl_mock_autogen_gl.h",
-    "gpu_timing_fake.cc",
-    "gpu_timing_fake.h",
-  ]
-
-  deps = [
-    ":gl",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/angle:includes",
-  ]
-}
-
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "test/gl_surface_test_support.cc",
-    "test/gl_surface_test_support.h",
-    "test/gl_test_helper.cc",
-    "test/gl_test_helper.h",
-    "test/gl_test_support.cc",
-    "test/gl_test_support.h",
-  ]
-
-  public_deps = [
-    ":gl",
-    "//ui/gl/init",
-  ]
-  deps = [
-    "//base/test:test_support",
-    "//gpu/config",
-    "//testing/gtest",
-    "//third_party/angle:includes",
-    "//ui/base",
-  ]
-
-  if (is_linux || is_chromeos) {
-    deps += [ "//ui/platform_window/common" ]
-  }
-
-  if (use_ozone) {
-    deps += [ "//ui/ozone" ]
-  }
-
-  # If the run-time search path isn't set properly when we use ANGLE with its
-  # Vulkan backend, it may end up finding the system libvulkan.so rather than
-  # the one built in the output directory
-  if ((is_linux || is_chromeos) && !is_component_build) {
-    all_dependent_configs =
-        [ "//build/config/gcc:rpath_for_built_shared_libraries" ]
-  }
-}
-
-source_set("run_all_unittests") {
-  testonly = true
-
-  sources = [ "test/run_all_unittests.cc" ]
-
-  deps = [
-    "//base",
-    "//ui/base:features",
-  ]
-
-  public_deps = [ "//base/test:test_support" ]
-
-  if (use_ozone) {
-    deps += [
-      "//mojo/core/embedder",
-      "//services/service_manager/public/cpp/test:test_support",
-      "//ui/ozone",
-    ]
-  }
-}
-
-test("gl_unittests") {
-  use_xvfb = use_xvfb_in_this_config
-
-  sources = [
-    "egl_api_unittest.cc",
-    "gl_api_unittest.cc",
-    "gl_display_manager_unittest.cc",
-    "gl_version_info_unittest.cc",
-    "gpu_timing_unittest.cc",
-    "test/egl_initialization_displays_unittest.cc",
-  ]
-
-  if (!use_ozone) {
-    sources += [ "gl_surface_egl_unittest.cc" ]
-  }
-
-  deps = [
-    ":gl",
-    ":gl_headers",
-    ":gl_unittest_utils",
-    ":run_all_unittests",
-    ":test_support",
-    "//base",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/angle:includes",
-    "//ui/base",
-    "//ui/gfx",
-    "//ui/gfx:test_support",
-    "//ui/gfx/geometry",
-    "//ui/gl/init",
-    "//ui/platform_window",
-    "//ui/platform_window:platform_impls",
-  ]
-
-  data_deps = [ "//testing/buildbot/filters:gl_unittests_filters" ]
-
-  if (use_ozone) {
-    deps += [ "//ui/ozone" ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-# We can't run this test on real Chrome OS hardware for Ozone, so new target.
-group("gl_unittests_ozone") {
-  testonly = true
-  data_deps = [ ":gl_unittests" ]
 }

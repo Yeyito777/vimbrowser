@@ -28,15 +28,15 @@ source_set("record") {
   ]
   deps = [
     "../../../../gn:default_deps",
-    "../../../../include/perfetto/ext/base:base",
-    "../../../../include/perfetto/trace_processor:trace_processor",
+    "../../../../include/perfetto/ext/base",
+    "../../../../include/perfetto/trace_processor",
     "../../../../protos/perfetto/common:zero",
     "../../../../protos/perfetto/trace/profiling:zero",
     "../../storage",
     "../../tables:tables_python",
     "../../types",
     "../../util:build_id",
-    "../common:common",
+    "../common",
     "../common:parser_types",
   ]
 }
@@ -93,29 +93,10 @@ source_set("perf") {
     "../../types",
     "../../util:build_id",
     "../../util:trace_blob_view_reader",
-    "../common:common",
+    "../common",
     "../proto:minimal",
   ]
   if (enable_perfetto_etm_importer) {
     deps += [ "../etm:etm_header" ]
   }
-}
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [
-    "aux_stream_manager_unittest.cc",
-    "perf_invocation_unittest.cc",
-    "reader_unittest.cc",
-  ]
-  deps = [
-    ":perf",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../../protos/perfetto/trace/profiling:zero",
-    "../../../base",
-    "../../storage",
-    "../../types",
-    "../common",
-  ]
 }

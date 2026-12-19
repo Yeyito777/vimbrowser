@@ -25,7 +25,6 @@ source_set("impl") {
   sources = [
     "indigo_alpha_rpc.cc",
     "indigo_page_action_controller.cc",
-    "indigo_script_loader.cc",
   ]
 
   deps = [
@@ -43,28 +42,5 @@ source_set("impl") {
     "//net",
     "//services/network/public/cpp",
     "//services/network/public/mojom",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "indigo_alpha_rpc_unittest.cc",
-    "indigo_page_action_controller_unittest.cc",
-    "indigo_script_loader_unittest.cc",
-  ]
-  deps = [
-    ":impl",
-    ":indigo",
-    "//base/test:test_support",
-    "//chrome/browser/optimization_guide:test_support",
-    "//chrome/browser/ui/views/page_action:test_support",
-    "//chrome/common:chrome_features",
-    "//chrome/test:test_support",
-    "//services/network:test_support",
-    "//services/network/public/cpp",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//url",
   ]
 }

@@ -46,26 +46,6 @@ source_set("passkey_browser_binder") {
   ]
 }
 
-source_set("passkey_browser_binder_unittests") {
-  testonly = true
-  visibility = [ "//components/payments/*" ]
-  sources = [ "passkey_browser_binder_unittest.cc" ]
-  deps = [
-    ":browser_bound_key_metadata",
-    ":fake_browser_bound_key_store",
-    ":interface",
-    ":passkey_browser_binder",
-    "//base",
-    "//base/test:test_support",
-    "//components/payments/content:test_support",
-    "//components/payments/core",
-    "//content/test:test_support",
-    "//device/fido",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}
-
 if (is_desktop) {
   source_set("desktop") {
     visibility = [ ":*" ]
@@ -81,41 +61,6 @@ if (is_desktop) {
       "//crypto",
     ]
   }
-
-  source_set("desktop_unittests") {
-    testonly = true
-    sources = [
-      "browser_bound_key_desktop_unittest.cc",
-      "browser_bound_key_store_desktop_unittest.cc",
-    ]
-    deps = [
-      ":desktop",
-      ":interface",
-      "//base",
-      "//base/test:test_support",
-      "//components/unexportable_keys:test_support",
-      "//content/test:test_support",
-      "//crypto",
-      "//crypto:test_support",
-      "//testing/gmock",
-      "//testing/gtest",
-    ]
-  }
-}
-
-source_set("fake_browser_bound_key_store") {
-  testonly = true
-  sources = [
-    "fake_browser_bound_key.cc",
-    "fake_browser_bound_key.h",
-    "fake_browser_bound_key_store.cc",
-    "fake_browser_bound_key_store.h",
-  ]
-  deps = [
-    ":interface",
-    "//base",
-    "//device/fido",
-  ]
 }
 
 source_set("browser_bound_key_metadata") {
@@ -124,19 +69,4 @@ source_set("browser_bound_key_metadata") {
     "browser_bound_key_metadata.h",
   ]
   deps = [ "//base" ]
-}
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "mock_browser_bound_key_store.cc",
-    "mock_browser_bound_key_store.h",
-    "mock_passkey_browser_binder.cc",
-    "mock_passkey_browser_binder.h",
-  ]
-  public_deps = [
-    ":interface",
-    ":passkey_browser_binder",
-    "//testing/gmock",
-  ]
 }

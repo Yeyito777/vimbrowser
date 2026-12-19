@@ -103,8 +103,7 @@ if (enable_perfetto_tools) {
 
 if (enable_perfetto_unittests) {
   import("gn/perfetto_unittests.gni")
-  perfetto_generate_unittests("perfetto_unittests") {
-  }
+
   all_targets += [ ":perfetto_unittests" ]
 }
 
@@ -130,13 +129,6 @@ if (enable_perfetto_integration_tests) {
 }
 
 if (enable_perfetto_trace_processor_json) {
-  test("trace_processor_minimal_smoke_tests") {
-    testonly = true
-    deps = [
-      "gn:default_deps",
-      "src/trace_processor:storage_minimal_smoke_tests",
-    ]
-  }
   all_targets += [ ":trace_processor_minimal_smoke_tests" ]
 }
 
@@ -307,36 +299,11 @@ if (build_with_chromium) {
     configs += [ "//build/config/compiler:no_chromium_code" ]  # nogncheck
     public_deps = [ "include/perfetto/trace_processor" ]
   }
-  component("perfetto_test_support") {
-    testonly = true
-    public_configs = [ "gn:public_config" ]
-    configs -= [ "//build/config/compiler:chromium_code" ]  # nogncheck
-    configs += [ "//build/config/compiler:no_chromium_code" ]  # nogncheck
-    public_deps = [ "include/perfetto/test:test_support" ]
-    deps = [ "src/tracing/test:test_support" ]
-  }
 }
 
 # +----------------------------------------------------------------------------+
 # | Top-level groups. Keep this last!                                          |
 # +----------------------------------------------------------------------------+
-
-group("all") {
-  testonly = true  # allow to build also test targets
-  deps = all_targets
-}
-
-# This target is used when running ninja without any argument (by default would
-# build all reachable targets). This is mainly used to prevent the UI being
-# built when running ninja -C out/xxx.
-# This has effect only in standalone builds, no effect on chromium builds.
-# Chromium's "all" target depends on our "all" target above. However chromium's
-# "default" target depends on any target that we cause to be discovered by
-# depending on other GN files.
-group("default") {
-  testonly = true
-  deps = [ ":all" ]
-}
 
 if (enable_perfetto_ui) {
   group("ui") {

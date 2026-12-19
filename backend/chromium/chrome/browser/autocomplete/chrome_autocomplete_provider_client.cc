@@ -345,25 +345,15 @@ ChromeAutocompleteProviderClient::GetShortcutsBackendIfExists() {
 std::unique_ptr<KeywordExtensionsDelegate>
 ChromeAutocompleteProviderClient::GetKeywordExtensionsDelegate(
     KeywordProvider* keyword_provider) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return std::make_unique<KeywordExtensionsDelegateImpl>(profile_,
-                                                         keyword_provider);
-#else
+  // vimbrowser: no keyword provider, so no extension keyword delegate.
   return nullptr;
-#endif
 }
 
 std::unique_ptr<UnscopedExtensionProviderDelegate>
 ChromeAutocompleteProviderClient::GetUnscopedExtensionProviderDelegate(
     UnscopedExtensionProvider* provider) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  CHECK(base::FeatureList::IsEnabled(
-      extensions_features::kExperimentalOmniboxLabs));
-  return std::make_unique<UnscopedExtensionProviderDelegateImpl>(profile_,
-                                                                 provider);
-#else
+  // vimbrowser: no unscoped extension provider.
   return nullptr;
-#endif
 }
 
 std::string ChromeAutocompleteProviderClient::GetAcceptLanguages() const {

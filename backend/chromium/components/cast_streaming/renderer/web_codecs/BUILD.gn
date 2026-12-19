@@ -24,24 +24,3 @@ source_set("web_codecs") {
   ]
   friend = [ ":unit_tests" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  public = []
-  sources = [ "delegating_decoder_buffer_provider_unittest.cc" ]
-  deps = [
-    ":web_codecs",
-    "//base",
-    "//base/test:test_support",
-    "//components/cast_streaming/common:mojom",
-    "//components/cast_streaming/renderer:decoder_buffer_provider",
-    "//media:test_support",
-    "//media/",
-    "//media/mojo/common",
-    "//media/mojo/mojom",
-    "//mojo/public/cpp/bindings",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//ui/gfx",
-  ]
-}

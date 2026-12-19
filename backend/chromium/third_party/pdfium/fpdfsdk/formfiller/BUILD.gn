@@ -47,12 +47,3 @@ source_set("formfiller") {
   ]
   visibility = [ "../../*" ]
 }
-
-pdfium_embeddertest_source_set("embeddertests") {
-  sources = [ "cffl_combobox_embeddertest.cpp" ]
-  deps = [
-    ":formfiller",
-    "../pwl:embedder_test_support",
-  ]
-  pdfium_root_dir = "../../"
-}

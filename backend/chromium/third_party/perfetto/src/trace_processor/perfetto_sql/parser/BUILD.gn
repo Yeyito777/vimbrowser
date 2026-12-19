@@ -35,33 +35,3 @@ source_set("parser") {
     "../tokenizer",
   ]
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [ "perfetto_sql_parser_unittest.cc" ]
-  deps = [
-    ":parser",
-    ":test_utils",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../../gn:sqlite",
-    "../../../base",
-    "../../sqlite",
-    "../../util:sql_argument",
-    "../preprocessor",
-  ]
-}
-
-perfetto_unittest_source_set("test_utils") {
-  testonly = true
-  sources = [ "perfetto_sql_test_utils.h" ]
-  deps = [
-    ":parser",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../../gn:sqlite",
-    "../../../base",
-    "../../sqlite",
-    "../../util:sql_argument",
-  ]
-}

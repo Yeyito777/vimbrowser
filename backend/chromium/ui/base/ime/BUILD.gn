@@ -17,7 +17,6 @@ component("ime_types") {
   output_name = "ui_base_ime_types"
   sources = [
     "autocorrect_info.h",
-    "candidate_window.cc",
     "candidate_window.h",
     "composition_text.cc",
     "composition_text.h",
@@ -25,7 +24,6 @@ component("ime_types") {
     "grammar_fragment.h",
     "ime_text_span.cc",
     "ime_text_span.h",
-    "infolist_entry.cc",
     "infolist_entry.h",
     "text_edit_commands.h",
   ]
@@ -46,7 +44,6 @@ component("ime_types") {
 
   if (use_ozone) {
     sources += [
-      "character_composer.cc",
       "character_composer.h",
     ]
     deps += [
@@ -61,7 +58,6 @@ component("ime") {
   output_name = "ui_base_ime"
   sources = [
     "constants.h",
-    "events.cc",
     "events.h",
     "ime_key_event_dispatcher.h",
     "input_method.h",
@@ -72,7 +68,6 @@ component("ime") {
     "input_method_observer.h",
     "mock_input_method.cc",
     "mock_input_method.h",
-    "surrounding_text_tracker.cc",
     "surrounding_text_tracker.h",
     "text_input_client.cc",
     "text_input_client.h",

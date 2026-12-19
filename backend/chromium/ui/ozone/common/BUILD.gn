@@ -18,7 +18,6 @@ source_set("common") {
     "bitmap_cursor_factory.h",
     "egl_util.cc",
     "egl_util.h",
-    "features.cc",
     "features.h",
     "gl_ozone_egl.cc",
     "gl_ozone_egl.h",
@@ -64,15 +63,4 @@ source_set("common") {
 
   # Out of tree platforms can depend on this.
   visibility += ozone_external_platform_visibility
-}
-
-source_set("unittests") {
-  testonly = true
-  sources = [ "bitmap_cursor_factory_unittest.cc" ]
-  deps = [
-    ":common",
-    "//testing/gtest",
-    "//ui/base/cursor",
-    "//ui/base/cursor/mojom:cursor_type_shared",
-  ]
 }

@@ -50,30 +50,6 @@ if (enable_enterprise_companion) {
     old_enterprise_companion_bundle("old_enterprise_companion_arm64") {
       arch = "arm64"
     }
-
-    group("old_enterprise_companion") {
-      assert(
-          !is_chrome_branded,
-          "Old enterprise companion versions are only available for Chromium-branded builds.")
-      data_deps = [
-        ":old_enterprise_companion_amd64",
-        ":old_enterprise_companion_arm64",
-      ]
-    }
   } else {
-    copy("old_enterprise_companion") {
-      assert(
-          !is_chrome_branded,
-          "Old enterprise companion versions are only available for Chromium-branded builds.")
-      testonly = true
-      outputs = [
-        "$root_build_dir/old_enterprise_companion/{{source_target_relative}}",
-      ]
-      sources = []
-
-      if (is_linux) {
-        sources += [ "chromium_linux64/cipd/enterprise_companion_test" ]
-      }
-    }
   }
 }

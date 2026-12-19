@@ -72,7 +72,7 @@ source_set("minimal") {
     ":gen_cc_chrome_track_event_descriptor",
     ":gen_cc_track_event_descriptor",
     "../../../../gn:default_deps",
-    "../../../../include/perfetto/trace_processor:trace_processor",
+    "../../../../include/perfetto/trace_processor",
     "../../../../protos/perfetto/common:zero",
     "../../../../protos/perfetto/config:zero",
     "../../../../protos/perfetto/trace:zero",
@@ -198,7 +198,6 @@ source_set("full") {
     "../generic_kernel:full",
     "../syscalls:full",
   ]
-
 }
 
 source_set("proto_importer_module") {
@@ -210,7 +209,7 @@ source_set("proto_importer_module") {
   deps = [
     ":packet_sequence_state_generation_hdr",
     "../../../../gn:default_deps",
-    "../../../../include/perfetto/trace_processor:trace_processor",
+    "../../../../include/perfetto/trace_processor",
     "../../../base",
     "../../sorter",
     "../../types",
@@ -228,7 +227,7 @@ source_set("packet_sequence_state_generation_hdr") {
     "../../../../include/perfetto/ext/base",
     "../../../../protos/perfetto/trace:non_minimal_zero",
     "../../../../protos/perfetto/trace/track_event:zero",
-    "../../types:types",
+    "../../types",
     "../../util:interned_message_view",
     "../common:synthetic_tid_hdr",
   ]
@@ -248,57 +247,4 @@ perfetto_cc_proto_descriptor("gen_cc_chrome_track_event_descriptor") {
   descriptor_name = "chrome_track_event_extension.descriptor"
   descriptor_target =
       "../../../../protos/third_party/chromium:extension_descriptor"
-}
-
-source_set("unittests") {
-  testonly = true
-  sources = [
-    "active_chrome_processes_tracker_unittest.cc",
-    "blob_packet_writer_unittest.cc",
-    "chrome_string_lookup_unittest.cc",
-    "heap_graph_tracker_unittest.cc",
-    "jit_tracker_unittest.cc",
-    "perf_sample_tracker_unittest.cc",
-    "profile_packet_sequence_state_unittest.cc",
-    "proto_trace_parser_impl_unittest.cc",
-    "proto_trace_reader_unittest.cc",
-    "proto_trace_tokenizer_unittest.cc",
-    "string_encoding_utils_unittests.cc",
-  ]
-  deps = [
-    ":full",
-    ":gen_cc_trace_descriptor",
-    ":minimal",
-    ":packet_sequence_state_generation_hdr",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../../protos/perfetto/common:cpp",
-    "../../../../protos/perfetto/common:zero",
-    "../../../../protos/perfetto/config:zero",
-    "../../../../protos/perfetto/trace:non_minimal_cpp",
-    "../../../../protos/perfetto/trace:zero",
-    "../../../../protos/perfetto/trace/chrome:zero",
-    "../../../../protos/perfetto/trace/ftrace:zero",
-    "../../../../protos/perfetto/trace/interned_data:zero",
-    "../../../../protos/perfetto/trace/profiling:cpp",
-    "../../../../protos/perfetto/trace/profiling:zero",
-    "../../../../protos/perfetto/trace/ps:zero",
-    "../../../../protos/perfetto/trace/sys_stats:zero",
-    "../../../../protos/perfetto/trace/track_event:zero",
-    "../../../../protos/third_party/chromium:zero",
-    "../../../base:test_support",
-    "../../../protozero",
-    "../../containers",
-    "../../core/dataframe",
-    "../../sorter",
-    "../../storage",
-    "../../tables",
-    "../../types",
-    "../../util:args_utils",
-    "../../util:build_id",
-    "../../util:descriptors",
-    "../../util:profiler_util",
-    "../common",
-    "../ftrace:full",
-  ]
 }

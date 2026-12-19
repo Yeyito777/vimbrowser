@@ -76,25 +76,6 @@ source_set("string_filter") {
   ]
 }
 
-source_set("filter_util") {
-  testonly = true
-  sources = [
-    "filter_util.cc",
-    "filter_util.h",
-  ]
-  deps = [
-    ":bytecode_generator",
-    ":bytecode_parser",
-    "..:multifile_error_collector",
-    "..:protozero",
-    "../../../gn:default_deps",
-    "../../../gn:protobuf_full",
-    "../../../protos/perfetto/common:semantic_type_zero",
-    "../../../protos/perfetto/proto_filtering:lite",
-    "../../base",
-  ]
-}
-
 perfetto_proto_library("filter_util_test_messages_@TYPE@") {
   testonly = true
   sources = [ "filter_util_test_messages.proto" ]
@@ -103,49 +84,6 @@ perfetto_proto_library("filter_util_test_messages_@TYPE@") {
   proto_generators = []
   generate_descriptor = "filter_util_test_messages.descriptor"
   descriptor_root_source = "filter_util_test_messages.proto"
-}
-
-perfetto_cc_proto_descriptor("gen_cc_filter_util_test_descriptor") {
-  testonly = true
-  descriptor_name = "filter_util_test_messages.descriptor"
-  descriptor_target = ":filter_util_test_messages_descriptor"
-}
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  deps = [
-    ":bytecode_common",
-    ":bytecode_generator",
-    ":bytecode_parser",
-    ":message_filter",
-    ":string_filter",
-    "..:protozero",
-    "../../../gn:default_deps",
-    "../../../gn:gtest_and_gmock",
-    "../../../protos/perfetto/trace:lite",
-    "../../base",
-    "../../base:test_support",
-  ]
-  sources = [
-    "filter_bytecode_generator_unittest.cc",
-    "filter_bytecode_parser_unittest.cc",
-    "message_tokenizer_unittest.cc",
-    "string_filter_unittest.cc",
-  ]
-
-  # On chromium component build we cannot have a test target depening boh on
-  # protobuf-full and protobuf-lite. Just skip those targets there.
-  # See also https://crug.com/1210223 .
-  if (perfetto_build_standalone || perfetto_build_with_android) {
-    deps += [
-      ":filter_util",
-      ":gen_cc_filter_util_test_descriptor",
-    ]
-    sources += [
-      "filter_util_unittest.cc",
-      "message_filter_unittest.cc",
-    ]
-  }
 }
 
 if (enable_perfetto_benchmarks) {

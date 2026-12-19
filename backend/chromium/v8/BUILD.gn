@@ -7853,32 +7853,6 @@ if (current_toolchain == v8_snapshot_toolchain) {
   }
 }
 
-v8_executable("torque-language-server") {
-  visibility = [ ":*" ]  # Only targets in this file can depend on this.
-
-  sources = [ "src/torque/ls/torque-language-server.cc" ]
-
-  deps = [
-    ":torque_base",
-    ":torque_ls_base",
-    "//build/win:default_exe_manifest",
-  ]
-
-  # The use of exceptions for Torque in violation of the Chromium style-guide
-  # is justified by the fact that it is only used from the non-essential
-  # language server and can be removed anytime if it causes problems.
-  configs = [
-    ":internal_config",
-    "//build/config/compiler:exceptions",
-    "//build/config/compiler:rtti",
-  ]
-
-  remove_configs = [
-    "//build/config/compiler:no_exceptions",
-    "//build/config/compiler:no_rtti",
-  ]
-}
-
 if (v8_enable_i18n_support) {
   if (current_toolchain == v8_generator_toolchain) {
     v8_executable("gen-regexp-special-case") {
@@ -7932,71 +7906,8 @@ want_v8_shell =
      v8_toolset_for_shell == "host") ||
     (current_toolchain != host_toolchain && v8_toolset_for_shell == "target")
 
-group("gn_all") {
-  testonly = true
-
-  deps = [
-    ":d8",
-    ":v8_fuzzers",
-    ":v8_hello_world",
-    ":v8_sample_process",
-    "test:gn_all",
-    "tools:gn_all",
-  ]
-
-  if (v8_custom_deps != "") {
-    # Custom dependency from directory under v8/custom_deps.
-    deps += [ v8_custom_deps ]
-  }
-
-  if (want_v8_shell) {
-    deps += [ ":v8_shell" ]
-  }
-
-  if (v8_check_header_includes) {
-    deps += [ ":check_headers" ]
-  }
-}
-
 group("v8_python_base") {
   data = [ ".vpython3" ]
-}
-
-group("v8_clusterfuzz") {
-  testonly = true
-
-  deps = [
-    ":d8",
-    ":v8_simple_inspector_fuzzer",
-    "tools/clusterfuzz/trials:v8_clusterfuzz_resources",
-  ]
-
-  if (v8_multi_arch_build) {
-    deps += [
-      ":d8(//build/toolchain/linux:clang_x64)",
-      ":d8(//build/toolchain/linux:clang_x64_v8_arm64)",
-      ":d8(//build/toolchain/linux:clang_x86)",
-      ":d8(//build/toolchain/linux:clang_x86_v8_arm)",
-      ":d8(tools/clusterfuzz/foozzie/toolchain:clang_x64_fuzzer_experiments)",
-    ]
-  }
-}
-
-# Targets we ensure work with gcc. The aim is to keep this list small to have
-# a fast overall compile time.
-group("v8_gcc_light") {
-  testonly = true
-
-  deps = [ ":d8" ]
-}
-
-group("v8_archive") {
-  testonly = true
-
-  deps = [ ":d8" ]
-
-  # On windows, cctest doesn't link with v8_static_library.
-  deps += [ "test/cctest" ]
 }
 
 # TODO(dglazkov): Remove the "!build_with_chromium" condition once this clause
@@ -8025,55 +7936,6 @@ if (is_fuchsia && !build_with_chromium) {
   }
 }
 
-group("v8_fuzzers") {
-  testonly = true
-  data_deps = [
-    ":v8_simple_inspector_fuzzer",
-    ":v8_simple_json_fuzzer",
-    ":v8_simple_parser_fuzzer",
-    ":v8_simple_regexp_fuzzer",
-  ]
-
-  if (v8_enable_webassembly) {
-    if (v8_wasm_random_fuzzers) {
-      data_deps += [
-        ":v8_simple_wasm_compile_fuzzer",
-        ":v8_simple_wasm_compile_revec_fuzzer",
-        ":v8_simple_wasm_compile_simd_fuzzer",
-        ":v8_simple_wasm_init_expr_fuzzer",
-      ]
-
-      if (!v8_disable_write_barriers) {
-        data_deps += [
-          ":v8_simple_wasm_compile_all_fuzzer",
-          ":v8_simple_wasm_compile_wasmgc_fuzzer",
-          ":v8_simple_wasm_deopt_fuzzer",
-        ]
-      }
-    }
-    data_deps += [
-      ":v8_simple_multi_return_fuzzer",
-      ":v8_simple_wasm_async_fuzzer",
-      ":v8_simple_wasm_code_fuzzer",
-      ":v8_simple_wasm_module_fuzzer",
-      ":v8_simple_wasm_streaming_fuzzer",
-    ]
-    if (v8_enable_drumbrake) {
-      data_deps += [
-        ":v8_simple_wasm_fast_interpreter_fuzzer",
-        ":v8_simple_wasm_interpreter_all_fuzzer",
-        ":v8_simple_wasm_interpreter_all_multiple_modules_fuzzer",
-        ":v8_simple_wasm_interpreter_base_fuzzer",
-        ":v8_simple_wasm_interpreter_code_fuzzer",
-        ":v8_simple_wasm_interpreter_diff_fuzzer",
-        ":v8_simple_wasm_interpreter_init_expr_fuzzer",
-        ":v8_simple_wasm_interpreter_simd_fuzzer",
-        ":v8_simple_wasmgc_interpreter_fuzzer",
-      ]
-    }
-  }
-}
-
 if (is_component_build) {
   v8_component("v8") {
     sources = [ "src/utils/v8dll-main.cc" ]
@@ -8086,29 +7948,6 @@ if (is_component_build) {
     configs = [ ":internal_config" ]
     v8_add_configs += [ "//build/config/compiler:thinlto_optimize_max" ]
     v8_remove_configs += [ "//build/config/compiler:thinlto_optimize_default" ]
-
-    public_configs = [ ":external_config" ]
-  }
-
-  v8_component("v8_for_testing") {
-    testonly = true
-
-    sources = [ "src/utils/v8dll-main.cc" ]
-
-    public_deps = [
-      ":torque_base",
-      ":torque_ls_base",
-      ":v8_base",
-      ":v8_headers",
-      ":v8_snapshot",
-    ]
-
-    if (v8_enable_turbofan) {
-      # For cctest/test-serialize.
-      public_deps += [ ":v8_initializers" ]
-    }
-
-    configs = [ ":internal_config" ]
 
     public_configs = [ ":external_config" ]
   }
@@ -8134,39 +7973,12 @@ if (is_component_build) {
       public_configs = [ ":external_config" ]
     }
   }
-
-  v8_component("v8_heap_base_for_testing") {
-    testonly = true
-
-    public_deps = [ ":v8_heap_base" ]
-
-    configs = []
-    public_configs = [ ":external_config" ]
-  }
 } else {
   group("v8") {
     public_deps = [
       ":v8_base",
       ":v8_snapshot",
     ]
-
-    public_configs = [ ":external_config" ]
-  }
-
-  group("v8_for_testing") {
-    testonly = true
-
-    public_deps = [
-      ":torque_base",
-      ":torque_ls_base",
-      ":v8_base",
-      ":v8_snapshot",
-    ]
-
-    if (v8_enable_turbofan) {
-      # For cctest/test-serialize.
-      public_deps += [ ":v8_initializers" ]
-    }
 
     public_configs = [ ":external_config" ]
   }
@@ -8189,170 +8001,6 @@ if (is_component_build) {
 
       public_configs = [ ":external_config" ]
     }
-  }
-
-  group("v8_heap_base_for_testing") {
-    testonly = true
-
-    public_deps = [ ":v8_heap_base" ]
-
-    public_configs = [ ":external_config" ]
-  }
-}
-
-v8_executable("d8") {
-  sources = [
-    "src/d8/async-hooks-wrapper.cc",
-    "src/d8/async-hooks-wrapper.h",
-    "src/d8/d8-console.cc",
-    "src/d8/d8-console.h",
-    "src/d8/d8-js.cc",
-    "src/d8/d8-platforms.cc",
-    "src/d8/d8-platforms.h",
-    "src/d8/d8-test.cc",
-    "src/d8/d8.cc",
-    "src/d8/d8.h",
-    "src/d8/hardware-watchpoints.cc",
-    "src/d8/hardware-watchpoints.h",
-  ]
-
-  configs = [
-    # Note: don't use :internal_config here because this target will get
-    # the :external_config applied to it by virtue of depending on :v8, and
-    # you can't have both applied to the same target.
-    ":internal_config_base",
-    ":v8_tracing_config",
-  ]
-  v8_add_configs += [ "//build/config/compiler:thinlto_optimize_max" ]
-  v8_remove_configs += [ "//build/config/compiler:thinlto_optimize_default" ]
-
-  deps = [
-    ":v8",
-    ":v8_libbase",
-    ":v8_libplatform",
-    ":v8_tracing",
-    "//build/win:default_exe_manifest",
-    "//third_party/simdutf",
-  ]
-
-  if (is_posix || is_fuchsia) {
-    sources += [ "src/d8/d8-posix.cc" ]
-  }
-
-  if (v8_correctness_fuzzer) {
-    deps += [ "tools/clusterfuzz/foozzie:v8_correctness_fuzzer_resources" ]
-  }
-
-  defines = []
-
-  if (v8_enable_vtunejit) {
-    deps += [ "third_party/vtune:v8_vtune" ]
-  }
-  if (current_os == "zos" && is_component_build) {
-    deps += [ ":zoslib" ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-v8_executable("v8_hello_world") {
-  sources = [ "samples/hello-world.cc" ]
-
-  configs = [
-    # Note: don't use :internal_config here because this target will get
-    # the :external_config applied to it by virtue of depending on :v8, and
-    # you can't have both applied to the same target.
-    ":internal_config_base",
-  ]
-
-  deps = [
-    ":v8",
-    ":v8_libbase",
-    ":v8_libplatform",
-    "//build/win:default_exe_manifest",
-  ]
-
-  # Need to workaround a link error when using devtoolset
-  # https://bugzilla.redhat.com/show_bug.cgi?id=2268188
-  if ((v8_current_cpu == "ppc64" || v8_current_cpu == "s390x") && is_linux &&
-      !is_clang) {
-    libs = [ "stdc++" ]
-  }
-}
-
-v8_executable("v8_sample_process") {
-  sources = [ "samples/process.cc" ]
-
-  configs = [
-    # Note: don't use :internal_config here because this target will get
-    # the :external_config applied to it by virtue of depending on :v8, and
-    # you can't have both applied to the same target.
-    ":internal_config_base",
-  ]
-
-  deps = [
-    ":v8",
-    ":v8_libbase",
-    ":v8_libplatform",
-    "//build/win:default_exe_manifest",
-  ]
-  if (current_os == "zos" && is_component_build) {
-    deps += [ ":zoslib" ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-if (want_v8_shell) {
-  v8_executable("v8_shell") {
-    sources = [ "samples/shell.cc" ]
-
-    configs = [
-      # Note: don't use :internal_config here because this target will get
-      # the :external_config applied to it by virtue of depending on :v8, and
-      # you can't have both applied to the same target.
-      ":internal_config_base",
-    ]
-
-    deps = [
-      ":v8",
-      ":v8_libbase",
-      ":v8_libplatform",
-      "//build/win:default_exe_manifest",
-    ]
-    if (current_os == "zos" && is_component_build) {
-      deps += [ ":zoslib" ]
-    }
-  }
-}
-
-v8_executable("cppgc_hello_world") {
-  sources = [ "samples/cppgc/hello-world.cc" ]
-
-  if (v8_current_cpu == "riscv64" || v8_current_cpu == "riscv32") {
-    if (!is_clang) {
-      libs = [ "atomic" ]
-    }
-  }
-
-  configs = [
-    # Note: don't use :internal_config here because this target will get
-    # the :external_config applied to it by virtue of depending on :cppgc, and
-    # you can't have both applied to the same target.
-    ":internal_config_base",
-    ":cppgc_base_config",
-  ]
-
-  deps = [ ":cppgc" ]
-  if (!cppgc_is_standalone) {
-    deps += [
-      ":v8",
-      "//build/win:default_exe_manifest",
-    ]
   }
 }
 
@@ -8393,23 +8041,7 @@ template("v8_fuzzer") {
   }
 }
 
-v8_fuzzer("json_fuzzer") {
-  sources = [ "test/fuzzer/json.cc" ]
-}
-
-v8_fuzzer("parser_fuzzer") {
-  sources = [ "test/fuzzer/parser.cc" ]
-}
-
-v8_fuzzer("regexp_fuzzer") {
-  sources = [ "test/fuzzer/regexp.cc" ]
-}
-
 if (v8_enable_webassembly) {
-  v8_fuzzer("multi_return_fuzzer") {
-    sources = [ "test/fuzzer/multi-return.cc" ]
-  }
-
   if (v8_enable_drumbrake) {
     v8_source_set("lib_wasm_interpreter_fuzzer_common") {
       testonly = true
@@ -8487,73 +8119,11 @@ if (v8_enable_webassembly) {
     }
   }
 
-  v8_source_set("wasm_test_common") {
-    testonly = true
-
-    sources = [
-      "test/common/c-signature.h",
-      "test/common/flag-utils.h",
-      "test/common/value-helper.h",
-      "test/common/wasm/flag-utils.h",
-      "test/common/wasm/fuzzer-common.cc",
-      "test/common/wasm/fuzzer-common.h",
-      "test/common/wasm/wasm-macro-gen.h",
-      "test/common/wasm/wasm-module-runner.cc",
-      "test/common/wasm/wasm-module-runner.h",
-      "test/common/wasm/wasm-run-utils.cc",
-      "test/common/wasm/wasm-run-utils.h",
-      "tools/wasm/mjsunit-module-disassembler-impl.h",
-    ]
-
-    deps = [
-      ":fuzzer_support",
-      ":generate_bytecode_builtins_list",
-      ":run_torque",
-      ":v8_internal_headers",
-      ":v8_libbase",
-      ":v8_maybe_temporal",
-      ":v8_shared_internal_headers",
-      ":v8_tracing",
-    ]
-    if (v8_enable_experimental_tq_to_tsa) {
-      deps += [ ":run_torque_to_tsa" ]
-    }
-
-    public_deps = [
-      ":v8_abseil",
-      ":v8_maybe_icu",
-    ]
-
-    configs = [
-      ":external_config",
-      ":internal_config_base",
-    ]
-  }
-
   template("v8_wasm_fuzzer") {
     forward_variables_from(invoker, "*")
     v8_fuzzer(target_name) {
       deps = [ ":wasm_test_common" ]
     }
-  }
-
-  v8_wasm_fuzzer("wasm_module_fuzzer") {
-    sources = [ "test/fuzzer/wasm/module.cc" ]
-  }
-
-  v8_wasm_fuzzer("wasm_async_fuzzer") {
-    sources = [ "test/fuzzer/wasm/async.cc" ]
-  }
-
-  v8_wasm_fuzzer("wasm_code_fuzzer") {
-    sources = [
-      "test/common/wasm/test-signatures.h",
-      "test/fuzzer/wasm/code.cc",
-    ]
-  }
-
-  v8_wasm_fuzzer("wasm_streaming_fuzzer") {
-    sources = [ "test/fuzzer/wasm/streaming.cc" ]
   }
 
   if (v8_wasm_random_fuzzers) {
@@ -8602,25 +8172,6 @@ if (v8_enable_webassembly) {
       }
     }
   }  # v8_wasm_random_fuzzers
-}
-
-v8_fuzzer("inspector_fuzzer") {
-  sources = [ "test/fuzzer/inspector-fuzzer.cc" ]
-  deps = [ "test/inspector:inspector_test" ]
-}
-
-# Target to build all generated .cc files.
-group("v8_generated_cc_files") {
-  testonly = true
-
-  deps = [
-    ":generate_bytecode_builtins_list",
-    ":run_torque",
-    "src/inspector:v8_generated_cc_files",
-  ]
-  if (v8_enable_experimental_tq_to_tsa) {
-    deps += [ ":run_torque_to_tsa" ]
-  }
 }
 
 # Protobuf targets, used only when building outside of chromium.

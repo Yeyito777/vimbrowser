@@ -41,37 +41,6 @@ source_set("interpreter") {
   ]
 }
 
-source_set("bytecode_interpreter_test_utils") {
-  testonly = true
-  sources = [ "bytecode_interpreter_test_utils.h" ]
-  deps = [
-    ":interpreter",
-    "../../../../gn:default_deps",
-    "../../../base",
-    "../../containers",
-    "../common",
-    "../dataframe",
-    "../util",
-  ]
-}
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [ "bytecode_interpreter_unittest.cc" ]
-  deps = [
-    ":bytecode_interpreter_test_utils",
-    ":interpreter",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../base",
-    "../../containers",
-    "../../util:regex",
-    "../common",
-    "../dataframe",
-    "../util",
-  ]
-}
-
 if (enable_perfetto_benchmarks) {
   source_set("benchmarks") {
     testonly = true

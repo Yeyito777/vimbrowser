@@ -604,47 +604,6 @@ rtc_library("neteq_tools_minimal") {
   defines = audio_codec_defines
 }
 
-rtc_library("neteq_test_tools") {
-  visibility += webrtc_default_visibility
-  testonly = true
-  sources = [
-    "neteq/tools/audio_checksum.h",
-    "neteq/tools/audio_loop.cc",
-    "neteq/tools/audio_loop.h",
-    "neteq/tools/constant_pcm_packet_source.cc",
-    "neteq/tools/constant_pcm_packet_source.h",
-    "neteq/tools/initial_packet_inserter_neteq_input.cc",
-    "neteq/tools/initial_packet_inserter_neteq_input.h",
-    "neteq/tools/neteq_rtp_dump_input.cc",
-    "neteq/tools/neteq_rtp_dump_input.h",
-    "neteq/tools/output_audio_file.h",
-    "neteq/tools/output_wav_file.h",
-    "neteq/tools/rtp_file_source.cc",
-    "neteq/tools/rtp_file_source.h",
-    "neteq/tools/rtp_generator.cc",
-    "neteq/tools/rtp_generator.h",
-  ]
-
-  deps = [
-    ":neteq_tools",
-    ":neteq_tools_minimal",
-    ":pcm16b",
-    "../../api:array_view",
-    "../../api:rtp_headers",
-    "../../api/units:timestamp",
-    "../../common_audio",
-    "../../rtc_base:buffer",
-    "../../rtc_base:checks",
-    "../../rtc_base:copy_on_write_buffer",
-    "../../rtc_base:digest",
-    "../../rtc_base:stringutils",
-    "../../rtc_base/system:arch",
-    "../../test:rtp_test_utils",
-    "../rtp_rtcp:rtp_rtcp_format",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-}
-
 rtc_library("neteq_tools") {
   visibility += webrtc_default_visibility
   sources = [
@@ -710,75 +669,6 @@ rtc_library("neteq_input_audio_tools") {
   ]
 }
 
-if (rtc_enable_protobuf) {
-  # Only used for test purpose. Since we want to use it from chromium
-  # (see audio_coding_modules_tests_shared below), we cannot guard it
-  # under rtc_include_tests.
-  proto_library("neteq_unittest_proto") {
-    testonly = true
-    sources = [ "neteq/neteq_unittest.proto" ]
-    proto_out_dir = "modules/audio_coding/neteq"
-  }
-}
-
-# Allow to re-use some test classes from chromium.
-rtc_library("audio_coding_modules_tests_shared") {
-  testonly = true
-  visibility = []
-  visibility = [ "*" ]
-
-  sources = [
-    "neteq/test/neteq_decoding_test.cc",
-    "neteq/test/neteq_decoding_test.h",
-    "neteq/test/result_sink.cc",
-    "neteq/test/result_sink.h",
-    "test/PCMFile.cc",
-    "test/PCMFile.h",
-    "test/TestStereo.cc",
-    "test/TestStereo.h",
-    "test/opus_test.cc",
-    "test/opus_test.h",
-  ]
-
-  deps = [
-    ":audio_coding",
-    ":audio_coding_module_typedefs",
-    ":neteq_test_tools",
-    ":neteq_tools_minimal",
-    ":webrtc_opus_wrapper",
-    "..:module_api",
-    "../../api:array_view",
-    "../../api:rtp_headers",
-    "../../api:rtp_parameters",
-    "../../api/audio:audio_frame_api",
-    "../../api/audio_codecs:audio_codecs_api",
-    "../../api/audio_codecs:builtin_audio_decoder_factory",
-    "../../api/audio_codecs:builtin_audio_encoder_factory",
-    "../../api/environment",
-    "../../api/environment:environment_factory",
-    "../../api/neteq:default_neteq_factory",
-    "../../api/neteq:neteq_api",
-    "../../api/units:timestamp",
-    "../../common_audio",
-    "../../rtc_base:checks",
-    "../../rtc_base:digest",
-    "../../rtc_base:stringutils",
-    "../../system_wrappers",
-    "../../test:fileutils",
-    "../../test:test_support",
-    "../rtp_rtcp:rtp_rtcp_format",
-    "//testing/gtest",
-    "//third_party/abseil-cpp/absl/strings",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-  defines = audio_coding_defines
-
-  if (rtc_enable_protobuf) {
-    defines += [ "WEBRTC_NETEQ_UNITTEST_BITEXACT" ]
-    deps += [ ":neteq_unittest_proto" ]
-  }
-}
-
 if (rtc_include_tests) {
   audio_coding_deps = [
     ":audio_encoder_cng",
@@ -836,72 +726,6 @@ if (rtc_include_tests) {
             [ ":neteq_rtpplay" ]
       }
     }
-  }
-
-  rtc_library("audio_coding_modules_tests") {
-    testonly = true
-    visibility += webrtc_default_visibility
-
-    sources = [
-      "test/Channel.cc",
-      "test/Channel.h",
-      "test/EncodeDecodeTest.cc",
-      "test/EncodeDecodeTest.h",
-      "test/PacketLossTest.cc",
-      "test/PacketLossTest.h",
-      "test/RTPFile.cc",
-      "test/RTPFile.h",
-      "test/TestAllCodecs.cc",
-      "test/TestAllCodecs.h",
-      "test/TestRedFec.cc",
-      "test/TestRedFec.h",
-      "test/TestVADDTX.cc",
-      "test/TestVADDTX.h",
-      "test/Tester.cc",
-      "test/target_delay_unittest.cc",
-    ]
-    deps = [
-      ":audio_coding",
-      ":audio_coding_module_typedefs",
-      ":audio_coding_modules_tests_shared",
-      ":audio_encoder_cng",
-      ":pcm16b_c",
-      ":red",
-      "../../api:array_view",
-      "../../api:field_trials",
-      "../../api:rtp_headers",
-      "../../api:scoped_refptr",
-      "../../api/audio:audio_frame_api",
-      "../../api/audio_codecs:audio_codecs_api",
-      "../../api/audio_codecs:builtin_audio_decoder_factory",
-      "../../api/audio_codecs:builtin_audio_encoder_factory",
-      "../../api/audio_codecs/L16:audio_decoder_L16",
-      "../../api/audio_codecs/L16:audio_encoder_L16",
-      "../../api/audio_codecs/g711:audio_decoder_g711",
-      "../../api/audio_codecs/g711:audio_encoder_g711",
-      "../../api/audio_codecs/g722:audio_decoder_g722",
-      "../../api/audio_codecs/g722:audio_encoder_g722",
-      "../../api/audio_codecs/opus:audio_decoder_opus",
-      "../../api/audio_codecs/opus:audio_encoder_opus",
-      "../../api/environment",
-      "../../api/environment:environment_factory",
-      "../../api/neteq:default_neteq_factory",
-      "../../api/neteq:neteq_api",
-      "../../api/units:timestamp",
-      "../../common_audio",
-      "../../rtc_base:checks",
-      "../../rtc_base:ip_address",
-      "../../rtc_base:macromagic",
-      "../../rtc_base:stringutils",
-      "../../rtc_base:timeutils",
-      "../../rtc_base/synchronization:mutex",
-      "../../test:create_test_field_trials",
-      "../../test:fileutils",
-      "../../test:test_support",
-      "//third_party/abseil-cpp/absl/strings",
-      "//third_party/abseil-cpp/absl/strings:string_view",
-    ]
-    defines = audio_coding_defines
   }
 
   rtc_library("audio_coding_perf_tests") {

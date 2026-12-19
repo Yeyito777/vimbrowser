@@ -18,21 +18,3 @@ static_library("multi_process") {
     "//content/public/common",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "test_driver.cc",
-    "test_driver.h",
-  ]
-
-  deps = [
-    ":multi_process",
-    "//base",
-    "//base/allocator/partition_allocator/src/partition_alloc:test_support",
-    "//base/test:test_support",
-    "//components/services/heap_profiling/public/cpp",
-    "//content/public/browser",
-    "//content/public/common",
-  ]
-}

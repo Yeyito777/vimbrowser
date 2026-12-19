@@ -175,7 +175,8 @@ WebAppToolbarButtonContainer::WebAppToolbarButtonContainer(
   params.page_action_icon_delegate = this;
   page_action_icon_controller_->Init(params, this);
 
-  bool create_extensions_container = true;
+  // vimbrowser: no extension toolbar (extensions UI is not built).
+  bool create_extensions_container = false;
   auto display_mode = (base::FeatureList::IsEnabled(
                            features::kDesktopPWAsElidedExtensionsMenu) ||
                        // Extensions are not supported inside Isolated Web Apps.

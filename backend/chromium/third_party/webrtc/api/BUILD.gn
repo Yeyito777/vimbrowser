@@ -709,16 +709,6 @@ rtc_library("rtc_error") {
   ]
 }
 
-rtc_source_set("rtc_error_matchers") {
-  testonly = true
-  sources = [ "test/rtc_error_matchers.h" ]
-  deps = [
-    ":rtc_error",
-    "../test:test_support",
-    "//third_party/abseil-cpp/absl/strings",
-  ]
-}
-
 rtc_source_set("packet_socket_factory") {
   visibility = [ "*" ]
   sources = [ "packet_socket_factory.h" ]
@@ -774,25 +764,6 @@ rtc_source_set("make_ref_counted") {
     ":scoped_refptr",
     "../rtc_base:refcount",
     "//third_party/abseil-cpp/absl/base:nullability",
-  ]
-}
-
-rtc_source_set("video_quality_analyzer_api") {
-  visibility = [ "*" ]
-  testonly = true
-  sources = [ "test/video_quality_analyzer_interface.h" ]
-
-  deps = [
-    ":array_view",
-    ":rtc_stats_api",
-    ":scoped_refptr",
-    ":stats_observer_interface",
-    "../rtc_base:checks",
-    "video:encoded_image",
-    "video:video_frame",
-    "video:video_rtp_headers",
-    "video_codecs:video_codecs_api",
-    "//third_party/abseil-cpp/absl/strings:string_view",
   ]
 }
 
@@ -857,32 +828,9 @@ rtc_library("rtp_parameters") {
   ]
 }
 
-rtc_source_set("audio_quality_analyzer_api") {
-  visibility = [ "*" ]
-  testonly = true
-  sources = [ "test/audio_quality_analyzer_interface.h" ]
-
-  deps = [
-    ":stats_observer_interface",
-    ":track_id_stream_info_map",
-  ]
-}
-
 rtc_library("rtp_packet_sender") {
   visibility = [ "*" ]
   sources = [ "rtp_packet_sender.h" ]
-}
-
-rtc_source_set("stats_observer_interface") {
-  visibility = [ "*" ]
-  testonly = true
-  sources = [ "test/stats_observer_interface.h" ]
-
-  deps = [
-    ":rtc_stats_api",
-    ":scoped_refptr",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
 }
 
 rtc_source_set("peer_network_dependencies") {
@@ -893,51 +841,6 @@ rtc_source_set("peer_network_dependencies") {
     "../rtc_base:socket_factory",
     "../rtc_base:threading",
     "//third_party/abseil-cpp/absl/base:nullability",
-  ]
-}
-
-rtc_source_set("peer_connection_quality_test_fixture_api") {
-  visibility = [ "*" ]
-  testonly = true
-  sources = [ "test/peerconnection_quality_test_fixture.h" ]
-
-  deps = [
-    ":array_view",
-    ":audio_quality_analyzer_api",
-    ":fec_controller_api",
-    ":frame_generator_api",
-    ":function_view",
-    ":media_stream_interface",
-    ":network_state_predictor_api",
-    ":packet_socket_factory",
-    ":rtp_parameters",
-    ":simulated_network_api",
-    ":stats_observer_interface",
-    ":track_id_stream_info_map",
-    ":video_quality_analyzer_api",
-    "../media:media_constants",
-    "../rtc_base:checks",
-    "../rtc_base:network",
-    "../rtc_base:rtc_certificate_generator",
-    "../rtc_base:ssl",
-    "../rtc_base:stringutils",
-    "../rtc_base:threading",
-    "../test:fileutils",
-    "audio:audio_mixer_api",
-    "audio:audio_processing",
-    "rtc_event_log",
-    "task_queue",
-    "test/pclf:media_configuration",
-    "test/pclf:media_quality_test_params",
-    "test/pclf:peer_configurer",
-    "test/video:video_frame_writer",
-    "transport:network_control",
-    "units:time_delta",
-    "video:video_frame",
-    "video_codecs:video_codecs_api",
-    "//third_party/abseil-cpp/absl/base:core_headers",
-    "//third_party/abseil-cpp/absl/memory",
-    "//third_party/abseil-cpp/absl/strings:string_view",
   ]
 }
 
@@ -1025,43 +928,6 @@ if (rtc_include_tests) {
       ]
     }
   }
-}
-
-rtc_library("create_frame_generator") {
-  visibility = [ "*" ]
-  testonly = true
-  sources = [
-    "test/create_frame_generator.cc",
-    "test/create_frame_generator.h",
-  ]
-  deps = [
-    ":frame_generator_api",
-    "../rtc_base:checks",
-    "../system_wrappers",
-    "../test:frame_generator_impl",
-    "environment",
-    "environment:environment_factory",
-    "//third_party/abseil-cpp/absl/base:nullability",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-}
-
-rtc_library("create_peer_connection_quality_test_frame_generator") {
-  visibility = [ "*" ]
-  testonly = true
-  sources = [
-    "test/create_peer_connection_quality_test_frame_generator.cc",
-    "test/create_peer_connection_quality_test_frame_generator.h",
-  ]
-  deps = [
-    ":create_frame_generator",
-    ":frame_generator_api",
-    "../rtc_base:checks",
-    "../system_wrappers",
-    "../test:fileutils",
-    "test/pclf:media_configuration",
-    "units:time_delta",
-  ]
 }
 
 rtc_source_set("data_channel_event_observer_interface") {

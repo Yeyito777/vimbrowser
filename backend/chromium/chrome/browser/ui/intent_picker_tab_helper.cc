@@ -243,12 +243,7 @@ IntentPickerTabHelper::IntentPickerTabHelper(content::WebContents* web_contents)
     install_manager_observation_.Observe(install_manager_.get());
   }
 
-  Profile* profile =
-      Profile::FromBrowserContext(web_contents->GetBrowserContext());
-  intent_picker_delegate_ = std::make_unique<apps::WebAppsIntentPickerDelegate>(
-      profile,
-      std::vector<int>{GetLayoutConstant(LayoutConstant::kLocationBarIconSize),
-                       GetIntentPickerBubbleIconSize()});
+  // vimbrowser: never attached (tab_helpers.cc); web apps are not built.
 }
 
 void IntentPickerTabHelper::OnAppIconLoaded(

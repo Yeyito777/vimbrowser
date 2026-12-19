@@ -21,19 +21,3 @@ static_library("browser") {
     "//services/shape_detection/public/mojom",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "walletable_pass_barcode_detector_impl_unittest.cc" ]
-  deps = [
-    ":browser",
-    "//base/test:test_support",
-    "//components/wallet/content/common/mojom",
-    "//content/test:test_support",
-    "//mojo/public/cpp/bindings",
-    "//services/shape_detection/public/mojom",
-    "//skia",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

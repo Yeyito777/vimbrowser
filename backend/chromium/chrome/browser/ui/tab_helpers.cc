@@ -182,7 +182,6 @@
 #include "chrome/browser/ui/blocked_content/framebust_block_tab_helper.h"
 #include "chrome/browser/ui/hats/hats_helper.h"
 #include "chrome/browser/ui/performance_controls/performance_controls_hats_service_factory.h"
-#include "chrome/browser/ui/shared_highlighting/shared_highlighting_promo.h"
 #endif
 
 
@@ -259,6 +258,9 @@ std::optional<int64_t> GetPageContentAnnotationsTabId(
 // See
 // https://chromium.googlesource.com/chromium/src/+/main/docs/chrome_browser_design_principles.md
 void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
+  // vimbrowser: metrics/survey/promo/commerce/topics/login-detection/
+  // tailored-security/extension-reenable helpers that nothing else queries are
+  // not attached (and not built).
   // If already adopted, nothing to be done.
   base::SupportsUserData::Data* adoption_tag =
       web_contents->GetUserData(&kTabContentsAttachedTabHelpersUserDataKey);
@@ -304,8 +306,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   if (breadcrumbs::IsEnabled(g_browser_process->local_state())) {
     BreadcrumbManagerTabHelper::CreateForWebContents(web_contents);
   }
-  browsing_topics::BrowsingTopicsRedirectObserver::MaybeCreateForWebContents(
-      web_contents);
   ChainedBackNavigationTracker::CreateForWebContents(web_contents);
   chrome_browser_net::NetErrorTabHelper::CreateForWebContents(web_contents);
   if (!autofill_client_provider.uses_platform_autofill()) {
@@ -322,11 +322,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   ChromeSecurityStateTabHelper::CreateForWebContents(web_contents);
   client_hints::ClientHintsWebContentsObserver::CreateForWebContents(
       web_contents);
-  commerce::CommerceTabHelper::CreateForWebContents(
-      web_contents, profile->IsOffTheRecord(),
-      commerce::ShoppingServiceFactory::GetForBrowserContext(profile),
-      ISOLATED_WORLD_ID_CHROME_INTERNAL);
-  ConnectionHelpTabHelper::CreateForWebContents(web_contents);
   content_settings::PageSpecificContentSettings::CreateForWebContents(
       web_contents,
       std::make_unique<PageSpecificContentSettingsDelegate>(web_contents));
@@ -339,42 +334,18 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   download::DownloadNavigationObserver::CreateForWebContents(
       web_contents,
       download::NavigationMonitorFactory::GetForKey(profile->GetProfileKey()));
-  history::WebContentsTopSitesObserver::CreateForWebContents(
-      web_contents, TopSitesFactory::GetForProfile(profile).get());
   {
     auto* history_tab_helper =
         HistoryTabHelper::GetOrCreateForWebContents(web_contents);
     HistoryClustersTabHelper::CreateForWebContents(web_contents,
                                                    history_tab_helper);
-    if (HistoryEmbeddingsServiceFactory::GetForProfile(profile)) {
-      HistoryEmbeddingsTabHelper::CreateForWebContents(web_contents);
-      auto* history_embeddings_tab_helper =
-          HistoryEmbeddingsTabHelper::FromWebContents(web_contents);
-      if (history_tab_helper && history_embeddings_tab_helper) {
-        history_embeddings_tab_helper->SetHistoryTabHelperSubscription(
-            history_tab_helper->RegisterOnUpdatedHistoryForNavigationCallback(
-                base::BindRepeating(
-                    &HistoryEmbeddingsTabHelper::OnUpdatedHistoryForNavigation,
-                    history_embeddings_tab_helper->GetWeakPtr())));
-      }
-    }
   }
   HttpsOnlyModeTabHelper::CreateForWebContents(web_contents);
-  webapps::InstallableManager::CreateForWebContents(web_contents);
-  login_detection::LoginDetectionTabHelper::MaybeCreateForWebContents(
-      web_contents);
+  // vimbrowser: no web-app installability checks (web apps are not built).
   if (MediaEngagementService::IsEnabled()) {
     MediaEngagementService::CreateWebContentsObserver(web_contents);
   }
-  if (auto* metrics_services_manager =
-          g_browser_process->GetMetricsServicesManager()) {
-    metrics::MetricsServicesWebContentsObserver::CreateForWebContents(
-        web_contents, metrics_services_manager->GetOnDidStartLoadingCb(),
-        metrics_services_manager->GetOnDidStopLoadingCb(),
-        metrics_services_manager->GetOnRendererUnresponsiveCb());
-  }
   MixedContentSettingsTabHelper::CreateForWebContents(web_contents);
-  NavigationMetricsRecorder::CreateForWebContents(web_contents);
   NavigationPredictorPreconnectClient::CreateForWebContents(web_contents);
   if (optimization_guide::features::IsOptimizationHintsEnabled()) {
     OptimizationGuideWebContentsObserver::CreateForWebContents(web_contents);
@@ -423,16 +394,8 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
           GetForBrowserContext(profile),
       profile->GetPrefs(), g_browser_process->safe_browsing_service());
 #endif
-  site_protection::SiteProtectionMetricsObserver::CreateForWebContents(
-      web_contents);
 
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  if (base::FeatureList::IsEnabled(
-          safe_browsing::kTailoredSecurityIntegration)) {
-    safe_browsing::TailoredSecurityUrlObserver::CreateForWebContents(
-        web_contents,
-        safe_browsing::TailoredSecurityServiceFactory::GetForProfile(profile));
-  }
   if (g_browser_process->safe_browsing_service()) {
     safe_browsing::AsyncCheckTracker::CreateForWebContents(
         web_contents, g_browser_process->safe_browsing_service()->ui_manager(),
@@ -446,8 +409,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   safe_browsing::SafeBrowsingTabObserver::CreateForWebContents(
       web_contents,
       std::make_unique<safe_browsing::ChromeSafeBrowsingTabObserverDelegate>());
-  safe_browsing::TriggerCreator::MaybeCreateTriggersForWebContents(
-      profile, web_contents);
 #endif  // BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   SafetyTipWebContentsObserver::CreateForWebContents(web_contents);
   SearchEngineTabHelper::CreateForWebContents(web_contents);
@@ -486,25 +447,18 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
 
   // --- Section 2: Platform-specific tab helpers ---
 
-  if (web_app::AreWebAppsUserInstallable(profile)) {
-    webapps::MLInstallabilityPromoter::CreateForWebContents(web_contents);
-    webapps::AppBannerManagerDesktop::CreateForWebContents(web_contents);
-  }
   BookmarkTabHelper::CreateForWebContents(web_contents);
   BrowserSyncedTabDelegate::CreateForWebContents(web_contents);
   FocusTabAfterNavigationHelper::CreateForWebContents(web_contents);
   FormInteractionTabHelper::CreateForWebContents(web_contents);
   FramebustBlockTabHelper::CreateForWebContents(web_contents);
-  IntentPickerTabHelper::CreateForWebContents(web_contents);
+  // vimbrowser: no intent picker (it only offers installed web apps).
   javascript_dialogs::TabModalDialogManager::CreateForWebContents(
       web_contents,
       std::make_unique<JavaScriptTabModalDialogManagerDelegateDesktop>(
           web_contents));
   ManagePasswordsUIController::CreateForWebContents(web_contents);
 
-  if (SearchEngineChoiceTabHelper::IsHelperNeeded()) {
-    SearchEngineChoiceTabHelper::CreateForWebContents(web_contents);
-  }
 
   if (!webui_browser::IsWebUIBrowserEnabled()) {
     SadTabHelper::CreateForWebContents(web_contents);
@@ -517,7 +471,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   }
   UMABrowsingActivityObserver::TabHelper::CreateForWebContents(web_contents);
   web_modal::WebContentsModalDialogManager::CreateForWebContents(web_contents);
-  ZeroSuggestPrefetchTabHelper::CreateForWebContents(web_contents);
 
 #if BUILDFLAG(ENABLE_COMPOSE)
   // We need to create the ChromeComposeClient to listen for the feature
@@ -533,19 +486,10 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  metrics::DesktopSessionDurationObserver::CreateForWebContents(web_contents);
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
-  if (base::FeatureList::IsEnabled(
-          features::kHappinessTrackingSurveysForDesktopDemo) ||
-      base::FeatureList::IsEnabled(features::kTrustSafetySentimentSurvey) ||
-      base::FeatureList::IsEnabled(features::kTrustSafetySentimentSurveyV2) ||
-      PerformanceControlsHatsServiceFactory::IsAnySurveyFeatureEnabled()) {
-    HatsHelper::CreateForWebContents(web_contents);
-  }
-  SharedHighlightingPromo::CreateForWebContents(web_contents);
 #endif
 
 
@@ -574,13 +518,10 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
   extensions::AppTabHelper::CreateForWebContents(web_contents);
-  web_app::WindowManagementContentSettingObserver::CreateForWebContents(
-      web_contents);
 #endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   // These helpers are used on Win/Mac/Linux and also desktop Android.
-  extensions::NavigationExtensionEnabler::CreateForWebContents(web_contents);
   extensions::WebNavigationTabObserver::CreateForWebContents(web_contents);
   extensions::TabHelper::CreateForWebContents(web_contents);
 #endif

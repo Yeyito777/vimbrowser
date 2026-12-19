@@ -468,9 +468,8 @@ void ToolbarView::Init() {
 
   // Do not create the extensions or browser actions container if it is a guest
   // profile (only regular and incognito profiles host extensions).
+  // vimbrowser: no extension toolbar (extensions UI is not built).
   if (!browser_->profile()->IsGuestSession()) {
-    extensions_container = std::make_unique<ExtensionsToolbarDesktop>(browser_);
-
     toolbar_divider = std::make_unique<ToolbarDivider>();
   }
 
@@ -515,13 +514,6 @@ void ToolbarView::Init() {
         AddChildView(std::make_unique<SplitTabsToolbarButton>(browser_));
   }
 
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks) &&
-      ((contextual_tasks::kShowEntryPoint.Get() ==
-        contextual_tasks::EntryPointOption::kToolbarPermanent) ||
-       (contextual_tasks::kShowEntryPoint.Get() ==
-        contextual_tasks::EntryPointOption::kToolbarRevisit))) {
-    AddChildView(std::make_unique<ContextualTasksButton>(browser_));
-  }
 
   if (location_bar_view) {
     location_bar_view_ = AddChildView(std::move(location_bar_view));
@@ -561,12 +553,6 @@ void ToolbarView::Init() {
     UpdateGlicButtonVisibility();
   }
 
-  if (extensions_container) {
-    extensions_container_ = AddChildView(std::move(extensions_container));
-    extensions_toolbar_coordinator_ =
-        std::make_unique<ExtensionsToolbarCoordinator>(browser_,
-                                                       extensions_container_);
-  }
 
   if (toolbar_divider) {
     toolbar_divider_ = AddChildView(std::move(toolbar_divider));
@@ -651,11 +637,6 @@ void ToolbarView::Init() {
   app_menu_button->SetID(VIEW_ID_APP_MENU);
   app_menu_button_ = AddChildView(std::move(app_menu_button));
 
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks) &&
-      contextual_tasks::GetExpandButtonOption() ==
-          contextual_tasks::ExpandButtonOption::kToolbarCloseButton) {
-    AddChildView(std::make_unique<ContextualTasksCloseTabButton>(browser_));
-  }
 
   LoadImages();
 
@@ -1284,7 +1265,8 @@ views::Button* ToolbarView::GetChromeLabsButton() const {
 }
 
 ExtensionsToolbarButton* ToolbarView::GetExtensionsButton() const {
-  return extensions_container_->GetExtensionsButton();
+  return extensions_container_ ? extensions_container_->GetExtensionsButton()
+                               : nullptr;
 }
 
 ToolbarButton* ToolbarView::GetCastButton() const {

@@ -13,7 +13,7 @@ source_set("common") {
 # interface.This does have circular dependencies with //chrome/browser and
 # //chrome/browser/ui.
 source_set("impl") {
-  sources = [ "task_manager_features.cc" ]
+  sources = []
 
   deps = [
     ":common",

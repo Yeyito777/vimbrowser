@@ -63,7 +63,6 @@
 #include "chrome/browser/profiles/profile_manager_observer.h"
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/profiling_host/chrome_browser_main_extra_parts_profiling.h"
-#include "chrome/browser/segmentation_platform/chrome_browser_main_extra_parts_segmentation_platform.h"
 #include "chrome/browser/sessions/chrome_serialized_navigation_driver.h"
 #include "chrome/browser/shell_integration.h"
 #include "chrome/browser/startup_data.h"
@@ -709,8 +708,6 @@ std::unique_ptr<content::BrowserMainParts> ChromeBrowserMainParts::Create(
   // GpuDataManager initialization could pick up about:flags settings.
   main_parts->AddParts(std::make_unique<ChromeBrowserMainExtraPartsGpu>());
 
-  main_parts->AddParts(
-      std::make_unique<ChromeBrowserMainExtraPartsSegmentationPlatform>());
 
   return main_parts;
 }
@@ -1275,10 +1272,8 @@ void ChromeBrowserMainParts::PreProfileInit() {
       ->GetDeleteProfileHelper()
       .CleanUpDeletedProfiles();
 
-  // Inject the publisher dependency to AppService.
-  publisher_host_factory_resetter_ =
-      apps::AppServiceProxyFactory::GetInstance()->SetPublisherHostFactory(
-          std::make_unique<apps::PublisherHostFactoryImpl>());
+  // vimbrowser: no web-app publishers for AppService (web apps are not
+  // built).
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
   javascript_dialog_extensions_client::InstallClient();

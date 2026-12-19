@@ -107,13 +107,7 @@ ContentsContainerView::ContentsContainerView(BrowserView* browser_view)
   contents_scrim_view_ = AddChildView(std::make_unique<ScrimView>());
   contents_scrim_view_->layer()->SetName("ContentsScrimView");
 
-  if (base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-      features::kGlicActorUiOverlay.Get()) {
-    auto actor_overlay_web_view =
-        std::make_unique<ActorOverlayWebView>(browser_view->browser());
-    actor_overlay_web_view->SetID(VIEW_ID_ACTOR_OVERLAY);
-    actor_overlay_web_view_ = AddChildView(std::move(actor_overlay_web_view));
-  }
+  // vimbrowser: no actor overlay or glic border (not built).
 
   if (base::FeatureList::IsEnabled(features::kGlicRegionSelectionNew)) {
     auto glic_selection_overlay_view = std::make_unique<views::WebView>();
@@ -126,17 +120,6 @@ ContentsContainerView::ContentsContainerView(BrowserView* browser_view)
         AddChildView(std::move(glic_selection_overlay_view));
   }
 
-  if (glic::GlicEnabling::IsProfileEligible(browser_view->GetProfile())) {
-    glic_border_ = AddChildView(
-        views::Builder<glic::ContextSharingBorderView>(
-            glic::ContextSharingBorderView::Factory::Create(
-                std::make_unique<
-                    glic::ContextSharingBorderViewControllerImpl>(),
-                browser_view->browser(), contents_view_))
-            .SetVisible(false)
-            .SetCanProcessEventsWithinSubtree(false)
-            .Build());
-  }
 
   mini_toolbar_ = AddChildView(std::make_unique<MultiContentsViewMiniToolbar>(
       browser_view, contents_view_));

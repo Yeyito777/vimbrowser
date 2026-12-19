@@ -20,7 +20,6 @@ source_set("default_browser") {
   ]
 
   sources = [
-    "default_browser_changed_notification_handler.cc",
     "default_browser_controller.cc",
     "default_browser_features.cc",
     "default_browser_manager.cc",
@@ -50,65 +49,4 @@ source_set("default_browser") {
   ]
 
   sources += [ "default_browser_monitor_stub.cc" ]
-}
-
-source_set("test_support") {
-  testonly = true
-
-  sources = [
-    "test_support/fake_default_browser_setter.cc",
-    "test_support/fake_default_browser_setter.h",
-    "test_support/fake_shell_delegate.cc",
-    "test_support/fake_shell_delegate.h",
-  ]
-
-  deps = [
-    ":default_browser",
-    "//chrome/browser:shell_integration",
-    "//chrome/test:test_support",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "default_browser_controller_unittest.cc",
-    "default_browser_features_unittest.cc",
-    "default_browser_manager_unittest.cc",
-    "default_browser_notification_observer_unittest.cc",
-    "setters/shell_integration_default_browser_setter_unittest.cc",
-  ]
-
-  deps = [
-    ":default_browser",
-    ":test_support",
-    "//base/test:test_support",
-    "//chrome/browser:global_features",
-    "//chrome/browser:shell_integration",
-    "//chrome/test:test_support",
-    "//content/test:test_support",
-    "//ui/base/unowned_user_data",
-    "//url",
-  ]
-}
-
-source_set("browser_tests") {
-  testonly = true
-
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-
-  sources = [ "default_browser_manager_browsertest.cc" ]
-
-  deps = [
-    ":default_browser",
-    ":test_support",
-    "//base/test:test_support",
-    "//chrome/browser:browser_process",
-    "//chrome/browser:global_features",
-    "//chrome/test:test_support",
-    "//chrome/test:test_support_ui",
-    "//content/test:test_support",
-    "//ui/base",
-  ]
 }

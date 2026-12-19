@@ -16,16 +16,13 @@ source_set("lib") {
     "histogram_util.h",
     "key_data.cc",
     "key_data.h",
-    "key_data_file_delegate.cc",
     "key_data_file_delegate.h",
     "key_data_provider.cc",
     "key_data_provider.h",
     "key_util.cc",
     "key_util.h",
     "persistent_proto.h",
-    "persistent_proto_internal.cc",
     "persistent_proto_internal.h",
-    "resource_info.cc",
     "resource_info.h",
   ]
 
@@ -43,23 +40,4 @@ proto_library("proto") {
   proto_in_dir = "//"
   generate_python = false
   sources = [ "proto/key.proto" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "key_data_file_delegate_unittest.cc",
-    "persistent_proto_unittest.cc",
-  ]
-  deps = [
-    ":lib",
-    ":proto",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gtest",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }

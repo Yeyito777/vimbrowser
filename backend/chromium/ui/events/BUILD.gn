@@ -186,18 +186,14 @@ component("events") {
     "event.cc",
     "event_dispatcher.cc",
     "event_handler.cc",
-    "event_modifiers.cc",
     "event_processor.cc",
-    "event_rewriter.cc",
     "event_source.cc",
     "event_target.cc",
     "event_targeter.cc",
     "event_utils.cc",
-    "events_exports.cc",
     "events_stub.cc",
     "gestures/gesture_recognizer.cc",
     "gestures/gesture_types.cc",
-    "null_event_targeter.cc",
     "scoped_target_handler.cc",
   ]
 
@@ -347,7 +343,6 @@ component("gesture_detection") {
     "gesture_detection/gesture_event_data.h",
     "gesture_detection/gesture_event_data_packet.cc",
     "gesture_detection/gesture_event_data_packet.h",
-    "gesture_detection/gesture_listeners.cc",
     "gesture_detection/gesture_listeners.h",
     "gesture_detection/gesture_provider.cc",
     "gesture_detection/gesture_provider.h",
@@ -357,7 +352,6 @@ component("gesture_detection") {
     "gesture_detection/gesture_touch_uma_histogram.h",
     "gesture_detection/scale_gesture_detector.cc",
     "gesture_detection/scale_gesture_detector.h",
-    "gesture_detection/scale_gesture_listeners.cc",
     "gesture_detection/scale_gesture_listeners.h",
     "gesture_detection/snap_scroll_controller.cc",
     "gesture_detection/snap_scroll_controller.h",
@@ -491,115 +485,4 @@ static_library("test_support") {
   # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
   # enable the diagnostic by removing this line.
   configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-if (use_blink) {
-  test("events_unittests") {
-    use_xvfb = use_xvfb_in_this_config
-
-    sources = [
-      "blink/blink_event_util_unittest.cc",
-      "blink/fling_booster_unittest.cc",
-      "blink/web_input_event_traits_unittest.cc",
-      "blink/web_input_event_unittest.cc",
-      "event_dispatcher_unittest.cc",
-      "event_processor_unittest.cc",
-      "event_rewriter_unittest.cc",
-      "event_target_unittest.cc",
-      "event_unittest.cc",
-      "gesture_detection/filtered_gesture_provider_unittest.cc",
-      "gesture_detection/gesture_event_data_packet_unittest.cc",
-      "gesture_detection/gesture_provider_unittest.cc",
-      "gesture_detection/snap_scroll_controller_unittest.cc",
-      "gesture_detection/touch_disposition_gesture_filter_unittest.cc",
-      "gestures/blink/web_gesture_curve_impl_unittest.cc",
-      "gestures/fling_curve_unittest.cc",
-      "gestures/physics_based_fling_curve_unittest.cc",
-      "keycodes/dom/keycode_converter_unittest.cc",
-      "keycodes/keyboard_code_conversion_unittest.cc",
-      "mobile_scroller_unittest.cc",
-      "mojom/mojom_traits_unittest.cc",
-      "platform/platform_event_source_unittest.cc",
-      "scoped_target_handler_unittest.cc",
-      "test/scoped_event_waiter_unittest.cc",
-      "velocity_tracker/bitset_32_unittest.cc",
-      "velocity_tracker/motion_event_generic_unittest.cc",
-      "velocity_tracker/velocity_tracker_unittest.cc",
-    ]
-
-    if (is_mac) {
-      sources += [ "cocoa/events_mac_unittest.mm" ]
-    }
-
-    if (is_linux || is_chromeos || is_win) {
-      sources += [ "keyboard_event_counter_unittest.cc" ]
-    }
-
-    deps = [
-      ":dom_keyboard_layout",
-      ":dom_keycode_converter",
-      ":events",
-      ":events_base",
-      ":gesture_detection",
-      ":test_support",
-      ":velocity_tracker",
-      "//base",
-      "//base/test:test_support",
-      "//cc",
-      "//mojo/core/test:run_all_unittests",
-      "//mojo/public/cpp/bindings",
-      "//mojo/public/cpp/test_support:test_utils",
-      "//skia",
-      "//testing/gmock",
-      "//testing/gtest",
-      "//third_party/blink/public:blink_headers",
-      "//ui/base:test_support",
-      "//ui/display",
-      "//ui/events/blink",
-      "//ui/events/devices",
-      "//ui/events/gestures/blink",
-      "//ui/events/mojom",
-      "//ui/events/platform",
-      "//ui/gfx/geometry/mojom:mojom_traits",
-      "//ui/gfx/ipc/geometry",
-    ]
-
-    data_deps = [ "//third_party/angle:includes" ]
-
-    if (use_ozone) {
-      sources += [ "devices/device_data_manager_unittest.cc" ]
-    }
-
-    if (use_ozone) {
-      deps += [
-        "//ui/events/ozone:unittests",
-        "//ui/events/ozone/layout",
-      ]
-    }
-    if (use_ozone || (is_ios && use_blink)) {
-      deps += [ "//ui/events/devices:unittests" ]
-    }
-
-    if (use_aura) {
-      sources += [
-        "gestures/gesture_provider_aura_unittest.cc",
-        "gestures/motion_event_aura_unittest.cc",
-      ]
-    }
-
-    if (is_win || is_mac || use_ozone) {
-      sources += [ "keycodes/dom/dom_keyboard_layout_map_unittest.cc" ]
-      deps += [ ":dom_keyboard_layout" ]
-    }
-
-    # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-    # enable the diagnostic by removing this line.
-    configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-  }
-}
-
-# This target is added as a dependency of browser interactive_ui_tests. It must
-# be source_set, otherwise the linker will drop the tests as dead code.
-source_set("events_interactive_ui_tests") {
-  testonly = true
 }

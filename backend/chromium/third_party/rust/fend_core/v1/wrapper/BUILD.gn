@@ -24,13 +24,3 @@ rust_static_library("fend_core_ffi_glue") {
   visibility = [ ":fend_core" ]
   deps = [ "//third_party/rust/fend_core/v1:lib" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "fend_core_unittest.cc" ]
-  deps = [
-    ":fend_core",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

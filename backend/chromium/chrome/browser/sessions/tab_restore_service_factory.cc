@@ -70,7 +70,6 @@ TabRestoreServiceFactory::TabRestoreServiceFactory()
               // Ash Internals.
               .WithAshInternals(ProfileSelection::kOriginalOnly)
               .Build()) {
-  DependsOn(glic::GlicKeyedServiceFactory::GetInstance());
 }
 
 TabRestoreServiceFactory::~TabRestoreServiceFactory() = default;

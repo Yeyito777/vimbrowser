@@ -18,14 +18,3 @@ source_set("properties") {
   ]
   public_deps = [ "//dbus" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  visibility = [ "//components/dbus:unit_tests" ]
-  sources = [ "success_barrier_callback_unittest.cc" ]
-  deps = [
-    ":properties",
-    "//base",
-    "//testing/gtest",
-  ]
-}

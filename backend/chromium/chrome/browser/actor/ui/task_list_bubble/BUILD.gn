@@ -6,9 +6,7 @@ import("//chrome/common/features.gni")
 
 source_set("ui") {
   sources = [
-    "actor_task_list_bubble.cc",
     "actor_task_list_bubble.h",
-    "actor_task_list_bubble_row_button.cc",
     "actor_task_list_bubble_row_button.h",
   ]
   deps = [
@@ -43,7 +41,7 @@ source_set("controller") {
 }
 
 source_set("controller_impl") {
-  sources = [ "actor_task_list_bubble_controller.cc" ]
+  sources = []
   deps = [
     ":controller",
     ":ui",
@@ -60,48 +58,5 @@ source_set("controller_impl") {
     "//chrome/browser/ui/views/toolbar",
     "//ui/base",
     "//ui/views",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "actor_task_list_bubble_controller_unittest.cc",
-    "actor_task_list_bubble_unittest.cc",
-  ]
-  deps = [
-    ":controller",
-    ":ui",
-    "//base",
-    "//chrome/browser/actor",
-    "//chrome/browser/actor:test_support",
-    "//chrome/browser/actor/resources:grit_grit",
-    "//chrome/browser/glic/test_support",
-    "//chrome/browser/ui/tabs:glic",
-    "//chrome/test:test_support",
-    "//testing/gtest",
-  ]
-}
-
-source_set("interactive_ui_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-  sources = [ "actor_task_list_bubble_interactive_uitest.cc" ]
-  deps = [
-    ":controller",
-    ":ui",
-    "//base",
-    "//base/test:test_support",
-    "//chrome/browser/actor",
-    "//chrome/browser/actor/ui",
-    "//chrome/browser/actor/ui:actor_ui_interactive_base",
-    "//chrome/browser/glic:interactive_ui_tests",
-    "//chrome/browser/glic/test_support",
-    "//chrome/browser/ui:ui_features",
-    "//chrome/browser/ui/tabs:glic",
-    "//chrome/test:test_support",
-    "//testing/gtest",
-    "//ui/base/interaction:test_support",
-    "//ui/events:test_support",
   ]
 }

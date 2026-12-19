@@ -10,43 +10,6 @@ if (rtc_enable_protobuf) {
   import("//third_party/protobuf/proto_library.gni")
 }
 
-group("rtc_tools") {
-  # This target shall build all targets in tools/.
-  testonly = true
-
-  deps = [ ":video_file_reader" ]
-  if (!build_with_chromium) {
-    deps += [
-      ":frame_analyzer",
-      ":psnr_ssim_analyzer",
-      ":video_quality_analysis",
-    ]
-  }
-  if (!build_with_chromium && rtc_enable_protobuf) {
-    deps += [ ":chart_proto" ]
-  }
-  if (!build_with_chromium && rtc_include_tests) {
-    deps += [ ":tools_unittests" ]
-  }
-  if (rtc_include_tests && rtc_enable_protobuf) {
-    deps += [
-      ":rtp_analyzer",
-      "network_tester",
-    ]
-  }
-  if (rtc_include_tests && rtc_enable_protobuf && !build_with_chromium) {
-    deps += [
-      ":audioproc_f",
-      ":event_log_visualizer",
-      ":rtc_event_log_to_text",
-      ":unpack_aecdump",
-    ]
-  }
-  if (!build_with_chromium && rtc_enable_grpc) {
-    deps += [ "data_channel_benchmark" ]
-  }
-}
-
 rtc_library("video_file_reader") {
   sources = [
     "video_file_reader.cc",
@@ -83,37 +46,6 @@ rtc_library("video_file_writer") {
   ]
 }
 
-rtc_library("video_quality_analysis") {
-  testonly = true
-  sources = [
-    "frame_analyzer/linear_least_squares.cc",
-    "frame_analyzer/linear_least_squares.h",
-    "frame_analyzer/video_color_aligner.cc",
-    "frame_analyzer/video_color_aligner.h",
-    "frame_analyzer/video_geometry_aligner.cc",
-    "frame_analyzer/video_geometry_aligner.h",
-    "frame_analyzer/video_quality_analysis.cc",
-    "frame_analyzer/video_quality_analysis.h",
-    "frame_analyzer/video_temporal_aligner.cc",
-    "frame_analyzer/video_temporal_aligner.h",
-  ]
-  deps = [
-    ":video_file_reader",
-    "../api:make_ref_counted",
-    "../api:scoped_refptr",
-    "../api/numerics",
-    "../api/test/metrics:metric",
-    "../api/test/metrics:metrics_logger",
-    "../api/units:timestamp",
-    "../api/video:video_frame",
-    "../api/video:video_rtp_headers",
-    "../common_video",
-    "../rtc_base:checks",
-    "../rtc_base:logging",
-    "//third_party/libyuv",
-  ]
-}
-
 # TODO(bugs.webrtc.org/11474): Enable this on win if needed. For now it
 # is only required for Linux and Android.
 if (!build_with_chromium && !build_with_mozilla && !is_win && !is_ios) {
@@ -131,97 +63,6 @@ if (!is_component_build) {
   # This target can be built from Chromium but it doesn't support
   # is_component_build=true because it depends on WebRTC testonly code
   # which is not part of //third_party/webrtc_overrides:webrtc_component.
-
-  rtc_executable("frame_analyzer") {
-    visibility = [ "*" ]
-    testonly = true
-    sources = [ "frame_analyzer/frame_analyzer.cc" ]
-
-    deps = [
-      ":video_file_reader",
-      ":video_file_writer",
-      ":video_quality_analysis",
-      "../api:make_ref_counted",
-      "../api:scoped_refptr",
-      "../api/test/metrics:chrome_perf_dashboard_metrics_exporter",
-      "../api/test/metrics:global_metrics_logger_and_exporter",
-      "../api/test/metrics:metric",
-      "../api/test/metrics:metrics_exporter",
-      "../rtc_base:stringutils",
-      "//third_party/abseil-cpp/absl/flags:flag",
-      "//third_party/abseil-cpp/absl/flags:parse",
-      "//third_party/abseil-cpp/absl/strings",
-    ]
-
-    if (build_with_chromium) {
-      # When building from Chromium, WebRTC's metrics and field trial
-      # implementations need to be replaced by the Chromium ones.
-      deps += [ "//third_party/webrtc_overrides:webrtc_component" ]
-    }
-  }
-
-  # This target can be built from Chromium but it doesn't support
-  # is_component_build=true because it depends on WebRTC testonly code
-  # which is not part of //third_party/webrtc_overrides:webrtc_component.
-  rtc_executable("video_replay") {
-    visibility = [ "*" ]
-    testonly = true
-    sources = [ "video_replay.cc" ]
-    deps = [
-      "../api:field_trials",
-      "../api:field_trials_view",
-      "../api:rtp_parameters",
-      "../api/environment",
-      "../api/environment:environment_factory",
-      "../api/task_queue",
-      "../api/test/video:function_video_factory",
-      "../api/units:time_delta",
-      "../api/units:timestamp",
-      "../api/video:encoded_image",
-      "../api/video:video_frame",
-      "../api/video_codecs:video_codecs_api",
-      "../call",
-      "../call:call_interfaces",
-      "../call:video_receive_stream_api",
-      "../common_video",
-      "../media:rtc_internal_video_codecs",
-      "../modules/rtp_rtcp:rtp_rtcp_format",
-      "../modules/video_coding:video_codec_interface",
-      "../modules/video_coding:video_coding_utility",
-      "../rtc_base:checks",
-      "../rtc_base:copy_on_write_buffer",
-      "../rtc_base:logging",
-      "../rtc_base:rtc_event",
-      "../rtc_base:rtc_json",
-      "../rtc_base:stringutils",
-      "../rtc_base:threading",
-      "../system_wrappers",
-      "../test:call_config_utils",
-      "../test:encoder_settings",
-      "../test:fake_video_codecs",
-      "../test:null_transport",
-      "../test:rtp_test_utils",
-      "../test:run_loop",
-      "../test:run_test",
-      "../test:run_test_interface",
-      "../test:test_renderer",
-      "../test:test_support",
-      "../test:test_video_capturer",
-      "../test:video_frame_writer",
-      "../test:video_test_common",
-      "../test:video_test_constants",
-      "../test/time_controller",
-      "//third_party/abseil-cpp/absl/flags:flag",
-      "//third_party/abseil-cpp/absl/flags:parse",
-      "//third_party/abseil-cpp/absl/strings",
-      "//third_party/abseil-cpp/absl/strings:str_format",
-    ]
-    if (build_with_chromium) {
-      # When building from Chromium, WebRTC's metrics and field trial
-      # implementations need to be replaced by the Chromium ones.
-      deps += [ "//third_party/webrtc_overrides:webrtc_component" ]
-    }
-  }
 }
 
 # Only expose the targets needed by Chromium (e.g. frame_analyzer) to avoid

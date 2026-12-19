@@ -26,7 +26,6 @@ component("linux_ui") {
   sources = [
     "linux_ui.cc",
     "linux_ui_delegate.cc",
-    "linux_ui_delegate_stub.cc",
     "linux_ui_getter.cc",
     "status_icon_linux.cc",
   ]
@@ -88,22 +87,5 @@ source_set("display_server_utils") {
     "//ui/base:features",
     "//ui/base:ozone_buildflags",
     "//ui/ozone",
-  ]
-}
-
-source_set("test_support") {
-  testonly = true
-
-  public = [ "fake_linux_ui.h" ]
-  sources = [ "fake_linux_ui.cc" ]
-
-  public_deps = [ ":linux_ui" ]
-  deps = [
-    "//base",
-    "//skia",
-    "//ui/base/ime/linux",
-    "//ui/gfx",
-    "//ui/native_theme",
-    "//ui/shell_dialogs",
   ]
 }

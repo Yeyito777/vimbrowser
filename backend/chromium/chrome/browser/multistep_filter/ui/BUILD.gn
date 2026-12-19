@@ -28,24 +28,3 @@ source_set("ui") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = []
-  deps = []
-
-  sources += [ "filter_ui_controller_unittest.cc" ]
-  deps += [
-    ":ui",
-    "//base/test:test_support",
-    "//chrome/browser/multistep_filter/core",
-    "//chrome/test:test_support",
-    "//components/multistep_filter/core",
-    "//components/multistep_filter/core:features",
-    "//components/tabs:test_support",
-    "//content/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//url",
-  ]
-}

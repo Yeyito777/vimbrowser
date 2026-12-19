@@ -8,9 +8,7 @@ component("public") {
   sources = [
     "empty_task_scheduler.cc",
     "empty_task_scheduler.h",
-    "task_manager.cc",
     "task_manager.h",
-    "task_manager_impl.cc",
     "task_manager_impl.h",
     "task_scheduler.h",
   ]
@@ -25,31 +23,4 @@ component("public") {
 source_set("task_type") {
   sources = [ "download_task_types.h" ]
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
-}
-
-source_set("test_support") {
-  testonly = true
-
-  sources = [
-    "mock_task_manager.cc",
-    "mock_task_manager.h",
-  ]
-
-  public_deps = [
-    ":public",
-    "//testing/gmock",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "task_manager_unittest.cc" ]
-
-  deps = [
-    ":public",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
 }

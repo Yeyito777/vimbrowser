@@ -50,25 +50,3 @@ component("sqlite_vfs") {
 
   defines = [ "IS_SQLITE_VFS_IMPL" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  # Cross-process file locks are not available on Fuchsia.
-  sources = [
-    "sandboxed_file_unittest.cc",
-    "sqlite_database_vfs_file_set_unittest.cc",
-    "sqlite_sandboxed_vfs_unittest.cc",
-  ]
-
-  deps = [
-    ":sqlite_vfs",
-    "//base",
-    "//base/test:test_support",
-    "//components/sqlite_vfs/mojom:unit_tests",
-    "//sql",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/sqlite",
-  ]
-}

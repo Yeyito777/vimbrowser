@@ -118,9 +118,7 @@ void PopulateChromeWebUIFrameBindersPartsAllPlatforms(
       data_sharing_internals::mojom::PageHandlerFactory,
       DataSharingInternalsUI>(map);
 
-  RegisterWebUIControllerInterfaceBinder<
-      connectors_internals::mojom::PageHandler,
-      enterprise_connectors::ConnectorsInternalsUI>(map);
+  // vimbrowser: chrome://connectors-internals is not built.
 
   RegisterWebUIControllerInterfaceBinder<::mojom::LocationInternalsHandler,
                                          LocationInternalsUI>(map);
@@ -128,9 +126,6 @@ void PopulateChromeWebUIFrameBindersPartsAllPlatforms(
   RegisterWebUIControllerInterfaceBinder<
       privacy_sandbox_internals::mojom::PageHandler,
       privacy_sandbox_internals::PrivacySandboxInternalsUI>(map);
-
-  RegisterWebUIControllerInterfaceBinder<
-      actor_internals::mojom::PageHandlerFactory, ActorInternalsUI>(map);
 
   RegisterWebUIControllerInterfaceBinder<
       webnn_internals::mojom::WebNNInternalsHandlerFactory, WebNNInternalsUI>(

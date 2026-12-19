@@ -1223,8 +1223,7 @@ ChromeContentBrowserClient::ChromeContentBrowserClient() {
       std::make_unique<ChromeContentBrowserClientExtensionsPart>());
 #endif
 
-  extra_parts_.push_back(
-      std::make_unique<ChromeContentBrowserClientIsolatedWebAppsPart>());
+  // vimbrowser: no isolated web apps (web apps are not built).
 
   extra_parts_.push_back(
       std::make_unique<ChromeContentBrowserClientPerformanceManagerPart>());
@@ -5008,14 +5007,8 @@ ChromeContentBrowserClient::CreateURLLoaderThrottles(
       request.destination, frame_tree_node_id));
 #endif
 
-  auto delegate =
-      std::make_unique<signin::HeaderModificationDelegateImpl>(profile);
-
-  auto signin_throttle =
-      signin::URLLoaderThrottle::MaybeCreate(std::move(delegate), wc_getter);
-  if (signin_throttle) {
-    result.push_back(std::move(signin_throttle));
-  }
+  // vimbrowser: no Google sign-in, so no Dice/Mirror sign-in header
+  // throttle.
 
   return result;
 }
@@ -5434,9 +5427,7 @@ void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
   }
 #endif
 
-  signin::ProxyingURLLoaderFactory::MaybeProxyRequest(
-      frame, type == URLLoaderFactoryType::kNavigation, request_initiator,
-      isolation_info, factory_builder);
+  // vimbrowser: no sign-in header proxying (no Google sign-in).
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
   if (disable_secure_dns) {
@@ -6201,13 +6192,8 @@ void ChromeContentBrowserClient::ReportLegacyTechEvent(
   if (!profile) {
     return;
   }
-  enterprise_reporting::LegacyTechService* service =
-      enterprise_reporting::LegacyTechServiceFactory::GetForProfile(profile);
-  if (!service) {
-    return;
-  }
-  service->ReportEvent(type, url, frame_url, filename, line, column,
-                       cookie_issue_details);
+  // vimbrowser: no cloud reporting, so legacy-technology events are not
+  // reported anywhere.
 }
 
 bool ChromeContentBrowserClient::CanAcceptUntrustedExchangesIfNeeded() {
@@ -7430,71 +7416,8 @@ void ChromeContentBrowserClient::QueryInstalledWebAppsByManifestId(
     content::BrowserContext* browser_context,
     base::OnceCallback<void(std::optional<blink::mojom::RelatedApplication>)>
         callback) {
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-
-  if (!web_app::AreWebAppsEnabled(profile)) {
-    return std::move(callback).Run(std::nullopt);
-  }
-
-  web_app::WebAppProvider* const provider =
-      web_app::WebAppProvider::GetForLocalAppsUnchecked(profile);
-
-  webapps::AppId app_id = web_app::GenerateAppIdFromManifestId(manifest_id);
-
-  if (app_id.empty()) {
-    return std::move(callback).Run(std::nullopt);
-  }
-
-  // arg_for_shutdown must be explicitly defined, otherwise
-  // ScheduleCallbackWithResult cannot infer the optional type the nullopt
-  // is associated with.
-  std::optional<blink::mojom::RelatedApplication> arg_for_shutdown =
-      std::nullopt;
-  web_app::AppLockDescription lock_description(app_id);
-
-  provider->scheduler().ScheduleCallbackWithResult<web_app::AppLock>(
-      "QueryInstalledWebAppsByManifestId", std::move(lock_description),
-      base::BindOnce(
-          [](webapps::AppId app_id, webapps::ManifestId manifest_id,
-             GURL frame_url, web_app::AppLock& lock,
-             base::DictValue& debug_value)
-              -> std::optional<blink::mojom::RelatedApplication> {
-            debug_value.Set("input", base::DictValue()
-                                         .Set("manifest_id", manifest_id.spec())
-                                         .Set("frame_url", frame_url.spec()));
-
-            if (!lock.registrar().AppMatches(
-                    app_id, web_app::WebAppFilter::InstalledInChrome())) {
-              debug_value.Set("did_find_application", false);
-              return std::nullopt;
-            }
-
-            if (!lock.registrar().IsUrlInAppScope(frame_url, app_id)) {
-              debug_value.Set("did_find_application", false);
-              return std::nullopt;
-            }
-
-            blink::mojom::RelatedApplication application;
-            application.platform = "webapp";
-            application.id = lock.registrar().GetAppManifestId(app_id).spec();
-            // Note: This url is the manifest_url for purely legacy reasons
-            // where Android used to implement the unique identifier using the
-            // manifest url.
-            if (lock.registrar().GetAppManifestUrl(app_id).is_valid()) {
-              application.url =
-                  lock.registrar().GetAppManifestUrl(app_id).spec();
-            }
-
-            debug_value.Set("did_find_application", true);
-            debug_value.Set(
-                "application",
-                base::DictValue()
-                    .Set("app_id", application.id.value_or(""))
-                    .Set("manifest_url", application.url.value_or("")));
-            return application;
-          },
-          std::move(app_id), std::move(manifest_id), std::move(frame_url)),
-      std::move(callback), std::move(arg_for_shutdown));
+  // vimbrowser: web apps are not built, so no related app is ever installed.
+  std::move(callback).Run(std::nullopt);
 }
 
 void ChromeContentBrowserClient::SetSamplingProfiler(

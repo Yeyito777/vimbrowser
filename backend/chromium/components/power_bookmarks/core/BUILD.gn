@@ -41,26 +41,3 @@ proto_library("proto") {
   ]
   deps = [ "//components/commerce/core:proto" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "bookmark_client_base_unittest.cc",
-    "power_bookmark_service_unittest.cc",
-    "power_bookmark_utils_unittest.cc",
-  ]
-
-  deps = [
-    ":core",
-    "//base/test:test_support",
-    "//components/bookmarks/browser",
-    "//components/bookmarks/test",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}

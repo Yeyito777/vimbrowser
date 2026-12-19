@@ -53,23 +53,3 @@ source_set("impl") {
     deps += [ "//chrome/browser/extensions" ]
   }
 }
-
-source_set("test_support") {
-  testonly = true
-
-  sources = [
-    "security_interstitial_page_test_utils.cc",
-    "security_interstitial_page_test_utils.h",
-  ]
-
-  public_deps = [
-    "//components/security_interstitials/content:security_interstitial_page",
-    "//content/public/browser",
-  ]
-
-  deps = [
-    "//base",
-    "//components/security_interstitials/core",
-    "//content/test:test_support",
-  ]
-}

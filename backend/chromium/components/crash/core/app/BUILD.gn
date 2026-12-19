@@ -132,23 +132,3 @@ if (is_mac || is_linux || is_chromeos) {
     }
   }
 }
-
-# This source set provides the functionality required for tests, which on Windows
-# link the export thunks directly into the test binary.
-source_set("test_support") {
-  testonly = true
-
-  deps = [ ":lib" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = []
-  deps = [
-    ":lib",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

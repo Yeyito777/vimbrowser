@@ -169,26 +169,9 @@ class ClientCertStoreFactoryProvisioned : public ClientCertStoreFactory {
 
 std::unique_ptr<ClientCertStoreLoader> CreateProvisionedClientCertLoader(
     Profile* profile) {
-  client_certificates::CertificateProvisioningService*
-      profile_provisioning_service = nullptr;
-  if (profile) {
-    profile_provisioning_service = client_certificates::
-        CertificateProvisioningServiceFactory::GetForProfile(profile);
-  }
-
-  client_certificates::CertificateProvisioningService*
-      browser_provisioning_service =
-          g_browser_process->browser_policy_connector()
-              ->chrome_browser_cloud_management_controller()
-              ->GetCertificateProvisioningService();
-
-  if (!profile_provisioning_service && !browser_provisioning_service) {
-    return nullptr;
-  }
-
-  return std::make_unique<ClientCertStoreLoader>(
-      std::make_unique<ClientCertStoreFactoryProvisioned>(
-          profile_provisioning_service, browser_provisioning_service));
+  // vimbrowser: no managed client-certificate provisioning (needs cloud
+  // management or cloud user policy, neither of which is built).
+  return nullptr;
 }
 #endif
 

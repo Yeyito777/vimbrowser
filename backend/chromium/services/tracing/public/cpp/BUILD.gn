@@ -40,7 +40,6 @@ if (use_blink) {
 
 target(tracing_lib_type, "cpp") {
   sources = [
-    "perfetto/flow_event_utils.cc",
     "perfetto/flow_event_utils.h",
     "perfetto/macros.h",
   ]

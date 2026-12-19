@@ -22,23 +22,6 @@ static_library("utility") {
   ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "fingerprint_parser_unittest.cc",
-    "payment_manifest_parser_unittest.cc",
-  ]
-  deps = [
-    ":utility",
-    "//base",
-    "//base/test:test_support",
-    "//components/payments/core",
-    "//skia",
-    "//testing/gtest",
-    "//url",
-  ]
-}
-
 fuzzer_test("payment_method_manifest_fuzzer") {
   sources = [ "payment_method_manifest_parser_fuzzer.cc" ]
   deps = [

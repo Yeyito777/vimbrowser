@@ -6,19 +6,15 @@
 
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
-#include "extensions/browser/api/alarms/alarm_manager.h"
 #include "extensions/browser/api/content_settings/content_settings_service.h"
 #include "extensions/browser/api/declarative/rules_registry_service.h"
 #include "extensions/browser/api/declarative_net_request/rules_monitor_service.h"
-#include "extensions/browser/api/idle/idle_manager_factory.h"
 #include "extensions/browser/api/management/management_api.h"
 #include "extensions/browser/api/messaging/message_service.h"
-#include "extensions/browser/api/offscreen/offscreen_document_manager.h"
 #include "extensions/browser/api/power/power_api.h"
 #include "extensions/browser/api/runtime/runtime_api.h"
 #include "extensions/browser/api/storage/session_storage_manager.h"  // nogncheck
 #include "extensions/browser/api/storage/storage_frontend.h"  // nogncheck
-#include "extensions/browser/api/system_display/system_display_api.h"
 #include "extensions/browser/api/web_request/web_request_api.h"
 #include "extensions/browser/api/web_request/web_request_proxying_url_loader_factory.h"
 #include "extensions/browser/api/web_request/web_request_proxying_websocket.h"
@@ -29,26 +25,17 @@
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "extensions/browser/api/api_resource_manager.h"
 #include "extensions/browser/api/audio/audio_api.h"
-#include "extensions/browser/api/bluetooth/bluetooth_api.h"
-#include "extensions/browser/api/bluetooth/bluetooth_private_api.h"
 #include "extensions/browser/api/bluetooth_low_energy/bluetooth_api_advertisement.h"
 #include "extensions/browser/api/bluetooth_low_energy/bluetooth_low_energy_connection.h"
 #include "extensions/browser/api/bluetooth_low_energy/bluetooth_low_energy_notify_session.h"
 #include "extensions/browser/api/bluetooth_socket/bluetooth_api_socket.h"
-#include "extensions/browser/api/bluetooth_socket/bluetooth_socket_event_dispatcher.h"
 #include "extensions/browser/api/feedback_private/feedback_private_api.h"
 #include "extensions/browser/api/hid/hid_connection_resource.h"
 #include "extensions/browser/api/hid/hid_device_manager.h"
 #include "extensions/browser/api/networking_private/networking_private_event_router_factory.h"
-#include "extensions/browser/api/protocol_handlers/protocol_handlers_manager.h"
 #include "extensions/browser/api/socket/socket.h"
 #include "extensions/browser/api/socket/tcp_socket.h"
 #include "extensions/browser/api/socket/udp_socket.h"
-#include "extensions/browser/api/socket/write_quota_checker.h"
-#include "extensions/browser/api/sockets_tcp/tcp_socket_event_dispatcher.h"
-#include "extensions/browser/api/sockets_tcp_server/tcp_server_socket_event_dispatcher.h"
-#include "extensions/browser/api/sockets_udp/udp_socket_event_dispatcher.h"
-#include "extensions/browser/api/system_info/system_info_api.h"
 #include "extensions/browser/api/usb/usb_device_manager.h"
 #include "extensions/browser/api/usb/usb_device_resource.h"
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
@@ -58,13 +45,13 @@
 namespace extensions {
 
 void EnsureApiBrowserContextKeyedServiceFactoriesBuilt() {
-  AlarmManager::GetFactoryInstance();
+  // vimbrowser: factories of extension APIs and features vimbrowser does
+  // not have (no user-installed extensions; only the PDF viewer runs) are
+  // not registered, and their implementations are not built.
   ContentSettingsService::GetFactoryInstance();
   declarative_net_request::RulesMonitorService::GetFactoryInstance();
-  IdleManagerFactory::GetInstance();
   ManagementAPI::GetFactoryInstance();
   MessageService::GetFactoryInstance();
-  OffscreenDocumentManager::GetFactory();
   PowerAPI::GetFactoryInstance();
   RulesRegistryService::GetFactoryInstance();
   RuntimeAPI::GetFactoryInstance();
@@ -87,23 +74,14 @@ void EnsureApiBrowserContextKeyedServiceFactoriesBuilt() {
   ApiResourceManager<ResumableUDPSocket>::GetFactoryInstance();
   ApiResourceManager<Socket>::GetFactoryInstance();
   ApiResourceManager<UsbDeviceResource>::GetFactoryInstance();
-  api::BluetoothSocketEventDispatcher::GetFactoryInstance();
-  api::TCPServerSocketEventDispatcher::GetFactoryInstance();
-  api::TCPSocketEventDispatcher::GetFactoryInstance();
-  api::UDPSocketEventDispatcher::GetFactoryInstance();
   AudioAPI::GetFactoryInstance();
-  BluetoothAPI::GetFactoryInstance();
-  BluetoothPrivateAPI::GetFactoryInstance();
   FeedbackPrivateAPI::GetFactoryInstance();
   HidDeviceManager::GetFactoryInstance();
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || \
     BUILDFLAG(IS_MAC)
   NetworkingPrivateEventRouterFactory::GetInstance();
 #endif
-  SystemInfoAPI::GetFactoryInstance();
   UsbDeviceManager::GetFactoryInstance();
-  ProtocolHandlersManager::GetFactoryInstance();
-  WriteQuotaChecker::GetFactoryInstance();
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 }
 

@@ -41,8 +41,6 @@ source_set("feedback") {
 
 source_set("feedback_impl") {
   sources = [
-    "report_unsafe_site_dialog.cc",
-    "report_unsafe_site_dialog.h",
   ]
   deps = [
     ":feedback",
@@ -56,30 +54,19 @@ source_set("feedback_impl") {
     "feedback_dialog_utils.cc",
     "feedback_uploader_chrome.cc",
     "feedback_uploader_factory_chrome.cc",
-    "report_unsafe_site_dialog_views.cc",
     "report_unsafe_site_dialog_views.h",
-    "screenshot_taker.cc",
-    "screenshot_taker.h",
     "show_feedback_page.cc",
-    "system_logs/about_system_logs_fetcher.cc",
-    "system_logs/about_system_logs_fetcher.h",
     "system_logs/chrome_system_logs_fetcher.cc",
     "system_logs/log_sources/chrome_internal_log_source.cc",
     "system_logs/log_sources/chrome_internal_log_source.h",
-    "system_logs/log_sources/chrome_root_store_log_source.cc",
-    "system_logs/log_sources/chrome_root_store_log_source.h",
     "system_logs/log_sources/crash_ids_source.cc",
     "system_logs/log_sources/crash_ids_source.h",
-    "system_logs/log_sources/device_event_log_source.cc",
-    "system_logs/log_sources/device_event_log_source.h",
     "system_logs/log_sources/family_info_log_source.cc",
     "system_logs/log_sources/family_info_log_source.h",
     "system_logs/log_sources/memory_details_log_source.cc",
     "system_logs/log_sources/memory_details_log_source.h",
     "system_logs/log_sources/performance_log_source.cc",
     "system_logs/log_sources/performance_log_source.h",
-    "system_logs/log_sources/related_website_sets_source.cc",
-    "system_logs/log_sources/related_website_sets_source.h",
   ]
   public_deps += [
     "//chrome/browser/feedback:feedback_enum",
@@ -128,19 +115,4 @@ source_set("feedback_impl") {
     ]
     deps += [ "//ui/ozone" ]
   }
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "report_unsafe_site_dialog_unittest.cc" ]
-  deps = [
-    ":feedback_impl",
-    "//base/test:test_support",
-    "//chrome/browser",
-    "//chrome/common:constants",
-    "//chrome/test:test_support",
-    "//components/safe_browsing/core/common",
-    "//content/test:test_support",
-    "//testing/gtest",
-  ]
 }

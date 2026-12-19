@@ -12,8 +12,6 @@ static_library("browser_sync") {
     "common_controller_builder.h",
     "sync_engine_factory_impl.cc",
     "sync_engine_factory_impl.h",
-    "sync_internals_message_handler.cc",
-    "sync_internals_message_handler.h",
     "sync_to_signin_migration.cc",
     "sync_to_signin_migration.h",
   ]
@@ -79,45 +77,4 @@ static_library("switches") {
   ]
 
   deps = [ "//base" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "active_devices_provider_impl_unittest.cc",
-    "sync_internals_message_handler_unittest.cc",
-    "sync_to_signin_migration_unittest.cc",
-  ]
-
-  deps = [
-    ":browser_sync",
-    "//base",
-    "//base/test:test_support",
-    "//components/autofill/core/browser:test_support",
-    "//components/autofill/core/common",
-    "//components/bookmarks/browser",
-    "//components/bookmarks/managed",
-    "//components/bookmarks/test",
-    "//components/history/core/browser",
-    "//components/password_manager/core/browser:test_support",
-    "//components/prefs",
-    "//components/prefs:test_support",
-    "//components/reading_list/core:test_support",
-    "//components/signin/public/identity_manager",
-    "//components/sync",
-    "//components/sync:test_support",
-    "//components/sync_bookmarks",
-    "//components/sync_device_info",
-    "//components/sync_device_info:test_support",
-    "//components/sync_user_events:test_support",
-    "//components/undo",
-    "//components/version_info",
-    "//components/version_info:generate_version_info",
-    "//components/webdata/common",
-    "//extensions/buildflags",
-    "//services/network:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
 }

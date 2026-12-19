@@ -1,6 +1,5 @@
 static_library("feed_renderer") {
   sources = [
-    "rss_link_reader.cc",
     "rss_link_reader.h",
   ]
   deps = [

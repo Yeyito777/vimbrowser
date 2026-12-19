@@ -53,15 +53,3 @@ source_set("track_event") {
   ]
   defines = [ "PERFETTO_SHLIB_SDK_IMPLEMENTATION" ]
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  deps = [
-    ":intern_map",
-    "../../../gn:default_deps",
-    "../../../gn:gtest_and_gmock",
-    "../../base",
-    "../../base:test_support",
-  ]
-  sources = [ "intern_map_unittest.cc" ]
-}

@@ -62,15 +62,3 @@ source_set("full") {
     "../ftrace:full",
   ]
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [ "systrace_parser_unittest.cc" ]
-  deps = [
-    ":full",
-    ":systrace_line",
-    ":systrace_parser",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-  ]
-}

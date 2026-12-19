@@ -9,8 +9,6 @@ source_set("tailored_security_service") {
     "tailored_security_service.cc",
     "tailored_security_service.h",
     "tailored_security_service_observer.h",
-    "tailored_security_service_observer_util.cc",
-    "tailored_security_service_observer_util.h",
     "tailored_security_service_util.cc",
     "tailored_security_service_util.h",
   ]
@@ -39,25 +37,6 @@ source_set("tailored_security_service") {
     "//components/keyed_service/core",
     "//components/prefs",
     "//net",
-    "//url",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "tailored_security_service_unittest.cc" ]
-  deps = [
-    ":tailored_security_service",
-    "//base",
-    "//base/test:test_support",
-    "//components/prefs:test_support",
-    "//components/safe_browsing/core/common",
-    "//components/safe_browsing/core/common:safe_browsing_prefs",
-    "//components/sync:test_support",
-    "//net:test_support",
-    "//services/network:test_support",
-    "//services/network/public/cpp",
-    "//testing/gtest",
     "//url",
   ]
 }

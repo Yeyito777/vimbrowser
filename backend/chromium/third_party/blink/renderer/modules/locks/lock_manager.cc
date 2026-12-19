@@ -25,7 +25,6 @@
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/workers/worker_global_scope.h"
 #include "third_party/blink/renderer/modules/locks/lock.h"
-#include "third_party/blink/renderer/modules/shared_storage/shared_storage_worklet_global_scope.h"
 #include "third_party/blink/renderer/platform/bindings/name_client.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
@@ -239,19 +238,7 @@ const char LockManager::kSupplementName[] = "LockManager";
 // static
 LockManager* LockManager::locks(NavigatorBase& navigator,
                                 ExceptionState& exception_state) {
-  ExecutionContext* context = navigator.GetExecutionContext();
-
-  auto* shared_storage_worklet_global_scope =
-      DynamicTo<SharedStorageWorkletGlobalScope>(context);
-
-  if (shared_storage_worklet_global_scope &&
-      !shared_storage_worklet_global_scope->add_module_finished()) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kNotAllowedError,
-        "navigator.locks cannot be accessed during addModule().");
-    return nullptr;
-  }
-
+  // vimbrowser: Shared Storage worklets are not built.
   auto* supplement = Supplement<NavigatorBase>::From<LockManager>(navigator);
   if (!supplement) {
     supplement = MakeGarbageCollected<LockManager>(navigator);

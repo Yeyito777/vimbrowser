@@ -26,7 +26,6 @@ GlicActorTaskIconManager* GlicActorTaskIconManagerFactory::GetForProfile(
 
 GlicActorTaskIconManagerFactory::GlicActorTaskIconManagerFactory()
     : ProfileKeyedServiceFactory("GlicActorTaskIconManager") {
-  DependsOn(ActorKeyedServiceFactory::GetInstance());
 }
 
 std::unique_ptr<KeyedService>

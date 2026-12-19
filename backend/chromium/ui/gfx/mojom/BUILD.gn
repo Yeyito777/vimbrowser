@@ -331,7 +331,7 @@ mojom("mojom") {
             cpp = "::gfx::CALayerParams"
           },
         ]
-        traits_sources = [ "ca_layer_params_mojom_traits.cc" ]
+        traits_sources = []
         traits_headers = [ "ca_layer_params_mojom_traits.h" ]
         traits_public_deps = [ "//ui/gfx" ]
       },
@@ -522,7 +522,6 @@ component("shared_mojom_traits") {
     "gpu_extra_info_mojom_traits.h",
     "gpu_fence_handle_mojom_traits.cc",
     "gpu_fence_handle_mojom_traits.h",
-    "hdr_static_metadata_mojom_traits.cc",
     "hdr_static_metadata_mojom_traits.h",
   ]
   public_deps = [

@@ -146,9 +146,7 @@ component("cpp") {
     "simple_url_loader_stream_consumer.h",
     "single_request_url_loader_factory.cc",
     "single_request_url_loader_factory.h",
-    "socket_broker_client.cc",
     "socket_broker_client.h",
-    "socket_broker_impl.cc",
     "socket_broker_impl.h",
     "source_stream_to_data_pipe.cc",
     "source_stream_to_data_pipe.h",
@@ -508,29 +506,6 @@ component("document_isolation_policy") {
   defines = [ "IS_NETWORK_CPP_DOCUMENT_ISOLATION_IMPL" ]
 }
 
-source_set("ip_address_space_overrides_test_utils") {
-  testonly = true
-
-  sources = [
-    "ip_address_space_overrides_test_utils.cc",
-    "ip_address_space_overrides_test_utils.h",
-  ]
-
-  public_deps = [
-    "//base",
-    "//services/network/public/mojom:mojom_ip_address_shared",
-  ]
-
-  deps = [
-    ":cpp",
-    ":flags_and_switches",
-    "//base",
-    "//net:test_support",
-  ]
-
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-}
-
 component("shared_storage_support") {
   sources = [
     "shared_storage_mojom_traits.cc",
@@ -647,7 +622,6 @@ component("cpp_base") {
     "network_anonymization_key_mojom_traits.h",
     "network_interface_mojom_traits.cc",
     "network_interface_mojom_traits.h",
-    "network_ipc_param_traits.cc",
     "network_ipc_param_traits.h",
     "network_isolation_key_mojom_traits.cc",
     "network_isolation_key_mojom_traits.h",
@@ -666,7 +640,6 @@ component("cpp_base") {
     "source_type_mojom_traits.h",
     "transferable_directory.cc",
     "transferable_directory.h",
-    "transferable_socket.cc",
     "transferable_socket.h",
     "trust_token_parameterization.h",
     "url_loader_completion_status.cc",
@@ -760,179 +733,6 @@ if (is_p2p_enabled) {
 mojom("test_interfaces") {
   sources = [ "network_traits_test_service.mojom" ]
   public_deps = [ "//services/network/public/mojom" ]
-}
-
-source_set("test_support") {
-  testonly = true
-
-  sources = [ "is_potentially_trustworthy_unittest.h" ]
-
-  public_deps = [
-    ":cpp",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//url:url_test_support",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-source_set("tests") {
-  testonly = true
-
-  sources = [
-    "ad_auction/event_record_mojom_traits_unittest.cc",
-    "ad_auction/event_record_unittest.cc",
-    "attribution_utils_unittest.cc",
-    "avail_language_header_parser_unittest.cc",
-    "browsing_topics_parser_unittest.cc",
-    "client_hints_unittest.cc",
-    "connection_allowlist_unittest.cc",
-    "content_decoding_interceptor_unittest.cc",
-    "content_language_parser_unittest.cc",
-    "content_security_policy/content_security_policy_unittest.cc",
-    "content_security_policy/csp_context_unittest.cc",
-    "content_security_policy/csp_source_list_unittest.cc",
-    "content_security_policy/csp_source_unittest.cc",
-    "cookie_manager_mojom_traits_unittest.cc",
-    "cookie_manager_shared_mojom_traits_unittest.cc",
-    "cookie_setting_overrides_mojom_traits_unittest.cc",
-    "cors/cors_mojom_traits_unittest.cc",
-    "cors/cors_unittest.cc",
-    "cors/origin_access_entry_unittest.cc",
-    "cors/origin_access_list_unittest.cc",
-    "cross_origin_embedder_policy_parser_unittest.cc",
-    "cross_origin_opener_policy_parser_unittest.cc",
-    "cross_origin_resource_policy_unittest.cc",
-    "cross_thread_pending_shared_url_loader_factory_unittest.cc",
-    "data_pipe_to_source_stream_unittest.cc",
-    "default_credentials_mojom_traits_unittest.cc",
-    "device_bound_sessions_mojom_traits_unittest.cc",
-    "devtools_observer_unittest.cc",
-    "digitally_signed_mojom_traits_unittest.cc",
-    "document_isolation_policy_parser_unittest.cc",
-    "empty_url_loader_client_unittest.cc",
-    "fence_event_reporting_parser_unittest.cc",
-    "file_enumeration_entry_mojom_traits_unittest.cc",
-    "first_party_sets_mojom_traits_unittest.cc",
-    "hash_value_mojom_traits_unittest.cc",
-    "header_util_unittest.cc",
-    "host_resolver_mojom_traits_unittest.cc",
-    "initiator_lock_compatibility_unittest.cc",
-    "integrity_policy_parser_unittest.cc",
-    "ip_address_mojom_traits_unittest.cc",
-    "ip_address_space_util_unittest.cc",
-    "is_potentially_trustworthy_unittest.cc",
-    "isolation_info_mojom_traits_unittest.cc",
-    "link_header_parser_unittest.cc",
-    "load_timing_internal_info_mojom_traits_unittest.cc",
-    "mutable_network_traffic_annotation_tag_mojom_traits_unittest.cc",
-    "mutable_partial_network_traffic_annotation_tag_mojom_traits_unittest.cc",
-    "net_log_mojom_traits_unittest.cc",
-    "network_anonymization_key_mojom_traits_unittest.cc",
-    "network_connection_tracker_unittest.cc",
-    "network_isolation_key_mojom_traits_unittest.cc",
-    "network_mojom_traits_unittest.cc",
-    "network_param_mojom_traits_unittest.cc",
-    "network_quality_tracker_unittest.cc",
-    "optional_trust_token_params_unittest.cc",
-    "origin_agent_cluster_parser_unittest.cc",
-    "originating_process_id_mojom_traits_unittest.cc",
-    "parsed_headers_unittest.cc",
-    "parsed_request_cookie_mojom_traits_unittest.cc",
-    "permissions_policy/origin_with_possible_wildcards_unittest.cc",
-    "permissions_policy/permissions_policy_declaration_unittest.cc",
-    "permissions_policy/permissions_policy_features_bitset_unittest.cc",
-    "permissions_policy/permissions_policy_features_unittest.cc",
-    "permissions_policy/permissions_policy_mojom_traits_unittest.cc",
-    "permissions_policy/permissions_policy_unittest.cc",
-    "proxy_config_mojom_traits_unittest.cc",
-    "renderer_process_id_mojom_traits_unittest.cc",
-    "request_destination_unittest.cc",
-    "schemeful_site_mojom_traits_unittest.cc",
-    "self_deleting_url_loader_factory_unittest.cc",
-    "shared_dictionary_isolation_key_mojom_traits_unittest.cc",
-    "shared_dictionary_usage_info_mojom_traits_unittest.cc",
-    "shared_storage_mojom_traits_unittest.cc",
-    "simple_host_resolver_unittest.cc",
-    "simple_url_loader_unittest.cc",
-    "socket_broker_impl_unittest.cc",
-    "source_stream_to_data_pipe_unittest.cc",
-    "sri_message_signatures_unittest.cc",
-    "storage_access_api_mojom_traits_unittest.cc",
-    "structured_headers_mojom_traits_unittest.cc",
-    "supports_loading_mode/supports_loading_mode_parser_unittest.cc",
-    "synthetic_response_util_unittest.cc",
-    "timing_allow_origin_parser_unittest.cc",
-    "transferable_directory_unittest.cc",
-    "transferable_socket_unittest.cc",
-    "unencoded_digests_unittest.cc",
-    "url_loader_completion_status_mojom_traits_unittest.cc",
-    "url_loader_factory_builder_unittest.cc",
-    "url_request_mojom_traits_unittest.cc",
-    "web_sandbox_flags_unittest.cc",
-    "x_frame_options_parser_unittest.cc",
-  ]
-
-  if (is_linux) {
-    sources += [ "network_interface_change_listener_mojom_traits_unittest.cc" ]
-  }
-
-  deps = [
-    ":ad_auction_support",
-    ":cpp",
-    ":shared_storage_support",
-    ":test_interfaces",
-    ":test_support",
-    "//base",
-    "//mojo/public/cpp/bindings",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//net",
-    "//net:test_support",
-    "//services/network:network_service",
-    "//services/network:test_support",
-    "//services/network/public/cpp/cert_verifier:cert_verifier_tests",
-    "//services/network/public/mojom:mojom_ad_auction",
-    "//services/network/public/mojom:mojom_permissions_policy",
-    "//testing/gtest",
-  ]
-
-  public_deps = [ ":buildflags" ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-source_set("perftests") {
-  testonly = true
-
-  sources = [ "url_request_mojom_traits_perftest.cc" ]
-
-  deps = [
-    ":cpp_base",
-    "//base",
-    "//base/test:test_support",
-    "//mojo/public/cpp/bindings",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//net",
-    "//testing/gtest",
-    "//testing/perf",
-    "//third_party/google_benchmark",
-  ]
-}
-
-test("coep_fuzztest") {
-  sources = [ "cross_origin_embedder_policy_parser_fuzztest.cc" ]
-  fuzztests = [ "CrossOriginEmbedderPolicyParserTest.CrossOriginEmbedderPolicyParserFuzzerTest" ]
-  deps = [
-    ":cpp",
-    "//third_party/fuzztest:fuzztest_gtest_main",
-  ]
 }
 
 fuzzer_test("coop_fuzzer") {

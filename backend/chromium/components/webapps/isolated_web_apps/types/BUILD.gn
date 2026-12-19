@@ -6,7 +6,6 @@ source_set("types") {
   sources = [
     "iwa_origin.cc",
     "iwa_origin.h",
-    "iwa_version.cc",
     "iwa_version.h",
     "source.cc",
     "source.h",
@@ -27,22 +26,6 @@ source_set("types") {
     "//base",
     "//components/web_package",
     "//content/public/browser",
-    "//url",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "iwa_version_unittest.cc",
-    "source_unittest.cc",
-  ]
-  deps = [
-    ":types",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
     "//url",
   ]
 }

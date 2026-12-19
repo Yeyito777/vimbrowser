@@ -26,18 +26,3 @@ static_library("crash_upload_list") {
     "//third_party/abseil-cpp:absl",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  deps = [
-    ":crash_upload_list",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}

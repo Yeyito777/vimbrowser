@@ -127,8 +127,6 @@ static_library("safe_browsing") {
       "chrome_ping_manager_factory.h",
       "chrome_safe_browsing_blocking_page_factory.cc",
       "chrome_safe_browsing_blocking_page_factory.h",
-      "chrome_safe_browsing_local_state_delegate.cc",
-      "chrome_safe_browsing_local_state_delegate.h",
       "chrome_safe_browsing_tab_observer_delegate.cc",
       "chrome_safe_browsing_tab_observer_delegate.h",
       "chrome_ui_manager_delegate.cc",
@@ -209,14 +207,9 @@ static_library("safe_browsing") {
       "tailored_security/message_retry_handler.h",
       "tailored_security/tailored_security_service_factory.cc",
       "tailored_security/tailored_security_service_factory.h",
-      "tailored_security/tailored_security_url_observer.cc",
-      "tailored_security/tailored_security_url_observer.h",
-      "telemetry/telemetry_service.cc",
       "telemetry/telemetry_service.h",
       "test_safe_browsing_blocking_page_quiet.cc",
       "test_safe_browsing_blocking_page_quiet.h",
-      "trigger_creator.cc",
-      "trigger_creator.h",
       "url_lookup_service_factory.cc",
       "url_lookup_service_factory.h",
       "user_interaction_observer.cc",
@@ -310,7 +303,6 @@ static_library("safe_browsing") {
         "download_protection/download_feedback_service.h",
         "download_protection/download_protection_delegate_desktop.cc",
         "download_protection/download_protection_delegate_desktop.h",
-        "download_protection/path_sanitizer.cc",
         "download_protection/path_sanitizer.h",
         "extension_telemetry/cookies_get_all_signal.cc",
         "extension_telemetry/cookies_get_all_signal.h",
@@ -406,7 +398,6 @@ static_library("safe_browsing") {
         "incident_reporting/platform_state_store.h",
         "incident_reporting/preference_validation_delegate.cc",
         "incident_reporting/preference_validation_delegate.h",
-        "incident_reporting/resource_request_incident.cc",
         "incident_reporting/resource_request_incident.h",
         "incident_reporting/state_store.cc",
         "incident_reporting/state_store.h",
@@ -416,8 +407,6 @@ static_library("safe_browsing") {
         "ohttp_key_service_factory.h",
         "services_delegate_desktop.cc",
         "services_delegate_desktop.h",
-        "tailored_security/notification_handler_desktop.cc",
-        "tailored_security/notification_handler_desktop.h",
       ]
       if (is_mac) {
         sources += [
@@ -585,105 +574,4 @@ source_set("metrics_collector") {
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//content/public/browser",
   ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "advanced_protection_status_manager_factory_unittest.cc",
-    "advanced_protection_status_manager_unittest.cc",
-    "application_advanced_protection_status_detector_unittest.cc",
-    "metrics/bundled_settings_metrics_provider_unittest.cc",
-  ]
-
-  if (safe_browsing_mode != 0) {
-    sources += [ "gemini_antiscam_protection/gemini_antiscam_protection_service_unittest.cc" ]
-  }
-
-  deps = [
-    ":safe_browsing",
-    "//chrome/browser/content_settings:content_settings_factory",
-    "//chrome/browser/safe_browsing:advanced_protection",
-    "//chrome/browser/site_protection:utils",
-    "//chrome/test:test_support",
-    "//components/content_settings/core/browser",
-    "//components/content_settings/core/common",
-    "//components/safe_browsing/core/common",
-    "//components/safe_browsing/core/common:safe_browsing_prefs",
-    "//components/signin/public/identity_manager:test_support",
-    "//components/sync_preferences:test_support",
-    "//content/public/common",
-    "//content/test:test_support",
-    "//testing/gtest",
-  ]
-
-  if (safe_browsing_mode != 0) {
-    deps += [
-      "//chrome/browser/history",
-      "//chrome/browser/optimization_guide",
-      "//chrome/browser/optimization_guide:test_support",
-      "//components/safe_browsing/core/common/proto:csd_proto",
-    ]
-  }
-
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    sources += [
-      "safe_browsing_pref_change_handler_unittest.cc",
-      "security_settings_bundle_toast_helper_unittest.cc",
-    ]
-
-    deps += [
-      "//chrome/browser/sync",
-      "//chrome/browser/ui",
-      "//chrome/browser/ui/toasts",
-      "//testing/gmock",
-    ]
-  }
-}
-
-source_set("test_support") {
-  testonly = true
-  deps = []
-
-  if (safe_browsing_mode != 0) {
-    sources = [
-      "test_safe_browsing_service.cc",
-      "test_safe_browsing_service.h",
-    ]
-
-    sources += [
-      "test_safe_browsing_navigation_observer_manager.cc",
-      "test_safe_browsing_navigation_observer_manager.h",
-    ]
-
-    deps += [
-      ":safe_browsing",
-      "//chrome/browser",
-      "//chrome/browser/content_settings:content_settings_factory",
-      "//chrome/browser/profiles:profile",
-      "//chrome/browser/ui",
-      "//chrome/common",
-      "//components/enterprise/common/proto:connectors_proto",
-      "//components/safe_browsing:buildflags",
-      "//components/safe_browsing/content/browser",
-      "//components/safe_browsing/content/browser:safe_browsing_blocking_page",
-      "//components/safe_browsing/content/browser:safe_browsing_service",
-      "//components/safe_browsing/core/browser/db:database_manager",
-      "//components/safe_browsing/core/browser/db:test_database_manager",
-      "//components/safe_browsing/core/browser/db:v4_protocol_config",
-      "//components/safe_browsing/core/browser/db:v4_protocol_manager_util",
-      "//components/safe_browsing/core/common/proto:crx_info_proto",
-      "//content/public/browser",
-      "//services/network:test_support",
-      "//testing/gtest",
-    ]
-  }
-
-  if (safe_browsing_mode == 1) {
-    sources += [
-      "cloud_content_scanning/test_binary_upload_service.cc",
-      "cloud_content_scanning/test_binary_upload_service.h",
-    ]
-    deps += [ "//components/enterprise/connectors/core:cloud_content_scanning" ]
-  }
 }

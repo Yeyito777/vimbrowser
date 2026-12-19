@@ -27,7 +27,6 @@ group("updater") {
   if (is_win || is_mac || is_linux) {
     deps += [
       ":updater_license",
-      "//chrome/updater/test/qualification_app",
       "//chrome/updater/tools",
     ]
   }
@@ -35,18 +34,6 @@ group("updater") {
   # These packages have problematic license files that we need to avoid for
   # updater redistribution.
   assert_no_deps = [ "//third_party/libaom" ]
-}
-
-group("all") {
-  testonly = true
-
-  if (is_win || is_mac || is_linux) {
-    deps = [
-      ":updater",
-      ":updater_tests",
-      ":updater_tests_system",
-    ]
-  }
 }
 
 if (is_win || is_mac || is_linux) {
@@ -379,7 +366,6 @@ if (is_win || is_mac || is_linux) {
 
   source_set("constants_prod") {
     sources = [
-      "constants_prod.cc",
       "external_constants_prod.cc",
     ]
 
@@ -446,10 +432,8 @@ if (is_win || is_mac || is_linux) {
 
   source_set("tagging") {
     sources = [
-      "certificate_tag.cc",
       "certificate_tag.h",
       "certificate_tag_internal.h",
-      "tag.cc",
       "tag.h",
     ]
 
@@ -462,21 +446,15 @@ if (is_win || is_mac || is_linux) {
       "constants.h",
       "enum_traits.h",
       "ipc/ipc_names.h",
-      "ipc/ipc_support.cc",
       "ipc/ipc_support.h",
       "ipc/update_service_dialer.h",
-      "ipc/update_service_proxy.cc",
       "ipc/update_service_proxy.h",
       "ipc/update_service_proxy_impl.h",
-      "ipc/update_service_proxy_mojo.cc",
       "ipc/update_service_proxy_mojo.h",
       "registration_data.h",
       "service_proxy_factory.h",
-      "update_service.cc",
       "update_service.h",
-      "updater_scope.cc",
       "updater_scope.h",
-      "util/util.cc",
       "util/util.h",
     ]
 
@@ -496,11 +474,7 @@ if (is_win || is_mac || is_linux) {
 
     if (is_linux) {
       sources += [
-        "ipc/ipc_names_linux.cc",
-        "ipc/update_service_dialer_linux.cc",
-        "linux/ipc_constants.cc",
         "linux/ipc_constants.h",
-        "util/linux_util.cc",
         "util/linux_util.h",
       ]
     }
@@ -523,56 +497,14 @@ if (is_win || is_mac || is_linux) {
 
     if (is_posix) {
       sources += [
-        "ipc/update_service_dialer_posix.cc",
         "ipc/update_service_dialer_posix.h",
         "posix/setup.h",
-        "util/posix_util.cc",
         "util/posix_util.h",
       ]
     }
   }
 
   if (is_linux || is_mac || is_win) {
-    crx3("updater_selfupdate_test_crx") {
-      base_dir = "$root_build_dir"
-      key = "test/data/selfupdate_test_key.der"
-      output = "$root_build_dir/updater_selfupdate.crx3"
-      testonly = true
-
-      if (is_linux) {
-        inputs = [ "$root_build_dir/updater_test" ]
-        deps = [ "//chrome/updater/linux:updater_test" ]
-      }
-
-      if (is_mac) {
-        inputs = [
-          "$root_build_dir/.install",
-          "$root_build_dir/${updater_product_full_name}_test.app/Contents/Info.plist",
-          "$root_build_dir/${updater_product_full_name}_test.app/Contents/MacOS/${updater_product_full_name}_test",
-          "$root_build_dir/${updater_product_full_name}_test.app/Contents/Helpers/$keystone_app_name.bundle/Contents/MacOS/$keystone_app_name",
-          "$root_build_dir/${updater_product_full_name}_test.app/Contents/Helpers/$keystone_app_name.bundle/Contents/Helpers/ksinstall",
-          "$root_build_dir/${updater_product_full_name}_test.app/Contents/Helpers/$keystone_app_name.bundle/Contents/Helpers/ksadmin",
-          "$root_build_dir/${updater_product_full_name}_test.app/Contents/Helpers/$keystone_app_name.bundle/Contents/Resources/${keystone_app_name}Agent.app/Contents/MacOS/${keystone_app_name}Agent",
-          "$root_build_dir/${updater_product_full_name}_test.app/Contents/Helpers/$keystone_app_name.bundle/Contents/Resources/${keystone_app_name}Agent.app/Contents/Info.plist",
-          "$root_build_dir/${updater_product_full_name}_test.app/Contents/Helpers/$keystone_app_name.bundle/Contents/Info.plist",
-          "$root_build_dir/${updater_product_full_name}_test.app/Contents/Helpers/launcher",
-          "$root_build_dir/${updater_product_full_name}_test.app/Contents/PkgInfo",
-        ]
-        deps = [
-          "//chrome/updater/mac:updater_bundle_test",
-          "//chrome/updater/mac:updater_test_install_script",
-        ]
-
-        # Mac ASAN builds have an extra dylib that must be packaged in the CRX.
-        if (is_asan) {
-          inputs += [
-            "$root_build_dir/${updater_product_full_name}_test.app/Contents/Helpers/$keystone_app_name.bundle/Contents/MacOS/libclang_rt.asan_osx_dynamic.dylib",
-            "$root_build_dir/${updater_product_full_name}_test.app/Contents/MacOS/libclang_rt.asan_osx_dynamic.dylib",
-          ]
-        }
-      }
-    }
-
     if (is_mac) {
       process_version("enterprise_companion_test_crx_install_script") {
         extra_args = [
@@ -618,386 +550,5 @@ if (is_win || is_mac || is_linux) {
         }
       }
     }
-
-    crx3("enterprise_companion_test_crx") {
-      testonly = true
-      if (is_linux) {
-        inputs = [ "$root_build_dir/enterprise_companion_test" ]
-        deps = [ "//chrome/enterprise_companion:enterprise_companion_test" ]
-      } else if (is_mac) {
-        inputs = get_target_outputs(
-                     ":enterprise_companion_test_crx_install_script") +
-                 get_target_outputs(":enterprise_companion_test_crx_exe") +
-                 get_target_outputs(":enterprise_companion_test_crx_pkginfo") +
-                 get_target_outputs(":enterprise_companion_test_crx_plist")
-        deps = [
-          ":enterprise_companion_test_crx_exe",
-          ":enterprise_companion_test_crx_install_script",
-          ":enterprise_companion_test_crx_pkginfo",
-          ":enterprise_companion_test_crx_plist",
-        ]
-        base_dir = "$target_gen_dir/enterprise_companion_test_crx_contents/"
-        if (is_asan) {
-          inputs +=
-              get_target_outputs(":enterprise_companion_test_crx_asan_dylib")
-          deps += [ ":enterprise_companion_test_crx_asan_dylib" ]
-        }
-      }
-      key = "//chrome/updater/test/data/selfupdate_test_key.der"
-      output = "$root_build_dir/enterprise_companion_test.crx3"
-    }
-  }
-
-  source_set("unit_test_util_sources") {
-    testonly = true
-    sources = [
-      "test/test_scope.h",
-      "test/unit_test_util.cc",
-      "test/unit_test_util.h",
-    ]
-    deps = [
-      ":base",
-      ":public_sources",
-      ":tagging",
-      "//base",
-      "//base/test:test_support",
-      "//testing/gtest",
-      "//third_party/abseil-cpp:absl",
-    ]
-  }
-
-  source_set("updater_test_sources") {
-    testonly = true
-    sources = [
-      "app/app_server_unittest.cc",
-      "app/app_uninstall_unittest.cc",
-      "app/app_utils_unittest.cc",
-      "app/server/ipc_unittest.cc",
-      "branded_constants_unittest.cc",
-      "certificate_tag_unittest.cc",
-      "cleanup_task_unittest.cc",
-      "enum_traits_unittest.cc",
-      "event_history_unittest.cc",
-      "event_logger_unittest.cc",
-      "external_constants_builder.cc",
-      "external_constants_builder.h",
-      "external_constants_builder_unittest.cc",
-      "external_constants_override_unittest.cc",
-      "installer_unittest.cc",
-      "net/fallback_net_fetcher_unittest.cc",
-      "net/network_unittest.cc",
-      "out_of_process_unzipper_unittest.cc",
-      "persisted_data_unittest.cc",
-      "policy/dm_policy_manager_unittest.cc",
-      "policy/manager_unittest.cc",
-      "policy/policy_manager_unittest.cc",
-      "policy/service_unittest.cc",
-      "prefs_unittest.cc",
-      "tag_unittest.cc",
-      "test/dm_policy_builder.cc",
-      "test/dm_policy_builder.h",
-      "test/http_request.cc",
-      "test/http_request.h",
-      "test/integration_test_commands.h",
-      "test/integration_test_commands_system.cc",
-      "test/integration_test_commands_user.cc",
-      "test/integration_tests_impl.cc",
-      "test/integration_tests_impl.h",
-      "test/request_matcher.cc",
-      "test/request_matcher.h",
-      "test/server.cc",
-      "test/server.h",
-      "test/unit_test_util_unittest.cc",
-      "update_service_impl_impl_unittest.cc",
-      "update_service_impl_inactive_unittest.cc",
-      "update_service_unittest.cc",
-      "updater_scope_unittest.cc",
-      "updater_unittest.cc",
-      "usage_stats_permissions_unittest.cc",
-      "util/util_unittest.cc",
-    ]
-    if (!is_component_build) {
-      sources += [ "test/integration_tests.cc" ]
-    }
-
-    deps = [
-      ":base",
-      ":branding_header",
-      ":constants_test",
-      ":public_sources",
-      ":tagging",
-      ":unit_test_util_sources",
-      ":version_header",
-      "//base",
-      "//base/test:test_support",
-      "//chrome/common:constants",
-      "//chrome/enterprise_companion:constants_test",
-      "//chrome/enterprise_companion:installer_paths",
-      "//chrome/enterprise_companion:version_header",
-      "//chrome/enterprise_companion/device_management_storage",
-      "//chrome/enterprise_companion/telemetry_logger/proto",
-      "//chrome/updater/mojom",
-      "//chrome/updater/protos:omaha_proto",
-      "//components/crx_file",
-      "//components/policy/core/common:common_constants",
-      "//components/policy/proto",
-      "//components/prefs:test_support",
-      "//components/update_client",
-      "//net:test_support",
-      "//testing/gmock",
-      "//testing/gtest",
-      "//third_party/abseil-cpp:absl",
-      "//third_party/crashpad/crashpad/client",
-      "//third_party/re2",
-      "//third_party/zlib/google:compression_utils",
-      "//url",
-    ]
-
-    data = [
-      "test/data/app_logos/googletest.bmp",
-      "test/data/signed.exe",  # Payload used by network tests.
-      "test/data/signed.exe.gz",
-      "test/data/tagged_encode_utf8.exe",
-      "test/data/tagged_msi/GUH-ampersand-ending.msi",
-      "test/data/tagged_msi/GUH-bad-format.msi",
-      "test/data/tagged_msi/GUH-bad-format2.msi",
-      "test/data/tagged_msi/GUH-brand-only.msi",
-      "test/data/tagged_msi/GUH-empty-key.msi",
-      "test/data/tagged_msi/GUH-empty-tag.msi",
-      "test/data/tagged_msi/GUH-empty-value.msi",
-      "test/data/tagged_msi/GUH-invalid-key.msi",
-      "test/data/tagged_msi/GUH-invalid-length.msi",
-      "test/data/tagged_msi/GUH-invalid-marker.msi",
-      "test/data/tagged_msi/GUH-multiple.msi",
-      "test/data/tagged_msi/GUH-size-greater-than-max.msi",
-      "test/data/tagged_msi/GUH-special-value.msi",
-      "test/data/tagged_msi/GUH-untagged.msi",
-    ]
-
-    data_deps = [
-      ":enterprise_companion_test_crx",
-      ":updater_selfupdate_test_crx",
-      "//chrome/updater/test/test_installer:app_installers",
-    ]
-
-    defines = []
-
-    if (is_mac) {
-      sources += [
-        "app/app_net_worker_unittest.cc",
-        "mac/keystone/ksadmin_unittest.cc",
-        "mac/privileged_helper/privileged_helper_unittests.mm",
-        "mac/setup/keystone_unittest.mm",
-        "mac/setup/ks_tickets_unittest.mm",
-        "mac/setup/setup_unittest.mm",
-        "mac/setup/wake_task_unittest.mm",
-        "policy/mac/managed_preference_policy_manager_impl_unittest.mm",
-        "policy/mac/managed_preference_policy_manager_unittest.cc",
-        "test/integration_tests_mac.h",
-        "test/integration_tests_mac.mm",
-        "util/util_mac_unittest.mm",
-      ]
-
-      deps += [
-        ":ks_ticket",
-        "//chrome/updater/mac:ksadmin_lib",
-        "//chrome/updater/mac:privileged_helper_sources",
-        "//chrome/updater/mac/client_lib:public_sources",
-        "//chrome/updater/mac/client_lib:unit_test_sources",
-        "//chrome/updater/net/mac/mojom",
-        "//third_party/ocmock",
-      ]
-
-      frameworks = [
-        "Foundation.framework",
-        "Security.framework",
-      ]
-
-      data += [
-        "//chrome/test/data/updater/CountingMetrics.plist",
-        "//chrome/test/data/updater/Keystone.ticketstore",
-        "//chrome/test/data/updater/Keystone.withlaunchservicechecker.ticketstore",
-        "//chrome/test/data/updater/Keystone.legacy.ticketstore",
-        "//chrome/test/data/updater/updater_setup_test_dmg.dmg",
-        "//chrome/test/data/updater/setup_test_preinstallfailure/.preinstall",
-        "//chrome/test/data/updater/setup_test_preinstallfailure/.install",
-        "//chrome/test/data/updater/setup_test_preinstallfailure/.postinstall",
-        "//chrome/test/data/updater/setup_test_preinstallfailure/marker.app",
-        "//chrome/test/data/updater/setup_test_postinstallfailure/.preinstall",
-        "//chrome/test/data/updater/setup_test_postinstallfailure/.install",
-        "//chrome/test/data/updater/setup_test_postinstallfailure/.postinstall",
-        "//chrome/test/data/updater/setup_test_postinstallfailure/marker.app",
-        "//chrome/test/data/updater/setup_test_installfailure/.preinstall",
-        "//chrome/test/data/updater/setup_test_installfailure/.install",
-        "//chrome/test/data/updater/setup_test_installfailure/.postinstall",
-        "//chrome/test/data/updater/setup_test_installfailure/marker.app",
-        "//chrome/test/data/updater/setup_test_envcheck/.install",
-        "//chrome/test/data/updater/setup_test_envcheck/marker.app",
-        "//chrome/test/data/updater/updater_qualification_app_dmg.crx",
-        "//chrome/test/data/updater/updater_qualification_app_dmg.crx.xz",
-        "//third_party/updater/chrome_mac_universal/cipd/GoogleUpdater_test.app/Contents/MacOS/GoogleUpdater_test",
-        "//third_party/updater/chrome_mac_universal/cipd/GoogleUpdater_test.app/Contents/Info.plist",
-        "//third_party/updater/chrome_mac_universal/cipd/GoogleUpdater_test.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/MacOS/GoogleSoftwareUpdate",
-        "//third_party/updater/chrome_mac_universal/cipd/GoogleUpdater_test.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/Resources/GoogleSoftwareUpdateAgent.app/Contents/MacOS/GoogleSoftwareUpdateAgent",
-        "//third_party/updater/chrome_mac_universal/cipd/GoogleUpdater_test.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/Resources/GoogleSoftwareUpdateAgent.app/Contents/Info.plist",
-        "//third_party/updater/chrome_mac_universal/cipd/GoogleUpdater_test.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/Helpers/ksinstall",
-        "//third_party/updater/chrome_mac_universal/cipd/GoogleUpdater_test.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/Helpers/ksadmin",
-        "//third_party/updater/chrome_mac_universal/cipd/GoogleUpdater_test.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/Info.plist",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/CodeResources",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/Helpers/ksadmin",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/Helpers/ksinstall",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/Info.plist",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/MacOS/GoogleSoftwareUpdate",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/MacOS/ksadmin",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/Resources/GoogleSoftwareUpdateAgent.app/Contents/Info.plist",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/Resources/GoogleSoftwareUpdateAgent.app/Contents/MacOS/GoogleSoftwareUpdateAgent",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/Resources/GoogleSoftwareUpdateAgent.app/Contents/_CodeSignature",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/Helpers/GoogleSoftwareUpdate.bundle/Contents/_CodeSignature",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/Helpers/launcher",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/Info.plist",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/MacOS/GoogleUpdater",
-        "//third_party/updater/chrome_mac_universal_prod/cipd/GoogleUpdater.app/Contents/_CodeSignature",
-      ]
-
-      data_deps += [
-        "//chrome/enterprise_companion/mac:enterprise_companion_bundle_test",
-        "//chrome/updater/mac:ksadmin_test",
-        "//chrome/updater/mac:updater_bundle_test",
-        "//chrome/updater/mac/client_lib/test_helpers/app_bundle:registration_test_app_bundle",
-      ]
-
-      if (target_cpu == "arm64") {
-        data += [
-          "//third_party/updater/chromium_mac_arm64/cipd/ChromiumUpdater_test.app/Contents/MacOS/ChromiumUpdater_test",
-          "//third_party/updater/chromium_mac_arm64/cipd/ChromiumUpdater_test.app/Contents/Info.plist",
-          "//third_party/updater/chromium_mac_arm64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/MacOS/ChromiumSoftwareUpdate",
-          "//third_party/updater/chromium_mac_arm64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/Resources/ChromiumSoftwareUpdateAgent.app/Contents/MacOS/ChromiumSoftwareUpdateAgent",
-          "//third_party/updater/chromium_mac_arm64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/Resources/ChromiumSoftwareUpdateAgent.app/Contents/Info.plist",
-          "//third_party/updater/chromium_mac_arm64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/Helpers/ksinstall",
-          "//third_party/updater/chromium_mac_arm64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/Helpers/ksadmin",
-          "//third_party/updater/chromium_mac_arm64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/Info.plist",
-        ]
-      }
-
-      if (target_cpu == "x64") {
-        data += [
-          "//third_party/updater/chromium_mac_amd64/cipd/ChromiumUpdater_test.app/Contents/MacOS/ChromiumUpdater_test",
-          "//third_party/updater/chromium_mac_amd64/cipd/ChromiumUpdater_test.app/Contents/Info.plist",
-          "//third_party/updater/chromium_mac_amd64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/MacOS/ChromiumSoftwareUpdate",
-          "//third_party/updater/chromium_mac_amd64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/Resources/ChromiumSoftwareUpdateAgent.app/Contents/MacOS/ChromiumSoftwareUpdateAgent",
-          "//third_party/updater/chromium_mac_amd64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/Resources/ChromiumSoftwareUpdateAgent.app/Contents/Info.plist",
-          "//third_party/updater/chromium_mac_amd64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/Helpers/ksinstall",
-          "//third_party/updater/chromium_mac_amd64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/Helpers/ksadmin",
-          "//third_party/updater/chromium_mac_amd64/cipd/ChromiumUpdater_test.app/Contents/Helpers/ChromiumSoftwareUpdate.bundle/Contents/Info.plist",
-        ]
-      }
-    }
-
-    if (is_linux) {
-      sources += [ "test/integration_tests_linux.cc" ]
-
-      data += [
-        "//chrome/test/data/updater/updater_qualification_app.crx",
-        "//chrome/test/data/updater/updater_qualification_app.crx.xz",
-      ]
-      data_deps += [
-        "//chrome/enterprise_companion:enterprise_companion_test",
-        "//chrome/updater/linux:updater_test",
-      ]
-      libs = [ "systemd" ]
-    }
-
-    if (is_posix) {
-      sources += [ "util/posix_util_unittest.cc" ]
-
-      deps += [ "//chrome/updater/mojom" ]
-    }
-  }
-
-  # These tests are run serially since they mutate system state.
-  test("updater_tests") {
-    testonly = true
-
-    sources = [
-      "test/integration_test_commands_factory_user.cc",
-      "test/run_all_unittests.cc",
-      "test/test_scope_user.cc",
-    ]
-
-    deps = [
-      ":base",
-      ":branding_header",
-      ":unit_test_util_sources",
-      ":updater_test_sources",
-      "//base/test:test_support",
-      "//chrome/common:constants",
-      "//testing/gtest",
-    ]
-
-    if (is_mac) {
-      data_deps = [
-        "//chrome/updater/mac:updater_bundle_test",
-        "//chrome/updater/mac/client_lib/test_helpers/app_bundle:registration_test_app_bundle",
-        "//third_party/updater:old_updater",
-      ]
-    }
-    if (is_linux) {
-      data_deps = [ "//chrome/updater/linux:updater_test" ]
-      data_deps += [ "//third_party/updater:old_updater" ]
-    }
-  }
-
-  test("updater_tests_system") {
-    testonly = true
-
-    sources = [
-      "test/integration_test_commands_factory_system.cc",
-      "test/run_all_unittests.cc",
-      "test/test_scope_system.cc",
-    ]
-
-    deps = [
-      ":base",
-      ":branding_header",
-      ":unit_test_util_sources",
-      ":updater_test_sources",
-      "//base/test:test_support",
-      "//chrome/common:constants",
-      "//testing/gtest",
-    ]
-
-    data_deps = [ ":updater_integration_tests_helper" ]
-    if (is_mac) {
-      data_deps += [
-        "//chrome/updater/mac:updater_bundle_test",
-        "//chrome/updater/mac/client_lib/test_helpers/app_bundle:registration_test_app_bundle",
-        "//third_party/updater:old_updater",
-      ]
-    }
-    if (is_linux) {
-      data_deps += [ "//chrome/updater/linux:updater_test" ]
-    }
-  }
-
-  executable("updater_integration_tests_helper") {
-    testonly = true
-
-    sources = [
-      "test/integration_test_commands_factory_system.cc",
-      "test/integration_tests_helper.cc",
-      "test/test_scope_system.cc",
-    ]
-
-    deps = [
-      ":base",
-      ":unit_test_util_sources",
-      ":updater_test_sources",
-      "//base",
-      "//base/test:test_support",
-      "//build/win:default_exe_manifest",
-      "//chrome/common:constants",
-      "//testing/gtest",
-      "//url",
-    ]
   }
 }

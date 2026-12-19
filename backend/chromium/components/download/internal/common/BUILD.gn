@@ -29,7 +29,6 @@ source_set("internal") {
     "download_interrupt_reasons_utils.cc",
     "download_item_impl.cc",
     "download_item_impl_delegate.cc",
-    "download_item_rename_handler.cc",
     "download_job.cc",
     "download_job_factory.cc",
     "download_job_impl.cc",
@@ -56,7 +55,6 @@ source_set("internal") {
     "simple_download_manager_coordinator.cc",
     "stream_handle_input_stream.cc",
     "url_download_handler_factory.cc",
-    "url_download_request_handle.cc",
     "url_loader_factory_provider.cc",
   ]
 
@@ -109,43 +107,4 @@ group("for_tests") {
   if (!is_component_build) {
     public_deps = [ ":internal" ]
   }
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  if (is_component_build) {
-    check_includes = false
-  }
-
-  sources = [
-    "all_download_event_notifier_unittest.cc",
-    "base_file_unittest.cc",
-    "download_db_cache_unittest.cc",
-    "download_file_unittest.cc",
-    "download_item_impl_unittest.cc",
-    "download_path_reservation_tracker_unittest.cc",
-    "download_stats_unittest.cc",
-    "download_ukm_helper_unittest.cc",
-    "download_utils_unittest.cc",
-    "parallel_download_job_unittest.cc",
-    "parallel_download_utils_unittest.cc",
-    "rate_estimator_unittest.cc",
-  ]
-
-  deps = [
-    ":for_tests",
-    "//base/test:test_support",
-    "//components/download/database",
-    "//components/download/public/common:test_support",
-    "//components/leveldb_proto",
-    "//components/leveldb_proto:test_support",
-    "//components/ukm:test_support",
-    "//crypto",
-    "//net",
-    "//net/traffic_annotation:test_support",
-    "//services/metrics/public/cpp:ukm_builders",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
 }

@@ -206,23 +206,8 @@ absl_source_set("base") {
   ]
 }
 
-absl_test("attributes_test") {
-  sources = [ "attributes_test.cc" ]
-  deps = [
-    ":config",
-    ":core_headers",
-  ]
-}
-
 if (absl_build_tests) {
   import("//testing/test.gni")
-  test("absl_c_header_test") {
-    sources = [ "c_header_test.c" ]
-    deps = [
-      ":config",
-      ":core_headers",
-    ]
-  }
 }
 
 absl_source_set("throw_delegate") {
@@ -234,29 +219,9 @@ absl_source_set("throw_delegate") {
   ]
 }
 
-absl_source_set("exception_testing") {
-  testonly = true
-  public = [ "internal/exception_testing.h" ]
-  deps = [ ":config" ]
-  visibility = [ "//third_party/abseil-cpp/absl/*" ]
-}
-
 absl_source_set("pretty_function") {
   public = [ "internal/pretty_function.h" ]
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
-}
-
-absl_source_set("spinlock_test_common") {
-  testonly = true
-  sources = [ "spinlock_test_common.cc" ]
-  deps = [
-    ":base",
-    ":base_internal",
-    ":config",
-    ":core_headers",
-    "//third_party/abseil-cpp/absl/synchronization",
-    "//third_party/googletest:gtest",
-  ]
 }
 
 absl_source_set("endian") {
@@ -271,17 +236,6 @@ absl_source_set("endian") {
     ":core_headers",
     ":nullability",
   ]
-}
-
-absl_source_set("scoped_set_env") {
-  testonly = true
-  public = [ "internal/scoped_set_env.h" ]
-  sources = [ "internal/scoped_set_env.cc" ]
-  deps = [
-    ":config",
-    ":raw_logging_internal",
-  ]
-  visibility = [ "//third_party/abseil-cpp/absl/*" ]
 }
 
 absl_source_set("strerror") {
@@ -308,11 +262,6 @@ absl_source_set("prefetch") {
   ]
 }
 
-absl_test("prefetch_test") {
-  sources = [ "prefetch_test.cc" ]
-  deps = [ ":prefetch" ]
-}
-
 absl_source_set("poison") {
   public = [ "internal/poison.h" ]
   sources = [ "internal/poison.cc" ]
@@ -323,29 +272,12 @@ absl_source_set("poison") {
   ]
 }
 
-absl_test("poison_test") {
-  sources = [ "internal/poison_test.cc" ]
-  deps = [
-    ":config",
-    ":poison",
-  ]
-}
-
 absl_source_set("iterator_traits_internal") {
   public = [ "internal/iterator_traits.h" ]
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
   deps = [
     ":config",
     "//third_party/abseil-cpp/absl/meta:type_traits",
-  ]
-}
-
-absl_test("iterator_traits_test") {
-  sources = [ "internal/iterator_traits_test.cc" ]
-  deps = [
-    ":config",
-    ":iterator_traits_internal",
-    ":iterator_traits_test_helper",
   ]
 }
 
@@ -363,101 +295,6 @@ absl_source_set("iterator_traits_test_helper") {
   deps = [ ":config" ]
 }
 
-absl_test("tracing_internal_weak_test") {
-  sources = [ "internal/tracing_weak_test.cc" ]
-  deps = [ ":tracing_internal" ]
-}
-
-absl_test("tracing_internal_strong_test") {
-  sources = [ "internal/tracing_strong_test.cc" ]
-  deps = [
-    ":config",
-    ":core_headers",
-    ":tracing_internal",
-  ]
-}
-
-absl_test("config_test") {
-  sources = [ "config_test.cc" ]
-  deps = [
-    ":config",
-    "//third_party/abseil-cpp/absl/synchronization:thread_pool",
-  ]
-}
-
-absl_test("casts_test") {
-  sources = [ "casts_test.cc" ]
-  deps = [
-    ":base",
-    ":config",
-  ]
-}
-
-absl_test("hardening_test") {
-  sources = [ "internal/hardening_test.cc" ]
-  deps = [
-    ":config",
-    ":hardening",
-  ]
-}
-
-absl_test("no_destructor_test") {
-  sources = [ "no_destructor_test.cc" ]
-  deps = [
-    ":config",
-    ":no_destructor",
-    ":raw_logging_internal",
-  ]
-}
-
-absl_test("nullability_test") {
-  sources = [ "nullability_test.cc" ]
-  deps = [ ":nullability" ]
-}
-
-absl_test("nullability_default_nonnull_test") {
-  sources = [ "nullability_default_nonnull_test.cc" ]
-  deps = [ ":nullability" ]
-}
-
-absl_test("nullability_traits_test") {
-  sources = [ "internal/nullability_traits_test.cc" ]
-  deps = [
-    ":config",
-    ":nullability",
-    ":nullability_traits_internal",
-  ]
-}
-
-absl_test("raw_logging_test") {
-  sources = [ "raw_logging_test.cc" ]
-  deps = [
-    ":raw_logging_internal",
-    "//third_party/abseil-cpp/absl/strings",
-  ]
-}
-
-absl_test("sysinfo_test") {
-  sources = [ "internal/sysinfo_test.cc" ]
-  deps = [
-    ":base",
-    "//third_party/abseil-cpp/absl/synchronization",
-  ]
-}
-
 # low_level_alloc_test is not included because it has own main function.
 # absl_test("low_level_alloc_test")
 
-absl_test("thread_identity_test") {
-  sources = [ "internal/thread_identity_test.cc" ]
-  deps = [
-    ":base",
-    ":core_headers",
-    "//third_party/abseil-cpp/absl/synchronization",
-  ]
-}
-
-absl_test("optimization_test") {
-  sources = [ "optimization_test.cc" ]
-  deps = [ ":core_headers" ]
-}

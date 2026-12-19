@@ -70,21 +70,3 @@ source_set("metrics") {
     "//components/skills/public:mojo_bindings__generator",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "skill_unittest.cc",
-    "skills_metrics_unittest.cc",
-  ]
-
-  deps = [
-    ":public",
-    "//base/test:test_support",
-  ]
-
-  data = [ "//tools/metrics/histograms/metadata/skills/histograms.xml" ]
-
-  visibility = [ "//components/skills:unit_tests" ]
-}

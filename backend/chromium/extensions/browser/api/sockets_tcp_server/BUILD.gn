@@ -22,7 +22,6 @@ source_set("sockets_tcp_server") {
     "//content/public/browser",
     "//extensions/browser:browser_sources",
     "//extensions/browser/api/socket",
-    "//extensions/browser/api/sockets_tcp",
     "//extensions/common",
     "//extensions/common/api",
     "//mojo/public/cpp/bindings",

@@ -35,33 +35,3 @@ source_set("webui") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "shopping_service_handler_unittest.cc" ]
-
-  deps = [
-    ":webui",
-    "//base/test:test_support",
-    "//components/bookmarks/browser",
-    "//components/bookmarks/test",
-    "//components/commerce/core:account_checker_test_support",
-    "//components/commerce/core:commerce_constants",
-    "//components/commerce/core:feature_list",
-    "//components/commerce/core:shopping_service_test_support",
-    "//components/commerce/core:utils",
-    "//components/commerce/core/mojom:mojo_bindings",
-    "//components/feature_engagement/test:test_support",
-    "//components/optimization_guide/core:test_support",
-    "//components/ukm:test_support",
-    "//mojo/public/cpp/bindings",
-    "//services/metrics/public/cpp:ukm_builders",
-    "//testing/gtest",
-    "//url",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}

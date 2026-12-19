@@ -13,7 +13,6 @@ source_set("infobars") {
 
   sources = [
     "confirm_infobar_creator.cc",
-    "infobar_responder.cc",
     "simple_alert_infobar_creator.cc",
   ]
 
@@ -25,18 +24,4 @@ source_set("infobars") {
   if (toolkit_views) {
     public_deps += [ "//chrome/browser/ui/views/infobars" ]
   }
-}
-
-source_set("test_support") {
-  testonly = true
-
-  sources = [
-    "test_support/infobar_observer.cc",
-    "test_support/infobar_observer.h",
-  ]
-
-  deps = [
-    "//base",
-    "//components/infobars/core",
-  ]
 }

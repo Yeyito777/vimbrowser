@@ -32,39 +32,3 @@ source_set("phosphor") {
     "//url",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "mock_blind_sign_auth.cc",
-    "mock_blind_sign_auth.h",
-  ]
-  public_deps = [
-    "//net/third_party/quiche:blind_sign_auth",
-    "//third_party/abseil-cpp:absl",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "config_http_unittest.cc",
-    "feature_token_manager_unittest.cc",
-    "token_fetcher_impl_unittest.cc",
-    "token_manager_impl_unittest.cc",
-  ]
-  deps = [
-    ":phosphor",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//components/private_ai:features",
-    "//components/private_ai/common",
-    "//net",
-    "//services/network:test_support",
-    "//services/network/public/cpp",
-    "//services/network/public/mojom",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

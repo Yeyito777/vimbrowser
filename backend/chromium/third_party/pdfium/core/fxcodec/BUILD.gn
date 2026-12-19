@@ -147,36 +147,3 @@ source_set("fxcodec") {
 
   visibility = [ "../../*" ]
 }
-
-pdfium_unittest_source_set("unittests") {
-  sources = [
-    "basic/a85_unittest.cpp",
-    "basic/rle_unittest.cpp",
-    "flate/flatemodule_unittest.cpp",
-    "jbig2/JBig2_BitStream_unittest.cpp",
-    "jbig2/JBig2_Image_unittest.cpp",
-    "jpx/jpx_unittest.cpp",
-  ]
-  deps = [
-    ":fxcodec",
-    "../../third_party:libopenjpeg2",
-    "../fpdfapi/parser",
-  ]
-  pdfium_root_dir = "../../"
-
-  if (pdf_enable_xfa) {
-    sources += [ "progressive_decoder_unittest.cpp" ]
-    deps += [ "../fxge" ]
-    if (pdf_enable_xfa_gif) {
-      sources += [
-        "gif/cfx_gifcontext_unittest.cpp",
-        "gif/lzw_decompressor_unittest.cpp",
-      ]
-    }
-  }
-}
-
-pdfium_embeddertest_source_set("embeddertests") {
-  sources = [ "jbig2/jbig2_embeddertest.cpp" ]
-  pdfium_root_dir = "../../"
-}

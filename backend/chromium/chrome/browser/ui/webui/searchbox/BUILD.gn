@@ -7,7 +7,6 @@ assert(is_win || is_mac || is_linux || is_chromeos)
 source_set("searchbox") {
   sources = [
     "lens_searchbox_client.h",
-    "lens_searchbox_handler.cc",
     "lens_searchbox_handler.h",
     "omnibox_composebox_handler.cc",
     "omnibox_composebox_handler.h",
@@ -92,60 +91,4 @@ source_set("searchbox") {
   ]
 
   deps += [ "//chrome/browser/contextual_tasks" ]
-}
-
-source_set("searchbox_test_utils") {
-  testonly = true
-  sources = [
-    "contextual_searchbox_test_utils.cc",
-    "contextual_searchbox_test_utils.h",
-    "searchbox_test_utils.cc",
-    "searchbox_test_utils.h",
-  ]
-  public_deps = [
-    ":searchbox",
-    "//base",
-    "//chrome/browser/ui/contextual_search",
-    "//chrome/browser/ui/omnibox:test_support",
-    "//chrome/browser/ui/webui/cr_components/searchbox",
-    "//chrome/test:test_support",
-    "//components/contextual_search:public",
-    "//components/contextual_search/internal:test_support",
-    "//components/lens",
-    "//components/omnibox/browser",
-    "//components/omnibox/browser:test_support",
-    "//mojo/public/cpp/bindings",
-    "//services/network:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/omnibox_proto",
-  ]
-  deps = [
-    "//chrome/browser/contextual_search",
-    "//chrome/browser/search_engines",
-    "//chrome/browser/ui/omnibox",
-    "//chrome/browser/ui/webui/omnibox_popup/mojom",
-    "//components/omnibox/browser:vector_icons",
-    "//components/search",
-  ]
-}
-
-source_set("browser_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-  sources = [ "contextual_searchbox_handler_browsertest.cc" ]
-  deps = [
-    ":searchbox",
-    ":searchbox_test_utils",
-    "//chrome/browser/contextual_search",
-    "//chrome/browser/ui",
-    "//chrome/browser/ui/contextual_search",
-    "//chrome/browser/ui/omnibox",
-    "//chrome/browser/ui/webui/cr_components/searchbox",
-    "//chrome/test:test_support_ui",
-    "//components/lens",
-    "//mojo/public/cpp/bindings",
-    "//testing/gmock",
-    "//ui/display",
-  ]
 }

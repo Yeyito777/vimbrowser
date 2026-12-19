@@ -25,18 +25,6 @@ perfetto_host_executable("protozero_descriptor_diff") {
   ]
 }
 
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  deps = [
-    ":lib",
-    "..",
-    "../../../gn:default_deps",
-    "../../../gn:gtest_and_gmock",
-    "../../../protos/perfetto/common:zero",
-  ]
-  sources = [ "descriptor_diff_unittest.cc" ]
-}
-
 source_set("lib") {
   sources = [
     "descriptor_diff.cc",

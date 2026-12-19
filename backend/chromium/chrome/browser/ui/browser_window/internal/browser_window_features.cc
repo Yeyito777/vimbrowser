@@ -297,12 +297,7 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
           std::make_unique<tab_groups::MostRecentSharedTabUpdateStore>(browser);
     }
 
-    if (glic::GlicEnabling::IsProfileEligible(profile)) {
-      glic_iph_controller_ = std::make_unique<glic::GlicIphController>(
-          browser, *glic::GlicKeyedService::Get(profile));
-      glic_nudge_controller_ =
-          std::make_unique<tabs::GlicNudgeController>(browser);
-    }
+    // vimbrowser: no Gemini in Chrome (glic) IPH/nudges.
 
     if (tabs::IsVerticalTabsFeatureEnabled()) {
       const std::optional<bool>& restored_state_collapsed =
@@ -336,6 +331,9 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
   // The LensOverlayEntryPointController is constructed for all browser types
   // but is only initialized for normal browser windows. This simplifies the
   // logic for code shared by both normal and non-normal windows.
+  // vimbrowser: Lens is not built. The entry-point controller still exists
+  // (its methods are stubs that report "disabled") because context menus,
+  // the app menu and the omnibox call it without null checks.
   lens_overlay_entry_point_controller_ =
       std::make_unique<lens::LensOverlayEntryPointController>();
   lens_region_search_controller_ =
@@ -426,11 +424,6 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
       browser->GetType() == BrowserWindowInterface::Type::TYPE_DEVTOOLS);
 #endif  // defined(USE_AURA)
 
-  if (base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-      features::kGlicActorUiBorderGlow.Get()) {
-    actor_border_view_controller_ =
-        std::make_unique<ActorBorderViewController>(browser);
-  }
 
   browser_select_file_dialog_controller_ =
       std::make_unique<BrowserSelectFileDialogController>(profile);
@@ -535,8 +528,10 @@ void BrowserWindowFeatures::InitPostWindowConstruction(Browser* browser) {
       if (browser_view) {
         location_bar = browser_view->GetLocationBarView();
       }
-      lens_overlay_entry_point_controller_->Initialize(
-          browser, browser_command_controller_.get(), location_bar);
+      if (lens_overlay_entry_point_controller_) {
+        lens_overlay_entry_point_controller_->Initialize(
+            browser, browser_command_controller_.get(), location_bar);
+      }
     }
 
     if (browser_view && IsPageActionMigrated(PageActionIconType::kAiMode)) {
@@ -627,9 +622,7 @@ void BrowserWindowFeatures::InitPostWindowConstruction(Browser* browser) {
     toast_service_ = std::make_unique<ToastService>(browser);
   }
 
-  views::FocusManager* focus_manager = nullptr;
   if (browser_view) {
-    focus_manager = browser_view->GetFocusManager();
     contents_border_controller_ =
         std::make_unique<ContentsBorderController>(browser_view);
 
@@ -645,7 +638,6 @@ void BrowserWindowFeatures::InitPostWindowConstruction(Browser* browser) {
 
   if (WebUIBrowserWindow* webui_browser_window =
           WebUIBrowserWindow::FromBrowser(browser)) {
-    focus_manager = webui_browser_window->widget()->GetFocusManager();
     webui_browser_side_panel_ui_ =
         std::make_unique<WebUIBrowserSidePanelUI>(browser);
 
@@ -657,14 +649,7 @@ void BrowserWindowFeatures::InitPostWindowConstruction(Browser* browser) {
   }
 
   // Focus manager can be null in tests.
-  if (focus_manager) {
-    extension_keybinding_registry_ =
-        std::make_unique<ExtensionKeybindingRegistryViews>(
-            profile, focus_manager,
-            extensions::ExtensionKeybindingRegistry::ALL_EXTENSIONS,
-            std::make_unique<ExtensionKeybindingRegistryDelegateTabStrip>(
-                *browser->GetTabStripModel()));
-  }
+  // vimbrowser: no extension keyboard shortcuts.
 
   if (browser->is_type_normal()) {
     initial_web_ui_manager_ = std::make_unique<InitialWebUIManager>(browser);
@@ -713,39 +698,7 @@ void BrowserWindowFeatures::InitPostBrowserViewConstruction(
         std::make_unique<CommentsSidePanelCoordinator>(browser_view->browser());
   }
 
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks)) {
-    contextual_tasks_active_task_context_provider_ =
-        std::make_unique<contextual_tasks::ActiveTaskContextProviderImpl>(
-            browser_,
-            contextual_tasks::ContextualTasksServiceFactory::GetForProfile(
-                browser_->GetProfile()));
-    contextual_tasks_entry_point_eligibility_manager_ =
-        GetUserDataFactory()
-            .CreateInstance<contextual_tasks::EntryPointEligibilityManager>(
-                *browser_, browser_);
-    contextual_tasks_side_panel_coordinator_ =
-        GetUserDataFactory()
-            .CreateInstance<
-                contextual_tasks::ContextualTasksSidePanelCoordinator>(
-                *browser_, browser_,
-                contextual_tasks_active_task_context_provider_.get(),
-                contextual_tasks_entry_point_eligibility_manager_.get());
-
-    if (contextual_tasks::kShowEntryPoint.Get() ==
-        contextual_tasks::EntryPointOption::kToolbarRevisit) {
-      contextual_tasks_ephemeral_button_controller_ =
-          GetUserDataFactory()
-              .CreateInstance<ContextualTasksEphemeralButtonController>(
-                  *browser_, browser_);
-    }
-
-    contextual_tasks_close_button_controller_ =
-        GetUserDataFactory()
-            .CreateInstance<ContextualTasksCloseButtonController>(
-                *browser_, browser_,
-                contextual_tasks_entry_point_eligibility_manager_.get(),
-                contextual_tasks_side_panel_coordinator_.get());
-  }
+  // vimbrowser: no contextual tasks (not built).
 
   side_panel_coordinator_->Init(browser_view->browser());
 
@@ -760,38 +713,7 @@ void BrowserWindowFeatures::InitPostBrowserViewConstruction(
   const bool supports_toolbar = IsNormalBrowser(browser_view->browser());
 
   if (supports_toolbar) {
-    glic::GlicKeyedService* glic_service =
-        glic::GlicKeyedService::Get(browser_view->GetProfile());
-    if (glic_service) {
-      glic_button_controller_ = std::make_unique<glic::GlicButtonController>(
-          browser_view->GetProfile(), *browser_,
-          BrowserElementsViews::From(browser_view->browser())
-              ->GetViewAs<TabStripActionContainer>(
-                  kTabStripActionContainerElementId),
-          BrowserElementsViews::From(browser_view->browser())
-              ->GetViewAs<ToolbarView>(ToolbarView::kToolbarElementId),
-          glic_service);
-
-      if (base::FeatureList::IsEnabled(features::kGlicActor) &&
-          base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-          features::kGlicActorUiTaskIcon.Get() &&
-          browser_->GetProfile()->IsRegularProfile()) {
-        // Will be referenced in GlicActorNudgeController and thus needs to be
-        // instantiated first.
-        actor_task_list_bubble_controller_ =
-            GetUserDataFactory().CreateInstance<ActorTaskListBubbleController>(
-                *browser_, browser_);
-        // Includes browser twice to enable injecting for testing.
-        glic_actor_nudge_controller_ =
-            GetUserDataFactory().CreateInstance<tabs::GlicActorNudgeController>(
-                *browser_, browser_,
-                BrowserElementsViews::From(browser_view->browser())
-                    ->GetViewAs<TabStripActionContainer>(
-                        kTabStripActionContainerElementId),
-                BrowserElementsViews::From(browser_view->browser())
-                    ->GetViewAs<ToolbarView>(ToolbarView::kToolbarElementId));
-      }
-    }
+    // vimbrowser: no Gemini in Chrome (glic) button or actor task UI.
 
     // Memory Saver mode is default off but is available to turn on.
     // The controller relies on performance manager which isn't initialized in
@@ -806,19 +728,6 @@ void BrowserWindowFeatures::InitPostBrowserViewConstruction(
               browser_view->browser());
     }
 
-    if (base::FeatureList::IsEnabled(features::kGlicActorUi)) {
-      std::vector<std::pair<views::WebView*, ActorOverlayWebView*>>
-          container_overlay_view_pairs;
-      for (auto* contents_container :
-           browser_view->GetContentsContainerViews()) {
-        container_overlay_view_pairs.emplace_back(
-            contents_container->contents_view(),
-            contents_container->actor_overlay_web_view());
-      }
-      actor_ui_window_controller_ =
-          GetUserDataFactory().CreateInstance<ActorUiWindowController>(
-              *browser_, browser_, std::move(container_overlay_view_pairs));
-    }
 
     if (features::HasTabSearchToolbarButton() ||
         tabs::IsVerticalTabsFeatureEnabled()) {

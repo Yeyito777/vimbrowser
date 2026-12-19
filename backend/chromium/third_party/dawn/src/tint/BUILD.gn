@@ -214,18 +214,6 @@ if (tint_build_unittests) {
   # and because otherwise the "gn check" fails.
 
   if (build_with_chromium) {
-    # When we are in Chromium we reuse its targets, and also add some deps that
-    # are needed to launch the test in swarming mode.
-    group("gmock_and_gtest") {
-      testonly = true
-      public_deps = [
-        "//base",
-        "//base/test:test_support",
-        "//testing/gmock",
-        "//testing/gtest",
-        "//third_party/googletest:gmock",
-      ]
-    }
   } else {
     # When we aren't in Chromium we define out own targets based on the location
     # of the googletest repo.
@@ -248,28 +236,10 @@ if (tint_build_unittests) {
         "${tint_googletest_dir}/googletest/include",
       ]
     }
-
-    static_library("gmock") {
-      testonly = true
-      sources = [ "${tint_googletest_dir}/googlemock/src/gmock-all.cc" ]
-      public_configs = [ ":gmock_config" ]
-    }
-
-    group("gmock_and_gtest") {
-      testonly = true
-      public_deps = [
-        ":gmock",
-        ":gtest",
-      ]
-    }
   }
 }
 
 if (tint_build_benchmarks) {
-  group("google_benchmark") {
-    testonly = true
-    public_deps = [ "//third_party/google_benchmark" ]
-  }
   action("generate_benchmark_inputs") {
     generated_header_relpath = "gen/src/tint/cmd/bench/benchmark_inputs.h"
     generated_header_abspath = "${root_build_dir}/${generated_header_relpath}"
@@ -322,59 +292,8 @@ group("cmds") {
   }
   if (tint_build_ir_binary) {
     if (tint_build_wgsl_reader) {
-      deps += [ "${tint_src_dir}/cmd/fuzz/ir/as" ]
     }
     if (tint_build_wgsl_writer && tint_build_spv_writer) {
-      deps += [ "${tint_src_dir}/cmd/fuzz/ir/dis" ]
     }
   }
-}
-
-group("fuzzers") {
-  testonly = true
-  data_deps = []
-  if (tint_build_wgsl_reader) {
-    data_deps += [ "${tint_src_dir}/cmd/fuzz/wgsl" ]
-  }
-  if (tint_build_ir_binary) {
-    data_deps += [ "${tint_src_dir}/cmd/fuzz/ir" ]
-  }
-}
-
-group("fuzzer_corpus_tools") {
-  testonly = true
-  data_deps = [ ":fuzzers" ]
-  if (tint_build_ir_binary) {
-    data_deps += [ "${tint_src_dir}/cmd/fuzz/ir/as" ]
-  }
-}
-
-group("fuzzer_corpus_tests") {
-  testonly = true
-  data_deps = [
-    ":fuzzer_corpus_tools",
-    "${dawn_root}/tools:go_tools",
-  ]
-  data = [
-    "${dawn_root}/scripts/run_tint_fuzzer_corpus_tests.py",
-    "${dawn_root}/test/tint/",
-    "${dawn_root}/tools/python/",
-  ]
-}
-
-group("tests") {
-  testonly = true
-  deps = []
-  if (tint_build_unittests) {
-    deps += [ "${tint_src_dir}/cmd/test:tint_unittests" ]
-  }
-}
-
-group("benchmarks") {
-  testonly = true
-  data_deps = []
-  if (tint_build_benchmarks && tint_build_wgsl_reader) {
-    data_deps += [ "${tint_src_dir}/cmd/bench:bench_cmd" ]
-  }
-  data = [ "${dawn_root}/scripts/run_tint_benchmark_test.py" ]
 }

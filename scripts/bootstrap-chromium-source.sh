@@ -11,11 +11,28 @@ sync_deps=${SYNC_DEPS:-0}
 
 mkdir -p "${backend_root}"
 
+# Since early November 2026 depot_tools rejects gclient dependency paths that
+# go through a symlink (84a59aa "Prevent symlink traversal in gclient GCS
+# dependencies", 2026-11-02, and 500126d "gclient: keep dependency checkouts
+# inside the gclient root", 2026-11-05). This layout deliberately presents
+# backend/chromium to gclient through the "src" symlink, so pin the last
+# compatible revision and stop gclient/autoninja from auto-updating past it.
+# Those checks guard against hostile DEPS files; DEPS here is repository-owned.
+# Override with DEPOT_TOOLS_REVISION=<rev> once the layout no longer needs the
+# symlink.
+depot_tools_revision=${DEPOT_TOOLS_REVISION:-21f144c21652ba9be4c73127312c2a27018460c6}
+export DEPOT_TOOLS_UPDATE=0
+
 if [[ ! -x "${depot_tools}/gn" || ! -x "${depot_tools}/autoninja" ||
       ! -d "${depot_tools}/.git" ]]; then
   echo "[+] Cloning depot_tools into backend/depot_tools"
   rm -rf "${depot_tools}"
-  git clone --depth=1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "${depot_tools}"
+  git clone https://chromium.googlesource.com/chromium/tools/depot_tools.git "${depot_tools}"
+fi
+if [[ "$(git -C "${depot_tools}" rev-parse HEAD)" != "${depot_tools_revision}" ]]; then
+  echo "[+] Pinning depot_tools to ${depot_tools_revision}"
+  git -C "${depot_tools}" fetch -q origin "${depot_tools_revision}" 2>/dev/null || true
+  git -C "${depot_tools}" checkout -q "${depot_tools_revision}"
 fi
 "${depot_tools}/ensure_bootstrap"
 export PATH="${depot_tools}:$PATH"

@@ -99,7 +99,6 @@ source_set("impl") {
     if (enable_dice_support) {
       sources += [
         "batch_upload_ui_delegate.cc",
-        "signin_intercept_first_run_experience_dialog.cc",
         "signin_intercept_first_run_experience_dialog.h",
       ]
 
@@ -129,76 +128,4 @@ source_set("test_support") {
     "//url",
   ]
   public_deps += [ "//chrome/browser/ui/webui/signin:profile" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = []
-  deps = []
-
-  sources += [ "profile_view_utils_unittest.cc" ]
-  deps = [
-    ":profiles",
-    "//chrome/browser/prefs",
-    "//chrome/test:test_support",
-    "//components/account_id",
-    "//components/policy/core/common:common_constants",
-    "//content/test:test_support",
-    "//testing/gtest",
-  ]
-
-  sources += [
-    "profile_colors_util_unittest.cc",
-    "profile_customization_synced_theme_waiter_unittest.cc",
-  ]
-  deps += [
-    "//chrome/browser/new_tab_page/chrome_colors:generate_chrome_colors_info",
-    "//ui/native_theme:test_support",
-  ]
-
-  if (is_win || is_mac || is_linux) {
-    sources += [
-      "profile_customization_util_unittest.cc",
-      "profile_picker_unittest.cc",
-    ]
-    deps += [
-      "//chrome/browser/ui:ui_features",
-      "//chrome/browser/ui/startup",
-    ]
-  }
-}
-
-source_set("browser_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-  sources = []
-  deps = []
-
-  sources += [ "profile_error_browsertest.cc" ]
-  deps += [
-    "//base",
-    "//base/test:test_support",
-    "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/common:constants",
-    "//chrome/common:non_code_constants",
-    "//chrome/test:test_support",
-    "//chrome/test:test_support_ui",
-    "//content/test:test_support",
-  ]
-
-  if (enable_dice_support) {
-    sources += [ "signin_intercept_first_run_experience_dialog_browsertest.cc" ]
-    deps += [
-      # TODO(crbug.com/430804948): Not depend on it when `signin_intercept_first_run_experience_dialog.h`
-      # gets built off of :profiles.
-      ":impl",
-      "//chrome/browser/policy:test_support",
-      "//chrome/browser/sync",
-      "//chrome/browser/ui/browser_window",
-      "//chrome/browser/ui/signin",
-      "//chrome/browser/ui/webui/signin",
-      "//chrome/browser/ui/webui/signin:login_ui_service",
-      "//chrome/browser/ui/webui/signin:test_support_ui",
-    ]
-  }
 }

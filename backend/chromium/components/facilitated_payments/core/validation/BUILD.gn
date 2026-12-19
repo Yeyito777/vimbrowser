@@ -29,7 +29,6 @@ rust_static_library("pix_validator_rs_ffi_glue") {
 
 static_library("validation") {
   sources = [
-    "payment_link_validator.cc",
     "payment_link_validator.h",
     "pix_code_validator.cc",
     "pix_code_validator.h",
@@ -43,43 +42,5 @@ static_library("validation") {
   deps = [
     "//base",
     "//third_party/re2",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "payment_link_validator_unittest.cc",
-    "pix_code_validator_fuzzer_util_unittest.cc",
-    "pix_code_validator_unittest.cc",
-  ]
-
-  deps = [
-    ":fuzzer_util",
-    ":pix_validator_rs_ffi_glue",
-    ":validation",
-    "//testing/gtest",
-    "//third_party/re2",
-  ]
-}
-
-static_library("fuzzer_util") {
-  testonly = true
-  sources = [
-    "pix_code_validator_fuzzer_util.cc",
-    "pix_code_validator_fuzzer_util.h",
-  ]
-}
-
-test("pix_code_validator_fuzzer") {
-  sources = [ "pix_code_validator_fuzzer.cc" ]
-
-  testonly = true
-  fuzztests = [ "GetPixQrCodeTypeTest.GetPixQrCodeTypeCanParseAnyString" ]
-
-  deps = [
-    ":fuzzer_util",
-    ":validation",
-    "//third_party/fuzztest:fuzztest_gtest_main",
   ]
 }

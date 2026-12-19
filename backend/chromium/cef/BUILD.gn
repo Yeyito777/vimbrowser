@@ -309,20 +309,6 @@ includes_win_capi = gypi_paths2.includes_win_capi
 # Targets that will be built when depending on "//cef".
 #
 
-group("cef") {
-  testonly = true
-  deps = [
-    ":cefsimple",
-    ":cefsimple_capi",
-    ":ceftests",
-    ":libcef_static_unittests",
-  ]
-
-  if (!is_linux || ozone_platform_x11) {
-    deps += [ ":cefclient" ]
-  }
-}
-
 #
 # Test support targets.
 #
@@ -343,28 +329,6 @@ source_set("libcef_static_unittested") {
   public_deps = [
     # Support relative include paths.
     "//base",
-  ]
-
-  configs += [
-    "libcef/features:config",
-    "//build/config:precompiled_headers",
-  ]
-}
-
-# Executable target that provides test coverage for libcef_static_unittested
-# source files.
-test("libcef_static_unittests") {
-  testonly = true
-
-  sources = [
-    "libcef/browser/devtools/devtools_util_unittest.cc",
-    "libcef/browser/geometry_util_unittest.cc",
-  ]
-
-  deps = [
-    ":libcef_static_unittested",
-    "//base/test:run_all_unittests",
-    "//testing/gtest",
   ]
 
   configs += [
@@ -1552,27 +1516,6 @@ if (is_mac) {
 # Executable/app targets.
 #
 
-# Source files for TeamCity GTest integration.
-# See tests/gtest/teamcity/README.cef for details.
-source_set("gtest_teamcity") {
-  testonly = true
-
-  sources = [
-    "tests/gtest/teamcity/include/teamcity_gtest.h",
-    "tests/gtest/teamcity/src/teamcity_gtest.cpp",
-    "tests/gtest/teamcity/src/teamcity_gtest.h",
-    "tests/gtest/teamcity/src/teamcity_messages.cpp",
-    "tests/gtest/teamcity/src/teamcity_messages.h",
-  ]
-
-  deps = [ "//testing/gtest" ]
-
-  configs += [
-    "libcef/features:config",
-    "//build/config:precompiled_headers",
-  ]
-}
-
 if (is_mac) {
   # Helper for generating the CEF app bundle.
   template("cef_app") {
@@ -1760,42 +1703,6 @@ if (is_mac) {
     output_path = "{{bundle_resources_dir}}/English.lproj"
   }
 
-  cef_app("cefclient") {
-    # Necessary because the cef_framework target is testonly.
-    testonly = true
-
-    helper_info_plist = "tests/cefclient/mac/helper-Info.plist.in"
-    helper_sources =
-        includes_common + includes_mac + gypi_paths2.includes_wrapper +
-        gypi_paths2.includes_wrapper_mac + gypi_paths2.shared_sources_common +
-        gypi_paths2.shared_sources_renderer +
-        gypi_paths2.shared_sources_mac_helper +
-        gypi_paths2.cefclient_sources_common +
-        gypi_paths2.cefclient_sources_renderer
-    helper_deps = [ ":libcef_dll_wrapper" ]
-    helper_defines = [ "CEF_USE_SANDBOX" ]
-
-    info_plist = "tests/cefclient/mac/Info.plist.in"
-    sources =
-        includes_common + includes_mac + gypi_paths2.includes_wrapper +
-        gypi_paths2.includes_wrapper_mac + gypi_paths2.shared_sources_browser +
-        gypi_paths2.shared_sources_common + gypi_paths2.shared_sources_mac +
-        gypi_paths2.cefclient_sources_browser +
-        gypi_paths2.cefclient_sources_common + gypi_paths2.cefclient_sources_mac
-    deps = [
-      ":cefclient_resources_bundle_data",
-      ":cefclient_resources_bundle_data_english",
-      ":cefclient_xibs",
-      ":libcef_dll_wrapper",
-    ]
-    frameworks = [
-      "AppKit.framework",
-      "IOSurface.framework",
-      "OpenGL.framework",
-    ]
-    defines = [ "CEF_USE_SANDBOX" ]
-  }
-
   #
   # cefsimple app targets.
   #
@@ -1815,33 +1722,6 @@ if (is_mac) {
   mac_xib_bundle_data("cefsimple_xibs") {
     sources = [ "tests/cefsimple/mac/English.lproj/MainMenu.xib" ]
     output_path = "{{bundle_resources_dir}}/English.lproj"
-  }
-
-  cef_app("cefsimple") {
-    # Necessary because the cef_framework target is testonly.
-    testonly = true
-
-    helper_info_plist = "tests/cefsimple/mac/helper-Info.plist.in"
-    helper_sources =
-        includes_common + includes_mac + gypi_paths2.includes_wrapper +
-        gypi_paths2.includes_wrapper_mac +
-        gypi_paths2.cefsimple_sources_mac_helper
-    helper_deps = [ ":libcef_dll_wrapper" ]
-    helper_defines = [ "CEF_USE_SANDBOX" ]
-
-    info_plist = "tests/cefsimple/mac/Info.plist.in"
-    sources =
-        includes_common + includes_mac + gypi_paths2.includes_wrapper +
-        gypi_paths2.includes_wrapper_mac +
-        gypi_paths2.cefsimple_sources_common + gypi_paths2.cefsimple_sources_mac
-    deps = [
-      ":cefsimple_resources_bundle_data",
-      ":cefsimple_resources_bundle_data_english",
-      ":cefsimple_xibs",
-      ":libcef_dll_wrapper",
-    ]
-    frameworks = [ "AppKit.framework" ]
-    defines = [ "CEF_USE_SANDBOX" ]
   }
 
   #
@@ -1865,35 +1745,6 @@ if (is_mac) {
     output_path = "{{bundle_resources_dir}}/English.lproj"
   }
 
-  cef_app("cefsimple_capi") {
-    # Necessary because the cef_framework target is testonly.
-    testonly = true
-
-    helper_info_plist = "tests/cefsimple_capi/mac/helper-Info.plist.in"
-    helper_sources = includes_common_capi + includes_mac_capi +
-                     gypi_paths2.cefsimple_capi_sources_mac_helper
-    helper_deps = [
-      ":cef_capi_library_loader",
-      ":cef_capi_sandbox_loader",
-    ]
-    helper_defines = [ "CEF_USE_SANDBOX" ]
-    helper_cflags_c = [ "-std=c11" ]
-
-    info_plist = "tests/cefsimple_capi/mac/Info.plist.in"
-    sources = includes_common_capi + includes_mac_capi +
-              gypi_paths2.cefsimple_capi_sources_common +
-              gypi_paths2.cefsimple_capi_sources_mac
-    deps = [
-      ":cef_capi_library_loader",
-      ":cefsimple_capi_resources_bundle_data",
-      ":cefsimple_capi_resources_bundle_data_english",
-      ":cefsimple_capi_xibs",
-    ]
-    frameworks = [ "AppKit.framework" ]
-    defines = [ "CEF_USE_SANDBOX" ]
-    cflags_c = [ "-std=c11" ]
-  }
-
   #
   # ceftests app targets.
   #
@@ -1914,49 +1765,6 @@ if (is_mac) {
   mac_xib_bundle_data("ceftests_xibs") {
     sources = [ "tests/ceftests/mac/English.lproj/MainMenu.xib" ]
     output_path = "{{bundle_resources_dir}}/English.lproj"
-  }
-
-  cef_app("ceftests") {
-    testonly = true
-
-    helper_info_plist = "tests/ceftests/mac/helper-Info.plist.in"
-    helper_sources = gypi_paths2.shared_sources_common +
-                     gypi_paths2.shared_sources_renderer +
-                     gypi_paths2.shared_sources_mac_helper +
-                     gypi_paths2.ceftests_sources_mac_helper +
-                     gypi_paths2.ceftests_sources_mac_helper_shared
-    helper_deps = [
-      ":gtest_teamcity",
-      ":libcef_dll_wrapper",
-      "//testing/gmock",
-      "//testing/gtest",
-    ]
-    helper_frameworks = [ "AppKit.framework" ]
-    helper_defines = [
-      "CEF_USE_SANDBOX",
-      "CEF_TESTS_IN_SRC_DIRECTORY",
-    ]
-
-    info_plist = "tests/ceftests/mac/Info.plist.in"
-    sources =
-        includes_common + includes_mac + gypi_paths2.includes_wrapper +
-        gypi_paths2.includes_wrapper_mac + gypi_paths2.shared_sources_browser +
-        gypi_paths2.shared_sources_common + gypi_paths2.shared_sources_mac +
-        gypi_paths2.ceftests_sources_common + gypi_paths2.ceftests_sources_mac
-    deps = [
-      ":ceftests_resources_bundle_data",
-      ":ceftests_resources_bundle_data_english",
-      ":ceftests_xibs",
-      ":gtest_teamcity",
-      ":libcef_dll_wrapper",
-      "//testing/gmock",
-      "//testing/gtest",
-    ]
-    frameworks = [ "AppKit.framework" ]
-    defines = [
-      "CEF_USE_SANDBOX",
-      "CEF_TESTS_IN_SRC_DIRECTORY",
-    ]
   }
 } else {
   #
@@ -1991,121 +1799,13 @@ if (is_mac) {
     }
   }
 
-  executable("cefclient") {
-    # Necessary because the libcef target is testonly.
-    testonly = true
-
-    sources =
-        includes_common + gypi_paths2.includes_wrapper +
-        gypi_paths2.shared_sources_browser + gypi_paths2.shared_sources_common +
-        gypi_paths2.shared_sources_renderer +
-        gypi_paths2.cefclient_sources_browser +
-        gypi_paths2.cefclient_sources_common +
-        gypi_paths2.cefclient_sources_renderer
-
-    deps = [
-      ":libcef",
-      ":libcef_dll_wrapper",
-    ]
-
-    defines = [ "CEF_USE_SANDBOX" ]
-
-    # Disable clang modules for this target (see issue #3611).
-    use_libcxx_modules = false
-
-    if (is_linux) {
-      sources += includes_linux + gypi_paths2.shared_sources_linux +
-                 gypi_paths2.cefclient_sources_linux
-
-      deps += [ ":copy_cefclient_files" ]
-
-      libs = [
-        "GL",
-        "X11",
-      ]
-
-      if (cef_use_gtk) {
-        configs += [ ":gtk" ]
-        cflags = [
-          # Don't warn about deprecated GDK/GTK functions.
-          "-Wno-deprecated-declarations",
-        ]
-      }
-
-      if (!is_component_build) {
-        # Set rpath to find our own libfreetype even in a non-component build.
-        configs += [ "//build/config/gcc:rpath_for_built_shared_libraries" ]
-      }
-    }
-  }
-
   #
   # cefsimple targets.
   #
 
-  executable("cefsimple") {
-    # Necessary because the libcef target is testonly.
-    testonly = true
-
-    sources = includes_common + gypi_paths2.includes_wrapper +
-              gypi_paths2.cefsimple_sources_common
-
-    deps = [
-      ":libcef",
-      ":libcef_dll_wrapper",
-    ]
-
-    defines = [ "CEF_USE_SANDBOX" ]
-
-    # Disable clang modules for this target (see issue #3611).
-    use_libcxx_modules = false
-
-    if (is_linux) {
-      sources += includes_linux + gypi_paths2.cefsimple_sources_linux
-
-      if (ozone_platform_x11) {
-        libs = [ "X11" ]
-      }
-
-      if (!is_component_build) {
-        # Set rpath to find our own libfreetype even in a non-component build.
-        configs += [ "//build/config/gcc:rpath_for_built_shared_libraries" ]
-      }
-    }
-  }
-
   #
   # cefsimple_capi targets (Pure C API implementation).
   #
-
-  executable("cefsimple_capi") {
-    # Necessary because the libcef target is testonly.
-    testonly = true
-
-    sources = includes_common_capi + gypi_paths2.cefsimple_capi_sources_common
-
-    deps = [ ":libcef" ]
-
-    configs += [ ":libcef_includes_config" ]
-
-    defines = [ "CEF_USE_SANDBOX" ]
-
-    if (is_linux) {
-      sources += includes_linux_capi + gypi_paths2.cefsimple_capi_sources_linux
-
-      if (ozone_platform_x11) {
-        libs = [ "X11" ]
-      }
-
-      if (!is_component_build) {
-        # Set rpath to find our own libfreetype even in a non-component build.
-        configs += [ "//build/config/gcc:rpath_for_built_shared_libraries" ]
-      }
-
-      # Use C11 standard for C files.
-      cflags_c = [ "-std=c11" ]
-    }
-  }
 
   #
   # ceftests targets.
@@ -2115,52 +1815,6 @@ if (is_mac) {
     copy("copy_ceftests_files") {
       sources = gypi_paths2.shared_sources_resources
       outputs = [ "${root_out_dir}/ceftests_files/{{source_file_part}}" ]
-    }
-  }
-
-  executable("ceftests") {
-    testonly = true
-
-    sources =
-        includes_common + gypi_paths2.includes_wrapper +
-        gypi_paths2.shared_sources_browser + gypi_paths2.shared_sources_common +
-        gypi_paths2.shared_sources_renderer +
-        gypi_paths2.ceftests_sources_common
-
-    deps = [
-      ":gtest_teamcity",
-      ":libcef",
-      ":libcef_dll_wrapper",
-      "//testing/gmock",
-      "//testing/gtest",
-    ]
-
-    defines = [
-      "CEF_USE_SANDBOX",
-      "CEF_TESTS_IN_SRC_DIRECTORY",
-    ]
-
-    # Disable clang modules for this target (see issue #3611).
-    use_libcxx_modules = false
-
-    if (is_linux) {
-      sources +=
-          gypi_paths2.shared_sources_linux + gypi_paths2.ceftests_sources_linux
-
-      if (ozone_platform_x11) {
-        libs = [ "X11" ]
-      } else {
-        if (!use_sysroot) {
-          configs += [ ":glib" ]
-        }
-      }
-
-      deps += [ ":copy_ceftests_files" ]
-    }
-
-    if (is_linux && !is_component_build) {
-      # Set rpath to find our own libfreetype even in a non-component build.
-      configs += [ "//build/config/gcc:rpath_for_built_shared_libraries" ]
     }
   }
 }

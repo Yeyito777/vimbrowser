@@ -29,15 +29,4 @@ if (use_udev) {
 
     configs += [ ":udev" ]
   }
-
-  source_set("test_support") {
-    testonly = true
-    public_deps = [ ":udev_linux" ]
-    sources = [
-      "fake_udev_loader.cc",
-      "fake_udev_loader.h",
-    ]
-
-    deps = [ "//base" ]
-  }
 }

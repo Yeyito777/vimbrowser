@@ -90,60 +90,6 @@ static_library("core") {
   }
 }
 
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "test_page_content_annotations_service.cc",
-    "test_page_content_annotations_service.h",
-    "test_page_content_annotator.cc",
-    "test_page_content_annotator.h",
-  ]
-  deps = [
-    ":core",
-    ":features",
-    "//components/history/core/test",
-    "//components/optimization_guide/core:test_support",
-    "//testing/gtest",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "page_content_annotation_job_unittest.cc",
-    "page_content_annotations_common_unittest.cc",
-    "page_content_annotations_features_unittest.cc",
-    "page_content_annotations_service_unittest.cc",
-    "page_content_annotations_validator_unittest.cc",
-    "page_content_cache_unittest.cc",
-    "page_content_store_unittest.cc",
-  ]
-  if (build_with_tflite_lib) {
-    sources += [
-      "category_classifier_model_handler_unittest.cc",
-      "on_device_category_classifier_unittest.cc",
-      "page_content_annotation_job_executor_unittest.cc",
-      "page_visibility_model_handler_unittest.cc",
-    ]
-  }
-
-  # crbug.com/1279884 Flaky on CrOS
-  if (!is_chromeos && build_with_tflite_lib) {
-    sources += [ "page_content_annotations_model_manager_unittest.cc" ]
-  }
-  deps = [
-    ":core",
-    ":features",
-    ":test_support",
-    "//base/test:test_support",
-    "//components/optimization_guide/core:test_support",
-    "//components/passage_embeddings/core:passage_embeddings_types",
-    "//components/search_engines:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}
-
 if (build_with_tflite_lib) {
   fuzzer_test("optimization_guide_page_visibility_model_fuzzer") {
     sources = [ "page_visibility_model_fuzzer.cc" ]

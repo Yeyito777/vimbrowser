@@ -99,7 +99,6 @@ component("vr_public_typemaps") {
     "hit_test_subscription_id.h",
     "layer_id.h",
     "plane_id.h",
-    "pose.cc",
     "pose.h",
     "visibility_mask_id.h",
   ]

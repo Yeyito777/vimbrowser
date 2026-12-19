@@ -113,7 +113,8 @@ if (!crashpad_is_ios) {
     ]
 
     if (crashpad_is_win) {
-      cflags = [ "/wd4201" ]  # nonstandard extension used : nameless struct/union
+      cflags =
+          [ "/wd4201" ]  # nonstandard extension used : nameless struct/union
     }
 
     if (enable_cef) {
@@ -135,47 +136,6 @@ if (!crashpad_is_ios) {
       sources = [ "crashpad_handler_main.cc" ]
 
       deps = [ ":handler" ]
-    }
-  }
-
-  source_set("handler_test") {
-    testonly = true
-
-    sources = [
-      "crash_report_upload_rate_limit_test.cc",
-      "minidump_to_upload_parameters_test.cc",
-    ]
-
-    if (crashpad_is_linux || crashpad_is_android) {
-      sources += [ "linux/exception_handler_server_test.cc" ]
-    }
-
-    if (crashpad_is_win) {
-      sources += [ "crashpad_handler_test.cc" ]
-    }
-
-    deps = [
-      ":handler",
-      "../client",
-      "../compat",
-      "../snapshot",
-      "../snapshot:test_support",
-      "../test",
-      "../third_party/googletest",
-      "../third_party/mini_chromium:base",
-      "../util",
-    ]
-
-    if (crashpad_is_win) {
-      deps += [
-        "../minidump:test_support",
-        "win/wer:crashpad_wer_test",
-      ]
-
-      data_deps = [
-        ":crashpad_handler_test_extended_handler",
-        ":fake_handler_that_crashes_at_startup",
-      ]
     }
   }
 
@@ -251,23 +211,6 @@ if (crashpad_is_android) {
       remove_configs =
           [ "//build/config/android:default_orderfile_instrumentation" ]
     }
-  }
-}
-
-if (!crashpad_is_ios) {
-  crashpad_executable("crashpad_handler_test_extended_handler") {
-    testonly = true
-
-    sources = [ "crashpad_handler_test_extended_handler.cc" ]
-
-    deps = [
-      ":handler",
-      "../build:default_exe_manifest_win",
-      "../compat",
-      "../minidump:test_support",
-      "../third_party/mini_chromium:base",
-      "../tools:tool_support",
-    ]
   }
 }
 

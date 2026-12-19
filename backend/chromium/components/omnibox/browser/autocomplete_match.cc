@@ -1005,9 +1005,7 @@ GURL AutocompleteMatch::GURLToStrippedGURL(
 
   // Special-case canonicalization Docs URLs. This logic is self-contained and
   // will not participate in the TemplateURL canonicalization.
-  GURL docs_url = DocumentProvider::GetURLForDeduping(url);
-  if (docs_url.is_valid())
-    return docs_url;
+  // vimbrowser: no document provider; Docs URLs are stripped like any other.
 
   GURL stripped_destination_url = url;
 
@@ -1242,13 +1240,8 @@ void AutocompleteMatch::ComputeStrippedDestinationURL(
 }
 
 bool AutocompleteMatch::IsDocumentSuggestion() {
-  const GURL docs_url = DocumentProvider::GetURLForDeduping(destination_url);
-  // May as well set `stripped_destination_url` to avoid duplicate computation
-  // later in `ComputeStrippedDestinationURL()`. Additionally tracking if the
-  // suggestion is not a doc would add more clutter than benefit.
-  if (docs_url.is_valid())
-    stripped_destination_url = docs_url;
-  return docs_url.is_valid();
+  // vimbrowser: no document provider, so no match is a Docs suggestion.
+  return false;
 }
 
 bool AutocompleteMatch::IsActionCompatible() const {

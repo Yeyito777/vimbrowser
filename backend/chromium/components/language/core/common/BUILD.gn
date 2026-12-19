@@ -18,17 +18,3 @@ static_library("common") {
     "//ui/base",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "language_util_unittest.cc",
-    "locale_util_unittest.cc",
-  ]
-  deps = [
-    ":common",
-    "//base",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}

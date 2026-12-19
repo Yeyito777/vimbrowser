@@ -2683,8 +2683,6 @@ void OmniboxEditModel::OpenMatch(OmniboxPopupSelection selection,
 
   omnibox::RecordActionShownForAllActions(autocomplete_controller()->result(),
                                           selection);
-  HistoryFuzzyProvider::RecordOpenMatchMetrics(
-      autocomplete_controller()->result(), match);
 
   std::u16string input_text(pasted_text);
   if (input_text.empty()) {

@@ -93,13 +93,3 @@ static_library("discovery") {
     frameworks = [ "CoreWLAN.framework" ]
   }
 }
-
-source_set("test_support") {
-  testonly = true
-
-  cflags = []
-
-  sources = []
-
-  deps = [ "//base" ]
-}

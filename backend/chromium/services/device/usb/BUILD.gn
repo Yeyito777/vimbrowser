@@ -99,29 +99,6 @@ static_library("usb") {
   }
 }
 
-static_library("test_support") {
-  testonly = true
-
-  sources = [
-    "fake_usb_device_handle.cc",
-    "fake_usb_device_handle.h",
-    "mock_usb_device.cc",
-    "mock_usb_device.h",
-    "mock_usb_device_handle.cc",
-    "mock_usb_device_handle.h",
-    "mock_usb_service.cc",
-    "mock_usb_service.h",
-  ]
-
-  deps = [
-    ":usb",
-    "//base",
-    "//testing/gtest",
-  ]
-
-  public_deps = [ "//testing/gmock" ]
-}
-
 fuzzer_test("webusb_descriptors_fuzzer") {
   sources = [ "webusb_descriptors_fuzzer.cc" ]
   deps = [

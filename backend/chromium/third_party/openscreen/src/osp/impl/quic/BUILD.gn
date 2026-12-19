@@ -84,33 +84,3 @@ openscreen_source_set("quic") {
   # enable the diagnostic by removing this line.
   configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
-
-openscreen_source_set("test_support") {
-  visibility += [ "../..:unittests" ]
-  testonly = true
-  public = []
-  sources = [
-    "testing/fake_quic_connection.cc",
-    "testing/fake_quic_connection.h",
-    "testing/fake_quic_connection_factory.cc",
-    "testing/fake_quic_connection_factory.h",
-    "testing/quic_test_support.cc",
-    "testing/quic_test_support.h",
-  ]
-
-  public_deps = [
-    ":quic",
-    "../../../platform",
-    "../../../platform:test",
-    "../../public",
-  ]
-
-  deps = [
-    "../../../third_party/abseil",
-    "../../../third_party/googletest:gmock",
-    "../../../third_party/quiche",
-    "../../../util",
-    "../../msgs",
-  ]
-  friend = [ "../..:unittests" ]
-}

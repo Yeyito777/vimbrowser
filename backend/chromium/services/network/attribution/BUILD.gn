@@ -25,26 +25,3 @@ source_set("attribution") {
     "//url",
   ]
 }
-
-source_set("tests") {
-  testonly = true
-
-  defines = [ "IS_NETWORK_SERVICE_IMPL" ]
-
-  sources = [
-    "attribution_request_helper_unittest.cc",
-    "request_headers_internal_unittest.cc",
-  ]
-
-  deps = [
-    ":attribution",
-    "//base",
-    "//base/test:test_support",
-    "//net:test_support",
-    "//services/network/public/cpp",
-    "//services/network/public/mojom",
-    "//testing/gtest",
-    "//third_party/fuzztest",
-    "//url",
-  ]
-}

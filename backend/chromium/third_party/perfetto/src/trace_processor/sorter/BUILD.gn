@@ -38,25 +38,3 @@ source_set("sorter") {
     "../util:trace_type",
   ]
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [
-    "trace_sorter_unittest.cc",
-    "trace_token_buffer_unittest.cc",
-  ]
-  deps = [
-    ":sorter",
-    "../../../gn:default_deps",
-    "../../../gn:gtest_and_gmock",
-    "../../../include/perfetto/trace_processor:storage",
-    "../../../include/perfetto/trace_processor:trace_processor",
-    "../../base",
-    "../importers/common",
-    "../importers/common:parser_types",
-    "../importers/proto:minimal",
-    "../importers/proto:packet_sequence_state_generation_hdr",
-    "../storage",
-    "../types",
-  ]
-}

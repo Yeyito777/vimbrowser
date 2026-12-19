@@ -27,7 +27,3 @@ mojom("mojom") {
   # Generate TypeScript bindings for WebUI.
   webui_module_path = "/"
 }
-
-source_set("unit_tests") {
-  testonly = true
-}

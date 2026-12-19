@@ -82,7 +82,11 @@ DeviceTrustConnectorServiceFactory::BuildServiceInstanceForBrowserContext(
   auto* key_manager = g_browser_process->browser_policy_connector()
                           ->chrome_browser_cloud_management_controller()
                           ->GetDeviceTrustKeyManager();
-  service->AddObserver(std::make_unique<SigningKeyPolicyObserver>(key_manager));
+  // vimbrowser: no cloud management, so there is no device-trust key manager.
+  if (key_manager) {
+    service->AddObserver(
+        std::make_unique<SigningKeyPolicyObserver>(key_manager));
+  }
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 
   return service;

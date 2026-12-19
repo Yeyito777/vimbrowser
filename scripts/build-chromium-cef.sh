@@ -39,6 +39,8 @@ if [[ ! -x "${depot_tools}/gn" || ! -x "${depot_tools}/autoninja" ]]; then
 fi
 
 export PATH="${depot_tools}:$PATH"
+# Keep the pinned depot_tools from bootstrap-chromium-source.sh.
+export DEPOT_TOOLS_UPDATE=0
 
 if [[ "$(uname -s)" == "Darwin" ]] && ! xcrun metal --version >/dev/null 2>&1; then
   cat >&2 <<'EOF'
@@ -111,7 +113,99 @@ ozone_auto_platforms=false
 ozone_platform="x11"
 ozone_platform_headless=true
 ozone_platform_x11=true
+
+# Debloat: stop compiling code that is dead at runtime or developer-only.
+# Each line was measured with scripts/debloat-graph-stats.py; together they
+# remove ~1,155 of ~44,760 C/C++ compile actions from //cef:libcef. See
+# docs/debloat-build-config.md. Linux only until a macOS build can verify them.
+#
+# PDFium XFA forms: kPdfXfaSupport is FEATURE_DISABLED_BY_DEFAULT, so XFA is
+# compiled but never used. Ordinary PDF viewing/AcroForms/PDF JS are retained.
+pdf_enable_xfa=false
+# Dawn's Vulkan validation layers and SPIR-V validator are debugging aids.
+# (spirv-tools itself stays; SwiftShader needs it.)
+dawn_enable_vulkan_validation_layers=false
+dawn_enable_spirv_validation=false
+# Off in official Chrome builds: experimental ANGLE-on-WebGPU backend, ANGLE
+# frame capture tooling, the viz debugger, wasm fuzzers, unsafe developer code.
+angle_enable_wgpu=false
+angle_has_frame_capture=false
+use_viz_debugger=false
+v8_wasm_random_fuzzers=false
+is_unsafe_developer_build=false
+enable_pseudolocales=false
+enable_nocompile_tests=false
+# Approved removals in vimbrowser-debloat-todo.md: Web Bluetooth (H04) and
+# printing (CUPS). Both match Chromium's own build/args/headless.gn.
+# (chrome_browser_main_linux.cc and the Bluetooth metrics provider are patched
+# to not link BlueZ/Floss when use_bluez=false.)
+use_bluez=false
+use_cups=false
+# Aggressive pass (owner-approved: keep vimbrowser + its Chromium patches,
+# cut the rest). Chrome product features vimbrowser does not use: WebXR/VR,
+# Compose, local service discovery (printers/cast), GWP-ASan crash sampling,
+# touch WebUI tab strip, Google DBSC sign-in credentials, click-to-call,
+# paint previews, Chrome Apps, background hosted-app pages, captive-portal probing, WebUI certificate viewer.
+# ~140 more compile actions. (build_with_tflite_lib=false is unsupported:
+# autofill_manager.cc uses the ML model handler unconditionally.)
+enable_vr=false
+enable_compose=false
+enable_service_discovery=false
+enable_gwp_asan=false
+enable_webui_tab_strip=false
+enable_bound_session_credentials=false
+enable_click_to_call=false
+enable_paint_preview=false
+enable_platform_apps=false
+enable_background_contents=false
+enable_captive_portal_detection=false
+enable_webui_certificate_viewer=false
+# Phase 2: no on-device AI model runtime (Chrome's local Gemini service and
+# its llguidance/constraint Rust crates) and no Dawn native backend. WebGPU
+# is then unavailable (navigator.gpu has no adapter); Skia uses Ganesh/GL.
+# Together with the content/utility guard: -673 C/C++ compiles, -13 crates.
+use_on_device_model_service=false
+use_dawn=false
+skia_use_dawn=false
+# TFLite (still needed by language detection, autofill, safe browsing and
+# audio) without its XNNPACK delegate: models run on TFLite's own CPU kernels.
+# WebNN's XNNPACK dependency follows this flag. -1,088 C/C++ compiles.
+build_tflite_with_xnnpack=false
+# PDF viewing stays (incl. vimbrowser's PDF hint links); drop Ink annotation
+# editing (third_party/ink, ink_stroke_modeler, libtess2). -111 compiles.
+enable_pdf_ink2=false
+# No JS Temporal API in V8: drops temporal_capi and its ICU4X Rust crate tree
+# (41 of 187 Rust crates). Sites feature-detect/polyfill Temporal; re-enable
+# by deleting this line.
+v8_enable_temporal_support=false
+# Safe Browsing keeps scanning downloads, but no longer unpacks RAR archives
+# (third_party/unrar). -50 compiles.
+safe_browsing_use_unrar=false
+# Decoders that are compiled but off by default at runtime
+# (kSymphoniaAudioDecoding/kSymphoniaMp3Decoding, kJXLImageFormat): the Rust
+# Symphonia audio decoder (FFmpeg decodes audio) and the Rust JPEG XL decoder.
+media_use_symphonia=false
+enable_jxl_decoder=false
+# Google/enterprise features with no use in vimbrowser (no sign-in, no
+# management): PDF "Save to Drive", enterprise content analysis/DLP (cloud and
+# local scanning, data controls, Telomere reporting), the
+# file-util archive extractors (only the removed imageWriterPrivate API used
+# them), and the Compute Pressure web API (feature-detected by sites).
+enable_pdf_save_to_drive=false
+enterprise_cloud_content_analysis=false
+enterprise_local_content_analysis=false
+enterprise_content_analysis=false
+enterprise_data_controls=false
+enterprise_telomere_reporting=false
+enable_extractors=false
+enable_compute_pressure=false
 EOF
+fi
+
+if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then
+  # Small hosts (~4 GB free): never run two big links at once. Combine with a
+  # low JOBS value (e.g. JOBS=4) to bound compile memory too.
+  printf '\n# VIMBROWSER_LOW_MEMORY=1\nconcurrent_links=1\n' >> "${args_tmp}"
 fi
 
 if [[ -n "${GN_DEFINES:-}" ]]; then
@@ -129,9 +223,18 @@ fi
 if [[ "${args_changed}" == "1" || ! -f "out/${build_dir}/build.ninja" || -n "${GN_ARGUMENTS:-}" || "${VIMBROWSER_FORCE_GN_GEN:-0}" == "1" ]]; then
   echo "[+] Generating Chromium/CEF GN files in backend/chromium/out/${build_dir}"
   gn gen "out/${build_dir}" ${GN_ARGUMENTS:-}
+  generated=1
 else
   echo "[+] Reusing existing Chromium/CEF GN files in backend/chromium/out/${build_dir}"
   echo "    args.gn unchanged; autoninja will regenerate the manifest if GN inputs changed."
+fi
+
+if [[ "${VIMBROWSER_GN_ONLY:-0}" == "1" ]]; then
+  # Generate (or refresh) the build graph without compiling anything; used by
+  # scripts/debloat-graph-stats.sh and for cheap graph checks on small hosts.
+  [[ "${generated:-0}" == "1" ]] || gn gen "out/${build_dir}" ${GN_ARGUMENTS:-}
+  echo "[+] VIMBROWSER_GN_ONLY=1: generated out/${build_dir}; skipping build."
+  exit 0
 fi
 
 echo "[+] Building ${target} in backend/chromium/out/${build_dir}"
@@ -140,6 +243,16 @@ if [[ "${VIMBROWSER_BUILD_QUIET:-0}" == "1" ]]; then
   # Remote clean builds can contain tens of thousands of status updates. Keep
   # the transport alive without flooding its bounded output channel.
   autoninja_args+=(--quiet --heartbeat_period=5m)
+fi
+if [[ "${VIMBROWSER_SISO_CACHE:-0}" == "1" ]]; then
+  # Siso's local content-addressed action cache (ccache equivalent): a wiped
+  # or second out dir, or a branch switch back, reuses earlier outputs.
+  autoninja_args+=(-local_cache_enable
+    -cache_dir="${VIMBROWSER_SISO_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/vimbrowser/siso}")
+fi
+if [[ "${VIMBROWSER_KEEP_GOING:-0}" == "1" ]]; then
+  # Keep compiling independent work after a failure (long unattended builds).
+  autoninja_args+=(-k 0)
 fi
 if [[ -n "${JOBS:-}" ]]; then
   if [[ ! "${JOBS}" =~ ^[1-9][0-9]*$ ]]; then

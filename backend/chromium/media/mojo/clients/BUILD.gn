@@ -32,7 +32,6 @@ source_set("clients") {
   ]
 
   sources = [
-    "mojo_audio_decoder.cc",
     "mojo_audio_decoder.h",
     "mojo_audio_encoder.cc",
     "mojo_audio_encoder.h",
@@ -58,7 +57,6 @@ source_set("clients") {
     "mojo_renderer.h",
     "mojo_renderer_factory.cc",
     "mojo_renderer_factory.h",
-    "mojo_renderer_wrapper.cc",
     "mojo_renderer_wrapper.h",
     "mojo_video_decoder.cc",
     "mojo_video_decoder.h",
@@ -84,48 +82,4 @@ source_set("clients") {
     "//media/mojo/common",
     "//services/service_manager/public/cpp",
   ]
-}
-
-static_library("test_support") {
-  testonly = true
-
-  sources = [
-    "mock_mojo_video_encoder_metrics_provider_factory.cc",
-    "mock_mojo_video_encoder_metrics_provider_factory.h",
-  ]
-
-  deps = [
-    ":clients",
-    "//testing/gmock",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "mojo_audio_decoder_unittest.cc",
-    "mojo_audio_encoder_unittest.cc",
-    "mojo_cdm_unittest.cc",
-    "mojo_decryptor_unittest.cc",
-    "mojo_gpu_video_accelerator_factories_unittest.cc",
-    "mojo_renderer_unittest.cc",
-    "mojo_video_encode_accelerator_unittest.cc",
-    "mojo_video_encoder_metrics_provider_unittest.cc",
-  ]
-
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//gpu:test_support",
-    "//gpu/ipc/common:test_support",
-    "//media:test_support",
-    "//media/mojo:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }

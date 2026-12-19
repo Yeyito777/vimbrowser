@@ -262,18 +262,7 @@ Tab::Tab(tabs::TabHandle handle, TabSlotController* controller)
 
   BrowserWindowInterface* const browser_window_interface =
       controller_->GetBrowserWindowInterface();
-  if (browser_window_interface &&
-      ((base::FeatureList::IsEnabled(features::kGlicMultitabUnderlines) &&
-        glic::GlicEnabling::IsProfileEligible(
-            browser_window_interface->GetProfile())) ||
-       base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks))) {
-    glic_tab_underline_view_ = AddChildView(
-        views::Builder<glic::TabUnderlineView>(
-            glic::TabUnderlineView::Factory::Create(
-                std::make_unique<glic::TabUnderlineViewControllerImpl>(),
-                browser_window_interface, tab_handle_))
-            .Build());
-  }
+  // vimbrowser: no glic tab underline (not built).
 
   // Unretained is safe here because this class outlives its close button, and
   // the controller outlives this Tab.

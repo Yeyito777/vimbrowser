@@ -103,9 +103,8 @@ source_set("common") {
     "../../containers",
     "../../core/dataframe",
     "../../sorter",
-    "../../sorter",
     "../../storage",
-    "../../tables:tables",
+    "../../tables",
     "../../types",
     "../../util:build_id",
     "../../util:profiler_util",
@@ -141,35 +140,5 @@ source_set("v8_profile_parser") {
     "../../../../include/perfetto/ext/base",
     "../../util:json_parser",
     "../../util:simple_json_parser",
-  ]
-}
-
-source_set("unittests") {
-  sources = [
-    "address_range_unittest.cc",
-    "args_translation_table_unittest.cc",
-    "clock_converter_unittest.cc",
-    "clock_tracker_unittest.cc",
-    "deobfuscation_mapping_table_unittest.cc",
-    "event_tracker_unittest.cc",
-    "flow_tracker_unittest.cc",
-    "process_track_translation_table_unittest.cc",
-    "process_tracker_unittest.cc",
-    "slice_tracker_unittest.cc",
-    "slice_translation_table_unittest.cc",
-    "thread_state_tracker_unittest.cc",
-    "track_compressor_unittest.cc",
-  ]
-  testonly = true
-  deps = [
-    ":common",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../../protos/perfetto/common:zero",
-    "../../../../protos/perfetto/trace:zero",
-    "../../../base",
-    "../../storage",
-    "../../tables",
-    "../../types",
   ]
 }

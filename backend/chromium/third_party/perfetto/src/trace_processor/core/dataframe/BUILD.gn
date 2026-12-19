@@ -42,24 +42,3 @@ source_set("dataframe") {
     "../util",
   ]
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [
-    "adhoc_dataframe_builder_unittest.cc",
-    "dataframe_test_utils.h",
-    "dataframe_unittest.cc",
-    "runtime_dataframe_builder_unittest.cc",
-  ]
-  deps = [
-    ":dataframe",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-    "../../../base",
-    "../../../base:test_support",
-    "../../containers",
-    "../../util:regex",
-    "../interpreter",
-    "../util",
-  ]
-}

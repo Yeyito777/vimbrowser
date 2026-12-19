@@ -207,9 +207,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
           tab, *page_action_controller_);
     }
 
-    pwa_install_page_action_controller_ =
-        std::make_unique<PwaInstallPageActionController>(
-            tab, *page_action_controller_);
+    // vimbrowser: no PWA install page action (web apps are not built).
 
     commerce_price_insights_page_action_view_controller_ =
         GetUserDataFactory()
@@ -237,13 +235,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
                   tab, tab, *profile, *page_action_controller_);
     }
 
-    if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks) &&
-        (contextual_tasks::kShowEntryPoint.Get() ==
-         contextual_tasks::EntryPointOption::kPageActionRevisit)) {
-      contextual_tasks_page_action_controller_ =
-          GetUserDataFactory()
-              .CreateInstance<ContextualTasksPageActionController>(tab, &tab);
-    }
+    // vimbrowser: no contextual tasks (not built).
 
     if (IsPageActionMigrated(PageActionIconType::kBookmarkStar) &&
         tab.GetBrowserWindowInterface()->GetType() ==
@@ -268,13 +260,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
   // Features that are only enabled for normal browser windows. By default most
   // features should be instantiated in this block.
   if (tab.IsInNormalWindow()) {
-    lens_search_controller_ =
-        GetUserDataFactory().CreateInstance<LensSearchController>(tab, &tab);
-    lens_search_controller_->Initialize(
-        profile->GetVariationsClient(),
-        IdentityManagerFactory::GetForProfile(profile), profile->GetPrefs(),
-        SyncServiceFactory::GetForProfile(profile),
-        ThemeServiceFactory::GetForProfile(profile));
+    // vimbrowser: no Lens (not built).
 
     // Each time a new tab is created, validate the topics calculation schedule
     // to help investigate a scheduling bug (crbug.com/343750866).
@@ -336,45 +322,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
                   *collaboration_messaging_tab_data_);
     }
 
-    if (glic::GlicEnabling::IsProfileEligible(profile)) {
-      glic_instance_helper_ =
-          GetUserDataFactory().CreateInstance<glic::GlicInstanceHelper>(tab,
-                                                                        &tab);
-      glic_tab_indicator_helper_ =
-          GetUserDataFactory().CreateInstance<glic::GlicTabIndicatorHelper>(
-              tab, &tab);
-      glic_selection_overlay_controller_ =
-          GetUserDataFactory().CreateInstance<glic::SelectionOverlayController>(
-              tab, &tab, profile->GetPrefs());
-
-      if (base::FeatureList::IsEnabled(features::kGlicSelectionPrompt)) {
-        glic_selection_observer_ =
-            std::make_unique<glic::GlicSelectionObserver>(tab.GetContents());
-      }
-      if (base::FeatureList::IsEnabled(
-              features::kGlicSummarizeVideoSuggestion)) {
-        glic_page_features_manager_ =
-            GetUserDataFactory().CreateInstance<glic::GlicPageFeaturesManager>(
-                tab, &tab);
-      }
-    }
-    if (glic::GlicEnabling::IsMultiInstanceEnabled() &&
-        glic::GlicKeyedService::Get(profile)) {
-      glic_side_panel_coordinator_ =
-          GetUserDataFactory()
-              .CreateInstance<glic::GlicSidePanelCoordinatorImpl>(
-                  tab, &tab, side_panel_registry_.get());
-    }
-    // TODO(crbug.com/433973411): Move this logic to a helper function.
-    if (base::FeatureList::IsEnabled(features::kGlicActor) &&
-        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-        profile->IsRegularProfile()) {
-      // The associated tab is passed to CreateInstance twice: for dependency
-      // injection callbacks and as a direct constructor argument.
-      actor_ui_tab_controller_ =
-          GetUserDataFactory().CreateInstance<actor::ui::ActorUiTabController>(
-              tab, tab, actor::ActorKeyedService::Get(profile));
-    }
+    // vimbrowser: Gemini in Chrome (glic) and the actor agent are not built.
     actor_tab_data_ =
         GetUserDataFactory().CreateInstance<actor::ActorTabData>(tab, &tab);
 
@@ -517,13 +465,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
         std::make_unique<back_to_opener::BackToOpenerController>(tab);
   }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  if (base::FeatureList::IsEnabled(enterprise_reporting::kSaasUsageReporting)) {
-    saas_usage_navigation_observer_ =
-        std::make_unique<enterprise_reporting::SaasUsageNavigationObserver>(
-            tab.GetContents());
-  }
-#endif
+  // vimbrowser: no enterprise SaaS-usage reporting (no cloud management).
 
 #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
@@ -619,10 +561,6 @@ void TabFeatures::WillDiscardContents(tabs::TabInterface* tab,
         std::make_unique<NewTabPagePreloadPipelineManager>(new_contents);
   }
 
-  if (glic_selection_observer_) {
-    glic_selection_observer_ =
-        std::make_unique<glic::GlicSelectionObserver>(new_contents);
-  }
 }
 
 customize_chrome::SidePanelController*

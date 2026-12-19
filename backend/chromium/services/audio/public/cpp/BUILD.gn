@@ -14,7 +14,6 @@ component("cpp") {
     "device_factory.h",
     "input_ipc.cc",
     "input_ipc.h",
-    "output_device.cc",
     "output_device.h",
   ]
 
@@ -30,23 +29,4 @@ component("cpp") {
   ]
 
   output_name = "audio_public_cpp"
-}
-
-source_set("test_support") {
-  testonly = true
-
-  sources = [
-    "fake_stream_factory.cc",
-    "fake_stream_factory.h",
-    "fake_system_info.cc",
-    "fake_system_info.h",
-  ]
-
-  public_deps = [
-    ":cpp",
-    "//base",
-    "//media/mojo/mojom",
-    "//services/audio",
-    "//services/audio/public/mojom",
-  ]
 }

@@ -60,9 +60,7 @@ component("aura") {
     "client/aura_constants.cc",
     "client/capture_client.cc",
     "client/cursor_client.cc",
-    "client/cursor_client_observer.cc",
     "client/cursor_shape_client.cc",
-    "client/default_capture_client.cc",
     "client/drag_drop_client.cc",
     "client/drag_drop_delegate.cc",
     "client/event_client.cc",
@@ -78,13 +76,11 @@ component("aura") {
     "event_injector.cc",
     "host_frame_rate_throttler.cc",
     "input_state_lookup.cc",
-    "layout_manager.cc",
     "native_window_occlusion_tracker.cc",
     "null_window_targeter.cc",
     "scoped_keyboard_hook.cc",
     "scoped_simple_keyboard_hook.cc",
     "scoped_window_capture_request.cc",
-    "scoped_window_event_targeting_blocker.cc",
     "scoped_window_targeter.cc",
     "window.cc",
     "window_delegate.cc",
@@ -150,176 +146,4 @@ component("aura") {
     public += [ "screen_ozone.h" ]
     sources += [ "screen_ozone.cc" ]
   }
-}
-
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "test/aura_test_base.cc",
-    "test/aura_test_base.h",
-    "test/aura_test_helper.cc",
-    "test/aura_test_helper.h",
-    "test/aura_test_utils.cc",
-    "test/aura_test_utils.h",
-    "test/default_event_generator_delegate.cc",
-    "test/default_event_generator_delegate.h",
-    "test/env_test_helper.h",
-    "test/event_generator_delegate_aura.cc",
-    "test/event_generator_delegate_aura.h",
-    "test/find_window.h",
-    "test/test_cursor_client.cc",
-    "test/test_cursor_client.h",
-    "test/test_focus_client.cc",
-    "test/test_focus_client.h",
-    "test/test_screen.cc",
-    "test/test_screen.h",
-    "test/test_window_builder.cc",
-    "test/test_window_builder.h",
-    "test/test_window_delegate.cc",
-    "test/test_window_delegate.h",
-    "test/test_window_parenting_client.cc",
-    "test/test_window_parenting_client.h",
-    "test/test_window_targeter.cc",
-    "test/test_window_targeter.h",
-    "test/test_windows.cc",
-    "test/test_windows.h",
-    "test/ui_controls_aurawin.h",
-    "test/ui_controls_factory_aura.h",
-    "test/window_destroyed_waiter.cc",
-    "test/window_destroyed_waiter.h",
-    "test/window_event_dispatcher_test_api.cc",
-    "test/window_event_dispatcher_test_api.h",
-    "test/window_occlusion_tracker_test_api.cc",
-    "test/window_occlusion_tracker_test_api.h",
-    "test/window_test_api.cc",
-    "test/window_test_api.h",
-  ]
-
-  public_deps = [
-    ":aura",
-
-    # Must be public as headers include buildflags.h.
-    "//ui/base:buildflags",
-  ]
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//build:chromeos_buildflags",
-    "//cc:test_support",
-    "//components/viz/test:test_support",
-    "//skia",
-    "//testing/gtest",
-    "//ui/base:test_support",
-    "//ui/base/cursor",
-    "//ui/base/cursor/mojom:cursor_type",
-    "//ui/base/ime/init",
-    "//ui/compositor:test_support",
-    "//ui/display",
-    "//ui/events",
-    "//ui/events:events_base",
-    "//ui/events:test_support",
-    "//ui/gfx",
-    "//ui/gfx:animation_scale",
-    "//ui/gfx/geometry",
-    "//ui/platform_window",
-    "//ui/wm",
-  ]
-
-  if (use_ozone && (is_chromeos || is_castos)) {
-    sources += [
-      "test/ui_controls_ozone.cc",
-      "test/ui_controls_ozone.h",
-    ]
-  }
-
-  if (is_linux || is_chromeos) {
-    deps += [ "//ui/platform_window/common" ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-executable("aura_demo") {
-  testonly = true
-
-  sources = [ "demo/demo_main.cc" ]
-
-  deps = [
-    ":aura",
-    ":test_support",
-    "//base",
-    "//base:i18n",
-    "//build/win:default_exe_manifest",
-    "//components/viz/host",
-    "//components/viz/service",
-    "//mojo/core/embedder",
-    "//skia",
-    "//third_party/icu",
-    "//ui/base",
-    "//ui/base/ime/init",
-    "//ui/compositor",
-    "//ui/compositor:test_support",
-    "//ui/display",
-    "//ui/events",
-    "//ui/gfx",
-    "//ui/gfx/geometry",
-    "//ui/gl",
-    "//ui/gl/init",
-  ]
-}
-
-test("aura_unittests") {
-  use_xvfb = use_xvfb_in_this_config
-
-  sources = [
-    "../compositor_extra/shadow_unittest.cc",
-    "client/screen_position_client_unittest.cc",
-    "gestures/gesture_recognizer_unittest.cc",
-    "test/aura_test_suite.h",
-    "test/run_all_unittests.cc",
-    "window_event_dispatcher_unittest.cc",
-    "window_occlusion_change_builder_unittest.cc",
-    "window_occlusion_tracker_unittest.cc",
-    "window_targeter_unittest.cc",
-    "window_tree_host_platform_unittest.cc",
-    "window_tree_host_unittest.cc",
-    "window_unittest.cc",
-  ]
-
-  deps = [
-    ":test_support",
-    "//base/test:test_support",
-    "//cc/mojo_embedder",
-    "//components/viz/client",
-    "//mojo/core/embedder",
-    "//skia",
-    "//testing/gtest",
-    "//ui/aura_extra",
-    "//ui/aura_extra:tests",
-    "//ui/base:test_support",
-    "//ui/base/clipboard:clipboard_types",
-    "//ui/compositor:test_support",
-    "//ui/compositor_extra",
-    "//ui/display:test_support",
-    "//ui/events:gesture_detection",
-    "//ui/events:test_support",
-    "//ui/gfx",
-    "//ui/gfx/geometry",
-    "//ui/gl:test_support",
-    "//ui/platform_window",
-    "//ui/platform_window/stub",
-    "//ui/resources:ui_test_pak",
-    "//ui/wm",
-  ]
-
-  if (use_ozone) {
-    deps += [ "//ui/ozone" ]
-  }
-
-  data_deps = [
-    "//third_party/angle:includes",
-    "//ui/resources:ui_test_pak_data",
-  ]
 }

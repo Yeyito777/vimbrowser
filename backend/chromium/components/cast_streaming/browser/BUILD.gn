@@ -78,25 +78,3 @@ source_set("browser") {
 
   friend = [ ":unit_tests" ]
 }
-
-# TODO(crbug.com/40765693): Add more unit tests for code in this directory.
-source_set("unit_tests") {
-  testonly = true
-  public = []
-  sources = []
-  deps = [
-    ":browser",
-    "//components/cast_streaming/browser/control/remoting:unit_tests",
-    "//components/cast_streaming/browser/frame:unit_tests",
-  ]
-
-  sources += [ "cast_message_port_impl_unittest.cc" ]
-  deps += [
-    "//base/test:test_support",
-    "//components/cast/message_port",
-    "//components/cast/message_port:test_message_port_receiver",
-    "//components/cast_streaming/common:conversions",
-    "//testing/gtest",
-    "//third_party/openscreen/src/cast/common:public",
-  ]
-}

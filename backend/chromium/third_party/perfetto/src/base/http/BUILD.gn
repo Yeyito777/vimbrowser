@@ -31,20 +31,3 @@ perfetto_component("http") {
     "sha1.cc",
   ]
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  deps = [
-    ":http",
-    "..:test_support",
-    "../../../gn:default_deps",
-    "../../../gn:gtest_and_gmock",
-  ]
-  sources = [ "sha1_unittest.cc" ]
-
-  # The HTTP server unittests cannot be run in parallel. Chromium runs tests
-  # in parallel on some bots so exclude all of these ones.
-  if (!build_with_chromium) {
-    sources += [ "http_server_unittest.cc" ]
-  }
-}

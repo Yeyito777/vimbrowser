@@ -41,34 +41,6 @@ source_set("openscreen_platform") {
   friend = [ ":unittests" ]
 }
 
-# //net-based implementation of UdpSocket for use by targets that cannot use the
-# Network service.
-# Incompatible with `:openscreen_platform`.
-source_set("openscreen_platform_using_net_sockets") {
-  testonly = true
-  visibility += [
-    "//components/cast_streaming/test:test_sender_using_net_sockets",
-    "//media/cast:media_vpx_quantizer_parser_fuzzer",
-  ]
-
-  assert_no_deps = [ "//services/network:network_service" ]
-
-  public = []
-
-  sources = [
-    "net_udp_socket.cc",
-    "net_udp_socket.h",
-  ]
-
-  public_deps = [ ":openscreen_platform_without_sockets" ]
-
-  deps = [
-    "//base",
-    "//net",
-    "//third_party/openscreen/src/platform:api",
-  ]
-}
-
 # Implementation of //third_party/openscreen/src/platform:api with the exception
 # of network sockets, which are provided by one of the other targets.
 source_set("openscreen_platform_without_sockets") {
@@ -97,57 +69,4 @@ source_set("openscreen_platform_without_sockets") {
     "//net",
     "//third_party/openscreen/src/platform:api",
   ]
-}
-
-if (!is_win && !is_ios) {
-  source_set("message_port_tls_connection") {
-    testonly = true
-
-    public = []
-
-    sources = [
-      "message_port_tls_connection.cc",
-      "message_port_tls_connection.h",
-    ]
-
-    deps = [
-      "//base",
-      "//components/cast/message_port",
-      "//third_party/openscreen/src/platform:api",
-    ]
-
-    friend = [ ":unittests" ]
-  }
-}
-
-source_set("unittests") {
-  testonly = true
-  visibility += [ "//components:components_unittests${exec_target_suffix}" ]
-
-  public = []
-
-  sources = [
-    "tls_client_connection_unittest.cc",
-    "tls_connection_factory_unittest.cc",
-  ]
-
-  deps = [
-    ":openscreen_platform",
-    "//base",
-    "//base/test:test_support",
-    "//net",
-    "//services/network:test_support",
-    "//services/network/public/mojom",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  if (!is_win && !is_ios) {
-    sources += [ "message_port_tls_connection_unittest.cc" ]
-    deps += [
-      ":message_port_tls_connection",
-      "//components/cast/message_port",
-      "//third_party/openscreen/src/platform:api",
-    ]
-  }
 }

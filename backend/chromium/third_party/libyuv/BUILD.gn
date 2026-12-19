@@ -45,23 +45,6 @@ config("libyuv_config") {
   }
 }
 
-# This target is built when no specific target is specified on the command line.
-group("default") {
-  testonly = true
-  deps = [ ":libyuv" ]
-  if (libyuv_include_tests) {
-    deps += [
-      ":compare",
-      ":cpuid",
-      ":i444tonv12_eg",
-      ":libyuv_unittest",
-      ":psnr",
-      ":yuvconstants",
-      ":yuvconvert",
-    ]
-  }
-}
-
 group("libyuv") {
   all_dependent_configs = [ ":libyuv_config" ]
   deps = []

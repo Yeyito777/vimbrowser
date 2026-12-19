@@ -307,34 +307,6 @@ source_set("environment") {
   ]
 }
 
-source_set("logging_test") {
-  testonly = true
-  sources = [ "test/logging_test.cc" ]
-  deps = [
-    ":webrtc_component",
-    "//base/test:test_support",
-    "//testing/gtest",
-  ]
-}
-
-source_set("metronome_like_task_queue_test") {
-  configs += webrtc_configs
-  public_configs = webrtc_public_configs
-
-  testonly = true
-
-  sources = [
-    "test/metronome_like_task_queue_test.cc",
-    "test/metronome_like_task_queue_test.h",
-  ]
-  deps = [
-    ":webrtc_component",
-    "//base",
-    "//base/test:test_support",
-    "//testing/gtest",
-  ]
-}
-
 source_set("system_time") {
   # TODO(mbonadei): Migrate WebRTC deps to webrtc_component and uncomment.
   # visibility = [ ":*" ]
@@ -391,20 +363,5 @@ source_set("bridge_ice_controller") {
     "//third_party/webrtc/rtc_base:logging",
     "//third_party/webrtc/rtc_base:stringutils",
     "//third_party/webrtc/rtc_base/system:rtc_export",
-  ]
-}
-
-source_set("ice_controller_test_utils") {
-  testonly = true
-
-  sources = [
-    "p2p/base/fake_connection_factory.cc",
-    "p2p/base/fake_connection_factory.h",
-    "rtc_base/fake_socket_factory.cc",
-    "rtc_base/fake_socket_factory.h",
-  ]
-  deps = [
-    ":webrtc_component",
-    "//base",
   ]
 }

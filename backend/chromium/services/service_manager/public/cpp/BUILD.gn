@@ -10,27 +10,19 @@ component("cpp") {
   sources = [
     "binder_registry.h",
     "connect.h",
-    "connector.cc",
     "connector.h",
-    "constants.cc",
     "constants.h",
     "export.h",
     "interface_binder.h",
     "interface_provider.cc",
     "interface_provider.h",
     "local_interface_provider.h",
-    "manifest.cc",
     "manifest.h",
-    "manifest_builder.cc",
     "manifest_builder.h",
-    "service.cc",
     "service.h",
     "service_context_ref.h",
-    "service_keepalive.cc",
     "service_keepalive.h",
-    "service_receiver.cc",
     "service_receiver.h",
-    "standalone_connector_impl.cc",
     "standalone_connector_impl.h",
   ]
 
@@ -89,9 +81,7 @@ component("cpp_types") {
 component("mojom_traits") {
   output_name = "service_manager_mojom_traits"
   sources = [
-    "identity_mojom_traits.cc",
     "identity_mojom_traits.h",
-    "service_filter_mojom_traits.cc",
     "service_filter_mojom_traits.h",
   ]
 
@@ -102,28 +92,4 @@ component("mojom_traits") {
   ]
 
   defines = [ "IS_SERVICE_MANAGER_MOJOM_TRAITS_IMPL" ]
-}
-
-source_set("unittests") {
-  testonly = true
-
-  sources = [
-    "manifest_unittest.cc",
-    "standalone_connector_impl_unittest.cc",
-  ]
-
-  deps = [
-    ":cpp",
-    ":test_mojom",
-    "//base",
-    "//base/test:test_support",
-    "//services/service_manager/public/mojom",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-}
-
-mojom("test_mojom") {
-  testonly = true
-  sources = [ "standalone_connector_impl_unittest.test-mojom" ]
 }

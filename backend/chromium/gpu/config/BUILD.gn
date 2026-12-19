@@ -100,15 +100,12 @@ component("config") {
     "gpu_switches.h",
     "gpu_switching.cc",
     "gpu_switching.h",
-    "gpu_test_config.cc",
     "gpu_test_config.h",
-    "gpu_test_expectations_parser.cc",
     "gpu_test_expectations_parser.h",
     "gpu_util.cc",
     "gpu_util.h",
     "skia_limits.cc",
     "skia_limits.h",
-    "webgpu_blocklist_impl.cc",
     "webgpu_blocklist_impl.h",
   ]
 

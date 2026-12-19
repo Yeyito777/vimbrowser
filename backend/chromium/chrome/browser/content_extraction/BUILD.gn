@@ -4,7 +4,6 @@
 
 source_set("content_extraction") {
   sources = [
-    "inner_html.cc",
     "inner_html.h",
   ]
   public_deps = [ "//base" ]
@@ -13,19 +12,5 @@ source_set("content_extraction") {
     "//mojo/public/cpp/bindings",
     "//services/service_manager/public/cpp",
     "//third_party/blink/public/common",
-  ]
-}
-
-source_set("browser_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-  sources = [ "inner_html_browsertest.cc" ]
-  deps = [
-    ":content_extraction",
-    "//base/test:test_support",
-    "//chrome/browser/ui",
-    "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/test:test_support_ui",
-    "//content/test:test_support",
   ]
 }

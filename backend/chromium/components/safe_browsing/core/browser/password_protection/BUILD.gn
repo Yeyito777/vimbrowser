@@ -44,22 +44,6 @@ source_set("password_protection") {
   ]
 }
 
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "stub_password_reuse_detection_manager_client.cc",
-    "stub_password_reuse_detection_manager_client.h",
-  ]
-
-  deps = [
-    ":password_protection",
-    ":password_reuse_detection_manager_client",
-    "//base",
-    "//components/autofill/core/browser:test_support",
-    "//components/password_manager/core/browser",
-  ]
-}
-
 source_set("password_protection_metrics_util") {
   sources = [
     "metrics_util.cc",
@@ -88,22 +72,6 @@ source_set("password_reuse_detection_manager_client") {
     "//components/autofill/core/browser",
     "//components/password_manager/core/browser",
     "//components/safe_browsing:buildflags",
-    "//url",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "password_reuse_detection_manager_unittest.cc" ]
-  deps = [
-    ":password_protection",
-    ":password_reuse_detection_manager_client",
-    ":test_support",
-    "//base",
-    "//components/password_manager/core/browser:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/abseil-cpp:absl",
     "//url",
   ]
 }

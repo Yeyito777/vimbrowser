@@ -1,0 +1,235 @@
+#!/usr/bin/env bash
+# End-to-end smoke test of a built vimbrowser on a headless X server.
+#
+#   scripts/smoke-test.sh [build-dir] [output-dir]
+#
+# Starts a private Xvfb (unless SMOKE_DISPLAY is set), launches the built
+# browser with a throwaway profile, and over native IPC checks: startup/IPC
+# readiness, a local page load + JS evaluation, vim-style keys (hints, sidebar
+# focus), an https page load, the built-in PDF viewer, and tab screenshots. Writes
+# screenshots and a summary into the output dir. Exit status 0 = all passed.
+set -uo pipefail
+
+repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+build_dir=$(cd "${1:-${repo_dir}/build-source}" && pwd)
+out_dir=${2:-${repo_dir}/build-smoke}
+mkdir -p "${out_dir}"
+out_dir=$(cd "${out_dir}" && pwd)
+bin="${build_dir}/Release/vimbrowser"
+ipc_bin="${build_dir}/Release/vimbrowser-ipc"
+[[ -x "${bin}" ]] || { echo "error: ${bin} not built" >&2; exit 1; }
+
+profile=$(mktemp -d /tmp/vimbrowser-smoke-profile.XXXXXX)
+export VIMBROWSER_PROFILE_DIR="${profile}"
+export VIMBROWSER_IPC="${profile}/ipc.sock"
+pass=0; fail=0
+log() { printf '%s\n' "$*" | tee -a "${out_dir}/summary.txt"; }
+check() { # name, command...
+  local name=$1; shift
+  if out=$("$@" 2>&1); then pass=$((pass + 1)); log "PASS ${name}"; else fail=$((fail + 1)); log "FAIL ${name}: ${out:0:300}"; fi
+}
+# Every IPC call is time-limited so a hung page cannot block the run.
+ipc() { timeout -k 5 "${SMOKE_IPC_TIMEOUT:-20}" "${ipc_bin}" "$@"; }
+: > "${out_dir}/summary.txt"
+
+xvfb_pid=
+if [[ -n "${SMOKE_DISPLAY:-}" ]]; then
+  export DISPLAY=${SMOKE_DISPLAY}
+else
+  export DISPLAY=:${SMOKE_DISPLAY_NUM:-97}
+  Xvfb "${DISPLAY}" -screen 0 1600x1000x24 -nolisten tcp >/dev/null 2>&1 &
+  xvfb_pid=$!
+  sleep 1
+fi
+
+cleanup() {
+  # The browser runs in its own process group (setsid below): stop it and all
+  # of its renderer/GPU/utility children, even if a page hangs.
+  if [[ -n "${browser_pid:-}" ]]; then
+    kill -TERM -- "-${browser_pid}" 2>/dev/null
+    sleep 1
+    kill -KILL -- "-${browser_pid}" 2>/dev/null
+  fi
+  [[ -n "${xvfb_pid}" ]] && kill "${xvfb_pid}" 2>/dev/null
+  rm -rf "${profile}"
+}
+trap cleanup EXIT
+# Make an outer `timeout` (TERM) or Ctrl-C run the cleanup too.
+trap 'exit 124' TERM INT
+
+page="${out_dir}/smoke.html"
+cat > "${page}" <<'HTML'
+<!doctype html><title>vimbrowser smoke</title>
+<style>body{font:20px sans-serif;background:#fff;color:#000;margin:40px}</style>
+<h1>vimbrowser smoke test</h1>
+<p><a href="https://example.com/">example.com link</a> <a href="#two">second link</a></p>
+<p><input id="field" placeholder="text field"></p>
+<p><input id="upload" type="file"></p>
+<div style="height:3000px">tall content</div>
+HTML
+
+start_ns=$(date +%s%N)
+(cd "${build_dir}/Release" && exec setsid ./vimbrowser --disable-gpu --profile-dir="${profile}" "file://${page}") \
+  > "${out_dir}/browser.log" 2>&1 &
+browser_pid=$!
+
+ready=0
+for _ in $(seq 1 120); do
+  if [[ -S "${VIMBROWSER_IPC}" ]] && ipc status >/dev/null 2>&1; then ready=1; break; fi
+  kill -0 "${browser_pid}" 2>/dev/null || break
+  sleep 0.5
+done
+ready_ms=$(( ($(date +%s%N) - start_ns) / 1000000 ))
+if [[ "${ready}" != 1 ]]; then
+  log "FAIL startup: IPC not ready (see ${out_dir}/browser.log)"; tail -20 "${out_dir}/browser.log"; exit 1
+fi
+pass=$((pass + 1)); log "PASS startup: IPC ready in ${ready_ms} ms"
+
+wait_title() { # tab, expected substring
+  for _ in $(seq 1 60); do
+    t=$(timeout 5 "${ipc_bin}" js "$1" 'document.title' 2>/dev/null) && [[ "${t}" == *"$2"* ]] && return 0
+    sleep 0.5
+  done
+  echo "title was: ${t:-<none>}"; return 1
+}
+tab1=$(ipc tabs 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); t=d.get("tabs",d); print(t[0].get("id",1) if isinstance(t,list) and t else 1)' 2>/dev/null || echo 1)
+check "local page load + JS (document.title)" wait_title "${tab1}" "vimbrowser smoke"
+check "JS DOM query" bash -c "[[ \$('${ipc_bin}' js ${tab1} 'document.querySelectorAll(\"a\").length') == *2* ]]"
+check "version" ipc version
+ipc screenshot "${tab1}" -o "${out_dir}/tab-local.png" >/dev/null 2>&1
+check "tab screenshot (local)" test -s "${out_dir}/tab-local.png"
+
+check "vim key: f (hints)" ipc key f
+sleep 0.5
+command -v import >/dev/null && import -display "${DISPLAY}" -window root "${out_dir}/window-hints.png" 2>/dev/null
+check "vim key: escape" ipc key escape
+check "vim key: ctrl+j (focus sidebar)" ipc key ctrl+j
+check "vim key: j (sidebar move)" ipc key j
+check "vim key: ctrl+k (focus page)" ipc key ctrl+k
+# File chooser: native-activate the <input type=file> (Chrome's
+# FileSelectHelper -> CEF file dialog manager, the path Aurelio's file-chooser
+# patches change) and supply a file to the chooser it opens.
+upload_file="${out_dir}/smoke-upload.txt"
+echo "vimbrowser smoke upload" > "${upload_file}"
+file_chooser() {
+  local payload
+  payload=$(printf '{"version":1,"target":{"kind":"activate","value":"#upload"},"paths":["%s"]}' \
+    "${upload_file}" | base64 -w0)
+  ipc upload-file "${tab1}" "${payload}" >/dev/null || { echo "upload-file failed"; return 1; }
+  for _ in $(seq 1 20); do
+    r=$(ipc js "${tab1}" 'document.getElementById("upload").files.length' 2>/dev/null)
+    [[ "${r}" == *'"result":1'* ]] && return 0
+    sleep 0.5
+  done
+  echo "files on input: ${r:-<none>}"; return 1
+}
+check "file chooser (native activate + supply)" file_chooser
+check "scroll" ipc scroll 400
+
+check "open https tab" ipc open-focus-tab https://example.com/
+sleep 1
+tab2=$(ipc tabs 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); t=d.get("tabs",d); print(t[-1].get("id",2) if isinstance(t,list) and t else 2)' 2>/dev/null || echo 2)
+check "https page load (example.com)" wait_title "${tab2}" "Example Domain"
+ipc screenshot "${tab2}" -o "${out_dir}/tab-example.png" >/dev/null 2>&1
+check "tab screenshot (https)" test -s "${out_dir}/tab-example.png"
+command -v import >/dev/null && import -display "${DISPLAY}" -window root "${out_dir}/window.png" 2>/dev/null
+
+# Built-in PDF viewer (a component extension behind MimeHandlerView): the
+# document must become the PDF embedder, and the viewer must paint (its grey
+# background, not a blank or download page).
+pdf="${out_dir}/smoke.pdf"
+python3 - "${pdf}" <<'PY'
+import sys
+objs = [b"<</Type/Catalog/Pages 2 0 R>>",
+        b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R"
+        b"/Resources<</Font<</F1 5 0 R>>>>>>",
+        None,
+        b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+text = b"BT /F1 36 Tf 72 700 Td (vimbrowser pdf) Tj ET"
+objs[3] = b"<</Length %d>>stream\n" % len(text) + text + b"\nendstream"
+out = bytearray(b"%PDF-1.4\n")
+offsets = []
+for i, body in enumerate(objs, 1):
+    offsets.append(len(out))
+    out += b"%d 0 obj\n" % i + body + b"\nendobj\n"
+xref = len(out)
+out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+out += b"trailer\n<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+open(sys.argv[1], "wb").write(out)
+PY
+check "open pdf tab" timeout 10 "${ipc_bin}" open-focus-tab "file://${pdf}"
+tab3=$(timeout 10 "${ipc_bin}" tabs 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); t=d.get("tabs",d); print(t[-1].get("id",3) if isinstance(t,list) and t else 3)' 2>/dev/null || echo 3)
+# A working viewer commits the PDF embedder page and titles the tab after the
+# file; a PDF that falls through to "download" leaves the tab untitled.
+pdf_titled() {
+  for _ in $(seq 1 30); do
+    t=$(timeout 5 "${ipc_bin}" tabs 2>/dev/null | python3 -c 'import json,sys; print(" ".join(t.get("title","") for t in json.load(sys.stdin)["tabs"]))' 2>/dev/null)
+    [[ "${t}" == *smoke.pdf* ]] && return 0
+    sleep 0.5
+  done
+  echo "tab titles: ${t:-<none>}"; return 1
+}
+check "pdf viewer loaded (tab title)" pdf_titled
+pdf_painted() {
+  command -v import >/dev/null || { echo "ImageMagick import missing"; return 1; }
+  for _ in $(seq 1 20); do
+    sleep 1
+    import -display "${DISPLAY}" -window root "${out_dir}/window-pdf.png" 2>/dev/null || continue
+    # The rendered page is white on vimbrowser's dark chrome; nothing else is.
+    python3 - "${out_dir}/window-pdf.png" <<'PY' && return 0
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB").resize((160, 100))
+b = im.tobytes()
+white = sum(1 for i in range(0, len(b), 3) if min(b[i:i + 3]) > 235)
+sys.exit(0 if white > 0.15 * (len(b) // 3) else 1)
+PY
+  done
+  echo "no rendered PDF page in ${out_dir}/window-pdf.png"; return 1
+}
+check "pdf page rendered" pdf_painted
+
+# DevTools opens in a Chrome-style window (a real Chrome Browser/BrowserView),
+# the path that exercises Chrome's browser-window UI code.
+devtools_open() {
+  ipc key ctrl+shift+i >/dev/null || return 1
+  for _ in $(seq 1 30); do
+    m=$(ipc status 2>/dev/null | grep -o '"mode":"[^"]*"')
+    [[ "${m}" == *DEV* ]] && return 0
+    sleep 0.5
+  done
+  echo "status mode: ${m:-<none>}"; return 1
+}
+check "devtools window (Ctrl+Shift+I)" devtools_open
+sleep 3
+check "browser alive after devtools" kill -0 "${browser_pid}"
+check "browser still alive" kill -0 "${browser_pid}"
+# Second launch with an https start URL: this opens a Chrome-style Browser at
+# startup (a cut once left a null view there and the browser segfaulted on its
+# first tab before any IPC was possible).
+https_start() {
+  local prof2 pid2 ok=1
+  prof2=$(mktemp -d /tmp/vimbrowser-smoke-profile2.XXXXXX)
+  (cd "${build_dir}/Release" && VIMBROWSER_PROFILE_DIR="${prof2}" \
+     VIMBROWSER_IPC="${prof2}/ipc.sock" exec setsid ./vimbrowser --disable-gpu \
+     --profile-dir="${prof2}" "https://example.com/") \
+    > "${out_dir}/browser-https-start.log" 2>&1 &
+  pid2=$!
+  for _ in $(seq 1 40); do
+    [[ -S "${prof2}/ipc.sock" ]] && VIMBROWSER_IPC="${prof2}/ipc.sock" \
+      timeout 5 "${ipc_bin}" status >/dev/null 2>&1 && break
+    kill -0 "${pid2}" 2>/dev/null || break
+    sleep 0.5
+  done
+  sleep 4
+  kill -0 "${pid2}" 2>/dev/null && ok=0
+  kill -TERM -- "-${pid2}" 2>/dev/null; sleep 1; kill -KILL -- "-${pid2}" 2>/dev/null
+  rm -rf "${prof2}"
+  [[ "${ok}" == 0 ]] || { echo "browser died; see browser-https-start.log"; return 1; }
+}
+check "startup with https URL (Chrome-style browser)" https_start
+
+log "RESULT ${pass} passed, ${fail} failed; IPC-ready ${ready_ms} ms; artifacts in ${out_dir}"
+[[ "${fail}" == 0 ]]

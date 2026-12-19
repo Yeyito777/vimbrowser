@@ -52,11 +52,9 @@
 #endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
-#include "chrome/browser/ui/webui/tab_strip_internals/tab_strip_internals_ui.h"
 #endif
 
 #if BUILDFLAG(ENTERPRISE_WATERMARK)
-#include "chrome/browser/ui/webui/watermark/watermark_ui.h"
 #endif
 
 #if BUILDFLAG(FULL_SAFE_BROWSING)
@@ -78,21 +76,10 @@ void PopulateChromeWebUIFrameBindersPartsFeatures(
 #endif  // BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
-  RegisterWebUIControllerInterfaceBinder<
-      batch_upload::mojom::PageHandlerFactory, BatchUploadUI>(map);
 
-  RegisterWebUIControllerInterfaceBinder<
-      signout_confirmation::mojom::PageHandlerFactory, SignoutConfirmationUI>(
-      map);
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-  RegisterWebUIControllerInterfaceBinder<
-      zero_state_promo::mojom::PageHandlerFactory,
-      extensions::ZeroStatePromoController>(map);
-  RegisterWebUIControllerInterfaceBinder<
-      custom_help_bubble::mojom::CustomHelpBubbleHandlerFactory,
-      extensions::ZeroStatePromoController>(map);
 #endif
 
   if (glic::GlicEnabling::IsProfileEligible(Profile::FromBrowserContext(
@@ -101,46 +88,26 @@ void PopulateChromeWebUIFrameBindersPartsFeatures(
 
     if (glic::GlicEnabling::IsUnifiedFreEnabled(Profile::FromBrowserContext(
             render_frame_host->GetProcess()->GetBrowserContext()))) {
-      RegisterWebUIControllerInterfaceBinder<glic::mojom::FrePageHandlerFactory,
-                                             glic::GlicUI>(map);
     } else {
 #if !BUILDFLAG(IS_ANDROID)
-      RegisterWebUIControllerInterfaceBinder<glic::mojom::FrePageHandlerFactory,
-                                             glic::GlicFreUI>(map);
 #endif
     }
     // For GlicUI, the WebUI page will check whether Glic is policy-enabled and
     // restrict access if needed. This isn't required for the GlicFreUI.
-    RegisterWebUIControllerInterfaceBinder<glic::mojom::PageHandlerFactory,
-                                           glic::GlicUI>(map);
-    RegisterWebUIControllerInterfaceBinder<
-        glic::mojom::GlicPreloadHandlerFactory, glic::GlicUI>(map);
   }
 #if !BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  RegisterWebUIControllerInterfaceBinder<guest_view::mojom::PageHandlerFactory,
-                                         glic::GlicUI>(map);
 #endif
 
 #if BUILDFLAG(ENABLE_WEBUI_TAB_STRIP)
-  RegisterWebUIControllerInterfaceBinder<tab_strip::mojom::PageHandlerFactory,
-                                         TabStripUI>(map);
-  RegisterWebUIControllerInterfaceBinder<tabs_api::mojom::TabStripService,
-                                         TabStripUI>(map);
 #endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  RegisterWebUIControllerInterfaceBinder<
-      tab_strip_internals::mojom::PageHandlerFactory, TabStripInternalsUI>(map);
 #endif
 
 #if BUILDFLAG(ENTERPRISE_WATERMARK)
-  RegisterWebUIControllerInterfaceBinder<watermark::mojom::PageHandlerFactory,
-                                         WatermarkUI>(map);
 #endif
 
 #if BUILDFLAG(FULL_SAFE_BROWSING)
-  RegisterWebUIControllerInterfaceBinder<::mojom::ResetPasswordHandler,
-                                         ResetPasswordUI>(map);
 #endif
 }
 

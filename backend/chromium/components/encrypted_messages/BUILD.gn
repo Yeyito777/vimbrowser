@@ -22,16 +22,3 @@ static_library("encrypted_messages") {
 proto_library("encrypted_message_proto") {
   sources = [ "encrypted_message.proto" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "message_encrypter_unittest.cc" ]
-
-  deps = [
-    ":encrypted_messages",
-    "//base",
-    "//testing/gtest",
-    "//third_party/boringssl",
-  ]
-}

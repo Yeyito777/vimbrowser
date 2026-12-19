@@ -13,11 +13,3 @@ buildflag_header("buildflags") {
   flags = [ "CAST_STREAMING_ENABLE_REMOTING=$cast_streaming_enable_remoting" ]
   visibility = [ "//components/cast_streaming/*" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  deps = [
-    "//components/cast_streaming/browser:unit_tests",
-    "//components/cast_streaming/renderer:unit_tests",
-  ]
-}

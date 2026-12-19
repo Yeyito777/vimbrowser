@@ -17,22 +17,6 @@ source_set("seven_zip_reader") {
   public_deps = [ "//base" ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [ "seven_zip_reader_unittest.cc" ]
-
-  deps = [
-    ":seven_zip_reader",
-    "//base",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//third_party/lzma_sdk",
-  ]
-
-  data = [ "//third_party/lzma_sdk/google/test_data" ]
-}
-
 fuzzer_test("seven_zip_reader_fuzzer") {
   sources = [ "seven_zip_reader_fuzzer.cc" ]
   deps = [

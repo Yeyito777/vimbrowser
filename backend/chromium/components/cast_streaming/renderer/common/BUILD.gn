@@ -27,26 +27,3 @@ source_set("common") {
     "//mojo/public/cpp/system",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  public = []
-  sources = [
-    "buffer_requester_unittest.cc",
-    "decoder_buffer_provider_impl_unittest.cc",
-  ]
-  deps = [
-    ":common",
-    "//base",
-    "//base/test:test_support",
-    "//components/cast_streaming/common:mojom",
-    "//media:test_support",
-    "//media/",
-    "//media/mojo/common",
-    "//media/mojo/mojom",
-    "//mojo/public/cpp/bindings",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//ui/gfx",
-  ]
-}

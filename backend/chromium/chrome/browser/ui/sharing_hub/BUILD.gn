@@ -47,18 +47,3 @@ source_set("impl") {
   ]
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }
-
-if (is_win || is_mac || is_linux) {
-  source_set("test_support_ui") {
-    testonly = true
-    sources = [
-      "fake_sharing_hub_bubble_controller.cc",
-      "fake_sharing_hub_bubble_controller.h",
-    ]
-
-    public_deps = [
-      ":sharing_hub",
-      "//testing/gmock",
-    ]
-  }
-}

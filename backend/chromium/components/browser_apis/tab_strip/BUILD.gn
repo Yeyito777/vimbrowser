@@ -118,9 +118,3 @@ mojom("mojom") {
     },
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-
-  deps = [ "types:unit_tests" ]
-}

@@ -4,7 +4,6 @@
 
 source_set("accessibility_annotator") {
   sources = [
-    "accessibility_annotation_service_factory.h",
     "accessibility_annotator_backend_factory.h",
     "accessibility_query_service_factory.h",
   ]
@@ -23,7 +22,6 @@ source_set("accessibility_annotator") {
 # services - and non-public .h).
 source_set("impl") {
   sources = [
-    "accessibility_annotation_service_factory.cc",
     "accessibility_annotator_backend_factory.cc",
     "accessibility_query_service_factory.cc",
   ]
@@ -39,26 +37,5 @@ source_set("impl") {
     "//components/autofill/core/browser",
     "//components/keyed_service/core",
     "//content/public/browser",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "accessibility_annotation_service_factory_unittest.cc",
-    "accessibility_annotator_backend_factory_unittest.cc",
-  ]
-  deps = [
-    ":accessibility_annotator",
-    ":impl",
-    "//base",
-    "//base/test:test_support",
-    "//chrome/test:test_support",
-    "//components/accessibility_annotator/core:features",
-    "//components/autofill/core/browser:test_support",
-    "//components/sync:test_support",
-    "//content/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
   ]
 }

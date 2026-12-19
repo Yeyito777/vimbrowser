@@ -38,7 +38,6 @@ source_set("storage") {
     "session_storage_manager.h",
     "settings_storage_quota_enforcer.cc",
     "settings_storage_quota_enforcer.h",
-    "storage_api.cc",
     "storage_api.h",
     "storage_area_namespace.cc",
     "storage_area_namespace.h",

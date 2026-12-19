@@ -22,7 +22,6 @@
 #include "chrome/browser/devtools/protocol/emulation_handler.h"
 #include "chrome/browser/devtools/protocol/extensions_handler.h"
 #include "chrome/browser/devtools/protocol/page_handler.h"
-#include "chrome/browser/devtools/protocol/pwa_handler.h"
 #include "chrome/browser/devtools/protocol/security_handler.h"
 #include "chrome/browser/devtools/protocol/storage_handler.h"
 #include "chrome/browser/devtools/protocol/system_info_handler.h"
@@ -112,16 +111,7 @@ ChromeDevToolsSession::ChromeDevToolsSession(
     system_info_handler_ = std::make_unique<SystemInfoHandler>(&dispatcher_);
   }
 
-  if ((agent_host->GetType() == content::DevToolsAgentHost::kTypeBrowser ||
-       agent_host->GetType() == content::DevToolsAgentHost::kTypePage) &&
-      (channel->GetClient()->AllowUnsafeOperations()
-           )) {
-    if (IsDomainAvailableToUntrustedClient<PWAHandler>() ||
-        channel->GetClient()->IsTrusted()) {
-      pwa_handler_ =
-          std::make_unique<PWAHandler>(&dispatcher_, agent_host->GetId());
-    }
-  }
+  // vimbrowser: no PWA CDP domain (web apps are not built).
 }
 
 ChromeDevToolsSession::~ChromeDevToolsSession() = default;

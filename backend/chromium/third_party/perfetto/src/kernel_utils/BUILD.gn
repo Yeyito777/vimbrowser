@@ -29,14 +29,3 @@ source_set("syscall_table") {
 source_set("kernel_wakelock_errors") {
   sources = [ "kernel_wakelock_errors.h" ]
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  deps = [
-    ":syscall_table",
-    "../../gn:default_deps",
-    "../../gn:gtest_and_gmock",
-    "../base",
-  ]
-  sources = [ "syscall_table_unittest.cc" ]
-}

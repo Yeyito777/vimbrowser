@@ -723,8 +723,7 @@ void ChromeMetricsServiceClient::RegisterMetricsServiceProviders() {
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
 
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<ChromeSigninAndSyncStatusMetricsProvider>());
+  // vimbrowser: no sign-in/sync status metrics provider (no sign-in).
   // ChromeOS uses ChromeOSFamilyLinkUserMetricsProvider to categorize the user
   // based on Family Link user type.
   metrics_service_->RegisterMetricsProvider(
@@ -780,8 +779,6 @@ void ChromeMetricsServiceClient::RegisterMetricsServiceProviders() {
       std::make_unique<UpdateMetricsProvider>());
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || (BUILDFLAG(IS_LINUX)
 
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<glic::GlicMetricsProvider>());
 
   // Only register the RegionalCapabilitiesMetricsProvider if the dynamic
   // profile country feature is enabled. This is because that feature

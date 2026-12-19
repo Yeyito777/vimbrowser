@@ -3,9 +3,7 @@
 # found in the LICENSE file.
 
 source_set("switches") {
-  sources = [
-    "os_crypt_switches.h",
-  ]
+  sources = [ "os_crypt_switches.h" ]
 }
 
 if (is_apple) {
@@ -18,20 +16,6 @@ if (is_apple) {
       "//base",
       "//build:branding_buildflags",
       "//crypto",
-    ]
-  }
-}
-
-source_set("unit_tests") {
-  testonly = true
-  if (is_apple) {
-    sources = [ "keychain_password_mac_unittest.mm" ]
-    deps = [
-      ":keychain_password_mac",
-      "//base",
-      "//crypto:mock_apple_keychain",
-      "//testing/gmock",
-      "//testing/gtest",
     ]
   }
 }

@@ -10,17 +10,3 @@ source_set("core") {
     "//components/enterprise/core",
   ]
 }
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "mock_dependency_factory.cc",
-    "mock_dependency_factory.h",
-  ]
-
-  public_deps = [
-    ":core",
-    "//components/enterprise/core",
-    "//testing/gmock",
-  ]
-}

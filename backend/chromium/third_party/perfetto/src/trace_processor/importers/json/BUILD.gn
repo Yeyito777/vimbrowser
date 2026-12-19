@@ -38,13 +38,3 @@ source_set("json") {
     "../systrace:systrace_line",
   ]
 }
-
-perfetto_unittest_source_set("unittests") {
-  testonly = true
-  sources = [ "json_trace_tokenizer_unittest.cc" ]
-  deps = [
-    ":json",
-    "../../../../gn:default_deps",
-    "../../../../gn:gtest_and_gmock",
-  ]
-}

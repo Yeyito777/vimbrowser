@@ -4,7 +4,6 @@
 
 source_set("features") {
   sources = [
-    "features.cc",
     "features.h",
   ]
   deps = [ "//base" ]

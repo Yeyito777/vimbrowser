@@ -13,9 +13,7 @@ mojom("mojo_bindings") {
 
 source_set("actor_internals") {
   sources = [
-    "actor_internals_ui.cc",
     "actor_internals_ui.h",
-    "actor_internals_ui_handler.cc",
     "actor_internals_ui_handler.h",
   ]
 

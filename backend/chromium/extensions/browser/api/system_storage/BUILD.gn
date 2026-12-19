@@ -21,7 +21,6 @@ source_set("system_storage") {
     "//base",
     "//components/storage_monitor",
     "//extensions/browser:browser_sources",
-    "//extensions/browser/api/system_info",
     "//extensions/common/api",
   ]
 

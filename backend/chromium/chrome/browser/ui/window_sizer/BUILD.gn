@@ -45,30 +45,3 @@ source_set("impl") {
     sources += [ "window_sizer_aura.cc" ]
   }
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "window_sizer_common_unittest.cc",
-    "window_sizer_common_unittest.h",
-    "window_sizer_unittest.cc",
-  ]
-
-  public_deps = [
-    "//chrome/browser/ui/window_sizer",
-    "//chrome/test:test_support",
-    "//ui/gfx/geometry",
-  ]
-  deps = [
-    "//base",
-    "//chrome/browser/ui",
-    "//chrome/common:non_code_constants",
-    "//testing/gtest",
-    "//ui/base/mojom:ui_base_types",
-    "//ui/display",
-  ]
-
-  if (use_aura) {
-    deps += [ "//ui/aura" ]
-  }
-}

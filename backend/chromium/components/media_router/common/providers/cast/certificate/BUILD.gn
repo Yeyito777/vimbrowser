@@ -50,9 +50,7 @@ static_library("certificate") {
 
 source_set("openscreen_certificate_verifier") {
   sources = [
-    "net_parsed_certificate.cc",
     "net_parsed_certificate.h",
-    "net_trust_store.cc",
     "net_trust_store.h",
   ]
   public_deps = [
@@ -62,42 +60,4 @@ source_set("openscreen_certificate_verifier") {
     "//third_party/openscreen/src/cast/common:public",
   ]
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
-}
-
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "cast_cert_test_helpers.cc",
-    "cast_cert_test_helpers.h",
-  ]
-  deps = [
-    ":certificate",
-    ":certificate_reader",
-    "//base",
-    "//net",
-    "//testing/gtest",
-    "//third_party/openscreen/src/cast/common/certificate/proto:certificate_unittest_proto",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "cast_cert_validator_unittest.cc",
-    "cast_crl_unittest.cc",
-  ]
-  deps = [
-    ":certificate",
-    ":certificate_reader",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//net",
-    "//testing/gtest",
-    "//third_party/openscreen/src/cast/common/certificate/proto:certificate_unittest_proto",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }

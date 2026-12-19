@@ -18,7 +18,6 @@ source_set("first_party_sets") {
     "first_party_sets_policy_service.h",
     "first_party_sets_pref_names.cc",
     "first_party_sets_pref_names.h",
-    "scoped_mock_first_party_sets_handler.cc",
     "scoped_mock_first_party_sets_handler.h",
   ]
   deps = [

@@ -1,5 +1,17 @@
 cmake_minimum_required(VERSION 3.21)
 project(vimbrowser LANGUAGES C CXX)
+
+# Shell rebuilds should take seconds: reuse objects across clean/rebuilt build
+# dirs when ccache is available (disable with -DVIMBROWSER_CCACHE=OFF).
+option(VIMBROWSER_CCACHE "Use ccache for the vimbrowser shell when available" ON)
+if(VIMBROWSER_CCACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
+  find_program(VIMBROWSER_CCACHE_PROGRAM ccache)
+  if(VIMBROWSER_CCACHE_PROGRAM)
+    set(CMAKE_C_COMPILER_LAUNCHER "${VIMBROWSER_CCACHE_PROGRAM}")
+    set(CMAKE_CXX_COMPILER_LAUNCHER "${VIMBROWSER_CCACHE_PROGRAM}")
+    set(CMAKE_OBJCXX_COMPILER_LAUNCHER "${VIMBROWSER_CCACHE_PROGRAM}")
+  endif()
+endif()
 include(CTest)
 if(APPLE)
   enable_language(OBJCXX)

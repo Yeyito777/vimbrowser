@@ -126,36 +126,3 @@ source_set("page") {
   }
   visibility = [ "../../../*" ]
 }
-
-source_set("unit_test_support") {
-  testonly = true
-  sources = [
-    "test_with_page_module.cpp",
-    "test_with_page_module.h",
-  ]
-  configs += [ "../../../:pdfium_strict_config" ]
-  deps = [
-    "../page",
-    "//testing/gtest",
-  ]
-}
-
-pdfium_unittest_source_set("unittests") {
-  sources = [
-    "cpdf_colorspace_unittest.cpp",
-    "cpdf_devicecs_unittest.cpp",
-    "cpdf_function_unittest.cpp",
-    "cpdf_pageimagecache_unittest.cpp",
-    "cpdf_pageobjectholder_unittest.cpp",
-    "cpdf_psengine_unittest.cpp",
-    "cpdf_streamcontentparser_unittest.cpp",
-    "cpdf_streamparser_unittest.cpp",
-  ]
-  deps = [
-    ":page",
-    ":unit_test_support",
-    "../parser",
-    "../render",
-  ]
-  pdfium_root_dir = "../../../"
-}

@@ -22,7 +22,6 @@ source_set("system_cpu") {
   public_deps = [
     "//base",
     "//extensions/browser:browser_sources",
-    "//extensions/browser/api/system_info",
     "//extensions/common/api",
   ]
 

@@ -24,7 +24,6 @@ component("geometry") {
     "insets_f.h",
     "insets_outsets_base.cc",
     "insets_outsets_base.h",
-    "insets_outsets_f_base.cc",
     "insets_outsets_f_base.h",
     "line_f.h",
     "matrix3_f.cc",

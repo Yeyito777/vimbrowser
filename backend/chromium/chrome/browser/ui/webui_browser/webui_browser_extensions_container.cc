@@ -166,9 +166,7 @@ WebUIBrowserExtensionsContainer::WebUIBrowserExtensionsContainer(
     WebUIBrowserWindow& window)
     : browser_(browser),
       window_(window),
-      model_(*ToolbarActionsModel::Get(browser.profile())),
-      extensions_menu_coordinator_(
-          std::make_unique<ExtensionsMenuCoordinator>(&browser_.get(), this)) {
+      model_(*ToolbarActionsModel::Get(browser.profile())) {
   CreateActions();
   observe_actions_.Observe(&model_.get());
 }
@@ -193,7 +191,8 @@ void WebUIBrowserExtensionsContainer::HideActivePopup() {
 }
 
 bool WebUIBrowserExtensionsContainer::CloseOverflowMenuIfOpen() {
-  if (extensions_menu_coordinator_->IsShowing()) {
+  if (extensions_menu_coordinator_ &&
+      extensions_menu_coordinator_->IsShowing()) {
     extensions_menu_coordinator_->Hide();
     return true;
   }
@@ -208,6 +207,9 @@ bool WebUIBrowserExtensionsContainer::ShowToolbarActionPopupForAPICall(
 }
 
 void WebUIBrowserExtensionsContainer::ToggleExtensionsMenu() {
+  if (!extensions_menu_coordinator_) {
+    return;
+  }
   if (extensions_menu_coordinator_->IsShowing()) {
     extensions_menu_coordinator_->Hide();
   } else {
@@ -415,12 +417,5 @@ void WebUIBrowserExtensionsContainer::CreateActions() {
 
 void WebUIBrowserExtensionsContainer::CreateActionForId(
     const ToolbarActionsModel::ActionId& action_id) {
-  auto action_info = std::make_unique<ActionInfo>(
-      *this, browser_.get(),
-      ExtensionActionViewModel::Create(
-          action_id, &browser_.get(),
-          std::make_unique<ExtensionActionDelegateDesktop>(&browser_.get(),
-                                                           this, this)));
-  action_info->model()->RegisterCommand();
-  actions_[action_id] = std::move(action_info);
+  // vimbrowser: the extension action UI is not built.
 }

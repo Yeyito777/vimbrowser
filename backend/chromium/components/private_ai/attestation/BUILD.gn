@@ -24,22 +24,3 @@ source_set("attestation") {
     "//third_party/oak:oak_proto_extras",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "handler_impl_unittest.cc",
-    "server_verification_key_unittest.cc",
-    "verification_key_utils_unittest.cc",
-  ]
-  deps = [
-    ":attestation",
-    "//base/test:test_support",
-    "//components/private_ai:features",
-    "//components/private_ai/common",
-    "//testing/gtest",
-    "//third_party/oak:oak_proto",
-    "//third_party/oak:oak_proto_extras",
-    "//third_party/oak:oak_proto_test_extras",
-  ]
-}

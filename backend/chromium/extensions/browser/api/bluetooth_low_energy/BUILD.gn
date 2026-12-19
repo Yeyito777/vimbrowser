@@ -11,15 +11,12 @@ source_set("bluetooth_low_energy") {
   sources = [
     "bluetooth_api_advertisement.cc",
     "bluetooth_api_advertisement.h",
-    "bluetooth_low_energy_api.cc",
     "bluetooth_low_energy_api.h",
     "bluetooth_low_energy_connection.cc",
     "bluetooth_low_energy_connection.h",
-    "bluetooth_low_energy_event_router.cc",
     "bluetooth_low_energy_event_router.h",
     "bluetooth_low_energy_notify_session.cc",
     "bluetooth_low_energy_notify_session.h",
-    "utils.cc",
     "utils.h",
   ]
 

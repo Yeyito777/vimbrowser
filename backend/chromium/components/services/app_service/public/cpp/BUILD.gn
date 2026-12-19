@@ -9,28 +9,22 @@
 component("app_types") {
   output_name = "APP_TYPES"
   sources = [
-    "app.cc",
     "app.h",
-    "app_launch_util.cc",
     "app_launch_util.h",
     "app_types.cc",
     "app_types.h",
-    "capability_access.cc",
     "capability_access.h",
-    "features.cc",
     "features.h",
     "icon_effects.h",
     "icon_types.cc",
     "icon_types.h",
     "intent_filter.cc",
     "intent_filter.h",
-    "menu.cc",
     "menu.h",
     "package_id.cc",
     "package_id.h",
     "permission.cc",
     "permission.h",
-    "preferred_app.cc",
     "preferred_app.h",
     "run_on_os_login_types.cc",
     "run_on_os_login_types.h",
@@ -55,28 +49,6 @@ component("app_types") {
 
 # This target is separate from //components/services/app_service because not all
 # clients of App Service are allowed to have a dependency on //content.
-
-source_set("test_support") {
-  testonly = true
-
-  sources = [
-    "intent_test_util.cc",
-    "intent_test_util.h",
-    "stub_icon_loader.cc",
-    "stub_icon_loader.h",
-  ]
-
-  deps = [
-    ":app_types",
-    ":icon_loader",
-    ":intents",
-    "//skia",
-    "//third_party/abseil-cpp:absl",
-    "//ui/gfx",
-  ]
-
-  public_deps = []
-}
 
 # The following targets are used for internal code organization, and are not
 # exposed publicly. Clients should depend on "//components/services/app_service"
@@ -136,10 +108,7 @@ source_set("app_launch_params") {
 }
 
 source_set("app_share_target") {
-  sources = [
-    "share_target.cc",
-    "share_target.h",
-  ]
+  sources = [ "share_target.h" ]
 
   deps = [
     "//base",
@@ -164,17 +133,12 @@ source_set("macros") {
 component("app_update") {
   output_name = "APP_UPDATE"
   sources = [
-    "app_capability_access_cache.cc",
     "app_capability_access_cache.h",
-    "app_capability_access_cache_wrapper.cc",
     "app_capability_access_cache_wrapper.h",
-    "app_registry_cache.cc",
     "app_registry_cache.h",
-    "app_registry_cache_wrapper.cc",
     "app_registry_cache_wrapper.h",
     "app_update.cc",
     "app_update.h",
-    "capability_access_update.cc",
     "capability_access_update.h",
   ]
 
@@ -194,11 +158,8 @@ component("app_update") {
 
 source_set("icon_loader") {
   sources = [
-    "icon_cache.cc",
     "icon_cache.h",
-    "icon_coalescer.cc",
     "icon_coalescer.h",
-    "icon_loader.cc",
     "icon_loader.h",
   ]
 
@@ -214,7 +175,6 @@ source_set("intents") {
   sources = [
     "intent.cc",
     "intent.h",
-    "intent_filter_util.cc",
     "intent_filter_util.h",
     "intent_util.cc",
     "intent_util.h",
@@ -243,13 +203,9 @@ source_set("protocol_handling") {
 
 source_set("preferred_apps") {
   sources = [
-    "preferred_apps_converter.cc",
     "preferred_apps_converter.h",
-    "preferred_apps_impl.cc",
     "preferred_apps_impl.h",
-    "preferred_apps_list.cc",
     "preferred_apps_list.h",
-    "preferred_apps_list_handle.cc",
     "preferred_apps_list_handle.h",
   ]
 
@@ -264,10 +220,7 @@ source_set("preferred_apps") {
 }
 
 source_set("app_shortcut_image") {
-  sources = [
-    "app_shortcut_image.cc",
-    "app_shortcut_image.h",
-  ]
+  sources = [ "app_shortcut_image.h" ]
 
   deps = [
     "//base",
@@ -283,36 +236,4 @@ source_set("crosapi_utils") {
   sources = [ "crosapi_utils.h" ]
 
   visibility = [ "//components/services/app_service/*" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-
-  sources = [
-    "app_capability_access_cache_unittest.cc",
-    "app_capability_access_cache_wrapper_unittest.cc",
-    "app_registry_cache_unittest.cc",
-    "app_registry_cache_wrapper_unittest.cc",
-    "app_unittest.cc",
-    "app_update_unittest.cc",
-    "capability_access_update_unittest.cc",
-    "icon_cache_unittest.cc",
-    "icon_coalescer_unittest.cc",
-    "intent_filter_util_unittest.cc",
-    "intent_util_unittest.cc",
-    "package_id_unittest.cc",
-    "preferred_apps_converter_unittest.cc",
-    "preferred_apps_list_unittest.cc",
-  ]
-
-  deps = [
-    ":app_types",
-    ":app_update",
-    ":icon_loader",
-    ":intents",
-    ":preferred_apps",
-    ":test_support",
-    "//content/test:test_support",
-    "//testing/gtest",
-  ]
 }

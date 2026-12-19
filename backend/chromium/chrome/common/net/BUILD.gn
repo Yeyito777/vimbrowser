@@ -30,7 +30,8 @@ static_library("net") {
     "//ui/base",
   ]
 
-  if (enable_webui_certificate_viewer) {
+  # vimbrowser: used by the certificate manager/viewer regardless of the flag.
+  if (true) {
     sources += [
       "x509_certificate_model.cc",
       "x509_certificate_model.h",
@@ -39,7 +40,6 @@ static_library("net") {
 
   if (use_nss_certs) {
     sources += [
-      "x509_certificate_model_nss.cc",
       "x509_certificate_model_nss.h",
     ]
     configs += [ "//build/config/linux/nss" ]

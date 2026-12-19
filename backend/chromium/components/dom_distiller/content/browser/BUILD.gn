@@ -10,7 +10,6 @@ static_library("browser") {
   sources = [
     "distillability_driver.cc",
     "distillability_driver.h",
-    "distillable_page_utils.cc",
     "distillable_page_utils.h",
     "distiller_javascript_service_impl.cc",
     "distiller_javascript_service_impl.h",
@@ -22,7 +21,6 @@ static_library("browser") {
     "distiller_referrer_throttle.h",
     "dom_distiller_viewer_source.cc",
     "dom_distiller_viewer_source.h",
-    "uma_helper.cc",
     "uma_helper.h",
   ]
 
@@ -49,29 +47,4 @@ static_library("browser") {
     "//url",
   ]
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "distillable_page_utils_unittest.cc",
-    "distiller_referrer_throttle_unittest.cc",
-    "dom_distiller_viewer_source_unittest.cc",
-    "uma_helper_unittest.cc",
-  ]
-  deps = [
-    ":browser",
-    "//base/test:test_support",
-    "//content/test:test_support",
-    "//testing/gtest",
-  ]
-}
-
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "test_distillability_observer.cc",
-    "test_distillability_observer.h",
-  ]
-  deps = [ ":browser" ]
 }

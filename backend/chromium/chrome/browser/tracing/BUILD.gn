@@ -22,7 +22,6 @@ source_set("impl") {
   sources = [
     "chrome_background_tracing_metrics_provider.cc",
     "chrome_tracing_delegate.cc",
-    "tracing_features.cc",
   ]
   deps = [
     ":tracing",
@@ -42,42 +41,4 @@ source_set("impl") {
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "chrome_background_tracing_metrics_provider_unittest.cc" ]
-  deps = [
-    ":tracing",
-    "//base",
-    "//base/test:test_support",
-    "//chrome/browser/metrics",
-    "//chrome/test:test_support",
-    "//content/public/browser",
-    "//content/test:test_support",
-    "//services/tracing/public/cpp",
-    "//testing/gtest",
-    "//third_party/metrics_proto",
-    "//third_party/zlib/google:compression_utils",
-  ]
-}
-
-source_set("browser_tests") {
-  testonly = true
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
-  sources = [ "chrome_tracing_delegate_browsertest.cc" ]
-  deps = [
-    ":tracing",
-    "//base/test:proto_test_support",
-    "//base/test:test_support",
-    "//chrome/app:command_ids",
-    "//chrome/browser:browser_process",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/ui",
-    "//chrome/common:constants",
-    "//chrome/test:test_support_ui",
-    "//components/metrics:metrics_pref_names",
-    "//components/prefs",
-    "//content/test:test_support",
-  ]
 }

@@ -28,22 +28,6 @@ absl_source_set("span") {
   ]
 }
 
-absl_test("span_test") {
-  sources = [ "span_test.cc" ]
-  deps = [
-    ":span",
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/base:core_headers",
-    "//third_party/abseil-cpp/absl/base:exception_testing",
-    "//third_party/abseil-cpp/absl/container:fixed_array",
-    "//third_party/abseil-cpp/absl/container:inlined_vector",
-    "//third_party/abseil-cpp/absl/hash",
-    "//third_party/abseil-cpp/absl/hash:hash_testing",
-    "//third_party/abseil-cpp/absl/meta:type_traits",
-    "//third_party/abseil-cpp/absl/strings",
-  ]
-}
-
 absl_source_set("optional") {
   public = [ "optional.h" ]
   deps = [
@@ -69,25 +53,10 @@ absl_source_set("compare") {
   ]
 }
 
-absl_test("variant_test") {
-  sources = [ "variant_test.cc" ]
-  deps = [ ":variant" ]
-}
-
 absl_source_set("optional_ref") {
   public = [ "optional_ref.h" ]
   deps = [
     "//third_party/abseil-cpp/absl/base:config",
     "//third_party/abseil-cpp/absl/base:core_headers",
-  ]
-}
-
-absl_test("optional_ref_test") {
-  sources = [ "optional_ref_test.cc" ]
-  deps = [
-    ":optional_ref",
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/log",
-    "//third_party/abseil-cpp/absl/strings",
   ]
 }

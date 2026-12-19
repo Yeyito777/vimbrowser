@@ -341,7 +341,6 @@ static_library("devtools") {
     "protocol/extensions_handler.h",
     "protocol/page_handler.cc",
     "protocol/page_handler.h",
-    "protocol/pwa_handler.cc",
     "protocol/pwa_handler.h",
     "protocol/security_handler.cc",
     "protocol/security_handler.h",
@@ -361,43 +360,4 @@ static_library("devtools") {
       "//extensions/browser",
     ]
   }
-}
-
-static_library("test_support") {
-  sources = []
-  deps = []
-  testonly = true
-
-  if (enable_devtools_frontend) {
-    deps += [
-      ":devtools",
-      "//base",
-      "//chrome/browser",
-      "//chrome/browser/ui",
-      "//content/public/browser",
-      "//content/test:test_support",
-    ]
-
-    sources += [
-      "devtools_window_testing.cc",
-      "devtools_window_testing.h",
-    ]
-  }
-
-  deps += [
-    ":devtools",
-    "//base",
-    "//chrome/browser/ui/browser_window",
-    "//content/public/browser",
-    "//content/test:test_support",
-    "//net",
-    "//net/traffic_annotation:test_support",
-  ]
-
-  sources += [
-    "device/adb/mock_adb_server.cc",
-    "device/adb/mock_adb_server.h",
-  ]
-
-  defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
 }

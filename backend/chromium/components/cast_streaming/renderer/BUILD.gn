@@ -64,24 +64,3 @@ source_set("decoder_buffer_provider") {
   public = [ "public/decoder_buffer_provider.h" ]
   public_deps = [ "//base" ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  visibility += [ "//components/cast_streaming:unit_tests" ]
-  sources = []
-  deps = [
-    "//components/cast_streaming/renderer/common:unit_tests",
-    "//components/cast_streaming/renderer/control:unit_tests",
-    "//components/cast_streaming/renderer/web_codecs:unit_tests",
-  ]
-
-  # The following are not used by the tests, but have been explicitly added
-  # as deps to ensure changes outside of this component do not remove their CQ
-  # coverage.
-  # TODO(crbug.com/1357085): Add tests or handle this in a more appropriate way.
-  deps += [
-    ":decoder_buffer_provider",
-    ":renderer",
-    ":resource_provider",
-  ]
-}

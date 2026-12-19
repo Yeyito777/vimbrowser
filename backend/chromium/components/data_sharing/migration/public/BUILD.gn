@@ -24,7 +24,6 @@ source_set("public") {
 
 static_library("features") {
   sources = [
-    "features.cc",
     "features.h",
   ]
 

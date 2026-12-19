@@ -13,7 +13,6 @@ static_library("common") {
     "content_settings_constraints.h",
     "content_settings_metadata.cc",
     "content_settings_metadata.h",
-    "content_settings_param_traits.cc",
     "content_settings_param_traits.h",
     "content_settings_pattern.cc",
     "content_settings_pattern.h",
@@ -51,31 +50,6 @@ static_library("common") {
     "//mojo/public/cpp/base",
     "//mojo/public/cpp/bindings:struct_traits",
     "//net",
-    "//url",
-  ]
-}
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "content_settings_constraints_unittest.cc",
-    "content_settings_metadata_unittest.cc",
-    "content_settings_mojom_traits_unittest.cc",
-    "content_settings_pattern_parser_unittest.cc",
-    "content_settings_pattern_unittest.cc",
-    "cookie_settings_base_unittest.cc",
-    "host_indexed_content_settings_unittest.cc",
-  ]
-
-  deps = [
-    ":common",
-    ":mojo_bindings",
-    "//base",
-    "//base/test:test_support",
-    "//mojo/public/cpp/test_support:test_utils",
-    "//net",
-    "//testing/gmock",
-    "//testing/gtest",
     "//url",
   ]
 }

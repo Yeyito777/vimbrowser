@@ -9,7 +9,6 @@
 #include "third_party/blink/renderer/core/html/media/video_frame_callback_requester.h"
 #include "third_party/blink/renderer/modules/modules_export.h"
 #include "third_party/blink/renderer/modules/video_rvfc/video_frame_request_callback_collection.h"
-#include "third_party/blink/renderer/modules/xr/xr_frame_provider.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/heap/weak_cell.h"
 #include "third_party/blink/renderer/platform/supplementable.h"
@@ -21,8 +20,7 @@ class HTMLVideoElement;
 // Implementation of the <video>.requestVideoFrameCallback() API.
 // Extends HTMLVideoElement via the VideoFrameCallbackRequester interface.
 class MODULES_EXPORT VideoFrameCallbackRequesterImpl final
-    : public VideoFrameCallbackRequester,
-      public XRFrameProvider::ImmersiveSessionObserver {
+    : public VideoFrameCallbackRequester {
  public:
   static VideoFrameCallbackRequesterImpl& From(HTMLVideoElement&);
 
@@ -53,10 +51,6 @@ class MODULES_EXPORT VideoFrameCallbackRequesterImpl final
   // right before executing window.rAF callbacks. Also called by OnXRFrame().
   void OnExecution(double high_res_now_ms);
 
-  // XRFrameProvider::ImmersiveSessionObserver implementation.
-  void OnImmersiveSessionStart() override;
-  void OnImmersiveSessionEnd() override;
-  void OnImmersiveFrame() override;
 
  private:
   friend class VideoFrameCallbackRequesterImplTest;
@@ -92,7 +86,6 @@ class MODULES_EXPORT VideoFrameCallbackRequesterImpl final
   // session.
   bool TryScheduleImmersiveXRSessionRaf();
 
-  XRFrameProvider* GetXRFrameProvider();
 
   // Used to keep track of whether or not we have already scheduled a call to
   // ExecuteFrameCallbacks() in the next rendering steps.

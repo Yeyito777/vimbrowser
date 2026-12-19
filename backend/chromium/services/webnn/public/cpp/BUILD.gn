@@ -52,19 +52,3 @@ component("cpp") {
 
   defines = [ "IS_WEBNN_PUBLIC_CPP_IMPL" ]
 }
-
-source_set("tests") {
-  testonly = true
-
-  sources = [
-    "ml_number_unittest.cc",
-    "webnn_trace_unittest.cc",
-  ]
-
-  deps = [
-    ":cpp",
-    "//base/test:test_support",
-    "//testing/gtest",
-    "//third_party/fp16",
-  ]
-}

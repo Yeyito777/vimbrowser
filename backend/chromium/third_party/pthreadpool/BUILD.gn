@@ -49,21 +49,6 @@ if (build_with_chromium) {
       "//third_party/fxdiv",
     ]
   }
-
-  test("pthreadpool_unittests") {
-    testonly = true
-
-    sources = [ "chromium/pthreadpool_unittests.cc" ]
-
-    public_configs = [ ":pthreadpool_config" ]
-
-    deps = [
-      ":pthreadpool",
-      "//base/test:run_all_unittests",
-      "//base/test:test_support",
-      "//testing/gtest",
-    ]
-  }
 }
 
 config("pthreadpool_standalone_config") {

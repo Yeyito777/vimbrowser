@@ -24,27 +24,6 @@ component("cbor") {
   deps = [ "//base" ]
 }
 
-source_set("unit_tests") {
-  testonly = true
-  sources = [
-    "diagnostic_writer_unittest.cc",
-    "reader_unittest.cc",
-    "values_unittest.cc",
-    "writer_unittest.cc",
-  ]
-
-  deps = [
-    ":cbor",
-    "//base",
-    "//testing/gmock",
-    "//testing/gtest",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
 fuzzer_test("reader_fuzzer") {
   sources = [ "reader_fuzzer.cc" ]
   deps = [

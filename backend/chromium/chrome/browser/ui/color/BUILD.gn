@@ -34,7 +34,6 @@ source_set("mixers") {
     "material_side_panel_color_mixer.h",
     "material_tab_strip_color_mixer.cc",
     "material_tab_strip_color_mixer.h",
-    "native_chrome_color_mixer.cc",
     "native_chrome_color_mixer.h",
     "new_tab_page_color_mixer.cc",
     "new_tab_page_color_mixer.h",
@@ -75,31 +74,5 @@ source_set("mixers") {
 
   if (is_chromeos || is_linux || is_mac || is_win) {
     deps += [ "//chrome/browser/themes" ]
-  }
-}
-
-executable("dump_colors") {
-  testonly = true
-
-  sources = [ "tools/dump_colors.cc" ]
-
-  deps = [
-    ":color_headers",
-    ":mixers",
-    "//chrome/browser",
-    "//components/color",
-    "//ui/color:mixers",
-  ]
-
-  if (is_mac) {
-    sources += [
-      "//chrome/app/chrome_crash_reporter_client.cc",
-      "//chrome/app/chrome_crash_reporter_client_mac.mm",
-    ]
-
-    deps += [
-      "//chrome/app_shim",
-      "//components/upload_list",
-    ]
   }
 }

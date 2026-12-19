@@ -8,7 +8,6 @@ source_set("local_state_delegate") {
 
 source_set("info_singleton") {
   sources = [
-    "web_ui_info_singleton.cc",
     "web_ui_info_singleton.h",
   ]
 
@@ -27,7 +26,6 @@ source_set("info_singleton") {
 
 source_set("handler") {
   sources = [
-    "safe_browsing_ui_handler.cc",
     "safe_browsing_ui_handler.h",
   ]
 
@@ -70,7 +68,6 @@ source_set("event_observer") {
 
 source_set("event_observer_impl") {
   sources = [
-    "web_ui_info_singleton_event_observer_impl.cc",
     "web_ui_info_singleton_event_observer_impl.h",
   ]
 
@@ -83,7 +80,6 @@ source_set("event_observer_impl") {
 
 source_set("util") {
   sources = [
-    "safe_browsing_ui_util.cc",
     "safe_browsing_ui_util.h",
   ]
 
@@ -109,5 +105,4 @@ source_set("util") {
     "//url",
   ]
 
-  deps += [ "//components/enterprise/common/proto:upload_request_response_extras_to_value" ]
 }

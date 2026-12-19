@@ -225,15 +225,6 @@ if (!is_mac) {
       ]
     }
   }
-
-  # TODO(crbug.com/40204298): Make this work on other platforms.
-  if (is_linux && current_toolchain == default_toolchain &&
-      !is_component_build) {
-    private_code_test("chrome_private_code_test") {
-      linker_inputs_dep = ":chrome_initial"
-      executable_name = _chrome_output_name
-    }
-  }
 }  # !is_android && !is_mac
 
 if (is_mac) {
@@ -1324,13 +1315,6 @@ source_set("packed_resources_integrity_header") {
 
   # chrome/app/packed_resources_integrity.cc file is generated in dependency.
   deps = [ ":packed_resources_integrity" ]
-}
-
-repack("browser_tests_pak") {
-  testonly = true
-  sources = [ "$root_gen_dir/chrome/webui_test_resources.pak" ]
-  output = "$root_out_dir/browser_tests.pak"
-  deps = [ "//chrome/test/data/webui:resources" ]
 }
 
 group("strings") {

@@ -22,27 +22,6 @@ source_set("metrics") {
   ]
 }
 
-source_set("test_support") {
-  testonly = true
-  sources = [
-    "testing/metrics_consent_override.cc",
-    "testing/metrics_consent_override.h",
-    "testing/metrics_reporting_pref_helper.cc",
-    "testing/metrics_reporting_pref_helper.h",
-  ]
-
-  deps = [
-    "//base",
-    "//chrome/browser",
-    "//chrome/browser/sync",
-    "//chrome/browser/sync/test/integration:sync_integration_test_support",
-    "//components/metrics_services_manager",
-    "//components/signin/public/identity_manager",
-    "//components/sync:test_support",
-    "//third_party/metrics_proto",
-  ]
-}
-
 generate_expired_histograms_array("expired_histograms_array") {
   namespace = "chrome_metrics"
   header_filename = "expired_histograms_array.h"

@@ -10,7 +10,6 @@ import("//build/config/features.gni")
 if (use_blink) {
   static_library("core") {
     sources = [
-      "page_annotator.cc",
       "page_annotator.h",
     ]
 
@@ -18,21 +17,6 @@ if (use_blink) {
       "//base",
       "//services/image_annotation/public/cpp",
       "//skia",
-    ]
-  }
-
-  source_set("unit_tests") {
-    testonly = true
-    sources = [ "page_annotator_unittest.cc" ]
-
-    deps = [
-      ":core",
-      "//base",
-      "//base/test:test_support",
-      "//services/image_annotation/public/cpp",
-      "//skia",
-      "//testing/gmock",
-      "//testing/gtest",
     ]
   }
 }

@@ -99,7 +99,6 @@ component("gfx") {
     "monogram_utils.cc",
     "monogram_utils.h",
     "native_ui_util.h",
-    "overlay_layer_id.cc",
     "overlay_layer_id.h",
     "overlay_plane_data.cc",
     "overlay_plane_data.h",
@@ -124,7 +123,6 @@ component("gfx") {
     "text_utils.cc",
     "text_utils.h",
     "ubidi_deleter.h",
-    "ui_gfx_exports.cc",
     "utf16_indexing.cc",
     "utf16_indexing.h",
     "vector_icon_types.cc",
@@ -454,7 +452,6 @@ source_set("memory_buffer_sources") {
     "buffer_usage_util.h",
     "client_native_pixmap.h",
     "client_native_pixmap_factory.h",
-    "generic_shared_memory_id.cc",
     "generic_shared_memory_id.h",
     "gpu_fence.cc",
     "gpu_fence.h",
@@ -549,243 +546,6 @@ component("gfx_switches") {
   defines = [ "GFX_SWITCHES_IMPLEMENTATION" ]
 
   deps = [ "//base" ]
-}
-
-static_library("test_support") {
-  testonly = true
-  sources = [
-    "animation/animation_test_api.cc",
-    "animation/animation_test_api.h",
-    "animation/keyframe/test/animation_utils.cc",
-    "animation/keyframe/test/animation_utils.h",
-    "animation/test_animation_delegate.h",
-    "geometry/test/geometry_util.cc",
-    "geometry/test/geometry_util.h",
-    "image/image_unittest_util.cc",
-    "image/image_unittest_util.h",
-    "test/font_fallback_test_data.cc",
-    "test/font_fallback_test_data.h",
-    "test/icc_profiles.cc",
-    "test/icc_profiles.h",
-    "test/scoped_default_font_description.h",
-    "test/sk_color_eq.cc",
-    "test/sk_color_eq.h",
-    "test/sk_gmock_support.h",
-  ]
-  if (is_apple) {
-    sources += [ "image/image_unittest_util_apple.mm" ]
-  }
-  if (use_fuzzing_engine) {
-    sources += [
-      "geometry/test/fuzzer_util.cc",
-      "geometry/test/fuzzer_util.h",
-    ]
-  }
-
-  public_deps = [ ":gfx" ]
-
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//skia",
-    "//testing/gtest",
-    "//ui/base:ui_data_pack",
-    "//ui/gfx/animation",
-    "//ui/gfx/animation/keyframe",
-    "//ui/gfx/geometry",
-  ]
-
-  if (use_blink) {
-    sources += [ "render_text_test_api.h" ]
-
-    deps += [ "//third_party/harfbuzz-ng" ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-test("gfx_unittests") {
-  sources = [
-    "animation/keyframe/keyframe_animation_unittest.cc",
-    "animation/keyframe/keyframed_animation_curve_unittest.cc",
-    "font_names_testing.h",
-    "font_unittest.cc",
-    "geometry/linear_gradient_unittest.cc",
-    "geometry/mask_filter_info_unittest.cc",
-    "geometry/rrect_f_unittest.cc",
-    "geometry/sin_cos_degrees_unittest.cc",
-    "geometry/transform_operations_unittest.cc",
-    "geometry/transform_unittest.cc",
-    "image/image_family_unittest.cc",
-    "image/image_skia_unittest.cc",
-    "image/image_unittest.cc",
-    "interpolated_transform_unittest.cc",
-    "test/run_all_unittests.cc",
-    "text_elider_unittest.cc",
-    "text_utils_unittest.cc",
-  ]
-  if (is_linux || is_chromeos) {
-    sources += [ "font_render_params_linux_unittest.cc" ]
-  }
-  if (is_linux || is_chromeos) {
-    sources += [ "font_fallback_linux_unittest.cc" ]
-  }
-  if (is_apple) {
-    frameworks = [ "IOSurface.framework" ]
-  }
-  if (is_mac) {
-    sources += [
-      "font_fallback_mac_unittest.cc",
-      "image/image_mac_unittest.mm",
-      "mac/coordinate_conversion_unittest.mm",
-      "mac/display_icc_profiles_unittest.cc",
-      "mac/io_surface_unittest.cc",
-      "mac/menu_text_elider_mac_unittest.mm",
-      "platform_font_mac_unittest.mm",
-      "range/range_mac_unittest.mm",
-    ]
-  }
-
-  include_dirs = [ "//third_party/skia/include/private" ]
-
-  data = [ "test/data/" ]
-
-  if (use_blink) {
-    sources += [
-      "animation/animation_container_unittest.cc",
-      "animation/animation_runner_unittest.cc",
-      "animation/animation_unittest.cc",
-      "animation/multi_animation_unittest.cc",
-      "animation/slide_animation_unittest.cc",
-      "animation/tween_unittest.cc",
-      "bidi_line_iterator_unittest.cc",
-      "blit_unittest.cc",
-      "break_list_unittest.cc",
-      "canvas_unittest.cc",
-      "codec/jpeg_codec_unittest.cc",
-      "codec/png_codec_unittest.cc",
-      "color_analysis_unittest.cc",
-      "color_conversions_unittest.cc",
-      "color_space_unittest.cc",
-      "color_utils_unittest.cc",
-      "delegated_ink_unittest.cc",
-      "font_fallback_unittest.cc",
-      "font_list_unittest.cc",
-      "geometry/axis_transform2d_unittest.cc",
-      "geometry/box_unittest.cc",
-      "geometry/cubic_bezier_unittest.cc",
-      "geometry/insets_f_unittest.cc",
-      "geometry/insets_unittest.cc",
-      "geometry/line_f_unittest.cc",
-      "geometry/matrix3_unittest.cc",
-      "geometry/point3_f_unittest.cc",
-      "geometry/point_f_unittest.cc",
-      "geometry/point_unittest.cc",
-      "geometry/quad_f_unittest.cc",
-      "geometry/quaternion_unittest.cc",
-      "geometry/rect_conversions_unittest.cc",
-      "geometry/rect_f_unittest.cc",
-      "geometry/rect_unittest.cc",
-      "geometry/resize_utils_unittest.cc",
-      "geometry/rounded_corners_f_unittest.cc",
-      "geometry/size_f_unittest.cc",
-      "geometry/size_unittest.cc",
-      "geometry/skia_conversions_unittest.cc",
-      "geometry/three_point_cubic_bezier_unittest.cc",
-      "geometry/transform_util_unittest.cc",
-      "geometry/triangle_unittest.cc",
-      "geometry/vector2d_f_unittest.cc",
-      "geometry/vector2d_unittest.cc",
-      "geometry/vector3d_f_unittest.cc",
-      "icc_profile_unittest.cc",
-      "image/image_skia_operations_unittest.cc",
-      "image/image_util_unittest.cc",
-      "mojom/mojom_traits_unittest.cc",
-      "overlay_transform_utils_unittest.cc",
-      "paint_throbber_unittest.cc",
-      "paint_vector_icon_unittest.cc",
-      "range/range_unittest.cc",
-      "render_text_unittest.cc",
-      "selection_bound_unittest.cc",
-      "selection_model_unittest.cc",
-      "sequential_id_generator_unittest.cc",
-      "shadow_util_unittest.cc",
-      "shadow_value_unittest.cc",
-      "skbitmap_operations_unittest.cc",
-      "skia_util_unittest.cc",
-      "utf16_indexing_unittest.cc",
-    ]
-  }
-
-  if (is_linux || is_chromeos || is_fuchsia || is_win) {
-    sources += [ "platform_font_skia_unittest.cc" ]
-  }
-
-  deps = [
-    ":gfx",
-    ":test_support",
-    "//base",
-    "//base/test:test_support",
-    "//skia",
-    "//skia:skcms",
-    "//testing/gtest",
-    "//third_party/icu:icuuc",
-    "//third_party/libpng:libpng_for_testonly",
-    "//third_party/zlib",
-    "//ui/base",
-    "//ui/gfx/animation",
-    "//ui/gfx/animation/keyframe",
-    "//ui/gfx/geometry",
-    "//ui/gfx/range",
-  ]
-
-  if (use_blink) {
-    deps += [ "//third_party/harfbuzz-ng" ]
-  }
-
-  data_deps = [ "//ui/resources:ui_test_pak_data" ]
-
-  if (is_apple) {
-    deps += [ "//ui/resources:ui_test_pak_bundle_data" ]
-  }
-
-  if (use_aura || toolkit_views) {
-    sources += [ "nine_image_painter_unittest.cc" ]
-  }
-
-  if (use_blink) {
-    deps += [
-      "//cc/paint",
-      "//mojo/core/embedder",
-      "//mojo/public/cpp/bindings",
-      "//mojo/public/cpp/test_support:test_utils",
-      "//ui/gfx/geometry/mojom:unit_test",
-      "//ui/gfx/image/mojom:unit_test",
-      "//ui/gfx/mojom:test_interfaces",
-      "//ui/gfx/range/mojom:unit_test",
-    ]
-  }
-
-  if (is_linux) {
-    deps += [ "//ui/linux:test_support" ]
-  }
-
-  if (is_linux || is_chromeos) {
-    sources += [
-      "linux/fontconfig_util_unittest.cc",
-      "linux/native_pixmap_dmabuf_unittest.cc",
-    ]
-    deps += [
-      "//components/viz/common/resources:shared_image_format",
-      "//third_party/fontconfig",
-    ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
 
 fuzzer_test("color_analysis_fuzzer") {

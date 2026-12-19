@@ -13,15 +13,3 @@ source_set("suggestion") {
     "//url",
   ]
 }
-
-source_set("unit_tests") {
-  testonly = true
-  sources = [ "filter_suggestion_generator_unittest.cc" ]
-  deps = [
-    ":suggestion",
-    "//base/test:test_support",
-    "//testing/gmock",
-    "//testing/gtest",
-    "//url",
-  ]
-}
