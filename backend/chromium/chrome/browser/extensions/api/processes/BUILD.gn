@@ -16,6 +16,7 @@ source_set("processes") {
 
   public_deps = [
     "//base",
+    "//chrome/browser/task_manager",
     "//extensions/browser",
   ]
 
