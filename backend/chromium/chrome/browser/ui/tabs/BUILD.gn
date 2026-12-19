@@ -448,7 +448,6 @@ source_set("impl") {
     "//components/image_fetcher/core",
     "//components/lens",
     "//components/metrics:content",
-    "//components/multistep_filter/core:features",
     "//components/performance_manager",
     "//components/permissions",
     "//components/pref_registry",
@@ -472,13 +471,6 @@ source_set("impl") {
     "//chrome/browser/ui/views/js_optimization:impl",
     "//chrome/browser/ui/views/zoom",
   ]
-
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    deps += [
-      "//chrome/browser/multistep_filter",
-      "//chrome/browser/multistep_filter/ui",
-    ]
-  }
 }
 
 # This is a separate component to avoid possible circular deps.

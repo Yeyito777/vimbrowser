@@ -120,7 +120,6 @@ source_set("impl") {
     "//chrome/browser/contextual_search",
     "//chrome/browser/contextual_tasks:ui",
     "//chrome/browser/feedback",
-    "//chrome/browser/lens/region_search",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/profiles",
     "//chrome/browser/resources/lens/overlay:resources",

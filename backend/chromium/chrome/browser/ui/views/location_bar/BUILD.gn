@@ -18,8 +18,6 @@ source_set("location_bar") {
       "find_bar_icon.h",
       "intent_chip_button.h",
       "intent_picker_view.h",
-      "lens_overlay_homework_page_action_controller.h",
-      "lens_overlay_homework_page_action_icon_view.h",
       "location_bar_bubble_delegate_view.h",
       "location_bar_layout.h",
       "location_bar_view.h",
@@ -38,7 +36,6 @@ source_set("location_bar") {
     public_deps = [
       ":icon_label_bubble",
       "//base",
-      "//chrome/browser/lens/region_search",
       "//chrome/browser/ui:layout_constants",
       "//chrome/browser/ui/color:color_headers",
       "//chrome/browser/ui/exclusive_access",

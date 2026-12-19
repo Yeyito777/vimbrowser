@@ -778,7 +778,6 @@ static_library("ui") {
     "//chrome/browser/headless:command_processor",
     "//chrome/browser/image_editor",
     "//chrome/browser/image_editor:image_editor_component_util",
-    "//chrome/browser/lens/region_search",
     "//chrome/browser/media/prefs",
     "//chrome/browser/metrics/desktop_session_duration",
     "//chrome/browser/new_tab_page/chrome_colors",
@@ -970,7 +969,6 @@ static_library("ui") {
 
     # TODO(crbug.com/40246046): Remove allow_circular_includes_from when
     # dependencies for controller are fixed.
-    "//chrome/browser/lens/region_search",
 
     # TODO(crbug.com/359593415): Remove allow_circular_includes_from.
     # //c/b/ui/apps/directory_access_confirmation_dialog.cc includes
@@ -1842,7 +1840,6 @@ static_library("ui") {
       "views/select_audio_output/select_audio_output_dialog.h",
       "views/select_audio_output/select_audio_output_views.cc",
       "views/select_audio_output/select_audio_output_views.h",
-      "views/simple_web_view_dialog.h",
       "views/site_data/page_specific_site_data_dialog.cc",
       "views/site_data/page_specific_site_data_dialog.h",
       "views/site_data/page_specific_site_data_dialog_controller.cc",
@@ -2288,10 +2285,6 @@ static_library("ui") {
 
   }
 
-  # TODO(https://crbug.com/330808104): Delete this code.
-  if (enable_lens_desktop_google_branded_features) {
-    deps += [ "//chrome/browser/ui/views/lens" ]
-  }
 
   if (use_aura) {
     sources += [

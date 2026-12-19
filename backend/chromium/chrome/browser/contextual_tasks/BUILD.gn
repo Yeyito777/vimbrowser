@@ -18,8 +18,6 @@ source_set("contextual_tasks") {
     "contextual_tasks_panel_controller.h",
     "contextual_tasks_panel_host.h",
     "contextual_tasks_service_factory.h",
-    "contextual_tasks_tab_visit_tracker.cc",
-    "contextual_tasks_tab_visit_tracker.h",
     "contextual_tasks_ui_interface.h",
     "contextual_tasks_utils.h",
     "task_info_delegate.h",
