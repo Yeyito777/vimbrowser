@@ -300,21 +300,9 @@ bool ChromeManagementAPIDelegate::CreateAppShortcutFunctionDelegate(
     ManagementCreateAppShortcutFunction* function,
     const Extension* extension,
     std::string* error) const {
-  Browser* browser = chrome::FindBrowserWithProfile(
-      Profile::FromBrowserContext(function->browser_context()));
-  if (!browser) {
-    // Shouldn't happen if we have user gesture.
-    *error = extension_management_api_constants::kNoBrowserToCreateShortcut;
-    return false;
-  }
-
-  chrome::ShowCreateChromeAppShortcutsDialog(
-      browser->window()->GetNativeWindow(), browser->profile(), extension,
-      base::BindOnce(
-          &ManagementCreateAppShortcutFunction::OnCloseShortcutPrompt,
-          function));
-
-  return true;
+  // vimbrowser: no create-app-shortcut dialog.
+  *error = extension_management_api_constants::kCreateAppShortcutNotSupported;
+  return false;
 }
 
 std::unique_ptr<AppForLinkDelegate>

@@ -243,9 +243,6 @@
 
 
 #include "chrome/browser/devtools/devtools_policy_dialog.h"
-#include "chrome/browser/ui/toasts/api/toast_id.h"
-#include "chrome/browser/ui/toasts/toast_controller.h"
-#include "chrome/browser/ui/toasts/toast_features.h"
 #include "chrome/browser/ui/webui/webui_embedding_context.h"
 #include "components/split_tabs/split_tab_id.h"
 #include "components/tabs/public/split_tab_data.h"
@@ -837,14 +834,6 @@ void RenderViewContextMenu::WriteURLToClipboard(const GURL& url, int id) {
       CreateDataEndpoint(/*notify_if_restricted=*/true));
   scw.SetDataSourceURL(main_frame_url_, current_url_);
   scw.WriteText(FormatURLForClipboard(url));
-
-  if (id == IDC_CONTENT_CONTEXT_COPYLINKLOCATION &&
-      toast_features::IsEnabled(toast_features::kLinkCopiedToast)) {
-    auto* const toast_controller = GetToastController();
-    if (toast_controller) {
-      toast_controller->MaybeShowToast(ToastParams(ToastId::kLinkCopied));
-    }
-  }
 }
 
 void RenderViewContextMenu::IssuePreconnectionToUrl(
@@ -1881,8 +1870,7 @@ void RenderViewContextMenu::AppendLinkToTextItems() {
 
   link_to_text_menu_observer_ = LinkToTextMenuObserver::Create(
       this,
-      content::GlobalRenderFrameHostId(render_process_id_, render_frame_id_),
-      GetToastController());
+      content::GlobalRenderFrameHostId(render_process_id_, render_frame_id_));
   if (link_to_text_menu_observer_) {
     observers_.AddObserver(link_to_text_menu_observer_.get());
     link_to_text_menu_observer_->InitMenu(params_);
@@ -3412,13 +3400,6 @@ void RenderViewContextMenu::ExecCopyImageAt() {
   }
 
   frame_host->CopyImageAt(params_.x, params_.y);
-
-  if (toast_features::IsEnabled(toast_features::kImageCopiedToast)) {
-    auto* const toast_controller = GetToastController();
-    if (toast_controller) {
-      toast_controller->MaybeShowToast(ToastParams(ToastId::kImageCopied));
-    }
-  }
 }
 
 void RenderViewContextMenu::ExecSearchLensForImage(int event_flags) {
@@ -3589,14 +3570,7 @@ void RenderViewContextMenu::ExecCopyVideoFrame() {
   base::RecordAction(UserMetricsAction("MediaContextMenu_CopyVideoFrame"));
   MediaPlayerAction(blink::mojom::MediaPlayerAction(
       blink::mojom::MediaPlayerActionType::kCopyVideoFrame,
-      /*enable=*/true));
-  if (toast_features::IsEnabled(toast_features::kVideoFrameCopiedToast)) {
-    auto* const toast_controller = GetToastController();
-    if (toast_controller) {
-      toast_controller->MaybeShowToast(ToastParams(ToastId::kVideoFrameCopied));
-    }
-  }
-}
+      /*enable=*/true));}
 
 void RenderViewContextMenu::ExecSearchForVideoFrame(int event_flags,
                                                     bool is_lens_query) {
@@ -3837,18 +3811,6 @@ Browser* RenderViewContextMenu::GetBrowser() const {
   return chrome::FindBrowserWithTab(embedder_web_contents_);
 }
 
-ToastController* RenderViewContextMenu::GetToastController() const {
-  // If the context menu is opened in a normal tab, get the browser directly.
-  BrowserWindowInterface* browser = GetBrowser();
-
-  // Otherwise, if the menu is opened in embedded WebUI, attempt to find the
-  // related browser from its embedding context.
-  if (!browser) {
-    browser = webui::GetBrowserWindowInterface(embedder_web_contents_);
-  }
-
-  return browser ? browser->GetFeatures().toast_controller() : nullptr;
-}
 
 void RenderViewContextMenu::MaybePrepareForLensQuery() {
   if (!search::DefaultSearchProviderIsGoogle(GetProfile())) {

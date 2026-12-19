@@ -15,7 +15,6 @@
 #include "url/gurl.h"
 
 class RenderViewContextMenuProxy;
-class ToastController;
 
 // A class that implements the menu item for copying selected text and a link
 // to the selected text to the user's clipboard.
@@ -23,8 +22,7 @@ class LinkToTextMenuObserver : public RenderViewContextMenuObserver {
  public:
   static std::unique_ptr<LinkToTextMenuObserver> Create(
       RenderViewContextMenuProxy* proxy,
-      content::GlobalRenderFrameHostId render_frame_host_id,
-      ToastController* toast_controller);
+      content::GlobalRenderFrameHostId render_frame_host_id);
 
   LinkToTextMenuObserver(const LinkToTextMenuObserver&) = delete;
   LinkToTextMenuObserver& operator=(const LinkToTextMenuObserver&) = delete;
@@ -44,8 +42,7 @@ class LinkToTextMenuObserver : public RenderViewContextMenuObserver {
   friend class MockLinkToTextMenuObserver;
 
   LinkToTextMenuObserver(RenderViewContextMenuProxy* proxy,
-                         content::GlobalRenderFrameHostId render_frame_host_id,
-                         ToastController* toast_controller);
+                         content::GlobalRenderFrameHostId render_frame_host_id);
 
   // Requests link generation if needed.
   void RequestLinkGeneration();
@@ -94,7 +91,6 @@ class LinkToTextMenuObserver : public RenderViewContextMenuObserver {
 
   mojo::Remote<blink::mojom::TextFragmentReceiver> remote_;
   raw_ptr<RenderViewContextMenuProxy> proxy_;
-  raw_ptr<ToastController> const toast_controller_;
 
   GURL url_;
   GURL raw_url_;

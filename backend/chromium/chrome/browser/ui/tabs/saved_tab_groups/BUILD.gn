@@ -10,7 +10,6 @@ source_set("saved_tab_groups") {
   sources = [
     "collaboration_messaging_page_action_controller.h",
     "collaboration_messaging_tab_data.h",
-    "instant_message_queue_processor.h",
     "most_recent_shared_tab_update_store.h",
     "saved_tab_group_controller.h",
     "saved_tab_group_metrics.h",
@@ -31,7 +30,6 @@ source_set("saved_tab_groups") {
     "//chrome/browser/ui/tabs:tab_group",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/tabs:tab_strip_model_observer",
-    "//chrome/browser/ui/toasts",
     "//chrome/browser/ui/views/page_action",
     "//components/collaboration/public",
     "//components/data_sharing/public:group_data",
@@ -59,7 +57,6 @@ source_set("saved_tab_groups") {
 source_set("impl") {
   sources = [
     "collaboration_messaging_tab_data.cc",
-    "instant_message_queue_processor.cc",
     "saved_tab_group_metrics.cc",
     "saved_tab_group_pref_names.cc",
     "saved_tab_group_utils.cc",
@@ -95,8 +92,6 @@ source_set("impl") {
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/tabs:tab_strip_model_observer",
     "//chrome/browser/ui/tabs:tabs_public",
-    "//chrome/browser/ui/toasts",
-    "//chrome/browser/ui/toasts/api:toasts",
     "//chrome/browser/ui/views/frame",
     "//chrome/browser/ui/views/page_action",
     "//chrome/browser/ui/views/toolbar",

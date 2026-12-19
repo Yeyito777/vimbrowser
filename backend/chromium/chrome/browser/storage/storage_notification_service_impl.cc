@@ -8,7 +8,6 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "chrome/browser/ui/storage_pressure_bubble.h"
 #include "chrome/common/chrome_switches.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -53,14 +52,13 @@ StorageNotificationServiceImpl::CreateThreadSafePressureNotificationCallback() {
 
 void StorageNotificationServiceImpl::MaybeShowStoragePressureNotification(
     const blink::StorageKey& storage_key) {
-  auto origin = storage_key.origin();
   if (!disk_pressure_notification_last_sent_at_.is_null() &&
       base::TimeTicks::Now() - disk_pressure_notification_last_sent_at_ <
           GetThrottlingInterval()) {
     return;
   }
 
-  ShowStoragePressureBubble(origin);
+  // vimbrowser: no storage pressure bubble.
   disk_pressure_notification_last_sent_at_ = base::TimeTicks::Now();
 }
 

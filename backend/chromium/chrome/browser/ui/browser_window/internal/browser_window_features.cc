@@ -38,10 +38,6 @@ SidePanelUI* BrowserWindowFeatures::side_panel_ui() {
   return {};
 }
 
-ToastController* BrowserWindowFeatures::toast_controller() {
-  return {};
-}
-
 LocationBar* BrowserWindowFeatures::location_bar() {
   return {};
 }

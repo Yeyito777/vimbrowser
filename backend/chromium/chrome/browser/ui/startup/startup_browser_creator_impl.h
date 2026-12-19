@@ -218,11 +218,6 @@ class StartupBrowserCreatorImpl {
       bool was_mac_login_or_resume,
       bool restore_tabbed_browser);
 
-  // Show a toast if a non milestone update is detected.
-  static void MaybeShowNonMilestoneUpdateToast(
-      Browser* browser,
-      const std::string& current_version_string);
-
   // Return whether the current version update is non milestone update.
   // e.g, from 140.0.7297.0 to 140.0.7297.3 should return true.
   // from 140.0.7297.0 to 141.0.7327.0 should return false.

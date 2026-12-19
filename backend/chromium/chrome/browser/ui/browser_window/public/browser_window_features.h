@@ -67,7 +67,6 @@ class TabSearchToolbarButtonController;
 class TabListBridge;
 class TabStripModel;
 class TabStripServiceFeature;
-class ToastController;
 class ToastService;
 class UpgradeNotificationController;
 class VerticalTabIphController;
@@ -260,11 +259,6 @@ class BrowserWindowFeatures {
   }
 
   TabStripModel* tab_strip_model() { return tab_strip_model_; }
-
-  // Returns a pointer to the ToastController for the browser window. This can
-  // return nullptr for non-normal browser windows because toasts are not
-  // supported for those cases.
-  ToastController* toast_controller();
 
   // Returns a pointer to the ToastService for the browser window. This can
   // return nullptr for non-normal browser windows because toasts are not

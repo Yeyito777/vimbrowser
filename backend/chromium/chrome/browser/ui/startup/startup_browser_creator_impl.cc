@@ -48,9 +48,6 @@
 #include "chrome/browser/ui/startup/startup_tab.h"
 #include "chrome/browser/ui/startup/startup_tab_provider.h"
 #include "chrome/browser/ui/startup/startup_types.h"
-#include "chrome/browser/ui/tabs/shared_tab_group_version_upgrade_modal.h"
-#include "chrome/browser/ui/toasts/api/toast_id.h"
-#include "chrome/browser/ui/toasts/toast_controller.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/chrome_version.h"
@@ -499,17 +496,7 @@ void StartupBrowserCreatorImpl::DetermineURLsAndLaunch(
   AddInfoBarsIfNecessary(browser, profile_, *command_line_, is_first_run_,
                          /*is_web_app=*/false, is_post_crash_launch,
                          StartupBrowserCreator::WasRestarted());
-
-  tab_groups::MaybeShowSharedTabGroupVersionOutOfDateModal(browser);
-  tab_groups::MaybeShowSharedTabGroupVersionUpToDateToast(browser);
-
-  if (base::FeatureList::IsEnabled(features::kNonMilestoneUpdateToast)) {
-    std::string current_version_string =
-        current_chrome_version_string_for_testing_.has_value()
-            ? current_chrome_version_string_for_testing_.value()
-            : CHROME_VERSION_STRING;
-    MaybeShowNonMilestoneUpdateToast(browser, current_version_string);
-  }
+  // vimbrowser: no toasts or shared-tab-group modals (no Chrome window).
 }
 
 StartupBrowserCreatorImpl::DetermineStartupTabsResult::
@@ -754,25 +741,6 @@ StartupBrowserCreatorImpl::DetermineSynchronousRestoreOptions(
 }
 
 // static
-void StartupBrowserCreatorImpl::MaybeShowNonMilestoneUpdateToast(
-    Browser* browser,
-    const std::string& current_version_string) {
-  if (!browser) {
-    return;
-  }
-
-  PrefService* local_state = g_browser_process->local_state();
-  std::string last_version_string =
-      local_state->GetString(prefs::kNonMilestoneUpdateToastVersion);
-
-  if (IsNonMilestoneUpdate(last_version_string, current_version_string)) {
-    browser->GetFeatures().toast_controller()->MaybeShowToast(
-        ToastParams(ToastId::kNonMilestoneUpdate));
-  }
-  local_state->SetString(prefs::kNonMilestoneUpdateToastVersion,
-                         current_version_string);
-}
-
 bool StartupBrowserCreatorImpl::IsNonMilestoneUpdate(
     const std::string& last_version_string,
     const std::string& current_version_string) {

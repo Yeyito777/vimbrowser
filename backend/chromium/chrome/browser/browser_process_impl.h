@@ -208,7 +208,6 @@ class BrowserProcessImpl : public BrowserProcess,
   void CreateProfileManager();
   void CreateIconManager();
   void CreateNotificationUIManager();
-  void CreateStatusTray();
   void CreateBackgroundModeManager();
   void InitializeNetworkTimeTracker();
 
@@ -282,7 +281,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
   std::unique_ptr<IntranetRedirectDetector> intranet_redirect_detector_;
 
-  std::unique_ptr<StatusTray> status_tray_;
 
   // Use SystemNotificationHelper::GetInstance to get this instance.
   std::unique_ptr<SystemNotificationHelper> system_notification_helper_;

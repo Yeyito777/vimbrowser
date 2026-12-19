@@ -245,10 +245,6 @@ template("chrome_extra_paks") {
       sources += [ "$root_gen_dir/chrome/pdf_resources.pak" ]
       deps += [ "//chrome/browser/resources/pdf:resources" ]
     }
-    if (enable_webui_tab_strip) {
-      sources += [ "$root_gen_dir/chrome/tab_strip_resources.pak" ]
-      deps += [ "//chrome/browser/resources/tab_strip:resources" ]
-    }
 
     # vimbrowser: the certificate viewer is always built.
     sources += [ "$root_gen_dir/chrome/certificate_viewer_resources.pak" ]

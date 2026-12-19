@@ -769,7 +769,6 @@ source_set("extensions") {
       deps += [ "//ui/aura" ]
     }
 
-    deps += [ "//chrome/browser/ui/toasts" ]
   }  # if (enable_extensions)
 
   if (enable_platform_apps) {
