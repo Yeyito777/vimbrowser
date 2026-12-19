@@ -4,10 +4,6 @@
 
 #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_metrics.h"
 
-#include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/user_metrics.h"
-#include "base/notreached.h"
 
 namespace tabs {
 
