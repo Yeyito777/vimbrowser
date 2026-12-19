@@ -17,13 +17,6 @@
 #include "components/version_info/version_info.h"
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) ||           \
-    ((BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) && \
-     !BUILDFLAG(IS_ANDROID))
-#include "chrome/browser/enterprise/connectors/common.h"
-#include "chrome/browser/enterprise/connectors/connectors_service.h"
-#endif
-
 namespace policy {
 
 DeviceManagementServiceConfiguration::DeviceManagementServiceConfiguration(

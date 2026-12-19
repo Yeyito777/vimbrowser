@@ -329,7 +329,6 @@ static_library("ui") {
     "//components/enterprise",
     "//components/enterprise/browser/identifiers",
     "//components/enterprise/browser/promotion",
-    "//components/enterprise/connectors/core",
     "//components/error_page/content/browser",
     "//components/favicon/content",
     "//components/favicon/core",

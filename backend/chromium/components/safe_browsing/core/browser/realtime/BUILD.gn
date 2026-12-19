@@ -10,7 +10,6 @@ static_library("policy_engine") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
   deps = [
     "//base",
-    "//components/enterprise/connectors/core",
     "//components/prefs",
     "//components/safe_browsing/core/common",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
@@ -64,7 +63,6 @@ static_library("enterprise_url_lookup_service") {
     ":url_lookup_service_base",
     "//base",
     "//components/enterprise/common/proto:connectors_proto",
-    "//components/enterprise/connectors/core",
     "//components/policy/core/common",
     "//components/prefs",
     "//components/safe_browsing/core/browser:referrer_chain_provider",
@@ -91,7 +89,6 @@ static_library("url_lookup_service_base") {
   deps = [
     "//base",
     "//components/enterprise/common/proto:connectors_proto",
-    "//components/enterprise/connectors/core",
     "//components/keyed_service/core",
     "//components/prefs",
     "//components/safe_browsing:buildflags",

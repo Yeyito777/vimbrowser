@@ -12,7 +12,6 @@
 #include "base/json/json_reader.h"
 #include "base/metrics/histogram_functions.h"
 #include "components/enterprise/common/strings.h"
-#include "components/enterprise/connectors/core/reporting_constants.h"
 #include "components/policy/core/common/cloud/cloud_policy_client.h"
 #include "google_apis/google_api_keys.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
@@ -65,42 +64,13 @@ RealtimeReportingJobConfiguration::~RealtimeReportingJobConfiguration() =
     default;
 
 std::string RealtimeReportingJobConfiguration::GetPayload() {
-  std::string payload;
-  std::string metric_name;
+  // vimbrowser: no enterprise connectors upload-size metrics.
   if (base::FeatureList::IsEnabled(kUploadRealtimeReportingEventsUsingProto)) {
+    std::string payload;
     upload_request_.SerializeToString(&payload);
-    const auto& event_case = upload_request_.events(0).event_case();
-    metric_name =
-        enterprise_connectors::GetPayloadSizeUmaMetricName(event_case);
-  } else {
-    payload = ReportingJobConfigurationBase::GetPayload();
-
-    // When kUploadRealtimeReportingEventsUsingProto is disabled, the payload
-    // is serialized from the JSON dictionary in |payload_|, so use this
-    // dict to find the event type. |payload| still stores the final serialized
-    // string in both cases.
-    const auto& dict = payload_.FindList(kEventListKey)->front().GetDict();
-    std::set<std::string> all_reporting_events;
-    all_reporting_events.insert(
-        enterprise_connectors::kAllReportingEnabledEvents.begin(),
-        enterprise_connectors::kAllReportingEnabledEvents.end());
-    all_reporting_events.insert(
-        enterprise_connectors::kAllReportingOptInEvents.begin(),
-        enterprise_connectors::kAllReportingOptInEvents.end());
-    for (const std::string& event_name : all_reporting_events) {
-      if (dict.contains(event_name)) {
-        metric_name =
-            enterprise_connectors::GetPayloadSizeUmaMetricName(event_name);
-        break;
-      }
-    }
+    return payload;
   }
-  base::UmaHistogramCounts100000(
-      enterprise_connectors::kAllUploadSizeUmaMetricName, payload.size());
-  if (!metric_name.empty()) {
-    base::UmaHistogramCounts100000(metric_name, payload.size());
-  }
-  return payload;
+  return ReportingJobConfigurationBase::GetPayload();
 }
 
 std::string RealtimeReportingJobConfiguration::GetContentType() {
