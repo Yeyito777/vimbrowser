@@ -86,7 +86,6 @@ browser_exposed_mojom_targets = [
   "//components/os_crypt/async/common:algorithm_mojom",
   "//components/os_crypt/async/common:common_mojom",
   "//components/page_image_service/mojom:mojo_bindings",
-  "//components/page_load_metrics/common:page_load_metrics_mojom",
   "//components/paint_preview/common/mojom:mojom",
   "//components/password_manager/services/csv_password/public/mojom:mojom",
   "//components/payments/mojom:mojom",

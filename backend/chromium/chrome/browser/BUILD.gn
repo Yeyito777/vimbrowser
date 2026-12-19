@@ -444,8 +444,6 @@ static_library("browser") {
     "net/dns_probe_service_factory.h",
     "net/explicitly_allowed_network_ports_policy_handler.cc",
     "net/explicitly_allowed_network_ports_policy_handler.h",
-    "net/http_auth_cache_status.cc",
-    "net/http_auth_cache_status.h",
     "net/net_error_diagnostics_dialog.h",
     "net/net_error_tab_helper.cc",
     "net/net_error_tab_helper.h",
@@ -495,12 +493,6 @@ static_library("browser") {
     "ntp_tiles/chrome_popular_sites_factory.h",
     "page_image_service/image_service_factory.cc",
     "page_image_service/image_service_factory.h",
-    "page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.cc",
-    "page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.h",
-    "page_load_metrics/observers/loading_predictor_page_load_metrics_observer.cc",
-    "page_load_metrics/observers/loading_predictor_page_load_metrics_observer.h",
-    "page_load_metrics/page_load_metrics_initialize.cc",
-    "page_load_metrics/page_load_metrics_initialize.h",
     "performance_manager/chrome_browser_main_extra_parts_performance_manager.cc",
     "performance_manager/chrome_content_browser_client_performance_manager_part.cc",
     "performance_manager/decorators/helpers/page_live_state_decorator_helper.cc",
@@ -889,7 +881,6 @@ static_library("browser") {
     # TODO(crbug.com/487357837): Remove this circular dependency when the
     # following headers get modularized:
     # - c/b/after_startup_task_utils.h
-    # - c/b/page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.h
     "//chrome/browser/predictors/lcp_critical_path_predictor:impl",
 
     # TODO(crbug.com/): This is needed because tab_contents code
@@ -1394,7 +1385,6 @@ static_library("browser") {
     "//components/page_image_service",
     "//components/page_info/core:proto",
     "//components/page_load_metrics/browser",
-    "//components/page_load_metrics/common",
     "//components/page_load_metrics/google/browser",
     "//components/paint_preview/buildflags",
     "//components/paint_preview/features",

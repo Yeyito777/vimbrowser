@@ -83,7 +83,7 @@
 #include "components/no_state_prefetch/renderer/no_state_prefetch_render_frame_observer.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_utils.h"
 #include "components/page_content_annotations/core/page_content_annotations_features.h"
-#include "components/page_load_metrics/renderer/metrics_render_frame_observer.h"
+#include "chrome/renderer/predictor_paint_observer.h"
 #include "components/paint_preview/buildflags/buildflags.h"
 #include "components/pdf/common/constants.h"
 #include "components/pdf/common/pdf_util.h"
@@ -540,7 +540,7 @@ void ChromeContentRendererClient::RenderFrameCreated(
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_GUEST_VIEW)
 
   // Owned by |render_frame|.
-  new page_load_metrics::MetricsRenderFrameObserver(render_frame);
+  new PredictorPaintObserver(render_frame);
   if (process_state::IsInstantProcess() && render_frame->IsMainFrame()) {
     new SearchBox(render_frame);
   }

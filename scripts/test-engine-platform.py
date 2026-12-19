@@ -397,7 +397,12 @@ def check_prediction(browser, page, evaluate, url, server):
     hints = histograms.get('LoadingPredictor.SetLCPPNavigationHint.Status', {})
     if not any(b['low'] == 0 and b['count'] for b in hints.get('buckets', [])):
         raise RuntimeError(f'No learned hint supplied to later navigation: {histograms}')
+    for name in ('NavigationToFirstContentfulPaint', 'NavigationToLargestContentfulPaint'):
+        full = 'PageLoad.Clients.LCPP.PaintTiming.' + name
+        if not browser.send('Browser.getHistogram', name=full)['histogram']['count']:
+            raise RuntimeError(f'Missing predictor paint diagnostic: {full}')
     print('PASS PerformanceObserver LCP, paint/resource timing and learned navigation hints')
+    print('PASS loading predictor FCP and LCP diagnostics')
     # CEF Alloy explicitly disables prerender. Exercise its supported
     # activation path using a back-forward cache restore instead.
     page.send('Preload.enable')

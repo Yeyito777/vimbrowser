@@ -26,7 +26,6 @@ source_set("impl") {
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/page_info",
     "//components/infobars/content",
-    "//components/page_load_metrics/browser",
     "//components/strings:components_strings",
     "//components/tabs:public",
     "//components/url_formatter",

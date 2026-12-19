@@ -187,7 +187,6 @@ static_library("common_lib") {
     "//components/offline_pages/buildflags",
     "//components/offline_pages/core:switches",
     "//components/omnibox/common",
-    "//components/page_load_metrics/common:page_load_metrics_mojom",
     "//components/policy:generated",
     "//components/policy/core/common",
     "//components/prefs",
@@ -233,7 +232,6 @@ static_library("common_lib") {
     "//components/live_caption:constants",
     "//components/no_state_prefetch/common",
     "//components/no_state_prefetch/common:mojo_bindings",
-    "//components/page_load_metrics/common",
     "//components/pdf/common:constants",
     "//components/pdf/common:util",
   ]
@@ -525,6 +523,7 @@ mojom("mojo_bindings") {
     "network_easter_egg.mojom",
     "open_search_description_document_handler.mojom",
     "plugin.mojom",
+    "predictor_paint.mojom",
     "renderer_configuration.mojom",
   ]
 

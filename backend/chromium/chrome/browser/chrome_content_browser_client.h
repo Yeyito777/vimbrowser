@@ -763,12 +763,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool ShouldSandboxNetworkService() override;
   bool ShouldRunOutOfProcessSystemDnsResolution() override;
 
-  void LogWebFeatureForCurrentPage(content::RenderFrameHost* render_frame_host,
-                                   blink::mojom::WebFeature feature) override;
-  void LogWebDXFeatureForCurrentPage(
-      content::RenderFrameHost* render_frame_host,
-      blink::mojom::WebDXFeature feature) override;
-
   std::string GetProduct() override;
   std::string GetUserAgent() override;
   blink::UserAgentMetadata GetUserAgentMetadata() override;
@@ -936,12 +930,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::RenderFrameHost* render_frame_host,
       content::BrowserContext* browser_context,
       int32_t error_code) override;
-
-  void OnSharedStorageWorkletHostCreated(
-      content::RenderFrameHost* rfh) override;
-
-  void OnSharedStorageSelectURLCalled(
-      content::RenderFrameHost* main_rfh) override;
 
   bool ShouldSendOutermostOriginToRenderer(
       const url::Origin& outermost_origin) override;

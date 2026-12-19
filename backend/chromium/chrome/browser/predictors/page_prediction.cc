@@ -2,25 +2,27 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "chrome/browser/page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.h"
+#include "chrome/browser/predictors/page_prediction.h"
 
 #include <algorithm>
+#include <set>
+#include <utility>
 
 #include "base/check_is_test.h"
+#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
+#include "base/numerics/safe_conversions.h"
 #include "base/strings/strcat.h"
 #include "base/trace_event/trace_event.h"
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_util.h"
 #include "chrome/browser/predictors/loading_predictor.h"
-#include "chrome/browser/predictors/loading_predictor_factory.h"
 #include "chrome/browser/predictors/predictors_features.h"
-#include "chrome/browser/profiles/profile.h"
-#include "components/page_load_metrics/browser/page_load_metrics_util.h"
+#include "chrome/common/predictor_paint.mojom.h"
 #include "content/public/browser/navigation_handle.h"
-#include "content/public/browser/web_contents.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/base/url_util.h"
 #include "third_party/blink/public/common/features.h"
+#include "third_party/blink/public/common/loader/lcp_critical_path_predictor_util.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 
 namespace internal {
@@ -595,121 +597,170 @@ void MaybeReportConfidenceUMAsForTesting(  // IN-TEST
 
 }  // namespace internal
 
-PAGE_USER_DATA_KEY_IMPL(
-    LcpCriticalPathPredictorPageLoadMetricsObserver::PageData);
-
-LcpCriticalPathPredictorPageLoadMetricsObserver::PageData::PageData(
-    content::Page& page)
-    : content::PageUserData<PageData>(page) {}
-
-LcpCriticalPathPredictorPageLoadMetricsObserver::PageData::~PageData() =
-    default;
-
-LcpCriticalPathPredictorPageLoadMetricsObserver::
-    LcpCriticalPathPredictorPageLoadMetricsObserver() = default;
-
-LcpCriticalPathPredictorPageLoadMetricsObserver::
-    ~LcpCriticalPathPredictorPageLoadMetricsObserver() = default;
-
-page_load_metrics::PageLoadMetricsObserver::ObservePolicy
-LcpCriticalPathPredictorPageLoadMetricsObserver::OnStart(
-    content::NavigationHandle* navigation_handle,
-    const GURL& currently_committed_url,
-    bool started_in_foreground) {
-  return CONTINUE_OBSERVING;
+namespace {
+void RecordPaintTime(const char* name, base::TimeDelta time) {
+  base::UmaHistogramCustomTimes(name, time, base::Milliseconds(10),
+                                base::Minutes(10), 100);
 }
+}  // namespace
 
-page_load_metrics::PageLoadMetricsObserver::ObservePolicy
-LcpCriticalPathPredictorPageLoadMetricsObserver::OnCommit(
-    content::NavigationHandle* navigation_handle) {
-  const blink::mojom::LCPCriticalPathPredictorNavigationTimeHintPtr& hint =
-      navigation_handle->GetLCPPNavigationHint();
-  if (hint) {
-    if (!hint->lcp_element_locators.empty() ||
-        !hint->lcp_element_locators_all.empty() ||
-        !hint->lcp_influencer_scripts.empty() ||
-        !hint->preconnect_origins.empty()) {
-      is_lcpp_hinted_navigation_ = true;
-    }
+PagePrediction::PagePrediction(
+    content::NavigationHandle& navigation,
+    base::WeakPtr<predictors::LoadingPredictor> predictor,
+    Visibility visibility)
+    : predictor_(std::move(predictor)),
+      navigation_start_(navigation.NavigationStart()),
+      visibility_(visibility),
+      is_prerender_(navigation.IsInPrerenderedMainFrame()) {
+  if (!blink::LcppEnabled() ||
+      !predictors::IsURLValidForLcpp(navigation.GetURL())) {
+    return;
+  }
+  commit_url_ = navigation.GetURL();
+  initiator_origin_ = navigation.GetInitiatorOrigin();
+  if (const auto& hint = navigation.GetLCPPNavigationHint()) {
+    is_lcpp_hinted_navigation_ = !hint->lcp_element_locators.empty() ||
+                                 !hint->lcp_element_locators_all.empty() ||
+                                 !hint->lcp_influencer_scripts.empty() ||
+                                 !hint->preconnect_origins.empty();
     if (hint->for_testing) {
       CHECK_IS_TEST();
       is_testing_ = true;
     }
   }
+}
 
-  initiator_origin_ = navigation_handle->GetInitiatorOrigin();
-  commit_url_ = navigation_handle->GetURL();
-  if (!predictors::IsURLValidForLcpp(*commit_url_)) {
-    return STOP_OBSERVING;
+PagePrediction::~PagePrediction() = default;
+
+predictors::ResourcePrefetchPredictor* PagePrediction::GetPredictor() {
+  return predictor_ && !predictor_->WasShutdown()
+             ? predictor_->resource_prefetch_predictor()
+             : nullptr;
+}
+
+PagePrediction::Candidate PagePrediction::Candidate::Merge(
+    Candidate other) const {
+  if (size != other.size) {
+    return size > other.size ? *this : other;
   }
-  LcpCriticalPathPredictorPageLoadMetricsObserver::PageData::GetOrCreateForPage(
-      GetDelegate().GetWebContents()->GetPrimaryPage())
-      ->SetLcpCriticalPathPredictorPageLoadMetricsObserver(
-          weak_factory_.GetWeakPtr());
-  return CONTINUE_OBSERVING;
+  return !time.is_zero() && (other.time.is_zero() || time < other.time) ? *this
+                                                                        : other;
 }
 
-page_load_metrics::PageLoadMetricsObserver::ObservePolicy
-LcpCriticalPathPredictorPageLoadMetricsObserver::OnFencedFramesStart(
-    content::NavigationHandle* navigation_handle,
-    const GURL& currently_committed_url) {
-  return STOP_OBSERVING;
-}
-
-page_load_metrics::PageLoadMetricsObserver::ObservePolicy
-LcpCriticalPathPredictorPageLoadMetricsObserver::OnPrerenderStart(
-    content::NavigationHandle* navigation_handle,
-    const GURL& currently_committed_url) {
-  is_prerender_ = true;
-  return CONTINUE_OBSERVING;
-}
-
-void LcpCriticalPathPredictorPageLoadMetricsObserver::OnComplete(
-    const page_load_metrics::mojom::PageLoadTiming& timing) {
-  FinalizeLCP();
-}
-
-page_load_metrics::PageLoadMetricsObserver::ObservePolicy
-LcpCriticalPathPredictorPageLoadMetricsObserver::
-    FlushMetricsOnAppEnterBackground(
-        const page_load_metrics::mojom::PageLoadTiming& timing) {
-  // This follows UmaPageLoadMetricsObserver.
-  if (GetDelegate().DidCommit()) {
-    FinalizeLCP();
+void PagePrediction::Hide(base::TimeTicks now) {
+  if (visibility_.first_hidden.is_null()) {
+    visibility_.first_hidden = now;
   }
-  return STOP_OBSERVING;
 }
 
-predictors::ResourcePrefetchPredictor*
-LcpCriticalPathPredictorPageLoadMetricsObserver::GetPredictor() {
-  // `loading_predictor` is nullptr in
-  // `LcpCriticalPathPredictorPageLoadMetricsObserverTest`, or if the profile
-  // `IsOffTheRecord`.
-  if (auto* loading_predictor =
-          predictors::LoadingPredictorFactory::GetForProfile(
-              Profile::FromBrowserContext(
-                  GetDelegate().GetWebContents()->GetBrowserContext()))) {
-    return loading_predictor->resource_prefetch_predictor();
+void PagePrediction::Activate(Visibility visibility) {
+  activated_ = true;
+  visibility_ = visibility;
+  ReportPaint();
+}
+
+base::TimeDelta PagePrediction::Corrected(base::TimeDelta time) const {
+  if (!is_prerender_) {
+    return time;
   }
-  return nullptr;
+  return activation_start_
+             ? std::max(base::TimeDelta(), time - *activation_start_)
+             : base::TimeDelta();
 }
 
-void LcpCriticalPathPredictorPageLoadMetricsObserver::FinalizeLCP() {
+void PagePrediction::ReportPaint() {
+  if (is_prerender_ && (!activated_ || !activation_start_)) {
+    return;
+  }
+  bool preconnectable =
+      visibility_.preconnectable && visibility_.first_hidden.is_null();
+  if (first_contentful_ && !reported_contentful_) {
+    reported_contentful_ = true;
+    auto time = Corrected(*first_contentful_);
+    if (is_lcpp_hinted_navigation_) {
+      RecordPaintTime(internal::kHistogramLCPPFirstContentfulPaint, time);
+    }
+    if (preconnectable) {
+      RecordPaintTime(
+          "PageLoad.Clients.LoadingPredictor2.PaintTiming."
+          "NavigationToFirstContentfulPaint.Preconnectable",
+          time);
+    }
+  }
+  if (first_meaningful_ && !reported_meaningful_) {
+    reported_meaningful_ = true;
+    if (preconnectable) {
+      RecordPaintTime(
+          "PageLoad.Clients.LoadingPredictor2.Experimental.PaintTiming."
+          "NavigationToFirstMeaningfulPaint.Preconnectable",
+          Corrected(*first_meaningful_));
+    }
+  }
+}
+
+void PagePrediction::Update(const chrome::mojom::PredictorPaintTiming& timing,
+                            bool main_frame,
+                            base::TimeDelta offset) {
+  if (main_frame) {
+    activation_start_ = timing.activation;
+    first_meaningful_ = timing.first_meaningful;
+  }
+  if (timing.first_contentful) {
+    const auto time = offset + *timing.first_contentful;
+    if (!first_contentful_ || time < *first_contentful_) {
+      first_contentful_ = time;
+    }
+  }
+  ReportPaint();
   if (!commit_url_) {
     return;
   }
 
-  const page_load_metrics::ContentfulPaintTimingInfo& largest_contentful_paint =
-      GetDelegate()
-          .GetLargestContentfulPaintHandler()
-          .MergeMainFrameAndSubframes();
-
-  if (!largest_contentful_paint.ContainsValidTime() ||
-      (!is_prerender_ && !WasStartedInForegroundOptionalEventInForeground(
-                             largest_contentful_paint.Time(), GetDelegate()))) {
-    return;
+  // Frames have independent message pipes. An earlier input may invalidate
+  // a paint already received from another frame.
+  auto valid = [this](base::TimeDelta time) {
+    return time.is_zero() ? first_input_.is_max() : time < first_input_;
+  };
+  if (timing.first_input_or_scroll &&
+      offset + *timing.first_input_or_scroll < first_input_) {
+    first_input_ = offset + *timing.first_input_or_scroll;
+    for (Candidate* candidate :
+         {&main_text_, &main_image_, &sub_text_, &sub_image_}) {
+      if (!valid(candidate->time)) {
+        *candidate = {};
+      }
+    }
   }
 
+  // Main-frame reports are snapshots. For subframes retain the best
+  // candidate seen across all committed child documents.
+  auto update = [&](Candidate& main, Candidate& sub, uint64_t size,
+                    base::TimeDelta time) {
+    if (!time.is_zero()) {
+      time += offset;
+    }
+    if (valid(time)) {
+      Candidate candidate{size, time};
+      if (main_frame) {
+        main = candidate;
+      } else {
+        sub = sub.Merge(candidate);
+      }
+    }
+  };
+  update(main_text_, sub_text_, timing.text_size, timing.largest_text);
+  update(main_image_, sub_image_, timing.image_size, timing.largest_image);
+}
+
+void PagePrediction::Finalize() {
+  const auto lcp =
+      main_text_.Merge(main_image_).Merge(sub_text_.Merge(sub_image_));
+  if (!commit_url_ || !lcp.size || lcp.time.is_zero() ||
+      !visibility_.foreground ||
+      (!is_prerender_ && !visibility_.first_hidden.is_null() &&
+       lcp.time > visibility_.first_hidden - navigation_start_)) {
+    return;
+  }
   // * Finalize the staged LCPP signals to the database.
   predictors::ResourcePrefetchPredictor* predictor = GetPredictor();
   // Take the learned LCPP here so that we can report it after overwriting it
@@ -722,9 +773,8 @@ void LcpCriticalPathPredictorPageLoadMetricsObserver::FinalizeLCP() {
       // Don't learn LCPP when prerender to avoid data skew. Activation LCP
       // should be much shorter than regular LCP.
       && !is_prerender_ && predictor) {
-    RemoveFetchedSubresourceUrlsAfterLCP(
-        lcpp_data_inputs_->subresource_urls,
-        largest_contentful_paint.Time().value());
+    RemoveFetchedSubresourceUrlsAfterLCP(lcpp_data_inputs_->subresource_urls,
+                                         lcp.time);
     ReportSubresourceUMA(*commit_url_, lcpp_stat_prelearn, *lcpp_data_inputs_);
     MaybeReportConfidenceUMAs(*commit_url_, lcpp_stat_prelearn,
                               *lcpp_data_inputs_);
@@ -736,14 +786,9 @@ void LcpCriticalPathPredictorPageLoadMetricsObserver::FinalizeLCP() {
   // * Emit LCPP breakdown PageLoad UMAs.
   // The UMAs are recorded iff the navigation was made with a non-empty LCPP
   // hint
-  if (is_lcpp_hinted_navigation_ &&
-      (!is_prerender_ ||
-       GetDelegate().WasPrerenderedThenActivatedInForeground())) {
-    base::TimeDelta corrected =
-        page_load_metrics::CorrectEventAsNavigationOrActivationOrigined(
-            GetDelegate(), largest_contentful_paint.Time().value());
-    PAGE_LOAD_HISTOGRAM(internal::kHistogramLCPPLargestContentfulPaint,
-                        corrected);
+  if (is_lcpp_hinted_navigation_) {
+    base::TimeDelta corrected = Corrected(lcp.time);
+    RecordPaintTime(internal::kHistogramLCPPLargestContentfulPaint, corrected);
     ReportUMAForTimingPredictor(std::move(lcpp_stat_prelearn), corrected);
     if (is_lcp_element_image_) {
       base::UmaHistogramBoolean(internal::kHistogramLCPPActualLCPIsImage,
@@ -752,21 +797,7 @@ void LcpCriticalPathPredictorPageLoadMetricsObserver::FinalizeLCP() {
   }
 }
 
-void LcpCriticalPathPredictorPageLoadMetricsObserver::
-    OnFirstContentfulPaintInPage(
-        const page_load_metrics::mojom::PageLoadTiming& timing) {
-  if (!is_lcpp_hinted_navigation_) {
-    return;
-  }
-
-  base::TimeDelta corrected =
-      page_load_metrics::CorrectEventAsNavigationOrActivationOrigined(
-          GetDelegate(), timing.paint_timing->first_contentful_paint.value());
-  PAGE_LOAD_HISTOGRAM(internal::kHistogramLCPPFirstContentfulPaint, corrected);
-}
-
-void LcpCriticalPathPredictorPageLoadMetricsObserver::OnLcpUpdated(
-    blink::mojom::LcpElementPtr lcp_element) {
+void PagePrediction::OnLcpUpdated(blink::mojom::LcpElementPtr lcp_element) {
   if (lcp_element->locator) {
     if (!lcpp_data_inputs_) {
       lcpp_data_inputs_.emplace();
@@ -785,16 +816,13 @@ void LcpCriticalPathPredictorPageLoadMetricsObserver::OnLcpUpdated(
   }
 }
 
-void LcpCriticalPathPredictorPageLoadMetricsObserver::
-    OnLcpTimingPredictedForTesting(
-        const std::optional<std::string>& element_locator) {
+void PagePrediction::OnLcpTimingPredictedForTesting(
+    const std::optional<std::string>& element_locator) {
   CHECK_IS_TEST();
   GetPredictor()->OnLcpTimingPredictedForTesting(element_locator);
 }
 
-void LcpCriticalPathPredictorPageLoadMetricsObserver::AppendFetchedFontUrl(
-    const GURL& font_url,
-    bool hit) {
+void PagePrediction::AppendFetchedFontUrl(const GURL& font_url, bool hit) {
   if (!lcpp_data_inputs_) {
     lcpp_data_inputs_.emplace();
   }
@@ -821,11 +849,10 @@ void LcpCriticalPathPredictorPageLoadMetricsObserver::AppendFetchedFontUrl(
   lcpp_data_inputs_->font_urls.push_back(font_url);
 }
 
-void LcpCriticalPathPredictorPageLoadMetricsObserver::
-    AppendFetchedSubresourceUrl(
-        const GURL& subresource_url,
-        const base::TimeDelta& subresource_load_start,
-        network::mojom::RequestDestination request_destination) {
+void PagePrediction::AppendFetchedSubresourceUrl(
+    const GURL& subresource_url,
+    const base::TimeDelta& subresource_load_start,
+    network::mojom::RequestDestination request_destination) {
   if (!lcpp_data_inputs_) {
     lcpp_data_inputs_.emplace();
   }
@@ -833,7 +860,7 @@ void LcpCriticalPathPredictorPageLoadMetricsObserver::
     base::UmaHistogramMediumTimes(
         "Blink.LCPP.NavigationToStartPreload.MainFrame.FirstSubresource.Time",
         subresource_load_start);
-    const base::TimeTicks navigation_start = GetDelegate().GetNavigationStart();
+    const base::TimeTicks navigation_start = navigation_start_;
     TRACE_EVENT_BEGIN("loading", "NavigationToStartFirstPreload",
                       perfetto::Track::FromPointer(this), navigation_start,
                       "url", subresource_url);
@@ -850,17 +877,15 @@ void LcpCriticalPathPredictorPageLoadMetricsObserver::
   }
 }
 
-void LcpCriticalPathPredictorPageLoadMetricsObserver::
-    SetLcpInfluencerScriptUrls(
-        const std::vector<GURL>& lcp_influencer_scripts) {
+void PagePrediction::SetLcpInfluencerScriptUrls(
+    const std::vector<GURL>& lcp_influencer_scripts) {
   if (!lcpp_data_inputs_) {
     lcpp_data_inputs_.emplace();
   }
   lcpp_data_inputs_->lcp_influencer_scripts = lcp_influencer_scripts;
 }
 
-void LcpCriticalPathPredictorPageLoadMetricsObserver::AddPreconnectOrigin(
-    const url::Origin& origin) {
+void PagePrediction::AddPreconnectOrigin(const url::Origin& origin) {
   if (!lcpp_data_inputs_) {
     lcpp_data_inputs_.emplace();
   }
@@ -875,7 +900,7 @@ void LcpCriticalPathPredictorPageLoadMetricsObserver::AddPreconnectOrigin(
   }
 }
 
-void LcpCriticalPathPredictorPageLoadMetricsObserver::SetUnusedPreloads(
+void PagePrediction::SetUnusedPreloads(
     const std::vector<GURL>& unused_preloads) {
   if (!lcpp_data_inputs_) {
     lcpp_data_inputs_.emplace();
@@ -883,10 +908,9 @@ void LcpCriticalPathPredictorPageLoadMetricsObserver::SetUnusedPreloads(
   lcpp_data_inputs_->unused_preload_resources = unused_preloads;
 }
 
-void LcpCriticalPathPredictorPageLoadMetricsObserver::
-    ReportUMAForTimingPredictor(
-        std::optional<predictors::LcppStat> lcpp_stat_prelearn,
-        base::TimeDelta lcp_timing) {
+void PagePrediction::ReportUMAForTimingPredictor(
+    std::optional<predictors::LcppStat> lcpp_stat_prelearn,
+    base::TimeDelta lcp_timing) {
   if (!lcpp_data_inputs_.has_value() || !commit_url_ || !lcpp_stat_prelearn ||
       !IsValidLcppStat(*lcpp_stat_prelearn)) {
     return;
@@ -941,8 +965,8 @@ void LcpCriticalPathPredictorPageLoadMetricsObserver::
           internal::kHistogramLCPPPredictHitIndex,
           *last_lcp_index + internal::kLCPIndexHistogramOffset,
           max_lcpp_histogram_buckets);
-      PAGE_LOAD_HISTOGRAM(internal::kHistogramLCPPPredictSuccessLCPTiming,
-                          lcp_timing);
+      RecordPaintTime(internal::kHistogramLCPPPredictSuccessLCPTiming,
+                      lcp_timing);
     } else {
       // `predicted_lcp_indexes_` is like {null*}.
       result = internal::LCPPPredictResult::kFailureNoHit;

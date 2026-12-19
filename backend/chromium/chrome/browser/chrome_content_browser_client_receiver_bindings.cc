@@ -23,7 +23,8 @@
 #include "chrome/common/chrome_features.h"
 #include "components/content_capture/browser/onscreen_content_provider.h"
 #include "components/offline_pages/buildflags/buildflags.h"
-#include "components/page_load_metrics/browser/metrics_web_contents_observer.h"
+#include "chrome/browser/predictors/paint_observer.h"
+#include "chrome/common/predictor_paint.mojom.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/safe_browsing/content/browser/mojo_safe_browsing_impl.h"
 #include "components/safe_browsing/core/common/features.h"
@@ -331,15 +332,8 @@ void ChromeContentBrowserClient::
           },
           &render_frame_host));
 #endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  associated_registry.AddInterface<page_load_metrics::mojom::PageLoadMetrics>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<
-                 page_load_metrics::mojom::PageLoadMetrics> receiver) {
-            page_load_metrics::MetricsWebContentsObserver::BindPageLoadMetrics(
-                std::move(receiver), render_frame_host);
-          },
-          &render_frame_host));
+  associated_registry.AddInterface<chrome::mojom::PredictorPaint>(
+      base::BindRepeating(&predictors::BindPredictorPaint, &render_frame_host));
 #if BUILDFLAG(ENABLE_PDF)
   associated_registry.AddInterface<pdf::mojom::PdfHost>(base::BindRepeating(
       [](content::RenderFrameHost* render_frame_host,

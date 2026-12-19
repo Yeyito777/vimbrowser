@@ -2,19 +2,30 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#ifndef CHROME_BROWSER_PAGE_LOAD_METRICS_OBSERVERS_LCP_CRITICAL_PATH_PREDICTOR_PAGE_LOAD_METRICS_OBSERVER_H_
-#define CHROME_BROWSER_PAGE_LOAD_METRICS_OBSERVERS_LCP_CRITICAL_PATH_PREDICTOR_PAGE_LOAD_METRICS_OBSERVER_H_
+#ifndef CHROME_BROWSER_PREDICTORS_PAGE_PREDICTION_H_
+#define CHROME_BROWSER_PREDICTORS_PAGE_PREDICTION_H_
 
+#include <cstdint>
+#include <optional>
+#include <string>
 #include <vector>
 
+#include "base/memory/weak_ptr.h"
+#include "base/time/time.h"
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_util.h"
-#include "components/page_load_metrics/browser/page_load_metrics_observer.h"
-#include "content/public/browser/page_user_data.h"
+#include "chrome/common/predictor_paint.mojom-forward.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
 #include "third_party/blink/public/mojom/lcp_critical_path_predictor/lcp_critical_path_predictor.mojom.h"
+#include "url/gurl.h"
 #include "url/origin.h"
 
+namespace content {
+class Page;
+class NavigationHandle;
+}  // namespace content
+
 namespace predictors {
+class LoadingPredictor;
 class ResourcePrefetchPredictor;
 }  // namespace predictors
 
@@ -80,43 +91,35 @@ void MaybeReportConfidenceUMAsForTesting(
 
 }  // namespace internal
 
-// PageLoadMetricsObserver responsible for:
-// - Staging LCP element locator, LCP influencer scripts, used fonts and other
-//   information until LCP is finalized, and
-// - Reporting "PageLoad.Clients.LCPP." UMAs
-class LcpCriticalPathPredictorPageLoadMetricsObserver
-    : public page_load_metrics::PageLoadMetricsObserver {
+// Paint candidates and staged resource hints for one committed navigation.
+// The browser observer finalizes the primary page once, including at BFCache
+// entry. A prerender stages data until activation but never trains the model.
+class PagePrediction final {
  public:
-  class PageData : public content::PageUserData<PageData> {
-   public:
-    ~PageData() override;
-
-    void SetLcpCriticalPathPredictorPageLoadMetricsObserver(
-        base::WeakPtr<LcpCriticalPathPredictorPageLoadMetricsObserver>
-            lcpp_page_load_metrics_observer) {
-      lcpp_page_load_metrics_observer_ =
-          std::move(lcpp_page_load_metrics_observer);
-    }
-    LcpCriticalPathPredictorPageLoadMetricsObserver*
-    GetLcpCriticalPathPredictorPageLoadMetricsObserver() const {
-      return lcpp_page_load_metrics_observer_.get();
-    }
-
-   private:
-    explicit PageData(content::Page& page);
-    friend content::PageUserData<PageData>;
-    PAGE_USER_DATA_KEY_DECL();
-
-    base::WeakPtr<LcpCriticalPathPredictorPageLoadMetricsObserver>
-        lcpp_page_load_metrics_observer_;
+  struct Visibility {
+    bool foreground = false;
+    bool preconnectable = false;
+    base::TimeTicks first_hidden;
   };
 
-  LcpCriticalPathPredictorPageLoadMetricsObserver();
-  LcpCriticalPathPredictorPageLoadMetricsObserver(
-      const LcpCriticalPathPredictorPageLoadMetricsObserver&) = delete;
-  LcpCriticalPathPredictorPageLoadMetricsObserver& operator=(
-      const LcpCriticalPathPredictorPageLoadMetricsObserver&) = delete;
-  ~LcpCriticalPathPredictorPageLoadMetricsObserver() override;
+  PagePrediction(content::NavigationHandle& navigation,
+                 base::WeakPtr<predictors::LoadingPredictor> predictor,
+                 Visibility visibility);
+  ~PagePrediction();
+
+  // The document service can outlive the training window after a page swap.
+  static PagePrediction* ForLcpp(content::Page& page);
+  base::WeakPtr<PagePrediction> GetWeakPtr() {
+    return weak_factory_.GetWeakPtr();
+  }
+  base::TimeTicks navigation_start() const { return navigation_start_; }
+
+  void Activate(Visibility visibility);
+  void Hide(base::TimeTicks now);
+  void Update(const chrome::mojom::PredictorPaintTiming& timing,
+              bool main_frame,
+              base::TimeDelta offset);
+  void Finalize();
 
   void OnLcpUpdated(blink::mojom::LcpElementPtr);
   void SetLcpInfluencerScriptUrls(
@@ -134,25 +137,30 @@ class LcpCriticalPathPredictorPageLoadMetricsObserver
       const std::optional<std::string>& element_locator);
 
  private:
-  // PageLoadMetricsObserver implementation:
-  ObservePolicy OnStart(content::NavigationHandle* navigation_handle,
-                        const GURL& currently_committed_url,
-                        bool started_in_foreground) override;
-  ObservePolicy OnCommit(content::NavigationHandle* navigation_handle) override;
-  ObservePolicy OnFencedFramesStart(
-      content::NavigationHandle* navigation_handle,
-      const GURL& currently_committed_url) override;
-  ObservePolicy OnPrerenderStart(content::NavigationHandle* navigation_handle,
-                                 const GURL& currently_committed_url) override;
-  void OnComplete(
-      const page_load_metrics::mojom::PageLoadTiming& timing) override;
-  PageLoadMetricsObserver::ObservePolicy FlushMetricsOnAppEnterBackground(
-      const page_load_metrics::mojom::PageLoadTiming& timing) override;
-  void RecordTimingHistograms();
+  struct Candidate {
+    uint64_t size = 0;
+    base::TimeDelta time;
+
+    // Prefer a larger element, then the first presentation. A zero time
+    // represents an image that has not yet been presented.
+    Candidate Merge(Candidate other) const;
+  };
+
+  base::TimeDelta Corrected(base::TimeDelta time) const;
+  void ReportPaint();
   predictors::ResourcePrefetchPredictor* GetPredictor();
-  void FinalizeLCP();
-  void OnFirstContentfulPaintInPage(
-      const page_load_metrics::mojom::PageLoadTiming& timing) override;
+  base::WeakPtr<predictors::LoadingPredictor> predictor_;
+  const base::TimeTicks navigation_start_;
+  Visibility visibility_;
+  bool activated_ = false;
+  std::optional<base::TimeDelta> activation_start_;
+  std::optional<base::TimeDelta> first_contentful_;
+  std::optional<base::TimeDelta> first_meaningful_;
+  bool reported_contentful_ = false;
+  bool reported_meaningful_ = false;
+  base::TimeDelta first_input_ = base::TimeDelta::Max();
+  Candidate main_text_, main_image_, sub_text_, sub_image_;
+
   void ReportUMAForTimingPredictor(
       std::optional<predictors::LcppStat> lcpp_stat_prelearn,
       base::TimeDelta lcp_timing);
@@ -179,8 +187,7 @@ class LcpCriticalPathPredictorPageLoadMetricsObserver
 
   bool is_testing_ = false;
 
-  base::WeakPtrFactory<LcpCriticalPathPredictorPageLoadMetricsObserver>
-      weak_factory_{this};
+  base::WeakPtrFactory<PagePrediction> weak_factory_{this};
 };
 
-#endif  // CHROME_BROWSER_PAGE_LOAD_METRICS_OBSERVERS_LCP_CRITICAL_PATH_PREDICTOR_PAGE_LOAD_METRICS_OBSERVER_H_
+#endif  // CHROME_BROWSER_PREDICTORS_PAGE_PREDICTION_H_
