@@ -12,10 +12,6 @@ namespace content {
 class WebContents;
 }
 
-namespace extensions {
-class Extension;
-}
-
 namespace web_app {
 class WebApp;
 }
@@ -23,11 +19,6 @@ class WebApp;
 // |web_contents| may be null, in which case this function just checks
 // the settings for |profile|.
 bool IsInspectionAllowed(Profile* profile, content::WebContents* web_contents);
-
-// |extension| may be null, in which case this function just checks
-// the settings for |profile|.
-bool IsInspectionAllowed(Profile* profile,
-                         const extensions::Extension* extension);
 
 // |web_app| may be null, in which case this function just checks
 // the settings for |profile|.

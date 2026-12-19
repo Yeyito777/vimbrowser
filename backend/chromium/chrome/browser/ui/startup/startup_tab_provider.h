@@ -22,10 +22,6 @@ namespace base {
 class CommandLine;
 }  // namespace base
 
-namespace extensions {
-class ExtensionRegistry;
-}  // namespace extensions
-
 // Provides the sets of tabs to be shown at startup for given sets of policy.
 // For instance, this class answers the question, "which tabs, if any, need to
 // be shown for first run/onboarding?" Provided as a virtual interface to allow
@@ -131,7 +127,6 @@ class StartupTabProviderImpl : public StartupTabProvider {
   // confirmation dialog over is required, and if so, the URL of that tab.
   // |ntp_url| must be the final NTP location, and not the generic new tab url.
   static StartupTabs GetPrivacySandboxTabsForState(
-      extensions::ExtensionRegistry* extension_registry,
       const GURL& ntp_url,
       const StartupTabs& other_startup_tabs);
 

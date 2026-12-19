@@ -13,7 +13,6 @@ build_webui("build") {
   static_files = [
     "index.css",
     "index.html",
-    "pdf_embedder.css",
   ]
 
   # TODO(crbug.com/362783117): Check in the .html.ts files for these two
@@ -186,7 +185,7 @@ build_webui("build") {
   ]
   ts_deps = [
     "//third_party/lit/v3_0:build_ts",
-    "//ui/webui/resources/cr_components/help_bubble:build_ts",
+    "//ui/webui/resources/mojo:build_ts",
     "//ui/webui/resources/cr_elements:build_ts",
     "//ui/webui/resources/js:build_ts",
   ]

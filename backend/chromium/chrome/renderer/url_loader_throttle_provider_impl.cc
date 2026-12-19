@@ -25,7 +25,6 @@
 #include "content/public/common/web_identity.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_thread.h"
-#include "extensions/renderer/extension_localization_throttle.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "third_party/blink/public/common/loader/resource_type_util.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
@@ -35,62 +34,9 @@
 #include "third_party/blink/public/web/web_local_frame.h"
 #include "url/gurl.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/common/switches.h"
-#include "extensions/renderer/extension_throttle_manager.h"
-#endif
-
 #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY)
 #include "chrome/common/request_header_integrity/request_header_integrity_url_loader_throttle.h"  // nogncheck crbug.com/1125897
 #endif
-
-
-
-namespace {
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-std::unique_ptr<extensions::ExtensionThrottleManager>
-CreateExtensionThrottleManager() {
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          extensions::switches::kDisableExtensionsHttpThrottling)) {
-    return nullptr;
-  }
-  return std::make_unique<extensions::ExtensionThrottleManager>();
-}
-
-void SetExtensionThrottleManagerTestPolicy(
-    extensions::ExtensionThrottleManager* extension_throttle_manager) {
-  std::unique_ptr<net::BackoffEntry::Policy> policy(
-      new net::BackoffEntry::Policy{
-          // Number of initial errors (in sequence) to ignore before
-          // applying exponential back-off rules.
-          1,
-
-          // Initial delay for exponential back-off in ms.
-          10 * 60 * 1000,
-
-          // Factor by which the waiting time will be multiplied.
-          10,
-
-          // Fuzzing percentage. ex: 10% will spread requests randomly
-          // between 90%-100% of the calculated time.
-          0.1,
-
-          // Maximum amount of time we are willing to delay our request in ms.
-          15 * 60 * 1000,
-
-          // Time to keep an entry from being discarded even when it
-          // has no significant state, -1 to never discard.
-          -1,
-
-          // Don't use initial delay unless the last request was an error.
-          false,
-      });
-  extension_throttle_manager->SetBackoffPolicyForTests(std::move(policy));
-}
-#endif
-
-}  // namespace
 
 // static
 std::unique_ptr<blink::URLLoaderThrottleProvider>
@@ -100,18 +46,9 @@ URLLoaderThrottleProviderImpl::Create(
     blink::ThreadSafeBrowserInterfaceBrokerProxy* broker) {
   mojo::PendingRemote<safe_browsing::mojom::SafeBrowsing> pending_safe_browsing;
   broker->GetInterface(pending_safe_browsing.InitWithNewPipeAndPassReceiver());
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  mojo::PendingRemote<safe_browsing::mojom::ExtensionWebRequestReporter>
-      pending_extension_web_request_reporter;
-  broker->GetInterface(
-      pending_extension_web_request_reporter.InitWithNewPipeAndPassReceiver());
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
   return std::make_unique<URLLoaderThrottleProviderImpl>(
       type, chrome_content_renderer_client, std::move(pending_safe_browsing),
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-      std::move(pending_extension_web_request_reporter),
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
       /*main_thread_task_runner=*/
       content::RenderThread::IsMainThread()
           ? base::SequencedTaskRunner::GetCurrentDefault()
@@ -124,19 +61,11 @@ URLLoaderThrottleProviderImpl::URLLoaderThrottleProviderImpl(
     ChromeContentRendererClient* chrome_content_renderer_client,
     mojo::PendingRemote<safe_browsing::mojom::SafeBrowsing>
         pending_safe_browsing,
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    mojo::PendingRemote<safe_browsing::mojom::ExtensionWebRequestReporter>
-        pending_extension_web_request_reporter,
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
     scoped_refptr<base::SequencedTaskRunner> main_thread_task_runner,
     base::PassKey<URLLoaderThrottleProviderImpl>)
     : type_(type),
       chrome_content_renderer_client_(chrome_content_renderer_client),
       pending_safe_browsing_(std::move(pending_safe_browsing)),
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-      pending_extension_web_request_reporter_(
-          std::move(pending_extension_web_request_reporter)),
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
       main_thread_task_runner_(std::move(main_thread_task_runner)) {
   DETACH_FROM_SEQUENCE(sequence_checker_);
 }
@@ -150,9 +79,6 @@ URLLoaderThrottleProviderImpl::Clone() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return std::make_unique<URLLoaderThrottleProviderImpl>(
       type_, chrome_content_renderer_client_, CloneSafeBrowsingPendingRemote(),
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-      CloneExtensionWebRequestReporterPendingRemote(),
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
       main_thread_task_runner_, base::PassKey<URLLoaderThrottleProviderImpl>());
 }
 
@@ -172,7 +98,6 @@ URLLoaderThrottleProviderImpl::CreateThrottles(
   DCHECK(!is_frame_resource ||
          type_ == blink::URLLoaderThrottleProviderType::kFrame);
 
-
   if (type_ == blink::URLLoaderThrottleProviderType::kFrame &&
       !is_frame_resource && local_frame_token.has_value()) {
     auto throttle = prerender::NoStatePrefetchHelper::MaybeCreateThrottle(
@@ -182,32 +107,6 @@ URLLoaderThrottleProviderImpl::CreateThrottles(
     }
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  if (!extension_throttle_manager_) {
-    extension_throttle_manager_ = CreateExtensionThrottleManager();
-  }
-
-  if (extension_throttle_manager_) {
-    if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-            extensions::switches::kSetExtensionThrottleTestParams)) {
-      SetExtensionThrottleManagerTestPolicy(extension_throttle_manager_.get());
-    }
-
-    std::unique_ptr<blink::URLLoaderThrottle> throttle =
-        extension_throttle_manager_->MaybeCreateURLLoaderThrottle(request);
-    if (throttle) {
-      throttles.emplace_back(std::move(throttle));
-    }
-  }
-  std::unique_ptr<blink::URLLoaderThrottle> localization_throttle =
-      extensions::ExtensionLocalizationThrottle::MaybeCreate(local_frame_token,
-                                                             request.url);
-  if (localization_throttle) {
-    throttles.emplace_back(std::move(localization_throttle));
-  }
-#endif
-
-
   throttles.emplace_back(std::make_unique<GoogleURLLoaderThrottle>(
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
       chrome_content_renderer_client_->GetChromeObserver()
@@ -215,7 +114,6 @@ URLLoaderThrottleProviderImpl::CreateThrottles(
 #endif
       chrome_content_renderer_client_->GetChromeObserver()
           ->GetDynamicParams()));
-
 
 #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY)
   if (request_header_integrity::RequestHeaderIntegrityURLLoaderThrottle::
@@ -254,11 +152,6 @@ URLLoaderThrottleProviderImpl::CreateThrottles(
 }
 
 void URLLoaderThrottleProviderImpl::SetOnline(bool is_online) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  if (extension_throttle_manager_) {
-    extension_throttle_manager_->SetOnline(is_online);
-  }
-#endif
 }
 
 mojo::PendingRemote<safe_browsing::mojom::SafeBrowsing>
@@ -275,22 +168,3 @@ URLLoaderThrottleProviderImpl::CloneSafeBrowsingPendingRemote() {
   }
   return new_pending_safe_browsing;
 }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-mojo::PendingRemote<safe_browsing::mojom::ExtensionWebRequestReporter>
-URLLoaderThrottleProviderImpl::CloneExtensionWebRequestReporterPendingRemote() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  mojo::PendingRemote<safe_browsing::mojom::ExtensionWebRequestReporter>
-      new_pending_extension_web_request_reporter;
-  if (pending_extension_web_request_reporter_) {
-    extension_web_request_reporter_.Bind(
-        std::move(pending_extension_web_request_reporter_));
-  }
-  if (extension_web_request_reporter_) {
-    extension_web_request_reporter_->Clone(
-        new_pending_extension_web_request_reporter
-            .InitWithNewPipeAndPassReceiver());
-  }
-  return new_pending_extension_web_request_reporter;
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)

@@ -81,8 +81,7 @@
 
 
 #if BUILDFLAG(ENABLE_PDF)
-#include "chrome/browser/pdf/pdf_help_bubble_handler_factory.h"
-#include "ui/webui/resources/cr_components/help_bubble/help_bubble.mojom.h"
+#include "chrome/browser/pdf/pdf_viewer_host.h"
 #endif
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW)
@@ -244,8 +243,7 @@ void PopulateChromeFrameBinders(
 
 
 #if BUILDFLAG(ENABLE_PDF)
-  map->Add<help_bubble::mojom::PdfHelpBubbleHandlerFactory>(
-      &pdf::PdfHelpBubbleHandlerFactory::Create);
+  map->Add<pdf::mojom::ViewerHost>(&pdf::BindViewerHost);
 #endif
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW)

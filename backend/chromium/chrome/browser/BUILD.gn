@@ -271,7 +271,6 @@ static_library("browser") {
     "download/download_core_service_factory.h",
     "download/download_core_service_impl.cc",
     "download/download_core_service_impl.h",
-    "download/download_crx_util.h",
     "download/download_dialog_types.h",
     "download/download_file_picker.cc",
     "download/download_file_picker.h",
@@ -1746,8 +1745,6 @@ static_library("browser") {
     "download/offline_item_model_manager_factory.h",
     "enterprise/data_protection/data_protection_features.cc",
     "enterprise/data_protection/data_protection_features.h",
-    "enterprise/reporting/extension_request/extension_request_policy_handler.cc",
-    "enterprise/reporting/extension_request/extension_request_policy_handler.h",
     "first_run/bookmark_importer.h",
     "first_run/first_run.cc",
     "first_run/first_run.h",
@@ -1883,8 +1880,6 @@ static_library("browser") {
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui:browser_list_impl",
     "//chrome/browser/ui/actions:actions_headers",
-    "//chrome/browser/ui/apps",
-    "//chrome/browser/ui/apps:impl",
     "//chrome/browser/ui/bookmarks",
     "//chrome/browser/ui/bookmarks:impl",
     "//chrome/browser/ui/browser_window",
@@ -2047,7 +2042,6 @@ static_library("browser") {
     # - //c/b/lifetime/termination_notification.h,
     # - //c/b/file_system_access/file_system_access_permission_request_manager.h
     # ... and more. Remove circular include entry when these directories get modularized.
-    "//chrome/browser/ui/apps:impl",
 
     # TODO(crbug.com/369756821): Remove this circular dependency when //c/b/feature_engagement
     # gets modularized.
@@ -2273,10 +2267,6 @@ static_library("browser") {
     "signin/wait_for_network_callback_helper_chrome.cc",
     "signin/wait_for_network_callback_helper_chrome.h",
   ]
-
-  if (!enable_extensions_core) {
-    deps += [ "//components/guest_view/browser/slim_web_view:mojo_bindings" ]
-  }
 
   if (enable_background_mode) {
     deps += [
@@ -2511,10 +2501,6 @@ static_library("browser") {
       "enterprise/signin/oidc_authentication_signin_interceptor_factory.h",
       "enterprise/signin/profile_token_web_signin_interceptor_factory.h",
       "enterprise/signin/user_policy_oidc_signin_service_factory.h",
-      "enterprise/webstore/chrome_web_store_navigation_throttle.cc",
-      "enterprise/webstore/chrome_web_store_navigation_throttle.h",
-      "enterprise/webstore/features.cc",
-      "enterprise/webstore/features.h",
       "policy/local_sync_policy_handler.cc",
       "policy/local_sync_policy_handler.h",
       "profiles/guest_mode_policy_handler.cc",
@@ -2812,7 +2798,6 @@ static_library("browser") {
       ]
     }
     sources += [
-      "download/download_crx_util.cc",
       "policy/cloud/extension_install_policy_service.cc",
       "policy/cloud/extension_install_policy_service.h",
       "policy/cloud/extension_install_policy_service_factory.cc",
@@ -2828,7 +2813,6 @@ static_library("browser") {
     public_deps += [
       "//chrome/browser/extensions:chrome_extensions_browser_client",
       "//chrome/browser/extensions/api",
-      "//chrome/browser/extensions/api:api_registration",
       "//chrome/browser/extensions/keyed_services:keyed_service_factories",
       "//extensions/browser",
     ]
@@ -3015,7 +2999,6 @@ static_library("browser") {
       "//chrome/browser/pdf:pdf_pref_names",
       "//chrome/browser/ui/pdf",
       "//components/pdf/browser:interceptors",
-      "//extensions/common/api",
       "//pdf:features",
     ]
   }

@@ -11,8 +11,6 @@
 #include "cef/libcef/features/features.h"
 #include "chrome/browser/autocomplete/aim_eligibility_refresh_navigation_throttle.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/custom_handlers/chrome_protocol_handler_navigation_throttle.h"
-#include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
 #include "chrome/browser/data_sharing/data_sharing_navigation_throttle.h"
 #include "chrome/browser/first_party_sets/first_party_sets_navigation_throttle.h"
 #include "chrome/browser/history/history_service_factory.h"
@@ -61,7 +59,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_switches.h"
 #include "extensions/buildflags/buildflags.h"
-#include "extensions/common/extension_features.h"
 #include "pdf/buildflags.h"
 #include "services/network/public/mojom/referrer_policy.mojom.h"
 #include "third_party/blink/public/common/features.h"
@@ -79,7 +76,6 @@
 #include "chrome/browser/ui/search/chrome_search_navigation_throttle.h"
 #include "chrome/browser/ui/search/new_tab_page_navigation_throttle.h"
 #include "chrome/browser/ui/web_applications/tabbed_web_app_navigation_throttle.h"
-#include "chrome/browser/ui/web_applications/webui_web_app_navigation_throttle.h"
 #include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_throttle.h"
 
 
@@ -106,8 +102,6 @@
 #include "chrome/browser/enterprise/profile_management/oidc_auth_response_capture_navigation_throttle.h"
 #include "chrome/browser/enterprise/profile_management/profile_management_navigation_throttle.h"
 #include "chrome/browser/enterprise/signin/managed_profile_required_navigation_throttle.h"
-#include "chrome/browser/enterprise/webstore/chrome_web_store_navigation_throttle.h"
-#include "chrome/browser/enterprise/webstore/features.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
 
@@ -122,13 +116,6 @@
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 #include "chrome/browser/enterprise/platform_auth/platform_auth_navigation_throttle.h"
 #endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
-#include "extensions/browser/extension_navigation_throttle.h"
-#include "extensions/browser/extensions_browser_client.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 namespace {
 
@@ -248,28 +235,6 @@ void CreateAndAddChromeThrottlesForNavigation(
 
   // vimbrowser: no web-app link capturing (web apps are not built).
 
-  if (base::FeatureList::IsEnabled(
-          extensions_features::kExtensionProtocolHandlers)) {
-    // Could be null in some unit tests.
-    if (auto* protocol_handler_registry =
-            ProtocolHandlerRegistryFactory::GetForBrowserContext(profile)) {
-      custom_handlers::ChromeProtocolHandlerNavigationThrottle::
-          MaybeCreateAndAdd(protocol_handler_registry, registry);
-    }
-  }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (!extensions::ChromeContentBrowserClientExtensionsPart::
-          AreExtensionsDisabledForProfile(profile)) {
-    registry.AddThrottle(
-        std::make_unique<extensions::ExtensionNavigationThrottle>(registry));
-    // vimbrowser: there are no content scripts to wait for, so there is no
-    // UserScriptListener throttle.
-  }
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-
   LookalikeUrlNavigationThrottle::MaybeCreateAndAdd(registry);
 
   PDFIFrameNavigationThrottle::MaybeCreateAndAdd(registry);
@@ -305,17 +270,6 @@ void CreateAndAddChromeThrottlesForNavigation(
     TypedNavigationUpgradeThrottle::MaybeCreateAndAdd(registry);
   }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  // vimbrowser: no enterprise profile-management / OIDC sign-in throttles.
-
-  if (base::FeatureList::IsEnabled(
-          enterprise::webstore::kChromeWebStoreNavigationThrottle)) {
-    registry.AddThrottle(
-        std::make_unique<enterprise_webstore::ChromeWebStoreNavigationThrottle>(
-            registry));
-  }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
   // vimbrowser: no device-trust attestation (needs cloud management).
 
   // AimEligibilityRefreshNavigationThrottle must be registered before
@@ -342,9 +296,6 @@ void CreateAndAddChromeThrottlesForNavigation(
   NewTabPageNavigationThrottle::MaybeCreateAndAdd(registry);
 
   web_app::TabbedWebAppNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  web_app::WebUIWebAppNavigationThrottle::MaybeCreateAndAdd(registry);
-
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   browser_switcher::BrowserSwitcherNavigationThrottle::MaybeCreateAndAdd(

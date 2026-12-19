@@ -30,11 +30,6 @@ namespace pdf {
 
 content::NavigationThrottle::ThrottleCheckResult
 PdfNavigationThrottle::WillProcessResponse() {
-  // OOPIF PDF viewer only.
-  if (!chrome_pdf::features::IsOopifPdfEnabled()) {
-    return PROCEED;
-  }
-
   const net::HttpResponseHeaders* response_headers =
       navigation_handle()->GetResponseHeaders();
   if (!response_headers) {
@@ -85,13 +80,10 @@ PdfNavigationThrottle::WillStartRequest() {
   // Intercepts navigations to a PDF stream URL in a PDF content frame and
   // re-navigates to the original PDF URL.
 
-  // The main frame may contain the PDF extension for non-PdfOopif cases; it
-  // should never be navigated away from the extension.
+  // OOPIF viewer and content documents are always subframes.
   if (navigation_handle()->IsInMainFrame()) {
-    return stream_delegate_->ShouldAllowPdfExtensionFrameNavigation(
-               navigation_handle())
-               ? PROCEED
-               : BLOCK_REQUEST;
+    return navigation_handle()->GetURL().SchemeIs(kViewerScheme) ? BLOCK_REQUEST
+                                                                  : PROCEED;
   }
 
   // Skip unless navigating to the stream URL.

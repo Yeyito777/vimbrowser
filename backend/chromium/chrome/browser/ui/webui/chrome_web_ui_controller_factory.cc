@@ -301,11 +301,6 @@ ChromeWebUIControllerFactory::~ChromeWebUIControllerFactory() = default;
 base::RefCountedMemory* ChromeWebUIControllerFactory::GetFaviconResourceBytes(
     const GURL& page_url,
     ui::ResourceScaleFactor scale_factor) const {
-  // The extension scheme is handled in GetFaviconForURL.
-  if (page_url.SchemeIs(extensions::kExtensionScheme)) {
-    NOTREACHED();
-  }
-
   if (!content::HasWebUIScheme(page_url)) {
     return nullptr;
   }

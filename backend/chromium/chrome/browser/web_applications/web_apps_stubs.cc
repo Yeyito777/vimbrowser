@@ -28,7 +28,6 @@
 #include "chrome/browser/ui/web_applications/web_app_launch_utils.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/web_app_ui_utils.h"  // nogncheck
 #include "chrome/browser/web_applications/commands/internal/command_internal.h"  // nogncheck
-#include "chrome/browser/web_applications/extensions/web_app_extension_shortcut.h"  // nogncheck
 #include "chrome/browser/web_applications/isolated_web_apps/chrome_content_browser_client_isolated_web_apps_part.h"  // nogncheck
 #include "chrome/browser/web_applications/isolated_web_apps/install/isolated_web_app_dev_install_manager.h"  // nogncheck
 #include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_error_page.h"  // nogncheck
@@ -67,7 +66,6 @@
 #include "build/build_config.h"
 
 #if BUILDFLAG(IS_MAC)
-#include "chrome/browser/web_applications/extensions/launch.h"  // nogncheck
 #include "chrome/browser/web_applications/os_integration/os_integration_test_override.h"  // nogncheck
 #endif
 
@@ -80,8 +78,6 @@ bool web_app::AreWebAppsUserInstallable(Profile* profile) { return false; }
 bool web_app::CanCreateWebApp(const Browser* browser) { return false; }
 bool web_app::CanPopOutWebApp(Profile* profile) { return false; }
 content::mojom::AlternativeErrorPageOverrideInfoPtr web_app::ConstructWebAppErrorPage(const GURL& url, content::RenderFrameHost* render_frame_host, content::BrowserContext* browser_context, std::u16string message, std::u16string supplementary_icon) { return {}; }
-web_app::SynchronizeOsOptions web_app::ConvertShortcutLocationsToSynchronizeOptions(const web_app::ShortcutLocations& locations, web_app::ShortcutCreationReason reason) { return {}; }
-void web_app::CreateShortcutsWithInfo(ShortcutCreationReason reason, const ShortcutLocations& locations, CreateShortcutsCallback callback, std::unique_ptr<ShortcutInfo> shortcut_info) {}
 void web_app::CreateWebAppFromCurrentWebContents(Browser* browser, WebAppInstallFlow flow) {}
 bool web_app::CreateWebAppFromManifest(content::WebContents* web_contents, webapps::WebappInstallSource install_source, WebAppInstalledCallback installed_callback, PwaInProductHelpState iph_state) { return false; }
 void web_app::CreateWebAppInstallTabHelpers(content::WebContents* web_contents) {}
@@ -96,7 +92,6 @@ base::FilePath web_app::GetAppDesktopShortcutFilename(const base::FilePath& prof
 webapps::AppId web_app::GetAppIdFromApplicationName(const std::string& app_name) { return {}; }
 std::tuple<std::u16string, size_t> web_app::GetFileTypeAssociationsHandledByWebAppForDisplay(Profile* profile, const webapps::AppId& app_id) { return {}; }
 bool web_app::GetLabelIdsForAppManagementLinkInPageInfo(content::WebContents* web_contents, int* link_text_id, int* tooltip_text_id) { return false; }
-void web_app::GetShortcutInfoForApp(const extensions::Extension* extension, Profile* profile, ShortcutInfoCallback callback) {}
 std::optional<webapps::AppId> web_app::GetWebAppForActiveTab(const Browser* browser) { return {}; }
 bool web_app::HandleAppManagementLinkClickedInPageInfo(content::WebContents* web_contents) { return false; }
 void web_app::InitializeIsolatedWebAppRuntime(base::PassKey<BrowserProcessImpl, TestingBrowserProcess>) {}
@@ -433,12 +428,6 @@ apps::LaunchContainer ConvertDisplayModeToAppLaunchContainer(
     DisplayMode display_mode) {
   return apps::LaunchContainer::kLaunchContainerTab;
 }
-void LaunchExtensionOrWebApp(
-    Profile* profile,
-    apps::AppLaunchParams params,
-    base::OnceCallback<void(content::WebContents*)> callback) {
-  std::move(callback).Run(nullptr);
-}
 DisplayMode WebAppRegistrar::GetAppEffectiveDisplayMode(
     const webapps::AppId& app_id) const {
   return DisplayMode::kBrowser;
@@ -447,18 +436,6 @@ std::vector<WebAppShortcutsMenuItemInfo>
 WebAppRegistrar::GetAppShortcutsMenuItemInfos(
     const webapps::AppId& app_id) const {
   return {};
-}
-std::unique_ptr<ShortcutInfo> ShortcutInfoForExtensionAndProfile(
-    const extensions::Extension* app,
-    Profile* profile) {
-  return nullptr;
-}
-void CreateShortcuts(ShortcutCreationReason reason,
-                     const ShortcutLocations& locations,
-                     Profile* profile,
-                     const extensions::Extension* app,
-                     CreateShortcutsCallback callback) {
-  std::move(callback).Run(false);
 }
 std::optional<webapps::AppId>
 WebAppTabHelper::GetAppIdForNotificationAttribution(

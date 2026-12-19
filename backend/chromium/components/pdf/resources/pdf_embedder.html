@@ -1,11 +1,29 @@
 <!doctype html>
 <html>
   <head>
-    <link rel="stylesheet" href="chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/pdf_embedder.css">
+    <style>
+      body {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        margin: 0;
+        /* LINT.IfChange(PdfBackgroundColor) */
+        background-color: rgb(40, 40, 40);
+        /* LINT.ThenChange(//chrome/browser/resources/pdf/pdf_viewer.ts:PdfBackgroundColor, //components/pdf/common/pdf_util.cc:PdfBackgroundColor) */
+      }
+    </style>
   </head>
   <body>
     <template shadowrootmode="closed">
-      <link rel="stylesheet" href="chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/pdf_embedder.css">
+      <style>
+        iframe {
+          position: absolute;
+          inset: 0;
+          height: 100%;
+          width: 100%;
+          border: none;
+        }
+      </style>
       <iframe name="$1" src="about:blank" type="$2" internalid="$3"
           allow="fullscreen *"></iframe>
       <slot></slot>

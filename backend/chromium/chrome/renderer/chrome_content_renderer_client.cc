@@ -80,7 +80,6 @@
 #include "components/error_page/common/localized_error.h"
 #include "components/feed/feed_feature_list.h"
 #include "components/grit/components_scaled_resources.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/history_clusters/core/config.h"
 #include "components/metrics/call_stacks/call_stack_profile_builder.h"
 #include "components/network_hints/renderer/web_prescient_networking_impl.h"
@@ -116,8 +115,6 @@
 #include "content/public/common/webplugininfo.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_frame_visitor.h"
-#include "extensions/buildflags/buildflags.h"
-#include "extensions/renderer/extensions_renderer_api_provider.h"
 #include "media/base/media_switches.h"
 #include "media/media_buildflags.h"
 #include "mojo/public/cpp/bindings/generic_pending_receiver.h"
@@ -163,40 +160,13 @@
 #include "url/origin.h"
 #include "v8/include/v8-isolate.h"
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-#include "components/webapps/isolated_web_apps/scheme.h"
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-
 #include "chrome/renderer/searchbox/searchbox.h"
 #include "chrome/renderer/searchbox/searchbox_extension.h"
 #include "components/search/ntp_features.h"  // nogncheck
 
-
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/common/initialize_extensions_client.h"
-#include "chrome/renderer/extensions/api/chrome_extensions_renderer_api_provider.h"
-#include "chrome/renderer/extensions/chrome_extensions_renderer_client.h"
-#include "extensions/common/constants.h"
-#include "extensions/common/context_data.h"
-#include "extensions/common/extension_urls.h"
-#include "extensions/common/manifest_handlers/csp_info.h"
-#include "extensions/common/manifest_handlers/web_accessible_resources_info.h"
-#include "extensions/common/switches.h"
-#include "extensions/renderer/api/core_extensions_renderer_api_provider.h"
-#include "extensions/renderer/dispatcher.h"
-#include "extensions/renderer/renderer_extension_registry.h"
-#include "third_party/blink/public/mojom/css/preferred_color_scheme.mojom.h"
-#include "third_party/blink/public/web/web_settings.h"
-#endif  // BUIDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "extensions/renderer/guest_view/mime_handler_view/mime_handler_view_container_manager.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_GUEST_VIEW)
-
 #if BUILDFLAG(ENABLE_PDF)
+#include "chrome/renderer/pdf_embeds.h"
+#include "chrome/renderer/pdf_viewer_bindings.h"
 #include "components/pdf/renderer/internal_plugin_renderer_helpers.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
 
@@ -209,7 +179,6 @@
 #include "components/printing/renderer/print_render_frame_helper.h"  // nogncheck
 #include "printing/metafile_agent.h"  // nogncheck
 #endif
-
 
 #if BUILDFLAG(ENABLE_SURFACE_EMBED)
 #include "components/surface_embed/common/features.h"
@@ -272,15 +241,6 @@ void AppendParams(
 }
 #endif  // BUILDFLAG(ENABLE_PLUGINS)
 
-bool IsStandaloneContentExtensionProcess() {
-#if !BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return false;
-#else
-  return base::CommandLine::ForCurrentProcess()->HasSwitch(
-      extensions::switches::kExtensionProcess);
-#endif
-}
-
 std::unique_ptr<base::Unwinder> CreateV8Unwinder(v8::Isolate* isolate) {
   return std::make_unique<V8Unwinder>(isolate);
 }
@@ -299,10 +259,6 @@ ChromeContentRendererClient::ChromeContentRendererClient()
   // AssertSingleThreaded().
   main_thread_profiler_ =
       sampling_profiler::ThreadProfiler::CreateAndStartOnMainThread();
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  EnsureExtensionsClientInitialized();
-  ChromeExtensionsRendererClient::Create();
-#endif
 }
 
 ChromeContentRendererClient::~ChromeContentRendererClient() = default;
@@ -318,48 +274,20 @@ void ChromeContentRendererClient::RenderThreadStarted() {
       base::BindRepeating(&CreateV8Unwinder,
                           base::Unretained(v8::Isolate::GetCurrent())));
 
-  const bool is_extension = IsStandaloneContentExtensionProcess();
-
-  if (is_extension) {
-    // The process name was set to "Renderer" in RendererMain(). Update it to
-    // "Extension Renderer" to highlight that it's hosting an extension.
-    base::CurrentProcess::GetInstance().SetProcessType(
-        base::CurrentProcessType::PROCESS_RENDERER_EXTENSION);
-  }
-
-
   browser_interface_broker_ =
       blink::Platform::Current()->GetBrowserInterfaceBroker();
 
   chrome_observer_ = std::make_unique<ChromeRenderThreadObserver>();
   web_cache_impl_ = std::make_unique<web_cache::WebCacheImpl>();
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  auto* extensions_renderer_client =
-      extensions::ExtensionsRendererClient::Get();
-  extensions_renderer_client->AddAPIProvider(
-      std::make_unique<extensions::CoreExtensionsRendererAPIProvider>());
-  extensions_renderer_client->AddAPIProvider(
-      std::make_unique<extensions::ChromeExtensionsRendererAPIProvider>());
-
-  extensions_renderer_client->RenderThreadStarted();
-  WebSecurityPolicy::RegisterURLSchemeAsExtension(
-      WebString::FromASCII(extensions::kExtensionScheme));
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  WebSecurityPolicy::RegisterURLSchemeAsIsolatedApp(
-      WebString::FromASCII(webapps::kIsolatedAppScheme));
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-  WebSecurityPolicy::RegisterURLSchemeAsCodeCacheWithHashing(
-      WebString::FromASCII(extensions::kExtensionScheme));
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+#if BUILDFLAG(ENABLE_PDF)
+  pdf::RegisterViewerScheme();
+#endif
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   if (!spellcheck_)
     InitSpellCheck();
 #endif
-
 
   thread->AddObserver(chrome_observer_.get());
 
@@ -403,29 +331,6 @@ void ChromeContentRendererClient::RenderThreadStarted() {
   WebString chrome_search_scheme(
       WebString::FromASCII(chrome::kChromeSearchScheme));
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  // IWAs can be enabled by either the feature flag or by enterprise
-  // policy. In either case the kEnableIsolatedWebAppsInRenderer flag is passed
-  // to the renderer process.
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kEnableIsolatedWebAppsInRenderer)) {
-    // isolated-app: is the scheme used for Isolated Web Apps, which are web
-    // applications packaged in Signed Web Bundles.
-    WebString isolated_app_scheme(
-        WebString::FromASCII(webapps::kIsolatedAppScheme));
-    // Resources contained in Isolated Web Apps are HTTP-like and safe to expose
-    // to the fetch API.
-    WebSecurityPolicy::RegisterURLSchemeAsSupportingFetchAPI(
-        isolated_app_scheme);
-    WebSecurityPolicy::RegisterURLSchemeAsAllowingServiceWorkers(
-        isolated_app_scheme);
-    WebSecurityPolicy::RegisterURLSchemeAsAllowedForReferrer(
-        isolated_app_scheme);
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-
   // The Instant process can only display the content but not read it. Other
   // processes can't display it or read it. (see http://crbug.com/40309067 for
   // more context on why chrome-search scheme registration is skipped for the
@@ -454,7 +359,6 @@ void ChromeContentRendererClient::RenderThreadStarted() {
       WebString::FromASCII(dom_distiller::kDomDistillerScheme));
   // TODO(nyquist): Add test to ensure this happens when the flag is set.
   WebSecurityPolicy::RegisterURLSchemeAsDisplayIsolated(dom_distiller_scheme);
-
 
   // chrome-search: pages should not be accessible by bookmarklets
   // or javascript: URLs typed in the omnibox.
@@ -494,16 +398,11 @@ void ChromeContentRendererClient::RenderFrameCreated(
     content::RenderFrame* render_frame) {
   ChromeRenderFrameObserver* render_frame_observer =
       new ChromeRenderFrameObserver(render_frame, web_cache_impl_.get());
-  service_manager::BinderRegistry* registry = render_frame_observer->registry();
 
   new prerender::NoStatePrefetchRenderFrameObserver(render_frame);
 
   auto content_settings_delegate =
       std::make_unique<ChromeContentSettingsAgentDelegate>(render_frame);
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  content_settings_delegate->SetExtensionDispatcher(
-      extensions::ExtensionsRendererClient::Get()->dispatcher());
-#endif
   content_settings::ContentSettingsAgentImpl* content_settings =
       new content_settings::ContentSettingsAgentImpl(
           render_frame, std::move(content_settings_delegate));
@@ -516,19 +415,10 @@ void ChromeContentRendererClient::RenderFrameCreated(
     }
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::ExtensionsRendererClient::Get()->RenderFrameCreated(render_frame,
-                                                                  registry);
-#endif
-
-
 #if BUILDFLAG(ENABLE_PRINTING)
   new printing::PrintRenderFrameHelper(
       render_frame, std::make_unique<ChromePrintRenderFrameHelperDelegate>());
 #endif
-
-
-
 
   if (render_frame->IsMainFrame())
     new webapps::WebPageMetadataAgent(render_frame);
@@ -569,13 +459,11 @@ void ChromeContentRendererClient::RenderFrameCreated(
                                               associated_interfaces);
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_GUEST_VIEW)
-  associated_interfaces
-      ->AddInterface<extensions::mojom::MimeHandlerViewContainerManager>(
-          base::BindRepeating(
-              &extensions::MimeHandlerViewContainerManager::BindReceiver,
-              base::Unretained(render_frame)));
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_GUEST_VIEW)
+#if BUILDFLAG(ENABLE_PDF)
+  pdf::MaybeInstallViewerBindings(render_frame);
+  associated_interfaces->AddInterface<chrome::mojom::PdfEmbeds>(
+      base::BindRepeating(&pdf::PdfEmbeds::Bind, base::Unretained(render_frame)));
+#endif
 
   // Owned by |render_frame|.
   new page_load_metrics::MetricsRenderFrameObserver(render_frame);
@@ -587,13 +475,11 @@ void ChromeContentRendererClient::RenderFrameCreated(
   new SpellCheckProvider(render_frame, spellcheck_.get());
 
 #if BUILDFLAG(HAS_SPELLCHECK_PANEL)
-  new SpellCheckPanel(render_frame, registry, this);
+  new SpellCheckPanel(render_frame, render_frame_observer->registry(), this);
 #endif  // BUILDFLAG(HAS_SPELLCHECK_PANEL)
 #endif
 
-
   // vimbrowser: no commerce page extractor (shopping is not built).
-
 
   if (base::FeatureList::IsEnabled(features::kWebium)) {
     WebUIBrowserRendererExtension::Create(render_frame);
@@ -606,10 +492,6 @@ void ChromeContentRendererClient::WebViewCreated(
     const url::Origin* outermost_origin) {
   new prerender::NoStatePrefetchClient(web_view);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::ExtensionsRendererClient::Get()->WebViewCreated(web_view,
-                                                              outermost_origin);
-#endif
 }
 
 SkBitmap* ChromeContentRendererClient::GetSadPluginBitmap() {
@@ -629,7 +511,7 @@ bool ChromeContentRendererClient::IsPluginHandledExternally(
     const blink::WebElement& plugin_element,
     const GURL& original_url,
     const std::string& mime_type) {
-#if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_PLUGINS)
+#if BUILDFLAG(ENABLE_PDF) && BUILDFLAG(ENABLE_PLUGINS)
   DCHECK(plugin_element.HasHTMLTagName("object") ||
          plugin_element.HasHTMLTagName("embed"));
 
@@ -650,10 +532,6 @@ bool ChromeContentRendererClient::IsPluginHandledExternally(
   // should take us to CreatePlugin after HTMLPlugInElement which is called
   // through HTMLPlugInElement::LoadPlugin code path.
   if (plugin_info->status != chrome::mojom::PluginStatus::kAllowed) {
-    // We could get here when a MimeHandlerView is loaded inside a <webview>
-    // which is using permissions API (see WebViewPluginTests).
-    ChromeExtensionsRendererClient::DidBlockMimeHandlerViewForDisallowedPlugin(
-        plugin_element);
     return false;
   }
 #if BUILDFLAG(ENABLE_PDF)
@@ -668,16 +546,19 @@ bool ChromeContentRendererClient::IsPluginHandledExternally(
     }
   }
 #endif  // BUILDFLAG(ENABLE_PDF)
-  return ChromeExtensionsRendererClient::MaybeCreateMimeHandlerView(
-      plugin_element, original_url, plugin_info->actual_mime_type,
-      plugin_info->plugin);
+  if (plugin_info->actual_mime_type != pdf::kPDFMimeType ||
+      plugin_info->plugin.type != WebPluginInfo::PLUGIN_TYPE_BROWSER_PLUGIN) {
+    return false;
+  }
+  pdf::PdfEmbeds::Track(render_frame, plugin_element, original_url);
+  return true;
 #else
   return false;
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_PLUGINS)
+#endif  // BUILDFLAG(ENABLE_PDF) && BUILDFLAG(ENABLE_PLUGINS)
 }
 
 bool ChromeContentRendererClient::IsDomStorageDisabled() const {
-#if BUILDFLAG(ENABLE_PDF) && BUILDFLAG(ENABLE_EXTENSIONS)
+#if BUILDFLAG(ENABLE_PDF)
   // PDF renderers shouldn't need to access DOM storage interfaces. Note that
   // it's still possible to access localStorage or sessionStorage in a PDF
   // document's context via DevTools; returning false here ensures that these
@@ -694,10 +575,8 @@ bool ChromeContentRendererClient::IsDomStorageDisabled() const {
 v8::Local<v8::Object> ChromeContentRendererClient::GetScriptableObject(
     const blink::WebElement& plugin_element,
     v8::Isolate* isolate) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Used for plugins.
-  return extensions::ExtensionsRendererClient::Get()->GetScriptableObject(
-      plugin_element, isolate);
+#if BUILDFLAG(ENABLE_PDF)
+  return pdf::PdfEmbeds::GetScriptableObject(plugin_element, isolate);
 #else
   return v8::Local<v8::Object>();
 #endif
@@ -720,14 +599,6 @@ bool ChromeContentRendererClient::OverrideCreatePlugin(
     }
   }
 #endif  // BUILDFLAG(ENABLE_SURFACE_EMBED)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Used for plugins.
-  if (!extensions::ExtensionsRendererClient::Get()->OverrideCreatePlugin(
-          render_frame, params)) {
-    return false;
-  }
-#endif
 
   GURL url(params.url);
 #if BUILDFLAG(ENABLE_PLUGINS)
@@ -1009,41 +880,6 @@ void ChromeContentRendererClient::PostCompositorThreadCreated(
                      base::BindRepeating(&CreateCoreUnwindersFactory)));
 }
 
-bool ChromeContentRendererClient::RunIdleHandlerWhenWidgetsHidden() {
-  return base::CommandLine::ForCurrentProcess()->HasSwitch(
-             switches::kInitIsolateAsForeground) ||
-         !IsStandaloneContentExtensionProcess();
-}
-
-bool ChromeContentRendererClient::AllowPopup() {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return extensions::ExtensionsRendererClient::Get()->AllowPopup();
-#else
-  return false;
-#endif
-}
-
-bool ChromeContentRendererClient::ShouldNotifyServiceWorkerOnWebSocketActivity(
-    v8::Local<v8::Context> context) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return extensions::Dispatcher::ShouldNotifyServiceWorkerOnWebSocketActivity(
-      context);
-#else
-  return false;
-#endif
-}
-
-blink::ProtocolHandlerSecurityLevel
-ChromeContentRendererClient::GetProtocolHandlerSecurityLevel(
-    const url::Origin& origin) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return extensions::ExtensionsRendererClient::Get()
-      ->GetProtocolHandlerSecurityLevel();
-#else
-  return blink::ProtocolHandlerSecurityLevel::kStrict;
-#endif
-}
-
 void ChromeContentRendererClient::WillSendRequest(
     WebLocalFrame* frame,
     ui::PageTransition transition_type,
@@ -1052,15 +888,16 @@ void ChromeContentRendererClient::WillSendRequest(
     const net::SiteForCookies& site_for_cookies,
     const url::Origin* initiator_origin,
     GURL* new_url) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Check whether the request should be allowed. If not allowed, we reset the
-  // URL to something invalid to prevent the request and cause an error.
-  extensions::ExtensionsRendererClient::Get()->WillSendRequest(
-      frame, transition_type, upstream_url, target_url, site_for_cookies,
-      initiator_origin, new_url);
-  if (!new_url->is_empty())
+  if (target_url.ProtocolIs(pdf::kViewerScheme)) {
+    // Only the viewer and its PDF child may load packaged assets or streams.
+    if (!IsPdfExtensionOrigin(url::Origin::Create(GURL(target_url))) ||
+        !(IsPdfExtensionOrigin(frame->GetSecurityOrigin()) ||
+          (frame->Parent() &&
+           IsPdfExtensionOrigin(frame->Parent()->GetSecurityOrigin())))) {
+      *new_url = GURL("chrome-extension://invalid/");
+    }
     return;
-#endif
+  }
 
   if (!target_url.ProtocolIs(chrome::kChromeSearchScheme)) {
     return;
@@ -1171,46 +1008,10 @@ ChromeContentRendererClient::GetSupportedKeySystems(
 #endif
 }
 
-bool ChromeContentRendererClient::ShouldReportDetailedMessageForSource(
-    const std::u16string& source) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return extensions::IsSourceFromAnExtension(source);
-#else
-  return false;
-#endif
-}
-
 std::unique_ptr<blink::WebContentSettingsClient>
 ChromeContentRendererClient::CreateWorkerContentSettingsClient(
     content::RenderFrame* render_frame) {
   return std::make_unique<WorkerContentSettingsClient>(render_frame);
-}
-
-void ChromeContentRendererClient::RunScriptsAtDocumentStart(
-    content::RenderFrame* render_frame) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::ExtensionsRendererClient::Get()->RunScriptsAtDocumentStart(
-      render_frame);
-  // |render_frame| might be dead by now.
-#endif
-}
-
-void ChromeContentRendererClient::RunScriptsAtDocumentEnd(
-    content::RenderFrame* render_frame) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::ExtensionsRendererClient::Get()->RunScriptsAtDocumentEnd(
-      render_frame);
-  // |render_frame| might be dead by now.
-#endif
-}
-
-void ChromeContentRendererClient::RunScriptsAtDocumentIdle(
-    content::RenderFrame* render_frame) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::ExtensionsRendererClient::Get()->RunScriptsAtDocumentIdle(
-      render_frame);
-  // |render_frame| might be dead by now.
-#endif
 }
 
 void ChromeContentRendererClient::
@@ -1218,44 +1019,6 @@ void ChromeContentRendererClient::
   // The performance manager service interfaces are provided by the chrome
   // embedder only.
   blink::WebRuntimeFeatures::EnablePerformanceManagerInstrumentation(true);
-
-// Web Share is conditionally enabled here in chrome/, to avoid it
-// being made available in WebView or Linux.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || \
-    BUILDFLAG(IS_MAC)
-  blink::WebRuntimeFeatures::EnableWebShare(true);
-#endif
-
-  // vimbrowser: no ad tagging; the subresource filter and the ad metrics that
-  // consumed the tags are removed.
-
-  if (IsStandaloneContentExtensionProcess()) {
-    // These Web API features are exposed in extensions.
-    blink::WebRuntimeFeatures::EnableWebUSBOnServiceWorkers(true);
-    blink::WebRuntimeFeatures::EnableWebHIDOnServiceWorkers(true);
-    if (blink::WebRuntimeFeatures::IsAIPromptAPIForExtensionEnabled() &&
-        base::FeatureList::IsEnabled(
-            blink::features::kAIPromptAPIForExtension)) {
-      blink::WebRuntimeFeatures::EnableAIPromptAPI(true);
-    }
-    blink::WebRuntimeFeatures::EnableAIPromptAPIForWorkers(true);
-    blink::WebRuntimeFeatures::EnableAIRewriterAPIForWorkers(true);
-    blink::WebRuntimeFeatures::EnableAISummarizationAPIForWorkers(true);
-    blink::WebRuntimeFeatures::EnableAIWriterAPIForWorkers(true);
-    blink::WebRuntimeFeatures::EnableLanguageDetectionAPIForWorkers(true);
-    blink::WebRuntimeFeatures::EnableTranslationAPIForWorkers(true);
-    blink::WebRuntimeFeatures::EnableLanguageModelLegacyParamsAndAttributes(
-        true);
-  }
-}
-
-bool ChromeContentRendererClient::AllowScriptExtensionForServiceWorker(
-    const url::Origin& script_origin) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return script_origin.scheme() == extensions::kExtensionScheme;
-#else
-  return false;
-#endif
 }
 
 void ChromeContentRendererClient::
@@ -1263,72 +1026,6 @@ void ChromeContentRendererClient::
   // This is called on the service worker thread.
   sampling_profiler::ThreadProfiler::StartOnChildThread(
       sampling_profiler::ProfilerThreadType::kServiceWorker);
-}
-
-void ChromeContentRendererClient::
-    DidInitializeServiceWorkerContextOnWorkerThread(
-        blink::WebServiceWorkerContextProxy* context_proxy,
-        const GURL& service_worker_scope,
-        const GURL& script_url) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::ExtensionsRendererClient::Get()
-      ->dispatcher()
-      ->DidInitializeServiceWorkerContextOnWorkerThread(
-          context_proxy, service_worker_scope, script_url);
-#endif
-}
-
-void ChromeContentRendererClient::WillEvaluateServiceWorkerOnWorkerThread(
-    blink::WebServiceWorkerContextProxy* context_proxy,
-    v8::Local<v8::Context> v8_context,
-    int64_t service_worker_version_id,
-    const GURL& service_worker_scope,
-    const GURL& script_url,
-    const blink::ServiceWorkerToken& service_worker_token) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::ExtensionsRendererClient::Get()
-      ->dispatcher()
-      ->WillEvaluateServiceWorkerOnWorkerThread(
-          context_proxy, v8_context, service_worker_version_id,
-          service_worker_scope, script_url, service_worker_token);
-#endif
-}
-
-void ChromeContentRendererClient::DidStartServiceWorkerContextOnWorkerThread(
-    int64_t service_worker_version_id,
-    const GURL& service_worker_scope,
-    const GURL& script_url,
-    const blink::ServiceWorkerToken& service_worker_token) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::ExtensionsRendererClient::Get()
-      ->dispatcher()
-      ->DidStartServiceWorkerContextOnWorkerThread(
-          service_worker_version_id, service_worker_scope, script_url,
-          service_worker_token);
-#endif
-}
-
-void ChromeContentRendererClient::WillDestroyServiceWorkerContextOnWorkerThread(
-    v8::Local<v8::Context> context,
-    int64_t service_worker_version_id,
-    const GURL& service_worker_scope,
-    const GURL& script_url,
-    const blink::ServiceWorkerToken& service_worker_token) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::ExtensionsRendererClient::Get()
-      ->dispatcher()
-      ->WillDestroyServiceWorkerContextOnWorkerThread(
-          context, service_worker_version_id, service_worker_scope, script_url,
-          service_worker_token);
-#endif
-}
-
-// If we're in an extension, there is no need disabling multiple routes as
-// chrome.system.network.getNetworkInterfaces provides the same
-// information. Also, the enforcement of sending and binding UDP is already done
-// by chrome extension permission model.
-bool ChromeContentRendererClient::ShouldEnforceWebRTCRoutingPreferences() {
-  return !IsStandaloneContentExtensionProcess();
 }
 
 GURL ChromeContentRendererClient::OverrideFlashEmbedWithHTML(const GURL& url) {
@@ -1345,37 +1042,11 @@ ChromeContentRendererClient::CreateURLLoaderThrottleProvider(
                                                browser_interface_broker_.get());
 }
 
-blink::WebFrame* ChromeContentRendererClient::FindFrame(
-    blink::WebLocalFrame* relative_to_frame,
-    const std::string& name) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return extensions::ExtensionsRendererClient::FindFrame(relative_to_frame,
-                                                         name);
-#else
-  return nullptr;
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-}
-
 bool ChromeContentRendererClient::IsSafeRedirectTarget(
     const GURL& upstream_url,
     const GURL& target_url,
     const std::optional<url::Origin>& request_initiator) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (target_url.SchemeIs(extensions::kExtensionScheme)) {
-    const extensions::Extension* extension =
-        extensions::RendererExtensionRegistry::Get()->GetExtensionOrAppByURL(
-            target_url, /*include_guid=*/true);
-    if (!extension) {
-      return false;
-    }
-    if (extensions::WebAccessibleResourcesInfo::IsResourceWebAccessibleRedirect(
-            extension, target_url, request_initiator, upstream_url)) {
-      return true;
-    }
-    return extension->guid() == upstream_url.GetHost();
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return true;
+  return !target_url.SchemeIs(pdf::kViewerScheme);
 }
 
 void ChromeContentRendererClient::DidSetUserAgent(
@@ -1388,37 +1059,12 @@ void ChromeContentRendererClient::DidSetUserAgent(
 void ChromeContentRendererClient::AppendContentSecurityPolicy(
     const blink::WebURL& url,
     std::vector<blink::WebContentSecurityPolicyHeader>* csp) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#if BUILDFLAG(ENABLE_PDF)
-  // Don't apply default CSP to PDF renderers.
-  // TODO(crbug.com/40792950): Lock down the CSP once style and script are no
-  // longer injected inline by `pdf::PluginResponseWriter`. That class may be a
-  // better place to define such CSP, or we may continue doing so here.
-  if (pdf::IsPdfRenderer())
-    return;
-#endif  // BUILDFLAG(ENABLE_PDF)
-
-  DCHECK(csp);
-  GURL gurl(url);
-  // Use a scoped_refptr to keep the extension alive, since this code can be
-  // executed on a worker thread. See https://crbug.com/443038597.
-  scoped_refptr<const extensions::Extension> extension =
-      extensions::RendererExtensionRegistry::Get()
-          ->GetRefCountedExtensionOrAppByURL(gurl);
-  if (!extension)
-    return;
-
-  // Append a minimum CSP to ensure the extension can't relax the default
-  // applied CSP through means like Service Worker.
-  const std::string* default_csp =
-      extensions::CSPInfo::GetMinimumCSPToAppend(*extension, gurl.GetPath());
-  if (!default_csp)
-    return;
-
-  csp->push_back({blink::WebString::FromUTF8(*default_csp),
-                  network::mojom::ContentSecurityPolicyType::kEnforce,
-                  network::mojom::ContentSecurityPolicySource::kHTTP});
-#endif
+  if (!pdf::IsPdfRenderer() &&
+      IsPdfExtensionOrigin(url::Origin::Create(GURL(url)))) {
+    csp->push_back({WebString::FromASCII(pdf::kViewerCsp),
+                    network::mojom::ContentSecurityPolicyType::kEnforce,
+                    network::mojom::ContentSecurityPolicySource::kHTTP});
+  }
 }
 
 std::unique_ptr<blink::WebLinkPreviewTriggerer>

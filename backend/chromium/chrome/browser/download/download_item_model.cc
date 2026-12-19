@@ -27,7 +27,6 @@
 #include "chrome/browser/download/download_commands.h"
 #include "chrome/browser/download/download_core_service.h"
 #include "chrome/browser/download/download_core_service_factory.h"
-#include "chrome/browser/download/download_crx_util.h"
 #include "chrome/browser/download/download_history.h"
 #include "chrome/browser/download/download_item_warning_data.h"
 #include "chrome/browser/download/download_prefs.h"
@@ -340,8 +339,7 @@ bool DownloadItemModel::IsInsecure() const {
 }
 
 bool DownloadItemModel::ShouldShowDownloadStartedAnimation() const {
-  return !download_->IsSavePackageDownload() &&
-         !download_crx_util::IsTrustedExtensionDownload(profile(), *download_);
+  return !download_->IsSavePackageDownload();
 }
 
 bool DownloadItemModel::ShouldNotifyUI() const {
@@ -601,17 +599,13 @@ bool DownloadItemModel::IsCommandEnabled(
     case DownloadCommands::SHOW_IN_FOLDER:
       return download_->CanShowInFolder();
     case DownloadCommands::OPEN_WHEN_COMPLETE:
-      return download_->CanOpenDownload() &&
-             !download_crx_util::IsExtensionDownload(*download_);
+      return download_->CanOpenDownload();
     case DownloadCommands::PLATFORM_OPEN:
-      return download_->CanOpenDownload() &&
-             !download_crx_util::IsExtensionDownload(*download_);
+      return download_->CanOpenDownload();
     case DownloadCommands::ALWAYS_OPEN_TYPE:
       // For temporary downloads, the target filename might be a temporary
-      // filename. Don't base an "Always open" decision based on it. Also
-      // exclude extensions.
-      return download_->CanOpenDownload() &&
-             !download_crx_util::IsExtensionDownload(*download_);
+      // filename. Don't base an "Always open" decision based on it.
+      return download_->CanOpenDownload();
     case DownloadCommands::PAUSE:
       return !download_->IsSavePackageDownload() &&
              DownloadUIModel::IsCommandEnabled(download_commands, command);
@@ -645,8 +639,7 @@ bool DownloadItemModel::IsCommandChecked(
     DownloadCommands::Command command) const {
   switch (command) {
     case DownloadCommands::OPEN_WHEN_COMPLETE:
-      return download_->GetOpenWhenComplete() ||
-             download_crx_util::IsExtensionDownload(*download_);
+      return download_->GetOpenWhenComplete();
     case DownloadCommands::ALWAYS_OPEN_TYPE:
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
     BUILDFLAG(IS_MAC)
@@ -939,11 +932,6 @@ offline_items_collection::FailState DownloadItemModel::GetLastFailState()
 std::string DownloadItemModel::GetMimeType() const {
   return download_->GetMimeType();
 }
-
-bool DownloadItemModel::IsExtensionDownload() const {
-  return download_crx_util::IsExtensionDownload(*download_);
-}
-
 
 bool DownloadItemModel::ShouldShowDropdown() const {
   // We don't show the dropdown for dangerous file types or for files

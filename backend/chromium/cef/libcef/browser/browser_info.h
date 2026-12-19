@@ -88,8 +88,7 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
   // Remove the frame record for |host|. Called for the main frame when the
   // RenderView is destroyed, or for a sub-frame when the associated RenderFrame
   // is destroyed in the renderer process.
-  // Called from CefBrowserContentsDelegate::RenderFrameDeleted or
-  // CefMimeHandlerViewGuestDelegate::OnGuestDetached.
+  // Called from CefBrowserContentsDelegate::RenderFrameDeleted.
   void RemoveFrame(content::RenderFrameHost* host);
 
   // Returns the main frame object. This object will remain valid until the

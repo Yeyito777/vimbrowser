@@ -14,21 +14,11 @@
 #include "components/reading_list/core/reading_list_pref_names.h"
 #include "components/ukm/ukm_pref_names.h"
 
-#include "chrome/browser/accessibility/animation_policy_prefs.h"
-
-
 namespace {
 
 // List of keys that can be changed in the user prefs file by the incognito
 // profile.
 const char* const kPersistentPrefNames[] = {
-    kAnimationPolicyAllowed,
-    kAnimationPolicyOnce,
-    kAnimationPolicyNone,
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    prefs::kAnimationPolicy,
-#endif
-
     // Bookmark preferences are common between incognito and regular mode.
     bookmarks::prefs::kBookmarkEditorExpandedNodes,
     bookmarks::prefs::kEditBookmarksEnabled,

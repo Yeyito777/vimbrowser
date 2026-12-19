@@ -15,7 +15,6 @@
 #include "components/services/app_service/public/cpp/app_launch_util.h"
 #include "components/services/app_service/public/cpp/app_types.h"
 #include "components/services/app_service/public/cpp/intent.h"
-#include "extensions/common/constants.h"
 #include "ui/base/window_open_disposition.h"
 
 
@@ -62,7 +61,6 @@ AppLaunchParams CreateAppLaunchParamsForIntent(
     IntentPtr&& intent,
     Profile* profile);
 
-extensions::AppLaunchSource GetAppLaunchSource(LaunchSource launch_source);
 
 // Returns event flag for |disposition|. If |prefer_container|
 // is true, |disposition| will be ignored. Otherwise, an event flag based on

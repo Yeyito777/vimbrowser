@@ -9,11 +9,7 @@
 namespace extensions {
 
 void EnsureApiBrowserContextKeyedServiceFactoriesBuilt() {
-  // vimbrowser: only the built-in PDF viewer runs as an extension. Of the
-  // //extensions API services it needs only contentSettings (pdf/main.ts waits
-  // for contentSettings.javascript.get()). Declarative rules, webRequest,
-  // management, messaging, runtime events, power, storage, sockets, USB, HID,
-  // Bluetooth, audio, feedback and networking services are not registered.
+  // The profile settings map still depends on this provider.
   ContentSettingsService::GetFactoryInstance();
 }
 

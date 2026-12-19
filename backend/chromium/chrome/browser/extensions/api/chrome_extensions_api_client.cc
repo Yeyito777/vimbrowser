@@ -18,7 +18,6 @@
 #include "build/chromeos_buildflags.h"
 #include "cef/libcef/features/features.h"
 #include "chrome/browser/extensions/api/management/chrome_management_api_delegate.h"
-#include "chrome/browser/extensions/api/metrics_private/chrome_metrics_private_delegate.h"
 #include "chrome/browser/extensions/api/storage/managed_value_store_cache.h"
 #include "chrome/browser/extensions/api/storage/sync_value_store_cache.h"
 #include "chrome/browser/extensions/extension_action_dispatcher.h"
@@ -66,7 +65,6 @@
 
 #endif  // BUILDFLAG(ENABLE_GUEST_VIEW)
 
-#include "chrome/browser/extensions/api/file_system/chrome_file_system_delegate.h"
 #include "chrome/browser/search/instant_service.h"
 #include "chrome/browser/search/instant_service_factory.h"
 
@@ -338,24 +336,6 @@ ManagementAPIDelegate* ChromeExtensionsAPIClient::CreateManagementAPIDelegate()
     const {
   return new ChromeManagementAPIDelegate;
 }
-
-MetricsPrivateDelegate* ChromeExtensionsAPIClient::GetMetricsPrivateDelegate() {
-  if (!metrics_private_delegate_) {
-    metrics_private_delegate_ =
-        std::make_unique<ChromeMetricsPrivateDelegate>();
-  }
-  return metrics_private_delegate_.get();
-}
-
-// The APIs that require these methods are not supported on Android.
-FileSystemDelegate* ChromeExtensionsAPIClient::GetFileSystemDelegate() {
-  if (!file_system_delegate_) {
-    file_system_delegate_ = std::make_unique<ChromeFileSystemDelegate>();
-  }
-  return file_system_delegate_.get();
-}
-
-
 
 std::unique_ptr<DisplayInfoProvider>
 ChromeExtensionsAPIClient::CreateDisplayInfoProvider() const {

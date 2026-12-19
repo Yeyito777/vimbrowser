@@ -269,7 +269,6 @@ source_set("tab_strip_impl") {
     ":tabs",
     "//chrome/app:command_ids",
     "//chrome/browser/content_settings:content_settings_factory",
-    "//chrome/browser/extensions",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/reading_list",
     "//chrome/browser/ui:browser_list",

@@ -2459,11 +2459,6 @@ inline constexpr char kCastEnableStreamingWithHiDPIDescription[] =
     "reduce performance on some platforms and also improve quality of video "
     "frames.";
 
-inline constexpr char kChromeWebStoreNavigationThrottleName[] =
-    "Chrome Web Store navigation throttle";
-inline constexpr char kChromeWebStoreNavigationThrottleDescription[] =
-    "When enabled, passes DM Token to the Chrome Web Store.";
-
 inline constexpr char kChromeFindsInternalsName[] = "Chrome Finds Internals";
 inline constexpr char kChromeFindsInternalsDescription[] =
     "Enables the chrome://chrome-finds-internals page.";
@@ -8144,10 +8139,6 @@ inline constexpr char kPdfInk2Description[] =
 inline constexpr char kPdfSaveToDriveName[] = "Save PDF to Drive";
 inline constexpr char kPdfSaveToDriveDescription[] =
     "Enables the ability to save PDFs to Google Drive.";
-
-inline constexpr char kPdfOopifName[] = "OOPIF for PDF Viewer";
-inline constexpr char kPdfOopifDescription[] =
-    "Use an OOPIF for the PDF Viewer, instead of a GuestView.";
 
 inline constexpr char kPdfPortfolioName[] = "PDF portfolio";
 inline constexpr char kPdfPortfolioDescription[] =

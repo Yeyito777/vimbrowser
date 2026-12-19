@@ -287,7 +287,6 @@
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/client_certificate_delegate.h"
 #include "content/public/browser/digital_identity_provider.h"
-#include "content/public/browser/file_url_loader.h"
 #include "content/public/browser/internal_webui_config.h"
 #include "content/public/browser/isolated_web_apps_policy.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
@@ -300,6 +299,8 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/service_worker_context.h"
 #include "content/public/browser/site_isolation_mode.h"
+#include "content/public/browser/security_principal.h"
+#include "content/public/browser/site_instance.h"
 #include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/sms_fetcher.h"
 #include "content/public/browser/url_loader_request_interceptor.h"
@@ -317,9 +318,7 @@
 #include "content/public/common/url_utils.h"
 #include "content/public/common/window_container_type.mojom-shared.h"
 #include "device/vr/buildflags/buildflags.h"
-#include "extensions/browser/browser_frame_context_data.h"
 #include "extensions/buildflags/buildflags.h"
-#include "extensions/common/switches.h"
 #include "google_apis/gaia/gaia_urls.h"
 #include "google_apis/google_api_keys.h"
 #include "gpu/config/gpu_switches.h"
@@ -345,7 +344,6 @@
 #include "services/network/public/cpp/network_switches.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/cpp/resource_request.h"
-#include "services/network/public/cpp/self_deleting_url_loader_factory.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/cert_verifier_service.mojom.h"
 #include "services/network/public/mojom/network_service.mojom.h"
@@ -453,10 +451,8 @@
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
 #include "chrome/browser/extensions/chrome_extension_cookies.h"
-#include "extensions/browser/extension_protocols.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_util.h"
-#include "extensions/browser/extension_web_contents_observer.h"
 #include "extensions/browser/process_map.h"
 #include "extensions/browser/script_injection_tracker.h"
 #include "extensions/common/constants.h"
@@ -491,7 +487,9 @@
 #endif
 
 #if BUILDFLAG(ENABLE_PDF)
+#include "base/supports_user_data.h"
 #include "chrome/browser/pdf/chrome_pdf_stream_delegate.h"
+#include "chrome/browser/pdf/pdf_viewer_loader.h"
 #include "components/pdf/browser/pdf_url_loader_request_interceptor.h"
 #include "components/pdf/common/constants.h"
 #include "pdf/pdf_features.h"
@@ -561,6 +559,19 @@ using web_apps::ChromeContentBrowserClientIsolatedWebAppsPart;
 
 namespace {
 
+
+// Set at site assignment, before the renderer launches. This marker follows
+// the process host through crashes and is never granted to a web renderer.
+constexpr char kPdfViewerProcessKey = 0;
+
+bool IsViewerSite(const GURL& url) {
+  return url.SchemeIs(pdf::kViewerScheme) &&
+         IsPdfExtensionOrigin(url::Origin::Create(url));
+}
+
+bool IsViewerProcess(content::RenderProcessHost* host) {
+  return host->GetUserData(&kPdfViewerProcessKey) != nullptr;
+}
 
 // Whether to disable caching of the advanced-protection state in
 // ShouldEnableStrictSiteIsolation().
@@ -1556,16 +1567,7 @@ bool ChromeContentBrowserClient::ShouldUseProcessPerSite(
     return true;
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (ChromeContentBrowserClientExtensionsPart::ShouldUseProcessPerSite(
-          profile, site_url)) {
-    return true;
-  }
-#endif
-
-  // Non-extension, non-NTP URLs should generally use process-per-site-instance
-  // (rather than process-per-site).
-  return false;
+  return IsViewerSite(site_url);
 }
 
 bool ChromeContentBrowserClient::
@@ -1642,13 +1644,12 @@ bool ChromeContentBrowserClient::ShouldUseSpareRenderProcessHost(
     return false;
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (!ChromeContentBrowserClientExtensionsPart::
-          ShouldUseSpareRenderProcessHost(profile, site_url)) {
+  // Viewer processes must be marked before launch. A prewarmed web renderer
+  // must never acquire a viewer's bindings or access to its bundled resources.
+  if (site_url.SchemeIs(pdf::kViewerScheme)) {
     refused_reason = SpareProcessRefusedByEmbedderReason::ExtensionProcess;
     return false;
   }
-#endif
   return true;
 }
 
@@ -1656,13 +1657,7 @@ bool ChromeContentBrowserClient::DoesSiteRequireDedicatedProcess(
     content::BrowserContext* browser_context,
     const GURL& effective_site_url) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (ChromeContentBrowserClientExtensionsPart::DoesSiteRequireDedicatedProcess(
-          browser_context, effective_site_url)) {
-    return true;
-  }
-#endif
-  return false;
+  return effective_site_url.SchemeIs(pdf::kViewerScheme);
 }
 
 bool ChromeContentBrowserClient::
@@ -1845,12 +1840,11 @@ bool ChromeContentBrowserClient::HasWebRequestAPIProxy(
 bool ChromeContentBrowserClient::CanCommitURL(
     content::RenderProcessHost* process_host,
     const GURL& url) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return ChromeContentBrowserClientExtensionsPart::CanCommitURL(process_host,
-                                                                url);
-#else
-  return true;
-#endif
+  // content also checks the process lock, committed origin and precursor.
+  // The loader and navigation throttle independently validate the frame.
+  return !url.SchemeIs(pdf::kViewerScheme) ||
+         (IsViewerProcess(process_host) &&
+          IsPdfExtensionOrigin(url::Origin::Create(url)));
 }
 
 void ChromeContentBrowserClient::OverrideNavigationParams(
@@ -1941,12 +1935,7 @@ bool ChromeContentBrowserClient::IsSuitableHost(
     }
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return ChromeContentBrowserClientExtensionsPart::IsSuitableHost(
-      profile, process_host, site_url);
-#else
-  return true;
-#endif
+  return IsViewerProcess(process_host) == IsViewerSite(site_url);
 }
 
 bool ChromeContentBrowserClient::MayReuseHost(
@@ -2040,6 +2029,18 @@ void ChromeContentBrowserClient::SiteInstanceGotProcessAndSite(
       Profile::FromBrowserContext(site_instance->GetBrowserContext());
   if (!profile) {
     return;
+  }
+
+  if (IsViewerSite(site_instance->GetSiteURL()) &&
+      !site_instance->GetSecurityPrincipal().IsSandboxed() &&
+      !site_instance->GetSecurityPrincipal().IsGuest()) {
+    auto* host = site_instance->GetProcess();
+    if (!IsViewerProcess(host)) {
+      host->SetUserData(&kPdfViewerProcessKey,
+                        std::make_unique<base::SupportsUserData::Data>());
+      ChildProcessSecurityPolicy::GetInstance()->GrantRequestOrigin(
+          host->GetDeprecatedID(), url::Origin::Create(GURL(pdf::kViewerUrl)));
+    }
   }
 
   // Remember the ID of the Instant process to signal the renderer process
@@ -2401,6 +2402,10 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
     content::RenderProcessHost* process =
         content::RenderProcessHost::FromID(child_process_id);
     if (process) {
+      if (IsViewerProcess(process)) {
+        command_line->AppendSwitch(pdf::kViewerProcess);
+        command_line->AppendSwitch(switches::kInitIsolateAsForeground);
+      }
       for (auto& part : extra_parts_) {
         part->AppendExtraRendererCommandLineSwitches(command_line, *process);
       }
@@ -3541,16 +3546,6 @@ GetPreferredColorScheme(const WebPreferences& web_prefs,
             : blink::mojom::PreferredColorScheme::kDark;
   }
 
-  // Guest contents uses the same color scheme as the owner contents.
-  content::WebContents* owner_contents =
-      guest_view::GuestViewBase::GetTopLevelWebContents(web_contents);
-  // If the top-level WebContents is the same as the guest, then
-  // `web_contents` is *not* a guest.
-  if (owner_contents != web_contents) {
-    preferred_color_scheme =
-        owner_contents->GetOrCreateWebPreferences().preferred_color_scheme;
-  }
-
   // Update the preferred root scrollbar color based on the lightness level of
   // the toolbar's color.
   const auto preferred_root_scrollbar_color_scheme =
@@ -3772,54 +3767,10 @@ bool ChromeContentBrowserClient::CanCreateWindow(
     }
   }
 
-  // If the opener is trying to create a background window but doesn't have
-  // the appropriate permission, fail the attempt.
+  // Background windows require an extension permission that we never grant.
   if (container_type == content::mojom::WindowContainerType::BACKGROUND) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-    auto* process_map = extensions::ProcessMap::Get(profile);
-    auto* registry = extensions::ExtensionRegistry::Get(profile);
-    if (!URLHasExtensionPermission(process_map, registry, opener_url,
-                                   opener->GetProcess()->GetDeprecatedID(),
-                                   APIPermissionID::kBackground)) {
-      return false;
-    }
-
-    // Note: this use of GetExtensionOrAppByURL is safe but imperfect.  It may
-    // return a recently installed Extension even if this CanCreateWindow call
-    // was made by an old copy of the page in a normal web process.  That's ok,
-    // because the permission check above would have caused an early return
-    // already. We must use the full URL to find hosted apps, though, and not
-    // just the origin.
-    const Extension* extension =
-        registry->enabled_extensions().GetExtensionOrAppByURL(opener_url);
-    if (extension && !extensions::BackgroundInfo::AllowJSAccess(extension)) {
-      *no_javascript_access = true;
-    }
-#endif
-
-    return true;
+    return false;
   }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-  if (extensions::WebViewRendererState::GetInstance()->IsGuest(
-          opener->GetProcess()->GetDeprecatedID())) {
-    return true;
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-  if (target_url.SchemeIs(extensions::kExtensionScheme)) {
-    // Intentionally duplicating |registry| code from above because we want to
-    // reduce calls to retrieve them as this function is a SYNC IPC handler.
-    auto* registry = extensions::ExtensionRegistry::Get(profile);
-    const Extension* extension =
-        registry->enabled_extensions().GetExtensionOrAppByURL(target_url);
-    if (extension && extension->is_platform_app()) {
-      // window.open() may not be used to load v2 apps in a regular tab.
-      return false;
-    }
-  }
-#endif
 
   DCHECK(!prerender::ChromeNoStatePrefetchContentsDelegate::FromWebContents(
       web_contents));
@@ -4681,18 +4632,11 @@ ChromeContentBrowserClient::CreateNonNetworkNavigationURLLoaderFactory(
       content::WebContents::FromFrameTreeNodeId(frame_tree_node_id);
   content::BrowserContext* browser_context = web_contents->GetBrowserContext();
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (scheme == extensions::kExtensionScheme) {
-    if (!ChromeContentBrowserClientExtensionsPart::
-            AreExtensionsDisabledForProfile(browser_context)) {
-      // vimbrowser: there are no <webview> guests.
-      return extensions::CreateExtensionNavigationURLLoaderFactory(
-          browser_context, /*is_web_view_request=*/false);
-    }
-
-    return {};
+#if BUILDFLAG(ENABLE_PDF)
+  if (scheme == pdf::kViewerScheme) {
+    return pdf::CreateViewerNavigationFactory(frame_tree_node_id);
   }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+#endif
 
   Profile* profile = Profile::FromBrowserContext(browser_context);
   // KeyedServices could be disabled based on the profile type, e.g. System
@@ -4738,15 +4682,6 @@ void ChromeContentBrowserClient::
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  DCHECK(!ChromeContentBrowserClientExtensionsPart::
-             AreExtensionsDisabledForProfile(browser_context));
-
-  factories->emplace(
-      extensions::kExtensionScheme,
-      extensions::CreateExtensionWorkerMainResourceURLLoaderFactory(
-          browser_context));
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 }
 
 void ChromeContentBrowserClient::
@@ -4767,81 +4702,9 @@ void ChromeContentBrowserClient::
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (ChromeContentBrowserClientExtensionsPart::AreExtensionsDisabledForProfile(
-          browser_context)) {
-    return;
-  }
-
-  factories->emplace(
-      extensions::kExtensionScheme,
-      extensions::CreateExtensionServiceWorkerScriptURLLoaderFactory(
-          browser_context));
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 }
 
 namespace {
-
-// The SpecialAccessFileURLLoaderFactory provided to the extension background
-// pages.  Checks with the ChildProcessSecurityPolicy to validate the file
-// access.
-class SpecialAccessFileURLLoaderFactory
-    : public network::SelfDeletingURLLoaderFactory {
- public:
-  // Returns mojo::PendingRemote to a newly constructed
-  // SpecialAccessFileURLLoaderFactory.  The factory is self-owned - it will
-  // delete itself once there are no more receivers (including the receiver
-  // associated with the returned mojo::PendingRemote and the receivers bound by
-  // the Clone method).
-  static mojo::PendingRemote<network::mojom::URLLoaderFactory> Create(
-      int child_id) {
-    mojo::PendingRemote<network::mojom::URLLoaderFactory> pending_remote;
-
-    // The SpecialAccessFileURLLoaderFactory will delete itself when there are
-    // no more receivers - see the
-    // network::SelfDeletingURLLoaderFactory::OnDisconnect method.
-    new SpecialAccessFileURLLoaderFactory(
-        child_id, pending_remote.InitWithNewPipeAndPassReceiver());
-
-    return pending_remote;
-  }
-
-  SpecialAccessFileURLLoaderFactory(const SpecialAccessFileURLLoaderFactory&) =
-      delete;
-  SpecialAccessFileURLLoaderFactory& operator=(
-      const SpecialAccessFileURLLoaderFactory&) = delete;
-
- private:
-  explicit SpecialAccessFileURLLoaderFactory(
-      int child_id,
-      mojo::PendingReceiver<network::mojom::URLLoaderFactory> factory_receiver)
-      : network::SelfDeletingURLLoaderFactory(std::move(factory_receiver)),
-        child_id_(child_id) {}
-
-  // network::mojom::URLLoaderFactory:
-  void CreateLoaderAndStart(
-      mojo::PendingReceiver<network::mojom::URLLoader> loader,
-      int32_t request_id,
-      uint32_t options,
-      const network::ResourceRequest& request,
-      mojo::PendingRemote<network::mojom::URLLoaderClient> client,
-      const net::MutableNetworkTrafficAnnotationTag& traffic_annotation)
-      override {
-    if (!content::ChildProcessSecurityPolicy::GetInstance()->CanRequestURL(
-            child_id_, request.url)) {
-      mojo::Remote<network::mojom::URLLoaderClient>(std::move(client))
-          ->OnComplete(
-              network::URLLoaderCompletionStatus(net::ERR_ACCESS_DENIED));
-      return;
-    }
-    content::CreateFileURLLoaderBypassingSecurityChecks(
-        request, std::move(loader), std::move(client),
-        /*observer=*/nullptr,
-        /* allow_directory_listing */ true);
-  }
-
-  int child_id_;
-};
 
 bool IsDisabledInternalWebUI(const GURL& url) {
   if (!content::IsInternalWebUI(url)) {
@@ -4853,93 +4716,6 @@ bool IsDisabledInternalWebUI(const GURL& url) {
   return !local_state->GetBoolean(chrome_urls::kInternalOnlyUisEnabled);
 }
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-void InitializeFileURLLoaderFactoryForExtension(
-    int render_process_id,
-    content::BrowserContext* browser_context,
-    const extensions::Extension* extension,
-    ChromeContentBrowserClient::NonNetworkURLLoaderFactoryMap* factories) {
-  // Extensions with the necessary permissions get access to file:// URLs that
-  // gets approval from ChildProcessSecurityPolicy. Keep this logic in sync with
-  // ExtensionWebContentsObserver::RenderFrameCreated.
-  Manifest::Type type = extension->GetType();
-  if ((type == Manifest::TYPE_EXTENSION ||
-       type == Manifest::TYPE_LEGACY_PACKAGED_APP) &&
-      extensions::util::AllowFileAccess(extension->id(), browser_context)) {
-    factories->emplace(
-        url::kFileScheme,
-        SpecialAccessFileURLLoaderFactory::Create(render_process_id));
-  }
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-void AddChromeSchemeFactories(
-    int render_process_id,
-    content::RenderFrameHost* frame_host,
-    content::WebContents* web_contents,
-    const extensions::Extension* extension,
-    ChromeContentBrowserClient::NonNetworkURLLoaderFactoryMap* factories) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  Profile* profile =
-      Profile::FromBrowserContext(web_contents->GetBrowserContext());
-  InstantService* instant_service =
-      InstantServiceFactory::GetForProfile(profile);
-  // The test below matches when a remote 3P NTP is loaded. The effective
-  // URL is chrome-search://remote-ntp. This is to allow the use of the NTP
-  // public api and to embed most-visited tiles
-  // (chrome-search://most-visited/title.html).
-  //
-  // InstantService might be null for some irregular profiles, e.g. the System
-  // Profile.
-  if (instant_service && instant_service->IsInstantProcess(render_process_id)) {
-    factories->emplace(chrome::kChromeSearchScheme,
-                       content::CreateWebUIURLLoaderFactory(
-                           frame_host, chrome::kChromeSearchScheme,
-                           /*allowed_hosts=*/base::flat_set<std::string>()));
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
-  extensions::ExtensionWebContentsObserver* web_observer =
-      extensions::ExtensionWebContentsObserver::GetForWebContents(web_contents);
-
-  // There is nothing to do if no ExtensionWebContentsObserver is attached
-  // to the |web_contents| or no enabled extension exists.
-  if (!web_observer || !extension) {
-    return;
-  }
-
-  std::vector<std::string> allowed_webui_hosts;
-  // Support for chrome:// scheme if appropriate.
-  if ((extension->is_extension() || extension->is_platform_app()) &&
-      Manifest::IsComponentLocation(extension->location())) {
-    // Components of chrome that are implemented as extensions or platform apps
-    // are allowed to use chrome://resources/ and chrome://theme/ URLs.
-    allowed_webui_hosts.emplace_back(content::kChromeUIResourcesHost);
-    allowed_webui_hosts.emplace_back(chrome::kChromeUIThemeHost);
-    // For testing purposes chrome://webui-test/ is also allowed.
-    allowed_webui_hosts.emplace_back(chrome::kChromeUIWebUITestHost);
-  }
-  if (extension->is_extension() || extension->is_legacy_packaged_app() ||
-      (extension->is_platform_app() &&
-       Manifest::IsComponentLocation(extension->location()))) {
-    // Extensions, legacy packaged apps, and component platform apps are allowed
-    // to use chrome://favicon/, chrome://extension-icon/ and chrome://app-icon
-    // URLs. Hosted apps are not allowed because they are served via web servers
-    // (and are generally never given access to Chrome APIs).
-    allowed_webui_hosts.emplace_back(chrome::kChromeUIExtensionIconHost);
-    allowed_webui_hosts.emplace_back(chrome::kChromeUIFaviconHost);
-    allowed_webui_hosts.emplace_back(chrome::kChromeUIAppIconHost);
-  }
-  if (!allowed_webui_hosts.empty()) {
-    factories->emplace(content::kChromeUIScheme,
-                       content::CreateWebUIURLLoaderFactory(
-                           frame_host, content::kChromeUIScheme,
-                           std::move(allowed_webui_hosts)));
-  }
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 }  // namespace
 
 void ChromeContentBrowserClient::
@@ -4951,7 +4727,6 @@ void ChromeContentBrowserClient::
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_EXTENSIONS_CORE) ||  !0
   content::RenderFrameHost* frame_host =
       RenderFrameHost::FromID(render_process_id, render_frame_id);
-  WebContents* web_contents = WebContents::FromRenderFrameHost(frame_host);
 #endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_EXTENSIONS_CORE) || \
         // !BUILDFLAG(IS_ANDROID)
 
@@ -4983,46 +4758,22 @@ void ChromeContentBrowserClient::
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  content::BrowserContext* browser_context =
-      content::RenderProcessHost::FromID(render_process_id)
-          ->GetBrowserContext();
-  if (ChromeContentBrowserClientExtensionsPart::AreExtensionsDisabledForProfile(
-          browser_context)) {
-    return;
+#if BUILDFLAG(ENABLE_PDF)
+  if (frame_host && request_initiator_origin &&
+      IsPdfExtensionOrigin(*request_initiator_origin)) {
+    if (auto resources = pdf::CreateViewerResourceFactory(frame_host)) {
+      factories->emplace(pdf::kViewerScheme, std::move(resources));
+      // The viewer imports only the shared WebUI library. No file, theme,
+      // favicon, worker, guest or arbitrary chrome:// resource access.
+      content::ChildProcessSecurityPolicy::GetInstance()->GrantRequestOrigin(
+          render_process_id, url::Origin::Create(GURL("chrome://resources/")));
+      factories->emplace(content::kChromeUIScheme,
+                         content::CreateWebUIURLLoaderFactory(
+                             frame_host, content::kChromeUIScheme,
+                             {content::kChromeUIResourcesHost}));
+    }
   }
-
-  factories->emplace(extensions::kExtensionScheme,
-                     extensions::CreateExtensionURLLoaderFactory(
-                         render_process_id, render_frame_id));
-
-  const extensions::Extension* extension = nullptr;
-  if (request_initiator_origin != std::nullopt) {
-    extensions::ExtensionRegistry* registry =
-        extensions::ExtensionRegistry::Get(
-            Profile::FromBrowserContext(browser_context));
-    DCHECK(registry);
-    extension = registry->enabled_extensions().GetExtensionOrAppByURL(
-        request_initiator_origin->GetURL());
-  }
-
-  // For service worker contexts, we only allow file access. The remainder of
-  // this code is used to allow extensions to access chrome:-scheme
-  // resources, which we are moving away from.
-  // TODO(crbug.com/40811448) Factories should not be created for unloaded
-  // extensions.
-  if (extension) {
-    InitializeFileURLLoaderFactoryForExtension(
-        render_process_id, browser_context, extension, factories);
-  }
-
-  // This logic should match
-  // ChromeExtensionWebContentsObserver::RenderFrameCreated.
-  if (web_contents) {
-    AddChromeSchemeFactories(render_process_id, frame_host, web_contents,
-                             extension, factories);
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+#endif
 }
 
 void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
@@ -5653,12 +5404,7 @@ std::optional<gfx::ImageSkia> ChromeContentBrowserClient::GetProductLogo() {
 bool ChromeContentBrowserClient::IsBuiltinComponent(
     content::BrowserContext* browser_context,
     const url::Origin& origin) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return ChromeContentBrowserClientExtensionsPart::IsBuiltinComponent(
-      browser_context, origin);
-#else
-  return false;
-#endif
+  return IsPdfExtensionOrigin(origin);
 }
 
 void ChromeContentBrowserClient::StartRtcDiagnosticLogging(
@@ -5720,9 +5466,8 @@ ChromeContentBrowserClient::GetPluginMimeTypesWithExternalHandlers(
     content::BrowserContext* browser_context) {
   base::flat_set<std::string> mime_types;
 #if BUILDFLAG(ENABLE_PLUGINS)
-  auto map = PluginUtils::GetMimeTypeToExtensionIdMap(browser_context);
-  for (const auto& pair : map) {
-    mime_types.insert(pair.first);
+  if (PluginUtils::ShouldHandlePdf(browser_context)) {
+    mime_types.insert(pdf::kPDFMimeType);
   }
 #endif
 #if BUILDFLAG(ENABLE_PDF)
@@ -5941,23 +5686,12 @@ ChromeContentBrowserClient::GetXrIntegrationClient() {
 
 bool ChromeContentBrowserClient::
     ShouldInheritCrossOriginEmbedderPolicyImplicitly(const GURL& url) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return url.SchemeIs(extensions::kExtensionScheme);
-#else
-  return false;
-#endif
+  return IsPdfExtensionOrigin(url::Origin::Create(url));
 }
 
 bool ChromeContentBrowserClient::
     ShouldServiceWorkerInheritPolicyContainerFromCreator(const GURL& url) {
-  if (url.SchemeIsLocal()) {
-    return true;
-  }
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return url.SchemeIs(extensions::kExtensionScheme);
-#else
-  return false;
-#endif
+  return url.SchemeIsLocal();
 }
 
 void ChromeContentBrowserClient::
@@ -6483,11 +6217,7 @@ std::string ChromeContentBrowserClient::GetChildProcessSuffix(int child_flags) {
 
 bool ChromeContentBrowserClient::ShouldUseFirstPartyStorageKey(
     const url::Origin& origin) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return origin.scheme() == extensions::kExtensionScheme;
-#else
-  return false;
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+  return IsPdfExtensionOrigin(origin);
 }
 
 // static
@@ -6725,7 +6455,7 @@ bool ChromeContentBrowserClient::ShouldDispatchPagehideDuringCommit(
 
 bool ChromeContentBrowserClient::ShouldEnableSubframeZoom() {
 #if BUILDFLAG(ENABLE_PDF)
-  return chrome_pdf::features::IsOopifPdfEnabled();
+  return true;
 #else
   return false;
 #endif
@@ -6735,8 +6465,7 @@ bool ChromeContentBrowserClient::ShouldEnableSubframeZoom() {
 std::optional<network::CrossOriginEmbedderPolicy>
 ChromeContentBrowserClient::MaybeOverrideLocalURLCrossOriginEmbedderPolicy(
     content::NavigationHandle* navigation_handle) {
-  if (!chrome_pdf::features::IsOopifPdfEnabled() ||
-      !navigation_handle->IsPdf()) {
+  if (!navigation_handle->IsPdf()) {
     return std::nullopt;
   }
 

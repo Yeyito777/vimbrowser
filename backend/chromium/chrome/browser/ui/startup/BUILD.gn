@@ -136,7 +136,6 @@ source_set("impl") {
   ]
   deps += [
     ":startup_tab",
-    "//apps",
     "//base:i18n",
     "//build:branding_buildflags",
     "//build:buildflag_header_h",
@@ -144,9 +143,7 @@ source_set("impl") {
     "//chrome/browser:shell_integration",
     "//chrome/browser/app_mode",
     "//chrome/browser/apps/app_service",
-    "//chrome/browser/apps/platform_apps",
     "//chrome/browser/custom_handlers",
-    "//chrome/browser/extensions",
     "//chrome/browser/headless",
     "//chrome/browser/headless:command_processor",
     "//chrome/browser/obsolete_system",
@@ -161,7 +158,6 @@ source_set("impl") {
     "//chrome/browser/ui:browser_navigator_params_headers",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/extensions",
     "//chrome/browser/ui/startup/focus",
     "//chrome/browser/ui/tabs",
     "//chrome/browser/ui/tabs:tab_group",
@@ -171,7 +167,6 @@ source_set("impl") {
     "//chrome/common",
     "//chrome/common:buildflags",
     "//chrome/common:version_header",
-    "//chrome/common/extensions",
     "//chrome/installer/util:with_no_strings",
     "//components/custom_handlers",
     "//components/google/core/common",
@@ -182,7 +177,6 @@ source_set("impl") {
     "//components/services/app_service/public/cpp:app_types",
     "//components/strings:components_strings",
     "//components/url_formatter",
-    "//extensions/browser",
     "//net",
     "//printing/buildflags",
   ]

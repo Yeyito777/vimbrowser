@@ -133,7 +133,7 @@
 #include "content/public/common/buildflags.h"
 #include "content/public/common/content_switches.h"
 #include "extensions/buildflags/buildflags.h"
-#include "extensions/common/constants.h"
+#include "components/pdf/common/constants.h"
 #include "media/media_buildflags.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "services/network/public/cpp/features.h"
@@ -168,7 +168,6 @@
 #endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/apps/platform_apps/chrome_apps_browser_api_provider.h"
 #include "chrome/browser/ui/apps/chrome_app_window_client.h"
 #include "chrome/common/extensions/chrome_extensions_client.h"
 #include "components/storage_monitor/storage_monitor.h"
@@ -302,8 +301,6 @@ void BrowserProcessImpl::Init() {
   extensions_browser_client_->Init();
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions_browser_client_->AddAPIProvider(
-      std::make_unique<chrome_apps::ChromeAppsBrowserAPIProvider>());
   extensions::AppWindowClient::Set(ChromeAppWindowClient::GetInstance());
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
@@ -1030,13 +1027,9 @@ void BrowserProcessImpl::CreateProfileManager() {
 }
 
 void BrowserProcessImpl::PreCreateThreads() {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // chrome-extension:// URLs are safe to request anywhere, but may only
-  // commit (including in iframes) in extension processes.
+  // Embedded viewer URLs require both a dedicated process and a stream.
   ChildProcessSecurityPolicy::GetInstance()->RegisterWebSafeIsolatedScheme(
-      extensions::kExtensionScheme);
-#endif
-
+      pdf::kViewerScheme);
 
   secure_origin_prefs_observer_ =
       std::make_unique<SecureOriginPrefsObserver>(local_state());
@@ -1140,8 +1133,6 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
   content::PluginService::GetInstance()->SetFilter(
       ChromePluginServiceFilter::GetInstance());
 #endif  // BUILDFLAG(ENABLE_PLUGINS)
-
-  storage_monitor::StorageMonitor::Create();
 
   platform_part_->PreMainMessageLoopRun();
 

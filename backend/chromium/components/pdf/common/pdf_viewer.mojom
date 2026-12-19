@@ -1,0 +1,41 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+module pdf.mojom;
+
+// The browser supplies all authority, including the identity of the stream,
+// the script policy and the zoom target. A viewer never supplies a tab ID.
+struct ViewerInfo {
+  string original_url;
+  string stream_url;
+  string tab_url;
+  bool embedded;
+  bool allow_javascript;
+  bool allow_local_files;
+  bool has_zoom_controller;
+  double default_zoom;
+  double initial_zoom;
+  string strings_json;
+};
+
+enum LinkTarget {
+  kCurrent,
+  kForeground,
+  kBackground,
+  kWindow,
+};
+
+interface ViewerClient {
+  Save();
+  UpdateViewport(string url);
+  ZoomChanged(double factor);
+};
+
+interface ViewerHost {
+  Initialize(pending_remote<ViewerClient> client) => (ViewerInfo info);
+  SetTitle(string title);
+  SetZoom(double factor) => ();
+  Navigate(string url, LinkTarget target);
+  Reload();
+};

@@ -9,7 +9,6 @@
 
 #include "base/logging.h"
 #include "base/unguessable_token.h"
-#include "cef/libcef/browser/browser_guest_util.h"
 #include "cef/libcef/browser/browser_info_manager.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
 #include "cef/libcef/browser/context.h"
@@ -118,18 +117,7 @@ CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetBrowserForContents(
     const content::WebContents* contents) {
   DCHECK(contents);
   CEF_REQUIRE_UIT();
-  if (auto browser = WebContentsUserDataAdapter::Get(contents)) {
-    return browser;
-  }
-
-  // Try the owner WebContents if |contents| originates from an excluded view
-  // such as the PDF viewer or Print Preview. This is safe to call even if Alloy
-  // extensions are disabled.
-  if (auto* owner_contents = GetOwnerForGuestContents(contents)) {
-    return WebContentsUserDataAdapter::Get(owner_contents);
-  }
-
-  return nullptr;
+  return WebContentsUserDataAdapter::Get(contents);
 }
 
 // static

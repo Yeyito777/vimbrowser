@@ -442,8 +442,6 @@ DevToolsEmbedderMessageDispatcher::CreateForDevToolsFrontend(
   d->RegisterHandler("connectionReady", &Delegate::ConnectionReady, delegate);
   d->RegisterHandler("setOpenNewWindowForPopups",
                      &Delegate::SetOpenNewWindowForPopups, delegate);
-  d->RegisterHandler("registerExtensionsAPI", &Delegate::RegisterExtensionsAPI,
-                     delegate);
   d->RegisterHandlerWithCallback("showSurvey", &Delegate::ShowSurvey, delegate);
   d->RegisterHandlerWithCallback("canShowSurvey", &Delegate::CanShowSurvey,
                                  delegate);

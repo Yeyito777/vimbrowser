@@ -11,7 +11,6 @@
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/common/constants.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
 
 namespace {
@@ -91,12 +90,6 @@ bool ChromeContentBrowserClientWebUiPart::OverrideWebPreferencesAfterNavigation(
 
   GURL url = GetVisibleURL(web_contents);
   if (!url.is_valid()) {
-    return false;
-  }
-
-  // Extensions are handled by ChromeContentBrowserClientExtensionsPart.
-  const GURL& site_url = main_frame_site.GetSiteURL();
-  if (site_url.SchemeIs(extensions::kExtensionScheme)) {
     return false;
   }
 

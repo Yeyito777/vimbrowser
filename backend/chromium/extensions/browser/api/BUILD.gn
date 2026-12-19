@@ -5,8 +5,6 @@
 import("//build/config/chromeos/ui_mode.gni")
 import("//components/guest_view/buildflags/buildflags.gni")
 import("//extensions/buildflags/buildflags.gni")
-import("//extensions/common/api/schema.gni")
-import("//tools/json_schema_compiler/json_schema_api.gni")
 
 assert(enable_extensions_core)
 
@@ -16,8 +14,6 @@ assert(enable_extensions_core)
 group("api") {
   public_deps = [
     "//extensions/browser/api:api_implementations",
-    "//extensions/browser/api:api_provider",
-    "//extensions/browser/api:api_registration",
   ]
 }
 
@@ -36,7 +32,6 @@ group("api_implementations") {
     "//extensions/browser/api/management",
     "//extensions/browser/api/messaging",
     "//extensions/browser/api/messaging:native_messaging",
-    "//extensions/browser/api/metrics_private",
     "//extensions/browser/api/runtime",
     "//extensions/browser/api/storage",
   ]
@@ -47,8 +42,6 @@ group("api_implementations") {
       "//extensions/browser:browser_sources",
       "//extensions/browser/api/app_runtime",
       "//extensions/browser/api/audio",
-      "//extensions/browser/api/file_system",
-      "//extensions/browser/api/mime_handler_private",
     ]
   }
 }
@@ -68,45 +61,6 @@ source_set("api_keyed_service_factories") {
     "//extensions/browser/api",
     "//extensions/browser/api:api_implementations",
     "//extensions/buildflags",
-  ]
-}
-
-# The "glue" layer that adds relevant API registrations to the extensions
-# client.
-source_set("api_provider") {
-  sources = [
-    "core_extensions_browser_api_provider.cc",
-    "core_extensions_browser_api_provider.h",
-  ]
-
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-  deps = [
-    "//extensions/browser:browser_sources",
-    "//extensions/browser/api:api_registration",
-  ]
-}
-
-# The step necessary to generate the code to register the corresponding
-# ExtensionFunctions in order to map the function string name with their
-# implementation.
-function_registration("api_registration") {
-  # vimbrowser: register only the //extensions APIs the built-in PDF viewer
-  # calls (Chrome's tabs/windows/pdfViewerPrivate/resourcesPrivate are in
-  # //chrome/browser/extensions/api). There are no user-installed extensions.
-  sources = [
-    "//extensions/common/api/file_system.idl",
-    "//extensions/common/api/metrics_private.json",
-    "//extensions/common/api/mime_handler_private.idl",
-  ]
-  impl_dir = "//extensions/browser/api"
-  bundle_name = ""
-  root_namespace = extensions_api_root_namespace
-
-  deps = [
-    "//extensions/browser/api:api_implementations",
-    "//extensions/common/api",
-    "//skia",
   ]
 }
 

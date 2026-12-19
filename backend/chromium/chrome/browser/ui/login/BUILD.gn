@@ -42,10 +42,7 @@ source_set("impl") {
   ]
 
   deps += [
-    "//components/guest_view/browser",
     "//components/web_modal",
-    "//extensions/browser",
-    "//extensions/common:mojom",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]

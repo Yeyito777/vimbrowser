@@ -5,10 +5,7 @@
 #ifndef CHROME_BROWSER_THEMES_CUSTOM_THEME_SUPPLIER_H_
 #define CHROME_BROWSER_THEMES_CUSTOM_THEME_SUPPLIER_H_
 
-#include <string_view>
-
 #include "base/memory/ref_counted.h"
-#include "extensions/common/extension_id.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/resource/resource_scale_factor.h"
 #include "ui/color/color_provider_key.h"
@@ -39,11 +36,6 @@ class CustomThemeSupplier
   using ThemeInitializerSupplier::ThemeInitializerSupplier;
   CustomThemeSupplier(const CustomThemeSupplier&) = delete;
   CustomThemeSupplier& operator=(const CustomThemeSupplier&) = delete;
-
-  const std::string& extension_id() const {
-    DCHECK_EQ(get_theme_type(), ThemeType::kExtension);
-    return extension_id_;
-  }
 
   // Called when the theme starts being used.
   virtual void StartUsingTheme();
@@ -84,15 +76,8 @@ class CustomThemeSupplier
  protected:
   ~CustomThemeSupplier() override;
 
-  void set_extension_id(std::string_view id) {
-    DCHECK_EQ(get_theme_type(), ThemeType::kExtension);
-    extension_id_ = id;
-  }
-
  private:
   friend class base::RefCountedThreadSafe<CustomThemeSupplier>;
-
-  extensions::ExtensionId extension_id_;
 };
 
 #endif  // CHROME_BROWSER_THEMES_CUSTOM_THEME_SUPPLIER_H_

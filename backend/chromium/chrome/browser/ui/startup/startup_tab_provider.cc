@@ -49,8 +49,6 @@
 
 #include "chrome/browser/search/search.h"
 #include "chrome/common/webui_url_constants.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/common/manifest_handlers/chrome_url_overrides_handler.h"
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 #include "chrome/browser/headless/headless_mode_util.h"
@@ -73,20 +71,6 @@ bool ProfileHasOtherTabbedBrowser(Profile* profile) {
   return found;
 }
 
-
-// Returns whether |extension_registry| contains an extension which has a URL
-// override for the new tab URL.
-bool HasExtensionNtpOverride(
-    extensions::ExtensionRegistry* extension_registry) {
-  for (const auto& extension : extension_registry->enabled_extensions()) {
-    const auto& overrides =
-        extensions::URLOverrides::GetChromeURLOverrides(extension.get());
-    if (overrides.find(chrome::kChromeUINewTabHost) != overrides.end()) {
-      return true;
-    }
-  }
-  return false;
-}
 
 // Returns whether |url| is an NTP controlled entirely by Chrome.
 bool IsChromeControlledNtpUrl(const GURL& url) {
@@ -200,7 +184,6 @@ StartupTabs StartupTabProviderImpl::GetPrivacySandboxTabs(
     Profile* profile,
     const StartupTabs& other_startup_tabs) const {
   return GetPrivacySandboxTabsForState(
-      extensions::ExtensionRegistry::Get(profile),
       search::GetNewTabPageURL(profile), other_startup_tabs);
 }
 
@@ -292,7 +275,6 @@ StartupTabs StartupTabProviderImpl::GetNewFeaturesTabsForState(
 
 // static
 StartupTabs StartupTabProviderImpl::GetPrivacySandboxTabsForState(
-    extensions::ExtensionRegistry* extension_registry,
     const GURL& ntp_url,
     const StartupTabs& other_startup_tabs) {
   // There may already be a tab appropriate for the Privacy Sandbox prompt
@@ -303,8 +285,7 @@ StartupTabs StartupTabProviderImpl::GetPrivacySandboxTabsForState(
         // The generic new tab URL is only suitable if the user has a Chrome
         // controlled New Tab Page.
         if (tab.url.GetHost() == chrome::kChromeUINewTabHost) {
-          return !HasExtensionNtpOverride(extension_registry) &&
-                 IsChromeControlledNtpUrl(ntp_url);
+            return IsChromeControlledNtpUrl(ntp_url);
         }
         return false;
       });
@@ -316,8 +297,7 @@ StartupTabs StartupTabProviderImpl::GetPrivacySandboxTabsForState(
   // Fallback to using about:blank if the user has customized the NTP.
   // TODO(crbug.com/40218325): Stop using about:blank and create a dedicated
   // Privacy Sandbox WebUI page for this scenario.
-  if (HasExtensionNtpOverride(extension_registry) ||
-      !IsChromeControlledNtpUrl(ntp_url)) {
+  if (!IsChromeControlledNtpUrl(ntp_url)) {
     tabs.emplace_back(GURL(url::kAboutBlankURL));
   } else {
     tabs.emplace_back(GURL(chrome::kChromeUINewTabURL));

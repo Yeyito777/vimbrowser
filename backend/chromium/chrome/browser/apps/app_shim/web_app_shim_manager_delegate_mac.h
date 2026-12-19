@@ -30,11 +30,8 @@ void SetBrowserAppLauncherForTesting(
 class WebAppShimManagerDelegate : public apps::AppShimManager::Delegate {
  public:
   // AppShimManager::Delegate:
-  WebAppShimManagerDelegate(
-      std::unique_ptr<apps::AppShimManager::Delegate> fallback_delegate);
+  WebAppShimManagerDelegate() = default;
   ~WebAppShimManagerDelegate() override;
-  bool ShowAppWindows(Profile* profile, const webapps::AppId& app_id) override;
-  void CloseAppWindows(Profile* profile, const webapps::AppId& app_id) override;
   bool AppIsInstalled(Profile* profile, const webapps::AppId& app_id) override;
   bool AppCanCreateHost(Profile* profile,
                         const webapps::AppId& app_id) override;
@@ -42,9 +39,6 @@ class WebAppShimManagerDelegate : public apps::AppShimManager::Delegate {
                           const webapps::AppId& app_id) override;
   bool AppIsMultiProfile(Profile* profile,
                          const webapps::AppId& app_id) override;
-  void EnableExtension(Profile* profile,
-                       const std::string& extension_id,
-                       base::OnceCallback<void()> callback) override;
   void LaunchApp(
       Profile* profile,
       const webapps::AppId& app_id,
@@ -59,18 +53,10 @@ class WebAppShimManagerDelegate : public apps::AppShimManager::Delegate {
                   web_app::ShimLaunchMode launch_mode,
                   apps::ShimLaunchedCallback launched_callback,
                   apps::ShimTerminatedCallback terminated_callback) override;
-  bool HasNonBookmarkAppWindowsOpen() override;
   std::vector<chrome::mojom::ApplicationDockMenuItemPtr>
   GetAppShortcutsMenuItemInfos(Profile* profile,
                                const webapps::AppId& app_id) override;
 
- private:
-  // Return true if |fallback_delegate_| should be used instead of |this|.
-  bool UseFallback(Profile* profile, const webapps::AppId& app_id) const;
-
-  // This is the delegate used by extension-based applications. When they are
-  // removed, then this may be deleted.
-  std::unique_ptr<apps::AppShimManager::Delegate> fallback_delegate_;
 };
 
 }  // namespace web_app

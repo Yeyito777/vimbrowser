@@ -12,13 +12,7 @@
 #include "chrome/browser/extensions/component_loader_factory.h"
 #include "chrome/browser/extensions/extension_action_dispatcher.h"
 #include "chrome/browser/extensions/extension_management.h"
-#include "chrome/browser/extensions/plugin_manager.h"
 #include "extensions/browser/permissions/permissions_updater.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "content/public/common/buildflags.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 
 namespace chrome_extensions {
 
@@ -37,13 +31,6 @@ void EnsureChromeBrowserContextKeyedServiceFactoriesBuilt() {
   extensions::ExtensionManagementFactory::GetInstance();
   extensions::PermissionsUpdater::EnsureAssociatedFactoryBuilt();
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#if BUILDFLAG(ENABLE_PLUGINS)
-  // Registers the PDF viewer's application/pdf handler with the plugin list;
-  // without it PDFs are downloaded instead of shown.
-  extensions::PluginManager::GetFactoryInstance();
-#endif  // BUILDFLAG(ENABLE_PLUGINS)
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 }
 
 }  // namespace chrome_extensions

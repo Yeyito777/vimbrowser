@@ -243,7 +243,6 @@
     BUILDFLAG(IS_WIN)
 #include "chrome/browser/enterprise/data_protection/data_protection_features.h"
 #include "chrome/browser/enterprise/profile_management/profile_management_features.h"
-#include "chrome/browser/enterprise/webstore/features.h"
 #include "components/infobars/core/features.h"
 #endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) ||
         // BUILDFLAG(IS_WIN)
@@ -4326,10 +4325,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kAccessiblePDFFormDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(chrome_pdf::features::kAccessiblePDFForm)},
 
-    {"pdf-oopif", flag_descriptions::kPdfOopifName,
-     flag_descriptions::kPdfOopifDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(chrome_pdf::features::kPdfOopif)},
-
     {"pdf-portfolio", flag_descriptions::kPdfPortfolioName,
      flag_descriptions::kPdfPortfolioDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(chrome_pdf::features::kPdfPortfolio)},
@@ -6152,15 +6147,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(
          feature_engagement::kIPHAutofillCreditCardBenefitFeature)},
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-    {"chrome-web-store-navigation-throttle",
-     flag_descriptions::kChromeWebStoreNavigationThrottleName,
-     flag_descriptions::kChromeWebStoreNavigationThrottleDescription,
-     kOsLinux | kOsMac | kOsWin,
-     FEATURE_VALUE_TYPE(
-         enterprise::webstore::kChromeWebStoreNavigationThrottle)},
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
 
     {"supervised-user-block-interstitial-v3",
      flag_descriptions::kSupervisedUserBlockInterstitialV3Name,
@@ -6923,11 +6909,6 @@ const FeatureEntry kFeatureEntries[] = {
     BUILDFLAG(IS_CHROMEOS)
 #endif
 
-    {"cws-promotion-banner-flag",
-     flag_descriptions::kEnableShouldShowPromotionName,
-     flag_descriptions::kEnableShouldShowPromotionDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(extensions_features::kEnableShouldShowPromotion)},
-
 
 
 
@@ -7013,23 +6994,6 @@ const FeatureEntry kFeatureEntries[] = {
      kOsAll,
      FEATURE_VALUE_TYPE(webapps::features::kLaunchQueueStopSendingOnReload)},
 
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-    {"search-engine-explicit-choice-dialog",
-     flag_descriptions::kSearchEngineExplicitChoiceDialogName,
-     flag_descriptions::kSearchEngineExplicitChoiceDialogDescription,
-     kOsWin | kOsMac,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         extensions_features::kSearchEngineExplicitChoiceDialog,
-         kSearchEngineExplicitChoiceDialogVariations,
-         "SearchEngineExplicitChoiceDialogVariations")},
-
-    {"search-engine-unconditional-dialog",
-     flag_descriptions::kSearchEngineUnconditionalDialogName,
-     flag_descriptions::kSearchEngineUnconditionalDialogDescription,
-     kOsWin | kOsMac,
-     FEATURE_VALUE_TYPE(extensions_features::kSearchEngineUnconditionalDialog)},
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 
     {"enable-webmcp-testing", flag_descriptions::kWebMCPTestingName,
      flag_descriptions::kWebMCPTestingDescription, kOsAll,
