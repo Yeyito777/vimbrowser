@@ -286,9 +286,6 @@
 #endif
 
 
-#if BUILDFLAG(ENTERPRISE_DATA_CONTROLS)
-#include "components/enterprise/data_controls/core/browser/prefs.h"
-#endif
 
 
 namespace {
@@ -1289,9 +1286,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
       prefs::kManagedLocalNetworkAccessRestrictionsTemporaryOptOut, false);
 
 
-#if BUILDFLAG(ENTERPRISE_DATA_CONTROLS)
-  data_controls::RegisterProfilePrefs(registry);
-#endif  // BUILDFLAG(ENTERPRISE_DATA_CONTROLS)
 
 
 

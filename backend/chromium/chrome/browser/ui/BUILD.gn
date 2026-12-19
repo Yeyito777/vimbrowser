@@ -590,10 +590,6 @@ static_library("ui") {
     ]
   }
 
-  if (enterprise_data_controls) {
-    deps += [ "//chrome/browser/enterprise/data_controls" ]
-  }
-
   # !is_android
   sources += [
     "accelerator_table.cc",

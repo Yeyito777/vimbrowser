@@ -287,9 +287,6 @@
 
 
 
-#if BUILDFLAG(ENTERPRISE_DATA_CONTROLS)
-#include "chrome/browser/enterprise/data_controls/chrome_rules_service.h"
-#endif
 
 
 
@@ -407,9 +404,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   ContextualSearchServiceFactory::GetInstance();
   CookieSettingsFactory::GetInstance();
   DataTypeStoreServiceFactory::GetInstance();
-#if BUILDFLAG(ENTERPRISE_DATA_CONTROLS)
-  data_controls::ChromeRulesServiceFactory::GetInstance();
-#endif
   data_sharing::DataSharingServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
   DiceWebSigninInterceptorFactory::GetInstance();

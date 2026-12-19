@@ -84,7 +84,6 @@ static_library("flags_android_impl") {
     "//components/data_sharing/public:features",
     "//components/download/public/common:public",
     "//components/embedder_support/android:util",
-    "//components/enterprise/data_controls/core/browser:features",
     "//components/facilitated_payments/core/features",
     "//components/feature_engagement/public:feature_constants",
     "//components/feed:feature_list",

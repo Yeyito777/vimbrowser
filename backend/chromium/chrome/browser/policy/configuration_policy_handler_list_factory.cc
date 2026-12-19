@@ -72,8 +72,6 @@
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/enterprise/content/copy_prevention_settings_policy_handler.h"
 #include "components/enterprise/content/pref_names.h"
-#include "components/enterprise/data_controls/core/browser/data_controls_policy_handler.h"
-#include "components/enterprise/data_controls/core/browser/prefs.h"
 #include "components/feed/core/shared_prefs/pref_names.h"
 #include "components/history/core/common/pref_names.h"
 #include "components/history_clusters/core/history_clusters_prefs.h"
@@ -1840,12 +1838,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
           key::kRelatedWebsiteSetsOverrides, chrome_schema)));
   handlers->AddHandler(std::make_unique<PrivacySandboxPolicyHandler>());
 
-#if BUILDFLAG(ENTERPRISE_DATA_CONTROLS)
-  handlers->AddHandler(
-      std::make_unique<data_controls::DataControlsPolicyHandler>(
-          key::kDataControlsRules, data_controls::kDataControlsRulesPref,
-          chrome_schema));
-#endif  // BUILDFLAG(ENTERPRISE_DATA_CONTROLS)
 
   handlers->AddHandler(std::make_unique<SimpleDeprecatingPolicyHandler>(
       /*legacy_policy_handler=*/std::make_unique<SimplePolicyHandler>(

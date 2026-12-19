@@ -199,10 +199,6 @@ source_set("impl") {
     ]
   }
 
-  if (enterprise_data_controls) {
-    deps += [ "//components/enterprise/data_controls/core/browser" ]
-  }
-
   if (enable_pdf) {
     deps += [ "//chrome/browser/pdf:pdf_pref_names" ]
   }

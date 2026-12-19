@@ -770,13 +770,6 @@ source_set("extensions") {
       deps += [ "//ui/aura" ]
     }
 
-    if (enterprise_data_controls) {
-      deps += [
-        "//components/enterprise/buildflags",
-        "//components/enterprise/data_controls/core/browser",
-      ]
-    }
-
     deps += [ "//chrome/browser/ui/toasts" ]
   }  # if (enable_extensions)
 

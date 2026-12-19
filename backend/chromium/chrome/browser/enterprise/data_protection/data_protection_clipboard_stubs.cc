@@ -14,9 +14,7 @@
 #include <vector>
 
 #include "base/functional/callback.h"
-#include "base/no_destructor.h"
 #include "chrome/browser/enterprise/data_protection/data_protection_clipboard_utils.h"
-#include "components/enterprise/data_controls/content/browser/last_replaced_clipboard_data.h"
 
 namespace enterprise_data_protection {
 
@@ -63,17 +61,3 @@ void ReplacePasteToFindBar(
 }
 
 }  // namespace enterprise_data_protection
-
-namespace data_controls {
-
-std::vector<std::u16string> LastReplacedClipboardData::GetAvailableTypes()
-    const {
-  return {};
-}
-
-LastReplacedClipboardData& GetLastReplacedClipboardData() {
-  static base::NoDestructor<LastReplacedClipboardData> data;
-  return *data;
-}
-
-}  // namespace data_controls
