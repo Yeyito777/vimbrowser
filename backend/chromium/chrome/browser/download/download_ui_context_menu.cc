@@ -15,7 +15,6 @@
 #include "components/download/public/common/download_danger_type.h"
 #include "components/vector_icons/vector_icons.h"
 #include "content/public/common/content_features.h"
-#include "extensions/common/extension.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/gfx/color_palette.h"
 #include "ui/menus/simple_menu_model.h"

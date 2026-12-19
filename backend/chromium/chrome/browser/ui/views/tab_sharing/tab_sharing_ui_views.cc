@@ -46,7 +46,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_media_capture_id.h"
 #include "content/public/browser/web_contents_observer.h"
-#include "extensions/common/constants.h"
 #include "media/capture/capture_switches.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "third_party/blink/public/common/mediastream/media_stream_request.h"
@@ -166,8 +165,6 @@ TabSharingUIViews::TabSharingUIViews(
       profile_(ProfileManager::GetLastUsedProfileAllowedByPolicy()),
       capturer_(capturer),
       capturer_origin_(GetOriginFromId(capturer)),
-      can_focus_capturer_(GetOriginFromId(capturer).scheme() !=
-                          extensions::kExtensionScheme),
       capturer_restricted_to_same_origin_(
           capture_policy::CapturerRestrictedToSameOrigin(
               WebContentsFromId(capturer))),
@@ -435,16 +432,10 @@ void TabSharingUIViews::CreateInfobarForWebContents(WebContents* contents) {
   }
 
   content::GlobalRenderFrameHostId focus_target;
-  if (can_focus_capturer_) {
-    // Self-capture -> no switch-to button.
-    // Capturer -> switch-to-captured.
-    // Captured -> switch-to-capturer.
-    // Otherwise -> no switch-to button.
-    if (is_capturing_tab && !is_captured_tab) {
-      focus_target = GetGlobalId(shared_tab_);
-    } else if (!is_capturing_tab && is_captured_tab) {
-      focus_target = capturer_;
-    }
+  if (is_capturing_tab && !is_captured_tab) {
+    focus_target = GetGlobalId(shared_tab_);
+  } else if (!is_capturing_tab && is_captured_tab) {
+    focus_target = capturer_;
   }
 
   // Determine if we are currently allowed to share this tab by policy.

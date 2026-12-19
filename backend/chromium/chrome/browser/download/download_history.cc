@@ -37,7 +37,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/observer_list.h"
 #include "build/build_config.h"
-#include "chrome/browser/download/download_crx_util.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_item.h"
@@ -488,12 +487,7 @@ void DownloadHistory::MaybeAddToHistory(download::DownloadItem* item) {
   bool removing = removing_ids_.find(download_id) != removing_ids_.end();
 
   // TODO(benjhayden): Remove IsTemporary().
-  if ((notifier_.GetManager() &&
-       download_crx_util::IsTrustedExtensionDownload(
-           Profile::FromBrowserContext(
-               notifier_.GetManager()->GetBrowserContext()),
-           *item)) ||
-      item->IsTemporary() ||
+  if (item->IsTemporary() ||
       (data->state() != DownloadHistoryData::NOT_PERSISTED) || removing) {
     return;
   }
