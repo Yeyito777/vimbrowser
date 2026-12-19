@@ -120,6 +120,13 @@ ozone_platform_x11=true
 # to not link BlueZ/Floss when use_bluez=false.)
 use_bluez=false
 use_cups=false
+# Phase 2: no Dawn native backend. WebGPU is then unavailable (navigator.gpu
+# has no adapter); Skia uses Ganesh/GL. Together with the content/utility
+# guard and use_on_device_model_service=false: -673 C/C++ compiles, -13
+# crates. Linux only: macOS composites through Dawn/Metal (IOSurface shared
+# images, Skia Graphite), which Chromium does not support turning off.
+use_dawn=false
+skia_use_dawn=false
 EOF
 fi
 
@@ -166,12 +173,8 @@ enable_background_contents=false
 enable_captive_portal_detection=false
 enable_webui_certificate_viewer=false
 # Phase 2: no on-device AI model runtime (Chrome's local Gemini service and
-# its llguidance/constraint Rust crates) and no Dawn native backend. WebGPU
-# is then unavailable (navigator.gpu has no adapter); Skia uses Ganesh/GL.
-# Together with the content/utility guard: -673 C/C++ compiles, -13 crates.
+# its llguidance/constraint Rust crates). Linux also drops Dawn (above).
 use_on_device_model_service=false
-use_dawn=false
-skia_use_dawn=false
 # TFLite (still needed by language detection, autofill, safe browsing and
 # audio) without its XNNPACK delegate: models run on TFLite's own CPU kernels.
 # WebNN's XNNPACK dependency follows this flag. -1,088 C/C++ compiles.
