@@ -8,8 +8,6 @@ static_library("browser_sync") {
   sources = [
     "active_devices_provider_impl.cc",
     "active_devices_provider_impl.h",
-    "common_controller_builder.cc",
-    "common_controller_builder.h",
     "sync_engine_factory_impl.cc",
     "sync_engine_factory_impl.h",
     "sync_to_signin_migration.cc",
