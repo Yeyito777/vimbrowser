@@ -1315,6 +1315,7 @@ static_library("ui") {
     "//components/app_icon_loader",
     "//components/autofill/core/browser",
     "//components/commerce/core:cart_db_content_proto",
+    "//components/commerce/core:commerce_constants",
     "//components/commerce/core:feature_list",
     "//components/commerce/core/mojom:mojo_bindings",
     "//components/contextual_search:public",
