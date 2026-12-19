@@ -135,7 +135,6 @@
 #include "content/browser/webui/web_ui_impl.h"
 #include "content/common/content_switches_internal.h"
 #include "content/common/features.h"
-#include "content/public/browser/ax_inspect_factory.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_plugin_guest_manager.h"
 #include "content/public/browser/browser_thread.h"
@@ -5648,83 +5647,6 @@ ui::AXNode* WebContentsImpl::GetAccessibilityRootNode() {
     return nullptr;
   }
   return manager->ax_tree()->root();
-}
-
-std::string WebContentsImpl::DumpAccessibilityTree(
-    bool internal,
-    std::vector<ui::AXPropertyFilter> property_filters) {
-  ui::AXApiType::Type api_type =
-      internal ? ui::AXApiType::Type(ui::AXApiType::kBlink)
-               : AXInspectFactory::DefaultPlatformFormatterType();
-  return DumpAccessibilityTree(api_type, property_filters);
-}
-
-std::string WebContentsImpl::DumpAccessibilityTree(
-    ui::AXApiType::Type api_type,
-    std::vector<ui::AXPropertyFilter> property_filters) {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::DumpAccessibilityTree");
-  auto* ax_mgr = GetOrCreateRootBrowserAccessibilityManager();
-  // Since for Web Content we get the AXTree updates through the renderer at a
-  // point after the manager is created, there are cases where at this point in
-  // the lifecycle the AXTree associated with `ax_mgr` does not have a valid
-  // tree ID. As such, if this is the case we return an empty string early. If
-  // we don't have this check, there will be a scenario where we then try to get
-  // the manager using the ID (which at this point is invalid) which leads to a
-  // crash. See https://crbug.com/1405036.
-  if (!ax_mgr || !ax_mgr->HasValidTreeID()) {
-    return "-";
-  }
-
-  // Developer mode: crash immediately on any accessibility fatal error.
-  // This only runs during integration tests, or if a developer is
-  // using an inspection tool, e.g. chrome://accessibility.
-  ui::AXTreeManager::AlwaysFailFast();
-  DCHECK(std::ranges::contains(AXInspectFactory::SupportedApis(), api_type));
-  std::unique_ptr<ui::AXTreeFormatter> formatter =
-      AXInspectFactory::CreateFormatter(api_type);
-
-  formatter->SetPropertyFilters(property_filters);
-  return formatter->Format(ax_mgr->GetBrowserAccessibilityRoot());
-}
-
-void WebContentsImpl::RecordAccessibilityEvents(
-    bool start_recording,
-    std::optional<ui::AXEventCallback> callback) {
-  RecordAccessibilityEvents(AXInspectFactory::DefaultPlatformRecorderType(),
-                            start_recording, callback);
-}
-void WebContentsImpl::RecordAccessibilityEvents(
-    ui::AXApiType::Type api_type,
-    bool start_recording,
-    std::optional<ui::AXEventCallback> callback) {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::RecordAccessibilityEvents");
-
-  // Only pass a callback to RecordAccessibilityEvents when starting to record.
-  DCHECK_EQ(start_recording, callback.has_value());
-  if (start_recording) {
-    // TODO(grt): Do we need to do the same for all inner WebContentses?.
-    recording_mode_ =
-        BrowserAccessibilityState::GetInstance()
-            ->CreateScopedModeForWebContents(this, ui::kAXModeBasic);
-    auto* ax_mgr = GetOrCreateRootBrowserAccessibilityManager();
-    CHECK(ax_mgr);
-    base::ProcessId pid = base::Process::Current().Pid();
-    gfx::AcceleratedWidget widget =
-        ax_mgr->GetBrowserAccessibilityRoot()
-            ->GetTargetForNativeAccessibilityEvent();
-
-    DCHECK(std::ranges::contains(AXInspectFactory::SupportedApis(), api_type));
-    event_recorder_ = content::AXInspectFactory::CreateRecorder(
-        api_type, ax_mgr, pid, ui::AXTreeSelector(widget));
-    event_recorder_->ListenToEvents(*callback);
-  } else {
-    if (event_recorder_) {
-      event_recorder_->WaitForDoneRecording();
-      event_recorder_.reset(nullptr);
-    }
-    recording_mode_.reset();
-  }
 }
 
 void WebContentsImpl::UnrecoverableAccessibilityError() {

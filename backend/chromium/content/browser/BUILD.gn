@@ -388,8 +388,6 @@ source_set("browser") {
     "$target_gen_dir/devtools/protocol/tracing.h",
     "about_url_loader_factory.cc",
     "about_url_loader_factory.h",
-    "accessibility/accessibility_tree_formatter_blink.cc",
-    "accessibility/accessibility_tree_formatter_blink.h",
     "accessibility/browser_accessibility_state_impl.cc",
     "accessibility/browser_accessibility_state_impl.h",
     "accessibility/render_accessibility_host.cc",

@@ -37,8 +37,6 @@ source_set("browser_sources") {
     "audio_service_info.h",
     "audio_stream_broker.cc",
     "audio_stream_broker.h",
-    "ax_inspect_factory.cc",
-    "ax_inspect_factory.h",
     "back_forward_cache.h",
     "back_forward_transition_animation_manager.h",
     "background_fetch_delegate.cc",
@@ -597,7 +595,6 @@ source_set("browser_sources") {
 
   if (is_mac) {
     sources += [
-      "ax_inspect_factory_mac.mm",
       "native_event_processor_mac.h",
       "native_event_processor_observer_mac.h",
       "native_event_processor_observer_mac.mm",
@@ -605,10 +602,6 @@ source_set("browser_sources") {
     ]
   }
 
-  if (use_atk) {
-    sources += [ "ax_inspect_factory_auralinux.cc" ]
-    configs += [ "//build/config/linux/atspi2" ]
-  }
 
   if (is_linux || is_chromeos) {
     sources += [ "zygote_host/zygote_host_linux.h" ]

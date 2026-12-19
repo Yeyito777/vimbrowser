@@ -329,7 +329,6 @@
 #endif
 
 #if AX_FAIL_FAST_BUILD()
-#include "content/public/browser/ax_inspect_factory.h"
 #include "ui/accessibility/accessibility_switches.h"
 #endif
 
@@ -8799,13 +8798,9 @@ void RenderFrameHostImpl::ExerciseAccessibilityForTest() {
     base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
     if (command_line->HasSwitch(::switches::kForceRendererAccessibility) &&
         !command_line->HasSwitch(switches::kTraceStartupOwner)) {
-      std::unique_ptr<ui::AXTreeFormatter> formatter(
-          AXInspectFactory::CreatePlatformFormatter());
-      formatter->SetPropertyFilters({{"*", ui::AXPropertyFilter::ALLOW}});
-      std::string formatted_tree = formatter->Format(
-          browser_accessibility_manager_->GetBrowserAccessibilityRoot());
-      VLOG(1) << "\n\n******** Formatted tree ********\n\n"
-              << formatted_tree << "\n*********************************\n\n";
+      // vimbrowser: no tree formatter (ui/accessibility/platform/inspect is
+      // removed); exercise the tree by serializing it instead.
+      VLOG(1) << browser_accessibility_manager_->ax_tree()->ToString();
     }
   }
 #endif
