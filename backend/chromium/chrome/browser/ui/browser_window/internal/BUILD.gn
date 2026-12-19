@@ -68,7 +68,6 @@ source_set("internal") {
     "//chrome/browser/ui/webui_browser",
     "//components/breadcrumbs/core:status",
     "//components/collaboration/public",
-    "//components/commerce/core:feature_list",
     "//components/data_sharing/public",
     "//components/profile_metrics",
     "//components/saved_tab_groups/public",

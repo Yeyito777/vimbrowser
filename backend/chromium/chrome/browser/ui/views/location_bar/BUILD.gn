@@ -96,7 +96,6 @@ source_set("impl") {
       "//chrome/browser/ui/webui:webui_util",
       "//chrome/browser/web_applications",
       "//chrome/browser/web_applications:features",
-      "//components/commerce/core:feature_list",
       "//components/dom_distiller/core",
       "//components/favicon/content",
       "//components/feature_engagement/public:feature_constants",

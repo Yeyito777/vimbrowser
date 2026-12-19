@@ -20,7 +20,6 @@ static_library("home_modules") {
   deps = [
     ":constants",
     "//base",
-    "//components/commerce/core:feature_list",
     "//components/prefs",
     "//components/segmentation_platform/embedder/home_modules/tips_manager:constants",
     "//components/segmentation_platform/embedder/home_modules/tips_manager:signal_constants",

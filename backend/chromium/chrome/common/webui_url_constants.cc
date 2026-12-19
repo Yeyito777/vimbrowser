@@ -9,7 +9,6 @@
 
 #include "base/containers/fixed_flat_set.h"
 #include "build/build_config.h"
-#include "components/commerce/core/commerce_constants.h"
 #include "components/safe_browsing/core/common/web_ui_constants.h"
 #include "device/vr/buildflags/buildflags.h"
 #include "extensions/buildflags/buildflags.h"
@@ -35,7 +34,6 @@ base::span<const base::cstring_view> ChromeURLHosts() {
       kChromeUIChromeFindsInternalsHost,
       kChromeUIChromeURLsHost,
       kChromeUIComponentsHost,
-      commerce::kChromeUICommerceInternalsHost,
       kChromeUICrashesHost,
       kChromeUICreditsHost,
 #if BUILDFLAG(IS_CHROMEOS) && !defined(OFFICIAL_BUILD)

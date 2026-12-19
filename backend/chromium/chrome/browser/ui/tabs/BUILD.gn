@@ -104,8 +104,6 @@ source_set("tab_menu_impl") {
     "//chrome/browser/ui/tabs/organization",
     "//chrome/browser/ui/views/frame:immersive_mode_controller",
     "//chrome/browser/ui/web_applications",
-    "//components/commerce/core:commerce_constants",
-    "//components/commerce/core:feature_list",
     "//components/feed:feature_list",
   ]
 

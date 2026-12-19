@@ -35,7 +35,6 @@ group("resources") {
     "new_tab_shared:resources",
     "profile_internals:resources",
     "settings_shared:resources",
-    "side_panel/commerce:resources",
     "side_panel/shared:resources",
     "signin:resources",
     "tab_group_home:resources",
