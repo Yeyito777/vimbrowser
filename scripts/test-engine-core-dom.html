@@ -1,0 +1,249 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>DOM storage and interaction test</title>
+<style>
+body {margin:0; font:14px/20px sans-serif}
+main {width:820px}
+.task {display:grid; grid-template-columns:100px 1fr 160px;
+       gap:8px; padding:8px; border-bottom:1px solid #ccc}
+.task:nth-child(even) {background:#eff4f8}
+.task.active {background:#def; font-weight:bold}
+.task[aria-checked=true] .title {text-decoration:line-through}
+.status {color:#126437}
+</style>
+<main hidden></main>
+<script>
+const app = document.querySelector('main');
+const verify = (ok, name) => { if (!ok) throw Error(name) };
+const paint = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))));
+const rect = r => [r.x, r.y, r.width, r.height];
+
+function populate(kind, n) {
+  const start = performance.now();
+  if (kind === 'parser') {
+    app.innerHTML = '<span class="item"></span>'.repeat(n);
+  } else {
+    const batch = document.createDocumentFragment();
+    for (let i = 0; i < n; ++i) {
+      const e = kind === 'text' ? document.createTextNode('note') : document.createElement('span');
+      if (kind === 'class' || kind === 'pair' || kind === 'mixed') e.className = 'item';
+      if (kind === 'pair' || kind === 'mixed') e.setAttribute('title', 'open');
+      if (kind === 'mixed') {
+        for (let a = 2; a < 3 + i % 8; ++a) e.setAttribute('data-' + a, a);
+      }
+      batch.append(e);
+    }
+    app.append(batch);
+  }
+  const duration = performance.now() - start;
+  verify(app.childNodes.length === n && app.offsetWidth === 0, 'hidden population');
+  return duration;
+}
+
+function inbox(n) {
+  const start = performance.now();
+  const batch = document.createDocumentFragment();
+  for (let i = 0; i < n; ++i) {
+    const row = document.createElement('div');
+    row.className = 'task';
+    row.setAttribute('data-row', i);
+    row.setAttribute('role', 'checkbox');
+    row.setAttribute('aria-checked', 'false');
+    const status = document.createElement('span');
+    status.className = 'status';
+    status.textContent = 'Open';
+    const content = document.createElement('div');
+    content.className = 'details';
+    const title = document.createElement('b');
+    title.className = 'title';
+    title.textContent = 'Ticket ' + i + ' — review the last change';
+    content.append(title, document.createElement('br'), 'Requested by Sam');
+    const updated = document.createElement('time');
+    updated.className = 'date';
+    updated.setAttribute('datetime', '2025-01-01');
+    updated.textContent = 'Yesterday';
+    row.append(status, content, updated);
+    batch.append(row);
+  }
+  app.append(batch);
+  app.hidden = false;
+  verify(app.offsetHeight === n * 57, 'grid height');
+  return performance.now() - start;
+}
+
+function traverse() {
+  const count = app.childElementCount;
+  const samples = [];
+  for (let j = 0; j < 9; ++j) {
+    const start = performance.now();
+    let matches = 0;
+    for (let pass = 0; pass < 6; ++pass) {
+      const titles = app.querySelectorAll('.task[data-row] .details > b.title');
+      for (const title of titles) {
+        const row = title.parentNode.parentElement;
+        if (row.parentNode === app && row.contains(title.firstChild) &&
+            row.getRootNode() === document && title.closest('.task') === row) ++matches;
+      }
+    }
+    samples.push(performance.now() - start);
+    verify(matches === 6 * count, 'ancestors');
+  }
+  return samples;
+}
+
+async function editInbox() {
+  const audit = [];
+  const observer = new MutationObserver(records => {
+    for (const r of records) audit.push([r.attributeName, r.oldValue]);
+  });
+  observer.observe(app, {subtree:true, attributes:true, attributeOldValue:true});
+  let changed = 0;
+  for (let i = 0; i < app.children.length; i += 5) {
+    const row = app.children[i];
+    row.setAttribute('aria-checked', 'true');
+    row.className = 'task active';
+    row.setAttribute('aria-label', 'Resolved ' + i);
+    row.removeAttribute('data-row');
+    row.firstChild.textContent = 'Done';
+    ++changed;
+  }
+  await Promise.resolve();
+  observer.disconnect();
+  verify(audit.length === changed * 4 && audit[0][1] === 'false', 'attribute observer');
+  const r = app.firstChild.querySelector('b').getBoundingClientRect();
+  verify(document.elementFromPoint(r.x + 1, r.y + 1).textContent.startsWith('Ticket 0'), 'hit');
+  return [audit.slice(0, 8), audit.slice(-4), audit.length, app.offsetHeight, rect(r)];
+}
+
+function editText() {
+  app.innerHTML = '<div contenteditable>zero 🌱 café שלום one</div>';
+  const editor = app.firstChild, text = editor.firstChild;
+  const sel = getSelection(), changed = [];
+  sel.setBaseAndExtent(text, 12, text, 8);
+  const observer = new MutationObserver(() => {});
+  observer.observe(editor, {childList:true, subtree:true, characterData:true, characterDataOldValue:true});
+  const check = () => {
+    verify(sel.toString() === 'café' && !sel.isCollapsed, 'backwards selection');
+    changed.push([sel.anchorOffset, sel.focusOffset, rect(sel.getRangeAt(0).getBoundingClientRect())]);
+  };
+  check();
+  text.insertData(0, '§');
+  check();
+  const right = text.splitText(10);
+  check();
+  verify(right.previousSibling === text && right.parentNode === editor, 'split links');
+  editor.normalize();
+  check();
+  verify(editor.childNodes.length === 1 && !right.parentNode, 'normalize links');
+  const events = observer.takeRecords().map(r => [r.type, r.oldValue, r.addedNodes.length, r.removedNodes.length]);
+  observer.disconnect();
+  sel.removeAllRanges();
+  editor.blur();
+  return [events, changed];
+}
+
+function attributes() {
+  app.innerHTML = '<span class="Base" data-a="a" style="color: red">original</span>';
+  const source = app.firstChild, copy = source.cloneNode(true);
+  app.append(copy);
+  const retained = copy.getAttributeNode('data-a');
+  const expected = source.outerHTML;
+  const style = copy.style;
+  const audit = [];
+  for (let j = 0; j < 3; ++j) {
+    for (let i = 0; i < 96; ++i) copy.setAttribute('data-v' + i, j + ':' + i);
+    style.color = 'blue';
+    copy.setAttributeNS('urn:one', 'p:tag', 'ok');
+    const sibling = copy.cloneNode(false);
+    const ns = sibling.getAttributeNodeNS('urn:one', 'tag');
+    verify(ns.value === 'ok' && sibling.removeAttributeNode(ns) === ns && !ns.ownerElement, 'namespace');
+    verify(copy.getAttributeNS('urn:one', 'tag') === 'ok', 'copy isolation');
+    const names = copy.getAttributeNames();
+    for (let i = 95; i >= 0; --i) copy.removeAttribute('data-v' + i);
+    copy.removeAttributeNS('urn:one', 'tag');
+    audit.push([names.length, names.slice(0, 5), names.slice(-4), copy.attributes.length]);
+  }
+  verify(copy.style === style && retained.ownerElement === copy, 'style or attribute identity');
+  const fresh = document.createAttribute('data-a');
+  fresh.value = 'changed';
+  verify(copy.setAttributeNode(fresh) === retained && !retained.ownerElement && retained.value === 'a', 'old attr');
+  copy.classList.add('other');
+  verify(copy.dataset.a === 'changed' && source.outerHTML === expected, 'clone attributes');
+  const other = document.implementation.createHTMLDocument('other');
+  other.body.append(copy);
+  verify(fresh.ownerDocument === other && copy.getRootNode() === other, 'adopt attrs');
+  app.append(copy);
+  const large = document.createElement('div');
+  for (let i = 0; i < 5000; ++i) large.setAttribute('data-k' + i, i);
+  const clone = large.cloneNode(false);
+  clone.removeAttribute('data-k10');
+  for (let i = 0; i < 100; ++i) clone.setAttribute('title-' + i, i);
+  verify(large.attributes.length === 5000 && clone.attributes.length === 5099 &&
+         clone.attributes[10].value === '11' && clone.getAttribute('data-k4999') === '4999', 'large attribute array');
+  const vector = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  vector.setAttribute('fill', 'red');
+  vector.width.baseVal.value = 30;
+  vector.height.baseVal.value = 20;
+  vector.style.stroke = 'blue';
+  const svg = vector.cloneNode(false);
+  svg.width.baseVal.value = 50;
+  verify(svg.getAttribute('width') === '50' && vector.getAttribute('width') === '30', 'lazy SVG');
+  return [source.outerHTML, copy.outerHTML, audit, getComputedStyle(copy).color, vector.outerHTML, svg.outerHTML];
+}
+
+async function roots() {
+  app.innerHTML = '<div id="host"><b slot="title">label</b></div>';
+  const host = app.firstChild, title = host.firstChild;
+  const shadow = host.attachShadow({mode:'open'});
+  shadow.innerHTML = '<span><slot name="title"></slot></span>';
+  const slot = shadow.querySelector('slot');
+  const inner = shadow.firstChild;
+  const nested = inner.attachShadow({mode:'closed'});
+  nested.innerHTML = '<div><slot></slot></div>';
+  const leaf = nested.firstChild;
+  const path = [];
+  host.addEventListener('sample', e => path.push(e.target === host, e.composedPath().includes(leaf)));
+  leaf.dispatchEvent(new Event('sample', {composed:true, bubbles:true}));
+  verify(path.join() === 'true,false', 'event retarget');
+  const other = document.implementation.createHTMLDocument('other');
+  const fragment = document.createDocumentFragment();
+  for (const root of [fragment, other.body, app]) {
+    root.append(host);
+    await paint();
+    verify(!shadow.parentNode && shadow.host === host && !nested.parentNode && nested.host === inner, 'hosts');
+    verify(leaf.getRootNode() === nested && leaf.getRootNode({composed:true}) === root.getRootNode(), 'scope');
+    verify(leaf.ownerDocument === root.ownerDocument && title.assignedSlot === slot, 'adopted scope');
+    verify(host.isConnected === leaf.isConnected && slot.assignedNodes()[0] === title, 'assigned child');
+  }
+  return [path, rect(title.getBoundingClientRect()), title.getRootNode() === document];
+}
+
+function scripts() {
+  app.replaceChildren();
+  const script = document.createElement('script');
+  const source = 'window.parkTest = 7; /* ' + 'a'.repeat(15000) + ' */';
+  script.textContent = source;
+  app.append(script);
+  const data = script.firstChild;
+  verify(window.parkTest === 7 && data.length === source.length && data.parentNode === script, 'inline script');
+  data.replaceData(0, 6, 'window');
+  verify(script.text === source && data.getRootNode() === document, 'script edit');
+  data.data = 'changed';
+  const xml = new DOMParser().parseFromString('<r><![CDATA[content]]><!--note--><?x text?></r>', 'text/xml');
+  return [script.text, [...xml.documentElement.childNodes].map(n => [n.nodeType, n.data, n.parentNode.nodeName])];
+}
+
+function accessibility(changed) {
+  if (!changed) {
+    app.innerHTML = '<h2>Review</h2><div role="checkbox" aria-checked="false" aria-labelledby="name"></div>' +
+                    '<span id="name">Ready</span><label>Owner <input value="Sam"></label><div></div>';
+    app.lastChild.attachShadow({mode:'open'}).innerHTML = '<button>Details</button>';
+  } else {
+    const check = app.querySelector('[role]');
+    check.setAttribute('aria-checked', 'true');
+    document.querySelector('#name').firstChild.data = 'Done';
+    app.lastChild.shadowRoot.firstChild.disabled = true;
+  }
+  return paint();
+}
+</script>

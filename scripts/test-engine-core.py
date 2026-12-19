@@ -11,6 +11,11 @@ agree. Bytes are renderer Oilpan live bytes after forced GC, not process RSS.
 Timing samples include forced layout and exclude CDP round trips and GC.
 With --shader-cycle on both builds, also compare two color toggles on the grid.
 The CDP counters include the old script's second refresh at 300 ms.
+Use --shader-off for the original fixture without color overrides. Use --dom
+to run the shader-disabled DOM, selection and accessibility comparison instead.
+Both runs of a pair need identical options. The hidden probes isolate DOM
+storage. Allocations outside Oilpan (e.g. overflowing attribute vectors in
+older builds) are not included in these measurements.
 """
 import argparse
 import base64
@@ -374,6 +379,41 @@ def test(ws, args, env):
         assert out['bytes'] > 0
         return out
 
+    def dom_fixture():
+        out = {'empty': snapshot()}
+        for kind in ('bare', 'text', 'class', 'pair', 'parser', 'mixed'):
+            duration = js(f'populate("{kind}",{args.rows}*4)')
+            out[kind] = snapshot()
+            out[kind]['create_ms'] = duration
+            js('app.replaceChildren()')
+        duration = js(f'inbox({args.rows})')
+        out['inbox'] = snapshot(True)
+        out['inbox']['create_ms'] = duration
+        out['inbox']['traverse_ms'] = statistics.median(js('traverse()'))
+        for name in ('editInbox', 'editText', 'attributes', 'roots', 'scripts'):
+            dims = js(name + '()')
+            out[name] = snapshot(True)
+            out[name]['geometry'] = dims
+        # AX can create node wrappers, style and layout data. Enable it only
+        # after collecting the uninstrumented measurements.
+        call('Accessibility.enable')
+        for changed in (False, True):
+            js('accessibility(' + json.dumps(changed) + ')')
+            sample = snapshot(True)
+            tree = call('Accessibility.getFullAXTree')['nodes']
+            sample['geometry'] = [
+                [node['role']['value'], node.get('name', {}).get('value'),
+                 node.get('value', {}).get('value'),
+                 [[p['name'], p['value'].get('value')] for p in node.get('properties', [])
+                  if p['name'] in ('checked', 'expanded', 'selected', 'disabled', 'level')]]
+                for node in tree if not node['ignored']
+            ]
+            assert ['checkbox', 'Done' if changed else 'Ready', None,
+                    [['checked', 'true' if changed else 'false']]] in sample['geometry'], sample
+            out['axChanged' if changed else 'ax'] = sample
+        call('Accessibility.disable')
+        return out
+
     def shader_cycle():
         def metrics():
             names = {'LayoutCount', 'RecalcStyleCount', 'LayoutDuration', 'RecalcStyleDuration'}
@@ -414,6 +454,13 @@ def test(ws, args, env):
     call('Emulation.setDeviceMetricsOverride', width=900, height=700, deviceScaleFactor=1, mobile=False)
     js("new Promise(done=>document.readyState==='complete'?done(true):"
        "window.addEventListener('load',()=>done(true),{once:true}))")
+    if args.dom or args.shader_off:
+        subprocess.run([args.release.resolve()/'vimbrowser-ipc', 'shader', 'off'],
+                       env=env, stdout=subprocess.DEVNULL, check=True, timeout=10)
+        js('paint()')
+        assert js('getComputedStyle(document.body).color') == 'rgb(0, 0, 0)'
+    if args.dom:
+        return dom_fixture()
     out = {'empty': snapshot()}
     create = js(f'rows({args.rows})')
     out['grid'] = snapshot(True)
@@ -456,15 +503,23 @@ def main():
     parser.add_argument('--rows', type=int, default=5000)
     parser.add_argument('--frames', type=int, default=64)
     parser.add_argument('--documents', type=int, default=1000)
-    parser.add_argument('--shader-cycle', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--shader-cycle', action='store_true')
+    mode.add_argument('--shader-off', action='store_true')
+    mode.add_argument('--dom', action='store_true')
     args = parser.parse_args()
     if args.shader_cycle and args.rows < 2:
         parser.error('--shader-cycle requires at least two rows')
+    if args.dom and args.rows < 10:
+        parser.error('--dom requires at least ten rows')
     release = args.release.resolve()
     with tempfile.TemporaryDirectory(prefix='vb-core-') as root:
         profile = Path(root)
         page = profile / 'fixture.html'
-        page.write_text(FIXTURE)
+        if args.dom:
+            page.write_bytes(Path(__file__).with_name('test-engine-core-dom.html').read_bytes())
+        else:
+            page.write_text(FIXTURE)
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
