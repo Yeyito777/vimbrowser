@@ -42,37 +42,29 @@
 
 namespace blink {
 
-template <typename Container, typename ContainerMemberType = Container>
-class AttributeCollectionGeneric {
+// A read-only view. Mutating the owning element can invalidate the view.
+class AttributeCollection {
   STACK_ALLOCATED();
 
  public:
-  using ValueType = typename Container::ValueType;
-  using iterator = ValueType*;
+  using ValueType = const Attribute;
+  using iterator = const Attribute*;
 
-  AttributeCollectionGeneric(Container& attributes) : attributes_(attributes) {}
+  AttributeCollection() = default;
+  explicit AttributeCollection(base::span<const Attribute> attributes)
+      : attributes_(attributes) {}
 
-  ValueType& operator[](unsigned index) const { return at(index); }
-  ValueType& at(unsigned index) const {
-    CHECK_LT(index, size());
-    // SAFETY: Check above.
-    return UNSAFE_BUFFERS(begin()[index]);
-  }
-
-  ValueType* data() { return attributes_.data(); }
-  const ValueType* data() const { return attributes_.data(); }
-
-  iterator begin() const { return attributes_.data(); }
+  const Attribute& operator[](unsigned index) const { return at(index); }
+  const Attribute& at(unsigned index) const { return attributes_[index]; }
+  const Attribute* data() const { return attributes_.data(); }
+  iterator begin() const { return data(); }
   iterator end() const {
-    // SAFETY: size() describes the number of elements at data().
-    // This form is used in place of end() to avoid a conflict
-    // between the pointer type used as an iterator for this class,
-    // and an iterator type used by containers.
-    return UNSAFE_BUFFERS(begin() + size());
+    // SAFETY: The span describes exactly the initialized attributes.
+    return UNSAFE_BUFFERS(data() + size());
   }
 
   unsigned size() const { return attributes_.size(); }
-  bool IsEmpty() const { return !size(); }
+  bool IsEmpty() const { return attributes_.empty(); }
 
   // Find() returns nullptr if the specified name is not found.
   iterator Find(const QualifiedName&) const;
@@ -83,7 +75,7 @@ class AttributeCollectionGeneric {
   // FindHinted() and FindIndexHinted() have subtle semantics.
   //
   // The |hint| is a WeakResult that represents whether or not an AtomicString
-  // exists for the AttributeCollectionGeneric version of |name| which has two
+  // exists for the attribute lookup version of |name| which has two
   // odd quirks:
   //
   //  1) In an HTML context, the hint will be from a lookup of the ASCII
@@ -128,83 +120,25 @@ class AttributeCollectionGeneric {
   wtf_size_t FindIndexHinted(const StringView& name,
                              AtomicStringTable::WeakResult hint) const;
 
- protected:
+ private:
   iterator FindWithPrefix(const StringView& name) const;
 
-  ContainerMemberType attributes_;
+  base::span<const Attribute> attributes_;
 };
 
-class AttributeArray {
-  DISALLOW_NEW();
-
- public:
-  using ValueType = const Attribute;
-
-  AttributeArray(const Attribute* array, unsigned size)
-      : array_(array), size_(size) {}
-
-  const Attribute* data() const { return array_; }
-  unsigned size() const { return size_; }
-
- private:
-  const Attribute* array_;
-  unsigned size_;
-};
-
-class AttributeCollection
-    : public AttributeCollectionGeneric<const AttributeArray> {
- public:
-  AttributeCollection()
-      : AttributeCollectionGeneric<const AttributeArray>(
-            AttributeArray(nullptr, 0)) {}
-
-  explicit AttributeCollection(base::span<const Attribute> attributes)
-      : AttributeCollectionGeneric<const AttributeArray>(
-            AttributeArray(attributes.data(), attributes.size())) {}
-};
-
-using AttributeVector = Vector<Attribute, 4>;
-class MutableAttributeCollection
-    : public AttributeCollectionGeneric<AttributeVector, AttributeVector&> {
- public:
-  explicit MutableAttributeCollection(AttributeVector& attributes)
-      : AttributeCollectionGeneric<AttributeVector, AttributeVector&>(
-            attributes) {}
-
-  // These functions do no error/duplicate checking.
-  void Append(const QualifiedName&, const AtomicString& value);
-  void Remove(unsigned index);
-};
-
-inline void MutableAttributeCollection::Append(const QualifiedName& name,
-                                               const AtomicString& value) {
-  attributes_.push_back(Attribute(name, value));
-}
-
-inline void MutableAttributeCollection::Remove(unsigned index) {
-  attributes_.EraseAt(index);
-}
-
-template <typename Container, typename ContainerMemberType>
-inline typename AttributeCollectionGeneric<Container,
-                                           ContainerMemberType>::iterator
-AttributeCollectionGeneric<Container, ContainerMemberType>::Find(
+inline AttributeCollection::iterator AttributeCollection::Find(
     const AtomicString& name) const {
   return FindHinted(name, AtomicStringTable::WeakResult(name.Impl()));
 }
 
-template <typename Container, typename ContainerMemberType>
-inline wtf_size_t
-AttributeCollectionGeneric<Container, ContainerMemberType>::FindIndexHinted(
+inline wtf_size_t AttributeCollection::FindIndexHinted(
     const StringView& name,
     AtomicStringTable::WeakResult hint) const {
   iterator it = FindHinted(name, hint);
   return it ? wtf_size_t(it - begin()) : kNotFound;
 }
 
-template <typename Container, typename ContainerMemberType>
-inline wtf_size_t
-AttributeCollectionGeneric<Container, ContainerMemberType>::FindIndex(
+inline wtf_size_t AttributeCollection::FindIndex(
     const QualifiedName& name) const {
   iterator end = this->end();
   wtf_size_t index = 0;
@@ -215,17 +149,12 @@ AttributeCollectionGeneric<Container, ContainerMemberType>::FindIndex(
   return kNotFound;
 }
 
-template <typename Container, typename ContainerMemberType>
-inline wtf_size_t
-AttributeCollectionGeneric<Container, ContainerMemberType>::FindIndex(
+inline wtf_size_t AttributeCollection::FindIndex(
     const AtomicString& name) const {
   return FindIndexHinted(name, AtomicStringTable::WeakResult(name.Impl()));
 }
 
-template <typename Container, typename ContainerMemberType>
-inline typename AttributeCollectionGeneric<Container,
-                                           ContainerMemberType>::iterator
-AttributeCollectionGeneric<Container, ContainerMemberType>::FindHinted(
+inline AttributeCollection::iterator AttributeCollection::FindHinted(
     const StringView& name,
     AtomicStringTable::WeakResult hint) const {
   // A slow check is required if there are any attributes with prefixes
@@ -254,10 +183,7 @@ AttributeCollectionGeneric<Container, ContainerMemberType>::FindHinted(
   return nullptr;
 }
 
-template <typename Container, typename ContainerMemberType>
-inline typename AttributeCollectionGeneric<Container,
-                                           ContainerMemberType>::iterator
-AttributeCollectionGeneric<Container, ContainerMemberType>::Find(
+inline AttributeCollection::iterator AttributeCollection::Find(
     const QualifiedName& name) const {
   iterator end = this->end();
   for (iterator it = begin(); it != end; UNSAFE_TODO(++it)) {
@@ -267,9 +193,7 @@ AttributeCollectionGeneric<Container, ContainerMemberType>::Find(
   return nullptr;
 }
 
-template <typename Container, typename ContainerMemberType>
-typename AttributeCollectionGeneric<Container, ContainerMemberType>::iterator
-AttributeCollectionGeneric<Container, ContainerMemberType>::FindWithPrefix(
+inline AttributeCollection::iterator AttributeCollection::FindWithPrefix(
     const StringView& name) const {
   // Check all attributes with prefixes. This is a case sensitive check.
   // Attributes with empty prefixes are expected to be handled outside this
