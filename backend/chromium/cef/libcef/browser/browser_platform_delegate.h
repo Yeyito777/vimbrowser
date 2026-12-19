@@ -122,12 +122,6 @@ class CefBrowserPlatformDelegate {
   // See WebContentsObserver documentation.
   virtual void RenderViewReady();
 
-  // Lightweight compositor frame-rate counters used by vimbrowser chrome. These
-  // default to no data and are overridden by platform delegates that can observe
-  // compositor frame submission directly.
-  virtual bool HasFpsSample() const;
-  virtual double GetCurrentFps() const;
-  virtual double GetCompositorRefreshRate() const;
   virtual bool IsCurrentlyAudible() const;
   // Sends a key event directly to the renderer as browser-originated vimbrowser
   // command input. Blink native hinting uses this to distinguish app hint entry

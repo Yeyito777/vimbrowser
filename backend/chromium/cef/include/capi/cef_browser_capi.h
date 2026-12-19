@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=5b5e9a23330cb0c0a4f872d3ddd7a1b8cbc7784f$
+// $hash=3e66355607e8ed8038c53d82d0c1fed55ba2efca$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_BROWSER_CAPI_H_
@@ -770,27 +770,6 @@ typedef struct _cef_browser_host_t {
 /// Returns the browser (if any) with the specified identifier.
 ///
 CEF_EXPORT cef_browser_t* cef_browser_host_get_browser_by_identifier(int browser_id);
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-///
-/// Returns true (1) if the browser compositor has produced an FPS sample.
-///
-CEF_EXPORT int cef_browser_host_vimbrowser_browser_has_fps_sample(int browser_id);
-#endif
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-///
-/// Returns the browser compositor's current FPS sample.
-///
-CEF_EXPORT double cef_browser_host_vimbrowser_get_browser_fps(int browser_id);
-#endif
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-///
-/// Returns the browser compositor's current display refresh rate.
-///
-CEF_EXPORT double cef_browser_host_vimbrowser_get_browser_refresh_rate(int browser_id);
-#endif
 
 #if CEF_API_ADDED(CEF_EXPERIMENTAL)
 ///

@@ -1442,21 +1442,13 @@ void BrowserClient::ShowDevTools() {
   browser_->GetHost()->ShowDevTools(window_info, this, settings, CefPoint());
 }
 
-double BrowserClient::current_fps() const {
-  return browser_ ? CefBrowserHost::VimbrowserGetBrowserFps(
-                        browser_->GetIdentifier())
-                  : 0.0;
-}
-
-bool BrowserClient::fps_has_sample() const {
-  return browser_ && CefBrowserHost::VimbrowserBrowserHasFpsSample(
-                         browser_->GetIdentifier());
-}
-
-double BrowserClient::compositor_refresh_rate() const {
-  return browser_ ? CefBrowserHost::VimbrowserGetBrowserRefreshRate(
-                        browser_->GetIdentifier())
-                  : 0.0;
+BrowserClient::FrameRate BrowserClient::frame_rate() const {
+  FrameRate sample;
+  if (browser_) {
+    sample.fps = vimbrowser_frame_rate(browser_->GetIdentifier(),
+                                       &sample.refresh_rate);
+  }
+  return sample;
 }
 
 bool BrowserClient::is_currently_audible() const {

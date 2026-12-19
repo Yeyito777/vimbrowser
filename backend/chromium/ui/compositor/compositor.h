@@ -470,6 +470,9 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   const viz::FrameSinkId& frame_sink_id() const { return frame_sink_id_; }
   float refresh_rate() const { return refresh_rate_; }
 
+  // Most recent complete submission sample, or zero before the first one.
+  double submitted_fps() const { return submitted_fps_; }
+
   bool use_external_begin_frame_control() const {
     return use_external_begin_frame_control_;
   }
@@ -631,6 +634,11 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // Current vsync refresh rate per second. Initialized to 60hz as a reasonable
   // value until first begin frame arrives with the real refresh rate.
   float refresh_rate_ = 60.f;
+
+  // All views on this compositor share the same submission timeline.
+  unsigned submitted_frames_ = 0;
+  base::TimeTicks sample_start_;
+  double submitted_fps_ = 0;
 
   // A map from child id to parent id.
   std::unordered_set<viz::FrameSinkId, viz::FrameSinkIdHash> child_frame_sinks_;

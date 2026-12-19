@@ -92,18 +92,6 @@ void CefBrowserPlatformDelegateViews::RenderViewReady() {
   native_delegate_->RenderViewReady();
 }
 
-bool CefBrowserPlatformDelegateViews::HasFpsSample() const {
-  return native_delegate_->HasFpsSample();
-}
-
-double CefBrowserPlatformDelegateViews::GetCurrentFps() const {
-  return native_delegate_->GetCurrentFps();
-}
-
-double CefBrowserPlatformDelegateViews::GetCompositorRefreshRate() const {
-  return native_delegate_->GetCompositorRefreshRate();
-}
-
 bool CefBrowserPlatformDelegateViews::IsCurrentlyAudible() const {
   return native_delegate_->IsCurrentlyAudible();
 }

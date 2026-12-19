@@ -78,20 +78,17 @@ CefBrowserPlatformDelegateNative::CefBrowserPlatformDelegateNative(
 
 CefBrowserPlatformDelegateNative::~CefBrowserPlatformDelegateNative() {
   AbortSmoothScroll();
-  RemoveFpsObserver();
 }
 
 void CefBrowserPlatformDelegateNative::WebContentsDestroyed(
     content::WebContents* web_contents) {
   AbortSmoothScroll();
-  RemoveFpsObserver();
   CefBrowserPlatformDelegate::WebContentsDestroyed(web_contents);
 }
 
 void CefBrowserPlatformDelegateNative::RenderViewReady() {
   AbortSmoothScroll();
   CefBrowserPlatformDelegate::RenderViewReady();
-  InstallFpsObserver();
 }
 
 SkColor CefBrowserPlatformDelegateNative::GetBackgroundColor() const {
@@ -184,28 +181,6 @@ void CefBrowserPlatformDelegateNative::SendMouseWheelEvent(
   }
 }
 
-bool CefBrowserPlatformDelegateNative::HasFpsSample() const {
-  return fps_has_sample_;
-}
-
-double CefBrowserPlatformDelegateNative::GetCurrentFps() const {
-  return fps_current_;
-}
-
-double CefBrowserPlatformDelegateNative::GetCompositorRefreshRate() const {
-  return fps_observed_compositor_ ? fps_observed_compositor_->refresh_rate()
-                                  : 0.0;
-}
-
-void CefBrowserPlatformDelegateNative::OnCompositingStarted(
-    ui::Compositor* compositor,
-    base::TimeTicks start_time) {
-  if (compositor == fps_observed_compositor_) {
-    RecordFrameSubmission(start_time.is_null() ? base::TimeTicks::Now()
-                                               : start_time);
-  }
-}
-
 void CefBrowserPlatformDelegateNative::OnAnimationStep(
     base::TimeTicks timestamp) {
   TickSmoothScroll(timestamp.is_null() ? base::TimeTicks::Now() : timestamp);
@@ -213,12 +188,6 @@ void CefBrowserPlatformDelegateNative::OnAnimationStep(
 
 void CefBrowserPlatformDelegateNative::OnCompositingShuttingDown(
     ui::Compositor* compositor) {
-  if (compositor == fps_observed_compositor_) {
-    if (compositor->HasObserver(this)) {
-      compositor->RemoveObserver(this);
-    }
-    fps_observed_compositor_ = nullptr;
-  }
   if (compositor == smooth_scroll_compositor_) {
     if (compositor->HasAnimationObserver(this)) {
       compositor->RemoveAnimationObserver(this);
@@ -233,49 +202,6 @@ CefBrowserPlatformDelegateNative::GetHostView() const {
   return web_contents_ ? static_cast<content::RenderWidgetHostViewBase*>(
                              web_contents_->GetRenderWidgetHostView())
                        : nullptr;
-}
-
-void CefBrowserPlatformDelegateNative::InstallFpsObserver() {
-  auto* view = GetHostView();
-  ui::Compositor* compositor = view ? view->GetCompositor() : nullptr;
-  if (!compositor || compositor == fps_observed_compositor_) {
-    return;
-  }
-  RemoveFpsObserver();
-  fps_observed_compositor_ = compositor;
-  ResetFpsSample();
-  compositor->AddObserver(this);
-}
-
-void CefBrowserPlatformDelegateNative::RemoveFpsObserver() {
-  if (fps_observed_compositor_) {
-    if (fps_observed_compositor_->HasObserver(this)) {
-      fps_observed_compositor_->RemoveObserver(this);
-    }
-    fps_observed_compositor_ = nullptr;
-  }
-}
-
-void CefBrowserPlatformDelegateNative::ResetFpsSample() {
-  fps_frame_count_ = 0;
-  fps_current_ = 0.0;
-  fps_has_sample_ = false;
-  fps_sample_start_ = base::TimeTicks::Now();
-}
-
-void CefBrowserPlatformDelegateNative::RecordFrameSubmission(
-    base::TimeTicks now) {
-  if (fps_sample_start_.is_null()) {
-    fps_sample_start_ = now;
-  }
-  ++fps_frame_count_;
-  const base::TimeDelta elapsed = now - fps_sample_start_;
-  if (elapsed >= base::Seconds(1)) {
-    fps_current_ = fps_frame_count_ / elapsed.InSecondsF();
-    fps_frame_count_ = 0;
-    fps_sample_start_ = now;
-    fps_has_sample_ = true;
-  }
 }
 
 gfx::PointF CefBrowserPlatformDelegateNative::SmoothScrollPosition() const {
@@ -305,7 +231,6 @@ void CefBrowserPlatformDelegateNative::StartSmoothScrollAnimation() {
   if (!smooth_scroll_compositor_->HasAnimationObserver(this)) {
     smooth_scroll_compositor_->AddAnimationObserver(this);
   }
-  ResetFpsSample();
 }
 
 void CefBrowserPlatformDelegateNative::StopSmoothScrollAnimation() {
@@ -467,7 +392,6 @@ void CefBrowserPlatformDelegateNative::TickSmoothScroll(base::TimeTicks now) {
       AbortSmoothScroll();
       return;
     }
-    RecordFrameSubmission(now);
   }
   if (std::abs(smooth_scroll_dx_) < 0.01 &&
       std::abs(smooth_scroll_dy_) < 0.01) {

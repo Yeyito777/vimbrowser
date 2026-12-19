@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=36f5b0067987e7e87f3740103b613da06cf6a186$
+// $hash=d1ea0285121b81594ca4f7382529420db4de9904$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -43,51 +43,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowser> CefBrowserHost::GetBrowserByIdent
   // Return type: refptr_same
   return CefBrowserCToCpp_Wrap(_retval);
 }
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-NO_SANITIZE("cfi-icall") bool CefBrowserHost::VimbrowserBrowserHasFpsSample(int browser_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = cef_browser_host_vimbrowser_browser_has_fps_sample(
-      browser_id);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-NO_SANITIZE("cfi-icall") double CefBrowserHost::VimbrowserGetBrowserFps(int browser_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  double _retval = cef_browser_host_vimbrowser_get_browser_fps(
-      browser_id);
-
-  // Return type: simple
-  return _retval;
-}
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-NO_SANITIZE("cfi-icall") double CefBrowserHost::VimbrowserGetBrowserRefreshRate(int browser_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  double _retval = cef_browser_host_vimbrowser_get_browser_refresh_rate(
-      browser_id);
-
-  // Return type: simple
-  return _retval;
-}
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 #if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") bool CefBrowserHost::VimbrowserBrowserIsCurrentlyAudible(int browser_id) {

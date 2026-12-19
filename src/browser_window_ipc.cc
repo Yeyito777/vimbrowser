@@ -1502,6 +1502,19 @@ struct ActivateControlContext {
   IpcReplyCallback reply;
 };
 
+void AppendFrameRate(std::string &out, const BrowserClient::FrameRate &rate) {
+  out += ",\"fps_has_sample\":";
+  AppendJsonBool(out, rate.fps > 0);
+  out += ",\"fps\":";
+  if (rate.fps > 0) {
+    AppendJsonNumber(out, static_cast<int>(std::round(rate.fps)));
+  } else {
+    out += "null";
+  }
+  out += ",\"refresh_rate\":";
+  AppendJsonNumber(out, rate.refresh_rate);
+}
+
 }  // namespace
 
 std::string BrowserWindow::ArmFileChooserUpload(
@@ -2498,9 +2511,7 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   const auto activity_remaining_ms = std::max<int64_t>(0,
       std::chrono::duration_cast<std::chrono::milliseconds>(
           tab.activity_deadline - std::chrono::steady_clock::now()).count());
-  bool fps_has_sample = false;
-  double fps = 0.0;
-  double refresh_rate = 0.0;
+  BrowserClient::FrameRate rate;
   bool loading = false;
   bool can_go_back = false;
   bool can_go_forward = false;
@@ -2509,9 +2520,7 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
 
   CefRefPtr<CefBrowser> browser = tab.client ? tab.client->browser() : nullptr;
   if (tab.client) {
-    fps_has_sample = tab.client->fps_has_sample();
-    fps = tab.client->current_fps();
-    refresh_rate = tab.client->compositor_refresh_rate();
+    rate = tab.client->frame_rate();
   }
   if (browser) {
     loading = browser->IsLoading();
@@ -2567,20 +2576,7 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   AppendJsonBool(out, can_go_back);
   out += ",\"can_go_forward\":";
   AppendJsonBool(out, can_go_forward);
-  out += ",\"fps_has_sample\":";
-  AppendJsonBool(out, fps_has_sample);
-  out += ",\"fps\":";
-  if (fps_has_sample) {
-    AppendJsonNumber(out, static_cast<int>(std::round(fps)));
-  } else {
-    out += "null";
-  }
-  out += ",\"refresh_rate\":";
-  if (refresh_rate == 0.0) {
-    out.push_back('0');
-  } else {
-    AppendJsonNumber(out, refresh_rate);
-  }
+  AppendFrameRate(out, rate);
   out += "}";
 }
 
@@ -2694,19 +2690,17 @@ std::string BrowserWindow::HandleSyncIpcCommand(
     EnsureSidebarSelection();
     return SidebarJson();
   }
-  if (command == "fps") {
-    if (Tab *tab = ActiveTab();
-        tab && tab->client && tab->client->fps_has_sample()) {
-      return std::to_string(
-          static_cast<int>(std::round(tab->client->current_fps())));
+  if (command == "fps" || command == "refresh") {
+    const Tab *tab = ActiveTab();
+    if (!tab || !tab->client) {
+      return command == "fps" ? "--" : "0\n";
     }
-    return "--";
-  }
-  if (command == "refresh") {
-    if (Tab *tab = ActiveTab(); tab && tab->client) {
-      return std::to_string(tab->client->compositor_refresh_rate()) + "\n";
+    const auto rate = tab->client->frame_rate();
+    if (command == "refresh") {
+      return std::to_string(rate.refresh_rate) + "\n";
     }
-    return "0\n";
+    return rate.fps > 0 ? std::to_string(static_cast<int>(std::round(rate.fps)))
+                        : "--";
   }
   if (command == "url") {
     return ActiveTabUrl();
@@ -4153,9 +4147,7 @@ void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
 }
 
 std::string BrowserWindow::IpcStatusJson() const {
-  bool fps_has_sample = false;
-  double fps = 0.0;
-  double refresh_rate = 0.0;
+  BrowserClient::FrameRate rate;
   std::string url;
   std::string title;
   std::string context;
@@ -4166,9 +4158,7 @@ std::string BrowserWindow::IpcStatusJson() const {
     context = tab.context;
     audible = tab.audible;
     if (tab.client) {
-      fps_has_sample = tab.client->fps_has_sample();
-      fps = tab.client->current_fps();
-      refresh_rate = tab.client->compositor_refresh_rate();
+      rate = tab.client->frame_rate();
     }
     if (CefRefPtr<CefBrowser> browser =
             tab.client ? tab.client->browser() : nullptr;
@@ -4238,16 +4228,7 @@ std::string BrowserWindow::IpcStatusJson() const {
   AppendJsonBool(out, shader_enabled_);
   out += ",\"mode\":";
   AppendJsonString(out, ModeIndicatorText());
-  out += ",\"fps_has_sample\":";
-  AppendJsonBool(out, fps_has_sample);
-  out += ",\"fps\":";
-  if (fps_has_sample) {
-    AppendJsonNumber(out, static_cast<int>(std::round(fps)));
-  } else {
-    out += "null";
-  }
-  out += ",\"refresh_rate\":";
-  AppendJsonNumber(out, refresh_rate);
+  AppendFrameRate(out, rate);
   out += "}";
   return out;
 }

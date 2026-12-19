@@ -478,7 +478,10 @@ tests and local automation. Examples: `key j`, `key shift+f`, `key ctrl+l`,
 
 #### `fps`
 
-Returns the rounded active-browser FPS sample, or `--` when no sample is available.
+Returns the rounded frame submission rate for the active window's compositor.
+Tabs on the same compositor share its most recent complete sample, collected
+over at least one second. Before the first sample, this returns `--`. A frame
+counts once when submitted, including during smooth scrolling.
 
 #### `refresh`
 

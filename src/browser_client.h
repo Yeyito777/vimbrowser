@@ -174,9 +174,11 @@ public:
   CefRefPtr<CefBrowser> browser() const { return browser_; }
   void DetachOwner();
   void ShowDevTools();
-  double current_fps() const;
-  bool fps_has_sample() const;
-  double compositor_refresh_rate() const;
+  struct FrameRate {
+    double fps = 0.0;
+    double refresh_rate = 0.0;
+  };
+  FrameRate frame_rate() const;
   bool is_currently_audible() const;
   void SendBrowserCommandKeyEvent(const CefKeyEvent &event);
   std::string NetworkListJson() const;

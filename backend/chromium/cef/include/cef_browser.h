@@ -312,24 +312,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
 
 #if CEF_API_ADDED(CEF_EXPERIMENTAL)
   ///
-  /// Returns true if the browser compositor has produced an FPS sample.
-  ///
-  /*--cef(added=experimental,capi_name=vimbrowser_browser_has_fps_sample)--*/
-  static bool VimbrowserBrowserHasFpsSample(int browser_id);
-
-  ///
-  /// Returns the browser compositor's current FPS sample.
-  ///
-  /*--cef(added=experimental,capi_name=vimbrowser_get_browser_fps)--*/
-  static double VimbrowserGetBrowserFps(int browser_id);
-
-  ///
-  /// Returns the browser compositor's current display refresh rate.
-  ///
-  /*--cef(added=experimental,capi_name=vimbrowser_get_browser_refresh_rate)--*/
-  static double VimbrowserGetBrowserRefreshRate(int browser_id);
-
-  ///
   /// Returns true if the browser is currently audible.
   ///
   /*--cef(added=experimental,capi_name=vimbrowser_browser_is_currently_audible)--*/

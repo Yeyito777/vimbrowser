@@ -69,6 +69,10 @@ CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id, bool active);
 // UI thread only. Applies to current and future renderers in this session.
 CEF_EXPORT void vimbrowser_set_shader_enabled(bool enabled);
 
+// UI thread only. Returns the host compositor's last submission rate and
+// writes its refresh rate. Zero means the corresponding reading is absent.
+CEF_EXPORT double vimbrowser_frame_rate(int browser_id, double* refresh_rate);
+
 CEF_EXPORT bool vimbrowser_frame_is_out_of_process(
     int browser_id,
     const char* frame_identifier,

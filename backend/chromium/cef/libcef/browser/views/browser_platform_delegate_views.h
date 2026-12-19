@@ -30,9 +30,6 @@ class CefBrowserPlatformDelegateViews
   void NotifyBrowserDestroyed() override;
   void BrowserDestroyed(CefBrowserHostBase* browser) override;
   void RenderViewReady() override;
-  bool HasFpsSample() const override;
-  double GetCurrentFps() const override;
-  double GetCompositorRefreshRate() const override;
   bool IsCurrentlyAudible() const override;
   bool CreateHostWindow() override;
   void CloseHostWindow() override;

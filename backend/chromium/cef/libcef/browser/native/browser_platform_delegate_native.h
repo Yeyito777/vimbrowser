@@ -8,7 +8,6 @@
 #include "base/memory/raw_ptr.h"
 #include "cef/libcef/browser/alloy/browser_platform_delegate_alloy.h"
 #include "ui/compositor/compositor_animation_observer.h"
-#include "ui/compositor/compositor_observer.h"
 #include "ui/gfx/geometry/point_f.h"
 
 namespace content {
@@ -22,8 +21,7 @@ class Compositor;
 
 // Base implementation of native browser functionality.
 class CefBrowserPlatformDelegateNative : public CefBrowserPlatformDelegateAlloy,
-                                         public ui::CompositorAnimationObserver,
-                                         public ui::CompositorObserver {
+                                         public ui::CompositorAnimationObserver {
  public:
   // Used by the Views host to override specific functionality
   // when delegating to the native implementation.
@@ -49,18 +47,13 @@ class CefBrowserPlatformDelegateNative : public CefBrowserPlatformDelegateAlloy,
   void RenderViewReady() override;
   SkColor GetBackgroundColor() const override;
   void WasResized() override;
-  bool HasFpsSample() const override;
-  double GetCurrentFps() const override;
-  double GetCompositorRefreshRate() const override;
   void SendVimbrowserBrowserCommandKeyEvent(const CefKeyEvent& event) override;
   void SendMouseWheelEvent(const CefMouseEvent& event,
                            int deltaX,
                            int deltaY) override;
 
-  // ui::CompositorAnimationObserver / ui::CompositorObserver methods:
+  // ui::CompositorAnimationObserver methods:
   void OnAnimationStep(base::TimeTicks timestamp) override;
-  void OnCompositingStarted(ui::Compositor* compositor,
-                            base::TimeTicks start_time) override;
   void OnCompositingShuttingDown(ui::Compositor* compositor) override;
 
   // Translate CEF events to Chromium/Blink Web events.
@@ -102,10 +95,6 @@ class CefBrowserPlatformDelegateNative : public CefBrowserPlatformDelegateAlloy,
 
  private:
   content::RenderWidgetHostViewBase* GetHostView() const;
-  void InstallFpsObserver();
-  void RemoveFpsObserver();
-  void ResetFpsSample();
-  void RecordFrameSubmission(base::TimeTicks now);
   void StartSmoothScrollAnimation();
   void StopSmoothScrollAnimation();
   void AbortSmoothScroll();
@@ -135,11 +124,6 @@ class CefBrowserPlatformDelegateNative : public CefBrowserPlatformDelegateAlloy,
   bool smooth_scroll_sent_begin_ = false;
   bool smooth_scroll_from_hint_target_ = false;
   bool smooth_scroll_target_viewport_ = true;
-  raw_ptr<ui::Compositor> fps_observed_compositor_ = nullptr;
-  int fps_frame_count_ = 0;
-  double fps_current_ = 0.0;
-  base::TimeTicks fps_sample_start_;
-  bool fps_has_sample_ = false;
 };
 
 #endif  // CEF_LIBCEF_BROWSER_NATIVE_BROWSER_PLATFORM_DELEGATE_NATIVE_H_
