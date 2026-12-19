@@ -10,33 +10,8 @@
 
 #include "build/build_config.h"
 #include "build/buildflag.h"
-#include "chrome/browser/page_load_metrics/observers/bookmark_bar_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/captcha_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/chrome_gws_abandoned_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/chrome_gws_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/core/amp_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/core/ukm_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/document_write_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/foreground_duration_ukm_observer.h"
-#include "chrome/browser/page_load_metrics/observers/from_gws_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/gws_hp_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/https_engagement_metrics/https_engagement_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/javascript_frameworks_ukm_observer.h"
 #include "chrome/browser/page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.h"
 #include "chrome/browser/page_load_metrics/observers/loading_predictor_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/multi_tab_loading_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/new_tab_page_initiated_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/new_tab_page_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/omnibox_suggestion_used_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/page_anchors_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/prefetch_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/preload_serving_metrics_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/protocol_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/scheme_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/security_state_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/signed_exchange_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/tab_strip_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/webui_page_load_metrics_observer.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search/search.h"
@@ -44,14 +19,10 @@
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "components/page_load_metrics/browser/features.h"
 #include "components/page_load_metrics/browser/metrics_web_contents_observer.h"
-#include "components/page_load_metrics/browser/observers/paid_content_page_load_metrics_observer.h"
-#include "components/page_load_metrics/browser/observers/third_party_metrics_observer.h"
-#include "components/page_load_metrics/browser/observers/zstd_page_load_metrics_observer.h"
 #include "components/page_load_metrics/browser/page_load_metrics_embedder_base.h"
 #include "components/page_load_metrics/browser/page_load_tracker.h"
-#include "components/page_load_metrics/google/browser/from_gws_abandoned_page_load_metrics_observer.h"
-#include "components/page_load_metrics/google/browser/gws_abandoned_page_load_metrics_observer.h"
 #include "content/public/browser/internal_webui_config.h"
+#include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/preload_serving_metrics_capsule.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/webui_config_map.h"
@@ -67,13 +38,11 @@
         // BUILDFLAG(IS_CHROMEOS)
 
 
-#include "chrome/browser/page_load_metrics/observers/initial_webui_page_load_metrics_observer.h"
 #include "chrome/browser/ui/waap/waap_utils.h"
 #include "chrome/common/webui_url_constants.h"
 
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/page_load_metrics/observers/serp_page_load_metrics_observer.h"
 #include "extensions/common/constants.h"
 #endif
 
@@ -111,109 +80,25 @@ PageLoadMetricsEmbedder::~PageLoadMetricsEmbedder() = default;
 void PageLoadMetricsEmbedder::RegisterObservers(
     page_load_metrics::PageLoadTracker* tracker,
     content::NavigationHandle* navigation_handle) {
-  // Page-specific observers.
-  //
-  // Other observers don't get installed because they measure things that
-  // don't apply to this type of page, rely on invariants that aren't true
-  // about WebUI chrome pages (such as visibility-related things),
-  // or because they depend on objects that don't exist for WebUI pages
-  // (namely `TabHelper`s).
-
-  if (HasWebUIConfig(navigation_handle->GetURL()) &&
-      !IsInternalWebUI(navigation_handle->GetURL())) {
-    tracker->AddObserver(std::make_unique<WebUIPageLoadMetricsObserver>());
-  }
-
-  if (HasWebUIConfig(navigation_handle->GetURL()) &&
-      waap::IsForInitialWebUI(navigation_handle->GetURL()) &&
-      waap::IsInitialWebUIMetricsLoggingEnabled()) {
-    tracker->AddObserver(
-        std::make_unique<InitialWebUIPageLoadMetricsObserver>());
-  }
-
-  // vimbrowser: no non-tab (top-chrome) WebUIs exist.
-
-  if (IsNewTabPageUrl(navigation_handle->GetURL())) {
-    tracker->AddObserver(std::make_unique<NewTabPagePageLoadMetricsObserver>());
+  // vimbrowser: the page-load UMA/UKM observers are gone; only the observers
+  // that feed the loading predictors remain, for regular web pages.
+  if (IsNewTabPageUrl(navigation_handle->GetURL()) ||
+      content::HasWebUIScheme(navigation_handle->GetURL()) ||
+      IsNoStatePrefetch(web_contents())) {
     return;
   }
 
-  if (content::HasWebUIScheme(navigation_handle->GetURL())) {
-    // No other observers are added for WebUI pages.
-    return;
+  std::unique_ptr<page_load_metrics::PageLoadMetricsObserver>
+      loading_predictor_observer =
+          LoadingPredictorPageLoadMetricsObserver::CreateIfNeeded(
+              web_contents());
+  if (loading_predictor_observer) {
+    tracker->AddObserver(std::move(loading_predictor_observer));
   }
-
-  // Observers for regular web pages.
-  RegisterCommonObservers(tracker);
-
-  if (!IsNoStatePrefetch(web_contents())) {
-    tracker->AddObserver(std::make_unique<AMPPageLoadMetricsObserver>());
-    tracker->AddObserver(std::make_unique<JavascriptFrameworksUkmObserver>());
-    tracker->AddObserver(std::make_unique<SchemePageLoadMetricsObserver>());
-    tracker->AddObserver(std::make_unique<FromGWSPageLoadMetricsObserver>());
-    tracker->AddObserver(std::make_unique<ChromeGWSPageLoadMetricsObserver>());
+  if (blink::LcppEnabled()) {
     tracker->AddObserver(
-        std::make_unique<FromGWSAbandonedPageLoadMetricsObserver>());
-    tracker->AddObserver(std::make_unique<AbandonedPageLoadMetricsObserver>());
-    tracker->AddObserver(
-        std::make_unique<ChromeGWSAbandonedPageLoadMetricsObserver>());
-    tracker->AddObserver(std::make_unique<GWSHpPageLoadMetricsObserver>());
-    tracker->AddObserver(std::make_unique<ForegroundDurationUKMObserver>());
-    tracker->AddObserver(
-        std::make_unique<DocumentWritePageLoadMetricsObserver>());
-    tracker->AddObserver(std::make_unique<PrefetchPageLoadMetricsObserver>());
-    tracker->AddObserver(
-        std::make_unique<MultiTabLoadingPageLoadMetricsObserver>());
-    tracker->AddObserver(
-        std::make_unique<SignedExchangePageLoadMetricsObserver>());
-    tracker->AddObserver(
-        std::make_unique<HttpsEngagementPageLoadMetricsObserver>(
-            web_contents()->GetBrowserContext()));
-    tracker->AddObserver(std::make_unique<ProtocolPageLoadMetricsObserver>());
-
-    tracker->AddObserver(std::make_unique<ThirdPartyMetricsObserver>());
-    tracker->AddObserver(
-        std::make_unique<PaidContentPageLoadMetricsObserver>());
-
-    std::unique_ptr<page_load_metrics::PageLoadMetricsObserver> ukm_observer =
-        UkmPageLoadMetricsObserver::CreateIfNeeded();
-    if (ukm_observer) {
-      tracker->AddObserver(std::move(ukm_observer));
-    }
-
-    std::unique_ptr<page_load_metrics::PageLoadMetricsObserver>
-        loading_predictor_observer =
-            LoadingPredictorPageLoadMetricsObserver::CreateIfNeeded(
-                web_contents());
-    if (loading_predictor_observer) {
-      tracker->AddObserver(std::move(loading_predictor_observer));
-    }
-    if (blink::LcppEnabled()) {
-      tracker->AddObserver(
-          std::make_unique<LcpCriticalPathPredictorPageLoadMetricsObserver>());
-    }
-    tracker->AddObserver(
-        std::make_unique<TabStripPageLoadMetricsObserver>(web_contents()));
-    tracker->AddObserver(std::make_unique<BookmarkBarMetricsObserver>());
-    tracker->AddObserver(
-        std::make_unique<NewTabPageInitiatedPageLoadMetricsObserver>());
-    tracker->AddObserver(
-        std::make_unique<PreloadServingMetricsPageLoadMetricsObserver>());
+        std::make_unique<LcpCriticalPathPredictorPageLoadMetricsObserver>());
   }
-  tracker->AddObserver(
-      std::make_unique<OmniboxSuggestionUsedMetricsObserver>());
-  tracker->AddObserver(
-      SecurityStatePageLoadMetricsObserver::MaybeCreateForProfile(
-          web_contents()->GetBrowserContext()));
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  tracker->AddObserver(std::make_unique<SerpPageLoadMetricsObserver>());
-#endif
-  tracker->AddObserver(
-      std::make_unique<PageAnchorsMetricsObserver>(tracker->GetWebContents()));
-  tracker->AddObserver(std::make_unique<ZstdPageLoadMetricsObserver>());
-
-
-  tracker->AddObserver(std::make_unique<CaptchaMetricsObserver>());
 }
 
 bool PageLoadMetricsEmbedder::IsNewTabPageUrl(const GURL& url) {
