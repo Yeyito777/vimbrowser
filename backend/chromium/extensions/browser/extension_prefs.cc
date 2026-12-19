@@ -2138,12 +2138,6 @@ AppSorting* ExtensionPrefs::app_sorting() const {
   return ExtensionSystem::Get(browser_context_)->app_sorting();
 }
 
-void ExtensionPrefs::RegisterBrowserPrefs(PrefRegistrySimple* registry) {
-  registry->RegisterBooleanPref(
-      pref_names::kExtensionInstallCloudPolicyChecksEnabled,
-      /*default_value=*/false);
-}
-
 // static
 void ExtensionPrefs::RegisterProfilePrefs(
     user_prefs::PrefRegistrySyncable* registry) {
@@ -2204,10 +2198,6 @@ void ExtensionPrefs::RegisterProfilePrefs(
 
   registry->RegisterBooleanPref(
       "migrated_user_scripts_toggle",
-      /*default_value=*/false);
-
-  registry->RegisterBooleanPref(
-      pref_names::kExtensionInstallCloudPolicyChecksEnabled,
       /*default_value=*/false);
 
   registry->RegisterTimePref(pref_names::kEnterprisePromotionExpirationTime,

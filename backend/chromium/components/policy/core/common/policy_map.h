@@ -18,7 +18,6 @@
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/values.h"
-#include "components/policy/core/common/external_data_fetcher.h"
 #include "components/policy/core/common/policy_details.h"
 #include "components/policy/core/common/policy_types.h"
 #include "components/policy/policy_export.h"
@@ -54,7 +53,6 @@ class POLICY_EXPORT PolicyMap {
     PolicyScope scope = POLICY_SCOPE_USER;
     // For debugging and displaying only. Set by provider delivering the policy.
     PolicySource source = POLICY_SOURCE_ENTERPRISE_DEFAULT;
-    std::unique_ptr<ExternalDataFetcher> external_data_fetcher;
     std::vector<EntryConflict> conflicts;
     // RAW_PTR_EXCLUSION: Never allocated by PartitionAlloc (pointer to a
     // global), so there is no benefit to using a raw_ptr, only cost.
@@ -66,7 +64,6 @@ class POLICY_EXPORT PolicyMap {
           PolicyScope scope,
           PolicySource source,
           std::optional<base::Value> value,
-          std::unique_ptr<ExternalDataFetcher> external_data_fetcher,
           const PolicyDetails* details = nullptr);
     ~Entry();
 
@@ -223,8 +220,7 @@ class POLICY_EXPORT PolicyMap {
            PolicyLevel level,
            PolicyScope scope,
            PolicySource source,
-           std::optional<base::Value> value,
-           std::unique_ptr<ExternalDataFetcher> external_data_fetcher);
+           std::optional<base::Value> value);
 
   void Set(const std::string& policy, Entry entry);
 

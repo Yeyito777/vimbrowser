@@ -112,7 +112,6 @@
 #include "components/paint_preview/features/features.h"
 #include "components/performance_manager/public/features.h"
 #include "components/permissions/features.h"
-#include "components/policy/core/common/features.h"
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/regional_capabilities/regional_capabilities_switches.h"
 #include "components/remote_cocoa/app_shim/features.h"
@@ -235,7 +234,6 @@
     BUILDFLAG(IS_WIN)
 #include "chrome/browser/enterprise/data_protection/data_protection_features.h"
 #include "chrome/browser/enterprise/profile_management/profile_management_features.h"
-#include "chrome/browser/enterprise/webstore/features.h"
 #include "components/infobars/core/features.h"
 #endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) ||
         // BUILDFLAG(IS_WIN)
@@ -2745,25 +2743,6 @@ const FeatureEntry::FeatureVariation kNtpCustomizeChromeAutoOpenVariations[] = {
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
         // BUILDFLAG(IS_CHROMEOS)
 
-const FeatureEntry::FeatureParam kPolicyRegistrationDelay2m[] = {
-    {"PolicyRegistrationDelay", "2m"}};
-const FeatureEntry::FeatureParam kPolicyRegistrationDelay1h[] = {
-    {"PolicyRegistrationDelay", "1h"}};
-const FeatureEntry::FeatureParam kPolicyRegistrationDelay6h[] = {
-    {"PolicyRegistrationDelay", "6h"}};
-const FeatureEntry::FeatureParam kPolicyRegistrationDelay12h[] = {
-    {"PolicyRegistrationDelay", "12h"}};
-const FeatureEntry::FeatureParam kPolicyRegistrationDelay24h[] = {
-    {"PolicyRegistrationDelay", "24h"}};
-
-const FeatureEntry::FeatureVariation kPolicyRegistrationDelayVariations[] = {
-    {"2 minutes", kPolicyRegistrationDelay2m, nullptr},
-    {"1 hour", kPolicyRegistrationDelay1h, nullptr},
-    {"6 hours", kPolicyRegistrationDelay6h, nullptr},
-    {"12 hours", kPolicyRegistrationDelay12h, nullptr},
-    {"24 hours", kPolicyRegistrationDelay24h, nullptr},
-};
-
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 const FeatureEntry::FeatureParam kPolicyDisclaimerRegistrationRetryDelay2m[] = {
     {"PolicyDisclaimerRegistrationRetryDelay", "2m"}};
@@ -4555,13 +4534,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kEnableExperimentalCookieFeaturesDescription, kOsAll,
      MULTI_VALUE_TYPE(kEnableExperimentalCookieFeaturesChoices)},
 
-    {"enable-extension-install-policy-fetching",
-     flag_descriptions::kEnableExtensionInstallPolicyFetchingName,
-     flag_descriptions::kEnableExtensionInstallPolicyFetchingDescription,
-     kOsWin | kOsMac | kOsLinux | kOsCrOS,
-     FEATURE_VALUE_TYPE(
-         policy::features::kEnableExtensionInstallPolicyFetching)},
-
     {"canvas-2d-layers", flag_descriptions::kCanvas2DLayersName,
      flag_descriptions::kCanvas2DLayersDescription, kOsAll,
      SINGLE_VALUE_TYPE(switches::kEnableCanvas2DLayers)},
@@ -4803,17 +4775,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kEnableUnsafeSwiftShaderDescription, kOsAll,
      SINGLE_VALUE_TYPE(switches::kEnableUnsafeSwiftShader)},
 #endif  // BUILDFLAG(ENABLE_SWIFTSHADER)
-
-    // The entry in kFeatureEntries
-    {"policy-registration-delay",
-     flag_descriptions::kPolicyRegistrationDelayName,
-     flag_descriptions::kPolicyRegistrationDelayDescription, kOsAndroid,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         policy::features::kCustomPolicyRegistrationDelay,
-         kPolicyRegistrationDelayVariations,
-         "CustomPolicyRegistrationDelay")},
-
-
 
     {"prerender2", flag_descriptions::kPrerender2Name,
      flag_descriptions::kPrerender2Description, kOsAll,
@@ -5999,15 +5960,6 @@ const FeatureEntry kFeatureEntries[] = {
      kOsDesktop,
      FEATURE_VALUE_TYPE(
          feature_engagement::kIPHAutofillCreditCardBenefitFeature)},
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-    {"chrome-web-store-navigation-throttle",
-     flag_descriptions::kChromeWebStoreNavigationThrottleName,
-     flag_descriptions::kChromeWebStoreNavigationThrottleDescription,
-     kOsLinux | kOsMac | kOsWin,
-     FEATURE_VALUE_TYPE(
-         enterprise::webstore::kChromeWebStoreNavigationThrottle)},
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
 
     {"supervised-user-block-interstitial-v3",

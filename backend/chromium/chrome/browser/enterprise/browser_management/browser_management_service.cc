@@ -17,7 +17,6 @@
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/common/pref_names.h"
 #include "components/image_fetcher/core/request_metadata.h"
-#include "components/policy/core/common/cloud/user_cloud_policy_manager.h"
 #include "components/prefs/pref_service.h"
 #include "ui/gfx/image/image.h"
 
@@ -26,27 +25,17 @@ namespace policy {
 namespace {
 
 std::vector<std::unique_ptr<ManagementStatusProvider>>
-GetManagementStatusProviders(Profile* profile) {
+GetManagementStatusProviders() {
   std::vector<std::unique_ptr<ManagementStatusProvider>> providers;
   providers.emplace_back(
-      std::make_unique<BrowserCloudManagementStatusProvider>());
-  providers.emplace_back(
       std::make_unique<LocalBrowserManagementStatusProvider>());
-  providers.emplace_back(
-      std::make_unique<LocalDomainBrowserManagementStatusProvider>());
-  providers.emplace_back(
-      std::make_unique<ProfileCloudManagementStatusProvider>(profile));
-  providers.emplace_back(
-      std::make_unique<LocalTestPolicyUserManagementProvider>(profile));
-  providers.emplace_back(
-      std::make_unique<LocalTestPolicyBrowserManagementProvider>(profile));
   return providers;
 }
 
 }  // namespace
 
 BrowserManagementService::BrowserManagementService(Profile* profile)
-    : ManagementService(GetManagementStatusProviders(profile)) {
+    : ManagementService(GetManagementStatusProviders()) {
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
       FROM_HERE,

@@ -34,9 +34,6 @@
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
 #include "components/keyed_service/core/simple_dependency_manager.h"
 #include "components/keyed_service/core/simple_factory_key.h"
-#include "components/policy/core/common/cloud/cloud_external_data_manager.h"
-#include "components/policy/core/common/cloud/user_cloud_policy_manager.h"
-#include "components/policy/core/common/cloud/user_cloud_policy_store.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/sync_preferences/pref_service_syncable.h"
 #include "content/public/browser/network_service_instance.h"
@@ -95,11 +92,6 @@ std::unique_ptr<ProfileKey> StartupData::TakeProfileKey() {
 std::unique_ptr<policy::SchemaRegistryService>
 StartupData::TakeSchemaRegistryService() {
   return std::move(schema_registry_service_);
-}
-
-std::unique_ptr<policy::UserCloudPolicyManager>
-StartupData::TakeUserCloudPolicyManager() {
-  return std::move(user_cloud_policy_manager_);
 }
 
 std::unique_ptr<policy::ProfilePolicyConnector>
@@ -165,18 +157,8 @@ void StartupData::CreateServicesInternal() {
       browser_policy_connector->GetExtensionInstallPolicySchema(),
       browser_policy_connector->GetSchemaRegistry());
 
-  user_cloud_policy_manager_ = policy::UserCloudPolicyManager::Create(
-      path, schema_registry_service_->registry(),
-      true /* force_immediate_policy_load */, io_task_runner,
-      base::BindRepeating(&content::GetNetworkConnectionTracker));
-
   profile_policy_connector_ = policy::CreateAndInitProfilePolicyConnector(
-      schema_registry_service_->registry(),
-      static_cast<policy::ChromeBrowserPolicyConnector*>(
-          browser_policy_connector),
-      user_cloud_policy_manager_.get(),
-      user_cloud_policy_manager_->core()->store(),
-      true /* force_immediate_policy_load*/, nullptr /* user */);
+      schema_registry_service_->registry(), browser_policy_connector);
 
   RegisterProfilePrefs(false /* is_signin_profile */,
                        chrome_feature_list_creator()->actual_locale(),

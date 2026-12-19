@@ -170,10 +170,6 @@ void ChromeFeatureListCreator::CreatePrefService() {
       local_state_file, local_state_pref_store,
       browser_policy_connector_->GetPolicyService(), std::move(pref_registry),
       browser_policy_connector_.get());
-
-  // Apply local test policies from the kLocalTestPoliciesForNextStartup pref if
-  // there are any.
-  browser_policy_connector_->MaybeApplyLocalTestPolicies(local_state_.get());
 }
 
 void ChromeFeatureListCreator::ConvertFlagsToSwitches() {

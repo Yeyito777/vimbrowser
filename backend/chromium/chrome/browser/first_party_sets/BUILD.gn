@@ -30,7 +30,6 @@ source_set("first_party_sets") {
     "//components/policy:policy_code_generate",
     "//components/policy/content/",
     "//components/policy/core/browser",
-    "//components/policy/proto",
     "//components/pref_registry",
     "//components/prefs",
     "//components/privacy_sandbox",

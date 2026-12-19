@@ -50,7 +50,6 @@
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/mac/auth_session_request.h"
 #include "chrome/browser/mac/key_window_notifier.h"
-#include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/profile.h"
@@ -111,7 +110,6 @@
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/enterprise/browser/controller/chrome_browser_cloud_management_controller.h"
 #include "components/handoff/handoff_manager.h"
 #include "components/handoff/handoff_utility.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
@@ -527,10 +525,6 @@ Profile* GetLastProfileMac() {
 // - When the active browser's active tab switches.
 // |webContents| should be the new, active WebContents.
 - (void)updateHandoffManager:(content::WebContents*)webContents;
-
-// Return false if Chrome startup is paused by dialog and AppController is
-// called without any initialized Profile.
-- (BOOL)isProfileReady;
 
 // Reset `_keepAlive` if Chrome is running in hidden mode, recreating it when
 // Chrome is no longer hidden.
@@ -1194,14 +1188,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
 // This is called after profiles have been loaded and preferences registered.
 // It is safe to access the default profile here.
 - (void)applicationDidFinishLaunching:(NSNotification*)notify {
-  if (g_browser_process->browser_policy_connector()
-          ->chrome_browser_cloud_management_controller()
-          ->IsEnterpriseStartupDialogShowing()) {
-    // As Chrome is not ready when the Enterprise startup dialog is being shown.
-    // Store the notification as it will be reposted when the dialog is closed.
-    return;
-  }
-
   [self setUpdateCheckInterval];
 
   // If enabled, keep Chrome alive when apps are open instead of quitting all
@@ -1847,9 +1833,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   if (_lastProfile)
     return _lastProfile;
 
-  if (![self isProfileReady])
-    return nullptr;
-
   ProfileManager* profile_manager = g_browser_process->profile_manager();
   if (!profile_manager)
     return nullptr;
@@ -1866,9 +1849,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   Profile* lastLoadedProfile = [self lastProfileIfLoaded];
   if (lastLoadedProfile)
     return lastLoadedProfile;
-
-  if (![self isProfileReady])
-    return nullptr;
 
   return GetLastProfileMac();
 }
@@ -2311,12 +2291,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   // Handoff is not allowed from an incognito profile. To err on the safe side,
   // also disallow Handoff from a guest profile.
   return profile->IsRegularProfile();
-}
-
-- (BOOL)isProfileReady {
-  return !g_browser_process->browser_policy_connector()
-              ->chrome_browser_cloud_management_controller()
-              ->IsEnterpriseStartupDialogShowing();
 }
 
 #pragma mark - HandoffObserverDelegate

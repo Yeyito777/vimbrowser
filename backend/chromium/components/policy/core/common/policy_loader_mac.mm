@@ -22,7 +22,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/values.h"
 #include "build/build_config.h"
-#include "components/policy/core/common/external_data_fetcher.h"
 #include "components/policy/core/common/features.h"
 #include "components/policy/core/common/mac_util.h"
 #include "components/policy/core/common/policy_bundle.h"
@@ -136,7 +135,7 @@ PolicyBundle PolicyLoaderMac::Load() {
     std::unique_ptr<base::Value> policy = PropertyToValue(value.get());
     if (policy) {
       chrome_policy.Set(it.key(), level, scope, POLICY_SOURCE_PLATFORM,
-                        std::move(*policy), nullptr);
+                        std::move(*policy));
     }
   }
 
@@ -251,7 +250,7 @@ void PolicyLoaderMac::LoadPolicyForComponent(
     std::unique_ptr<base::Value> policy_value = PropertyToValue(value.get());
     if (policy_value) {
       policy->Set(it.key(), level, scope, POLICY_SOURCE_PLATFORM,
-                  std::move(*policy_value), nullptr);
+                  std::move(*policy_value));
     }
   }
 }

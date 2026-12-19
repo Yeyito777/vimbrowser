@@ -6,11 +6,11 @@
 
 #include <utility>
 
+#include "base/logging.h"
 #include "base/values.h"
 #include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/bookmarks/managed/managed_bookmarks_tracker.h"
 #include "components/policy/core/browser/policy_error_map.h"
-#include "components/policy/core/common/policy_logger.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/policy_constants.h"
 #include "components/prefs/pref_value_map.h"
@@ -35,7 +35,7 @@ void ManagedBookmarksPolicyHandler::ApplyPolicySettings(
     PrefValueMap* prefs) {
   std::unique_ptr<base::Value> value;
   if (!CheckAndGetValue(policies, nullptr, &value)) {
-    LOG_POLICY(ERROR, POLICY_PROCESSING)
+    LOG(ERROR)
         << "Failed to validate bookmarks policy schema.";
     return;
   }
@@ -61,7 +61,7 @@ std::string ManagedBookmarksPolicyHandler::GetFolderName(
     if (name)
       return *name;
   }
-  LOG_POLICY(WARNING, POLICY_PROCESSING)
+  LOG(WARNING)
       << "Bookmarks policy has no top_level name";
 
   // FolderName not present.
@@ -87,7 +87,7 @@ base::ListValue ManagedBookmarksPolicyHandler::FilterBookmarks(
     if (!name || (!url && !children)) {
       // Do not log error for the {"top_level name": "value"} dictionary
       if (!dict.contains(ManagedBookmarksTracker::kFolderName)) {
-        LOG_POLICY(ERROR, POLICY_PROCESSING)
+        LOG(ERROR)
             << "Error in bookmark policy item: " << dict.DebugString()
             << ". Item must have a name and a URL or a list of child "
                "bookmarks.";
@@ -106,7 +106,7 @@ base::ListValue ManagedBookmarksPolicyHandler::FilterBookmarks(
       dict.Remove(ManagedBookmarksTracker::kChildren);
       GURL gurl = url_formatter::FixupURL(*url);
       if (!gurl.is_valid()) {
-        LOG_POLICY(ERROR, POLICY_PROCESSING)
+        LOG(ERROR)
             << "Invalid bookmark URL: " << *url;
         continue;
       }

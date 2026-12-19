@@ -189,7 +189,6 @@
 #include "chrome/browser/notifications/notification_ui_manager.h"
 #endif
 
-#include "components/enterprise/browser/controller/chrome_browser_cloud_management_controller.h"
 
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)
 #include "chrome/browser/browser_features.h"
@@ -408,15 +407,6 @@ void BrowserProcessImpl::StartTearDown() {
   features_->PostMainMessageLoopRun();
   intranet_redirect_detector_.reset();
   network_time_tracker_.reset();
-
-  // Initial cleanup for ChromeBrowserCloudManagement, shutdown components that
-  // depend on profile and notification system. For example, ProfileManager
-  // observer and KeyServices observer need to be removed before profiles.
-  auto* cloud_management_controller =
-      browser_policy_connector_->chrome_browser_cloud_management_controller();
-  if (cloud_management_controller) {
-    cloud_management_controller->ShutDown();
-  }
 
   system_notification_helper_.reset();
 
@@ -1066,16 +1056,6 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
                                 base::TimeTicks::Now() - start_time);
       },
       base::TimeTicks::Now()));
-
-  // browser_policy_connector() is created very early because local_state()
-  // needs policy to be initialized with the managed preference values.
-  // However, policy fetches from the network and loading of disk caches
-  // requires that threads are running; this Init() call lets the connector
-  // resume its initialization now that the loops are spinning and the
-  // system request context is available for the fetchers.
-  browser_policy_connector()->Init(
-      local_state(),
-      system_network_context_manager()->GetSharedURLLoaderFactory());
 
   if (local_state_->IsManagedPreference(prefs::kDefaultBrowserSettingEnabled)) {
     ApplyDefaultBrowserPolicy();

@@ -10,12 +10,12 @@
 #include <vector>
 
 #include "base/functional/bind.h"
+#include "base/logging.h"
 #include "base/observer_list.h"
-#include "components/policy/core/browser/browser_policy_connector_base.h"
+#include "components/policy/core/browser/browser_policy_connector.h"
 #include "components/policy/core/browser/configuration_policy_handler_list.h"
 #include "components/policy/core/browser/policy_conversions_client.h"
 #include "components/policy/core/browser/policy_error_map.h"
-#include "components/policy/core/common/policy_logger.h"
 #include "components/prefs/pref_value_map.h"
 
 namespace policy {
@@ -28,15 +28,15 @@ void LogErrors(std::unique_ptr<PolicyErrorMap> errors,
   DCHECK(errors->IsReady());
   for (auto& pair : *errors) {
     const auto& policy = pair.first;
-    DLOG_POLICY(WARNING, POLICY_PROCESSING)
+    DLOG(WARNING)
         << "Policy " << policy << ": " << pair.second.message;
   }
   for (const auto& policy : deprecated_policies) {
-    VLOG_POLICY(1, POLICY_PROCESSING)
+    VLOG(1)
         << "Policy " << policy << " has been deprecated.";
   }
   for (const auto& policy : future_policies) {
-    VLOG_POLICY(1, POLICY_PROCESSING)
+    VLOG(1)
         << "Policy " << policy << " has not been released yet.";
   }
 }
@@ -48,7 +48,7 @@ bool IsLevel(PolicyLevel level, PolicyMap::const_reference iter) {
 }  // namespace
 
 ConfigurationPolicyPrefStore::ConfigurationPolicyPrefStore(
-    BrowserPolicyConnectorBase* policy_connector,
+    BrowserPolicyConnector* policy_connector,
     PolicyService* service,
     const ConfigurationPolicyHandlerList* handler_list,
     PolicyLevel level)

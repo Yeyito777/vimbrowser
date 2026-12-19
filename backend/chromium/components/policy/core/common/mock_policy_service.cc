@@ -10,12 +10,6 @@ MockPolicyServiceObserver::MockPolicyServiceObserver() = default;
 
 MockPolicyServiceObserver::~MockPolicyServiceObserver() = default;
 
-MockPolicyServiceProviderUpdateObserver::
-    MockPolicyServiceProviderUpdateObserver() = default;
-
-MockPolicyServiceProviderUpdateObserver::
-    ~MockPolicyServiceProviderUpdateObserver() = default;
-
 MockPolicyService::MockPolicyService() = default;
 
 MockPolicyService::~MockPolicyService() = default;

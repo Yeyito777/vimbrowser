@@ -19,7 +19,7 @@
 #import "chrome/browser/enterprise/platform_auth/extensible_enterprise_sso_entra.h"
 #import "chrome/browser/enterprise/platform_auth/extensible_enterprise_sso_policy_handler.h"
 #import "chrome/common/pref_names.h"
-#import "components/policy/core/common/policy_logger.h"
+#import "base/logging.h"
 #import "components/prefs/pref_service.h"
 #import "net/base/apple/http_response_headers_util.h"
 #import "net/base/apple/url_conversions.h"
@@ -41,7 +41,7 @@ constexpr std::array<const char*, 2> kSupportedIdps{
 // Empty function used to ensure SSOServiceEntraAuthControllerDelegate does not
 // get destroyed until the data is fetched.
 void OnDataFetched(SSOServiceEntraAuthControllerDelegate*) {
-  VLOG_POLICY(2, EXTENSIBLE_SSO) << "[ExtensibleEnterpriseSSO] Deleting "
+  VLOG(2) << "[ExtensibleEnterpriseSSO] Deleting "
                                     "SSOServiceEntraAuthControllerDelegate";
 }
 

@@ -10,7 +10,7 @@
 #import "base/strings/sys_string_conversions.h"
 #import "chrome/browser/enterprise/platform_auth/extensible_enterprise_sso_policy_handler.h"
 #import "chrome/browser/platform_util.h"
-#import "components/policy/core/common/policy_logger.h"
+#import "base/logging.h"
 #import "net/base/apple/http_response_headers_util.h"
 #import "net/base/apple/url_conversions.h"
 #import "net/http/http_request_headers.h"
@@ -63,7 +63,7 @@ void AddMSAuthHeadersFromSSOCookiesResponse(
   NSArray* headers = sso_cookies_response[headers_key];
   auto headers_key_str = base::SysNSStringToUTF8(headers_key);
   if (!headers) {
-    VLOG_POLICY(2, EXTENSIBLE_SSO)
+    VLOG(2)
         << "[ExtensibleEnterpriseSSO] No headers found for key: "
         << headers_key_str;
     return;
@@ -72,7 +72,7 @@ void AddMSAuthHeadersFromSSOCookiesResponse(
   for (NSDictionary* header_data in headers) {
     NSDictionary* header_definition = header_data[kHeader];
     if (!header_definition) {
-      VLOG_POLICY(2, EXTENSIBLE_SSO)
+      VLOG(2)
           << "[ExtensibleEnterpriseSSO] No header definition found for key: "
           << headers_key_str;
       continue;
@@ -81,14 +81,14 @@ void AddMSAuthHeadersFromSSOCookiesResponse(
       auto header_name = base::SysNSStringToUTF8(key);
 
       if (!net::HttpUtil::IsValidHeaderName(header_name)) {
-        VLOG_POLICY(2, EXTENSIBLE_SSO)
+        VLOG(2)
             << "[ExtensibleEnterpriseSSO] Invalid header name "
             << headers_key_str << " : " << header_name;
         continue;
       }
 
       if (!header_definition[key]) {
-        VLOG_POLICY(2, EXTENSIBLE_SSO)
+        VLOG(2)
             << "[ExtensibleEnterpriseSSO] No header value found for key: "
             << headers_key_str << " : " << header_name;
         continue;
@@ -97,13 +97,13 @@ void AddMSAuthHeadersFromSSOCookiesResponse(
           net::FixNSStringIncorrectlyDecodedAsLatin1(header_definition[key]));
       if (header_value.empty() ||
           !net::HttpUtil::IsValidHeaderValue(header_value)) {
-        VLOG_POLICY(2, EXTENSIBLE_SSO)
+        VLOG(2)
             << "[ExtensibleEnterpriseSSO] Invalid header value "
             << headers_key_str << " : " << header_value;
         continue;
       }
 
-      VLOG_POLICY(2, EXTENSIBLE_SSO)
+      VLOG(2)
           << "[ExtensibleEnterpriseSSO] Header added : " << "{ " << header_name
           << ": " << header_value << "}";
       auth_headers.SetHeader(header_name, header_value);
@@ -138,7 +138,7 @@ void AddMSAuthHeadersFromSSOCookiesResponse(
   // This is here for debugging purposes and will be removed once this code is
   // no longer experimental.
   if (_callback) {
-    VLOG_POLICY(2, EXTENSIBLE_SSO)
+    VLOG(2)
         << "[ExtensibleEnterpriseSSO] Fetching headers aborted.";
 
     auto result = std::make_unique<
@@ -238,7 +238,7 @@ void AddMSAuthHeadersFromSSOCookiesResponse(
                  options:0
                    error:nil];
   if (!sso_cookies) {
-    VLOG_POLICY(2, EXTENSIBLE_SSO)
+    VLOG(2)
         << "[ExtensibleEnterpriseSSO] Failed to deserialize sso_cookies: "
         << sso_cookies_json;
     return auth_headers;
@@ -257,7 +257,7 @@ void AddMSAuthHeadersFromSSOCookiesResponse(
 // HttpRequestHeaders from `authorization`.
 - (void)authorizationController:(ASAuthorizationController*)controller
     didCompleteWithAuthorization:(ASAuthorization*)authorization {
-  VLOG_POLICY(2, EXTENSIBLE_SSO)
+  VLOG(2)
       << "[ExtensibleEnterpriseSSO] Fetching headers completed.";
   ASAuthorizationSingleSignOnCredential* credential = authorization.credential;
   auto result = std::make_unique<
@@ -273,7 +273,7 @@ void AddMSAuthHeadersFromSSOCookiesResponse(
 // empty HttpRequestHeaders.
 - (void)authorizationController:(ASAuthorizationController*)controller
            didCompleteWithError:(NSError*)error {
-  VLOG_POLICY(2, EXTENSIBLE_SSO)
+  VLOG(2)
       << "[ExtensibleEnterpriseSSO] Fetching headers failed";
   auto result = std::make_unique<
       enterprise_auth::ExtensibleEnterpriseSSOProvider::DelegateResult>(

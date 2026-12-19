@@ -326,8 +326,6 @@ static_library("browser") {
     "enterprise/reporting/legacy_tech/legacy_tech_report_policy_handler.h",
     "enterprise/reporting/prefs.cc",
     "enterprise/reporting/prefs.h",
-    "enterprise/util/affiliation.cc",
-    "enterprise/util/affiliation.h",
     "enterprise/util/managed_browser_utils.cc",
     "enterprise/util/managed_browser_utils.h",
     "expired_flags_list.h",
@@ -558,10 +556,6 @@ static_library("browser") {
     "policy/developer_tools_policy_checker_factory.h",
     "policy/developer_tools_policy_handler.cc",
     "policy/developer_tools_policy_handler.h",
-    "policy/device_management_service_configuration.cc",
-    "policy/device_management_service_configuration.h",
-    "policy/dm_token_utils.cc",
-    "policy/dm_token_utils.h",
     "policy/homepage_location_policy_handler.cc",
     "policy/homepage_location_policy_handler.h",
     "policy/javascript_policy_handler.cc",
@@ -1345,7 +1339,6 @@ static_library("browser") {
     "//components/enterprise",
     "//components/enterprise/browser/data_region",
     "//components/enterprise/browser/identifiers",
-    "//components/enterprise/browser/promotion",
     "//components/enterprise/common/proto:connectors_proto",
     "//components/enterprise/common/proto:extensions_workflow_events_proto",
     "//components/enterprise/content",
@@ -1432,7 +1425,6 @@ static_library("browser") {
     "//components/policy/content/",
     "//components/policy/core/browser",
     "//components/policy/core/common:common_constants",
-    "//components/policy/proto",
     "//components/power_bookmarks/core",
     "//components/pref_registry",
     "//components/prefs",
@@ -2142,8 +2134,6 @@ static_library("browser") {
     "net/disk_cache_dir_policy_handler.cc",
     "net/disk_cache_dir_policy_handler.h",
     "platform_util.cc",
-    "policy/cloud/user_policy_signin_service.cc",
-    "policy/cloud/user_policy_signin_service.h",
     "policy/file_selection_dialogs_policy_handler.cc",
     "policy/file_selection_dialogs_policy_handler.h",
   ]
@@ -2225,10 +2215,6 @@ static_library("browser") {
     "fullscreen.h",
     "policy/browser_signin_policy_handler.cc",
     "policy/browser_signin_policy_handler.h",
-    "policy/cloud/user_policy_signin_service_factory.cc",
-    "policy/cloud/user_policy_signin_service_factory.h",
-    "policy/cloud/user_policy_signin_service_util.cc",
-    "policy/cloud/user_policy_signin_service_util.h",
     "profiles/gaia_info_update_service.cc",
     "profiles/gaia_info_update_service.h",
     "profiles/gaia_info_update_service_factory.cc",
@@ -2352,8 +2338,6 @@ static_library("browser") {
       "notifications/mac/notification_utils.cc",
       "notifications/mac/notification_utils.h",
       "platform_util_mac.mm",
-      "policy/browser_dm_token_storage_mac.h",
-      "policy/browser_dm_token_storage_mac.mm",
       "process_singleton_mac.mm",
       "renderer_host/chrome_render_widget_host_view_mac_delegate.h",
       "renderer_host/chrome_render_widget_host_view_mac_delegate.mm",
@@ -2432,9 +2416,7 @@ static_library("browser") {
     ]
     deps += [
       "//components/device_signals/core/browser",
-      "//components/enterprise/core",
       "//components/metrics",
-      "//components/policy/proto",
       "//components/power_metrics",
       "//components/webapps/isolated_web_apps:scheme",
       "//services/data_decoder/public/cpp",
@@ -2471,10 +2453,6 @@ static_library("browser") {
       "enterprise/signin/oidc_authentication_signin_interceptor_factory.h",
       "enterprise/signin/profile_token_web_signin_interceptor_factory.h",
       "enterprise/signin/user_policy_oidc_signin_service_factory.h",
-      "enterprise/webstore/chrome_web_store_navigation_throttle.cc",
-      "enterprise/webstore/chrome_web_store_navigation_throttle.h",
-      "enterprise/webstore/features.cc",
-      "enterprise/webstore/features.h",
       "policy/local_sync_policy_handler.cc",
       "policy/local_sync_policy_handler.h",
       "profiles/guest_mode_policy_handler.cc",
@@ -2497,8 +2475,6 @@ static_library("browser") {
       "chrome_browser_main_linux.cc",
       "chrome_browser_main_linux.h",
       "memory_details_linux.cc",
-      "policy/browser_dm_token_storage_linux.cc",
-      "policy/browser_dm_token_storage_linux.h",
     ]
     deps += [ "//third_party/fontconfig" ]
     if (use_dbus) {
@@ -2767,10 +2743,6 @@ static_library("browser") {
     }
     sources += [
       "download/download_crx_util.cc",
-      "policy/cloud/extension_install_policy_service.cc",
-      "policy/cloud/extension_install_policy_service.h",
-      "policy/cloud/extension_install_policy_service_factory.cc",
-      "policy/cloud/extension_install_policy_service_factory.h",
       "policy/extension_developer_mode_policy_handler.cc",
       "policy/extension_developer_mode_policy_handler.h",
     ]
@@ -3204,7 +3176,6 @@ static_library("browser_public_dependencies") {
     "//components/page_info",
     "//components/page_info/core",
     "//components/paint_preview/buildflags",
-    "//components/policy/proto",
     "//components/safe_browsing:buildflags",
     "//components/saved_tab_groups/proto",
     "//components/search_engines",
@@ -3234,9 +3205,6 @@ static_library("browser_public_dependencies") {
     "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
   ]
 
-  if (is_linux || is_win || is_mac) {
-    public_deps += [ "//components/enterprise/core" ]
-  }
   if (enable_bound_session_credentials) {
     public_deps += [ ":bound_session_credentials_proto" ]
   }

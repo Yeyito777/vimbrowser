@@ -352,17 +352,6 @@ OffTheRecordProfileImpl::GetPolicySchemaRegistryService() {
   return nullptr;
 }
 
-policy::UserCloudPolicyManager*
-OffTheRecordProfileImpl::GetUserCloudPolicyManager() {
-  return GetOriginalProfile()->GetUserCloudPolicyManager();
-}
-policy::ProfileCloudPolicyManager*
-OffTheRecordProfileImpl::GetProfileCloudPolicyManager() {
-  return GetOriginalProfile()->GetProfileCloudPolicyManager();
-}
-policy::CloudPolicyManager* OffTheRecordProfileImpl::GetCloudPolicyManager() {
-  return GetOriginalProfile()->GetCloudPolicyManager();
-}
 
 scoped_refptr<network::SharedURLLoaderFactory>
 OffTheRecordProfileImpl::GetURLLoaderFactory() {

@@ -3,6 +3,9 @@
 
 Run scripts/test-engine-platform.py build-ci after the Linux CEF and shell build.
 Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral ports.
+Add --check-policy to build a throwaway copy of the shell with CEF platform
+policy enabled and check initial policy enforcement and live config reload.
+This mode needs the original CMake cache, distribution, and build tools.
 """
 
 import argparse
@@ -12,6 +15,7 @@ import os
 from pathlib import Path
 import queue
 import selectors
+import shutil
 import signal
 import subprocess
 import tempfile
@@ -44,7 +48,26 @@ if ('onconnect' in self) {
 """
 PAGE = """<!doctype html><title>platform probe</title><script>
 """ + PROBE + """
+async function imageLoads() {
+  const image = new Image();
+  const loaded = new Promise(resolve => {
+    image.onload = () => resolve(true);
+    image.onerror = () => resolve(false);
+  });
+  image.src = '/pixel.svg?' + performance.now();
+  return loaded;
+}
 async function check() {
+  if (await imageLoads() === CHECK_POLICY) throw Error('unexpected initial image policy');
+  if (CHECK_POLICY) {
+    const reply = await fetch('/unblock', {method: 'POST'});
+    if (!reply.ok) throw Error('could not update policy');
+    const limit = performance.now() + 30000;
+    while (!(await imageLoads())) {
+      if (performance.now() > limit) throw Error('policy reload timed out');
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+  }
   document.cookie = 'platform_probe=yes; SameSite=Strict; Path=/';
   const win = await probe();
   const otherOrigin = 'http://127.0.0.1:OTHER_PORT';
@@ -99,7 +122,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == '/':
             body = PAGE.replace('OTHER_PORT', str(self.server.other.server_port))
+            body = body.replace('CHECK_POLICY', json.dumps(bool(self.server.policy)))
             mime = 'text/html'
+        elif self.path.startswith('/pixel.svg?'):
+            body = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
+            mime = 'image/svg+xml'
         elif self.path in ('/worker.js', '/service.js'):
             body, mime = WORKER, 'text/javascript'
         elif self.path == '/headers':
@@ -115,6 +142,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body.encode())
 
     def do_POST(self):
+        if self.path == '/unblock' and self.server.policy:
+            self.server.policy.unlink()
+            self.send_response(204)
+            self.end_headers()
+            return
         if self.path != '/result':
             self.send_error(404)
             return
@@ -143,7 +175,33 @@ def validate(data):
         print(f'PASS {name} user agent, languages, client hints, cookies, API exposure')
 
 
+def build_policy_shell(build, tmp):
+    # The production shell never accepts a policy path from the command line.
+    # Exercise the embedder API without adding such a switch or editing the tree.
+    cache = (build / 'CMakeCache.txt').read_text().splitlines()
+    cef = next(line.split('=', 1)[1] for line in cache if line.startswith('CEF_ROOT:'))
+    repo = Path(__file__).resolve().parents[1]
+    shutil.copy(repo / 'CMakeLists.txt', tmp)
+    shutil.copytree(repo / 'src', tmp / 'src')
+    main = tmp / 'src/main.cc'
+    source = main.read_text()
+    marker = '  CefSettings settings;'
+    if source.count(marker) != 1:
+        raise RuntimeError('Cannot locate CEF settings in the test shell')
+    main.write_text(source.replace(marker, marker +
+        '\n  SetCefString(&settings.chrome_policy_id, config.profile_dir + "/policies");'))
+    out = tmp / 'build'
+    subprocess.run(['cmake', '-S', tmp, '-B', out, '-GNinja', '-DBUILD_TESTING=OFF',
+                    f'-DCEF_ROOT={cef}'], check=True)
+    subprocess.run(['cmake', '--build', out, '--target', 'vimbrowser'], check=True)
+    return out / 'Release'
+
+
 def run(release, profile, server):
+    if server.policy:
+        server.policy.parent.mkdir(parents=True)
+        server.policy.write_text(json.dumps({'DefaultImagesSetting': 2}))
+        (server.policy.parents[1] / 'recommended').mkdir()
     env = dict(os.environ, VIMBROWSER_PROFILE_DIR=profile,
                VIMBROWSER_IPC=f'{profile}/ipc.sock')
     with subprocess.Popen(['Xvfb', '-displayfd', '1', '-nolisten', 'tcp',
@@ -166,6 +224,10 @@ def run(release, profile, server):
                         except queue.Empty:
                             continue
                         validate(result)
+                        if server.policy:
+                            print('PASS CEF Linux policy enforcement and live reload')
+                        else:
+                            print('PASS image loading with default policy')
                         if (server.other.preflights != {'/allowed', '/denied'}
                                 or server.other.requests != {'/allowed'}):
                             raise RuntimeError('Unexpected CORS request sequence')
@@ -190,11 +252,18 @@ def run(release, profile, server):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build', type=Path)
+    parser.add_argument('--check-policy', action='store_true')
     args = parser.parse_args()
     address = ('127.0.0.1', 0)
     with (tempfile.TemporaryDirectory() as profile,
+          tempfile.TemporaryDirectory() as tmp,
           http.server.ThreadingHTTPServer(address, Handler) as server,
           http.server.ThreadingHTTPServer(address, OtherOrigin) as other):
+        server.policy = None
+        release = args.build.resolve() / 'Release'
+        if args.check_policy:
+            release = build_policy_shell(args.build.resolve(), Path(tmp))
+            server.policy = Path(profile) / 'policies/managed/test.json'
         server.results = queue.Queue()
         server.other = other
         other.requests = set()
@@ -202,7 +271,7 @@ if __name__ == '__main__':
         for host in (server, other):
             threading.Thread(target=host.serve_forever, daemon=True).start()
         try:
-            run(args.build.resolve() / 'Release', profile, server)
+            run(release, profile, server)
         finally:
             server.shutdown()
             other.shutdown()

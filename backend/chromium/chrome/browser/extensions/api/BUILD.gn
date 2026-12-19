@@ -75,7 +75,6 @@ function_registration("api_registration") {
     # This is not directly included by the target, but specified here
     # to avoid cyclic dependency chain related to private_membership
     # protos.
-    "//components/policy/proto",
 
     # Different APIs include headers from these targets.
     "//chrome/common",
