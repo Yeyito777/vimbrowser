@@ -186,6 +186,43 @@ function clearHighlight() {
   verify(CSS.highlights.delete('review'),'highlight removal');
   return p.offsetWidth;
 }
+function colors() {
+  // The shader changes the RGB channels even at alpha zero. Check the CSSOM
+  // values as well as the screenshot and stress later copy-on-write changes.
+  app.innerHTML=`<style>
+    #tiles {display:grid;grid-template-columns:repeat(3,160px);gap:8px}
+    #tiles>* {padding:8px;height:55px}
+    #tiles .image {background-image:linear-gradient(90deg,#e005,#00d9),
+      radial-gradient(#fff,#0002);background-repeat:no-repeat;background-size:50% 80%,cover}
+    #tiles .effect {box-shadow:inset 0 0 4px red,1px 0 5px #00f6;
+      border-radius:8px;border:3px solid #333;outline:1px solid purple}
+    #tiles .mixed {color:#324ea8;background:rgba(255,0,0,0);overflow:hidden;isolation:isolate}
+    #tiles .bg {background-color:rgba(240,240,240,.6);color:transparent}
+    #tiles a {text-decoration-color:rgb(134,65,19);border-bottom:2px solid currentcolor}
+    #tiles a:visited {outline-color:indigo}
+    </style><div id=tiles><div>one</div><div>two</div><div>three</div>
+    <div class=image>image</div><div class=effect>shadow</div><div class=mixed>mixed</div>
+    <div class=bg>invisible</div><a href="#here">link</a><div>host</div></div>`;
+  const tiles=document.querySelector('#tiles');
+  const shadow=tiles.lastChild.attachShadow({mode:'open'});
+  shadow.innerHTML='<span style="background-color:transparent">inside</span>';
+  const [a,b,c]=tiles.children;
+  const sample=element=>{
+    const s=getComputedStyle(element);
+    return [s.color,s.backgroundColor,s.backgroundImage,s.backgroundSize,s.boxShadow,
+            s.borderBottomColor,s.borderTopLeftRadius,s.outlineColor,s.isolation,s.textDecorationColor];
+  };
+  const initial=sample(a);
+  for (const klass of ['image','effect','mixed','bg','']) {
+    b.className=klass;
+    b.style.backgroundPosition=klass?'4px 7px':'';
+    verify(JSON.stringify(sample(a))===JSON.stringify(initial),'changed preceding sibling');
+    verify(JSON.stringify(sample(c))===JSON.stringify(initial),'changed following sibling');
+    verify(b.offsetHeight===55,'color mutation geometry');
+  }
+  verify(JSON.stringify(sample(b))===JSON.stringify(initial),'restored default style');
+  return [...tiles.children,shadow.firstChild].map(sample);
+}
 function boxGeometry() {
   // Exercise sparse and dense geometry, both with and without inline items.
   app.innerHTML='<article style="display:grid;grid-template-columns:repeat(4,180px)"></article>';
@@ -405,7 +442,7 @@ def test(ws, args, env):
     out['final'] = snapshot()
     for name, expr in [('animation', 'animation()'), ('highlight', 'highlight()'),
                        ('adopt', 'clearHighlight()'), ('boxes', 'boxGeometry()'),
-                       ('markers', 'markerGroup()'), ('loading', 'loading()')]:
+                       ('markers', 'markerGroup()'), ('colors', 'colors()'), ('loading', 'loading()')]:
         dims = js(expr)
         out[name] = snapshot(True)
         out[name]['geometry'] = dims

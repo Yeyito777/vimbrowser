@@ -143,6 +143,8 @@ class CORE_EXPORT LayoutTheme : public RefCounted<LayoutTheme> {
   virtual Color PlatformDefaultCompositionBackgroundColor() const {
     return kDefaultCompositionBackgroundColor;
   }
+  static constexpr Color kVimbrowserBackground =
+      Color::FromRGB(0x00, 0x05, 0x0f);
   static bool VimbrowserShaderEnabled() { return vimbrowser_shader_enabled_; }
   static void SetVimbrowserShaderEnabled(bool enabled);
 

@@ -175,7 +175,7 @@ bool IsForPseudoElement(const Element& element,
 // start_alpha and end_alpha are floats from 0.0 to 1.0
 StyleImage* CreateShaderGradient(float start_alpha, float end_alpha) {
   // Target gradient colors: #00050f to #090d35
-  Color start_color(0x00, 0x05, 0x0f);
+  Color start_color = LayoutTheme::kVimbrowserBackground;
   Color end_color(0x09, 0x0d, 0x35);
 
   // Apply alpha from original gradient
@@ -294,7 +294,7 @@ void ApplyElementShader(StyleResolverState& state) {
       pseudo == kPseudoIdScrollbarTrackPiece ||
       pseudo == kPseudoIdScrollbarCorner) {
     // All scrollbar parts: background #00050f, border-radius 0
-    builder.SetBackgroundColor(StyleColor(Color(0x00, 0x05, 0x0f)));
+    builder.SetBackgroundColor(StyleColor(LayoutTheme::kVimbrowserBackground));
     const LengthSize kZero(Length::Fixed(0), Length::Fixed(0));
     builder.SetBorderTopLeftRadius(kZero);
     builder.SetBorderTopRightRadius(kZero);
@@ -325,7 +325,6 @@ void ApplyElementShader(StyleResolverState& state) {
   }
 
   // Target colors
-  const Color kTargetBackground(0x00, 0x05, 0x0f);  // #00050f
   const Color kTargetText(0xff, 0xff, 0xff);        // #ffffff
   const Color kTargetBorder(0x1d, 0x9b, 0xf0);      // #1d9bf0
   const StyleColor kTargetTextStyle(kTargetText);
@@ -427,9 +426,17 @@ void ApplyElementShader(StyleResolverState& state) {
   builder.SetBorderBottomLeftRadius(kZeroRadius);
   builder.SetBorderBottomRightRadius(kZeroRadius);
 
-  // Check for gradients in background layers and replace them
-  FillLayer& bg_layers = builder.AccessBackgroundLayers();
-  for (FillLayer* layer = &bg_layers; layer; layer = layer->Next()) {
+  // Reading the layers must not detach the shared default background.
+  // Only generated images can contain gradients.
+  FillLayer* bg_layers = nullptr;
+  for (const FillLayer* layer = &builder.BackgroundLayers(); layer;
+       layer = layer->Next()) {
+    if (layer->GetImage() && layer->GetImage()->IsGeneratedImage()) {
+      bg_layers = &builder.AccessBackgroundLayers();
+      break;
+    }
+  }
+  for (FillLayer* layer = bg_layers; layer; layer = layer->Next()) {
     StyleImage* image = layer->GetImage();
     if (image && image->IsGeneratedImage()) {
       // Check if it's a gradient (not paint() or other generated images)
@@ -502,6 +509,10 @@ void ApplyElementShader(StyleResolverState& state) {
 
   // Get the actual color value
   Color bg_color = bg_style_color.GetColor();
+  if (bg_color == Color::kTransparent) {
+    builder.SetVimbrowserTransparentBackground();
+    return;
+  }
 
   // Background: preserve chromatic colors (darken), make grays #00050f
   // Alpha is always preserved, so transparent elements stay transparent.
@@ -543,7 +554,7 @@ void ApplyElementShader(StyleResolverState& state) {
     builder.SetInternalVisitedBackgroundColor(StyleColor(darkened));
   } else {
     // Non-chromatic or large element — use target dark background, preserve alpha
-    Color target_with_alpha(0x00, 0x05, 0x0f);
+    Color target_with_alpha = LayoutTheme::kVimbrowserBackground;
     // Detect highlight states (hover, active, class-based selection) by
     // brightness: if element bg is in the "light grey" range (0.5–0.95),
     // it's deliberately darker than its white/light surroundings.
