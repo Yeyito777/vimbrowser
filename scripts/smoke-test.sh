@@ -191,8 +191,8 @@ PY
 }
 check "pdf page rendered" pdf_painted
 
-# DevTools opens in a Chrome-style window (a real Chrome Browser/BrowserView),
-# the path that exercises Chrome's browser-window UI code.
+# DevTools opens docked next to the page: an Alloy-style frontend browser
+# (CefDevToolsFrontend) running Chrome's DevToolsUIBindings.
 devtools_open() {
   ipc key ctrl+shift+i >/dev/null || return 1
   for _ in $(seq 1 30); do
@@ -206,9 +206,9 @@ check "devtools window (Ctrl+Shift+I)" devtools_open
 sleep 3
 check "browser alive after devtools" kill -0 "${browser_pid}"
 check "browser still alive" kill -0 "${browser_pid}"
-# Second launch with an https start URL: this opens a Chrome-style Browser at
-# startup (a cut once left a null view there and the browser segfaulted on its
-# first tab before any IPC was possible).
+# Second launch with an https start URL (a cut once left a null view on this
+# startup path and the browser segfaulted on its first tab before any IPC was
+# possible).
 https_start() {
   local prof2 pid2 ok=1
   prof2=$(mktemp -d /tmp/vimbrowser-smoke-profile2.XXXXXX)
@@ -229,7 +229,7 @@ https_start() {
   rm -rf "${prof2}"
   [[ "${ok}" == 0 ]] || { echo "browser died; see browser-https-start.log"; return 1; }
 }
-check "startup with https URL (Chrome-style browser)" https_start
+check "startup with https URL" https_start
 
 log "RESULT ${pass} passed, ${fail} failed; IPC-ready ${ready_ms} ms; artifacts in ${out_dir}"
 [[ "${fail}" == 0 ]]
