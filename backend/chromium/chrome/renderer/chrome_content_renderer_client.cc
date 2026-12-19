@@ -22,7 +22,6 @@
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/process/current_process.h"
-#include "base/profiler/thread_group_profiler.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
@@ -33,16 +32,11 @@
 #include "build/build_config.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
-#include "chrome/common/chrome_content_client.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_isolated_world_ids.h"
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/crash_keys.h"
-#include "chrome/common/profiler/chrome_thread_group_profiler_client.h"
-#include "chrome/common/profiler/chrome_thread_profiler_client.h"
-#include "chrome/common/profiler/core_unwinders.h"
-#include "chrome/common/profiler/thread_profiler_configuration.h"
 #include "chrome/common/secure_origin_allowlist.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/common/webui_url_constants.h"
@@ -52,7 +46,6 @@
 #include "chrome/grit/renderer_resources.h"
 #include "chrome/renderer/benchmarking_extension.h"
 #include "chrome/renderer/browser_exposed_renderer_interfaces.h"
-#include "chrome/renderer/chrome_content_settings_agent_delegate.h"
 #include "chrome/renderer/chrome_render_frame_observer.h"
 #include "chrome/renderer/chrome_render_thread_observer.h"
 #include "chrome/renderer/loadtimes_extension_bindings.h"
@@ -62,15 +55,14 @@
 #include "chrome/renderer/net_benchmarking_extension.h"
 #include "chrome/renderer/plugins/non_loadable_plugin_placeholder.h"
 #include "chrome/renderer/plugins/pdf_plugin_placeholder.h"
-#include "chrome/renderer/process_state.h"
 #include "chrome/renderer/url_loader_throttle_provider_impl.h"
 #include "chrome/renderer/v8_unwinder.h"
 #include "chrome/renderer/web_link_preview_triggerer_impl.h"
 #include "chrome/renderer/websocket_handshake_throttle_provider_impl.h"
 #include "chrome/renderer/webui_browser/webui_browser_renderer_extension.h"
 #include "chrome/renderer/worker_content_settings_client.h"
-#include "chrome/services/speech/buildflags/buildflags.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
+#include "components/content_settings/renderer/content_settings_agent_impl.h"
 #include "components/continuous_search/renderer/search_result_extractor_impl.h"
 #include "components/country_codes/country_codes.h"
 #include "components/dom_distiller/core/url_constants.h"
@@ -79,21 +71,18 @@
 #include "components/feed/feed_feature_list.h"
 #include "components/grit/components_scaled_resources.h"
 #include "components/history_clusters/core/config.h"
-#include "components/metrics/call_stacks/call_stack_profile_builder.h"
 #include "components/network_hints/renderer/web_prescient_networking_impl.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_client.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_helper.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_render_frame_observer.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_utils.h"
 #include "components/page_content_annotations/core/page_content_annotations_features.h"
-#include "components/page_load_metrics/renderer/metrics_render_frame_observer.h"
+#include "chrome/renderer/predictor_paint_observer.h"
 #include "components/paint_preview/buildflags/buildflags.h"
 #include "components/pdf/common/constants.h"
 #include "components/pdf/common/pdf_util.h"
 #include "components/permissions/features.h"
 #include "components/safe_browsing/buildflags.h"
-#include "components/sampling_profiler/process_type.h"
-#include "components/sampling_profiler/thread_profiler.h"
 #include "components/security_interstitials/content/renderer/security_interstitial_page_controller_delegate_impl.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "components/surface_embed/buildflags/buildflags.h"
@@ -108,7 +97,6 @@
 #include "content/public/common/page_visibility_state.h"
 #include "content/public/common/url_constants.h"
 #include "content/public/common/url_utils.h"
-#include "content/public/common/webplugininfo.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_frame_visitor.h"
 #include "media/base/media_switches.h"
@@ -156,19 +144,12 @@
 #include "url/origin.h"
 #include "v8/include/v8-isolate.h"
 
-#include "chrome/renderer/searchbox/searchbox.h"
-#include "chrome/renderer/searchbox/searchbox_extension.h"
-#include "components/search/ntp_features.h"  // nogncheck
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/renderer/pdf_embeds.h"
 #include "chrome/renderer/pdf_viewer_bindings.h"
 #include "components/pdf/renderer/internal_plugin_renderer_helpers.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/renderer/plugins/chrome_plugin_placeholder.h"
-#endif  // BUILDFLAG(ENABLE_PLUGINS)
 
 #if BUILDFLAG(ENABLE_PRINTING)
 #include "chrome/renderer/printing/chrome_print_render_frame_helper_delegate.h"
@@ -204,38 +185,8 @@ using blink::WebURLResponse;
 using blink::mojom::FetchCacheMode;
 using content::RenderFrame;
 using content::RenderThread;
-using content::WebPluginInfo;
-using content::WebPluginMimeType;
 
 namespace {
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-void AppendParams(
-    const std::vector<WebPluginMimeType::Param>& additional_params,
-    std::vector<WebString>* existing_names,
-    std::vector<WebString>* existing_values) {
-  DCHECK(existing_names->size() == existing_values->size());
-  size_t existing_size = existing_names->size();
-  size_t total_size = existing_size + additional_params.size();
-
-  std::vector<WebString> names(total_size);
-  std::vector<WebString> values(total_size);
-
-  for (size_t i = 0; i < existing_size; ++i) {
-    names[i] = (*existing_names)[i];
-    values[i] = (*existing_values)[i];
-  }
-
-  for (size_t i = 0; i < additional_params.size(); ++i) {
-    names[existing_size + i] = WebString::FromUTF16(additional_params[i].name);
-    values[existing_size + i] =
-        WebString::FromUTF16(additional_params[i].value);
-  }
-
-  existing_names->swap(names);
-  existing_values->swap(values);
-}
-#endif  // BUILDFLAG(ENABLE_PLUGINS)
 
 std::unique_ptr<base::Unwinder> CreateV8Unwinder(v8::Isolate* isolate) {
   return std::make_unique<V8Unwinder>(isolate);
@@ -243,27 +194,12 @@ std::unique_ptr<base::Unwinder> CreateV8Unwinder(v8::Isolate* isolate) {
 
 }  // namespace
 
-ChromeContentRendererClient::ChromeContentRendererClient()
-{
-  base::ThreadGroupProfiler::SetClient(
-      std::make_unique<ChromeThreadGroupProfilerClient>());
-  sampling_profiler::ThreadProfiler::SetClient(
-      std::make_unique<ChromeThreadProfilerClient>());
-
-  // The profiler can't start before the sandbox is initialized on
-  // ChromeOS due to ChromeOS's sandbox initialization code's use of
-  // AssertSingleThreaded().
-  main_thread_profiler_ =
-      sampling_profiler::ThreadProfiler::CreateAndStartOnMainThread();
-}
+ChromeContentRendererClient::ChromeContentRendererClient() = default;
 
 ChromeContentRendererClient::~ChromeContentRendererClient() = default;
 
 void ChromeContentRendererClient::RenderThreadStarted() {
   RenderThread* thread = RenderThread::Get();
-
-  main_thread_profiler_->SetAuxUnwinderFactory(base::BindRepeating(
-      &CreateV8Unwinder, base::Unretained(v8::Isolate::GetCurrent())));
 
   // In the case of single process mode, the v8 unwinding will not work.
   tracing::TracingSamplerProfiler::SetAuxUnwinderFactoryOnMainThread(
@@ -327,29 +263,7 @@ void ChromeContentRendererClient::RenderThreadStarted() {
   WebString chrome_search_scheme(
       WebString::FromASCII(chrome::kChromeSearchScheme));
 
-  // The Instant process can only display the content but not read it. Other
-  // processes can't display it or read it. (see http://crbug.com/40309067 for
-  // more context on why chrome-search scheme registration is skipped for the
-  // instant process).
-  // TODO(crbug.com/40309067): When kInstantUsesSpareRenderer is shipped, the
-  // kInstantProcess command-line switch and all code that depends on it will be
-  // removed. Remove this display-isolation policy block as part of that
-  // cleanup.
-  bool should_restrict_chrome_search_scheme =
-      !command_line->HasSwitch(switches::kInstantProcess);
-
-  // If the feature is enabled, the `kInstantProcess` command line switch is
-  // replaced by the `is_instant_process` flag, which is set later. As a result,
-  // we cannot perform chrome-search scheme registration at this stage. This
-  // registration will instead be handled in
-  // `SetConfigurationOnProcessLockUpdate()` where the instant process flag
-  // has been set.
-  if (base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    should_restrict_chrome_search_scheme = false;
-  }
-  if (should_restrict_chrome_search_scheme) {
-    WebSecurityPolicy::RegisterURLSchemeAsDisplayIsolated(chrome_search_scheme);
-  }
+  WebSecurityPolicy::RegisterURLSchemeAsDisplayIsolated(chrome_search_scheme);
 
   WebString dom_distiller_scheme(
       WebString::FromASCII(dom_distiller::kDomDistillerScheme));
@@ -365,20 +279,6 @@ void ChromeContentRendererClient::RenderThreadStarted() {
        secure_origin_allowlist::GetSchemesBypassingSecureContextCheck()) {
     WebSecurityPolicy::AddSchemeToSecureContextSafelist(
         WebString::FromASCII(scheme));
-  }
-
-  // This doesn't work in single-process mode.
-  if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kSingleProcess)) {
-    if (ThreadProfilerConfiguration::Get()
-            ->IsProfilerEnabledForCurrentProcess()) {
-      sampling_profiler::ThreadProfiler::SetMainThreadTaskRunner(
-          base::SingleThreadTaskRunner::GetCurrentDefault());
-      mojo::PendingRemote<metrics::mojom::CallStackProfileCollector> collector;
-      thread->BindHostReceiver(collector.InitWithNewPipeAndPassReceiver());
-      metrics::CallStackProfileBuilder::
-          SetParentProfileCollectorForChildProcess(std::move(collector));
-    }
   }
 }
 
@@ -397,11 +297,8 @@ void ChromeContentRendererClient::RenderFrameCreated(
 
   new prerender::NoStatePrefetchRenderFrameObserver(render_frame);
 
-  auto content_settings_delegate =
-      std::make_unique<ChromeContentSettingsAgentDelegate>(render_frame);
-  content_settings::ContentSettingsAgentImpl* content_settings =
-      new content_settings::ContentSettingsAgentImpl(
-          render_frame, std::move(content_settings_delegate));
+  auto* content_settings =
+      new content_settings::ContentSettingsAgentImpl(render_frame);
   if (chrome_observer_.get()) {
     if (chrome_observer_->content_settings_manager()) {
       mojo::Remote<content_settings::mojom::ContentSettingsManager> manager;
@@ -455,10 +352,7 @@ void ChromeContentRendererClient::RenderFrameCreated(
 #endif
 
   // Owned by |render_frame|.
-  new page_load_metrics::MetricsRenderFrameObserver(render_frame);
-  if (process_state::IsInstantProcess() && render_frame->IsMainFrame()) {
-    new SearchBox(render_frame);
-  }
+  new PredictorPaintObserver(render_frame);
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   new SpellCheckProvider(render_frame, spellcheck_.get());
@@ -504,39 +398,13 @@ bool ChromeContentRendererClient::IsPluginHandledExternally(
   DCHECK(plugin_element.HasHTMLTagName("object") ||
          plugin_element.HasHTMLTagName("embed"));
 
-  mojo::AssociatedRemote<chrome::mojom::PluginInfoHost> plugin_info_host;
-  render_frame->GetRemoteAssociatedInterfaces()->GetInterface(
-      &plugin_info_host);
-  // Blink will next try to load a WebPlugin which would end up in
-  // OverrideCreatePlugin, sending another IPC only to find out the plugin is
-  // not supported. Here it suffices to return false but there should perhaps be
-  // a more unified approach to avoid sending the IPC twice.
-  chrome::mojom::PluginInfoPtr plugin_info = chrome::mojom::PluginInfo::New();
-  plugin_info_host->GetPluginInfo(
-      original_url, render_frame->GetWebFrame()->Top()->GetSecurityOrigin(),
-      mime_type, &plugin_info);
-  // TODO(ekaramad): Not continuing here due to a disallowed status should take
-  // us to CreatePlugin. See if more in depths investigation of |status| is
-  // necessary here (see https://crbug.com/41460326). For now, returning false
-  // should take us to CreatePlugin after HTMLPlugInElement which is called
-  // through HTMLPlugInElement::LoadPlugin code path.
-  if (plugin_info->status != chrome::mojom::PluginStatus::kAllowed) {
-    return false;
+  // Blink calls this only for MIME types in the filtered plugin registry.
+  // The browser checks the profile policy again before claiming a PDF stream.
+  if (mime_type == pdf::kInternalPluginMimeType) {
+    return IsPdfExtensionOrigin(
+        render_frame->GetWebFrame()->GetSecurityOrigin());
   }
-#if BUILDFLAG(ENABLE_PDF)
-  if (plugin_info->actual_mime_type == pdf::kInternalPluginMimeType) {
-    // Only actually treat the internal PDF plugin as externally handled if
-    // used within an origin allowed to create the internal PDF plugin;
-    // otherwise, let Blink try to create the in-process PDF plugin.
-    if (IsPdfInternalPluginAllowedOrigin(
-            render_frame->GetWebFrame()->GetSecurityOrigin(),
-            {})) {
-      return true;
-    }
-  }
-#endif  // BUILDFLAG(ENABLE_PDF)
-  if (plugin_info->actual_mime_type != pdf::kPDFMimeType ||
-      plugin_info->plugin.type != WebPluginInfo::PLUGIN_TYPE_BROWSER_PLUGIN) {
+  if (mime_type != pdf::kPDFMimeType) {
     return false;
   }
   pdf::PdfEmbeds::Track(render_frame, plugin_element, original_url);
@@ -589,32 +457,31 @@ bool ChromeContentRendererClient::OverrideCreatePlugin(
   }
 #endif  // BUILDFLAG(ENABLE_SURFACE_EMBED)
 
-  GURL url(params.url);
-#if BUILDFLAG(ENABLE_PLUGINS)
-  mojo::AssociatedRemote<chrome::mojom::PluginInfoHost> plugin_info_host;
-  render_frame->GetRemoteAssociatedInterfaces()->GetInterface(
-      &plugin_info_host);
-
-  chrome::mojom::PluginInfoPtr plugin_info = chrome::mojom::PluginInfo::New();
-  plugin_info_host->GetPluginInfo(
-      url, render_frame->GetWebFrame()->Top()->GetSecurityOrigin(),
-      orig_mime_type, &plugin_info);
-  *plugin = CreatePlugin(render_frame, params, *plugin_info);
-#else
-  if (orig_mime_type == pdf::kPDFMimeType) {
+  // The only executable plugin is PDFium, in its sandboxed renderer.
+  // CreateInternalPlugin also verifies the remote viewer parent's origin.
+  if (orig_mime_type == pdf::kInternalPluginMimeType) {
+    *plugin = nullptr;
+    if (pdf::IsPdfRenderer() &&
+        !prerender::NoStatePrefetchHelper::IsPrefetching(render_frame)) {
+      *plugin = pdf::CreateInternalPlugin(params, render_frame, {});
+    }
+  } else if (orig_mime_type == pdf::kPDFMimeType) {
+    // Enabled PDFs are handled as frame navigations above. Preserve the
+    // explicit download affordance when the viewer is disabled.
     ReportPDFLoadStatus(
         PDFLoadStatus::kShowedDisabledPluginPlaceholderForEmbeddedPdf);
-
-    PDFPluginPlaceholder* placeholder =
-        PDFPluginPlaceholder::CreatePDFPlaceholder(render_frame, params);
-    *plugin = placeholder->plugin();
-    return true;
+    *plugin = PDFPluginPlaceholder::CreatePDFPlaceholder(render_frame, params)
+                  ->plugin();
+  } else if (orig_mime_type == "application/x-shockwave-flash" ||
+             orig_mime_type == "application/futuresplash") {
+    *plugin = NonLoadablePluginPlaceholder::CreateFlashDeprecatedPlaceholder(
+                  render_frame, params)
+                  ->plugin();
+  } else {
+    *plugin = NonLoadablePluginPlaceholder::CreateNotSupportedPlugin(
+                  render_frame, params)
+                  ->plugin();
   }
-  auto* placeholder = NonLoadablePluginPlaceholder::CreateNotSupportedPlugin(
-      render_frame, params);
-  *plugin = placeholder->plugin();
-
-#endif  // BUILDFLAG(ENABLE_PLUGINS)
   return true;
 }
 
@@ -625,176 +492,6 @@ bool ChromeContentRendererClient::DeferMediaLoad(
   return prerender::DeferMediaLoad(render_frame, has_played_media_before,
                                    std::move(closure));
 }
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-
-// static
-WebPlugin* ChromeContentRendererClient::CreatePlugin(
-    content::RenderFrame* render_frame,
-    const WebPluginParams& original_params,
-    const chrome::mojom::PluginInfo& plugin_info) {
-  const WebPluginInfo& info = plugin_info.plugin;
-  const std::string& actual_mime_type = plugin_info.actual_mime_type;
-  const std::u16string& group_name = plugin_info.group_name;
-  const std::string& identifier = plugin_info.group_identifier;
-  chrome::mojom::PluginStatus status = plugin_info.status;
-  GURL url(original_params.url);
-  std::string orig_mime_type = original_params.mime_type.Utf8();
-  ChromePluginPlaceholder* placeholder = nullptr;
-
-  // If the browser plugin is to be enabled, this should be handled by the
-  // renderer, so the code won't reach here due to the early exit in
-  // OverrideCreatePlugin.
-  if (status == chrome::mojom::PluginStatus::kNotFound ||
-      orig_mime_type == content::kBrowserPluginMimeType) {
-    // Flash has been thoroughly removed in M88+, so we need to have a special
-    // case here to display a deprecated message instead of a generic
-    // plugin-missing message.
-    if (orig_mime_type == "application/x-shockwave-flash" ||
-        orig_mime_type == "application/futuresplash") {
-      return NonLoadablePluginPlaceholder::CreateFlashDeprecatedPlaceholder(
-                 render_frame, original_params)
-          ->plugin();
-    } else {
-      placeholder = ChromePluginPlaceholder::CreateLoadableMissingPlugin(
-          render_frame, original_params);
-    }
-  } else {
-    // TODO(bauerb): This should be in content/.
-    WebPluginParams params(original_params);
-    for (const auto& mime_type : info.mime_types) {
-      if (mime_type.mime_type == actual_mime_type) {
-        AppendParams(mime_type.additional_params, &params.attribute_names,
-                     &params.attribute_values);
-        break;
-      }
-    }
-    if (params.mime_type.IsNull() && (actual_mime_type.size() > 0)) {
-      // Webkit might say that mime type is null while we already know the
-      // actual mime type via ChromeViewHostMsg_GetPluginInfo. In that case
-      // we should use what we know since WebpluginDelegateProxy does some
-      // specific initializations based on this information.
-      params.mime_type = WebString::FromUTF8(actual_mime_type);
-    }
-
-    auto* content_settings_agent =
-        content_settings::ContentSettingsAgentImpl::Get(render_frame);
-    auto* content_settings_agent_delegate =
-        ChromeContentSettingsAgentDelegate::Get(render_frame);
-
-    const ContentSettingsType content_type = ContentSettingsType::JAVASCRIPT;
-
-    if ((status == chrome::mojom::PluginStatus::kUnauthorized ||
-         status == chrome::mojom::PluginStatus::kBlocked) &&
-        content_settings_agent_delegate->IsPluginTemporarilyAllowed(
-            identifier)) {
-      status = chrome::mojom::PluginStatus::kAllowed;
-    }
-
-    auto create_blocked_plugin = [&render_frame, &params, &info, &identifier,
-                                  &group_name](int template_id,
-                                               const std::u16string& message) {
-      return ChromePluginPlaceholder::CreateBlockedPlugin(
-          render_frame, params, info, identifier, group_name, template_id,
-          message);
-    };
-    switch (status) {
-      case chrome::mojom::PluginStatus::kNotFound: {
-        NOTREACHED();
-      }
-      case chrome::mojom::PluginStatus::kAllowed: {
-        if (info.path.value() == ChromeContentClient::kPDFExtensionPluginPath) {
-          // Report PDF load metrics. Since the PDF plugin is comprised of an
-          // extension that loads a second plugin, avoid double counting by
-          // ignoring the creation of the second plugin.
-          bool is_main_frame_plugin_document =
-              render_frame->IsMainFrame() &&
-              render_frame->GetWebFrame()->GetDocument().IsPluginDocument();
-          ReportPDFLoadStatus(
-              is_main_frame_plugin_document
-                  ? PDFLoadStatus::kLoadedFullPagePdfWithPdfium
-                  : PDFLoadStatus::kLoadedEmbeddedPdfWithPdfium);
-        }
-
-        // Delay loading plugins if no-state prefetching.
-        // TODO(mmenke):  In the case of NoStatePrefetch, feed into
-        //                ChromeContentRendererClient::CreatePlugin instead, to
-        //                reduce the chance of future regressions.
-        bool is_no_state_prefetching =
-            prerender::NoStatePrefetchHelper::IsPrefetching(render_frame);
-
-        if (is_no_state_prefetching) {
-          placeholder = ChromePluginPlaceholder::CreateBlockedPlugin(
-              render_frame, params, info, identifier, group_name,
-              IDR_BLOCKED_PLUGIN_HTML,
-              l10n_util::GetStringFUTF16(IDS_PLUGIN_BLOCKED, group_name));
-          placeholder->set_blocked_for_no_state_prefetching(
-              is_no_state_prefetching);
-          placeholder->AllowLoading();
-          break;
-        }
-
-#if BUILDFLAG(ENABLE_PDF)
-        if (info.path.value() == ChromeContentClient::kPDFInternalPluginPath) {
-          return pdf::CreateInternalPlugin(
-              std::move(params), render_frame, {});
-        }
-#endif  // BUILDFLAG(ENABLE_PDF)
-
-        return nullptr;
-      }
-      case chrome::mojom::PluginStatus::kDisabled: {
-        if (info.path.value() == ChromeContentClient::kPDFExtensionPluginPath) {
-          ReportPDFLoadStatus(
-              PDFLoadStatus::kShowedDisabledPluginPlaceholderForEmbeddedPdf);
-
-          return PDFPluginPlaceholder::CreatePDFPlaceholder(render_frame,
-                                                            params)
-              ->plugin();
-        }
-
-        placeholder = create_blocked_plugin(
-            IDR_DISABLED_PLUGIN_HTML,
-            l10n_util::GetStringFUTF16(IDS_PLUGIN_DISABLED, group_name));
-        break;
-      }
-      case chrome::mojom::PluginStatus::kUnauthorized: {
-        placeholder = create_blocked_plugin(
-            IDR_BLOCKED_PLUGIN_HTML,
-            l10n_util::GetStringFUTF16(IDS_PLUGIN_NOT_AUTHORIZED, group_name));
-        placeholder->AllowLoading();
-        mojo::AssociatedRemote<chrome::mojom::PluginAuthHost> plugin_auth_host;
-        render_frame->GetRemoteAssociatedInterfaces()->GetInterface(
-            plugin_auth_host.BindNewEndpointAndPassReceiver());
-        plugin_auth_host->BlockedUnauthorizedPlugin(group_name, identifier);
-        content_settings_agent->DidBlockContentType(content_type);
-        break;
-      }
-      case chrome::mojom::PluginStatus::kBlocked: {
-        placeholder = create_blocked_plugin(
-            IDR_BLOCKED_PLUGIN_HTML,
-            l10n_util::GetStringFUTF16(IDS_PLUGIN_BLOCKED, group_name));
-        placeholder->AllowLoading();
-        RenderThread::Get()->RecordAction(UserMetricsAction("Plugin_Blocked"));
-        content_settings_agent->DidBlockContentType(content_type);
-        break;
-      }
-      case chrome::mojom::PluginStatus::kBlockedByPolicy: {
-        placeholder = create_blocked_plugin(
-            IDR_BLOCKED_PLUGIN_HTML,
-            l10n_util::GetStringFUTF16(IDS_PLUGIN_BLOCKED_BY_POLICY,
-                                       group_name));
-        RenderThread::Get()->RecordAction(
-            UserMetricsAction("Plugin_BlockedByPolicy"));
-        content_settings_agent->DidBlockContentType(content_type);
-        break;
-      }
-    }
-  }
-  placeholder->SetStatus(status);
-  return placeholder->plugin();
-}
-#endif  // BUILDFLAG(ENABLE_PLUGINS)
 
 void ChromeContentRendererClient::GetInterface(
     const std::string& interface_name,
@@ -845,28 +542,11 @@ void ChromeContentRendererClient::PrepareErrorPageForHttpStatusError(
 void ChromeContentRendererClient::PostSandboxInitialized() {
 }
 
-void ChromeContentRendererClient::PostIOThreadCreated(
-    base::SingleThreadTaskRunner* io_thread_task_runner) {
-  io_thread_task_runner->PostTask(
-      FROM_HERE,
-      base::BindOnce(&sampling_profiler::ThreadProfiler::StartOnChildThread,
-                     sampling_profiler::ProfilerThreadType::kIo));
-}
-
 void ChromeContentRendererClient::PostCompositorThreadCreated(
     base::SingleThreadTaskRunner* compositor_thread_task_runner) {
   compositor_thread_task_runner->PostTask(
       FROM_HERE,
-      base::BindOnce(&sampling_profiler::ThreadProfiler::StartOnChildThread,
-                     sampling_profiler::ProfilerThreadType::kCompositor));
-  // Enable stack sampling for tracing.
-  // We pass in CreateCoreUnwindersFactory here since it lives in the chrome/
-  // layer while TracingSamplerProfiler is outside of chrome/.
-  compositor_thread_task_runner->PostTask(
-      FROM_HERE,
-      base::BindOnce(&tracing::TracingSamplerProfiler::
-                         CreateOnChildThreadWithCustomUnwinders,
-                     base::BindRepeating(&CreateCoreUnwindersFactory)));
+      base::BindOnce(&tracing::TracingSamplerProfiler::CreateOnChildThread));
 }
 
 void ChromeContentRendererClient::WillSendRequest(
@@ -886,20 +566,6 @@ void ChromeContentRendererClient::WillSendRequest(
       *new_url = GURL("chrome-extension://invalid/");
     }
     return;
-  }
-
-  if (!target_url.ProtocolIs(chrome::kChromeSearchScheme)) {
-    return;
-  }
-
-  SearchBox* search_box =
-      SearchBox::Get(content::RenderFrame::FromWebFrame(frame->LocalRoot()));
-  if (search_box) {
-    // Note: this GURL copy could be avoided if host() were added to WebURL.
-    GURL gurl(target_url);
-    if (gurl.host() == chrome::kChromeUIFaviconHost) {
-      search_box->GenerateImageURLFromTransientURL(target_url, new_url);
-    }
   }
 }
 
@@ -1008,13 +674,6 @@ void ChromeContentRendererClient::
   // The performance manager service interfaces are provided by the chrome
   // embedder only.
   blink::WebRuntimeFeatures::EnablePerformanceManagerInstrumentation(true);
-}
-
-void ChromeContentRendererClient::
-    WillInitializeServiceWorkerContextOnWorkerThread() {
-  // This is called on the service worker thread.
-  sampling_profiler::ThreadProfiler::StartOnChildThread(
-      sampling_profiler::ProfilerThreadType::kServiceWorker);
 }
 
 GURL ChromeContentRendererClient::OverrideFlashEmbedWithHTML(const GURL& url) {

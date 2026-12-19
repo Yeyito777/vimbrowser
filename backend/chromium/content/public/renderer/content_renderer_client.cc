@@ -107,9 +107,6 @@ bool ContentRendererClient::ShouldUseCodeCacheWithHashing(
   return true;
 }
 
-void ContentRendererClient::PostIOThreadCreated(
-    base::SingleThreadTaskRunner* io_thread_task_runner) {}
-
 void ContentRendererClient::PostCompositorThreadCreated(
     base::SingleThreadTaskRunner* compositor_thread_task_runner) {}
 
@@ -231,12 +228,6 @@ bool ContentRendererClient::ShouldReportDetailedMessageForSource(
 
 std::unique_ptr<blink::WebContentSettingsClient>
 ContentRendererClient::CreateWorkerContentSettingsClient(
-    RenderFrame* render_frame) {
-  return nullptr;
-}
-
-std::unique_ptr<media::SpeechRecognitionClient>
-ContentRendererClient::CreateSpeechRecognitionClient(
     RenderFrame* render_frame) {
   return nullptr;
 }

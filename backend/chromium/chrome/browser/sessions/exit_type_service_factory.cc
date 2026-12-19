@@ -8,7 +8,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/exit_type_service.h"
-#include "chrome/browser/ui/browser_manager_service_factory.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/pref_service.h"
@@ -34,9 +33,7 @@ ExitTypeServiceFactory::ExitTypeServiceFactory()
               // TODO(crbug.com/41488885): Check if this service is needed for
               // Ash Internals.
               .WithAshInternals(ProfileSelection::kOriginalOnly)
-              .Build()) {
-  DependsOn(BrowserManagerServiceFactory::GetInstance());
-}
+              .Build()) {}
 
 ExitTypeServiceFactory::~ExitTypeServiceFactory() = default;
 

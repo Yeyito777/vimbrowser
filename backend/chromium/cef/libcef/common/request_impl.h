@@ -99,7 +99,7 @@ class CefRequestImpl : public CefRequest {
   void Set(content::NavigationHandle* navigation_handle);
 
   // Populate the WebURLRequest object based on the contents of |params|.
-  // Called from CefBrowserImpl::LoadRequest().
+  // Called from CefFrameEndpoint::LoadRequest().
   static void Get(const cef::mojom::RequestParamsPtr& params,
                   blink::WebURLRequest& request);
 

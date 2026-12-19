@@ -985,8 +985,8 @@ void BrowserWindow::StartMuseScorePdfDownload() {
   musescore_download_in_progress_ = true;
   SetStatusOutput("MuseScore: extracting score pages...", 0);
   CefRefPtr<BrowserWindow> self = this;
-  HandleJsIpcCommand(
-      tab->id, {}, MuseScoreMetadataScript(),
+  RunDocumentCommand(
+      tab->id, {}, VIMBROWSER_DOCUMENT_EVALUATE, MuseScoreMetadataScript(),
       [self](std::string response) {
         self->OnMuseScoreMetadata(std::move(response));
       },

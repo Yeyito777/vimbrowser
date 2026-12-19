@@ -176,7 +176,6 @@ source_set("browser") {
     "//media/mojo:buildflags",
     "//media/mojo/clients",
     "//media/mojo/mojom",
-    "//media/mojo/mojom:speech_recognition",
     "//media/mojo/services",
     "//media/webrtc",
     "//mojo/core/embedder",
@@ -204,7 +203,6 @@ source_set("browser") {
     "//services/media_session:lib",
     "//services/media_session/public/cpp",
     "//services/media_session/public/mojom",
-    "//services/metrics",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/network:network_service",
     "//services/network/public/cpp",
@@ -878,7 +876,6 @@ source_set("browser") {
     "gpu/gpu_main_thread_factory.h",
     "gpu/gpu_process_host.cc",
     "gpu/gpu_process_host.h",
-    "gpu/gpu_process_host_receiver_bindings.cc",
     "gpu/peak_gpu_memory_tracker_impl.cc",
     "gpu/peak_gpu_memory_tracker_impl.h",
     "guest_page_holder_impl.cc",
@@ -1771,8 +1768,6 @@ source_set("browser") {
     "site_instance_group.h",
     "site_instance_impl.cc",
     "site_instance_impl.h",
-    "speech/speech_synthesis_impl.cc",
-    "speech/speech_synthesis_impl.h",
     "ssl/ssl_client_auth_handler.cc",
     "ssl/ssl_client_auth_handler.h",
     "ssl/ssl_error_handler.cc",
@@ -2411,18 +2406,6 @@ source_set("browser") {
     ]
   }
 
-  if (enable_plugins) {
-    sources += [
-      "../public/browser/plugin_service.h",
-      "plugin_list.cc",
-      "plugin_list.h",
-      "plugin_service_impl.cc",
-      "plugin_service_impl.h",
-      "renderer_host/plugin_registry_impl.cc",
-      "renderer_host/plugin_registry_impl.h",
-    ]
-  }
-
   if (enable_library_cdms) {
     sources += [
       "media/cdm_file_impl.cc",
@@ -2481,7 +2464,6 @@ source_set("browser") {
 
   deps += [
     "//components/crash/content/browser/error_reporting",
-    "//media/mojo/mojom:web_speech_recognition",
   ]
 
   deps += [
@@ -2489,7 +2471,6 @@ source_set("browser") {
     "//components/soda:constants",
     "//components/vector_icons",
     "//content/browser/tracing:resources",
-    "//media/mojo/mojom:speech_recognition",
     "//ui/base",
   ]
 
@@ -2626,10 +2607,6 @@ source_set("browser") {
       "//device/vr/orientation",
       "//services/metrics/public/cpp:ukm_builders",
     ]
-  } else {
-    # vimbrowser: browser_interface_binders.cc still binds an empty VRService
-    # (device/vr/public/mojom/vr_service.mojom.h) when WebXR is compiled out.
-    deps += [ "//device/vr/public/mojom:vr_service" ]
   }
 
   if (use_clang_profiling_inside_sandbox && chrome_pgo_phase == 1) {

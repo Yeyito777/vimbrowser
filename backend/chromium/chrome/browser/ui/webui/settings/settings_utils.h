@@ -30,11 +30,6 @@ void ShowNetworkProxySettings(content::WebContents* web_contents);
 // Invoke UI for SSL certificates.
 void ShowManageSSLCertificates(content::WebContents* web_contents);
 
-// Returns whether |url_string| is a valid startup page. |fixed_url| is set to
-// the fixed up, valid URL if not null.
-bool FixupAndValidateStartupPage(const std::string& url_string,
-                                 GURL* fixed_url);
-
 base::RefCountedMemory* GetFaviconResourceBytes(
     ui::ResourceScaleFactor scale_factor);
 

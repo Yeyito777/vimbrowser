@@ -132,17 +132,9 @@ class COMPONENTS_PREFS_EXPORT PrefService {
     // source overrides the value (e.g., the user has set a value).
     bool IsRecommended() const;
 
-    // Returns true if the Preference has a value set by an extension, even if
-    // that value is being overridden by a higher-priority source.
-    bool HasExtensionSetting() const;
-
     // Returns true if the Preference has a user setting, even if that value is
     // being overridden by a higher-priority source.
     bool HasUserSetting() const;
-
-    // Returns true if the Preference value is currently being controlled by an
-    // extension, and not by any higher-priority source.
-    bool IsExtensionControlled() const;
 
     // Returns true if the Preference value is currently being controlled by a
     // user setting, and not by any higher-priority source.
@@ -157,11 +149,6 @@ class COMPONENTS_PREFS_EXPORT PrefService {
     // case if no higher-priority source than the user store controls the
     // Preference.
     bool IsUserModifiable() const;
-
-    // Returns true if an extension can change the Preference value, which is
-    // the case if no higher-priority source than the extension store controls
-    // the Preference.
-    bool IsExtensionModifiable() const;
 
     // Return the registration flags for this pref as a bitmask of
     // PrefRegistry::PrefRegistrationFlags.
@@ -351,10 +338,6 @@ class COMPONENTS_PREFS_EXPORT PrefService {
   // Takes ownership of the store.
   virtual void UpdateCommandLinePrefStore(
       scoped_refptr<PrefStore> command_line_store);
-
-  // Tells the PrefValueStore to update itself with `extension_store`.
-  // Takes ownership of the store.
-  void UpdateExtensionPrefStore(scoped_refptr<PrefStore> extension_store);
 
   // We run the callback once, when initialization completes. The bool
   // parameter will be set to true for successful initialization,

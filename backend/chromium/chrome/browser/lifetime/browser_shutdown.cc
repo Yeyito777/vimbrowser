@@ -26,7 +26,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/buildflags.h"
 #include "chrome/browser/lifetime/switch_utils.h"
-#include "chrome/browser/profiles/nuke_profile_directory_utils.h"
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
@@ -46,10 +45,6 @@
 #include "chrome/browser/first_run/upgrade_util.h"
 #endif
 
-
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-#include "chrome/browser/background/extensions/background_mode_manager.h"
-#endif
 
 #if BUILDFLAG(ENABLE_RLZ)
 #include "components/rlz/rlz_tracker.h"  // nogncheck crbug.com/1125897
@@ -226,12 +221,6 @@ void ShutdownPostThreadsStop(RestartMode restart_mode) {
   // At this point, no BrowserProcess instance should exist.
   CHECK(!g_browser_process);
 
-  // crbug.com/95079 - This needs to happen after the browser process object
-  // goes away.
-  NukeDeletedProfilesFromDisk();
-
-
-
   if (restart_mode != RestartMode::kNoRestart) {
     const base::CommandLine& old_cl(*base::CommandLine::ForCurrentProcess());
     base::CommandLine new_cl(old_cl.GetProgram());
@@ -292,10 +281,6 @@ void SetTryingToQuit(bool quitting) {
     pref_service->ClearPref(prefs::kWasRestarted);
     pref_service->ClearPref(prefs::kRestartLastSessionOnShutdown);
   }
-
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-  BackgroundModeManager::set_should_restart_in_background(false);
-#endif  // BUILDFLAG(ENABLE_BACKGROUND_MODE)
 }
 
 bool IsTryingToQuit() {

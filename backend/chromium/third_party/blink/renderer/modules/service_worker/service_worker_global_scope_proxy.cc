@@ -137,11 +137,6 @@ void ServiceWorkerGlobalScopeProxy::ReportConsoleMessage(
                                 location->Url());
 }
 
-void ServiceWorkerGlobalScopeProxy::WillInitializeWorkerContext() {
-  DCHECK_CALLED_ON_VALID_THREAD(worker_thread_checker_);
-  Client().WillInitializeWorkerContext();
-}
-
 void ServiceWorkerGlobalScopeProxy::DidCreateWorkerGlobalScope(
     WorkerOrWorkletGlobalScope* worker_global_scope) {
   DCHECK_CALLED_ON_VALID_THREAD(worker_thread_checker_);

@@ -49,7 +49,6 @@ void PrefValueStore::PrefStoreKeeper::OnInitializationCompleted(
 
 PrefValueStore::PrefValueStore(scoped_refptr<PrefStore> managed_prefs,
                                scoped_refptr<PrefStore> supervised_user_prefs,
-                               scoped_refptr<PrefStore> extension_prefs,
                                scoped_refptr<PrefStore> command_line_prefs,
                                scoped_refptr<PrefStore> user_prefs,
                                scoped_refptr<PrefStore> recommended_prefs,
@@ -58,7 +57,6 @@ PrefValueStore::PrefValueStore(scoped_refptr<PrefStore> managed_prefs,
     : pref_notifier_(pref_notifier), initialization_failed_(false) {
   InitPrefStore(MANAGED_STORE, std::move(managed_prefs));
   InitPrefStore(SUPERVISED_USER_STORE, std::move(supervised_user_prefs));
-  InitPrefStore(EXTENSION_STORE, std::move(extension_prefs));
   InitPrefStore(COMMAND_LINE_STORE, std::move(command_line_prefs));
   InitPrefStore(USER_STORE, std::move(user_prefs));
   InitPrefStore(RECOMMENDED_STORE, std::move(recommended_prefs));
@@ -69,36 +67,18 @@ PrefValueStore::PrefValueStore(scoped_refptr<PrefStore> managed_prefs,
 
 PrefValueStore::~PrefValueStore() = default;
 
-std::unique_ptr<PrefValueStore> PrefValueStore::CloneAndSpecialize(
-    scoped_refptr<PrefStore> managed_prefs,
-    scoped_refptr<PrefStore> supervised_user_prefs,
-    scoped_refptr<PrefStore> extension_prefs,
-    scoped_refptr<PrefStore> command_line_prefs,
+std::unique_ptr<PrefValueStore> PrefValueStore::CloneForIncognito(
     scoped_refptr<PrefStore> user_prefs,
-    scoped_refptr<PrefStore> recommended_prefs,
     scoped_refptr<PrefStore> default_prefs,
-    PrefNotifier* pref_notifier) {
+    PrefNotifier* pref_notifier) const {
   DCHECK(pref_notifier);
-  if (!managed_prefs)
-    managed_prefs = GetPrefStoreRef(MANAGED_STORE);
-  if (!supervised_user_prefs)
-    supervised_user_prefs = GetPrefStoreRef(SUPERVISED_USER_STORE);
-  if (!extension_prefs)
-    extension_prefs = GetPrefStoreRef(EXTENSION_STORE);
-  if (!command_line_prefs)
-    command_line_prefs = GetPrefStoreRef(COMMAND_LINE_STORE);
-  if (!user_prefs)
-    user_prefs = GetPrefStoreRef(USER_STORE);
-  if (!recommended_prefs)
-    recommended_prefs = GetPrefStoreRef(RECOMMENDED_STORE);
-  if (!default_prefs)
-    default_prefs = GetPrefStoreRef(DEFAULT_STORE);
-
+  DCHECK(user_prefs);
+  DCHECK(default_prefs);
   return std::make_unique<PrefValueStore>(
-      std::move(managed_prefs), std::move(supervised_user_prefs),
-      std::move(extension_prefs), std::move(command_line_prefs),
-      std::move(user_prefs), std::move(recommended_prefs),
-      std::move(default_prefs), pref_notifier);
+      GetPrefStoreRef(MANAGED_STORE), GetPrefStoreRef(SUPERVISED_USER_STORE),
+      GetPrefStoreRef(COMMAND_LINE_STORE), std::move(user_prefs),
+      GetPrefStoreRef(RECOMMENDED_STORE), std::move(default_prefs),
+      pref_notifier);
 }
 
 PrefValueStore::PrefStoreType PrefValueStore::ControllingPrefStoreForPref(
@@ -148,17 +128,8 @@ bool PrefValueStore::PrefValueInSupervisedStore(const std::string& name) const {
   return PrefValueInStore(name, SUPERVISED_USER_STORE);
 }
 
-bool PrefValueStore::PrefValueInExtensionStore(const std::string& name) const {
-  return PrefValueInStore(name, EXTENSION_STORE);
-}
-
 bool PrefValueStore::PrefValueInUserStore(const std::string& name) const {
   return PrefValueInStore(name, USER_STORE);
-}
-
-bool PrefValueStore::PrefValueFromExtensionStore(
-    const std::string& name) const {
-  return ControllingPrefStoreForPref(name) == EXTENSION_STORE;
 }
 
 bool PrefValueStore::PrefValueFromUserStore(const std::string& name) const {
@@ -180,21 +151,9 @@ bool PrefValueStore::PrefValueUserModifiable(const std::string& name) const {
          effective_store == INVALID_STORE;
 }
 
-bool PrefValueStore::PrefValueExtensionModifiable(
-    const std::string& name) const {
-  PrefStoreType effective_store = ControllingPrefStoreForPref(name);
-  return effective_store >= EXTENSION_STORE ||
-         effective_store == INVALID_STORE;
-}
-
 void PrefValueStore::UpdateCommandLinePrefStore(
     scoped_refptr<PrefStore> command_line_prefs) {
   InitPrefStore(COMMAND_LINE_STORE, std::move(command_line_prefs));
-}
-
-void PrefValueStore::UpdateExtensionPrefStore(
-    scoped_refptr<PrefStore> extension_prefs) {
-  InitPrefStore(EXTENSION_STORE, std::move(extension_prefs));
 }
 
 bool PrefValueStore::IsInitializationComplete() const {

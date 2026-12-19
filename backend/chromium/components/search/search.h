@@ -11,10 +11,6 @@ class SearchTermsData;
 
 namespace search {
 
-// Returns whether the Instant Extended API is enabled. This is always true on
-// desktop and false on mobile.
-bool IsInstantExtendedAPIEnabled();
-
 // Returns whether Google is selected as the default search engine.
 bool DefaultSearchProviderIsGoogle(
     const TemplateURLService* template_url_service);

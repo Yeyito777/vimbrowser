@@ -71,9 +71,6 @@
 namespace content {
 namespace {
 
-// Timeout for the payment handler connection.
-constexpr base::TimeDelta kPaymentHandlerTimeout = base::Minutes(20);
-
 // Timeout for an installed worker to start.
 constexpr base::TimeDelta kStartInstalledWorkerTimeout = base::Seconds(60);
 
@@ -1756,86 +1753,7 @@ void ServiceWorkerVersion::OpenNewTab(const GURL& url,
                                       OpenNewTabCallback callback) {
   // TODO(crbug.com/40177656): After StorageKey implements partitioning update
   // this to reject with InvalidAccessError if key_ is partitioned.
-  OpenWindow(url, service_worker_client_utils::WindowType::NEW_TAB_WINDOW,
-             std::move(callback));
-}
-
-void ServiceWorkerVersion::OpenPaymentHandlerWindow(
-    const GURL& url,
-    OpenPaymentHandlerWindowCallback callback) {
-  // Just respond failure if we are shutting down.
-  if (!context_) {
-    std::move(callback).Run(
-        false /* success */, nullptr /* client */,
-        std::string("The service worker system is shutting down."));
-    return;
-  }
-
-  if (!url.is_valid() || !key_.origin().IsSameOriginWith(url)) {
-    associated_interface_receiver_.ReportBadMessage(
-        "Received PaymentRequestEvent#openWindow() request for a cross-origin "
-        "URL.");
-    receiver_.reset();
-    return;
-  }
-
-  // vimbrowser: Payment Handler is not built, so there is no payment handler
-  // window to open.
-  std::move(callback).Run(false /* success */, nullptr /* client */,
-                          std::string("Payment handler windows are not "
-                                      "supported."));
-}
-
-void ServiceWorkerVersion::DidShowPaymentHandlerWindow(
-    const GURL& url,
-    const blink::StorageKey& key,
-    const base::WeakPtr<ServiceWorkerContextCore>& context,
-    blink::mojom::ServiceWorkerHost::OpenPaymentHandlerWindowCallback callback,
-    bool success,
-    int render_process_id,
-    int render_frame_id) {
-  if (success) {
-    payment_handler_connected_ = true;
-    // Start the timeout timer for the payment handler connection.
-    payment_handler_timeout_timer_.Start(
-        FROM_HERE, kPaymentHandlerTimeout,
-        base::BindOnce(&ServiceWorkerVersion::OnPaymentHandlerTimeout,
-                       weak_factory_.GetWeakPtr()));
-    service_worker_client_utils::DidNavigate(
-        context, url, key,
-        base::BindOnce(&OnOpenWindowFinished, std::move(callback)),
-        GlobalRenderFrameHostId(render_process_id, render_frame_id));
-  } else {
-    OnOpenWindowFinished(std::move(callback),
-                         blink::ServiceWorkerStatusCode::kErrorFailed,
-                         nullptr /* client_info */);
-  }
-}
-
-void ServiceWorkerVersion::OnPaymentHandlerDisconnect() {
-  if (!payment_handler_connected_) {
-    return;
-  }
-  DisconnectPaymentHandler(/*is_timeout=*/false);
-}
-
-void ServiceWorkerVersion::OnPaymentHandlerTimeout() {
-  if (!payment_handler_connected_) {
-    return;
-  }
-  DisconnectPaymentHandler(/*is_timeout=*/true);
-}
-
-void ServiceWorkerVersion::DisconnectPaymentHandler(bool is_timeout) {
-  // Stop the timeout timer if it's running.
-  if (payment_handler_timeout_timer_.IsRunning()) {
-    payment_handler_timeout_timer_.Stop();
-  }
-
-  payment_handler_connected_ = false;
-  // Record UMA indicating whether the disconnect was due to a timeout.
-  base::UmaHistogramBoolean("ServiceWorker.PaymentHandler.DisconnectTimeout",
-                            is_timeout);
+  OpenWindow(url, std::move(callback));
 }
 
 void ServiceWorkerVersion::PostMessageToClient(
@@ -2096,7 +2014,6 @@ void ServiceWorkerVersion::OnClearCachedMetadataFinished(int64_t callback_id,
 
 void ServiceWorkerVersion::OpenWindow(
     GURL url,
-    service_worker_client_utils::WindowType type,
     OpenNewTabCallback callback) {
   // Just respond failure if we are shutting down.
   if (!context_) {
@@ -2132,7 +2049,7 @@ void ServiceWorkerVersion::OpenWindow(
 
   service_worker_client_utils::OpenWindow(
       url, script_url_, key_, embedded_worker_->embedded_worker_id(),
-      embedded_worker_->process_id(), context_, type,
+      embedded_worker_->process_id(), context_,
       base::BindOnce(&OnOpenWindowFinished, std::move(callback)));
 
   NotifyWindowOpened(script_url_, url);
@@ -2625,13 +2542,6 @@ void ServiceWorkerVersion::OnTimeoutTimer() {
       << static_cast<int>(running_status());
 
   if (!context_) {
-    return;
-  }
-
-  // Suppress timeout while a Payment Handler window is open.
-  if (base::FeatureList::IsEnabled(
-          features::kServiceWorkerSuppressTimeoutWhenPaymentWindowOpen) &&
-      payment_handler_connected_) {
     return;
   }
 

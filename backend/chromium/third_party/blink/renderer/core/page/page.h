@@ -44,8 +44,6 @@
 #include "third_party/blink/public/platform/scheduler/web_scoped_virtual_time_pauser.h"
 #include "third_party/blink/public/web/web_lifecycle_update.h"
 #include "third_party/blink/public/web/web_window_features.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_consumer.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_producer.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/css/vision_deficiency.h"
 #include "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
@@ -91,7 +89,6 @@ class MediaFeatureOverrides;
 class PageAnimator;
 struct PageScaleConstraints;
 class PageScaleConstraintsSet;
-class PluginData;
 class PointerLockController;
 class PreferenceOverrides;
 class ScopedPagePauser;
@@ -190,13 +187,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   void UpdateAcceleratedCompositingSettings();
 
   ViewportDescription GetViewportDescription() const;
-
-  // Returns the plugin data.
-  PluginData* GetPluginData();
-
-  // Resets the plugin data for all pages in the renderer process and notifies
-  // PluginsChangedObservers.
-  static void ResetPluginData();
 
   // When this method is called, page_scheduler_->SetIsMainFrameLocal should
   // also be called to update accordingly.
@@ -501,16 +491,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
     return fenced_frame_mode_;
   }
 
-  v8_compile_hints::V8CrowdsourcedCompileHintsProducer&
-  GetV8CrowdsourcedCompileHintsProducer() {
-    return *v8_compile_hints_producer_;
-  }
-
-  v8_compile_hints::V8CrowdsourcedCompileHintsConsumer&
-  GetV8CrowdsourcedCompileHintsConsumer() {
-    return *v8_compile_hints_consumer_;
-  }
-
   // Returns the token uniquely identifying the browsing context group this page
   // lives in.
   const base::UnguessableToken& BrowsingContextGroupToken();
@@ -601,8 +581,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   const Member<LinkHighlight> link_highlight_;
   Member<SpatialNavigationController> spatial_navigation_controller_;
   Member<SVGDocumentResourceTracker> svg_document_resource_tracker_;
-
-  Member<PluginData> plugin_data_;
 
   Member<ValidationMessageClient> validation_message_client_;
 
@@ -715,12 +693,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   mojom::blink::TextAutosizerPageInfo web_text_autosizer_page_info_;
 
   WebScopedVirtualTimePauser history_navigation_virtual_time_pauser_;
-
-  Member<v8_compile_hints::V8CrowdsourcedCompileHintsProducer>
-      v8_compile_hints_producer_;
-
-  Member<v8_compile_hints::V8CrowdsourcedCompileHintsConsumer>
-      v8_compile_hints_consumer_;
 
   // The information determining the browsing context group this page lives in.
   base::UnguessableToken browsing_context_group_token_;

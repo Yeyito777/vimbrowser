@@ -20,6 +20,7 @@
 #include "config.h"
 #include "include/base/cef_weak_ptr.h"
 #include "include/cef_request_context.h"
+#include "include/internal/vimbrowser_private_api.h"
 #include "include/views/cef_box_layout.h"
 #include "include/views/cef_browser_view.h"
 #include "include/views/cef_button_delegate.h"
@@ -461,13 +462,10 @@ class BrowserWindow final : public CefWindowDelegate,
   void HandleInspectControlsIpcCommand(uint64_t tab_id,
                                        std::string encoded_query,
                                        IpcReplyCallback reply);
-  void HandleHtmlIpcCommand(uint64_t tab_id,
-                            std::string frame_id,
-                            bool text,
-                            IpcReplyCallback reply);
-  void HandleJsIpcCommand(uint64_t tab_id,
-                          std::string frame_id,
-                          std::string code,
+  void RunDocumentCommand(uint64_t tab_id,
+                          const std::string& frame_id,
+                          vimbrowser_document_command_t command,
+                          const std::string& source,
                           IpcReplyCallback reply,
                           int timeout_ms = 10000);
   void ReadJsFileForIpc(uint64_t tab_id,
@@ -721,7 +719,6 @@ class BrowserWindow final : public CefWindowDelegate,
   void SetShowFpsIndicator(bool visible);
   void SetShowStatusLine(bool visible);
   void SetShaderEnabled(bool enabled);
-  void BroadcastShaderState();
   void ScheduleFpsIndicatorUpdate();
   void OnFpsIndicatorUpdateTimer();
   std::string IpcStatusJson() const;

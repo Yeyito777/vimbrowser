@@ -23,10 +23,6 @@
 #include "components/strings/grit/components_strings.h"
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/policy/extension_developer_mode_policy_handler.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
 namespace policy {
 
 namespace {
@@ -204,19 +200,6 @@ bool DeveloperToolsPolicyHandler::CheckPolicySettings(
     return false;
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  const std::optional<Availability> policy = GetValueFromBothPolicies(policies);
-
-  if (policy.has_value() && *policy == Availability::kDisallowed &&
-      extension_developer_mode_policy_handler_.IsValidPolicySet(policies)) {
-    errors->AddError(key::kDeveloperToolsAvailability,
-                     IDS_POLICY_DEVELOPER_TOOLS_EXTENSIONS_CONFLICT_MESSAGE,
-                     key::kExtensionDeveloperModeSettings,
-                     key::kDeveloperToolsAvailability,
-                     /*error_path=*/{}, PolicyMap::MessageType::kInfo);
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
   // Always continue to ApplyPolicySettings which can handle invalid policy
   // values.
   return true;
@@ -228,16 +211,6 @@ void DeveloperToolsPolicyHandler::ApplyPolicySettings(const PolicyMap& policies,
 
   if (policy.has_value()) {
     prefs->SetInteger(prefs::kDevToolsAvailability, static_cast<int>(*policy));
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-    // ExtensionDeveloperModePolicySettings takes precedence over this policy.
-    // Thus, we only set the value of kExtensionsUIDeveloperMode if the former
-    // is not set.
-    if (*policy == Availability::kDisallowed &&
-        !extension_developer_mode_policy_handler_.IsValidPolicySet(policies)) {
-      prefs->SetValue(prefs::kExtensionsUIDeveloperMode, base::Value(false));
-    }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   }
 }
 

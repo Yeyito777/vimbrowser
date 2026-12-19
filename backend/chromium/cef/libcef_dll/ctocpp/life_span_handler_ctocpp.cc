@@ -9,11 +9,10 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fe7cda4bfe3c469d1db91f71277e1296d2490e3f$
+// $hash=607b759fa36c671453fc0c00c3e0b0820c7e4b1d$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
-#include "libcef_dll/cpptoc/dictionary_value_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/ctocpp/client_ctocpp.h"
 #include "libcef_dll/ctocpp/life_span_handler_ctocpp.h"
@@ -22,7 +21,7 @@
 
 // VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int popup_id, const CefString& target_url, const CefString& target_frame_name, WindowOpenDisposition target_disposition, bool user_gesture, const CefPopupFeatures& popupFeatures, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, CefRefPtr<CefDictionaryValue>& extra_info, bool* no_javascript_access) {
+NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int popup_id, const CefString& target_url, const CefString& target_frame_name, WindowOpenDisposition target_disposition, bool user_gesture, const CefPopupFeatures& popupFeatures, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, bool* no_javascript_access) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -55,12 +54,6 @@ NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::OnBeforePopup(CefRefPtr<
     clientStruct = CefClientCToCpp_Unwrap(client);
   }
   auto* clientOrig = clientStruct;
-  // Translate param: extra_info; type: refptr_diff_byref
-  cef_dictionary_value_t* extra_infoStruct = NULL;
-  if (extra_info.get()) {
-    extra_infoStruct = CefDictionaryValueCppToC_Wrap(extra_info);
-  }
-  auto* extra_infoOrig = extra_infoStruct;
   // Translate param: no_javascript_access; type: bool_byaddr
   int no_javascript_accessInt = no_javascript_access?*no_javascript_access:0;
 
@@ -77,7 +70,6 @@ NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::OnBeforePopup(CefRefPtr<
       &windowInfo,
       &clientStruct,
       &settings,
-      &extra_infoStruct,
       &no_javascript_accessInt);
 
   // Restore param:client; type: refptr_same_byref
@@ -87,14 +79,6 @@ NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::OnBeforePopup(CefRefPtr<
     }
   } else {
     client = nullptr;
-  }
-  // Restore param:extra_info; type: refptr_diff_byref
-  if (extra_infoStruct) {
-    if (extra_infoStruct != extra_infoOrig) {
-      extra_info = CefDictionaryValueCppToC_Unwrap(extra_infoStruct);
-    }
-  } else {
-    extra_info = nullptr;
   }
   // Restore param:no_javascript_access; type: bool_byaddr
   if (no_javascript_access) {
@@ -127,7 +111,7 @@ NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforePopupAborted(Cef
       popup_id);
 }
 
-NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforeDevToolsPopup(CefRefPtr<CefBrowser> browser, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, CefRefPtr<CefDictionaryValue>& extra_info, bool* use_default_window) {
+NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforeDevToolsPopup(CefRefPtr<CefBrowser> browser, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, bool* use_default_window) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -154,12 +138,6 @@ NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforeDevToolsPopup(Ce
     clientStruct = CefClientCToCpp_Unwrap(client);
   }
   auto* clientOrig = clientStruct;
-  // Translate param: extra_info; type: refptr_diff_byref
-  cef_dictionary_value_t* extra_infoStruct = NULL;
-  if (extra_info.get()) {
-    extra_infoStruct = CefDictionaryValueCppToC_Wrap(extra_info);
-  }
-  auto* extra_infoOrig = extra_infoStruct;
   // Translate param: use_default_window; type: bool_byaddr
   int use_default_windowInt = use_default_window?*use_default_window:0;
 
@@ -169,7 +147,6 @@ NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforeDevToolsPopup(Ce
       &windowInfo,
       &clientStruct,
       &settings,
-      &extra_infoStruct,
       &use_default_windowInt);
 
   // Restore param:client; type: refptr_same_byref
@@ -179,14 +156,6 @@ NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforeDevToolsPopup(Ce
     }
   } else {
     client = nullptr;
-  }
-  // Restore param:extra_info; type: refptr_diff_byref
-  if (extra_infoStruct) {
-    if (extra_infoStruct != extra_infoOrig) {
-      extra_info = CefDictionaryValueCppToC_Unwrap(extra_infoStruct);
-    }
-  } else {
-    extra_info = nullptr;
   }
   // Restore param:use_default_window; type: bool_byaddr
   if (use_default_window) {

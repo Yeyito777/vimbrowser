@@ -9,12 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=64d4e50ec0f227755f3955e8303c2bd60a7604ae$
+// $hash=0f8f39f6e3799b63e7cf3429a8f8974ead89286e$
 //
 
 #include "libcef_dll/cpptoc/app_cpptoc.h"
 #include "libcef_dll/cpptoc/browser_process_handler_cpptoc.h"
-#include "libcef_dll/cpptoc/render_process_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/resource_bundle_handler_cpptoc.h"
 #include "libcef_dll/ctocpp/command_line_ctocpp.h"
 #include "libcef_dll/ctocpp/scheme_registrar_ctocpp.h"
@@ -94,21 +93,6 @@ struct _cef_browser_process_handler_t* CEF_CALLBACK app_get_browser_process_hand
   return CefBrowserProcessHandlerCppToC_Wrap(_retval);
 }
 
-struct _cef_render_process_handler_t* CEF_CALLBACK app_get_render_process_handler(struct _cef_app_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefRenderProcessHandler> _retval = CefAppCppToC::Get(self)->GetRenderProcessHandler();
-
-  // Return type: refptr_same
-  return CefRenderProcessHandlerCppToC_Wrap(_retval);
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
@@ -118,7 +102,6 @@ CefAppCppToC::CefAppCppToC() {
   GetStruct()->on_register_custom_schemes = app_on_register_custom_schemes;
   GetStruct()->get_resource_bundle_handler = app_get_resource_bundle_handler;
   GetStruct()->get_browser_process_handler = app_get_browser_process_handler;
-  GetStruct()->get_render_process_handler = app_get_render_process_handler;
 }
 
 // DESTRUCTOR - Do not edit by hand.

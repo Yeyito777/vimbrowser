@@ -18,7 +18,6 @@
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 
 namespace features {
 
@@ -29,11 +28,7 @@ namespace features {
 // All features in alphabetical order. The features should be documented
 // alongside the definition of their values in the .cc file.
 
-BASE_DECLARE_FEATURE(kAutocompleteActionPredictorConfidenceCutoff);
 BASE_DECLARE_FEATURE(kBookmarksTreeView);
-BASE_DECLARE_FEATURE(kBookmarkTriggerForPrerender2KillSwitch);
-BASE_DECLARE_FEATURE(kBookmarkTriggerForPreconnect);
-BASE_DECLARE_FEATURE(kBookmarkTriggerForPrefetch);
 BASE_DECLARE_FEATURE(kCertificateTransparencyAskBeforeEnabling);
 BASE_DECLARE_FEATURE(kCertVerificationNetworkTime);
 BASE_DECLARE_FEATURE(kClearUserDataUponProfileDestruction);
@@ -47,25 +42,9 @@ BASE_DECLARE_FEATURE(kDestroyProfileOnBrowserClose);
 BASE_DECLARE_FEATURE(kFlexOrgManagementDisclosure);
 BASE_DECLARE_FEATURE(kIncomingCallNotifications);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-// Controls whether to load the initial sideloaded external extensions or not.
-BASE_DECLARE_FEATURE(kInitialExternalExtensions);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 BASE_DECLARE_FEATURE(kMuteNotificationSnoozeAction);
 
 BASE_DECLARE_FEATURE(kNetworkAnnotationMonitoring);
-BASE_DECLARE_FEATURE(kNewTabPageTriggerForPrerender2);
-BASE_DECLARE_FEATURE(kNewTabPageTriggerForPrefetch);
-const base::FeatureParam<int>
-    kNewTabPagePreconnectStartDelayOnMouseHoverByMilliSeconds{
-        &features::kNewTabPageTriggerForPrerender2,
-        "preconnect_start_delay_on_mouse_hover_ms", 100};
-const base::FeatureParam<int>
-    kNewTabPagePrefetchStartDelayOnMouseHoverByMilliSeconds{
-        &features::kNewTabPageTriggerForPrefetch,
-        "prefetch_start_delay_on_mouse_hover_ms", 300};
-
 BASE_DECLARE_FEATURE(kNotificationOneTapUnsubscribeOnDesktop);
 
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)

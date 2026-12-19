@@ -35,7 +35,6 @@
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
 #include "components/content_settings/core/common/features.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/permissions/features.h"
 #include "components/permissions/permission_actions_history.h"
 #include "components/permissions/permission_context_base.h"
@@ -64,11 +63,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom.h"
 #include "url/gurl.h"
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "components/guest_view/browser/guest_view_base.h"
-#endif
-
 
 namespace permissions {
 namespace {
@@ -400,37 +394,6 @@ content::PermissionResult PermissionContextBase::GetPermissionStatus(
       }
     }
   }
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  guest_view::GuestViewBase* guest =
-      guest_view::GuestViewBase::FromRenderFrameHost(render_frame_host);
-  if (guest) {
-    // Content inside GuestView instances may have different permission
-    // behavior.
-    std::optional<content::PermissionResult> maybe_result =
-        guest->OverridePermissionResult(content_settings_type_);
-    if (maybe_result.has_value()) {
-      return maybe_result.value();
-    }
-    // Some GuestViews are loaded in a separate StoragePartition. Given that
-    // permissions are scoped to a BrowserContext, not a StoragePartition, we
-    // may have a situation where a user has granted a permission to an origin
-    // in a tab and then visits the same origin in a guest. This would lead to
-    // inappropriate sharing of the permission with the guest. To mitigate this,
-    // we drop permission requests from guests for cases where it's not possible
-    // for the guest to have been granted the permission. Note that sharing of
-    // permissions that the guest could legitimately be granted is still
-    // possible.
-    // TODO(crbug.com/40068594): Scope granted permissions to a
-    // StoragePartition.
-    if (!guest->IsPermissionRequestable(content_settings_type_)) {
-      return content::PermissionResult(
-          PermissionStatus::DENIED,
-          content::PermissionStatusSource::UNSPECIFIED);
-    }
-  }
-#endif
-
 
   PermissionSetting retrieved_permission_data = GetPermissionStatusInternal(
       render_frame_host, requesting_origin, embedding_origin);

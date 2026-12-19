@@ -44,7 +44,6 @@
 #include "content/public/browser/generated_code_cache_settings.h"
 #include "content/public/browser/interest_group_api_operation.h"
 #include "content/public/browser/interest_group_manager.h"
-#include "content/public/browser/keep_alive_request_tracker.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/login_delegate.h"
 #include "content/public/browser/mojo_binder_policy_map.h"
@@ -355,9 +354,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns true if the embedder is in the process of shutting down, whether
   // because of the user closing the browser or the OS is shutting down.
   virtual bool IsShuttingDown();
-
-  // Indicating that the thread pool will terminate shortly.
-  virtual void ThreadPoolWillTerminate();
 
   // If content creates the WebContentsView implementation, it will ask the
   // embedder to return an (optional) delegate to customize it.
@@ -1653,14 +1649,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       RenderFrameHost& render_frame_host,
       blink::AssociatedInterfaceRegistry& associated_registry);
 
-  // Handles an unhandled incoming interface binding request from the GPU
-  // process. Called on the IO thread.
-  virtual void BindGpuHostReceiver(mojo::GenericPendingReceiver receiver) {}
-
-  // Handles an unhandled incoming interface binding request from a Utility
-  // process. Called on the IO thread.
-  virtual void BindUtilityHostReceiver(mojo::GenericPendingReceiver receiver) {}
-
   // Called on the main thread to handle an unhandled interface receiver binding
   // request from a render process. See |RenderThread::BindHostReceiver()|.
   virtual void BindHostReceiverForRenderer(
@@ -2453,10 +2441,11 @@ class CONTENT_EXPORT ContentBrowserClient {
                                            BrowserContext* context,
                                            RenderFrameHost* render_frame_host);
 
-
-  // Obtains the list of MIME types that are for plugins with external handlers.
-  virtual base::flat_set<std::string> GetPluginMimeTypesWithExternalHandlers(
-      BrowserContext* browser_context);
+  // Called on the UI thread for otherwise unsupported responses. A positive
+  // result only affects download classification, not access to PDFium.
+  virtual bool CanHandlePdfResponse(BrowserContext* browser_context,
+                                    const GURL& url,
+                                    const std::string& mime_type);
 
   // Possibly augment |download_policy| based on the status of |frame_host| as
   // well as |user_gesture|.
@@ -3048,21 +3037,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // adjusted depending on its visibility and other properties (i.e. audibility,
   // mirroring, etc). Defaults to returning true.
   virtual bool IsRendererProcessPriorityEnabled();
-
-  // Returns a list of `KeepAliveRequestTracker` instances if `request` is
-  // eligible to be tracked, or returns an empty list otherwise.
-  //
-  // `ukm_source_id` is the UKM ID to associate with the events logged by the
-  // returned tracker.
-  // `is_context_detached_callback` tells if the context of `request` is
-  // detached at the time running the callback.
-  virtual std::vector<std::unique_ptr<KeepAliveRequestTracker>>
-  MaybeCreateKeepAliveRequestTracker(
-      const network::ResourceRequest& request,
-      std::optional<ukm::SourceId> ukm_source_id,
-      content::BrowserContext* browser_context,
-      KeepAliveRequestTracker::IsContextDetachedCallback
-          is_context_detached_callback);
 
   // Allows embedder to override the clipboard types if a policy has inspected
   // or modified the clipboard content. This is called by the browser process

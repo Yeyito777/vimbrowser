@@ -61,9 +61,6 @@ class CORE_EXPORT WorkerReportingProxy {
                                     const String& message,
                                     const SourceLocation*) {}
 
-  // Invoked at the beginning of WorkerThread::InitializeOnWorkerThread.
-  virtual void WillInitializeWorkerContext() {}
-
   // Invoked when the new WorkerGlobalScope is created on
   // WorkerThread::InitializeOnWorkerThread.
   virtual void DidCreateWorkerGlobalScope(WorkerOrWorkletGlobalScope*) {}

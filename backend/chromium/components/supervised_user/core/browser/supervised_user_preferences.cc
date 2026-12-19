@@ -12,7 +12,6 @@
 #include "components/prefs/pref_service.h"
 #include "components/supervised_user/core/common/pref_names.h"
 #include "components/supervised_user/core/common/supervised_user_constants.h"
-#include "extensions/buildflags/buildflags.h"
 
 namespace supervised_user {
 
@@ -65,12 +64,6 @@ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
   }
   registry->RegisterBooleanPref(prefs::kChildAccountStatusKnown, false);
   registry->RegisterStringPref(prefs::kFamilyLinkUserMemberRole, std::string());
-#if BUILDFLAG(ENABLE_EXTENSIONS) && \
-    (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
-  registry->RegisterIntegerPref(
-      prefs::kLocallyParentApprovedExtensionsMigrationState,
-      /*LocallyParentApprovedExtensionsMigrationState::kNeedToRun*/ 0);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) && (BUILDFLAG(IS_WIN) ||
         // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
 }
 

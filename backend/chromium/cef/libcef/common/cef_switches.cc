@@ -29,9 +29,6 @@ const char kResourcesDirPath[] = "resources-dir-path";
 // Path to locales directory.
 const char kLocalesDirPath[] = "locales-dir-path";
 
-// Stack size for uncaught exceptions.
-const char kUncaughtExceptionStackSize[] = "uncaught-exception-stack-size";
-
 // Default encoding.
 const char kDefaultEncoding[] = "default-encoding";
 
@@ -95,9 +92,6 @@ const char kDisablePdfExtension[] = "disable-pdf-extension";
 
 // Enable print preview.
 const char kEnablePrintPreview[] = "enable-print-preview";
-
-// Disable the timeout for delivering new browser info to the renderer process.
-const char kDisableNewBrowserInfoTimeout[] = "disable-new-browser-info-timeout";
 
 // File used for logging DevTools protocol messages.
 const char kDevToolsProtocolLogFile[] = "devtools-protocol-log-file";

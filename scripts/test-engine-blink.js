@@ -14,7 +14,14 @@ async function check({dawn, requireGL}) {
                        "LockedMode", "NavigatorManagedData", "HTMLInstallElement", "maximize", "minimize", "restore", "setResizable"]) {
       expect(!(key in self), "window." + key);
     }
+    for (const key of ["speechSynthesis", "SpeechSynthesis", "SpeechSynthesisUtterance",
+                       "SpeechRecognition", "webkitSpeechRecognition", "SpeechGrammar",
+                       "webkitSpeechGrammarList", "SpeechRecognitionEvent", "SpeechRecognitionPhrase"]) {
+      expect(!(key in self), "window." + key);
+    }
     expect(document.createElement("install") instanceof HTMLUnknownElement, "install tag");
+    expect(!("PaymentRequest" in self || "PaymentResponse" in self ||
+             "paymentManager" in ServiceWorkerRegistration.prototype), "payment requests");
     expect("showPicker" in HTMLInputElement.prototype, "file picker");
     expect("get" in navigator.credentials && "IdentityCredential" in self, "FedCM");
     expect(!CSS.supports("selector(:xr-overlay)"), "XR overlay selector");
@@ -29,6 +36,10 @@ async function check({dawn, requireGL}) {
     expect("mediaSession" in navigator, "media session");
     video.controls = video.muted = true;
     document.body.append(video);
+    const captions = video.addTextTrack("captions", "English", "en");
+    captions.mode = "showing";
+    const cue = new VTTCue(0.125, 0.375, "caption");
+    captions.addCue(cue);
     video.preload = "metadata";
     const metadata = new Promise((resolve, reject) => {
       video.onloadedmetadata = resolve;
@@ -44,6 +55,7 @@ async function check({dawn, requireGL}) {
     video.currentTime = 0.25;
     await seek;
     expect(Math.abs(video.currentTime - 0.25) < 0.002, "media seek got " + video.currentTime);
+    expect(captions.activeCues?.[0]?.text === "caption", "WebVTT cue active after seek");
     video.onerror = null;
     video.removeAttribute("src");
     video.load();
@@ -62,6 +74,25 @@ async function check({dawn, requireGL}) {
     video.srcObject = null;
     video.remove();
     expect("getUserMedia" in navigator.mediaDevices, "media devices");
+    // Drive real Web Audio and WebRTC track plumbing without opening a device.
+    const offline = new OfflineAudioContext(1, 4096, 48000);
+    const tone = offline.createOscillator();
+    tone.connect(offline.destination);
+    tone.start();
+    const rendered = await offline.startRendering();
+    expect(rendered.getChannelData(0).some(v => v > 0.5), "Web Audio rendering");
+    const context = new AudioContext();
+    const dest = context.createMediaStreamDestination();
+    const [track] = dest.stream.getAudioTracks();
+    expect(track.readyState === "live", "audio capture track");
+    track.contentHint = "speech";
+    const peer = new RTCPeerConnection({iceServers: []});
+    const sender = peer.addTrack(track, dest.stream);
+    expect((await peer.createOffer()).sdp.includes("m=audio") && sender.track === track &&
+           track.contentHint === "speech", "WebRTC audio");
+    peer.close();
+    track.stop();
+    await context.close();
   }
   for (const key of ["PushManager", "PushSubscription", "PushEvent", "PushMessageData"]) {
     expect(!(key in self), key);
@@ -80,13 +111,15 @@ async function check({dawn, requireGL}) {
     const response = new Promise(resolve => { channel.port1.onmessage = e => resolve(e.data); });
     reg.active.postMessage(null, [channel.port2]);
     const sw = await response;
+    if (sw.error) throw Error(sw.error);
+    expect(!sw.payment, "service worker payment handler");
     expect(!sw.backgroundFetch, "service worker background fetch");
     expect(sw.sync, "service worker background sync");
     expect(!sw.index, "service worker content index");
     expect(!sw.push && !sw.badge, "service worker push or badge");
     expect(sw.notifications && sw.cache, "service worker notification or cache APIs");
     await reg.unregister();
-    for (const name of ["push", "background-fetch"]) {
+    for (const name of ["push", "background-fetch", "payment-handler"]) {
       try {
         await navigator.permissions.query({name});
         errors.push(name + " permission descriptor");
@@ -106,9 +139,13 @@ async function check({dawn, requireGL}) {
     expect(adapter, "Mac WebGPU adapter");
     if (adapter) {
       const device = await adapter.requestDevice();
-      const buffer = device.createBuffer({size: 4, usage: GPUBufferUsage.COPY_DST});
+      const buffer = device.createBuffer({
+        size: 4, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      });
       device.queue.writeBuffer(buffer, 0, new Uint32Array([42]));
-      await device.queue.onSubmittedWorkDone();
+      await buffer.mapAsync(GPUMapMode.READ);
+      expect(new Uint32Array(buffer.getMappedRange())[0] === 42, "WebGPU readback");
+      buffer.unmap();
       buffer.destroy();
       device.destroy();
     }
@@ -169,6 +206,8 @@ if ("document" in self) {
     const cache = await caches.open("blink-test");
     await cache.put("/item", new Response("stored"));
     event.ports[0].postMessage({
+      payment: "paymentManager" in registration || "onpaymentrequest" in self ||
+          "oncanmakepayment" in self || "onabortpayment" in self,
       backgroundFetch: "backgroundFetch" in registration || "BackgroundFetchEvent" in self ||
           ["abort", "click", "fail", "success"].some(type => ("onbackgroundfetch" + type) in self),
       sync: "sync" in registration && "onsync" in self,
@@ -181,7 +220,7 @@ if ("document" in self) {
           (await (await caches.match("/item")).text()) === "stored" &&
           (await cache.keys()).some(key => key.url === new URL("/item", location).href),
     });
-  })());
+  })().catch(error => event.ports[0].postMessage({error: String(error)})));
 } else {
   onmessage = e => check(e.data).then(result => postMessage(result))
       .catch(error => postMessage({errors: [String(error), error.stack]}));

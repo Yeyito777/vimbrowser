@@ -19,7 +19,6 @@
 #include "base/scoped_observation.h"
 #include "build/build_config.h"
 #include "chrome/browser/ui/location_bar/location_bar.h"
-#include "chrome/browser/ui/omnibox/omnibox_popup_state_manager.h"
 #include "chrome/browser/ui/page_action/page_action_icon_type.h"
 #include "chrome/browser/ui/views/location_bar/content_setting_image_view.h"
 #include "chrome/browser/ui/views/location_bar/location_icon_view.h"
@@ -59,11 +58,7 @@ class IntentChipButton;
 class OmniboxController;
 class OmniboxContextMenu;
 enum class OmniboxPart;
-class OmniboxPopupAimPresenter;
-class OmniboxPopupFileSelector;
 class OmniboxPopupUI;
-class OmniboxPopupView;
-class OmniboxViewViews;
 class OmniboxChipButton;
 class PageActionIconController;
 class PageActionIconContainerView;
@@ -141,7 +136,6 @@ class LocationBarView
   // Initializes the LocationBarView.
   void Init();
 
-  bool in_popup_state_transition() const { return in_popup_state_transition_; }
 
   // Returns a background that paints an (optionally stroked) rounded rect with
   // the given color.
@@ -188,7 +182,6 @@ class LocationBarView
     return selected_keyword_view_;
   }
 
-  OmniboxViewViews* omnibox_view() { return omnibox_view_; }
 
   const OmniboxController* GetOmniboxController() const;
 
@@ -306,18 +299,6 @@ class LocationBarView
 
   SkColor GetBackgroundColorForTesting() const { return background_color_; }
 
-  OmniboxPopupView* GetOmniboxPopupViewForTesting() {
-    return omnibox_popup_view_.get();
-  }
-
-  OmniboxPopupFileSelector* GetOmniboxPopupFileSelector() const {
-    return omnibox_popup_file_selector_.get();
-  }
-
-  OmniboxPopupAimPresenter* GetOmniboxPopupAimPresenter() const {
-    return nullptr;
-  }
-
  private:
   FRIEND_TEST_ALL_PREFIXES(SecurityIndicatorTest, CheckIndicatorText);
   FRIEND_TEST_ALL_PREFIXES(TouchLocationBarViewBrowserTest,
@@ -381,21 +362,6 @@ class LocationBarView
   // Helper to set the texts of labels adjacent to the omnibox:
   // `ime_inline_autocomplete_view_`, and `omnibox_additional_text_view_`.
   void SetOmniboxAdjacentText(views::Label* label, std::u16string_view text);
-
-  // Called when the popup state changes (classic, AIM, or none).
-  void OnPopupStateChanged(OmniboxPopupState old_state,
-                           OmniboxPopupState new_state);
-
-  // Callback to validate omnibox popup state is in sync with widget visibility.
-  // TODO(crbug.com/40251974): Remove this once state manager is proven
-  //  reliable.
-  void ValidatePopupState(OmniboxPopupState state);
-
-  // Clears the transition flag used to skip popup state validation during
-  // asynchronous widget hide/show transitions.
-  // TODO(crbug.com/40251974): Remove this once state manager is proven
-  //  reliable.
-  void ClearInPopupStateTransition();
 
   // LocationBar:
   void FocusSearch() override;
@@ -529,18 +495,6 @@ class LocationBarView
   // May be nullptr in tests.
   const raw_ptr<Profile> profile_;
 
-  // The omnibox controller.
-  std::unique_ptr<OmniboxController> omnibox_controller_;
-
-  // The omnibox view where the user types and the current page URL is displayed
-  // when user input is not in progress.
-  raw_ptr<OmniboxViewViews> omnibox_view_ = nullptr;
-
-  // The view holding the regular results popup.
-  std::unique_ptr<OmniboxPopupView> omnibox_popup_view_;
-
-  base::CallbackListSubscription popup_state_changed_subscription_;
-
   // Our delegate.
   raw_ptr<Delegate> delegate_;
 
@@ -615,7 +569,6 @@ class LocationBarView
   // to outlive this view.
   raw_ptr<views::FocusManager> focus_manager_ = nullptr;
 
-  std::unique_ptr<OmniboxPopupFileSelector> omnibox_popup_file_selector_;
   std::unique_ptr<PrefChangeRegistrar> pref_registrar_;
 
   base::RepeatingCallback<void(OmniboxContextMenu*, gfx::Point)>
@@ -625,12 +578,6 @@ class LocationBarView
       ui::TouchUiController::Get()->RegisterCallback(
           base::BindRepeating(&LocationBarView::OnTouchUiChanged,
                               base::Unretained(this)));
-
-  // Used to skip popup state validation during asynchronous widget hide/show
-  // transitions.
-  // TODO(crbug.com/40251974): Remove this once state manager is proven
-  //  reliable.
-  bool in_popup_state_transition_ = false;
 
   void OnMiddleClickPaste(base::TimeTicks event_timestamp, std::u16string text);
 

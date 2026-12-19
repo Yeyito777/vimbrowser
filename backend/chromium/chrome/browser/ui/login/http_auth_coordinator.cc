@@ -11,11 +11,6 @@
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/common/content_features.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "content/public/browser/guest_page_holder.h"
-#endif
 
 #if !BUILDFLAG(IS_ANDROID)
 #include "components/web_modal/web_contents_modal_dialog_manager.h"

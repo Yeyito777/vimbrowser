@@ -1801,31 +1801,6 @@ void ServiceWorkerGlobalScope::StartPeriodicSyncEvent(String tag,
   DispatchExtendableEvent(event, observer);
 }
 
-// vimbrowser: Payment Handler is not built (no payment apps are ever
-// registered); reject any payment event without running script.
-void ServiceWorkerGlobalScope::DispatchAbortPaymentEvent(
-    mojo::PendingRemote<payments::mojom::blink::PaymentHandlerResponseCallback>
-        response_callback,
-    DispatchAbortPaymentEventCallback callback) {
-  std::move(callback).Run(mojom::blink::ServiceWorkerEventStatus::REJECTED);
-}
-
-void ServiceWorkerGlobalScope::DispatchCanMakePaymentEvent(
-    payments::mojom::blink::CanMakePaymentEventDataPtr event_data,
-    mojo::PendingRemote<payments::mojom::blink::PaymentHandlerResponseCallback>
-        response_callback,
-    DispatchCanMakePaymentEventCallback callback) {
-  std::move(callback).Run(mojom::blink::ServiceWorkerEventStatus::REJECTED);
-}
-
-void ServiceWorkerGlobalScope::DispatchPaymentRequestEvent(
-    payments::mojom::blink::PaymentRequestEventDataPtr event_data,
-    mojo::PendingRemote<payments::mojom::blink::PaymentHandlerResponseCallback>
-        response_callback,
-    DispatchPaymentRequestEventCallback callback) {
-  std::move(callback).Run(mojom::blink::ServiceWorkerEventStatus::REJECTED);
-}
-
 void ServiceWorkerGlobalScope::DispatchCookieChangeEvent(
     network::mojom::blink::CookieChangeInfoPtr change,
     DispatchCookieChangeEventCallback callback) {

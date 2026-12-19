@@ -87,7 +87,6 @@ enum class ScriptWrappableArrayTag : std::underlying_type_t<
   // Start of ObservableArrayExoticObject subclasses
   kObservableArrayExoticObjectTag,
   kV8ObservableArrayCSSStyleSheetTag,
-  kV8ObservableArraySpeechRecognitionPhraseTag,
   // End of ObservableArrayExoticObject subclasses
   kLastTag,
 };

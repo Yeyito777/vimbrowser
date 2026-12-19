@@ -32,7 +32,6 @@
 #include "include/cef_parser.h"
 #include "include/cef_request.h"
 #include "include/cef_response.h"
-#include "include/cef_string_visitor.h"
 #include "include/cef_urlrequest.h"
 #include "include/cef_values.h"
 #include "include/internal/vimbrowser_private_api.h"
@@ -1123,25 +1122,6 @@ bool ParseSyntheticKeySpec(const std::string &spec, CefKeyEvent *event) {
   event->unmodified_character = unmodified;
   return true;
 }
-
-class IpcStringVisitor final : public CefStringVisitor {
-public:
-  explicit IpcStringVisitor(IpcReplyCallback reply)
-      : reply_(std::move(reply)) {}
-
-  void Visit(const CefString &string) override {
-    if (reply_) {
-      reply_(string.ToString());
-      reply_ = nullptr;
-    }
-  }
-
-private:
-  IpcReplyCallback reply_;
-
-  IMPLEMENT_REFCOUNTING(IpcStringVisitor);
-  DISALLOW_COPY_AND_ASSIGN(IpcStringVisitor);
-};
 
 class CookieListVisitor final : public CefCookieVisitor {
 public:
@@ -2253,36 +2233,13 @@ void BrowserWindow::HandleInspectControlsIpcCommand(
   }
 }
 
-void BrowserWindow::HandleHtmlIpcCommand(uint64_t tab_id,
-                                         std::string frame_id,
-                                         bool text,
-                                         IpcReplyCallback reply) {
-  std::string error;
-  CefRefPtr<CefBrowser> browser = BrowserForTabId(tab_id, &error);
-  if (!browser) {
-    reply(error);
-    return;
-  }
-  CefRefPtr<CefFrame> frame = frame_id.empty()
-                                  ? browser->GetMainFrame()
-                                  : browser->GetFrameByIdentifier(frame_id);
-  if (!frame) {
-    reply("ERR tab has no requested frame\n");
-    return;
-  }
-  CefRefPtr<IpcStringVisitor> visitor(new IpcStringVisitor(std::move(reply)));
-  if (text) {
-    frame->GetText(visitor);
-  } else {
-    frame->GetSource(visitor);
-  }
-}
-
-void BrowserWindow::HandleJsIpcCommand(uint64_t tab_id,
-                                       std::string frame_id,
-                                       std::string code,
-                                       IpcReplyCallback reply,
-                                       int timeout_ms) {
+void BrowserWindow::RunDocumentCommand(
+    uint64_t tab_id,
+    const std::string& frame_id,
+    vimbrowser_document_command_t command,
+    const std::string& source,
+    IpcReplyCallback reply,
+    int timeout_ms) {
   std::string error;
   CefRefPtr<CefBrowser> browser = BrowserForTabId(tab_id, &error);
   if (!browser) {
@@ -2290,9 +2247,9 @@ void BrowserWindow::HandleJsIpcCommand(uint64_t tab_id,
     return;
   }
   auto *pending = new IpcReplyCallback(std::move(reply));
-  if (!vimbrowser_evaluate_frame(
+  if (!vimbrowser_run_document_command(
           browser->GetIdentifier(), frame_id.data(), frame_id.size(),
-          code.data(), code.size(), timeout_ms,
+          command, source.data(), source.size(), timeout_ms,
           [](void *data, const char *response, size_t size) {
             std::unique_ptr<IpcReplyCallback> done(
                 static_cast<IpcReplyCallback *>(data));
@@ -2323,7 +2280,8 @@ void BrowserWindow::FinishJsFileForIpc(uint64_t tab_id, std::string code,
     reply(std::move(error));
     return;
   }
-  HandleJsIpcCommand(tab_id, {}, std::move(code), std::move(reply));
+  RunDocumentCommand(tab_id, {}, VIMBROWSER_DOCUMENT_EVALUATE, code,
+                     std::move(reply));
 }
 
 void BrowserWindow::HandleCookiesIpcCommand(uint64_t tab_id,
@@ -3960,9 +3918,10 @@ void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
     if (!parse_tab_id(1, &tab_id)) {
       return;
     }
-    HandleHtmlIpcCommand(tab_id, frame_specific ? argv[2] : std::string(),
-                         command == "text" || command == "frame-text",
-                         std::move(reply));
+    RunDocumentCommand(tab_id, frame_specific ? argv[2] : std::string(),
+                       command.ends_with("text") ? VIMBROWSER_DOCUMENT_TEXT
+                                                 : VIMBROWSER_DOCUMENT_MARKUP,
+                       {}, std::move(reply), 25000);
     return;
   }
 
@@ -3989,9 +3948,9 @@ void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
     if (!parse_tab_id(1, &tab_id)) {
       return;
     }
-    HandleJsIpcCommand(tab_id, frame_specific ? argv[2] : std::string(),
-                       JoinArgs(argv, frame_specific ? 3 : 2),
-                       std::move(reply));
+    RunDocumentCommand(tab_id, frame_specific ? argv[2] : std::string(),
+                       VIMBROWSER_DOCUMENT_EVALUATE,
+                       JoinArgs(argv, frame_specific ? 3 : 2), std::move(reply));
     return;
   }
 
@@ -4012,8 +3971,8 @@ void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
       reply("ERR " + error + "\n");
       return;
     }
-    HandleJsIpcCommand(tab_id, frame_specific ? argv[2] : std::string(),
-                       std::move(code), std::move(reply));
+    RunDocumentCommand(tab_id, frame_specific ? argv[2] : std::string(),
+                       VIMBROWSER_DOCUMENT_EVALUATE, code, std::move(reply));
     return;
   }
 

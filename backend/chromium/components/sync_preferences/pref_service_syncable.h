@@ -73,13 +73,9 @@ class PrefServiceSyncable : public PrefService,
 
   ~PrefServiceSyncable() override;
 
-  // Creates an incognito copy of the pref service that shares most pref stores
-  // but uses a fresh non-persistent overlay for the user pref store and an
-  // individual extension pref store (to cache the effective extension prefs for
-  // incognito windows). |persistent_pref_names| is a list of preference names
-  // whose changes will be persisted by the returned incognito pref service.
+  // Incognito windows have an overlay for user preferences. Only changes to
+  // entries listed in |persistent_pref_names| are written to the parent.
   std::unique_ptr<PrefServiceSyncable> CreateIncognitoPrefService(
-      scoped_refptr<PrefStore> incognito_extension_pref_store,
       const std::vector<const char*>& persistent_pref_names);
 
   // Returns true if preferences state has synchronized with the remote
@@ -110,8 +106,6 @@ class PrefServiceSyncable : public PrefService,
   void OnSyncServiceInitialized(syncer::SyncService* sync_service);
 
  private:
-  class DemographicsPrefsClearer;
-
   void ConnectAssociatorsAndRegisterPreferences();
 
   void AddRegisteredSyncablePreference(std::string_view path, uint32_t flags);
@@ -137,8 +131,6 @@ class PrefServiceSyncable : public PrefService,
   // DualLayerUserPrefStore instance passed to the associators. This is non-null
   // iff EnablePreferencesAccountStorage feature is enabled.
   scoped_refptr<DualLayerUserPrefStore> dual_layer_user_prefs_;
-
-  std::unique_ptr<DemographicsPrefsClearer> demographics_prefs_clearer_;
 };
 
 }  // namespace sync_preferences

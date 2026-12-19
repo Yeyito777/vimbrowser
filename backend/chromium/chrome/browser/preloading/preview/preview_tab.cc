@@ -7,7 +7,7 @@
 #include "base/features.h"
 #include "build/buildflag.h"
 #include "chrome/app/chrome_command_ids.h"
-#include "chrome/browser/page_load_metrics/page_load_metrics_initialize.h"
+#include "chrome/browser/predictors/paint_observer.h"
 #include "chrome/browser/preloading/preview/preview_manager.h"
 #include "chrome/browser/preloading/preview/preview_zoom_controller.h"
 #include "chrome/browser/ssl/chrome_security_state_tab_helper.h"
@@ -120,7 +120,7 @@ void PreviewTab::AttachTabHelpersForInit() {
   // (initiation/promotion) we should attach each of them.
   zoom::ZoomController::CreateForWebContents(web_contents);
   ChromeSecurityStateTabHelper::CreateForWebContents(web_contents);
-  InitializePageLoadMetricsForWebContents(web_contents);
+  predictors::ObservePaintForPrediction(web_contents);
 }
 
 bool PreviewTab::AuditWebInputEvent(const blink::WebInputEvent& event) {

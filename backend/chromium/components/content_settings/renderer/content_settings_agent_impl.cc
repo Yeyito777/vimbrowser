@@ -14,6 +14,8 @@
 #include "components/content_settings/core/common/content_settings.mojom.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
+#include "components/pdf/common/constants.h"
+#include "components/pdf/common/pdf_util.h"
 #include "content/public/child/child_thread.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/origin_util.h"
@@ -43,6 +45,14 @@ using blink::WebView;
 
 namespace content_settings {
 namespace {
+
+// The built-in viewer needs storage even under a data: PDF embedder.
+// This never applies to the outer page or to PDFium.
+bool IsViewerDocument(WebLocalFrame* frame) {
+  return frame->Parent() && IsPdfExtensionOrigin(frame->GetSecurityOrigin()) &&
+         GURL(frame->GetDocument().Url()) == GURL(pdf::kViewerUrl);
+}
+
 bool IsFrameWithOpaqueOrigin(WebFrame* frame) {
   // Storage access is keyed off the top origin and the frame's origin.
   // It will be denied any opaque origins so have this method to return early
@@ -53,34 +63,11 @@ bool IsFrameWithOpaqueOrigin(WebFrame* frame) {
 
 }  // namespace
 
-ContentSettingsAgentImpl::Delegate::~Delegate() = default;
-
-bool ContentSettingsAgentImpl::Delegate::IsFrameAllowlistedForStorageAccess(
-    blink::WebFrame* frame) const {
-  return false;
-}
-
-bool ContentSettingsAgentImpl::Delegate::IsSchemeAllowlisted(
-    const std::string& scheme) {
-  return false;
-}
-
-bool ContentSettingsAgentImpl::Delegate::AllowReadFromClipboard() {
-  return false;
-}
-
-bool ContentSettingsAgentImpl::Delegate::AllowWriteToClipboard() {
-  return false;
-}
-
 ContentSettingsAgentImpl::ContentSettingsAgentImpl(
-    content::RenderFrame* render_frame,
-    std::unique_ptr<Delegate> delegate)
+    content::RenderFrame* render_frame)
     : content::RenderFrameObserver(render_frame),
       content::RenderFrameObserverTracker<ContentSettingsAgentImpl>(
-          render_frame),
-      delegate_(std::move(delegate)) {
-  DCHECK(delegate_);
+          render_frame) {
   ClearBlockedContentSettings();
   render_frame->GetWebFrame()->SetContentSettingsClient(this);
 
@@ -222,7 +209,7 @@ void ContentSettingsAgentImpl::AllowStorageAccess(
     StorageType storage_type,
     base::OnceCallback<void(bool)> callback) {
   WebLocalFrame* frame = render_frame()->GetWebFrame();
-  if (delegate_->IsFrameAllowlistedForStorageAccess(frame)) {
+  if (IsViewerDocument(frame)) {
     std::move(callback).Run(true);
     return;
   }
@@ -260,7 +247,7 @@ void ContentSettingsAgentImpl::AllowStorageAccess(
 bool ContentSettingsAgentImpl::AllowStorageAccessSync(
     StorageType storage_type) {
   WebLocalFrame* frame = render_frame()->GetWebFrame();
-  if (delegate_->IsFrameAllowlistedForStorageAccess(frame)) {
+  if (IsViewerDocument(frame)) {
     return true;
   }
 
@@ -282,14 +269,6 @@ bool ContentSettingsAgentImpl::AllowStorageAccessSync(
       frame->GetDocument().TopFrameOrigin(), &result);
   cached_storage_permissions_[key] = result;
   return result;
-}
-
-bool ContentSettingsAgentImpl::AllowReadFromClipboard() {
-  return delegate_->AllowReadFromClipboard();
-}
-
-bool ContentSettingsAgentImpl::AllowWriteToClipboard() {
-  return delegate_->AllowWriteToClipboard();
 }
 
 bool ContentSettingsAgentImpl::AllowRunningInsecureContent(

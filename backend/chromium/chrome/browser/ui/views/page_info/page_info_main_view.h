@@ -16,7 +16,6 @@
 #include "components/page_info/core/page_info_types.h"
 #include "components/page_info/core/proto/about_this_site_metadata.pb.h"
 #include "components/page_info/page_info_ui.h"
-#include "device/vr/buildflags/buildflags.h"
 #include "ui/base/interaction/element_identifier.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/views/view.h"
@@ -75,7 +74,6 @@ class PageInfoMainView : public views::View,
   void SetPermissionInfo(const PermissionInfoList& permission_info_list,
                          ChosenObjectInfoList chosen_object_info_list) override;
   void SetIdentityInfo(const IdentityInfo& identity_info) override;
-  void SetPageFeatureInfo(const PageFeatureInfo& info) override;
   void SetAdPersonalizationInfo(const AdPersonalizationInfo& info) override;
   void SetCookieInfo(const CookiesInfo& cookie_info) override;
 
@@ -198,11 +196,6 @@ class PageInfoMainView : public views::View,
   // "Ad personalization" button that opens a subpage.
   raw_ptr<views::View> ads_personalization_section_ = nullptr;
 
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_VR)
-  // The view that contains ui related to features on a page, like a presenting
-  // VR page.
-  raw_ptr<views::View> page_feature_info_view_ = nullptr;
-#endif
 
   // These rows bundle together all the |View|s involved in a single row of the
   // permissions section, and keep those views updated when the underlying

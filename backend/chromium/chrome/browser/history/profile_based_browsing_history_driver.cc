@@ -10,16 +10,23 @@
 #include "chrome/browser/history/web_history_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/browsing_data/core/history_notice_utils.h"
+#include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/history/core/common/pref_names.h"
+#include "components/permissions/permissions_client.h"
 #include "components/prefs/pref_service.h"
-#include "components/webapps/browser/banners/app_banner_settings_helper.h"
 
 void ProfileBasedBrowsingHistoryDriver::OnRemoveVisits(
     const std::vector<history::ExpireHistoryArgs>& expire_list) {
-  for (const history::ExpireHistoryArgs& expire_entry : expire_list) {
-    webapps::AppBannerSettingsHelper::ClearHistoryForURLs(GetProfile(),
-                                                          expire_entry.urls);
+  // Erase any app banner history retained from older profiles.
+  auto* settings =
+      permissions::PermissionsClient::Get()->GetSettingsMap(GetProfile());
+  for (const auto& entry : expire_list) {
+    for (const GURL& url : entry.urls) {
+      settings->SetWebsiteSettingDefaultScope(
+          url, GURL(), ContentSettingsType::APP_BANNER, base::Value());
+    }
   }
+  settings->FlushLossyWebsiteSettings();
 }
 
 bool ProfileBasedBrowsingHistoryDriver::AllowHistoryDeletions() {

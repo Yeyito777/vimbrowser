@@ -351,8 +351,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   bool RequestedMainFramePending() override;
   AnimationFrameTimingInfo* RecordRenderingUpdateEndTime(
       base::TimeTicks) override;
-  ukm::UkmRecorder* MainFrameUkmRecorder() override;
-  ukm::SourceId MainFrameUkmSourceId() override;
 
   // WebFrameWidget overrides.
   void InitializeNonCompositing(WebNonCompositedWidgetClient* client) override;
@@ -461,7 +459,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   float GetEmulatorScale() override;
 
   // WidgetBaseClient overrides:
-  void OnCommitRequested() override;
   void WillBeginImplCommit() override;
   void BeginMainFrame(const viz::BeginFrameArgs& args) override;
   void UpdateLifecycle(WebLifecycleUpdate requested_update,
@@ -720,16 +717,12 @@ class CORE_EXPORT WebFrameWidgetImpl
   // Set the source URL (if the compositor is rendering the primary main frame).
   // Also propagates the history sequence number (equivalent to a
   // `PropagateHistorySequenceNumberToCompositor()` call).
-  void UpdateNavigationStateForCompositor(ukm::SourceId source_id,
-                                          const KURL& url);
+  void UpdateNavigationStateForCompositor(const KURL& url);
 
   // Propagates the HistoryItem's ItemSequenceNumber to the compositor. This is
   // used as part of a RenderFrameMetadata which is sent to the browser when the
   // compositor submits a frame.
   void PropagateHistorySequenceNumberToCompositor();
-
-  // Ask compositor to create the shared memory for dropped frames ukm region.
-  base::ReadOnlySharedMemoryRegion CreateSharedMemoryForDroppedFramesUkm();
 
   // Returns true if this widget corresponds to a frame which is being replaced.
   // The compositor for the widget has been detached and passed to the new
@@ -783,16 +776,10 @@ class CORE_EXPORT WebFrameWidgetImpl
   void EndCommitCompositorFrame(base::TimeTicks commit_start_time,
                                 base::TimeTicks commit_finish_time) override;
   void ApplyViewportChanges(const cc::ApplyViewportChangesArgs& args) override;
-  void RecordDispatchRafAlignedInputTime(
-      base::TimeTicks raf_aligned_input_start_time) override;
   void SetSuppressFrameRequestsWorkaroundFor704763Only(bool) override;
   void RecordStartOfFrameMetrics() override;
-  void RecordEndOfFrameMetrics(
-      base::TimeTicks,
-      cc::ActiveFrameSequenceTrackers trackers) override;
-  std::unique_ptr<cc::BeginMainFrameMetrics> GetBeginMainFrameMetrics()
-      override;
-  void BeginUpdateLayers() override;
+  void RecordEndOfFrameMetrics() override;
+  std::unique_ptr<cc::BeginMainFrameMetrics> GetBeginMainFrameMetrics() override;
   void EndUpdateLayers() override;
   void DidObserveFirstScrollDelay(
       base::TimeDelta first_scroll_delay,
@@ -813,7 +800,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void SetCursorVisibilityState(bool is_visible) override;
   blink::FrameWidget* FrameWidget() override { return this; }
   void FocusChanged(mojom::blink::FocusState focus_state) override;
-  bool ShouldAckSyntheticInputImmediately() override;
   void UpdateVisualProperties(
       const VisualProperties& visual_properties) override;
   bool UpdateScreenRects(const gfx::Rect& widget_screen_rect,
@@ -1160,7 +1146,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   bool swipe_to_move_cursor_activated_ = false;
 
   // Set when a measurement begins, reset when the measurement is taken.
-  std::optional<base::TimeTicks> update_layers_start_time_;
 
   // Metrics for gathering time for commit of compositor frame.
   std::optional<base::TimeTicks> commit_compositor_frame_start_time_;

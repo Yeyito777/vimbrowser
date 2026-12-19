@@ -15,7 +15,7 @@
 #include "base/uuid.h"
 #include "chrome/browser/pdf/pdf_stream.h"
 #include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
-#include "chrome/browser/plugins/plugin_utils.h"
+#include "chrome/browser/plugins/pdf_viewer_policy.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
 #include "components/grit/components_resources.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
@@ -120,7 +120,7 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
     return;
   }
 
-  if (!PluginUtils::ShouldHandlePdf(web_contents->GetBrowserContext())) {
+  if (!pdf::ShouldHandlePdf(web_contents->GetBrowserContext())) {
     return;
   }
 

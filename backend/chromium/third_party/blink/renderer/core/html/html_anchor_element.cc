@@ -53,7 +53,6 @@
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
 #include "third_party/blink/renderer/core/frame/settings.h"
-#include "third_party/blink/renderer/core/html/anchor_element_metrics_sender.h"
 #include "third_party/blink/renderer/core/html/anchor_element_utils.h"
 #include "third_party/blink/renderer/core/html/html_area_element.h"
 #include "third_party/blink/renderer/core/html/html_image_element.h"
@@ -63,7 +62,6 @@
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/inspector/inspector_audits_issue.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
-#include "third_party/blink/renderer/core/loader/anchor_element_interaction_tracker.h"
 #include "third_party/blink/renderer/core/loader/frame_load_request.h"
 #include "third_party/blink/renderer/core/loader/navigation_policy.h"
 #include "third_party/blink/renderer/core/loader/render_blocking_resource_manager.h"
@@ -563,10 +561,6 @@ void HTMLAnchorElementBase::HandleClick(MouseEvent& event) {
     }
   }
 
-  if (auto* tracker = GetDocument().GetAnchorElementInteractionTracker()) {
-    tracker->OnClickEvent(*this, event);
-  }
-
   StringBuilder url;
   url.Append(StripLeadingAndTrailingHtmlSpaces(
       FastGetAttribute(html_names::kHrefAttr)));
@@ -654,13 +648,6 @@ Node::InsertionNotificationRequest HTMLAnchorElementBase::InsertedInto(
       HTMLElement::InsertedInto(insertion_point);
   LogAddElementIfIsolatedWorldAndInDocument("a", html_names::kHrefAttr);
 
-  if (isConnected()) {
-    if (auto* sender =
-            AnchorElementMetricsSender::GetForFrame(GetDocument().GetFrame())) {
-      sender->AddAnchorElement(*this);
-    }
-  }
-
   if (isConnected() && IsLink()) {
     if (auto* document_rules =
             DocumentSpeculationRules::FromIfExists(GetDocument())) {
@@ -676,13 +663,6 @@ Node::InsertionNotificationRequest HTMLAnchorElementBase::InsertedInto(
 
 void HTMLAnchorElementBase::RemovedFrom(ContainerNode& insertion_point) {
   HTMLElement::RemovedFrom(insertion_point);
-
-  if (insertion_point.isConnected()) {
-    if (auto* sender =
-            AnchorElementMetricsSender::GetForFrame(GetDocument().GetFrame())) {
-      sender->RemoveAnchorElement(*this);
-    }
-  }
 
   if (insertion_point.isConnected() && IsLink()) {
     if (auto* document_rules =

@@ -29,6 +29,5 @@ source_set("local_state") {
   deps = [
     "//base",
     "//components/prefs",
-    "//extensions/buildflags",
   ]
 }

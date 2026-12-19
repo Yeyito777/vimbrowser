@@ -18,7 +18,6 @@ import("//chrome/browser/buildflags.gni")
 import("//chrome/chrome_paks.gni")
 import("//chrome/common/features.gni")
 import("//chrome/process_version_rc_template.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//media/media_options.gni")
 import("//services/shape_detection/features.gni")
 import("//third_party/angle/gni/angle.gni")
@@ -152,9 +151,6 @@ if (!is_mac) {
         # Chromium functionality directly into the executable.
         ":dependencies",
         "//chrome/common:version_header",
-
-        # For the sampling profiler.
-        "//chrome/common/profiler",
 
         # Needed to use the master_preferences functions
         "//chrome/installer/util:with_no_strings",
@@ -885,7 +881,6 @@ if (is_mac) {
       "//chrome/app:command_ids",
       "//chrome/common:buildflags",
       "//chrome/common:version_header",
-      "//chrome/common/profiler",
       "//components/crash/core/app",
       "//components/memory_system",
       "//components/policy:generated",
@@ -1211,7 +1206,6 @@ copy("visual_elements_resources") {
 group("resources") {
   public_deps = [
     "//chrome/browser:resources",
-    "//chrome/common:resources",
     "//chrome/renderer:resources",
   ]
 }

@@ -7,22 +7,16 @@
 
 #include <optional>
 
-#include "base/memory/raw_ptr.h"
-#include "base/memory/ref_counted.h"
-#include "base/memory/scoped_refptr.h"
-#include "base/types/id_type.h"
-#include "chrome/browser/predictors/resource_prefetch_predictor.h"
-#include "content/public/browser/document_user_data.h"
-#include "content/public/browser/navigation_handle_user_data.h"
+#include "base/memory/weak_ptr.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
+#include "url/origin.h"
 
 namespace content {
 class NavigationHandle;
 }  // namespace content
 
 namespace predictors {
-using NavigationId = base::IdType64<content::NavigationHandle>;
 
 class LoadingPredictor;
 
@@ -69,90 +63,14 @@ class LoadingPredictorTabHelper
   }
 
  private:
-  // The PageData stores the state needed for each page. It is primarily owned
-  // by the DocumentPageDataHolder or NavigationPageDataHolder, depending on
-  // whether the navigation has committed or not. The PageData is RefCounted
-  // because it is passed to a callback that might outlive the holders, and the
-  // holders still need to access the PageData after passing it to the callback.
-  class DocumentPageDataHolder;
-  class NavigationPageDataHolder;
-  class PageData : public base::RefCounted<PageData> {
-   public:
-    PageData();
-
-    static PageData* GetForNavigationHandle(
-        content::NavigationHandle& navigation_handle);
-    static PageData& CreateForNavigationHandle(
-        content::NavigationHandle& navigation_handle);
-    static PageData* GetForDocument(
-        content::RenderFrameHost& render_frame_host);
-    static void TransferFromNavigationHandleToDocument(
-        content::NavigationHandle& navigation_handle,
-        content::RenderFrameHost& render_frame_host);
-
-    // Uniquely identifies this navigation.
-    NavigationId navigation_id_;
-
-    // True if the navigation has committed.
-    bool has_committed_ = false;
-
-    bool has_local_preconnect_predictions_for_current_navigation_ = false;
-
-    // The optimization guide prediction for the current navigation.
-    std::optional<OptimizationGuidePrediction>
-        last_optimization_guide_prediction_;
-
-    // Stores weak ptrs to the document and navigation page data holders, in
-    // order to determine the current state of the navigation.
-    base::WeakPtr<DocumentPageDataHolder> document_page_data_holder_;
-    base::WeakPtr<NavigationPageDataHolder> navigation_page_data_holder_;
-
-    base::WeakPtr<LoadingPredictor> predictor_;
-
-   private:
-    friend class base::RefCounted<PageData>;
-    ~PageData();
-  };
-
-  // The DocumentPageDataHolder is used to store the state after the navigation
-  // has committed.
-  class DocumentPageDataHolder
-      : public content::DocumentUserData<DocumentPageDataHolder> {
-   public:
-    explicit DocumentPageDataHolder(
-        content::RenderFrameHost* render_frame_host);
-    ~DocumentPageDataHolder() override;
-    DOCUMENT_USER_DATA_KEY_DECL();
-
-    scoped_refptr<PageData> page_data_;
-    base::WeakPtrFactory<DocumentPageDataHolder> weak_factory_{this};
-  };
-
-  // The NavigationPageDataHolder is used to store the PageData while a
-  // navigation is still in progress, and has not yet committed.
-  class NavigationPageDataHolder
-      : public content::NavigationHandleUserData<NavigationPageDataHolder> {
-   public:
-    explicit NavigationPageDataHolder(
-        content::NavigationHandle& navigation_handle);
-    ~NavigationPageDataHolder() override;
-    NAVIGATION_HANDLE_USER_DATA_KEY_DECL();
-
-    scoped_refptr<PageData> page_data_;
-    base::SafeRef<content::NavigationHandle> navigation_handle_;
-    base::WeakPtrFactory<NavigationPageDataHolder> weak_factory_{this};
-  };
-
   explicit LoadingPredictorTabHelper(content::WebContents* web_contents);
   friend class content::WebContentsUserData<LoadingPredictorTabHelper>;
 
   // Calls LoadingPredictor::PrepareForPageLoad doing prefetch and/or
   // preconnect. This is called asynchronously after main resource fetching if
   // kLCPPPrefetchSubresourceAsync is enabled.
-  void PrepareForPageLoad(scoped_refptr<PageData> page_data,
-                          const std::optional<url::Origin> initiator_origin,
-                          const GURL main_frame_url,
-                          bool should_consult_optimization_guide);
+  void PrepareForPageLoad(const std::optional<url::Origin>& initiator_origin,
+                          const GURL& main_frame_url);
 
   bool is_prepare_for_pageload_called_for_testing_ = false;
 

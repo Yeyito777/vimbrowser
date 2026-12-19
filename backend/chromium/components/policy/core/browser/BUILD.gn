@@ -63,7 +63,6 @@ source_set("internal") {
     "//components/url_formatter",
     "//components/url_matcher",
     "//components/version_info",
-    "//extensions/buildflags",
     "//net",
     "//third_party/re2",
     "//ui/base",

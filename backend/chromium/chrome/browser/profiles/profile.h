@@ -21,15 +21,12 @@
 
 
 class ChromeZoomLevelPrefs;
-class ExtensionSpecialStoragePolicy;
 class GURL;
 class PrefService;
-class PrefStore;
 class ProfileDestroyer;
 class ProfileKey;
 class TestingProfile;
 class ThemeService;
-class InstantService;
 
 namespace base {
 class FilePath;
@@ -256,10 +253,6 @@ class Profile : public content::BrowserContext {
   // This condition is fixed for a given profile instance.
   bool AllowsBrowserWindows() const;
 
-  // Accessor. The instance is created upon first access.
-  virtual ExtensionSpecialStoragePolicy*
-      GetExtensionSpecialStoragePolicy() = 0;
-
   // Retrieves a pointer to the PrefService that manages the
   // preferences for this user profile.
   virtual PrefService* GetPrefs() = 0;
@@ -404,12 +397,6 @@ class Profile : public content::BrowserContext {
   const std::optional<raw_ptr<ThemeService>>& theme_service() {
     return theme_service_;
   }
-  void set_instant_service(InstantService* instant_service) {
-    instant_service_ = instant_service;
-  }
-  const std::optional<raw_ptr<InstantService>>& instant_service() {
-    return instant_service_;
-  }
 
   // Returns a debug information in std::string.
   std::string ToDebugString() const;
@@ -422,12 +409,6 @@ class Profile : public content::BrowserContext {
   static std::unique_ptr<Profile> CreateOffTheRecordProfile(
       Profile* parent,
       const OTRProfileID& otr_profile_id);
-
-  // Returns a newly created ExtensionPrefStore suitable for the supplied
-  // Profile.
-  static scoped_refptr<PrefStore> CreateExtensionPrefStore(
-      Profile*,
-      bool incognito_pref_store);
 
   void NotifyProfileInitializationComplete();
 
@@ -461,7 +442,6 @@ class Profile : public content::BrowserContext {
   // Experimental objects to gauge the performance of caching frequently used
   // KeyedServices in a Profile pointer.
   std::optional<raw_ptr<ThemeService>> theme_service_;
-  std::optional<raw_ptr<InstantService>> instant_service_;
 
   base::ObserverList<ProfileObserver,
                      /*check_empty=*/true,

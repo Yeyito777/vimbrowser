@@ -50,7 +50,6 @@
 #include "components/viz/common/frame_timing_details.h"
 #include "components/viz/common/gpu/raster_context_provider.h"
 #include "gpu/command_buffer/client/raster_interface.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 
 namespace cc {
 
@@ -758,8 +757,6 @@ void ProxyImpl::ScheduledActionSendBeginMainFrame(
              features::kSendExplicitDecodeRequestsImmediately) ||
          begin_main_frame_state->completed_image_decode_requests.empty());
   begin_main_frame_state->mutator_events = host_impl_->TakeMutatorEvents();
-  begin_main_frame_state->active_sequence_trackers =
-      host_impl_->FrameSequenceTrackerActiveTypes();
   begin_main_frame_state->evicted_ui_resources =
       host_impl_->EvictedUIResourcesExist();
   host_impl_->WillSendBeginMainFrame();
@@ -1016,16 +1013,9 @@ void ProxyImpl::QueueImageDecodeOnImpl(int request_id,
   host_impl_->QueueImageDecode(request_id, *image, speculative);
 }
 
-void ProxyImpl::SetSourceURL(ukm::SourceId source_id, const GURL& url) {
+void ProxyImpl::SetSourceURL(const GURL& url) {
   DCHECK(IsImplThread());
-  host_impl_->SetActiveURL(url, source_id);
-}
-
-void ProxyImpl::SetUkmDroppedFramesDestination(
-    base::WritableSharedMemoryMapping ukm_dropped_frames_data) {
-  DCHECK(IsImplThread());
-  host_impl_->SetUkmDroppedFramesDestination(
-      std::move(ukm_dropped_frames_data));
+  host_impl_->SetActiveURL(url);
 }
 
 void ProxyImpl::ClearHistory() {

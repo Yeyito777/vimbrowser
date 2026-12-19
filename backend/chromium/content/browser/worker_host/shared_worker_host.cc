@@ -46,8 +46,6 @@
 #include "content/public/common/content_features.h"
 #include "net/base/isolation_info.h"
 #include "net/cookies/site_for_cookies.h"
-#include "services/metrics/public/cpp/delegating_ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
 #include "services/network/public/cpp/document_isolation_policy.h"

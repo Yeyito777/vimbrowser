@@ -28,7 +28,6 @@
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/content_browser_client.h"
-#include "content/public/browser/keep_alive_request_tracker.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/url_utils.h"
 #include "net/base/load_flags.h"
@@ -421,7 +420,6 @@ KeepAliveURLLoader::KeepAliveURLLoader(
     scoped_refptr<PolicyContainerHost> policy_container_host,
     WeakDocumentPtr weak_document_ptr,
     net::NetworkIsolationKey network_isolation_key,
-    std::optional<ukm::SourceId> ukm_source_id,
     StoragePartitionImpl* storage_partition,
     URLLoaderThrottlesGetter throttles_getter,
     base::PassKey<KeepAliveURLLoaderService>)
@@ -438,16 +436,6 @@ KeepAliveURLLoader::KeepAliveURLLoader(
       policy_container_host_(std::move(policy_container_host)),
       weak_document_ptr_(std::move(weak_document_ptr)),
       network_isolation_key_(network_isolation_key),
-      ukm_source_id_(ukm_source_id),
-      request_trackers_(
-          GetContentClient()->browser()->MaybeCreateKeepAliveRequestTracker(
-              resource_request,
-              ukm_source_id,
-              storage_partition->browser_context(),
-              base::BindRepeating(&KeepAliveURLLoader::IsContextDetached,
-                                  // `this` owns `request_trackers_`, so it is
-                                  // safe to use.
-                                  base::Unretained(this)))),
       storage_partition_(storage_partition),
       initial_url_(resource_request.url),
       last_url_(resource_request.url),
@@ -484,10 +472,6 @@ void KeepAliveURLLoader::StartInternal(bool is_retry) {
   }
 
   LogFetchKeepAliveRequestMetric(is_retry ? "Retried" : "Started");
-  for (auto& request_tracker : request_trackers_) {
-    request_tracker->AdvanceToNextStage(
-        KeepAliveRequestTracker::RequestStageType::kRequestStarted);
-  }
   if (IsFetchLater()) {
     if (is_retry) {
       base::UmaHistogramBoolean("FetchLater.Browser.Total.Retried", true);
@@ -528,8 +512,6 @@ KeepAliveURLLoader::~KeepAliveURLLoader() {
   // End "KeepAliveURLLoader" trace event.
   TRACE_EVENT_END("loading", perfetto::Track(request_id_));
 
-  // Allows logging to start as early as possible.
-  request_trackers_.clear();
   disconnected_loader_timer_.Stop();
   if (IsStarted()) {
     GetContentClient()->browser()->OnKeepaliveRequestFinished();
@@ -628,10 +610,6 @@ void KeepAliveURLLoader::EndReceiveRedirect(
   TRACE_EVENT("loading", "KeepAliveURLLoader::EndReceiveRedirect", "request_id",
               request_id_);
   // Note: redirect may have been cancelled by throttle before reaching here.
-  for (auto& request_tracker : request_trackers_) {
-    request_tracker->AdvanceToNextStage(
-        request_tracker->GetNextRedirectStageType());
-  }
 
   // Throttles from content-embedder has already been run for this redirect.
   // See also the call sequence from renderer:
@@ -698,10 +676,6 @@ void KeepAliveURLLoader::OnReceiveResponse(
               request_id_, "url", last_url_);
 
   LogFetchKeepAliveRequestMetric("Succeeded");
-  for (auto& request_tracker : request_trackers_) {
-    request_tracker->AdvanceToNextStage(
-        KeepAliveRequestTracker::RequestStageType::kResponseReceived);
-  }
   if (observer_for_testing_) {
     CHECK_IS_TEST();
     observer_for_testing_->OnReceiveResponse(this);
@@ -786,11 +760,6 @@ void KeepAliveURLLoader::OnComplete(
     retry_state_ = RetryState::kRetryFailed;
   }
 
-  for (auto& request_tracker : request_trackers_) {
-    request_tracker->AdvanceToNextStage(
-        KeepAliveRequestTracker::RequestStageType::kLoaderCompleted,
-        completion_status);
-  }
   if (completion_status.error_code != net::OK) {
     // If the request succeeds, it should've been logged in `OnReceiveResponse`.
     LogFetchKeepAliveRequestMetric("Failed");
@@ -1044,17 +1013,6 @@ void KeepAliveURLLoader::AttemptRetryIfAllowed() {
                                         base::NumberToString(retry_count_));
   }
 
-  // TODO(crbug.com/417930271): Track the retry as a state in the
-  // KeepAliveRequestTracker too.
-  request_trackers_ =
-      GetContentClient()->browser()->MaybeCreateKeepAliveRequestTracker(
-          resource_request_, ukm_source_id_,
-          storage_partition_->browser_context(),
-          base::BindRepeating(&KeepAliveURLLoader::IsContextDetached,
-                              // `this` owns `request_trackers_`, so it is
-                              // safe to use.
-                              base::Unretained(this)));
-
   StartInternal(/*is_retry=*/true);
 }
 
@@ -1245,10 +1203,6 @@ void KeepAliveURLLoader::CancelWithStatus(
     // Only logs if there is no error logged by `OnComplete()` yet.
     LogFetchKeepAliveRequestMetric("Failed");
   }
-  for (auto& request_tracker : request_trackers_) {
-    request_tracker->AdvanceToNextStage(
-        KeepAliveRequestTracker::RequestStageType::kRequestFailed, status);
-  }
 
   if (RetryOrDelayErrorIfNeeded(
           status, base::BindOnce(&KeepAliveURLLoader::CancelWithStatusInternal,
@@ -1316,11 +1270,6 @@ void KeepAliveURLLoader::OnURLLoaderDisconnected() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   TRACE_EVENT("loading", "KeepAliveURLLoader::OnURLLoaderDisconnected",
               "request_id", request_id_);
-  for (auto& request_tracker : request_trackers_) {
-    request_tracker->AdvanceToNextStage(
-        KeepAliveRequestTracker::RequestStageType::
-            kLoaderDisconnectedFromRenderer);
-  }
 
   if (!IsStarted()) {
     // May be the last chance to start a deferred loader.
@@ -1354,11 +1303,6 @@ void KeepAliveURLLoader::OnDisconnectedLoaderTimerFired() {
     return;
   }
 
-  for (auto& request_tracker : request_trackers_) {
-    request_tracker->AdvanceToNextStage(
-        KeepAliveRequestTracker::RequestStageType::
-            kRequestCancelledAfterTimeLimit);
-  }
   if (IsFetchLater()) {
     LogFetchLaterMetric(FetchLaterBrowserMetricType::kCancelledAfterTimeLimit);
   }
@@ -1368,10 +1312,6 @@ void KeepAliveURLLoader::OnDisconnectedLoaderTimerFired() {
 void KeepAliveURLLoader::Shutdown() {
   base::UmaHistogramBoolean(
       "FetchKeepAlive.Requests2.Shutdown.IsStarted.Browser", IsStarted());
-  for (auto& request_tracker : request_trackers_) {
-    request_tracker->AdvanceToNextStage(
-        KeepAliveRequestTracker::RequestStageType::kBrowserShutdown);
-  }
   if (!IsStarted()) {
     CHECK(IsFetchLater());
     LogFetchLaterMetric(FetchLaterBrowserMetricType::kStartedWhenShutdown);
@@ -1402,10 +1342,6 @@ void KeepAliveURLLoader::Cancel() {
   if (!IsFetchLater()) {
     mojo::ReportBadMessage("Unexpected call to KeepAliveURLLoader::Cancel()");
     return;
-  }
-  for (auto& request_tracker : request_trackers_) {
-    request_tracker->AdvanceToNextStage(
-        KeepAliveRequestTracker::RequestStageType::kRequestCancelledByRenderer);
   }
   LogFetchLaterMetric(FetchLaterBrowserMetricType::kAbortedByInitiator);
   DeleteSelf();

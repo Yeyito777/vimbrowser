@@ -38,9 +38,7 @@
 #include "third_party/blink/public/mojom/script/script_type.mojom-shared.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_code_cache.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_common.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_consumer.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_for_streaming.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_producer.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_local_compile_hints_consumer.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/element.h"
@@ -703,9 +701,6 @@ bool ResourceScriptStreamer::TryStartStreamingTask() {
       V8CodeCache::HasHotTimestamp(script_resource_->CacheHandler());
   compile_hints_ =
       v8_compile_hints::CompileHintsForStreaming::Builder(
-          script_resource_->GetV8CrowdsourcedCompileHintsProducer(),
-          script_resource_->GetV8CrowdsourcedCompileHintsConsumer(),
-          script_resource_->Url(),
           script_resource_->GetV8CompileHintsMagicCommentMode())
           .Build((V8CodeCache::HasCompileHints(
                       script_resource_->CacheHandler(),
@@ -1240,9 +1235,6 @@ class BackgroundResourceScriptStreamer::BackgroundProcessorFactory final
         compile_hints_builder_(
             std::make_unique<
                 v8_compile_hints::CompileHintsForStreaming::Builder>(
-                script_resource->GetV8CrowdsourcedCompileHintsProducer(),
-                script_resource->GetV8CrowdsourcedCompileHintsConsumer(),
-                script_resource->Url(),
                 script_resource->GetV8CompileHintsMagicCommentMode())),
         streamer_handle_(std::move(streamer_handle)) {}
   BackgroundProcessorFactory(const BackgroundProcessorFactory&) = delete;

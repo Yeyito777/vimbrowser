@@ -24,7 +24,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/url_loader_throttles.h"
-#include "extensions/buildflags/buildflags.h"
 #include "net/base/load_flags.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "services/network/public/cpp/empty_url_loader_client.h"
@@ -91,9 +90,7 @@ const net::NetworkTrafficAnnotationTag kPrefetchTrafficAnnotation =
 // Stores the status of all prefetches associated with a given |url|.
 struct PrefetchInfo {
   PrefetchInfo(const GURL& url, PrefetchManager& manager)
-      : url(url),
-        stats(std::make_unique<PrefetchStats>(url)),
-        manager(&manager) {
+      : url(url), manager(&manager) {
     DCHECK(url.is_valid());
     DCHECK(url.SchemeIsHTTPOrHTTPS());
   }
@@ -118,7 +115,6 @@ struct PrefetchInfo {
   GURL url;
   size_t job_count = 0;
   bool was_canceled = false;
-  std::unique_ptr<PrefetchStats> stats;
   // Owns |this|.
   const raw_ptr<PrefetchManager> manager;
 
@@ -153,10 +149,6 @@ struct PrefetchJob {
   // PrefetchManager and therefore the PrefetchInfo.
   base::WeakPtr<PrefetchInfo> info;
 };
-
-PrefetchStats::PrefetchStats(const GURL& url)
-    : url(url), start_time(base::TimeTicks::Now()) {}
-PrefetchStats::~PrefetchStats() = default;
 
 PrefetchManager::PrefetchManager(base::WeakPtr<Delegate> delegate,
                                  Profile* profile)
@@ -317,8 +309,6 @@ void PrefetchManager::PrefetchUrl(
           base::SingleThreadTaskRunner::GetCurrentDefault(),
           /*cors_exempt_header_list=*/std::nullopt);
 
-  delegate_->PrefetchInitiated(info.url, job->url);
-
   // The idea of prefetching is for the network service to put the response in
   // the http cache. So from the prefetching layer, nothing needs to be done
   // with the response, so just drain it.
@@ -412,7 +402,7 @@ void PrefetchManager::AllPrefetchJobsForUrlFinished(PrefetchInfo& info) {
   DCHECK(&info == it->second.get());
 
   if (delegate_)
-    delegate_->PrefetchFinished(std::move(info.stats));
+    delegate_->PrefetchFinished(info.url);
   if (observer_for_testing_)
     observer_for_testing_->OnAllPrefetchesFinished(info.url);
   prefetch_info_.erase(it);

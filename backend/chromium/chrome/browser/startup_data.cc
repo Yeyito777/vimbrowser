@@ -23,7 +23,6 @@
 #include "chrome/browser/policy/profile_policy_connector.h"
 #include "chrome/browser/policy/profile_policy_connector_builder.h"
 #include "chrome/browser/policy/schema_registry_service.h"
-#include "chrome/browser/policy/schema_registry_service_builder.h"
 #include "chrome/browser/prefs/browser_prefs.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.h"
@@ -129,8 +128,6 @@ void StartupData::PreProfilePrefServiceInit() {
     if (!base::CreateDirectory(path)) {
       return;
     }
-
-    CreateProfileReadme(path);
   }
 
   // StoragePartitionImplMap uses profile directory as default storage
@@ -150,11 +147,8 @@ void StartupData::CreateServicesInternal() {
   policy::ChromeBrowserPolicyConnector* browser_policy_connector =
       g_browser_process->browser_policy_connector();
   CHECK(browser_policy_connector);
-  std::unique_ptr<policy::SchemaRegistry> schema_registry =
-      std::make_unique<policy::SchemaRegistry>();
-  schema_registry_service_ = BuildSchemaRegistryService(
-      std::move(schema_registry), browser_policy_connector->GetChromeSchema(),
-      browser_policy_connector->GetExtensionInstallPolicySchema(),
+  schema_registry_service_ = std::make_unique<policy::SchemaRegistryService>(
+      browser_policy_connector->GetChromeSchema(),
       browser_policy_connector->GetSchemaRegistry());
 
   profile_policy_connector_ = policy::CreateAndInitProfilePolicyConnector(
@@ -170,7 +164,7 @@ void StartupData::CreateServicesInternal() {
   DCHECK(!ProfilePrefStoreManager::kPlatformSupportsPreferenceTracking);
 
   prefs_ = ::CreateProfilePrefService(
-      pref_registry_, nullptr /* extension_pref_store */,
+      pref_registry_,
       profile_policy_connector_->policy_service(), browser_policy_connector,
       std::move(pref_validation_delegate), io_task_runner, key_.get(), path,
       false /* async_prefs*/, g_browser_process->os_crypt_async());

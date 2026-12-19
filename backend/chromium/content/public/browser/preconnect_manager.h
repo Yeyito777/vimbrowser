@@ -23,33 +23,6 @@ class NetworkContext;
 
 namespace content {
 
-// Holds information about a preconnect request for a given origin as part of
-// a call to PreconnectManager::Start. Provided as part of PreconnectStats.
-struct CONTENT_EXPORT PreconnectedRequestStats {
-  PreconnectedRequestStats(const url::Origin& origin, bool was_preconnected);
-  PreconnectedRequestStats(const PreconnectedRequestStats& other);
-  ~PreconnectedRequestStats();
-
-  url::Origin origin;
-  bool was_preconnected;
-};
-
-// Details the results of a call to PreconnectManager::Start for the given URL
-// and provided to PreconnectManager::Delegate::PreconnectFinished.
-struct CONTENT_EXPORT PreconnectStats {
-  explicit PreconnectStats(const GURL& url);
-
-  // Disable copying for efficiency.
-  PreconnectStats(const PreconnectStats&) = delete;
-  PreconnectStats& operator=(const PreconnectStats&) = delete;
-
-  ~PreconnectStats();
-
-  GURL url;
-  base::TimeTicks start_time;
-  std::vector<PreconnectedRequestStats> requests_stats;
-};
-
 // PreconnectManager is responsible for preresolving and preconnecting to
 // origins based on the input list of URLs.
 //  - The input list of URLs is associated with a main frame url that can be
@@ -66,17 +39,8 @@ class CONTENT_EXPORT PreconnectManager {
    public:
     virtual ~Delegate() = default;
 
-    // Called when a preconnect to |preconnect_url| is initiated for |url|.
-    // Note: This is only called in response to Start (and not for methods such
-    // as StartPreresolveHost or StartPreconnectUrl).
-    virtual void PreconnectInitiated(const GURL& url,
-                                     const GURL& preconnect_url) = 0;
-
-    // Called when all preresolve jobs for the |stats->url| are finished. Note
-    // that some preconnect jobs can be still in progress, because they are
-    // fire-and-forget.
-    // Is called on the UI thread.
-    virtual void PreconnectFinished(std::unique_ptr<PreconnectStats> stats) = 0;
+    // All resolution jobs for |url| finished. Preconnects are fire-and-forget.
+    virtual void PreconnectFinished(const GURL& url) = 0;
 
     // Returns true if the preconnect functionality is enabled.
     virtual bool IsPreconnectEnabled() = 0;

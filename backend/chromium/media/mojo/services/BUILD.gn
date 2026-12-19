@@ -51,8 +51,6 @@ component("services") {
     "mojo_video_encode_accelerator_service.h",
     "mojo_video_encoder_metrics_provider_service.cc",
     "mojo_video_encoder_metrics_provider_service.h",
-    "test_mojo_media_client.cc",
-    "test_mojo_media_client.h",
     "video_decode_perf_history.cc",
     "video_decode_perf_history.h",
     "video_decode_stats_recorder.cc",
@@ -104,7 +102,6 @@ component("services") {
     "//media/mojo/common",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/metrics/public/cpp:ukm_builders",
-    "//services/metrics/public/mojom",
     "//services/service_manager/public/mojom",
   ]
 

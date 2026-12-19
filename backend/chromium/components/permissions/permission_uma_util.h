@@ -542,37 +542,6 @@ enum class PermissionIgnoredReason {
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/permissions/enums.xml:PermissionRequestIgnoredReason)
 
-// This enum backs up the
-// 'Permissions.PageInfo.Changed.{PermissionType}.Reallowed.Outcome' histograms
-// enum. It is used for collecting permission usage rates after permission
-// status was reallowed via PageInfo. It is applicable only if permission is
-// allowed as all other states are no-op for an origin.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(PermissionChangeInfo)
-enum class PermissionChangeInfo {
-  kInfobarShownPageReloadPermissionUsed = 0,
-
-  kInfobarShownPageReloadPermissionNotUsed = 1,
-
-  kInfobarShownNoPageReloadPermissionUsed = 2,
-
-  kInfobarShownNoPageReloadPermissionNotUsed = 3,
-
-  kInfobarNotShownPageReloadPermissionUsed = 4,
-
-  kInfobarNotShownPageReloadPermissionNotUsed = 5,
-
-  kInfobarNotShownNoPageReloadPermissionUsed = 6,
-
-  kInfobarNotShownNoPageReloadPermissionNotUsed = 7,
-
-  // Always keep at the end.
-  kMaxValue = kInfobarNotShownNoPageReloadPermissionNotUsed,
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/permissions/enums.xml:PermissionChangeInfo)
-
 // LINT.IfChange(DismissalType)
 
 // GENERATED_JAVA_ENUM_PACKAGE: org.chromium.components.permissions
@@ -668,12 +637,6 @@ class PermissionUmaUtil {
       content::PermissionStatusSource source);
 
   static void RecordEmbargoStatus(PermissionEmbargoStatus embargo_status);
-
-  static void RecordPermissionRecoverySuccessRate(
-      ContentSettingsType permission,
-      bool is_used,
-      bool show_infobar,
-      bool page_reload);
 
   // This gets recorded during the creation process of a prompt, but only for
   // prompts that aren't labeled as abusive or disruptive.

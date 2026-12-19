@@ -15,7 +15,6 @@
 #include "components/commerce/core/pref_names.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/language/core/browser/pref_names.h"
-#include "components/metrics/demographics/user_demographics.h"
 #include "components/metrics/metrics_pref_names.h"
 #include "components/ntp_tiles/pref_names.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
@@ -74,7 +73,7 @@ enum {
   kAcceptLanguages = 32,
   // kApplicationLocale = 33,  (moved to chrome_syncable_prefs_database.cc)
   kSelectedLanguages = 34,
-  kSyncDemographicsPrefName = 35,
+  // 35 was the retired demographics preference.
   kCustomLinksInitialized = 36,
   kCustomLinksList = 37,
   kKeywordSpaceTriggeringEnabled = 38,
@@ -182,11 +181,6 @@ constexpr auto kCommonSyncablePrefsAllowlist =
         {language::prefs::kSelectedLanguages,
          {syncable_prefs_ids::kSelectedLanguages, syncer::PREFERENCES,
           PrefSensitivity::kNone, MergeBehavior::kNone}},
-        {metrics::kSyncDemographicsPrefName,
-         {syncable_prefs_ids::kSyncDemographicsPrefName,
-          syncer::PRIORITY_PREFERENCES,
-          PrefSensitivity::kExemptFromUserControlWhileSignedIn,
-          MergeBehavior::kNone}},
         {ntp_tiles::prefs::kCustomLinksInitialized,
          {syncable_prefs_ids::kCustomLinksInitialized, syncer::PREFERENCES,
           PrefSensitivity::kNone, MergeBehavior::kNone}},

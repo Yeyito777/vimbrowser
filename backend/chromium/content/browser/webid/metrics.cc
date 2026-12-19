@@ -82,7 +82,7 @@ ukm::builders::Blink_FedCmIdp* Metrics::GetOrCreateFedCmIdpBuilder(
 
   std::unique_ptr<ukm::builders::Blink_FedCmIdp> fedcm_idp_builder =
       std::make_unique<ukm::builders::Blink_FedCmIdp>(
-          GetOrCreateProviderSourceId(provider));
+          ukm::kInvalidSourceId);
   return provider_to_fedcm_idp_builder_
       .insert({provider, std::move(fedcm_idp_builder)})
       .first->second.get();
@@ -765,18 +765,6 @@ void Metrics::RecordIdentityProvidersCount(int count) {
   };
 
   SetUkm(GetOrCreateFedCmBuilder());
-}
-
-ukm::SourceId Metrics::GetOrCreateProviderSourceId(const GURL& provider) {
-  auto it = provider_source_ids_.find(provider);
-  if (it != provider_source_ids_.end()) {
-    return it->second;
-  }
-  ukm::SourceId source_id =
-      ukm::UkmRecorder::GetSourceIdForWebIdentityFromScope(
-          base::PassKey<Metrics>(), provider);
-  provider_source_ids_[provider] = source_id;
-  return source_id;
 }
 
 int Metrics::GetSessionID() const {

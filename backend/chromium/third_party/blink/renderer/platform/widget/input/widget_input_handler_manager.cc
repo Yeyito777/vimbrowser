@@ -911,13 +911,9 @@ static void WaitForInputProcessedFromMain(base::WeakPtr<WidgetBase> widget) {
 
   WidgetInputHandlerManager* manager = widget->widget_input_handler_manager();
 
-  // TODO(bokan): Temporary to unblock synthetic gesture events running under
-  // VR. https://crbug.com/940063
-  bool ack_immediately = widget->client()->ShouldAckSyntheticInputImmediately();
-
   // If the WidgetBase is hidden, we won't produce compositor frames for it
   // so just ACK the input to prevent blocking the browser indefinitely.
-  if (widget->is_hidden() || ack_immediately) {
+  if (widget->is_hidden()) {
     manager->InvokeInputProcessedCallback();
     return;
   }

@@ -265,20 +265,6 @@ bool IsStackSamplingSupported() {
 }
 #endif
 
-perfetto::StaticString UnwinderTypeToString(
-    const TracingSamplerProfiler::UnwinderType unwinder_type) {
-  switch (unwinder_type) {
-    case TracingSamplerProfiler::UnwinderType::kUnknown:
-      return "TracingSamplerProfiler (unknown unwinder)";
-    case TracingSamplerProfiler::UnwinderType::kCustomAndroid:
-      return "TracingSamplerProfiler (custom android unwinder)";
-    case TracingSamplerProfiler::UnwinderType::kDefault:
-      return "TracingSamplerProfiler (default unwinder)";
-    case TracingSamplerProfiler::UnwinderType::kLibunwindstackUnwinderAndroid:
-      return "TracingSamplerProfiler (libunwindstack unwinder android)";
-  }
-}
-
 }  // namespace
 
 TracingSamplerProfiler::DataSource::DataSource() = default;
@@ -387,7 +373,7 @@ void TracingSamplerProfiler::TracingProfileBuilder::WriteSampleToTrace(
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
 
     TRACE_EVENT_INSTANT(TRACE_DISABLED_BY_DEFAULT("cpu_profiler"),
-                        UnwinderTypeToString(unwinder_type_));
+                        "TracingSamplerProfiler (default unwinder)");
   }
 
   TracePacketHandle trace_packet = trace_writer_->NewTracePacket();
@@ -407,11 +393,6 @@ void TracingSamplerProfiler::TracingProfileBuilder::WriteSampleToTrace(
   streaming_profile_packet->add_timestamp_delta_us(
       (sample_timestamp - last_timestamp_).InMicroseconds());
   last_timestamp_ = sample_timestamp;
-}
-
-void TracingSamplerProfiler::TracingProfileBuilder::SetUnwinderType(
-    const TracingSamplerProfiler::UnwinderType unwinder_type) {
-  unwinder_type_ = unwinder_type;
 }
 
 TracingSamplerProfiler::StackProfileWriter::StackProfileWriter(
@@ -591,12 +572,9 @@ void TracingSamplerProfiler::StackProfileWriter::ResetEmittedState() {
 
 // static
 std::unique_ptr<TracingSamplerProfiler>
-TracingSamplerProfiler::CreateOnMainThread(
-    CoreUnwindersCallback core_unwinders_factory_function,
-    UnwinderType unwinder_type) {
+TracingSamplerProfiler::CreateOnMainThread() {
   auto profiler = std::make_unique<TracingSamplerProfiler>(
-      base::GetSamplingProfilerCurrentThreadToken(),
-      std::move(core_unwinders_factory_function), unwinder_type);
+      base::GetSamplingProfilerCurrentThreadToken());
   // If running in single process mode, there may be multiple "main thread"
   // profilers created. In this case, we assume the first created one is the
   // browser one.
@@ -616,20 +594,13 @@ TracingSamplerProfiler::CreateOnMainThread(
 
 // static
 void TracingSamplerProfiler::CreateOnChildThread() {
-  CreateOnChildThreadWithCustomUnwinders(CoreUnwindersCallback());
-}
-
-// static
-void TracingSamplerProfiler::CreateOnChildThreadWithCustomUnwinders(
-    CoreUnwindersCallback core_unwinders_factory_function) {
   base::SequenceLocalStorageSlot<TracingSamplerProfiler>& slot =
       GetSequenceLocalStorageProfilerSlot();
   if (slot) {
     return;
   }
 
-  slot.emplace(base::GetSamplingProfilerCurrentThreadToken(),
-               std::move(core_unwinders_factory_function));
+  slot.emplace(base::GetSamplingProfilerCurrentThreadToken());
 }
 
 // static
@@ -670,13 +641,8 @@ void TracingSamplerProfiler::SetSampleCallbackForTesting(
 }
 
 TracingSamplerProfiler::TracingSamplerProfiler(
-    base::SamplingProfilerThreadToken sampled_thread_token,
-    CoreUnwindersCallback core_unwinders_factory_function,
-    UnwinderType unwinder_type)
-    : sampled_thread_token_(sampled_thread_token),
-      core_unwinders_factory_function_(
-          std::move(core_unwinders_factory_function)),
-      unwinder_type_(unwinder_type) {
+    base::SamplingProfilerThreadToken sampled_thread_token)
+    : sampled_thread_token_(sampled_thread_token) {
   DCHECK_NE(sampled_thread_token_.id, base::kInvalidThreadId);
 #if INITIALIZE_THREAD_DELEGATE_POSIX
   // Since StackSamplingProfiler is scoped to a tracing session and lives on the
@@ -723,14 +689,6 @@ void TracingSamplerProfiler::StartTracing(
       should_enable_filtering, sample_callback_for_testing_);
 
   profile_builder_ = profile_builder.get();
-  // There is a dichotomy between stack samplers for Android and other
-  // platforms. While Android explicitly needs a factory to provide "core"
-  // unwinders, other platforms explicitly check that no such factory is
-  // provided.
-  if (unwinder_type_ == UnwinderType::kUnknown) {
-    unwinder_type_ = UnwinderType::kDefault;
-  }
-  profile_builder->SetUnwinderType(unwinder_type_);
   profiler_ = std::make_unique<base::StackSamplingProfiler>(
       sampled_thread_token_, params, std::move(profile_builder),
       base::CreateCoreUnwindersFactory());

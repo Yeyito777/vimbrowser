@@ -450,8 +450,6 @@ void RenderThreadImpl::Init() {
 
   SCOPED_UMA_HISTOGRAM_TIMER("Renderer.RenderThreadImpl.Init");
 
-  GetContentClient()->renderer()->PostIOThreadCreated(GetIOTaskRunner().get());
-
   render_thread = this;
   g_main_task_runner.Get() = base::SingleThreadTaskRunner::GetCurrentDefault();
 
@@ -1390,23 +1388,13 @@ void RenderThreadImpl::UpdateSystemColorInfo(
   native_theme->set_user_color(params->accent_color);
   // LINT.ThenChange(//third_party/blink/renderer/platform/theme/web_theme_engine_default.cc:UserColor)
 
+  blink::SetVimbrowserShaderEnabled(params->vimbrowser_shader_enabled);
   if (did_accent_color_change) {
     // Notify blink of accent color changes. These can affect CSS styles and
     // thus require action beyond simply invalidating paint on local frames.
     blink::SystemColorsChanged();
     blink::ColorSchemeChanged();
   }
-}
-
-void RenderThreadImpl::PurgePluginListCache() {
-#if BUILDFLAG(ENABLE_PLUGINS)
-  blink::ResetPluginCache();
-
-  for (auto& observer : observers_)
-    observer.PluginListChanged();
-#else
-  NOTREACHED();
-#endif
 }
 
 void RenderThreadImpl::PurgeResourceCache(PurgeResourceCacheCallback callback) {

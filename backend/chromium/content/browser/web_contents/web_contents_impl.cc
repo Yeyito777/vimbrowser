@@ -3540,10 +3540,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
     prefs.hide_scrollbars = true;
   }
 
-  prefs.payment_request_enabled =
-      base::FeatureList::IsEnabled(features::kWebPayments);
-
-
   // For devices that have larger displays (e.g. tablets, desktops), they
   // require a different set of webpref settings that is different from smaller
   // form-factors such as phones in order to render appropriately (e.g.
@@ -11368,11 +11364,6 @@ void WebContentsImpl::SetSupportsDraggableRegions(
           broadcast->SetSupportsDraggableRegions(supports_draggable_regions);
         }
       });
-}
-
-void WebContentsImpl::SetV8CompileHints(base::ReadOnlySharedMemoryRegion data) {
-  GetPrimaryMainFrame()->GetAssociatedLocalMainFrame()->SetV8CompileHints(
-      std::move(data));
 }
 
 void WebContentsImpl::SetTabSwitchStartTime(base::TimeTicks start_time,

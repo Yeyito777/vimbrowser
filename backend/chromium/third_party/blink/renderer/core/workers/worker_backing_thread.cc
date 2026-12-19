@@ -132,8 +132,8 @@ void WorkerBackingThread::InitializeOnBackingThread(
   isolate_ = V8PerIsolateData::Initialize(
       scheduler->V8TaskRunner(), scheduler->V8UserVisibleTaskRunner(),
       scheduler->V8BestEffortTaskRunner(),
-      V8PerIsolateData::V8ContextSnapshotMode::kDontUseSnapshot, nullptr,
-      nullptr, ThreadState::Current()->ReleaseCppHeap());
+      V8PerIsolateData::V8ContextSnapshotMode::kDontUseSnapshot,
+      ThreadState::Current()->ReleaseCppHeap());
   scheduler->SetV8Isolate(isolate_);
   AddWorkerIsolate(isolate_);
   V8Initializer::InitializeWorker(isolate_);

@@ -79,15 +79,12 @@
 #include "device/gamepad/gamepad_haptics_manager.h"
 #include "device/gamepad/gamepad_monitor.h"
 #include "device/gamepad/public/mojom/gamepad.mojom.h"
-#include "device/vr/buildflags/buildflags.h"
-#include "device/vr/public/mojom/vr_service.mojom.h"
 #include "media/capture/mojom/image_capture.mojom.h"
 #include "media/capture/mojom/video_capture.mojom.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
 #include "media/mojo/mojom/key_system_support.mojom.h"
 #include "media/mojo/mojom/media_metrics_provider.mojom.h"
 #include "media/mojo/mojom/media_player.mojom.h"
-#include "media/mojo/mojom/speech_recognizer.mojom.h"
 #include "media/mojo/mojom/video_decode_perf_history.mojom.h"
 #include "media/mojo/mojom/video_encoder_metrics_provider.mojom.h"
 #include "media/mojo/mojom/webrtc_video_perf.mojom.h"
@@ -98,8 +95,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "net/base/features.h"
 #include "services/device/public/cpp/compute_pressure/buildflags.h"
-#include "services/metrics/public/mojom/ukm_interface.mojom.h"
-#include "services/metrics/ukm_recorder_factory_impl.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/cpp/network_service_buildflags.h"
@@ -135,7 +130,6 @@
 #include "third_party/blink/public/mojom/lcp_critical_path_predictor/lcp_critical_path_predictor.mojom.h"
 #include "third_party/blink/public/mojom/loader/code_cache.mojom.h"
 #include "third_party/blink/public/mojom/loader/content_security_notifier.mojom.h"
-#include "third_party/blink/public/mojom/loader/navigation_predictor.mojom.h"
 #include "third_party/blink/public/mojom/locks/lock_manager.mojom.h"
 #include "third_party/blink/public/mojom/media/renderer_audio_input_stream_factory.mojom.h"
 #include "third_party/blink/public/mojom/media/renderer_audio_output_stream_factory.mojom.h"
@@ -154,7 +148,6 @@
 #include "third_party/blink/public/mojom/sensor/web_sensor_provider.mojom.h"
 #include "third_party/blink/public/mojom/sms/webotp_service.mojom.h"
 #include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom.h"
-#include "third_party/blink/public/mojom/speech/speech_synthesis.mojom.h"
 #include "third_party/blink/public/mojom/storage_access/storage_access_handle.mojom.h"
 #include "third_party/blink/public/mojom/wake_lock/wake_lock.mojom.h"
 #include "third_party/blink/public/mojom/webaudio/audio_context_manager.mojom.h"
@@ -167,8 +160,6 @@
 #include "third_party/blink/public/public_buildflags.h"
 #include "url/origin.h"
 
-#include "media/mojo/mojom/speech_recognition.mojom.h"  // nogncheck
-
 #if BUILDFLAG(IS_P2P_ENABLED)
 #include "services/network/public/mojom/p2p.mojom.h"
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
@@ -180,12 +171,6 @@
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
 #include "content/browser/date_time_chooser/date_time_chooser.h"
-#endif
-
-#if BUILDFLAG(ENABLE_VR)
-#include "content/browser/xr/service/vr_service_impl.h"
-#include "content/browser/xr/webxr_internals/mojom/webxr_internals.mojom.h"
-#include "content/browser/xr/webxr_internals/webxr_internals_ui.h"
 #endif
 
 #if BUILDFLAG(IS_MAC)
@@ -247,12 +232,6 @@ void BindTextInputHost(
       base::BindOnce(&TextInputHostImpl::Create, std::move(receiver)));
 }
 #endif
-
-void BindUkmRecorderFactory(
-    mojo::PendingReceiver<ukm::mojom::UkmRecorderFactory> receiver) {
-  metrics::UkmRecorderFactoryImpl::Create(ukm::UkmRecorder::Get(),
-                                          std::move(receiver));
-}
 
 void BindColorChooserFactoryForFrame(
     RenderFrameHost* host,
@@ -628,17 +607,10 @@ void PopulateBinderMapWithContext(
   // production embedder (such as in tests).
   map->Add<blink::mojom::NoStatePrefetchProcessor>(
       &EmptyBinderForFrame<blink::mojom::NoStatePrefetchProcessor>);
-  map->Add<blink::mojom::AnchorElementMetricsHost>(
-      &EmptyBinderForFrame<blink::mojom::AnchorElementMetricsHost>);
   map->Add<blink::mojom::CredentialManager>(
       &EmptyBinderForFrame<blink::mojom::CredentialManager>);
   map->Add<blink::mojom::LCPCriticalPathPredictorHost>(
       &EmptyBinderForFrame<blink::mojom::LCPCriticalPathPredictorHost>);
-  map->Add<media::mojom::SpeechRecognitionContext>(
-      &EmptyBinderForFrame<media::mojom::SpeechRecognitionContext>);
-  map->Add<media::mojom::SpeechRecognitionClientBrowserInterface>(
-      &EmptyBinderForFrame<
-          media::mojom::SpeechRecognitionClientBrowserInterface>);
   map->Add<media::mojom::MediaPlayerObserverClient>(
       &EmptyBinderForFrame<media::mojom::MediaPlayerObserverClient>);
 #if BUILDFLAG(ENABLE_UNHANDLED_TAP)
@@ -740,14 +712,6 @@ void PopulateBinderMapWithContext(
       &CreateReportingServiceProxyForFrame);
 
   map->Add<blink::mojom::SharedWorkerConnector>(&BindSharedWorkerConnector);
-
-  // vimbrowser: Web Speech recognition is not built; the request is dropped
-  // and the page sees the recognizer as unavailable.
-  map->Add<media::mojom::SpeechRecognizer>(
-      &EmptyBinderForFrame<media::mojom::SpeechRecognizer>);
-
-  map->Add<blink::mojom::SpeechSynthesis>(
-      &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetSpeechSynthesis>);
 
   map->Add<blink::mojom::WebSocketConnector>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::CreateWebSocketConnector>);
@@ -935,12 +899,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::PictureInPictureService>(
       &PictureInPictureServiceImpl::Create);
   map->Add<blink::mojom::WakeLockService>(&WakeLockServiceImpl::Create);
-#if BUILDFLAG(ENABLE_VR)
-  map->Add<device::mojom::VRService>(&VRServiceImpl::Create);
-#else
-  map->Add<device::mojom::VRService>(
-      &EmptyBinderForFrame<device::mojom::VRService>);
-#endif
   RegisterWebUIControllerInterfaceBinder<storage::mojom::IdbInternalsHandler,
                                          indexed_db::IndexedDBInternalsUI>(map);
   RegisterWebUIControllerInterfaceBinder<::mojom::ProcessInternalsHandler,
@@ -951,10 +909,6 @@ void PopulateBinderMapWithContext(
   RegisterWebUIControllerInterfaceBinder<
       traces_internals::mojom::TracesInternalsHandlerFactory,
       TracesInternalsUI>(map);
-#endif
-#if BUILDFLAG(ENABLE_VR)
-  RegisterWebUIControllerInterfaceBinder<webxr::mojom::WebXrInternalsHandler,
-                                         WebXrInternalsUI>(map);
 #endif
 #if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
   map->Add<blink::mojom::DateTimeChooser>(&BindDateTimeChooserForFrame);
@@ -1013,7 +967,6 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
   map->Add<blink::mojom::FeatureObserver>(base::DoNothing());
 
   // static binders
-  map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders
   // base::Unretained(host) is safe because the map is owned by
@@ -1136,7 +1089,6 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
   map->Add<blink::mojom::ContentSecurityNotifier>(base::DoNothing());
 
   // static binders
-  map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders
   // base::Unretained(host) is safe because the map is owned by
@@ -1239,7 +1191,6 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
   // static binders
   map->Add<blink::mojom::FileUtilitiesHost>(
       base::BindRepeating(&BindFileUtilitiesHost, host));
-  map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders
   map->Add<blink::mojom::WebSocketConnector>(base::BindRepeating(

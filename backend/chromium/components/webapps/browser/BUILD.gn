@@ -17,34 +17,8 @@ source_set("constants") {
   ]
 }
 
-source_set("webapps_client") {
-  sources = [
-    "webapps_client.cc",
-    "webapps_client.h",
-  ]
-  public_deps = [
-    "//base",
-    "//components/security_state/core",
-    "//components/webapps/common",
-  ]
-  deps = [ "//components/segmentation_platform/public" ]
-}
-
 source_set("browser") {
   sources = [
-    "banners/app_banner_manager.cc",
-    "banners/app_banner_manager.h",
-    "banners/app_banner_metrics.cc",
-    "banners/app_banner_metrics.h",
-    "banners/app_banner_settings_helper.cc",
-    "banners/app_banner_settings_helper.h",
-    "banners/install_banner_config.cc",
-    "banners/install_banner_config.h",
-    "banners/installable_web_app_check_result.h",
-    "banners/native_app_banner_data.cc",
-    "banners/native_app_banner_data.h",
-    "banners/web_app_banner_data.cc",
-    "banners/web_app_banner_data.h",
     "features.cc",
     "features.h",
     "image_visual_diff.h",
@@ -72,16 +46,6 @@ source_set("browser") {
     "installable/installable_task_queue.h",
     "installable/metrics/site_manifest_metrics_task.h",
     "installable/metrics/site_quality_metrics_task.h",
-    "installable/ml_install_operation_tracker.cc",
-    "installable/ml_install_operation_tracker.h",
-    "installable/ml_install_result_reporter.cc",
-    "installable/ml_install_result_reporter.h",
-    "installable/ml_installability_promoter.h",
-    "launch_queue/launch_params.cc",
-    "launch_queue/launch_params.h",
-    "launch_queue/launch_queue.cc",
-    "launch_queue/launch_queue.h",
-    "launch_queue/launch_queue_delegate.h",
     "pwa_install_path_tracker.h",
     "web_contents/web_app_url_loader.h",
   ]
@@ -93,8 +57,8 @@ source_set("browser") {
     "//components/favicon/core",
     "//components/favicon_base",
     "//components/permissions",
+    "//components/security_state/content",
     "//components/security_state/core",
-    "//components/segmentation_platform/public",
     "//components/site_engagement/content",
     "//components/variations",
     "//components/webapps/common",
@@ -112,6 +76,5 @@ source_set("browser") {
 
   public_deps = [
     ":constants",
-    ":webapps_client",
   ]
 }

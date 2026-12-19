@@ -111,12 +111,6 @@ BASE_FEATURE(kChromeStructuredMetrics, base::FEATURE_ENABLED_BY_DEFAULT);
 // ignores it.
 BASE_FEATURE(kCustomizeTabGroupColorPalette, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Moves the Extensions "puzzle piece" icon from the title bar into the app menu
-// for web app windows.
-BASE_FEATURE(kDesktopPWAsElidedExtensionsMenu,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
 // If enabled, allow-listed PWAs cannot be closed manually by the user.
 BASE_FEATURE(kDesktopPWAsPreventClose,
              base::FEATURE_DISABLED_BY_DEFAULT
@@ -1154,8 +1148,6 @@ const base::FeatureParam<std::string> kIndigoAlphaGenerateUrl{
 const base::FeatureParam<std::string> kIndigoAlphaStatusUrl{
     &kIndigo, "indigo_alpha_status_url", ""};
 
-// A feature that controls whether Instant uses a spare renderer.
-BASE_FEATURE(kInstantUsesSpareRenderer, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables Isolated Web App Developer Mode, which allows developers to
 // install untrusted Isolated Web Apps.
@@ -1199,11 +1191,6 @@ BASE_FEATURE(kNewMacNotificationAPI, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kNoReferrers, base::FEATURE_DISABLED_BY_DEFAULT);
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-BASE_FEATURE(kOnConnectNative, base::FEATURE_DISABLED_BY_DEFAULT);
-#endif
-
-
 
 
 // Allows Chrome to do preconnect when prerender fails.
@@ -1232,18 +1219,6 @@ BASE_FEATURE(kAbusiveNotificationPermissionRevocation,
              "AbusiveOriginNotificationPermissionRevocation",
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-BASE_FEATURE(kSafetyHubExtensionsUwSTrigger, base::FEATURE_ENABLED_BY_DEFAULT);
-// Enables extensions that do not display proper privacy practices in the
-// Safety Hub Extension Reivew Panel.
-BASE_FEATURE(kSafetyHubExtensionsNoPrivacyPracticesTrigger,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-// Enables offstore extensions to be shown in the Safety Hub Extension
-// review panel.
-BASE_FEATURE(kSafetyHubExtensionsOffStoreTrigger,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
 
 BASE_FEATURE(kSafetyHubThreeDotDetails, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -1381,12 +1356,6 @@ BASE_FEATURE(kProcessPerSiteSkipEnterpriseUsers,
 BASE_FEATURE(kProcessPerSiteForDSE,
              base::FEATURE_ENABLED_BY_DEFAULT
 );
-
-// Consider the default search engine (DSE) warmup page as a search results page
-// (SRP), for the purpose of applying the "process per site for DSE SRP" policy
-// (`kProcessPerSiteForDSE`).
-BASE_FEATURE(kConsiderDSEWarmUpPageAsSRP, base::FEATURE_ENABLED_BY_DEFAULT);
-
 
 // Disable downloads of unsafe file types over insecure transports if initiated
 // from a secure page. As of M89, mixed downloads are blocked on all platforms.

@@ -12,7 +12,6 @@
 #include "build/build_config.h"
 #include "chrome/common/renderer_configuration.mojom.h"
 #include "components/signin/public/base/signin_buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "services/network/public/mojom/network_context.mojom-forward.h"
 #include "third_party/blink/public/common/loader/url_loader_throttle.h"
 

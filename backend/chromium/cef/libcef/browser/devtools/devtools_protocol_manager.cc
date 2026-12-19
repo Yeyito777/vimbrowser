@@ -8,6 +8,7 @@
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/devtools/devtools_controller.h"
 #include "cef/libcef/browser/thread_util.h"
+#include "cef/libcef/common/values_impl.h"
 #include "content/public/browser/web_contents.h"
 
 namespace {

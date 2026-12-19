@@ -20,6 +20,4 @@ const base::FilePath::CharType kAppSessionFileNamePrefix[] =
 
 const base::FilePath::CharType kTimestampSeparator[] = FILE_PATH_LITERAL("_");
 
-const int gMaxPersistNavigationCount = 6;
-
 }  // namespace sessions

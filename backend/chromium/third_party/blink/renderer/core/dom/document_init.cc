@@ -183,27 +183,12 @@ DocumentInit::Type DocumentInit::ComputeDocumentType(
     return Type::kMedia;
   }
 
-  if (frame && frame->GetPage() && frame->Loader().AllowPlugins())
-      [[unlikely]] {
-    PluginData* plugin_data = GetPluginData(frame);
-
-    // Everything else except text/plain can be overridden by plugins.
-    // Disallowing plugins to use text/plain prevents plugins from hijacking a
-    // fundamental type that the browser is expected to handle, and also serves
-    // as an optimization to prevent loading the plugin database in the common
-    // case.
-    if (mime_type != "text/plain" && plugin_data &&
-        plugin_data->SupportsMimeType(mime_type)) {
-      // Plugins handled by MimeHandlerView do not create a PluginDocument. They
-      // are rendered inside cross-process frames and the notion of a PluginView
-      // (which is associated with PluginDocument) is irrelevant here.
-      if (plugin_data->IsExternalPluginMimeType(mime_type)) {
-        if (is_for_external_handler)
-          *is_for_external_handler = true;
-        return Type::kHTML;
-      }
-      return Type::kPlugin;
+  if (SupportsPdfMimeType(frame, mime_type)) {
+    // Both PDF handlers use cross-process frames.
+    if (is_for_external_handler) {
+      *is_for_external_handler = true;
     }
+    return Type::kHTML;
   }
 
   if (MIMETypeRegistry::IsSupportedJavaScriptMIMEType(mime_type) ||
@@ -217,11 +202,6 @@ DocumentInit::Type DocumentInit::ComputeDocumentType(
   }
 
   return Type::kHTML;
-}
-
-// static
-PluginData* DocumentInit::GetPluginData(LocalFrame* frame) {
-  return frame->GetPage()->GetPluginData();
 }
 
 DocumentInit& DocumentInit::WithTypeFrom(const String& mime_type) {

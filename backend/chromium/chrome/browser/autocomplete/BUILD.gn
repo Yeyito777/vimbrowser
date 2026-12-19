@@ -2,140 +2,30 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//components/optimization_guide/features.gni")
-import("//extensions/buildflags/buildflags.gni")
-
+# URL formatting for security-sensitive browser surfaces such as document PiP.
 source_set("autocomplete") {
-  sources = [
-    "autocomplete_classifier_factory.h",
-    "chrome_autocomplete_provider_client.h",
-    "chrome_autocomplete_scheme_classifier.h",
-    "document_suggestions_service_factory.h",
-    "enterprise_search_aggregator_suggestions_service_factory.h",
-    "in_memory_url_index_factory.h",
-    "provider_state_service_factory.h",
-    "remote_suggestions_service_factory.h",
-    "shortcuts_backend_factory.h",
-    "zero_suggest_cache_service_factory.h",
-  ]
-
+  sources = [ "chrome_autocomplete_scheme_classifier.h" ]
   public_deps = [
     "//base",
-    "//chrome/browser/profiles:profile",
-    "//components/omnibox/browser",
     "//components/omnibox/browser:location_bar",
-    "//components/saved_tab_groups/public",
   ]
-
-  sources += [ "tab_matcher_desktop.h" ]
-  public_deps += [
-    "//components/search_engines",
-    "//content/public/browser",
-  ]
-
-  if (enable_extensions_core) {
-    sources += [
-      "keyword_extensions_delegate_impl.h",
-      "unscoped_extension_provider_delegate_impl.h",
-    ]
-    public_deps += [
-      "//extensions/buildflags",
-      "//extensions/common",
-    ]
-  }
-
-  if (enable_extensions) {
-    sources += [ "shortcuts_extensions_manager.h" ]
-    public_deps += [ "//extensions/browser" ]
-  }
 }
 
 source_set("impl") {
-  sources = [
-    "autocomplete_classifier_factory.cc",
-    "chrome_autocomplete_provider_client.cc",
-    "chrome_autocomplete_scheme_classifier.cc",
-    "document_suggestions_service_factory.cc",
-    "enterprise_search_aggregator_suggestions_service_factory.cc",
-    "in_memory_url_index_factory.cc",
-    "provider_state_service_factory.cc",
-    "remote_suggestions_service_factory.cc",
-    "shortcuts_backend_factory.cc",
-    "zero_suggest_cache_service_factory.cc",
-  ]
+  sources = [ "chrome_autocomplete_scheme_classifier.cc" ]
   deps = [
-    ":aim_eligibility_service",
     ":autocomplete",
-    "//chrome/app:command_ids",
-    "//chrome/browser:browser_process",
-    "//chrome/browser:global_features",
-    "//chrome/browser/bitmap_fetcher",
-    "//chrome/browser/bookmarks",
-    "//chrome/browser/custom_handlers",
-    "//chrome/browser/history",
-    "//chrome/browser/prefs",
-    "//chrome/browser/profiles",
-    "//chrome/browser/profiles:profile_io_data",
-    "//chrome/browser/search_engines",
-    "//chrome/browser/signin",
-    "//chrome/browser/sync",
-    "//chrome/browser/sync:factories",
-    "//chrome/browser/tab_group_sync:factories",
-    "//chrome/browser/ui",
-    "//chrome/browser/ui:ui_features",
-    "//chrome/browser/ui/omnibox",
-    "//chrome/browser/ui/tabs:tabs_public",
-    "//chrome/browser/upgrade_detector",
-    "//chrome/common",
-    "//chrome/common:chrome_features",
-    "//chrome/common:constants",
-    "//components/application_locale_storage",
-    "//components/bookmarks/browser",
+    "//chrome/browser:browser_public_dependencies",
+    "//chrome/browser/profiles:profile",
     "//components/custom_handlers",
-    "//components/history/core/common",
-    "//components/history_clusters/core",
-    "//components/history_embeddings/core",
-    "//components/language/core/browser",
-    "//components/lens",
-    "//components/optimization_guide:machine_learning_tflite_buildflags",
-    "//components/unified_consent",
-    "//components/variations/service",
-    "//content/public/browser",
+    "//components/omnibox/browser",
+    "//content/public/common",
+    "//url",
   ]
-
-  sources += [ "tab_matcher_desktop.cc" ]
-  deps += [
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/lens",
-    "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/browser/ui/views/side_panel",
-    "//chrome/browser/web_applications/app_service",
-  ]
-
-  if (enable_extensions_core) {
-    sources += [
-      "keyword_extensions_delegate_impl.cc",
-      "unscoped_extension_provider_delegate_impl.cc",
-    ]
-    deps += [
-      "//chrome/browser/extensions",
-      "//chrome/browser/extensions/api/omnibox",
-      "//chrome/browser/omnibox",
-      "//extensions/browser",
-    ]
-  }
-
-  if (enable_extensions) {
-    sources += [ "shortcuts_extensions_manager.cc" ]
-  }
-
-  public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }
 
 source_set("aim_eligibility_service") {
   sources = [
-    "aim_eligibility_refresh_navigation_throttle.cc",
-    "aim_eligibility_refresh_navigation_throttle.h",
     "aim_eligibility_service_factory.cc",
     "aim_eligibility_service_factory.h",
     "chrome_aim_eligibility_service.cc",

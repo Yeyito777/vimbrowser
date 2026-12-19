@@ -311,16 +311,12 @@ std::tuple<v8::ScriptCompiler::CompileOptions,
 V8CodeCache::GetCompileOptions(
     mojom::blink::V8CacheOptions cache_options,
     const ClassicScript& classic_script,
-    bool might_generate_crowdsourced_compile_hints,
-    bool can_use_crowdsourced_compile_hints,
     v8_compile_hints::MagicCommentMode magic_comment_mode) {
   return MaybeAddCompileHintsMagic(
       GetCompileOptionsInternal(cache_options, classic_script.CacheHandler(),
                                 classic_script.SourceText().length(),
                                 classic_script.SourceLocationType(),
-                                classic_script.SourceUrl(),
-                                might_generate_crowdsourced_compile_hints,
-                                can_use_crowdsourced_compile_hints),
+                                classic_script.SourceUrl()),
       magic_comment_mode);
 }
 
@@ -333,14 +329,10 @@ V8CodeCache::GetCompileOptions(
     size_t source_text_length,
     ScriptSourceLocationType source_location_type,
     const KURL& url,
-    bool might_generate_crowdsourced_compile_hints,
-    bool can_use_crowdsourced_compile_hints,
     v8_compile_hints::MagicCommentMode magic_comment_mode) {
   return MaybeAddCompileHintsMagic(
       GetCompileOptionsInternal(cache_options, cache_handler,
-                                source_text_length, source_location_type, url,
-                                might_generate_crowdsourced_compile_hints,
-                                can_use_crowdsourced_compile_hints),
+                                source_text_length, source_location_type, url),
       magic_comment_mode);
 }
 
@@ -352,36 +344,11 @@ V8CodeCache::GetCompileOptionsInternal(
     const CachedMetadataHandler* cache_handler,
     size_t source_text_length,
     ScriptSourceLocationType source_location_type,
-    const KURL& url,
-    bool might_generate_crowdsourced_compile_hints,
-    bool can_use_crowdsourced_compile_hints) {
+    const KURL& url) {
   static const int kMinimalCodeLength = 1024;
   v8::ScriptCompiler::NoCacheReason no_cache_reason;
 
   auto no_code_cache_compile_options = v8::ScriptCompiler::kNoCompileOptions;
-
-  if (might_generate_crowdsourced_compile_hints) {
-    // If we end up compiling the script without forced eager compilation, we'll
-    // also produce compile hints. This is orthogonal to producing the code
-    // cache: if we don't want to create a code cache for some reason
-    // (e.g., script too small, or not hot enough) we still want to produce
-    // compile hints.
-
-    // When we're forcing eager compilation, we cannot produce compile hints
-    // (we won't gather data about which eagerly compiled functions are
-    // actually used).
-
-    // We also disable reading the script from the code cache when producing
-    // compile hints. This is because we cannot generate compile hints for
-    // cached scripts (especially if they've been eagerly compiled by a
-    // ServiceWorker) and omitting cached scripts would deteriorate the data.
-    no_code_cache_compile_options = v8::ScriptCompiler::kProduceCompileHints;
-  } else if (can_use_crowdsourced_compile_hints) {
-    // This doesn't need to be gated behind a runtime flag, because there won't
-    // be any data unless the v8_compile_hints::kConsumeCompileHints
-    // flag is on.
-    no_code_cache_compile_options = v8::ScriptCompiler::kConsumeCompileHints;
-  }
 
   switch (source_location_type) {
     case ScriptSourceLocationType::kInline:
@@ -453,9 +420,7 @@ V8CodeCache::GetCompileOptionsInternal(
   }
 
   bool local_compile_hints_enabled =
-      base::FeatureList::IsEnabled(features::kLocalCompileHints) &&
-      !might_generate_crowdsourced_compile_hints &&
-      !can_use_crowdsourced_compile_hints;
+      base::FeatureList::IsEnabled(features::kLocalCompileHints);
 
   switch (cache_options) {
     case mojom::blink::V8CacheOptions::kDefault:

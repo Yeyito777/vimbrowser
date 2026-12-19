@@ -456,8 +456,6 @@ std::optional<int> ShellMainDelegate::PostEarlyInitialization(
   // enforce it?
   memory_system::Initializer()
       .SetDispatcherParameters(memory_system::DispatcherParameters::
-                                   PoissonAllocationSamplerInclusion::kEnforce,
-                               memory_system::DispatcherParameters::
                                    AllocationTraceRecorderInclusion::kIgnore,
                                process_type)
       .Initialize(memory_system_);

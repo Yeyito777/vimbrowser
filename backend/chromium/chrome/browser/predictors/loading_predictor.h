@@ -5,10 +5,11 @@
 #ifndef CHROME_BROWSER_PREDICTORS_LOADING_PREDICTOR_H_
 #define CHROME_BROWSER_PREDICTORS_LOADING_PREDICTOR_H_
 
+#include <stdint.h>
+
 #include <map>
 #include <memory>
 #include <optional>
-#include <set>
 #include <utility>
 #include <vector>
 
@@ -16,7 +17,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/time/time.h"
-#include "chrome/browser/predictors/loading_data_collector.h"
 #include "chrome/browser/predictors/predictors_traffic_annotations.h"
 #include "chrome/browser/predictors/prefetch_manager.h"
 #include "chrome/browser/predictors/resource_prefetch_predictor.h"
@@ -41,7 +41,6 @@ extern const base::FeatureParam<base::TimeDelta>
 namespace predictors {
 
 class ResourcePrefetchPredictor;
-class LoadingStatsCollector;
 class PrewarmHttpDiskCacheManager;
 
 // Entry point for the Loading predictor.
@@ -67,16 +66,12 @@ class LoadingPredictor : public KeyedService,
   ~LoadingPredictor() override;
 
   // Hints that a page load is expected for |url|, with the hint coming from a
-  // given |origin|. If |preconnect_prediction| is provided, this will use it
-  // over local predictions to trigger actions, such as prefetch and/or
-  // preconnect. Returns true if no more preconnect actions should be taken by
-  // the caller.
+  // given |origin|. Returns whether this hint has a local prediction.
   bool PrepareForPageLoad(
       const std::optional<url::Origin>& initiator_origin,
       const GURL& url,
       HintOrigin origin,
-      bool preconnectable = false,
-      std::optional<PreconnectPrediction> preconnect_prediction = std::nullopt);
+      bool preconnectable = false);
 
   // Indicates that a page load hint is no longer active.
   void CancelPageLoadHint(const GURL& url);
@@ -86,7 +81,6 @@ class LoadingPredictor : public KeyedService,
 
   // Don't use, internal only.
   ResourcePrefetchPredictor* resource_prefetch_predictor();
-  LoadingDataCollector* loading_data_collector();
   content::PreconnectManager* preconnect_manager();
   PrefetchManager* prefetch_manager();
 
@@ -96,29 +90,22 @@ class LoadingPredictor : public KeyedService,
 
   // OnNavigationStarted is invoked when navigation |navigation_id| with
   // |main_frame_url| has started navigating.
-  void OnNavigationStarted(NavigationId navigation_id,
-                           ukm::SourceId ukm_source_id,
+  void OnNavigationStarted(int64_t navigation_id,
                            const GURL& main_frame_url,
                            base::TimeTicks creation_time);
-  void OnNavigationFinished(NavigationId navigation_id,
-                            const GURL& old_main_frame_url,
-                            const GURL& new_main_frame_url,
-                            bool is_error_page);
+  // Returns the original URL only for a tracked, unexpired navigation.
+  std::optional<GURL> OnNavigationFinished(int64_t navigation_id);
 
   base::WeakPtr<LoadingPredictor> GetWeakPtr() {
     return weak_factory_.GetWeakPtr();
   }
 
   // content::PreconnectManager::Delegate:
-  void PreconnectInitiated(const GURL& url,
-                           const GURL& preconnect_url) override;
-  void PreconnectFinished(
-      std::unique_ptr<content::PreconnectStats> stats) override;
+  void PreconnectFinished(const GURL& url) override;
   bool IsPreconnectEnabled() override;
 
   // PrefetchManager::Delegate:
-  void PrefetchInitiated(const GURL& url, const GURL& prefetch_url) override;
-  void PrefetchFinished(std::unique_ptr<PrefetchStats> stats) override;
+  void PrefetchFinished(const GURL& url) override;
 
   size_t GetActiveHintsSizeForTesting() { return active_hints_.size(); }
   size_t GetTotalHintsActivatedForTesting() { return total_hints_activated_; }
@@ -167,7 +154,7 @@ class LoadingPredictor : public KeyedService,
   // the entry.
   std::map<GURL, base::TimeTicks>::iterator CancelActiveHint(
       std::map<GURL, base::TimeTicks>::iterator hint_it);
-  void CleanupAbandonedHintsAndNavigations(NavigationId navigation_id);
+  void CleanupAbandonedHintsAndNavigations(int64_t navigation_id);
 
   // May start preconnect and preresolve jobs according to `prediction` for
   // `url`.
@@ -197,26 +184,17 @@ class LoadingPredictor : public KeyedService,
     preconnect_manager_ = std::move(preconnect_manager);
   }
 
-  // For testing.
-  void set_mock_loading_data_collector(
-      std::unique_ptr<LoadingDataCollector> loading_data_collector) {
-    loading_data_collector_ = std::move(loading_data_collector);
-  }
-
   // For LCPP testing.
   void EnableLCPPTesting() { is_lcpp_testing_enabled_ = true; }
 
   LoadingPredictorConfig config_;
   raw_ptr<Profile, DanglingUntriaged> profile_;
   std::unique_ptr<ResourcePrefetchPredictor> resource_prefetch_predictor_;
-  std::unique_ptr<LoadingStatsCollector> stats_collector_;
-  std::unique_ptr<LoadingDataCollector> loading_data_collector_;
   std::unique_ptr<content::PreconnectManager> preconnect_manager_;
   std::unique_ptr<PrefetchManager> prefetch_manager_;
   std::unique_ptr<PrewarmHttpDiskCacheManager> prewarm_http_disk_cache_manager_;
   std::map<GURL, base::TimeTicks> active_hints_;
-  std::map<NavigationId, NavigationInfo> active_navigations_;
-  std::map<GURL, std::set<NavigationId>> active_urls_to_navigations_;
+  std::map<int64_t, NavigationInfo> active_navigations_;
   bool shutdown_ = false;
   size_t total_hints_activated_ = 0;
 

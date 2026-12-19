@@ -338,10 +338,6 @@ class PageInfo : private content_settings::CookieControlsObserver,
   // in the |ui_|.
   void PresentSiteIdentity();
 
-  // Presents feature related info in the |ui_|; like, if VR content is being
-  // presented in a headset.
-  void PresentPageFeatureInfo();
-
   // Sets (presents) the information about ad personalization in the |ui_|.
   void PresentAdPersonalizationData();
 

@@ -6,28 +6,6 @@ import("//build/config/cronet/config.gni")
 import("//build/config/features.gni")
 import("//testing/test.gni")
 
-# Dependency for histogram manager users: cronet and ios/webview
-source_set("library_support") {
-  public = [
-    "histogram_encoder.h",
-    "library_support/histogram_manager.h",
-  ]
-  sources = [
-    "histogram_encoder.cc",
-    "library_support/histogram_manager.cc",
-  ]
-
-  configs += [
-    "//build/config/compiler:wexit_time_destructors",
-    "//build/config/compiler:wglobal_constructors",
-  ]
-
-  deps = [
-    "//base",
-    "//third_party/metrics_proto",
-  ]
-}
-
 # Used by the Chrome installer, which doesn't need the whole metrics library.
 source_set("client_info") {
   sources = [
@@ -79,30 +57,19 @@ if (!is_cronet_build || is_ios) {
   # reporting scheduler, upload transport or installation-wide metrics state.
   static_library("metrics") {
     sources = [
-      "call_stacks/call_stack_profile_metrics_provider.cc",
       "child_histogram_fetcher_impl.cc",
       "cloned_install_detector.cc",
       "daily_event.cc",
-      "expired_histogram_util.cc",
-      "expired_histograms_checker.cc",
       "machine_id_provider_nonwin.cc",
-      "metrics_provider.cc",
       "metrics_service_accessor.cc",
-      "stability_metrics_helper.cc",
     ]
     public = [
-      "call_stacks/call_stack_profile_metrics_provider.h",
-      "call_stacks/stack_sampling_recorder.h",
       "child_histogram_fetcher_impl.h",
       "cloned_install_detector.h",
       "daily_event.h",
       "date_changed_helper.h",
-      "expired_histogram_util.h",
-      "expired_histograms_checker.h",
       "machine_id_provider.h",
-      "metrics_provider.h",
       "metrics_service_accessor.h",
-      "stability_metrics_helper.h",
     ]
 
     configs += [
@@ -114,18 +81,13 @@ if (!is_cronet_build || is_ios) {
       ":client_info",
       ":metrics_component",
       ":metrics_pref_names",
-      "//third_party/metrics_proto",
     ]
 
     deps = [
       "//base",
       "//build:branding_buildflags",
-      "//components/metrics/public/mojom:call_stack_mojo_bindings",
       "//components/metrics/public/mojom:histogram_fetcher_mojo_bindings",
       "//components/prefs",
-      "//components/variations",
-      "//extensions/buildflags",
-      "//mojo/public/cpp/base:protobuf_support",
     ]
   }
 }
@@ -147,7 +109,6 @@ if (!is_cronet_build) {
         "//base",
         "//components/metrics/mapping",
         "//content/public/browser",
-        "//extensions/buildflags",
         "//gpu/config",
       ]
     }
@@ -169,75 +130,6 @@ if (!is_cronet_build) {
 
     public_deps = [
       "//components/metrics/public/mojom:single_sample_metrics_mojo_bindings",
-    ]
-  }
-
-  source_set("call_stack_profile_encoding") {
-    public = [ "call_stacks/call_stack_profile_encoding.h" ]
-    sources = [ "call_stacks/call_stack_profile_encoding.cc" ]
-
-    configs += [
-      "//build/config/compiler:wexit_time_destructors",
-      "//build/config/compiler:wglobal_constructors",
-    ]
-
-    deps = [
-      "//base",
-      "//components/sampling_profiler:profile_params",
-      "//third_party/metrics_proto",
-    ]
-  }
-
-  # Dependency for child processes that use the CallStackProfileBuilder.
-  source_set("child_call_stack_profile_builder") {
-    public = [
-      "call_stacks/call_stack_profile_builder.h",
-      "call_stacks/call_stack_profile_metadata.h",
-      "call_stacks/child_call_stack_profile_collector.h",
-    ]
-    sources = [
-      "call_stacks/call_stack_profile_builder.cc",
-      "call_stacks/call_stack_profile_metadata.cc",
-      "call_stacks/child_call_stack_profile_collector.cc",
-    ]
-    configs += [
-      "//build/config/compiler:wexit_time_destructors",
-      "//build/config/compiler:wglobal_constructors",
-    ]
-    public_deps = [ ":call_stack_profile_encoding" ]
-    deps = [
-      "//base",
-      "//components/metrics/public/mojom:call_stack_mojo_bindings",
-      "//components/sampling_profiler:profile_params",
-      "//mojo/public/cpp/base:protobuf_support",
-      "//third_party/metrics_proto",
-    ]
-
-    # This target must not depend on :metrics because that code is intended solely
-    # for use in the browser process.
-    assert_no_deps = [ ":metrics" ]
-  }
-
-  # Dependency for browser process use of the CallStackProfileBuilder.
-  source_set("call_stack_profile_builder") {
-    deps = [ ":metrics" ]
-    public_deps = [ ":child_call_stack_profile_builder" ]
-  }
-
-  # The browser process mojo service for collecting profiles from child
-  # processes.
-  source_set("call_stack_profile_collector") {
-    sources = [
-      "call_stacks/call_stack_profile_collector.cc",
-      "call_stacks/call_stack_profile_collector.h",
-    ]
-    configs += [
-      "//build/config/compiler:wexit_time_destructors",
-      "//build/config/compiler:wglobal_constructors",
-    ]
-    deps = [
-      ":metrics",
-      "//components/metrics/public/mojom:call_stack_mojo_bindings",
     ]
   }
 

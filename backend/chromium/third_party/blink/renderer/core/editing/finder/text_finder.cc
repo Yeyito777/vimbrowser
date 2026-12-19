@@ -109,8 +109,6 @@ static void AutoExpandSearchableHiddenElementsUpFrameTree(Range* range) {
     needs_layout_shift_allowance = true;
     UseCounter::Count(first_node.GetDocument(),
                       WebFeature::kBeforematchRevealedHiddenMatchable);
-    first_node.GetDocument()
-        .MarkHasFindInPageBeforematchExpandedHiddenMatchable();
   }
 
   if (needs_layout_shift_allowance) {

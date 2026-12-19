@@ -95,7 +95,6 @@ source_set("internal") {
     "//components/prefs",
     "//components/strings",
     "//components/version_info",
-    "//extensions/buildflags",
     "//third_party/re2",
     "//ui/base",
     "//url",

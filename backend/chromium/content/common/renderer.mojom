@@ -39,6 +39,9 @@ struct UpdateScrollbarThemeParams {
 struct UpdateSystemColorInfoParams {
   // Accent color used by the system. Currently only set on ChromeOS.
   uint32? accent_color;
+
+  // Session-wide content shader, sent before any navigation commits.
+  bool vimbrowser_shader_enabled = true;
 };
 
 // The visibility state for the renderer process, indicating whether or not any
@@ -112,9 +115,6 @@ interface Renderer {
 
   // Tells the renderer process the new system color info.
   UpdateSystemColorInfo(UpdateSystemColorInfoParams params);
-
-  // Tells the renderer to empty its plugin list cache.
-  PurgePluginListCache();
 
   // Tells the renderer to purge its in-memory resource cache.
   PurgeResourceCache() => ();

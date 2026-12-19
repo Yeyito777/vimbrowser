@@ -272,13 +272,6 @@
       initial: false,
     },
 
-    // This is true when the page is being displayed in a 3D context (eg, a VR
-    // headset).
-    {
-      name: "immersiveModeEnabled",
-      initial: false,
-    },
-
     // Only affects main thread scrolling
     {
       name: "scrollAnimatorEnabled",

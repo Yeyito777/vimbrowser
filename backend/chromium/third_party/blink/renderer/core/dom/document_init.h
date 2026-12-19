@@ -47,7 +47,6 @@ class Document;
 class ExecutionContext;
 class LocalDOMWindow;
 class LocalFrame;
-class PluginData;
 
 class CORE_EXPORT DocumentInit final {
   STACK_ALLOCATED();
@@ -155,8 +154,6 @@ class CORE_EXPORT DocumentInit final {
 
  private:
   DocumentInit() = default;
-
-  static PluginData* GetPluginData(LocalFrame* frame);
 
   Type type_ = Type::kUnspecified;
   bool is_prerendering_ = false;

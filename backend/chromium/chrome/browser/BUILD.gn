@@ -16,19 +16,15 @@ import("//chrome/browser/buildflags.gni")
 import("//chrome/browser/downgrade/buildflags.gni")
 import("//chrome/common/features.gni")
 import("//chrome/common/request_header_integrity/buildflags.gni")
-import("//chrome/services/speech/buildflags/buildflags.gni")
 import("//components/captive_portal/core/features.gni")
 import("//components/crash/core/app/vimbrowser.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
-import("//components/guest_view/buildflags/buildflags.gni")
 import("//components/lens/features.gni")
 import("//components/offline_pages/buildflags/features.gni")
 import("//components/os_crypt/sync/features.gni")
 import("//components/surface_embed/buildflags/buildflags.gni")
 import("//content/public/common/features.gni")
 import("//crypto/features.gni")
-import("//device/vr/buildflags/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//media/gpu/args.gni")
 import("//net/features.gni")
 import("//pdf/features.gni")
@@ -125,7 +121,6 @@ source_set("flags") {
     "//components/webui/flags",
     "//content/public/common",
     "//device/vr/buildflags",
-    "//extensions/buildflags",
     "//media:media_buildflags",
     "//net:buildflags",
     "//pdf:buildflags",
@@ -196,8 +191,6 @@ static_library("browser") {
     "browsing_data/counters/site_settings_counter.cc",
     "browsing_data/counters/site_settings_counter.h",
     "browsing_data/site_data_size_collector.h",
-    "chained_back_navigation_tracker.cc",
-    "chained_back_navigation_tracker.h",
     "child_process_host_flags.h",
     "chrome_browser_interface_binders.cc",
     "chrome_browser_interface_binders.h",
@@ -336,8 +329,6 @@ static_library("browser") {
     "external_protocol/external_protocol_observer.h",
     "file_select_helper.cc",
     "file_select_helper.h",
-    "file_util_service.cc",
-    "file_util_service.h",
     "first_party_sets/first_party_sets_navigation_throttle.cc",
     "first_party_sets/first_party_sets_navigation_throttle.h",
     "first_party_sets/first_party_sets_policy_service.cc",
@@ -371,15 +362,6 @@ static_library("browser") {
     "lifetime/application_lifetime.h",
     "lifetime/browser_shutdown.cc",
     "lifetime/browser_shutdown.h",
-    "loader/from_gws_navigation_and_keep_alive_request_observer.cc",
-    "loader/from_gws_navigation_and_keep_alive_request_observer.h",
-    "loader/from_gws_navigation_and_keep_alive_request_tab_helper.h",
-    "loader/from_gws_navigation_and_keep_alive_request_tracker.cc",
-    "loader/from_gws_navigation_and_keep_alive_request_tracker.h",
-    "loader/from_gws_navigation_and_keep_alive_request_tracker_factory.cc",
-    "loader/from_gws_navigation_and_keep_alive_request_tracker_factory.h",
-    "loader/keep_alive_request_tracker.cc",
-    "loader/keep_alive_request_tracker.h",
     "login_detection/login_detection_prefs.cc",
     "login_detection/login_detection_prefs.h",
     "login_detection/login_detection_type.h",
@@ -433,7 +415,6 @@ static_library("browser") {
     "metrics/tab_stats/tab_stats_tracker.h",
     "metrics/thread_watcher_report_hang.cc",
     "metrics/thread_watcher_report_hang.h",
-    "metrics/ukm_background_recorder_service.cc",
     "net/cert_verifier_service_time_updater.cc",
     "net/cert_verifier_service_time_updater.h",
     "net/chrome_mojo_proxy_resolver_factory.cc",
@@ -453,8 +434,6 @@ static_library("browser") {
     "net/dns_probe_service_factory.h",
     "net/explicitly_allowed_network_ports_policy_handler.cc",
     "net/explicitly_allowed_network_ports_policy_handler.h",
-    "net/http_auth_cache_status.cc",
-    "net/http_auth_cache_status.h",
     "net/net_error_diagnostics_dialog.h",
     "net/net_error_tab_helper.cc",
     "net/net_error_tab_helper.h",
@@ -504,12 +483,6 @@ static_library("browser") {
     "ntp_tiles/chrome_popular_sites_factory.h",
     "page_image_service/image_service_factory.cc",
     "page_image_service/image_service_factory.h",
-    "page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.cc",
-    "page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.h",
-    "page_load_metrics/observers/loading_predictor_page_load_metrics_observer.cc",
-    "page_load_metrics/observers/loading_predictor_page_load_metrics_observer.h",
-    "page_load_metrics/page_load_metrics_initialize.cc",
-    "page_load_metrics/page_load_metrics_initialize.h",
     "performance_manager/chrome_browser_main_extra_parts_performance_manager.cc",
     "performance_manager/chrome_content_browser_client_performance_manager_part.cc",
     "performance_manager/decorators/helpers/page_live_state_decorator_helper.cc",
@@ -565,49 +538,14 @@ static_library("browser") {
     "policy/profile_policy_connector_builder.h",
     "policy/schema_registry_service.cc",
     "policy/schema_registry_service.h",
-    "policy/schema_registry_service_builder.cc",
-    "policy/schema_registry_service_builder.h",
     "power_bookmarks/power_bookmark_service_factory.cc",
     "power_bookmarks/power_bookmark_service_factory.h",
-    "preloading/bookmarkbar_preload/bookmarkbar_preload_pipeline.cc",
-    "preloading/bookmarkbar_preload/bookmarkbar_preload_pipeline.h",
-    "preloading/bookmarkbar_preload/bookmarkbar_preload_pipeline_manager.cc",
-    "preloading/bookmarkbar_preload/bookmarkbar_preload_pipeline_manager.h",
-    "preloading/new_tab_page_preload/new_tab_page_preload_pipeline.cc",
-    "preloading/new_tab_page_preload/new_tab_page_preload_pipeline.h",
-    "preloading/new_tab_page_preload/new_tab_page_preload_pipeline_manager.cc",
-    "preloading/new_tab_page_preload/new_tab_page_preload_pipeline_manager.h",
-    "preloading/prefetch/chrome_prefetch_manager.h",
     "preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.cc",
     "preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.h",
     "preloading/prefetch/prefetch_service/prefetch_origin_decider.cc",
     "preloading/prefetch/prefetch_service/prefetch_origin_decider.h",
-    "preloading/prefetch/search_prefetch/cache_alias_search_prefetch_url_loader.cc",
-    "preloading/prefetch/search_prefetch/cache_alias_search_prefetch_url_loader.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_keep_alive_request_tracker.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_keep_alive_request_tracker.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_request.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_request.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_service.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_service.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_service_factory.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_service_factory.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_url_loader.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_url_loader.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_url_loader_interceptor.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_url_loader_interceptor.h",
-    "preloading/prefetch/search_prefetch/streaming_search_prefetch_url_loader.cc",
-    "preloading/prefetch/search_prefetch/streaming_search_prefetch_url_loader.h",
-    "preloading/prerender/prerender_manager.cc",
-    "preloading/prerender/prerender_manager.h",
-    "preloading/prerender/prerender_utils.cc",
-    "preloading/prerender/prerender_utils.h",
     "preloading/prerender/prerender_web_contents_delegate.cc",
     "preloading/prerender/prerender_web_contents_delegate.h",
-    "preloading/prerender/search_prewarm_progress_service.cc",
-    "preloading/prerender/search_prewarm_progress_service.h",
-    "preloading/prerender/search_prewarm_progress_service_factory.cc",
-    "preloading/prerender/search_prewarm_progress_service_factory.h",
     "privacy/privacy_metrics_service.cc",
     "privacy/privacy_metrics_service.h",
     "privacy/privacy_metrics_service_factory.cc",
@@ -667,14 +605,10 @@ static_library("browser") {
     "segmentation_platform/segmentation_platform_service_factory.cc",
     "sessions/chrome_serialized_navigation_driver.cc",
     "sessions/chrome_serialized_navigation_driver.h",
-    "sessions/chrome_tab_restore_service_client.cc",
-    "sessions/chrome_tab_restore_service_client.h",
     "sessions/session_common_utils.cc",
     "sessions/session_common_utils.h",
     "sessions/session_tab_helper_factory.cc",
     "sessions/session_tab_helper_factory.h",
-    "sessions/tab_restore_service_factory.cc",
-    "sessions/tab_restore_service_factory.h",
     "shell_integration.cc",
     "signin/account_consistency_mode_manager.cc",
     "signin/account_consistency_mode_manager.h",
@@ -682,8 +616,6 @@ static_library("browser") {
     "signin/account_consistency_mode_manager_factory.h",
     "signin/account_id_from_account_info.cc",
     "signin/account_id_from_account_info.h",
-    "signin/account_reconcilor_factory.cc",
-    "signin/account_reconcilor_factory.h",
     "signin/chrome_device_id_helper.cc",
     "signin/chrome_device_id_helper.h",
     "signin/chrome_signin_client.cc",
@@ -768,8 +700,6 @@ static_library("browser") {
     "undo/bookmark_undo_service_factory.h",
     "unexpire_flags.cc",
     "unexpire_flags.h",
-    "unified_consent/unified_consent_service_factory.cc",
-    "unified_consent/unified_consent_service_factory.h",
     "universal_web_contents_observers.cc",
     "universal_web_contents_observers.h",
     "update_client/chrome_update_query_params_delegate.cc",
@@ -778,12 +708,8 @@ static_library("browser") {
     "visibility_timer_tab_helper.h",
     "visited_url_ranking/visited_url_ranking_service_factory.cc",
     "visited_url_ranking/visited_url_ranking_service_factory.h",
-    "webapps/chrome_webapps_client.cc",
-    "webapps/chrome_webapps_client.h",
     "webapps/installable/installable_utils.cc",
     "webapps/installable/installable_utils.h",
-    "webapps/web_app_offline.cc",
-    "webapps/web_app_offline.h",
   ]
 
   configs += [
@@ -802,7 +728,6 @@ static_library("browser") {
   # Any circular includes must depend on the target
   # "browser_public_dependencies".
   allow_circular_includes_from = [
-    "//chrome/browser/preloading/search_preload:search_preload",
 
     # TODO(crbug.com/353332589): Remove this circular dependency once the
     # following headers get componentized:
@@ -856,9 +781,7 @@ static_library("browser") {
     "//chrome/browser/storage_access_api",
     "//chrome/browser/top_level_storage_access_api:permissions",
     "//chrome/browser/ui",
-    "//chrome/browser/vr:impl",
     "//chrome/browser/ui/javascript_dialogs:impl",
-    "//chrome/browser/ui/omnibox:impl",
     "//chrome/browser/ui/page_info:impl",
     "//chrome/browser/ui/startup:impl",
     "//chrome/browser/ui/prefs:impl",
@@ -893,14 +816,11 @@ static_library("browser") {
     # TODO(crbug.com/408146612): Remove this circular dependency when the
     # following headers get modularized:
     # - c/b/browser_features.h
-    # - c/b/preloading/prerender/prerender_manager.h
-    # - c/b/preloading/prerender/prerender_utils.h
     "//chrome/browser/predictors:impl",
 
     # TODO(crbug.com/487357837): Remove this circular dependency when the
     # following headers get modularized:
     # - c/b/after_startup_task_utils.h
-    # - c/b/page_load_metrics/observers/lcp_critical_path_predictor_page_load_metrics_observer.h
     "//chrome/browser/predictors/lcp_critical_path_predictor:impl",
 
     # TODO(crbug.com/): This is needed because tab_contents code
@@ -926,7 +846,7 @@ static_library("browser") {
     # - profile_password_store_factory.h"
 
     # TODO(crbug.com/432421124): Remove this circular dependency when
-    # task_tab_helper.h and supervised_user_navigation_observer.h get componentized.
+    # supervised_user_navigation_observer.h gets componentized.
     "//chrome/browser/ui/sync:impl",
 
     # TODO(crbug.com/437811373): Remove this circular dependency when the following
@@ -951,12 +871,6 @@ static_library("browser") {
     # c/b/custom_handlers/protocol_handler_registry_factory.h"
     # c/b/external_protocol/external_protocol_handler.h"
     # c/b/profiles/profile_io_data.h"
-    # c/b/history/top_sites_factory.h"
-    # c/b/history_embeddings/history_embeddings_service_factory.h"
-    # c/b/history_embeddings/history_embeddings_utils.h"
-    # c/b/preloading/prefetch/search_prefetch/search_prefetch_service.h"
-    # c/b/preloading/prefetch/search_prefetch/search_prefetch_service_factory.h"
-    # c/b/browser_process_platform_part.h"
     "//chrome/browser/autocomplete:impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependencies when the following
@@ -1032,28 +946,20 @@ static_library("browser") {
     "//chrome/app/theme:theme_resources",
     "//chrome/app/vector_icons",
     "//chrome/browser/app_mode",
-    "//chrome/browser/autocomplete",
     "//chrome/browser/autocomplete:aim_eligibility_service",
     "//chrome/browser/autocomplete:impl",
-    "//chrome/browser/background",
-    "//chrome/browser/background:impl",
     "//chrome/browser/background_sync",
     "//chrome/browser/background_sync:impl",
-    "//chrome/browser/banners",
-    "//chrome/browser/banners:impl",
     "//chrome/browser/battery",
     "//chrome/browser/bitmap_fetcher",
     "//chrome/browser/bookmarks",
     "//chrome/browser/bookmarks:impl",
-    "//chrome/browser/breadcrumbs",
     "//chrome/browser/browsing_data:constants",
     "//chrome/browser/btm",
     "//chrome/browser/btm:impl",
     "//chrome/browser/client_hints",
     "//chrome/browser/collaboration",
     "//chrome/browser/collaboration/messaging",
-    "//chrome/browser/complex_tasks",
-    "//chrome/browser/complex_tasks:impl",
     "//chrome/browser/content_extraction",
     "//chrome/browser/content_settings",
     "//chrome/browser/content_settings:content_settings_factory",
@@ -1062,10 +968,6 @@ static_library("browser") {
     "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/content_settings:impl",
     "//chrome/browser/contextmenu",
-    "//chrome/browser/contextual_tasks",
-    "//chrome/browser/contextual_tasks:impl",
-    "//chrome/browser/contextual_tasks:ui",
-    "//chrome/browser/contextual_tasks:ui_impl",
     "//chrome/browser/crash_upload_list",
     "//chrome/browser/custom_handlers",
     "//chrome/browser/data_saver",
@@ -1087,8 +989,6 @@ static_library("browser") {
     "//chrome/browser/finds",
     "//chrome/browser/finds/core",
     "//chrome/browser/first_party_sets",
-    "//chrome/browser/geolocation",
-    "//chrome/browser/geolocation:impl",
     "//chrome/browser/gpu",
     "//chrome/browser/gpu:impl",
     "//chrome/browser/hang_monitor",
@@ -1107,7 +1007,6 @@ static_library("browser") {
     "//chrome/browser/media/router/discovery/access_code:access_code_cast_feature",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/metrics",
-    "//chrome/browser/metrics:expired_histograms_array",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/navigation_predictor:impl",
     "//chrome/browser/notifications",
@@ -1115,7 +1014,6 @@ static_library("browser") {
     "//chrome/browser/notifications:system_notification_helper_impl",
     "//chrome/browser/obsolete_system:impl",
     "//chrome/browser/offline_items_collection",
-    "//chrome/browser/omnibox",
     "//chrome/browser/origin_trials",
     "//chrome/browser/page_info",
     "//chrome/browser/page_info:impl",
@@ -1133,13 +1031,9 @@ static_library("browser") {
     "//chrome/browser/prefs:impl",
     "//chrome/browser/prefs:util",
     "//chrome/browser/prefs:util_impl",
-    "//chrome/browser/preloading",
-    "//chrome/browser/preloading:impl",
     "//chrome/browser/preloading:prefs",
     "//chrome/browser/preloading/prefetch/no_state_prefetch",
     "//chrome/browser/preloading/prefetch/no_state_prefetch:impl",
-    "//chrome/browser/preloading/prefetch/search_prefetch:field_trial_settings",
-    "//chrome/browser/preloading/search_preload",
     "//chrome/browser/privacy_sandbox",
     "//chrome/browser/privacy_sandbox:headers",
     "//chrome/browser/profiles",
@@ -1165,7 +1059,6 @@ static_library("browser") {
     "//chrome/browser/search_engine_choice:impl",
     "//chrome/browser/search_engines",
     "//chrome/browser/segmentation_platform",
-    "//chrome/browser/sessions",
     "//chrome/browser/signin",
     "//chrome/browser/signin:identity_manager_provider",
     "//chrome/browser/signin:impl",
@@ -1205,14 +1098,11 @@ static_library("browser") {
     "//chrome/browser/ui/javascript_dialogs:impl",
     "//chrome/browser/ui/login",
     "//chrome/browser/ui/login:impl",
-    "//chrome/browser/ui/omnibox",
-    "//chrome/browser/ui/omnibox:impl",
     "//chrome/browser/ui/page_info",
     "//chrome/browser/ui/page_info:impl",
     "//chrome/browser/ui/prefs",
     "//chrome/browser/ui/prefs:impl",
     "//chrome/browser/ui/profiles",
-    "//chrome/browser/ui/search_engines",
     "//chrome/browser/ui/side_search",
     "//chrome/browser/ui/startup",
     "//chrome/browser/ui/startup:impl",
@@ -1254,15 +1144,12 @@ static_library("browser") {
     "//chrome/browser/ui/webui/internal_debug_pages_disabled",
     "//chrome/browser/ui/zoom",
     "//chrome/browser/updater",
-    "//chrome/browser/vr",
-    "//chrome/browser/vr:impl",
     "//chrome/browser/web_share_target",
     "//chrome/common:channel_info",
     "//chrome/common:version_header",
     "//chrome/common/net",
     "//chrome/common/notifications",
     "//chrome/installer/util:with_no_strings",
-    "//chrome/services/speech/buildflags",
     "//components/application_locale_storage",
     "//components/assist_ranker",
     "//components/back_forward_cache",
@@ -1273,7 +1160,6 @@ static_library("browser") {
     "//components/bookmarks/managed",
     "//components/breadcrumbs/core",
     "//components/breadcrumbs/core:status",
-    "//components/browser_sync",
     "//components/browsing_data/content",
     "//components/browsing_data/core",
     "//components/captive_portal/content",
@@ -1332,7 +1218,6 @@ static_library("browser") {
     "//components/enterprise/browser/data_region",
     "//components/enterprise/browser/identifiers",
     "//components/enterprise/common/proto:connectors_proto",
-    "//components/enterprise/common/proto:extensions_workflow_events_proto",
     "//components/enterprise/content",
     "//components/error_page/common",
     "//components/error_page/content/browser",
@@ -1345,7 +1230,6 @@ static_library("browser") {
     "//components/feed/core/shared_prefs:feed_shared_prefs",
     "//components/filename_generation",
     "//components/find_in_page",
-    "//components/guest_view/buildflags",
     "//components/handoff",
     "//components/headless/select_file_dialog",
     "//components/history/content/browser",
@@ -1372,9 +1256,7 @@ static_library("browser") {
     "//components/lookalikes/core:safety_tips",
     "//components/media_device_salt",
     "//components/memory_pressure",
-    "//components/metrics:call_stack_profile_collector",
     "//components/metrics:content",
-    "//components/metrics/demographics",
     "//components/navigation_interception",
     "//components/navigation_metrics",
     "//components/net_log",
@@ -1401,7 +1283,6 @@ static_library("browser") {
     "//components/page_image_service",
     "//components/page_info/core:proto",
     "//components/page_load_metrics/browser",
-    "//components/page_load_metrics/common",
     "//components/page_load_metrics/google/browser",
     "//components/paint_preview/buildflags",
     "//components/paint_preview/features",
@@ -1555,7 +1436,6 @@ static_library("browser") {
     "//device/fido/public",
     "//device/gamepad/public/cpp:switches",
     "//device/vr/buildflags",
-    "//extensions/buildflags",
     "//google_apis",
     "//gpu/config",
     "//media",
@@ -1564,7 +1444,6 @@ static_library("browser") {
     "//media/capture:capture_switches",
     "//media/mojo:buildflags",
     "//media/mojo/common",
-    "//media/mojo/mojom:web_speech_recognition",
     "//media/mojo/services",
     "//media/webrtc",
     "//mojo/core/embedder",
@@ -1583,7 +1462,6 @@ static_library("browser") {
     "//services/device/public/cpp/geolocation",
     "//services/device/public/mojom",
     "//services/media_session/public/mojom",
-    "//services/metrics",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/metrics/public/cpp:ukm_builders",
     "//services/network:network_service",
@@ -1720,8 +1598,6 @@ static_library("browser") {
     "metrics/desktop_session_duration/audible_contents_tracker.cc",
     "metrics/desktop_session_duration/chrome_visibility_observer.cc",
     "metrics/desktop_session_duration/desktop_session_duration_tracker.cc",
-    "metrics/desktop_session_duration/touch_ui_controller_stats_tracker.cc",
-    "metrics/desktop_session_duration/touch_ui_controller_stats_tracker.h",
     "metrics/first_web_contents_profiler_base.h",
     "new_tab_page/modules/modules_constants.h",
     "new_tab_page/modules/modules_switches.cc",
@@ -1734,12 +1610,7 @@ static_library("browser") {
     "performance_manager/execution_context_priority/side_panel_loading_voter.h",
     "performance_manager/mechanisms/page_loader.cc",
     "performance_manager/mechanisms/page_loader.h",
-    "performance_manager/policies/background_tab_loading_policy.cc",
-    "performance_manager/policies/background_tab_loading_policy.h",
-    "performance_manager/policies/background_tab_loading_policy_helpers.cc",
-    "performance_manager/policies/background_tab_loading_policy_helpers.h",
     "performance_manager/policies/sustained_memory_pressure_evaluator.h",
-    "performance_manager/public/background_tab_loading_policy.h",
     "performance_manager/public/side_panel_loading_policy.h",
     "performance_manager/side_panel_loading_policy.cc",
     "policy/managed_account_policy_handler.cc",
@@ -1754,9 +1625,6 @@ static_library("browser") {
     "preloading/preview/preview_zoom_controller.h",
     "process_singleton_startup_lock.cc",
     "process_singleton_startup_lock.h",
-    "profiles/delete_profile_helper.cc",
-    "profiles/delete_profile_helper.h",
-    "profiles/profile_shortcut_manager.h",
     "profiles/profile_window.cc",
     "profiles/profile_window.h",
     "renderer_context_menu/link_to_text_menu_observer.cc",
@@ -1779,19 +1647,6 @@ static_library("browser") {
     "storage/storage_notification_service_factory.h",
     "storage/storage_notification_service_impl.cc",
     "storage/storage_notification_service_impl.h",
-    "tab_contents/form_interaction_tab_helper.cc",
-    "tab_contents/form_interaction_tab_helper.h",
-    "webapps/webapps_client_desktop.cc",
-    "webapps/webapps_client_desktop.h",
-  ]
-
-  sources += [
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service.cc",
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service.h",
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service_delegate.cc",
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service_delegate.h",
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service_factory.cc",
-    "web_applications/isolated_web_apps/window_management/isolated_web_apps_window_open_permission_service_factory.h",
   ]
 
   #!is_android
@@ -1806,10 +1661,6 @@ static_library("browser") {
     "//chrome/browser/apps/app_service",
     "//chrome/browser/apps/app_service/publishers",
     "//chrome/browser/apps/link_capturing",
-    "//chrome/browser/badging",
-    "//chrome/browser/badging:impl",
-    "//chrome/browser/contextual_tasks",
-    "//chrome/browser/contextual_tasks:ui_impl",
     "//chrome/browser/device_identity",
     "//chrome/browser/device_notifications",
     "//chrome/browser/feedback:feedback_enum",
@@ -1835,10 +1686,8 @@ static_library("browser") {
     "//chrome/browser/ui/content_settings:impl",
     "//chrome/browser/ui/exclusive_access",
     "//chrome/browser/ui/lens",
-    "//chrome/browser/ui/omnibox",
     "//chrome/browser/ui/page_action:icon_type",
     "//chrome/browser/ui/read_anything",
-    "//chrome/browser/ui/search",
     "//chrome/browser/ui/signin",
     "//chrome/browser/ui/signin:impl",
     "//chrome/browser/ui/tab_sharing",
@@ -1877,15 +1726,12 @@ static_library("browser") {
     "//chrome/browser/ui/web_applications:impl",
     "//chrome/browser/ui/webui:webui_util",
     "//chrome/browser/ui/webui/app_service_internals",
-    "//chrome/browser/ui/webui/cr_components/searchbox:searchbox_impl",
     "//chrome/browser/ui/webui/cr_components/theme_color_picker",
     "//chrome/browser/ui/webui/infobar_internals",
     "//chrome/browser/ui/webui/metrics_reporter",
     "//chrome/browser/ui/webui/metrics_reporter:impl",
-    "//chrome/browser/ui/webui/omnibox_popup/mojom",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
-    "//chrome/browser/ui/webui/searchbox",
     "//chrome/browser/ui/webui/signin",
     "//chrome/browser/ui/webui/signin:signin_impl",
     "//chrome/browser/ui/webui/signin:signin_utils",
@@ -1898,7 +1744,6 @@ static_library("browser") {
     "//chrome/browser/upgrade_detector:impl",
     "//chrome/browser/web_applications",
     "//chrome/browser/web_applications:features",
-    "//chrome/browser/web_applications:sub_apps_service",
     "//chrome/browser/web_applications:web_applications_metrics",
     "//chrome/browser/web_applications/app_service",
     "//chrome/common/importer:interfaces",
@@ -1923,7 +1768,6 @@ static_library("browser") {
     "//components/services/app_service",
     "//components/shared_highlighting/core/common",
     "//components/soda:constants",
-    "//components/ukm/content",
     "//components/unexportable_keys",
     "//components/vector_icons",
     "//components/web_modal",
@@ -1943,16 +1787,6 @@ static_library("browser") {
   }
 
   #!is_android
-  deps += [
-    # TODO(crbug.com/418180294): Remove this circular dependency when:
-    # - after_startup_task_utils.h,
-    # - history_service_factory.h,
-    # - identity_manager_factory.h
-    # ... get componentized.
-    "//chrome/browser/ui/search:impl",
-  ]
-
-  #!is_android
   # Any circular includes must depend on the target
   # "browser_public_dependencies".
   allow_circular_includes_from += [
@@ -1964,8 +1798,6 @@ static_library("browser") {
     "//chrome/browser/apps/app_service/publishers",
 
     # TODO(crbug.com/469850388): Decouple profile manager dependencies
-    # For contextual tasks usage here:
-    "//chrome/browser/contextual_tasks:ui_impl",
 
     # TODO(crbug.com/40761673): Remove cycles and simplify all dependencies.
     "//chrome/browser/web_applications",
@@ -1993,13 +1825,6 @@ static_library("browser") {
     # TODO(crbug.com/369756821): Remove this circular dependency when //c/b/feature_engagement
     # gets modularized.
 
-    # TODO(crbug.com/418180294): Remove this circular dependency when:
-    # - after_startup_task_utils.h,
-    # - history_service_factory.h,
-    # - identity_manager_factory.h
-    # ... get componentized.
-    "//chrome/browser/ui/search:impl",
-
     # TODO(crbug.com/364501603): Remove this circular dependency when the following files get
     # componentized:
     # - c/b/resource_coordinator/tab_lifecycle_unit_source.h"
@@ -2018,8 +1843,6 @@ static_library("browser") {
     "//chrome/browser/ui/views/toolbar",
 
     "//chrome/browser/ui/views/toolbar:impl",
-    "//chrome/browser/ui/webui/searchbox",
-    "//chrome/browser/ui/webui/cr_components/searchbox:searchbox_impl",
     "//chrome/browser/ui/content_settings:impl",
     "//chrome/browser/picture_in_picture:impl",
     "//chrome/browser/ui/signin:impl",
@@ -2041,10 +1864,6 @@ static_library("browser") {
     # c/b/password_manager/password_store_utils.h gets componentized.
 
     # TODO(crbug.com/438226511): Remove this circular dependency when:
-    # - c/b/sessions/app_session_service.h
-    # - c/b/sessions/app_session_service_factory.h
-    # - c/b/sessions/session_service_base.h
-    # - c/b/sessions/session_service_lookup.h
     # - c/b/after_startup_task_utils.h
     # ... get componentized.
     "//chrome/browser/ui/web_applications:impl",
@@ -2070,11 +1889,6 @@ static_library("browser") {
 
     # TODO(crbug.com/353332589): Remove this circular dependency when c/b/profiles/profile_manager.h
     # gets componentized.
-
-    # TODO(crbug.com/353332589): Remove this circular dependency when:
-    # - c/b/taskbar/taskbar_decorator_win.h
-    # gets componentized.
-    "//chrome/browser/badging:impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependency when:
     # - c/b/browser_process_platform_part.h
@@ -2203,20 +2017,9 @@ static_library("browser") {
     "profiles/gaia_info_update_service.h",
     "profiles/gaia_info_update_service_factory.cc",
     "profiles/gaia_info_update_service_factory.h",
-    "signin/chrome_signin_and_sync_status_metrics_provider.h",
     "signin/wait_for_network_callback_helper_chrome.cc",
     "signin/wait_for_network_callback_helper_chrome.h",
   ]
-
-  if (enable_background_mode) {
-    deps += [
-      "//chrome/browser/background/extensions",
-      "//chrome/browser/background/extensions:impl",
-    ]
-
-    allow_circular_includes_from +=
-        [ "//chrome/browser/background/extensions:impl" ]
-  }
 
   if (is_mac || is_win) {
     sources += [
@@ -2250,7 +2053,6 @@ static_library("browser") {
   }
 
   # Non - Windows.
-  sources += [ "profiles/profile_shortcut_manager_stub.cc" ]
   if (toolkit_views) {
     deps += [
       "//ui/views",
@@ -2322,15 +2124,12 @@ static_library("browser") {
       "renderer_host/chrome_render_widget_host_view_mac_delegate.h",
       "renderer_host/chrome_render_widget_host_view_mac_delegate.mm",
       "shell_integration_mac.mm",
-      "webshare/mac/sharing_service_operation.h",
-      "webshare/mac/sharing_service_operation.mm",
     ]
     deps += [
       "//chrome/app_shim",
       "//chrome/browser/apps/app_shim",
       "//chrome/browser/renderer_host:history_swiper",
       "//chrome/browser/web_applications/os_integration/mac:web_app_shortcut_copier_lib",
-      "//chrome/browser/webshare:storage",
       "//chrome/services/mac_notifications",
       "//chrome/services/mac_notifications/public/cpp",
       "//chrome/services/mac_notifications/public/mojom",
@@ -2510,13 +2309,6 @@ static_library("browser") {
   if (is_win || is_linux || is_chromeos) {
   }
 
-  if (is_win || is_chromeos || is_mac) {
-    sources += [
-      "webshare/share_service_impl.cc",
-      "webshare/share_service_impl.h",
-    ]
-  }
-
   if (is_win || is_mac || is_linux) {
     deps += [
       "//chrome/browser/browser_switcher",
@@ -2602,14 +2394,6 @@ static_library("browser") {
     deps += [
       "//ui/events/ozone",
       "//ui/ozone",
-    ]
-  }
-
-  if (enable_background_contents) {
-    allow_circular_includes_from += [
-      # TODO(crbug.com/353332589): Remove this circular dependency when
-      # c/b/profiles/profile_manager.h gets componentized.
-      "//chrome/browser/background:impl",
     ]
   }
 
@@ -2703,118 +2487,10 @@ static_library("browser") {
         [ "//chrome/browser/ui/webui/unexportable_keys_internals:impl" ]
   }
 
-  if (enable_guest_view) {
-    deps += [ "//components/guest_view/browser" ]
-  }
-
   if (enable_surface_embed) {
     deps += [
       "//components/surface_embed/browser",
       "//components/surface_embed/common",
-    ]
-  }
-
-  if (enable_extensions_core) {
-    if (enable_guest_view) {
-      sources += [
-        "guest_view/chrome_guest_view_manager_delegate.cc",
-        "guest_view/chrome_guest_view_manager_delegate.h",
-      ]
-    }
-    sources += [
-      "policy/extension_developer_mode_policy_handler.cc",
-      "policy/extension_developer_mode_policy_handler.h",
-    ]
-
-    # Any circular includes must depend on the target
-    # "browser_public_dependencies".
-    allow_circular_includes_from +=
-        [ "//chrome/browser/extensions:chrome_extensions_browser_client" ]
-    public_deps += [
-      "//chrome/browser/extensions:chrome_extensions_browser_client",
-      "//chrome/browser/extensions/api",
-      "//chrome/browser/extensions/keyed_services:keyed_service_factories",
-      "//extensions/browser",
-    ]
-    deps += [
-      "//chrome/browser/resources:component_extension_resources",
-      "//chrome/browser/ui/extensions",
-      "//extensions/browser:crx_installer",
-      "//extensions/browser/updater",
-      "//extensions/strings",
-    ]
-  } else {
-    if (enable_guest_view) {
-      deps += [ "//components/guest_view/browser/slim_web_view" ]
-    }
-  }
-
-  if (enable_extensions) {
-    sources += [
-      "accessibility/animation_policy_prefs.cc",
-      "accessibility/animation_policy_prefs.h",
-      "browsing_data/counters/hosted_apps_counter.cc",
-      "browsing_data/counters/hosted_apps_counter.h",
-      "guest_view/mime_handler_view/chrome_mime_handler_view_guest_delegate.cc",
-      "guest_view/mime_handler_view/chrome_mime_handler_view_guest_delegate.h",
-      "media/extension_media_access_handler.cc",
-      "media/extension_media_access_handler.h",
-      "performance_manager/extension_watcher.cc",
-      "performance_manager/extension_watcher.h",
-      "renderer_context_menu/context_menu_content_type_app_mode.cc",
-      "renderer_context_menu/context_menu_content_type_app_mode.h",
-      "renderer_context_menu/context_menu_content_type_extension_popup.cc",
-      "renderer_context_menu/context_menu_content_type_extension_popup.h",
-      "renderer_context_menu/context_menu_content_type_platform_app.cc",
-      "renderer_context_menu/context_menu_content_type_platform_app.h",
-    ]
-    public_deps += [
-      "//chrome/browser/apps/platform_apps",
-      "//chrome/browser/extensions",
-      "//chrome/browser/ui/tabs:tab_strip_model_observer",
-      "//ui/base/mojom:ui_base_types",
-    ]
-
-    # Any circular includes must depend on the target
-    # "browser_public_dependencies".
-    allow_circular_includes_from += [
-      "//chrome/browser/apps/platform_apps",
-      "//chrome/browser/ui/extensions:impl",
-
-      # TODO(crbug.com/40593486): This is unfortunate, but not easy to
-      # fix. Ideally, //chrome/browser:browser shouldn't depend on these APIs
-      # (though the APIs likely will depend on //chrome/browser), but we need
-      # to pull them in here to allow registration of keyed services.
-
-      "//chrome/browser/extensions",
-
-      # TODO(crbug.com/40761673): Remove cycles and simplify all dependencies.
-      "//chrome/browser/web_applications/extensions",
-    ]
-    deps += [
-      "//apps",
-      "//chrome/browser/clipboard:impl",
-      "//chrome/browser/policy:policy_migrator",
-      "//chrome/browser/ui/web_applications",
-      "//chrome/browser/web_applications/extensions",
-      "//chrome/common/apps/platform_apps",
-      "//chrome/common/extensions/api",
-      "//chrome/common/extensions/api:extensions_features",
-      "//components/app_constants",
-      "//extensions/browser/api/content_settings",
-      "//extensions/common:common_constants",
-      "//extensions/common:mojom",
-      "//extensions/components/javascript_dialog_extensions_client",
-      "//google_apis/calendar",
-      "//google_apis/common",
-    ]
-    deps += [
-      # TODO(crbug.com/420905611): Remove this circular dependency when:
-      # - c/b/app_mode/app_mode_utils.h,
-      # - c/b/supervised_user/supervised_user_browser_utils.h and
-      # - c/b/signin/signin_promo_util.h
-      # ... get modularized.
-      "//chrome/browser/ui/extensions:impl",
     ]
   }
 
@@ -2925,36 +2601,16 @@ static_library("browser") {
 
   if (enable_plugins) {
     sources += [
-      "plugins/chrome_content_browser_client_plugins_part.cc",
-      "plugins/chrome_content_browser_client_plugins_part.h",
-      "plugins/chrome_plugin_service_filter.cc",
-      "plugins/chrome_plugin_service_filter.h",
-      "plugins/plugin_info_host_impl.cc",
-      "plugins/plugin_info_host_impl.h",
-      "plugins/plugin_metadata.cc",
-      "plugins/plugin_metadata.h",
-      "plugins/plugin_observer.cc",
-      "plugins/plugin_observer.h",
-      "plugins/plugin_prefs.cc",
-      "plugins/plugin_prefs.h",
-      "plugins/plugin_prefs_factory.cc",
-      "plugins/plugin_prefs_factory.h",
+      "plugins/pdf_viewer_policy.cc",
+      "plugins/pdf_viewer_policy.h",
+      "plugins/pdf_placeholder_host.cc",
+      "plugins/pdf_placeholder_host.h",
       "plugins/plugin_response_interceptor_url_loader_throttle.cc",
       "plugins/plugin_response_interceptor_url_loader_throttle.h",
-      "plugins/plugin_utils.cc",
-      "plugins/plugin_utils.h",
-      "plugins/reload_plugin_infobar_delegate.h",
     ]
     deps += [
       "//media:media_buildflags",
       "//services/network/public/mojom",
-    ]
-  }
-
-  if (enable_plugins) {
-    sources += [
-      "plugins/plugin_observer_common.cc",
-      "plugins/plugin_observer_common.h",
     ]
   }
 
@@ -3006,10 +2662,6 @@ static_library("browser") {
 
   if (enable_session_service) {
     sources += [
-      "sessions/app_session_service.cc",
-      "sessions/app_session_service.h",
-      "sessions/app_session_service_factory.cc",
-      "sessions/app_session_service_factory.h",
       "sessions/exit_type_service.cc",
       "sessions/exit_type_service.h",
       "sessions/exit_type_service_factory.cc",
@@ -3020,45 +2672,11 @@ static_library("browser") {
       "sessions/session_data_service.h",
       "sessions/session_data_service_factory.cc",
       "sessions/session_data_service_factory.h",
-      "sessions/session_restore.cc",
-      "sessions/session_restore_delegate.cc",
-      "sessions/session_restore_delegate.h",
-      "sessions/session_restore_stats_collector.cc",
-      "sessions/session_restore_stats_collector.h",
-      "sessions/session_service.cc",
-      "sessions/session_service.h",
-      "sessions/session_service_base.cc",
-      "sessions/session_service_base.h",
-      "sessions/session_service_factory.cc",
-      "sessions/session_service_factory.h",
-      "sessions/session_service_log.cc",
-      "sessions/session_service_log.h",
-      "sessions/session_service_lookup.cc",
-      "sessions/session_service_lookup.h",
-      "sessions/session_service_utils.cc",
-      "sessions/session_service_utils.h",
     ]
     deps += [
       "//chrome/browser/ui/webui/tab_strip_internals",
       "//components/tab_groups",
     ]
-  }
-
-  if (enable_vr) {
-    sources += [
-      "vr/chrome_xr_integration_client.cc",
-      "vr/chrome_xr_integration_client.h",
-      "vr/ui_host/vr_ui_host_impl.cc",
-      "vr/ui_host/vr_ui_host_impl.h",
-    ]
-
-    deps += [
-      "//chrome/browser/vr:vr_common",
-      "//device/vr",
-      "//device/vr/public/mojom:isolated_xr_service",
-    ]
-
-    deps += [ "//device/vr/public/mojom:isolated_xr_service" ]
   }
 
   if (use_nss_certs) {
@@ -3141,7 +2759,6 @@ static_library("browser_public_dependencies") {
     "//chrome/common",
     "//chrome/common:buildflags",
     "//chrome/common:constants",
-    "//chrome/services/file_util/public/mojom",
     "//components/account_id",
     "//components/cross_device/logging",
     "//components/enterprise/buildflags",
@@ -3178,7 +2795,6 @@ static_library("browser_public_dependencies") {
   public_deps += [
     "//components/commerce/core:coupon_db_content_proto",
     "//components/commerce/core/mojom:mojo_bindings",
-    "//extensions/buildflags",
     "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
   ]
 
@@ -3340,9 +2956,6 @@ grit("resources") {
   use_brotli = true
 
   defines = chrome_grit_defines
-  if (enable_hangout_services_extension) {
-    defines += [ "enable_hangout_services_extension" ]
-  }
 
   output_dir = "$root_gen_dir/chrome"
   outputs = [

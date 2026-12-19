@@ -188,20 +188,8 @@ void BrowserCloseManager::OnReportDownloadsCancellable(bool proceed) {
 
 void BrowserCloseManager::CloseBrowsers() {
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  // Before we close the browsers shutdown all session services. That way an
-  // exit can restore all browsers open before exiting.
-  ProfileManager::ShutdownSessionServices();
+  ProfileManager::StartSessionDataCleanup();
 #endif
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-  if (!browser_shutdown::IsTryingToQuit()) {
-    BackgroundModeManager* background_mode_manager =
-        g_browser_process->background_mode_manager();
-    if (background_mode_manager) {
-      background_mode_manager->SuspendBackgroundMode();
-    }
-  }
-#endif
-
 
   ForEachCurrentAndNewBrowserWindowInterfaceOrderedByActivation(
       [](BrowserWindowInterface* browser_window) {

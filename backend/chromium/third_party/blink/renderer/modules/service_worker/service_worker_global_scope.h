@@ -463,23 +463,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
       const String& tag,
       base::TimeDelta timeout,
       DispatchPeriodicSyncEventCallback callback) override;
-  void DispatchAbortPaymentEvent(
-      mojo::PendingRemote<
-          payments::mojom::blink::PaymentHandlerResponseCallback>
-          response_callback,
-      DispatchAbortPaymentEventCallback callback) override;
-  void DispatchCanMakePaymentEvent(
-      payments::mojom::blink::CanMakePaymentEventDataPtr event_data,
-      mojo::PendingRemote<
-          payments::mojom::blink::PaymentHandlerResponseCallback>
-          response_callback,
-      DispatchCanMakePaymentEventCallback callback) override;
-  void DispatchPaymentRequestEvent(
-      payments::mojom::blink::PaymentRequestEventDataPtr event_data,
-      mojo::PendingRemote<
-          payments::mojom::blink::PaymentHandlerResponseCallback>
-          response_callback,
-      DispatchPaymentRequestEventCallback callback) override;
   void DispatchCookieChangeEvent(
       network::mojom::blink::CookieChangeInfoPtr change,
       DispatchCookieChangeEventCallback callback) override;

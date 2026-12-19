@@ -132,9 +132,6 @@ NSMenuItem* BuildFileMenu(NSApplication* nsapp,
               Item(IDS_NEW_INCOGNITO_WINDOW_MAC)
                   .command_id(IDC_NEW_INCOGNITO_WINDOW)
                   .remove_if(is_pwa),
-              Item(IDS_REOPEN_CLOSED_TABS_MAC)
-                  .command_id(IDC_RESTORE_TAB)
-                  .remove_if(is_pwa),
               Item(IDS_OPEN_FILE_MAC)
                   .command_id(IDC_OPEN_FILE)
                   .remove_if(is_pwa),
@@ -286,12 +283,6 @@ NSMenuItem* BuildViewMenu(NSApplication* nsapp,
                   .command_id(IDC_TOGGLE_FULLSCREEN_TOOLBAR),
               Item(IDS_CONTEXT_MENU_SHOW_FULL_URLS)
                   .command_id(IDC_SHOW_FULL_URLS),
-              Item(IDS_CONTEXT_MENU_SHOW_GOOGLE_LENS_SHORTCUT)
-                  .command_id(IDC_SHOW_GOOGLE_LENS_SHORTCUT),
-              Item(IDS_CONTEXT_MENU_SHOW_AI_MODE_OMNIBOX_BUTTON)
-                  .command_id(IDC_SHOW_AI_MODE_OMNIBOX_BUTTON),
-              Item(IDS_CONTEXT_MENU_SHOW_SEARCH_TOOLS)
-                  .command_id(IDC_SHOW_SEARCH_TOOLS),
               Item(IDS_SWITCH_TO_VERTICAL_TAB)
                   .command_id(IDC_TOGGLE_VERTICAL_TABS)
                   .remove_if(!tabs::IsVerticalTabsFeatureEnabled()),
@@ -363,13 +354,6 @@ NSMenuItem* BuildHistoryMenu(NSApplication* nsapp,
                   .command_id(IDC_BACK),
               Item(IDS_HISTORY_FORWARD_MAC)
                   .command_id(IDC_FORWARD),
-              Item().is_separator()
-                  .tag(HistoryMenuBridge::kRecentlyClosedSeparator)
-                  .remove_if(is_pwa),
-              Item(IDS_HISTORY_CLOSED_MAC)
-                  .tag(HistoryMenuBridge::kRecentlyClosedTitle)
-                  .is_section_header()
-                  .remove_if(is_pwa),
               Item().is_separator()
                   .tag(HistoryMenuBridge::kVisitedSeparator)
                   .remove_if(is_pwa),

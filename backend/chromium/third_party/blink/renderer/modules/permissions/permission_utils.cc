@@ -321,9 +321,6 @@ PermissionDescriptorPtr ParsePermissionDescriptor(
           !clipboard_permission->allowWithoutSanitization());
     }
 
-    case V8PermissionName::Enum::kPaymentHandler:
-      return CreatePermissionDescriptor(PermissionName::PAYMENT_HANDLER);
-
     case V8PermissionName::Enum::kIdleDetection:
       return CreatePermissionDescriptor(PermissionName::IDLE_DETECTION);
 

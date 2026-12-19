@@ -87,7 +87,7 @@ class CefContext {
       CefRequestContextSettings* settings);
 
   // Normalize and validate request context settings for user-created contexts.
-  void NormalizeRequestContextSettings(CefRequestContextSettings* settings);
+  bool NormalizeRequestContextSettings(CefRequestContextSettings* settings);
 
   // See CefSetNestableTasksAllowed documentation.
   void SetNestableTasksAllowed(bool allowed);

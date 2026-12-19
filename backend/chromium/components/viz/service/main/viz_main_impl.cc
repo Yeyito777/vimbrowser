@@ -27,8 +27,6 @@
 #include "gpu/ipc/service/gpu_watchdog_thread.h"
 #include "media/gpu/buildflags.h"
 #include "mojo/public/cpp/bindings/interface_endpoint_client.h"
-#include "services/metrics/public/cpp/delegating_ukm_recorder.h"
-#include "services/metrics/public/cpp/mojo_ukm_recorder.h"
 #include "skia/ext/legacy_display_globals.h"
 
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -106,13 +104,6 @@ VizMainImpl::VizMainImpl(Delegate* delegate,
         viz_compositor_thread_runner_->task_runner());
   }
 
-  if (!gpu_init_->gpu_info().in_process_gpu && dependencies_.ukm_recorder) {
-    // NOTE: If the GPU is running in the browser process, we can use the
-    // browser's UKMRecorder.
-    ukm::DelegatingUkmRecorder::Get()->AddDelegate(
-        dependencies_.ukm_recorder->GetWeakPtr());
-  }
-
   GpuServiceImpl::InitParams init_params;
   init_params.watchdog_thread = gpu_init_->TakeWatchdogThread();
   init_params.io_runner = io_task_runner();
@@ -149,10 +140,6 @@ VizMainImpl::~VizMainImpl() {
   // this thread so there is no need to shutdown viz first.
   viz_compositor_thread_runner_ = nullptr;
   viz_compositor_thread_runner_impl_.reset();
-
-  if (dependencies_.ukm_recorder)
-    ukm::DelegatingUkmRecorder::Get()->RemoveDelegate(
-        dependencies_.ukm_recorder.get());
 
   if (!gpu_init_->gpu_info().in_process_gpu) {
     GpuLogMessageManager::GetInstance()->ShutdownLogging();

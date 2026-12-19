@@ -76,7 +76,6 @@
 #include "third_party/blink/renderer/core/page/link_highlight.h"
 #include "third_party/blink/renderer/core/page/page_animator.h"
 #include "third_party/blink/renderer/core/page/page_hidden_state.h"
-#include "third_party/blink/renderer/core/page/plugin_data.h"
 #include "third_party/blink/renderer/core/page/pointer_lock_controller.h"
 #include "third_party/blink/renderer/core/page/scoped_browsing_context_group_pauser.h"
 #include "third_party/blink/renderer/core/page/scoped_page_pauser.h"
@@ -165,11 +164,6 @@ void SetSafeAreaMaxEnvVariables(
 }
 
 }  // namespace
-
-// Function defined in third_party/blink/public/web/blink.h.
-void ResetPluginCache() {
-  Page::ResetPluginData();
-}
 
 // Set of all live pages; includes internal Page objects that are
 // not observable from scripts.
@@ -267,7 +261,6 @@ Page::Page(base::PassKey<Page>,
           MakeGarbageCollected<TopDocumentRootScrollerController>(*this)),
       visual_viewport_(MakeGarbageCollected<VisualViewport>(*this)),
       link_highlight_(MakeGarbageCollected<LinkHighlight>(*this)),
-      plugin_data_(nullptr),
       // TODO(pdr): Initialize |validation_message_client_| lazily.
       validation_message_client_(
           MakeGarbageCollected<ValidationMessageClientImpl>(*this)),
@@ -282,12 +275,6 @@ Page::Page(base::PassKey<Page>,
       prev_related_page_(this),
       autoplay_flags_(0),
       web_text_autosizer_page_info_({0, 0, 1.f}),
-      v8_compile_hints_producer_(
-          MakeGarbageCollected<
-              v8_compile_hints::V8CrowdsourcedCompileHintsProducer>(this)),
-      v8_compile_hints_consumer_(
-          MakeGarbageCollected<
-              v8_compile_hints::V8CrowdsourcedCompileHintsConsumer>()),
       browsing_context_group_token_(browsing_context_group_token) {
   DCHECK(!AllPages().Contains(this));
   AllPages().insert(this);
@@ -687,22 +674,6 @@ void Page::InitialStyleChanged() {
     if (!local_frame)
       continue;
     local_frame->GetDocument()->GetStyleEngine().InitialStyleChanged();
-  }
-}
-
-PluginData* Page::GetPluginData() {
-  if (!plugin_data_)
-    plugin_data_ = MakeGarbageCollected<PluginData>();
-
-  plugin_data_->UpdatePluginList();
-  return plugin_data_.Get();
-}
-
-void Page::ResetPluginData() {
-  for (Page* page : AllPages()) {
-    if (page->plugin_data_) {
-      page->plugin_data_->ResetPluginData();
-    }
   }
 }
 
@@ -1351,13 +1322,10 @@ void Page::Trace(Visitor* visitor) const {
   visitor->Trace(svg_document_resource_tracker_);
   visitor->Trace(main_frame_);
   visitor->Trace(previous_main_frame_for_local_swap_);
-  visitor->Trace(plugin_data_);
   visitor->Trace(validation_message_client_);
   visitor->Trace(next_related_page_);
   visitor->Trace(prev_related_page_);
   visitor->Trace(agent_group_scheduler_);
-  visitor->Trace(v8_compile_hints_producer_);
-  visitor->Trace(v8_compile_hints_consumer_);
   visitor->Trace(close_task_handler_);
   visitor->Trace(opener_);
   Supplementable<Page>::Trace(visitor);
@@ -1606,10 +1574,6 @@ void Page::PrepareForLeakDetection() {
   // all InternalSetting objects from Pages.
   for (Page* page : OrdinaryPages()) {
     page->RemoveSupplement<InternalSettingsPageSupplementBase>();
-
-    // V8CrowdsourcedCompileHintsProducer keeps v8::Script objects alive until
-    // the page becomes interactive. Give it a chance to clean up.
-    page->v8_compile_hints_producer_->ClearData();
   }
 }
 

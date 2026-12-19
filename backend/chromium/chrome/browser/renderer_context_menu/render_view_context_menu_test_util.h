@@ -15,13 +15,7 @@
 #include "base/memory/raw_ptr.h"
 #include "chrome/browser/renderer_context_menu/render_view_context_menu.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
-#include "extensions/buildflags/buildflags.h"
 #include "url/gurl.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/context_menu_matcher.h"
-#endif
-
 
 namespace content {
 class WebContents;
@@ -86,9 +80,6 @@ class TestRenderViewContextMenu : public RenderViewContextMenu {
 
   // Returns the command id of the menu item with the specified |path|.
   int GetCommandIDByProfilePath(const base::FilePath& path) const;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#endif
 
   void set_protocol_handler_registry(
       custom_handlers::ProtocolHandlerRegistry* registry) {

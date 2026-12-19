@@ -25,8 +25,6 @@
 #include "partition_alloc/shim/allocator_shim.h"
 #endif
 
-// HeapProfilerController's dependencies are not compiled on iOS unless
-// AllocatorShim is enabled.
 #if !BUILDFLAG(IS_IOS) || PA_BUILDFLAG(USE_ALLOCATOR_SHIM)
 #define HEAP_PROFILING_SUPPORTED 1
 #else
@@ -70,51 +68,24 @@ struct MemorySystem::Impl {
 
   void Initialize(
       const std::optional<GwpAsanParameters>& gwp_asan_parameters,
-      const std::optional<ProfilingClientParameters>&
-          profiling_client_parameters,
       const std::optional<DispatcherParameters>& dispatcher_parameters);
 
  private:
-  // Initialization functions for the various subsystems.
-
-  // Structure of information passed from one step to another.
-  struct InitializationData {
-#if HEAP_PROFILING_SUPPORTED
-    bool has_profiling_client_started = false;
-#endif
-  };
-
   // Initialize GWP-ASan with the given set of parameters.
   //
   // Initialization will be performed if support for GWP-ASan is compiled in. On
   // ChromeOs Crashpad must be enabled in addition.
-  void InitializeGwpASan(const GwpAsanParameters& gwp_asan_parameters,
-                         InitializationData& initialization_data);
-
-  // Initialize HeapProfiler with the given set of parameters.
-  void InitializeHeapProfiler(
-      const ProfilingClientParameters& profiling_client_parameters,
-      InitializationData& initialization_data);
-
-  void InitializeDispatcher(const DispatcherParameters& dispatcher_parameters,
-                            InitializationData& initialization_data);
+  void InitializeGwpASan(const GwpAsanParameters& gwp_asan_parameters);
+  void InitializeDispatcher(const DispatcherParameters& dispatcher_parameters);
 
   // Has the allocator shim been initialized successfully?
   bool IsAllocatorShimInitialized();
-
-#if HEAP_PROFILING_SUPPORTED
-  // Check if the the dispatcher should include the PoissonAllocationSampler as
-  // observer.
-  bool DispatcherIncludesPoissonAllocationSampler(
-      const DispatcherParameters& dispatcher_parameters,
-      const InitializationData& initialization_data);
 
 #if BUILDFLAG(ENABLE_ALLOCATION_STACK_TRACE_RECORDER)
   // Check if the the dispatcher should include the AllocationTraceRecorder as
   // an observer.
   bool DispatcherIncludesAllocationTraceRecorder(
       const DispatcherParameters& dispatcher_parameters);
-#endif
 #endif
 
 #if BUILDFLAG(IS_IOS) && PA_BUILDFLAG(USE_ALLOCATOR_SHIM)
@@ -167,24 +138,17 @@ MemorySystem::Impl::~Impl() {
 
 void MemorySystem::Impl::Initialize(
     const std::optional<GwpAsanParameters>& gwp_asan_parameters,
-    const std::optional<ProfilingClientParameters>& profiling_client_parameters,
     const std::optional<DispatcherParameters>& dispatcher_parameters) {
   if (!IsAllocatorShimInitialized()) {
     return;
   }
 
-  InitializationData initialization_data;
-
   if (gwp_asan_parameters) {
-    InitializeGwpASan(*gwp_asan_parameters, initialization_data);
-  }
-
-  if (profiling_client_parameters) {
-    InitializeHeapProfiler(*profiling_client_parameters, initialization_data);
+    InitializeGwpASan(*gwp_asan_parameters);
   }
 
   if (dispatcher_parameters) {
-    InitializeDispatcher(*dispatcher_parameters, initialization_data);
+    InitializeDispatcher(*dispatcher_parameters);
   }
 }
 
@@ -204,8 +168,7 @@ bool MemorySystem::Impl::IsAllocatorShimInitialized() {
 }
 
 void MemorySystem::Impl::InitializeGwpASan(
-    const GwpAsanParameters& gwp_asan_parameters,
-    InitializationData& initialization_data) {
+    const GwpAsanParameters& gwp_asan_parameters) {
 #if BUILDFLAG(ENABLE_GWP_ASAN)
   // LUD has the highest priority and the Extreme LUD has the lowest priority.
   // An allocator shim later installed has priority over the already-installed
@@ -230,28 +193,6 @@ void MemorySystem::Impl::InitializeGwpASan(
 #endif  // BUILDFLAG(ENABLE_GWP_ASAN)
 }
 
-void MemorySystem::Impl::InitializeHeapProfiler(
-    const ProfilingClientParameters& profiling_client_parameters,
-    InitializationData& initialization_data) {
-  // vimbrowser: the heap profiler (components/heap_profiling) is removed; the
-  // PoissonAllocationSampler is still wired into the dispatcher below.
-}
-
-#if HEAP_PROFILING_SUPPORTED
-bool MemorySystem::Impl::DispatcherIncludesPoissonAllocationSampler(
-    const DispatcherParameters& dispatcher_parameters,
-    const InitializationData& initialization_data) {
-  switch (dispatcher_parameters.poisson_allocation_sampler_inclusion) {
-    case DispatcherParameters::PoissonAllocationSamplerInclusion::kEnforce:
-      return true;
-    case DispatcherParameters::PoissonAllocationSamplerInclusion::kDynamic:
-      return initialization_data.has_profiling_client_started;
-    case DispatcherParameters::PoissonAllocationSamplerInclusion::kIgnore:
-      return false;
-  }
-}
-#endif
-
 #if BUILDFLAG(ENABLE_ALLOCATION_STACK_TRACE_RECORDER)
 bool MemorySystem::Impl::DispatcherIncludesAllocationTraceRecorder(
     const DispatcherParameters& dispatcher_parameters) {
@@ -275,22 +216,7 @@ bool MemorySystem::Impl::DispatcherIncludesAllocationTraceRecorder(
 #endif
 
 void MemorySystem::Impl::InitializeDispatcher(
-    const DispatcherParameters& dispatcher_parameters,
-    InitializationData& initialization_data) {
-#if HEAP_PROFILING_SUPPORTED
-  // Include the PoissonAllocationSampler as an optional observer always, even
-  // if the inclusion parameter is |kEnforce|. If we distinguish between
-  // mandatory and optional, the nesting becomes a real mess once we add yet
-  // another observer. Adding the value this way should be fine.
-  const bool include_poisson_allocation_sampler =
-      DispatcherIncludesPoissonAllocationSampler(dispatcher_parameters,
-                                                 initialization_data);
-
-  auto* const poisson_allocation_sampler =
-      include_poisson_allocation_sampler ? base::PoissonAllocationSampler::Get()
-                                         : nullptr;
-#endif
-
+    const DispatcherParameters& dispatcher_parameters) {
 #if BUILDFLAG(ENABLE_ALLOCATION_STACK_TRACE_RECORDER)
   const bool include_allocation_recorder =
       DispatcherIncludesAllocationTraceRecorder(dispatcher_parameters);
@@ -317,7 +243,8 @@ void MemorySystem::Impl::InitializeDispatcher(
 
   base::allocator::dispatcher::CreateInitializer()
 #if HEAP_PROFILING_SUPPORTED
-      .AddOptionalObservers(poisson_allocation_sampler)
+      // Tracing can start later in the lifetime of any process.
+      .AddOptionalObservers(base::PoissonAllocationSampler::Get())
 #endif
 #if BUILDFLAG(ENABLE_ALLOCATION_STACK_TRACE_RECORDER)
       .AddOptionalObservers(allocation_recording_.recorder.get())
@@ -331,10 +258,8 @@ MemorySystem::~MemorySystem() = default;
 
 void MemorySystem::Initialize(
     const std::optional<GwpAsanParameters>& gwp_asan_parameters,
-    const std::optional<ProfilingClientParameters>& profiling_client_parameters,
     const std::optional<DispatcherParameters>& dispatcher_parameters) {
-  impl_->Initialize(gwp_asan_parameters, profiling_client_parameters,
-                    dispatcher_parameters);
+  impl_->Initialize(gwp_asan_parameters, dispatcher_parameters);
 }
 
 }  // namespace memory_system

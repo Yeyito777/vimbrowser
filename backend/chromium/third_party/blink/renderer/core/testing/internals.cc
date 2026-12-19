@@ -112,7 +112,6 @@
 #include "third_party/blink/renderer/core/html/html_image_element.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
 #include "third_party/blink/renderer/core/html/media/html_video_element.h"
-#include "third_party/blink/renderer/core/html/media/remote_playback_controller.h"
 #include "third_party/blink/renderer/core/html/shadow/shadow_element_names.h"
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/input/event_handler.h"
@@ -2749,24 +2748,6 @@ void Internals::setMaxNumberOfFramesToTen(bool enabled) {
 String Internals::effectivePreload(HTMLMediaElement* media_element) {
   DCHECK(media_element);
   return media_element->EffectivePreload();
-}
-
-void Internals::mediaPlayerRemoteRouteAvailabilityChanged(
-    HTMLMediaElement* media_element,
-    bool available) {
-  DCHECK(media_element);
-
-  RemotePlaybackController::From(*media_element)
-      ->AvailabilityChangedForTesting(available);
-}
-
-void Internals::mediaPlayerPlayingRemotelyChanged(
-    HTMLMediaElement* media_element,
-    bool remote) {
-  DCHECK(media_element);
-
-  RemotePlaybackController::From(*media_element)
-      ->StateChangedForTesting(remote);
 }
 
 void Internals::setPersistent(HTMLVideoElement* video_element,

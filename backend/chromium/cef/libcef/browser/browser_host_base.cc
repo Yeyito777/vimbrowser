@@ -121,69 +121,6 @@ CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetBrowserForContents(
 }
 
 // static
-CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetBrowserForGlobalId(
-    const content::GlobalRenderFrameHostId& global_id) {
-  if (!frame_util::IsValidGlobalId(global_id)) {
-    return nullptr;
-  }
-
-  if (CEF_CURRENTLY_ON_UIT()) {
-    // Use the non-thread-safe but potentially faster approach.
-    content::RenderFrameHost* render_frame_host =
-        content::RenderFrameHost::FromID(global_id);
-    if (!render_frame_host) {
-      return nullptr;
-    }
-    return GetBrowserForHost(render_frame_host);
-  } else {
-    // Use the thread-safe approach.
-    auto info = CefBrowserInfoManager::GetInstance()->GetBrowserInfo(global_id);
-    if (info) {
-      auto browser = info->browser();
-      if (!browser) {
-        LOG(WARNING) << "Found browser id " << info->browser_id()
-                     << " but no browser object matching frame "
-                     << frame_util::GetFrameDebugString(global_id);
-      }
-      return browser;
-    }
-    return nullptr;
-  }
-}
-
-// static
-CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetBrowserForGlobalToken(
-    const content::GlobalRenderFrameHostToken& global_token) {
-  if (!frame_util::IsValidGlobalToken(global_token)) {
-    return nullptr;
-  }
-
-  if (CEF_CURRENTLY_ON_UIT()) {
-    // Use the non-thread-safe but potentially faster approach.
-    content::RenderFrameHost* render_frame_host =
-        content::RenderFrameHost::FromFrameToken(global_token);
-    if (!render_frame_host) {
-      return nullptr;
-    }
-    return GetBrowserForHost(render_frame_host);
-  } else {
-    // Use the thread-safe approach.
-    auto info =
-        CefBrowserInfoManager::GetInstance()->GetBrowserInfo(global_token);
-    if (info) {
-      auto browser = info->browser();
-      if (!browser) {
-        LOG(WARNING) << "Found browser id " << info->browser_id()
-                     << " but no browser object matching frame "
-                     << frame_util::GetFrameDebugString(global_token);
-      }
-      return browser;
-    }
-    return nullptr;
-  }
-}
-
-// static
 CefRefPtr<CefBrowserHostBase>
 CefBrowserHostBase::GetBrowserForTopLevelNativeWindow(
     gfx::NativeWindow owning_window) {
@@ -1236,7 +1173,7 @@ CefRefPtr<CefFrame> CefBrowserHostBase::GetFrameByName(const CefString& name) {
 }
 
 size_t CefBrowserHostBase::GetFrameCount() {
-  return browser_info_->GetAllFrames().size();
+  return browser_info_->GetFrameCount();
 }
 
 void CefBrowserHostBase::GetFrameIdentifiers(

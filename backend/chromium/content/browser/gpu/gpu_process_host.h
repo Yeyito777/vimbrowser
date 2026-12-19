@@ -182,7 +182,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
       override;
   void BindInterface(const std::string& interface_name,
                      mojo::ScopedMessagePipeHandle interface_pipe) override;
-  void BindHostReceiver(mojo::GenericPendingReceiver generic_receiver) override;
 #if BUILDFLAG(IS_OZONE)
   void TerminateGpuProcess(const std::string& message) override;
 #endif

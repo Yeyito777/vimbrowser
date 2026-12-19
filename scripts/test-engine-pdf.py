@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Run scripts/test-engine-pdf.py [build-source] on Linux after packaging.
 
-Uses only a throwaway profile, loopback HTTP server, and private Xvfb. Exercises
-the real browser, viewer frame, PDFium renderer, form script and downloads.
+Requires Xvfb, python3-xlib and Pillow. Uses disposable profiles, a loopback
+HTTP server and a private display. Exercises the real browser, viewer frame,
+PDFium renderer, form scripts, per-profile permissions and downloads.
 """
 import base64
 import http.server
@@ -66,9 +67,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path.endswith(".pdf"):
             body = PDF
             mime = "application/pdf"
+        elif self.path == "/disabled":
+            body = b"""<!doctype html><title>Disabled</title>
+                <embed id="inline" src="/embedded.pdf" type="application/pdf"
+                   width="550" height="370">"""
         elif self.path == "/":
             body = f"""<!doctype html><title>Untrusted</title>
                 <iframe src="/child"></iframe>
+                <embed id="internal" src="/direct.pdf" type="application/x-google-chrome-pdf">
                 <iframe src="{VIEWER}"></iframe>
                 <iframe sandbox src="/sandboxed.pdf"></iframe>
                 <iframe id="frame" src="http://localhost:{self.server.server_port}/one.pdf"
@@ -103,9 +109,13 @@ def wait(label, fn, timeout=15):
     raise AssertionError(f"{label}: last result {value!r}")
 
 
-def exercise(release, profile, base):
+def exercise(release, profile, base, disabled=False):
     downloads = profile / "downloads"
-    downloads.mkdir()
+    downloads.mkdir(parents=True)
+    if disabled:
+        pref = profile / "cef" / "Default" / "Preferences"
+        pref.parent.mkdir(parents=True)
+        pref.write_text(json.dumps({"plugins": {"always_open_pdf_externally": True}}))
     (profile / "user-dirs.dirs").write_text(f'XDG_DOWNLOAD_DIR="{downloads}"\n')
     env = dict(os.environ, VIMBROWSER_PROFILE_DIR=str(profile),
                VIMBROWSER_IPC=str(profile / "ipc.sock"), XDG_CONFIG_HOME=str(profile))
@@ -118,7 +128,8 @@ def exercise(release, profile, base):
         with os.fdopen(read) as ready:
             env["DISPLAY"] = ":" + str(int(ready.readline()))
         browser = subprocess.Popen(["./vimbrowser", "--disable-gpu",
-                                    f"--profile-dir={profile}", base + "/"],
+                                    f"--profile-dir={profile}",
+                                    base + ("/disabled" if disabled else "/")],
                                    cwd=release, env=env, start_new_session=True)
 
         def ipc(*args):
@@ -146,13 +157,64 @@ def exercise(release, profile, base):
                 info = js(f"({READY}) && viewer.browserApi.getStreamInfo().originalUrl",
                           f["id"])
                 # CEF omits the inner PDF plugin frame from frame-tree.
-                # A fully loaded extension document requires a PDFium reply.
+                # A fully loaded viewer document requires a PDFium reply.
                 if info:
                     found.append((f["id"], info))
             return found if len(found) == count else None
 
         tab = wait("startup", lambda: json.loads(ipc("tabs"))["tabs"][0]["id"])
+        if disabled:
+            wait("disabled PDF embed page", lambda: js(
+                "location.pathname === '/disabled' && document.readyState === 'complete'"))
+            assert js("""!navigator.pdfViewerEnabled &&
+                !navigator.plugins.length && !navigator.mimeTypes.length &&
+                typeof document.getElementById('inline').postMessage === 'undefined'""")
+            assert not any(f["url"] == VIEWER for f in frames())
+            # Click the actual download control in the placeholder. Its internal
+            # HTML does not belong to the embedding page's DOM.
+            from Xlib import display, X
+            from Xlib.ext import xtest
+            from PIL import ImageGrab
+            d = display.Display(env["DISPLAY"])
+            box, width, height = json.loads(js("""JSON.stringify([
+                document.getElementById('inline').getBoundingClientRect(), innerWidth, innerHeight])"""))
+            window = d.get_input_focus().focus.get_geometry()
+            x = int(window.x + window.width - width + box["x"])
+            y = int(window.y + window.height - height + box["y"])
+            rect = (x, y, x + int(box["width"]), y + int(box["height"]))
+
+            def button():
+                img = ImageGrab.grab(bbox=rect, xdisplay=env["DISPLAY"])
+                points = [(i % img.width, i // img.width)
+                          for i, (r, _, b) in enumerate(img.getdata()) if b - r > 60]
+                if len(points) > 500:
+                    return (x + sum(p[0] for p in points) // len(points),
+                            y + sum(p[1] for p in points) // len(points))
+
+            bx, by = wait("painted download button", button)
+            xtest.fake_input(d, X.MotionNotify, x=bx, y=by)
+            xtest.fake_input(d, X.ButtonPress, 1)
+            xtest.fake_input(d, X.ButtonRelease, 1)
+            d.sync()
+            d.close()
+            embed_download = downloads / "embedded.pdf"
+            wait("placeholder button downloads PDF",
+                 lambda: embed_download.exists() and embed_download.read_bytes() == PDF)
+            js("location.href='/policy.pdf'; 0")
+            download = downloads / "policy.pdf"
+            wait("disabled PDF navigation downloads original",
+                 lambda: download.exists() and download.read_bytes() == PDF)
+            assert js("location.pathname === '/disabled' && " + PLAIN)
+            assert not any(f["url"] == VIEWER for f in frames())
+            return
+
         pair = wait("separate cross-origin iframe and embed viewers", lambda: viewers(2))
+        assert js("""navigator.pdfViewerEnabled && navigator.plugins.length === 5 &&
+            navigator.mimeTypes['application/pdf'] && navigator.mimeTypes['text/pdf'] &&
+            !navigator.mimeTypes['application/x-google-chrome-pdf']""")
+        assert js("typeof document.getElementById('internal').postMessage === 'undefined'")
+        assert all(f["url"] != base + "/direct.pdf" for f in frames())
+        print("PASS browser PDF MIME exposure and direct internal plugin rejection")
         assert {url.rsplit("/", 1)[1] for _, url in pair} == {"one.pdf", "two.pdf"}
         assert len({fid.split('-')[0] for fid, _ in pair} &
                    {f["id"].split('-')[0] for f in frames() if f["url"] != VIEWER}) == 0
@@ -233,42 +295,49 @@ def exercise(release, profile, base):
         original = downloads / "form.pdf"
         wait("save unmodified PDF", lambda: original.exists() and original.read_bytes() == PDF)
         original.unlink()
-        # Focus the second AcroForm field on the private X server.
-        # Enter insert mode and type through the real Vimbrowser key path.
-        from Xlib import display, X, XK
-        from Xlib.ext import xtest
 
-        d = display.Display(env["DISPLAY"])
-        page, plugin, width, height = json.loads(js("""JSON.stringify([
-            viewer.viewport_.getPageScreenRect(0),
-            viewer.plugin_.getBoundingClientRect(), innerWidth, innerHeight])""", fid))
-        window = d.get_input_focus().focus.get_geometry()
-        x = window.x + window.width - width + plugin["x"] + page["x"] + page["width"] * 180 / 612
-        y = window.y + window.height - height + plugin["y"] + page["y"] + page["height"] * (792 - 530) / 792
-        xtest.fake_input(d, X.MotionNotify, x=round(x), y=round(y))
-        xtest.fake_input(d, X.ButtonPress, 1)
-        xtest.fake_input(d, X.ButtonRelease, 1)
-        d.sync()
-        wait("focus", lambda: js("viewer.formFieldFocus_ === 'text'", fid),3)
-        for ch in "i12345":
-            key = d.keysym_to_keycode(XK.string_to_keysym(ch))
-            xtest.fake_input(d, X.KeyPress, key)
-            xtest.fake_input(d, X.KeyRelease, key)
-        d.sync()
-        xtest.fake_input(d, X.MotionNotify, x=round(x), y=round(y + 80))
-        xtest.fake_input(d, X.ButtonPress, 1)
-        xtest.fake_input(d, X.ButtonRelease, 1)
-        d.sync()
-        wait("user edited", lambda: js("viewer.hasEdits_", fid),4)
-        d.close()
-        js("viewer.save_('EDITED'); 0", fid)
-        saved = wait("edited PDF download", lambda: next(downloads.glob("*.pdf"), None))
-        data = saved.read_bytes()
-        marker = "VB276TEST"
-        assert b"12345" in data, "missing typed value"
-        assert data.startswith(b"%PDF-") and any(
-            raw in data or raw.hex().encode() in data.lower()
-            for raw in (marker.encode(), marker.encode("utf-16-be"))), "missing script edit"
+        def edit_form(fid, filename, javascript):
+            # Focus the second AcroForm field on the private X server.
+            # Enter insert mode and type through the real Vimbrowser key path.
+            from Xlib import display, X, XK
+            from Xlib.ext import xtest
+
+            d = display.Display(env["DISPLAY"])
+            page, plugin, width, height = json.loads(js("""JSON.stringify([
+                viewer.viewport_.getPageScreenRect(0),
+                viewer.plugin_.getBoundingClientRect(), innerWidth, innerHeight])""", fid))
+            window = d.get_input_focus().focus.get_geometry()
+            x = window.x + window.width - width + plugin["x"] + page["x"] + page["width"] * 180 / 612
+            y = window.y + window.height - height + plugin["y"] + page["y"] + page["height"] * (792 - 530) / 792
+            xtest.fake_input(d, X.MotionNotify, x=round(x), y=round(y))
+            xtest.fake_input(d, X.ButtonPress, 1)
+            xtest.fake_input(d, X.ButtonRelease, 1)
+            d.sync()
+            wait("focus", lambda: js("viewer.formFieldFocus_ === 'text'", fid), 3)
+            for ch in "i12345":
+                key = d.keysym_to_keycode(XK.string_to_keysym(ch))
+                xtest.fake_input(d, X.KeyPress, key)
+                xtest.fake_input(d, X.KeyRelease, key)
+            d.sync()
+            xtest.fake_input(d, X.MotionNotify, x=round(x), y=round(y + 80))
+            xtest.fake_input(d, X.ButtonPress, 1)
+            xtest.fake_input(d, X.ButtonRelease, 1)
+            d.sync()
+            wait("user edited", lambda: js("viewer.hasEdits_", fid), 4)
+            d.close()
+            js("viewer.save_('EDITED'); 0", fid)
+            saved = downloads / filename
+            wait("edited PDF download", saved.exists)
+            data = saved.read_bytes()
+            marker = "VB276TEST"
+            assert b"12345" in data, "missing typed value"
+            assert data.startswith(b"%PDF-")
+            ran_script = any(
+                raw in data or raw.hex().encode() in data.lower()
+                for raw in (marker.encode(), marker.encode("utf-16-be")))
+            assert ran_script == javascript, (filename, ran_script)
+
+        edit_form(fid, "form.pdf", True)
         print("PASS PDF JavaScript and serialized AcroForm value")
         js("viewer.browserApi.navigateInCurrentTab(" + json.dumps(base + "/done") + "); 0", fid)
         wait("viewer link to ordinary document",
@@ -277,6 +346,32 @@ def exercise(release, profile, base):
         wait("attachment bypasses viewer", lambda: (downloads / "download.pdf").exists())
         assert (downloads / "download.pdf").read_bytes() == PDF
         assert not any(f["url"] == VIEWER for f in frames())
+        # The same bytes must honor the second profile's own JavaScript rule.
+        # A rendered form edit proves that the viewer still works when only
+        # document scripts are blocked.
+        pref = profile / "cef" / "contexts-blocked" / "Preferences"
+        pref.parent.mkdir(parents=True)
+        rule = {base + ",*": {"setting": 2}}
+        pref.write_text(json.dumps({
+            "profile": {"content_settings": {"exceptions": {"javascript": rule}}}
+        }))
+        tab = json.loads(ipc("open-background-context-tab-brief", "blocked",
+                             base + "/restricted.pdf"))["tab"]["id"]
+        ipc("tab-focus", tab)
+        fid = wait("PDF in a separate context", lambda: next((
+            f["id"] for f in frames() if f["url"] == VIEWER and
+            js("window.viewer?.loadProgress_ === 100", f["id"])), None))
+        assert js("""!viewer.browserApi.getStreamInfo().allowJavascript &&
+            viewer.plugin_.getAttribute('javascript') === 'block'""", fid)
+        # No script edit was made. An edited-save request is invalid until
+        # the user types, and must reject without closing the PDF renderer.
+        js("""window.rejectedEmptySave = false;
+            viewer.save_('EDITED').catch(() => { window.rejectedEmptySave = true; });
+            0""", fid)
+        wait("empty edited save rejected", lambda: js("window.rejectedEmptySave", fid))
+        assert not (downloads / "restricted.pdf").exists()
+        edit_form(fid, "restricted.pdf", False)
+        print("PASS PDF JavaScript blocked by context setting, edits still work")
     except Exception:
         if tab and browser.poll() is None:
             print(frames(), file=sys.stderr)
@@ -299,7 +394,9 @@ if __name__ == "__main__":
             http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            exercise(build.resolve() / "Release", Path(temp),
-                     f"http://127.0.0.1:{server.server_port}")
+            release = build.resolve() / "Release"
+            base = f"http://127.0.0.1:{server.server_port}"
+            exercise(release, Path(temp) / "enabled", base)
+            exercise(release, Path(temp) / "disabled", base, disabled=True)
         finally:
             server.shutdown()

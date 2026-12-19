@@ -249,8 +249,6 @@ void UtilityThreadImpl::EnsureBlinkInitializedInternal(bool sandbox_support) {
 void UtilityThreadImpl::Init() {
   ChildProcess::current()->AddRefProcess();
 
-  GetContentClient()->utility()->UtilityThreadStarted();
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
   SandboxedProcessThreadTypeHandler::NotifyMainChildThreadCreated();
 #endif

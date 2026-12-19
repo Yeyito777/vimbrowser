@@ -34,7 +34,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/base/media_switches.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
@@ -44,16 +43,6 @@
 #endif  // BUILDFLAG(ENABLE_SCREEN_CAPTURE)
 
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/media/webrtc/desktop_capture_access_handler.h"
-#include "chrome/browser/media/webrtc/tab_capture_access_handler.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/media/extension_media_access_handler.h"
-#include "extensions/common/extension.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 using blink::MediaStreamDevices;
 using content::BrowserThread;
@@ -70,19 +59,6 @@ MediaCaptureDevicesDispatcher::MediaCaptureDevicesDispatcher()
 
   media_access_handlers_.push_back(
       std::make_unique<DisplayMediaAccessHandler>());
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  media_access_handlers_.push_back(
-      std::make_unique<ExtensionMediaAccessHandler>());
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  auto desktop_handler = std::make_unique<DesktopCaptureAccessHandler>();
-  desktop_capture_access_handler_for_test_ = desktop_handler.get();
-  media_access_handlers_.push_back(std::move(desktop_handler));
-
-  media_access_handlers_.push_back(std::make_unique<TabCaptureAccessHandler>());
-#endif
 
   media_access_handlers_.push_back(
       std::make_unique<PermissionBubbleMediaAccessHandler>());

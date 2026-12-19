@@ -17,7 +17,6 @@
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/signin/public/base/signin_buildflags.h"
 #include "content/public/common/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "pdf/buildflags.h"
 #include "printing/buildflags/buildflags.h"
 #include "rlz/buildflags/buildflags.h"
@@ -343,14 +342,6 @@ inline constexpr char kNetworkPredictionOptions[] =
 inline constexpr char kPreinstalledAppsInstallState[] =
     "default_apps_install_state";
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-// A list of extensions ids that have to be allowed to run in Incognito by the
-// user in order to use Incognito mode.
-inline constexpr char kMandatoryExtensionsForIncognitoNavigation[] =
-    "mandatory_extensions_for_incognito_navigation";
-#endif
-
-
 // A boolean pref set to true if a Home button to open the Home pages should be
 // visible on the toolbar.
 inline constexpr char kShowHomeButton[] = "browser.show_home_button";
@@ -362,15 +353,6 @@ inline constexpr char kShowForwardButton[] = "browser.show_forward_button";
 // A boolean pref set to true if the Split Tab button should be pinned to the
 // toolbar.
 inline constexpr char kPinSplitTabButton[] = "browser.pin_split_tab_button";
-
-// A boolean pref set to true if the contextual task button should be pinned to
-// the toolbar.
-inline constexpr char kPinContextualTaskButton[] =
-    "browser.pin_contextual_task_button";
-
-// An integer pref that tracks how many times the next panel has been opened.
-inline constexpr char kContextualTasksNextPanelOpenCount[] =
-    "contextual_tasks.next_panel_open_count";
 
 // A boolean pref set to true if links/tabs can be dragged to create split tabs.
 inline constexpr char kSplitViewDragAndDropEnabled[] =
@@ -755,15 +737,6 @@ inline constexpr char kEasyUnlockAllowed[] = "easy_unlock.allowed";
 // Preference storing Easy Unlock pairing data.
 inline constexpr char kEasyUnlockPairing[] = "easy_unlock.pairing";
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-// Used to indicate whether or not the toolbar redesign bubble has been shown
-// and acknowledged, and the last time the bubble was shown.
-inline constexpr char kToolbarIconSurfacingBubbleAcknowledged[] =
-    "toolbar_icon_surfacing_bubble_acknowledged";
-inline constexpr char kToolbarIconSurfacingBubbleLastShowTime[] =
-    "toolbar_icon_surfacing_bubble_show_time";
-#endif
-
 // Define the IP handling policy override that WebRTC should follow. When not
 // set, it defaults to "default".
 inline constexpr char kWebRTCIPHandlingPolicy[] = "webrtc.ip_handling_policy";
@@ -947,22 +920,6 @@ inline constexpr char kManagedWebHidAllowDevicesForUrlsOnLoginScreen[] =
 inline constexpr char kManagedWebHidAllowDevicesWithHidUsagesForUrls[] =
     "managed.web_hid_allow_devices_with_hid_usages_for_urls";
 
-// Directory of the last profile used.
-inline constexpr char kProfileLastUsed[] = "profile.last_used";
-
-// List of directories of the profiles last active in browser windows. It does
-// not include profiles active in app windows. When a browser window is opened,
-// if it's the only browser window open in the profile, its profile is added to
-// this list. When a browser window is closed, and there are no other browser
-// windows open in the profile, its profile is removed from this list. When
-// Chrome is launched with --session-restore, each of the profiles in this list
-// have their sessions restored.
-inline constexpr char kProfilesLastActive[] = "profile.last_active_profiles";
-
-// Total number of profiles created for this Chrome build. Used to tag profile
-// directories.
-inline constexpr char kProfilesNumCreated[] = "profile.profiles_created";
-
 // String containing the version of Chrome that the profile was created by.
 // If profile was created before this feature was added, this pref will default
 // to "1.0.0.0".
@@ -978,10 +935,6 @@ inline constexpr char kProfileAttributes[] = "profile.info_cache";
 // be seen and modified on the profile picker using the drag and drop
 // functionality.
 inline constexpr char kProfilesOrder[] = "profile.profiles_order";
-
-// A list of profile paths that should be deleted on shutdown. The deletion does
-// not happen if the browser crashes, so we remove the profile on next start.
-inline constexpr char kProfilesDeleted[] = "profiles.profile_basenames_deleted";
 
 // On Chrome OS, total number of non-Chrome user process crashes
 // since the last report.
@@ -1154,9 +1107,6 @@ inline constexpr char kSuppressUnsupportedOSWarning[] =
 
 // Set before autorestarting Chrome, cleared on clean exit.
 inline constexpr char kWasRestarted[] = "was.restarted";
-
-// Whether Extensions are enabled.
-inline constexpr char kDisableExtensions[] = "extensions.disabled";
 
 // Keeps track of which sessions are collapsed in the Other Devices menu.
 inline constexpr char kNtpCollapsedForeignSessions[] =
@@ -1908,52 +1858,6 @@ inline constexpr char kCryptAuthDeviceId[] = "easy_unlock.device_id";
 inline constexpr char kCryptAuthInstanceId[] = "cryptauth.instance_id";
 inline constexpr char kCryptAuthInstanceIdToken[] =
     "cryptauth.instance_id_token";
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-// Policy that indicates how to handle animated images.
-inline constexpr char kAnimationPolicy[] = "settings.a11y.animation_policy";
-
-// Boolean that indicates whether Chrome enterprise extension request is enabled
-// or not.
-inline constexpr char kCloudExtensionRequestEnabled[] =
-    "enterprise_reporting.extension_request.enabled";
-
-// A list of extension ids represents pending extension request. The ids are
-// stored once user sent the request until the request is canceled, approved or
-// denied.
-inline constexpr char kCloudExtensionRequestIds[] =
-    "enterprise_reporting.extension_request.ids";
-
-// Boolean pref indicating whether extension DOM activity logging is enabled
-// for enterprise telemetry.
-inline constexpr char kExtensionDOMActivityLoggingEnabled[] =
-    "enterprise_reporting.extension_dom_activity_logging_enabled";
-
-// A list of URLs (for U2F) or domains (for webauthn) that automatically permit
-// direct attestation of a Security Key.
-inline constexpr char kSecurityKeyPermitAttestation[] =
-    "securitykey.permit_attestation";
-
-#if BUILDFLAG(IS_MAC)
-// Whether to create platform WebAuthn credentials in iCloud Keychain rather
-// than the Chrome profile.
-inline constexpr char kCreatePasskeysInICloudKeychain[] =
-    "webauthn.create_in_icloud_keychain";
-#endif
-
-// Records the last time the CWS Info Service downloaded information about
-// currently installed extensions from the Chrome Web Store, successfully
-// compared it with the information stored in extension_prefs and updated the
-// latter if necessary. The timestamp therefore represents the "freshness" of
-// the CWS information saved.
-inline constexpr char kCWSInfoTimestamp[] = "extensions.cws_info_timestamp";
-inline constexpr char kCWSInfoFetchErrorTimestamp[] =
-    "extensions.cws_info_fetch_error_timestamp";
-
-// A bool value for running GarbageCollectStoragePartitionCommand.
-inline constexpr char kShouldGarbageCollectStoragePartitions[] =
-    "storage_partitions.should_garbage_collect";
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 inline constexpr char kAllowDinosaurEasterEgg[] = "allow_dinosaur_easter_egg";
 

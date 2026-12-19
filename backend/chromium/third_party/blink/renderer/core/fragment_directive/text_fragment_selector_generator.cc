@@ -641,15 +641,10 @@ void TextFragmentSelectorGenerator::RecordAllMetrics(
           : LinkGenerationStatus::kSuccess;
   shared_highlighting::LogLinkGenerationStatus(status);
 
-  ukm::UkmRecorder* recorder = frame_->GetDocument()->UkmRecorder();
-  ukm::SourceId source_id = frame_->GetDocument()->UkmSourceID();
-
   if (selector.Type() != TextFragmentSelector::SelectorType::kInvalid) {
     UMA_HISTOGRAM_TIMES("SharedHighlights.LinkGenerated.TimeToGenerate",
                         base::DefaultTickClock::GetInstance()->NowTicks() -
                             generation_start_time_);
-
-    shared_highlighting::LogLinkGeneratedSuccessUkmEvent(recorder, source_id);
   } else {
     UMA_HISTOGRAM_EXACT_LINEAR(
         "SharedHighlights.LinkGenerated.Error.Iterations", iteration_,
@@ -660,8 +655,6 @@ void TextFragmentSelectorGenerator::RecordAllMetrics(
     if (error_ == LinkGenerationError::kNone)
       error_ = LinkGenerationError::kUnknown;
     shared_highlighting::LogLinkGenerationErrorReason(error_);
-    shared_highlighting::LogLinkGeneratedErrorUkmEvent(recorder, source_id,
-                                                       error_);
   }
 }
 

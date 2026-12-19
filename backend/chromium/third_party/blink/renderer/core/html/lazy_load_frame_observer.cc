@@ -79,7 +79,6 @@ void LazyLoadFrameObserver::DeferLoadUntilNearViewport(
       element_->GetDocument(),
       BindRepeating(&LazyLoadFrameObserver::LoadIfNearViewport,
                     WrapWeakPersistent(this)),
-      LocalFrameUkmAggregator::kLazyLoadIntersectionObserver,
       IntersectionObserver::Params{
           .scroll_margin = {Length::Fixed(
               GetLazyLoadingFrameMarginPx(element_->GetDocument()))},

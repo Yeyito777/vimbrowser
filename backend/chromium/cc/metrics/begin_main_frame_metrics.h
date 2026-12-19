@@ -11,9 +11,8 @@
 namespace cc {
 
 // Latency timing data for Main Frame lifecycle updates triggered by cc.
-// The data is captured in LocalFrameViewUKMAggregator and passed back through
-// the proxy when a main frame ends. LayerTreeHost updates the update_layers_
-// value in LayerTreeHost::UpdateLayers.
+// Blink collects stage durations during lifecycle updates. LayerTreeHost adds
+// the time spent updating layers before the compositor receives this data.
 struct CC_EXPORT BeginMainFrameMetrics {
   base::TimeDelta handle_input_events;
   base::TimeDelta animate;

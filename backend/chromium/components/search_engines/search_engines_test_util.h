@@ -27,17 +27,6 @@ std::unique_ptr<TemplateURLData> GenerateDummyTemplateURLData(
 void ExpectSimilar(const TemplateURLData* expected,
                    const TemplateURLData* actual);
 
-// Writes default search engine |extension_data| into the extension-controlled
-// preference in |prefs|.
-void SetExtensionDefaultSearchInPrefs(
-    sync_preferences::TestingPrefServiceSyncable* prefs,
-    const TemplateURLData& extension_data);
-
-// Removes the extension-controlled default search engine preference from
-// |prefs|.
-void RemoveExtensionDefaultSearchFromPrefs(
-    sync_preferences::TestingPrefServiceSyncable* prefs);
-
 class FakeSearchEngineChoiceServiceClient
     : public search_engines::SearchEngineChoiceService::Client {
  public:

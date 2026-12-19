@@ -838,11 +838,7 @@ class MODULES_EXPORT WebGLRenderingContextBase
     OnBeforeDrawCall(draw_type);
     draw_func();
     if (!has_been_drawn_to_) {
-      // At first draw call, record
-      // Canvas/OffscreenCanvas.RenderingContextDrawnTo and what the ANGLE
-      // implementation is.
       has_been_drawn_to_ = true;
-      RecordUKMCanvasDrawnToRenderingAPI();
       RecordANGLEImplementation();
     }
   }

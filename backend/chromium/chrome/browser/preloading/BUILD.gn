@@ -3,42 +3,8 @@
 # found in the LICENSE file.
 
 source_set("preloading") {
-  public = [
-    "autocomplete_dictionary_preload_service.h",
-    "autocomplete_dictionary_preload_service_factory.h",
-    "chrome_preloading.h",
-    "preloading_features.h",
-    "preloading_utils.h",
-  ]
-
-  public_deps = [
-    "//base",
-    "//chrome/browser/profiles",
-    "//components/keyed_service/core",
-    "//content/public/browser",
-    "//mojo/public/cpp/bindings",
-    "//services/network/public/mojom",
-    "//url",
-  ]
-}
-
-source_set("impl") {
-  sources = [
-    "autocomplete_dictionary_preload_service.cc",
-    "autocomplete_dictionary_preload_service_factory.cc",
-    "chrome_preloading.cc",
-    "preloading_features.cc",
-    "preloading_utils.cc",
-  ]
-
-  deps = [
-    ":preloading",
-    "//chrome/browser/preloading/prefetch/search_prefetch:field_trial_settings",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/search_engines",
-    "//components/omnibox/browser",
-    "//components/search_engines",
-  ]
+  public = [ "chrome_preloading.h" ]
+  public_deps = [ "//content/public/browser" ]
 }
 
 source_set("prefs") {

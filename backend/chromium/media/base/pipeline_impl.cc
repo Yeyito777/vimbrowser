@@ -91,8 +91,6 @@ class PipelineImpl::RendererWrapper final : public DemuxerHost,
   void SetLatencyHint(std::optional<base::TimeDelta> latency_hint);
   void SetPreservesPitch(bool preserves_pitch);
   void SetRenderMutedAudio(bool render_muted_audio);
-  void SetWasPlayedWithUserActivationAndHighMediaEngagement(
-      bool was_played_with_user_activation_and_high_media_engagement);
   base::TimeDelta GetMediaTime() const;
   Ranges<base::TimeDelta> GetBufferedTimeRanges() const;
   bool DidLoadingProgress();
@@ -285,8 +283,6 @@ class PipelineImpl::RendererWrapper final : public DemuxerHost,
 
   // By default, apply pitch adjustments.
   bool preserves_pitch_ = true;
-
-  bool was_played_with_user_activation_and_high_media_engagement_ = false;
 
   // State shared between main and media thread.
   SharedStateAccessor shared_state_;
@@ -611,20 +607,6 @@ void PipelineImpl::RendererWrapper::SetRenderMutedAudio(
   render_muted_audio_ = render_muted_audio;
   if (shared_state_.media().renderer) {
     shared_state_.media().renderer->SetRenderMutedAudio(render_muted_audio_);
-  }
-}
-
-void PipelineImpl::RendererWrapper::
-    SetWasPlayedWithUserActivationAndHighMediaEngagement(
-        bool was_played_with_user_activation_and_high_media_engagement) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
-
-  was_played_with_user_activation_and_high_media_engagement_ =
-      was_played_with_user_activation_and_high_media_engagement;
-  if (shared_state_.media().renderer) {
-    shared_state_.media()
-        .renderer->SetWasPlayedWithUserActivationAndHighMediaEngagement(
-            was_played_with_user_activation_and_high_media_engagement_);
   }
 }
 
@@ -1174,10 +1156,6 @@ void PipelineImpl::RendererWrapper::InitializeRenderer(
   // power by avoiding initialization of audio output until necessary.
   shared_state_.media().renderer->SetVolume(volume_);
 
-  shared_state_.media()
-      .renderer->SetWasPlayedWithUserActivationAndHighMediaEngagement(
-          was_played_with_user_activation_and_high_media_engagement_);
-
   // Initialize Renderer and report timeout UMA.
   std::string uma_name = "Media.InitializeRendererTimeout";
   base::UmaHistogramEnumeration(uma_name, CallbackTimeoutStatus::kCreate);
@@ -1506,19 +1484,6 @@ void PipelineImpl::SetRenderMutedAudio(bool render_muted_audio) {
       FROM_HERE, base::BindOnce(&RendererWrapper::SetRenderMutedAudio,
                                 base::Unretained(renderer_wrapper_.get()),
                                 render_muted_audio));
-}
-
-void PipelineImpl::SetWasPlayedWithUserActivationAndHighMediaEngagement(
-    bool was_played_with_user_activation_and_high_media_engagement) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
-  media_task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          &RendererWrapper::
-              SetWasPlayedWithUserActivationAndHighMediaEngagement,
-          base::Unretained(renderer_wrapper_.get()),
-          was_played_with_user_activation_and_high_media_engagement));
 }
 
 base::TimeDelta PipelineImpl::GetMediaTime() const {

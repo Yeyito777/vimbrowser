@@ -9,7 +9,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/timer/timer.h"
-#include "chrome/browser/preloading/chrome_preloading.h"
 #include "content/public/browser/preloading.h"
 #include "content/public/browser/prerender_handle.h"
 #include "ui/base/metadata/metadata_header_macros.h"
@@ -20,7 +19,6 @@
 #include "ui/views/widget/widget_observer.h"
 
 class Browser;
-class BookmarkBarPreloadPipelineManager;
 
 // Base class for buttons used on the bookmark bar.
 class BookmarkButtonBase : public views::LabelButton {
@@ -82,7 +80,6 @@ class BookmarkButton : public BookmarkButtonBase, public views::WidgetObserver {
   void StartPreconnecting(GURL url);
   void StopPreloadingTimers();
 
-  BookmarkBarPreloadPipelineManager* GetBookmarkBarPreloadPipelineManager();
 
   void UpdateMaxTooltipWidth();
 

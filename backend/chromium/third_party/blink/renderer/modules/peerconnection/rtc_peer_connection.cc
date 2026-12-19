@@ -48,7 +48,6 @@
 #include "base/task/thread_pool.h"
 #include "build/build_config.h"
 #include "build/buildflag.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
@@ -2620,15 +2619,6 @@ void RTCPeerConnection::DidAddRemoteDataChannel(
   if (blink_channel->readyState() == V8RTCDataChannelState::Enum::kOpen) {
     blink_channel->DispatchOpenEvent();
   }
-}
-
-void RTCPeerConnection::DidNoteInterestingUsage(int usage_pattern) {
-  if (!GetExecutionContext())
-    return;
-  ukm::SourceId source_id = GetExecutionContext()->UkmSourceID();
-  ukm::builders::WebRTC_AddressHarvesting(source_id)
-      .SetUsagePattern(usage_pattern)
-      .Record(GetExecutionContext()->UkmRecorder());
 }
 
 void RTCPeerConnection::UnregisterPeerConnectionHandler() {

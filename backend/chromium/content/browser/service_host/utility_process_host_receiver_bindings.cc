@@ -6,8 +6,6 @@
 
 #include "build/build_config.h"
 #include "content/browser/service_host/utility_process_host.h"
-#include "content/public/browser/content_browser_client.h"
-#include "content/public/common/content_client.h"
 #include "media/media_buildflags.h"
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
@@ -40,7 +38,6 @@ void UtilityProcessHost::BindHostReceiver(
     }
   }
 #endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  GetContentClient()->browser()->BindUtilityHostReceiver(std::move(receiver));
 }
 
 }  // namespace content

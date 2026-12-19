@@ -29,7 +29,7 @@ const WrapperTypeInfo kWrapperTypeInfoBody{
     static_cast<v8::CppHeapPointerTag>(
         ScriptWrappableArrayTag::kObservableArrayExoticObjectTag),
     static_cast<v8::CppHeapPointerTag>(
-        ScriptWrappableArrayTag::kV8ObservableArraySpeechRecognitionPhraseTag),
+        ScriptWrappableArrayTag::kV8ObservableArrayCSSStyleSheetTag),
     WrapperTypeInfo::kWrapperTypeNoPrototype,
     // v8::Proxy (without an internal field) is used as a (pseudo) wrapper.
     WrapperTypeInfo::kNoInternalFieldClassId,

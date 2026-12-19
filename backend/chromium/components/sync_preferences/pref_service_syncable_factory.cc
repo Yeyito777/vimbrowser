@@ -77,7 +77,7 @@ std::unique_ptr<PrefServiceSyncable> PrefServiceSyncableFactory::CreateSyncable(
         base::MakeRefCounted<sync_preferences::DualLayerUserPrefStore>(
             user_prefs_, account_pref_store_, pref_model_associator_client_);
     auto pref_value_store = std::make_unique<PrefValueStore>(
-        managed_prefs_, supervised_user_prefs_, extension_prefs_,
+        managed_prefs_, supervised_user_prefs_,
         command_line_prefs_, dual_layer_user_pref_store, recommended_prefs_,
         pref_registry->defaults(), pref_notifier.get());
     return std::make_unique<PrefServiceSyncable>(
@@ -87,7 +87,7 @@ std::unique_ptr<PrefServiceSyncable> PrefServiceSyncableFactory::CreateSyncable(
   }
 
   auto pref_value_store = std::make_unique<PrefValueStore>(
-      managed_prefs_, supervised_user_prefs_, extension_prefs_,
+      managed_prefs_, supervised_user_prefs_,
       command_line_prefs_, user_prefs_, recommended_prefs_,
       pref_registry->defaults(), pref_notifier.get());
 

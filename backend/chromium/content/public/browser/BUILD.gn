@@ -199,8 +199,6 @@ source_set("browser_sources") {
     "javascript_dialog_manager.cc",
     "javascript_dialog_manager.h",
     "k_anonymity_service_delegate.h",
-    "keep_alive_request_tracker.cc",
-    "keep_alive_request_tracker.h",
     "keyboard_event_processing_result.h",
     "legacy_tech_cookie_issue_details.cc",
     "legacy_tech_cookie_issue_details.h",
@@ -390,8 +388,6 @@ source_set("browser_sources") {
     "storage_partition_config.cc",
     "storage_partition_config.h",
     "storage_usage_info.h",
-    "supported_delegations.cc",
-    "supported_delegations.h",
     "surface_embed_connector.h",
     "swap_metrics_driver.h",
     "touch_selection_controller_client_manager.h",
@@ -527,7 +523,6 @@ source_set("browser_sources") {
     "//gpu/command_buffer/service:gles2",
     "//media",
     "//media/capture",
-    "//media/mojo/mojom:web_speech_recognition",
     "//net",
     "//services/device/public/cpp/geolocation",
     "//services/metrics/public/cpp:metrics_cpp",
@@ -547,13 +542,6 @@ source_set("browser_sources") {
     # include headers from each other.
     "//content/browser",
   ]
-
-  if (enable_plugins) {
-    sources += [
-      "plugin_service.h",
-      "plugin_service_filter.h",
-    ]
-  }
 
   if (enable_surface_embed) {
     sources += [ "surface_embed_connector.h" ]

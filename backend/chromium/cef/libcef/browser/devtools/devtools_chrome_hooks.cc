@@ -77,7 +77,6 @@ content::WebContents* CreateDevToolsNewTarget(
   CefBrowserCreateParams::InitWindowInfo(&window_info, opener.get());
   CefRefPtr<CefClient> new_client = client;
   CefBrowserSettings settings = opener->settings();
-  CefRefPtr<CefDictionaryValue> extra_info;
   CefPopupFeatures features;
   bool no_javascript_access = false;
   if (handler->OnBeforePopup(opener.get(), opener->GetMainFrame(), popup_id,
@@ -85,7 +84,7 @@ content::WebContents* CreateDevToolsNewTarget(
                              background ? CEF_WOD_NEW_BACKGROUND_TAB
                                         : CEF_WOD_NEW_FOREGROUND_TAB,
                              /*user_gesture=*/true, features, window_info,
-                             new_client, settings, extra_info,
+                             new_client, settings,
                              &no_javascript_access)) {
     return nullptr;
   }
@@ -98,7 +97,6 @@ content::WebContents* CreateDevToolsNewTarget(
   create_params.opener = opener;
   create_params.client = new_client;
   create_params.settings = settings;
-  create_params.extra_info = extra_info;
   create_params.request_context = opener->GetRequestContext();
   create_params.url = url.spec();
 

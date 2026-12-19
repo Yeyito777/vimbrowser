@@ -15,7 +15,6 @@
 #include "base/numerics/safe_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/timer/timer.h"
-#include "chrome/browser/predictors/autocomplete_action_predictor_table.h"
 #include "chrome/browser/predictors/loading_predictor_config.h"
 #include "chrome/browser/predictors/resource_prefetch_predictor.h"
 #include "chrome/browser/predictors/resource_prefetch_predictor_tables.h"
@@ -81,7 +80,6 @@ class PredictorDatabaseInternal
 
   // TODO(shishir): These tables may not need to be refcounted. Maybe move them
   // to using a WeakPtr instead.
-  scoped_refptr<AutocompleteActionPredictorTable> autocomplete_table_;
   scoped_refptr<ResourcePrefetchPredictorTables> resource_prefetch_tables_;
   std::unique_ptr<base::RepeatingTimer> uma_report_timer_;
 };
@@ -99,8 +97,6 @@ PredictorDatabaseInternal::PredictorDatabaseInternal(
                   true),  // Required by mmap_alt_status.
           sql::Database::Tag("Predictor"))),
       db_task_runner_(db_task_runner),
-      autocomplete_table_(
-          new AutocompleteActionPredictorTable(db_task_runner_)),
       resource_prefetch_tables_(
           new ResourcePrefetchPredictorTables(db_task_runner_)) {
   is_loading_predictor_enabled_ = IsLoadingPredictorEnabled(profile);
@@ -117,9 +113,6 @@ PredictorDatabaseInternal::~PredictorDatabaseInternal() {
   // The connection pointer needs to be deleted on the DB sequence since there
   // might be a task in progress on the DB sequence which uses this connection.
   db_task_runner_->PostTask(
-      FROM_HERE, base::BindOnce(&AutocompleteActionPredictorTable::ResetDB,
-                                autocomplete_table_));
-  db_task_runner_->PostTask(
       FROM_HERE, base::BindOnce(&ResourcePrefetchPredictorTables::ResetDB,
                                 resource_prefetch_tables_));
   db_task_runner_->DeleteSoon(FROM_HERE, std::move(db_));
@@ -127,8 +120,7 @@ PredictorDatabaseInternal::~PredictorDatabaseInternal() {
 
 void PredictorDatabaseInternal::Initialize() {
   DCHECK(db_task_runner_->RunsTasksInCurrentSequence());
-  if (autocomplete_table_->IsCancelled() ||
-      resource_prefetch_tables_->IsCancelled()) {
+  if (resource_prefetch_tables_->IsCancelled()) {
     return;
   }
 
@@ -136,7 +128,11 @@ void PredictorDatabaseInternal::Initialize() {
     return;
   }
 
-  autocomplete_table_->Initialize(db_.get());
+  // Discard cached omnibox input left by older profiles. No new entries
+  // are collected, so there is no history observer to expire them.
+  if (!db_->Execute("DROP TABLE IF EXISTS network_action_predictor")) {
+    return;
+  }
   resource_prefetch_tables_->Initialize(db_.get());
 
   LogDatabaseStats();
@@ -151,14 +147,12 @@ void PredictorDatabaseInternal::SetCancelled() {
   DCHECK(BrowserThread::CurrentlyOn(BrowserThread::UI) ||
          !BrowserThread::IsThreadInitialized(BrowserThread::UI));
 
-  autocomplete_table_->SetCancelled();
   resource_prefetch_tables_->SetCancelled();
 }
 
 void PredictorDatabaseInternal::LogDatabaseStats() {
   DCHECK(db_task_runner_->RunsTasksInCurrentSequence());
 
-  autocomplete_table_->LogDatabaseStats();
   if (is_loading_predictor_enabled_) {
     resource_prefetch_tables_->LogDatabaseStats();
   }
@@ -176,11 +170,6 @@ PredictorDatabase::~PredictorDatabase() = default;
 
 void PredictorDatabase::Shutdown() {
   db_->SetCancelled();
-}
-
-scoped_refptr<AutocompleteActionPredictorTable>
-PredictorDatabase::autocomplete_table() {
-  return db_->autocomplete_table_;
 }
 
 scoped_refptr<ResourcePrefetchPredictorTables>

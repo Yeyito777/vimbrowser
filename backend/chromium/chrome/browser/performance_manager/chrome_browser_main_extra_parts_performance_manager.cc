@@ -21,7 +21,6 @@
 #include "chrome/browser/performance_manager/decorators/helpers/page_live_state_decorator_helper.h"
 #include "chrome/browser/performance_manager/execution_context_priority/side_panel_loading_voter.h"
 #include "chrome/browser/performance_manager/observers/page_load_metrics_observer.h"
-#include "chrome/browser/performance_manager/policies/background_tab_loading_policy.h"
 #include "chrome/browser/performance_manager/policies/best_effort_task_inhibiting_policy.h"
 #include "chrome/browser/performance_manager/policies/frame_throttling_policy.h"
 #include "chrome/browser/performance_manager/policies/keep_alive_dse_policy.h"
@@ -30,7 +29,6 @@
 #include "chrome/browser/performance_manager/policies/transient_keep_alive_policy.h"
 #include "chrome/browser/performance_manager/policies/working_set_trimmer_policy.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/sessions/session_restore.h"
 #include "chrome/common/chrome_features.h"
 #include "components/memory_pressure/multi_source_memory_pressure_monitor.h"
 #include "components/performance_manager/decorators/page_aggregator.h"
@@ -55,11 +53,6 @@
 #include "content/public/common/content_switches.h"
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/performance_manager/extension_watcher.h"
-#endif
-
-#include "chrome/browser/tab_contents/form_interaction_tab_helper.h"
 #include "components/performance_manager/freezing/freezer.h"
 #include "components/performance_manager/freezing/freezing_policy.h"
 #include "components/performance_manager/public/freezing/freezing.h"
@@ -121,21 +114,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::CreatePoliciesAndDecorators(
     graph->PassToGraph(performance_manager::policies::WorkingSetTrimmerPolicy::
                            CreatePolicyForPlatform());
   }
-
-  // vimbrowser: no discard eligibility policy or page discarding helper (tab
-  // discarding is removed).
-
-  graph->PassToGraph(FormInteractionTabHelper::CreateGraphObserver());
-
-  // vimbrowser: no urgent page discarding (tab discarding is removed).
-
-  graph->PassToGraph(std::make_unique<
-                     performance_manager::policies::BackgroundTabLoadingPolicy>(
-      base::BindRepeating([]() {
-        content::GetUIThreadTaskRunner({})->PostTask(
-            FROM_HERE,
-            base::BindOnce(&SessionRestore::OnTabLoaderFinishedLoadingTabs));
-      })));
 
   // The freezing policy isn't enabled on Android yet as it doesn't play well
   // with the freezing logic already in place in renderers. This logic should be
@@ -218,10 +196,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostCreateThreads() {
       std::make_unique<performance_manager::PageLiveStateDecoratorHelper>();
   page_load_tracker_decorator_helper_ =
       std::make_unique<performance_manager::PageLoadTrackerDecoratorHelper>();
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extension_watcher_ =
-      std::make_unique<performance_manager::ExtensionWatcher>();
-#endif
 
   // Some browser tests need to control how the battery state behaves, so they
   // install a test `BatteryStateSampler` before browser setup.
@@ -258,9 +232,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostMainMessageLoopRun() {
   g_browser_process->profile_manager()->RemoveObserver(this);
   profile_observations_.RemoveAllObservations();
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extension_watcher_.reset();
-#endif
   page_load_tracker_decorator_helper_.reset();
   page_live_state_data_helper_.reset();
   page_load_metrics_observer_.reset();

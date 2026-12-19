@@ -111,14 +111,6 @@ class COMPONENT_EXPORT(TRACING_CPP) TracingSamplerProfiler {
     InterningIndex<TypeList<uintptr_t>, SizeList<1024>> interned_modules_{};
   };
 
-  // Different kinds of unwinders that are used for stack sampling.
-  enum class UnwinderType {
-    kUnknown,
-    kCustomAndroid,
-    kDefault,
-    kLibunwindstackUnwinderAndroid
-  };
-
   // This class will receive the sampling profiler stackframes and output them
   // to the chrome trace via an event. Exposed for testing.
   class COMPONENT_EXPORT(TRACING_CPP) TracingProfileBuilder
@@ -139,8 +131,6 @@ class COMPONENT_EXPORT(TRACING_CPP) TracingSamplerProfiler {
     void OnProfileCompleted(base::TimeDelta profile_duration,
                             base::TimeDelta sampling_period) override {}
 
-    void SetUnwinderType(TracingSamplerProfiler::UnwinderType unwinder_type);
-
    private:
     void WriteSampleToTrace(std::vector<base::Frame> frames,
                             base::TimeTicks sample_timestamp);
@@ -152,20 +142,11 @@ class COMPONENT_EXPORT(TRACING_CPP) TracingSamplerProfiler {
     uint32_t last_incremental_state_reset_id_ = 0;
     base::TimeTicks last_timestamp_;
     base::RepeatingClosure sample_callback_for_testing_;
-    // Which type of unwinder is being used for stack sampling?
-    UnwinderType unwinder_type_ = UnwinderType::kUnknown;
   };
 
-  using CoreUnwindersCallback =
-      base::RepeatingCallback<base::StackSamplingProfiler::UnwindersFactory()>;
-
   // Creates sampling profiler on main thread. The profiler *must* be
-  // destroyed prior to process shutdown. `core_unwinders_factory_function` can
-  // be used to supply custom unwinders to be used during stack sampling.
-  static std::unique_ptr<TracingSamplerProfiler> CreateOnMainThread(
-      CoreUnwindersCallback core_unwinders_factory_function =
-          CoreUnwindersCallback(),
-      UnwinderType unwinder_type = UnwinderType::kUnknown);
+  // destroyed prior to process shutdown.
+  static std::unique_ptr<TracingSamplerProfiler> CreateOnMainThread();
 
   TracingSamplerProfiler(const TracingSamplerProfiler&) = delete;
   TracingSamplerProfiler& operator=(const TracingSamplerProfiler&) = delete;
@@ -174,11 +155,6 @@ class COMPONENT_EXPORT(TRACING_CPP) TracingSamplerProfiler {
   // stored in SequencedLocalStorageSlot and will be destroyed with the thread
   // task runner.
   static void CreateOnChildThread();
-
-  // Same as CreateOnChildThread above, but this can additionally accept a
-  // callback for supplying custom unwinder(s) to be used during stack sampling.
-  static void CreateOnChildThreadWithCustomUnwinders(
-      CoreUnwindersCallback core_unwinders_factory_function);
 
   // Registers the TracingSamplerProfiler as a Perfetto data source
   static void RegisterDataSource();
@@ -191,14 +167,10 @@ class COMPONENT_EXPORT(TRACING_CPP) TracingSamplerProfiler {
 
   // For tests.
   static void DeleteOnChildThreadForTesting();
-  // Returns whether of not the sampler profiling is able to unwind the stack
-  // on this platform, ignoring any CoreUnwindersCallback provided.
   static bool IsStackUnwindingSupportedForTesting();
 
   explicit TracingSamplerProfiler(
-      base::SamplingProfilerThreadToken sampled_thread_token,
-      CoreUnwindersCallback core_unwinders_factory_function,
-      UnwinderType unwinder_type = UnwinderType::kUnknown);
+      base::SamplingProfilerThreadToken sampled_thread_token);
   virtual ~TracingSamplerProfiler();
 
   // Sets a callback to create auxiliary unwinders, for handling additional,
@@ -221,14 +193,8 @@ class COMPONENT_EXPORT(TRACING_CPP) TracingSamplerProfiler {
  private:
   const base::SamplingProfilerThreadToken sampled_thread_token_;
 
-  CoreUnwindersCallback core_unwinders_factory_function_;
   base::RepeatingCallback<std::unique_ptr<base::Unwinder>()>
       aux_unwinder_factory_;
-  // To differentiate b/w different unwinders used for browser main
-  // thread sampling.
-  // TODO(crbug.com/40243562): Remove once we have single unwinder for browser
-  // main.
-  UnwinderType unwinder_type_;
 
   base::Lock lock_;
   std::unique_ptr<base::StackSamplingProfiler> profiler_ GUARDED_BY(lock_);

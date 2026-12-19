@@ -433,7 +433,6 @@ class MODULES_EXPORT AudioContext final
   std::optional<AutoplayUnlockType> autoplay_unlock_type_;
 
   // Records if start() was ever called for any source node in this context.
-  bool source_node_started_ = false;
 
   // baseLatency for this context
   double base_latency_ = 0;
