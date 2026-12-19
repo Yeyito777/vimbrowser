@@ -361,10 +361,6 @@ source_set("profiles_extra_parts_impl") {
     ]
   }
 
-  if (enterprise_data_controls) {
-    deps += [ "//chrome/browser/enterprise/data_controls" ]
-  }
-
   if (enable_captive_portal_detection) {
     deps += [ "//chrome/browser/captive_portal" ]
   }
