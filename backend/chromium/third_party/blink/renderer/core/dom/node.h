@@ -44,7 +44,6 @@
 #include "third_party/blink/renderer/core/style/computed_style_constants.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/graphics/dom_node_id.h"
-#include "third_party/blink/renderer/platform/heap/collection_support/heap_deque.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_map.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_set.h"
 #include "third_party/blink/renderer/platform/heap/custom_spaces.h"
@@ -85,7 +84,6 @@ class MutationObserverRegistration;
 class NodeCloningData;
 class NodeList;
 class NodeListsNodeData;
-class Part;
 class QualifiedName;
 class RegisteredEventListener;
 class ScrollTimeline;
@@ -104,8 +102,6 @@ class V8UnionSetHTMLUnsafeOptionsOrTrustedParserOptions;
 class WebPluginContainerImpl;
 
 struct PhysicalRect;
-
-using PartsList = HeapDeque<Member<Part>>;
 
 const int kElementNamespaceTypeShift = 5;
 const int kNodeStyleChangeShift = 16;
@@ -223,8 +219,7 @@ class CORE_EXPORT Node : public EventTarget {
   virtual void setNodeValue(const String&,
                             ExceptionState& = ASSERT_NO_EXCEPTION);
   ContainerNode* parentNode() const {
-    return reinterpret_cast<ContainerNode*>(
-        parent_or_shadow_host_node_.TryGetAs<ParentNodeTag>());
+    return IsShadowRoot() ? nullptr : parent_or_shadow_host_node_.Get();
   }
 
   Element* parentElement() const;
@@ -488,7 +483,7 @@ class CORE_EXPORT Node : public EventTarget {
   bool IsDocumentNode() const;
   bool IsTreeScope() const;
   bool IsShadowRoot() const {
-    const bool result = parent_or_shadow_host_node_.Is<ShadowHostTag>();
+    const bool result = IsDocumentFragment() && GetFlag(kShadowRootOrParkable);
 #if DCHECK_IS_ON()
     DCHECK(!result || (IsDocumentFragment() && IsTreeScope()));
 #endif
@@ -1163,10 +1158,6 @@ class CORE_EXPORT Node : public EventTarget {
 
   void Trace(Visitor*) const override;
 
-  bool HasNodePart() const { return GetFlag(kHasNodePart); }
-  void SetHasNodePart() { SetFlag(kHasNodePart); }
-  void ClearHasNodePart() { ClearFlag(kHasNodePart); }
-
   // This method calls Document::AddConsoleMessage but also attaches this
   // node to the console message so developers can see the relevant element
   // in DevTools.
@@ -1225,8 +1216,10 @@ class CORE_EXPORT Node : public EventTarget {
     kSelfOrAncestorHasDirAutoAttribute = 1u << 27,
     kCachedDirectionalityIsRtl = 1u << 28,
 
-    // Bits indicating this Node is a NodePart or a ChildNodePart endpoint.
-    kHasNodePart = 1u << 29,
+    // On a document fragment this distinguishes a shadow host link from a
+    // parent. On CharacterData it selects the ParkableString union member.
+    // These node types never overlap and a node's type cannot change.
+    kShadowRootOrParkable = 1u << 29,
 
     // Indicate the node is in a hierarchy that needs to be considered for
     // ContainerTiming events.
@@ -1322,6 +1315,15 @@ class CORE_EXPORT Node : public EventTarget {
     SetFlag(false, kHasCustomStyleCallbacksFlag);
   }
 
+  bool HasParkableData() const {
+    DCHECK(!IsContainerNode());
+    return GetFlag(kShadowRootOrParkable);
+  }
+  void SetHasParkableData(bool value) {
+    DCHECK(!IsContainerNode());
+    SetFlag(value, kShadowRootOrParkable);
+  }
+
   void SetTreeScope(TreeScope* scope) { tree_scope_ = scope; }
   void SetIsFinishedParsingChildren(bool value) {
     SetFlag(value, kIsFinishedParsingChildrenFlag);
@@ -1343,14 +1345,6 @@ class CORE_EXPORT Node : public EventTarget {
   }
 
  private:
-  static constexpr struct ParentNodeTag {
-  } kParentNodeTag{};
-  static constexpr struct ShadowHostTag {
-  } kShadowHostTag{};
-
-  using TaggedParentOrShadowHostNode =
-      subtle::TaggedUncompressedMember<Node, ParentNodeTag, ShadowHostTag>;
-
   Node* ToNode() final;
 
   bool IsUserActionElementActive() const;
@@ -1379,13 +1373,9 @@ class CORE_EXPORT Node : public EventTarget {
   // EventTarget ends with a single 32-bit member, so put one 32-bit member
   // first to avoid padding on 64-bit.
   uint32_t node_flags_;
-  // Both tree_scope and parent are hot accessed members. Keep them uncompressed
-  // for performance reasons.
-  subtle::UncompressedMember<TreeScope> tree_scope_;
-  TaggedParentOrShadowHostNode parent_or_shadow_host_node_;
-  // Compressed members and flags are after uncompressed members to minimize
-  // padding.
-  //
+  Member<TreeScope> tree_scope_;
+  Member<ContainerNode> parent_or_shadow_host_node_;
+
   // As a special case, previous_ on the first child of a node will return
   // the last node (i.e., it is circular). previousSibling() knows this
   // and will return nullptr. next_ has no similar behavior.
@@ -1399,20 +1389,21 @@ class CORE_EXPORT Node : public EventTarget {
 
 inline void Node::SetParentNode(ContainerNode* parent) {
   DCHECK(IsMainThread());
-  parent_or_shadow_host_node_.SetAs<ParentNodeTag>(
-      reinterpret_cast<Node*>(parent));
+  DCHECK(!IsShadowRoot());
+  parent_or_shadow_host_node_ = parent;
 }
 
 inline void Node::SetShadowHostNode(ContainerNode* shadow_host) {
   DCHECK(IsMainThread());
-  parent_or_shadow_host_node_.SetAs<ShadowHostTag>(
-      reinterpret_cast<Node*>(shadow_host));
+  DCHECK(IsDocumentFragment());
+  DCHECK(shadow_host);
+  parent_or_shadow_host_node_ = shadow_host;
+  SetFlag(kShadowRootOrParkable);
 }
 
 inline ContainerNode* Node::ParentOrShadowHostNode() const {
   DCHECK(IsMainThread());
-  return reinterpret_cast<ContainerNode*>(
-      parent_or_shadow_host_node_.GetUntagged());
+  return parent_or_shadow_host_node_.Get();
 }
 
 // Allow equality comparisons of Nodes by reference or pointer, interchangeably.
