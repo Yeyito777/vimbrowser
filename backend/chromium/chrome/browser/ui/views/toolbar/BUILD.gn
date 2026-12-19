@@ -94,11 +94,9 @@ source_set("impl") {
   sources = [
     "app_menu.cc",
     "pinned_action_toolbar_button.cc",
-    "pinned_toolbar_actions_controller.cc",
     "toolbar_button.cc",
     "toolbar_controller.cc",
     "toolbar_ink_drop_util.cc",
-    "toolbar_view.cc",
   ]
 
   deps = [

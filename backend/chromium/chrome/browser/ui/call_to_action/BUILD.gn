@@ -4,7 +4,6 @@
 
 source_set("call_to_action") {
   sources = [
-    "call_to_action_lock.cc",
     "call_to_action_lock.h",
   ]
   deps = [

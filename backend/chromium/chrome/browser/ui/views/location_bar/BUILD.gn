@@ -71,7 +71,6 @@ source_set("impl") {
 
   if (toolkit_views) {
     sources += [
-      "find_bar_icon.cc",
       "location_bar_bubble_delegate_view.cc",
       "location_bar_view.cc",
     ]

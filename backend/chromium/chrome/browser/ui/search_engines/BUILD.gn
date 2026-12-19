@@ -26,10 +26,7 @@ source_set("search_engines") {
   ]
 
   sources = [
-    "edit_search_engine_controller.cc",
-    "keyword_editor_controller.cc",
     "search_engine_tab_helper.cc",
-    "template_url_table_model.cc",
   ]
 
   deps = [

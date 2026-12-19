@@ -8,7 +8,6 @@ assert(enable_dice_support)
 
 source_set("batch_upload_promo") {
   sources = [
-    "batch_upload_promo_handler.cc",
     "batch_upload_promo_handler.h",
   ]
 

@@ -10,10 +10,8 @@ assert(is_win || is_mac || is_linux || is_chromeos)
 
 source_set("exclusive_access") {
   sources = [
-    "exclusive_access_bubble.cc",
     "exclusive_access_bubble.h",
     "exclusive_access_bubble_hide_callback.h",
-    "exclusive_access_bubble_type.cc",
     "exclusive_access_bubble_type.h",
     "exclusive_access_context.h",
     "exclusive_access_controller_base.cc",

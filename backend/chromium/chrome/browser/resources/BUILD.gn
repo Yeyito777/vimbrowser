@@ -211,9 +211,7 @@ if (is_chrome_branded) {
 
 group("dev_ui_resources") {
   public_deps = [
-    "accessibility:resources",
     "bluetooth_internals:resources",
-    "chrome_finds_internals:resources",
     "components:resources",
     "device_log:resources",
     "engagement:resources",
@@ -275,9 +273,7 @@ repack("dev_ui_paks") {
   output = "$root_gen_dir/chrome/dev_ui_resources.pak"
 
   sources = [
-    "$root_gen_dir/chrome/accessibility_resources.pak",
     "$root_gen_dir/chrome/bluetooth_internals_resources.pak",
-    "$root_gen_dir/chrome/chrome_finds_internals_resources.pak",
     "$root_gen_dir/chrome/components_resources.pak",
     "$root_gen_dir/chrome/device_log_resources.pak",
     "$root_gen_dir/chrome/engagement_resources.pak",

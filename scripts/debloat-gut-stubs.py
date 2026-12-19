@@ -39,11 +39,9 @@ chrome/browser/ui/browser_commands.cc
 chrome/browser/ui/browser_actions.cc
 chrome/browser/ui/views/frame/browser_view.cc
 chrome/browser/ui/views/side_panel/customize_chrome/customize_chrome_utils.cc
-chrome/browser/ui/views/toolbar/toolbar_view.cc
 chrome/browser/ui/views/frame/immersive_mode_controller.cc
 chrome/browser/ui/views/side_panel/side_panel_util.cc
 chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_metrics.cc
-chrome/browser/ui/views/toolbar/pinned_toolbar_actions_controller.cc
 chrome/browser/ui/views/frame/picture_in_picture_browser_frame_view.cc
 chrome/browser/ui/views/frame/browser_widget.cc
 chrome/browser/ui/views/page_action/page_action_controller.cc
@@ -54,7 +52,6 @@ chrome/browser/ui/views/side_panel/extensions/extension_side_panel_utils.cc
 chrome/browser/ui/views/side_panel/side_panel_content_proxy.cc
 chrome/browser/ui/views/omnibox/omnibox_popup_closer.cc
 chrome/browser/ui/views/toolbar/app_menu.cc
-chrome/browser/ui/views/location_bar/find_bar_icon.cc
 chrome/browser/ui/views/location_bar/location_bar_util.cc
 chrome/browser/ui/views/frame/contents_web_view.cc
 chrome/browser/ui/views/frame/browser_frame_view_linux.cc

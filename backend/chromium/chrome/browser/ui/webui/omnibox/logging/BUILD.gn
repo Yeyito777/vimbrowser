@@ -14,7 +14,6 @@ mojom("mojo_bindings") {
 
 static_library("logging") {
   sources = [
-    "logs_page_handler.cc",
     "logs_page_handler.h",
   ]
 

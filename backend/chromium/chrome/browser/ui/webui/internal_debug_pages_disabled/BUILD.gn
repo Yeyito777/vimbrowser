@@ -4,7 +4,6 @@
 
 source_set("internal_debug_pages_disabled") {
   sources = [
-    "internal_debug_pages_disabled_ui.cc",
     "internal_debug_pages_disabled_ui.h",
   ]
 

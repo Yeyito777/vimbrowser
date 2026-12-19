@@ -14,7 +14,6 @@ mojom("mojo_bindings") {
 
 static_library("aim_eligibility") {
   sources = [
-    "aim_eligibility_page_handler.cc",
     "aim_eligibility_page_handler.h",
   ]
 

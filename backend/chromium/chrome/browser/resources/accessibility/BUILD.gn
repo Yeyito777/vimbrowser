@@ -3,23 +3,7 @@
 # found in the LICENSE file.
 
 import("//build/config/chromeos/ui_mode.gni")
-import("//ui/webui/resources/tools/build_webui.gni")
 import("tools/manifest.gni")
-
-build_webui("build") {
-  grd_prefix = "accessibility"
-
-  static_files = [
-    "accessibility.css",
-    "accessibility.html",
-  ]
-
-  ts_files = [ "accessibility.ts" ]
-
-  ts_definitions = [ "//tools/typescript/definitions/chrome_send.d.ts" ]
-  ts_deps = [ "//ui/webui/resources/js:build_ts" ]
-  webui_context_type = "trusted"
-}
 
 accessibility_out_dir = "$root_out_dir/resources/accessibility/"
 

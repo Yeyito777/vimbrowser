@@ -6,9 +6,7 @@ import("//mojo/public/tools/bindings/mojom.gni")
 
 source_set("bluetooth_internals") {
   sources = [
-    "bluetooth_internals_handler.cc",
     "bluetooth_internals_handler.h",
-    "bluetooth_internals_ui.cc",
     "bluetooth_internals_ui.h",
   ]
 
