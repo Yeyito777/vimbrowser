@@ -27,10 +27,8 @@
 #include "chrome/browser/contextual_tasks/entry_point_eligibility_manager.h"  // nogncheck
 #include "chrome/browser/ui/lens/lens_overlay_entry_point_controller.h"
 #include "chrome/browser/ui/lens/lens_overlay_side_panel_navigation_throttle.h"
-#include "chrome/browser/ui/lens/lens_overlay_untrusted_ui.h"
 #include "chrome/browser/ui/lens/lens_search_controller.h"
 #include "chrome/browser/ui/lens/lens_searchbox_controller.h"
-#include "chrome/browser/ui/lens/lens_side_panel_untrusted_ui.h"
 #include "components/contextual_search/contextual_search_service.h"
 #include "components/contextual_search/contextual_search_session_handle.h"
 

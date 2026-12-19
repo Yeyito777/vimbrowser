@@ -13,7 +13,6 @@
 #include "chrome/browser/ui/webui/commerce/price_insights_handler.h"
 #include "chrome/browser/ui/webui/commerce/price_tracking_handler.h"
 #include "chrome/browser/ui/webui/commerce/shopping_ui_handler_delegate.h"
-#include "chrome/browser/ui/webui/top_chrome/top_chrome_web_ui_controller.h"
 #include "chrome/browser/ui/webui/webui_load_timer.h"
 #include "chrome/grit/generated_resources.h"
 #include "chrome/grit/side_panel_commerce_resources.h"
@@ -31,7 +30,7 @@
 #include "ui/webui/webui_util.h"
 
 ShoppingInsightsSidePanelUI::ShoppingInsightsSidePanelUI(content::WebUI* web_ui)
-    : TopChromeWebUIController(web_ui) {
+    : ui::MojoWebUIController(web_ui) {
   Profile* profile = Profile::FromWebUI(web_ui);
 
   content::WebUIDataSource* source = content::WebUIDataSource::CreateAndAdd(

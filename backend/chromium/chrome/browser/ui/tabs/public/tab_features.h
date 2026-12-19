@@ -22,7 +22,6 @@ class FileSystemAccessPageActionController;
 class FromGWSNavigationAndKeepAliveRequestObserver;
 class IntentPickerViewPageActionController;
 class LensOverlayController;
-class LensOverlayHomeworkPageActionController;
 class LensSearchController;
 class Profile;
 class PwaInstallPageActionController;
@@ -41,10 +40,6 @@ class BackToOpenerController;
 namespace content {
 class WebContents;
 }  // namespace content
-
-namespace contextual_tasks {
-class ContextualTasksTabVisitTracker;
-}  // namespace contextual_tasks
 
 namespace customize_chrome {
 class SidePanelController;
@@ -79,10 +74,6 @@ namespace lens {
 class TabContextualizationController;
 }  // namespace lens
 
-namespace multistep_filter {
-class ChromeFilterNavigationObserver;
-class FilterUiController;
-}  // namespace multistep_filter
 
 namespace tabs {
 
@@ -119,11 +110,6 @@ class TabFeatures {
   // This side-panel registry is tab-scoped. It is different from the browser
   // window scoped SidePanelRegistry.
   SidePanelRegistry* side_panel_registry() {
-    return nullptr;
-  }
-
-  contextual_tasks::ContextualTasksTabVisitTracker*
-  contextual_tasks_tab_visit_tracker() {
     return nullptr;
   }
 

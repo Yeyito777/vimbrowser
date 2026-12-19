@@ -25,10 +25,7 @@ PriceInsightsHandler::PriceInsightsHandler(
 PriceInsightsHandler::~PriceInsightsHandler() = default;
 
 void PriceInsightsHandler::ShowSidePanelUI() {
-  auto embedder = insights_side_panel_ui_->embedder();
-  if (embedder) {
-    embedder->ShowUI();
-  }
+  // vimbrowser: the side panel has no top-chrome embedder.
 }
 
 void PriceInsightsHandler::ShowFeedback() {

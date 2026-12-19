@@ -11,7 +11,6 @@ source_set("commerce") {
     "shopping_ui_handler_delegate.h",
   ]
   public_deps = [
-    "//chrome/browser/ui/webui/top_chrome",
     "//components/bookmarks/browser",
     "//components/commerce/core:commerce_constants",
     "//components/commerce/core:shopping_service",
@@ -22,6 +21,7 @@ source_set("commerce") {
     "//components/page_image_service/mojom:mojo_bindings",
     "//ui/views",
     "//ui/web_dialogs",
+    "//ui/webui",
   ]
 }
 

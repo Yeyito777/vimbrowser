@@ -7,8 +7,6 @@
 
 #include <memory>
 
-#include "chrome/browser/ui/webui/top_chrome/top_chrome_web_ui_controller.h"
-#include "chrome/browser/ui/webui/top_chrome/top_chrome_webui_config.h"
 #include "components/commerce/core/commerce_constants.h"
 #include "components/commerce/core/mojom/price_insights.mojom.h"
 #include "components/commerce/core/mojom/price_tracking.mojom.h"
@@ -18,6 +16,7 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/receiver.h"
+#include "ui/webui/mojo_web_ui_controller.h"
 
 namespace commerce {
 class PriceInsightsHandler;
@@ -25,19 +24,8 @@ class PriceTrackingHandler;
 class ShoppingServiceHandler;
 }  // namespace commerce
 
-class ShoppingInsightsSidePanelUI;
-
-class ShoppingInsightsSidePanelUIConfig
-    : public DefaultTopChromeWebUIConfig<ShoppingInsightsSidePanelUI> {
- public:
-  ShoppingInsightsSidePanelUIConfig()
-      : DefaultTopChromeWebUIConfig(
-            content::kChromeUIScheme,
-            commerce::kChromeUIShoppingInsightsSidePanelHost) {}
-};
-
 class ShoppingInsightsSidePanelUI
-    : public TopChromeWebUIController,
+    : public ui::MojoWebUIController,
       public shopping_service::mojom::ShoppingServiceHandlerFactory,
       public commerce::price_tracking::mojom::PriceTrackingHandlerFactory,
       public commerce::price_insights::mojom::PriceInsightsHandlerFactory {

@@ -41,7 +41,6 @@ source_set("toolbar") {
     "webui_back_forward_control.h",
     "webui_reload_control.h",
     "webui_split_tabs_control.h",
-    "webui_toolbar_web_view.h",
   ]
 
   public_deps = [

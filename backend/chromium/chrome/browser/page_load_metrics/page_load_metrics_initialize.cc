@@ -68,11 +68,7 @@
 
 
 #include "chrome/browser/page_load_metrics/observers/initial_webui_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/non_tab_webui_page_load_metrics_observer.h"
-#include "chrome/browser/page_load_metrics/observers/top_chrome_webui_metrics_observer.h"
 #include "chrome/browser/ui/waap/waap_utils.h"
-#include "chrome/browser/ui/webui/top_chrome/top_chrome_webui_config.h"
-#include "chrome/browser/ui/webui/omnibox_popup/omnibox_popup_ui.h"
 #include "chrome/common/webui_url_constants.h"
 
 
@@ -82,16 +78,6 @@
 #endif
 
 namespace {
-bool IsNonTabWebUI(content::BrowserContext* browser_context, const GURL& url) {
-  return TopChromeWebUIConfig::From(browser_context, url) != nullptr;
-}
-
-std::string_view GetNonTabWebUIName(content::BrowserContext* browser_context,
-                                    const GURL& url) {
-  CHECK(IsNonTabWebUI(browser_context, url));
-  return TopChromeWebUIConfig::From(browser_context, url)->GetWebUIName();
-}
-
 class PageLoadMetricsEmbedder
     : public page_load_metrics::PageLoadMetricsEmbedderBase {
  public:
@@ -145,26 +131,7 @@ void PageLoadMetricsEmbedder::RegisterObservers(
         std::make_unique<InitialWebUIPageLoadMetricsObserver>());
   }
 
-  if (IsNonTabWebUI(navigation_handle->GetURL())) {
-    // This embedder is for a non-tab chrome:// page.
-    tracker->AddObserver(std::make_unique<NonTabPageLoadMetricsObserver>(
-        std::string(GetNonTabWebUIName(web_contents()->GetBrowserContext(),
-                                       navigation_handle->GetURL()))));
-    if (waap::IsForInitialWebUI(navigation_handle->GetURL())) {
-      // For initial WebUIs, record PageLoad UKMs.
-      std::unique_ptr<page_load_metrics::PageLoadMetricsObserver> ukm_observer =
-          UkmPageLoadMetricsObserver::CreateIfNeeded();
-      if (ukm_observer) {
-        tracker->AddObserver(std::move(ukm_observer));
-      }
-    }
-    if (navigation_handle->GetURL().host() ==
-        chrome::kChromeUIOmniboxPopupHost) {
-      tracker->AddObserver(std::make_unique<TopChromeWebUIMetricsObserver>(
-          std::string(OmniboxPopupUI::GetWebUIName())));
-    }
-    return;
-  }
+  // vimbrowser: no non-tab (top-chrome) WebUIs exist.
 
   if (IsNewTabPageUrl(navigation_handle->GetURL())) {
     tracker->AddObserver(std::make_unique<NewTabPagePageLoadMetricsObserver>());
@@ -278,7 +245,8 @@ bool PageLoadMetricsEmbedder::HasWebUIConfig(const GURL& url) {
 }
 
 bool PageLoadMetricsEmbedder::IsNonTabWebUI(const GURL& url) {
-  return ::IsNonTabWebUI(web_contents()->GetBrowserContext(), url);
+  // vimbrowser: no non-tab (top-chrome) WebUIs exist.
+  return false;
 }
 
 bool PageLoadMetricsEmbedder::IsInternalWebUI(const GURL& url) {

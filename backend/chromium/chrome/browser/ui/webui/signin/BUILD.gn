@@ -208,7 +208,6 @@ source_set("profile") {
     "profile_customization_handler.h",
     "profile_customization_ui.h",
     "profile_picker_handler.h",
-    "profile_picker_ui.h",
   ]
 
   public_deps = [
@@ -219,7 +218,6 @@ source_set("profile") {
     "//chrome/browser/profiles:profile_util",
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/webui/top_chrome",
     "//chrome/common",
     "//components/signin/public/identity_manager",
     "//components/user_education/webui",
@@ -266,7 +264,6 @@ source_set("profile_impl") {
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/profiles",
     "//chrome/browser/ui/signin",
-    "//chrome/browser/ui/webui/top_chrome",
     "//chrome/common",
     "//components/policy/core/browser",
     "//components/policy/core/common",

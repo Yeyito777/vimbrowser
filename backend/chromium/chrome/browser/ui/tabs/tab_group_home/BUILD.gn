@@ -4,12 +4,10 @@
 
 source_set("tab_group_home") {
   sources = [
-    "tab_group_home_ui.h",
   ]
   public_deps = [
     ":constants",
     "//base",
-    "//chrome/browser/ui/webui/top_chrome",
     "//content/public/browser",
   ]
   deps = [

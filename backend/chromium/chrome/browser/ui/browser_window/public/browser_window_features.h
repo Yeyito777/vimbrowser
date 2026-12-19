@@ -131,7 +131,6 @@ class DeletionDialogController;
 
 namespace lens {
 class LensOverlayEntryPointController;
-class LensRegionSearchController;
 }  // namespace lens
 
 namespace tab_groups {
@@ -258,10 +257,6 @@ class BrowserWindowFeatures {
   SidePanelUI* side_panel_ui();
 
   lens::LensOverlayEntryPointController* lens_overlay_entry_point_controller() {
-    return nullptr;
-  }
-
-  lens::LensRegionSearchController* lens_region_search_controller() {
     return nullptr;
   }
 

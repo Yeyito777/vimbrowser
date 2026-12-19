@@ -50,7 +50,6 @@ group("resources") {
   if (enable_extensions) {
     public_deps += [
       "accessibility:reading_mode_gdocs_extension_resources",
-      "extensions_zero_state_promo:resources",
     ]
   }
 

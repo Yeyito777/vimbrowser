@@ -36,7 +36,6 @@ ts_library("build_ts") {
     "//chrome/browser/resources/device_log:build_ts",
     "//chrome/browser/resources/discards:build_ts",
     "//chrome/browser/resources/extensions:build_ts",
-    "//chrome/browser/resources/extensions_zero_state_promo:build_ts",
     "//chrome/browser/resources/family_link_user_internals:build_ts",
     "//chrome/browser/resources/guest_view_shared:build_ts",
     "//chrome/browser/resources/infobar_internals:build_ts",

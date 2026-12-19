@@ -3558,26 +3558,6 @@ void RenderViewContextMenu::ExecRegionSearch(
       return;
     }
   }
-
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  // If Lens fullscreen search is enabled, we want to send every region search
-  // as a fullscreen capture.
-  // TODO(crbug.com/428031945): Clean up once LensOverlayKeyboardSelection
-  // lands.
-  const bool use_fullscreen_capture = use_keyboard_accessibility_fallback;
-  const lens::AmbientSearchEntryPoint entry_point =
-      lens_overlay_for_region_search_enabled
-          ? lens::AmbientSearchEntryPoint::
-                CONTEXT_MENU_SEARCH_REGION_WITH_LENS_OVERLAY_ACCESSIBILITY_FALLBACK
-      : is_google_default_search_provider
-          ? lens::AmbientSearchEntryPoint::
-                CONTEXT_MENU_SEARCH_REGION_WITH_GOOGLE_LENS
-          : lens::AmbientSearchEntryPoint::CONTEXT_MENU_SEARCH_REGION_WITH_WEB;
-  browser->GetFeatures().lens_region_search_controller()->Start(
-      embedder_web_contents_, use_fullscreen_capture,
-      is_google_default_search_provider, entry_point);
-  lens_region_search_controller_started_for_testing_ = true;
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
 }
 
 void RenderViewContextMenu::ExecSearchWebForImage() {

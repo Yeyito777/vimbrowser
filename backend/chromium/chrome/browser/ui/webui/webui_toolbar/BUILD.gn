@@ -10,11 +10,9 @@ source_set("webui_toolbar") {
   sources = [
     "browser_controls_service.h",
     "toolbar_ui_service.h",
-    "webui_toolbar_ui.h",
   ]
   public_deps = [
     "//chrome/browser/ui/webui/metrics_reporter",
-    "//chrome/browser/ui/webui/top_chrome",
     "//chrome/common:constants",
     "//components/browser_apis/browser_controls:mojom",
     "//components/browser_apis/browser_controls:mojom_data_model",

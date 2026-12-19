@@ -24,7 +24,6 @@ browser_exposed_mojom_targets = [
   "//components/browser_apis/tab_strip:mojom",
   "//chrome/browser/ui/webui/app_service_internals:mojo_bindings",
   "//chrome/browser/ui/webui/downloads:mojo_bindings",
-  "//chrome/browser/ui/webui/extensions_zero_state_promo:mojo_bindings",
   "//chrome/browser/ui/webui/infobar_internals:mojo_bindings",
   "//chrome/browser/ui/webui/user_education_internals:mojo_bindings",
   "//chrome/browser/ui/webui/location_internals:mojo_bindings",

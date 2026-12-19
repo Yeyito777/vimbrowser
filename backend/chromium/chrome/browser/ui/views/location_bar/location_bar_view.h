@@ -315,7 +315,7 @@ class LocationBarView
   }
 
   OmniboxPopupAimPresenter* GetOmniboxPopupAimPresenter() const {
-    return omnibox_popup_aim_presenter_.get();
+    return nullptr;
   }
 
  private:
@@ -538,8 +538,6 @@ class LocationBarView
 
   // The view holding the regular results popup.
   std::unique_ptr<OmniboxPopupView> omnibox_popup_view_;
-  // The presenter controlling the showing of the AI mode popup.
-  std::unique_ptr<OmniboxPopupAimPresenter> omnibox_popup_aim_presenter_;
 
   base::CallbackListSubscription popup_state_changed_subscription_;
 
@@ -617,7 +615,6 @@ class LocationBarView
   // to outlive this view.
   raw_ptr<views::FocusManager> focus_manager_ = nullptr;
 
-  std::unique_ptr<OmniboxContextMenu> omnibox_context_menu_;
   std::unique_ptr<OmniboxPopupFileSelector> omnibox_popup_file_selector_;
   std::unique_ptr<PrefChangeRegistrar> pref_registrar_;
 

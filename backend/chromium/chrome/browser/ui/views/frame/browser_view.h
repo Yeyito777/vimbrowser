@@ -1214,8 +1214,6 @@ class BrowserView : public BrowserWindow,
   // non-tabbed browsers like popups. May not be visible.
   std::unique_ptr<BookmarkBarView> bookmark_bar_view_;
 
-  std::unique_ptr<TabSearchBubbleHost> tab_search_bubble_host_;
-
   // Separator between top container and contents.
   // Note: when `SideBySide` feature is disabled, this separator is also
   // used when not in `TopContainerOverlayView. Once the feature is fully
