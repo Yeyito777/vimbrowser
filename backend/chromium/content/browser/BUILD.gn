@@ -3195,6 +3195,10 @@ source_set("browser") {
       "//device/vr/orientation",
       "//services/metrics/public/cpp:ukm_builders",
     ]
+  } else {
+    # vimbrowser: browser_interface_binders.cc still binds an empty VRService
+    # (device/vr/public/mojom/vr_service.mojom.h) when WebXR is compiled out.
+    deps += [ "//device/vr/public/mojom:vr_service" ]
   }
 
   if (use_clang_profiling_inside_sandbox && chrome_pgo_phase == 1) {
