@@ -10,9 +10,6 @@
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "components/safe_browsing/buildflags.h"
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "chrome/browser/extensions/api/safe_browsing_private/safe_browsing_private_event_router_factory.h"
-#endif  // BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 namespace chrome_extensions {
@@ -27,9 +24,6 @@ void EnsureApiBrowserContextKeyedServiceFactoriesBuilt() {
   extensions::TabsWindowsAPI::GetFactoryInstance();
 #if BUILDFLAG(ENABLE_EXTENSIONS)
   // TODO(vimbrowser): the services lane removes this with Safe Browsing.
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  extensions::SafeBrowsingPrivateEventRouterFactory::GetInstance();
-#endif
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 }
 

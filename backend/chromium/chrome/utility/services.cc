@@ -38,11 +38,6 @@
 #include "services/proxy_resolver/proxy_resolver_factory_impl.h"  // nogncheck
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
 
-#if (BUILDFLAG(SAFE_BROWSING_DOWNLOAD_PROTECTION) && \
-     !BUILDFLAG(IS_ANDROID)) ||                      \
-    BUILDFLAG(IS_CHROMEOS)
-#include "chrome/services/file_util/file_util_service.h"  // nogncheck
-#endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "chrome/services/removable_storage_writer/public/mojom/removable_storage_writer.mojom.h"
@@ -126,14 +121,6 @@ auto RunProfileImporter(
 }
 
 
-#if (BUILDFLAG(SAFE_BROWSING_DOWNLOAD_PROTECTION) && \
-     !BUILDFLAG(IS_ANDROID)) ||                      \
-    BUILDFLAG(IS_CHROMEOS)
-auto RunFileUtil(
-    mojo::PendingReceiver<chrome::mojom::FileUtilService> receiver) {
-  return std::make_unique<FileUtilService>(std::move(receiver));
-}
-#endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 auto RunRemovableStorageWriter(
@@ -210,11 +197,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
   services.Add(RunMacNotificationService);
 #endif  // BUILDFLAG(IS_MAC)
 
-#if (BUILDFLAG(SAFE_BROWSING_DOWNLOAD_PROTECTION) && \
-     !BUILDFLAG(IS_ANDROID)) ||                      \
-    BUILDFLAG(IS_CHROMEOS)
-  services.Add(RunFileUtil);
-#endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS) && !BUILDFLAG(IS_WIN)
   // On Windows, this service runs in an elevated utility process.

@@ -18,6 +18,7 @@ import("//chrome/common/features.gni")
 import("//chrome/common/request_header_integrity/buildflags.gni")
 import("//chrome/services/speech/buildflags/buildflags.gni")
 import("//components/captive_portal/core/features.gni")
+import("//components/crash/core/app/vimbrowser.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//components/guest_view/buildflags/buildflags.gni")
 import("//components/lens/features.gni")
@@ -26,7 +27,6 @@ import("//components/optimization_guide/features.gni")
 import("//components/os_crypt/sync/features.gni")
 import("//components/surface_embed/buildflags/buildflags.gni")
 import("//content/public/common/features.gni")
-import("//components/crash/core/app/vimbrowser.gni")
 import("//crypto/features.gni")
 import("//device/vr/buildflags/buildflags.gni")
 import("//extensions/buildflags/buildflags.gni")
@@ -44,7 +44,6 @@ import("//third_party/webrtc/webrtc.gni")
 import("//third_party/widevine/cdm/widevine.gni")
 import("//tools/grit/grit_rule.gni")
 import("//ui/base/ui_features.gni")
-
 
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
@@ -335,14 +334,6 @@ static_library("browser") {
     "enterprise/connectors/connectors_manager.h",
     "enterprise/connectors/connectors_service.cc",
     "enterprise/connectors/connectors_service.h",
-    "enterprise/connectors/interstitials/enterprise_block_controller_client.cc",
-    "enterprise/connectors/interstitials/enterprise_block_controller_client.h",
-    "enterprise/connectors/interstitials/enterprise_block_page.cc",
-    "enterprise/connectors/interstitials/enterprise_block_page.h",
-    "enterprise/connectors/interstitials/enterprise_warn_controller_client.cc",
-    "enterprise/connectors/interstitials/enterprise_warn_controller_client.h",
-    "enterprise/connectors/interstitials/enterprise_warn_page.cc",
-    "enterprise/connectors/interstitials/enterprise_warn_page.h",
     "enterprise/core/dependency_factory_impl.cc",
     "enterprise/core/dependency_factory_impl.h",
     "enterprise/encryption/cache_encryption_provider_impl.cc",
@@ -351,8 +342,6 @@ static_library("browser") {
     "enterprise/reporting/legacy_tech/legacy_tech_report_policy_handler.h",
     "enterprise/reporting/prefs.cc",
     "enterprise/reporting/prefs.h",
-    "enterprise/signin/interstitials/managed_profile_required_controller_client.h",
-    "enterprise/signin/interstitials/managed_profile_required_page.h",
     "enterprise/util/affiliation.cc",
     "enterprise/util/affiliation.h",
     "enterprise/util/managed_browser_utils.cc",
@@ -1099,7 +1088,6 @@ static_library("browser") {
     # TODO(crbug.com/430804948): Remove this circular dependency when profiles/profile_manager.h
     # gets componentized.
     "//chrome/browser/subscription_eligibility",
-
   ]
 
   public_deps = [
@@ -1119,7 +1107,6 @@ static_library("browser") {
   ]
 
   deps = [
-    "//components/history_embeddings/core",
     ":active_use_util",
     ":browser_process",
     ":expired_flags_list",
@@ -1359,6 +1346,7 @@ static_library("browser") {
     "//components/content_settings/browser/ui",
     "//components/enterprise/connectors/core",
     "//components/enterprise/connectors/core:cloud_content_scanning",
+    "//components/history_embeddings/core",
     "//components/page_content_annotations/core:features",
 
     # TODO(crbug.com/369436587): Remove this dependency when
@@ -2280,7 +2268,6 @@ static_library("browser") {
     # - c/b/net/system_network_context_manager.h
     "//chrome/browser/device_api:impl",
 
-
     # TODO(crbug.com/353332589): Remove this circular dependency when
     # c/b/net/system_network_context_manager.h gets componentized.
   ]
@@ -2461,9 +2448,7 @@ static_library("browser") {
   }
 
   # Non - Windows.
-  sources += [
-    "profiles/profile_shortcut_manager_stub.cc",
-  ]
+  sources += [ "profiles/profile_shortcut_manager_stub.cc" ]
   if (toolkit_views) {
     deps += [
       "//ui/views",
@@ -2616,7 +2601,8 @@ static_library("browser") {
   } else {
     # vimbrowser: enterprise data controls are off; the clipboard / find-bar
     # policy hooks Chrome still calls allow everything.
-    sources += [ "enterprise/data_protection/data_protection_clipboard_stubs.cc" ]
+    sources +=
+        [ "enterprise/data_protection/data_protection_clipboard_stubs.cc" ]
   }
 
   if (is_linux || is_win || is_mac || is_chromeos) {
@@ -2644,7 +2630,7 @@ static_library("browser") {
     deps += [ "//components/enterprise/idle" ]
   }
 
-  if (enterprise_cloud_content_analysis || safe_browsing_mode == 1) {
+  if (enterprise_cloud_content_analysis) {
     sources += [
       "enterprise/connectors/analysis/content_analysis_info.cc",
       "enterprise/connectors/analysis/content_analysis_info.h",
@@ -2826,13 +2812,6 @@ static_library("browser") {
   }
 
   if (is_win || is_chromeos || is_mac) {
-    if (safe_browsing_mode != 0) {
-      sources += [
-        "webshare/safe_browsing_request.cc",
-        "webshare/safe_browsing_request.h",
-      ]
-    }
-
     sources += [
       "webshare/share_service_impl.cc",
       "webshare/share_service_impl.h",
@@ -2879,9 +2858,7 @@ static_library("browser") {
   }
 
   if (is_posix && !is_mac) {
-    sources += [
-      "//chrome/app/chrome_crash_reporter_client.h",
-    ]
+    sources += [ "//chrome/app/chrome_crash_reporter_client.h" ]
     deps += [
       "//components/crash/content/browser",
       "//components/crash/core/app",
@@ -2944,8 +2921,7 @@ static_library("browser") {
   }
 
   if (enterprise_content_analysis) {
-    sources += [
-    ]
+    sources += []
   }
 
   if (enable_captive_portal_detection) {
@@ -3064,9 +3040,8 @@ static_library("browser") {
 
     # Any circular includes must depend on the target
     # "browser_public_dependencies".
-    allow_circular_includes_from += [
-      "//chrome/browser/extensions:chrome_extensions_browser_client",
-    ]
+    allow_circular_includes_from +=
+        [ "//chrome/browser/extensions:chrome_extensions_browser_client" ]
     public_deps += [
       "//chrome/browser/extensions:chrome_extensions_browser_client",
       "//chrome/browser/extensions/api",
@@ -3077,7 +3052,6 @@ static_library("browser") {
     deps += [
       "//chrome/browser/resources:component_extension_resources",
       "//chrome/browser/ui/extensions",
-
       "//extensions/browser:crx_installer",
       "//extensions/browser/updater",
       "//extensions/strings",
@@ -3440,24 +3414,8 @@ static_library("browser") {
     deps += [ "//device/udev_linux" ]
   }
 
-  if (safe_browsing_mode != 0) {
-    sources += [
-      "component_updater/file_type_policies_component_installer.cc",
-      "component_updater/file_type_policies_component_installer.h",
-      "enterprise/connectors/referrer_cache_utils.cc",
-      "enterprise/connectors/referrer_cache_utils.h",
-    ]
-    deps += [
-      "//components/safe_browsing/content/browser:client_side_detection",
-      "//components/safe_browsing/content/browser:safe_browsing_blocking_page",
-      "//components/safe_browsing/content/browser/download:download_stats",
-      "//components/safe_browsing/content/common:file_type_policies",
-    ]
-  }
-
   if (build_with_tflite_lib) {
   }
-
 
   if (is_chrome_for_testing) {
     deps += [ "//chrome/browser/chrome_for_testing" ]
@@ -3627,15 +3585,13 @@ static_library("browser_generated_files") {
     "//components/browser_apis/tab_strip:mojom",
   ]
 
-
   if (is_win || is_mac || is_linux) {
     public_deps += [
     ]
   }
   if (is_win || is_mac || is_linux || is_chromeos) {
-    public_deps += [
-      "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
-    ]
+    public_deps +=
+        [ "//ui/webui/resources/cr_components/help_bubble:mojo_bindings" ]
   }
   if (enable_bound_session_credentials) {
     public_deps += [
@@ -3643,7 +3599,6 @@ static_library("browser_generated_files") {
       "//chrome/browser:bound_session_credentials_proto",
     ]
   }
-
 
   if (is_win || is_mac || is_linux) {
     public_deps +=
@@ -3675,9 +3630,7 @@ source_set("primitives") {
   ]
   deps = [ "//chrome/common:buildflags" ]
 
-  sources += [
-    "ui/chrome_web_modal_dialog_manager_delegate.h",
-  ]
+  sources += [ "ui/chrome_web_modal_dialog_manager_delegate.h" ]
   public_deps += [ "//components/web_modal" ]
 }
 
@@ -3704,7 +3657,6 @@ source_set("font_pref") {
   ]
   deps = [ "//chrome/common" ]
 }
-
 
 # This source set is built into both //chrome:chrome_initial (chrome.exe) and
 # //chrome:main_dll (chrome.dll). It must not pull in additional dependencies

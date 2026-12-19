@@ -64,10 +64,6 @@
 
 
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "components/safe_browsing/content/browser/download/download_stats.h"
-#include "components/safe_browsing/content/common/file_type_policies.h"
-#endif
 
 using content::BrowserThread;
 using download::DownloadItem;
@@ -299,14 +295,6 @@ base::FilePath DownloadTargetDeterminer::GenerateFileName() const {
       download_->GetURL(), download_->GetContentDisposition(), referrer_charset,
       suggested_filename, sniffed_mime_type, default_filename);
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  // We don't replace the file extension if sfafe browsing consider the file
-  // extension to be unsafe. Just let safe browsing scan the generated file.
-  if (safe_browsing::FileTypePolicies::GetInstance()->IsCheckedBinaryFile(
-          generated_filename)) {
-    return generated_filename;
-  }
-#endif
 
   // If no mime type or explicitly specified a name, don't replace file
   // extension.
@@ -762,14 +750,6 @@ void DownloadTargetDeterminer::CheckVisitedReferrerBeforeDone(
     bool visited_referrer_before) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DCHECK_EQ(STATE_DETERMINE_INTERMEDIATE_PATH, next_state_);
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  safe_browsing::RecordDownloadFileTypeAttributes(
-      safe_browsing::FileTypePolicies::GetInstance()->GetFileDangerLevel(
-          virtual_path_.BaseName(), download_->GetURL(),
-          GetProfile()->GetPrefs()),
-      download_->HasUserGesture(), visited_referrer_before,
-      GetLastDownloadBypassTimestamp());
-#endif
   danger_level_ = GetDangerLevel(
       visited_referrer_before ? VISITED_REFERRER : NO_VISITS_TO_REFERRER);
   if (danger_level_ != DownloadFileType::NOT_DANGEROUS &&
@@ -989,70 +969,7 @@ DownloadFileType::DangerLevel DownloadTargetDeterminer::GetDangerLevel(
     return DownloadFileType::NOT_DANGEROUS;
   }
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  DownloadFileType::DangerLevel danger_level =
-      safe_browsing::FileTypePolicies::GetInstance()->GetFileDangerLevel(
-          virtual_path_.BaseName(), download_->GetURL(),
-          GetProfile()->GetPrefs());
-  policy::DownloadRestriction download_restriction =
-      static_cast<policy::DownloadRestriction>(
-          GetProfile()->GetPrefs()->GetInteger(
-              policy::policy_prefs::kDownloadRestrictions));
-
-  // If the user has has been prompted or will be, assume that the user has
-  // approved the download. A programmatic download is considered safe unless it
-  // contains malware.
-  bool user_approved_path =
-      !download_->GetForcedFilePath().empty() &&
-      // Drag and drop download paths are not approved by the user. See
-      // https://crbug.com/1513639
-      download_->GetDownloadSource() != download::DownloadSource::DRAG_AND_DROP;
-  if (HasPromptedForPath() ||
-      confirmation_reason_ != DownloadConfirmationReason::NONE ||
-      user_approved_path) {
-    // If the "DownloadRestrictions" enterprise policy explicitly disallows the
-    // download, don't let the user gesture bypass the dangerous verdict.
-    //
-    // TODO(chlily) Need to verify how DownloadRestrictions policy functions
-    // when there is no Safe Browsing in the build. The policy (or at least
-    // the dangerous file types part of it) should still be active even if
-    // Safe Browsing is unavailable. (!BUILDFLAG(SAFE_BROWSING_AVAILABLE))
-    if ((download_restriction == policy::DownloadRestriction::DANGEROUS_FILES ||
-         download_restriction ==
-             policy::DownloadRestriction::POTENTIALLY_DANGEROUS_FILES) &&
-        danger_level != DownloadFileType::NOT_DANGEROUS) {
-      return DownloadFileType::DANGEROUS;
-    }
-    return DownloadFileType::NOT_DANGEROUS;
-  }
-
-  // Anything the user has marked auto-open is OK if it's user-initiated.
-  if (download_prefs_->IsAutoOpenEnabled(download_->GetURL(), virtual_path_) &&
-      download_->HasUserGesture())
-    return DownloadFileType::NOT_DANGEROUS;
-
-  // A danger level of ALLOW_ON_USER_GESTURE is used to label potentially
-  // dangerous file types that have a high frequency of legitimate use. We would
-  // like to avoid prompting for the legitimate cases as much as possible. To
-  // that end, we consider a download to be legitimate if one of the following
-  // is true, and avoid prompting:
-  //
-  // * The user navigated to the download URL via the omnibox (either by typing
-  //   the URL, pasting it, or using search).
-  //
-  // * The navigation that initiated the download has a user gesture associated
-  //   with it AND the user the user is familiar with the referring origin. A
-  //   user is considered familiar with a referring origin if a visit for a page
-  //   from the same origin was recorded on the previous day or earlier.
-  if (danger_level == DownloadFileType::ALLOW_ON_USER_GESTURE &&
-      ((download_->GetTransitionType() &
-        ui::PAGE_TRANSITION_FROM_ADDRESS_BAR) != 0 ||
-       (download_->HasUserGesture() && visits == VISITED_REFERRER)))
-    return DownloadFileType::NOT_DANGEROUS;
-  return danger_level;
-#else
   return DownloadFileType::NOT_DANGEROUS;
-#endif
 }
 
 std::optional<base::Time>

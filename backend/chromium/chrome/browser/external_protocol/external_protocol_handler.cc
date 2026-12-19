@@ -47,9 +47,6 @@
 #include "components/url_formatter/elide_url.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "chrome/browser/safe_browsing/safe_browsing_service.h"
-#endif
 
 namespace {
 
@@ -166,10 +163,6 @@ void LaunchUrlWithoutSecurityCheckWithDelegate(
     return;
   }
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  g_browser_process->safe_browsing_service()->ReportExternalAppRedirect(
-      web_contents, url.GetScheme(), url.possibly_invalid_spec());
-#endif
 
   // |web_contents| is only passed in to find browser context. Do not assume
   // that the external protocol request came from the main frame.

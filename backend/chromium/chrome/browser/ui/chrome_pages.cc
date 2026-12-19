@@ -508,21 +508,6 @@ void ShowSafeBrowsingEnhancedProtection(Browser* browser) {
 void ShowSafeBrowsingEnhancedProtectionWithIph(
     Browser* browser,
     safe_browsing::SafeBrowsingSettingReferralMethod referral_method) {
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-  ShowPromoInPage::Params params;
-  params.target_url =
-      chrome::GetSettingsUrl(chrome::kSafeBrowsingEnhancedProtectionSubPage);
-  params.bubble_anchor_id = kEnhancedProtectionSettingElementId;
-  params.bubble_arrow = user_education::HelpBubbleArrow::kBottomLeft;
-  params.bubble_text = l10n_util::GetStringUTF16(
-      IDS_SETTINGS_SAFEBROWSING_ENHANCED_IPH_BUBBLE_TEXT);
-  params.close_button_alt_text_id =
-      IDS_SETTINGS_SAFEBROWSING_ENHANCED_IPH_BUBBLE_CLOSE_BUTTON_ARIA_LABEL_TEXT;
-  base::UmaHistogramEnumeration("SafeBrowsing.EsbPromotionFlow.IphShown",
-                                referral_method);
-  safe_browsing::LogShowEnhancedProtectionAction();
-  ShowPromoInPage::Start(browser, std::move(params));
-#endif
 }
 
 void ShowImportDialog(Browser* browser) {

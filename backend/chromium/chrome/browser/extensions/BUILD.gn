@@ -493,15 +493,6 @@ source_set("extensions") {
       "warning_badge_service_factory.h",
     ]
 
-    if (safe_browsing_mode != 0) {
-      sources += [
-        "api/safe_browsing_private/safe_browsing_private_event_router.cc",
-        "api/safe_browsing_private/safe_browsing_private_event_router.h",
-        "api/safe_browsing_private/safe_browsing_private_event_router_factory.cc",
-        "api/safe_browsing_private/safe_browsing_private_event_router_factory.h",
-      ]
-    }
-
     allow_circular_includes_from += [
       # TODO(b/40251079): Remove this circular dependency.
       "//chrome/browser/apps/app_service/app_icon",
@@ -790,9 +781,7 @@ source_set("extensions") {
     }
 
     if (use_aura) {
-      deps += [
-        "//ui/aura",
-      ]
+      deps += [ "//ui/aura" ]
     }
 
     if (enterprise_data_controls) {
@@ -881,15 +870,4 @@ source_set("chrome_extensions_browser_client") {
 
   # TODO(crbug.com/417279245): Add extensions safe browsing to desktop Android,
   # then enable this for safe_browsing_mode == 2 as well.
-  if (safe_browsing_mode == 1) {
-    sources += [
-      "chrome_safe_browsing_delegate.cc",
-      "chrome_safe_browsing_delegate.h",
-    ]
-
-    deps += [
-      "//chrome/browser/safe_browsing",
-      "//components/safe_browsing/core/common:features",
-    ]
-  }
 }

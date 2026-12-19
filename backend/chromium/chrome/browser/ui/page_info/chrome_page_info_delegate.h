@@ -38,10 +38,6 @@ class ChromePageInfoDelegate : public PageInfoDelegate {
   // PageInfoDelegate implementation
   permissions::ObjectPermissionContextBase* GetChooserContext(
       ContentSettingsType type) override;
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-  void OnUserActionOnPasswordUi(safe_browsing::WarningAction action) override;
-  std::u16string GetWarningDetailText() override;
-#endif
   content::PermissionResult GetPermissionResult(
       blink::PermissionType permission,
       const url::Origin& origin,

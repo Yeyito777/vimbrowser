@@ -12,9 +12,7 @@ import("//components/safe_browsing/buildflags.gni")
 # :browser, along with the other browser process code in
 # //components/safe_browsing/content.
 source_set("safe_browsing_service") {
-  sources = [
-    "safe_browsing_service_interface.h",
-  ]
+  sources = [ "safe_browsing_service_interface.h" ]
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
@@ -33,41 +31,6 @@ source_set("safe_browsing_service") {
 # TODO(crbug.com/40770425): Consider folding all of three these together into
 # :browser, along with the other browser process code in
 # //components/safe_browsing/content.
-if (safe_browsing_mode > 0) {
-  source_set("safe_browsing_blocking_page") {
-    sources = [
-      "safe_browsing_blocking_page.cc",
-      "safe_browsing_blocking_page.h",
-      "safe_browsing_blocking_page_factory.h",
-      "safe_browsing_navigation_throttle.cc",
-      "safe_browsing_navigation_throttle.h",
-      "ui_manager.cc",
-      "ui_manager.h",
-    ]
-
-    configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-    deps = [
-      ":browser",
-      "//base",
-      "//components/no_state_prefetch/browser",
-      "//components/prefs",
-      "//components/safe_browsing/content/browser/triggers",
-      "//components/safe_browsing/content/browser/web_ui",
-      "//components/safe_browsing/core/browser",
-      "//components/safe_browsing/core/browser:safe_browsing_metrics_collector",
-      "//components/safe_browsing/core/browser/db:v4_protocol_manager_util",
-      "//components/safe_browsing/core/common",
-      "//components/safe_browsing/core/common:safe_browsing_prefs",
-      "//components/safe_browsing/core/common/proto:csd_proto",
-      "//components/security_interstitials/content:security_interstitial_page",
-      "//components/security_interstitials/core",
-      "//components/security_interstitials/core:unsafe_resource",
-      "//content/public/browser",
-      "//services/metrics/public/cpp:ukm_builders",
-    ]
-  }
-}
 
 source_set("browser") {
   sources = [
@@ -123,129 +86,6 @@ source_set("browser") {
     "//net:extras",
     "//services/network/public/mojom",
   ]
-  if (safe_browsing_mode > 0) {
-    sources += [
-      "safe_browsing_navigation_observer.cc",
-      "safe_browsing_navigation_observer.h",
-      "safe_browsing_navigation_observer_manager.cc",
-      "safe_browsing_navigation_observer_manager.h",
-      "safe_browsing_navigation_observer_manager_util.cc",
-      "safe_browsing_navigation_observer_manager_util.h",
-    ]
-
-    deps += [
-      ":safe_browsing_service",
-      "//components/content_settings/core/browser",
-      "//components/page_info",
-      "//components/sessions",
-    ]
-  }
 }
 
-source_set("client_side_detection_images_cache") {
-  sources = [
-    "client_side_detection_feature_cache.cc",
-    "client_side_detection_feature_cache.h",
-  ]
 
-  deps = [
-    "//components/safe_browsing/core/common/fbs:client_model",
-    "//components/safe_browsing/core/common/proto:csd_proto",
-    "//content/public/browser",
-  ]
-
-  if (safe_browsing_mode != 0) {
-    deps += [ ":client_side_detection_service" ]
-  }
-}
-
-source_set("credit_card_form_event") {
-  sources = [
-    "credit_card_form_event.cc",
-    "credit_card_form_event.h",
-  ]
-
-  deps = [ "//base" ]
-}
-
-if (safe_browsing_mode != 0) {
-  source_set("client_side_detection_service") {
-    sources = [
-      "client_side_detection_service.cc",
-      "client_side_detection_service.h",
-      "client_side_phishing_model.cc",
-      "client_side_phishing_model.h",
-    ]
-
-    deps = [
-      "//components/optimization_guide:machine_learning_tflite_buildflags",
-      "//components/optimization_guide/core",
-      "//components/optimization_guide/proto:optimization_guide_proto",
-      "//components/prefs",
-      "//components/safe_browsing/content/browser/web_ui",
-      "//components/safe_browsing/content/common:interfaces",
-      "//components/safe_browsing/core/common",
-      "//components/safe_browsing/core/common:safe_browsing_prefs",
-      "//components/safe_browsing/core/common/fbs:client_model",
-      "//components/safe_browsing/core/common/proto:client_model_proto",
-      "//components/safe_browsing/core/common/proto:csd_proto",
-      "//content/public/browser",
-      "//google_apis",
-      "//net",
-      "//net/traffic_annotation",
-      "//services/network/public/cpp",
-      "//url",
-    ]
-
-    if (build_with_tflite_lib) {
-      deps += [
-        "//third_party/tflite_support",
-        "//third_party/tflite_support:tflite_support_proto",
-      ]
-    }
-  }
-
-  source_set("client_side_detection") {
-    sources = [
-      "client_side_detection_host.cc",
-      "client_side_detection_host.h",
-      "safe_browsing_tab_observer.cc",
-      "safe_browsing_tab_observer.h",
-    ]
-
-    configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-    deps = [
-      ":client_side_detection_images_cache",
-      ":client_side_detection_service",
-      ":credit_card_form_event",
-      "//base",
-      "//components/history/core/browser",
-      "//components/optimization_guide/proto:optimization_guide_proto",
-      "//components/permissions",
-      "//components/prefs",
-      "//components/safe_browsing:buildflags",
-      "//components/safe_browsing/content/browser",
-      "//components/safe_browsing/content/common:interfaces",
-      "//components/safe_browsing/content/common:visual_utils",
-      "//components/safe_browsing/core/browser:intelligent_scan_delegate",
-      "//components/safe_browsing/core/browser:token_fetcher",
-      "//components/safe_browsing/core/browser:verdict_cache_manager",
-      "//components/safe_browsing/core/browser/db:allowlist_checker_client",
-      "//components/safe_browsing/core/browser/db:database_manager",
-      "//components/safe_browsing/core/browser/db:v4_protocol_manager_util",
-      "//components/safe_browsing/core/browser/sync",
-      "//components/safe_browsing/core/common",
-      "//components/safe_browsing/core/common:safe_browsing_prefs",
-      "//components/safe_browsing/core/common/fbs:client_model",
-      "//components/safe_browsing/core/common/proto:csd_proto",
-      "//components/security_interstitials/content:security_interstitial_page",
-      "//components/security_interstitials/core:unsafe_resource",
-      "//components/url_formatter",
-      "//components/variations",
-      "//components/zoom",
-      "//content/public/browser",
-      "//mojo/public/mojom/base:protobuf_support",
-    ]
-  }
-}

@@ -19,7 +19,6 @@
 #include "chrome/browser/policy/dm_token_utils.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/reporting_util.h"
-#include "chrome/browser/safe_browsing/cloud_content_scanning/deep_scanning_utils.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "components/enterprise/browser/controller/browser_dm_token_storage.h"
 #include "components/enterprise/buildflags/buildflags.h"
@@ -49,9 +48,6 @@
 
 #include "components/policy/core/common/cloud/profile_cloud_policy_manager.h"
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "chrome/browser/enterprise/connectors/common.h"
-#endif
 
 namespace enterprise_connectors {
 
@@ -169,16 +165,7 @@ std::string ConnectorsService::GetRealTimeUrlCheckIdentifier() const {
     return GetClientId(profile);
   }
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  auto* identity_manager = IdentityManagerFactory::GetForProfile(profile);
-  if (!identity_manager) {
-    return std::string();
-  }
-
-  return GetProfileEmail(identity_manager);
-#else
   return std::string();
-#endif
 }
 
 std::optional<ConnectorsService::DmToken> ConnectorsService::GetDmToken(
@@ -269,16 +256,6 @@ std::unique_ptr<ClientMetadata> ConnectorsService::BuildClientMetadata(
 
   metadata->set_is_chrome_os_managed_guest_session(IsManagedGuestSession());
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  bool include_device_info =
-      IncludeDeviceInfo(profile, reporting_settings.value().per_profile);
-
-  PopulateBrowserMetadata(include_device_info, metadata->mutable_browser());
-
-  if (include_device_info) {
-    PopulateDeviceMetadata(GetClientId(profile), metadata->mutable_device());
-  }
-#endif
 
   return metadata;
 }

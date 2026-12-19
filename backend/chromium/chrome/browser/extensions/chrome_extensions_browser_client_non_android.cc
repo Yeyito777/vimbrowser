@@ -22,22 +22,14 @@
 #include "extensions/browser/safe_browsing_delegate.h"
 #include "ipc/constants.mojom.h"
 
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-#include "chrome/browser/extensions/chrome_safe_browsing_delegate.h"
-#endif
 
 namespace extensions {
 
 void ChromeExtensionsBrowserClient::Init() {
   process_manager_delegate_ = std::make_unique<ChromeProcessManagerDelegate>();
 
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-  // Full safe browsing is supported so use the Chrome delegate.
-  safe_browsing_delegate_ = std::make_unique<ChromeSafeBrowsingDelegate>();
-#else
   // Safe browsing is not available, use a noop delegate.
   safe_browsing_delegate_ = std::make_unique<SafeBrowsingDelegate>();
-#endif
 }
 
 ProcessManagerDelegate*

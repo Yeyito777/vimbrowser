@@ -9,10 +9,6 @@
 #include "components/safe_browsing/buildflags.h"
 #include "content/public/browser/download_item_utils.h"
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "chrome/browser/safe_browsing/download_protection/download_protection_service.h"
-#include "chrome/browser/safe_browsing/safe_browsing_service.h"
-#endif
 
 // static
 void DownloadDangerPrompt::RecordDownloadWarningEvent(

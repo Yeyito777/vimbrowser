@@ -254,7 +254,6 @@
 #include "components/privacy_sandbox/privacy_sandbox_settings.h"
 #include "components/safe_browsing/content/browser/async_check_tracker.h"
 #include "components/safe_browsing/content/browser/browser_url_loader_throttle.h"
-#include "components/safe_browsing/content/browser/ui_manager.h"
 #include "components/safe_browsing/core/browser/hashprefix_realtime/hash_realtime_service.h"
 #include "components/safe_browsing/core/browser/realtime/policy_engine.h"
 #include "components/safe_browsing/core/browser/realtime/url_lookup_service.h"
@@ -499,15 +498,6 @@
 #include "pdf/pdf_features.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "chrome/browser/enterprise/connectors/connectors_service.h"
-#include "chrome/browser/safe_browsing/chrome_enterprise_url_lookup_service_factory.h"
-#include "chrome/browser/safe_browsing/chrome_ping_manager_factory.h"
-#include "chrome/browser/safe_browsing/cloud_content_scanning/deep_scanning_utils.h"
-#include "chrome/browser/safe_browsing/safe_browsing_service.h"
-#include "chrome/browser/safe_browsing/url_lookup_service_factory.h"
-#include "components/safe_browsing/core/browser/realtime/chrome_enterprise_url_lookup_service.h"
-#endif
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_tab_helper.h"
@@ -515,9 +505,6 @@
 #endif
 
 
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-#include "chrome/browser/enterprise/connectors/analysis/content_analysis_delegate.h"
-#endif
 
 #if BUILDFLAG(ENABLE_VR)
 #include "chrome/browser/vr/chrome_xr_integration_client.h"
@@ -527,9 +514,6 @@
 #include "chrome/browser/component_updater/hyphenation_component_installer.h"
 #endif
 
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-#include "components/enterprise/common/files_scan_data.h"
-#endif
 
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 #include "chrome/browser/signin/bound_session_credentials/bound_session_cookie_refresh_service.h"
@@ -4519,9 +4503,6 @@ bool ChromeContentBrowserClient::IsSystemWideTracingEnabled() {
 void ChromeContentBrowserClient::InitOnUIThread() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  safe_browsing_service_ = g_browser_process->safe_browsing_service();
-#endif
 
   // Initialize `network_contexts_parent_directory_`.
   base::FilePath user_data_dir;
@@ -4568,90 +4549,6 @@ base::FilePath ChromeContentBrowserClient::GetLoggingFileName(
   return logging::GetLogFileName(command_line);
 }
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-std::unique_ptr<blink::URLLoaderThrottle>
-ChromeContentBrowserClient::MaybeCreateSafeBrowsingURLLoaderThrottle(
-    const network::ResourceRequest& request,
-    content::BrowserContext* browser_context,
-    const base::RepeatingCallback<content::WebContents*()>& wc_getter,
-    content::FrameTreeNodeId frame_tree_node_id,
-    std::optional<int64_t> navigation_id,
-    Profile* profile) {
-  if (safe_browsing::IsURLAllowlistedByPolicy(request.url,
-                                              *profile->GetPrefs())) {
-    // Don't run checks if it matches the enterprise allowlist.
-    return nullptr;
-  }
-  bool has_valid_dm_token = false;
-  auto* connectors_service =
-      enterprise_connectors::ConnectorsServiceFactory::GetForBrowserContext(
-          browser_context);
-  if (connectors_service) {
-    base::expected<std::string, enterprise_connectors::ConnectorsServiceBase::
-                                    NoDMTokenForRealTimeUrlCheckReason>
-        dm_token = connectors_service->GetDMTokenForRealTimeUrlCheck();
-    has_valid_dm_token = dm_token.has_value();
-    if (dm_token.has_value()) {
-      base::UmaHistogramBoolean(
-          "SafeBrowsing.RT.EnterpriseRealTimePolicyEnabled.HasDmToken", true);
-    } else if (dm_token.error() ==
-               enterprise_connectors::ConnectorsServiceBase::
-                   NoDMTokenForRealTimeUrlCheckReason::kNoDmToken) {
-      base::UmaHistogramBoolean(
-          "SafeBrowsing.RT.EnterpriseRealTimePolicyEnabled.HasDmToken", false);
-    }
-  }
-  bool is_enterprise_lookup_enabled =
-      safe_browsing::RealTimePolicyEngine::CanPerformEnterpriseFullURLLookup(
-          profile->GetPrefs(), has_valid_dm_token, profile->IsOffTheRecord(),
-          profile->IsGuestSession());
-  bool is_consumer_lookup_enabled =
-      safe_browsing::RealTimePolicyEngine::CanPerformFullURLLookup(
-          profile->GetPrefs(), profile->IsOffTheRecord(),
-          g_browser_process->variations_service());
-
-  // |url_lookup_service| is used when real time url check is enabled.
-  safe_browsing::RealTimeUrlLookupServiceBase* url_lookup_service =
-      GetUrlLookupService(browser_context, is_enterprise_lookup_enabled,
-                          is_consumer_lookup_enabled);
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  safe_browsing::HashRealTimeService* hash_realtime_service =
-      safe_browsing_service_
-          ? safe_browsing_service_->GetHashRealTimeService(profile)
-          : nullptr;
-#else
-  safe_browsing::HashRealTimeService* hash_realtime_service = nullptr;
-#endif
-  safe_browsing::hash_realtime_utils::HashRealTimeSelection
-      hash_realtime_selection =
-          safe_browsing::hash_realtime_utils::DetermineHashRealTimeSelection(
-              profile->IsOffTheRecord(), profile->GetPrefs(),
-              safe_browsing::hash_realtime_utils::GetCountryCode(
-                  g_browser_process->variations_service()),
-              /*log_usage_histograms=*/true,
-              /*are_background_lookups_allowed=*/true);
-  safe_browsing::AsyncCheckTracker* async_check_tracker = GetAsyncCheckTracker(
-      wc_getter, is_enterprise_lookup_enabled, is_consumer_lookup_enabled,
-      hash_realtime_selection, frame_tree_node_id);
-
-  std::optional<safe_browsing::internal::ReferringAppInfo> referring_app_info =
-      std::nullopt;
-  return safe_browsing::BrowserURLLoaderThrottle::Create(
-      base::BindRepeating(
-          &ChromeContentBrowserClient::GetSafeBrowsingUrlCheckerDelegate,
-          base::Unretained(this),
-          safe_browsing::IsSafeBrowsingEnabled(*profile->GetPrefs()),
-          // Should check for enterprise when safe browsing is disabled.
-          /*should_check_on_sb_disabled=*/is_enterprise_lookup_enabled,
-          safe_browsing::GetURLAllowlistByPolicy(profile->GetPrefs())),
-      wc_getter, frame_tree_node_id, navigation_id,
-      url_lookup_service ? url_lookup_service->GetWeakPtr() : nullptr,
-      hash_realtime_service ? hash_realtime_service->GetWeakPtr() : nullptr,
-      hash_realtime_selection,
-      async_check_tracker ? async_check_tracker->GetWeakPtr() : nullptr,
-      std::move(referring_app_info));
-}
-#endif
 
 
 std::unique_ptr<blink::URLLoaderThrottle> CreateGoogleURLLoaderThrottle(
@@ -4709,14 +4606,6 @@ ChromeContentBrowserClient::CreateURLLoaderThrottles(
   ChromeNavigationUIData* chrome_navigation_ui_data =
       static_cast<ChromeNavigationUIData*>(navigation_ui_data);
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  if (auto safe_browsing_throttle = MaybeCreateSafeBrowsingURLLoaderThrottle(
-          request, browser_context, wc_getter, frame_tree_node_id,
-          navigation_id, profile);
-      safe_browsing_throttle) {
-    result.push_back(std::move(safe_browsing_throttle));
-  }
-#endif
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
   result.push_back(
@@ -5637,15 +5526,6 @@ ChromeContentBrowserClient::GetSafeBrowsingUrlCheckerDelegate(
     return nullptr;
   }
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  // |safe_browsing_service_| may be unavailable in tests.
-  if (safe_browsing_service_ && !safe_browsing_url_checker_delegate_) {
-    safe_browsing_url_checker_delegate_ =
-        base::MakeRefCounted<safe_browsing::UrlCheckerDelegateImpl>(
-            safe_browsing_service_->database_manager(),
-            safe_browsing_service_->ui_manager());
-  }
-#endif
 
   // Update allowlist domains.
   if (safe_browsing_url_checker_delegate_) {
@@ -5661,21 +5541,6 @@ ChromeContentBrowserClient::GetUrlLookupService(
     content::BrowserContext* browser_context,
     bool is_enterprise_lookup_enabled,
     bool is_consumer_lookup_enabled) {
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  // |safe_browsing_service_| may be unavailable in tests.
-  if (!safe_browsing_service_) {
-    return nullptr;
-  }
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  if (is_enterprise_lookup_enabled) {
-    return safe_browsing::ChromeEnterpriseRealTimeUrlLookupServiceFactory::
-        GetForProfile(profile);
-  }
-  if (is_consumer_lookup_enabled) {
-    return safe_browsing::RealTimeUrlLookupServiceFactory::GetForProfile(
-        profile);
-  }
-#endif
   return nullptr;
 }
 
@@ -5687,34 +5552,7 @@ ChromeContentBrowserClient::GetAsyncCheckTracker(
     safe_browsing::hash_realtime_utils::HashRealTimeSelection
         hash_realtime_selection,
     content::FrameTreeNodeId frame_tree_node_id) {
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  content::WebContents* contents = wc_getter.Run();
-  if (!contents || !safe_browsing_service_ ||
-      !safe_browsing_service_->ui_manager()) {
-    return nullptr;
-  }
-  if (is_enterprise_lookup_enabled) {
-    // No async checks for enterprise real-time checks. URL filtering rules
-    // need to be applied before the navigation is completed.
-    return nullptr;
-  }
-  if (!is_consumer_lookup_enabled &&
-      hash_realtime_selection ==
-          safe_browsing::hash_realtime_utils::HashRealTimeSelection::kNone) {
-    return nullptr;
-  }
-  if (prerender::ChromeNoStatePrefetchContentsDelegate::FromWebContents(
-          contents) ||
-      contents->IsPrerenderedFrame(frame_tree_node_id)) {
-    return nullptr;
-  }
-  return safe_browsing::AsyncCheckTracker::GetOrCreateForWebContents(
-      contents, safe_browsing_service_->ui_manager().get(),
-      safe_browsing::AsyncCheckTracker::
-          IsPlatformEligibleForSyncCheckerCheckAllowlist());
-#else
   return nullptr;
-#endif
 }
 
 void ChromeContentBrowserClient::ReportLegacyTechEvent(

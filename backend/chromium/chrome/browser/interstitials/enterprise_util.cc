@@ -5,20 +5,14 @@
 #include "chrome/browser/interstitials/enterprise_util.h"
 
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/safe_browsing/safe_browsing_navigation_observer_manager_factory.h"
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/enterprise/connectors/core/reporting_utils.h"
 #include "components/prefs/pref_service.h"
-#include "components/safe_browsing/content/browser/safe_browsing_navigation_observer_manager.h"
 #include "components/safe_browsing/core/common/features.h"
 #include "components/sessions/content/session_tab_helper.h"
 #include "content/public/browser/web_contents.h"
 #include "extensions/buildflags/buildflags.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "chrome/browser/extensions/api/safe_browsing_private/safe_browsing_private_event_router.h"
-#include "chrome/browser/extensions/api/safe_browsing_private/safe_browsing_private_event_router_factory.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 
 #if BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS) || BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/enterprise/connectors/reporting/reporting_event_router_factory.h"
@@ -31,27 +25,6 @@
 
 namespace {
 
-#if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-extensions::SafeBrowsingPrivateEventRouter* GetSafeBrowsingEventRouter(
-    content::WebContents* web_contents) {
-  // |web_contents| can be null in tests.
-  if (!web_contents) {
-    return nullptr;
-  }
-
-  content::BrowserContext* browser_context = web_contents->GetBrowserContext();
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  // In guest profile, IsOffTheRecord also returns true. So we need an
-  // additional check on IsGuestSession to ensure the event is sent in guest
-  // mode.
-  if (profile->IsOffTheRecord() && !profile->IsGuestSession()) {
-    return nullptr;
-  }
-
-  return extensions::SafeBrowsingPrivateEventRouterFactory::GetForProfile(
-      browser_context);
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 
 #if BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS) || BUILDFLAG(IS_ANDROID)
 enterprise_connectors::ReportingEventRouter* GetReportingEventRouter(
@@ -105,16 +78,6 @@ void MaybeTriggerSecurityInterstitialShownEvent(
     const GURL& page_url,
     const std::string& reason,
     int net_error_code) {
-#if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  extensions::SafeBrowsingPrivateEventRouter* safe_browsing_event_router =
-      GetSafeBrowsingEventRouter(web_contents);
-  if (!safe_browsing_event_router) {
-    return;
-  }
-
-  safe_browsing_event_router->OnSecurityInterstitialShown(page_url, reason,
-                                                          net_error_code);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 
 #if BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS) || BUILDFLAG(IS_ANDROID)
   content::BrowserContext* browser_context = web_contents->GetBrowserContext();
@@ -145,15 +108,6 @@ void MaybeTriggerSecurityInterstitialProceededEvent(
     const GURL& page_url,
     const std::string& reason,
     int net_error_code) {
-#if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  extensions::SafeBrowsingPrivateEventRouter* safe_browsing_event_router =
-      GetSafeBrowsingEventRouter(web_contents);
-  if (!safe_browsing_event_router) {
-    return;
-  }
-  safe_browsing_event_router->OnSecurityInterstitialProceeded(page_url, reason,
-                                                              net_error_code);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 
 #if BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS) || BUILDFLAG(IS_ANDROID)
   enterprise_connectors::ReportingEventRouter* reporting_event_router =
@@ -173,38 +127,3 @@ void MaybeTriggerSecurityInterstitialProceededEvent(
 #endif  // BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS) || BUILDFLAG(IS_ANDROID)
 }
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-void MaybeTriggerUrlFilteringInterstitialEvent(
-    content::WebContents* web_contents,
-    const GURL& page_url,
-    const std::string& threat_type,
-    safe_browsing::RTLookupResponse rt_lookup_response) {
-#if BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS)
-  google::protobuf::RepeatedPtrField<safe_browsing::ReferrerChainEntry>
-      referrer_chain;
-  enterprise_connectors::ReportingEventRouter* router =
-      GetReportingEventRouter(web_contents);
-
-  if (base::FeatureList::IsEnabled(safe_browsing::kEnhancedFieldsForSecOps)) {
-    SetReferrerChain(web_contents, page_url, referrer_chain);
-  }
-
-  router->OnUrlFilteringInterstitial(page_url, threat_type, rt_lookup_response,
-                                     referrer_chain);
-#endif  // BUILDFLAG(ENTERPRISE_CONTENT_ANALYSIS)
-
-#if BUILDFLAG(IS_ANDROID)
-  google::protobuf::RepeatedPtrField<safe_browsing::ReferrerChainEntry>
-      referrer_chain;
-  enterprise_connectors::ReportingEventRouter* router =
-      GetReportingEventRouter(web_contents);
-
-  if (base::FeatureList::IsEnabled(safe_browsing::kEnhancedFieldsForSecOps)) {
-    SetReferrerChain(web_contents, page_url, referrer_chain);
-  }
-
-  router->OnUrlFilteringInterstitial(page_url, threat_type, rt_lookup_response,
-                                     referrer_chain);
-#endif  // BUILDFLAG(IS_ANDROID)
-}
-#endif  // BUILDFLAG(SAFE_BROWSING_AVAILABLE)

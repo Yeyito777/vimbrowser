@@ -35,9 +35,7 @@ source_set("configs") {
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
-  public_deps = [
-    "//chrome/browser/ui/tabs/tab_group_home",
-  ]
+  public_deps = [ "//chrome/browser/ui/tabs/tab_group_home" ]
 
   deps = [
     ":webui",
@@ -67,13 +65,6 @@ source_set("configs") {
     "//chrome/browser/ui/webui_browser",
   ]
 
-  deps += [
-  ]
-
-  if (safe_browsing_mode != 0) {
-    deps += [ "//chrome/browser/ui/webui/safe_browsing" ]
-  }
-
   if (is_win || is_mac || is_linux || is_chromeos) {
     deps += [
       "//chrome/browser/ui/lens",
@@ -81,9 +72,7 @@ source_set("configs") {
       "//chrome/browser/ui/webui/signin",
     ]
 
-    deps += [
-      "//chrome/browser/ui/webui/signin:profile",
-    ]
+    deps += [ "//chrome/browser/ui/webui/signin:profile" ]
   }
 
 

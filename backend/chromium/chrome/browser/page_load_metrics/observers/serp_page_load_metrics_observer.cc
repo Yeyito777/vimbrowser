@@ -14,10 +14,6 @@
 #include "content/public/browser/web_contents.h"
 #include "extensions/buildflags/buildflags.h"
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "chrome/browser/safe_browsing/extension_telemetry/extension_telemetry_service.h"
-#include "chrome/browser/safe_browsing/extension_telemetry/extension_telemetry_service_factory.h"
-#endif
 
 SerpPageLoadMetricsObserver::SerpPageLoadMetricsObserver() = default;
 
@@ -84,13 +80,6 @@ void SerpPageLoadMetricsObserver::OnFirstContentfulPaintInPage(
     return;
   }
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  safe_browsing::ExtensionTelemetryService* telemetry_service =
-      safe_browsing::ExtensionTelemetryServiceFactory::GetForProfile(profile);
-  if (telemetry_service) {
-    telemetry_service->OnDseSerpLoaded();
-  }
-#endif  // BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 }
 
 page_load_metrics::PageLoadMetricsObserver::ObservePolicy

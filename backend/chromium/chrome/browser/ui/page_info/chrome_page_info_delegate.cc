@@ -92,15 +92,6 @@ ChromePageInfoDelegate::GetChooserContext(ContentSettingsType type) {
   return nullptr;
 }
 
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-// vimbrowser: there is no password protection service.
-void ChromePageInfoDelegate::OnUserActionOnPasswordUi(
-    safe_browsing::WarningAction action) {}
-
-std::u16string ChromePageInfoDelegate::GetWarningDetailText() {
-  return std::u16string();
-}
-#endif
 
 content::PermissionResult ChromePageInfoDelegate::GetPermissionResult(
     blink::PermissionType permission,

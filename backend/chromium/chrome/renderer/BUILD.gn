@@ -19,7 +19,6 @@ import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/widevine/cdm/widevine.gni")
 import("//tools/grit/grit_rule.gni")
 
-
 grit("resources") {
   source = "resources/renderer_resources.grd"
   defines = chrome_grit_defines
@@ -251,11 +250,6 @@ static_library("renderer") {
       "media/chrome_key_systems.cc",
       "media/chrome_key_systems.h",
     ]
-  }
-
-  if (safe_browsing_mode != 0) {
-    deps +=
-        [ "//components/safe_browsing/content/renderer/phishing_classifier" ]
   }
 
   if (enable_extensions_core) {

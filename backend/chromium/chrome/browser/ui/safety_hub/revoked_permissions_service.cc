@@ -49,9 +49,6 @@
 #include "revoked_permissions_service.h"
 #include "url/origin.h"
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "chrome/browser/safe_browsing/safe_browsing_service.h"
-#endif
 
 namespace {
 
@@ -155,7 +152,7 @@ RevokedPermissionsService::RevokedPermissionsService(
         base::BindRepeating(&RevokedPermissionsService::
                                 OnPermissionsAutorevocationControlChanged,
                             base::Unretained(this)));
-#else   // BUILDFLAG(IS_ANDROID)
+#else
   pref_change_registrar_->Add(
       safety_hub_prefs::kUnusedSitePermissionsRevocationEnabled,
       base::BindRepeating(
@@ -169,13 +166,7 @@ RevokedPermissionsService::RevokedPermissionsService(
                 GetForProfile(Profile::FromBrowserContext(browser_context_));
     abusive_notification_manager_ =
         std::make_unique<AbusiveNotificationPermissionsManager>(
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-            g_browser_process->safe_browsing_service()
-                ? g_browser_process->safe_browsing_service()->database_manager()
-                : nullptr,
-#else
           nullptr,
-#endif
             hcsm(), pref_change_registrar_->prefs());
 
   pref_change_registrar_->Add(

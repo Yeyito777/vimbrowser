@@ -209,10 +209,6 @@ source_set("impl") {
     deps += [ "//chrome/browser/pdf:pdf_pref_names" ]
   }
 
-  if (safe_browsing_mode != 0) {
-    deps += [ "//components/safe_browsing/content/common:file_type_policies" ]
-  }
-
   if (is_mac) {
     deps += [ "//chrome/browser/web_applications" ]
   }
