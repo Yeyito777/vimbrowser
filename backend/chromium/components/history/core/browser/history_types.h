@@ -25,7 +25,6 @@
 #include "components/query_parser/query_parser.h"
 #include "components/query_parser/snippet.h"
 #include "components/sessions/core/session_id.h"
-#include "components/sync_device_info/device_info.h"
 #include "third_party/abseil-cpp/absl/container/inlined_vector.h"
 #include "ui/base/page_transition_types.h"
 #include "url/gurl.h"
@@ -207,20 +206,6 @@ using VisitVector = std::vector<VisitRow>;
 // The basic information associated with a visit (timestamp, type of visit),
 // used by HistoryBackend::AddVisits() to create new visits for a URL.
 using VisitInfo = std::pair<base::Time, ui::PageTransition>;
-
-// Specifies the possible reasons a visit (or its annotations) can get updated.
-// Used by HistoryBackendNotifier::NotifyVisitUpdated() and
-// HistoryBackendObserver::OnVisitUpdated().
-// Only used internally and in memory (not persisted), so can be freely changed.
-enum class VisitUpdateReason {
-  kSetPageLanguage,
-  kSetPasswordState,
-  kUpdateVisitDuration,
-  kUpdateTransition,
-  kUpdateSyncedVisit,
-  kAddContextAnnotations,
-  kSetOnCloseContextAnnotations
-};
 
 // VisitedLinkRow --------------------------------------------------------------
 // Holds all information globally associated with one visited link (one row in
@@ -611,17 +596,6 @@ using KeywordSearchTermVisitList =
 // Map from origins to a count of matching URLs and the last visited time to any
 // URL under that origin.
 using OriginCountAndLastVisitMap = std::map<GURL, std::pair<int, base::Time>>;
-
-// Segments -------------------------------------------------------------------
-
-// Contains device information (i.e. OS Type, Form Factor) for all syncing
-// devices (including the local device). Devices are identified by their
-// Originator Cache GUID. Has the following shape:
-//
-// originator_cache_guid : { OsType, FormFactor }
-using SyncDeviceInfoMap = std::map<
-    std::string,
-    std::pair<syncer::DeviceInfo::OsType, syncer::DeviceInfo::FormFactor>>;
 
 // Statistics -----------------------------------------------------------------
 
