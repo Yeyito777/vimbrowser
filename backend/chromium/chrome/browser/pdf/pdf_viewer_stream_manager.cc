@@ -437,7 +437,7 @@ void PdfViewerStreamManager::DidStartNavigation(
   // Set the content host frame tree node ID if the navigation is for a content
   // host. This needs to occur before the network request for the PDF content
   // navigation so that
-  // `ChromePdfStreamDelegate::ShouldAllowPdfFrameNavigation()` can properly
+  // `PdfNavigationThrottle::WillStartRequest()` can properly
   // check that the navigation is allowed.
   if (navigation_handle->IsPdf()) {
     ++g_debug_ongoing_content_navigations;

@@ -55,7 +55,7 @@ PDF_ALIASES = """(() => {
 })()"""
 
 
-def make_pdf():
+def make_pdf(padding=0):
     # The marker is assembled at runtime. Its presence in a serialized PDF
     # proves that PDFium ran the document script and retained the form edit.
     text = b"BT /F1 26 Tf 72 700 Td (Document isolation) Tj ET"
@@ -73,6 +73,11 @@ def make_pdf():
         b"<</Type/Annot/Subtype/Widget/FT/Tx/T(other)/F 4/P 3 0 R"
         b"/Rect[72 510 372 550]/DA(/Helv 12 Tf 0 g)>>",
     ]
+    if padding:
+        # An unreferenced stream exercises the partial final save block without
+        # changing page contents or invalidating the cross-reference offsets.
+        objects.append(b"<</Length %d>>stream\n" % padding +
+                       b"x" * padding + b"\nendstream")
     data = bytearray(b"%PDF-1.7\n")
     offsets = []
     for i, body in enumerate(objects, 1):
@@ -87,13 +92,35 @@ def make_pdf():
 
 
 PDF = make_pdf()
+LARGE_PDF = make_pdf(16_000_123)
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", "/streamed")
+            self.end_headers()
+            return
+        if self.path in ("/streamed", "/pending"):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            try:
+                for i in range(0, len(PDF), 256):
+                    chunk = PDF[i:i + 256]
+                    self.wfile.write(b"%x\r\n" % len(chunk) + chunk + b"\r\n")
+                    if not i and self.path == "/pending":
+                        self.server.finish_response.wait(timeout=30)
+                self.wfile.write(b"0\r\n\r\n")
+            except (BrokenPipeError, ConnectionResetError):
+                # The cancellation probe intentionally navigates away.
+                pass
+            return
         mime = "text/html"
         if self.path == "/inline" or self.path.endswith(".pdf"):
-            body = PDF
+            body = LARGE_PDF if self.path == "/large.pdf" else PDF
             mime = "application/pdf"
             if self.path == "/binary.pdf":
                 mime = "application/octet-stream"
@@ -145,7 +172,7 @@ def wait(label, fn, timeout=15):
     raise AssertionError(f"{label}: last result {value!r}")
 
 
-def exercise(release, profile, base, disabled=False):
+def exercise(release, profile, base, finish_response, disabled=False):
     downloads = profile / "downloads"
     downloads.mkdir(parents=True)
     if disabled:
@@ -245,7 +272,7 @@ def exercise(release, profile, base, disabled=False):
             wait("disabled PDF navigation downloads original",
                  lambda: download.exists() and download.read_bytes() == PDF)
             js("""const child = document.createElement('iframe');
-                child.src = '/child.pdf'; document.body.append(child); 0""")
+                child.src = '/redirect'; document.body.append(child); 0""")
             child = wait("disabled PDF iframe shows a subframe placeholder", lambda: next((
                 f for f in frames() if not f["main"] and f["url"].startswith("data:text/html,")
                 and js("!!document.getElementById('open-button')", f["id"])), None))
@@ -359,6 +386,14 @@ def exercise(release, profile, base, disabled=False):
             from Xlib.ext import xtest
 
             d = display.Display(env["DISPLAY"])
+            # The viewer can report load completion before a foreground tab
+            # has presented its first frame and settled its viewport.
+            js("""window.formPainted = false;
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    window.formPainted = true;
+                })); 0""", fid)
+            wait("visible form layout", lambda: js(
+                "window.formPainted && viewer.viewport_.getPageScreenRect(0).height > 0", fid))
             page, plugin, width, height = json.loads(js("""JSON.stringify([
                 viewer.viewport_.getPageScreenRect(0),
                 viewer.plugin_.getBoundingClientRect(), innerWidth, innerHeight])""", fid))
@@ -445,6 +480,38 @@ def exercise(release, profile, base, disabled=False):
         wait("octet-stream PDF downloaded", lambda: binary.exists() and binary.read_bytes() == PDF)
         assert js("location.pathname === '/plain.pdf' && " + PLAIN)
 
+        ipc("open", tab, base + "/child")
+        wait("ordinary page before cancellation", lambda: js("location.pathname === '/child'"))
+        js("""const partial = document.createElement('iframe');
+            partial.id = 'partial'; partial.src = '/pending'; document.body.append(partial); 0""")
+        try:
+            wait("partial stream claimed", lambda: any(
+                f["url"] == VIEWER and js(
+                    "window.viewer?.browserApi?.getStreamInfo().originalUrl.endsWith('/pending')",
+                    f["id"]) for f in frames()))
+            js("document.getElementById('partial').src='/after'; 0")
+            wait("pending PDF detached before EOF", lambda: any(
+                f["url"] == base + "/after" and js(PLAIN, f["id"]) for f in frames()))
+            assert not any(f["url"] == VIEWER for f in frames())
+        finally:
+            finish_response.set()
+        js("document.getElementById('partial').src='/redirect'; 0")
+        wait("replacement iframe follows redirect to streamed PDF", lambda: any(
+            u == base + "/streamed" for _, u in (viewers(1) or [])))
+        js("location.href='/redirect'; 0")
+        wait("top-level redirect to chunked PDF", lambda: any(
+            u == base + "/streamed" and not js("viewer.browserApi.getStreamInfo().embedded", fid)
+            for fid, u in (viewers(1) or [])))
+
+        ipc("open", tab, base + "/large.pdf")
+        fid = wait("large PDF", lambda: next((
+            fid for fid, url in (viewers(1) or []) if url == base + "/large.pdf"), None))
+        js("viewer.save_('ORIGINAL'); 0", fid)
+        large = downloads / "large.pdf"
+        wait("multi-block original save",
+             lambda: large.exists() and large.stat().st_size == len(LARGE_PDF))
+        assert large.read_bytes() == LARGE_PDF
+
         # The same bytes must honor the second profile's own JavaScript rule.
         # A rendered form edit proves that the viewer still works when only
         # document scripts are blocked.
@@ -491,11 +558,13 @@ if __name__ == "__main__":
     build = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "build-source"
     with tempfile.TemporaryDirectory(prefix="vb-pdf-") as temp, \
             http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        server.finish_response = threading.Event()
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             release = build.resolve() / "Release"
             base = f"http://127.0.0.1:{server.server_port}"
-            exercise(release, Path(temp) / "enabled", base)
-            exercise(release, Path(temp) / "disabled", base, disabled=True)
+            exercise(release, Path(temp) / "enabled", base, server.finish_response)
+            exercise(release, Path(temp) / "disabled", base, server.finish_response, disabled=True)
         finally:
+            server.finish_response.set()
             server.shutdown()

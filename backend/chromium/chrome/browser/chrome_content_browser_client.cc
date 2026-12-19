@@ -400,10 +400,9 @@
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "base/supports_user_data.h"
-#include "chrome/browser/pdf/chrome_pdf_stream_delegate.h"
+#include "chrome/browser/pdf/pdf_content_loader.h"
 #include "chrome/browser/pdf/pdf_viewer_loader.h"
 #include "chrome/browser/plugins/pdf_response_throttle.h"
-#include "components/pdf/browser/pdf_url_loader_request_interceptor.h"
 #include "components/pdf/common/constants.h"
 #include "pdf/pdf_features.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
@@ -3921,6 +3920,7 @@ ChromeContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
     content::NavigationUIData* navigation_ui_data,
     content::FrameTreeNodeId frame_tree_node_id,
     int64_t navigation_id,
+    bool is_pdf,
     bool force_no_https_upgrade,
     scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner) {
   std::vector<std::unique_ptr<content::URLLoaderRequestInterceptor>>
@@ -3932,13 +3932,10 @@ ChromeContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
 #endif
 
 #if BUILDFLAG(ENABLE_PDF)
-  {
-    std::unique_ptr<content::URLLoaderRequestInterceptor> pdf_interceptor =
-        pdf::PdfURLLoaderRequestInterceptor::MaybeCreateInterceptor(
-            frame_tree_node_id, std::make_unique<ChromePdfStreamDelegate>());
-    if (pdf_interceptor) {
-      interceptors.push_back(std::move(pdf_interceptor));
-    }
+  // The initial network response is classified by PdfResponseThrottle.
+  // Only the subsequent browser-initiated PDFium navigation needs a wrapper.
+  if (is_pdf) {
+    interceptors.push_back(pdf::CreatePdfContentInterceptor(frame_tree_node_id));
   }
 #endif
 

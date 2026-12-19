@@ -2,10 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#ifndef COMPONENTS_PDF_BROWSER_PDF_NAVIGATION_THROTTLE_H_
-#define COMPONENTS_PDF_BROWSER_PDF_NAVIGATION_THROTTLE_H_
-
-#include <memory>
+#ifndef CHROME_BROWSER_PLUGINS_PDF_NAVIGATION_THROTTLE_H_
+#define CHROME_BROWSER_PLUGINS_PDF_NAVIGATION_THROTTLE_H_
 
 #include "content/public/browser/navigation_throttle.h"
 
@@ -15,12 +13,9 @@ class NavigationThrottleRegistry;
 
 namespace pdf {
 
-class PdfStreamDelegate;
-
 class PdfNavigationThrottle final : public content::NavigationThrottle {
  public:
-  PdfNavigationThrottle(content::NavigationThrottleRegistry& registry,
-                        std::unique_ptr<PdfStreamDelegate> stream_delegate);
+  explicit PdfNavigationThrottle(content::NavigationThrottleRegistry& registry);
   PdfNavigationThrottle(const PdfNavigationThrottle&) = delete;
   PdfNavigationThrottle& operator=(const PdfNavigationThrottle&) = delete;
   ~PdfNavigationThrottle() override;
@@ -31,9 +26,9 @@ class PdfNavigationThrottle final : public content::NavigationThrottle {
   ThrottleCheckResult WillStartRequest() override;
 
  private:
-  std::unique_ptr<PdfStreamDelegate> stream_delegate_;
+  void LoadPlaceholderHTML();
 };
 
 }  // namespace pdf
 
-#endif  // COMPONENTS_PDF_BROWSER_PDF_NAVIGATION_THROTTLE_H_
+#endif  // CHROME_BROWSER_PLUGINS_PDF_NAVIGATION_THROTTLE_H_
