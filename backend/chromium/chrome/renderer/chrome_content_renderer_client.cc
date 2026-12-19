@@ -109,8 +109,6 @@
 #include "components/variations/variations_switches.h"
 #include "components/version_info/version_info.h"
 #include "components/visitedlink/renderer/visitedlink_reader.h"
-#include "components/wallet/content/renderer/image_extractor.h"
-#include "components/wallet/core/common/wallet_features.h"
 #include "components/web_cache/renderer/web_cache_impl.h"
 #include "components/webapps/renderer/web_page_metadata_agent.h"
 #include "content/public/common/content_constants.h"
@@ -619,12 +617,6 @@ void ChromeContentRendererClient::RenderFrameCreated(
 
   // vimbrowser: no commerce page extractor (shopping is not built).
 
-
-  if (base::FeatureList::IsEnabled(
-          wallet::features::kWalletablePassDetection) &&
-      render_frame->IsMainFrame()) {
-    wallet::ImageExtractor::Create(render_frame, registry);
-  }
 
   if (base::FeatureList::IsEnabled(features::kWebium)) {
     WebUIBrowserRendererExtension::Create(render_frame);

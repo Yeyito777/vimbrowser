@@ -180,8 +180,6 @@ static_library("renderer") {
     "//components/supervised_user/core/common:buildflags",
     "//components/surface_embed/buildflags",
     "//components/visitedlink/renderer",
-    "//components/wallet/content/renderer",
-    "//components/wallet/core/common:features",
     "//components/web_cache/renderer",
     "//components/webapps/renderer",
     "//content/public/child",
