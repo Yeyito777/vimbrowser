@@ -45,6 +45,7 @@
 #include "include/cef_string_visitor.h"
 #include "include/cef_urlrequest.h"
 #include "include/cef_values.h"
+#include "include/internal/vimbrowser_private_api.h"
 #include "include/views/cef_button.h"
 #include "include/wrapper/cef_closure_task.h"
 #include "ipc_server.h"
@@ -391,7 +392,11 @@ BrowserWindow::BrowserWindow(WindowSession session)
                                    : 0;
 }
 
-void BrowserWindow::Create() { CefWindow::CreateTopLevelWindow(this); }
+void BrowserWindow::Create() {
+  // Seed renderer initialization before the first browser surface exists.
+  vimbrowser_set_shader_enabled(shader_enabled_);
+  CefWindow::CreateTopLevelWindow(this);
+}
 
 std::optional<size_t> BrowserWindow::IndexOfClient(const BrowserClient* client) const {
   if (!client) return std::nullopt;
@@ -6327,29 +6332,8 @@ void BrowserWindow::SetShowStatusLine(bool visible) {
 
 void BrowserWindow::SetShaderEnabled(bool enabled) {
   shader_enabled_ = enabled;
+  vimbrowser_set_shader_enabled(enabled);
   SaveState();
-  BroadcastShaderState();
-}
-
-void BrowserWindow::BroadcastShaderState() {
-  for (Tab &tab : tabs_) {
-    if (!tab.client || !tab.client->browser()) {
-      continue;
-    }
-    CefRefPtr<CefBrowser> browser = tab.client->browser();
-    std::vector<CefString> frame_ids;
-    browser->GetFrameIdentifiers(frame_ids);
-    if (frame_ids.empty() && browser->GetMainFrame()) {
-      frame_ids.push_back(browser->GetMainFrame()->GetIdentifier());
-    }
-    for (const CefString &frame_id : frame_ids) {
-      CefRefPtr<CefFrame> frame = browser->GetFrameByIdentifier(frame_id);
-      if (!frame) {
-        continue;
-      }
-      frame->ExecuteJavaScript(kShaderRefreshScript, frame->GetURL(), 0);
-    }
-  }
 }
 
 void BrowserWindow::SaveState() {

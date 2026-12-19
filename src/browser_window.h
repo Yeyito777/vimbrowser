@@ -724,7 +724,6 @@ class BrowserWindow final : public CefWindowDelegate,
   void SetShowFpsIndicator(bool visible);
   void SetShowStatusLine(bool visible);
   void SetShaderEnabled(bool enabled);
-  void BroadcastShaderState();
   void ScheduleFpsIndicatorUpdate();
   void OnFpsIndicatorUpdateTimer();
   std::string IpcStatusJson() const;

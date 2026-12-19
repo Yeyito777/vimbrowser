@@ -417,7 +417,6 @@ VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
   CefMainArgs main_args(argc, argv);
 #if !defined(__APPLE__)
   // Dispatch Chromium children before reading any browser configuration.
-  // Like the macOS Helper, they inherit the shader and profile environment.
   const int child_result =
       CefExecuteProcess(main_args, new vimbrowser::App(), nullptr);
   if (child_result >= 0) {
@@ -444,7 +443,6 @@ VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
 
   auto session = vimbrowser::LoadSession(config);
   setenv("VIMBROWSER_STATE_PATH", session.state_path.c_str(), 1);
-  setenv("VIMBROWSER_SHADER", session.state.shader_enabled ? "on" : "off", 1);
   CefRefPtr<vimbrowser::App> app(
       new vimbrowser::App(std::move(session), config.disable_gpu));
 

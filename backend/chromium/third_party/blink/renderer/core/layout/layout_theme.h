@@ -143,6 +143,9 @@ class CORE_EXPORT LayoutTheme : public RefCounted<LayoutTheme> {
   virtual Color PlatformDefaultCompositionBackgroundColor() const {
     return kDefaultCompositionBackgroundColor;
   }
+  static bool VimbrowserShaderEnabled() { return vimbrowser_shader_enabled_; }
+  static void SetVimbrowserShaderEnabled(bool enabled);
+
   void PlatformColorsDidChange();
   virtual void ColorSchemeDidChange();
   void ColorProvidersDidChange();
@@ -267,6 +270,9 @@ class CORE_EXPORT LayoutTheme : public RefCounted<LayoutTheme> {
                                                   const Element*);
 
   void UpdateForcedColorsState();
+
+  // Main-thread state shared by all views, including isolated SVG pages.
+  inline static bool vimbrowser_shader_enabled_ = true;
 
   Color custom_focus_ring_color_;
   bool has_custom_focus_ring_color_;
