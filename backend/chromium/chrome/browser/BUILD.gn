@@ -1952,7 +1952,6 @@ static_library("browser") {
     "//components/tracing:tracing_config",
     "//components/tracing:tracing_metrics",
     "//components/trusted_vault",
-    "//components/ui_devtools",
     "//components/ukm",
     "//components/ukm:observers",
     "//components/undo",
