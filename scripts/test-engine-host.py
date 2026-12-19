@@ -3,8 +3,15 @@
 
 Linux requires Xvfb. The browser, IPC endpoint, HTTP origin and profiles
 are private to the test. Pass a build directory containing Release/.
+
+For a non-destructive comparison across builds, use --contexts 8 instead
+of the recovery suite. Each run opens two background tabs per named profile
+and reports JSON for fresh and reopened profiles. Times are wall-clock,
+including IPC. Memory is for the browser process alone on Linux.
 """
+import argparse
 import base64
+from http.cookies import SimpleCookie
 import http.server
 import json
 import os
@@ -44,6 +51,12 @@ class Page(http.server.BaseHTTPRequestHandler):
                   a.remove();
                 }
                 </script>""")
+        elif self.path.startswith("/contexts/"):
+            # Echo only the token assigned by this test. The browser must send
+            # it with the first network request, before any JavaScript runs.
+            cookies = SimpleCookie(self.headers.get("Cookie", ""))
+            token = cookies["wave"].value if "wave" in cookies else "-"
+            self.wfile.write(f"<title>host-wave-{token}</title>".encode())
         elif self.path == "/destination":
             self.wfile.write(b"<title>destination</title>")
         else:
@@ -53,9 +66,73 @@ class Page(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def exercise(release, root, env, url, restart):
+def context_wave(ipc, until, url, count, restart, pid):
+    """Queue two loads per identity without waiting for the profile between them."""
+    primary = str(json.loads(ipc("open-focus-tab", url + "control"))["active_tabid"])
+    until(lambda: "host-storage-test" in ipc("js", primary, "document.title"))
+    phase = "reopen" if restart else "fresh"
+    pairs = {}
+    started = time.monotonic()
+    for i in range(count):
+        name = f"wave-{i}"
+        pair = []
+        for side in ("writer", "reader"):
+            address = f"{url}contexts/{phase}/{name}/{side}"
+            tab = json.loads(ipc("open-background-context-tab-brief", name, address))["tab"]
+            if tab["context"] != name:
+                raise AssertionError(f"incorrect context for {address}: {tab}")
+            pair.append(tab["id"])
+        pairs[name] = pair
+    ids = {item for pair in pairs.values() for item in pair}
+    if len(ids) != 2 * count:
+        raise AssertionError(f"duplicate tab ids: {pairs}")
+
+    def loaded():
+        tabs = {tab["id"]: tab for tab in json.loads(ipc("tabs"))["tabs"]}
+        for name, pair in pairs.items():
+            expected = "host-wave-" + (name if restart else "-")
+            for tab in pair:
+                title = tabs[tab]["title"]
+                if not title.startswith("host-wave-"):
+                    return False
+                if title != expected:
+                    raise AssertionError(f"{name}: expected {expected}, received {title}")
+        return True
+
+    until(loaded, interval=0.02)
+    elapsed_ms = round(1000 * (time.monotonic() - started))
+    measurements = dict(phase=phase, contexts=count, tabs=len(ids),
+                        background_load_ms=elapsed_ms)
+    if sys.platform.startswith("linux"):
+        for line in Path(f"/proc/{pid}/status").read_text().splitlines():
+            if line.startswith(("VmRSS:", "RssAnon:")):
+                field, amount, _ = line.split()
+                measurements["browser_" + field[:-1] + "_KiB"] = int(amount)
+
+    def state(tab):
+        source = "[(localStorage.getItem('wave') || '-'), document.cookie].join('/')"
+        return json.loads(ipc("js", str(tab), source))["result"]
+
+    # Do all writes before inspecting peers. A shared profile would overwrite
+    # another context's record even when both initially appeared empty.
+    for name, (writer, _) in pairs.items():
+        old = state(writer)
+        expected = f"{name}/wave={name}" if restart else "-/"
+        if old != expected:
+            raise AssertionError(f"{name}: expected {expected}, got {old}")
+        ipc("js", str(writer), f"localStorage.setItem('wave', '{name}');"
+            f"document.cookie='wave={name}; Max-Age=3600; Path=/'")
+    for name, (_, reader) in pairs.items():
+        until(lambda: state(reader) == f"{name}/wave={name}")
+    if state(primary) != "-/":
+        raise AssertionError("named data escaped to the primary context")
+    return measurements
+
+
+def exercise(release, root, env, url, restart, contexts=0):
     log = root / "browser.log"
     args = ["./vimbrowser", "--disable-gpu", f"--profile-dir={root}", url]
+    started = time.monotonic()
     with log.open("w") as stdout:
         process = subprocess.Popen(args, env=env, cwd=release, stdout=stdout,
                                    stderr=subprocess.STDOUT, start_new_session=True)
@@ -65,7 +142,7 @@ def exercise(release, root, env, url, restart):
             ["./vimbrowser-ipc", *command], cwd=release, env=env,
             timeout=8, text=True, stderr=subprocess.PIPE)
 
-    def until(condition):
+    def until(condition, interval=0.1):
         deadline = time.monotonic() + 35
         while process.poll() is None and time.monotonic() < deadline:
             try:
@@ -73,7 +150,7 @@ def exercise(release, root, env, url, restart):
                     return
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                 pass
-            time.sleep(0.1)
+            time.sleep(interval)
         raise AssertionError(f"browser unavailable or timed out ({process.poll()})")
 
     def check_links():
@@ -172,30 +249,40 @@ def exercise(release, root, env, url, restart):
         check_databases(tab, value)
 
     try:
-        until(lambda: Path(env["VIMBROWSER_IPC"]).is_socket() and ipc("status"))
-        check_context(None, "primary")
-        check_context("host-test", "isolated")
-        if not restart:
-            check_links()
+        until(lambda: Path(env["VIMBROWSER_IPC"]).is_socket() and ipc("status"),
+              interval=0.01 if contexts else 0.1)
+        if contexts:
+            ready_ms = round(1000 * (time.monotonic() - started))
+            measurements = context_wave(ipc, until, url, contexts, restart, process.pid)
+            measurements["ipc_ready_ms"] = ready_ms
         else:
-            for name in ("linked", "dormant", "invalid", "file"):
-                attempt = subprocess.run(
-                    ["./vimbrowser-ipc", "open-focus-context-tab", name, url + name],
-                    cwd=release, env=env, capture_output=True, text=True, timeout=8)
-                response = attempt.stdout + attempt.stderr
-                if "ERR" not in response or "context" not in response:
-                    raise AssertionError(f"{name} was not explicitly rejected: {response}")
-                if url + name in ipc("tabs"):
-                    raise AssertionError(f"opened invalid context {name}")
+            check_context(None, "primary")
+            check_context("host-test", "isolated")
+            if not restart:
+                check_links()
+            else:
+                for name in ("linked", "dormant", "invalid", "file"):
+                    attempt = subprocess.run(
+                        ["./vimbrowser-ipc", "open-focus-context-tab", name, url + name],
+                        cwd=release, env=env, capture_output=True, text=True, timeout=8)
+                    response = attempt.stdout + attempt.stderr
+                    if "ERR" not in response or "context" not in response:
+                        raise AssertionError(f"{name} was not explicitly rejected: {response}")
+                    if url + name in ipc("tabs"):
+                        raise AssertionError(f"opened invalid context {name}")
 
-        # The shell must forward a second launch to the existing owner.
-        subprocess.run(args[:-1] + [url + "relaunch"], cwd=release, env=env,
-                       timeout=12, check=True, stdout=subprocess.DEVNULL)
-        until(lambda: url + "relaunch" in ipc("tabs"))
+            # The shell must forward a second launch to the existing owner.
+            subprocess.run(args[:-1] + [url + "relaunch"], cwd=release, env=env,
+                           timeout=12, check=True, stdout=subprocess.DEVNULL)
+            until(lambda: url + "relaunch" in ipc("tabs"))
+        stopping = time.monotonic()
         for key in ("escape", ":", "q", "enter"):
             ipc("key", key)
         if process.wait(timeout=25):
             raise AssertionError("unclean browser exit")
+        if contexts:
+            measurements["shutdown_ms"] = round(1000 * (time.monotonic() - stopping))
+            print(json.dumps(measurements, sort_keys=True), flush=True)
     except BaseException:
         print(log.read_text(errors="replace")[-3000:], file=sys.stderr)
         raise
@@ -312,14 +399,21 @@ def check_recovery(release, root, env, url):
 
 
 def main():
-    release = Path(sys.argv[1] if len(sys.argv) > 1 else "build-source").resolve() / "Release"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("build", nargs="?", type=Path, default=Path("build-source"))
+    parser.add_argument("--contexts", type=int, help="measure 1–32 named profiles instead")
+    args = parser.parse_args()
+    if args.contexts is not None and not 1 <= args.contexts <= 32:
+        parser.error("--contexts requires a value between 1 and 32")
+    release = args.build.resolve() / "Release"
     with tempfile.TemporaryDirectory(prefix="vbhost-", dir="/tmp") as tmp, \
             http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page) as server:
         root = Path(tmp) / "profile"
         root.mkdir()
         relocated = Path(tmp) / "relocated"
-        relocated.mkdir()
-        (root / "cef").symlink_to(relocated, target_is_directory=True)
+        if not args.contexts:
+            relocated.mkdir()
+            (root / "cef").symlink_to(relocated, target_is_directory=True)
         env = dict(os.environ, VIMBROWSER_PROFILE_DIR=str(root),
                    VIMBROWSER_IPC=str(root / "ipc.sock"))
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -331,6 +425,10 @@ def main():
                     ["Xvfb", "-displayfd", "1", "-screen", "0", "1280x900x24",
                      "-nolisten", "tcp"], stdout=subprocess.PIPE, text=True)
                 env["DISPLAY"] = f":{int(xvfb.stdout.readline())}"
+            if args.contexts:
+                for restart in (False, True):
+                    exercise(release, root, env, url, restart, args.contexts)
+                return
             exercise(release, root, env, url, restart=False)
             check_history(relocated, url)
             check_recovery(release, root, env, url)
