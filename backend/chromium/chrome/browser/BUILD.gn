@@ -1326,7 +1326,6 @@ static_library("browser") {
     "//chrome/browser/collaboration/messaging",
     "//chrome/browser/complex_tasks",
     "//chrome/browser/complex_tasks:impl",
-    "//chrome/browser/consent_auditor",
     "//chrome/browser/content_extraction",
     "//chrome/browser/content_index",
     "//chrome/browser/content_index:impl",
