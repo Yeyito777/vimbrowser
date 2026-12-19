@@ -358,8 +358,6 @@ mojom("mojom_platform") {
     "//url/mojom:url_mojom_scheme_host_port",
   ]
 
-  sources += [ "direct_sockets/direct_sockets.mojom" ]
-
   if (is_mac) {
     public_deps += [
       "//ui/base/mojom",

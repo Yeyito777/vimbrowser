@@ -2590,10 +2590,6 @@ source_set("browser") {
   sources += [
     "media/session/audio_focus_delegate_default.cc",
 
-    # The Direct Sockets API is not implemented on Android.
-    "direct_sockets/direct_sockets_service_impl.cc",
-    "direct_sockets/direct_sockets_service_impl.h",
-
     # WebHID is non-Android
 
     # These fetch web app tasks, used by getInstalledRelatedApps API, are not

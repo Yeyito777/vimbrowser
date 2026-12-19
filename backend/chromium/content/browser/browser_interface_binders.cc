@@ -186,7 +186,6 @@
 #include "third_party/blink/public/public_buildflags.h"
 #include "url/origin.h"
 
-#include "content/browser/direct_sockets/direct_sockets_service_impl.h"
 #include "media/mojo/mojom/renderer_extensions.mojom.h"
 #include "media/mojo/mojom/speech_recognition.mojom.h"  // nogncheck
 #include "third_party/blink/public/mojom/installedapp/installed_app_provider.mojom.h"
@@ -691,8 +690,6 @@ void PopulateBinderMapWithContext(
       &EmptyBinderForFrame<blink::mojom::CredentialManager>);
   map->Add<blink::mojom::LCPCriticalPathPredictorHost>(
       &EmptyBinderForFrame<blink::mojom::LCPCriticalPathPredictorHost>);
-  map->Add<blink::mojom::DirectSocketsService>(
-      &DirectSocketsServiceImpl::CreateForFrame);
   map->Add<media::mojom::SpeechRecognitionContext>(
       &EmptyBinderForFrame<media::mojom::SpeechRecognitionContext>);
   map->Add<media::mojom::SpeechRecognitionClientBrowserInterface>(
@@ -1190,9 +1187,6 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
         base::Unretained(host)));
   }
 
-  map->Add<blink::mojom::DirectSocketsService>(
-      base::BindRepeating(&DedicatedWorkerHost::CreateDirectSocketsService,
-                          base::Unretained(host)));
   map->Add<blink::mojom::WebSocketConnector>(base::BindRepeating(
       &DedicatedWorkerHost::CreateWebSocketConnector, base::Unretained(host)));
   map->Add<blink::mojom::WebTransportConnector>(
@@ -1371,13 +1365,6 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
           },
           base::Unretained(host)));
 
-  map->Add<blink::mojom::DirectSocketsService>(base::BindRepeating(
-      [](SharedWorkerHost* host,
-         mojo::PendingReceiver<blink::mojom::DirectSocketsService> receiver) {
-        DirectSocketsServiceImpl::CreateForSharedWorker(*host,
-                                                        std::move(receiver));
-      },
-      base::Unretained(host)));
 
   // RenderProcessHost binders
   map->Add<media::mojom::VideoDecodePerfHistory>(BindWorkerReceiver(
@@ -1461,13 +1448,6 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
       &ServiceWorkerHost::CreateBlobUrlStoreProvider, base::Unretained(host)));
   map->Add<blink::mojom::ReportingServiceProxy>(base::BindRepeating(
       &CreateReportingServiceProxyForServiceWorker, base::Unretained(host)));
-  map->Add<blink::mojom::DirectSocketsService>(base::BindRepeating(
-      [](ServiceWorkerHost* host,
-         mojo::PendingReceiver<blink::mojom::DirectSocketsService> receiver) {
-        DirectSocketsServiceImpl::CreateForServiceWorker(*host->version(),
-                                                         std::move(receiver));
-      },
-      base::Unretained(host)));
   map->Add<blink::mojom::BucketManagerHost>(base::BindRepeating(
       &ServiceWorkerHost::CreateBucketManagerHost, base::Unretained(host)));
   map->Add<blink::mojom::AIManager>(base::BindRepeating(

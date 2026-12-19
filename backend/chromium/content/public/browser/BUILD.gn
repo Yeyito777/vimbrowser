@@ -613,7 +613,6 @@ source_set("browser_sources") {
   }
 
   sources += [
-    "direct_sockets_delegate.h",
 
     # Some Web Authentication related targets only apply to desktop because
     # Android provides its own native implementation of that API.

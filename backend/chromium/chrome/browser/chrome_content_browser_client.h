@@ -118,7 +118,6 @@ namespace version_info {
 enum class Channel;
 }  // namespace version_info
 
-class ChromeDirectSocketsDelegate;
 class HttpAuthCoordinator;
 class MainThreadStackSamplingProfiler;
 class WindowsSystemTracingClient;
@@ -730,7 +729,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::RenderFrameHost* render_frame_host,
       mojo::PendingReceiver<blink::mojom::ManagedConfigurationService> receiver)
       override;
-  content::DirectSocketsDelegate* GetDirectSocketsDelegate() override;
   std::unique_ptr<net::ClientCertStore> CreateClientCertStore(
       content::BrowserContext* browser_context) override;
   std::unique_ptr<content::LoginDelegate> CreateLoginDelegate(
@@ -1248,8 +1246,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       safe_browsing_url_checker_delegate_;
 
   StartupData startup_data_;
-
-  std::unique_ptr<ChromeDirectSocketsDelegate> direct_sockets_delegate_;
 
 
 #if BUILDFLAG(ENABLE_VR)
