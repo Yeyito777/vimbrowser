@@ -469,6 +469,7 @@
 #include "extensions/common/switches.h"
 
 #if BUILDFLAG(ENABLE_GUEST_VIEW)
+#include "components/guest_view/browser/guest_view_base.h"
 #include "extensions/browser/guest_view/web_view/web_view_renderer_state.h"
 #endif
 

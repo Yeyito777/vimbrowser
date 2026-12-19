@@ -290,9 +290,10 @@ class CppTypeGenerator(object):
     """
     dependencies = set()
     for function in self._default_namespace.functions.values():
+      # Params structs hold optional params as std::optional<T> members,
+      # which need the complete type.
       for param in function.params:
-        dependencies |= self._TypeDependencies(param.type_,
-                                               hard=not param.optional)
+        dependencies |= self._TypeDependencies(param.type_, hard=True)
       if function.returns_async:
         for param in function.returns_async.params:
           dependencies |= self._TypeDependencies(param.type_,
