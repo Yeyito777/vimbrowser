@@ -189,7 +189,6 @@ inline constexpr int kA26ReloadButtonWidth = 60;
 inline constexpr int kA26TabsButtonWidth = 76;
 inline constexpr size_t kLazyRestoreBackgroundTabThreshold = 8;
 inline constexpr int kVirtualSidebarRefreshDelayMs = 250;
-inline constexpr int kTabContentActivationDelayMs = 0;
 inline constexpr int kTabStateSaveDelayMs = 250;
 inline constexpr int kSidebarDeleteConfirmationMs = 3000;
 inline constexpr size_t kOpenHistoryCompletionNameMax = 140;

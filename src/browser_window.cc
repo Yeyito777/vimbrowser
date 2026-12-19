@@ -1720,14 +1720,13 @@ void BrowserWindow::OnWindowDestroyed(CefRefPtr<CefWindow> window) {
   CancelNativeContextMenu();
   RequestA26Keyboard(A26KeyboardPurpose::kHide);
   StopSidebarMouseWatcher();
-  ++active_browser_sync_generation_;
-  ++state_save_generation_;
   SaveState();
   CancelAllMediaPermissionRequests();
   if (ipc_server_) {
     ipc_server_->Stop();
     ipc_server_.reset();
   }
+  activity_expirations_.clear();
   tabs_.clear();
   media_permission_right_border_overlay_ = nullptr;
   media_permission_left_border_overlay_ = nullptr;
@@ -1819,8 +1818,6 @@ bool BrowserWindow::CanClose(CefRefPtr<CefWindow> window) {
   if (!window_close_pending_) {
     window_close_pending_ = true;
     pending_page_.reset();
-    ++active_browser_sync_generation_;
-    ++state_save_generation_;
     SaveState();
     StopSidebarMouseWatcher();
     if (file_chooser_upload_.phase == FileChooserUploadPhase::kArmed ||
@@ -6364,7 +6361,8 @@ void BrowserWindow::BroadcastShaderState() {
   }
 }
 
-void BrowserWindow::SaveState() const {
+void BrowserWindow::SaveState() {
+  state_dirty_ = false;
   AppState state;
   // Persist context identity with every tab: restoring a named-context tab
   // into the default context would cross storage/authentication boundaries.

@@ -267,28 +267,25 @@ bool BrowserWindow::SetTabActivity(uint64_t tab_id, int duration_ms,
     return false;
   }
   Tab& tab = tabs_[*index];
-  const auto deadline = std::chrono::steady_clock::now() +
-                        std::chrono::milliseconds(duration_ms);
-  if (!extend_only && deadline < tab.activity_deadline) {
-    // Explicit shorten/release invalidates the existing later expiry task.
-    ++tab.activity_timer_generation;
-    tab.activity_timer_pending = false;
+  const auto deadline = duration_ms == 0
+                            ? ActivityTime{}
+                            : std::chrono::steady_clock::now() +
+                                  std::chrono::milliseconds(duration_ms);
+  if (!extend_only || !duration_ms || deadline > tab.activity_deadline) {
+    if (tab.activity_deadline != ActivityTime{}) {
+      activity_expirations_.erase({tab.activity_deadline, tab_id});
+    }
+    tab.activity_deadline = deadline;
+    if (duration_ms) {
+      activity_expirations_.emplace(deadline, tab_id);
+      ScheduleActivityExpiry();
+    }
   }
-  tab.activity_deadline = extend_only && duration_ms > 0
-                              ? std::max(tab.activity_deadline, deadline)
-                              : deadline;
-  if (duration_ms > 0) {
+  if (duration_ms) {
     // Only the explicitly addressed tab may leave lazy/dormant state.
     EnsureTabBrowser(*index);
   }
   ApplyTabActivity(tab_id);
-  if (duration_ms > 0 && !tab.activity_timer_pending) {
-    tab.activity_timer_pending = true;
-    CefPostDelayedTask(TID_UI,
-        base::BindOnce(&BrowserWindow::ExpireTabActivity,
-                       CefRefPtr<BrowserWindow>(this), tab_id,
-                       ++tab.activity_timer_generation), duration_ms);
-  }
   return true;
 }
 
@@ -316,23 +313,36 @@ void BrowserWindow::ApplyTabActivity(uint64_t tab_id) {
   }
 }
 
-void BrowserWindow::ExpireTabActivity(uint64_t tab_id, uint64_t generation) {
-  const auto index = tabs_.Find(tab_id);
-  if (!index) return;  // Closed tabs cannot be resurrected by a stale timer.
-  Tab& tab = tabs_[*index];
-  if (generation != tab.activity_timer_generation) return;
-  const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
-      tab.activity_deadline - std::chrono::steady_clock::now()).count();
-  if (tab.activity_deadline > std::chrono::steady_clock::now()) {
-    // One timer per addressed tab, not one timer per IPC request.
-    CefPostDelayedTask(TID_UI,
-        base::BindOnce(&BrowserWindow::ExpireTabActivity,
-                       CefRefPtr<BrowserWindow>(this), tab_id, generation),
-        remaining + 1);
-    return;
+void BrowserWindow::ScheduleActivityExpiry() {
+  if (activity_expirations_.empty() || window_close_pending_) return;
+  const auto earliest = activity_expirations_.begin()->first;
+  // A renewal can use the already queued wake. Only an earlier deadline
+  // needs another task. A weak receiver never prolongs window lifetime.
+  if (activity_wakeup_ && *activity_wakeup_ <= earliest) return;
+  activity_wakeup_ = earliest;
+  const auto delay = std::chrono::ceil<std::chrono::milliseconds>(
+      earliest - std::chrono::steady_clock::now());
+  CefPostDelayedTask(TID_UI,
+      base::BindOnce(&BrowserWindow::ExpireTabActivity,
+                     weak_factory_.GetWeakPtr(), earliest),
+      std::max<int64_t>(0, delay.count()));
+}
+
+void BrowserWindow::ExpireTabActivity(ActivityTime wakeup) {
+  if (activity_wakeup_ != wakeup || window_close_pending_) return;
+  activity_wakeup_.reset();
+  const auto now = std::chrono::steady_clock::now();
+  while (!activity_expirations_.empty() &&
+         activity_expirations_.begin()->first <= now) {
+    const auto [deadline, id] = *activity_expirations_.begin();
+    activity_expirations_.erase(activity_expirations_.begin());
+    const auto index = tabs_.Find(id);
+    if (index && tabs_[*index].activity_deadline == deadline) {
+      tabs_[*index].activity_deadline = {};
+      ApplyTabActivity(id);
+    }
   }
-  tab.activity_timer_pending = false;
-  ApplyTabActivity(tab_id);
+  ScheduleActivityExpiry();
 }
 
 void BrowserWindow::InsertPopupTab(CefRefPtr<CefBrowserView> popup_browser_view,
@@ -411,24 +421,17 @@ void BrowserWindow::ActivateTab(size_t index) {
 }
 
 void BrowserWindow::ScheduleActiveBrowserSync() {
-  if (!window_) {
-    return;
-  }
-
-  const uint64_t generation = ++active_browser_sync_generation_;
-  CefRefPtr<BrowserWindow> self = this;
-  CefPostDelayedTask(
-      TID_UI,
-      base::BindOnce(&BrowserWindow::ApplyActiveBrowserSelection, self,
-                     generation),
-      kTabContentActivationDelayMs);
+  if (!window_ || window_close_pending_ || selection_sync_pending_) return;
+  // Coalesce key repeats and structural changes into a single switch to the
+  // surviving selection. Closing a different tab cannot cancel this task.
+  selection_sync_pending_ = CefPostTask(
+      TID_UI, base::BindOnce(&BrowserWindow::ApplyActiveBrowserSelection,
+                             weak_factory_.GetWeakPtr()));
 }
 
-void BrowserWindow::ApplyActiveBrowserSelection(uint64_t generation) {
-  if (!window_ || generation != active_browser_sync_generation_ || tabs_.empty() ||
-      tabs_.active_index() >= tabs_.size()) {
-    return;
-  }
+void BrowserWindow::ApplyActiveBrowserSelection() {
+  selection_sync_pending_ = false;
+  if (!window_ || window_close_pending_ || tabs_.empty()) return;
 
   if (tabs_.visible_index() < tabs_.size() && tabs_.visible_index() != tabs_.active_index() &&
       tabs_[tabs_.visible_index()].view) {
@@ -464,22 +467,20 @@ void BrowserWindow::ApplyActiveBrowserSelection(uint64_t generation) {
 }
 
 void BrowserWindow::ScheduleStateSave() {
-  if (!window_) {
-    return;
-  }
-
-  const uint64_t generation = ++state_save_generation_;
-  CefRefPtr<BrowserWindow> self = this;
-  CefPostDelayedTask(TID_UI,
-                     base::BindOnce(&BrowserWindow::SaveStateForGeneration,
-                                    self, generation),
-                     kTabStateSaveDelayMs);
+  if (!window_ || window_close_pending_) return;
+  state_dirty_ = true;
+  if (state_save_pending_) return;
+  // Bound the write rate during rapid navigation, without postponing the
+  // save indefinitely or queuing a callback per keystroke.
+  state_save_pending_ = CefPostDelayedTask(
+      TID_UI, base::BindOnce(&BrowserWindow::FlushScheduledState,
+                             weak_factory_.GetWeakPtr()),
+      kTabStateSaveDelayMs);
 }
 
-void BrowserWindow::SaveStateForGeneration(uint64_t generation) {
-  if (window_ && generation == state_save_generation_) {
-    SaveState();
-  }
+void BrowserWindow::FlushScheduledState() {
+  state_save_pending_ = false;
+  if (window_ && !window_close_pending_ && state_dirty_) SaveState();
 }
 
 void BrowserWindow::ActivateRelative(int delta) {
@@ -668,7 +669,6 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
                             tabs_[closing].pinned});
   }
 
-  ++active_browser_sync_generation_;
 
   Tab closing_tab = tabs_.Take(closing, focus_after_close == CloseFocus::kNextTab);
   CloseTabBackend(closing_tab);
@@ -757,6 +757,9 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
 }
 
 void BrowserWindow::CloseTabBackend(Tab& tab) {
+  if (tab.activity_deadline != ActivityTime{}) {
+    activity_expirations_.erase({tab.activity_deadline, tab.id});
+  }
   CancelPageCommand(tab.id);
   if (auto it = request_contexts_.find(tab.context); it != request_contexts_.end()) {
     it->second.waiting.erase(tab.id);
@@ -792,7 +795,6 @@ void BrowserWindow::CloseTabsInDeletedSidebarFolders(
   }
 
   const uint64_t old_active_id = tabs_.active_id();
-  ++active_browser_sync_generation_;
   bulk_tab_update_ = true;
   auto removed = tabs_.TakeIf([&](const Tab& tab) {
     return folder_ids.contains(tab.folder_id);

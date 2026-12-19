@@ -8,6 +8,7 @@
 #include <map>
 #include <optional>
 #include <memory>
+#include <set>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -401,7 +402,9 @@ class BrowserWindow final : public CefWindowDelegate,
   bool SetTabActivity(uint64_t tab_id, int duration_ms = 60000,
                       bool extend_only = true);
   void ApplyTabActivity(uint64_t tab_id);
-  void ExpireTabActivity(uint64_t tab_id, uint64_t generation);
+  using ActivityTime = std::chrono::steady_clock::time_point;
+  void ScheduleActivityExpiry();
+  void ExpireTabActivity(ActivityTime wakeup);
   void InsertPopupTab(CefRefPtr<CefBrowserView> popup_browser_view,
                       CefRefPtr<BrowserClient> popup_client,
                       std::string url,
@@ -415,9 +418,9 @@ class BrowserWindow final : public CefWindowDelegate,
                        const std::string& url,
                        bool force_update);
   void ScheduleActiveBrowserSync();
-  void ApplyActiveBrowserSelection(uint64_t generation);
+  void ApplyActiveBrowserSelection();
   void ScheduleStateSave();
-  void SaveStateForGeneration(uint64_t generation);
+  void FlushScheduledState();
   void ActivateRelative(int delta);
   bool ActivateRelativeAudible(int delta);
   void ActivateFirstTab();
@@ -731,7 +734,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void ScheduleFpsIndicatorUpdate();
   void OnFpsIndicatorUpdateTimer();
   std::string IpcStatusJson() const;
-  void SaveState() const;
+  void SaveState();
   void RebuildCommandCells();
   void RebuildAutocompleteRows();
   std::string ModeIndicatorText() const;
@@ -839,8 +842,11 @@ class BrowserWindow final : public CefWindowDelegate,
   bool window_close_pending_ = false;
   bool window_close_allowed_ = false;
   uint64_t rejected_background_focus_requests_ = 0;
-  uint64_t active_browser_sync_generation_ = 0;
-  uint64_t state_save_generation_ = 0;
+  std::set<std::pair<ActivityTime, uint64_t>> activity_expirations_;
+  std::optional<ActivityTime> activity_wakeup_;
+  bool selection_sync_pending_ = false;
+  bool state_save_pending_ = false;
+  bool state_dirty_ = false;
   uint64_t sidebar_refresh_generation_ = 0;
   uint64_t status_output_generation_ = 0;
   uint64_t sidebar_delete_generation_ = 0;
