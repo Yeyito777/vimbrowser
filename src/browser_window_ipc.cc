@@ -1043,17 +1043,6 @@ void StartUploadFileAssignment(CefRefPtr<CefBrowserHost> host,
       30000);
 }
 
-int NextScreenshotDevToolsMessageId() {
-  // Use an explicit positive ID instead of ExecuteDevToolsMethod(0)'s auto-ID
-  // so an extremely fast DevTools method result cannot race observer
-  // initialization.
-  static int next_message_id = 900000000;
-  if (next_message_id >= 999000000) {
-    next_message_id = 900000000;
-  }
-  return next_message_id++;
-}
-
 bool ParseSyntheticKeySpec(const std::string &spec, CefKeyEvent *event) {
   if (!event || spec.empty()) {
     return false;
@@ -1471,144 +1460,29 @@ private:
   DISALLOW_COPY_AND_ASSIGN(URLRequestBrokerClient);
 };
 
-class ScreenshotDevToolsObserver final : public CefDevToolsMessageObserver {
-public:
-  ScreenshotDevToolsObserver(uint64_t tab_id, std::string url,
-                             IpcReplyCallback reply,
-                             std::function<void()> cleanup = {})
-      : tab_id_(tab_id), url_(std::move(url)), reply_(std::move(reply)),
-        cleanup_(std::move(cleanup)) {}
+struct ScreenshotRequest {
+  uint64_t tab_id;
+  std::string url;
+  IpcReplyCallback reply;
 
-  void SetRegistration(CefRefPtr<CefRegistration> registration) {
-    registration_ = registration;
+  static void Complete(void* user_data, const char* data, size_t size) {
+    std::unique_ptr<ScreenshotRequest> request(
+        static_cast<ScreenshotRequest*>(user_data));
+    if (!size) {
+      request->reply("ERR screenshot failed or document changed\n");
+      return;
+    }
+    // Base64 has no JSON metacharacters. Append the image once instead of
+    // round-tripping a multi-megabyte protocol response through a JSON tree.
+    std::string out = "{\"tabid\":" + std::to_string(request->tab_id) +
+                      ",\"url\":\"" + JsonEscape(request->url) +
+                      "\",\"mime_type\":\"image/png\",\"encoding\":\"base64\",\"data\":\"";
+    out.reserve(out.size() + size + 2);
+    out.append(data, size);
+    out += "\"}";
+    request->reply(std::move(out));
   }
-
-  void SetMessageId(int message_id) { message_id_ = message_id; }
-
-  void Fail(std::string error) { Finish(std::move(error)); }
-
-  void OnDevToolsMethodResult(CefRefPtr<CefBrowser> browser, int message_id,
-                              bool success, const void *result,
-                              size_t result_size) override {
-    if (completed_ || message_id_ == 0 || message_id != message_id_) {
-      return;
-    }
-
-    if (!success) {
-      Finish("ERR screenshot failed: " +
-             DevToolsErrorMessage(result, result_size) + "\n");
-      return;
-    }
-
-    CefRefPtr<CefValue> value =
-        CefParseJSON(result, result_size, JSON_PARSER_RFC);
-    if (!value || value->GetType() != VTYPE_DICTIONARY) {
-      Finish("ERR screenshot failed: invalid devtools response\n");
-      return;
-    }
-    CefRefPtr<CefDictionaryValue> dict = value->GetDictionary();
-    if (!dict || !dict->HasKey("data") ||
-        dict->GetType("data") != VTYPE_STRING) {
-      Finish("ERR screenshot failed: devtools response did not include image "
-             "data\n");
-      return;
-    }
-
-    const std::string data = dict->GetString("data").ToString();
-    if (data.empty()) {
-      Finish("ERR screenshot failed: empty image data\n");
-      return;
-    }
-
-    std::ostringstream out;
-    out << "{"
-        << "\"tabid\":" << tab_id_ << ","
-        << "\"url\":\"" << JsonEscape(url_) << "\","
-        << "\"mime_type\":\"image/png\","
-        << "\"encoding\":\"base64\","
-        << "\"data\":\"" << JsonEscape(data) << "\""
-        << "}";
-    Finish(out.str());
-  }
-
-private:
-  std::string DevToolsErrorMessage(const void *result,
-                                   size_t result_size) const {
-    if (!result || result_size == 0) {
-      return "unknown error";
-    }
-    CefRefPtr<CefValue> value =
-        CefParseJSON(result, result_size, JSON_PARSER_RFC);
-    if (value && value->GetType() == VTYPE_DICTIONARY) {
-      CefRefPtr<CefDictionaryValue> dict = value->GetDictionary();
-      if (dict && dict->HasKey("message") &&
-          dict->GetType("message") == VTYPE_STRING) {
-        return dict->GetString("message").ToString();
-      }
-    }
-    return std::string(static_cast<const char *>(result), result_size);
-  }
-
-  void Finish(std::string response) {
-    if (completed_) {
-      return;
-    }
-    completed_ = true;
-    registration_ = nullptr;
-    if (cleanup_) {
-      auto cleanup = std::move(cleanup_);
-      cleanup();
-    }
-    if (reply_) {
-      auto reply = std::move(reply_);
-      reply(std::move(response));
-    }
-  }
-
-  uint64_t tab_id_ = 0;
-  std::string url_;
-  IpcReplyCallback reply_;
-  std::function<void()> cleanup_;
-  CefRefPtr<CefRegistration> registration_;
-  int message_id_ = 0;
-  bool completed_ = false;
-
-  IMPLEMENT_REFCOUNTING(ScreenshotDevToolsObserver);
-  DISALLOW_COPY_AND_ASSIGN(ScreenshotDevToolsObserver);
 };
-
-void StartScreenshotDevToolsCapture(
-    CefRefPtr<CefBrowserHost> host, CefRefPtr<CefDictionaryValue> params,
-    CefRefPtr<ScreenshotDevToolsObserver> observer) {
-  if (!host || !observer) {
-    if (observer) {
-      observer->Fail("ERR screenshot failed to start\n");
-    }
-    return;
-  }
-
-  observer->SetRegistration(host->AddDevToolsMessageObserver(observer));
-  const int requested_message_id = NextScreenshotDevToolsMessageId();
-  observer->SetMessageId(requested_message_id);
-  const int message_id = host->ExecuteDevToolsMethod(
-      requested_message_id, "Page.captureScreenshot", params);
-  if (message_id == 0) {
-    observer->Fail("ERR screenshot failed to start\n");
-    return;
-  }
-  if (message_id != requested_message_id) {
-    observer->SetMessageId(message_id);
-  }
-  CefPostDelayedTask(TID_UI,
-                     base::BindOnce(
-                         [](CefRefPtr<ScreenshotDevToolsObserver> observer) {
-                           if (observer) {
-                             observer->Fail("ERR screenshot timed out\n");
-                           }
-                         },
-                         observer),
-                     30000);
-}
 
 class FileChooserActivationCallback final
     : public CefVimbrowserElementActivationCallback {
@@ -2708,50 +2582,15 @@ void BrowserWindow::HandleScreenshotIpcCommand(uint64_t tab_id,
     reply(error);
     return;
   }
-  CefRefPtr<CefBrowserHost> host = browser->GetHost();
-  if (!host) {
-    reply("ERR tab has no browser host\n");
-    return;
+  const auto frame = browser->GetMainFrame();
+  std::string url = frame ? frame->GetURL().ToString() : std::string();
+  if (url.empty()) url = tabs_[index].url;
+
+  auto* request = new ScreenshotRequest{tab_id, std::move(url), std::move(reply)};
+  if (!vimbrowser_capture_tab(browser->GetIdentifier(),
+                              &ScreenshotRequest::Complete, request)) {
+    ScreenshotRequest::Complete(request, nullptr, 0);
   }
-
-  std::string url = tabs_[index].url;
-  if (browser->GetMainFrame()) {
-    const std::string frame_url = browser->GetMainFrame()->GetURL().ToString();
-    if (!frame_url.empty()) {
-      url = frame_url;
-    }
-  }
-
-  CefRefPtr<CefDictionaryValue> params = CefDictionaryValue::Create();
-  params->SetString("format", "png");
-  params->SetBool("fromSurface", true);
-  params->SetBool("captureBeyondViewport", false);
-  params->SetBool("optimizeForSpeed", true);
-
-  if (index == active_index_) {
-    CefRefPtr<ScreenshotDevToolsObserver> observer =
-        new ScreenshotDevToolsObserver(tab_id, std::move(url),
-                                       std::move(reply));
-    StartScreenshotDevToolsCapture(host, params, observer);
-    return;
-  }
-
-  // The IPC activity lease supplies a live compositor surface behind the
-  // owner's page. The screenshot does not shorten/release another operation's
-  // lease or change native focus/selection.
-  CefPostDelayedTask(
-      TID_UI,
-      base::BindOnce(
-          [](CefRefPtr<CefBrowserHost> host,
-             CefRefPtr<CefDictionaryValue> params, uint64_t tab_id,
-             std::string url, IpcReplyCallback reply) mutable {
-            CefRefPtr<ScreenshotDevToolsObserver> observer =
-                new ScreenshotDevToolsObserver(tab_id, std::move(url),
-                                               std::move(reply));
-            StartScreenshotDevToolsCapture(host, params, observer);
-          },
-          host, params, tab_id, std::move(url), std::move(reply)),
-      75);
 }
 
 void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,

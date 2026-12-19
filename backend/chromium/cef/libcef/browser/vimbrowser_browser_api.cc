@@ -7,11 +7,14 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include "base/base64.h"
 #include "base/json/json_writer.h"
 #include "base/location.h"
 #include "base/task/sequenced_task_runner.h"
+#include "base/task/thread_pool.h"
 #include "base/values.h"
 #include "cef/include/internal/cef_export.h"
 #include "cef/include/internal/vimbrowser_private_api.h"
@@ -21,20 +24,64 @@
 #include "cef/libcef/browser/browser_platform_delegate_lookup.h"
 #include "cef/libcef/browser/frame_host_impl.h"
 #include "components/input/render_widget_host_input_event_router.h"
+#include "content/browser/renderer_host/render_widget_host_impl.h"
 #include "content/browser/renderer_host/render_widget_host_view_base.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_widget_host_view.h"
+#include "content/public/browser/weak_document_ptr.h"
 #include "content/public/browser/web_contents.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
+#include "third_party/skia/include/core/SkBitmap.h"
+#include "ui/gfx/codec/png_codec.h"
+#include "ui/gfx/image/image.h"
 
 namespace {
 
 constexpr base::TimeDelta kVimbrowserBackendDeadline =
     base::Milliseconds(2500);
+
+// Owned only on the UI sequence. The watchdog also covers a renderer that
+// disappears without completing its surface request.
+struct SnapshotReply {
+  vimbrowser_snapshot_callback_t callback;
+  void* user_data;
+
+  void Finish(std::string data) {
+    if (auto done = std::exchange(callback, nullptr)) {
+      done(std::exchange(user_data, nullptr), data.data(), data.size());
+    }
+  }
+};
+
+std::string EncodeSnapshot(const SkBitmap& bitmap) {
+  auto png = gfx::PNGCodec::FastEncodeBGRASkBitmap(
+      bitmap, /*discard_transparency=*/false);
+  return png ? base::Base64Encode(*png) : std::string();
+}
+
+void OnSnapshot(std::shared_ptr<SnapshotReply> reply,
+                content::WeakDocumentPtr document,
+                const gfx::Image& image) {
+  if (!reply->callback) {
+    return;
+  }
+  auto* frame = document.AsRenderFrameHostIfValid();
+  if (!frame || !frame->IsActive() || image.IsEmpty()) {
+    reply->Finish({});
+    return;
+  }
+
+  // Keep the pixels alive independently of the view. Only the encoded image
+  // crosses the private ABI, and compression never blocks input dispatch.
+  base::ThreadPool::PostTaskAndReplyWithResult(
+      FROM_HERE, {base::TaskPriority::USER_VISIBLE},
+      base::BindOnce(&EncodeSnapshot, *image.ToSkBitmap()),
+      base::BindOnce(&SnapshotReply::Finish, std::move(reply)));
+}
 
 struct VimbrowserActivationCompletion {
   vimbrowser_element_activation_callback_t callback = nullptr;
@@ -442,6 +489,36 @@ bool CefBrowserHost::VimbrowserActivateElementBySelector(
           std::move(result_callback),
           blink::mojom::VimbrowserElementActivationResult::kBackendUnavailable,
           0));
+  return true;
+}
+
+extern "C" CEF_EXPORT bool vimbrowser_capture_tab(
+    int browser_id,
+    vimbrowser_snapshot_callback_t callback,
+    void* user_data) {
+  auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id);
+  auto* contents = browser ? browser->GetWebContents() : nullptr;
+  if (!callback || !contents || contents->IsBeingDestroyed()) {
+    return false;
+  }
+  auto* frame = content::RenderFrameHostImpl::From(contents->GetPrimaryMainFrame());
+  if (!frame || !frame->IsActive() || !frame->IsRenderFrameLive()) {
+    return false;
+  }
+  auto* widget = frame->GetRenderWidgetHost();
+  if (!widget || !widget->GetView()) {
+    return false;
+  }
+
+  auto reply = std::make_shared<SnapshotReply>(callback, user_data);
+  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
+      FROM_HERE, base::BindOnce(&SnapshotReply::Finish, reply, std::string()),
+      base::Seconds(30));
+  // The activity lease keeps the surface live. Request a fresh compositor
+  // frame directly, without attaching a debugger or capturing the desktop.
+  widget->GetSnapshotFromBrowser(
+      base::BindOnce(&OnSnapshot, std::move(reply), frame->GetWeakDocumentPtr()),
+      /*from_surface=*/true);
   return true;
 }
 
