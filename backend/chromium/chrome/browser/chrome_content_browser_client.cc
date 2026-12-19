@@ -5595,13 +5595,6 @@ bool ChromeContentBrowserClient::HandleExternalProtocol(
   }
 #endif
 
-  content::WebContents* web_contents = web_contents_getter.Run();
-  if (web_contents && IsActorActingOnWebContents(web_contents)) {
-    // If actor is active, bail out early to prevent it from launching external
-    // applications.
-    return false;
-  }
-
 #if BUILDFLAG(ENABLE_EXTENSIONS)
   // External protocols are disabled for guests. An exception is made for the
   // "mailto" protocol, so that pages that utilize it work properly in a
