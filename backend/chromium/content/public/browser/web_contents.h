@@ -54,7 +54,6 @@
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/accessibility/ax_enums.mojom-forward.h"
 #include "ui/accessibility/ax_node_id_forward.h"
-#include "ui/accessibility/platform/inspect/ax_api_type.h"
 #include "ui/color/color_provider_key.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/native_ui_types.h"
@@ -96,7 +95,6 @@ class InterfaceProvider;
 }
 
 namespace ui {
-struct AXPropertyFilter;
 struct AXTreeUpdate;
 class AXMode;
 class AXNode;
@@ -672,38 +670,11 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // main frame, if accessibility is turned on. Otherwise, returns nullptr.
   virtual ui::AXNode* GetAccessibilityRootNode() = 0;
 
-  virtual std::string DumpAccessibilityTree(
-      bool internal,
-      std::vector<ui::AXPropertyFilter> property_filters) = 0;
-
-  virtual std::string DumpAccessibilityTree(
-      ui::AXApiType::Type api_type,
-      std::vector<ui::AXPropertyFilter> property_filters) = 0;
-
   // Applies a fix to an AXTree from an AXTreeFixing service.
   virtual void ApplyAXTreeFixingResult(ui::AXTreeID tree_id,
                                        ui::AXNodeID node_id,
                                        ax::mojom::Role role) = 0;
 
-  // A callback that takes a string which contains accessibility event
-  // information.
-  using AccessibilityEventCallback =
-      base::RepeatingCallback<void(const std::string&)>;
-
-  // Starts or stops recording accessibility events. |start_recording| is true
-  // when recording should start and false when recording should stop.
-  // |callback| is an optional function which is called when an accessibility
-  // event is received while accessibility events are being recorded. When
-  // |start_recording| is true, it is expected that |callback| has a value; when
-  // |start_recording| is false, it is expected that |callback| does not.
-  virtual void RecordAccessibilityEvents(
-      bool start_recording,
-      std::optional<AccessibilityEventCallback> callback) = 0;
-
-  virtual void RecordAccessibilityEvents(
-      ui::AXApiType::Type api_type,
-      bool start_recording,
-      std::optional<AccessibilityEventCallback> callback) = 0;
   // Tab navigation state ------------------------------------------------------
 
   // Returns the current navigation properties, which if a navigation is

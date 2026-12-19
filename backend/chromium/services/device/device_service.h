@@ -35,8 +35,6 @@
 #include "services/device/public/mojom/usb_manager_test.mojom.h"
 #include "services/device/public/mojom/vibration_manager.mojom.h"
 #include "services/device/public/mojom/wake_lock_provider.mojom.h"
-#include "services/device/usb/mojo/device_manager_impl.h"
-#include "services/device/usb/mojo/device_manager_test.h"
 #include "services/device/wake_lock/wake_lock_context.h"
 #include "services/device/wake_lock/wake_lock_provider.h"
 #include "services/service_manager/public/cpp/interface_provider.h"
@@ -63,14 +61,8 @@ class SharedURLLoaderFactory;
 
 namespace device {
 
-class HidManagerImpl;
-
 #if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
 class PressureManagerImpl;
-#endif
-
-#if defined(IS_SERIAL_ENABLED_PLATFORM)
-class SerialPortManagerImpl;
 #endif
 
 class DeviceService;
@@ -216,8 +208,6 @@ class DeviceService : public mojom::DeviceService {
       public_ip_address_geolocation_provider_;
   std::unique_ptr<SensorProviderImpl> sensor_provider_;
   std::unique_ptr<TimeZoneMonitor> time_zone_monitor_;
-  std::unique_ptr<usb::DeviceManagerImpl> usb_device_manager_;
-  std::unique_ptr<usb::DeviceManagerTest> usb_device_manager_test_;
   scoped_refptr<base::SingleThreadTaskRunner> file_task_runner_;
   scoped_refptr<base::SingleThreadTaskRunner> io_task_runner_;
   scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_;
@@ -227,15 +217,10 @@ class DeviceService : public mojom::DeviceService {
   WakeLockContextCallback wake_lock_context_callback_;
   WakeLockProvider wake_lock_provider_;
 
-  std::unique_ptr<HidManagerImpl> hid_manager_;
-
 #if BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
   std::unique_ptr<PressureManagerImpl> pressure_manager_;
 #endif
 
-#if defined(IS_SERIAL_ENABLED_PLATFORM)
-  base::SequenceBound<SerialPortManagerImpl> serial_port_manager_;
-#endif  // defined(IS_SERIAL_ENABLED_PLATFORM)
 
 };
 

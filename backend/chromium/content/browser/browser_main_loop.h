@@ -57,10 +57,6 @@ namespace memory_pressure {
 class MultiSourceMemoryPressureMonitor;
 }
 
-namespace midi {
-class MidiService;
-}  // namespace midi
-
 namespace mojo {
 namespace core {
 class ScopedIPCSupport;
@@ -169,7 +165,6 @@ class CONTENT_EXPORT BrowserMainLoop {
   }
 
 
-  midi::MidiService* midi_service() const { return midi_service_.get(); }
 
   // Returns the task runner for tasks that that are critical to producing a new
   // CompositorFrame on resize. On Mac this will be the task runner provided by
@@ -323,7 +318,6 @@ class CONTENT_EXPORT BrowserMainLoop {
 
   std::unique_ptr<media::AudioSystem> audio_system_;
 
-  std::unique_ptr<midi::MidiService> midi_service_;
 
 #if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) && defined(USE_UDEV)
   std::unique_ptr<media::DeviceMonitorLinux> device_monitor_linux_;

@@ -41,7 +41,10 @@ declare_args() {
 
 assert(!use_glib || (is_linux && !is_castos))
 
-use_atk = use_glib && current_toolchain == default_toolchain
+# vimbrowser: no ATK/AT-SPI screen-reader bridge on Linux (approved removal of
+# accessibility). Blink's accessibility tree, DevTools' Accessibility pane and
+# CDP Accessibility.* keep working; only the platform (ATK) layer is gone.
+use_atk = false
 
 # Whether using Xvfb to provide a display server for a test might be
 # necessary.

@@ -66,12 +66,10 @@
 #include "chrome/browser/profiles/profile_io_data.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_window.h"
-#include "chrome/browser/renderer_context_menu/accessibility_labels_menu_observer.h"
 #include "chrome/browser/renderer_context_menu/context_menu_content_type_factory.h"
 #include "chrome/browser/renderer_context_menu/link_to_text_menu_observer.h"
 #include "chrome/browser/search/search.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/supervised_user/supervised_user_url_filtering_service_factory.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_finder.h"
@@ -139,8 +137,6 @@
 #include "components/services/app_service/public/cpp/app_launch_params.h"
 #include "components/services/app_service/public/cpp/app_launch_util.h"
 #include "components/strings/grit/components_strings.h"
-#include "components/supervised_user/core/browser/supervised_user_preferences.h"
-#include "components/supervised_user/core/browser/supervised_user_url_filtering_service.h"
 #include "components/url_formatter/url_formatter.h"
 #include "components/user_prefs/user_prefs.h"
 #include "components/vector_icons/vector_icons.h"
@@ -1087,16 +1083,6 @@ void RenderViewContextMenu::InitMenu() {
     AppendCurrentExtensionItems();
   }
 
-  // Accessibility label items are appended to all menus (with the exception of
-  // within the dev tools and PDF Viewer) when a screen reader is enabled. It
-  // can be difficult to open a specific context menu with a screen reader, so
-  // this is a UX approved solution.
-  bool added_accessibility_labels_items = false;
-  if (!IsDevToolsURL(params_.page_url) &&
-      !IsFrameInPdfViewer(GetRenderFrameHost())) {
-    added_accessibility_labels_items = AppendAccessibilityLabelsItems();
-  }
-
   if (content_type_->SupportsGroup(
           ContextMenuContentType::ITEM_GROUP_DEVELOPER)) {
     AppendDeveloperItems();
@@ -1117,15 +1103,6 @@ void RenderViewContextMenu::InitMenu() {
   if (count > 0 &&
       menu_model_.GetTypeAt(count - 1) == ui::MenuModel::TYPE_SEPARATOR) {
     menu_model_.RemoveItemAt(count - 1);
-  }
-
-  // If there is only one item and it is the Accessibility labels item, remove
-  // it. We only show this item when it is not the only item.
-  // Note that the separator added in AppendAccessibilityLabelsItems will not
-  // actually be added if this is the first item in the list, so we don't need
-  // to check for or remove the initial separator.
-  if (added_accessibility_labels_items && menu_model_.GetItemCount() == 1) {
-    menu_model_.RemoveItemAt(0);
   }
 
   // Always add read write cards UI last, as it is rendered next to the context
@@ -2167,17 +2144,6 @@ void RenderViewContextMenu::AppendOtherEditableItems() {
   menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
 }
 
-bool RenderViewContextMenu::AppendAccessibilityLabelsItems() {
-  menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
-  if (!accessibility_labels_menu_observer_) {
-    accessibility_labels_menu_observer_ =
-        std::make_unique<AccessibilityLabelsMenuObserver>(this);
-  }
-  observers_.AddObserver(accessibility_labels_menu_observer_.get());
-  accessibility_labels_menu_observer_->InitMenu(params_);
-  return accessibility_labels_menu_observer_->ShouldShowLabelsItem();
-}
-
 void RenderViewContextMenu::AppendProtocolHandlerSubMenu() {
   const custom_handlers::ProtocolHandlerRegistry::ProtocolHandlerList handlers =
       GetHandlersForLinkUrl();
@@ -2737,7 +2703,7 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
       OpenLinkInSplitView();
       break;
     case IDC_CONTENT_CONTEXT_SAVELINKAS:
-      CheckSupervisedUserURLFilterAndSaveLinkAs();
+      ExecSaveLinkAs();
       break;
 
     case IDC_CONTENT_CONTEXT_SAVEAVAS:
@@ -3191,23 +3157,6 @@ bool RenderViewContextMenu::IsSaveLinkAsEnabled() const {
     return false;
   }
 
-  Profile* const profile = Profile::FromBrowserContext(browser_context_);
-  CHECK(profile);
-  if (profile->IsChild()) {
-    supervised_user::SupervisedUserUrlFilteringService* url_filtering_service =
-        supervised_user::SupervisedUserUrlFilteringServiceFactory::
-            GetForProfile(profile);
-    // Use the URL filter's synchronous call to check if a site has been
-    // manually blocked for the user. This does not filter websites that are
-    // blocked by SafeSites API for having mature content. The mature content
-    // filter requires an async call. This call is made if the user selects
-    // "Save link as" and blocks the download.
-    if (!url_filtering_service->GetFilteringBehavior(params_.link_url)
-             .IsAllowed()) {
-      return false;
-    }
-  }
-
   return params_.link_url.is_valid() &&
          ProfileIOData::IsHandledProtocol(params_.link_url.GetScheme());
 }
@@ -3474,30 +3423,6 @@ void RenderViewContextMenu::ExecInspectElementWithGemini() {
                        render_process_id_, render_frame_id_,
                        gfx::Point(params_.x, params_.y),
                        /* *backend_node_id*/ 1);
-}
-
-void RenderViewContextMenu::CheckSupervisedUserURLFilterAndSaveLinkAs() {
-  Profile* const profile = Profile::FromBrowserContext(browser_context_);
-  CHECK(profile);
-  if (profile->IsChild()) {
-    supervised_user::SupervisedUserUrlFilteringServiceFactory::GetForProfile(
-        profile)
-        ->GetFilteringBehavior(
-            params_.link_url,
-            /*skip_manual_parent_filter=*/false,
-            base::BindOnce(
-                &RenderViewContextMenu::OnSupervisedUserURLFilterChecked,
-                weak_pointer_factory_.GetWeakPtr()));
-    return;
-  }
-  ExecSaveLinkAs();
-}
-
-void RenderViewContextMenu::OnSupervisedUserURLFilterChecked(
-    supervised_user::WebFilteringResult result) {
-  if (result.IsAllowed()) {
-    ExecSaveLinkAs();
-  }
 }
 
 void RenderViewContextMenu::ExecSaveLinkAs() {

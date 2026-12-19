@@ -49,40 +49,6 @@
     "dependencies": ["permission:audio"],
     "contexts": ["privileged_extension"]
   },
-  "bluetooth": [{
-    "dependencies": ["manifest:bluetooth"],
-    "contexts": ["privileged_extension"],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  }, {
-    "channel": "stable",
-    "contexts": ["webui"],
-    "matches": [
-      "chrome://bluetooth-pairing/*",
-      "chrome://os-settings/*"
-    ],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  }],
-  "bluetoothLowEnergy": {
-    "dependencies": ["manifest:bluetooth"],
-    "contexts": ["privileged_extension"],
-    "platforms": ["chromeos", "linux"]
-  },
-  "bluetoothPrivate": [{
-    "dependencies": ["permission:bluetoothPrivate"],
-    "contexts": ["privileged_extension"]
-  }, {
-    "channel": "stable",
-    "contexts": ["webui"],
-    "matches": [
-      "chrome://bluetooth-pairing/*",
-      "chrome://os-settings/*"
-    ]
-  }],
-  "bluetoothSocket": {
-    "dependencies": ["manifest:bluetooth"],
-    "contexts": ["privileged_extension"],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  },
   "declarativeNetRequest": [{
     "dependencies": ["permission:declarativeNetRequest"],
     "contexts": ["privileged_extension"],
@@ -186,10 +152,6 @@
       "platforms": ["chromeos", "linux", "mac", "win"]
     }
   ],
-  "hid": {
-    "dependencies": ["permission:hid"],
-    "contexts": ["privileged_extension"]
-  },
   "i18n": {
     "channel": "stable",
     "extension_types": ["extension", "legacy_packaged_app", "platform_app",
@@ -533,50 +495,6 @@
     "dependencies": ["permission:nativeMessaging"],
     "contexts": ["privileged_extension"]
   },
-  "serial": {
-    "dependencies": ["permission:serial"],
-    "contexts": ["privileged_extension"]
-  },
-  "socket": {
-    "dependencies": ["permission:socket"],
-    "contexts": ["privileged_extension"]
-  },
-  "sockets.tcp": [{
-    "dependencies": ["manifest:sockets"],
-    "contexts": ["privileged_extension"],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  },{
-    "channel": "stable",
-    "contexts": ["webui_untrusted"],
-    "matches": [
-      "chrome-untrusted://terminal/*"
-    ],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  }],
-  "sockets.tcpServer": [{
-    "dependencies": ["manifest:sockets"],
-    "contexts": ["privileged_extension"],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  },{
-    "channel": "stable",
-    "contexts": ["webui_untrusted"],
-    "matches": [
-      "chrome-untrusted://terminal/*"
-    ],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  }],
-  "sockets.udp": [{
-    "dependencies": ["manifest:sockets"],
-    "contexts": ["privileged_extension"],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  },{
-    "channel": "stable",
-    "contexts": ["webui_untrusted"],
-    "matches": [
-      "chrome-untrusted://terminal/*"
-    ],
-    "platforms": ["chromeos", "linux", "mac", "win"]
-  }],
   "storage": {
     "dependencies": ["permission:storage"],
     "contexts": [
@@ -641,10 +559,6 @@
     "internal": true,
     "channel": "stable",
     "extension_types": ["extension", "legacy_packaged_app", "platform_app"],
-    "contexts": ["privileged_extension"]
-  },
-  "usb": {
-    "dependencies": ["permission:usb"],
     "contexts": ["privileged_extension"]
   },
   "virtualKeyboard": {

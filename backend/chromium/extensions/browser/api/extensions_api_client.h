@@ -63,7 +63,6 @@ class NativeMessagePortDispatcher;
 class NonNativeFileSystemDelegate;
 class RulesCacheDelegate;
 class SupervisedUserExtensionsDelegate;
-class UsbDevicePermissionsPrompt;
 class ValueStoreCache;
 class VirtualKeyboardDelegate;
 struct WebRequestInfo;
@@ -172,9 +171,6 @@ class ExtensionsAPIClient {
       content::BrowserContext* browser_context,
       RulesCacheDelegate* cache_delegate) const;
 
-  // Creates a UsbDevicePermissionsPrompt appropriate for the embedder.
-  virtual std::unique_ptr<UsbDevicePermissionsPrompt>
-  CreateUsbDevicePermissionsPrompt(content::WebContents* web_contents) const;
 
 
   // Returns a delegate for some of VirtualKeyboardAPI's behavior.

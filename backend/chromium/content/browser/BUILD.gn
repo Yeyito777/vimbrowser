@@ -172,7 +172,6 @@ source_set("browser") {
     "//content/services/auction_worklet/public/mojom",
     "//crypto",
     "//device/base",
-    "//device/bluetooth",
     "//device/bluetooth/public/cpp",
     "//device/gamepad",
     "//google_apis",
@@ -185,8 +184,6 @@ source_set("browser") {
     "//media:media_buildflags",
     "//media/capture",
     "//media/capture:capture_switches",
-    "//media/midi",
-    "//media/midi:mojo",
     "//media/mojo:buildflags",
     "//media/mojo/clients",
     "//media/mojo/mojom",
@@ -390,8 +387,6 @@ source_set("browser") {
     "$target_gen_dir/devtools/protocol/tracing.h",
     "about_url_loader_factory.cc",
     "about_url_loader_factory.h",
-    "accessibility/accessibility_tree_formatter_blink.cc",
-    "accessibility/accessibility_tree_formatter_blink.h",
     "accessibility/browser_accessibility_state_impl.cc",
     "accessibility/browser_accessibility_state_impl.h",
     "accessibility/render_accessibility_host.cc",
@@ -510,32 +505,6 @@ source_set("browser") {
     "blob_storage/file_backed_blob_factory_frame_impl.h",
     "blob_storage/file_backed_blob_factory_worker_impl.cc",
     "blob_storage/file_backed_blob_factory_worker_impl.h",
-    "bluetooth/advertisement_client.cc",
-    "bluetooth/advertisement_client.h",
-    "bluetooth/bluetooth_adapter_factory_wrapper.cc",
-    "bluetooth/bluetooth_adapter_factory_wrapper.h",
-    "bluetooth/bluetooth_allowed_devices.cc",
-    "bluetooth/bluetooth_allowed_devices.h",
-    "bluetooth/bluetooth_allowed_devices_map.cc",
-    "bluetooth/bluetooth_allowed_devices_map.h",
-    "bluetooth/bluetooth_blocklist.cc",
-    "bluetooth/bluetooth_blocklist.h",
-    "bluetooth/bluetooth_device_chooser_controller.cc",
-    "bluetooth/bluetooth_device_chooser_controller.h",
-    "bluetooth/bluetooth_device_scanning_prompt_controller.cc",
-    "bluetooth/bluetooth_device_scanning_prompt_controller.h",
-    "bluetooth/bluetooth_metrics.cc",
-    "bluetooth/bluetooth_metrics.h",
-    "bluetooth/bluetooth_util.cc",
-    "bluetooth/bluetooth_util.h",
-    "bluetooth/frame_connected_bluetooth_devices.cc",
-    "bluetooth/frame_connected_bluetooth_devices.h",
-    "bluetooth/web_bluetooth_pairing_manager.h",
-    "bluetooth/web_bluetooth_pairing_manager_delegate.h",
-    "bluetooth/web_bluetooth_pairing_manager_impl.cc",
-    "bluetooth/web_bluetooth_pairing_manager_impl.h",
-    "bluetooth/web_bluetooth_service_impl.cc",
-    "bluetooth/web_bluetooth_service_impl.h",
     "broadcast_channel/broadcast_channel_provider.cc",
     "broadcast_channel/broadcast_channel_provider.h",
     "broadcast_channel/broadcast_channel_service.cc",
@@ -1170,8 +1139,6 @@ source_set("browser") {
     "media/media_stream_web_contents_observer.h",
     "media/media_web_contents_observer.cc",
     "media/media_web_contents_observer.h",
-    "media/midi_host.cc",
-    "media/midi_host.h",
     "media/session/audio_focus_delegate.h",
     "media/session/media_metadata_sanitizer.cc",
     "media/session/media_metadata_sanitizer.h",
@@ -1800,8 +1767,6 @@ source_set("browser") {
     "security/coop/cross_origin_opener_policy_status.h",
     "security/dip/document_isolation_policy_reporter.cc",
     "security/dip/document_isolation_policy_reporter.h",
-    "serial/serial_service.cc",
-    "serial/serial_service.h",
     "service_host/service_process_host_impl.cc",
     "service_host/service_process_tracker.cc",
     "service_host/service_process_tracker.h",
@@ -1988,8 +1953,6 @@ source_set("browser") {
     "url_info.h",
     "url_loader_factory_params_helper.cc",
     "url_loader_factory_params_helper.h",
-    "usb/web_usb_service_impl.cc",
-    "usb/web_usb_service_impl.h",
     "video_capture_service_impl.cc",
     "video_capture_service_impl.h",
     "wake_lock/wake_lock_context_host.cc",
@@ -2188,20 +2151,6 @@ source_set("browser") {
       "download/drag_download_file.cc",
       "download/drag_download_util.cc",
       "renderer_host/media/video_capture_devices_changed_observer.cc",
-    ]
-  }
-
-  if (enable_bluetooth_emulation) {
-    deps += [
-      "//device/bluetooth:fake_bluetooth",
-      "//device/bluetooth/public/mojom:fake_bluetooth_interfaces",
-    ]
-
-    sources += [
-      "$target_gen_dir/devtools/protocol/bluetooth_emulation.cc",
-      "$target_gen_dir/devtools/protocol/bluetooth_emulation.h",
-      "devtools/protocol/bluetooth_emulation_handler.cc",
-      "devtools/protocol/bluetooth_emulation_handler.h",
     ]
   }
 
@@ -2646,8 +2595,6 @@ source_set("browser") {
     "direct_sockets/direct_sockets_service_impl.h",
 
     # WebHID is non-Android
-    "hid/hid_service.cc",
-    "hid/hid_service.h",
 
     # These fetch web app tasks, used by getInstalledRelatedApps API, are not
     # supported in Android.
@@ -2660,12 +2607,8 @@ source_set("browser") {
     "network_sandbox.h",
 
     # WebHID is non-Android
-    "service_worker/service_worker_hid_delegate_observer.cc",
-    "service_worker/service_worker_hid_delegate_observer.h",
 
     # WebUSB on extension service workers is non-Android
-    "service_worker/service_worker_usb_delegate_observer.cc",
-    "service_worker/service_worker_usb_delegate_observer.h",
 
     "tracing/tracing_ui.cc",
     "tracing/tracing_ui.h",

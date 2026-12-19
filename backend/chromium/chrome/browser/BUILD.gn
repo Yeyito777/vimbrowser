@@ -45,7 +45,6 @@ import("//third_party/widevine/cdm/widevine.gni")
 import("//tools/grit/grit_rule.gni")
 import("//ui/base/ui_features.gni")
 
-assert(enable_supervised_users)
 
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
@@ -152,10 +151,6 @@ source_set("shell_integration") {
 static_library("browser") {
   sources = [
     "about_flags.cc",
-    "accessibility/accessibility_labels_service.cc",
-    "accessibility/accessibility_labels_service.h",
-    "accessibility/accessibility_labels_service_factory.cc",
-    "accessibility/accessibility_labels_service_factory.h",
     "accessibility/page_colors_controller.cc",
     "accessibility/page_colors_controller.h",
     "accessibility/prefers_default_scrollbar_styles_prefs.cc",
@@ -769,8 +764,6 @@ static_library("browser") {
     "policy/value_provider/policy_value_provider.h",
     "policy/value_provider/value_provider_util.cc",
     "policy/value_provider/value_provider_util.h",
-    "policy/webusb_allow_devices_for_urls_policy_handler.cc",
-    "policy/webusb_allow_devices_for_urls_policy_handler.h",
     "power_bookmarks/power_bookmark_service_factory.cc",
     "power_bookmarks/power_bookmark_service_factory.h",
     "preloading/bookmarkbar_preload/bookmarkbar_preload_pipeline.cc",
@@ -850,8 +843,6 @@ static_library("browser") {
     "profiles/force_youtube_safety_mode_policy_handler.h",
     "profiles/off_the_record_profile_impl.cc",
     "profiles/off_the_record_profile_impl.h",
-    "profiles/profile_avatar_downloader.cc",
-    "profiles/profile_avatar_downloader.h",
     "profiles/profile_destroyer.cc",
     "profiles/profile_destroyer.h",
     "profiles/profile_impl.cc",
@@ -975,30 +966,6 @@ static_library("browser") {
     "startup_data.h",
     "storage/persistent_storage_permission_context.cc",
     "storage/persistent_storage_permission_context.h",
-    "supervised_user/child_accounts/child_account_service_factory.cc",
-    "supervised_user/child_accounts/child_account_service_factory.h",
-    "supervised_user/child_accounts/list_family_members_service_factory.cc",
-    "supervised_user/child_accounts/list_family_members_service_factory.h",
-    "supervised_user/chrome_supervised_user_service_platform_delegate_base.cc",
-    "supervised_user/chrome_supervised_user_service_platform_delegate_base.h",
-    "supervised_user/chrome_supervised_user_web_content_handler_base.cc",
-    "supervised_user/chrome_supervised_user_web_content_handler_base.h",
-    "supervised_user/classify_url_navigation_throttle.cc",
-    "supervised_user/classify_url_navigation_throttle.h",
-    "supervised_user/family_link_settings_service_factory.cc",
-    "supervised_user/family_link_settings_service_factory.h",
-    "supervised_user/supervised_user_browser_utils.cc",
-    "supervised_user/supervised_user_browser_utils.h",
-    "supervised_user/supervised_user_google_auth_navigation_throttle.cc",
-    "supervised_user/supervised_user_google_auth_navigation_throttle.h",
-    "supervised_user/supervised_user_interstitial_tab_closer.cc",
-    "supervised_user/supervised_user_interstitial_tab_closer.h",
-    "supervised_user/supervised_user_navigation_observer.cc",
-    "supervised_user/supervised_user_navigation_observer.h",
-    "supervised_user/supervised_user_service_factory.cc",
-    "supervised_user/supervised_user_service_factory.h",
-    "supervised_user/supervised_user_url_filtering_service_factory.cc",
-    "supervised_user/supervised_user_url_filtering_service_factory.h",
     "tab_contents/tab_util.cc",
     "tab_contents/tab_util.h",
     "tab_contents/web_contents_collection.cc",
@@ -1113,7 +1080,6 @@ static_library("browser") {
     "//chrome/browser/storage_access_api",
     "//chrome/browser/top_level_storage_access_api:permissions",
     "//chrome/browser/ui",
-    "//chrome/browser/ui/bluetooth:impl",
     "//chrome/browser/vr:impl",
     "//chrome/browser/ui/hats:impl",
     "//chrome/browser/ui/javascript_dialogs:impl",
@@ -1124,14 +1090,12 @@ static_library("browser") {
     "//chrome/browser/ui/safety_hub:impl",
     "//chrome/browser/ui/toolbar:impl",
     "//chrome/browser/tab_group_sync:factories_impl",
-    "//chrome/browser/ui/webui/bluetooth_internals",
 
     # Circular dependency due to SystemNetworkContextManager.
     "//chrome/browser/image_fetcher",
 
     # TODO(crbug.com/417228688): Remove this circular dependency when c/b/profiles/profile_manager.h
     # gets modularized.
-    "//chrome/browser/ui/serial:impl",
 
     # TODO(crbug.com/419304389): Remove once c/b/profile_manager.h and c/b/browser_features.h
     # get fully modularized.
@@ -1227,7 +1191,6 @@ static_library("browser") {
     # - c/b/net/referrer.h"
     # - c/b/notifications/system_notification_helper.h"
     # - c/b/profiles/profile_manager.h"
-    "//chrome/browser/usb:impl",
     "//chrome/browser/notifications:system_notification_helper_impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependencies when the following
@@ -1297,7 +1260,6 @@ static_library("browser") {
     "//chrome/app/resources:platform_locale_settings",
     "//chrome/app/theme:theme_resources",
     "//chrome/app/vector_icons",
-    "//chrome/browser/accessibility:utils",
     "//chrome/browser/app_mode",
     "//chrome/browser/autocomplete",
     "//chrome/browser/autocomplete:aim_eligibility_service",
@@ -1312,8 +1274,6 @@ static_library("browser") {
     "//chrome/browser/banners:impl",
     "//chrome/browser/battery",
     "//chrome/browser/bitmap_fetcher",
-    "//chrome/browser/bluetooth",
-    "//chrome/browser/bluetooth:impl",
     "//chrome/browser/bookmarks",
     "//chrome/browser/bookmarks:impl",
     "//chrome/browser/breadcrumbs",
@@ -1454,8 +1414,6 @@ static_library("browser") {
     "//chrome/browser/search_engine_choice:impl",
     "//chrome/browser/search_engines",
     "//chrome/browser/segmentation_platform",
-    "//chrome/browser/serial",
-    "//chrome/browser/serial:impl",
     "//chrome/browser/sessions",
     "//chrome/browser/signin",
     "//chrome/browser/signin:identity_manager_provider",
@@ -1484,8 +1442,6 @@ static_library("browser") {
     "//chrome/browser/ui/actions:actions_headers",
     "//chrome/browser/ui/blocked_content",
     "//chrome/browser/ui/blocked_content:impl",
-    "//chrome/browser/ui/bluetooth",
-    "//chrome/browser/ui/bluetooth:impl",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/color:mixers",
@@ -1516,8 +1472,6 @@ static_library("browser") {
     "//chrome/browser/ui/sync",
     "//chrome/browser/ui/sync:impl",
     "//chrome/browser/ui/webid",
-    "//chrome/browser/usb",
-    "//chrome/browser/usb:impl",
     "//chrome/browser/webdata_services",
     "//chrome/browser/webdata_services:impl",
     "//chrome/browser/webid",
@@ -1530,8 +1484,6 @@ static_library("browser") {
     "//components/enterprise/connectors/core",
     "//components/enterprise/connectors/core:cloud_content_scanning",
     "//components/page_content_annotations/core:features",
-    "//components/supervised_user/core/browser:device_parental_controls",
-    "//components/supervised_user/core/browser:synthetic_field_trial_delegate",
 
     # TODO(crbug.com/369436587): Remove this dependency when
     # c/b/policy/configuration_policy_handler_list_factory.cc gets modularized.
@@ -1543,8 +1495,6 @@ static_library("browser") {
     "//chrome/browser/assist_ranker:impl",
     "//chrome/browser/infobars",
     "//chrome/browser/new_tab_page/chrome_colors:generate_chrome_colors_info",
-    "//chrome/browser/ui/serial",
-    "//chrome/browser/ui/serial:impl",
     "//chrome/browser/ui/startup:startup_tab",
     "//chrome/browser/ui/tab_contents",
     "//chrome/browser/ui/tab_contents:impl",
@@ -1555,8 +1505,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui:configs",
     "//chrome/browser/ui/webui/about",
     "//chrome/browser/ui/webui/about:impl",
-    "//chrome/browser/ui/webui/bluetooth_internals",
-    "//chrome/browser/ui/webui/bluetooth_internals:mojo_bindings",
     "//chrome/browser/ui/webui/internal_debug_pages_disabled",
     "//chrome/browser/ui/zoom",
     "//chrome/browser/updater",
@@ -1564,7 +1512,6 @@ static_library("browser") {
     "//chrome/browser/vr:impl",
     "//chrome/browser/web_share_target",
     "//chrome/common:channel_info",
-    "//chrome/common:supervised_user_commands_mojom",
     "//chrome/common:version_header",
     "//chrome/common/net",
     "//chrome/common/notifications",
@@ -1852,7 +1799,6 @@ static_library("browser") {
     "//components/strike_database:features",
     "//components/strings",
     "//components/supervised_user/core/browser",
-    "//components/supervised_user/core/browser:fetcher",
     "//components/supervised_user/core/common",
     "//components/supervised_user/core/common:buildflags",
     "//components/surface_embed/buildflags",
@@ -1925,7 +1871,6 @@ static_library("browser") {
     "//media:media_buildflags",
     "//media/capture",
     "//media/capture:capture_switches",
-    "//media/midi",
     "//media/mojo:buildflags",
     "//media/mojo/common",
     "//media/mojo/mojom:web_speech_recognition",
@@ -1948,7 +1893,6 @@ static_library("browser") {
     "//services/device/public/cpp/usb",
     "//services/device/public/mojom",
     "//services/device/public/mojom:usb",
-    "//services/image_annotation:service",
     "//services/media_session/public/mojom",
     "//services/metrics",
     "//services/metrics/public/cpp:metrics_cpp",
@@ -2041,12 +1985,6 @@ static_library("browser") {
 
   #!is_android
   sources += [
-    "accessibility/ax_main_node_annotator_controller.cc",
-    "accessibility/ax_main_node_annotator_controller.h",
-    "accessibility/ax_main_node_annotator_controller_factory.cc",
-    "accessibility/ax_main_node_annotator_controller_factory.h",
-    "accessibility/embedded_a11y_extension_loader.cc",
-    "accessibility/embedded_a11y_extension_loader.h",
     "accessibility/invert_bubble_prefs.cc",
     "accessibility/invert_bubble_prefs.h",
     "apps/intent_helper/intent_chip_display_prefs.cc",
@@ -2127,22 +2065,6 @@ static_library("browser") {
     "first_run/first_run_internal.h",
     "headless/chrome_browser_main_extra_parts_headless.cc",
     "headless/chrome_browser_main_extra_parts_headless.h",
-    "hid/chrome_hid_delegate.cc",
-    "hid/chrome_hid_delegate.h",
-    "hid/hid_chooser_context.cc",
-    "hid/hid_chooser_context_factory.cc",
-    "hid/hid_connection_tracker.cc",
-    "hid/hid_connection_tracker.h",
-    "hid/hid_connection_tracker_factory.cc",
-    "hid/hid_connection_tracker_factory.h",
-    "hid/hid_policy_allowed_devices.cc",
-    "hid/hid_policy_allowed_devices.h",
-    "hid/hid_policy_allowed_devices_factory.cc",
-    "hid/hid_policy_allowed_devices_factory.h",
-    "hid/hid_system_tray_icon.cc",
-    "hid/hid_system_tray_icon.h",
-    "hid/web_hid_histograms.cc",
-    "hid/web_view_chooser_context.cc",
     "intranet_redirect_detector.cc",
     "intranet_redirect_detector.h",
     "lifetime/application_lifetime_desktop.cc",
@@ -2249,8 +2171,6 @@ static_library("browser") {
     "policy/device_account_initializer.h",
     "policy/managed_account_policy_handler.cc",
     "policy/managed_account_policy_handler.h",
-    "policy/webhid_device_policy_handler.cc",
-    "policy/webhid_device_policy_handler.h",
     "preloading/preview/preview_manager.cc",
     "preloading/preview/preview_manager.h",
     "preloading/preview/preview_navigation_throttle.cc",
@@ -2263,31 +2183,11 @@ static_library("browser") {
     "privacy_sandbox/privacy_sandbox_queue_manager.h",
     "process_singleton_startup_lock.cc",
     "process_singleton_startup_lock.h",
-    "profile_resetter/brandcode_config_fetcher.cc",
-    "profile_resetter/brandcode_config_fetcher.h",
-    "profile_resetter/brandcoded_default_settings.cc",
-    "profile_resetter/brandcoded_default_settings.h",
-    "profile_resetter/profile_resetter.cc",
-    "profile_resetter/profile_resetter.h",
-    "profile_resetter/reset_report_uploader.cc",
-    "profile_resetter/reset_report_uploader.h",
-    "profile_resetter/reset_report_uploader_factory.cc",
-    "profile_resetter/reset_report_uploader_factory.h",
-    "profile_resetter/resettable_settings_snapshot.cc",
-    "profile_resetter/resettable_settings_snapshot.h",
-    "profile_resetter/triggered_profile_resetter.cc",
-    "profile_resetter/triggered_profile_resetter.h",
-    "profile_resetter/triggered_profile_resetter_factory.cc",
-    "profile_resetter/triggered_profile_resetter_factory.h",
     "profiles/delete_profile_helper.cc",
     "profiles/delete_profile_helper.h",
     "profiles/profile_shortcut_manager.h",
     "profiles/profile_window.cc",
     "profiles/profile_window.h",
-    "renderer_context_menu/accessibility_labels_bubble_model.cc",
-    "renderer_context_menu/accessibility_labels_bubble_model.h",
-    "renderer_context_menu/accessibility_labels_menu_observer.cc",
-    "renderer_context_menu/accessibility_labels_menu_observer.h",
     "renderer_context_menu/link_to_text_menu_observer.cc",
     "renderer_context_menu/link_to_text_menu_observer.h",
     "renderer_context_menu/render_view_context_menu.cc",
@@ -2314,10 +2214,6 @@ static_library("browser") {
     "storage/storage_notification_service_factory.h",
     "storage/storage_notification_service_impl.cc",
     "storage/storage_notification_service_impl.h",
-    "supervised_user/desktop/supervised_user_service_platform_delegate.cc",
-    "supervised_user/desktop/supervised_user_service_platform_delegate.h",
-    "supervised_user/supervised_user_verification_controller_client.cc",
-    "supervised_user/supervised_user_verification_controller_client.h",
     "tab_contents/form_interaction_tab_helper.cc",
     "tab_contents/form_interaction_tab_helper.h",
     "webapps/webapps_client_desktop.cc",
@@ -2357,7 +2253,6 @@ static_library("browser") {
     "//chrome/browser/direct_sockets:impl",
     "//chrome/browser/error_reporting",
     "//chrome/browser/feedback:feedback_enum",
-    "//chrome/browser/hid",
     "//chrome/browser/icon_transcoder",
     "//chrome/browser/image_editor:image_editor_component_util",
     "//chrome/browser/importer",
@@ -2371,10 +2266,6 @@ static_library("browser") {
     "//chrome/browser/policy:path_parser",
     "//chrome/browser/private_ai",
     "//chrome/browser/resource_coordinator",
-    "//chrome/browser/screen_ai:prefs",
-    "//chrome/browser/screen_ai:screen_ai_install_state",
-    "//chrome/browser/screen_ai:screen_ai_service_router_factory",
-    "//chrome/browser/screen_ai/public:optical_character_recognizer",
     "//chrome/browser/smart_card",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_list",
@@ -2389,7 +2280,6 @@ static_library("browser") {
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/content_settings:impl",
     "//chrome/browser/ui/exclusive_access",
-    "//chrome/browser/ui/hid",
     "//chrome/browser/ui/lens",
     "//chrome/browser/ui/omnibox",
     "//chrome/browser/ui/page_action:icon_type",
@@ -2506,9 +2396,6 @@ static_library("browser") {
     "//components/web_modal",
     "//components/webapps/isolated_web_apps",
     "//services/device/public/cpp/hid",
-    "//services/screen_ai",
-    "//services/screen_ai/public/cpp:utilities",
-    "//services/screen_ai/public/mojom",
     "//ui/views",
     "//ui/web_dialogs",
     "//ui/webui",
@@ -2682,8 +2569,6 @@ static_library("browser") {
 
   #!is_android
   sources += [
-    "component_updater/screen_ai_component_installer.cc",
-    "component_updater/screen_ai_component_installer.h",
     "download/bubble/download_bubble_accessible_alerts_map.cc",
     "download/bubble/download_bubble_accessible_alerts_map.h",
     "download/bubble/download_bubble_display_info.cc",
@@ -2708,8 +2593,6 @@ static_library("browser") {
     "external_protocol/auto_launch_protocols_policy_handler.h",
     "first_run/upgrade_util.cc",
     "first_run/upgrade_util.h",
-    "hid/hid_status_icon.cc",
-    "hid/hid_status_icon.h",
     "lifetime/switch_utils.cc",
     "lifetime/switch_utils.h",
     "net/disk_cache_dir_policy_handler.cc",
@@ -2734,8 +2617,6 @@ static_library("browser") {
     "profiles/profile_activity_metrics_recorder.h",
     "profiles/profile_list_desktop.cc",
     "profiles/profile_list_desktop.h",
-    "screen_ai/screen_ai_downloader_non_chromeos.cc",
-    "screen_ai/screen_ai_downloader_non_chromeos.h",
     "signin/force_signin_verifier.cc",
     "signin/force_signin_verifier.h",
   ]
@@ -2892,7 +2773,6 @@ static_library("browser") {
 
   # Non - Windows.
   sources += [
-    "profile_resetter/triggered_profile_resetter_stub.cc",
     "profiles/profile_shortcut_manager_stub.cc",
   ]
   if (toolkit_views) {
@@ -3314,18 +3194,6 @@ static_library("browser") {
       "policy/local_sync_policy_handler.h",
       "profiles/guest_mode_policy_handler.cc",
       "profiles/guest_mode_policy_handler.h",
-      "supervised_user/linux_mac_windows/parent_access_dialog_result_observer.cc",
-      "supervised_user/linux_mac_windows/parent_access_dialog_result_observer.h",
-      "supervised_user/linux_mac_windows/parent_access_view.cc",
-      "supervised_user/linux_mac_windows/parent_access_view.h",
-      "supervised_user/linux_mac_windows/supervised_user_web_content_handler_impl.cc",
-      "supervised_user/linux_mac_windows/supervised_user_web_content_handler_impl.h",
-      "supervised_user/supervised_user_verification_page.cc",
-      "supervised_user/supervised_user_verification_page.h",
-      "supervised_user/supervised_user_verification_page_blocked_sites.cc",
-      "supervised_user/supervised_user_verification_page_blocked_sites.h",
-      "supervised_user/supervised_user_verification_page_youtube.cc",
-      "supervised_user/supervised_user_verification_page_youtube.h",
     ]
     deps += [
       "//chrome/browser/enterprise/connectors/device_trust/key_management/browser",
@@ -3694,13 +3562,6 @@ static_library("browser") {
       "policy/cloud/extension_install_policy_service_factory.h",
       "policy/extension_developer_mode_policy_handler.cc",
       "policy/extension_developer_mode_policy_handler.h",
-      "supervised_user/extension_icon_loader.cc",
-      "supervised_user/extension_icon_loader.h",
-      "supervised_user/supervised_user_extensions_delegate_impl.cc",
-      "supervised_user/supervised_user_extensions_delegate_impl.h",
-      "supervised_user/supervised_user_extensions_manager.cc",
-      "supervised_user/supervised_user_extensions_manager.h",
-      "supervised_user/supervised_user_extensions_metrics_recorder.cc",
     ]
 
     # Any circular includes must depend on the target
@@ -3718,7 +3579,6 @@ static_library("browser") {
     deps += [
       "//chrome/browser/enterprise/incognito",
       "//chrome/browser/resources:component_extension_resources",
-      "//chrome/browser/supervised_user",
       "//chrome/browser/ui/extensions",
 
       "//extensions/browser:crx_installer",
@@ -3802,10 +3662,6 @@ static_library("browser") {
       "//google_apis/common",
     ]
     deps += [
-      # TODO(crbug.com/402488726): Support supervised user UI on desktop
-      # Android.
-      "//chrome/browser/ui/supervised_user",
-
       # TODO(crbug.com/420905611): Remove this circular dependency when:
       # - c/b/app_mode/app_mode_utils.h,
       # - c/b/supervised_user/supervised_user_browser_utils.h and
@@ -4194,7 +4050,6 @@ static_library("browser_public_dependencies") {
     "//components/services/storage/public/mojom",
     "//components/session_proto_db",
     "//components/sharing_message",
-    "//components/supervised_user/core/browser/proto",
     "//components/sync",
     "//components/sync_device_info",
     "//components/system_cpu",
@@ -4264,7 +4119,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/segmentation_internals:mojo_bindings",
     "//chrome/browser/ui/webui/suggest_internals:mojo_bindings",
-    "//chrome/browser/ui/webui/usb_internals:mojo_bindings",
     "//chrome/browser/ui/webui/user_education_internals:mojo_bindings",
     "//chrome/browser/ui/webui/webnn_internals:mojo_bindings",
     "//chrome/browser/v8_compile_hints/proto",
@@ -4283,7 +4137,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/new_tab_page/modules/v2/calendar:mojo_bindings",
     "//chrome/browser/new_tab_page/modules/v2/most_relevant_tab_resumption:mojo_bindings",
     "//chrome/browser/new_tab_page/modules/v2/tab_groups:mojo_bindings",
-    "//chrome/browser/profile_resetter:profile_reset_report_proto",
     "//chrome/browser/ui:webui_name_variants",
     "//chrome/browser/ui/webui/app_service_internals:mojo_bindings",
     "//chrome/browser/ui/webui/customize_buttons:mojo_bindings",

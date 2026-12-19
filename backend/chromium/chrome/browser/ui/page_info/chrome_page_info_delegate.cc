@@ -7,7 +7,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
 #include "build/buildflag.h"
-#include "chrome/browser/bluetooth/bluetooth_chooser_context_factory.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
@@ -22,8 +21,6 @@
 #include "chrome/browser/ssl/chrome_security_state_tab_helper.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
 #include "chrome/browser/ui/url_identity.h"
-#include "chrome/browser/usb/usb_chooser_context.h"
-#include "chrome/browser/usb/usb_chooser_context_factory.h"
 #include "chrome/browser/vr/vr_tab_helper.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/pref_names.h"
@@ -32,7 +29,6 @@
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/infobars/content/content_infobar_manager.h"
 #include "components/page_info/core/features.h"
-#include "components/permissions/contexts/bluetooth_chooser_context.h"
 #include "components/permissions/object_permission_context_base.h"
 #include "components/permissions/permission_manager.h"
 #include "components/prefs/pref_service.h"
@@ -48,11 +44,7 @@
 #include "url/origin.h"
 
 #include "chrome/browser/certificate_viewer.h"
-#include "chrome/browser/hid/hid_chooser_context.h"
-#include "chrome/browser/hid/hid_chooser_context_factory.h"
 #include "chrome/browser/lookalikes/safety_tip_ui_helper.h"
-#include "chrome/browser/serial/serial_chooser_context.h"
-#include "chrome/browser/serial/serial_chooser_context_factory.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/chrome_pages.h"
@@ -98,24 +90,8 @@ Profile* ChromePageInfoDelegate::GetProfile() const {
 
 permissions::ObjectPermissionContextBase*
 ChromePageInfoDelegate::GetChooserContext(ContentSettingsType type) {
-  switch (type) {
-    case ContentSettingsType::USB_CHOOSER_DATA:
-      return UsbChooserContextFactory::GetForProfile(GetProfile());
-    case ContentSettingsType::BLUETOOTH_CHOOSER_DATA:
-      if (base::FeatureList::IsEnabled(
-              features::kWebBluetoothNewPermissionsBackend)) {
-        return BluetoothChooserContextFactory::GetForProfile(GetProfile());
-      }
-      return nullptr;
-    case ContentSettingsType::SERIAL_CHOOSER_DATA:
-      return SerialChooserContextFactory::GetForProfile(GetProfile());
-    case ContentSettingsType::HID_CHOOSER_DATA:
-      return HidChooserContextFactory::GetForProfile(GetProfile());
-    case ContentSettingsType::SMART_CARD_DATA:
-      return nullptr;
-    default:
-      NOTREACHED();
-  }
+  // vimbrowser: no WebUSB/Bluetooth/Serial/HID/smart-card chooser contexts.
+  return nullptr;
 }
 
 #if BUILDFLAG(FULL_SAFE_BROWSING)

@@ -88,7 +88,6 @@
 #include "ui/accessibility/ax_location_and_scroll_updates.h"
 #include "ui/accessibility/ax_mode.h"
 #include "ui/accessibility/ax_node.h"
-#include "ui/accessibility/platform/inspect/ax_event_recorder.h"
 #include "ui/base/clipboard/clipboard_metadata.h"
 #include "ui/base/dragdrop/mojom/drag_drop_types.mojom-forward.h"
 #include "ui/base/ime/mojom/virtual_keyboard_types.mojom.h"
@@ -723,22 +722,9 @@ class CONTENT_EXPORT WebContentsImpl
       const ui::AXTreeID& tree_id,
       ui::AXLocationAndScrollUpdates& details) override;
   ui::AXNode* GetAccessibilityRootNode() override;
-  std::string DumpAccessibilityTree(
-      bool internal,
-      std::vector<ui::AXPropertyFilter> property_filters) override;
-  std::string DumpAccessibilityTree(
-      ui::AXApiType::Type api_type,
-      std::vector<ui::AXPropertyFilter> property_filters) override;
   void ApplyAXTreeFixingResult(ui::AXTreeID tree_id,
                                ui::AXNodeID node_id,
                                ax::mojom::Role role) override;
-  void RecordAccessibilityEvents(
-      bool start_recording,
-      std::optional<ui::AXEventCallback> callback) override;
-  void RecordAccessibilityEvents(
-      ui::AXApiType::Type api_type,
-      bool start_recording,
-      std::optional<ui::AXEventCallback> callback) override;
   void UnrecoverableAccessibilityError() override;
   device::mojom::GeolocationContext* GetGeolocationContext() override;
   device::mojom::WakeLockContext* GetWakeLockContext() override;
@@ -2455,11 +2441,6 @@ class CONTENT_EXPORT WebContentsImpl
   // The accessibility mode for all frames. This is queried when each frame
   // is created, and broadcast to all frames when it changes.
   ui::AXMode accessibility_mode_;
-
-  std::unique_ptr<ui::AXEventRecorder> event_recorder_;
-
-  // Enables ui::kAXModeBasic for the duration of a recording session.
-  std::unique_ptr<ScopedAccessibilityMode> recording_mode_;
 
   // Monitors power levels for audio streams associated with this WebContents.
   AudioStreamMonitor audio_stream_monitor_;

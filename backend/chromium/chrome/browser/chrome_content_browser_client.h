@@ -119,10 +119,6 @@ enum class Channel;
 }  // namespace version_info
 
 class ChromeDirectSocketsDelegate;
-class ChromeHidDelegate;
-class ChromeSerialDelegate;
-class ChromeBluetoothDelegate;
-class ChromeUsbDelegate;
 class HttpAuthCoordinator;
 class MainThreadStackSamplingProfiler;
 class WindowsSystemTracingClient;
@@ -727,9 +723,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool ShouldForceDownloadResource(content::BrowserContext* browser_context,
                                    const GURL& url,
                                    const std::string& mime_type) override;
-  content::BluetoothDelegate* GetBluetoothDelegate() override;
-  content::UsbDelegate* GetUsbDelegate() override;
-  content::SerialDelegate* GetSerialDelegate() override;
   void CreateDeviceInfoService(
       content::RenderFrameHost* render_frame_host,
       mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver) override;
@@ -737,7 +730,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::RenderFrameHost* render_frame_host,
       mojo::PendingReceiver<blink::mojom::ManagedConfigurationService> receiver)
       override;
-  content::HidDelegate* GetHidDelegate() override;
   content::DirectSocketsDelegate* GetDirectSocketsDelegate() override;
   std::unique_ptr<net::ClientCertStore> CreateClientCertStore(
       content::BrowserContext* browser_context) override;
@@ -1257,11 +1249,7 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   StartupData startup_data_;
 
-  std::unique_ptr<ChromeHidDelegate> hid_delegate_;
   std::unique_ptr<ChromeDirectSocketsDelegate> direct_sockets_delegate_;
-  std::unique_ptr<ChromeBluetoothDelegate> bluetooth_delegate_;
-  std::unique_ptr<ChromeUsbDelegate> usb_delegate_;
-  std::unique_ptr<ChromeSerialDelegate> serial_delegate_;
 
 
 #if BUILDFLAG(ENABLE_VR)

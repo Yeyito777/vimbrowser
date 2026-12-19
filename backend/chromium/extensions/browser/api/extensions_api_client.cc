@@ -115,12 +115,6 @@ ExtensionsAPIClient::CreateContentRulesRegistry(
   return nullptr;
 }
 
-std::unique_ptr<UsbDevicePermissionsPrompt>
-ExtensionsAPIClient::CreateUsbDevicePermissionsPrompt(
-    content::WebContents* web_contents) const {
-  return nullptr;
-}
-
 
 std::unique_ptr<VirtualKeyboardDelegate>
 ExtensionsAPIClient::CreateVirtualKeyboardDelegate(

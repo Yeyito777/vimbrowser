@@ -245,15 +245,6 @@ class CONTENT_EXPORT EmbeddedWorkerInstance
       mojo::PendingReceiver<blink::mojom::CacheStorage> receiver,
       const storage::BucketLocator& bucket_locator);
 
-#if !BUILDFLAG(IS_ANDROID)
-  void BindHidService(const url::Origin& origin,
-                      mojo::PendingReceiver<blink::mojom::HidService> receiver);
-#endif  // !BUILDFLAG(IS_ANDROID)
-
-  void BindUsbService(
-      const url::Origin& origin,
-      mojo::PendingReceiver<blink::mojom::WebUsbService> receiver);
-
   base::WeakPtr<EmbeddedWorkerInstance> AsWeakPtr();
 
   // The below can only be called on the UI thread. The returned factory may be

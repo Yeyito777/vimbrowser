@@ -19,8 +19,6 @@
 #include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/prefs/session_startup_pref.h"
 #include "chrome/browser/privacy_sandbox/notice/desktop_entrypoint_handlers_helper.h"
-#include "chrome/browser/profile_resetter/triggered_profile_resetter.h"
-#include "chrome/browser/profile_resetter/triggered_profile_resetter_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/shell_integration.h"
@@ -128,11 +126,8 @@ StartupTabs StartupTabProviderImpl::GetDistributionFirstRunTabs(
 
 StartupTabs StartupTabProviderImpl::GetResetTriggerTabs(
     Profile* profile) const {
-  auto* triggered_profile_resetter =
-      TriggeredProfileResetterFactory::GetForBrowserContext(profile);
-  bool has_reset_trigger = triggered_profile_resetter &&
-                           triggered_profile_resetter->HasResetTrigger();
-  return GetResetTriggerTabsForState(has_reset_trigger);
+  // vimbrowser: no profile resetter, so never a reset trigger.
+  return GetResetTriggerTabsForState(false);
 }
 
 StartupTabs StartupTabProviderImpl::GetPinnedTabs(

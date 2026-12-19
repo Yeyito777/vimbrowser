@@ -31,7 +31,6 @@
 #include "content/browser/service_worker/service_worker_container_host.h"
 #include "content/browser/service_worker/service_worker_context_core_observer.h"
 #include "content/browser/service_worker/service_worker_context_wrapper.h"
-#include "content/browser/service_worker/service_worker_hid_delegate_observer.h"
 #include "content/browser/service_worker/service_worker_host.h"
 #include "content/browser/service_worker/service_worker_info.h"
 #include "content/browser/service_worker/service_worker_job_coordinator.h"
@@ -40,7 +39,6 @@
 #include "content/browser/service_worker/service_worker_register_job.h"
 #include "content/browser/service_worker/service_worker_registration.h"
 #include "content/browser/service_worker/service_worker_security_utils.h"
-#include "content/browser/service_worker/service_worker_usb_delegate_observer.h"
 #include "content/browser/service_worker/service_worker_version.h"
 #include "content/browser/storage_partition_impl.h"
 #include "content/common/content_navigation_policy.h"
@@ -1476,33 +1474,4 @@ ScopedServiceWorkerClient::CommitResponseAndRelease(
   return std::make_tuple(std::move(container_info), std::move(controller));
 }
 
-#if !BUILDFLAG(IS_ANDROID)
-ServiceWorkerHidDelegateObserver*
-ServiceWorkerContextCore::hid_delegate_observer() {
-  if (!hid_delegate_observer_) {
-    hid_delegate_observer_ =
-        std::make_unique<ServiceWorkerHidDelegateObserver>(this);
-  }
-  return hid_delegate_observer_.get();
-}
-
-void ServiceWorkerContextCore::SetServiceWorkerHidDelegateObserverForTesting(
-    std::unique_ptr<ServiceWorkerHidDelegateObserver> hid_delegate_observer) {
-  hid_delegate_observer_ = std::move(hid_delegate_observer);
-}
-
-ServiceWorkerUsbDelegateObserver*
-ServiceWorkerContextCore::usb_delegate_observer() {
-  if (!usb_delegate_observer_) {
-    usb_delegate_observer_ =
-        std::make_unique<ServiceWorkerUsbDelegateObserver>(this);
-  }
-  return usb_delegate_observer_.get();
-}
-
-void ServiceWorkerContextCore::SetServiceWorkerUsbDelegateObserverForTesting(
-    std::unique_ptr<ServiceWorkerUsbDelegateObserver> usb_delegate_observer) {
-  usb_delegate_observer_ = std::move(usb_delegate_observer);
-}
-#endif  // !BUILDFLAG(IS_ANDROID)
 }  // namespace content

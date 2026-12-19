@@ -28,7 +28,6 @@ import("//tools/metrics/generate_allowlist_from_histograms_file.gni")
 import("//ui/base/ui_features.gni")
 import("//ui/views/features.gni")
 
-assert(enable_supervised_users)
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
 generate_allowlist_from_histograms_file("webui_name_variants") {
@@ -123,8 +122,6 @@ static_library("ui") {
     "webui/privacy_sandbox/privacy_sandbox_internals_ui.h",
     "webui/segmentation_internals/segmentation_internals_page_handler_impl.h",
     "webui/segmentation_internals/segmentation_internals_ui.h",
-    "webui/usb_internals/usb_internals_page_handler.h",
-    "webui/usb_internals/usb_internals_ui.h",
     "webui/version/version_handler.cc",
     "webui/version/version_handler.h",
     "webui/version/version_ui.cc",
@@ -269,8 +266,6 @@ static_library("ui") {
     "//chrome/browser/sync",
     "//chrome/browser/ui/blocked_content",
     "//chrome/browser/ui/blocked_content:impl",
-    "//chrome/browser/ui/bluetooth",
-    "//chrome/browser/ui/bluetooth:impl",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/browser_window:create_browser_window",
     "//chrome/browser/ui/browser_window/internal",
@@ -297,8 +292,6 @@ static_library("ui") {
     "//chrome/browser/ui/profiles:impl",
     "//chrome/browser/ui/safety_hub",
     "//chrome/browser/ui/search_engines",
-    "//chrome/browser/ui/serial",
-    "//chrome/browser/ui/serial:impl",
     "//chrome/browser/ui/startup",
     "//chrome/browser/ui/startup:impl",
     "//chrome/browser/ui/sync",
@@ -312,7 +305,6 @@ static_library("ui") {
     "//chrome/browser/ui/webui",
     "//chrome/browser/ui/webui/about",
     "//chrome/browser/ui/webui/about:impl",
-    "//chrome/browser/ui/webui/bluetooth_internals",
     "//chrome/browser/ui/zoom",
     "//chrome/browser/vr",
     "//chrome/browser/webnn",
@@ -574,7 +566,6 @@ static_library("ui") {
     "//chrome/browser/permissions",
     "//chrome/browser/search",
     "//chrome/browser/ui/omnibox:impl",
-    "//chrome/browser/ui/webui/bluetooth_internals",
 
     # TODO(crbug.com/344921703): Remove circular dependencies.
     "//chrome/browser/sync",
@@ -588,9 +579,7 @@ static_library("ui") {
     "//chrome/browser/ui/blocked_content:impl",
 
     "//chrome/browser/picture_in_picture:impl",
-    "//chrome/browser/ui/bluetooth:impl",
     "//chrome/browser/ui/profiles:impl",
-    "//chrome/browser/ui/serial:impl",
     "//chrome/browser/ui/startup:impl",
     "//chrome/browser/ui/tab_contents:impl",
     "//chrome/browser/ui/toolbar:impl",
@@ -836,7 +825,6 @@ static_library("ui") {
     "//chrome/browser/apps/app_service/app_icon:util",
     "//chrome/browser/apps/link_capturing",
     "//chrome/browser/background",
-    "//chrome/browser/bluetooth",
     "//chrome/browser/browsing_data:constants",
     "//chrome/browser/contextual_search",
     "//chrome/browser/custom_handlers",
@@ -870,7 +858,6 @@ static_library("ui") {
     "//chrome/browser/ui/web_applications:launch_utils",
     "//chrome/browser/ui/webui/omnibox_popup/mojom",
     "//chrome/browser/ui/webui/sanitized_image:sanitized_image_source",
-    "//chrome/browser/usb",
 
     # No reason for this dependencies be out of alphabetical order.
     "//chrome/browser/content_extraction",
@@ -878,7 +865,6 @@ static_library("ui") {
     "//chrome/browser/enterprise/watermark:watermark_view_lib",
     "//chrome/browser/feedback:feedback_enum",
     "//chrome/browser/headless:command_processor",
-    "//chrome/browser/hid",
     "//chrome/browser/image_editor",
     "//chrome/browser/image_editor:image_editor_component_util",
     "//chrome/browser/lens/region_search",
@@ -890,8 +876,6 @@ static_library("ui") {
     "//chrome/browser/regional_capabilities",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/safe_browsing:advanced_protection",
-    "//chrome/browser/screen_ai:screen_ai_install_state",
-    "//chrome/browser/screen_ai:screen_ai_service_router_factory",
     "//chrome/browser/smart_card",
     "//chrome/browser/tab_group_sync:utils",
     "//chrome/browser/themes",
@@ -907,7 +891,6 @@ static_library("ui") {
     "//chrome/browser/ui/customize_chrome",
     "//chrome/browser/ui/exclusive_access",
     "//chrome/browser/ui/global_error",
-    "//chrome/browser/ui/hid",
     "//chrome/browser/ui/hung_renderer",
     "//chrome/browser/ui/permission_bubble",
     "//chrome/browser/ui/side_panel:side_panel_views_dependent",
@@ -1022,7 +1005,6 @@ static_library("ui") {
     "//components/wallet/core/common:features",
     "//components/web_modal",
     "//components/webapps/isolated_web_apps",
-    "//device/bluetooth",
     "//device/bluetooth/strings:strings_grit",
     "//device/fido/public",
     "//media/remoting:remoting_device_capability",
@@ -1241,13 +1223,6 @@ static_library("ui") {
   }
 
   if (enable_extensions) {
-    sources += [
-      "views/supervised_user/parent_permission_dialog_view.cc",
-      "views/supervised_user/parent_permission_dialog_view.h",
-    ]
-
-    public_deps += [ "//chrome/browser/ui/supervised_user" ]
-
     deps += [ "//chrome/browser/extensions/api/web_navigation" ]
   }
 
@@ -2440,10 +2415,6 @@ static_library("ui") {
 
     if (is_win || is_linux || is_chromeos) {
       sources += [
-        "views/bluetooth_device_credentials_view.cc",
-        "views/bluetooth_device_credentials_view.h",
-        "views/bluetooth_device_pair_confirm_view.cc",
-        "views/bluetooth_device_pair_confirm_view.h",
         "views/native_widget_factory.cc",
         "views/native_widget_factory.h",
       ]
