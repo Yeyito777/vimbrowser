@@ -269,14 +269,6 @@ void BrowserProcessImpl::Init() {
 
   download_status_updater_ = std::make_unique<DownloadStatusUpdater>();
 
-  if (!base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    ChildProcessSecurityPolicy::GetInstance()->RegisterWebSafeScheme(
-        chrome::kChromeSearchScheme);
-  } else {
-    ChildProcessSecurityPolicy::GetInstance()->RegisterWebSafeIsolatedScheme(
-        chrome::kChromeSearchScheme);
-  }
-
 #if BUILDFLAG(IS_MAC)
   ui::InitIdleMonitor();
 #endif

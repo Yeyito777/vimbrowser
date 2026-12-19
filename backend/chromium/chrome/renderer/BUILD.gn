@@ -69,7 +69,6 @@ static_library("renderer") {
     "chrome_render_thread_observer.cc",
     "chrome_render_thread_observer.h",
     "custom_menu_commands.h",
-    "instant_restricted_id_cache.h",
     "loadtimes_extension_bindings.cc",
     "loadtimes_extension_bindings.h",
     "media/flash_embed_rewrite.cc",
@@ -120,7 +119,6 @@ static_library("renderer") {
     "//chrome/common:mojo_bindings",
     "//chrome/common/net",
     "//chrome/common/request_header_integrity:buildflags",
-    "//chrome/common/search:mojo_bindings",
     "//chrome/services/speech/buildflags",
     "//components/base32",
     "//components/cdm/renderer",
@@ -142,7 +140,6 @@ static_library("renderer") {
     "//components/network_hints/renderer",
     "//components/no_state_prefetch/common",
     "//components/no_state_prefetch/renderer",
-    "//components/omnibox/common",
     "//components/optimization_guide/core:features",
     "//components/page_content_annotations/core:features",
     "//components/page_load_metrics/renderer",
@@ -159,7 +156,6 @@ static_library("renderer") {
     "//components/safe_browsing/content/renderer:throttles",
     "//components/safe_browsing/core/common",
     "//components/safe_browsing/core/common:interfaces",
-    "//components/search",
     "//components/security_interstitials/content/renderer",
     "//components/security_interstitials/core:",
     "//components/security_interstitials/core/common/mojom:",
@@ -269,10 +265,6 @@ static_library("renderer") {
   }
 
   sources += [
-    "searchbox/searchbox.cc",
-    "searchbox/searchbox.h",
-    "searchbox/searchbox_extension.cc",
-    "searchbox/searchbox_extension.h",
   ]
 
   deps += [

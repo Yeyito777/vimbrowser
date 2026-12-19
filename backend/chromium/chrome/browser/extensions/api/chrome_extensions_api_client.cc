@@ -67,8 +67,6 @@
 #endif  // BUILDFLAG(ENABLE_GUEST_VIEW)
 
 #include "chrome/browser/extensions/api/file_system/chrome_file_system_delegate.h"
-#include "chrome/browser/search/instant_service.h"
-#include "chrome/browser/search/instant_service_factory.h"
 
 
 #if BUILDFLAG(ENABLE_CEF)
@@ -148,17 +146,6 @@ bool ChromeExtensionsAPIClient::ShouldHideBrowserNetworkRequest(
       is_browser_request &&
       request.initiator ==
           url::Origin::Create(GURL(chrome::kChromeUINewTabPageURL));
-
-  // Android does not support instant.
-  // Hide requests made by the NTP Instant renderer.
-  auto* instant_service =
-      context
-          ? InstantServiceFactory::GetForProfile(static_cast<Profile*>(context))
-          : nullptr;
-  if (instant_service) {
-    is_sensitive_request |=
-        instant_service->IsInstantProcess(request.render_process_id);
-  }
 
   return is_sensitive_request;
 }

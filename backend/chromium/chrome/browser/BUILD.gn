@@ -1817,7 +1817,6 @@ static_library("browser") {
     "//chrome/browser/ui/omnibox",
     "//chrome/browser/ui/page_action:icon_type",
     "//chrome/browser/ui/read_anything",
-    "//chrome/browser/ui/search",
     "//chrome/browser/ui/signin",
     "//chrome/browser/ui/signin:impl",
     "//chrome/browser/ui/tab_sharing",
@@ -1921,16 +1920,6 @@ static_library("browser") {
   }
 
   #!is_android
-  deps += [
-    # TODO(crbug.com/418180294): Remove this circular dependency when:
-    # - after_startup_task_utils.h,
-    # - history_service_factory.h,
-    # - identity_manager_factory.h
-    # ... get componentized.
-    "//chrome/browser/ui/search:impl",
-  ]
-
-  #!is_android
   # Any circular includes must depend on the target
   # "browser_public_dependencies".
   allow_circular_includes_from += [
@@ -1971,13 +1960,6 @@ static_library("browser") {
 
     # TODO(crbug.com/369756821): Remove this circular dependency when //c/b/feature_engagement
     # gets modularized.
-
-    # TODO(crbug.com/418180294): Remove this circular dependency when:
-    # - after_startup_task_utils.h,
-    # - history_service_factory.h,
-    # - identity_manager_factory.h
-    # ... get componentized.
-    "//chrome/browser/ui/search:impl",
 
     # TODO(crbug.com/364501603): Remove this circular dependency when the following files get
     # componentized:

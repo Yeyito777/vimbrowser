@@ -525,14 +525,6 @@ ChromeExtensionsBrowserClient::GetSystemNetworkContext() {
   return g_browser_process->system_network_context_manager()->GetContext();
 }
 
-bool ChromeExtensionsBrowserClient::ShouldSchemeBypassNavigationChecks(
-    const std::string& scheme) const {
-  if (scheme == chrome::kChromeSearchScheme) {
-    return true;
-  }
-
-  return ExtensionsBrowserClient::ShouldSchemeBypassNavigationChecks(scheme);
-}
 
 base::FilePath ChromeExtensionsBrowserClient::GetSaveFilePath(
     content::BrowserContext* context) {

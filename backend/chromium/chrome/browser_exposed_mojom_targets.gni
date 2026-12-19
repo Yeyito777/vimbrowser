@@ -48,7 +48,6 @@ browser_exposed_mojom_targets = [
   "//chrome/common/compose:mojo_bindings",
   "//chrome/common/importer:interfaces",
   "//chrome/common/record_replay:mojom",
-  "//chrome/common/search:mojo_bindings",
   "//chrome/services/file_util/public/mojom:mojom",
   "//chrome/services/media_gallery_util/public/mojom:mojom",
   "//chrome/services/removable_storage_writer/public/mojom:mojom",

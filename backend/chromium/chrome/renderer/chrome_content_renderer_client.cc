@@ -62,7 +62,6 @@
 #include "chrome/renderer/net_benchmarking_extension.h"
 #include "chrome/renderer/plugins/non_loadable_plugin_placeholder.h"
 #include "chrome/renderer/plugins/pdf_plugin_placeholder.h"
-#include "chrome/renderer/process_state.h"
 #include "chrome/renderer/url_loader_throttle_provider_impl.h"
 #include "chrome/renderer/v8_unwinder.h"
 #include "chrome/renderer/web_link_preview_triggerer_impl.h"
@@ -168,12 +167,6 @@
 #include "components/webapps/isolated_web_apps/scheme.h"
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
-
-#include "chrome/renderer/searchbox/searchbox.h"
-#include "chrome/renderer/searchbox/searchbox_extension.h"
-#include "components/search/ntp_features.h"  // nogncheck
-
-
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #include "chrome/common/initialize_extensions_client.h"
@@ -426,29 +419,7 @@ void ChromeContentRendererClient::RenderThreadStarted() {
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
-  // The Instant process can only display the content but not read it. Other
-  // processes can't display it or read it. (see http://crbug.com/40309067 for
-  // more context on why chrome-search scheme registration is skipped for the
-  // instant process).
-  // TODO(crbug.com/40309067): When kInstantUsesSpareRenderer is shipped, the
-  // kInstantProcess command-line switch and all code that depends on it will be
-  // removed. Remove this display-isolation policy block as part of that
-  // cleanup.
-  bool should_restrict_chrome_search_scheme =
-      !command_line->HasSwitch(switches::kInstantProcess);
-
-  // If the feature is enabled, the `kInstantProcess` command line switch is
-  // replaced by the `is_instant_process` flag, which is set later. As a result,
-  // we cannot perform chrome-search scheme registration at this stage. This
-  // registration will instead be handled in
-  // `SetConfigurationOnProcessLockUpdate()` where the instant process flag
-  // has been set.
-  if (base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    should_restrict_chrome_search_scheme = false;
-  }
-  if (should_restrict_chrome_search_scheme) {
-    WebSecurityPolicy::RegisterURLSchemeAsDisplayIsolated(chrome_search_scheme);
-  }
+  WebSecurityPolicy::RegisterURLSchemeAsDisplayIsolated(chrome_search_scheme);
 
   WebString dom_distiller_scheme(
       WebString::FromASCII(dom_distiller::kDomDistillerScheme));
@@ -579,9 +550,6 @@ void ChromeContentRendererClient::RenderFrameCreated(
 
   // Owned by |render_frame|.
   new page_load_metrics::MetricsRenderFrameObserver(render_frame);
-  if (process_state::IsInstantProcess() && render_frame->IsMainFrame()) {
-    new SearchBox(render_frame);
-  }
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   new SpellCheckProvider(render_frame, spellcheck_.get());
@@ -1058,23 +1026,7 @@ void ChromeContentRendererClient::WillSendRequest(
   extensions::ExtensionsRendererClient::Get()->WillSendRequest(
       frame, transition_type, upstream_url, target_url, site_for_cookies,
       initiator_origin, new_url);
-  if (!new_url->is_empty())
-    return;
 #endif
-
-  if (!target_url.ProtocolIs(chrome::kChromeSearchScheme)) {
-    return;
-  }
-
-  SearchBox* search_box =
-      SearchBox::Get(content::RenderFrame::FromWebFrame(frame->LocalRoot()));
-  if (search_box) {
-    // Note: this GURL copy could be avoided if host() were added to WebURL.
-    GURL gurl(target_url);
-    if (gurl.host() == chrome::kChromeUIFaviconHost) {
-      search_box->GenerateImageURLFromTransientURL(target_url, new_url);
-    }
-  }
 }
 
 bool ChromeContentRendererClient::IsPrefetchOnly(

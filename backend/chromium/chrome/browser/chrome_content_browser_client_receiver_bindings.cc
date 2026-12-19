@@ -70,7 +70,6 @@
 #endif
 
 
-#include "chrome/browser/ui/search/search_tab_helper.h"
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/ui/pdf/chrome_pdf_document_helper_client.h"
@@ -338,15 +337,6 @@ void ChromeContentBrowserClient::
       },
       &render_frame_host));
 #endif  // BUILDFLAG(ENABLE_PDF)
-  associated_registry.AddInterface<search::mojom::EmbeddedSearchConnector>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<
-                 search::mojom::EmbeddedSearchConnector> receiver) {
-            SearchTabHelper::BindEmbeddedSearchConnecter(std::move(receiver),
-                                                         render_frame_host);
-          },
-          &render_frame_host));
 #if BUILDFLAG(ENABLE_PRINTING)
   associated_registry.AddInterface<printing::mojom::PrintManagerHost>(
       base::BindRepeating(

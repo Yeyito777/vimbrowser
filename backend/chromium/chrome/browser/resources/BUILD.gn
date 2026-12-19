@@ -35,7 +35,6 @@ group("resources") {
     "gaia_auth_host:resources",
     "lens/overlay:resources",
     "lens/shared:resources",
-    "new_tab_page_instant:resources",
     "new_tab_shared:resources",
     "profile_internals:resources",
     "settings_shared:resources",

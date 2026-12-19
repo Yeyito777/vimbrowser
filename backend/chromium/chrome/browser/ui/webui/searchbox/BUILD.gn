@@ -45,7 +45,6 @@ source_set("searchbox") {
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/contextual_search",
     "//chrome/browser/ui/omnibox",
-    "//chrome/browser/ui/search",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/views/location_bar",
     "//chrome/browser/ui/webui:webui_util",

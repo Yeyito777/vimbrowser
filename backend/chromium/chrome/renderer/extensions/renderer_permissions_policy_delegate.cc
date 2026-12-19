@@ -7,7 +7,7 @@
 #include "base/command_line.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/extensions/extension_constants.h"
-#include "chrome/renderer/process_state.h"
+#include "chrome/common/url_constants.h"
 #include "extensions/common/constants.h"
 #include "extensions/common/extensions_client.h"
 #include "extensions/common/manifest_constants.h"
@@ -35,7 +35,7 @@ bool RendererPermissionsPolicyDelegate::IsRestrictedUrl(
     return true;
   }
 
-  if (process_state::IsInstantProcess()) {
+  if (document_url.SchemeIs(chrome::kChromeSearchScheme)) {
     if (error) {
       *error = errors::kCannotScriptNtp;
     }

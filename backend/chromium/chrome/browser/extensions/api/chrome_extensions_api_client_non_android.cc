@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "chrome/browser/extensions/api/chrome_extensions_api_client.h"
-#include "chrome/browser/search/instant_service_factory.h"
 #include "content/public/browser/web_contents.h"
 #include "extensions/buildflags/buildflags.h"
 
@@ -21,11 +20,7 @@ namespace extensions {
 
 std::vector<KeyedServiceBaseFactory*>
 ChromeExtensionsAPIClient::GetFactoryDependencies() {
-  // clang-format off
-  return {
-      InstantServiceFactory::GetInstance(),
-  };
-  // clang-format on
+  return {};
 }
 
 }  // namespace extensions

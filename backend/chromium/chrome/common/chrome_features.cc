@@ -1154,8 +1154,6 @@ const base::FeatureParam<std::string> kIndigoAlphaGenerateUrl{
 const base::FeatureParam<std::string> kIndigoAlphaStatusUrl{
     &kIndigo, "indigo_alpha_status_url", ""};
 
-// A feature that controls whether Instant uses a spare renderer.
-BASE_FEATURE(kInstantUsesSpareRenderer, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables Isolated Web App Developer Mode, which allows developers to
 // install untrusted Isolated Web Apps.

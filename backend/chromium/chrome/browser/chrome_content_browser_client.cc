@@ -129,7 +129,6 @@
 #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
 #include "chrome/browser/renderer_preferences_util.h"
 #include "chrome/browser/safe_browsing/url_checker_delegate_impl.h"
-#include "chrome/browser/search/search.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/signin/chrome_signin_proxying_url_loader_factory.h"
 #include "chrome/browser/signin/chrome_signin_url_loader_throttle.h"
@@ -388,8 +387,6 @@
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/new_tab_page/new_tab_page_util.h"
 #include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
-#include "chrome/browser/search/instant_service.h"
-#include "chrome/browser/search/instant_service_factory.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/browser.h"
@@ -754,15 +751,6 @@ GetNoStatePrefetchCanceler(
       ->AddNoStatePrefetchCancelerReceiver(
           canceler.InitWithNewPipeAndPassReceiver());
   return canceler;
-}
-
-mojo::AssociatedRemote<chrome::mojom::RendererConfiguration>
-GetRendererConfiguration(content::RenderProcessHost* render_process_host) {
-  IPC::ChannelProxy* channel = render_process_host->GetChannel();
-  mojo::AssociatedRemote<chrome::mojom::RendererConfiguration>
-      renderer_configuration;
-  channel->GetRemoteAssociatedInterface(&renderer_configuration);
-  return renderer_configuration;
 }
 
 bool ShouldHonorPolicies() {
@@ -1382,14 +1370,6 @@ std::optional<GURL> ChromeContentBrowserClient::GetEffectiveURL(
     return std::nullopt;
   }
 
-  // If the input |url| should be assigned to the Instant renderer, make its
-  // effective URL distinct from other URLs on the search provider's domain.
-  // This needs to happen even if |url| corresponds to an isolated origin; see
-  // https://crbug.com/41339429.
-  if (search::ShouldAssignURLToInstantRenderer(url, profile)) {
-    return search::GetEffectiveURLForInstant(url, profile);
-  }
-
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   if (ChromeContentBrowserClientExtensionsPart::AreExtensionsDisabledForProfile(
           profile)) {
@@ -1401,32 +1381,6 @@ std::optional<GURL> ChromeContentBrowserClient::GetEffectiveURL(
 #else
   return std::nullopt;
 #endif
-}
-
-void ChromeContentBrowserClient::OnRendererProcessLockedStateUpdated(
-    content::RenderProcessHost* host,
-    const GURL& site_url) {
-  // If the feature `kInstantUsesSpareRenderer` is not enabled, we continue
-  // relying on the `kInstantProcess` command line switch to handle instant
-  // process related logic.
-  if (!base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    return;
-  }
-  Profile* profile = Profile::FromBrowserContext(host->GetBrowserContext());
-  const bool is_instant_process =
-      search::ShouldAssignURLToInstantRenderer(site_url, profile);
-  if (is_instant_process) {
-    // Grant commit scheme access to chrome-search for instant processes.
-    // Browser-side enforcement ensures non-instant processes cannot access
-    // chrome-search URLs.
-    content::ChildProcessSecurityPolicy::GetInstance()->GrantCommitScheme(
-        host->GetDeprecatedID(), chrome::kChromeSearchScheme);
-  }
-  chrome::mojom::StaticParamsPtr params = chrome::mojom::StaticParams::New();
-  params->is_instant_process = is_instant_process;
-  auto renderer_configuration = GetRendererConfiguration(host);
-  renderer_configuration->SetConfigurationOnProcessLockUpdate(
-      std::move(params));
 }
 
 bool ChromeContentBrowserClient::
@@ -1465,10 +1419,6 @@ bool ChromeContentBrowserClient::ShouldUseProcessPerSite(
   // reduce process count associated with NTP tabs.
   if (site_url == GURL(chrome::kChromeUINewTabURL) ||
       site_url == GURL(chrome::kChromeUINewTabPageURL)) {
-    return true;
-  }
-
-  if (search::ShouldUseProcessPerSiteForInstantSiteURL(site_url, profile)) {
     return true;
   }
 
@@ -1541,23 +1491,6 @@ bool ChromeContentBrowserClient::ShouldUseSpareRenderProcessHost(
     return false;
   }
 
-  // Instant renderers passed by command line should not use a spare process,
-  // because they require passing switches::kInstantProcess to the renderer
-  // process when it launches. A spare process is launched earlier, before
-  // it is known which navigation will use it, so it lacks this flag. But
-  // with the feature kInstantUsesSpareRenderer enabled, the instant process
-  // is passed later in ProcessLock status changed, we can pass the flag
-  // to spare process.
-  if (search::ShouldAssignURLToInstantRenderer(site_url, profile) &&
-      !base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    // The NTP page chrome://new-tab-page and chrome://new-tab-page-third-party
-    // are using WebUI and will not use instant renderer.
-    // The only usecase is chrome-search:// URLs.
-    refused_reason =
-        SpareProcessRefusedByEmbedderReason::InstantRendererForNewTabPage;
-    return false;
-  }
-
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   if (!ChromeContentBrowserClientExtensionsPart::
           ShouldUseSpareRenderProcessHost(profile, site_url)) {
@@ -1594,24 +1527,6 @@ bool ChromeContentBrowserClient::
     return false;
   }
 #endif
-  return true;
-}
-
-bool ChromeContentBrowserClient::DoesWebUIUrlRequireProcessLock(
-    const GURL& url) {
-  // Note: This method can be called from multiple threads. It is not safe to
-  // assume it runs only on the UI thread.
-
-  // We only allow the most visited tiles on third-party NTPs to not require a
-  // process lock. Everything else, including the actual third-party NTP which
-  // embeds those tiles, should be locked.  This allows most visited tiles to
-  // stay in their parent (i.e., third-party NTP's) process.
-  if (url.SchemeIs(chrome::kChromeSearchScheme) &&
-      url.GetHost() == chrome::kChromeSearchMostVisitedHost) {
-    return false;
-  }
-
-  // All other WebUIs must be locked to origin.
   return true;
 }
 
@@ -1761,6 +1676,10 @@ bool ChromeContentBrowserClient::HasWebRequestAPIProxy(
 bool ChromeContentBrowserClient::CanCommitURL(
     content::RenderProcessHost* process_host,
     const GURL& url) {
+  // Keep the legacy scheme reserved. No renderer can commit Instant pages.
+  if (url.SchemeIs(chrome::kChromeSearchScheme)) {
+    return false;
+  }
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   return ChromeContentBrowserClientExtensionsPart::CanCommitURL(process_host,
                                                                 url);
@@ -1769,57 +1688,12 @@ bool ChromeContentBrowserClient::CanCommitURL(
 #endif
 }
 
-void ChromeContentBrowserClient::OverrideNavigationParams(
-    std::optional<GURL> source_process_site_url,
-    ui::PageTransition* transition,
-    bool* is_renderer_initiated,
-    content::Referrer* referrer,
-    std::optional<url::Origin>* initiator_origin) {
-  DCHECK(transition);
-  DCHECK(is_renderer_initiated);
-  DCHECK(referrer);
-  // IsNTPURL only looks at the origin of the parameter, so it is safe to use
-  // the effective site URL for the source process.
-  if (source_process_site_url &&
-      search::IsNTPURL(source_process_site_url.value()) &&
-      ui::PageTransitionCoreTypeIs(*transition, ui::PAGE_TRANSITION_LINK)) {
-    // Clicks on tiles of the new tab page should be treated as if a user
-    // clicked on a bookmark.  This is consistent with native implementations
-    // like Android's.  This also helps ensure that security features (like
-    // Sec-Fetch-Site and SameSite-cookies) will treat the navigation as
-    // browser-initiated.
-    *transition = ui::PAGE_TRANSITION_AUTO_BOOKMARK;
-    *is_renderer_initiated = false;
-    *referrer = content::Referrer();
-    *initiator_origin = std::nullopt;
-  }
-}
-
 void ChromeContentBrowserClient::CrossProcessSubframeRenderProcessGone(
     content::RenderFrameHost* render_frame_host) {
   if (auto frame_node = performance_manager::PerformanceManager::
           GetFrameNodeForRenderFrameHost(render_frame_host)) {
     frame_node->CrossProcessSubframeRenderProcessGone();
   }
-}
-
-bool ChromeContentBrowserClient::ShouldStayInParentProcessForNTP(
-    const GURL& url,
-    const GURL& parent_site_url) {
-  // Allow most visited iframes to stay in the parent process but only if that
-  // process is for NTP.
-  //
-  // TODO(alexmos): Consider further tightening this exception to just the
-  // third-party remote NTP in the parent, rather than any NTP.
-  //
-  // TODO(crbug.com/40447789): place those iframes into OOPIFs and remove this
-  // exception. Relaxing site isolation like this is a bad idea and should be
-  // avoided.
-  //
-  // TODO(crbug.com/41261582): clean up the logic for detecting NTP.
-  return url.SchemeIs(chrome::kChromeSearchScheme) &&
-         url.GetHost() == chrome::kChromeSearchMostVisitedHost &&
-         search::IsNTPURL(parent_site_url);
 }
 
 bool ChromeContentBrowserClient::IsSuitableHost(
@@ -1831,30 +1705,6 @@ bool ChromeContentBrowserClient::IsSuitableHost(
   // share any host.
   if (!profile) {
     return true;
-  }
-
-  // Instant URLs should only be in the instant process and instant process
-  // should only have Instant URLs.
-  InstantService* instant_service =
-      InstantServiceFactory::GetForProfile(profile);
-  if (instant_service) {
-    bool is_instant_process =
-        instant_service->IsInstantProcess(process_host->GetDeprecatedID());
-    bool should_be_in_instant_process =
-        search::ShouldAssignURLToInstantRenderer(site_url, profile);
-    if (is_instant_process) {
-      return should_be_in_instant_process;
-    }
-    if (should_be_in_instant_process) {
-      // If the host is a spare process that was used for instant URLs,
-      // `IsInstantProcess` is false as `InstantService::AddInstantProcess`
-      // hasn't been called yet. In this case, it's safe to allow the site
-      // to be in the spare process.
-      bool is_spare_taken =
-          (base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer) &&
-           process_host->HostHasNotBeenUsed());
-      return is_instant_process || is_spare_taken;
-    }
   }
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
@@ -1920,17 +1770,6 @@ void ChromeContentBrowserClient::SiteInstanceGotProcessAndSite(
       Profile::FromBrowserContext(site_instance->GetBrowserContext());
   if (!profile) {
     return;
-  }
-
-  // Remember the ID of the Instant process to signal the renderer process
-  // on startup in |AppendExtraCommandLineSwitches| below.
-  if (search::ShouldAssignURLToInstantRenderer(site_instance->GetSiteURL(),
-                                               profile)) {
-    InstantService* instant_service =
-        InstantServiceFactory::GetForProfile(profile);
-    if (instant_service) {
-      instant_service->AddInstantProcess(site_instance->GetProcess());
-    }
   }
 
   for (auto& part : extra_parts_) {
@@ -2329,14 +2168,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
       if (!prefs->GetBoolean(prefs::kReduceAcceptLanguageEnabled)) {
         command_line->AppendSwitch(
             blink::switches::kDisableReduceAcceptLanguage);
-      }
-
-      InstantService* instant_service =
-          InstantServiceFactory::GetForProfile(profile);
-      if (instant_service &&
-          instant_service->IsInstantProcess(process->GetDeprecatedID()) &&
-          !base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-        command_line->AppendSwitch(switches::kInstantProcess);
       }
 
       // Enable SharedArrayBuffer on desktop if allowed by Enterprise Policy.
@@ -3932,10 +3763,6 @@ void ChromeContentBrowserClient::BrowserURLHandlerCreated(
   handler->AddHandlerPair(&HandleChromeAboutAndChromeSyncRewrite,
                           BrowserURLHandler::null_handler());
 
-  // Handler to rewrite chrome://newtab for InstantExtended.
-  handler->AddHandlerPair(&search::HandleNewTabURLRewrite,
-                          &search::HandleNewTabURLReverseRewrite);
-
 #if !BUILDFLAG(ENABLE_CEF)
   // chrome: & friends.
   handler->AddHandlerPair(&ChromeContentBrowserClient::HandleWebUI,
@@ -4566,26 +4393,6 @@ void AddChromeSchemeFactories(
     content::WebContents* web_contents,
     const extensions::Extension* extension,
     ChromeContentBrowserClient::NonNetworkURLLoaderFactoryMap* factories) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  Profile* profile =
-      Profile::FromBrowserContext(web_contents->GetBrowserContext());
-  InstantService* instant_service =
-      InstantServiceFactory::GetForProfile(profile);
-  // The test below matches when a remote 3P NTP is loaded. The effective
-  // URL is chrome-search://remote-ntp. This is to allow the use of the NTP
-  // public api and to embed most-visited tiles
-  // (chrome-search://most-visited/title.html).
-  //
-  // InstantService might be null for some irregular profiles, e.g. the System
-  // Profile.
-  if (instant_service && instant_service->IsInstantProcess(render_process_id)) {
-    factories->emplace(chrome::kChromeSearchScheme,
-                       content::CreateWebUIURLLoaderFactory(
-                           frame_host, chrome::kChromeSearchScheme,
-                           /*allowed_hosts=*/base::flat_set<std::string>()));
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
   extensions::ExtensionWebContentsObserver* web_observer =
       extensions::ExtensionWebContentsObserver::GetForWebContents(web_contents);
 

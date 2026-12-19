@@ -73,8 +73,6 @@
 #include "chrome/browser/preloading/preview/preview_navigation_throttle.h"
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/lens/lens_overlay_side_panel_navigation_throttle.h"
-#include "chrome/browser/ui/search/chrome_search_navigation_throttle.h"
-#include "chrome/browser/ui/search/new_tab_page_navigation_throttle.h"
 
 
 #if BUILDFLAG(ENABLE_PLATFORM_APPS)
@@ -328,12 +326,6 @@ void CreateAndAddChromeThrottlesForNavigation(
   // vimbrowser: DevToolsWindow is not used (DevTools is docked by the client).
   DevToolsWindow::MaybeCreateAndAddNavigationThrottle(registry);
 #endif
-
-  if (base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    ChromeSearchNavigationThrottle::MaybeCreateAndAdd(registry);
-  }
-
-  NewTabPageNavigationThrottle::MaybeCreateAndAdd(registry);
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   browser_switcher::BrowserSwitcherNavigationThrottle::MaybeCreateAndAdd(

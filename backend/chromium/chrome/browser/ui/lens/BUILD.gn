@@ -114,7 +114,6 @@ source_set("impl") {
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/contextual_search",
     "//chrome/browser/ui/omnibox",
-    "//chrome/browser/ui/search",
     "//chrome/browser/ui/views/interaction",
     "//chrome/browser/ui/views/page_action",
     "//chrome/browser/ui/views/toolbar",
