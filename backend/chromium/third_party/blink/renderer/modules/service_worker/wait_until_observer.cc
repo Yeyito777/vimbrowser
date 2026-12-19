@@ -86,13 +86,12 @@ class WaitUntilObserver::ThenRejected final
 void WaitUntilObserver::WillDispatchEvent() {
   DCHECK(GetExecutionContext());
 
-  // When handling a notificationclick, paymentrequest, or backgroundfetchclick
+  // When handling a notificationclick or paymentrequest
   // event, we want to allow one window to be focused or opened. These calls are
   // allowed between the call to willDispatchEvent() and the last call to
   // DecrementPendingPromiseCount(). If waitUntil() isn't called, that means
   // between willDispatchEvent() and didDispatchEvent().
-  if (type_ == kNotificationClick || type_ == kPaymentRequest ||
-      type_ == kBackgroundFetchClick) {
+  if (type_ == kNotificationClick || type_ == kPaymentRequest) {
     GetExecutionContext()->AllowWindowInteraction();
   }
 
@@ -267,22 +266,6 @@ void WaitUntilObserver::MaybeCompleteEvent() {
     case kPaymentRequest:
       // vimbrowser: payment events are never dispatched to script.
       NOTREACHED();
-    case kBackgroundFetchAbort:
-      service_worker_global_scope->DidHandleBackgroundFetchAbortEvent(event_id_,
-                                                                      status);
-      break;
-    case kBackgroundFetchClick:
-      service_worker_global_scope->DidHandleBackgroundFetchClickEvent(event_id_,
-                                                                      status);
-      break;
-    case kBackgroundFetchFail:
-      service_worker_global_scope->DidHandleBackgroundFetchFailEvent(event_id_,
-                                                                     status);
-      break;
-    case kBackgroundFetchSuccess:
-      service_worker_global_scope->DidHandleBackgroundFetchSuccessEvent(
-          event_id_, status);
-      break;
   }
 }
 

@@ -749,12 +749,6 @@
       name: "BackgroundClipTextDecoration",
       status: "stable",
     },
-    {
-      name: "BackgroundFetch",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
     // A developer opt-out for background page freezing.
     {
       name: "BackgroundPageFreezeOptOut",

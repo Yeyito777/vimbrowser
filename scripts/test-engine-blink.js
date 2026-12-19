@@ -66,6 +66,10 @@ async function check({dawn, requireGL}) {
   for (const key of ["PushManager", "PushSubscription", "PushEvent", "PushMessageData"]) {
     expect(!(key in self), key);
   }
+  expect(!("backgroundFetch" in ServiceWorkerRegistration.prototype), "registration.backgroundFetch");
+  for (const key of ["BackgroundFetchManager", "BackgroundFetchRegistration", "BackgroundFetchRecord"]) {
+    expect(!(key in self), key);
+  }
   expect(!("index" in ServiceWorkerRegistration.prototype || "ContentIndex" in self), "content index");
   expect(!("pushManager" in ServiceWorkerRegistration.prototype), "registration.pushManager");
   if ("document" in self) {
@@ -76,15 +80,19 @@ async function check({dawn, requireGL}) {
     const response = new Promise(resolve => { channel.port1.onmessage = e => resolve(e.data); });
     reg.active.postMessage(null, [channel.port2]);
     const sw = await response;
+    expect(!sw.backgroundFetch, "service worker background fetch");
+    expect(sw.sync, "service worker background sync");
     expect(!sw.index, "service worker content index");
     expect(!sw.push && !sw.badge, "service worker push or badge");
     expect(sw.notifications && sw.cache, "service worker notification or cache APIs");
     await reg.unregister();
-    try {
-      await navigator.permissions.query({name: "push", userVisibleOnly: true});
-      errors.push("push permission descriptor");
-    } catch (error) {
-      expect(error instanceof TypeError, "wrong push permission exception");
+    for (const name of ["push", "background-fetch"]) {
+      try {
+        await navigator.permissions.query({name});
+        errors.push(name + " permission descriptor");
+      } catch (error) {
+        expect(error instanceof TypeError, "wrong " + name + " permission exception");
+      }
     }
   }
   expect(("gpu" in navigator) === dawn, "navigator.gpu");
@@ -161,12 +169,17 @@ if ("document" in self) {
     const cache = await caches.open("blink-test");
     await cache.put("/item", new Response("stored"));
     event.ports[0].postMessage({
+      backgroundFetch: "backgroundFetch" in registration || "BackgroundFetchEvent" in self ||
+          ["abort", "click", "fail", "success"].some(type => ("onbackgroundfetch" + type) in self),
+      sync: "sync" in registration && "onsync" in self,
       index: "oncontentdelete" in self || "ContentIndexEvent" in self || "index" in registration,
       push: "onpush" in self || "onpushsubscriptionchange" in self || "PushEvent" in self ||
           "PushSubscriptionChangeEvent" in self || "pushManager" in registration,
       badge: "setAppBadge" in navigator || "clearAppBadge" in navigator,
       notifications: "showNotification" in registration && "onnotificationclick" in self,
-      cache: (await (await cache.match("/item")).text()) === "stored",
+      cache: (await (await cache.match("/item")).text()) === "stored" &&
+          (await (await caches.match("/item")).text()) === "stored" &&
+          (await cache.keys()).some(key => key.url === new URL("/item", location).href),
     });
   })());
 } else {

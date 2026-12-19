@@ -28,7 +28,6 @@
 #include "content/browser/cache_storage/cache_storage_histogram_utils.h"
 #include "content/browser/cache_storage/cache_storage_manager.h"
 #include "content/browser/cache_storage/cache_storage_trace_utils.h"
-#include "content/common/background_fetch/background_fetch_types.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
 #include "net/http/http_response_headers.h"
@@ -194,16 +193,14 @@ class CacheStorageDispatcherHost::CacheImpl
           coep_reporter,
       const DocumentIsolationPolicy& document_isolation_policy,
       mojo::PendingRemote<network::mojom::DocumentIsolationPolicyReporter>
-          dip_reporter,
-      storage::mojom::CacheStorageOwner owner)
+          dip_reporter)
       : host_(host),
         cache_handle_(std::move(cache_handle)),
         storage_key_(storage_key),
         cross_origin_embedder_policy_(cross_origin_embedder_policy),
         coep_reporter_(std::move(coep_reporter)),
         document_isolation_policy_(document_isolation_policy),
-        dip_reporter_(std::move(dip_reporter)),
-        owner_(owner) {
+        dip_reporter_(std::move(dip_reporter)) {
     DCHECK(host_);
   }
 
@@ -381,82 +378,6 @@ class CacheStorageDispatcherHost::CacheImpl
                     std::move(cb));
   }
 
-  void GetAllMatchedEntries(blink::mojom::FetchAPIRequestPtr request,
-                            blink::mojom::CacheQueryOptionsPtr match_options,
-                            int64_t trace_id,
-                            GetAllMatchedEntriesCallback callback) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-    if (owner_ != storage::mojom::CacheStorageOwner::kBackgroundFetch) {
-      host_->cache_receivers_.ReportBadMessage("CSDH_BAD_OWNER");
-      return;
-    }
-
-    TRACE_EVENT("CacheStorage",
-                "CacheStorageDispatchHost::CacheImpl::GetAllMatchedEntries",
-                perfetto::Flow::Global(trace_id), "request",
-                CacheStorageTracedValue(request), "options",
-                CacheStorageTracedValue(match_options));
-
-    auto cb = base::BindOnce(
-        [](base::WeakPtr<CacheImpl> self, base::TimeTicks start_time,
-           int64_t trace_id, GetAllMatchedEntriesCallback callback,
-           blink::mojom::CacheStorageError error,
-           std::vector<blink::mojom::CacheEntryPtr> entries) {
-          if (!self)
-            return;
-          base::TimeDelta elapsed = base::TimeTicks::Now() - start_time;
-
-          UmaHistogramLongTimes(
-              "ServiceWorkerCache.Cache.Browser.GetAllMatchedEntries", elapsed);
-          if (error != CacheStorageError::kSuccess &&
-              error != CacheStorageError::kErrorNotFound) {
-            TRACE_EVENT(
-                "CacheStorage",
-                "CacheStorageDispatchHost::CacheImpl::GetAllMatchedEntries::"
-                "Callback",
-                perfetto::Flow::Global(trace_id), "status",
-                CacheStorageTracedValue(error));
-            std::move(callback).Run(base::unexpected(error));
-            return;
-          }
-
-          // Enforce the Cross-Origin-Resource-Policy (CORP) of the response
-          // against the requesting document's origin and
-          // Cross-Origin-Embedder-Policy (COEP).
-          for (const auto& entry : entries) {
-            if (ResponseBlockedByCrossOriginResourcePolicy(
-                    entry->response.get(), self->storage_key_.origin(),
-                    self->cross_origin_embedder_policy_, self->coep_reporter_,
-                    self->document_isolation_policy_, self->dip_reporter_)) {
-              std::move(callback).Run(base::unexpected(
-                  CacheStorageError::kErrorCrossOriginResourcePolicy));
-              return;
-            }
-          }
-
-          TRACE_EVENT(
-              "CacheStorage",
-              "CacheStorageDispatchHost::CacheImpl::GetAllMatchedEntries::"
-              "Callback",
-              perfetto::Flow::Global(trace_id), "entries",
-              CacheStorageTracedValue(entries));
-          std::move(callback).Run(base::ok(std::move(entries)));
-        },
-        weak_factory_.GetWeakPtr(), base::TimeTicks::Now(), trace_id,
-        std::move(callback));
-
-    content::CacheStorageCache* cache = cache_handle_.value();
-    if (!cache) {
-      std::move(cb).Run(CacheStorageError::kErrorNotFound,
-                        std::vector<blink::mojom::CacheEntryPtr>());
-      return;
-    }
-
-    cache->GetAllMatchedEntries(std::move(request), std::move(match_options),
-                                trace_id, std::move(cb));
-  }
-
   void Keys(blink::mojom::FetchAPIRequestPtr request,
             blink::mojom::CacheQueryOptionsPtr match_options,
             int64_t trace_id,
@@ -485,7 +406,7 @@ class CacheStorageDispatcherHost::CacheImpl
           std::vector<blink::mojom::FetchAPIRequestPtr> requests_;
           for (const auto& request : *requests) {
             requests_.push_back(
-                BackgroundFetchSettledFetch::CloneRequest(request));
+                CacheStorageCache::CloneRequest(request));
           }
 
           TRACE_EVENT("CacheStorage",
@@ -602,7 +523,6 @@ class CacheStorageDispatcherHost::CacheImpl
       coep_reporter_;
   const DocumentIsolationPolicy document_isolation_policy_;
   mojo::Remote<network::mojom::DocumentIsolationPolicyReporter> dip_reporter_;
-  const storage::mojom::CacheStorageOwner owner_;
   SEQUENCE_CHECKER(sequence_checker_);
 
   base::WeakPtrFactory<CacheImpl> weak_factory_{this};
@@ -959,8 +879,7 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
           auto cache_impl = std::make_unique<CacheImpl>(
               self->host_, std::move(cache_handle), self->bucket_->storage_key,
               self->cross_origin_embedder_policy_, std::move(coep_reporter),
-              self->document_isolation_policy_, std::move(dip_reporter),
-              self->owner_);
+              self->document_isolation_policy_, std::move(dip_reporter));
           self->host_->AddCacheReceiver(
               std::move(cache_impl),
               pending_remote.InitWithNewEndpointAndPassReceiver());

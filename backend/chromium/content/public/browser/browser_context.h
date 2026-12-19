@@ -76,8 +76,6 @@ class ChromeBrowserContext;
 }  // namespace perfetto
 
 namespace content {
-
-class BackgroundFetchDelegate;
 class BackgroundSyncController;
 class BlobHandle;
 class BrowserContextImpl;
@@ -396,10 +394,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // Returns the ClientHintsControllerDelegate associated with that context if
   // any, nullptr otherwise.
   virtual ClientHintsControllerDelegate* GetClientHintsControllerDelegate() = 0;
-
-  // Returns the BackgroundFetchDelegate associated with that context if any,
-  // nullptr otherwise.
-  virtual BackgroundFetchDelegate* GetBackgroundFetchDelegate() = 0;
 
   // Returns the BackgroundSyncController associated with that context if any,
   // nullptr otherwise.

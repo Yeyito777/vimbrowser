@@ -83,7 +83,6 @@ namespace indexed_db {
 class IndexedDBControlWrapper;
 }
 
-class BackgroundFetchContext;
 class BlobRegistryWrapper;
 class BroadcastChannelService;
 class BrowsingDataFilterBuilder;
@@ -246,7 +245,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   void FlushNetworkInterfaceOnIOThreadForTesting();
 
   base::WeakPtr<StoragePartitionImpl> GetWeakPtr();
-  BackgroundFetchContext* GetBackgroundFetchContext();
   BroadcastChannelService* GetBroadcastChannelService();
   BlobRegistryWrapper* GetBlobRegistry();
   storage::BlobUrlRegistry* GetBlobUrlRegistry();
@@ -754,7 +752,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   std::unique_ptr<HostZoomLevelContext, BrowserThread::DeleteOnUIThread>
       host_zoom_level_context_;
   scoped_refptr<PlatformNotificationContextImpl> platform_notification_context_;
-  scoped_refptr<BackgroundFetchContext> background_fetch_context_;
   scoped_refptr<BackgroundSyncContextImpl> background_sync_context_;
   std::unique_ptr<BroadcastChannelService> broadcast_channel_service_;
   scoped_refptr<BlobRegistryWrapper> blob_registry_;

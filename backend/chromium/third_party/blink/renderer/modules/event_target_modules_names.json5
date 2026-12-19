@@ -9,7 +9,6 @@
   // you'd like to change recorded names in ActivityLogger.
   data: [
     "AILanguageModel",
-    "BackgroundFetchRegistration",
     "BatteryManager",
     "Bluetooth",
     "BluetoothDevice",

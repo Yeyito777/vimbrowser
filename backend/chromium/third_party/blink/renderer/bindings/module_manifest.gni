@@ -41,29 +41,6 @@ blink_module_manifest = [
     supplements = [ "html_media_element_audio_output_device" ]
   },
   {
-    name = "background_fetch"
-    interfaces = [
-      "background_fetch_event",
-      "background_fetch_manager",
-      "background_fetch_record",
-      "background_fetch_registration",
-      "background_fetch_update_ui_event",
-    ]
-    dictionaries = [
-      "background_fetch_event_init",
-      "background_fetch_options",
-      "background_fetch_ui_options",
-    ]
-    supplements = [
-      "service_worker_global_scope_background_fetch",
-      "service_worker_registration_background_fetch",
-    ]
-    extra_enumerations = [
-      "background_fetch_failure_reason",
-      "background_fetch_result",
-    ]
-  },
-  {
     name = "background_sync"
     interfaces = [
       "periodic_sync_event",

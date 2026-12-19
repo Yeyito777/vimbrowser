@@ -11,7 +11,6 @@ import "mojo/public/mojom/base/values.mojom";
 import "services/network/public/mojom/cookie_manager.mojom";
 import "services/network/public/mojom/url_loader_factory.mojom";
 import "third_party/blink/public/mojom/associated_interfaces/associated_interfaces.mojom";
-import "third_party/blink/public/mojom/background_fetch/background_fetch.mojom";
 import "third_party/blink/public/mojom/devtools/console_message.mojom";
 import "third_party/blink/public/mojom/fetch/fetch_api_response.mojom";
 import "third_party/blink/public/mojom/loader/url_loader_factory_bundle.mojom";
@@ -216,24 +215,6 @@ interface ServiceWorker {
   DispatchInstallEvent()
       => (ServiceWorkerEventStatus status, uint32 fetch_count);
   DispatchActivateEvent()
-      => (ServiceWorkerEventStatus status);
-
-  // These methods dispatch to the ServiceWorkerGlobalScope the events listed on
-  // https://wicg.github.io/background-fetch/#service-worker-global-events.
-  // The callbacks are called once the event handler has run and waitUntil()
-  // promise has settled. |developer_id| and |unique_id| are documented in
-  // content::BackgroundFetchRegistrationId.
-  DispatchBackgroundFetchAbortEvent(
-      BackgroundFetchRegistration registration)
-      => (ServiceWorkerEventStatus status);
-  DispatchBackgroundFetchClickEvent(
-      BackgroundFetchRegistration registration)
-      => (ServiceWorkerEventStatus status);
-  DispatchBackgroundFetchFailEvent(
-      BackgroundFetchRegistration registration)
-      => (ServiceWorkerEventStatus status);
-  DispatchBackgroundFetchSuccessEvent(
-      BackgroundFetchRegistration registration)
       => (ServiceWorkerEventStatus status);
 
   // Dispatches the cookie change events in the Async Cookie API specification.

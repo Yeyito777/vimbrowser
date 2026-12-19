@@ -66,9 +66,6 @@ class CacheStorageCacheTest;
 // the operation may be cancelled in some circumstances.
 class CONTENT_EXPORT CacheStorageCache {
  public:
-  using CacheEntriesCallback =
-      base::OnceCallback<void(blink::mojom::CacheStorageError,
-                              std::vector<blink::mojom::CacheEntryPtr>)>;
   using ErrorCallback =
       base::OnceCallback<void(blink::mojom::CacheStorageError)>;
   using VerboseErrorCallback =
@@ -205,11 +202,9 @@ class CONTENT_EXPORT CacheStorageCache {
            int64_t trace_id,
            ErrorCallback callback);
 
-  // Similar to MatchAll, but returns the associated requests as well.
-  void GetAllMatchedEntries(blink::mojom::FetchAPIRequestPtr request,
-                            blink::mojom::CacheQueryOptionsPtr match_options,
-                            int64_t trace_id,
-                            CacheEntriesCallback callback);
+  // Copy a request including its non-copyable blob endpoint.
+  static blink::mojom::FetchAPIRequestPtr CloneRequest(
+      const blink::mojom::FetchAPIRequestPtr& request);
 
   // Try to determine the initialization state of the cache.  Unknown may be
   // returned for cross-sequence clients using the cross-sequence wrappers.
@@ -480,17 +475,6 @@ class CONTENT_EXPORT CacheStorageCache {
                               base::OnceClosure callback,
                               int64_t current_cache_size);
   void UpdateCacheSizeNotifiedStorageModified(base::OnceClosure callback);
-
-  // GetAllMatchedEntries callbacks.
-  void GetAllMatchedEntriesImpl(blink::mojom::FetchAPIRequestPtr request,
-                                blink::mojom::CacheQueryOptionsPtr options,
-                                int64_t trace_id,
-                                CacheEntriesCallback callback);
-  void GetAllMatchedEntriesDidQueryCache(
-      int64_t trace_id,
-      CacheEntriesCallback callback,
-      blink::mojom::CacheStorageError error,
-      std::unique_ptr<QueryCacheResults> query_cache_results);
 
   // Returns ERROR_NOT_FOUND if not found. Otherwise deletes and returns OK.
   void Delete(blink::mojom::BatchOperationPtr operation,

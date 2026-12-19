@@ -140,10 +140,6 @@ ShellBrowserContext::GetClientHintsControllerDelegate() {
   return client_hints_controller_delegate_;
 }
 
-BackgroundFetchDelegate* ShellBrowserContext::GetBackgroundFetchDelegate() {
-  return nullptr;
-}
-
 BackgroundSyncController* ShellBrowserContext::GetBackgroundSyncController() {
   if (!background_sync_controller_) {
     background_sync_controller_ =

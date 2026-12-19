@@ -74,7 +74,6 @@ class ProfileImpl : public Profile {
       override;
   content::ClientHintsControllerDelegate* GetClientHintsControllerDelegate()
       override;
-  content::BackgroundFetchDelegate* GetBackgroundFetchDelegate() override;
   content::BackgroundSyncController* GetBackgroundSyncController() override;
   content::ReduceAcceptLanguageControllerDelegate*
   GetReduceAcceptLanguageControllerDelegate() override;

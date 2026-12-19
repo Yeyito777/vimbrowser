@@ -264,9 +264,6 @@ PermissionDescriptorPtr ParsePermissionDescriptor(
     case V8PermissionName::Enum::kMicrophone:
       return CreatePermissionDescriptor(PermissionName::AUDIO_CAPTURE);
 
-    case V8PermissionName::Enum::kBackgroundFetch:
-      return CreatePermissionDescriptor(PermissionName::BACKGROUND_FETCH);
-
     case V8PermissionName::Enum::kBackgroundSync:
       return CreatePermissionDescriptor(PermissionName::BACKGROUND_SYNC);
 

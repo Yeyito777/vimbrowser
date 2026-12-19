@@ -21,7 +21,6 @@
 #include "components/language_detection/content/common/language_detection.mojom.h"
 #include "components/optimization_guide/public/mojom/model_broker.mojom.h"
 #include "components/viz/host/gpu_client.h"
-#include "content/browser/background_fetch/background_fetch_service_impl.h"
 #include "content/browser/bad_message.h"
 #include "content/browser/browser_context_impl.h"
 #include "content/browser/browser_main_loop.h"
@@ -117,7 +116,6 @@
 #include "third_party/blink/public/common/features_generated.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/mojom/ai/ai_manager.mojom.h"
-#include "third_party/blink/public/mojom/background_fetch/background_fetch.mojom.h"
 #include "third_party/blink/public/mojom/background_sync/background_sync.mojom.h"
 #include "third_party/blink/public/mojom/blob/blob_url_store.mojom.h"
 #include "third_party/blink/public/mojom/blob/file_backed_blob_factory.mojom.h"
@@ -953,8 +951,6 @@ void PopulateBinderMapWithContext(
                 std::move(receiver));
           }));
 
-  map->Add<blink::mojom::BackgroundFetchService>(
-      &BackgroundFetchServiceImpl::CreateForFrame);
   map->Add<blink::mojom::ColorChooserFactory>(&BindColorChooserFactoryForFrame);
   map->Add<blink::mojom::EyeDropperChooser>(&EyeDropperChooserImpl::Create);
   map->Add<blink::mojom::CookieStore>(
@@ -1361,11 +1357,6 @@ void PopulateBinderMapWithContext(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
   // static binders
-  // Use a task runner if ServiceWorkerHost lives on the IO thread, as
-  // CreateForWorker() needs to be called on the UI thread.
-  map->Add<blink::mojom::BackgroundFetchService>(
-      base::BindRepeating(&BackgroundFetchServiceImpl::CreateForWorker,
-                          host->GetNetworkIsolationKey()));
   map->Add<blink::mojom::CookieStore>(
       &CookieStoreManager::BindReceiverForWorker);
 

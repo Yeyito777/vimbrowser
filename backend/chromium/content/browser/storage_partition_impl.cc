@@ -49,7 +49,6 @@
 #include "components/services/storage/storage_service_impl.h"
 #include "components/variations/net/omnibox_autofocus_http_headers.h"
 #include "components/variations/net/variations_http_headers.h"
-#include "content/browser/background_fetch/background_fetch_context.h"
 #include "content/browser/blob_storage/blob_registry_wrapper.h"
 #include "content/browser/blob_storage/chrome_blob_storage_context.h"
 #include "content/browser/broadcast_channel/broadcast_channel_service.h"
@@ -1149,10 +1148,6 @@ StoragePartitionImpl::~StoragePartitionImpl() {
     GetBackgroundSyncContext()->Shutdown();
   }
 
-  if (GetBackgroundFetchContext()) {
-    GetBackgroundFetchContext()->Shutdown();
-  }
-
   if (GetGeneratedCodeCacheContext()) {
     GetGeneratedCodeCacheContext()->Shutdown();
   }
@@ -1376,10 +1371,6 @@ void StoragePartitionImpl::Initialize(
   devtools_background_services_context_ =
       std::make_unique<DevToolsBackgroundServicesContextImpl>(
           browser_context_, service_worker_context_);
-
-  background_fetch_context_ = base::MakeRefCounted<BackgroundFetchContext>(
-      weak_factory_.GetWeakPtr(), service_worker_context_, quota_manager_proxy,
-      *devtools_background_services_context_.get());
 
   background_sync_context_ = base::MakeRefCounted<BackgroundSyncContextImpl>();
   background_sync_context_->Init(service_worker_context_,
@@ -1660,11 +1651,6 @@ PlatformNotificationContextImpl*
 StoragePartitionImpl::GetPlatformNotificationContext() {
   DCHECK(initialized_);
   return platform_notification_context_.get();
-}
-
-BackgroundFetchContext* StoragePartitionImpl::GetBackgroundFetchContext() {
-  DCHECK(initialized_);
-  return background_fetch_context_.get();
 }
 
 BroadcastChannelService* StoragePartitionImpl::GetBroadcastChannelService() {

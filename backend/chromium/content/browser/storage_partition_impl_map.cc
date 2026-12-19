@@ -23,7 +23,6 @@
 #include "base/task/thread_pool.h"
 #include "build/build_config.h"
 #include "components/leveldb_proto/public/proto_database_provider.h"
-#include "content/browser/background_fetch/background_fetch_context.h"
 #include "content/browser/blob_storage/chrome_blob_storage_context.h"
 #include "content/browser/code_cache/generated_code_cache_context.h"
 #include "content/browser/cookie_store/cookie_store_manager.h"
@@ -458,8 +457,6 @@ void StoragePartitionImplMap::PostCreateInitialization(
             [](const base::FilePath& dir) { base::DeletePathRecursively(dir); },
             partition->GetPath().Append(kWebSQLDirname)));
   }
-
-  partition->GetBackgroundFetchContext()->Initialize();
 }
 
 }  // namespace content

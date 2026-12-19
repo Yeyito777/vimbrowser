@@ -224,14 +224,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   void DidHandleInstallEvent(int install_event_id,
                              mojom::ServiceWorkerEventStatus);
   void DidHandleActivateEvent(int event_id, mojom::ServiceWorkerEventStatus);
-  void DidHandleBackgroundFetchAbortEvent(int event_id,
-                                          mojom::ServiceWorkerEventStatus);
-  void DidHandleBackgroundFetchClickEvent(int event_id,
-                                          mojom::ServiceWorkerEventStatus);
-  void DidHandleBackgroundFetchFailEvent(int event_id,
-                                         mojom::ServiceWorkerEventStatus);
-  void DidHandleBackgroundFetchSuccessEvent(int event_id,
-                                            mojom::ServiceWorkerEventStatus);
   void DidHandleExtendableMessageEvent(int event_id,
                                        mojom::ServiceWorkerEventStatus);
 
@@ -445,18 +437,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   void AbortInstallEvent(int event_id,
                          mojom::blink::ServiceWorkerEventStatus status);
   void DispatchActivateEvent(DispatchActivateEventCallback callback) override;
-  void DispatchBackgroundFetchAbortEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      DispatchBackgroundFetchAbortEventCallback callback) override;
-  void DispatchBackgroundFetchClickEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      DispatchBackgroundFetchClickEventCallback callback) override;
-  void DispatchBackgroundFetchFailEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      DispatchBackgroundFetchFailEventCallback callback) override;
-  void DispatchBackgroundFetchSuccessEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      DispatchBackgroundFetchSuccessEventCallback callback) override;
   void DispatchExtendableMessageEvent(
       mojom::blink::ExtendableMessageEventPtr event,
       DispatchExtendableMessageEventCallback callback) override;
@@ -529,18 +509,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
       int event_id);
   void StartInstallEvent(int event_id);
   void StartActivateEvent(int event_id);
-  void StartBackgroundFetchAbortEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      int event_id);
-  void StartBackgroundFetchClickEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      int event_id);
-  void StartBackgroundFetchFailEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      int event_id);
-  void StartBackgroundFetchSuccessEvent(
-      mojom::blink::BackgroundFetchRegistrationPtr registration,
-      int event_id);
   void StartExtendableMessageEvent(
       mojom::blink::ExtendableMessageEventPtr event,
       int event_id);
@@ -615,14 +583,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   // the Mojo callback to notify the end of the event.
   HashMap<int, DispatchInstallEventCallback> install_event_callbacks_;
   HashMap<int, DispatchActivateEventCallback> activate_event_callbacks_;
-  HashMap<int, DispatchBackgroundFetchAbortEventCallback>
-      background_fetch_abort_event_callbacks_;
-  HashMap<int, DispatchBackgroundFetchClickEventCallback>
-      background_fetch_click_event_callbacks_;
-  HashMap<int, DispatchBackgroundFetchFailEventCallback>
-      background_fetch_fail_event_callbacks_;
-  HashMap<int, DispatchBackgroundFetchSuccessEventCallback>
-      background_fetched_event_callbacks_;
   HashMap<int, DispatchSyncEventCallback> sync_event_callbacks_;
   HashMap<int, DispatchPeriodicSyncEventCallback>
       periodic_sync_event_callbacks_;

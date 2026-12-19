@@ -153,9 +153,6 @@ BASE_FEATURE(kAudioServiceSandbox,
 #endif
 );
 
-// Kill switch for Background Fetch.
-BASE_FEATURE(kBackgroundFetch, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enable using the BackForwardCache.
 BASE_FEATURE(kBackForwardCache, base::FEATURE_ENABLED_BY_DEFAULT);
 
