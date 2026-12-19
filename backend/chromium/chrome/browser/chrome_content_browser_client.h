@@ -440,11 +440,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool AreThirdPartyCookiesGenerallyAllowed(
       content::BrowserContext* browser_context,
       content::WebContents* web_contents) override;
-  void PrewarmServiceWorkerRegistrationForDSE(
-      content::BrowserContext* browser_context,
-      content::ServiceWorkerContext& service_worker_context) override;
-  static std::optional<int>&
-  PrewarmServiceWorkerRegistrationForDSECalledCountForTesting();
   bool CanSendSCTAuditingReport(
       content::BrowserContext* browser_context) override;
   void OnNewSCTAuditingReportSent(
@@ -659,10 +654,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       bool force_no_https_upgrade,
       scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner)
       override;
-  content::ContentBrowserClient::URLLoaderRequestHandler
-  CreateURLLoaderHandlerForServiceWorkerInitiatedNavigationRequest(
-      content::FrameTreeNodeId frame_tree_node_id,
-      const network::ResourceRequest& resource_request) override;
   bool WillInterceptWebSocket(content::RenderFrameHost* frame) override;
   void CreateWebSocket(
       content::RenderFrameHost* frame,
@@ -1048,8 +1039,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::KeepAliveRequestTracker::IsContextDetachedCallback
           is_context_detached_callback) override;
 
-  bool UsePrefetchPrerenderIntegration() override;
-
   void ModifyRequestHeadersForPrefetch(
       const GURL& url,
       std::vector<std::string>& removed_headers,
@@ -1062,11 +1051,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context) override;
 
   std::string GetDnsTxtResolverUrlPrefix() override;
-
-  bool ShouldAllowPrefetchRedirection(
-      content::BrowserContext& browser_context,
-      const GURL& url,
-      const std::string& embedder_histogram_suffix) override;
 
  protected:
   static bool HandleWebUI(GURL* url, content::BrowserContext* browser_context);

@@ -8,16 +8,11 @@
 #include <memory>
 #include <optional>
 
-#include "base/base_switches.h"
 #include "base/check_op.h"
-#include "base/command_line.h"
 #include "base/hash/hash.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/rand_util.h"
 #include "base/system/sys_info.h"
 #include "base/time/default_tick_clock.h"
-#include "chrome/browser/navigation_predictor/navigation_predictor_keyed_service.h"
-#include "chrome/browser/navigation_predictor/navigation_predictor_keyed_service_factory.h"
 #include "chrome/browser/navigation_predictor/preloading_model_keyed_service.h"
 #include "chrome/browser/navigation_predictor/preloading_model_keyed_service_factory.h"
 #include "chrome/browser/preloading/preloading_prefs.h"
@@ -159,33 +154,6 @@ void RecordMetricsForModelTraining(
   builder.Record(ukm::UkmRecorder::Get());
 }
 
-bool MaySendTraffic() {
-  // TODO(b/290223353): Due to concerns about the amount of traffic this feature
-  // would create on desktop, we'll just enable for a random sample of clients.
-  // We should scale up the percentage of enabled clients.
-  // Note that NavigationPredictor has functionality, unrelated to sending
-  // requests, which continues to run regardless of this parameter.
-  static const bool may_send_traffic = [] {
-    // Use a fixed state for benchmarking.
-    if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-            ::switches::kEnableBenchmarking)) {
-#if BUILDFLAG(IS_ANDROID)
-      return true;
-#else
-      return false;
-#endif
-    }
-
-    int enabled_percent =
-        blink::features::kPredictorTrafficClientEnabledPercent.Get();
-
-    // This isn't user facing, so we'll just re-roll for each session.
-    return base::RandIntInclusive(0, 99) < enabled_percent;
-  }();
-
-  return may_send_traffic;
-}
-
 }  // namespace
 
 NavigationPredictor::AnchorElementData::AnchorElementData(
@@ -282,12 +250,9 @@ void NavigationPredictor::ReportNewAnchorElements(
   // reports for links from all same-process iframes.
   NavigationPredictorMetricsDocumentData::AnchorsData& data =
       GetNavigationPredictorMetricsDocumentData().GetAnchorsData();
-  const GURL document_url =
-      render_frame_host().GetLastCommittedURL().GetWithoutRef();
-  if (!document_url.is_valid()) {
+  if (!render_frame_host().GetLastCommittedURL().is_valid()) {
     return;
   }
-  std::vector<GURL> new_predictions;
   const base::TimeTicks now = NowTicks();
   for (auto& element : elements) {
     AnchorId anchor_id(element->anchor_id);
@@ -320,16 +285,6 @@ void NavigationPredictor::ReportNewAnchorElements(
       data.total_clickable_space_ += element->ratio_area * 100;
       data.link_locations_.push_back(
           element->ratio_distance_top_to_visible_top);
-
-      // Collect the target URL if it is new, without ref (# fragment).
-      GURL target_url = element->target_url.GetWithoutRef();
-      if (target_url != document_url) {
-        auto [url_it, url_inserted] =
-            predicted_urls_.insert(base::FastHash(target_url.spec()));
-        if (url_inserted) {
-          new_predictions.push_back(std::move(target_url));
-        }
-      }
     }
 
     anchors_.emplace(std::piecewise_construct, std::forward_as_tuple(anchor_id),
@@ -342,22 +297,6 @@ void NavigationPredictor::ReportNewAnchorElements(
     // `tracked_anchor_id_to_index_` to detect if a removed element is re-added
     // to the page.
     anchors_.erase(anchor_id);
-  }
-
-  if (!new_predictions.empty() && MaySendTraffic()) {
-    NavigationPredictorKeyedService* service =
-        NavigationPredictorKeyedServiceFactory::GetForProfile(
-            Profile::FromBrowserContext(
-                render_frame_host().GetBrowserContext()));
-    DCHECK(service);
-    content::WebContents* web_contents =
-        content::WebContents::FromRenderFrameHost(&render_frame_host());
-
-    service->OnPredictionUpdated(
-        web_contents, document_url,
-        NavigationPredictorKeyedService::PredictionSource::
-            kAnchorElementsParsedFromWebPage,
-        new_predictions);
   }
 }
 

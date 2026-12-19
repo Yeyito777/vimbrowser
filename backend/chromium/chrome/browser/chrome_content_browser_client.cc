@@ -117,15 +117,8 @@
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/field_trial_settings.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_keep_alive_request_tracker.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_url_loader.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_url_loader_interceptor.h"
-#include "chrome/browser/preloading/preloading_features.h"
 #include "chrome/browser/preloading/preloading_prefs.h"
-#include "chrome/browser/preloading/preloading_utils.h"
 #include "chrome/browser/preloading/prerender/prerender_web_contents_delegate.h"
-#include "chrome/browser/preloading/search_preload/search_preload_features.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_settings_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_io_data.h"
@@ -538,10 +531,6 @@ namespace {
 // Whether to disable caching of the advanced-protection state in
 // ShouldEnableStrictSiteIsolation().
 bool g_disable_advanced_protection_caching_for_tests = false;
-
-// Warm up the ServiceWorker registration for DSE.
-BASE_FEATURE(kPrewarmServiceWorkerRegistrationForDSE,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY)
 // Kill-switch for the request integrity headers support for prefetches
@@ -1031,12 +1020,6 @@ ProfileSelections GetHumanProfileSelections() {
       .Build();
 }
 
-bool IsPrewarmUrl(const GURL& url, const url::Origin& dse_origin) {
-  const GURL prewarm_url = GURL(features::kPrewarmUrl.Get());
-  return prewarm_url.is_valid() && url == prewarm_url &&
-         dse_origin.IsSameOriginWith(prewarm_url);
-}
-
 bool IsDefaultSearchEngine(Profile* profile, const GURL& url) {
   auto* template_url_service =
       TemplateURLServiceFactory::GetForProfile(profile);
@@ -1052,16 +1035,7 @@ bool IsDefaultSearchEngine(Profile* profile, const GURL& url) {
     return false;
   }
 
-  if (template_url_service->IsSearchResultsPageFromDefaultSearchProvider(url)) {
-    return true;
-  }
-
-  if (base::FeatureList::IsEnabled(features::kConsiderDSEWarmUpPageAsSRP)) {
-    return IsPrewarmUrl(url,
-                        template_url_service->GetDefaultSearchProviderOrigin());
-  }
-
-  return false;
+  return template_url_service->IsSearchResultsPageFromDefaultSearchProvider(url);
 }
 
 }  // namespace
@@ -3101,21 +3075,7 @@ bool ChromeContentBrowserClient::IsServiceWorkerSyntheticResponseAllowed(
     return false;
   }
 
-  if (!IsDefaultSearchEngine(profile, url)) {
-    return false;
-  }
-
-  // Prewarm page can be treated as a DSE. As we don't want to enable synthetic
-  // response on the prewarm page, manually exclude it.
-  auto* template_url_service =
-      TemplateURLServiceFactory::GetForProfile(profile);
-  CHECK(template_url_service);
-  if (IsPrewarmUrl(url,
-                   template_url_service->GetDefaultSearchProviderOrigin())) {
-    return false;
-  }
-
-  return true;
+  return IsDefaultSearchEngine(profile, url);
 }
 
 void ChromeContentBrowserClient::GrantCookieAccessDueToHeuristic(
@@ -3149,61 +3109,6 @@ bool ChromeContentBrowserClient::AreThirdPartyCookiesGenerallyAllowed(
     return true;
   }
   return !cookie_settings->ShouldBlockThirdPartyCookies();
-}
-
-void ChromeContentBrowserClient::PrewarmServiceWorkerRegistrationForDSE(
-    content::BrowserContext* browser_context,
-    content::ServiceWorkerContext& service_worker_context) {
-  TRACE_EVENT(
-      "ServiceWorker",
-      "ChromeContentBrowserClient::PrewarmServiceWorkerRegistrationForDSE");
-
-  if (ChromeContentBrowserClient::
-          PrewarmServiceWorkerRegistrationForDSECalledCountForTesting()) {
-    CHECK_IS_TEST();
-    ++(*ChromeContentBrowserClient::
-           PrewarmServiceWorkerRegistrationForDSECalledCountForTesting());
-  }
-
-  if (!base::FeatureList::IsEnabled(kPrewarmServiceWorkerRegistrationForDSE)) {
-    return;
-  }
-
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-
-  if (!profile) {
-    return;
-  }
-
-  TemplateURLService* template_url_service =
-      TemplateURLServiceFactory::GetForProfile(profile);
-
-  if (!template_url_service) {
-    return;
-  }
-
-  GURL url =
-      template_url_service->GenerateSearchURLForDefaultSearchProvider(u"");
-
-  if (!content::OriginCanAccessServiceWorkers(url)) {
-    return;
-  }
-
-  const blink::StorageKey key =
-      blink::StorageKey::CreateFirstParty(url::Origin::Create(url));
-
-  if (!service_worker_context.MaybeHasRegistrationForStorageKey(key)) {
-    return;
-  }
-
-  service_worker_context.CheckHasServiceWorker(url, key, base::DoNothing());
-}
-
-// static
-std::optional<int>& ChromeContentBrowserClient::
-    PrewarmServiceWorkerRegistrationForDSECalledCountForTesting() {
-  static std::optional<int> call_count;
-  return call_count;
 }
 
 bool ChromeContentBrowserClient::CanSendSCTAuditingReport(
@@ -4862,9 +4767,6 @@ ChromeContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
   }
 #endif
 
-  interceptors.push_back(std::make_unique<SearchPrefetchURLLoaderInterceptor>(
-      frame_tree_node_id, navigation_id, navigation_response_task_runner));
-
   if (!force_no_https_upgrade) {
     auto https_upgrades_interceptor =
         HttpsUpgradesInterceptor::MaybeCreateInterceptor(frame_tree_node_id,
@@ -4875,17 +4777,6 @@ ChromeContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
   }
 
   return interceptors;
-}
-
-content::ContentBrowserClient::URLLoaderRequestHandler
-ChromeContentBrowserClient::
-    CreateURLLoaderHandlerForServiceWorkerInitiatedNavigationRequest(
-        content::FrameTreeNodeId frame_tree_node_id,
-        const network::ResourceRequest& resource_request) {
-  SearchPrefetchURLLoader::RequestHandler prefetch_handler =
-      SearchPrefetchURLLoaderInterceptor::MaybeCreateLoaderForRequest(
-          resource_request, frame_tree_node_id);
-  return prefetch_handler;
 }
 
 bool ChromeContentBrowserClient::WillInterceptWebSocket(
@@ -6470,18 +6361,7 @@ ChromeContentBrowserClient::MaybeCreateKeepAliveRequestTracker(
   if (chrome_tracker) {
     trackers.push_back(std::move(chrome_tracker));
   }
-  std::unique_ptr<SearchPrefetchKeepAliveRequestTracker> search_tracker =
-      SearchPrefetchKeepAliveRequestTracker::MaybeCreateKeepAliveRequestTracker(
-          request, browser_context);
-  if (search_tracker) {
-    trackers.push_back(std::move(search_tracker));
-  }
   return trackers;
-}
-
-bool ChromeContentBrowserClient::UsePrefetchPrerenderIntegration() {
-  return base::FeatureList::IsEnabled(features::kBookmarkTriggerForPrefetch) ||
-         base::FeatureList::IsEnabled(features::kNewTabPageTriggerForPrefetch);
 }
 
 bool ChromeContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(
@@ -6512,30 +6392,6 @@ std::string ChromeContentBrowserClient::GetDnsTxtResolverUrlPrefix() {
   static constexpr char kGoogleDnsResolverUrl[] =
       "https://dns.google/resolve?type=txt&do=1&name=";
   return kGoogleDnsResolverUrl;
-}
-
-bool ChromeContentBrowserClient::ShouldAllowPrefetchRedirection(
-    content::BrowserContext& browser_context,
-    const GURL& url,
-    const std::string& embedder_histogram_suffix) {
-  // TODO(crbug.com/413259638): Use the constant in `preloading_utils` once it
-  // is created, currently this is set to be the same constant in
-  // c/b/p/b_p/bookmarkbar_preload_pipeline.cc.
-  // This function is only interested in specific triggers. The related triggers
-  // don't generate parameters to be identified by search results providers, so
-  // the triggering search related urls is avoided. See crbug.com/40282403 for
-  // more details.
-  if (embedder_histogram_suffix != preloading_utils::kBookmarkBarMetricSuffix &&
-      embedder_histogram_suffix != preloading_utils::kNewTabPageMetricSuffix) {
-    return true;
-  }
-  auto* profile = Profile::FromBrowserContext(&browser_context);
-  TemplateURLService* template_url_service =
-      TemplateURLServiceFactory::GetForProfile(profile);
-  return !((template_url_service &&
-            template_url_service->IsSearchResultsPageFromDefaultSearchProvider(
-                url)) ||
-           google_util::IsGoogleSearchUrl(url));
 }
 
 void ChromeContentBrowserClient::ModifyRequestHeadersForPrefetch(

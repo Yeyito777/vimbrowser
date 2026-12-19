@@ -106,8 +106,6 @@ source_set("impl") {
     "//chrome/browser/history",
     "//chrome/browser/omnibox",
     "//chrome/browser/predictors",
-    "//chrome/browser/preloading",
-    "//chrome/browser/preloading/search_preload",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/resources/omnibox_popup:resources_grit",
     "//chrome/browser/safe_browsing",

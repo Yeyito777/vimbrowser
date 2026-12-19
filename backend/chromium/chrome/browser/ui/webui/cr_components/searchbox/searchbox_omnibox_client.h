@@ -57,7 +57,6 @@ class SearchboxOmniboxClient : public OmniboxClient {
   gfx::Image GetFaviconForPageUrl(
       const GURL& page_url,
       FaviconFetchedCallback on_favicon_fetched) override;
-  void OnURLOpenedFromOmnibox(OmniboxLog* log) override;
   void OnAutocompleteAccept(
       const GURL& destination_url,
       TemplateURLRef::PostContent* post_content,

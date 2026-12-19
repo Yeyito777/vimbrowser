@@ -54,8 +54,6 @@
 #include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_service.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_service_factory.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_settings_factory.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
@@ -826,15 +824,12 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
   }
 
   //////////////////////////////////////////////////////////////////////////////
-  // Zero suggest, Search prefetch, and search session token.
-  // Remove omnibox zero-suggest cache results and Search Prefetch cached
-  // results only when their respective URLs are in the filter.
+  // Zero suggest and search session token.
   if ((remove_mask & (content::BrowsingDataRemover::DATA_TYPE_CACHE |
                       content::BrowsingDataRemover::DATA_TYPE_COOKIES)) &&
       !filter_builder->PartitionedCookiesOnly()) {
     // If there is no template service or DSE, clear the caches.
     bool should_clear_zero_suggest_and_session_token = true;
-    bool should_clear_search_prefetch = true;
 
     auto* template_url_service =
         TemplateURLServiceFactory::GetForProfile(profile_);
@@ -847,11 +842,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
           template_url_service->GetDefaultSearchProvider()->suggestions_url());
       should_clear_zero_suggest_and_session_token =
           nullable_filter.is_null() || nullable_filter.Run(suggest_url);
-
-      // The search URL is used for search prefetch.
-      GURL search_url(template_url_service->GetDefaultSearchProvider()->url());
-      should_clear_search_prefetch =
-          nullable_filter.is_null() || nullable_filter.Run(search_url);
     }
 
     // `zero_suggest_cache_service` is null if `profile_` is off the record.
@@ -861,12 +851,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
         zero_suggest_cache_service) {
       zero_suggest_cache_service->ClearCache();
     }
-
-    // |search_prefetch_service| is null if |profile_| is off the record.
-    auto* search_prefetch_service =
-        SearchPrefetchServiceFactory::GetForProfile(profile_);
-    if (should_clear_search_prefetch && search_prefetch_service)
-      search_prefetch_service->ClearPrefetches();
 
     if (should_clear_zero_suggest_and_session_token && template_url_service)
       template_url_service->ClearSessionToken();

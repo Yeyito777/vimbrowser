@@ -377,13 +377,6 @@ static_library("browser") {
     "lifetime/application_lifetime.h",
     "lifetime/browser_shutdown.cc",
     "lifetime/browser_shutdown.h",
-    "loader/from_gws_navigation_and_keep_alive_request_observer.cc",
-    "loader/from_gws_navigation_and_keep_alive_request_observer.h",
-    "loader/from_gws_navigation_and_keep_alive_request_tab_helper.h",
-    "loader/from_gws_navigation_and_keep_alive_request_tracker.cc",
-    "loader/from_gws_navigation_and_keep_alive_request_tracker.h",
-    "loader/from_gws_navigation_and_keep_alive_request_tracker_factory.cc",
-    "loader/from_gws_navigation_and_keep_alive_request_tracker_factory.h",
     "loader/keep_alive_request_tracker.cc",
     "loader/keep_alive_request_tracker.h",
     "login_detection/login_detection_prefs.cc",
@@ -591,45 +584,12 @@ static_library("browser") {
     "policy/schema_registry_service_builder.h",
     "power_bookmarks/power_bookmark_service_factory.cc",
     "power_bookmarks/power_bookmark_service_factory.h",
-    "preloading/bookmarkbar_preload/bookmarkbar_preload_pipeline.cc",
-    "preloading/bookmarkbar_preload/bookmarkbar_preload_pipeline.h",
-    "preloading/bookmarkbar_preload/bookmarkbar_preload_pipeline_manager.cc",
-    "preloading/bookmarkbar_preload/bookmarkbar_preload_pipeline_manager.h",
-    "preloading/new_tab_page_preload/new_tab_page_preload_pipeline.cc",
-    "preloading/new_tab_page_preload/new_tab_page_preload_pipeline.h",
-    "preloading/new_tab_page_preload/new_tab_page_preload_pipeline_manager.cc",
-    "preloading/new_tab_page_preload/new_tab_page_preload_pipeline_manager.h",
-    "preloading/prefetch/chrome_prefetch_manager.h",
     "preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.cc",
     "preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.h",
     "preloading/prefetch/prefetch_service/prefetch_origin_decider.cc",
     "preloading/prefetch/prefetch_service/prefetch_origin_decider.h",
-    "preloading/prefetch/search_prefetch/cache_alias_search_prefetch_url_loader.cc",
-    "preloading/prefetch/search_prefetch/cache_alias_search_prefetch_url_loader.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_keep_alive_request_tracker.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_keep_alive_request_tracker.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_request.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_request.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_service.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_service.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_service_factory.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_service_factory.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_url_loader.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_url_loader.h",
-    "preloading/prefetch/search_prefetch/search_prefetch_url_loader_interceptor.cc",
-    "preloading/prefetch/search_prefetch/search_prefetch_url_loader_interceptor.h",
-    "preloading/prefetch/search_prefetch/streaming_search_prefetch_url_loader.cc",
-    "preloading/prefetch/search_prefetch/streaming_search_prefetch_url_loader.h",
-    "preloading/prerender/prerender_manager.cc",
-    "preloading/prerender/prerender_manager.h",
-    "preloading/prerender/prerender_utils.cc",
-    "preloading/prerender/prerender_utils.h",
     "preloading/prerender/prerender_web_contents_delegate.cc",
     "preloading/prerender/prerender_web_contents_delegate.h",
-    "preloading/prerender/search_prewarm_progress_service.cc",
-    "preloading/prerender/search_prewarm_progress_service.h",
-    "preloading/prerender/search_prewarm_progress_service_factory.cc",
-    "preloading/prerender/search_prewarm_progress_service_factory.h",
     "privacy/privacy_metrics_service.cc",
     "privacy/privacy_metrics_service.h",
     "privacy/privacy_metrics_service_factory.cc",
@@ -824,7 +784,6 @@ static_library("browser") {
   # Any circular includes must depend on the target
   # "browser_public_dependencies".
   allow_circular_includes_from = [
-    "//chrome/browser/preloading/search_preload:search_preload",
 
     # TODO(crbug.com/353332589): Remove this circular dependency once the
     # following headers get componentized:
@@ -915,8 +874,6 @@ static_library("browser") {
     # TODO(crbug.com/408146612): Remove this circular dependency when the
     # following headers get modularized:
     # - c/b/browser_features.h
-    # - c/b/preloading/prerender/prerender_manager.h
-    # - c/b/preloading/prerender/prerender_utils.h
     "//chrome/browser/predictors:impl",
 
     # TODO(crbug.com/487357837): Remove this circular dependency when the
@@ -976,8 +933,6 @@ static_library("browser") {
     # c/b/history/top_sites_factory.h"
     # c/b/history_embeddings/history_embeddings_service_factory.h"
     # c/b/history_embeddings/history_embeddings_utils.h"
-    # c/b/preloading/prefetch/search_prefetch/search_prefetch_service.h"
-    # c/b/preloading/prefetch/search_prefetch/search_prefetch_service_factory.h"
     # c/b/browser_process_platform_part.h"
     "//chrome/browser/autocomplete:impl",
 
@@ -1158,13 +1113,9 @@ static_library("browser") {
     "//chrome/browser/prefs:impl",
     "//chrome/browser/prefs:util",
     "//chrome/browser/prefs:util_impl",
-    "//chrome/browser/preloading",
-    "//chrome/browser/preloading:impl",
     "//chrome/browser/preloading:prefs",
     "//chrome/browser/preloading/prefetch/no_state_prefetch",
     "//chrome/browser/preloading/prefetch/no_state_prefetch:impl",
-    "//chrome/browser/preloading/prefetch/search_prefetch:field_trial_settings",
-    "//chrome/browser/preloading/search_preload",
     "//chrome/browser/privacy_sandbox",
     "//chrome/browser/privacy_sandbox:headers",
     "//chrome/browser/profiles",

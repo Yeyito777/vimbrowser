@@ -455,12 +455,6 @@ inline constexpr char kDefaultBrowserPromptSurfacesDescription[] =
 inline constexpr char kDefaultBrowserPromptSurfacesName[] =
     "Default Browser Prompt Surfaces";
 
-inline constexpr char kDefaultSearchEnginePrewarmName[] =
-    "Default search engine prewarm";
-inline constexpr char kDefaultSearchEnginePrewarmDescription[] =
-    "Performance optimization to prewarm the default search engine used in the "
-    "Omnibox";
-
 inline constexpr char kDisableAutofillStrikeSystemName[] =
     "Disable the Autofill strike system";
 inline constexpr char kDisableAutofillStrikeSystemDescription[] =
@@ -674,14 +668,6 @@ inline constexpr char kPrerenderActivationByFormSubmissionName[] =
     "Prerender Activation By Form Submission";
 inline constexpr char kPrerenderActivationByFormSubmissiontDescription[] =
     "Allow Prerender activations by form submission.";
-
-inline constexpr char kBookmarkBarPrefetchName[] = "BookmarkBarPrefetch";
-inline constexpr char kBookmarkBarPrefetchDescription[] =
-    "If enabled, bookmarkbar can trigger prefetch";
-
-inline constexpr char kNewTabPagePrefetchName[] = "NewTabPagePrefetch";
-inline constexpr char kNewTabPagePrefetchDescription[] =
-    "If enabled, NewTabPage can trigger prefetch";
 
 inline constexpr char kEnableDrDcName[] =
     "Enables Display Compositor to use a new gpu thread.";
@@ -1275,16 +1261,6 @@ inline constexpr char kAudioDuckingName[] = "Audio Ducking";
 inline constexpr char kAudioDuckingDescription[] =
     "Allows Chrome to duck (attenuate) "
     "audio from other tabs.";
-
-inline constexpr char kDsePreload2Name[] = "Default Search Engine preload 2";
-inline constexpr char kDsePreload2Description[] =
-    "Enables new DSE preload instead of existing one, which uses //content "
-    "prefetch";
-
-inline constexpr char kDsePreload2OnPressName[] =
-    "Default Search Engine preload 2, on-press triggers";
-inline constexpr char kDsePreload2OnPressDescription[] =
-    "Enables on-press triggers of DsePreload2";
 
 inline constexpr char kHttpCacheCustomBackendName[] =
     "Use custom disk cache backend for HTTP Cache";
@@ -3641,19 +3617,6 @@ inline constexpr char kTreesInVizDescription[] =
     "Enables the renderer to send a CC LayerTree to the viz/gpu process "
     "instead of a CompositorFrame. This allows viz to generate and submit "
     "the CompositorFrame directly.";
-
-inline constexpr char kEnableOmniboxSearchPrefetchName[] =
-    "Omnibox prefetch Search";
-inline constexpr char kEnableOmniboxSearchPrefetchDescription[] =
-    "Allows omnibox to prefetch likely search suggestions provided by the "
-    "Default Search Engine";
-
-inline constexpr char kEnableOmniboxClientSearchPrefetchName[] =
-    "Omnibox client prefetch Search";
-inline constexpr char kEnableOmniboxClientSearchPrefetchDescription[] =
-    "Allows omnibox to prefetch search suggestions provided by the Default "
-    "Search Engine that the client thinks are likely to be navigated. Requires "
-    "chrome://flags/#omnibox-search-prefetch";
 
 inline constexpr char kNtpComposeboxUsesChromeComposeClientName[] =
     "Composebox uses chrome-compose client";

@@ -5,7 +5,6 @@
 #ifndef CHROME_BROWSER_NAVIGATION_PREDICTOR_NAVIGATION_PREDICTOR_H_
 #define CHROME_BROWSER_NAVIGATION_PREDICTOR_NAVIGATION_PREDICTOR_H_
 
-#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -168,12 +167,6 @@ class NavigationPredictor
   // Mapping between the anchor ID for the anchors that we track and the index
   // that this anchor will have in the UKM logs.
   std::unordered_map<AnchorId, int> tracked_anchor_id_to_index_;
-
-  // URLs that were sent to the prediction service.
-  // We store hashes of URLs, rather than URLs themselves, to save memory.
-  // TODO(mcnee): Would it be better to use a bloom filter to have a limit on
-  // the memory usage needed for this?
-  std::set<size_t> predicted_urls_;
 
   // UKM ID for navigation
   ukm::SourceId ukm_source_id_;

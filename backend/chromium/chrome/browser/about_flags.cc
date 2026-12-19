@@ -43,16 +43,12 @@
 #include "chrome/browser/media/router/discovery/access_code/access_code_cast_feature.h"
 #include "chrome/browser/media/webrtc/desktop_media_picker.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor_features.h"
-#include "chrome/browser/navigation_predictor/search_engine_preconnector.h"
 #include "chrome/browser/net/stub_resolver_config_reader.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/page_info/page_info_features.h"
 #include "chrome/browser/permissions/notifications_permission_revocation_config.h"
 #include "chrome/browser/permissions/quiet_notification_permission_ui_config.h"
 #include "chrome/browser/predictors/loading_predictor_config.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/field_trial_settings.h"
-#include "chrome/browser/preloading/preloading_features.h"
-#include "chrome/browser/preloading/search_preload/search_preload_features.h"
 #include "chrome/browser/site_isolation/about_flags.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
 #include "chrome/browser/ui/omnibox/omnibox_next_features.h"
@@ -475,16 +471,6 @@ const FeatureEntry::FeatureVariation kMBIModeVariations[] = {
     {"legacy mode", kMBIModeLegacy, nullptr},
     {"per render process host", kMBIModeEnabledPerRenderProcessHost, nullptr},
     {"per site instance", kMBIModeEnabledPerSiteInstance, nullptr}};
-
-const FeatureEntry::FeatureParam kSearchPrefetchWithoutHoldback[] = {
-    {"prefetch_holdback", "false"}};
-const FeatureEntry::FeatureParam kSearchPrefetchWithHoldback[] = {
-    {"prefetch_holdback", "true"}};
-
-const FeatureEntry::FeatureVariation
-    kSearchPrefetchServicePrefetchingVariations[] = {
-        {"without holdback", kSearchPrefetchWithoutHoldback, nullptr},
-        {"with holdback", kSearchPrefetchWithHoldback, nullptr}};
 
 const FeatureEntry::FeatureParam
     kWebUIOmniboxAimPopupAddContextNoTextNoChips[] = {
@@ -4708,16 +4694,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kTreesInVizDescription, kOsAll,
      FEATURE_VALUE_TYPE(features::kTreesInViz)},
 
-    {"omnibox-search-prefetch",
-     flag_descriptions::kEnableOmniboxSearchPrefetchName,
-     flag_descriptions::kEnableOmniboxSearchPrefetchDescription, kOsAll,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(kSearchPrefetchServicePrefetching,
-                                    kSearchPrefetchServicePrefetchingVariations,
-                                    "SearchSuggestionPrefetch")},
-    {"omnibox-search-client-prefetch",
-     flag_descriptions::kEnableOmniboxClientSearchPrefetchName,
-     flag_descriptions::kEnableOmniboxClientSearchPrefetchDescription, kOsAll,
-     FEATURE_VALUE_TYPE(kSearchNavigationPrefetch)},
 
 
 
@@ -5105,12 +5081,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kRouteMatchingDescription, kOsAll,
      FEATURE_VALUE_TYPE(blink::features::kRouteMatching)},
 
-    {"dse-preload2", flag_descriptions::kDsePreload2Name,
-     flag_descriptions::kDsePreload2Description, kOsAll,
-     FEATURE_VALUE_TYPE(features::kDsePreload2)},
-    {"dse-preload2-on-press", flag_descriptions::kDsePreload2OnPressName,
-     flag_descriptions::kDsePreload2OnPressDescription, kOsAll,
-     FEATURE_VALUE_TYPE(features::kDsePreload2OnPress)},
 
     {"http-cache-custom-backend",
      flag_descriptions::kHttpCacheCustomBackendName,
@@ -5827,16 +5797,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kPredictableReportedQuotaDescription, kOsAll,
      FEATURE_VALUE_TYPE(storage::features::kStaticStorageQuota)},
 
-    {"prefetch-bookmarkbar-trigger",
-     flag_descriptions::kBookmarkBarPrefetchName,
-     flag_descriptions::kBookmarkBarPrefetchDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(features::kBookmarkTriggerForPrefetch)},
-
-    {"prefetch-new-tab-page-trigger",
-     flag_descriptions::kNewTabPagePrefetchName,
-     flag_descriptions::kNewTabPagePrefetchDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(features::kNewTabPageTriggerForPrefetch)},
-
         // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
 
 #if BUILDFLAG(IS_MAC)
@@ -6444,10 +6404,7 @@ const FeatureEntry kFeatureEntries[] = {
                                          kWebiumFeatures)},
 
 
-    {"default-search-engine-prewarm",
-     flag_descriptions::kDefaultSearchEnginePrewarmName,
-     flag_descriptions::kDefaultSearchEnginePrewarmDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(features::kPrewarm)},
+
 
 
     {"canvas-draw-element", flag_descriptions::kCanvasDrawElementName,

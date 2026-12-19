@@ -19,12 +19,6 @@
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/new_tab_page/new_tab_page_util.h"
-#include "chrome/browser/preloading/autocomplete_dictionary_preload_service.h"
-#include "chrome/browser/preloading/autocomplete_dictionary_preload_service_factory.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_service.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_service_factory.h"
-#include "chrome/browser/preloading/search_preload/search_preload_service.h"
-#include "chrome/browser/preloading/search_preload/search_preload_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/omnibox/omnibox_controller.h"
@@ -46,7 +40,9 @@
 #include "components/omnibox/browser/vector_icons.h"
 #include "components/omnibox/common/omnibox_feature_configs.h"
 #include "components/omnibox/common/omnibox_features.h"
+#include "components/prefs/pref_service.h"
 #include "components/search/ntp_features.h"
+#include "components/search_engines/template_url_service.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/variations/variations_client.h"
 #include "components/vector_icons/vector_icons.h"
@@ -1053,26 +1049,7 @@ void SearchboxHandler::OpenPopupSelection(
 void SearchboxHandler::OnNavigationLikely(
     uint8_t line,
     const GURL& url,
-    omnibox::mojom::NavigationPredictor navigation_predictor) {
-  const AutocompleteMatch* match = GetMatchWithUrl(line, url);
-  if (!match) {
-    // This can happen due to asynchronous updates changing the result while
-    // the web UI is referencing a stale match.
-    return;
-  }
-
-  if (auto* search_prefetch_service =
-          SearchPrefetchServiceFactory::GetForProfile(profile_)) {
-    search_prefetch_service->OnNavigationLikely(
-        line, *match, navigation_predictor, web_contents_);
-  }
-
-  if (SearchPreloadService* search_preload_service =
-          SearchPreloadServiceFactory::GetForProfile(profile_)) {
-    search_preload_service->OnNavigationLikely(
-        line, *match, navigation_predictor, web_contents_);
-  }
-}
+    omnibox::mojom::NavigationPredictor navigation_predictor) {}
 
 void SearchboxHandler::DeleteAutocompleteMatch(uint8_t line, const GURL& url) {
   const AutocompleteMatch* match = GetMatchWithUrl(line, url);
@@ -1186,34 +1163,6 @@ void SearchboxHandler::OnResultChanged(AutocompleteController* controller,
       BookmarkModelFactory::GetForBrowserContext(profile_),
       profile_->GetPrefs(),
       omnibox_controller()->client()->GetTemplateURLService()));
-
-  // The owned `OmniboxController` does not observe the
-  // `AutocompleteController`. Notify the prerender here to start preloading if
-  // the results are ready.
-  // TODO(crbug.com/40062053): Make the owned `OmniboxController` observe the
-  //  `AutocompleteController` and move this logic to the
-  //  `RealboxOmniboxClient`.
-  if (owned_controller_) {
-    if (autocomplete_controller()->done()) {
-      if (auto* dictionary_preload_service =
-              AutocompleteDictionaryPreloadServiceFactory::GetForProfile(
-                  profile_)) {
-        dictionary_preload_service->MaybePreload(
-            autocomplete_controller()->result());
-      }
-      if (SearchPrefetchService* search_prefetch_service =
-              SearchPrefetchServiceFactory::GetForProfile(profile_)) {
-        search_prefetch_service->OnResultChanged(
-            web_contents_, autocomplete_controller()->result());
-      }
-
-      if (SearchPreloadService* search_preload_service =
-              SearchPreloadServiceFactory::GetForProfile(profile_)) {
-        search_preload_service->OnAutocompleteResultChanged(
-            web_contents_, autocomplete_controller()->result());
-      }
-    }
-  }
 }
 
 const AutocompleteMatch* SearchboxHandler::GetMatchWithUrl(

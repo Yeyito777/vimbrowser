@@ -50,7 +50,6 @@
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
 #include "chrome/browser/prefs/session_startup_pref.h"
 #include "chrome/browser/preloading/prefetch/prefetch_service/prefetch_origin_decider.h"
-#include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_service.h"
 #include "chrome/browser/preloading/preloading_prefs.h"
 #include "chrome/browser/profiles/chrome_version_service.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
@@ -628,9 +627,13 @@ void RegisterLocalStatePrefsForMigration(PrefRegistrySimple* registry) {
   registry->RegisterListPref(kProfilesDeletedOld);
 }
 
+constexpr char kOldSearchPrefetchCache[] = "prefetch.search_prefetch.cache";
+
 // Register prefs used only for migration (clearing or moving to a new key).
 void RegisterProfilePrefsForMigration(
     user_prefs::PrefRegistrySyncable* registry) {
+  registry->RegisterDictionaryPref(kOldSearchPrefetchCache);
+
   // Deprecated 01/2025.
   registry->RegisterBooleanPref(kCompactModeEnabled, false);
 
@@ -1079,7 +1082,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   RegisterPrefersDefaultScrollbarStylesPrefs(registry);
   safe_browsing::RegisterProfilePrefs(registry);
   safety_check::prefs::RegisterProfilePrefs(registry);
-  SearchPrefetchService::RegisterProfilePrefs(registry);
   // vimbrowser: the Safe Browsing triggered popup blocker is removed; its pref
   // stays registered because the AbusiveExperienceInterventionEnforce policy
   // maps to it.
@@ -1453,6 +1455,8 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
   // doing the migration in feature code that's called by all platforms instead
   // of here, or by calling migration code in the appropriate place for iOS
   // specifically, e.g. ios/chrome/browser/shared/model/prefs/browser_prefs.mm.
+
+  profile_prefs->ClearPref(kOldSearchPrefetchCache);
 
   // BEGIN_MIGRATE_OBSOLETE_PROFILE_PREFS
   // Please don't delete the preceding line. It is used by PRESUBMIT.py.
