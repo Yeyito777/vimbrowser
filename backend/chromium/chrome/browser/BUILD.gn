@@ -2210,22 +2210,6 @@ static_library("browser") {
     "privacy_sandbox/privacy_sandbox_queue_manager.h",
     "process_singleton_startup_lock.cc",
     "process_singleton_startup_lock.h",
-    "profile_resetter/brandcode_config_fetcher.cc",
-    "profile_resetter/brandcode_config_fetcher.h",
-    "profile_resetter/brandcoded_default_settings.cc",
-    "profile_resetter/brandcoded_default_settings.h",
-    "profile_resetter/profile_resetter.cc",
-    "profile_resetter/profile_resetter.h",
-    "profile_resetter/reset_report_uploader.cc",
-    "profile_resetter/reset_report_uploader.h",
-    "profile_resetter/reset_report_uploader_factory.cc",
-    "profile_resetter/reset_report_uploader_factory.h",
-    "profile_resetter/resettable_settings_snapshot.cc",
-    "profile_resetter/resettable_settings_snapshot.h",
-    "profile_resetter/triggered_profile_resetter.cc",
-    "profile_resetter/triggered_profile_resetter.h",
-    "profile_resetter/triggered_profile_resetter_factory.cc",
-    "profile_resetter/triggered_profile_resetter_factory.h",
     "profiles/delete_profile_helper.cc",
     "profiles/delete_profile_helper.h",
     "profiles/profile_shortcut_manager.h",
@@ -2818,7 +2802,6 @@ static_library("browser") {
 
   # Non - Windows.
   sources += [
-    "profile_resetter/triggered_profile_resetter_stub.cc",
     "profiles/profile_shortcut_manager_stub.cc",
   ]
   if (toolkit_views) {
@@ -4183,7 +4166,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/new_tab_page/modules/v2/calendar:mojo_bindings",
     "//chrome/browser/new_tab_page/modules/v2/most_relevant_tab_resumption:mojo_bindings",
     "//chrome/browser/new_tab_page/modules/v2/tab_groups:mojo_bindings",
-    "//chrome/browser/profile_resetter:profile_reset_report_proto",
     "//chrome/browser/ui:webui_name_variants",
     "//chrome/browser/ui/webui/app_service_internals:mojo_bindings",
     "//chrome/browser/ui/webui/customize_buttons:mojo_bindings",
