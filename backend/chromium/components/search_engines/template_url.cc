@@ -43,7 +43,6 @@
 #include "components/search_engines/template_url_prepopulate_data.h"
 #include "components/search_engines/template_url_starter_pack_data.h"
 #include "components/strings/grit/components_strings.h"
-#include "components/sync/base/features.h"
 #include "components/url_formatter/url_formatter.h"
 #include "google_apis/google_api_keys.h"
 #include "net/base/mime_util.h"
@@ -1511,13 +1510,7 @@ size_t TemplateURL::AssociatedExtensionInfo::EstimateMemoryUsage() const {
 }
 
 TemplateURL::TemplateURL(const TemplateURLData& data, Type type)
-    : TemplateURL(data, std::nullopt, type) {}
-
-TemplateURL::TemplateURL(const std::optional<TemplateURLData>& local_data,
-                         const std::optional<TemplateURLData>& account_data,
-                         Type type)
-    : local_data_(local_data),
-      account_data_(account_data),
+    : data_(data),
       suggestions_url_ref_(this, TemplateURLRef::SUGGEST),
       image_url_ref_(this, TemplateURLRef::IMAGE),
       image_translate_url_ref_(this, TemplateURLRef::IMAGE_TRANSLATE),
@@ -1525,9 +1518,8 @@ TemplateURL::TemplateURL(const std::optional<TemplateURLData>& local_data,
       contextual_search_url_ref_(this, TemplateURLRef::CONTEXTUAL_SEARCH),
       type_(type),
       engine_type_(SEARCH_ENGINE_UNKNOWN) {
-  CHECK(local_data || account_data);
   ResizeURLRefVector();
-  SetPrepopulateId(active_data().prepopulate_id);
+  SetPrepopulateId(data_.prepopulate_id);
 }
 
 TemplateURL::TemplateURL(const TemplateURLData& data,
@@ -2038,22 +2030,21 @@ void TemplateURL::CopyFrom(const TemplateURL& other) {
     return;
   }
 
-  local_data_ = other.local_data_;
-  account_data_ = other.account_data_;
+  data_ = other.data_;
   ResizeURLRefVector();
   InvalidateCachedValues();
   SetPrepopulateId(other.data().prepopulate_id);
 }
 
 void TemplateURL::SetURL(const std::string& url) {
-  active_data().SetURL(url);
+  data_.SetURL(url);
 
   engine_type_ = SEARCH_ENGINE_UNKNOWN;
   url_ref().InvalidateCachedValues();
 }
 
 void TemplateURL::SetPrepopulateId(int id) {
-  active_data().prepopulate_id = id;
+  data_.prepopulate_id = id;
   const bool prepopulated = id > 0;
   for (TemplateURLRef& ref : url_refs_) {
     ref.prepopulated_ = prepopulated;
@@ -2072,7 +2063,7 @@ void TemplateURL::ResetKeywordIfNecessary(
     DCHECK_NE(OMNIBOX_API_EXTENSION, type_);
     GURL url(GenerateSearchURL(search_terms_data));
     if (url.is_valid()) {
-      active_data().SetKeyword(GenerateKeyword(url));
+      data_.SetKeyword(GenerateKeyword(url));
     }
   }
 }
@@ -2091,12 +2082,7 @@ void TemplateURL::InvalidateCachedValues() const {
 size_t TemplateURL::EstimateMemoryUsage() const {
   size_t res = 0;
 
-  if (local_data_) {
-    res += base::trace_event::EstimateMemoryUsage(*local_data_);
-  }
-  if (account_data_) {
-    res += base::trace_event::EstimateMemoryUsage(*account_data_);
-  }
+  res += base::trace_event::EstimateMemoryUsage(data_);
   res += base::trace_event::EstimateMemoryUsage(url_refs_);
   res += base::trace_event::EstimateMemoryUsage(suggestions_url_ref_);
   res += base::trace_event::EstimateMemoryUsage(image_url_ref_);
@@ -2109,14 +2095,14 @@ size_t TemplateURL::EstimateMemoryUsage() const {
 }
 
 void TemplateURL::ResizeURLRefVector() {
-  const size_t new_size = active_data().alternate_urls.size() + 1;
+  const size_t new_size = data_.alternate_urls.size() + 1;
   if (url_refs_.size() == new_size) {
     return;
   }
 
   url_refs_.clear();
   url_refs_.reserve(new_size);
-  for (size_t i = 0; i != active_data().alternate_urls.size(); ++i) {
+  for (size_t i = 0; i != data_.alternate_urls.size(); ++i) {
     url_refs_.emplace_back(this, i);
   }
   url_refs_.emplace_back(this, TemplateURLRef::SEARCH);
@@ -2150,66 +2136,32 @@ bool TemplateURL::FindSearchTermsInURL(
   return false;
 }
 
-const TemplateURLData& TemplateURL::data() const {
-  return const_cast<TemplateURL*>(this)->active_data();
-}
-
-TemplateURLData& TemplateURL::active_data() {
-  CHECK(local_data_ || base::FeatureList::IsEnabled(
-                           syncer::kSeparateLocalAndAccountSearchEngines));
-  CHECK(!account_data_ || base::FeatureList::IsEnabled(
-                              syncer::kSeparateLocalAndAccountSearchEngines));
-  // TODO(crbug.com/386916073): Improve the conflict resolution.
-  if (local_data_ && account_data_) {
-    TemplateURL local_turl(local_data_, std::nullopt);
-    TemplateURL account_turl(std::nullopt, account_data_);
-    return local_turl.IsBetterThanConflictingEngine(&account_turl)
-               ? *local_data_
-               : *account_data_;
-  }
-  return local_data_ ? *local_data_ : *account_data_;
-}
-
 void TemplateURL::set_short_name(const std::u16string& short_name) {
-  active_data().SetShortName(short_name);
+  data_.SetShortName(short_name);
 }
 
 void TemplateURL::set_keyword(const std::u16string& keyword) {
-  active_data().SetKeyword(keyword);
+  data_.SetKeyword(keyword);
 }
 
 void TemplateURL::set_safe_for_autoreplace(bool safe_for_autoreplace) {
-  active_data().safe_for_autoreplace = safe_for_autoreplace;
+  data_.safe_for_autoreplace = safe_for_autoreplace;
 }
 
 void TemplateURL::set_id(TemplateURLID id) {
-  active_data().id = id;
+  data_.id = id;
 }
 
 void TemplateURL::IncrementUsageCount() {
-  active_data().usage_count++;
+  data_.usage_count++;
 }
 
 void TemplateURL::GenerateSyncGUID() {
-  active_data().GenerateSyncGUID();
+  data_.GenerateSyncGUID();
 }
 
 void TemplateURL::set_is_active(TemplateURLData::ActiveStatus active_status) {
-  active_data().is_active = active_status;
-}
-
-const std::optional<TemplateURLData>& TemplateURL::GetLocalData() const {
-  return local_data_;
-}
-
-const std::optional<TemplateURLData>& TemplateURL::GetAccountData() const {
-  return account_data_;
-}
-
-void TemplateURL::CopyActiveValueToLocalAndAccount() {
-  TemplateURLData new_data = data();
-  local_data_ = new_data;
-  account_data_ = new_data;
+  data_.is_active = active_status;
 }
 
 bool TemplateURL::CanPolicyBeOverridden() const {

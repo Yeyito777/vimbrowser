@@ -103,8 +103,7 @@ struct ActionsFromCurrentData {
 // |prepopulated_urls| into |template_urls|. Calls
 // CreateActionsFromCurrentPrepopulateData() to collect actions and then applies
 // them on |template_urls|. MergeEnginesFromPrepopulateData is invoked when the
-// version of the prepopulate data changes. If |removed_keyword_guids| is not
-// nullptr, the Sync GUID of each item removed from the DB will be added to it.
+// version of the prepopulate data changes.
 // Note that this function will take ownership of |prepopulated_urls| and will
 // clear the vector.
 // The function is exposed in header file to provide access from unittests.
@@ -113,8 +112,7 @@ void MergeEnginesFromPrepopulateData(
     std::vector<std::unique_ptr<TemplateURLData>>* prepopulated_urls,
     TemplateURLService::OwnedTemplateURLVector* template_urls,
     TemplateURL* default_search_provider,
-    const TemplateURLPrepopulateData::Resolver& template_url_data_resolver,
-    std::set<std::string>* removed_keyword_guids);
+    const TemplateURLPrepopulateData::Resolver& template_url_data_resolver);
 
 // Given the user's current URLs and the current set of prepopulated URLs,
 // produces the set of actions (see above) required to make the user's URLs
@@ -132,8 +130,7 @@ ActionsFromCurrentData CreateActionsFromCurrentPrepopulateData(
 // `template_url_starter_pack_data` class into `template_urls`. Calls
 // CreateActionsFromCurrentStarterPackData() to collect actions and then applies
 // them on `template_urls`. MergeEgninesFromStarterPackData is invoked when the
-// version of the starter pack data changes. If `removed_keyword_guids` is not
-// nullptr, the Sync GUID of each item removed from the DB will be added to it.
+// version of the starter pack data changes.
 // `merge_option` specifies whether user-modified fields are preserved when
 // merging.  It should be set to default except for very specific use cases
 // where a reset to defaults is required.
@@ -141,7 +138,6 @@ void MergeEnginesFromStarterPackData(
     KeywordWebDataService* service,
     TemplateURLService::OwnedTemplateURLVector* template_urls,
     TemplateURL* default_search_provider,
-    std::set<std::string>* removed_keyword_guids,
     TemplateURLMergeOption merge_option = TemplateURLMergeOption::kDefault);
 
 // Given the user's current URLs and the current set of Starter Pack URLs,
@@ -164,8 +160,7 @@ void ApplyActionsFromCurrentData(
     ActionsFromCurrentData actions,
     KeywordWebDataService* service,
     TemplateURLService::OwnedTemplateURLVector* template_urls,
-    TemplateURL* default_search_provider,
-    std::set<std::string>* removed_keyword_guids);
+    TemplateURL* default_search_provider);
 
 // Processes the results of KeywordWebDataService::GetKeywords, combining it
 // with prepopulated search providers to result in:
@@ -176,9 +171,7 @@ void ApplyActionsFromCurrentData(
 //    individual fields will be set to the new associated metadata and
 //    `HasBuiltinKeywordData()` and `HasStarterPackData()` will indicate this.
 // Only pass in a non-NULL value for service if the KeywordWebDataService should
-// be updated. If `removed_keyword_guids` is not NULL, any TemplateURLs removed
-// from the keyword table in the KeywordWebDataService will have their Sync
-// GUIDs added to it. `default_search_provider` will be used to prevent removing
+// be updated. `default_search_provider` will be used to prevent removing
 // the current user-selected DSE, regardless of changes in prepopulate data.
 void GetSearchProvidersUsingKeywordResult(
     const WDKeywordsResult& result,
@@ -188,8 +181,7 @@ void GetSearchProvidersUsingKeywordResult(
     TemplateURLService::OwnedTemplateURLVector* template_urls,
     TemplateURL* default_search_provider,
     const SearchTermsData& search_terms_data,
-    WDKeywordsResult::Metadata& out_updated_keywords_metadata,
-    std::set<std::string>* removed_keyword_guids);
+    WDKeywordsResult::Metadata& out_updated_keywords_metadata);
 
 // Like GetSearchProvidersUsingKeywordResult(), but allows the caller to pass in
 // engines in |template_urls| instead of getting them via processing a web data
@@ -204,8 +196,7 @@ void GetSearchProvidersUsingLoadedEngines(
     TemplateURLService::OwnedTemplateURLVector* template_urls,
     TemplateURL* default_search_provider,
     const SearchTermsData& search_terms_data,
-    WDKeywordsResult::Metadata& in_out_keywords_metadata,
-    std::set<std::string>* removed_keyword_guids);
+    WDKeywordsResult::Metadata& in_out_keywords_metadata);
 
 // Due to a bug, the |input_encodings| field of TemplateURLData could have
 // contained duplicate entries.  This removes those entries and returns whether
@@ -213,9 +204,7 @@ void GetSearchProvidersUsingLoadedEngines(
 bool DeDupeEncodings(std::vector<std::string>* encodings);
 
 // Removes (and deletes) TemplateURLs from |template_urls| and |service| if they
-// have duplicate prepopulate ids. If |removed_keyword_guids| is not NULL, the
-// Sync GUID of each item removed from the DB will be added to it. This is a
-// helper used by GetSearchProvidersUsingKeywordResult(), but is declared here
+// have duplicate prepopulate ids. This helper is declared here
 // so it's accessible by unittests.
 // The order of template_urls is preserved (except for duplicates) because it
 // affects order of presentation in settings web-ui.
@@ -225,8 +214,7 @@ void RemoveDuplicatePrepopulateIDs(
     const std::vector<std::unique_ptr<TemplateURLData>>& prepopulated_urls,
     TemplateURL* default_search_provider,
     TemplateURLService::OwnedTemplateURLVector* template_urls,
-    const SearchTermsData& search_terms_data,
-    std::set<std::string>* removed_keyword_guids);
+    const SearchTermsData& search_terms_data);
 
 TemplateURLService::OwnedTemplateURLVector::iterator FindTemplateURL(
     TemplateURLService::OwnedTemplateURLVector* urls,

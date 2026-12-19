@@ -61,7 +61,7 @@ static_library("search_engines") {
     "//components/google/core/common",
     "//components/keyed_service/core",
     "//components/prefs",
-    "//components/sync/model",
+    "//components/sync/base:features",
     "//components/webdata/common",
     "//third_party/search_engines_data:prepopulated_engines",
   ]
