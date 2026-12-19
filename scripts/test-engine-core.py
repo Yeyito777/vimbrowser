@@ -16,6 +16,13 @@ to run the shader-disabled DOM, selection and accessibility comparison instead.
 Both runs of a pair need identical options. The hidden probes isolate DOM
 storage. Allocations outside Oilpan (e.g. overflowing attribute vectors in
 older builds) are not included in these measurements.
+
+For a fresh process per population, use --population with python3-psutil.
+This adds renderer USS and PSS in bytes to both snapshots. Compare medians
+over alternating pairs. "inbox" uses visible rows, the other modes use
+--rows hidden elements each.
+
+  xvfb-run -a python3 scripts/test-engine-core.py build-source/Release --population mixed --rows 100000
 """
 import argparse
 import base64
@@ -346,7 +353,24 @@ def connect(port, browser, url):
     raise TimeoutError('no CDP target for local fixture')
 
 
-def test(ws, args, env):
+def renderer_memory(browser_pid):
+    import psutil
+
+    # Include every renderer in this disposable browser, including spares.
+    # Check their identities across both samples before comparing deltas.
+    result = {}
+    for child in psutil.Process(browser_pid).children(recursive=True):
+        try:
+            if '--type=renderer' in child.cmdline():
+                result[child.pid] = child.memory_full_info()
+        except psutil.NoSuchProcess:
+            continue
+    if not result:
+        raise RuntimeError('no renderer in test browser process tree')
+    return result
+
+
+def test(ws, args, env, browser_pid):
     serial = 0
 
     def call(method, **params):
@@ -379,6 +403,23 @@ def test(ws, args, env):
         assert out['bytes'] > 0
         return out
 
+    def population():
+        kind = args.population
+        out = {'empty': snapshot()}
+        before = renderer_memory(browser_pid)
+        visible = kind == 'inbox'
+        duration = js(f'inbox({args.rows})' if visible else f'populate("{kind}",{args.rows})')
+        out[kind] = snapshot(visible)
+        after = renderer_memory(browser_pid)
+        if before.keys() != after.keys():
+            raise RuntimeError('renderer population changed during test')
+        for case, processes in [('empty', before), (kind, after)]:
+            out[case]['renderers'] = len(processes)
+            out[case]['uss'] = sum(info.uss for info in processes.values())
+            out[case]['pss'] = sum(info.pss for info in processes.values())
+        out[kind]['create_ms'] = duration
+        return out
+
     def dom_fixture():
         out = {'empty': snapshot()}
         for kind in ('bare', 'text', 'class', 'pair', 'parser', 'mixed'):
@@ -390,7 +431,7 @@ def test(ws, args, env):
         out['inbox'] = snapshot(True)
         out['inbox']['create_ms'] = duration
         out['inbox']['traverse_ms'] = statistics.median(js('traverse()'))
-        for name in ('editInbox', 'editText', 'attributes', 'roots', 'scripts'):
+        for name in ('editInbox', 'editText', 'attributes', 'reactions', 'afterGC', 'roots', 'scripts'):
             dims = js(name + '()')
             out[name] = snapshot(True)
             out[name]['geometry'] = dims
@@ -454,11 +495,13 @@ def test(ws, args, env):
     call('Emulation.setDeviceMetricsOverride', width=900, height=700, deviceScaleFactor=1, mobile=False)
     js("new Promise(done=>document.readyState==='complete'?done(true):"
        "window.addEventListener('load',()=>done(true),{once:true}))")
-    if args.dom or args.shader_off:
+    if args.dom or args.population or args.shader_off:
         subprocess.run([args.release.resolve()/'vimbrowser-ipc', 'shader', 'off'],
                        env=env, stdout=subprocess.DEVNULL, check=True, timeout=10)
         js('paint()')
         assert js('getComputedStyle(document.body).color') == 'rgb(0, 0, 0)'
+    if args.population:
+        return population()
     if args.dom:
         return dom_fixture()
     out = {'empty': snapshot()}
@@ -507,7 +550,10 @@ def main():
     mode.add_argument('--shader-cycle', action='store_true')
     mode.add_argument('--shader-off', action='store_true')
     mode.add_argument('--dom', action='store_true')
+    mode.add_argument('--population', choices=('bare', 'text', 'class', 'pair', 'mixed', 'inbox'))
     args = parser.parse_args()
+    if args.rows < 1:
+        parser.error('--rows must be positive')
     if args.shader_cycle and args.rows < 2:
         parser.error('--shader-cycle requires at least two rows')
     if args.dom and args.rows < 10:
@@ -516,7 +562,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='vb-core-') as root:
         profile = Path(root)
         page = profile / 'fixture.html'
-        if args.dom:
+        if args.dom or args.population:
             page.write_bytes(Path(__file__).with_name('test-engine-core-dom.html').read_bytes())
         else:
             page.write_text(FIXTURE)
@@ -531,7 +577,7 @@ def main():
         try:
             ws = connect(port, browser, page.as_uri())
             try:
-                results = test(ws, args, env)
+                results = test(ws, args, env, browser.pid)
             finally:
                 ws.close()
         finally:
@@ -546,7 +592,7 @@ def main():
     if args.compare:
         before = json.loads(args.compare.read_text())
         for name, case in results.items():
-            for key in ('dom', 'geometry', 'image'):
+            for key in ('dom', 'geometry', 'image', 'renderers'):
                 if case.get(key) != before[name].get(key):
                     raise AssertionError((name, key, case.get(key), before[name].get(key)))
 

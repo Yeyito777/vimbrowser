@@ -191,6 +191,45 @@ function attributes() {
   return [source.outerHTML, copy.outerHTML, audit, getComputedStyle(copy).color, vector.outerHTML, svg.outerHTML];
 }
 
+// The driver forces two collections between reactions() and afterGC().
+let retained;
+function reactions() {
+  const changes = [];
+  customElements.define('task-label', class extends HTMLElement {
+    static observedAttributes = ['title', 'data-state'];
+    attributeChangedCallback(name, oldValue, value) {
+      changes.push([name, oldValue, value]);
+      if (name === 'title' && value === 'new') {
+        for (let i = 0; i < 30; ++i) this.setAttribute('data-extra-' + i, i);
+        this.setAttribute('data-state', 'ready');
+        this.style.color = 'green';
+      }
+    }
+  });
+  app.innerHTML = '<task-label title="old" data-state="waiting">Inbox</task-label>';
+  const label = app.firstChild;
+  const clone = label.cloneNode(true);
+  const style = label.style, attrs = label.attributes, title = attrs.getNamedItem('title');
+  label.title = 'new';
+  verify(label.dataset.state === 'ready' && clone.dataset.state === 'waiting', 'nested attribute update');
+  verify(title.ownerElement === label && title.value === 'new', 'live title');
+  retained = {label, clone, style, attrs, title};
+  return [changes, label.outerHTML, clone.outerHTML];
+}
+
+function afterGC() {
+  const {label, clone, style, attrs, title} = retained;
+  retained = null;
+  verify(label.style === style && label.attributes === attrs && title.ownerElement === label, 'retained views');
+  verify(style.color === 'green' && clone.style.color === '', 'retained styles');
+  style.setProperty('background-color', 'silver');
+  attrs.removeNamedItem('title');
+  verify(!title.ownerElement && title.value === 'new' && clone.title === 'old', 'detached title');
+  for (let i = 0; i < 30; ++i) label.removeAttribute('data-extra-' + i);
+  app.append(clone);
+  return [label.outerHTML, clone.outerHTML, rect(label.getBoundingClientRect())];
+}
+
 async function roots() {
   app.innerHTML = '<div id="host"><b slot="title">label</b></div>';
   const host = app.firstChild, title = host.firstChild;
