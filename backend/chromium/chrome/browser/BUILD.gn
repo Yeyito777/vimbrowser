@@ -3548,7 +3548,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/ui/webui/webnn_internals:mojo_bindings",
     "//chrome/browser/web_applications/mojom:mojom_web_apps_enum",
     "//chrome/common/request_header_integrity:buildflags",
-    "//components/data_sharing/data_sharing_internals/webui:mojo_bindings",
     "//components/webui/chrome_urls/mojom:mojo_bindings",
   ]
 
@@ -3556,7 +3555,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/lens/core/mojom:mojo_bindings",
     "//chrome/browser/ui:webui_name_variants",
     "//chrome/browser/ui/webui/app_service_internals:mojo_bindings",
-    "//chrome/browser/ui/webui/data_sharing:mojo_bindings",
     "//chrome/browser/ui/webui/downloads:mojo_bindings",
     "//chrome/browser/ui/webui/infobar_internals:mojo_bindings",
     "//chrome/browser/ui/webui/on_device_internals:mojom",

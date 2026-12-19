@@ -37,7 +37,6 @@
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/ui/views/data_sharing/collaboration_controller_delegate_desktop.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/tabs/recent_activity_bubble_dialog_view.h"
 #include "chrome/common/pref_names.h"
@@ -203,20 +202,7 @@ void SavedTabGroupUtils::DeleteSavedGroup(Browser* browser,
     return;
   }
 
-  if (tab_groups::SavedTabGroupUtils::SupportsSharedTabGroups() &&
-      group->is_shared_tab_group()) {
-    // Shared groups must go through the CollaborationService to be removed
-    // properly.
-    collaboration::CollaborationService* collaboration_service =
-        collaboration::CollaborationServiceFactory::GetForProfile(
-            browser->profile());
-    auto delegate = std::make_unique<CollaborationControllerDelegateDesktop>(
-        const_cast<Browser*>(browser), data_sharing::FlowType::kDelete);
-    collaboration_service->StartLeaveOrDeleteFlow(
-        std::move(delegate), group->saved_guid(),
-        collaboration::CollaborationServiceLeaveOrDeleteEntryPoint::kUnknown);
-    return;
-  }
+  // vimbrowser: there are no shared tab groups (no collaboration UI).
 
   base::OnceCallback<void()> close_callback = base::BindOnce(
       [](const Browser* browser, const base::Uuid& saved_group_guid) {
@@ -295,14 +281,7 @@ void SavedTabGroupUtils::LeaveSharedGroup(const Browser* browser,
     return;
   }
 
-  collaboration::CollaborationService* collaboration_service =
-      collaboration::CollaborationServiceFactory::GetForProfile(
-          browser->profile());
-  auto delegate = std::make_unique<CollaborationControllerDelegateDesktop>(
-      const_cast<Browser*>(browser), data_sharing::FlowType::kLeave);
-  collaboration_service->StartLeaveOrDeleteFlow(
-      std::move(delegate), saved_group->saved_guid(),
-      collaboration::CollaborationServiceLeaveOrDeleteEntryPoint::kUnknown);
+  // vimbrowser: shared tab groups can't exist; there is no leave flow UI.
 }
 
 // static
@@ -367,22 +346,6 @@ void SavedTabGroupUtils::MaybeShowSavedTabGroupDeletionDialog(
           ? DeletionDialogController::DialogType::CloseTabAndDelete
           : DeletionDialogController::DialogType::RemoveTabAndDelete;
   std::optional<base::OnceCallback<void()>> keep_callback = std::nullopt;
-
-  if (tab_groups::SavedTabGroupUtils::SupportsSharedTabGroups() &&
-      saved_group.collaboration_id()) {
-    if (reason == GroupDeletionReason::ClosedLastTab) {
-      tab_group_service->OnLastTabClosed(saved_group);
-    }
-    collaboration::CollaborationService* collaboration_service =
-        collaboration::CollaborationServiceFactory::GetForProfile(
-            browser->profile());
-    auto delegate = std::make_unique<CollaborationControllerDelegateDesktop>(
-        const_cast<Browser*>(browser), data_sharing::FlowType::kClose);
-    collaboration_service->StartLeaveOrDeleteFlow(
-        std::move(delegate), saved_group.saved_guid(),
-        collaboration::CollaborationServiceLeaveOrDeleteEntryPoint::kUnknown);
-    return;
-  }
 
   DeletionDialogController::DialogMetadata dialog_metadata(
       dialog_type, closing_group_count,

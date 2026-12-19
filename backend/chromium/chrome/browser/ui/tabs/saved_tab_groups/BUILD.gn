@@ -8,8 +8,6 @@ import("//chrome/common/features.gni")
 
 source_set("saved_tab_groups") {
   sources = [
-    "collaboration_messaging_observer.h",
-    "collaboration_messaging_observer_factory.h",
     "collaboration_messaging_page_action_controller.h",
     "collaboration_messaging_tab_data.h",
     "instant_message_queue_processor.h",
@@ -61,8 +59,6 @@ source_set("saved_tab_groups") {
 
 source_set("impl") {
   sources = [
-    "collaboration_messaging_observer.cc",
-    "collaboration_messaging_observer_factory.cc",
     "collaboration_messaging_tab_data.cc",
     "instant_message_queue_processor.cc",
     "saved_tab_group_metrics.cc",
