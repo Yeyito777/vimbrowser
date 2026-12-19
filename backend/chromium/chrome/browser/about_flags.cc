@@ -271,7 +271,9 @@
 #include "components/enterprise/browser/reporting/reporting_features.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
+// vimbrowser: the macOS-only "unexportable-key-deletion" entry needs this
+// even with bound session credentials off.
+#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS) || BUILDFLAG(IS_MAC)
 #include "components/unexportable_keys/features.h"  // nogncheck
 #endif
 

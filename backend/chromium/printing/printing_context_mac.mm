@@ -30,10 +30,14 @@
 #include "printing/print_settings_initializer_mac.h"
 #include "printing/units.h"
 
-#if BUILDFLAG(ENABLE_OOP_PRINTING_NO_OOP_BASIC_PRINT_DIALOG)
+// vimbrowser: GetAbsoluteSystemDestinationLocation() below needs these
+// unconditionally; they used to arrive transitively through headers the
+// debloat removed.
 #include "base/files/file_util.h"
-#include "base/numerics/safe_conversions.h"
 #include "base/threading/thread_restrictions.h"
+
+#if BUILDFLAG(ENABLE_OOP_PRINTING_NO_OOP_BASIC_PRINT_DIALOG)
+#include "base/numerics/safe_conversions.h"
 #include "base/types/expected.h"
 #endif
 

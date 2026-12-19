@@ -11,7 +11,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/notreached.h"
 #include "base/strings/sys_string_conversions.h"
-#include "chrome/browser/printing/print_view_manager.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/cocoa/applescript/apple_event_util.h"
 #include "chrome/browser/ui/cocoa/applescript/error_applescript.h"
@@ -287,12 +286,8 @@ void ResumeAppleEventAndSendReply(NSAppleEventManagerSuspensionID suspension_id,
     return;
   }
 
-  bool initiated =
-      printing::PrintViewManager::FromWebContents(_webContents.get())
-          ->PrintNow(_webContents->GetPrimaryMainFrame());
-  if (!initiated) {
-    AppleScript::SetError(AppleScript::Error::kInitiatePrinting);
-  }
+  // vimbrowser: printing is removed, so AppleScript "print" always fails.
+  AppleScript::SetError(AppleScript::Error::kInitiatePrinting);
 }
 
 - (void)handlesSaveScriptCommand:(NSScriptCommand*)command {
