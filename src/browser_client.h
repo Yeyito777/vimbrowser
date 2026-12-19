@@ -108,7 +108,7 @@ public:
       CefLifeSpanHandler::WindowOpenDisposition target_disposition,
       bool user_gesture, const CefPopupFeatures &popupFeatures,
       CefWindowInfo &windowInfo, CefRefPtr<CefClient> &client,
-      CefBrowserSettings &settings, CefRefPtr<CefDictionaryValue> &extra_info,
+      CefBrowserSettings &settings,
       bool *no_javascript_access) override;
   bool
   OnOpenURLFromTab(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,

@@ -96,10 +96,6 @@ struct CefBrowserCreateParams {
   // Request context to use when creating the browser. If nullptr the global
   // request context will be used.
   CefRefPtr<CefRequestContext> request_context;
-
-  // Extra information that will be passed to
-  // CefRenderProcessHandler::OnBrowserCreated.
-  CefRefPtr<CefDictionaryValue> extra_info;
 };
 
 // Base class for CefBrowserHost implementations. Includes functionality that is

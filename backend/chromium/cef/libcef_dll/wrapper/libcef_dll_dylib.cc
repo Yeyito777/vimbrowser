@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=49e770ba915be717f2d5bc34dc85fe4636f6774f$
+// $hash=cb6bb46f86f43b686ee3f752f3961e8e8296d255$
 //
 
 
@@ -747,12 +747,12 @@ NO_SANITIZE("cfi-icall") int64_t cef_now_from_system_trace_time() {
   return g_libcef_pointers.cef_now_from_system_trace_time();
 }
 
-NO_SANITIZE("cfi-icall") int cef_browser_host_create_browser(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context) {
-  return g_libcef_pointers.cef_browser_host_create_browser(windowInfo, client, url, settings, extra_info, request_context);
+NO_SANITIZE("cfi-icall") int cef_browser_host_create_browser(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
+  return g_libcef_pointers.cef_browser_host_create_browser(windowInfo, client, url, settings, request_context);
 }
 
-NO_SANITIZE("cfi-icall") struct _cef_browser_t* cef_browser_host_create_browser_sync(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context) {
-  return g_libcef_pointers.cef_browser_host_create_browser_sync(windowInfo, client, url, settings, extra_info, request_context);
+NO_SANITIZE("cfi-icall") struct _cef_browser_t* cef_browser_host_create_browser_sync(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
+  return g_libcef_pointers.cef_browser_host_create_browser_sync(windowInfo, client, url, settings, request_context);
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_browser_t* cef_browser_host_get_browser_by_identifier(int browser_id) {
@@ -951,8 +951,8 @@ NO_SANITIZE("cfi-icall") struct _cef_zip_reader_t* cef_zip_reader_create(struct 
   return g_libcef_pointers.cef_zip_reader_create(stream);
 }
 
-NO_SANITIZE("cfi-icall") struct _cef_browser_view_t* cef_browser_view_create(struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context, struct _cef_browser_view_delegate_t* delegate) {
-  return g_libcef_pointers.cef_browser_view_create(client, url, settings, extra_info, request_context, delegate);
+NO_SANITIZE("cfi-icall") struct _cef_browser_view_t* cef_browser_view_create(struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context, struct _cef_browser_view_delegate_t* delegate) {
+  return g_libcef_pointers.cef_browser_view_create(client, url, settings, request_context, delegate);
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_browser_view_t* cef_browser_view_get_for_browser(struct _cef_browser_t* browser) {

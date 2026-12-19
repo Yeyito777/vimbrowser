@@ -73,10 +73,7 @@ class CefLifeSpanHandler : public virtual CefBaseRefCounted {
   /// false the new browser will not be scriptable and may not be hosted in the
   /// same renderer process as the source browser. Any modifications to
   /// |windowInfo| will be ignored if the parent browser is wrapped in a
-  /// CefBrowserView. The |extra_info| parameter provides an opportunity to
-  /// specify extra information specific to the created popup browser that will
-  /// be passed to CefRenderProcessHandler::OnBrowserCreated() in the render
-  /// process.
+  /// CefBrowserView.
   ///
   /// If popup browser creation succeeds then OnAfterCreated will be called for
   /// the new popup browser. If popup browser creation fails, and if the opener
@@ -108,7 +105,6 @@ class CefLifeSpanHandler : public virtual CefBaseRefCounted {
                              CefWindowInfo& windowInfo,
                              CefRefPtr<CefClient>& client,
                              CefBrowserSettings& settings,
-                             CefRefPtr<CefDictionaryValue>& extra_info,
                              bool* no_javascript_access) {
     return false;
   }
@@ -135,16 +131,9 @@ class CefLifeSpanHandler : public virtual CefBaseRefCounted {
   ///
   /// Called on the UI thread before a new DevTools popup browser is created.
   /// The |browser| value represents the source of the popup request. Optionally
-  /// modify |windowInfo|, |client|, |settings| and |extra_info| values. The
-  /// |client|, |settings| and |extra_info| values will default to the source
-  /// browser's values. Any modifications to |windowInfo| will be ignored if the
-  /// parent browser is Views-hosted (wrapped in a CefBrowserView).
-  ///
-  /// The |extra_info| parameter provides an opportunity to specify extra
-  /// information specific to the created popup browser that will be passed to
-  /// CefRenderProcessHandler::OnBrowserCreated() in the render process. The
-  /// existing |extra_info| object, if any, will be read-only but may be
-  /// replaced with a new object.
+  /// modify |windowInfo|, |client| and |settings|. The client and settings
+  /// default to the source browser's values. Changes to |windowInfo| are
+  /// ignored when the parent browser is wrapped in a CefBrowserView.
   ///
   /// Views-hosted source browsers will create Views-hosted DevTools popups
   /// unless |use_default_window| is set to to true. DevTools popups can be
@@ -156,7 +145,6 @@ class CefLifeSpanHandler : public virtual CefBaseRefCounted {
                                      CefWindowInfo& windowInfo,
                                      CefRefPtr<CefClient>& client,
                                      CefBrowserSettings& settings,
-                                     CefRefPtr<CefDictionaryValue>& extra_info,
                                      bool* use_default_window) {}
 
   ///

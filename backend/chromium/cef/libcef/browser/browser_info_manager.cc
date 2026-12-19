@@ -149,8 +149,7 @@ bool CefBrowserInfoManager::CanCreateWindow(
           pending_popup->target_url.spec(), pending_popup->target_frame_name,
           static_cast<cef_window_open_disposition_t>(disposition), user_gesture,
           cef_features, window_info, pending_popup->client,
-          pending_popup->settings, pending_popup->extra_info,
-          no_javascript_access);
+          pending_popup->settings, no_javascript_access);
       handled = true;
 
       if (allow) {
@@ -195,7 +194,6 @@ bool CefBrowserInfoManager::CanCreateWindow(
 
     create_params.settings = pending_popup->settings;
     create_params.client = pending_popup->client;
-    create_params.extra_info = pending_popup->extra_info;
 
     pending_popup->platform_delegate =
         CefBrowserPlatformDelegate::Create(create_params);
@@ -276,7 +274,6 @@ void CefBrowserInfoManager::WebContentsCreated(
     CefBrowserSettings& settings,
     CefRefPtr<CefClient>& client,
     std::unique_ptr<CefBrowserPlatformDelegate>& platform_delegate,
-    CefRefPtr<CefDictionaryValue>& extra_info,
     content::WebContents* new_contents) {
   CEF_REQUIRE_UIT();
 
@@ -292,7 +289,6 @@ void CefBrowserInfoManager::WebContentsCreated(
   settings = pending_popup->settings;
   client = pending_popup->client;
   platform_delegate = std::move(pending_popup->platform_delegate);
-  extra_info = pending_popup->extra_info;
 
   // AddWebContents (the next step) is only used with Chrome style.
   if (!pending_popup->alloy_style) {
