@@ -370,8 +370,6 @@ source_set("extensions") {
     "preference/preference_helpers.h",
     "profile_util.cc",
     "profile_util.h",
-    "safe_browsing_verdict_handler.cc",
-    "safe_browsing_verdict_handler.h",
     "settings_api_helpers.cc",
     "settings_api_helpers.h",
     "shared_module_service.cc",

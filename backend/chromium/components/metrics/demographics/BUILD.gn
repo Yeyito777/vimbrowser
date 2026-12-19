@@ -6,8 +6,6 @@ import("//testing/test.gni")
 
 static_library("demographics") {
   sources = [
-    "demographic_metrics_provider.cc",
-    "demographic_metrics_provider.h",
     "user_demographics.cc",
     "user_demographics.h",
   ]

@@ -6,9 +6,7 @@ import("//components/metrics/generate_expired_histograms_array.gni")
 
 source_set("metrics") {
   sources = [
-    "accessibility_state_provider.h",
     "cached_metrics_profile.h",
-    "network_quality_estimator_provider_impl.h",
     "ukm_background_recorder_service.h",
   ]
   public_deps = [

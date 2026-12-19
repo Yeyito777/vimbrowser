@@ -6,7 +6,6 @@ static_library("core") {
   sources = [
     "bad_clock_ui.cc",
     "bad_clock_ui.h",
-    "base_safe_browsing_error_ui.cc",
     "base_safe_browsing_error_ui.h",
     "common_string_util.cc",
     "common_string_util.h",
@@ -28,9 +27,7 @@ static_library("core") {
     "omnibox_https_upgrade_metrics.h",
     "pref_names.cc",
     "pref_names.h",
-    "safe_browsing_loud_error_ui.cc",
     "safe_browsing_loud_error_ui.h",
-    "safe_browsing_quiet_error_ui.cc",
     "safe_browsing_quiet_error_ui.h",
     "ssl_error_options_mask.cc",
     "ssl_error_options_mask.h",

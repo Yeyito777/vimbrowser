@@ -60,7 +60,6 @@ source_set("impl") {
     "picture_in_picture_window_manager.cc",
 
     # Common Auto Picture-in-Picture files
-    "auto_picture_in_picture_safe_browsing_checker_client.cc",
     "auto_picture_in_picture_tab_helper.cc",
     "auto_picture_in_picture_tab_observer_helper_base.cc",
     "auto_pip_setting_helper.cc",

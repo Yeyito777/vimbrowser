@@ -4,7 +4,6 @@
 
 source_set("triggers") {
   sources = [
-    "trigger_manager.cc",
     "trigger_manager.h",
   ]
 
@@ -31,7 +30,6 @@ source_set("triggers") {
 
 source_set("trigger_throttler") {
   sources = [
-    "trigger_throttler.cc",
     "trigger_throttler.h",
   ]
 
@@ -79,7 +77,6 @@ source_set("ad_sampler_trigger") {
 
 source_set("suspicious_site_trigger") {
   sources = [
-    "suspicious_site_trigger.cc",
     "suspicious_site_trigger.h",
   ]
 

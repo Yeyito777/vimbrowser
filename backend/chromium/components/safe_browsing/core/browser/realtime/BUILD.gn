@@ -4,7 +4,6 @@
 
 static_library("policy_engine") {
   sources = [
-    "policy_engine.cc",
     "policy_engine.h",
   ]
 
@@ -26,7 +25,6 @@ static_library("policy_engine") {
 
 static_library("url_lookup_service") {
   sources = [
-    "url_lookup_service.cc",
     "url_lookup_service.h",
   ]
 
@@ -59,7 +57,6 @@ static_library("url_lookup_service") {
 
 static_library("enterprise_url_lookup_service") {
   sources = [
-    "chrome_enterprise_url_lookup_service.cc",
     "chrome_enterprise_url_lookup_service.h",
   ]
 
@@ -89,7 +86,6 @@ static_library("enterprise_url_lookup_service") {
 
 static_library("url_lookup_service_base") {
   sources = [
-    "url_lookup_service_base.cc",
     "url_lookup_service_base.h",
   ]
 

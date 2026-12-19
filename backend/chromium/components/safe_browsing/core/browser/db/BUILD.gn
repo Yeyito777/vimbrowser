@@ -99,7 +99,6 @@ static_library("util") {
 
 static_library("v4_database") {
   sources = [
-    "v4_database.cc",
     "v4_database.h",
   ]
 
@@ -141,7 +140,6 @@ static_library("v4_get_hash_protocol_manager") {
 
 static_library("v4_local_database_manager") {
   sources = [
-    "v4_local_database_manager.cc",
     "v4_local_database_manager.h",
   ]
 
@@ -199,7 +197,6 @@ source_set("v4_protocol_manager_util") {
 
 source_set("prefix_iterator") {
   sources = [
-    "prefix_iterator.cc",
     "prefix_iterator.h",
   ]
 
@@ -229,7 +226,6 @@ source_set("v4_rice") {
 
 source_set("v4_store") {
   sources = [
-    "hash_prefix_map.cc",
     "hash_prefix_map.h",
   ]
   if (safe_browsing_mode != 0 || is_ios) {
@@ -258,8 +254,6 @@ source_set("v4_store") {
 
 static_library("v4_update_protocol_manager") {
   sources = [
-    "v4_update_protocol_manager.cc",
-    "v4_update_protocol_manager.h",
   ]
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]

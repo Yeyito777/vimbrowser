@@ -4,8 +4,6 @@
 
 source_set("subscription_eligibility") {
   sources = [
-    "subscription_eligibility_metrics_provider.cc",
-    "subscription_eligibility_metrics_provider.h",
     "subscription_eligibility_prefs.cc",
     "subscription_eligibility_prefs.h",
     "subscription_eligibility_service.cc",

@@ -5,9 +5,9 @@
 source_set("update_metrics") {
   assert(is_linux || is_win || is_mac)
 
-  sources = [ "update_metrics_provider.cc" ]
+  sources = [ ]
 
-  public = [ "update_metrics_provider.h" ]
+  public = [ ]
 
   public_deps = [ "//components/metrics" ]
 

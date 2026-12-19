@@ -39,29 +39,17 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/google/google_brand.h"
 #include "chrome/browser/history/history_service_factory.h"
-#include "chrome/browser/metrics/accessibility_state_provider.h"
 #include "chrome/browser/metrics/cached_metrics_profile.h"
-#include "chrome/browser/metrics/chrome_metrics_extensions_helper.h"
 #include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
 #include "chrome/browser/metrics/chrome_metrics_services_manager_client.h"
-#include "chrome/browser/metrics/desktop_platform_features_metrics_provider.h"
 #include "chrome/browser/metrics/desktop_session_duration/desktop_profile_session_durations_service_factory.h"
-#include "chrome/browser/metrics/desktop_session_duration/desktop_session_metrics_provider.h"
-#include "chrome/browser/metrics/https_engagement_metrics_provider.h"
 #include "chrome/browser/metrics/metrics_reporting_state.h"
-#include "chrome/browser/metrics/network_quality_estimator_provider_impl.h"
 #include "chrome/browser/metrics/usertype_by_devicetype_metrics_provider.h"
-#include "chrome/browser/performance_manager/metrics/metrics_provider_common.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/regional_capabilities/regional_capabilities_metrics_provider.h"
 #include "chrome/browser/regional_capabilities/regional_capabilities_service_factory.h"
-#include "chrome/browser/safe_browsing/metrics/bundled_settings_metrics_provider.h"
-#include "chrome/browser/safe_browsing/metrics/safe_browsing_metrics_provider.h"
-#include "chrome/browser/subscription_eligibility/subscription_eligibility_metrics_provider.h"
 #include "chrome/browser/sync/device_info_sync_service_factory.h"
 #include "chrome/browser/sync/sync_service_factory.h"
-#include "chrome/browser/tracing/chrome_background_tracing_metrics_provider.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_features.h"
@@ -74,18 +62,12 @@
 #include "components/crash/core/common/crash_keys.h"
 #include "components/history/core/browser/history_service.h"
 #include "components/metrics/call_stacks/call_stack_profile_metrics_provider.h"
-#include "components/metrics/component_metrics_provider.h"
-#include "components/metrics/content/content_stability_metrics_provider.h"
 #include "components/metrics/content/gpu_metrics_provider.h"
-#include "components/metrics/content/rendering_perf_metrics_provider.h"
 #include "components/metrics/content/subprocess_metrics_provider.h"
 #include "components/metrics/cpu_metrics_provider.h"
-#include "components/metrics/demographics/demographic_metrics_provider.h"
-#include "components/metrics/drive_metrics_provider.h"
 #include "components/metrics/dwa/dwa_recorder.h"
 #include "components/metrics/dwa/dwa_service.h"
 #include "components/metrics/entropy_state_provider.h"
-#include "components/metrics/install_date_provider.h"
 #include "components/metrics/metrics_log_uploader.h"
 #include "components/metrics/metrics_pref_names.h"
 #include "components/metrics/metrics_reporting_default_state.h"
@@ -99,12 +81,9 @@
 #include "components/metrics/persistent_histograms.h"
 #include "components/metrics/persistent_synthetic_trial_observer.h"
 #include "components/metrics/private_metrics/puma_service.h"
-#include "components/metrics/sampling_metrics_provider.h"
 #include "components/metrics/stability_metrics_helper.h"
 #include "components/metrics/structured/structured_metrics_features.h"  // nogncheck
 #include "components/metrics/structured/structured_metrics_service.h"  // nogncheck
-#include "components/metrics/ui/form_factor_metrics_provider.h"
-#include "components/metrics/ui/screen_info_metrics_provider.h"
 #include "components/metrics/version_utils.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/omnibox/browser/omnibox_metrics_provider.h"
@@ -116,10 +95,7 @@
 #include "components/regional_capabilities/regional_capabilities_switches.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/safe_browsing/core/common/features.h"
-#include "components/sync/service/passphrase_type_metrics_provider.h"
 #include "components/sync/service/sync_service.h"
-#include "components/sync_device_info/device_count_metrics_provider.h"
-#include "components/ukm/field_trials_provider_helper.h"
 #include "components/ukm/ukm_service.h"
 #include "components/variations/synthetic_trial_registry.h"
 #include "components/version_info/version_info.h"
@@ -132,19 +108,16 @@
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 
 #include "chrome/browser/metrics/browser_activity_watcher.h"
-#include "chrome/browser/performance_manager/metrics/metrics_provider_desktop.h"
 
 #include <signal.h>
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/metrics/extensions_metrics_provider.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/buildflags/buildflags.h"
 #include "extensions/common/extension.h"
 #endif
 
 
-#include "chrome/browser/metrics/structured/chrome_structured_metrics_delegate.h"
 #include "chrome/browser/metrics/structured/chrome_structured_metrics_recorder.h"
 
 
@@ -153,7 +126,6 @@
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
-#include "components/metrics/motherboard_metrics_provider.h"
 #endif
 
 #include "components/crash/core/app/crashpad_buildflags.h"
@@ -162,7 +134,6 @@
 #include "chrome/browser/metrics/chrome_metrics_service_crash_reporter.h"
 #endif
 
-#include "chrome/browser/metrics/family_link_user_metrics_provider.h"
 #include "chrome/browser/signin/chrome_signin_and_sync_status_metrics_provider.h"
 
 #if BUILDFLAG(IS_MAC)
@@ -170,17 +141,14 @@
 #endif
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-#include "chrome/browser/metrics/bluetooth_metrics_provider.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
-#include "chrome/browser/ui/tabs/tab_metrics_provider.h"
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-#include "chrome/browser/updates/update_metrics_provider.h"
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
 namespace {
@@ -300,83 +268,6 @@ bool IsProcessRunning(base::ProcessId pid) {
 
   return false;
 }
-
-// Client used by DemographicMetricsProvider to retrieve Profile information.
-class ProfileClientImpl
-    : public metrics::DemographicMetricsProvider::ProfileClient {
- public:
-  ProfileClientImpl() = default;
-  ProfileClientImpl(const ProfileClientImpl&) = delete;
-  ProfileClientImpl& operator=(const ProfileClientImpl&) = delete;
-  ~ProfileClientImpl() override = default;
-
-  int GetNumberOfProfilesOnDisk() override {
-    return g_browser_process->profile_manager()->GetNumberOfProfiles();
-  }
-
-  PrefService* GetLocalState() override {
-    return g_browser_process->local_state();
-  }
-
-  PrefService* GetProfilePrefs() override {
-    Profile* profile = cached_metrics_profile_.GetMetricsProfile();
-    if (!profile) {
-      return nullptr;
-    }
-
-    return profile->GetPrefs();
-  }
-
-  syncer::SyncService* GetSyncService() override {
-    Profile* profile = cached_metrics_profile_.GetMetricsProfile();
-    if (!profile) {
-      return nullptr;
-    }
-
-    return SyncServiceFactory::GetForProfile(profile);
-  }
-
-  base::Time GetNetworkTime() const override {
-    base::Time time;
-    if (g_browser_process->network_time_tracker()->GetNetworkTime(&time,
-                                                                  nullptr) !=
-        network_time::NetworkTimeTracker::NETWORK_TIME_AVAILABLE) {
-      // Return null time to indicate that it could not get the network time. It
-      // is the responsibility of the client to have the strategy to deal with
-      // the absence of network time.
-      return base::Time();
-    }
-    return time;
-  }
-
- private:
-  // Provides the same cached Profile each time.
-  metrics::CachedMetricsProfile cached_metrics_profile_;
-};
-
-std::unique_ptr<metrics::DemographicMetricsProvider>
-MakeDemographicMetricsProvider(
-    metrics::MetricsLogUploader::MetricServiceType metrics_service_type) {
-  return std::make_unique<metrics::DemographicMetricsProvider>(
-      std::make_unique<ProfileClientImpl>(), metrics_service_type);
-}
-
-class ChromeComponentMetricsProviderDelegate
-    : public metrics::ComponentMetricsProviderDelegate {
- public:
-  explicit ChromeComponentMetricsProviderDelegate(
-      component_updater::ComponentUpdateService* component_updater_service)
-      : component_updater_service_(component_updater_service) {}
-  ~ChromeComponentMetricsProviderDelegate() override = default;
-
-  std::vector<component_updater::ComponentInfo> GetComponents() override {
-    return component_updater_service_->GetComponents();
-  }
-
- private:
-  raw_ptr<component_updater::ComponentUpdateService> component_updater_service_;
-};
-
 
 }  // namespace
 

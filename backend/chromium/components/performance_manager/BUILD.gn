@@ -167,7 +167,6 @@ static_library("performance_manager") {
     "persistence/site_data/site_data_writer.cc",
     "persistence/site_data/site_data_writer.h",
     "persistence/site_data/tab_visibility.h",
-    "power/battery_level_provider_creator.cc",
     "public/browser_child_process_host_id.h",
     "public/browser_child_process_host_proxy.h",
     "public/decorators/page_live_state_decorator.h",

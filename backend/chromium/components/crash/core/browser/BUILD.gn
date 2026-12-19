@@ -4,8 +4,6 @@
 
 static_library("browser") {
   sources = [
-    "crashes_ui_util.cc",
-    "crashes_ui_util.h",
   ]
   deps = [
     "//base",

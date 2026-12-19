@@ -4,7 +4,6 @@
 
 static_library("power_metrics") {
   sources = [
-    "energy_metrics_provider.cc",
     "energy_metrics_provider.h",
   ]
 
@@ -33,15 +32,11 @@ static_library("power_metrics") {
 
   if (is_linux || is_chromeos) {
     sources += [
-      "energy_metrics_provider_linux.cc",
-      "energy_metrics_provider_linux.h",
     ]
   }
 
   if (is_win || is_linux || is_chromeos) {
     sources += [
-      "system_power_monitor.cc",
-      "system_power_monitor.h",
     ]
   }
 }

@@ -86,7 +86,6 @@ if (!is_cronet_build || is_ios) {
       "daily_event.cc",
       "data_use_tracker.cc",
       "delegating_provider.cc",
-      "drive_metrics_provider.cc",
       "enabled_state_provider.cc",
       "entropy_state.cc",
       "entropy_state_provider.cc",
@@ -95,7 +94,6 @@ if (!is_cronet_build || is_ios) {
       "expired_histograms_checker.cc",
       "field_trials_provider.cc",
       "file_metrics_provider.cc",
-      "install_date_provider.cc",
       "log_decoder.cc",
       "metrics_data_validation.cc",
       "metrics_features.cc",
@@ -119,7 +117,6 @@ if (!is_cronet_build || is_ios) {
       "persistent_synthetic_trial_observer.cc",
       "persistent_system_profile.cc",
       "reporting_service.cc",
-      "sampling_metrics_provider.cc",
       "server_urls.cc",
       "stability_metrics_helper.cc",
       "stability_metrics_provider.cc",
@@ -145,7 +142,6 @@ if (!is_cronet_build || is_ios) {
       "data_use_tracker.h",
       "date_changed_helper.h",
       "delegating_provider.h",
-      "drive_metrics_provider.h",
       "enabled_state_provider.h",
       "entropy_state.h",
       "entropy_state_provider.h",
@@ -154,7 +150,6 @@ if (!is_cronet_build || is_ios) {
       "expired_histograms_checker.h",
       "field_trials_provider.h",
       "file_metrics_provider.h",
-      "install_date_provider.h",
       "log_decoder.h",
       "log_store.h",
       "machine_id_provider.h",
@@ -176,13 +171,11 @@ if (!is_cronet_build || is_ios) {
       "metrics_state_manager.h",
       "metrics_switches.h",
       "metrics_upload_scheduler.h",
-      "motherboard_metrics_provider.h",
       "persistent_histograms.h",
       "persistent_synthetic_trial_observer.h",
       "persistent_system_profile.h",
       "profile_metrics_service.h",
       "reporting_service.h",
-      "sampling_metrics_provider.h",
       "server_urls.h",
       "stability_metrics_helper.h",
       "stability_metrics_provider.h",
@@ -241,10 +234,6 @@ if (!is_cronet_build || is_ios) {
 
     if (is_win || is_linux) {
       sources += [
-        "motherboard.cc",
-        "motherboard.h",
-        "motherboard_metrics_provider.cc",
-        "motherboard_metrics_provider.h",
       ]
     }
   }
@@ -256,8 +245,6 @@ if (!is_cronet_build) {
   # depend on :metrics.
   static_library("component_metrics") {
     sources = [
-      "component_metrics_provider.cc",
-      "component_metrics_provider.h",
     ]
 
     configs += [
@@ -277,13 +264,9 @@ if (!is_cronet_build) {
   if (use_blink) {
     static_library("content") {
       sources = [
-        "content/content_stability_metrics_provider.cc",
-        "content/content_stability_metrics_provider.h",
         "content/extensions_helper.h",
         "content/gpu_metrics_provider.cc",
         "content/gpu_metrics_provider.h",
-        "content/rendering_perf_metrics_provider.cc",
-        "content/rendering_perf_metrics_provider.h",
         "content/subprocess_metrics_provider.cc",
         "content/subprocess_metrics_provider.h",
       ]
@@ -337,10 +320,6 @@ if (!is_cronet_build) {
 
   static_library("ui") {
     sources = [
-      "ui/form_factor_metrics_provider.cc",
-      "ui/form_factor_metrics_provider.h",
-      "ui/screen_info_metrics_provider.cc",
-      "ui/screen_info_metrics_provider.h",
     ]
 
     configs += [

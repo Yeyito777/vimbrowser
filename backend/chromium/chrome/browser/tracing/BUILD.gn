@@ -4,7 +4,6 @@
 
 source_set("tracing") {
   sources = [
-    "chrome_background_tracing_metrics_provider.h",
     "chrome_tracing_delegate.h",
     "tracing_features.h",
   ]
@@ -20,7 +19,6 @@ source_set("tracing") {
 
 source_set("impl") {
   sources = [
-    "chrome_background_tracing_metrics_provider.cc",
     "chrome_tracing_delegate.cc",
   ]
   deps = [

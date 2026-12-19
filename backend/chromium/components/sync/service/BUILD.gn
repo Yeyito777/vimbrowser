@@ -38,8 +38,6 @@ static_library("service") {
     "local_data_migration_item_queue.h",
     "model_load_manager.h",
     "non_ui_syncable_service_based_data_type_controller.h",
-    "passphrase_type_metrics_provider.cc",
-    "passphrase_type_metrics_provider.h",
     "sync_auth_manager.h",
     "sync_client.h",
     "sync_engine_factory.h",

@@ -8,11 +8,7 @@ import("//extensions/buildflags/buildflags.gni")
 
 static_library("safe_browsing") {
   sources = [
-    "chrome_controller_client.cc",
     "chrome_controller_client.h",
-    "metrics/bundled_settings_metrics_provider.cc",
-    "metrics/bundled_settings_metrics_provider.h",
-    "url_checker_delegate_impl.cc",
     "url_checker_delegate_impl.h",
   ]
 
@@ -92,7 +88,6 @@ static_library("safe_browsing") {
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     sources += [
-      "security_settings_bundle_toast_helper.cc",
       "security_settings_bundle_toast_helper.h",
     ]
     deps += [

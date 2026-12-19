@@ -44,8 +44,6 @@ static_library("ukm") {
   sources = [
     "app_source_url_recorder.cc",
     "app_source_url_recorder.h",
-    "field_trials_provider_helper.cc",
-    "field_trials_provider_helper.h",
     "singular_ukm_entry.h",
     "ukm_pref_names.cc",
     "ukm_pref_names.h",

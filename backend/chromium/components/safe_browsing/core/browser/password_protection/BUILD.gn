@@ -6,7 +6,6 @@
 # are still shared by page info, HaTS and Safe Browsing.
 source_set("password_protection_metrics_util") {
   sources = [
-    "metrics_util.cc",
     "metrics_util.h",
   ]
 

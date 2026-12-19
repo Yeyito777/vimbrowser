@@ -41,8 +41,6 @@ component("memory_instrumentation") {
 
 source_set("browser") {
   sources = [
-    "browser_metrics.cc",
-    "browser_metrics.h",
   ]
 
   deps = [ "//base" ]
