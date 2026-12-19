@@ -153,8 +153,6 @@
 #include "chrome/browser/site_protection/site_familiarity_process_selection_deferring_condition.h"
 #include "chrome/browser/site_protection/site_familiarity_process_selection_user_data.h"
 #include "chrome/browser/site_protection/site_familiarity_utils.h"
-#include "chrome/browser/speech/chrome_speech_recognition_manager_delegate.h"
-#include "chrome/browser/speech/on_device_speech_recognition_util.h"
 #include "chrome/browser/ssl/chrome_security_blocking_page_factory.h"
 #include "chrome/browser/ssl/chrome_security_state_tab_helper.h"
 #include "chrome/browser/ssl/https_upgrades_interceptor.h"
@@ -357,7 +355,6 @@
 #include "media/base/media_switches.h"
 #include "media/media_buildflags.h"
 #include "media/mojo/buildflags.h"
-#include "media/mojo/mojom/speech_recognizer.mojom.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "net/base/data_url.h"
 #include "net/cookies/cookie_setting_override.h"
@@ -470,7 +467,6 @@
 #include "components/keep_alive_registry/keep_alive_registry.h"
 #include "components/password_manager/content/common/web_ui_constants.h"
 #include "components/password_manager/core/common/password_manager_features.h"
-#include "components/soda/soda_util.h"
 #include "components/webapps/isolated_web_apps/types/iwa_origin.h"
 #include "components/webapps/isolated_web_apps/url_loading/url_loader_factory.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
@@ -3996,11 +3992,6 @@ bool ChromeContentBrowserClient::CanCreateWindow(
              HostContentSettingsMapFactory::GetForProfile(profile)) != nullptr;
 }
 
-content::SpeechRecognitionManagerDelegate*
-ChromeContentBrowserClient::CreateSpeechRecognitionManagerDelegate() {
-  return new speech::ChromeSpeechRecognitionManagerDelegate();
-}
-
 std::unique_ptr<optimization_guide::ModelBrokerClient>
 ChromeContentBrowserClient::CreateModelBrokerClient(
     content::BrowserContext* browser_context) {
@@ -4008,15 +3999,6 @@ ChromeContentBrowserClient::CreateModelBrokerClient(
       Profile::FromBrowserContext(browser_context));
   return service ? service->CreateModelBrokerClient() : nullptr;
 }
-
-media::mojom::AvailabilityStatus
-ChromeContentBrowserClient::GetOnDeviceSpeechRecognitionAvailabilityStatus(
-    content::BrowserContext* context,
-    const std::string& language) {
-  return speech::GetOnDeviceSpeechRecognitionAvailabilityStatus(context,
-                                                                language);
-}
-
 
 void ChromeContentBrowserClient::MaybeOverrideManifest(
     content::RenderFrameHost* render_frame_host,

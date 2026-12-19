@@ -164,7 +164,4 @@ static_library("utility") {
     deps += [ "//chrome/services/media_gallery_util:lib" ]
   }
 
-  if (enable_browser_speech_service) {
-    deps += [ "//chrome/services/speech:lib" ]
-  }
 }

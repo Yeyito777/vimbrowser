@@ -87,7 +87,6 @@ class MediaStreamManager;
 class SaveFileManager;
 class ScreenlockMonitor;
 class SmsProvider;
-class SpeechRecognitionManagerImpl;
 class StartupTaskRunner;
 class TracingControllerImpl;
 struct MainFunctionParams;
@@ -328,9 +327,6 @@ class CONTENT_EXPORT BrowserMainLoop {
   std::unique_ptr<media::AudioSystem> audio_system_;
 
   std::unique_ptr<midi::MidiService> midi_service_;
-
-  // Must be deleted on the IO thread.
-  std::unique_ptr<SpeechRecognitionManagerImpl> speech_recognition_manager_;
 
 #if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) && defined(USE_UDEV)
   std::unique_ptr<media::DeviceMonitorLinux> device_monitor_linux_;

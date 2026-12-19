@@ -20,9 +20,6 @@
 #include "ui/native_theme/caption_style.h"
 
 
-#if !BUILDFLAG(IS_FUCHSIA) && !BUILDFLAG(IS_ANDROID)
-#include "components/soda/soda_util.h"
-#endif
 
 namespace {
 
@@ -121,16 +118,13 @@ std::optional<ui::CaptionStyle> GetCaptionStyleFromUserSettings(
   return style;
 }
 
+// vimbrowser: Live Caption and SODA are not built.
 bool IsLiveCaptionFeatureSupported() {
-#if !BUILDFLAG(IS_FUCHSIA) && !BUILDFLAG(IS_ANDROID)
-  return speech::IsOnDeviceSpeechRecognitionSupported();
-#else
   return false;
-#endif  // !BUILDFLAG(IS_FUCHSIA) && !BUILDFLAG(IS_ANDROID)
 }
 
 bool IsHeadlessCaptionFeatureSupported() {
-  return base::FeatureList::IsEnabled(media::kHeadlessLiveCaption);
+  return false;
 }
 
 std::string GetCaptionSettingsUrl() {

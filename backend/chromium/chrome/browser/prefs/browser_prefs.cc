@@ -280,7 +280,8 @@
 #include "chrome/browser/webauthn/chrome_authenticator_request_delegate.h"
 #include "components/headless/policy/headless_mode_prefs.h"
 #include "components/lens/lens_overlay_permission_utils.h"
-#include "components/live_caption/live_caption_controller.h"
+#include "components/live_caption/pref_names.h"
+#include "components/soda/constants.h"
 
 #if BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
 #include "chrome/browser/devtools/devtools_window.h"
@@ -967,7 +968,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   performance_manager::user_tuning::prefs::RegisterLocalStatePrefs(registry);
   PerformanceInterventionMetricsReporter::RegisterLocalStatePrefs(registry);
   RegisterBrowserPrefs(registry);
-  speech::SodaInstaller::RegisterLocalStatePrefs(registry);
   StartupBrowserCreator::RegisterLocalStatePrefs(registry);
   task_manager::TaskManagerInterface::RegisterPrefs(registry);
   UpgradeDetector::RegisterPrefs(registry);
@@ -1232,7 +1232,24 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   bookmarks_webui::RegisterProfilePrefs(registry);
   browser_sync::ForeignSessionHandler::RegisterProfilePrefs(registry);
   BrowserUserEducationStorageService::RegisterProfilePrefs(registry);
-  captions::LiveCaptionController::RegisterProfilePrefs(registry);
+  // vimbrowser: LiveCaptionController is not built; keep its prefs registered
+  // (settings, policy and the picture-in-picture window still read them).
+  registry->RegisterBooleanPref(
+      prefs::kLiveCaptionBubbleExpanded, false,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterBooleanPref(
+      prefs::kLiveCaptionEnabled, false,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterBooleanPref(
+      prefs::kLiveCaptionMaskOffensiveWords, false,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterBooleanPref(prefs::kHeadlessCaptionEnabled, false);
+  registry->RegisterStringPref(prefs::kLiveCaptionLanguageCode,
+                               speech::kUsEnglishLocale,
+                               user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterListPref(
+      prefs::kLiveCaptionMediaFoundationRendererErrorSilenced,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
   ChromeAuthenticatorRequestDelegate::RegisterProfilePrefs(registry);
   // vimbrowser: CommerceUiTabHelper is not built; keep its pref registered.
   registry->RegisterBooleanPref(prefs::kShouldShowPriceTrackFUEBubble, true);

@@ -61,7 +61,6 @@
 #include "media/base/picture_in_picture_events_info.h"
 #include "media/mojo/mojom/media_service.mojom-forward.h"
 #include "media/mojo/mojom/remoting.mojom-forward.h"
-#include "media/mojo/mojom/speech_recognizer.mojom-forward.h"
 #include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
@@ -265,7 +264,6 @@ class ResponsivenessCalculatorDelegate;
 class SerialDelegate;
 class ServiceWorkerContext;
 class SiteInstance;
-class SpeechRecognitionManagerDelegate;
 class StoragePartition;
 class TracingDelegate;
 class TtsPlatform;
@@ -1461,19 +1459,9 @@ class CONTENT_EXPORT ContentBrowserClient {
       RenderFrameHost* opener,
       bool success) {}
 
-  // Allows the embedder to return a delegate for the SpeechRecognitionManager.
-  // The delegate will be owned by the manager. It's valid to return nullptr.
-  virtual SpeechRecognitionManagerDelegate*
-  CreateSpeechRecognitionManagerDelegate();
-
   // Allows the embedder to create a ModelBrokerClient.
   virtual std::unique_ptr<optimization_guide::ModelBrokerClient>
   CreateModelBrokerClient(BrowserContext* browser_context);
-
-  // Returns whether on-device speech recognition is available.
-  virtual media::mojom::AvailabilityStatus
-  GetOnDeviceSpeechRecognitionAvailabilityStatus(BrowserContext* context,
-                                                 const std::string& language);
 
 
   // Applies policy-dictated changes to the manifest that was loaded from the

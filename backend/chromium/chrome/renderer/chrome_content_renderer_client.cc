@@ -195,9 +195,6 @@
 #include "chrome/renderer/searchbox/searchbox_extension.h"
 #include "components/search/ntp_features.h"  // nogncheck
 
-#if BUILDFLAG(ENABLE_SPEECH_SERVICE)
-#include "chrome/renderer/media/chrome_speech_recognition_client.h"
-#endif  // BUILDFLAG(ENABLE_SPEECH_SERVICE)
 
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
@@ -1297,14 +1294,6 @@ ChromeContentRendererClient::CreateWorkerContentSettingsClient(
     content::RenderFrame* render_frame) {
   return std::make_unique<WorkerContentSettingsClient>(render_frame);
 }
-
-#if BUILDFLAG(ENABLE_SPEECH_SERVICE)
-std::unique_ptr<media::SpeechRecognitionClient>
-ChromeContentRendererClient::CreateSpeechRecognitionClient(
-    content::RenderFrame* render_frame) {
-  return std::make_unique<ChromeSpeechRecognitionClient>(render_frame);
-}
-#endif  // BUILDFLAG(ENABLE_SPEECH_SERVICE)
 
 void ChromeContentRendererClient::RunScriptsAtDocumentStart(
     content::RenderFrame* render_frame) {

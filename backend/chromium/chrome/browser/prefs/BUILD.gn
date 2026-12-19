@@ -120,6 +120,7 @@ source_set("impl") {
     "//components/language/core/browser",
     "//components/lens:buildflags",
     "//components/lens:enterprise_policy",
+    "//components/live_caption:constants",
     "//components/lookalikes/core",
     "//components/media_device_salt",
     "//components/metrics/demographics",
@@ -144,6 +145,7 @@ source_set("impl") {
     "//components/segmentation_platform/embedder/default_model",
     "//components/signin/core/browser",
     "//components/site_engagement/content",
+    "//components/soda:constants",
     "//components/subresource_filter/content/browser",
     "//components/subresource_filter/core/common",
     "//components/supervised_user/core/browser",
@@ -197,7 +199,6 @@ source_set("impl") {
     "//chrome/browser/ui/views/side_panel",
     "//chrome/browser/user_education",
     "//components/headless/policy",
-    "//components/live_caption",
   ]
   sources += [
     "persistent_renderer_prefs_manager.cc",

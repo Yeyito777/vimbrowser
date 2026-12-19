@@ -66,7 +66,6 @@
 #include "content/browser/service_worker/service_worker_context_core.h"
 #include "content/browser/service_worker/service_worker_host.h"
 #include "content/browser/shared_storage/shared_storage_worklet_host.h"
-#include "content/browser/speech/speech_recognition_dispatcher_host.h"
 #include "content/browser/storage_access/storage_access_handle.h"
 #include "content/browser/tracing/traces_internals/traces_internals.mojom.h"
 #include "content/browser/tracing/traces_internals/traces_internals_ui.h"
@@ -843,11 +842,10 @@ void PopulateBinderMapWithContext(
 
   map->Add<blink::mojom::SharedWorkerConnector>(&BindSharedWorkerConnector);
 
+  // vimbrowser: Web Speech recognition is not built; the request is dropped
+  // and the page sees the recognizer as unavailable.
   map->Add<media::mojom::SpeechRecognizer>(
-      base::BindRepeating(&SpeechRecognitionDispatcherHost::Create,
-                          host->GetProcess()->GetDeprecatedID(),
-                          host->GetRoutingID()),
-      GetIOThreadTaskRunner({}));
+      &EmptyBinderForFrame<media::mojom::SpeechRecognizer>);
 
   map->Add<blink::mojom::SpeechSynthesis>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetSpeechSynthesis>);

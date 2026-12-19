@@ -4,66 +4,6 @@
 
 import("//build/config/ui.gni")
 
-static_library("live_caption") {
-  sources = [
-    "caption_bubble_context.h",
-    "caption_bubble_context_remote.h",
-    "caption_bubble_controller.h",
-    "caption_bubble_session_observer.h",
-    "caption_bubble_settings.h",
-    "caption_controller_base.cc",
-    "caption_controller_base.h",
-    "live_caption_bubble_settings.cc",
-    "live_caption_bubble_settings.h",
-    "live_caption_controller.cc",
-    "live_caption_controller.h",
-  ]
-
-  deps = [
-    "//base",
-    "//components/keyed_service/core",
-    "//components/live_caption:constants",
-    "//components/live_caption:utils",
-    "//components/pref_registry",
-    "//components/prefs",
-    "//components/soda",
-    "//components/soda:constants",
-    "//components/sync_preferences",
-    "//media",
-    "//media/mojo/mojom",
-    "//mojo/public/cpp/bindings",
-    "//ui/native_theme",
-  ]
-
-  if (toolkit_views) {
-    sources += [
-      "views/caption_bubble.cc",
-      "views/caption_bubble.h",
-      "views/caption_bubble_controller_views.cc",
-      "views/caption_bubble_controller_views.h",
-      "views/caption_bubble_model.cc",
-      "views/caption_bubble_model.h",
-      "views/format_constants.h",
-    ]
-
-    public_deps = [ "//ui/base/mojom:ui_base_types" ]
-
-    deps += [
-      "//components/language/core/common",
-      "//components/strings",
-      "//components/vector_icons",
-      "//third_party/re2",
-      "//ui/accessibility",
-      "//ui/base",
-      "//ui/compositor",
-      "//ui/gfx",
-      "//ui/menus",
-      "//ui/strings:ui_strings_grit",
-      "//ui/views",
-    ]
-  }  # toolkit_views
-}
-
 source_set("constants") {
   sources = [
     "pref_names.cc",
@@ -95,6 +35,4 @@ source_set("utils") {
     "//ui/base",
     "//ui/native_theme",
   ]
-
-  deps += [ "//components/soda:utils" ]
 }

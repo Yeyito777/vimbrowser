@@ -49,11 +49,6 @@
 #include "services/screen_ai/public/mojom/screen_ai_factory.mojom.h"  // nogncheck
 #include "services/screen_ai/screen_ai_service_impl.h"  // nogncheck
 
-#if BUILDFLAG(ENABLE_BROWSER_SPEECH_SERVICE)
-#include "chrome/services/speech/speech_recognition_service_impl.h"  // nogncheck
-#include "media/mojo/mojom/speech_recognition_service.mojom.h"  // nogncheck
-#endif  // BUILDFLAG(ENABLE_BROWSER_SPEECH_SERVICE)
-
 #if (BUILDFLAG(SAFE_BROWSING_DOWNLOAD_PROTECTION) && \
      !BUILDFLAG(IS_ANDROID)) ||                      \
     BUILDFLAG(IS_CHROMEOS)
@@ -174,14 +169,6 @@ auto RunPassageEmbeddingsService(
       std::move(receiver));
 }
 
-#if BUILDFLAG(ENABLE_BROWSER_SPEECH_SERVICE)
-auto RunSpeechRecognitionService(
-    mojo::PendingReceiver<media::mojom::SpeechRecognitionService> receiver) {
-  return std::make_unique<speech::SpeechRecognitionServiceImpl>(
-      std::move(receiver));
-}
-#endif  // !BUILDFLAG(ENABLE_BROWSER_SPEECH_SERVICE)
-
 auto RunScreenAIServiceFactory(
     mojo::PendingReceiver<screen_ai::mojom::ScreenAIServiceFactory> receiver) {
   return std::make_unique<screen_ai::ScreenAIService>(std::move(receiver));
@@ -278,9 +265,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
   services.Add(RunProfileImporter);
   services.Add(RunScreenAIServiceFactory);
 
-#if BUILDFLAG(ENABLE_BROWSER_SPEECH_SERVICE)
-  services.Add(RunSpeechRecognitionService);
-#endif  // !BUILDFLAG(ENABLE_BROWSER_SPEECH_SERVICE)
 
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)

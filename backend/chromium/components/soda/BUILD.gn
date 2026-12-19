@@ -10,25 +10,6 @@ buildflag_header("buildflags") {
   flags = [ "ENABLE_SODA_INTEGRATION_TESTS=$enable_soda_integration_tests" ]
 }
 
-component("soda") {
-  sources = [
-    "soda_features.cc",
-    "soda_features.h",
-    "soda_installer.cc",
-    "soda_installer.h",
-  ]
-
-  defines = [ "IS_SODA_INSTALLER_IMPL" ]
-
-  deps = [
-    ":constants",
-    "//base",
-    "//components/live_caption:constants",
-    "//components/prefs",
-    "//media",
-  ]
-}
-
 source_set("constants") {
   sources = [
     "constants.cc",
@@ -48,18 +29,3 @@ source_set("constants") {
   ]
 }
 
-source_set("utils") {
-  sources = [
-    "soda_util.cc",
-    "soda_util.h",
-  ]
-
-  deps = [
-    ":constants",
-    ":soda",
-    "//base",
-    "//media",
-    "//media/mojo/mojom",
-    "//ui/base",
-  ]
-}

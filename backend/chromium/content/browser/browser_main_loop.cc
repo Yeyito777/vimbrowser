@@ -93,7 +93,6 @@
 #include "content/browser/screenlock_monitor/screenlock_monitor_device_source.h"
 #include "content/browser/service_host/utility_process_host.h"
 #include "content/browser/sms/sms_provider.h"
-#include "content/browser/speech/speech_recognition_manager_impl.h"
 #include "content/browser/speech/tts_controller_impl.h"
 #include "content/browser/startup_data_impl.h"
 #include "content/browser/startup_task_runner.h"
@@ -1006,13 +1005,6 @@ void BrowserMainLoop::ShutdownThreadsAndCleanUp() {
     midi_service_->Shutdown();
   }
 
-  {
-    TRACE_EVENT0("shutdown",
-                 "BrowserMainLoop::Subsystem:SpeechRecognitionManager");
-    io_thread_->task_runner()->DeleteSoon(
-        FROM_HERE, speech_recognition_manager_.release());
-  }
-
   TtsControllerImpl::GetInstance()->Shutdown();
 
   memory_pressure_monitor_.reset();
@@ -1218,13 +1210,6 @@ void BrowserMainLoop::PostCreateThreadsImpl() {
 
     media_stream_manager_ =
         std::make_unique<MediaStreamManager>(audio_system_.get());
-  }
-
-  {
-    TRACE_EVENT0("startup",
-                 "BrowserMainLoop::PostCreateThreads:InitSpeechRecognition");
-    speech_recognition_manager_.reset(new SpeechRecognitionManagerImpl(
-        audio_system_.get(), media_stream_manager_.get()));
   }
 
   {

@@ -5,7 +5,6 @@
 #include "chrome/browser/glic/media/glic_media_integration.h"
 
 #include "base/supports_user_data.h"
-#include "chrome/browser/accessibility/live_caption/live_caption_controller_factory.h"
 #include "chrome/browser/glic/media/glic_media_context.h"
 #include "chrome/browser/glic/media/glic_media_page_cache.h"
 #include "chrome/browser/glic/media/media_transcript_provider_impl.h"
@@ -13,10 +12,7 @@
 #include "chrome/browser/glic/public/glic_keyed_service.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
 #include "chrome/browser/profiles/profile.h"
-#include "components/live_caption/caption_controller_base.h"
 #include "components/live_caption/caption_util.h"
-#include "components/live_caption/live_caption_controller.h"
-#include "components/live_caption/pref_names.h"
 #include "components/optimization_guide/core/optimization_guide_features.h"
 #include "components/optimization_guide/proto/features/common_quality_data.pb.h"
 #include "components/prefs/pref_service.h"
@@ -146,48 +142,6 @@ class GlicMediaIntegrationImpl : public glic::GlicMediaIntegration,
   base::CallbackListSubscription subscription_;
 };
 
-class CaptionListenerImpl : public captions::CaptionControllerBase::Listener {
- public:
-  explicit CaptionListenerImpl(Profile* profile) : profile_(profile) {}
-  ~CaptionListenerImpl() override = default;
-
-  bool OnTranscription(content::RenderFrameHost* rfh,
-                       captions::CaptionBubbleContext*,
-                       const media::SpeechRecognitionResult& result) override {
-    if (!rfh) {
-      return false;
-    }
-
-    auto* web_contents = content::WebContents::FromRenderFrameHost(rfh);
-    auto* integration = static_cast<GlicMediaIntegrationImpl*>(
-        glic::GlicMediaIntegration::GetFor(web_contents));
-    CHECK(integration);
-
-    if (integration->IsExcludedByOrigin(web_contents)) {
-      return false;
-    }
-
-    bool continue_transcribing = false;
-    if (auto* context =
-            glic::GlicMediaContext::GetOrCreateForCurrentDocument(rfh)) {
-      continue_transcribing = context->OnResult(result);
-      integration->OnContextUpdated(context);
-    }
-
-    return continue_transcribing;
-  }
-
-  void OnAudioStreamEnd(content::RenderFrameHost*,
-                        captions::CaptionBubbleContext*) override {}
-  void OnLanguageIdentificationEvent(
-      content::RenderFrameHost*,
-      captions::CaptionBubbleContext*,
-      const media::mojom::LanguageIdentificationEventPtr&) override {}
-
- private:
-  raw_ptr<Profile> profile_;
-};
-
 GlicMediaIntegrationImpl::GlicMediaIntegrationImpl(Profile* profile)
     : profile_(profile) {
   if (glic::GlicEnabling::HasConsentedForProfile(profile_)) {
@@ -207,12 +161,7 @@ void GlicMediaIntegrationImpl::Initialize() {
   CHECK(!rtc_observer_);
 
   rtc_observer_ = std::make_unique<GlicMediaPeerConnectionObserver>();
-  auto* lc = captions::LiveCaptionControllerFactory::GetForProfile(profile_);
-  lc->AddListener(std::make_unique<CaptionListenerImpl>(profile_));
-
-  // For now, enable the pref if we get this far.  Do this after getting the
-  // Live Caption controller, since it resets the pref to false.
-  profile_->GetPrefs()->SetBoolean(prefs::kHeadlessCaptionEnabled, true);
+  // vimbrowser: Live Caption is not built, so there is no transcript source.
 
   // Default to turning off for YT.
   std::vector<url::Origin> excluded_origins = {

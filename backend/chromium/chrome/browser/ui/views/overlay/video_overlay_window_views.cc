@@ -1154,6 +1154,8 @@ void VideoOverlayWindowViews::SetUpViews() {
                           base::Unretained(this)));
   live_caption_button->SetSize(kActionButtonSize);
   live_caption_button->SetIsLiveCaptionDialogOpen(false);
+  // vimbrowser: Live Caption is not built, so its button stays hidden.
+  live_caption_button->SetVisible(false);
 
   auto live_caption_dialog = std::make_unique<OverlayWindowLiveCaptionDialog>(
       Profile::FromBrowserContext(
