@@ -2073,16 +2073,15 @@ class CONTENT_EXPORT ContentBrowserClient {
       int routing_id,
       mojo::PendingReceiver<network::mojom::RestrictedCookieManager>* receiver);
 
-  // Allows the embedder to returns a list of request interceptors that can
-  // intercept a navigation request.
-  //
-  // Always called on the IO thread and only when the Network Service is
-  // enabled.
+  // Called on the UI thread to collect navigation request interceptors.
+  // |is_pdf| identifies the browser's internal PDF content navigation. It
+  // does not predict the MIME type of an incoming network response.
   virtual std::vector<std::unique_ptr<URLLoaderRequestInterceptor>>
   WillCreateURLLoaderRequestInterceptors(
       content::NavigationUIData* navigation_ui_data,
       FrameTreeNodeId frame_tree_node_id,
       int64_t navigation_id,
+      bool is_pdf,
       bool force_no_https_upgrade,
       scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner);
 

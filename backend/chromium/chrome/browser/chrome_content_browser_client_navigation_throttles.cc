@@ -14,7 +14,6 @@
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/interstitials/enterprise_util.h"
 #include "chrome/browser/lookalikes/lookalike_url_navigation_throttle.h"
-#include "chrome/browser/plugins/pdf_iframe_navigation_throttle.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/policy/policy_util.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
@@ -63,8 +62,7 @@
 
 
 #if BUILDFLAG(ENABLE_PDF)
-#include "chrome/browser/pdf/chrome_pdf_stream_delegate.h"
-#include "components/pdf/browser/pdf_navigation_throttle.h"
+#include "chrome/browser/plugins/pdf_navigation_throttle.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
@@ -185,11 +183,8 @@ void CreateAndAddChromeThrottlesForNavigation(
 
   LookalikeUrlNavigationThrottle::MaybeCreateAndAdd(registry);
 
-  PDFIFrameNavigationThrottle::MaybeCreateAndAdd(registry);
-
 #if BUILDFLAG(ENABLE_PDF)
-  registry.AddThrottle(std::make_unique<pdf::PdfNavigationThrottle>(
-      registry, std::make_unique<ChromePdfStreamDelegate>()));
+  registry.AddThrottle(std::make_unique<pdf::PdfNavigationThrottle>(registry));
 #endif  // BUILDFLAG(ENABLE_PDF)
 
   TabUnderNavigationThrottle::MaybeCreateAndAdd(registry);
