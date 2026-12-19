@@ -9,6 +9,7 @@
 #include <memory>
 #include <optional>
 #include <sstream>
+#include <vector>
 
 #include "src/base/macros.h"
 #include "src/builtins/builtins.h"
@@ -319,11 +320,18 @@ void PrintInlinedFunctionInfo(
 // compilation. For inlined functions print source position of their inlining.
 void PrintParticipatingSource(OptimizedCompilationInfo* info,
                               Isolate* isolate) {
-  SourceIdAssigner id_assigner(info->inlined_functions().size());
   PrintFunctionSource(info, isolate, -1, info->shared_info());
   const auto& inlined = info->inlined_functions();
+  std::vector<IndirectHandle<SharedFunctionInfo>> sources;
+  sources.reserve(inlined.size());
   for (unsigned id = 0; id < inlined.size(); id++) {
-    const int source_id = id_assigner.GetIdFor(inlined[id].shared_info);
+    size_t index = 0;
+    while (index < sources.size() &&
+           !sources[index].is_identical_to(inlined[id].shared_info)) {
+      ++index;
+    }
+    if (index == sources.size()) sources.push_back(inlined[id].shared_info);
+    const int source_id = static_cast<int>(index);
     PrintFunctionSource(info, isolate, source_id, inlined[id].shared_info);
     PrintInlinedFunctionInfo(info, isolate, source_id, id, inlined[id]);
   }
