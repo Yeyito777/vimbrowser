@@ -226,6 +226,9 @@ safe_browsing_mode=0
 # WebNN (off by default) loses its TFLite backend.
 build_with_tflite_lib=false
 webnn_use_tflite=false
+# debloat3 platform: no AV1 *encoder* (libaom). AV1 decoding uses dav1d and
+# stays; WebRTC sends VP8/VP9/H.264, WebCodecs/MediaRecorder lose AV1 encode.
+enable_libaom=false
 EOF
 
 if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then

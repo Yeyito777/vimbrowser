@@ -45,7 +45,10 @@
 #include "media/gpu/gpu_video_encode_accelerator_helpers.h"
 #include "media/gpu/h264_dpb.h"
 #include "media/gpu/macros.h"
+#include "media/media_buildflags.h"
+#if BUILDFLAG(ENABLE_LIBAOM)
 #include "media/gpu/vaapi/av1_vaapi_video_encoder_delegate.h"
+#endif
 #include "media/gpu/vaapi/h264_vaapi_video_encoder_delegate.h"
 #include "media/gpu/vaapi/vaapi_common.h"
 #include "media/gpu/vaapi/vaapi_utils.h"
@@ -136,7 +139,14 @@ VideoEncodeAccelerator::SupportedProfiles
 VaapiVideoEncodeAccelerator::GetSupportedProfiles() {
   if (IsConfiguredForTesting())
     return supported_profiles_for_testing_;
-  return VaapiWrapper::GetSupportedEncodeProfiles();
+  SupportedProfiles profiles = VaapiWrapper::GetSupportedEncodeProfiles();
+#if !BUILDFLAG(ENABLE_LIBAOM)
+  // vimbrowser: no AV1 encoder without libaom; don't advertise one.
+  std::erase_if(profiles, [](const SupportedProfile& profile) {
+    return VideoCodecProfileToVideoCodec(profile.profile) == VideoCodec::kAV1;
+  });
+#endif
+  return profiles;
 }
 
 VaapiVideoEncodeAccelerator::VaapiVideoEncodeAccelerator()
@@ -224,8 +234,10 @@ EncoderStatus VaapiVideoEncodeAccelerator::Initialize(
   }
 
   const VideoCodec codec = VideoCodecProfileToVideoCodec(config.output_profile);
+  // vimbrowser: AV1 hardware encoding needs libaom's rate controller.
   if (codec != VideoCodec::kH264 && codec != VideoCodec::kVP8 &&
-      codec != VideoCodec::kVP9 && codec != VideoCodec::kAV1) {
+      codec != VideoCodec::kVP9 &&
+      (codec != VideoCodec::kAV1 || !BUILDFLAG(ENABLE_LIBAOM))) {
     MEDIA_LOG(ERROR, media_log.get())
         << "Unsupported profile: " << GetProfileName(config.output_profile);
     return {EncoderStatus::Codes::kEncoderInitializationError};
@@ -383,12 +395,14 @@ void VaapiVideoEncodeAccelerator::InitializeTask(const Config& config) {
             vaapi_wrapper_, error_cb);
       }
       break;
+#if BUILDFLAG(ENABLE_LIBAOM)
     case VideoCodec::kAV1:
       if (!IsConfiguredForTesting()) {
         encoder_ = std::make_unique<AV1VaapiVideoEncoderDelegate>(
             vaapi_wrapper_, error_cb);
       }
       break;
+#endif
     default:
       NOTREACHED() << "Unsupported codec type " << GetCodecName(output_codec_);
   }
