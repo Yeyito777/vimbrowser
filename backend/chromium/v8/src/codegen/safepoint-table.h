@@ -12,7 +12,7 @@
 #include "src/utils/allocation.h"
 #include "src/utils/bit-vector.h"
 #include "src/utils/utils.h"
-#include "src/zone/zone-containers.h"
+#include "src/zone/zone-chunk-list.h"
 #include "src/zone/zone.h"
 
 namespace v8 {
@@ -194,8 +194,8 @@ class SafepointTable {
 // current implementation would store it because {GrowableBitVector} never
 // shrinks.
 //
-// Callers may then call {UpdateDeoptimizationInfo()} as needed to complete
-// the information stored in each {CompressedEntry}.
+// After the last commit, callers use {GetDeoptUpdater()} to fill in
+// lazy deoptimization information in PC order.
 //
 // Finally, the actual safepoint table is created by calling {Emit()}.
 // This needs to reverse the order of bits, so index=0 is the "sp" start
@@ -327,12 +327,9 @@ class V8_EXPORT_PRIVATE SafepointTableBuilder
   // Emit the safepoint table after the body.
   void Emit(Assembler* assembler, int stack_slot_count);
 
-  // Find the Deoptimization Info with pc offset {pc} and update its
-  // trampoline field. Calling this function ensures that the safepoint
-  // table contains the trampoline PC {trampoline} that replaced the
-  // return PC {pc} on the stack.
-  int UpdateDeoptimizationInfo(int pc, int trampoline, int start,
-                               int deopt_index);
+  auto GetDeoptUpdater() {
+    return MakeDeoptUpdater(entries_, &has_deopt_data_);
+  }
 
  private:
   void Commit(Safepoint* safepoint);
@@ -341,7 +338,7 @@ class V8_EXPORT_PRIVATE SafepointTableBuilder
   EntryBuilder scratch_entry2_;
   EntryBuilder* current_entry_{&scratch_entry1_};
   EntryBuilder* previous_entry_{&scratch_entry2_};
-  ZoneDeque<CompressedEntry> entries_;
+  ZoneChunkList<CompressedEntry> entries_;
   bool has_deopt_data_{false};
   bool has_tagged_registers_{false};
   Zone* zone_;

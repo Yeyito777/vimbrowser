@@ -460,24 +460,9 @@ void SafepointTableBuilder::Commit(Safepoint* safepoint) {
   // There's no differing suffix if all bits were identical.
   DCHECK_IMPLIES(stack_indexes == nullptr, common_bits == kMaxUInt32);
 
-  entries_.emplace_back(current_entry_->pc, current_entry_->register_indexes,
-                        common_bits, stack_indexes);
-}
-
-int SafepointTableBuilder::UpdateDeoptimizationInfo(int pc, int trampoline,
-                                                    int start,
-                                                    int deopt_index) {
-  DCHECK_NE(SafepointEntry::kNoTrampolinePC, trampoline);
-  DCHECK_NE(SafepointEntry::kNoDeoptIndex, deopt_index);
-  has_deopt_data_ = true;
-  auto it = entries_.begin() + start;
-  DCHECK(std::any_of(it, entries_.end(),
-                     [pc](auto& entry) { return entry.pc == pc; }));
-  int index = start;
-  while (it->pc != pc) ++it, ++index;
-  it->trampoline = trampoline;
-  it->deopt_index = deopt_index;
-  return index;
+  entries_.push_back(CompressedEntry(current_entry_->pc,
+                                     current_entry_->register_indexes,
+                                     common_bits, stack_indexes));
 }
 
 void SafepointTableBuilder::Emit(Assembler* assembler, int stack_slot_count) {

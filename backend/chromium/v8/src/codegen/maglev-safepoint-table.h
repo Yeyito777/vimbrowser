@@ -225,12 +225,7 @@ class MaglevSafepointTableBuilder : public SafepointTableBuilderBase {
   // Emit the safepoint table after the body.
   V8_EXPORT_PRIVATE void Emit(Assembler* assembler, int stack_slots);
 
-  // Find the Deoptimization Info with pc offset {pc} and update its
-  // trampoline field. Calling this function ensures that the safepoint
-  // table contains the trampoline PC {trampoline} that replaced the
-  // return PC {pc} on the stack.
-  int UpdateDeoptimizationInfo(int pc, int trampoline, int start,
-                               int deopt_index);
+  auto GetDeoptUpdater() { return MakeDeoptUpdater(entries_); }
 
  private:
   const uint32_t num_tagged_slots_;

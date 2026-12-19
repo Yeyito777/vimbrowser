@@ -4443,20 +4443,19 @@ void CodeGenerator::AssembleReturn(InstructionOperand* additional_pop_count) {
 
 void CodeGenerator::FinishCode() { __ ForceConstantPoolEmissionWithoutJump(); }
 
-void CodeGenerator::PrepareForDeoptimizationExits(
-    ZoneDeque<DeoptimizationExit*>* exits) {
+void CodeGenerator::PrepareForDeoptimizationExits() {
   __ ForceConstantPoolEmissionWithoutJump();
   // We are conservative here, reserving sufficient space for the largest deopt
   // kind.
   DCHECK_GE(Deoptimizer::kLazyDeoptExitSize, Deoptimizer::kEagerDeoptExitSize);
-  __ CheckVeneerPool(
-      false, false,
-      static_cast<int>(exits->size()) * Deoptimizer::kLazyDeoptExitSize);
+  __ CheckVeneerPool(false, false,
+                     static_cast<int>(deoptimization_exits_.size()) *
+                         Deoptimizer::kLazyDeoptExitSize);
 
   // Check which deopt kinds exist in this InstructionStream object, to avoid
   // emitting jumps to unused entries.
   bool saw_deopt_kind[kDeoptimizeKindCount] = {false};
-  for (auto exit : *exits) {
+  for (auto exit : deoptimization_exits_) {
     saw_deopt_kind[static_cast<int>(exit->kind())] = true;
   }
 

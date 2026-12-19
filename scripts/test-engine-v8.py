@@ -576,6 +576,50 @@ function deoptState() {
   check(out.tail === out.box.tail && out.tail.length === 2 && out.tail[0] === 43);
   check(out.args[0] && out.args[1] === 42 && out.args[3] === 44 && out.args.length === 4);
 }
+// A hot indirect call must honor target changes after speculative Wasm
+// inlining. Also verify the null trap and recovery on the same instance.
+function wasmTargets() {
+  const bytes = new Uint8Array([
+    0,97,115,109,1,0,0,0,
+    1,6,1,96,1,127,1,127,
+    3,4,3,0,0,0,
+    4,4,1,112,0,1,
+    7,19,3,3,114,117,110,0,2,3,115,117,98,0,1,3,116,97,98,1,0,
+    9,7,1,0,65,0,11,1,0,
+    10,27,3,7,0,32,0,65,1,106,11,7,0,32,0,65,1,107,11,
+    9,0,32,0,65,0,17,0,0,11
+  ]);
+  const {run,sub,tab}=new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+  const add=tab.get(0);
+  for(let i=0;i<1000000;i++) check(run(i)===i+1);
+  tab.set(0,sub);
+  for(let i=0;i<100000;i++) check(run(i)===i-1);
+  tab.set(0,null);
+  let trapped=false;
+  try{run(42)}catch(e){trapped=e instanceof WebAssembly.RuntimeError}
+  check(trapped);
+  tab.set(0,add);
+  check(run(41)===42);
+}
+
+// Ensure the PC cursor crosses multiple safepoint chunks. Keep the calls
+// polymorphic and change the return type at the last call on the cold edge.
+function safepoints() {
+  const count = 320;
+  const body = Array.from({length:count}, (_,i) => "s += cb(" + i + ");").join("");
+  const run = new Function("cb", "let s = 0;" + body + "return s;");
+  const targets = Array.from({length:6}, (_,i) => new Function("x", "return x+" + i));
+  const expected = count*(count-1)/2;
+  for (let i = 0; i < 12000; ++i) {
+    const k = i%targets.length;
+    check(run(targets[k]) === expected + count*k);
+  }
+  check(run(x => {
+    if (x !== count-1) return x;
+    if (typeof gc === "function") gc();
+    return "last";
+  }) === (expected-count+1) + "last");
+}
 async function boundaries() {
   // Parser constants must have canonical identities in both source encodings.
   const chars = Array.from({length: 128}, (_, i) => String.fromCharCode(i));
@@ -697,6 +741,7 @@ def measure_ignition(client, browser):
     client.call("HeapProfiler.collectGarbage")
     client.evaluate("verifyMixed(); boundaries()")
     client.evaluate("liveness(); registerPressure(); deoptState()")
+    client.evaluate("wasmTargets(); safepoints()")
     return out
 
 
