@@ -6069,6 +6069,8 @@ void Document::SendFocusNotification(Element* new_focused_element,
   if (!GetPage())
     return;
 
+  using Purpose = mojom::blink::EditablePurpose;
+  Purpose purpose = Purpose::kNone;
   bool is_editable = false;
   bool is_richly_editable = false;
   gfx::Rect element_bounds_in_dips;
@@ -6081,6 +6083,30 @@ void Document::SendFocusNotification(Element* new_focused_element,
             new_focused_element->FastGetAttribute(html_names::kRoleAttr),
             "textbox");
     is_richly_editable = IsRichlyEditable(*new_focused_element);
+    // The keyboard hint also identifies read-only text controls for key
+    // routing. It does not change Blink's editability or focus semantics.
+    if (is_editable || new_focused_element->IsTextControl()) {
+      purpose = Purpose::kText;
+    }
+    if (auto* input = DynamicTo<HTMLInputElement>(new_focused_element)) {
+      using Type = mojom::blink::FormControlType;
+      switch (input->FormControlType()) {
+        case Type::kInputPassword:
+          purpose = Purpose::kPassword;
+          break;
+        case Type::kInputSearch:
+          purpose = Purpose::kSearch;
+          break;
+        case Type::kInputUrl:
+          purpose = Purpose::kUrl;
+          break;
+        case Type::kInputNumber:
+          purpose = Purpose::kNumber;
+          break;
+        default:
+          break;
+      }
+    }
     gfx::Rect bounds_in_viewport;
 
     if (new_focused_element->IsSVGElement()) {
@@ -6104,7 +6130,8 @@ void Document::SendFocusNotification(Element* new_focused_element,
   }
 
   GetFrame()->GetLocalFrameHostRemote().FocusedElementChanged(
-      is_editable, is_richly_editable, element_bounds_in_dips, focus_type);
+      is_editable, is_richly_editable, element_bounds_in_dips, focus_type,
+      purpose);
 }
 
 void Document::NotifyFocusedElementChanged(Element* old_focused_element,

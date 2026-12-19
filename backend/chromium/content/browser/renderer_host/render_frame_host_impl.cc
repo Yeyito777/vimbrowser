@@ -9151,7 +9151,8 @@ void RenderFrameHostImpl::FocusedElementChanged(
     bool is_editable_element,
     bool is_richly_editable_element,
     const gfx::Rect& bounds_in_frame_widget,
-    blink::mojom::FocusType focus_type) {
+    blink::mojom::FocusType focus_type,
+    blink::mojom::EditablePurpose purpose) {
   if (!GetView()) {
     return;
   }
@@ -9165,7 +9166,7 @@ void RenderFrameHostImpl::FocusedElementChanged(
       gfx::Rect(GetView()->TransformPointToRootCoordSpace(
                     bounds_in_frame_widget.origin()),
                 bounds_in_frame_widget.size()),
-      focus_type);
+      focus_type, purpose);
 }
 
 void RenderFrameHostImpl::TextSelectionChanged(const std::u16string& text,

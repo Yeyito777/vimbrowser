@@ -1153,11 +1153,10 @@ bool BrowserClient::OnConsoleMessage(CefRefPtr<CefBrowser> browser,
   return false;
 }
 
-bool BrowserClient::OnProcessMessageReceived(
-    CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
-    CefProcessId source_process, CefRefPtr<CefProcessMessage> message) {
-  return owner_ && owner_->OnClientProcessMessage(this, browser, frame,
-                                                  source_process, message);
+void BrowserClient::OnEditableFocusChanged(CefRefPtr<CefBrowser>,
+                                           CefRefPtr<CefFrame> frame,
+                                           const CefString &purpose) {
+  if (owner_) owner_->OnEditableFocusChanged(this, frame, purpose.ToString());
 }
 
 void BrowserClient::OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser>) {

@@ -4,45 +4,8 @@
 #include <utility>
 
 #include "browser_window.h"
-#include "include/cef_process_message.h"
-#include "include/cef_values.h"
 
 namespace vimbrowser {
-namespace {
-
-constexpr const char kFocusedEditableMessage[] =
-    "__vimbrowser_focused_editable_changed__";
-
-std::string FocusedEditablePurpose(CefRefPtr<CefDOMNode> node) {
-  if (!node) {
-    return {};
-  }
-  if (node->IsFormControlElement()) {
-    switch (node->GetFormControlElementType()) {
-      case DOM_FORM_CONTROL_TYPE_INPUT_PASSWORD:
-        return "password";
-      case DOM_FORM_CONTROL_TYPE_INPUT_SEARCH:
-        return "search";
-      case DOM_FORM_CONTROL_TYPE_INPUT_URL:
-        return "url";
-      case DOM_FORM_CONTROL_TYPE_INPUT_NUMBER:
-        return "number";
-      case DOM_FORM_CONTROL_TYPE_INPUT_EMAIL:
-      case DOM_FORM_CONTROL_TYPE_INPUT_TELEPHONE:
-      case DOM_FORM_CONTROL_TYPE_INPUT_TEXT:
-      case DOM_FORM_CONTROL_TYPE_TEXT_AREA:
-        return "text";
-      default:
-        break;
-    }
-  }
-
-  // contenteditable and other renderer-recognized editable nodes do not expose
-  // a reliable input purpose through CefDOMNode. Report the safe generic type.
-  return node->IsEditable() ? "text" : std::string();
-}
-
-} // namespace
 
 App::App(WindowSession session, bool disable_gpu)
     : session_(std::make_unique<WindowSession>(std::move(session))),
@@ -92,24 +55,6 @@ void App::OnContextInitialized() {
   CefRefPtr<BrowserWindow> window(new BrowserWindow(std::move(*session_)));
   session_.reset();
   window->Create();
-}
-
-void App::OnFocusedNodeChanged(CefRefPtr<CefBrowser>, CefRefPtr<CefFrame> frame,
-                               CefRefPtr<CefDOMNode> node) {
-  // Mirror renderer-side focused-editable state into the browser process.  Page
-  // shortcuts are decided before/around normal renderer key dispatch, so the
-  // shell needs a durable focus signal instead of relying only on the per-key
-  // CefKeyEvent flag.
-  CefRefPtr<CefProcessMessage> message =
-      CefProcessMessage::Create(kFocusedEditableMessage);
-  const std::string purpose = FocusedEditablePurpose(node);
-  message->GetArgumentList()->SetBool(0, !purpose.empty());
-  // Purpose only. Never inspect or serialize the node value/contents.
-  message->GetArgumentList()->SetString(1,
-                                        purpose.empty() ? "text" : purpose);
-  if (frame && frame->IsValid()) {
-    frame->SendProcessMessage(PID_BROWSER, message);
-  }
 }
 
 } // namespace vimbrowser

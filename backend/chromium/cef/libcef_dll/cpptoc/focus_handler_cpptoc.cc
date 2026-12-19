@@ -9,11 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7a7b3245700a5a466ad64c336b535c6ab5561490$
+// $hash=62269d8a8ff71d292a01635d5fa7b566a8a7ac7b$
 //
 
 #include "libcef_dll/cpptoc/focus_handler_cpptoc.h"
 #include "libcef_dll/ctocpp/browser_ctocpp.h"
+#include "libcef_dll/ctocpp/frame_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
@@ -85,6 +86,34 @@ void CEF_CALLBACK focus_handler_on_got_focus(struct _cef_focus_handler_t* self, 
       CefBrowserCToCpp_Wrap(browser));
 }
 
+void CEF_CALLBACK focus_handler_on_editable_focus_changed(struct _cef_focus_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, const cef_string_t* purpose) {
+  shutdown_checker::AssertNotShutdown();
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  DCHECK(self);
+  if (!self) {
+    return;
+  }
+  // Verify param: browser; type: refptr_diff
+  DCHECK(browser);
+  if (!browser) {
+    return;
+  }
+  // Verify param: frame; type: refptr_diff
+  DCHECK(frame);
+  if (!frame) {
+    return;
+  }
+  // Unverified params: purpose
+
+  // Execute
+  CefFocusHandlerCppToC::Get(self)->OnEditableFocusChanged(
+      CefBrowserCToCpp_Wrap(browser),
+      CefFrameCToCpp_Wrap(frame),
+      CefString(purpose));
+}
+
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
@@ -93,6 +122,7 @@ CefFocusHandlerCppToC::CefFocusHandlerCppToC() {
   GetStruct()->on_take_focus = focus_handler_on_take_focus;
   GetStruct()->on_set_focus = focus_handler_on_set_focus;
   GetStruct()->on_got_focus = focus_handler_on_got_focus;
+  GetStruct()->on_editable_focus_changed = focus_handler_on_editable_focus_changed;
 }
 
 // DESTRUCTOR - Do not edit by hand.

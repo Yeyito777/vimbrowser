@@ -75,11 +75,8 @@ class BrowserWindow final : public CefWindowDelegate,
                                   bool can_go_forward);
   bool CanClientReceiveFocus(BrowserClient* client,
                              cef_focus_source_t source);
-  bool OnClientProcessMessage(BrowserClient* client,
-                              CefRefPtr<CefBrowser> browser,
-                              CefRefPtr<CefFrame> frame,
-                              CefProcessId source_process,
-                              CefRefPtr<CefProcessMessage> message);
+  void OnEditableFocusChanged(BrowserClient* client, CefRefPtr<CefFrame> frame,
+                              std::string purpose);
   bool OnClientDoClose(BrowserClient* client);
   bool OnClientBeforePopup(BrowserClient* client,
                            CefRefPtr<BrowserClient> popup_client,

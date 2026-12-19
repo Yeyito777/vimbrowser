@@ -5,21 +5,15 @@
 #include "config.h"
 #include "include/cef_app.h"
 #include "include/cef_browser_process_handler.h"
-#include "include/cef_render_process_handler.h"
 
 namespace vimbrowser {
 
-class App final : public CefApp,
-                  public CefBrowserProcessHandler,
-                  public CefRenderProcessHandler {
+class App final : public CefApp, public CefBrowserProcessHandler {
 public:
   App() = default;  // Renderer, GPU and utility processes have no session.
   App(WindowSession session, bool disable_gpu);
 
   CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override {
-    return this;
-  }
-  CefRefPtr<CefRenderProcessHandler> GetRenderProcessHandler() override {
     return this;
   }
 
@@ -29,9 +23,6 @@ public:
   bool OnAlreadyRunningAppRelaunch(CefRefPtr<CefCommandLine> command_line,
                                    const CefString &current_directory) override;
   void OnContextInitialized() override;
-  void OnFocusedNodeChanged(CefRefPtr<CefBrowser> browser,
-                            CefRefPtr<CefFrame> frame,
-                            CefRefPtr<CefDOMNode> node) override;
 
 private:
   std::unique_ptr<WindowSession> session_;

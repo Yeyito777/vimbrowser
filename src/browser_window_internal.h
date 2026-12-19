@@ -194,8 +194,6 @@ inline constexpr int kSidebarDeleteConfirmationMs = 3000;
 inline constexpr size_t kOpenHistoryCompletionNameMax = 140;
 inline constexpr size_t kTabFocusCompletionDescriptionMax = 140;
 inline constexpr size_t kNoTabIndex = std::numeric_limits<size_t>::max();
-inline constexpr const char kFocusedEditableMessage[] =
-    "__vimbrowser_focused_editable_changed__";
 inline constexpr uint32_t kVimbrowserHintScrollTargetCefModifier = 1u << 29;
 inline constexpr uint32_t kVimbrowserScrollTargetElementCefModifier = 1u << 30;
 inline constexpr uint32_t kVimbrowserInstantScrollCefModifier = 1u << 31;

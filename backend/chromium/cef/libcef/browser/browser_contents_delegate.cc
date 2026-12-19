@@ -639,6 +639,39 @@ void CefBrowserContentsDelegate::OnFocusChangedInPage(
   focus_on_editable_field_ =
       details.focus_type != blink::mojom::FocusType::kNone &&
       details.is_editable_node;
+
+  auto c = client();
+  auto handler = c ? c->GetFocusHandler() : nullptr;
+  if (!handler) {
+    return;
+  }
+  auto frame = browser_info_->GetFrameForGlobalId(details.frame_id);
+  if (!frame || !frame->IsValid() || !frame->GetRenderFrameHost() ||
+      !frame->GetRenderFrameHost()->IsActive()) {
+    return;
+  }
+  using Purpose = blink::mojom::EditablePurpose;
+  const char* hint = "";
+  switch (details.purpose) {
+    case Purpose::kNone:
+      break;
+    case Purpose::kText:
+      hint = "text";
+      break;
+    case Purpose::kPassword:
+      hint = "password";
+      break;
+    case Purpose::kSearch:
+      hint = "search";
+      break;
+    case Purpose::kUrl:
+      hint = "url";
+      break;
+    case Purpose::kNumber:
+      hint = "number";
+      break;
+  }
+  handler->OnEditableFocusChanged(browser(), frame, hint);
 }
 
 bool CefBrowserContentsDelegate::TakeFocus(content::WebContents* source,
