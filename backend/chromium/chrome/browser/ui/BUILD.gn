@@ -616,7 +616,6 @@ static_library("ui") {
     "browser_content_setting_bubble_model_delegate.h",
     "browser_finder.cc",
     "browser_finder.h",
-    "browser_instant_controller.h",
     "browser_live_tab_context.cc",
     "browser_live_tab_context.h",
     "browser_location_bar_model_delegate.h",
