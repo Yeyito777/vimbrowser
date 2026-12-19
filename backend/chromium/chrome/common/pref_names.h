@@ -1130,12 +1130,6 @@ inline constexpr char kNtpCollapsedForeignSessions[] =
 
 inline constexpr char kNtpCustomBackgroundDict[] =
     "ntp.custom_background_dict2";
-inline constexpr char kNtpCustomBackgroundLocalToDevice[] =
-    "ntp.custom_background_local_to_device";
-inline constexpr char kNtpCustomBackgroundLocalToDeviceId[] =
-    "ntp.custom_background_local_to_device_id";
-inline constexpr char kNtpCustomBackgroundInspiration[] =
-    "ntp.custom_background_inspiration";
 
 // Name of preference to count of times compose button was shown.
 inline const char kNtpComposeButtonShownCountPrefName[] =
@@ -1213,10 +1207,6 @@ inline constexpr char kNtpWallpaperSearchButtonShownCount[] =
 // List of ids for past wallpaper search themes.
 inline constexpr char kNtpWallpaperSearchHistory[] =
     "ntp.wallpaper_search_history";
-// Number of times the seed color has been changed via the Customize Chrome
-// panel across NTP tabs. Incremented at most once per NTP tab.
-inline constexpr char kSeedColorChangeCount[] =
-    "colorpicker.SeedColorChangeCount";
 // Whether the NTP footer is visible.
 inline constexpr char kNtpFooterVisible[] = "NewTabPage.FooterVisible";
 

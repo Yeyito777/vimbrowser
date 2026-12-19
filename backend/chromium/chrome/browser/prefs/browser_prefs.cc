@@ -56,7 +56,6 @@
 #include "chrome/browser/profiles/profile_impl.h"
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/rlz/chrome_rlz_tracker_delegate.h"
-#include "chrome/browser/search/background/ntp_custom_background_service.h"
 #include "chrome/browser/signin/signin_promo_util.h"
 #include "chrome/browser/ssl/ssl_config_service_manager.h"
 #include "chrome/browser/subscription_eligibility/subscription_eligibility_prefs.h"
@@ -202,7 +201,6 @@
 #include "chrome/browser/ui/tabs/pinned_tab_codec.h"
 #include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_pref_names.h"
 #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
-#include "chrome/browser/ui/webui/cr_components/theme_color_picker/theme_color_picker_handler.h"
 #include "chrome/browser/ui/webui/new_tab_page/ntp_pref_names.h"
 #include "chrome/browser/ui/webui/tab_search/tab_search_prefs.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
@@ -1075,7 +1073,12 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   // Still cleared by browsing-data removal for existing profiles.
   registry->RegisterStringPref(omnibox::kZeroSuggestCachedResults, "");
   registry->RegisterDictionaryPref(omnibox::kZeroSuggestCachedResultsWithURL);
-  NtpCustomBackgroundService::RegisterProfilePrefs(registry);
+  // Keep the previous theme migration and the managed background preference.
+  // Vimbrowser has no new-tab wallpaper service or image cache.
+  registry->RegisterDictionaryPref(
+      prefs::kDeprecatedNtpCustomBackgroundDictDoNotUse,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterDictionaryPref(prefs::kNtpCustomBackgroundDict);
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
   SessionDataService::RegisterProfilePrefs(registry);
@@ -1178,7 +1181,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   signin::RegisterProfilePrefs(registry);
   tab_groups::saved_tab_groups::prefs::RegisterProfilePrefs(registry);
   tab_search_prefs::RegisterProfilePrefs(registry);
-  ThemeColorPickerHandler::RegisterProfilePrefs(registry);
   ThemeService::RegisterProfilePrefs(registry);
   toolbar::RegisterProfilePrefs(registry);
 

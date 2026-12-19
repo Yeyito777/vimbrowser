@@ -77,7 +77,6 @@ class PdfInfoBarController;
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-class ProfileCustomizationBubbleSyncController;
 namespace session_restore_infobar {
 class SessionRestoreInfobarController;
 }
@@ -332,14 +331,6 @@ class BrowserWindowFeatures {
   BrowserSelectFileDialogController* browser_select_file_dialog_controller() {
     return nullptr;
   }
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  ProfileCustomizationBubbleSyncController*
-  profile_customization_bubble_sync_controller() {
-    return nullptr;
-  }
-
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
   // Get the FindBarController for this browser window, creating it if it does
   // not yet exist.

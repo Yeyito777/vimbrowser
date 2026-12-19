@@ -70,7 +70,6 @@ source_set("impl") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/profiles:profile_util",
     "//chrome/browser/search",
-    "//chrome/browser/search/background",
     "//chrome/browser/signin",
     "//chrome/browser/signin:signin_promo",
     "//chrome/browser/subscription_eligibility",
