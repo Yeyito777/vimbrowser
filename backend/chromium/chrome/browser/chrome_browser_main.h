@@ -8,7 +8,6 @@
 #include <memory>
 #include <vector>
 
-#include "base/memory/raw_ptr.h"
 #include "base/files/file_path.h"
 #include "base/functional/callback_forward.h"
 #include "build/build_config.h"
@@ -23,7 +22,6 @@
 
 class BrowserProcessImpl;
 class ChromeBrowserMainExtraParts;
-class StartupData;
 class Profile;
 class ShutdownWatcherHelper;
 
@@ -35,8 +33,6 @@ class SmartRestartMetricsObserver;
 class ChromeBrowserMainParts : public content::BrowserMainParts {
  public:
   static std::unique_ptr<content::BrowserMainParts> Create(
-      bool is_integration_test,
-      StartupData* startup_data,
       base::OnceClosure threads_ready_closure);
 
   ChromeBrowserMainParts(const ChromeBrowserMainParts&) = delete;
@@ -47,7 +43,7 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   void AddParts(std::unique_ptr<ChromeBrowserMainExtraParts> parts);
 
  protected:
-  ChromeBrowserMainParts(bool is_integration_test, StartupData* startup_data);
+  ChromeBrowserMainParts();
 
   // content::BrowserMainParts overrides.
   // These are called in-order by content::BrowserMainLoop.
@@ -83,12 +79,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
     return user_data_dir_;
   }
 
- protected:
-  // Returns whether ChromeContentBrowserClient::CreateBrowserMainParts was
-  // invoked as part of an integration (browser) test.
-  // Avoid writing test-only conditions in product code if at all possible.
-  bool is_integration_test() const { return is_integration_test_; }
-
  private:
   class ProfileInitManager;
   friend class ChromeBrowserMainPartsTestApi;
@@ -111,10 +101,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   // Wrapper for `PostProfileInit()` that provides to it the right
   // `is_initial_profile` value.
   void CallPostProfileInit(Profile* profile);
-
-  // Members initialized on construction ---------------------------------------
-  const bool is_integration_test_;
-  const raw_ptr<StartupData> startup_data_;
 
   int result_code_ = content::RESULT_CODE_NORMAL_EXIT;
 

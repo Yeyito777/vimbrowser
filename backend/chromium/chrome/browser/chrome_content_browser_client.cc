@@ -1278,7 +1278,6 @@ void ChromeContentBrowserClient::MaybeProxyNetworkBoundRequest(
 std::unique_ptr<content::BrowserMainParts>
 ChromeContentBrowserClient::CreateBrowserMainParts(bool is_integration_test) {
   return ChromeBrowserMainParts::Create(
-      is_integration_test, &startup_data_,
       base::BindOnce(&ChromeContentBrowserClient::InitOnUIThread,
                      weak_factory_.GetWeakPtr()));
 }
@@ -4372,8 +4371,8 @@ void ChromeContentBrowserClient::OnNetworkServiceCreated(
     DCHECK(g_browser_process->local_state());
     local_state = g_browser_process->local_state();
   } else {
-    DCHECK(startup_data_.chrome_feature_list_creator()->local_state());
-    local_state = startup_data_.chrome_feature_list_creator()->local_state();
+    DCHECK(ChromeFeatureListCreator::GetInstance()->local_state());
+    local_state = ChromeFeatureListCreator::GetInstance()->local_state();
   }
 
   // Create SystemNetworkContextManager if it has not been created yet. We need
@@ -4766,7 +4765,7 @@ bool ChromeContentBrowserClient::ShouldRunOutOfProcessSystemDnsResolution() {
   if (g_browser_process) {
     local_state = g_browser_process->local_state();
   } else {
-    local_state = startup_data_.chrome_feature_list_creator()->local_state();
+    local_state = ChromeFeatureListCreator::GetInstance()->local_state();
   }
   if (local_state && local_state->HasPrefPath(
                          prefs::kOutOfProcessSystemDnsResolutionEnabled)) {

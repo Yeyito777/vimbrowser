@@ -61,7 +61,6 @@
 #include "chrome/browser/profiles/profile_manager_observer.h"
 #include "chrome/browser/sessions/chrome_serialized_navigation_driver.h"
 #include "chrome/browser/shell_integration.h"
-#include "chrome/browser/startup_data.h"
 #include "chrome/browser/ui/actions/chrome_actions.h"
 #include "chrome/browser/ui/color/chrome_color_mixers.h"
 #include "chrome/browser/ui/javascript_dialogs/chrome_javascript_app_modal_dialog_view_factory.h"
@@ -395,20 +394,11 @@ void ChromeBrowserMainParts::ProfileInitManager::OnProfileManagerDestroying() {
 
 // static
 std::unique_ptr<content::BrowserMainParts> ChromeBrowserMainParts::Create(
-    bool is_integration_test,
-    StartupData* startup_data,
     base::OnceClosure threads_ready_closure) {
-  std::unique_ptr<ChromeBrowserMainParts> main_parts;
-  // Construct the Main browser parts based on the OS type.
 #if BUILDFLAG(IS_MAC)
-  main_parts = std::make_unique<ChromeBrowserMainPartsMac>(is_integration_test,
-                                                           startup_data);
-#elif BUILDFLAG(IS_LINUX)
-  main_parts = std::make_unique<ChromeBrowserMainPartsLinux>(
-      is_integration_test, startup_data);
+  auto main_parts = std::make_unique<ChromeBrowserMainPartsMac>();
 #else
-  main_parts = std::make_unique<ChromeBrowserMainPartsPosix>(
-      is_integration_test, startup_data);
+  auto main_parts = std::make_unique<ChromeBrowserMainPartsLinux>();
 #endif
 
   main_parts->AddParts(
@@ -459,16 +449,7 @@ std::unique_ptr<content::BrowserMainParts> ChromeBrowserMainParts::Create(
   return main_parts;
 }
 
-ChromeBrowserMainParts::ChromeBrowserMainParts(bool is_integration_test,
-                                               StartupData* startup_data)
-    : is_integration_test_(is_integration_test), startup_data_(startup_data) {
-  DCHECK(startup_data_);
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  if (is_integration_test_) {
-    extensions::ComponentLoader::DisableHelpAppForTesting();
-  }
-#endif
-}
+ChromeBrowserMainParts::ChromeBrowserMainParts() = default;
 
 ChromeBrowserMainParts::~ChromeBrowserMainParts() {
   // Delete parts in the reverse of the order they were added.
@@ -507,7 +488,8 @@ int ChromeBrowserMainParts::PreEarlyInitialization() {
     chrome_extra_part->PreEarlyInitialization();
   }
 
-  browser_process_ = std::make_unique<BrowserProcessImpl>(startup_data_);
+  browser_process_ = std::make_unique<BrowserProcessImpl>(
+      *ChromeFeatureListCreator::GetInstance());
 
 
   bool failed_to_load_resource_bundle = false;
@@ -625,7 +607,7 @@ int ChromeBrowserMainParts::OnLocalStateLoaded(
       browser_process_->local_state());
   platform_management_service->RefreshCache(base::NullCallback());
 
-  if (startup_data_->chrome_feature_list_creator()->actual_locale().empty()) {
+  if (ChromeFeatureListCreator::GetInstance()->actual_locale().empty()) {
     *failed_to_load_resource_bundle = true;
     return CHROME_RESULT_CODE_MISSING_DATA;
   }
@@ -646,7 +628,7 @@ int ChromeBrowserMainParts::OnLocalStateLoaded(
 int ChromeBrowserMainParts::PreCreateThreadsImpl() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PreCreateThreadsImpl");
 
-  if (startup_data_->chrome_feature_list_creator()->actual_locale().empty()) {
+  if (ChromeFeatureListCreator::GetInstance()->actual_locale().empty()) {
     ShowMissingLocaleMessageBox();
     return CHROME_RESULT_CODE_MISSING_DATA;
   }

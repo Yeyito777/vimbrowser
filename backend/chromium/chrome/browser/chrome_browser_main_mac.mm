@@ -74,10 +74,8 @@ base::FilePath GetMainExecutableName() {
 
 }  // namespace
 
-ChromeBrowserMainPartsMac::ChromeBrowserMainPartsMac(bool is_integration_test,
-                                                     StartupData* startup_data)
-    : ChromeBrowserMainPartsPosix(is_integration_test, startup_data),
-      code_sign_clone_manager_(GetBundlePath(), GetMainExecutableName()) {}
+ChromeBrowserMainPartsMac::ChromeBrowserMainPartsMac()
+    : code_sign_clone_manager_(GetBundlePath(), GetMainExecutableName()) {}
 
 ChromeBrowserMainPartsMac::~ChromeBrowserMainPartsMac() = default;
 

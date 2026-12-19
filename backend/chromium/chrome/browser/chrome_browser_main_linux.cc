@@ -39,10 +39,7 @@
 #include "components/os_crypt/sync/key_storage_config_linux.h"
 #include "components/os_crypt/sync/os_crypt.h"
 
-ChromeBrowserMainPartsLinux::ChromeBrowserMainPartsLinux(
-    bool is_integration_test,
-    StartupData* startup_data)
-    : ChromeBrowserMainPartsPosix(is_integration_test, startup_data) {}
+ChromeBrowserMainPartsLinux::ChromeBrowserMainPartsLinux() = default;
 
 ChromeBrowserMainPartsLinux::~ChromeBrowserMainPartsLinux() = default;
 

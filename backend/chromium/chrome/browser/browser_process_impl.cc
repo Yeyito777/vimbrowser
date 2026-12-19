@@ -75,7 +75,6 @@
 #include "chrome/browser/shell_integration.h"
 #include "chrome/browser/site_isolation/prefs_observer.h"
 #include "chrome/browser/ssl/secure_origin_prefs_observer.h"
-#include "chrome/browser/startup_data.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/update_client/chrome_update_query_params_delegate.h"
 #include "chrome/browser/updater/updater.h"
@@ -218,25 +217,20 @@ static constexpr base::TimeDelta kEndSessionTimeout = base::Seconds(10);
 using content::BrowserThread;
 using content::ChildProcessSecurityPolicy;
 
-BrowserProcessImpl::BrowserProcessImpl(StartupData* startup_data)
-    : startup_data_(startup_data),
-      browser_policy_connector_(startup_data->chrome_feature_list_creator()
-                                    ->TakeChromeBrowserPolicyConnector()),
-      local_state_(
-          startup_data->chrome_feature_list_creator()->TakePrefService()),
+BrowserProcessImpl::BrowserProcessImpl(ChromeFeatureListCreator& startup)
+    : browser_policy_connector_(startup.TakeChromeBrowserPolicyConnector()),
+      local_state_(startup.TakePrefService()),
       country_codes_(*local_state_),
       active_primary_accounts_metrics_recorder_(
           std::make_unique<signin::ActivePrimaryAccountsMetricsRecorder>(
               *local_state_)),
       platform_part_(std::make_unique<BrowserProcessPlatformPart>()),
-      network_time_tracker_(startup_data->chrome_feature_list_creator()
-                                ->TakeNetworkTimeTracker()) {
+      network_time_tracker_(startup.TakeNetworkTimeTracker()) {
   CHECK(!g_browser_process);
   g_browser_process = this;
 
   DCHECK(browser_policy_connector_);
   DCHECK(local_state_);
-  DCHECK(startup_data);
 
   // The network time tracker is created (so that other early objects can
   // subscribe to it) but it is not yet initialized.
@@ -349,7 +343,7 @@ void BrowserProcessImpl::Init() {
 
   // Initialize the locale.
   const std::string& locale =
-      startup_data_->chrome_feature_list_creator()->actual_locale();
+      ChromeFeatureListCreator::GetInstance()->actual_locale();
   CHECK(!locale.empty());
   features_->application_locale_storage()->Set(locale);
 }
@@ -749,7 +743,7 @@ const std::string& BrowserProcessImpl::GetApplicationLocale() {
   // TODO(crbug.com/407681800): Replace this with CHECK(features_) once we've
   // confirmed no such code path exists.
   if (!features_) {
-    return startup_data_->chrome_feature_list_creator()->actual_locale();
+    return ChromeFeatureListCreator::GetInstance()->actual_locale();
   }
 
   CHECK(features_->application_locale_storage());
@@ -856,10 +850,6 @@ StatusTray* BrowserProcessImpl::status_tray() {
   return nullptr;
 }
 
-
-StartupData* BrowserProcessImpl::startup_data() {
-  return startup_data_;
-}
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
 void BrowserProcessImpl::StartAutoupdateTimer() {

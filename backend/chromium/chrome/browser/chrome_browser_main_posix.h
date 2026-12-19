@@ -9,8 +9,7 @@
 
 class ChromeBrowserMainPartsPosix : public ChromeBrowserMainParts {
  public:
-  ChromeBrowserMainPartsPosix(bool is_integration_test,
-                              StartupData* startup_data);
+  ChromeBrowserMainPartsPosix();
 
   ChromeBrowserMainPartsPosix(const ChromeBrowserMainPartsPosix&) = delete;
   ChromeBrowserMainPartsPosix& operator=(const ChromeBrowserMainPartsPosix&) =

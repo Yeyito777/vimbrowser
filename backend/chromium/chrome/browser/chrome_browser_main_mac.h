@@ -18,8 +18,7 @@ class Metrics;
 
 class ChromeBrowserMainPartsMac : public ChromeBrowserMainPartsPosix {
  public:
-  ChromeBrowserMainPartsMac(bool is_integration_test,
-                            StartupData* startup_data);
+  ChromeBrowserMainPartsMac();
 
   ChromeBrowserMainPartsMac(const ChromeBrowserMainPartsMac&) = delete;
   ChromeBrowserMainPartsMac& operator=(const ChromeBrowserMainPartsMac&) =

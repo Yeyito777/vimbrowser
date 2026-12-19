@@ -44,7 +44,6 @@ class MediaFileSystemRegistry;
 class NotificationUIManager;
 class PrefService;
 class ProfileManager;
-class StartupData;
 class StatusTray;
 class SystemNetworkContextManager;
 class WebRtcLogUploader;
@@ -205,10 +204,6 @@ class BrowserProcess {
   // on this platform (or this is a unit test).
   virtual StatusTray* status_tray() = 0;
 
-
-  // Returns the StartupData which owns any pre-created objects in //chrome
-  // before the full browser starts.
-  virtual StartupData* startup_data() = 0;
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
   // This will start a timer that, if Chrome is in persistent mode, will check

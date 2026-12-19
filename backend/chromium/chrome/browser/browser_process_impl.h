@@ -47,7 +47,7 @@ class PrefRegistrySimple;
 class SecureOriginPrefsObserver;
 class SiteIsolationPrefsObserver;
 class SystemNotificationHelper;
-class StartupData;
+class ChromeFeatureListCreator;
 
 namespace breadcrumbs {
 class ApplicationBreadcrumbsLogger;
@@ -79,10 +79,8 @@ class WebRtcEventLogManager;
 class BrowserProcessImpl : public BrowserProcess,
                            public KeepAliveStateObserver {
  public:
-  // |startup_data| should not be null. The BrowserProcessImpl
-  // will take the PrefService owned by the creator as the Local State instead
-  // of loading the JSON file from disk.
-  explicit BrowserProcessImpl(StartupData* startup_data);
+  // Takes ownership of the already-loaded local state and early services.
+  explicit BrowserProcessImpl(ChromeFeatureListCreator& startup);
 
   BrowserProcessImpl(const BrowserProcessImpl&) = delete;
   BrowserProcessImpl& operator=(const BrowserProcessImpl&) = delete;
@@ -164,7 +162,6 @@ class BrowserProcessImpl : public BrowserProcess,
 #endif
   StatusTray* status_tray() override;
 
-  StartupData* startup_data() override;
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
   void StartAutoupdateTimer() override;
@@ -214,7 +211,6 @@ class BrowserProcessImpl : public BrowserProcess,
   void Pin();
   void Unpin();
 
-  const raw_ptr<StartupData> startup_data_;
 
   // Must be destroyed after |local_state_|.
   // Must be destroyed after |profile_manager_|.
