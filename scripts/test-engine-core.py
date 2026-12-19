@@ -126,6 +126,59 @@ async function frames(n) {
   for (const f of app.children) verify(f.contentDocument.querySelector("div").offsetHeight===32,'frame layout');
   return [app.children.length,app.offsetHeight];
 }
+async function animation() {
+  // First materialize the document timeline during a frame, after the idle
+  // animation clock has already advanced. rAF must observe the same time.
+  const t=await new Promise(requestAnimationFrame);
+  const timeline=document.timeline;
+  verify(t===timeline.currentTime && timeline===document.timeline,'default timeline origin');
+  const shifted=new DocumentTimeline({originTime:250});
+  verify(Math.abs(t-shifted.currentTime-250)<.01,'custom timeline origin');
+  app.innerHTML=`<style>
+    @keyframes shift { from { transform:translateX(0) } to { transform:translateX(40px) } }
+    #card {position:relative; background:#def; width:180px; height:80px;
+      animation:shift 2s -1s linear paused both; overflow:scroll}
+    #card q {quotes:"[" "]" "<<" ">>"}
+    #card div {height:200px; transform:translateX(2px)}
+    #card strong {position:sticky; top:0; display:block; background:#fea}
+    </style><article id=card><div><strong>sticky</strong><q>abc<q>abc</q></q></div></article>`;
+  const card=document.querySelector('#card');
+  const q=card.querySelector('q');
+  verify(card.offsetWidth===180 && card.getBoundingClientRect().left===20,'CSS animation');
+  verify(document.getAnimations().length===1,'animation registry');
+  const full=q.offsetWidth;
+  q.style.contain='style';
+  const scoped=q.offsetWidth;
+  q.style.contain='none';
+  verify(full===q.offsetWidth,'restored quotes');
+  card.scrollTop=40;
+  await paint();
+  verify(document.elementFromPoint(34,8)===card.querySelector('strong'),'transformed sticky hit');
+  const player=card.animate([{opacity:1},{opacity:.5}],{duration:80,fill:'both'});
+  await player.ready;
+  await player.finished;
+  verify(getComputedStyle(card).opacity==='0.5','WAAPI finish');
+  player.cancel();
+  await paint();
+  verify(getComputedStyle(card).opacity==='1' && document.getAnimations().length===1,'cancel');
+  return [full,scoped,card.scrollTop,card.getBoundingClientRect().left];
+}
+function markerGroup() {
+  app.innerHTML=`<style>
+    #rail {display:flex; width:250px; overflow-x:scroll; scroll-marker-group:after}
+    #rail::scroll-marker-group {display:flex; gap:3px}
+    #rail article {flex:0 0 200px; background:#def}
+    #rail article::scroll-marker {content:"•"; display:block}
+    </style><div id="rail"></div>`;
+  const rail=document.querySelector('#rail');
+  const widths=[];
+  for (const count of [5,1,8,0,4]) {
+    rail.innerHTML='<article>item</article>'.repeat(count);
+    widths.push(rail.scrollWidth);
+    verify(rail.scrollWidth===Math.max(250,200*count),'rail width');
+  }
+  return widths;
+}
 function detached(n) {
   window.docs=Array.from({length:n},()=>document.implementation.createHTMLDocument(''));
   for (const d of docs) d.body.innerHTML='<div><span>detached</span></div>';
@@ -210,6 +263,10 @@ def test(ws, args):
     out['detached'] = snapshot()
     js('window.docs=null')
     out['final'] = snapshot()
+    for name, expr in [('animation', 'animation()'), ('markers', 'markerGroup()')]:
+        dims = js(expr)
+        out[name] = snapshot(True)
+        out[name]['geometry'] = dims
     return out
 
 
