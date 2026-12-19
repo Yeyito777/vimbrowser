@@ -154,7 +154,7 @@ def check_legacy_preferences(cache, seed=False):
             raise AssertionError(f"changed local or account preferences in {profile}")
 
 
-def exercise(release, root, env, url, restart, contexts=0):
+def exercise(release, root, env, url, restart, contexts=0, clear_history=False):
     log = root / "browser.log"
     args = ["./vimbrowser", "--disable-gpu", f"--profile-dir={root}", url]
     started = time.monotonic()
@@ -308,6 +308,10 @@ def exercise(release, root, env, url, restart, contexts=0):
             ready_ms = round(1000 * (time.monotonic() - started))
             measurements = context_wave(ipc, until, url, contexts, restart, process.pid)
             measurements["ipc_ready_ms"] = ready_ms
+        elif clear_history:
+            for cmd in (("open-focus-tab",), ("open-focus-context-tab", "host-test")):
+                tab = str(json.loads(ipc(*cmd, url + "policy"))["active_tabid"])
+                until(lambda: "host-storage-test" in ipc("js", tab, "document.title"))
         else:
             primary = check_context(None, "primary")
             check_context("host-test", "isolated")
@@ -356,6 +360,39 @@ def check_history(cache, url):
             visits = {row[0] for row in db.execute("SELECT url FROM urls")}
         if url + wanted not in visits or url + other in visits:
             raise AssertionError(f"unexpected visits in {profile}: {visits}")
+
+
+def check_history_cleanup(release, root, env, url):
+    # Simulate a pair of older profiles with pending visit metadata. Set
+    # the effective exit list only for the named one, leaving Default alone.
+    cache = (root / "cef").resolve(strict=True)
+    profiles = ("Default", "contexts-host-test")
+    saved = {}
+    for name in profiles:
+        with sqlite3.connect(cache / name / "History") as db:
+            db.execute("CREATE TABLE IF NOT EXISTS history_sync_metadata "
+                       "(storage_key INTEGER PRIMARY KEY NOT NULL, value BLOB)")
+            visit, = db.execute("SELECT visit_time FROM visits LIMIT 1").fetchone()
+            db.execute("INSERT INTO history_sync_metadata VALUES (?, ?)", (visit, b""))
+            saved[name] = visit
+
+    pref = cache / profiles[1] / "Preferences"
+    data = json.loads(pref.read_text())
+    cleanup = data.setdefault("browser", {}).setdefault("clear_data", {})
+    cleanup["clear_on_exit"] = ["browsing_history"]
+    pref.write_text(json.dumps(data))
+    exercise(release, root, env, url, restart=True, clear_history=True)
+    check_legacy_preferences(cache)
+
+    for name in profiles:
+        with sqlite3.connect((cache / name / "History").as_uri() + "?mode=ro", uri=True) as db:
+            visits = {row[0] for row in db.execute("SELECT visit_time FROM visits")}
+            pending = list(db.execute("SELECT storage_key, value FROM history_sync_metadata"))
+            if name == "Default":
+                if saved[name] not in visits or pending != [(saved[name], b"")]:
+                    raise AssertionError("named exit policy changed Default history")
+            elif visits or pending:
+                raise AssertionError("exit policy left named visits or pending metadata")
 
 
 def check_refusal(release, root, env, url):
@@ -488,13 +525,14 @@ def main():
             exercise(release, root, env, url, restart=False)
             check_history(relocated, url)
             check_recovery(release, root, env, url)
+            check_history_cleanup(release, root, env, url)
         finally:
             server.shutdown()
             if xvfb:
                 xvfb.terminate()
                 xvfb.wait()
     print("PASS cookies, localStorage, IndexedDB, CacheStorage, account prefs, Clear-Site-Data,"
-          " history, link hover/click, relaunch, shutdown, stale deletion lists,"
+          " history, per-context exit clearing, link hover/click, relaunch, shutdown, stale deletion lists,"
           " invalid profiles and symlinks")
 
 

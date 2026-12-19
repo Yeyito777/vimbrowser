@@ -541,13 +541,17 @@ void HistoryDatabase::ClearLegacyVisitMetadata(
     return;
   }
   if (!visit_time) {
-    db_.Execute("DELETE FROM history_sync_metadata");
+    if (!db_.Execute("DELETE FROM history_sync_metadata")) {
+      DLOG(ERROR) << "Failed to clear legacy visit metadata";
+    }
     return;
   }
   sql::Statement statement(db_.GetCachedStatement(
       SQL_FROM_HERE, "DELETE FROM history_sync_metadata WHERE storage_key=?"));
   statement.BindTime(0, *visit_time);
-  statement.Run();
+  if (!statement.Run()) {
+    DLOG(ERROR) << "Failed to remove legacy metadata for an expired visit";
+  }
 }
 
 sql::Database& HistoryDatabase::GetDBForTesting() {
