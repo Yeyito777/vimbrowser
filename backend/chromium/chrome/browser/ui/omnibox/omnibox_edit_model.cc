@@ -1775,11 +1775,6 @@ gfx::Image OmniboxEditModel::GetMatchIcon(const AutocompleteMatch& match,
     }
   }
 
-  gfx::Image extension_icon = GetMatchIconIfExtension(match);
-  if (!extension_icon.IsEmpty()) {
-    return extension_icon;
-  }
-
   const TemplateURL* turl =
       match.associated_keyword.empty()
           ? nullptr
@@ -1836,37 +1831,6 @@ gfx::Image OmniboxEditModel::GetMatchIcon(const AutocompleteMatch& match,
 
   return controller_->client()->GetSizedIcon(vector_icon_type,
                                              vector_icon_color);
-}
-
-gfx::Image OmniboxEditModel::GetMatchIconIfExtension(
-    const AutocompleteMatch& match) const {
-  // Return an empty image if not an extension match.
-  TemplateURLService* service = controller_->client()->GetTemplateURLService();
-  const TemplateURL* template_url = match.GetTemplateURL(service);
-  if (!template_url ||
-      template_url->type() != TemplateURL::OMNIBOX_API_EXTENSION) {
-    return gfx::Image();
-  }
-
-  // Return the image specified in the suggestion match if set by looking it up
-  // in the rich suggestions bitmaps. Fall back to the extension icon if empty
-  // or not found.
-  if (match.provider &&
-      match.provider->type() == AutocompleteProvider::TYPE_UNSCOPED_EXTENSION &&
-      !match.ImageUrl().is_empty()) {
-    const SkBitmap* bitmap = GetPopupRichSuggestionBitmap(match.image_url);
-    if (bitmap) {
-      return controller_->client()->GetSizedIcon(bitmap);
-    }
-  }
-
-  gfx::Image extension_icon =
-      controller_->client()->GetExtensionIcon(template_url);
-  // Extension icons are the correct size for non-touch UI but need to be
-  // adjusted to be the correct size for touch mode
-  return extension_icon.IsEmpty()
-             ? extension_icon
-             : controller_->client()->GetSizedIcon(extension_icon);
 }
 
 std::u16string OmniboxEditModel::GetSuggestionGroupHeaderText(
@@ -2539,73 +2503,12 @@ void OmniboxEditModel::AcceptInput(WindowOpenDisposition disposition,
   }
 }
 
-void OmniboxEditModel::OnDefaultSearchExtensionDialogDone(
-    OmniboxPopupSelection selection,
-    AutocompleteMatch match,
-    WindowOpenDisposition disposition,
-    const GURL& alternate_nav_url,
-    const std::u16string& pasted_text,
-    base::TimeTicks match_selection_timestamp,
-    bool proceed) {
-  // Reaching here mean that the default search engine was initially overridden
-  // by an extension and that user either accepted or rejected the change.
-  //
-  // When `proceed` is true, it means that the user accepted the change the
-  // search will continue as normal.
-  //
-  // When `proceed` is false, it means that the user rejected the change.
-  // Therefore, It is necessary to re-classify the input text using the current
-  // (restored) settings and build the new navigation url.
-  if (proceed) {
-    OpenMatch(selection, match, disposition, alternate_nav_url, pasted_text,
-              match_selection_timestamp);
-  } else {
-    std::u16string input_text =
-        pasted_text.empty()
-            ? (user_input_in_progress_ ? user_text_ : url_for_editing_)
-            : pasted_text;
-
-    AutocompleteMatch new_match;
-    GURL new_alternate_nav_url;
-
-    // Re-classify using the current (restored) settings.
-    ClassifyString(input_text, &new_match, &new_alternate_nav_url);
-
-    OpenMatch(selection, new_match, disposition, new_alternate_nav_url,
-              pasted_text, match_selection_timestamp);
-
-    // The omnibox is focused during the string classification, so we need to
-    // focus the web contents after the string classification.
-    controller_->client()->FocusWebContents();
-  }
-}
-
 void OmniboxEditModel::OpenMatch(OmniboxPopupSelection selection,
                                  AutocompleteMatch match,
                                  WindowOpenDisposition disposition,
                                  const GURL& alternate_nav_url,
                                  const std::u16string& pasted_text,
                                  base::TimeTicks match_selection_timestamp) {
-  // When `ShowConfirmationDialogIfDefaultSearchExtensionControlled` is called
-  // for the first time and that the Dialog is shown, it early returns and
-  // asynchronously waits until the Dialog is resolved. Once the Dialog is
-  // resolved, the next call to
-  // `ShowConfirmationDialogIfDefaultSearchExtensionControlled` return false and
-  // the normal flow continues using the correct search engine.
-  if (base::FeatureList::IsEnabled(
-          extensions_features::kSearchEngineExplicitChoiceDialog) &&
-      AutocompleteMatch::IsSearchType(match.type) && !match.keyword.empty() &&
-      match.destination_url.is_valid() &&
-      controller_->client()
-          ->ShowConfirmationDialogIfDefaultSearchExtensionControlled(
-              match.destination_url,
-              base::BindOnce(
-                  &OmniboxEditModel::OnDefaultSearchExtensionDialogDone,
-                  weak_factory_.GetWeakPtr(), selection, match, disposition,
-                  alternate_nav_url, pasted_text, match_selection_timestamp))) {
-    return;
-  }
-
   // If the user is executing an action, this will be non-null and some match
   // opening and metrics behavior will be adjusted accordingly.
   OmniboxAction* action = nullptr;
@@ -2786,31 +2689,12 @@ void OmniboxEditModel::OpenMatch(OmniboxPopupSelection selection,
     AutocompleteMatch::LogSearchEngineUsed(match, service);
 
     if (ui::PageTransitionTypeIncludingQualifiersIs(
-            match.transition, ui::PAGE_TRANSITION_KEYWORD) ||
-        match.provider->type() ==
-            AutocompleteProvider::TYPE_UNSCOPED_EXTENSION) {
-      // User is in keyword mode or accepted an unscoped extension suggestion,
-      // increment usage count for the keyword.
+            match.transition, ui::PAGE_TRANSITION_KEYWORD)) {
       base::RecordAction(base::UserMetricsAction("AcceptedKeyword"));
       EmitAcceptedKeywordSuggestionHistogram(keyword_mode_entry_method_,
                                              template_url);
       controller_->client()->GetTemplateURLService()->IncrementUsageCount(
           template_url);
-
-      // Notify the extension of the selected input, but ignore if the selection
-      // corresponds to an action created by an extension in unscoped mode.
-      if (template_url->type() == TemplateURL::OMNIBOX_API_EXTENSION &&
-          !action) {
-        controller_->client()->ProcessExtensionMatch(input_text, template_url,
-                                                     match, disposition);
-        if (disposition != WindowOpenDisposition::NEW_BACKGROUND_TAB && view_) {
-          base::AutoReset<bool> tmp(&in_revert_, true);
-          view_->RevertAll();
-        }
-        // Avoid calling `OmniboxClient::OnAutocompleteAccept()`. The extension
-        // was notfied of the accepted input and will handle the navigation.
-        return;
-      }
     } else {
       DCHECK(ui::PageTransitionTypeIncludingQualifiersIs(
                  match.transition, ui::PAGE_TRANSITION_GENERATED) ||

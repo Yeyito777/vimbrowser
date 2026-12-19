@@ -13,7 +13,7 @@ source_set("constants") {
 
 mojom("viewer_bindings") {
   sources = [ "pdf_viewer.mojom" ]
-  webui_module_path = "/"
+  webui_module_path = "chrome://resources/mojo/components/pdf/common/"
 }
 
 source_set("util") {

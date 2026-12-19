@@ -461,10 +461,6 @@ class OmniboxEditModel {
   gfx::Image GetMatchIcon(const AutocompleteMatch& match,
                           SkColor vector_icon_color,
                           bool dark_mode = false) const;
-  // Gets the icon for the given `match` if the match was provided by an omnibox
-  // API extension, otherwise returns empty image.
-  gfx::Image GetMatchIconIfExtension(const AutocompleteMatch& match) const;
-
   // Gets the suggestion group header text associated with the given suggestion
   // group ID.
   // In addition to calling `AutocompleteResult::GetHeaderForSuggestionGroup()`,
@@ -647,15 +643,6 @@ class OmniboxEditModel {
                  const GURL& alternate_nav_url,
                  const std::u16string& pasted_text,
                  base::TimeTicks match_selection_timestamp = base::TimeTicks());
-
-  void OnDefaultSearchExtensionDialogDone(
-      OmniboxPopupSelection selection,
-      AutocompleteMatch match,
-      WindowOpenDisposition disposition,
-      const GURL& alternate_nav_url,
-      const std::u16string& pasted_text,
-      base::TimeTicks match_selection_timestamp,
-      bool proceed);
 
   // Updates the feedback type on the match at the given index and schedules a
   // repaint to update the suggestion view. On negative feedback, also shows the

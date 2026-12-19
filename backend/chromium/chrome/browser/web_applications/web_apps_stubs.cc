@@ -78,8 +78,6 @@ bool web_app::AreWebAppsUserInstallable(Profile* profile) { return false; }
 bool web_app::CanCreateWebApp(const Browser* browser) { return false; }
 bool web_app::CanPopOutWebApp(Profile* profile) { return false; }
 content::mojom::AlternativeErrorPageOverrideInfoPtr web_app::ConstructWebAppErrorPage(const GURL& url, content::RenderFrameHost* render_frame_host, content::BrowserContext* browser_context, std::u16string message, std::u16string supplementary_icon) { return {}; }
-web_app::SynchronizeOsOptions web_app::ConvertShortcutLocationsToSynchronizeOptions(const web_app::ShortcutLocations& locations, web_app::ShortcutCreationReason reason) { return {}; }
-void web_app::CreateShortcutsWithInfo(ShortcutCreationReason reason, const ShortcutLocations& locations, CreateShortcutsCallback callback, std::unique_ptr<ShortcutInfo> shortcut_info) {}
 void web_app::CreateWebAppFromCurrentWebContents(Browser* browser, WebAppInstallFlow flow) {}
 bool web_app::CreateWebAppFromManifest(content::WebContents* web_contents, webapps::WebappInstallSource install_source, WebAppInstalledCallback installed_callback, PwaInProductHelpState iph_state) { return false; }
 void web_app::CreateWebAppInstallTabHelpers(content::WebContents* web_contents) {}

@@ -4,8 +4,8 @@
 
 import type {LoadTimeDataRaw} from 'chrome://resources/js/load_time_data.js';
 
-import type {ViewerHostRemote, ViewerInfo} from './pdf_viewer.mojom-webui.js';
-import {LinkTarget, ViewerClientCallbackRouter, ViewerHost} from './pdf_viewer.mojom-webui.js';
+import type {ViewerHostRemote, ViewerInfo} from 'chrome://resources/mojo/components/pdf/common/pdf_viewer.mojom-webui.js';
+import {LinkTarget, ViewerClientCallbackRouter, ViewerHost} from 'chrome://resources/mojo/components/pdf/common/pdf_viewer.mojom-webui.js';
 
 export enum ZoomBehavior {
   NONE = 0,
