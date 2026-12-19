@@ -2459,11 +2459,6 @@ inline constexpr char kCastEnableStreamingWithHiDPIDescription[] =
     "reduce performance on some platforms and also improve quality of video "
     "frames.";
 
-inline constexpr char kChromeWebStoreNavigationThrottleName[] =
-    "Chrome Web Store navigation throttle";
-inline constexpr char kChromeWebStoreNavigationThrottleDescription[] =
-    "When enabled, passes DM Token to the Chrome Web Store.";
-
 inline constexpr char kChromeFindsInternalsName[] = "Chrome Finds Internals";
 inline constexpr char kChromeFindsInternalsDescription[] =
     "Enables the chrome://chrome-finds-internals page.";

@@ -111,7 +111,6 @@
 #include "components/custom_handlers/protocol_handler.h"
 #include "components/download/public/common/download_url_parameters.h"
 #include "components/google/core/common/google_util.h"
-#include "components/guest_view/browser/guest_view_base.h"
 #include "components/language/core/browser/language_model_manager.h"
 #include "components/lens/lens_constants.h"
 #include "components/lens/lens_features.h"
@@ -1705,11 +1704,8 @@ void RenderViewContextMenu::AppendPluginItems() {
 #endif  // BUILDFLAG(ENABLE_PDF)
 
   if (params_.page_url == params_.src_url ||
-      ((is_full_page_oopif_pdf_viewer ||
-        guest_view::GuestViewBase::IsGuest(GetRenderFrameHost())) &&
+      (is_full_page_oopif_pdf_viewer &&
        (!embedder_web_contents_ || !embedder_web_contents_->IsSavable()))) {
-    // Both full page and embedded plugins are hosted as guest now,
-    // the difference is a full page plugin is not considered as savable.
     // For full page plugin, we show page menu items so long as focus is not
     // within an editable text area.
     if (params_.link_url.is_empty() && params_.selection_text.empty() &&

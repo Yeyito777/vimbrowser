@@ -2140,8 +2140,6 @@ static_library("ui") {
       "webui/extensions/extension_icon_source.h",
       "webui/extensions/extensions_internals_source.h",
       "webui/extensions/extensions_ui.h",
-      "webui/favicon_source.cc",
-      "webui/favicon_source.h",
       "webui/managed_ui_handler.h",
       "webui/plural_string_handler.cc",
       "webui/plural_string_handler.h",
@@ -2187,25 +2185,28 @@ static_library("ui") {
     allow_circular_includes_from += [ "//chrome/browser/apps/platform_apps" ]
 
     sources += [
-      "views/chrome_javascript_app_modal_view_factory_views.cc",
-      "views/javascript_app_modal_event_blocker.h",
       "webui/extensions/extension_basic_info.cc",
       "webui/extensions/extension_basic_info.h",
     ]
 
-    if (is_mac) {
-      sources += [ "views/javascript_app_modal_event_blocker_mac.h" ]
-    } else {
-      deps += [ "//apps/ui/views" ]
-    }
+  }
 
-    if (use_aura) {
-      sources += [
-        "views/javascript_app_modal_event_blocker_aura.cc",
-        "views/javascript_app_modal_event_blocker_aura.h",
-      ]
-      deps += [ "//ui/wm/public" ]
-    }
+  sources += [
+    "webui/favicon_source.cc",
+    "webui/favicon_source.h",
+    "views/chrome_javascript_app_modal_view_factory_views.cc",
+    "views/javascript_app_modal_event_blocker.h",
+  ]
+  if (is_mac) {
+    sources += [ "views/javascript_app_modal_event_blocker_mac.h" ]
+  }
+
+  if (use_aura) {
+    sources += [
+      "views/javascript_app_modal_event_blocker_aura.cc",
+      "views/javascript_app_modal_event_blocker_aura.h",
+    ]
+    deps += [ "//ui/wm/public" ]
   }
 
   if (enable_pdf) {
