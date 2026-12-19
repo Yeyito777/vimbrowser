@@ -10,17 +10,11 @@
 #include "base/functional/bind.h"
 #include "components/favicon/core/favicon_service.h"
 #include "components/history/core/browser/history_types.h"
-#include "components/omnibox/browser/autocomplete_result.h"
 
 namespace {
 
-size_t GetFaviconCacheSize() {
-  // Set cache size to twice the number of maximum results in either the
-  // on-focus or prefix-suggest mode to avoid favicon refetches as the user
-  // types. Favicon fetches are uncached and can hit disk.
-  return 2 * std::max(AutocompleteResult::GetMaxMatches(),
-                      AutocompleteResult::GetMaxMatches(true));
-}
+// Cache a small working set of site-data rows, including negative lookups.
+constexpr size_t kFaviconCacheSize = 16;
 
 }  // namespace
 
@@ -32,8 +26,8 @@ bool FaviconCache::Request::operator<(const Request& rhs) const {
 FaviconCache::FaviconCache(favicon::FaviconService* favicon_service,
                            history::HistoryService* history_service)
     : favicon_service_(favicon_service),
-      lru_cache_(GetFaviconCacheSize()),
-      responses_without_favicons_(GetFaviconCacheSize()) {
+      lru_cache_(kFaviconCacheSize),
+      responses_without_favicons_(kFaviconCacheSize) {
   if (history_service) {
     history_observation_.Observe(history_service);
 

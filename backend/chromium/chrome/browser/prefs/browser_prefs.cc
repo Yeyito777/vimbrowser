@@ -108,7 +108,6 @@
 #include "components/ntp_tiles/tile_type.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/browser/aim_eligibility_service.h"
-#include "components/omnibox/browser/document_provider.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
 #include "components/permissions/permission_hats_trigger_helper.h"
@@ -195,7 +194,6 @@
 
 #include "chrome/browser/media/unified_autoplay_config.h"
 
-#include "chrome/browser/intranet_redirect_detector.h"
 #include "chrome/browser/media/router/discovery/access_code/access_code_cast_feature.h"
 #include "chrome/browser/media/router/media_router_feature.h"
 #include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"
@@ -872,7 +870,9 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
 #endif
 
   headless::RegisterPrefs(registry);
-  IntranetRedirectDetector::RegisterPrefs(registry);
+  // Preserve policy bindings without initiating omnibox interception probes.
+  registry->RegisterBooleanPref(prefs::kDNSInterceptionChecksEnabled, true);
+  registry->RegisterIntegerPref(omnibox::kIntranetRedirectBehavior, 0);
   media_router::RegisterLocalStatePrefs(registry);
   performance_manager::user_tuning::prefs::RegisterLocalStatePrefs(registry);
   RegisterBrowserPrefs(registry);

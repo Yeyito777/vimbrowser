@@ -76,14 +76,6 @@ bool ShouldEnableBackButton(const Browser* browser) {
   return {};
 }
 
-enum class BackNavigationMenuIPHTrigger : int {
-  kUserPerformsManyBackNavigation = 0,
-  kUserPerformsChainedBackNavigation,
-  kUserPerformsChainedBackNavigationWithBackButton
-};
-
-const char kBackNavigationMenuIPHExperimentParamName[] = "x_experiment";
-
 void GoBack(Browser* browser, WindowOpenDisposition disposition) {}
 
 void GoBack(content::WebContents* web_contents) {

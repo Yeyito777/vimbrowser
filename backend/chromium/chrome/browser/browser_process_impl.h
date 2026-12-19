@@ -153,7 +153,6 @@ class BrowserProcessImpl : public BrowserProcess,
   void CreateDevToolsProtocolHandler() override;
   void CreateDevToolsAutoOpener() override;
   bool IsShuttingDown() override;
-  IntranetRedirectDetector* intranet_redirect_detector() override;
   const std::string& GetApplicationLocale() override;
   void SetApplicationLocale(const std::string& actual_locale) override;
   DownloadStatusUpdater* download_status_updater() override;
@@ -266,7 +265,6 @@ class BrowserProcessImpl : public BrowserProcess,
   std::unique_ptr<NotificationUIManager> notification_ui_manager_;
 #endif
 
-  std::unique_ptr<IntranetRedirectDetector> intranet_redirect_detector_;
 
 
   // Use SystemNotificationHelper::GetInstance to get this instance.

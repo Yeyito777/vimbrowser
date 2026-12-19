@@ -24,7 +24,6 @@ group("api_implementations") {
   # APIs supported on Win/Mac/Linux and desktop Android go here.
   # TODO(https://crbug.com/356905053): Add more APIs here.
   public_deps = [
-    "//chrome/browser/extensions/api/omnibox",
     "//chrome/browser/extensions/api/proxy",
     "//chrome/browser/extensions/api/runtime",
     "//chrome/browser/extensions/api/web_navigation",

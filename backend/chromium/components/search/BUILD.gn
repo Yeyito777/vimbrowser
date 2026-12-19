@@ -16,25 +16,3 @@ static_library("search") {
     "//components/search_engines",
   ]
 }
-
-static_library("start_suggest") {
-  sources = [
-    "start_suggest_service.cc",
-    "start_suggest_service.h",
-  ]
-
-  deps = [
-    ":search",
-    "//base",
-    "//components/google/core/common",
-    "//components/history/core/browser",
-    "//components/keyed_service/core",
-    "//components/omnibox/browser",
-    "//components/omnibox/browser:location_bar",
-    "//components/search_engines",
-    "//components/signin/public/identity_manager",
-    "//net",
-    "//services/network/public/cpp",
-    "//url",
-  ]
-}

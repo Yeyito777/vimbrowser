@@ -5,28 +5,9 @@
 #ifndef COMPONENTS_OMNIBOX_BROWSER_AUTOCOMPLETE_MATCH_TYPE_H_
 #define COMPONENTS_OMNIBOX_BROWSER_AUTOCOMPLETE_MATCH_TYPE_H_
 
-#include <string>
-
-struct AutocompleteMatch;
-
 struct AutocompleteMatchType {
-  // Type of AutocompleteMatch. Typedef'ed in autocomplete_match.h. Defined here
-  // to pass the type details back and forth between the browser and renderer.
-  //
-  // These values are stored in ShortcutsDatabase and in GetDemotionsByType()
-  // and cannot be renumbered.
-  //
-  // Automatically generate a corresponding Java enum:
-  // GENERATED_JAVA_ENUM_PACKAGE: org.chromium.components.omnibox
-  // GENERATED_JAVA_CLASS_NAME_OVERRIDE: OmniboxSuggestionType
+  // Persisted match identifiers used by the Lens controller interface.
   // clang-format off
-  //
-  // Any changes to this enum also requires an update to:
-  //  - `AutocompleteMatch::GetOmniboxEventResultType()`
-  //  - `AutocompleteMatch::GetVectorIcon()`
-  //  - `GetClientSummarizedResultType()`
-  //  - `AutocompleteMatchType::ToString()`
-  //  - `AutocompleteMatchType::GetAccessibilityBaseLabel()`
   enum Type {
     URL_WHAT_YOU_TYPED    = 0,  // The input as a URL.
     HISTORY_URL           = 1,  // A past page whose URL contains the input.
@@ -97,41 +78,6 @@ struct AutocompleteMatchType {
     NUM_TYPES,
   };
   // clang-format on
-
-  // Converts |type| to a string representation. Used in logging.
-  static std::string ToString(AutocompleteMatchType::Type type);
-
-  // Use this function to convert integers to AutocompleteMatchType enum values.
-  // If you're sure it will be valid, you can call CHECK on the return value.
-  // Returns true if |value| was successfully converted to a valid enum value.
-  // The valid enum value will be written into |result|.
-  static bool FromInteger(int value, Type* result);
-
-  // Returns the accessibility label for an AutocompleteMatch |match|
-  // whose text is |match_text| The accessibility label describes the
-  // match for use in a screenreader or other assistive technology.
-  //
-  // |total_matches|, if non-zero, is used in conjunction with |match_index|
-  // to append a ", n of m" positional message.
-  //
-  // |additional_message_id|, if non-zero, is the message ID for an additional
-  // message that the base message should be placed into as a parameter -
-  // this is used for describing a focused or available secondary button.
-  //
-  // The |label_prefix_length| is an optional out param that provides the number
-  // of characters in the label that were added before the actual match_text.
-  //
-  // TODO(tommycli): It seems odd that we are passing in both |match| and
-  // |match_text|. Using just |match.contents| or |match.fill_into_edit| seems
-  // like it could replace |match_text|. Investigate this.
-  static std::u16string ToAccessibilityLabel(
-      const AutocompleteMatch& match,
-      const std::u16string& header_text,
-      const std::u16string& match_text,
-      size_t match_index = 0,
-      size_t total_matches = 0,
-      const std::u16string& additional_message_format = std::u16string(),
-      int* label_prefix_length = nullptr);
 };
 
 #endif  // COMPONENTS_OMNIBOX_BROWSER_AUTOCOMPLETE_MATCH_TYPE_H_

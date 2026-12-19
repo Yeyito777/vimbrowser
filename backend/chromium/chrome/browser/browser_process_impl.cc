@@ -146,7 +146,6 @@
 #include "ui/message_center/message_center.h"
 
 #include "chrome/browser/devtools/devtools_auto_opener.h"
-#include "chrome/browser/intranet_redirect_detector.h"
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
@@ -387,7 +386,6 @@ void BrowserProcessImpl::StartTearDown() {
   tearing_down_ = true;
   DCHECK(IsShuttingDown());
 
-  intranet_redirect_detector_.reset();
   network_time_tracker_.reset();
 
   system_notification_helper_.reset();
@@ -742,15 +740,6 @@ bool BrowserProcessImpl::IsShuttingDown() {
   // |tearing_down_| necessary here.
   // TODO (crbug/1155597): Maybe use browser_shutdown::HasShutdownStarted here.
   return shutting_down_ || tearing_down_;
-}
-
-IntranetRedirectDetector* BrowserProcessImpl::intranet_redirect_detector() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!intranet_redirect_detector_) {
-    intranet_redirect_detector_ = std::make_unique<IntranetRedirectDetector>();
-  }
-
-  return intranet_redirect_detector_.get();
 }
 
 const std::string& BrowserProcessImpl::GetApplicationLocale() {

@@ -93,7 +93,6 @@
 #include "components/ntp_tiles/features.h"
 #include "components/offline_pages/core/offline_page_feature.h"
 #include "components/omnibox/browser/aim_eligibility_service_features.h"
-#include "components/omnibox/browser/omnibox_field_trial.h"
 #include "components/omnibox/common/omnibox_feature_configs.h"
 #include "components/omnibox/common/omnibox_features.h"
 #include "components/open_from_clipboard/clipboard_recent_content_features.h"
@@ -1445,38 +1444,6 @@ const FeatureEntry::FeatureVariation kMaxZeroSuggestMatchesVariations[] = {
     {"14", kMaxZeroSuggestMatches14, nullptr},
     {"15", kMaxZeroSuggestMatches15, nullptr}};
 
-const FeatureEntry::FeatureParam kOmniboxUIMaxAutocompleteMatches3[] = {
-    {OmniboxFieldTrial::kUIMaxAutocompleteMatchesParam, "3"}};
-const FeatureEntry::FeatureParam kOmniboxUIMaxAutocompleteMatches4[] = {
-    {OmniboxFieldTrial::kUIMaxAutocompleteMatchesParam, "4"}};
-const FeatureEntry::FeatureParam kOmniboxUIMaxAutocompleteMatches5[] = {
-    {OmniboxFieldTrial::kUIMaxAutocompleteMatchesParam, "5"}};
-const FeatureEntry::FeatureParam kOmniboxUIMaxAutocompleteMatches6[] = {
-    {OmniboxFieldTrial::kUIMaxAutocompleteMatchesParam, "6"}};
-const FeatureEntry::FeatureParam kOmniboxUIMaxAutocompleteMatches7[] = {
-    {OmniboxFieldTrial::kUIMaxAutocompleteMatchesParam, "7"}};
-const FeatureEntry::FeatureParam kOmniboxUIMaxAutocompleteMatches8[] = {
-    {OmniboxFieldTrial::kUIMaxAutocompleteMatchesParam, "8"}};
-const FeatureEntry::FeatureParam kOmniboxUIMaxAutocompleteMatches9[] = {
-    {OmniboxFieldTrial::kUIMaxAutocompleteMatchesParam, "9"}};
-const FeatureEntry::FeatureParam kOmniboxUIMaxAutocompleteMatches10[] = {
-    {OmniboxFieldTrial::kUIMaxAutocompleteMatchesParam, "10"}};
-const FeatureEntry::FeatureParam kOmniboxUIMaxAutocompleteMatches12[] = {
-    {OmniboxFieldTrial::kUIMaxAutocompleteMatchesParam, "12"}};
-
-const FeatureEntry::FeatureVariation
-    kOmniboxUIMaxAutocompleteMatchesVariations[] = {
-        {"3 matches", kOmniboxUIMaxAutocompleteMatches3, nullptr},
-        {"4 matches", kOmniboxUIMaxAutocompleteMatches4, nullptr},
-        {"5 matches", kOmniboxUIMaxAutocompleteMatches5, nullptr},
-        {"6 matches", kOmniboxUIMaxAutocompleteMatches6, nullptr},
-        {"7 matches", kOmniboxUIMaxAutocompleteMatches7, nullptr},
-        {"8 matches", kOmniboxUIMaxAutocompleteMatches8, nullptr},
-        {"9 matches", kOmniboxUIMaxAutocompleteMatches9, nullptr},
-        {"10 matches", kOmniboxUIMaxAutocompleteMatches10, nullptr},
-        {"12 matches", kOmniboxUIMaxAutocompleteMatches12, nullptr}};
-
-
 const FeatureEntry::FeatureParam kOmniboxDynamicMaxAutocomplete90[] = {
     {"OmniboxDynamicMaxAutocompleteUrlCutoff", "0"},
     {"OmniboxDynamicMaxAutocompleteIncreasedLimit", "9"}};
@@ -1536,99 +1503,6 @@ const FeatureEntry::FeatureVariation kOrganicRepeatableQueriesVariations[] = {
      nullptr},
     {"6+ uses, once in last 7d", kRepeatableQueries_6Searches_7Days, nullptr},
     {"12+ uses, once in last 7d", kRepeatableQueries_12Searches_7Days, nullptr},
-};
-
-const FeatureEntry::FeatureParam kNtpZps0RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumNtpZpsRecentSearches.name, "0"}};
-const FeatureEntry::FeatureParam kNtpZps5RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumNtpZpsRecentSearches.name, "5"}};
-const FeatureEntry::FeatureParam kNtpZps10RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumNtpZpsRecentSearches.name, "10"}};
-const FeatureEntry::FeatureParam kNtpZps15RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumNtpZpsRecentSearches.name, "15"}};
-const FeatureEntry::FeatureVariation kNumNtpZpsRecentSearches[] = {
-    {"No recents", kNtpZps0RecentSearches},
-    {"5 recents", kNtpZps5RecentSearches},
-    {"10 recents", kNtpZps10RecentSearches},
-    {"15 recents", kNtpZps15RecentSearches},
-};
-const FeatureEntry::FeatureParam kNtpZps0TrendingSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumNtpZpsTrendingSearches.name, "0"}};
-const FeatureEntry::FeatureParam kNtpZps5TrendingSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumNtpZpsTrendingSearches.name, "5"}};
-const FeatureEntry::FeatureVariation kNumNtpZpsTrendingSearches[] = {
-    {"No trends", kNtpZps0TrendingSearches},
-    {"5 trends", kNtpZps5TrendingSearches},
-};
-const FeatureEntry::FeatureParam kWebZps0RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsRecentSearches.name, "0"}};
-const FeatureEntry::FeatureParam kWebZps5RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsRecentSearches.name, "5"}};
-const FeatureEntry::FeatureParam kWebZps10RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsRecentSearches.name, "10"}};
-const FeatureEntry::FeatureParam kWebZps15RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsRecentSearches.name, "15"}};
-const FeatureEntry::FeatureVariation kNumWebZpsRecentSearches[] = {
-    {"No recents", kWebZps0RecentSearches},
-    {"5 recents", kWebZps5RecentSearches},
-    {"10 recents", kWebZps10RecentSearches},
-    {"15 recents", kWebZps15RecentSearches},
-};
-const FeatureEntry::FeatureParam kWebZps0RelatedSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsRelatedSearches.name, "0"}};
-const FeatureEntry::FeatureParam kWebZps5RelatedSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsRelatedSearches.name, "5"}};
-const FeatureEntry::FeatureParam kWebZps10RelatedSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsRelatedSearches.name, "10"}};
-const FeatureEntry::FeatureParam kWebZps15RelatedSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsRelatedSearches.name, "15"}};
-const FeatureEntry::FeatureVariation kNumWebZpsRelatedSearches[] = {
-    {"No related", kWebZps0RelatedSearches},
-    {"5 related", kWebZps5RelatedSearches},
-    {"10 related", kWebZps10RelatedSearches},
-    {"15 related", kWebZps15RelatedSearches},
-};
-const FeatureEntry::FeatureParam kWebZps0MostVisitedUrls[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsMostVisitedUrls.name, "0"}};
-const FeatureEntry::FeatureParam kWebZps5MostVisitedUrls[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsMostVisitedUrls.name, "5"}};
-const FeatureEntry::FeatureParam kWebZps10MostVisitedUrls[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsMostVisitedUrls.name, "10"}};
-const FeatureEntry::FeatureParam kWebZps15MostVisitedUrls[] = {
-    {OmniboxFieldTrial::kOmniboxNumWebZpsMostVisitedUrls.name, "15"}};
-const FeatureEntry::FeatureVariation kNumWebZpsMostVisitedUrls[] = {
-    {"No related", kWebZps0MostVisitedUrls},
-    {"5 related", kWebZps5MostVisitedUrls},
-    {"10 related", kWebZps10MostVisitedUrls},
-    {"15 related", kWebZps15MostVisitedUrls},
-};
-const FeatureEntry::FeatureParam kSrpZps0RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumSrpZpsRecentSearches.name, "0"}};
-const FeatureEntry::FeatureParam kSrpZps5RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumSrpZpsRecentSearches.name, "5"}};
-const FeatureEntry::FeatureParam kSrpZps10RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumSrpZpsRecentSearches.name, "10"}};
-const FeatureEntry::FeatureParam kSrpZps15RecentSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumSrpZpsRecentSearches.name, "15"}};
-const FeatureEntry::FeatureVariation kNumSrpZpsRecentSearches[] = {
-    {"No recents", kSrpZps0RecentSearches},
-    {"5 recents", kSrpZps5RecentSearches},
-    {"10 recents", kSrpZps10RecentSearches},
-    {"15 recents", kSrpZps15RecentSearches},
-};
-const FeatureEntry::FeatureParam kSrpZps0RelatedSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumSrpZpsRelatedSearches.name, "0"}};
-const FeatureEntry::FeatureParam kSrpZps5RelatedSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumSrpZpsRelatedSearches.name, "5"}};
-const FeatureEntry::FeatureParam kSrpZps10RelatedSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumSrpZpsRelatedSearches.name, "10"}};
-const FeatureEntry::FeatureParam kSrpZps15RelatedSearches[] = {
-    {OmniboxFieldTrial::kOmniboxNumSrpZpsRelatedSearches.name, "15"}};
-const FeatureEntry::FeatureVariation kNumSrpZpsRelatedSearches[] = {
-    {"No related", kSrpZps0RelatedSearches},
-    {"5 related", kSrpZps5RelatedSearches},
-    {"10 related", kSrpZps10RelatedSearches},
-    {"15 related", kSrpZps15RelatedSearches},
 };
 
 const FeatureEntry::FeatureParam kTabGroupsFocusingPinnedTabs[] = {
@@ -3656,15 +3530,6 @@ const FeatureEntry kFeatureEntries[] = {
                                     kMaxZeroSuggestMatchesVariations,
                                     "OmniboxBundledExperimentV1")},
 
-    {"omnibox-ui-max-autocomplete-matches",
-     flag_descriptions::kOmniboxUIMaxAutocompleteMatchesName,
-     flag_descriptions::kOmniboxUIMaxAutocompleteMatchesDescription,
-     kOsDesktop | kOsAndroid,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         omnibox::kUIExperimentMaxAutocompleteMatches,
-         kOmniboxUIMaxAutocompleteMatchesVariations,
-         "OmniboxBundledExperimentV1")},
-
     {"omnibox-mia-zps", flag_descriptions::kOmniboxMiaZps,
      flag_descriptions::kOmniboxMiaZpsDescription, kOsAll,
      FEATURE_VALUE_TYPE(omnibox_feature_configs::MiaZPS::kOmniboxMiaZPS)
@@ -3694,49 +3559,6 @@ const FeatureEntry kFeatureEntries[] = {
                                     kOrganicRepeatableQueriesVariations,
                                     "OrganicRepeatableQueries")},
 
-    {"omnibox-num-ntp-zps-recent-searches",
-     flag_descriptions::kOmniboxNumNtpZpsRecentSearchesName,
-     flag_descriptions::kOmniboxNumNtpZpsRecentSearchesDescription, kOsAndroid,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(omnibox::kNumNtpZpsRecentSearches,
-                                    kNumNtpZpsRecentSearches,
-                                    "PowerTools")},
-    {"omnibox-num-ntp-zps-trending-searches",
-     flag_descriptions::kOmniboxNumNtpZpsTrendingSearchesName,
-     flag_descriptions::kOmniboxNumNtpZpsTrendingSearchesDescription,
-     kOsAndroid,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(omnibox::kNumNtpZpsTrendingSearches,
-                                    kNumNtpZpsTrendingSearches,
-                                    "PowerTools")},
-    {"omnibox-num-web-zps-recent-searches",
-     flag_descriptions::kOmniboxNumWebZpsRecentSearchesName,
-     flag_descriptions::kOmniboxNumWebZpsRecentSearchesDescription, kOsAndroid,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(omnibox::kNumWebZpsRecentSearches,
-                                    kNumWebZpsRecentSearches,
-                                    "PowerTools")},
-    {"omnibox-num-web-zps-related-searches",
-     flag_descriptions::kOmniboxNumWebZpsRelatedSearchesName,
-     flag_descriptions::kOmniboxNumWebZpsRelatedSearchesDescription, kOsAndroid,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(omnibox::kNumWebZpsRelatedSearches,
-                                    kNumWebZpsRelatedSearches,
-                                    "PowerTools")},
-    {"omnibox-num-web-zps-most-visited-urls",
-     flag_descriptions::kOmniboxNumWebZpsMostVisitedUrlsName,
-     flag_descriptions::kOmniboxNumWebZpsMostVisitedUrlsDescription, kOsAndroid,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(omnibox::kNumWebZpsMostVisitedUrls,
-                                    kNumWebZpsMostVisitedUrls,
-                                    "PowerTools")},
-    {"omnibox-num-srp-zps-recent-searches",
-     flag_descriptions::kOmniboxNumSrpZpsRecentSearchesName,
-     flag_descriptions::kOmniboxNumSrpZpsRecentSearchesDescription, kOsAndroid,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(omnibox::kNumSrpZpsRecentSearches,
-                                    kNumSrpZpsRecentSearches,
-                                    "PowerTools")},
-    {"omnibox-num-srp-zps-related-searches",
-     flag_descriptions::kOmniboxNumSrpZpsRelatedSearchesName,
-     flag_descriptions::kOmniboxNumSrpZpsRelatedSearchesDescription, kOsAndroid,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(omnibox::kNumSrpZpsRelatedSearches,
-                                    kNumSrpZpsRelatedSearches,
-                                    "PowerTools")},
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_WIN)
     {"history-embeddings", flag_descriptions::kHistoryEmbeddingsName,
