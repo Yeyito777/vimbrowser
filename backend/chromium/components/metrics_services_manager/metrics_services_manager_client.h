@@ -20,7 +20,6 @@ class SharedURLLoaderFactory;
 }
 
 namespace variations {
-class VariationsService;
 class SyntheticTrialRegistry;
 }
 
@@ -33,8 +32,6 @@ class MetricsServicesManagerClient {
   virtual ~MetricsServicesManagerClient() = default;
 
   // Methods that create the various services in the context of the embedder.
-  virtual std::unique_ptr<variations::VariationsService>
-  CreateVariationsService() = 0;
   virtual std::unique_ptr<metrics::MetricsServiceClient>
   CreateMetricsServiceClient(
       variations::SyntheticTrialRegistry* synthetic_trial_registry) = 0;

@@ -93,9 +93,9 @@ VariationsIdsProvider::GetClientDataHeaders(bool is_signed_in) {
     base::AutoLock lock(lock_);
     MaybeUpdateVariationIDsAndHeaders();
     first_party_header_copy = GetClientDataHeader(
-        is_signed_in, Study_GoogleWebVisibility_FIRST_PARTY);
+        is_signed_in, mojom::GoogleWebVisibility::FIRST_PARTY);
     any_context_header_copy =
-        GetClientDataHeader(is_signed_in, Study_GoogleWebVisibility_ANY);
+        GetClientDataHeader(is_signed_in, mojom::GoogleWebVisibility::ANY);
   }
 
   if (first_party_header_copy.empty() && any_context_header_copy.empty()) {
@@ -360,8 +360,8 @@ void VariationsIdsProvider::MaybeUpdateVariationIDsAndHeaders() {
 
   // Generate the header values.
   for (bool is_signed_in : {false, true}) {
-    for (auto context : {Study_GoogleWebVisibility_ANY,
-                         Study_GoogleWebVisibility_FIRST_PARTY}) {
+    for (auto context : {mojom::GoogleWebVisibility::ANY,
+                         mojom::GoogleWebVisibility::FIRST_PARTY}) {
       variations_headers_map_[VariationsHeaderKey{is_signed_in, context}] =
           GenerateBase64EncodedProto(is_signed_in, context);
     }
@@ -461,10 +461,10 @@ void VariationsIdsProvider::RemoveForceDisabledVariationIds() {
 
 std::string VariationsIdsProvider::GenerateBase64EncodedProto(
     bool is_signed_in,
-    Study_GoogleWebVisibility context) {
+    mojom::GoogleWebVisibility context) {
   lock_.AssertAcquired();
   const bool is_first_party_context =
-      context == Study_GoogleWebVisibility_FIRST_PARTY;
+      context == mojom::GoogleWebVisibility::FIRST_PARTY;
   ClientVariations proto;
   for (const VariationIDEntry& entry : active_variation_ids_set_) {
     switch (entry.second) {
@@ -577,7 +577,7 @@ bool VariationsIdsProvider::ParseVariationIdsParameter(
 
 std::string VariationsIdsProvider::GetClientDataHeader(
     bool is_signed_in,
-    Study_GoogleWebVisibility web_visibility) {
+    mojom::GoogleWebVisibility web_visibility) {
   lock_.AssertAcquired();
 
   auto it = variations_headers_map_.find(

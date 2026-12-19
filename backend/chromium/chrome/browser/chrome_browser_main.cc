@@ -109,7 +109,6 @@
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "components/startup_metric_utils/browser/startup_metric_utils.h"
 #include "components/tracing/common/background_tracing_utils.h"
-#include "components/variations/service/variations_service.h"
 #include "components/variations/synthetic_trials_active_group_id_provider.h"
 #include "components/variations/variations_ids_provider.h"
 #include "content/public/browser/browser_thread.h"
@@ -710,10 +709,6 @@ void ChromeBrowserMainParts::SetupMetrics() {
       metrics->GetSyntheticTrialRegistry());
   // Now that field trials have been created, initializes metrics recording.
   metrics->InitializeMetricsRecordingState();
-
-  startup_data_->chrome_feature_list_creator()
-      ->browser_field_trials()
-      ->RegisterSyntheticTrials();
 }
 
 // static
@@ -1663,10 +1658,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
 #endif
 
   PreBrowserStart();
-
-  variations::VariationsService* variations_service =
-      browser_process_->variations_service();
-  variations_service->PerformPreMainMessageLoopStartup();
 
   // We are in regular browser boot sequence. Open initial tabs and enter the
   // main message loop.

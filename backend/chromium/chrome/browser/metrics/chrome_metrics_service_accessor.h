@@ -123,7 +123,6 @@ class ChromeMetricsServiceAccessor : public metrics::MetricsServiceAccessor {
 
  private:
   friend class ::CrashesDOMHandler;
-  friend class ChromeBrowserFieldTrials;
   // For ClangPGO.
   friend class ChromeBrowserMainExtraPartsMetrics;
   // For ThreadProfilerConfiguration.

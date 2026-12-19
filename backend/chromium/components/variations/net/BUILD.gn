@@ -26,7 +26,6 @@ static_library("net") {
     "//components/google/core/common",
     "//components/variations:variations_mojom",
     "//components/variations/field_trial_config",
-    "//components/variations/proto",
   ]
 
   deps += [ "//third_party/boringssl" ]

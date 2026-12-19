@@ -17,7 +17,6 @@
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "components/search_engines/search_engine_choice/search_engine_choice_service.h"
 #include "components/search_engines/search_engines_switches.h"
-#include "components/variations/service/variations_service.h"
 
 namespace search_engines {
 namespace {

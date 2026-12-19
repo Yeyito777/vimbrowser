@@ -15,7 +15,7 @@
 class Profile;
 
 namespace variations {
-class VariationsService;
+struct CountryCodes;
 }  // namespace variations
 
 // These values are persisted to logs. Entries should not be renumbered and
@@ -44,8 +44,8 @@ bool IsMicrosoftModuleEnabledForProfile(Profile* profile);
 bool IsProfileSignedIn(Profile* profile);
 
 // Return the country code as provided by the variations service.
-std::string GetVariationsServiceCountryCode(
-    variations::VariationsService* variations_service);
+std::string GetCountryCodeForNtp(
+    const variations::CountryCodes* countries);
 void LogModuleEnablement(const base::Feature& feature,
                          bool enabled,
                          const std::string& reason);

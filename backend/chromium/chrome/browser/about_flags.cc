@@ -148,7 +148,6 @@
 #include "components/touch_to_search/core/browser/contextual_search_field_trial.h"
 #include "components/touch_to_search/core/browser/public.h"
 #include "components/tracing/common/tracing_switches.h"
-#include "components/variations/variations_switches.h"
 #include "components/version_info/channel.h"
 #include "components/version_info/version_info.h"
 #include "components/visited_url_ranking/public/features.h"
@@ -360,9 +359,6 @@ const FeatureEntry::Choice kEnableBenchmarkingChoices[] = {
     {flag_descriptions::kEnableBenchmarkingChoiceDisabled, "", ""},
     {flag_descriptions::kEnableBenchmarkingChoiceDefaultFeatureStates,
      switches::kEnableBenchmarking, ""},
-    {flag_descriptions::kEnableBenchmarkingChoiceMatchFieldTrialTestingConfig,
-     switches::kEnableBenchmarking,
-     variations::switches::kEnableFieldTrialTestingConfig},
 };
 
 const FeatureEntry::Choice kOverlayStrategiesChoices[] = {
@@ -6509,10 +6505,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-
-    {"variations-seed-corpus", flag_descriptions::kVariationsSeedCorpusName,
-     flag_descriptions::kVariationsSeedCorpusDescription, kOsAll,
-     STRING_VALUE_TYPE(variations::switches::kVariationsSeedCorpus, "")},
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)

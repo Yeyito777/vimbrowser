@@ -67,7 +67,7 @@ class ActivePrimaryAccountsMetricsRecorder;
 
 
 namespace variations {
-class VariationsService;
+struct CountryCodes;
 }
 
 namespace activity_reporter {
@@ -148,7 +148,7 @@ class BrowserProcess {
   shared_url_loader_factory() = 0;
   virtual signin::ActivePrimaryAccountsMetricsRecorder*
   active_primary_accounts_metrics_recorder() = 0;
-  virtual variations::VariationsService* variations_service() = 0;
+  virtual const variations::CountryCodes* country_codes() = 0;
 
   virtual BrowserProcessPlatformPart* platform_part() = 0;
 

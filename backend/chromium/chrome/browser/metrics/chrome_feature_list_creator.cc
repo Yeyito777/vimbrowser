@@ -6,6 +6,7 @@
 
 #include <vector>
 
+#include "base/base_switches.h"
 #include "base/command_line.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
@@ -31,10 +32,7 @@
 #include "components/prefs/json_pref_store.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
-#include "components/variations/pref_names.h"
-#include "components/variations/service/variations_service.h"
 #include "components/variations/variations_crash_keys.h"
-#include "components/variations/variations_switches.h"
 #include "components/webui/flags/pref_service_flags_storage.h"
 #include "content/public/common/content_switch_dependent_feature_overrides.h"
 #include "content/public/common/content_switches.h"
@@ -42,7 +40,11 @@
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "ui/base/resource/resource_bundle.h"
 
-
+#if BUILDFLAG(IS_LINUX)
+#include "base/environment.h"
+#include "base/nix/xdg_util.h"
+#include "ui/base/ui_base_features.h"
+#endif
 
 namespace {
 
@@ -95,28 +97,15 @@ ChromeFeatureListCreator* ChromeFeatureListCreator::GetInstance() {
 ChromeFeatureListCreator::~ChromeFeatureListCreator() = default;
 
 void ChromeFeatureListCreator::CreateFeatureList() {
-  // Get the variation IDs passed through the command line. This is done early
-  // on because ConvertFlagsToSwitches() will append to the command line
-  // the variation IDs from flags (so that they are visible in about://version).
-  // This will be passed on to `VariationsService::SetUpFieldTrials()`, which
-  // will manually fetch the variation IDs from flags (hence the reason we do
-  // not pass the mutated command line, otherwise the IDs will be duplicated).
-  // It also distinguishes between variation IDs coming from the command line
-  // and from flags, so we cannot rely on simply putting them all in the
-  // command line.
-  const std::string command_line_variation_ids =
-      base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
-          variations::switches::kForceVariationIds);
   CreatePrefService();
   ConvertFlagsToSwitches();
   CreateMetricsServices();
   SetupInitialPrefs();
-  SetUpFieldTrials(command_line_variation_ids);
+  InstallFeatureList();
 }
 
 void ChromeFeatureListCreator::SetApplicationLocale(const std::string& locale) {
   actual_locale_ = locale;
-  metrics_services_manager_->GetVariationsService()->EnsureLocaleEquals(locale);
 }
 
 metrics_services_manager::MetricsServicesManagerClient*
@@ -191,10 +180,6 @@ void ChromeFeatureListCreator::CreatePrefService() {
   // Apply local test policies from the kLocalTestPoliciesForNextStartup pref if
   // there are any.
   browser_policy_connector_->MaybeApplyLocalTestPolicies(local_state_.get());
-
-// TODO(asvitkine): This is done here so that the pref is set before
-// VariationsService queries the locale. This should potentially be moved to
-// somewhere better, e.g. as a helper in first_run namespace.
 }
 
 void ChromeFeatureListCreator::ConvertFlagsToSwitches() {
@@ -226,27 +211,29 @@ void ChromeFeatureListCreator::CreateNetworkTimeTracker() {
   CHECK(!network_time_tracker_->is_initialized());
 }
 
-void ChromeFeatureListCreator::SetUpFieldTrials(
-    const std::string& command_line_variation_ids) {
-  browser_field_trials_ =
-      std::make_unique<ChromeBrowserFieldTrials>(local_state_.get());
-
+void ChromeFeatureListCreator::InstallFeatureList() {
   metrics_services_manager_->InstantiateFieldTrialList();
   auto feature_list = std::make_unique<base::FeatureList>();
+  flags_ui::PrefServiceFlagsStorage storage(local_state_.get());
+  about_flags::RegisterAllFeatureVariationParameters(&storage, feature_list.get());
 
-  // Associate parameters chosen in about:flags and create trial/group for them.
-  flags_ui::PrefServiceFlagsStorage flags_storage(local_state_.get());
-  std::vector<std::string> variation_ids =
-      about_flags::RegisterAllFeatureVariationParameters(&flags_storage,
-                                                         feature_list.get());
-
-  variations::VariationsService* variations_service =
-      metrics_services_manager_->GetVariationsService();
-  variations_service->SetUpFieldTrials(
-      variation_ids, command_line_variation_ids,
-      GetSwitchDependentFeatureOverrides(
-          *base::CommandLine::ForCurrentProcess()),
-      std::move(feature_list), browser_field_trials_.get());
+  // Explicit switches take precedence over switch-dependent platform defaults.
+  const auto& command = *base::CommandLine::ForCurrentProcess();
+  feature_list->InitFromCommandLine(
+      command.GetSwitchValueASCII(switches::kEnableFeatures),
+      command.GetSwitchValueASCII(switches::kDisableFeatures));
+  feature_list->RegisterExtraFeatureOverrides(
+      GetSwitchDependentFeatureOverrides(command));
+#if BUILDFLAG(IS_LINUX)
+  if (base::Environment::Create()->GetVar(base::nix::kXdgSessionTypeEnvVar) ==
+      "wayland") {
+    feature_list->RegisterExtraFeatureOverrides(
+        {{std::cref(features::kEyeDropper),
+          base::FeatureList::OVERRIDE_DISABLE_FEATURE}},
+        /*replace_use_default_overrides=*/true);
+  }
+#endif
+  base::FeatureList::SetInstance(std::move(feature_list));
   variations::InitCrashKeys();
 }
 
@@ -274,33 +261,5 @@ void ChromeFeatureListCreator::SetupInitialPrefs() {
   }
 
   installer_initial_prefs_ = first_run::LoadInitialPrefs();
-  if (!installer_initial_prefs_) {
-    return;
-  }
-
-  // Store the initial VariationsService seed in local state, if it exists
-  // in master prefs. Note: The getters we call remove them from the installer
-  // master prefs, which is why both the seed and signature are retrieved here
-  // and not within the ifs below.
-  std::string compressed_variations_seed =
-      installer_initial_prefs_->GetCompressedVariationsSeed();
-  std::string variations_seed_signature =
-      installer_initial_prefs_->GetVariationsSeedSignature();
-
-  if (!compressed_variations_seed.empty()) {
-    local_state_->SetString(variations::prefs::kVariationsCompressedSeed,
-                            compressed_variations_seed);
-
-    if (!variations_seed_signature.empty()) {
-      local_state_->SetString(variations::prefs::kVariationsSeedSignature,
-                              variations_seed_signature);
-    }
-    // Set the variation seed date to the current system time. If the user's
-    // clock is incorrect, this may cause some field trial expiry checks to
-    // not do the right thing until the next seed update from the server,
-    // when this value will be updated.
-    local_state_->SetTime(variations::prefs::kVariationsSeedDate,
-                          base::Time::Now());
-  }
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 }

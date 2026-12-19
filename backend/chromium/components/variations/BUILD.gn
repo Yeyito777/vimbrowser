@@ -5,9 +5,6 @@
 import("//build/buildflag_header.gni")
 import("//build/config/cast.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
-import("//testing/test.gni")
-import("//third_party/libprotobuf-mutator/fuzzable_proto_library.gni")
 
 mojom("variations_mojom") {
   sources = [ "variations.mojom" ]
@@ -38,34 +35,13 @@ component("variations") {
     "active_field_trials.h",
     "child_process_field_trial_syncer.cc",
     "child_process_field_trial_syncer.h",
-    "client_filterable_state.cc",
-    "client_filterable_state.h",
     "entropy_provider.cc",
     "entropy_provider.h",
     "fake_crash.cc",
     "fake_crash.h",
-    "feature_overrides.cc",
-    "feature_overrides.h",
-    "field_trial_internals_utils.cc",
-    "field_trial_internals_utils.h",
     "hashing.cc",
     "hashing.h",
-    "limited_layer_entropy_cost_tracker.cc",
-    "limited_layer_entropy_cost_tracker.h",
-    "metrics.cc",
-    "metrics.h",
-    "platform_field_trials.h",
     "pref_names.h",
-    "processed_study.cc",
-    "processed_study.h",
-    "seed_reader_writer.cc",
-    "seed_reader_writer.h",
-    "seed_response.cc",
-    "seed_response.h",
-    "sticky_activation_manager.cc",
-    "sticky_activation_manager.h",
-    "study_filtering.cc",
-    "study_filtering.h",
     "synthetic_trial_registry.cc",
     "synthetic_trial_registry.h",
     "synthetic_trials.cc",
@@ -79,25 +55,10 @@ component("variations") {
     "variations_crash_keys.h",
     "variations_ids_provider.cc",
     "variations_ids_provider.h",
-    "variations_layers.cc",
-    "variations_layers.h",
     "variations_murmur_hash.cc",
     "variations_murmur_hash.h",
-    "variations_request_scheduler.cc",
-    "variations_request_scheduler.h",
-    "variations_safe_seed_store.h",
-    "variations_safe_seed_store_local_state.cc",
-    "variations_safe_seed_store_local_state.h",
-    "variations_seed_processor.cc",
-    "variations_seed_processor.h",
-    "variations_seed_simulator.cc",
-    "variations_seed_simulator.h",
-    "variations_seed_store.cc",
-    "variations_seed_store.h",
     "variations_switches.cc",
     "variations_switches.h",
-    "variations_url_constants.cc",
-    "variations_url_constants.h",
   ]
 
   # Needed for exporting functions (because the target type is a component).
@@ -105,7 +66,6 @@ component("variations") {
 
   public_deps = [
     ":variations_features",
-    "proto",
     "proto:client_variations_proto",
     "//base",
   ]
@@ -113,66 +73,10 @@ component("variations") {
   deps = [
     ":buildflags",
     ":variations_mojom",
-    "proto",
-    "//base:build_time",
     "//cef/libcef/features:buildflags",
     "//components/crash/core/common:crash_key",
     "//components/prefs",
     "//components/version_info",
-    "//crypto",
     "//third_party/protobuf:protobuf_lite",
-    "//third_party/zlib/google:compression_utils",
   ]
-
-  # ZSTD is not supported on Android due to binary size increase. See
-  # crbug.com/40196713.
-  deps += [
-    "//third_party/zstd:compress",
-    "//third_party/zstd:decompress",
-  ]
-}
-
-if (use_fuzzing_engine_with_lpm) {
-  fuzzable_proto_library("test_cases_proto") {
-    sources = [ "fuzzers/create_trials_from_seed_test_case.proto" ]
-
-    import_dirs = [ "//components/variations/proto" ]
-
-    deps = [ "//components/variations/proto" ]
-  }
-  fuzzer_test("create_trial_from_study_fuzzer") {
-    sources = [ "fuzzers/create_trial_from_study_fuzzer.cc" ]
-    deps = [
-      ":variations",
-      "proto",
-      "//base/test:test_support",
-      "//third_party/libprotobuf-mutator",
-    ]
-  }
-  fuzzer_test("create_trials_from_seed_fuzzer") {
-    sources = [ "fuzzers/create_trials_from_seed_fuzzer.cc" ]
-    deps = [
-      ":test_support",
-      ":variations",
-      "proto",
-      "//base/test:test_support",
-      "//third_party/libprotobuf-mutator",
-    ]
-  }
-  fuzzer_test("create_trials_from_seed_v2_fuzzer") {
-    sources = [ "fuzzers/create_trials_from_seed_fuzzer_v2.cc" ]
-    deps = [
-      ":test_cases_proto",
-      ":test_support",
-      ":variations",
-      "proto",
-      "//base/test:test_support",
-      "//components/metrics",
-      "//components/metrics:test_support",
-      "//components/prefs:test_support",
-      "//components/variations/service",
-      "//third_party/libprotobuf-mutator",
-    ]
-    seed_corpus = "fuzzers/testcases/create_trials_from_seed/"
-  }
 }

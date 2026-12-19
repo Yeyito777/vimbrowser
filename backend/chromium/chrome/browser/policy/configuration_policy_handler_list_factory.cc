@@ -115,8 +115,6 @@
 #include "components/sync/service/sync_policy_handler.h"
 #include "components/themes/theme_color_policy_handler.h"
 #include "components/unified_consent/pref_names.h"
-#include "components/variations/pref_names.h"
-#include "components/variations/service/variations_service.h"
 #include "components/version_info/channel.h"
 #include "content/public/common/content_switches.h"
 #include "extensions/buildflags/buildflags.h"
@@ -897,15 +895,9 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     prefs::kManagedIdleDetectionBlockedForUrls,
     base::Value::Type::LIST },
 
-  { key::kChromeVariations,
-    variations::prefs::kVariationsRestrictionsByPolicy,
-    base::Value::Type::INTEGER },
   { key::kMetricsReportingEnabled,
     metrics::prefs::kMetricsReportingEnabled,
     base::Value::Type::BOOLEAN },
-  { key::kVariationsRestrictParameter,
-    variations::prefs::kVariationsRestrictParameter,
-    base::Value::Type::STRING },
 
 
 #if BUILDFLAG(IS_LINUX)

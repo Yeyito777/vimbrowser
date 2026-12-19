@@ -13,7 +13,6 @@
 #include "base/no_destructor.h"
 #include "base/types/pass_key.h"
 #include "build/build_config.h"
-#include "chrome/browser/chrome_browser_field_trials.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "components/metrics_services_manager/metrics_services_manager.h"
 #include "components/prefs/pref_service.h"
@@ -32,12 +31,7 @@ class NetworkTimeTracker;
 
 class ChromeMetricsServicesManagerClient;
 
-// The ChromeFeatureListCreator creates the FeatureList and classes required for
-// setting up field trials, e.g. VariationsService, MetricsServicesManager etc.
-// before the full browser loop starts. The |local_state| is instantiated, and
-// its ownership will be taken by BrowserProcessImpl when the full browser
-// starts. Note: On ChromeOS, this class depends on BrowserPolicyConnectorAsh
-// whose behavior depends on DBusThreadManager being initialized.
+// Initializes local settings and installs feature defaults before browser startup.
 class ChromeFeatureListCreator {
  public:
   // The instance of ChromeFeatureListCreator gets constructed on first access
@@ -54,8 +48,7 @@ class ChromeFeatureListCreator {
   // base::FeatureList::SetInstance() to set the global instance.
   void CreateFeatureList();
 
-  // Sets the application locale and verifies (via a CHECK) that it matches
-  // what was used when creating field trials.
+  // Stores the application locale chosen by the resource bundle.
   void SetApplicationLocale(const std::string& locale);
 
   // Gets the MetricsServicesManagerClient* used in this class.
@@ -90,11 +83,6 @@ class ChromeFeatureListCreator {
   }
   const std::string& actual_locale() { return actual_locale_; }
 
-  ChromeBrowserFieldTrials* browser_field_trials() {
-    return browser_field_trials_.get();
-  }
-
-
  private:
   friend class base::NoDestructor<ChromeFeatureListCreator>;
 
@@ -104,14 +92,7 @@ class ChromeFeatureListCreator {
   void ConvertFlagsToSwitches();
   void CreateNetworkTimeTracker();
 
-  // Sets up the field trials and related initialization. Call only after
-  // about:flags have been converted to switches. However,
-  // |command_line_variation_ids| should be the value of the
-  // "--force-variation-ids" switch before it is mutated. See
-  // VariationsFieldTrialCreator::SetUpFieldTrials() for the format of
-  // |command_line_variation_ids|.
-  void SetUpFieldTrials(const std::string& command_line_variation_ids);
-
+  void InstallFeatureList();
   void CreateMetricsServices();
 
   // Imports variations initial preference any preferences (to local state)
@@ -140,7 +121,6 @@ class ChromeFeatureListCreator {
   std::unique_ptr<metrics_services_manager::MetricsServicesManager>
       metrics_services_manager_;
 
-  std::unique_ptr<ChromeBrowserFieldTrials> browser_field_trials_;
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
   std::unique_ptr<installer::InitialPreferences> installer_initial_prefs_;

@@ -16,8 +16,7 @@
 #include "components/embedder_support/user_agent_utils.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/template_url_service.h"
-#include "components/variations/service/variations_service.h"
-#include "components/variations/service/variations_service_utils.h"
+#include "components/variations/service/country_codes.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
 
@@ -38,7 +37,7 @@ ChromeAimEligibilityService::~ChromeAimEligibilityService() = default;
 
 std::string ChromeAimEligibilityService::GetCountryCode() const {
   return base::ToLowerASCII(variations::GetCurrentCountryCode(
-      g_browser_process->variations_service()));
+      g_browser_process->country_codes()));
 }
 
 std::string ChromeAimEligibilityService::GetLocale() const {

@@ -44,20 +44,3 @@ build_webui("build") {
   webui_context_type = "trusted"
   grit_output_dir = "$root_gen_dir/components"
 }
-
-static_library("debug") {
-  sources = [
-    "metrics_internals_utils.cc",
-    "metrics_internals_utils.h",
-  ]
-
-  deps = [
-    "//base",
-    "//base:i18n",
-    "//build:branding_buildflags",
-    "//components/metrics",
-    "//components/metrics_services_manager",
-    "//components/variations",
-    "//components/variations/service",
-  ]
-}

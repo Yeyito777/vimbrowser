@@ -24,8 +24,7 @@
 #include "components/prefs/scoped_user_pref_update.h"
 #include "components/signin/public/base/oauth_consumer_id.h"
 #include "components/signin/public/identity_manager/identity_manager.h"
-#include "components/variations/service/variations_service.h"
-#include "components/variations/service/variations_service_utils.h"
+#include "components/variations/service/country_codes.h"
 #include "net/base/load_flags.h"
 
 constexpr auto kLoggingDisallowedCountries =
@@ -93,7 +92,7 @@ std::string GetCountryCode() {
   }
   std::string country_code =
       base::ToLowerASCII(variations::GetCurrentCountryCode(
-          g_browser_process->variations_service()));
+          g_browser_process->country_codes()));
   DLOG_IF(WARNING, country_code.empty()) << "Couldn't get country info.";
   return country_code;
 }

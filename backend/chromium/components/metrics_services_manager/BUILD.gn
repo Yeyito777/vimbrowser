@@ -14,7 +14,6 @@ static_library("metrics_services_manager") {
     "//components/metrics",
     "//components/ukm",
     "//components/variations",
-    "//components/variations/service",
     "//services/network/public/cpp",
   ]
 }

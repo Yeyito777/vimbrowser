@@ -74,7 +74,7 @@
 #include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/sync/service/sync_service.h"
 #include "components/unified_consent/url_keyed_data_collection_consent_helper.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/service_worker_context.h"
 #include "content/public/browser/storage_partition.h"
@@ -171,16 +171,16 @@ bool IsContextualSearchFeatureEnabled(
     return false;
   }
 
-  auto* variations_service = g_browser_process->variations_service();
+  auto* countries = g_browser_process->country_codes();
   auto* features = g_browser_process->GetFeatures();
 
-  if (!variations_service || !features) {
+  if (!countries || !features) {
     return false;
   }
 
   return std::ranges::contains(
              kEnglishExpansionCountryCodes,
-             variations_service->GetStoredPermanentCountry()) &&
+             countries->permanent) &&
          features->application_locale_storage() &&
          features->application_locale_storage()->Get().starts_with(
              kEnglishLanguageCode);

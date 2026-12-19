@@ -119,7 +119,7 @@
 #include "components/ukm/ukm_service.h"
 #include "components/update_client/net/network_chromium.h"
 #include "components/update_client/update_query_params.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 #include "components/web_resource/web_resource_pref_names.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -234,6 +234,7 @@ BrowserProcessImpl::BrowserProcessImpl(StartupData* startup_data)
                                     ->TakeChromeBrowserPolicyConnector()),
       local_state_(
           startup_data->chrome_feature_list_creator()->TakePrefService()),
+      country_codes_(*local_state_),
       active_primary_accounts_metrics_recorder_(
           std::make_unique<signin::ActivePrimaryAccountsMetricsRecorder>(
               *local_state_)),
@@ -727,13 +728,9 @@ BrowserProcessImpl::active_primary_accounts_metrics_recorder() {
   return active_primary_accounts_metrics_recorder_.get();
 }
 
-variations::VariationsService* BrowserProcessImpl::variations_service() {
+const variations::CountryCodes* BrowserProcessImpl::country_codes() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  auto* metrics_services_manager = GetMetricsServicesManager();
-  if (metrics_services_manager) {
-    return metrics_services_manager->GetVariationsService();
-  }
-  return nullptr;
+  return &country_codes_;
 }
 
 BrowserProcessPlatformPart* BrowserProcessImpl::platform_part() {

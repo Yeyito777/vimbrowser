@@ -162,7 +162,7 @@
 #include "components/tpcd/metadata/browser/prefs.h"
 #include "components/tracing/common/pref_names.h"
 #include "components/update_client/update_client.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 #include "components/wallet/core/common/wallet_prefs.h"
 #include "components/webui/chrome_urls/pref_names.h"
 #include "components/webui/flags/pref_service_flags_storage.h"
@@ -801,13 +801,13 @@ void RegisterProfilePrefsForMigration(
 }  // namespace
 
 std::string GetCountry() {
-  if (!g_browser_process || !g_browser_process->variations_service()) {
+  if (!g_browser_process || !g_browser_process->country_codes()) {
     // This should only happen in tests. Ideally this would be guarded by
     // CHECK_IS_TEST, but that is not set on Android, so no specific guard.
     return std::string();
   }
   return std::string(
-      g_browser_process->variations_service()->GetStoredPermanentCountry());
+      g_browser_process->country_codes()->permanent);
 }
 
 void RegisterLocalState(PrefRegistrySimple* registry) {
@@ -870,7 +870,7 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   tpcd::metadata::RegisterLocalStatePrefs(registry);
   tracing::RegisterPrefs(registry);
   update_client::RegisterPrefs(registry);
-  variations::VariationsService::RegisterPrefs(registry);
+  variations::CountryCodes::RegisterPrefs(registry);
 
   // Individual preferences. If you have multiple preferences that should
   // clearly be grouped together, please group them together into a helper

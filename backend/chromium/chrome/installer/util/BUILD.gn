@@ -45,7 +45,6 @@ static_library("with_no_strings") {
     "//base",
     "//chrome:strings",
     "//chrome/common:constants",
-    "//components/variations",
     "//third_party/abseil-cpp:absl",
   ]
 

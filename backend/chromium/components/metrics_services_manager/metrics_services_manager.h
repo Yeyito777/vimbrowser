@@ -43,7 +43,6 @@ class PumaService;
 namespace variations {
 class EntropyProviders;
 class SyntheticTrialRegistry;
-class VariationsService;
 }  // namespace variations
 
 namespace metrics_services_manager {
@@ -52,7 +51,7 @@ class MetricsServicesManagerClient;
 
 // MetricsServicesManager is a helper class for embedders that use the various
 // metrics-related services in a Chrome-like fashion: MetricsService (via its
-// client) and VariationsService.
+// client).
 class MetricsServicesManager {
  public:
   using OnDidStartLoadingCb = base::RepeatingClosure;
@@ -97,9 +96,6 @@ class MetricsServicesManager {
   // Returns the ReportingService associated with the given service type.
   metrics::ReportingService* GetReportingService(
       metrics::MetricsLogUploader::MetricServiceType service_type);
-
-  // Returns the VariationsService, creating it if it hasn't been created yet.
-  variations::VariationsService* GetVariationsService();
 
   // Returns an |OnDidStartLoadingCb| callback.
   OnDidStartLoadingCb GetOnDidStartLoadingCb();
@@ -194,9 +190,6 @@ class MetricsServicesManager {
 
   // The MetricsServiceClient. Owns the MetricsService.
   std::unique_ptr<metrics::MetricsServiceClient> metrics_service_client_;
-
-  // The VariationsService, for server-side experiments infrastructure.
-  std::unique_ptr<variations::VariationsService> variations_service_;
 
   base::WeakPtrFactory<MetricsServicesManager> weak_ptr_factory_{this};
 };

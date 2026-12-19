@@ -31,6 +31,7 @@
 #include "components/prefs/persistent_pref_store.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "components/safe_browsing/buildflags.h"
+#include "components/variations/service/country_codes.h"
 #include "extensions/buildflags/buildflags.h"
 #include "media/media_buildflags.h"
 #include "services/network/public/cpp/network_quality_tracker.h"
@@ -149,7 +150,7 @@ class BrowserProcessImpl : public BrowserProcess,
   PrefService* local_state() override;
   signin::ActivePrimaryAccountsMetricsRecorder*
   active_primary_accounts_metrics_recorder() override;
-  variations::VariationsService* variations_service() override;
+  const variations::CountryCodes* country_codes() override;
   BrowserProcessPlatformPart* platform_part() override;
   NotificationUIManager* notification_ui_manager() override;
   policy::ChromeBrowserPolicyConnector* browser_policy_connector() override;
@@ -233,6 +234,7 @@ class BrowserProcessImpl : public BrowserProcess,
   std::unique_ptr<ProfileManager> profile_manager_;
 
   const std::unique_ptr<PrefService> local_state_;
+  const variations::CountryCodes country_codes_;
 
   // Must be destroyed before |local_state_|.
   std::unique_ptr<signin::ActivePrimaryAccountsMetricsRecorder>

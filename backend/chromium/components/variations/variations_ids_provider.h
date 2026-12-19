@@ -17,7 +17,6 @@
 #include "base/synchronization/lock.h"
 #include "base/time/clock.h"
 #include "base/types/pass_key.h"
-#include "components/variations/proto/study.pb.h"
 #include "components/variations/synthetic_trials.h"
 #include "components/variations/variations.mojom.h"
 #include "components/variations/variations_associated_data.h"
@@ -47,13 +46,13 @@ class VariationsFieldTrialCreator;
 // The key for a VariationsIdsProvider's `variations_headers_map_`. A
 // VariationsHeaderKey provides more details about the VariationsIDs included in
 // a particular header. For example, the header associated with a key with true
-// for `is_signed_in` and Study_GoogleWebVisibility_ANY for `web_visibility` has
+// for `is_signed_in` and mojom::GoogleWebVisibility::ANY for `web_visibility` has
 // (i) VariationsIDs associated with external experiments, which can be sent
 // only for signed-in users and (ii) VariationsIDs that can be sent in first-
 // and third-party contexts.
 struct COMPONENT_EXPORT(VARIATIONS) VariationsHeaderKey {
   bool is_signed_in;
-  Study_GoogleWebVisibility web_visibility;
+  mojom::GoogleWebVisibility web_visibility;
 
   // This allows the struct to be used as a key in a map.
   bool operator<(const VariationsHeaderKey& other) const;
@@ -273,7 +272,7 @@ class COMPONENT_EXPORT(VARIATIONS) VariationsIdsProvider
   // header values.
   std::string GenerateBase64EncodedProto(
       bool is_signed_in,
-      Study_GoogleWebVisibility context) EXCLUSIVE_LOCKS_REQUIRED(lock_);
+      mojom::GoogleWebVisibility context) EXCLUSIVE_LOCKS_REQUIRED(lock_);
 
   // } - End of helpers for `MaybeUpdateVariationIDsAndHeaders`.
 
@@ -300,7 +299,7 @@ class COMPONENT_EXPORT(VARIATIONS) VariationsIdsProvider
   // `is_signed_in` and `web_visibility`. Considering `web_visibility` may allow
   // fewer VariationIDs to be sent in third-party contexts.
   std::string GetClientDataHeader(bool is_signed_in,
-                                  Study_GoogleWebVisibility web_visibility)
+                                  mojom::GoogleWebVisibility web_visibility)
       EXCLUSIVE_LOCKS_REQUIRED(lock_);
 
   // Returns the collection of variation ids matching any of the given

@@ -16,7 +16,6 @@ static_library("version") {
     "//base",
     "//components/variations",
     "//components/variations/net",
-    "//components/variations/service",
   ]
 
   if (enable_cef) {

@@ -20,7 +20,6 @@
 #include "components/metrics/reporting_service.h"
 #include "components/metrics_services_manager/metrics_services_manager_client.h"
 #include "components/ukm/ukm_service.h"
-#include "components/variations/service/variations_service.h"
 #include "components/variations/synthetic_trial_registry.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 
@@ -94,14 +93,6 @@ metrics::ReportingService* MetricsServicesManager::GetReportingService(
       // vimbrowser: structured metrics are not built.
       return nullptr;
   }
-}
-
-variations::VariationsService* MetricsServicesManager::GetVariationsService() {
-  DCHECK(thread_checker_.CalledOnValidThread());
-  if (!variations_service_) {
-    variations_service_ = client_->CreateVariationsService();
-  }
-  return variations_service_.get();
 }
 
 MetricsServicesManager::OnDidStartLoadingCb

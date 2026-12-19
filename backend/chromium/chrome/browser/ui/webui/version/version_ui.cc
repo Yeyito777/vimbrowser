@@ -34,7 +34,6 @@
 #include "components/grit/version_ui_resources_map.h"
 #include "components/strings/grit/components_branded_strings.h"
 #include "components/strings/grit/components_strings.h"
-#include "components/variations/service/variations_service.h"
 #include "components/version_info/version_info.h"
 #include "components/webui/version/version_handler_helper.h"
 #include "components/webui/version/version_ui_constants.h"
@@ -230,13 +229,7 @@ void VersionUI::AddVersionDetailStrings(content::WebUIDataSource* html_source) {
 #endif  // BUILDFLAG(IS_MAC)
 
 
-  html_source->AddString(
-      version_ui::kVariationsSeed,
-      g_browser_process->variations_service()
-          ? version_ui::SeedTypeToUiString(
-                g_browser_process->variations_service()->GetSeedType())
-          : std::string());
-
+  html_source->AddString(version_ui::kVariationsSeed, std::string());
   html_source->AddString(version_ui::kSanitizer,
                          version_info::GetSanitizerList());
 }

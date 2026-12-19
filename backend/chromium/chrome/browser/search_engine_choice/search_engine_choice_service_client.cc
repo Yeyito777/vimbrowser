@@ -10,7 +10,7 @@
 #include "components/metrics/cloned_install_detector.h"
 #include "components/metrics_services_manager/metrics_services_manager.h"
 #include "components/search_engines/search_engine_choice/search_engine_choice_utils.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 
 
 namespace search_engines {
@@ -23,7 +23,7 @@ SearchEngineChoiceServiceClient::SearchEngineChoiceServiceClient(
 
 country_codes::CountryId
 SearchEngineChoiceServiceClient::GetVariationsCountry() {
-  return GetVariationsLatestCountry(g_browser_process->variations_service());
+  return GetVariationsLatestCountry(g_browser_process->country_codes());
 }
 
 bool SearchEngineChoiceServiceClient::

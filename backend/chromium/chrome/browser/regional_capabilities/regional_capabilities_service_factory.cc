@@ -11,7 +11,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/regional_capabilities/regional_capabilities_service_client.h"
 #include "components/regional_capabilities/regional_capabilities_service.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 
 
 
@@ -26,10 +26,10 @@ std::unique_ptr<RegionalCapabilitiesService::Client>
 CreateRegionalCapabilitiesServiceClient() {
 #if BUILDFLAG(IS_LINUX)
   return std::make_unique<RegionalCapabilitiesServiceClientLinux>(
-      g_browser_process->variations_service());
+      g_browser_process->country_codes());
 #else
   return std::make_unique<RegionalCapabilitiesServiceClient>(
-      g_browser_process->variations_service());
+      g_browser_process->country_codes());
 #endif
 }
 
