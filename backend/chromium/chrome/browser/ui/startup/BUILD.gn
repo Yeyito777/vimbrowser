@@ -177,7 +177,6 @@ source_set("impl") {
     "//chrome/browser/ui/toasts",
     "//chrome/browser/ui/toasts/api:toasts",
     "//chrome/browser/ui/waap:manager",
-    "//chrome/browser/ui/webui/whats_new",
     "//chrome/browser/web_applications",
     "//chrome/common",
     "//chrome/common:buildflags",

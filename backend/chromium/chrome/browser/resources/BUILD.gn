@@ -36,23 +36,17 @@ group("resources") {
     "gaia_auth_host:resources",
     "lens/overlay:resources",
     "lens/shared:resources",
-    "new_tab_footer:resources",
-    "new_tab_page:resources",
-    "new_tab_page/untrusted:resources",
     "new_tab_page_instant:resources",
-    "new_tab_page_third_party:resources",
     "new_tab_shared:resources",
     "private_ai_internals:resources",
     "profile_internals:resources",
     "settings_shared:resources",
     "side_panel/commerce:resources",
-    "side_panel/customize_chrome:resources",
     "side_panel/shared:resources",
     "signin:resources",
     "suggest_internals:resources",
     "tab_group_home:resources",
     "web_app_internals:resources",
-    "whats_new:resources",
     "//components/browser_apis/tab_strip/resources",
   ]
   if (enable_extensions) {
@@ -113,7 +107,6 @@ group("resources") {
 if (enable_webui_generate_code_cache) {
   group("code_cache_resources") {
     public_deps = [
-      "side_panel/customize_chrome:code_cache_resources",
       "side_panel/shared:code_cache_resources",
     ]
   }

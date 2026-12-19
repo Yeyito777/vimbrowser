@@ -7,7 +7,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/webui/app_home/app_home.mojom.h"
 #include "chrome/browser/ui/webui/app_home/app_home_page_handler.h"
-#include "chrome/browser/ui/webui/page_not_available_for_guest/page_not_available_for_guest_ui.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/app_home_resources.h"
 #include "chrome/grit/app_home_resources_map.h"
@@ -28,11 +27,7 @@ bool AppHomeUIConfig::IsWebUIEnabled(content::BrowserContext* browser_context) {
 std::unique_ptr<content::WebUIController>
 AppHomeUIConfig::CreateWebUIController(content::WebUI* web_ui,
                                        const GURL& url) {
-  Profile* profile = Profile::FromWebUI(web_ui);
-  if (profile->IsGuestSession()) {
-    return std::make_unique<PageNotAvailableForGuestUI>(
-        web_ui, chrome::kChromeUIAppLauncherPageHost);
-  }
+  // vimbrowser: IsWebUIEnabled() already excludes guest sessions.
   return std::make_unique<webapps::AppHomeUI>(web_ui);
 }
 

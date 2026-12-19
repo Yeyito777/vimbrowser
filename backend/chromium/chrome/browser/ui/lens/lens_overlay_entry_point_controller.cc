@@ -34,8 +34,6 @@
 #include "chrome/browser/ui/views/page_action/page_action_triggers.h"
 #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
-#include "chrome/browser/ui/webui/new_tab_page/new_tab_page_ui.h"
-#include "chrome/browser/ui/webui/new_tab_page_third_party/new_tab_page_third_party_ui.h"
 #include "chrome/browser/ui/webui/ntp/new_tab_ui.h"
 #include "chrome/grit/branded_strings.h"
 #include "components/contextual_search/contextual_search_service.h"
@@ -63,8 +61,7 @@ bool IsNewTabPage(content::WebContents* const web_contents) {
     entry = web_contents->GetController().GetVisibleEntry();
   }
   const GURL& url = entry->GetURL();
-  return NewTabUI::IsNewTab(url) || NewTabPageUI::IsNewTabPageOrigin(url) ||
-         NewTabPageThirdPartyUI::IsNewTabPageOrigin(url) ||
+  return NewTabUI::IsNewTab(url) ||
          search::NavEntryIsInstantNTP(web_contents, entry) ||
          search::IsSplitViewNewTabPage(url);
 }

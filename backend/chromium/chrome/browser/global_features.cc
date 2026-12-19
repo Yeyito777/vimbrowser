@@ -29,8 +29,8 @@
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 // This causes a gn error on Android builds, because gn does not understand
 // buildflags, so we include it only on platforms where it is used.
-#include "chrome/browser/ui/webui/whats_new/whats_new_registrar.h"
 #include "components/user_education/common/user_education_features.h"  // nogncheck
+#include "components/user_education/webui/whats_new_registry.h"  // nogncheck
 #endif
 
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
@@ -114,11 +114,6 @@ void GlobalFeatures::PreBrowserProcessInitCore() {
 
 void GlobalFeatures::PostBrowserProcessInitCore() {
   system_permissions_platform_handle_ = CreateSystemPermissionsPlatformHandle();
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  // TODO(crbug.com/463742800): Migrate WhatsNewRegistry (and other non-core
-  // features) to Init().
-  whats_new_registry_ = CreateWhatsNewRegistry();
-#endif
 
   application_locale_storage_ = std::make_unique<ApplicationLocaleStorage>();
 
@@ -155,7 +150,8 @@ GlobalFeatures::CreateSystemPermissionsPlatformHandle() {
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 std::unique_ptr<whats_new::WhatsNewRegistry>
 GlobalFeatures::CreateWhatsNewRegistry() {
-  return whats_new::CreateWhatsNewRegistry();
+  // vimbrowser: no What's New page.
+  return nullptr;
 }
 #endif
 

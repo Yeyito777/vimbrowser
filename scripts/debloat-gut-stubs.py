@@ -89,11 +89,15 @@ POST = {
     ('#include "chrome/browser/enterprise/data_protection/data_protection_navigation_controller.h"\n', ''),
 ],
 'chrome/browser/ui/views/frame/browser_view.cc': [
+    # No NTP footer.
+    ('#include "chrome/browser/ui/views/new_tab_footer/footer_web_view.h"\n', ''),
     ('#include "chrome/browser/enterprise/data_protection/data_protection_navigation_observer.h"\n'
      '#include "chrome/browser/enterprise/watermark/settings.h"\n'
      '#include "chrome/browser/enterprise/watermark/watermark_view.h"\n', ''),
 ],
 'chrome/browser/ui/browser_window/internal/browser_window_features.cc': [
+    # No NTP footer.
+    ('#include "chrome/browser/ui/views/new_tab_footer/footer_controller.h"\n', ''),
     ('#include "chrome/browser/enterprise/data_protection/data_protection_ui_controller.h"\n', ''),
     # No Chrome Sync sessions.
     ('#include "chrome/browser/ui/sync/browser_synced_window_delegate.h"\n', ''),
