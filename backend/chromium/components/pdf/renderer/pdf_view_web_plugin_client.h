@@ -10,9 +10,13 @@
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "mojo/public/cpp/bindings/remote.h"
 #include "pdf/pdf_view_web_plugin.h"
+#include "services/screen_ai/buildflags/buildflags.h"
+
+#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
+#include "mojo/public/cpp/bindings/remote.h"
 #include "services/screen_ai/public/mojom/screen_ai_service.mojom.h"
+#endif
 
 namespace blink {
 class WebLocalFrame;
@@ -109,8 +113,10 @@ class PdfViewWebPluginClient : public chrome_pdf::PdfViewWebPlugin::Client {
 
   raw_ptr<blink::WebPluginContainer> plugin_container_;
 
+#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
   mojo::Remote<screen_ai::mojom::ScreenAIAnnotator> screen_ai_annotator_;
   base::RepeatingClosure ocr_disconnect_callback_;
+#endif
 
   base::WeakPtrFactory<PdfViewWebPluginClient> weak_factory_{this};
 };
