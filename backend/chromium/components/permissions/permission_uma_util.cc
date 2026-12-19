@@ -2449,26 +2449,6 @@ void PermissionUmaUtil::RecordFinishedPassageEmbeddingsTaskOutdated(
 }
 
 // static
-void PermissionUmaUtil::RecordPassageEmbeddingModelExecutionTimeAndStatus(
-    PredictionModelType model_type,
-    base::TimeTicks model_inquire_start_time,
-    passage_embeddings::ComputeEmbeddingsStatus status) {
-  // Only the AIv4 model requires the passage embedding model.
-  DCHECK_EQ(model_type, PredictionModelType::kOnDeviceAiV4Model);
-
-  std::string status_histogram_name =
-      base::StrCat({"Permissions.", GetPredictionModelString(model_type),
-                    ".ComputeEmbeddingsStatus"});
-  base::UmaHistogramEnumeration(status_histogram_name, status);
-
-  std::string time_histogram_name =
-      base::StrCat({"Permissions.", GetPredictionModelString(model_type),
-                    ".ComputeEmbeddingsDuration"});
-  base::UmaHistogramMediumTimes(
-      time_histogram_name, base::TimeTicks::Now() - model_inquire_start_time);
-}
-
-// static
 void PermissionUmaUtil::RecordSnapshotTakenTimeAndSuccessForAivX(
     PredictionModelType model_type,
     base::TimeTicks snapshot_inquire_start_time,

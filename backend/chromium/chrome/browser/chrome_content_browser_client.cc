@@ -54,7 +54,6 @@
 #include "build/config/chromebox_for_meetings/buildflags.h"  // PLATFORM_CFM
 #include "cef/libcef/features/features.h"
 #include "chrome/browser/after_startup_task_utils.h"
-#include "chrome/browser/ai/ai_manager.h"
 #include "chrome/browser/app_mode/app_mode_utils.h"
 #include "chrome/browser/bluetooth/chrome_bluetooth_delegate.h"
 #include "chrome/browser/bluetooth/chrome_bluetooth_delegate_impl_client.h"
@@ -596,7 +595,6 @@ using web_apps::ChromeContentBrowserClientIsolatedWebAppsPart;
 
 namespace {
 
-const char kAIManagerUserDataKey[] = "ai_manager";
 
 // Whether to disable caching of the advanced-protection state in
 // ShouldEnableStrictSiteIsolation().
@@ -6970,15 +6968,9 @@ void ChromeContentBrowserClient::BindAIManager(
     base::SupportsUserData* context_user_data,
     content::RenderFrameHost* rfh,
     mojo::PendingReceiver<blink::mojom::AIManager> receiver) {
-  if (!context_user_data->GetUserData(kAIManagerUserDataKey)) {
-    context_user_data->SetUserData(
-        kAIManagerUserDataKey,
-        std::make_unique<AIManager>(browser_context, rfh));
-  }
-
-  AIManager* ai_manager = static_cast<AIManager*>(
-      context_user_data->GetUserData(kAIManagerUserDataKey));
-  ai_manager->AddReceiver(std::move(receiver));
+  // vimbrowser: the built-in AI web APIs are removed (their Blink runtime
+  // features are off). Drop the receiver so content's EchoAIManagerImpl
+  // fallback can never answer.
 }
 
 

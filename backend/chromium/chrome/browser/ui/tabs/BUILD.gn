@@ -450,7 +450,6 @@ source_set("impl") {
     "//components/lens",
     "//components/metrics:content",
     "//components/multistep_filter/core:features",
-    "//components/passage_embeddings/core",
     "//components/performance_manager",
     "//components/permissions",
     "//components/pref_registry",

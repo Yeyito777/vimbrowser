@@ -247,6 +247,17 @@ privacy_sandbox_absent() {
   [[ "${r}" == *'"result":"absent"'* ]] || { echo "${r:-<none>}"; return 1; }
 }
 check "privacy sandbox web APIs absent" privacy_sandbox_absent
+# The built-in AI and translation web APIs are removed: pages must
+# feature-detect them as absent.
+builtin_ai_absent() {
+  local r
+  r=$(ipc js-base64 "${tab2}" "$(b64 "(()=>{const present=['LanguageModel','Summarizer',
+      'Writer','Rewriter','Proofreader','Translator','LanguageDetector','ai']
+      .filter((k)=>k in self);
+    return present.length ? 'present:'+present.join(',') : 'absent';})()")")
+  [[ "${r}" == *'"result":"absent"'* ]] || { echo "${r:-<none>}"; return 1; }
+}
+check "built-in AI web APIs absent" builtin_ai_absent
 # There is no push service (no GCM): the Push API is absent and feature-detects
 # so, while web Notifications and service workers stay.
 push_absent_notifications_kept() {

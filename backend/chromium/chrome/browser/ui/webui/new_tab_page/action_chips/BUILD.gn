@@ -17,6 +17,7 @@ source_set("action_chips") {
   ]
   public_deps = [ ":mojo_bindings" ]
   deps = [
+    "//components/search",
     "//base",
     "//chrome/browser:browser_process",
     "//chrome/browser/autocomplete",

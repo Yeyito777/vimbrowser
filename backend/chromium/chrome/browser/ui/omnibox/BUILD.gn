@@ -10,7 +10,7 @@ assert(is_win || is_mac || is_linux || is_chromeos)
 source_set("omnibox") {
   public = [ "omnibox_pedal_implementations.h" ]
   sources = []
-  deps = []
+  deps = [ "//chrome/browser/profiles:profile" ]
   public_deps = [
     "//base",
     "//components/omnibox/browser",
@@ -35,7 +35,6 @@ source_set("omnibox") {
   public_deps += [
     "//base",
     "//chrome/browser/bitmap_fetcher",
-    "//chrome/browser/page_content_annotations:extraction_service",
     "//chrome/browser/ui/color:color_headers",
     "//chrome/common",
     "//components/contextual_search:public",
@@ -44,8 +43,7 @@ source_set("omnibox") {
     "//components/omnibox/browser:mojo_bindings_shared",
     "//components/omnibox/browser:mojo_bindings_shared_cpp_sources",
     "//components/omnibox/common",
-    "//components/page_content_annotations/content",
-    "//components/page_content_annotations/core",
+    "//components/page_content_annotations/core:features",
     "//components/search_engines",
     "//content/public/browser",
     "//services/network/public/mojom:url_loader_base",
@@ -106,7 +104,6 @@ source_set("impl") {
     "//chrome/browser/extensions/api/omnibox",
     "//chrome/browser/favicon",
     "//chrome/browser/history",
-    "//chrome/browser/history_embeddings",
     "//chrome/browser/omnibox",
     "//chrome/browser/predictors",
     "//chrome/browser/preloading",
@@ -137,7 +134,6 @@ source_set("impl") {
     "//components/favicon/content",
     "//components/favicon/core",
     "//components/history/core/browser",
-    "//components/history_embeddings/content",
     "//components/history_embeddings/core",
     "//components/infobars/content",
     "//components/infobars/core",

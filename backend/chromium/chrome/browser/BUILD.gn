@@ -566,9 +566,6 @@ static_library("browser") {
     "ntp_tiles/chrome_most_visited_sites_factory.cc",
     "ntp_tiles/chrome_most_visited_sites_factory.h",
     "ntp_tiles/chrome_popular_sites_factory.h",
-    "page_content_annotations/multi_source_page_context_fetcher.cc",
-    "page_content_annotations/page_content_annotations_service_factory.cc",
-    "page_content_annotations/page_content_extraction_service_factory.cc",
     "page_image_service/image_service_factory.cc",
     "page_image_service/image_service_factory.h",
     "page_info/about_this_site_service_factory.cc",
@@ -1069,7 +1066,6 @@ static_library("browser") {
   # "browser_public_dependencies".
   allow_circular_includes_from = [
     "//chrome/browser/preloading/search_preload:search_preload",
-    "//chrome/browser/ai:impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependency once the
     # following headers get componentized:
@@ -1113,7 +1109,6 @@ static_library("browser") {
     # `PreconnectFromKeyedService` does not cause any regressions.
     "//chrome/browser/navigation_predictor:navigation_predictor",
     "//chrome/browser/optimization_guide:impl",
-    "//chrome/browser/passage_embeddings",
     "//chrome/browser/permissions",
     "//chrome/browser/policy/messaging_layer/storage_selector",
     "//chrome/browser/prefs:impl",
@@ -1279,7 +1274,6 @@ static_library("browser") {
     ":chrome_content_browser_client_parts",
     "//chrome/browser/google",
     "//chrome/browser/headless",
-    "//chrome/browser/history_embeddings",
     "//chrome/browser/interstitials",
     "//chrome/browser/obsolete_system",
     "//chrome/browser/profiles",
@@ -1287,6 +1281,7 @@ static_library("browser") {
   ]
 
   deps = [
+    "//components/history_embeddings/core",
     ":active_use_util",
     ":browser_process",
     ":expired_flags_list",
@@ -1315,8 +1310,6 @@ static_library("browser") {
     "//chrome/app/theme:theme_resources",
     "//chrome/app/vector_icons",
     "//chrome/browser/accessibility:utils",
-    "//chrome/browser/ai",
-    "//chrome/browser/ai:impl",
     "//chrome/browser/app_mode",
     "//chrome/browser/autocomplete",
     "//chrome/browser/autocomplete:aim_eligibility_service",
@@ -1392,7 +1385,6 @@ static_library("browser") {
     "//chrome/browser/history",
     "//chrome/browser/history_clusters",
     "//chrome/browser/history_clusters:impl",
-    "//chrome/browser/history_embeddings:impl",
     "//chrome/browser/image_decoder",
     "//chrome/browser/image_fetcher",
     "//chrome/browser/interstitials:impl",
@@ -1424,12 +1416,8 @@ static_library("browser") {
     "//chrome/browser/optimization_guide",
     "//chrome/browser/optimization_guide:impl",
     "//chrome/browser/origin_trials",
-    "//chrome/browser/page_content_annotations",
-    "//chrome/browser/page_content_annotations:extraction_service",
-    "//chrome/browser/page_content_annotations:fetcher",
     "//chrome/browser/page_info",
     "//chrome/browser/page_info:impl",
-    "//chrome/browser/passage_embeddings",
     "//chrome/browser/permissions",
     "//chrome/browser/persisted_state_db",
     "//chrome/browser/picture_in_picture",
@@ -1554,8 +1542,7 @@ static_library("browser") {
     "//components/content_settings/browser/ui",
     "//components/enterprise/connectors/core",
     "//components/enterprise/connectors/core:cloud_content_scanning",
-    "//components/page_content_annotations/content",
-    "//components/page_content_annotations/core",
+    "//components/page_content_annotations/core:features",
     "//components/supervised_user/core/browser:device_parental_controls",
     "//components/supervised_user/core/browser:synthetic_field_trial_delegate",
 
@@ -2394,7 +2381,6 @@ static_library("browser") {
     "//chrome/browser/lens/region_search",
     "//chrome/browser/metrics/desktop_session_duration",
     "//chrome/browser/new_tab_page/chrome_colors",
-    "//chrome/browser/page_content_annotations:fetcher",
     "//chrome/browser/performance_manager/public/user_tuning",
     "//chrome/browser/policy:path_parser",
     "//chrome/browser/private_ai",

@@ -36,8 +36,6 @@
 #include "chrome/browser/history/history_tab_helper.h"
 #include "chrome/browser/history/top_sites_factory.h"
 #include "chrome/browser/history_clusters/history_clusters_tab_helper.h"
-#include "chrome/browser/history_embeddings/history_embeddings_service_factory.h"
-#include "chrome/browser/history_embeddings/history_embeddings_tab_helper.h"
 #include "chrome/browser/image_fetcher/image_fetcher_service_factory.h"
 #include "chrome/browser/login_detection/login_detection_tab_helper.h"
 #include "chrome/browser/lookalikes/safety_tip_web_contents_observer.h"
@@ -48,9 +46,6 @@
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
 #include "chrome/browser/optimization_guide/optimization_guide_web_contents_observer.h"
-#include "chrome/browser/page_content_annotations/multi_source_page_context_fetcher.h"
-#include "chrome/browser/page_content_annotations/page_content_annotations_service_factory.h"
-#include "chrome/browser/page_content_annotations/page_content_extraction_service_factory.h"
 #include "chrome/browser/page_info/about_this_site_tab_helper.h"
 #include "chrome/browser/page_info/page_info_features.h"
 #include "chrome/browser/page_load_metrics/page_load_metrics_initialize.h"
@@ -115,8 +110,6 @@
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/common/omnibox_feature_configs.h"
 #include "components/optimization_guide/core/optimization_guide_features.h"
-#include "components/page_content_annotations/content/page_content_annotations_web_contents_observer.h"
-#include "components/page_content_annotations/core/page_content_extraction_types.h"
 #include "components/page_info/core/features.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "components/performance_manager/public/features.h"
@@ -226,12 +219,6 @@ namespace {
 const char kTabContentsAttachedTabHelpersUserDataKey[] =
     "TabContentsAttachedTabHelpers";
 
-std::optional<int64_t> GetPageContentAnnotationsTabId(
-    content::WebContents* web_contents) {
-  // TODO(crbug.com/440643544): Implement a usable tab ID for other platforms.
-  return std::nullopt;
-}
-
 }  // namespace
 
 // static
@@ -320,19 +307,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   NavigationPredictorPreconnectClient::CreateForWebContents(web_contents);
   if (optimization_guide::features::IsOptimizationHintsEnabled()) {
     OptimizationGuideWebContentsObserver::CreateForWebContents(web_contents);
-  }
-  page_content_annotations::PageContentAnnotationsService*
-      page_content_annotations_service =
-          PageContentAnnotationsServiceFactory::GetForProfile(profile);
-  if (page_content_annotations_service) {
-    page_content_annotations::PageContentAnnotationsWebContentsObserver::
-        CreateForWebContents(
-            web_contents, *page_content_annotations_service,
-            page_content_annotations::PageContentExtractionServiceFactory::
-                GetForProfile(profile),
-            base::BindRepeating(&page_content_annotations::FetchPageContext),
-            base::BindRepeating(&GetPageContentAnnotationsTabId));
-
   }
   InitializePageLoadMetricsForWebContents(web_contents);
   if (auto* pm_registry =

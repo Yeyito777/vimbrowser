@@ -8,12 +8,9 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/thread_pool.h"
-#include "chrome/browser/page_content_annotations/page_content_extraction_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/lens/lens_features.h"
 #include "components/optimization_guide/content/browser/page_context_eligibility.h"
-#include "components/page_content_annotations/content/page_content_extraction_service.h"
-#include "components/page_content_annotations/core/page_content_extraction_types.h"
 #include "components/sessions/content/session_tab_helper.h"
 #include "components/viz/common/frame_sinks/copy_output_result.h"
 #include "content/public/browser/navigation_handle.h"
@@ -163,24 +160,9 @@ void TabContextualizationController::
 }
 
 bool TabContextualizationController::GetInitialPageContextEligibility() {
-  content::WebContents* web_contents = tab_->GetContents();
-  if (!web_contents) {
-    return false;
-  }
-
-  Profile* profile =
-      Profile::FromBrowserContext(web_contents->GetBrowserContext());
-  auto* page_content_extraction_service = page_content_annotations::
-      PageContentExtractionServiceFactory::GetForProfile(profile);
-
-  if (!page_content_extraction_service) {
-    return false;
-  }
-
-  std::optional<bool> server_upload_eligibility =
-      page_content_extraction_service->GetServerUploadEligibilityForPage(
-          web_contents->GetPrimaryPage());
-  return server_upload_eligibility.value_or(true);
+  // vimbrowser: page content extraction (and its server-upload eligibility
+  // signal) is not built.
+  return false;
 }
 
 bool TabContextualizationController::GetCurrentPageContextEligibility() {

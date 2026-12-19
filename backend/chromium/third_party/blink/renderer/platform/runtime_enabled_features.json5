@@ -322,14 +322,9 @@
       base_feature: "none",
     },
         {
+      // vimbrowser: built-in AI / translation web APIs are removed.
       name: "AIClassifierAPI",
-      status: {
-        "Win": "experimental",
-        "Mac": "experimental",
-        "Linux": "experimental",
-        "ChromeOS": "experimental",
-        "default": "",
-      },
+      status: "test",
     },
     // Whether to automatically build an APC content_extraction tree on load.
     {
@@ -368,15 +363,10 @@
       implied_by: ["AIPageContentBuildOnLoadForTesting"],
     },
     {
+      // vimbrowser: built-in AI / translation web APIs are removed.
       name: "AIPromptAPI",
       public: true,
-      status: {
-        "Win": "experimental",
-        "Mac": "experimental",
-        "Linux": "experimental",
-        "ChromeOS": "experimental",
-        "default": "",
-      },
+      status: "test",
       origin_trial_feature_name: "AIPromptAPIMultimodalInput",
       origin_trial_os: ["win", "mac", "linux", "chromeos"],
       origin_trial_allows_third_party: true,
@@ -384,33 +374,23 @@
     },
     {
       // Extension access to "AIPromptAPI".
+      // vimbrowser: built-in AI / translation web APIs are removed.
       name: "AIPromptAPIForExtension",
       public: true,
-      status: {
-        "Win": "stable",
-        "Mac": "stable",
-        "Linux": "stable",
-        "ChromeOS": "stable",
-        "default": "",
-      },
+      status: "test",
     },
     {
       name: "AIPromptAPIForWorkers",
       public: true,
     },
     {
+      // vimbrowser: built-in AI / translation web APIs are removed.
       name: "AIPromptAPIMultimodalInput",
-      status: {
-        "Win": "experimental",
-        "Mac": "experimental",
-        "Linux": "experimental",
-        "ChromeOS": "experimental",
-        "default": "",
-      },
+      status: "test",
       origin_trial_feature_name: "AIPromptAPIMultimodalInput",
       origin_trial_os: ["win", "mac", "linux", "chromeos"],
       origin_trial_allows_third_party: true,
-      base_feature_status: "enabled",
+      base_feature_status: "disabled",
       copied_from_base_feature_if: "overridden",
     },
     {
@@ -433,33 +413,23 @@
       },
     },
     {
+      // vimbrowser: built-in AI / translation web APIs are removed.
       name: "AIProofreadingAPI",
-      status: {
-        "Win": "experimental",
-        "Mac": "experimental",
-        "Linux": "experimental",
-        "ChromeOS": "experimental",
-        "default": "",
-      },
+      status: "test",
       origin_trial_feature_name: "AIProofreaderAPI",
       origin_trial_os: ["win", "mac", "linux", "chromeos"],
       origin_trial_allows_third_party: true,
-      base_feature_status: "enabled",
+      base_feature_status: "disabled",
       copied_from_base_feature_if: "overridden",
     },
     {
+      // vimbrowser: built-in AI / translation web APIs are removed.
       name: "AIRewriterAPI",
-      status: {
-        "Win": "experimental",
-        "Mac": "experimental",
-        "Linux": "experimental",
-        "ChromeOS": "experimental",
-        "default": "",
-      },
+      status: "test",
       origin_trial_feature_name: "AIRewriterAPI",
       origin_trial_os: ["win", "mac", "linux", "chromeos"],
       origin_trial_allows_third_party: true,
-      base_feature_status: "enabled",
+      base_feature_status: "disabled",
       copied_from_base_feature_if: "overridden",
     },
     {
@@ -467,14 +437,9 @@
       public: true,
     },
     {
+      // vimbrowser: built-in AI / translation web APIs are removed.
       name: "AISummarizationAPI",
-      status: {
-        "Win": "stable",
-        "Mac": "stable",
-        "Linux": "stable",
-        "ChromeOS": "stable",
-        "default": "",
-      },
+      status: "test",
     },
     {
       name: "AISummarizationAPIForWorkers",
@@ -485,18 +450,13 @@
       status: "experimental",
     },
     {
+      // vimbrowser: built-in AI / translation web APIs are removed.
       name: "AIWriterAPI",
-      status: {
-        "Win": "experimental",
-        "Mac": "experimental",
-        "Linux": "experimental",
-        "ChromeOS": "experimental",
-        "default": "",
-      },
+      status: "test",
       origin_trial_feature_name: "AIWriterAPI",
       origin_trial_os: ["win", "mac", "linux", "chromeos"],
       origin_trial_allows_third_party: true,
-      base_feature_status: "enabled",
+      base_feature_status: "disabled",
       copied_from_base_feature_if: "overridden",
     },
     {
@@ -3344,16 +3304,10 @@
       settable_from_internals: true,
     },
     {
+      // vimbrowser: built-in AI / translation web APIs are removed.
       name: "LanguageDetectionAPI",
-      status: {
-        "Win": "stable",
-        "Mac": "stable",
-        "Linux": "stable",
-        "ChromeOS": "stable",
-        "Android": "test",
-        "default": "",
-      },
-      base_feature_status: "enabled",
+      status: "test",
+      base_feature_status: "disabled",
       copied_from_base_feature_if: "overridden",
     },
     {
@@ -5802,15 +5756,10 @@
       name: "TranslateService",
     },
     {
+      // vimbrowser: built-in AI / translation web APIs are removed.
       name: "TranslationAPI",
-      status: {
-        "Win": "stable",
-        "Mac": "stable",
-        "Linux": "stable",
-        "ChromeOS": "stable",
-        "default": "",
-      },
-      base_feature_status: "enabled",
+      status: "test",
+      base_feature_status: "disabled",
       copied_from_base_feature_if: "overridden",
     },
     {

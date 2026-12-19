@@ -78,7 +78,6 @@ function_registration("api_registration") {
     "//components/policy/proto",
 
     # Different APIs include headers from these targets.
-    "//chrome/browser/ai",
     "//chrome/common",
     "//chrome/common:mojo_bindings",
     "//components/omnibox/browser",

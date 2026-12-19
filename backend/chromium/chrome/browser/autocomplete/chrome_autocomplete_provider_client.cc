@@ -32,8 +32,6 @@
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/history/top_sites_factory.h"
 #include "chrome/browser/history_clusters/history_clusters_service_factory.h"
-#include "chrome/browser/history_embeddings/history_embeddings_service_factory.h"
-#include "chrome/browser/history_embeddings/history_embeddings_utils.h"
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
 #include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_service.h"
 #include "chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_service_factory.h"
@@ -59,7 +57,6 @@
 #include "components/history/core/browser/top_sites.h"
 #include "components/history/core/common/pref_names.h"
 #include "components/history_clusters/core/features.h"
-#include "components/history_embeddings/content/history_embeddings_service.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/omnibox/browser/actions/omnibox_pedal_provider.h"
 #include "components/omnibox/browser/aim_eligibility_service.h"
@@ -269,7 +266,8 @@ ChromeAutocompleteProviderClient::GetHistoryClustersService() {
 
 history_embeddings::HistoryEmbeddingsSearch*
 ChromeAutocompleteProviderClient::GetHistoryEmbeddingsSearch() {
-  return HistoryEmbeddingsServiceFactory::GetForProfile(profile_);
+  // vimbrowser: history embeddings are not built.
+  return nullptr;
 }
 
 scoped_refptr<history::TopSites>
@@ -559,12 +557,12 @@ bool ChromeAutocompleteProviderClient::IsSharingHubAvailable() const {
 }
 
 bool ChromeAutocompleteProviderClient::IsHistoryEmbeddingsEnabled() const {
-  return history_embeddings::IsHistoryEmbeddingsEnabledForProfile(profile_);
+  return false;
 }
 
 bool ChromeAutocompleteProviderClient::IsHistoryEmbeddingsSettingVisible()
     const {
-  return history_embeddings::IsHistoryEmbeddingsSettingVisible(profile_);
+  return false;
 }
 
 bool ChromeAutocompleteProviderClient::IsLensEnabled() const {
