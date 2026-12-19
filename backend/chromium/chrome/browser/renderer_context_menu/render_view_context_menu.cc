@@ -39,7 +39,6 @@
 #include "chrome/browser/apps/app_service/app_service_proxy.h"
 #include "chrome/browser/apps/app_service/app_service_proxy_factory.h"
 #include "chrome/browser/apps/app_service/browser_app_launcher.h"
-#include "chrome/browser/apps/platform_apps/app_load_service.h"
 #include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
@@ -3811,8 +3810,7 @@ void RenderViewContextMenu::ExecRestartPackagedApp() {
   DCHECK(platform_app);
   DCHECK(platform_app->is_platform_app());
 
-  apps::AppLoadService::Get(GetProfile())
-      ->RestartApplication(platform_app->id());
+  // vimbrowser: there are no platform apps to restart.
 }
 
 void RenderViewContextMenu::ExecPrint() {

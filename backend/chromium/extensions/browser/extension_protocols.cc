@@ -54,8 +54,6 @@
 #include "content/public/browser/navigation_ui_data.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
-#include "extensions/browser/content_verifier/content_verifier.h"
-#include "extensions/browser/content_verifier/content_verify_job.h"
 #include "extensions/browser/extension_navigation_ui_data.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_registry_factory.h"
@@ -465,56 +463,6 @@ void AddMimeTypeHeaders(net::HttpResponseHeaders& headers,
   }
 }
 
-class FileLoaderObserver : public content::FileURLLoaderObserver {
- public:
-  explicit FileLoaderObserver(scoped_refptr<ContentVerifyJob> verify_job)
-      : verify_job_(std::move(verify_job)) {}
-
-  FileLoaderObserver(const FileLoaderObserver&) = delete;
-  FileLoaderObserver& operator=(const FileLoaderObserver&) = delete;
-
-  void OnSeekComplete(int64_t result) override {
-    DCHECK_EQ(seek_position_, 0);
-    base::AutoLock auto_lock(lock_);
-    seek_position_ = result;
-    // TODO(crbug.com/410916670) Add proper support for range headers.
-    const bool is_seek_contiguous = result == bytes_read_;
-    if (result > 0 && verify_job_.get() && !is_seek_contiguous) {
-      verify_job_ = nullptr;
-    }
-  }
-
-  void OnRead(base::span<char> buffer,
-              mojo::DataPipeProducer::DataSource::ReadResult* result) override {
-    DCHECK(result);
-    {
-      base::AutoLock auto_lock(lock_);
-      bytes_read_ += result->bytes_read;
-      if (verify_job_) {
-        // Note: We still pass the data to |verify_job_|, even if there was a
-        // read error, because some errors are ignorable. See
-        // ContentVerifyJob::BytesRead() for more details.
-        verify_job_->BytesRead(
-            buffer.first(static_cast<size_t>(result->bytes_read)),
-            result->result);
-      }
-    }
-  }
-
-  void OnDone() override {
-    base::AutoLock auto_lock(lock_);
-    if (verify_job_.get()) {
-      verify_job_->DoneReading();
-    }
-  }
-
- private:
-  int64_t bytes_read_ = 0;
-  int64_t seek_position_ = 0;
-  scoped_refptr<ContentVerifyJob> verify_job_;
-  // To synchronize access to all members.
-  base::Lock lock_;
-};
 
 class ExtensionURLLoaderFactory;
 
@@ -685,7 +633,6 @@ class ExtensionURLLoader : public network::mojom::URLLoader {
   void OnResourceInfoRead(const extensions::ExtensionResource& resource,
                           const base::Version& extension_version,
                           scoped_refptr<net::HttpResponseHeaders> headers,
-                          scoped_refptr<ContentVerifier> content_verifier,
                           const ResourceInfo& resource_info) {
     DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
 
@@ -710,64 +657,14 @@ class ExtensionURLLoader : public network::mojom::URLLoader {
     // example, in the case of request for an extension resource coming in
     // while a corruption repair that starts when an extension goes idle.
 
-    bool should_verify_content =
-        ShouldVerifyContent(resource, extension_version, resource_info);
-
-    scoped_refptr<ContentVerifyJob> verify_job;
-    if (content_verifier && should_verify_content) {
-      verify_job = ContentVerifier::CreateAndStartJobFor(
-          resource.extension_id(), resource.extension_root(), extension_version,
-          resource.relative_path(), content_verifier);
-    }
-
+    // vimbrowser: extension content is never verified (only the built-in
+    // PDF viewer, a component extension served from resources, runs).
     content::CreateFileURLLoaderBypassingSecurityChecks(
         std::move(request_), loader_.Unbind(), client_.Unbind(),
-        std::make_unique<FileLoaderObserver>(std::move(verify_job)),
+        /*observer=*/nullptr,
         /*allow_directory_listing=*/false, std::move(headers));
 
     DeleteThis();
-  }
-
-  bool ShouldVerifyContent(const extensions::ExtensionResource& resource,
-                           const base::Version& extension_version,
-                           const ResourceInfo& resource_info) {
-    // TODO(crbug.com/405286894, crbug.com/410916670): Properly implement
-    // content verification for range headers which return a subset of the
-    // extension's file. Currently end headers may trigger unintentional
-    // corruptions.
-    if (std::optional<std::string> range_header =
-            request_.headers.GetHeader(net::HttpRequestHeaders::kRange);
-        range_header) {
-      std::vector<net::HttpByteRange> ranges;
-      if (net::HttpUtil::ParseRangeHeader(*range_header, &ranges) &&
-          ranges.size() == 1) {
-        // For now, skip content verification if the file will be read before
-        // its end.
-        if (ranges[0].HasLastBytePosition() &&
-            ranges[0].last_byte_position() != resource_info.size - 1) {
-          return false;
-        }
-      } else {
-        // Malformed range header or multiple ranges detected. The FileURLLoader
-        // will also detect this and return an error.
-        return false;
-      }
-    }
-
-    ExtensionRegistry* registry = ExtensionRegistry::Get(browser_context_);
-    CHECK(registry);
-    auto* extension =
-        registry->enabled_extensions().GetByID(resource.extension_id());
-    // The extension might have been re-installed since the moment the
-    // resource read was issued. In this case, this task was requested for
-    // an extension that is now either disabled, or installed in a different
-    // folder or with a different version.
-    if (!extension || extension->path() != resource.extension_root() ||
-        extension->version() != extension_version) {
-      return false;
-    }
-
-    return true;
   }
 
   void OnFaviconRetrieved(mojo::StructPtr<network::mojom::URLResponseHead> head,
@@ -922,16 +819,12 @@ class ExtensionURLLoader : public network::mojom::URLLoader {
       resource.set_follow_symlinks_anywhere();
     }
 
-    scoped_refptr<ContentVerifier> content_verifier =
-        extensions::ExtensionSystem::Get(browser_context_)->content_verifier();
-
     base::ThreadPool::PostTaskAndReplyWithResult(
         FROM_HERE, {base::MayBlock()},
         base::BindOnce(&ReadResourceInfo, resource, directory_path),
         base::BindOnce(&ExtensionURLLoader::OnResourceInfoRead,
                        weak_ptr_factory_.GetWeakPtr(), resource,
-                       extension->version(), std::move(headers),
-                       std::move(content_verifier)));
+                       extension->version(), std::move(headers)));
   }
 
   void OnMojoDisconnect() { DeleteThis(); }

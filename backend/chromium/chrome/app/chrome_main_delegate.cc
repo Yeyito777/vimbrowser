@@ -151,7 +151,6 @@
 #endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/startup_helper.h"  // nogncheck
 #include "extensions/common/constants.h"
 #endif
 
@@ -345,47 +344,12 @@ bool WillExitBeforeBrowserFeatureListInitialization() {
   CHECK_EQ("", command_line->GetSwitchValueASCII(switches::kProcessType))
       << "This should only be invoked in the browser process.";
 
-  if (command_line->HasSwitch(switches::kPackExtension)) {
-    // --pack-extension results in immediately packing the extension and
-    // exiting, and happens before the feature list is initialized.
-    return true;
-  }
+  // vimbrowser: --pack-extension is ignored (no extension packing).
 #endif
 
   return false;
 }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-std::optional<int> HandlePackExtensionSwitches(
-    const base::CommandLine& command_line) {
-  // If the command line specifies --pack-extension, attempt the pack extension
-  // startup action and exit.
-  if (!command_line.HasSwitch(switches::kPackExtension))
-    return std::nullopt;
-
-  // This happens before the default flow for FeatureList initialization, but
-  // packing an extension can depend on different base::Features. Thus, we
-  // should have always created a stub FeatureList by this point.
-  // See https://crbug.com/1506254.
-  CHECK(WillExitBeforeBrowserFeatureListInitialization());
-  CHECK(base::FeatureList::GetInstance());
-
-  // Ensure there is an instance of ResourceBundle that is initialized for
-  // localized string resource accesses.
-  ui::ScopedStartupResourceBundle ensure_startup_resource_bundle;
-
-  extensions::StartupHelper extension_startup_helper;
-  std::u16string error_message;
-  if (!extension_startup_helper.PackExtension(command_line, &error_message)) {
-    if (!error_message.empty()) {
-      LOG(ERROR) << error_message;
-    }
-    return CHROME_RESULT_CODE_PACK_EXTENSION_ERROR;
-  }
-
-  return CHROME_RESULT_CODE_NORMAL_EXIT_PACK_EXTENSION_SUCCESS;
-}
-#endif  // !BUILDFLAG(ENABLE_EXTENSIONS)
 
 #if BUILDFLAG(ENABLE_PROCESS_SINGLETON)
 std::optional<int> AcquireProcessSingleton(
@@ -1227,15 +1191,6 @@ std::optional<int> ChromeMainDelegate::PreBrowserMain() {
   std::optional<int> exit_code = content::ContentMainDelegate::PreBrowserMain();
   if (exit_code.has_value())
     return exit_code;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  const base::CommandLine& command_line =
-      *base::CommandLine::ForCurrentProcess();
-  std::optional<int> pack_extension_exit_code =
-      HandlePackExtensionSwitches(command_line);
-  if (pack_extension_exit_code.has_value())
-    return pack_extension_exit_code;  // Got a --pack-extension switch; exit.
-#endif
 
 #if BUILDFLAG(IS_MAC)
   // Tell Cocoa to finish its initialization, which we want to do manually

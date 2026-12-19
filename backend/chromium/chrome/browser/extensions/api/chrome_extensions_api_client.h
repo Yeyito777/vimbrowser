@@ -81,9 +81,6 @@ class ChromeExtensionsAPIClient : public ExtensionsAPIClient {
   CreateWebViewPermissionHelperDelegate(
       WebViewPermissionHelper* web_view_permission_helper) const override;
 #endif  // BUILDFLAG(ENABLE_GUEST_VIEW)
-  scoped_refptr<ContentRulesRegistry> CreateContentRulesRegistry(
-      content::BrowserContext* browser_context,
-      RulesCacheDelegate* cache_delegate) const override;
   std::unique_ptr<VirtualKeyboardDelegate> CreateVirtualKeyboardDelegate(
       content::BrowserContext* browser_context) const override;
   ManagementAPIDelegate* CreateManagementAPIDelegate() const override;

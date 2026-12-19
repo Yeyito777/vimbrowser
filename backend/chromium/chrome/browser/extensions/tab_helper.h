@@ -14,7 +14,6 @@
 #include "chrome/common/extensions/webstore_install_result.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
-#include "extensions/browser/api/declarative_net_request/web_contents_helper.h"
 #include "extensions/browser/extension_function_dispatcher.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_registry_observer.h"
@@ -65,10 +64,6 @@ class TabHelper : public content::WebContentsObserver,
   void OnWatchedPageChanged(const std::vector<std::string>& css_selectors);
 
  private:
-  // Utility function to invoke member functions on all relevant
-  // ContentRulesRegistries.
-  template <class Func>
-  void InvokeForContentRulesRegistries(const Func& func);
 
   explicit TabHelper(content::WebContents* web_contents);
 
@@ -101,8 +96,6 @@ class TabHelper : public content::WebContentsObserver,
   std::unique_ptr<ScriptExecutor> script_executor_;
 
   std::unique_ptr<ExtensionActionRunner> extension_action_runner_;
-
-  declarative_net_request::WebContentsHelper declarative_net_request_helper_;
 
   // Whether the tab needs a page reload to apply the user site settings.
   bool reload_required_ = false;

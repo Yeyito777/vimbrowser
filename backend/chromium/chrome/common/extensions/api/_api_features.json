@@ -207,10 +207,6 @@
     "dependencies": ["permission:contextMenus"],
     "contexts": ["privileged_extension"]
   },
-  "declarativeContent": {
-    "dependencies": ["permission:declarativeContent"],
-    "contexts": ["privileged_extension"]
-  },
   "developerPrivate": [{
     "dependencies": ["permission:developerPrivate", "permission:management"],
     "contexts": ["privileged_extension"]
@@ -238,10 +234,6 @@
   "documentScan": {
     "dependencies": ["permission:documentScan"],
     "contexts": ["privileged_extension"]
-  },
-  "dom": {
-    "channel": "stable",
-    "contexts": ["privileged_extension", "content_script"]
   },
   "downloads": {
     "dependencies": ["permission:downloads"],
@@ -570,10 +562,6 @@
   }],
   "pdfViewerPrivate": {
     "dependencies": ["permission:pdfViewerPrivate"],
-    "contexts": ["privileged_extension"]
-  },
-  "privacy": {
-    "dependencies": ["permission:privacy"],
     "contexts": ["privileged_extension"]
   },
   "proxy": {

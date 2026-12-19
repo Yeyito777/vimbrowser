@@ -25,7 +25,6 @@
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_system.h"
 #include "extensions/browser/url_loader_factory_manager.h"
-#include "extensions/browser/user_script_manager.h"
 #include "extensions/common/constants.h"
 #include "extensions/common/content_script_injection_url_getter.h"
 #include "extensions/common/extension.h"
@@ -171,26 +170,8 @@ std::vector<const UserScript*> GetLoadedDynamicScripts(
     const ExtensionId& extension_id,
     UserScript::Source source,
     content::RenderProcessHost& process) {
-  // `manager` can be null for some unit tests which do not initialize the
-  // ExtensionSystem.
-  UserScriptManager* manager =
-      ExtensionSystem::Get(process.GetBrowserContext())->user_script_manager();
-  // vimbrowser: there is no user script manager.
-  if (!manager) {
-    return std::vector<const UserScript*>();
-  }
-
-  const UserScriptList& loaded_dynamic_scripts =
-      manager->GetUserScriptLoaderForExtension(extension_id)
-          ->GetLoadedDynamicScripts();
-
-  std::vector<const UserScript*> scripts;
-  for (auto& loaded_script : loaded_dynamic_scripts) {
-    if (loaded_script->GetSource() == source) {
-      scripts.push_back(loaded_script.get());
-    }
-  }
-  return scripts;
+  // vimbrowser: there are no user scripts (no user script manager).
+  return {};
 }
 
 // This function approximates ScriptContext::GetEffectiveDocumentURLForInjection

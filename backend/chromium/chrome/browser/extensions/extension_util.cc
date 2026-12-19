@@ -31,7 +31,6 @@
 #include "extensions/browser/permissions/permissions_updater.h"
 #include "extensions/browser/pref_names.h"
 #include "extensions/browser/renderer_startup_helper.h"
-#include "extensions/browser/user_script_manager.h"
 #include "extensions/buildflags/buildflags.h"
 #include "extensions/common/extension.h"
 #include "extensions/common/features/feature_developer_mode_only.h"
@@ -223,18 +222,6 @@ void SetDeveloperModeForProfile(Profile* profile, bool in_developer_mode) {
   RendererStartupHelperFactory::GetForBrowserContext(profile)
       ->OnDeveloperModeChanged(in_developer_mode);
 
-  // kDynamicUserScript scripts are allowed if and only if the user is in dev
-  // mode (since they allow raw code execution). Notify the user script manager
-  // to properly enable or disable any scripts.
-  UserScriptManager* user_script_manager =
-      ExtensionSystem::Get(profile)->user_script_manager();
-  // vimbrowser: there is no user script manager.
-  if (!user_script_manager) {
-    return;
-  }
-
-  user_script_manager->SetUserScriptSourceEnabledForExtensions(
-      UserScript::Source::kDynamicUserScript, in_developer_mode);
 }
 
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {

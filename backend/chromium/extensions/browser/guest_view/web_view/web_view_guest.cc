@@ -56,9 +56,7 @@
 #include "content/public/common/result_codes.h"
 #include "content/public/common/stop_find_action.h"
 #include "content/public/common/url_constants.h"
-#include "extensions/browser/api/declarative/rules_registry_service.h"
 #include "extensions/browser/api/extensions_api_client.h"
-#include "extensions/browser/api/web_request/extension_web_request_event_router.h"
 #include "extensions/browser/bad_message.h"
 #include "extensions/browser/extension_system.h"
 #include "extensions/browser/extension_util.h"
@@ -245,10 +243,6 @@ double ConvertZoomLevelToZoomFactor(double zoom_level) {
   return zoom_factor;
 }
 
-using WebViewKey = std::pair<content::ChildProcessId, int>;
-using WebViewKeyToIDMap = std::map<WebViewKey, int>;
-static base::LazyInstance<WebViewKeyToIDMap>::DestructorAtExit
-    web_view_key_to_id_map = LAZY_INSTANCE_INITIALIZER;
 
 }  // namespace
 
@@ -337,25 +331,7 @@ void WebViewGuest::MaybeCreateAndAddNavigationThrottle(
 void WebViewGuest::CleanUp(content::BrowserContext* browser_context,
                            content::ChildProcessId embedder_process_id,
                            int view_instance_id) {
-  // Clean up rules registries for the WebView.
-  WebViewKey key(embedder_process_id, view_instance_id);
-  auto it = web_view_key_to_id_map.Get().find(key);
-  if (it != web_view_key_to_id_map.Get().end()) {
-    auto rules_registry_id = it->second;
-    web_view_key_to_id_map.Get().erase(it);
-    RulesRegistryService* rrs =
-        RulesRegistryService::GetIfExists(browser_context);
-    if (rrs) {
-      rrs->RemoveRulesRegistriesByID(rules_registry_id);
-    }
-  }
-
-  // Clean up web request event listeners for the WebView.
-  WebRequestEventRouter::Get(browser_context)
-      // TODO(crbug.com/379869738): remove GetUnsafeValue
-      ->RemoveWebViewEventListeners(browser_context,
-                                    embedder_process_id.GetUnsafeValue(),
-                                    view_instance_id);
+  // vimbrowser: there are no declarative or webRequest rules.
 
   // Clean up content scripts for the WebView.
   auto* csm = WebViewContentScriptManager::Get(browser_context);
@@ -396,23 +372,8 @@ const guest_view::GuestViewHistogramValue WebViewGuest::HistogramValue =
 // static
 int WebViewGuest::GetOrGenerateRulesRegistryID(int embedder_process_id,
                                                int webview_instance_id) {
-  bool is_web_view = embedder_process_id && webview_instance_id;
-  if (!is_web_view) {
-    return rules_registry_ids::kDefaultRulesRegistryID;
-  }
-
-  WebViewKey key = std::make_pair(content::ChildProcessId(embedder_process_id),
-                                  webview_instance_id);
-  auto it = web_view_key_to_id_map.Get().find(key);
-  if (it != web_view_key_to_id_map.Get().end()) {
-    return it->second;
-  }
-
-  auto* rph = RenderProcessHost::FromID(embedder_process_id);
-  int rules_registry_id = RulesRegistryService::Get(rph->GetBrowserContext())
-                              ->GetNextRulesRegistryID();
-  web_view_key_to_id_map.Get()[key] = rules_registry_id;
-  return rules_registry_id;
+  // vimbrowser: there are no declarative rules registries.
+  return rules_registry_ids::kDefaultRulesRegistryID;
 }
 
 void WebViewGuest::CreateInnerPage(
