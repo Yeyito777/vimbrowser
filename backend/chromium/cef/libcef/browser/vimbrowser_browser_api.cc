@@ -7,11 +7,15 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include "base/base64.h"
 #include "base/json/json_writer.h"
 #include "base/location.h"
 #include "base/task/sequenced_task_runner.h"
+#include "base/task/thread_pool.h"
+#include "base/timer/timer.h"
 #include "base/values.h"
 #include "cef/include/internal/cef_export.h"
 #include "cef/include/internal/vimbrowser_private_api.h"
@@ -21,20 +25,115 @@
 #include "cef/libcef/browser/browser_platform_delegate_lookup.h"
 #include "cef/libcef/browser/frame_host_impl.h"
 #include "components/input/render_widget_host_input_event_router.h"
+#include "content/browser/renderer_host/render_widget_host_impl.h"
 #include "content/browser/renderer_host/render_widget_host_view_base.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
+#include "content/browser/theme_helper.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_widget_host_view.h"
+#include "content/public/browser/weak_document_ptr.h"
 #include "content/public/browser/web_contents.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
+#include "third_party/skia/include/core/SkBitmap.h"
+#include "ui/gfx/codec/png_codec.h"
+#include "ui/gfx/image/image.h"
 
 namespace {
 
 constexpr base::TimeDelta kVimbrowserBackendDeadline =
     base::Milliseconds(2500);
+
+// The frame pipe owns the reply. Dropping a queued command or losing the
+// renderer closes the caller promptly. The timer cannot retain a window.
+class DocumentReply {
+ public:
+  DocumentReply(vimbrowser_document_callback_t callback,
+                void* data,
+                base::TimeDelta timeout,
+                bool evaluating)
+      : callback_(callback), data_(data), evaluating_(evaluating) {
+    timer_.Start(FROM_HERE, timeout, this, &DocumentReply::Timeout);
+  }
+
+  void Finish(cef::mojom::DocumentStatus status, const std::string& result) {
+    using Status = cef::mojom::DocumentStatus;
+    switch (status) {
+      case Status::kOk:
+        Reply(result);
+        break;
+      case Status::kChanged:
+        Reply(evaluating_ ? "ERR js document changed\n" : "ERR document changed\n");
+        break;
+      case Status::kExpired:
+        Timeout();
+        break;
+      case Status::kDisconnected:
+        Reply(evaluating_ ? "ERR js frame disconnected\n"
+                          : "ERR frame disconnected\n");
+        break;
+    }
+  }
+
+ private:
+  void Timeout() {
+    Reply(evaluating_ ? "ERR js command timed out\n"
+                      : "ERR document read timed out\n");
+  }
+
+  void Reply(const std::string& result) {
+    if (auto callback = std::exchange(callback_, nullptr)) {
+      timer_.Stop();
+      callback(std::exchange(data_, nullptr), result.data(), result.size());
+    }
+  }
+
+  base::OneShotTimer timer_;
+  vimbrowser_document_callback_t callback_;
+  void* data_;
+  const bool evaluating_;
+};
+
+// Owned only on the UI sequence. The watchdog also covers a renderer that
+// disappears without completing its surface request.
+struct SnapshotReply {
+  vimbrowser_snapshot_callback_t callback;
+  void* user_data;
+
+  void Finish(std::string data) {
+    if (auto done = std::exchange(callback, nullptr)) {
+      done(std::exchange(user_data, nullptr), data.data(), data.size());
+    }
+  }
+};
+
+std::string EncodeSnapshot(const SkBitmap& bitmap) {
+  auto png = gfx::PNGCodec::FastEncodeBGRASkBitmap(
+      bitmap, /*discard_transparency=*/false);
+  return png ? base::Base64Encode(*png) : std::string();
+}
+
+void OnSnapshot(std::shared_ptr<SnapshotReply> reply,
+                content::WeakDocumentPtr document,
+                const gfx::Image& image) {
+  if (!reply->callback) {
+    return;
+  }
+  auto* frame = document.AsRenderFrameHostIfValid();
+  if (!frame || !frame->IsActive() || image.IsEmpty()) {
+    reply->Finish({});
+    return;
+  }
+
+  // Keep the pixels alive independently of the view. Only the encoded image
+  // crosses the private ABI, and compression never blocks input dispatch.
+  base::ThreadPool::PostTaskAndReplyWithResult(
+      FROM_HERE, {base::TaskPriority::USER_VISIBLE},
+      base::BindOnce(&EncodeSnapshot, *image.ToSkBitmap()),
+      base::BindOnce(&SnapshotReply::Finish, std::move(reply)));
+}
 
 struct VimbrowserActivationCompletion {
   vimbrowser_element_activation_callback_t callback = nullptr;
@@ -101,13 +200,17 @@ void ScheduleInspectionDeadline(
 content::RenderFrameHostImpl* ResolveFrame(
     CefRefPtr<CefBrowserHostBase> browser,
     const char* frame_identifier,
-    size_t frame_identifier_size) {
-  if (!browser || !frame_identifier || frame_identifier_size == 0 ||
-      frame_identifier_size > 256) {
+    size_t frame_identifier_size,
+    CefRefPtr<CefFrameHostImpl>* target_frame = nullptr) {
+  if (!browser || (frame_identifier_size && !frame_identifier) ||
+      (!frame_identifier_size && !target_frame) || frame_identifier_size > 256) {
     return nullptr;
   }
-  CefRefPtr<CefFrame> cef_frame = browser->GetFrameByIdentifier(
-      std::string(frame_identifier, frame_identifier_size));
+  CefRefPtr<CefFrame> cef_frame =
+      frame_identifier_size
+          ? browser->GetFrameByIdentifier(
+                std::string(frame_identifier, frame_identifier_size))
+          : browser->GetMainFrame();
   auto* frame_impl =
       cef_frame ? static_cast<CefFrameHostImpl*>(cef_frame.get()) : nullptr;
   content::RenderFrameHost* frame =
@@ -118,6 +221,9 @@ content::RenderFrameHostImpl* ResolveFrame(
       content::WebContents::FromRenderFrameHost(frame) != web_contents ||
       frame->GetOutermostMainFrame() != web_contents->GetPrimaryMainFrame()) {
     return nullptr;
+  }
+  if (target_frame) {
+    *target_frame = frame_impl;
   }
   return content::RenderFrameHostImpl::From(frame);
 }
@@ -443,6 +549,104 @@ bool CefBrowserHost::VimbrowserActivateElementBySelector(
           blink::mojom::VimbrowserElementActivationResult::kBackendUnavailable,
           0));
   return true;
+}
+
+extern "C" CEF_EXPORT bool vimbrowser_run_document_command(
+    int browser_id,
+    const char* frame_identifier,
+    size_t frame_identifier_size,
+    vimbrowser_document_command_t command,
+    const char* source,
+    size_t source_size,
+    int timeout_ms,
+    vimbrowser_document_callback_t callback,
+    void* user_data) {
+  using Command = cef::mojom::DocumentCommand;
+  Command action;
+  switch (command) {
+    case VIMBROWSER_DOCUMENT_MARKUP:
+      action = Command::kMarkup;
+      break;
+    case VIMBROWSER_DOCUMENT_TEXT:
+      action = Command::kText;
+      break;
+    case VIMBROWSER_DOCUMENT_EVALUATE:
+      action = Command::kEvaluate;
+      break;
+    default:
+      return false;
+  }
+  const bool evaluating = action == Command::kEvaluate;
+  if (!callback || timeout_ms <= 0 || (source_size && !source) ||
+      evaluating != (source_size > 0)) {
+    return false;
+  }
+  auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id);
+  CefRefPtr<CefFrameHostImpl> target;
+  if (!ResolveFrame(browser, frame_identifier, frame_identifier_size, &target)) {
+    return false;
+  }
+  const auto timeout = base::Milliseconds(timeout_ms);
+  auto reply = std::make_unique<DocumentReply>(callback, user_data, timeout,
+                                               evaluating);
+  target->RunDocumentCommand(
+      action, base::TimeTicks::Now() + timeout,
+      source_size ? std::string(source, source_size) : std::string(),
+      base::BindOnce(&DocumentReply::Finish, std::move(reply)));
+  return true;
+}
+
+extern "C" CEF_EXPORT bool vimbrowser_capture_tab(
+    int browser_id,
+    vimbrowser_snapshot_callback_t callback,
+    void* user_data) {
+  auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id);
+  auto* contents = browser ? browser->GetWebContents() : nullptr;
+  if (!callback || !contents || contents->IsBeingDestroyed()) {
+    return false;
+  }
+  auto* frame = content::RenderFrameHostImpl::From(contents->GetPrimaryMainFrame());
+  if (!frame || !frame->IsActive() || !frame->IsRenderFrameLive()) {
+    return false;
+  }
+  auto* widget = frame->GetRenderWidgetHost();
+  if (!widget || !widget->GetView()) {
+    return false;
+  }
+
+  auto reply = std::make_shared<SnapshotReply>(callback, user_data);
+  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
+      FROM_HERE, base::BindOnce(&SnapshotReply::Finish, reply, std::string()),
+      base::Seconds(30));
+  // The activity lease keeps the surface live. Request a fresh compositor
+  // frame directly, without attaching a debugger or capturing the desktop.
+  widget->GetSnapshotFromBrowser(
+      base::BindOnce(&OnSnapshot, std::move(reply), frame->GetWeakDocumentPtr()),
+      /*from_surface=*/true);
+  return true;
+}
+
+extern "C" CEF_EXPORT void vimbrowser_set_request_policy(int browser_id,
+                                                         bool block_trackers,
+                                                         bool capture) {
+  if (auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id)) {
+    browser->SetRequestPolicy({block_trackers, capture});
+  }
+}
+
+extern "C" CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id,
+                                                        bool active) {
+  auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id);
+  auto* contents = browser ? browser->GetWebContents() : nullptr;
+  if (!contents || contents->IsBeingDestroyed()) {
+    return false;
+  }
+  static_cast<content::WebContentsImpl*>(contents)->SetVimbrowserActivity(active);
+  return true;
+}
+
+extern "C" CEF_EXPORT void vimbrowser_set_shader_enabled(bool enabled) {
+  content::ThemeHelper::GetInstance()->SetVimbrowserShaderEnabled(enabled);
 }
 
 extern "C" CEF_EXPORT bool vimbrowser_frame_is_out_of_process(

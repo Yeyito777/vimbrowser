@@ -20,7 +20,6 @@
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/scrolling/sync_scroll_attempt_heuristic.h"
 #include "third_party/blink/renderer/core/page/validation_message_client.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "third_party/blink/renderer/core/svg/svg_document_extensions.h"
@@ -75,7 +74,8 @@ void PageAnimator::ServiceScriptedAnimations(
   DocumentsVector documents = GetAllDocuments(page_->MainFrame());
   for (const auto& [document, can_throttle] : documents) {
     static TimeClamper time_clamper;
-    base::TimeTicks animation_time = document->Timeline().CalculateZeroTime();
+    base::TimeTicks animation_time =
+        DocumentTimeline::DefaultZeroTime(*document);
     if (monotonic_animation_start_time > animation_time) {
       animation_time += time_clamper.ClampTimeResolution(
           monotonic_animation_start_time - animation_time,
@@ -106,7 +106,6 @@ void PageAnimator::ServiceScriptedAnimations(
   }
   // TODO(crbug.com/1499981): This should be removed once synchronized scrolling
   // impact is understood.
-  SyncScrollAttemptHeuristic heuristic(page_->MainFrame());
   ServiceScriptedAnimations(monotonic_animation_start_time, controllers);
   page_->GetValidationMessageClient().LayoutOverlay();
 }
@@ -130,7 +129,7 @@ void PageAnimator::ServiceScriptedAnimations(
     }
 
     controller->SetCurrentFrameTimeMs(
-        window->document()->Timeline().CurrentTimeMilliseconds().value());
+        DocumentTimeline::DefaultCurrentTimeMilliseconds(*window->document()));
     controller->SetCurrentFrameLegacyTimeMs(
         loader->GetTiming()
             .MonotonicTimeToPseudoWallTime(monotonic_time_now)
@@ -253,7 +252,6 @@ void PageAnimator::ServiceScriptedAnimations(
   // 8. For each fully active Document in docs, run the scroll steps
   // for that Document, passing in now as the timestamp.
   run_for_all_active_controllers_with_timing([&](wtf_size_t i) {
-    auto scope = SyncScrollAttemptHeuristic::GetScrollHandlerScope();
     active_controllers[i]->DispatchEvents(BindRepeating([](Event* event) {
       return event->type() == event_type_names::kScroll ||
              event->type() == event_type_names::kScrollsnapchange ||
@@ -288,7 +286,6 @@ void PageAnimator::ServiceScriptedAnimations(
   // 13. For each fully active Document in docs, run the animation
   // frame callbacks for that Document, passing in now as the timestamp.
   run_for_all_active_controllers_with_timing([&](wtf_size_t i) {
-    auto scope = SyncScrollAttemptHeuristic::GetRequestAnimationFrameScope();
     active_controllers[i]->ExecuteFrameCallbacks();
     if (!active_controllers[i]->GetExecutionContext()) {
       return;

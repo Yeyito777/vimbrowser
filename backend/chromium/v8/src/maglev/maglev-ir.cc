@@ -108,8 +108,6 @@ void VirtualObject::AddDeoptUse(const VirtualObjectList& virtual_objects) {
       VirtualObject* nested_object =
           virtual_objects.FindAllocatedWith(nested_allocation);
       if (nested_object == nullptr) {
-        CHECK(v8_flags.turbolev_non_eager_inlining ||
-              v8_flags.maglev_non_eager_inlining);
         // The nested object must have been created by a different inlining
         // and we cannot see it here in the virtual object list.
         // TODO(victorgomes): Propagate somehow virtual object lists? For
@@ -1130,20 +1128,6 @@ void TrustedConstant::DoLoadToRegister(MaglevAssembler* masm,
 // ---
 // Arch agnostic nodes
 // ---
-
-#define TURBOLEV_UNREACHABLE_NODE(Name)                               \
-  void Name::SetValueLocationConstraints() { UNREACHABLE(); }         \
-  void Name::GenerateCode(MaglevAssembler*, const ProcessingState&) { \
-    UNREACHABLE();                                                    \
-  }
-
-TURBOLEV_VALUE_NODE_LIST(TURBOLEV_UNREACHABLE_NODE)
-TURBOLEV_NON_VALUE_NODE_LIST(TURBOLEV_UNREACHABLE_NODE)
-
-TURBOLEV_UNREACHABLE_NODE(AssertRangeInt32)
-TURBOLEV_UNREACHABLE_NODE(AssertRangeFloat64)
-
-#undef TURBOLEV_UNREACHABLE_NODE
 
 void SmiConstant::SetValueLocationConstraints() { DefineAsConstant(this); }
 void SmiConstant::GenerateCode(MaglevAssembler* masm,
@@ -4676,7 +4660,7 @@ void Abort::GenerateCode(MaglevAssembler* masm, const ProcessingState& state) {
 void LogicalNot::SetValueLocationConstraints() {
   // MaglevAssembler::IsRootConstant (used in GenerateCode below) does not
   // support constant inputs (which UseAny allows). Constants should have been
-  // optimized already by MaglevGraphBuilder or MaglevGraphOptimizer.
+  // optimized already by MaglevGraphBuilder.
   DCHECK(!IsConstantNode(ValueInput().node()->opcode()));
 
   UseAny(ValueInput());
@@ -6155,7 +6139,7 @@ int ThrowReferenceErrorIfHole::MaxCallStackArgs() const { return 1; }
 void ThrowReferenceErrorIfHole::SetValueLocationConstraints() {
   // MaglevAssembler::IsRootConstant (used in GenerateCode below) does not
   // support constant inputs (which UseAny allows). Constants should have been
-  // optimized already by MaglevGraphBuilder or MaglevGraphOptimizer.
+  // optimized already by MaglevGraphBuilder.
   DCHECK(!IsConstantNode(ValueInput().node()->opcode()));
 
   UseAny(ValueInput());
@@ -6178,7 +6162,7 @@ int ThrowSuperNotCalledIfHole::MaxCallStackArgs() const { return 0; }
 void ThrowSuperNotCalledIfHole::SetValueLocationConstraints() {
   // MaglevAssembler::IsRootConstant (used in GenerateCode below) does not
   // support constant inputs (which UseAny allows). Constants should have been
-  // optimized already by MaglevGraphBuilder or MaglevGraphOptimizer.
+  // optimized already by MaglevGraphBuilder.
   DCHECK(!IsConstantNode(ValueInput().node()->opcode()));
 
   UseAny(ValueInput());
@@ -6200,7 +6184,7 @@ int ThrowSuperAlreadyCalledIfNotHole::MaxCallStackArgs() const { return 0; }
 void ThrowSuperAlreadyCalledIfNotHole::SetValueLocationConstraints() {
   // MaglevAssembler::IsRootConstant (used in GenerateCode below) does not
   // support constant inputs (which UseAny allows). Constants should have been
-  // optimized already by MaglevGraphBuilder or MaglevGraphOptimizer.
+  // optimized already by MaglevGraphBuilder.
   DCHECK(!IsConstantNode(ValueInput().node()->opcode()));
 
   UseAny(ValueInput());
@@ -8400,14 +8384,6 @@ void VirtualObject::PrintParams(std::ostream& os) const {
 
 void Abort::PrintParams(std::ostream& os) const {
   os << "(" << GetAbortReason(reason()) << ")";
-}
-
-void AssertRangeInt32::PrintParams(std::ostream& os) const {
-  os << "(" << range_ << ")";
-}
-
-void AssertRangeFloat64::PrintParams(std::ostream& os) const {
-  os << "(" << range_ << ")";
 }
 
 void BuiltinStringPrototypeCharCodeOrCodePointAt::PrintParams(

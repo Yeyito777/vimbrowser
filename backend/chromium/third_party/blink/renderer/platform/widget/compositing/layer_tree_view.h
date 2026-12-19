@@ -52,8 +52,6 @@ class PLATFORM_EXPORT LayerTreeView
   // main thread (where it is constructed). The |compositor_thread| is the task
   // runner for the compositor thread, but is null if the compositor will run in
   // single-threaded mode (in tests only).
-  // The |ukm_recorder_factory| may be null to disable recording (in tests
-  // only).
   void Initialize(const cc::LayerTreeSettings& settings,
                   scoped_refptr<base::SingleThreadTaskRunner> main_thread,
                   scoped_refptr<base::SingleThreadTaskRunner> compositor_thread,
@@ -112,9 +110,7 @@ class PLATFORM_EXPORT LayerTreeView
       uint32_t frame_token,
       const viz::FrameTimingDetails& frame_timing_details) override;
   void RecordStartOfFrameMetrics() override;
-  void RecordEndOfFrameMetrics(
-      base::TimeTicks frame_begin_time,
-      cc::ActiveFrameSequenceTrackers trackers) override;
+  void RecordEndOfFrameMetrics() override;
   std::unique_ptr<cc::BeginMainFrameMetrics> GetBeginMainFrameMetrics()
       override;
   void NotifyCompositorMetricsTrackerResults(

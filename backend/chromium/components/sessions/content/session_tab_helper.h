@@ -9,20 +9,15 @@
 #include "base/functional/callback.h"
 #include "components/sessions/core/session_id.h"
 #include "components/sessions/core/sessions_export.h"
-#include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
 
 namespace sessions {
-class SessionTabHelperDelegate;
 
-// This class keeps the extension API's windowID up to date with the current
-// window of the tab and observes navigation events.
+// Stable tab identity for history, DevTools and extension APIs. Vimbrowser
+// owns session persistence, so tab identity does not observe navigation.
 class SESSIONS_EXPORT SessionTabHelper
-    : public content::WebContentsObserver,
-      public content::WebContentsUserData<SessionTabHelper> {
+    : public content::WebContentsUserData<SessionTabHelper> {
  public:
-  using DelegateLookup =
-      base::RepeatingCallback<SessionTabHelperDelegate*(content::WebContents*)>;
   using WindowIdChangedCallbackList =
       base::RepeatingCallbackList<void(SessionID id)>;
 
@@ -31,7 +26,7 @@ class SESSIONS_EXPORT SessionTabHelper
 
   ~SessionTabHelper() override;
 
-  // Returns the identifier used by session restore for this tab.
+  // Returns the identifier for this tab.
   SessionID session_id() const { return session_id_; }
 
   // Identifier of the window the tab is in.
@@ -59,28 +54,13 @@ class SESSIONS_EXPORT SessionTabHelper
   base::CallbackListSubscription RegisterForWindowIdChanged(
       WindowIdChangedCallbackList::CallbackType callback);
 
-  // content::WebContentsObserver:
-  void UserAgentOverrideSet(
-      const blink::UserAgentOverride& ua_override) override;
-  void NavigationEntryCommitted(
-      const content::LoadCommittedDetails& load_details) override;
-  void NavigationListPruned(
-      const content::PrunedDetails& pruned_details) override;
-  void NavigationEntriesDeleted() override;
-  void NavigationEntryChanged(
-      const content::EntryChangedDetails& change_details) override;
-
  private:
   friend class content::WebContentsUserData<SessionTabHelper>;
-  SessionTabHelper(content::WebContents* contents, DelegateLookup lookup);
-
-  sessions::SessionTabHelperDelegate* GetDelegate();
+  explicit SessionTabHelper(content::WebContents* contents);
 
   WindowIdChangedCallbackList window_id_changed_callbacks_;
 
-  DelegateLookup delegate_lookup_;
-
-  // Unique identifier of the tab for session restore. This id is only unique
+  // Unique identifier of the tab. This id is only unique
   // within the current session, and is not guaranteed to be unique across
   // sessions.
   const SessionID session_id_;

@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=c17b0b07c2ea296fa0621ecbe11b2453167bb29b$
+// $hash=585fbbe1fda543340b72cad52a9b8cfd230813b8$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/auth_callback_cpptoc.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/callback_cpptoc.h"
@@ -27,9 +26,9 @@
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::OnBeforeBrowse(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool user_gesture, bool is_redirect) {
+NO_SANITIZE("cfi-icall") bool CefRequestHandlerCToCpp::OnBeforeBrowse(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool user_gesture, bool is_redirect) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -67,7 +66,7 @@ NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::OnBeforeBrowse(CefRefP
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::OnOpenURLFromTab(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& target_url, WindowOpenDisposition target_disposition, bool user_gesture) {
+NO_SANITIZE("cfi-icall") bool CefRequestHandlerCToCpp::OnOpenURLFromTab(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& target_url, WindowOpenDisposition target_disposition, bool user_gesture) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -105,7 +104,7 @@ NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::OnOpenURLFromTab(CefRe
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceRequestHandler> CefRequestHandler_0_CToCpp::GetResourceRequestHandler(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool is_navigation, bool is_download, const CefString& request_initiator, bool& disable_default_handling) {
+NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceRequestHandler> CefRequestHandlerCToCpp::GetResourceRequestHandler(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool is_navigation, bool is_download, const CefString& request_initiator, bool& disable_default_handling) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -152,7 +151,7 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceRequestHandler> CefRequestHandler_
   return CefResourceRequestHandlerCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::GetAuthCredentials(CefRefPtr<CefBrowser> browser, const CefString& origin_url, bool isProxy, const CefString& host, int port, const CefString& realm, const CefString& scheme, CefRefPtr<CefAuthCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefRequestHandlerCToCpp::GetAuthCredentials(CefRefPtr<CefBrowser> browser, const CefString& origin_url, bool isProxy, const CefString& host, int port, const CefString& realm, const CefString& scheme, CefRefPtr<CefAuthCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -199,7 +198,7 @@ NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::GetAuthCredentials(Cef
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::OnCertificateError(CefRefPtr<CefBrowser> browser, cef_errorcode_t cert_error, const CefString& request_url, CefRefPtr<CefSSLInfo> ssl_info, CefRefPtr<CefCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefRequestHandlerCToCpp::OnCertificateError(CefRefPtr<CefBrowser> browser, cef_errorcode_t cert_error, const CefString& request_url, CefRefPtr<CefSSLInfo> ssl_info, CefRefPtr<CefCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -242,7 +241,7 @@ NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::OnCertificateError(Cef
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::OnSelectClientCertificate(CefRefPtr<CefBrowser> browser, bool isProxy, const CefString& host, int port, const X509CertificateList& certificates, CefRefPtr<CefSelectClientCertificateCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefRequestHandlerCToCpp::OnSelectClientCertificate(CefRefPtr<CefBrowser> browser, bool isProxy, const CefString& host, int port, const X509CertificateList& certificates, CefRefPtr<CefSelectClientCertificateCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -270,9 +269,9 @@ NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::OnSelectClientCertific
 
   // Translate param: certificates; type: refptr_vec_diff_byref_const
   const size_t certificatesCount = certificates.size();
-  cef_x509_certificate_0_t** certificatesList = NULL;
+  cef_x509_certificate_t** certificatesList = NULL;
   if (certificatesCount > 0) {
-    certificatesList = new cef_x509_certificate_0_t*[certificatesCount];
+    certificatesList = new cef_x509_certificate_t*[certificatesCount];
     DCHECK(certificatesList);
     if (certificatesList) {
       for (size_t i = 0; i < certificatesCount; ++i) {
@@ -300,7 +299,7 @@ NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::OnSelectClientCertific
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefRequestHandler_0_CToCpp::OnRenderViewReady(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefRequestHandlerCToCpp::OnRenderViewReady(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -321,7 +320,7 @@ NO_SANITIZE("cfi-icall") void CefRequestHandler_0_CToCpp::OnRenderViewReady(CefR
       CefBrowserCppToC_Wrap(browser));
 }
 
-NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::OnRenderProcessUnresponsive(CefRefPtr<CefBrowser> browser, CefRefPtr<CefUnresponsiveProcessCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefRequestHandlerCToCpp::OnRenderProcessUnresponsive(CefRefPtr<CefBrowser> browser, CefRefPtr<CefUnresponsiveProcessCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -351,7 +350,7 @@ NO_SANITIZE("cfi-icall") bool CefRequestHandler_0_CToCpp::OnRenderProcessUnrespo
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefRequestHandler_0_CToCpp::OnRenderProcessResponsive(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefRequestHandlerCToCpp::OnRenderProcessResponsive(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -372,7 +371,7 @@ NO_SANITIZE("cfi-icall") void CefRequestHandler_0_CToCpp::OnRenderProcessRespons
       CefBrowserCppToC_Wrap(browser));
 }
 
-NO_SANITIZE("cfi-icall") void CefRequestHandler_0_CToCpp::OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, TerminationStatus status, int error_code, const CefString& error_string) {
+NO_SANITIZE("cfi-icall") void CefRequestHandlerCToCpp::OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, TerminationStatus status, int error_code, const CefString& error_string) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -401,7 +400,7 @@ NO_SANITIZE("cfi-icall") void CefRequestHandler_0_CToCpp::OnRenderProcessTermina
       error_string.GetStruct());
 }
 
-NO_SANITIZE("cfi-icall") void CefRequestHandler_0_CToCpp::OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser> browser) {
+NO_SANITIZE("cfi-icall") void CefRequestHandlerCToCpp::OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser> browser) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -422,23 +421,21 @@ NO_SANITIZE("cfi-icall") void CefRequestHandler_0_CToCpp::OnDocumentAvailableInM
       CefBrowserCppToC_Wrap(browser));
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefRequestHandler_0_CToCpp::CefRequestHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefRequestHandlerCToCpp::CefRequestHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefRequestHandler_0_CToCpp::~CefRequestHandler_0_CToCpp() {
+CefRequestHandlerCToCpp::~CefRequestHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_request_handler_0_t* CefCToCppRefCounted<CefRequestHandler_0_CToCpp, CefRequestHandler, cef_request_handler_0_t>::UnwrapDerived(CefWrapperType type, CefRequestHandler* c) {
+template<> cef_request_handler_t* CefCToCppRefCounted<CefRequestHandlerCToCpp, CefRequestHandler, cef_request_handler_t>::UnwrapDerived(CefWrapperType type, CefRequestHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefRequestHandler_0_CToCpp, CefRequestHandler, cef_request_handler_0_t>::kWrapperType = WT_REQUEST_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefRequestHandlerCToCpp, CefRequestHandler, cef_request_handler_t>::kWrapperType = WT_REQUEST_HANDLER;
 
 

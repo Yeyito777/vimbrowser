@@ -127,9 +127,7 @@ struct FeatureEntry {
     // statically-allocated at namespace scope, so pointers to them can never
     // dangle.
     RAW_PTR_EXCLUSION base::span<const FeatureParam> params;
-    // A variation id number in the format of
-    // VariationsIdsProvider::ForceVariationIds() or nullptr if you do
-    // not need to set any variation_id for this feature variation.
+    // Legacy flag table metadata. Never sent with requests.
     const char* variation_id;
   };
 

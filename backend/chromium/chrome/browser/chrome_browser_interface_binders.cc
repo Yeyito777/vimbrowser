@@ -11,7 +11,6 @@
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/buildflags.h"
-#include "chrome/browser/navigation_predictor/navigation_predictor.h"
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_host.h"
 #include "chrome/browser/predictors/network_hints_handler_impl.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
@@ -19,10 +18,8 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
-#include "chrome/browser/ui/search_engines/search_engine_tab_helper.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
-#include "components/language_detection/content/common/language_detection.mojom.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_processor_impl.h"
 #include "components/performance_manager/embedder/binders.h"
@@ -42,11 +39,8 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "pdf/buildflags.h"
-#include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/features_generated.h"
 #include "third_party/blink/public/mojom/content_extraction/script_tools.mojom.h"
 #include "third_party/blink/public/mojom/lcp_critical_path_predictor/lcp_critical_path_predictor.mojom.h"
-#include "third_party/blink/public/mojom/loader/navigation_predictor.mojom.h"
 #include "third_party/blink/public/mojom/persistent_renderer_prefs.mojom.h"
 #include "third_party/blink/public/mojom/prerender/prerender.mojom.h"
 #include "third_party/blink/public/public_buildflags.h"
@@ -58,30 +52,10 @@
 #include "third_party/blink/public/mojom/unhandled_tap_notifier/unhandled_tap_notifier.mojom.h"
 #endif  // BUILDFLAG(ENABLE_UNHANDLED_TAP)
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-#include "chrome/browser/web_applications/sub_apps_service_impl.h"
-#endif
-
-#include "chrome/browser/badging/badge_manager.h"
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager.h"
-#include "chrome/browser/ui/views/side_panel/customize_chrome/customize_chrome_utils.h"
-#include "chrome/browser/web_applications/web_install_service_impl.h"
-
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_ANDROID)
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC)
-#include "chrome/browser/webshare/share_service_impl.h"
-#include "chrome/common/chrome_features.h"
-#endif
-#include "third_party/blink/public/mojom/webshare/webshare.mojom.h"
-#endif
-
 
 #if BUILDFLAG(ENABLE_PDF)
-#include "chrome/browser/pdf/pdf_help_bubble_handler_factory.h"
-#include "ui/webui/resources/cr_components/help_bubble/help_bubble.mojom.h"
+#include "chrome/browser/pdf/pdf_viewer_host.h"
 #endif
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW)
@@ -154,16 +128,13 @@ void BindNetworkHintsHandler(
 }  // namespace
 
 void PopulateChromeFrameBinders(
-    mojo::BinderMapWithContext<content::RenderFrameHost*>* map,
-    content::RenderFrameHost* render_frame_host) {
+    mojo::BinderMapWithContext<content::RenderFrameHost*>* map) {
   // vimbrowser: the actor is removed; drop ScriptToolHost requests rather than
   // have the renderer killed for a missing binder.
   map->Add<blink::mojom::ScriptToolHost>(base::BindRepeating(
       [](content::RenderFrameHost*,
          mojo::PendingReceiver<blink::mojom::ScriptToolHost>) {}));
 
-  map->Add<blink::mojom::AnchorElementMetricsHost>(
-      &NavigationPredictor::Create);
 
   map->Add<blink::mojom::LCPCriticalPathPredictorHost>(
       &predictors::LCPCriticalPathPredictorHost::Create);
@@ -180,45 +151,13 @@ void PopulateChromeFrameBinders(
     pm_registry->GetBinders().ExposeInterfacesToRenderFrame(map);
   }
 
-  map->Add<chrome::mojom::OpenSearchDescriptionDocumentHandler>(
-      base::BindRepeating(
-          &SearchEngineTabHelper::BindOpenSearchDescriptionDocumentHandler));
-
-  map->Add<blink::mojom::BadgeService>(
-      &badging::BadgeManager::BindFrameReceiverIfAllowed);
   map->Add<blink::mojom::PersistentRendererPrefsService>(
       &PersistentRendererPrefsManager::BindFrameReceiver);
-  if ((base::FeatureList::IsEnabled(blink::features::kWebAppInstallation) ||
-       base::FeatureList::IsEnabled(blink::features::kInstallElement)) &&
-      !render_frame_host->GetParentOrOuterDocument()) {
-    map->Add<blink::mojom::WebInstallService>(
-        &web_app::WebInstallServiceImpl::CreateIfAllowed);
-  }
-
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC)
-  map->Add<blink::mojom::ShareService>(&ShareServiceImpl::Create);
-#endif
 
   map->Add<network_hints::mojom::NetworkHintsHandler>(&BindNetworkHintsHandler);
 
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (base::FeatureList::IsEnabled(blink::features::kSubApps) &&
-      !render_frame_host->GetParentOrOuterDocument()) {
-    // The service binder will reject non-primary main frames, but we still need
-    // to register it for them because a non-primary main frame could become a
-    // primary main frame at a later time (eg. a prerendered page).
-    map->Add<blink::mojom::SubAppsService>(
-        &web_app::SubAppsServiceImpl::CreateIfAllowed);
-  }
-#endif
-
-
 #if BUILDFLAG(ENABLE_PDF)
-  map->Add<help_bubble::mojom::PdfHelpBubbleHandlerFactory>(
-      &pdf::PdfHelpBubbleHandlerFactory::Create);
+  map->Add<pdf::mojom::ViewerHost>(&pdf::BindViewerHost);
 #endif
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW)

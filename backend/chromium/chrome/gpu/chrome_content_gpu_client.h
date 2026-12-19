@@ -7,14 +7,8 @@
 
 #include <memory>
 
-#include "base/memory/scoped_refptr.h"
 #include "base/task/single_thread_task_runner.h"
 #include "content/public/gpu/content_gpu_client.h"
-
-
-namespace sampling_profiler {
-class ThreadProfiler;
-}
 
 class ChromeContentGpuClient : public content::ContentGpuClient {
  public:
@@ -26,23 +20,13 @@ class ChromeContentGpuClient : public content::ContentGpuClient {
   ~ChromeContentGpuClient() override;
 
   // content::ContentGpuClient:
-  void GpuServiceInitialized() override;
   void ExposeInterfacesToBrowser(
       viz::GpuServiceImpl* gpu_service,
       const gpu::GpuPreferences& gpu_preferences,
       const gpu::GpuDriverBugWorkarounds& gpu_workarounds,
       mojo::BinderMap* binders) override;
-  void PostSandboxInitialized() override;
-  void PostIOThreadCreated(
-      base::SingleThreadTaskRunner* io_task_runner) override;
   void PostCompositorThreadCreated(
       base::SingleThreadTaskRunner* task_runner) override;
-
-
- private:
-  // Used to profile main thread startup.
-  std::unique_ptr<sampling_profiler::ThreadProfiler> main_thread_profiler_;
-
 };
 
 #endif  // CHROME_GPU_CHROME_CONTENT_GPU_CLIENT_H_

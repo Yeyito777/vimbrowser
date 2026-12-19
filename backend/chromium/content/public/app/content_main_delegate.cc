@@ -57,11 +57,6 @@ bool ContentMainDelegate::ShouldInitializeMojo(InvokedIn invoked_in) {
   return true;
 }
 
-variations::VariationsIdsProvider*
-ContentMainDelegate::CreateVariationsIdsProvider() {
-  return nullptr;
-}
-
 void ContentMainDelegate::CreateThreadPool(std::string_view name) {
   base::ThreadPoolInstance::Create(name);
 }

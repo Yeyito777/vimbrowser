@@ -264,8 +264,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
   void ReadyForTest() override;
   void ConnectionReady() override;
   void SetOpenNewWindowForPopups(bool value) override;
-  void RegisterExtensionsAPI(const std::string& origin,
-                             const std::string& script) override;
   void ShowSurvey(DispatchCallback callback,
                   const std::string& trigger) override;
   void CanShowSurvey(DispatchCallback callback,
@@ -411,8 +409,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
       DispatchCallback callback,
       std::unique_ptr<DevToolsHttpServiceHandler::Result> result);
 
-  // Extensions support.
-  void AddDevToolsExtensionsToClient();
 
   static bool GetFeatureStateForDevTools(const base::Feature& feature,
                                          std::string enabled_by_flags,
@@ -450,8 +446,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
   std::set<std::unique_ptr<NetworkResourceLoader>, base::UniquePtrComparator>
       loaders_;
 
-  using ExtensionsAPIs = std::map<std::string, std::string>;
-  ExtensionsAPIs extensions_api_;
   std::string initial_target_id_;
 
   DevToolsSettings settings_;

@@ -32,13 +32,11 @@ namespace permissions {
 
 CameraPanTiltZoomPermissionContext::CameraPanTiltZoomPermissionContext(
     content::BrowserContext* browser_context,
-    std::unique_ptr<Delegate> delegate,
     const webrtc::MediaStreamDeviceEnumerator* device_enumerator)
     : ContentSettingPermissionContextBase(
           browser_context,
           ContentSettingsType::CAMERA_PAN_TILT_ZOOM,
           network::mojom::PermissionsPolicyFeature::kNotFound),
-      delegate_(std::move(delegate)),
       device_enumerator_(device_enumerator) {
   DCHECK(device_enumerator_);
   host_content_settings_map_ =
@@ -85,20 +83,6 @@ void CameraPanTiltZoomPermissionContext::RequestPermission(
                       blink::PermissionType::VIDEO_CAPTURE),
               request_data->user_gesture),
           std::move(callback));
-}
-
-ContentSetting
-CameraPanTiltZoomPermissionContext::GetContentSettingStatusInternal(
-    content::RenderFrameHost* render_frame_host,
-    const GURL& requesting_origin,
-    const GURL& embedding_origin) const {
-  ContentSetting result = CONTENT_SETTING_DEFAULT;
-  if (delegate_->GetPermissionStatusInternal(requesting_origin,
-                                             embedding_origin, &result)) {
-    return result;
-  }
-  return ContentSettingPermissionContextBase::GetContentSettingStatusInternal(
-      render_frame_host, requesting_origin, embedding_origin);
 }
 
 void CameraPanTiltZoomPermissionContext::OnContentSettingChanged(

@@ -127,23 +127,22 @@ float CalculateWidthForTextCombine(const InlineItemsData& data) {
       });
 }
 
-// Estimate the number of InlineItem to minimize the vector expansions.
-unsigned EstimateInlineItemsCount(const LayoutBlockFlow& block) {
-  unsigned count = 0;
+struct InlineCapacityEstimate {
+  wtf_size_t items = 0;
+  wtf_size_t mapping_units = 0;
+};
+
+// Count direct children once, even when building an offset mapping. Text
+// typically produces a single run. Keep room for open/close tags and nested
+// content in other cases. These are estimates, not bounds (e.g. bidi splits).
+InlineCapacityEstimate EstimateCapacity(const LayoutBlockFlow& block) {
+  InlineCapacityEstimate estimate;
   for (LayoutObject* child = block.FirstChild(); child;
        child = child->NextSibling()) {
-    ++count;
+    ++estimate.mapping_units;
+    estimate.items += child->IsText() ? 1 : 4;
   }
-  return count * 4;
-}
-
-// Estimate the number of units and ranges in OffsetMapping to minimize vector
-// and hash map expansions.
-unsigned EstimateOffsetMappingItemsCount(const LayoutBlockFlow& block) {
-  // Cancels out the factor 4 in EstimateInlineItemsCount() to get the number of
-  // LayoutObjects.
-  // TODO(layout-dev): Unify the two functions and make them less hacky.
-  return EstimateInlineItemsCount(block) / 4;
+  return estimate;
 }
 
 // Wrapper over ShapeText that re-uses existing shape results for items that
@@ -758,7 +757,6 @@ class InlineNodeDataEditor final {
     const unsigned end_offset = old_length - end_match_length;
     DCHECK_LE(start_offset, end_offset);
     InlineItems items;
-    ClearCollectionScope clear_scope(&items);
 
     // +3 for before and after replaced text.
     items.ReserveInitialCapacity(data_->items.size() + 3);
@@ -1075,12 +1073,11 @@ void InlineNode::ComputeOffsetMapping(LayoutBlockFlow* layout_block_flow,
   // already there in InlineNodeData. For efficiency, we should make
   // |builder| not construct items and text content.
   InlineItems items;
-  ClearCollectionScope<InlineItems> clear_scope(&items);
-  items.reserve(EstimateInlineItemsCount(*layout_block_flow));
+  const auto estimate = EstimateCapacity(*layout_block_flow);
+  items.reserve(estimate.items);
   InlineItemsBuilderForOffsetMapping builder(layout_block_flow, &items,
                                              data->text_content, chunk_offsets);
-  builder.GetOffsetMappingBuilder().ReserveCapacity(
-      EstimateOffsetMappingItemsCount(*layout_block_flow));
+  builder.GetOffsetMappingBuilder().ReserveCapacity(estimate.mapping_units);
   CollectInlinesInternal(&builder, nullptr);
 
   DCHECK(!data->text_content.IsNull());
@@ -1138,7 +1135,7 @@ void InlineNode::CollectInlines(InlineNodeData* data,
       chunk_offsets = FindSvgTextChunks(*block, *data);
   }
 
-  data->items.reserve(EstimateInlineItemsCount(*block));
+  data->items.reserve(EstimateCapacity(*block).items);
   InlineItemsBuilder builder(
       block, &data->items,
       previous_data ? previous_data->text_content : String(), chunk_offsets);
@@ -1163,12 +1160,12 @@ const SvgTextChunkOffsets* InlineNode::FindSvgTextChunks(
   // SVGTextLayoutAttributesBuilder, and are discarded because they might
   // be different from final ones.
   InlineItems items;
-  ClearCollectionScope<InlineItems> clear_scope(&items);
-  items.reserve(EstimateInlineItemsCount(block));
+  const auto estimate = EstimateCapacity(block);
+  items.reserve(estimate.items);
   InlineItemsBuilderForOffsetMapping items_builder(&block, &items);
   OffsetMappingBuilder& mapping_builder =
       items_builder.GetOffsetMappingBuilder();
-  mapping_builder.ReserveCapacity(EstimateOffsetMappingItemsCount(block));
+  mapping_builder.ReserveCapacity(estimate.mapping_units);
   CollectInlinesInternal(&items_builder, nullptr);
   String ifc_text_content = items_builder.ToString();
 

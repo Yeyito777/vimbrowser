@@ -845,8 +845,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       ukm::SourceId document_ukm_source_id,
       std::unique_ptr<base::UnguessableToken> sandbox_origin_token = nullptr);
 
-  void OnPreloadingHeuristicsModelDone(const GURL& url, float score) override;
-
   // Update this frame's state at the appropriate time when a navigation
   // commits. This is called by Navigator::DidNavigate as a helper, in the
   // midst of a DidCommitProvisionalLoad call. If |was_within_same_document| is
@@ -2455,7 +2453,8 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void FocusedElementChanged(bool is_editable_element,
                              bool is_richly_editable_element,
                              const gfx::Rect& bounds_in_frame_widget,
-                             blink::mojom::FocusType focus_type) override;
+                             blink::mojom::FocusType focus_type,
+                             blink::mojom::EditablePurpose purpose) override;
   void TextSelectionChanged(const std::u16string& text,
                             uint32_t offset,
                             const gfx::Range& range) override;
@@ -4104,12 +4103,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Sets the embedding token corresponding to the document in this
   // RenderFrameHost.
   void SetEmbeddingToken(const base::UnguessableToken& embedding_token);
-
-  // Records a DocumentCreated UKM event. Called after the navigation has
-  // committed.
-  void RecordDocumentCreatedUkmEvent(const url::Origin& origin,
-                                     const ukm::SourceId document_ukm_source_id,
-                                     ukm::UkmRecorder* ukm_recorder);
 
   // Initializes |policy_container_host_|. Constructor helper.
   //

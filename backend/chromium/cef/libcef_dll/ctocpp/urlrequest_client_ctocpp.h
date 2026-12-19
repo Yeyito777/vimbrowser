@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=bbc4259526de1f2c6accf5e2f7abda4b85b07346$
+// $hash=d6468728ff82746da2f28099a898da8f53ba9128$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_URLREQUEST_CLIENT_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_urlrequest.h"
-#include "include/capi/cef_urlrequest_capi_versions.h"
+#include "include/capi/cef_urlrequest_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefURLRequestClient_0_CToCpp
-    : public CefCToCppRefCounted<CefURLRequestClient_0_CToCpp, CefURLRequestClient, cef_urlrequest_client_0_t> {
+class CefURLRequestClientCToCpp
+    : public CefCToCppRefCounted<CefURLRequestClientCToCpp, CefURLRequestClient, cef_urlrequest_client_t> {
  public:
-  CefURLRequestClient_0_CToCpp();
-  virtual ~CefURLRequestClient_0_CToCpp();
+  CefURLRequestClientCToCpp();
+  virtual ~CefURLRequestClientCToCpp();
 
   // CefURLRequestClient methods.
   void OnRequestComplete(CefRefPtr<CefURLRequest> request) override;
@@ -40,7 +40,7 @@ class CefURLRequestClient_0_CToCpp
   bool GetAuthCredentials(bool isProxy, const CefString& host, int port, const CefString& realm, const CefString& scheme, CefRefPtr<CefAuthCallback> callback) override;
 };
 
-constexpr auto CefURLRequestClientCToCpp_Wrap = CefURLRequestClient_0_CToCpp::Wrap;
-constexpr auto CefURLRequestClientCToCpp_Unwrap = CefURLRequestClient_0_CToCpp::Unwrap;
+constexpr auto CefURLRequestClientCToCpp_Wrap = CefURLRequestClientCToCpp::Wrap;
+constexpr auto CefURLRequestClientCToCpp_Unwrap = CefURLRequestClientCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_URLREQUEST_CLIENT_CTOCPP_H_

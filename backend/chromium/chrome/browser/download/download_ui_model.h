@@ -491,9 +491,6 @@ class DownloadUIModel {
   // used to specialize certain strings.
   virtual bool IsTopLevelEncryptedArchive() const;
 
-  // Returns whether the download is triggered by an extension.
-  virtual bool IsExtensionDownload() const;
-
  protected:
   // Returns the MIME type of the download.
   virtual std::string GetMimeType() const;

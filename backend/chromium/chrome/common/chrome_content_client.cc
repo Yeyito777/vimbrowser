@@ -31,7 +31,6 @@
 #include "chrome/common/crash_keys.h"
 #include "chrome/common/media/cdm_registration.h"
 #include "chrome/common/url_constants.h"
-#include "chrome/grit/common_resources.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/crash/core/common/crash_key.h"
 #include "components/dom_distiller/core/url_constants.h"
@@ -42,7 +41,6 @@
 #include "content/public/common/content_constants.h"
 #include "content/public/common/content_switches.h"
 #include "content/public/common/url_constants.h"
-#include "extensions/buildflags/buildflags.h"
 #include "gpu/config/gpu_info.h"
 #include "gpu/config/gpu_util.h"
 #include "media/media_buildflags.h"
@@ -66,15 +64,6 @@
 #include <fcntl.h>
 #include "sandbox/linux/services/credentials.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/common/constants.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "content/public/common/webplugininfo.h"
-#endif
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "components/pdf/common/constants.h"
@@ -108,32 +97,6 @@ void ChromeContentClient::SetActiveURL(const GURL& url,
 
 void ChromeContentClient::SetGpuInfo(const gpu::GPUInfo& gpu_info) {
   gpu::SetKeysForCrashLogging(gpu_info);
-}
-
-void ChromeContentClient::AddPlugins(
-    std::vector<content::WebPluginInfo>* plugins) {
-#if BUILDFLAG(ENABLE_PDF)
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  static constexpr char16_t kPDFPluginName[] = u"Chrome PDF Plugin";
-#else
-  static constexpr char16_t kPDFPluginName[] = u"Chromium PDF Plugin";
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  static constexpr char16_t kPDFPluginDescription[] = u"Built-in PDF viewer";
-  static constexpr char kPDFPluginExtension[] = "pdf";
-  static constexpr char kPDFPluginExtensionDescription[] =
-      "Portable Document Format";
-
-  content::WebPluginInfo pdf_info;
-  pdf_info.name = kPDFPluginName;
-  pdf_info.path = base::FilePath(ChromeContentClient::kPDFInternalPluginPath);
-  pdf_info.desc = kPDFPluginDescription;
-  content::WebPluginMimeType pdf_mime_type(pdf::kInternalPluginMimeType,
-                                           kPDFPluginExtension,
-                                           kPDFPluginExtensionDescription);
-  pdf_info.mime_types.push_back(pdf_mime_type);
-  pdf_info.type = content::WebPluginInfo::PLUGIN_TYPE_BROWSER_INTERNAL_PLUGIN;
-  plugins->push_back(pdf_info);
-#endif  // BUILDFLAG(ENABLE_PDF)
 }
 
 void ChromeContentClient::AddContentDecryptionModules(
@@ -175,8 +138,8 @@ void ChromeContentClient::AddContentDecryptionModules(
 // details). If you add a new scheme, please also add WPT tests for it like
 // https://crrev.com/c/5790445.
 static const char* const kChromeStandardURLSchemes[] = {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-    extensions::kExtensionScheme,
+#if BUILDFLAG(ENABLE_PDF)
+    pdf::kViewerScheme,
 #endif
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
@@ -192,8 +155,8 @@ void ChromeContentClient::AddAdditionalSchemes(Schemes* schemes) {
     schemes->standard_schemes.push_back(standard_scheme);
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  schemes->extension_schemes.push_back(extensions::kExtensionScheme);
+#if BUILDFLAG(ENABLE_PDF)
+  schemes->extension_schemes.push_back(pdf::kViewerScheme);
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
@@ -202,20 +165,12 @@ void ChromeContentClient::AddAdditionalSchemes(Schemes* schemes) {
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  schemes->savable_schemes.push_back(extensions::kExtensionScheme);
-#endif
-  schemes->savable_schemes.push_back(chrome::kChromeSearchScheme);
   schemes->savable_schemes.push_back(dom_distiller::kDomDistillerScheme);
 
-  // chrome-search: resources shouldn't trigger insecure content warnings.
-  schemes->secure_schemes.push_back(chrome::kChromeSearchScheme);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Treat extensions as secure because communication with them is entirely in
-  // the browser, so there is no danger of manipulation or eavesdropping on
-  // communication with them by third parties.
-  schemes->secure_schemes.push_back(extensions::kExtensionScheme);
+#if BUILDFLAG(ENABLE_PDF)
+  // Viewer resources are immutable and only loaded from the application pack.
+  schemes->secure_schemes.push_back(pdf::kViewerScheme);
+  schemes->cors_enabled_schemes.push_back(pdf::kViewerScheme);
 #endif
 
   // chrome-native: is a scheme used for placeholder navigations that allow
@@ -225,19 +180,7 @@ void ChromeContentClient::AddAdditionalSchemes(Schemes* schemes) {
   schemes->no_access_schemes.push_back(chrome::kChromeNativeScheme);
   schemes->secure_schemes.push_back(chrome::kChromeNativeScheme);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  schemes->service_worker_schemes.push_back(extensions::kExtensionScheme);
   schemes->service_worker_schemes.push_back(url::kFileScheme);
-
-  // As far as Blink is concerned, they should be allowed to receive CORS
-  // requests. At the Extensions layer, requests will actually be blocked unless
-  // overridden by the web_accessible_resources manifest key.
-  // TODO(kalman): See what happens with a service worker.
-  schemes->cors_enabled_schemes.push_back(extensions::kExtensionScheme);
-
-  schemes->csp_bypassing_schemes.push_back(extensions::kExtensionScheme);
-#endif
-
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)

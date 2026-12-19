@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7ace13abe8a895f7b4321fe3ac73679d10bfbcb3$
+// $hash=d82c9fc52e6589b1cfb680d53b75e048255fb7a5$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/cpptoc/request_cpptoc.h"
@@ -20,9 +19,9 @@
 #include "libcef_dll/ctocpp/cookie_access_filter_ctocpp.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefCookieAccessFilter_0_CToCpp::CanSendCookie(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, const CefCookie& cookie) {
+NO_SANITIZE("cfi-icall") bool CefCookieAccessFilterCToCpp::CanSendCookie(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, const CefCookie& cookie) {
   auto* _struct = GetStruct();
   if (!_struct->can_send_cookie) {
     return false;
@@ -48,7 +47,7 @@ NO_SANITIZE("cfi-icall") bool CefCookieAccessFilter_0_CToCpp::CanSendCookie(CefR
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefCookieAccessFilter_0_CToCpp::CanSaveCookie(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefResponse> response, const CefCookie& cookie) {
+NO_SANITIZE("cfi-icall") bool CefCookieAccessFilterCToCpp::CanSaveCookie(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefResponse> response, const CefCookie& cookie) {
   auto* _struct = GetStruct();
   if (!_struct->can_save_cookie) {
     return false;
@@ -80,22 +79,20 @@ NO_SANITIZE("cfi-icall") bool CefCookieAccessFilter_0_CToCpp::CanSaveCookie(CefR
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefCookieAccessFilter_0_CToCpp::CefCookieAccessFilter_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefCookieAccessFilterCToCpp::CefCookieAccessFilterCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefCookieAccessFilter_0_CToCpp::~CefCookieAccessFilter_0_CToCpp() {
+CefCookieAccessFilterCToCpp::~CefCookieAccessFilterCToCpp() {
 }
 
-template<> cef_cookie_access_filter_0_t* CefCToCppRefCounted<CefCookieAccessFilter_0_CToCpp, CefCookieAccessFilter, cef_cookie_access_filter_0_t>::UnwrapDerived(CefWrapperType type, CefCookieAccessFilter* c) {
+template<> cef_cookie_access_filter_t* CefCToCppRefCounted<CefCookieAccessFilterCToCpp, CefCookieAccessFilter, cef_cookie_access_filter_t>::UnwrapDerived(CefWrapperType type, CefCookieAccessFilter* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefCookieAccessFilter_0_CToCpp, CefCookieAccessFilter, cef_cookie_access_filter_0_t>::kWrapperType = WT_COOKIE_ACCESS_FILTER;
+template<> CefWrapperType CefCToCppRefCounted<CefCookieAccessFilterCToCpp, CefCookieAccessFilter, cef_cookie_access_filter_t>::kWrapperType = WT_COOKIE_ACCESS_FILTER;
 
 

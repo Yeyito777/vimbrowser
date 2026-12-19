@@ -30,7 +30,6 @@
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/url_loader_request_interceptor.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/buildflags/buildflags.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
@@ -54,10 +53,6 @@
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 #include "components/captive_portal/content/captive_portal_tab_helper.h"
 #endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "components/guest_view/browser/guest_view_base.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 using security_interstitials::https_only_mode::RecordHttpsFirstModeNavigation;
 using security_interstitials::https_only_mode::
@@ -271,15 +266,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoader(
     std::move(callback).Run({});
     return;
   }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // If this is a GuestView (e.g., Chrome Apps <webview>) then HTTPS-First Mode
-  // should not apply. See crbug.com/1233889 for more details.
-  if (guest_view::GuestViewBase::IsGuest(frame_tree_node_id_)) {
-    std::move(callback).Run({});
-    return;
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
   auto* tab_helper = HttpsOnlyModeTabHelper::FromWebContents(web_contents);
   if (!tab_helper) {

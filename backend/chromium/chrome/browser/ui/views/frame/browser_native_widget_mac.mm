@@ -20,8 +20,6 @@
 #import "chrome/browser/ui/cocoa/browser_window_command_handler.h"
 #import "chrome/browser/ui/cocoa/chrome_command_dispatcher_delegate.h"
 #import "chrome/browser/ui/cocoa/touchbar/browser_window_touch_bar_controller.h"
-#include "chrome/browser/ui/lens/lens_overlay_entry_point_controller.h"
-#include "chrome/browser/ui/omnibox/omnibox_next_features.h"
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
 #include "chrome/browser/ui/views/frame/browser_frame_view.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
@@ -35,9 +33,7 @@
 #include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/dom_distiller/core/url_utils.h"
 #include "components/input/native_web_keyboard_event.h"
-#include "components/lens/lens_features.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
-#import "components/omnibox/common/omnibox_feature_configs.h"
 #import "components/remote_cocoa/app_shim/native_widget_mac_nswindow.h"
 #import "components/remote_cocoa/app_shim/native_widget_ns_window_bridge.h"
 #import "components/remote_cocoa/app_shim/window_touch_bar_delegate.h"
@@ -327,33 +323,6 @@ void BrowserNativeWidgetMac::ValidateUserInterfaceItem(
       result->enable =
           !prefs->FindPreference(omnibox::kPreventUrlElisionsInOmnibox)
                ->IsManaged();
-      break;
-    }
-    case IDC_SHOW_GOOGLE_LENS_SHORTCUT: {
-      PrefService* prefs = browser->profile()->GetPrefs();
-      result->new_toggle_state =
-          prefs->GetBoolean(omnibox::kShowGoogleLensShortcut);
-      // Disable this menu option if the LensOverlay feature is not enabled.
-      result->enable = lens::features::IsOmniboxEntryPointEnabled() &&
-                       browser->GetFeatures()
-                           .lens_overlay_entry_point_controller()
-                           ->IsEnabled();
-      break;
-    }
-    case IDC_SHOW_AI_MODE_OMNIBOX_BUTTON: {
-      PrefService* prefs = browser->profile()->GetPrefs();
-      result->new_toggle_state =
-          prefs->GetBoolean(omnibox::kShowAiModeOmniboxButton);
-      // Disable this menu option if the AI Mode feature is not enabled.
-      result->enable =
-          omnibox::ShouldShowAimContextMenuOption(browser->profile());
-      break;
-    }
-    case IDC_SHOW_SEARCH_TOOLS: {
-      PrefService* prefs = browser->profile()->GetPrefs();
-      result->new_toggle_state = prefs->GetBoolean(omnibox::kShowSearchTools);
-      // Disable this menu option if the toolbelt feature is not enabled.
-      result->enable = omnibox_feature_configs::Toolbelt::Get().enabled;
       break;
     }
     case IDC_TOGGLE_VERTICAL_TABS: {

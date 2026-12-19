@@ -644,10 +644,9 @@ DEFINE_INT(maglev_max_small_graph_size, 10,
            "max inlined maglev graph size that counts as a small function")
 
 DEFINE_BOOL(maglev_as_top_tier, false,
-            "disable Turbofan/Turbolev, make Maglev optimize more aggressively")
+            "disable Turbofan, make Maglev optimize more aggressively")
 DEFINE_IMPLICATION(maglev_as_top_tier, maglev)
 DEFINE_NEG_IMPLICATION(maglev_as_top_tier, turbofan)
-DEFINE_NEG_IMPLICATION(maglev_as_top_tier, turbolev)
 
 DEFINE_BOOL(maglev_inlining, true,
             "enable inlining in the maglev optimizing compiler")
@@ -686,22 +685,9 @@ DEFINE_WEAK_IMPLICATION(maglev_future, maglev_inline_api_calls)
 DEFINE_WEAK_IMPLICATION(maglev_future, maglev_escape_analysis)
 DEFINE_WEAK_IMPLICATION(maglev_future, maglev_licm)
 
-DEFINE_BOOL(turbolev_truncated_int32_phis, false,
-            "Enable truncated to int32 representation in the phi selector")
-DEFINE_WEAK_IMPLICATION(turbolev_future, turbolev_truncated_int32_phis)
-
-DEFINE_EXPERIMENTAL_FEATURE(maglev_range_analysis,
-                            "Enable Maglev range value analysis pass")
-DEFINE_BOOL(trace_maglev_range_analysis, false,
-            "Trace Maglev range value analysis pass")
 DEFINE_BOOL(trace_maglev_kna, false, "Trace Maglev known node aspects")
 DEFINE_BOOL(maglev_use_unreliable_maps, true,
             "Use unreliable unstable maps in Maglev")
-DEFINE_WEAK_IMPLICATION(turbolev_future, maglev_range_analysis)
-DEFINE_BOOL(maglev_range_verification, false,
-            "Run integer range verifiction pass in Turbolev frontend pipeline")
-DEFINE_WEAK_IMPLICATION(maglev_assert, maglev_range_verification)
-
 DEFINE_UINT(
     concurrent_maglev_max_threads, 2,
     "max number of threads that concurrent Maglev can use (0 for unbounded)")
@@ -721,19 +707,8 @@ DEFINE_INT(max_maglev_inlined_bytecode_size_cumulative, 920,
            "small functions")
 DEFINE_INT(max_maglev_inlined_bytecode_size_small_total, 3000,
            "maximum size of small functions' bytecode that can be inlining")
-DEFINE_INT(max_maglev_inlined_bytecode_size_small, 27,
-           "maximum size of bytecode considered for small function inlining")
-DEFINE_INT(max_maglev_inlined_bytecode_size_small_with_heapnum_in_out, 75,
-           "maximum size of bytecode considered for small function inlining, "
-           "when the function call has a HeapNumber as input or output")
 DEFINE_FLOAT(min_maglev_inlining_frequency, 0.95,
              "minimum frequency for inlining")
-
-// This is just to avoid some corner cases, especially since we allow
-// recursive inlining.
-DEFINE_INT(
-    max_turbolev_inline_depth, 50,
-    "max depth of functions that Maglev will inline excl. small functions")
 
 DEFINE_WEAK_VALUE_IMPLICATION(maglev_as_top_tier,
                               max_maglev_inlined_bytecode_size, 460)
@@ -754,11 +729,6 @@ DEFINE_EXPERIMENTAL_FEATURE(
     "enable phi untagging to hoist untagging of loop phi inputs (could "
     "still cause deopt loops)")
 DEFINE_BOOL(maglev_cse, true, "common subexpression elimination")
-
-DEFINE_BOOL(maglev_non_eager_inlining, false,
-            "enable Maglev non-eager inlining")
-DEFINE_BOOL(turbolev_non_eager_inlining, true,
-            "enable Turbolev non-eager inlining")
 
 DEFINE_STRING(maglev_filter, "*", "optimization filter for the maglev compiler")
 DEFINE_STRING(maglev_print_filter, "*",
@@ -784,7 +754,7 @@ DEFINE_BOOL(print_maglev_code, false, "print maglev code")
 DEFINE_WEAK_IMPLICATION(print_maglev_code, maglev_print_bytecode)
 
 DEFINE_BOOL(trace_with_compilation_id, true,
-            "prefix maglev/turbolev trace line with a compilation id")
+            "prefix maglev trace line with a compilation id")
 
 DEFINE_BOOL(trace_maglev_graph_building, false, "trace maglev graph building")
 DEFINE_BOOL(trace_maglev_loop_speeling, false, "trace maglev loop SPeeling")
@@ -836,20 +806,13 @@ DEFINE_EXPERIMENTAL_FEATURE(
 #ifdef V8_TARGET_ARCH_64_BIT
 DEFINE_BOOL(additive_safe_int_feedback, true,
             "Enable the use of AdditiveSafeInteger feedback")
-DEFINE_EXPERIMENTAL_FEATURE(
-    turbolev_additive_safe_int_feedback,
-    "Enable the use of AdditiveSafeInteger feedback for Turbolev")
-DEFINE_WEAK_IMPLICATION(turbolev_future, turbolev_additive_safe_int_feedback)
 
-// Additive safe ints are only used by TurboFan or Turbolev.
+// Additive safe ints are only used by TurboFan.
 DEFINE_NEG_IMPLICATION(jitless, additive_safe_int_feedback)
 DEFINE_NEG_IMPLICATION(disable_optimizing_compilers, additive_safe_int_feedback)
 #else
 DEFINE_BOOL_READONLY(additive_safe_int_feedback, false,
                      "Enable the use of AdditiveSafeInteger feedback")
-DEFINE_BOOL_READONLY(
-    turbolev_additive_safe_int_feedback, false,
-    "Enable the use of AdditiveSafeInteger feedback for Turbolev")
 #endif  // V8_TARGET_ARCH_64_BIT
 
 DEFINE_BOOL(
@@ -975,7 +938,6 @@ DEFINE_NEG_IMPLICATION(jitless, always_sparkplug)
 #ifdef V8_ENABLE_MAGLEV
 DEFINE_NEG_IMPLICATION(jitless, maglev)
 #endif  // V8_ENABLE_MAGLEV
-DEFINE_NEG_IMPLICATION(jitless, turbolev)
 // Doesn't work without an executable code space.
 DEFINE_NEG_IMPLICATION(jitless, interpreted_frames_native_stack)
 
@@ -1011,11 +973,13 @@ DEFINE_BOOL(assert_types, false,
 // TODO(tebbi): Support allocating types from background thread.
 DEFINE_NEG_IMPLICATION(assert_types, concurrent_recompilation)
 DEFINE_NEG_IMPLICATION(assert_types, concurrent_builtin_generation)
+#ifdef V8_ENABLE_DEBUG_CODE
 DEFINE_EXPERIMENTAL_FEATURE(
     turboshaft_assert_types,
     "generate runtime type assertions to test the turboshaft type system")
 DEFINE_NEG_IMPLICATION(turboshaft_assert_types, concurrent_recompilation)
 DEFINE_NEG_IMPLICATION(turboshaft_assert_types, concurrent_builtin_generation)
+#endif  // V8_ENABLE_DEBUG_CODE
 
 // Enable verification of SimplifiedLowering in debug builds.
 DEFINE_BOOL(verify_simplified_lowering, false,
@@ -1118,7 +1082,6 @@ DEFINE_FLOAT(
     "Scale interrupt budget reduction for OSR from Maglev vs. OSR to Maglev")
 DEFINE_BOOL(always_osr_from_maglev, false,
             "whether we try to OSR to Turbofan from any Maglev")
-DEFINE_WEAK_IMPLICATION(turbolev, always_osr_from_maglev)
 DEFINE_WEAK_IMPLICATION(always_osr_from_maglev, osr_from_maglev)
 
 // Tiering: Turbofan.
@@ -1400,22 +1363,12 @@ DEFINE_BOOL(
     "make OptimizeMaglevOnNextCall optimize to turbofan instead of maglev")
 
 DEFINE_STRING(turbo_filter, "*", "optimization filter for TurboFan compiler")
-DEFINE_BOOL(trace_turbo, false, "trace generated TurboFan IR")
-DEFINE_NEG_IMPLICATION(trace_turbo, concurrent_builtin_generation)
-DEFINE_WEAK_IMPLICATION(trace_turbo, concurrent_turbo_tracing)
-DEFINE_STRING(trace_turbo_path, nullptr,
-              "directory to dump generated TurboFan IR to")
 DEFINE_STRING(trace_turbo_filter, "*",
               "filter for tracing turbofan compilation")
 DEFINE_BOOL(trace_turbo_graph, false, "trace generated TurboFan graphs")
 DEFINE_NEG_IMPLICATION(trace_turbo_graph, concurrent_builtin_generation)
 DEFINE_BOOL(trace_turbo_scheduled, false, "trace TurboFan IR with schedule")
 DEFINE_IMPLICATION(trace_turbo_scheduled, trace_turbo_graph)
-DEFINE_STRING(trace_turbo_file_prefix, "turbo",
-              "trace turbo graph to a file with given prefix")
-DEFINE_STRING(trace_turbo_cfg_file, nullptr,
-              "trace turbo cfg graph (for C1 visualizer) to a given file name")
-DEFINE_BOOL(trace_turbo_types, true, "trace TurboFan's types")
 DEFINE_BOOL(trace_turbo_scheduler, false, "trace TurboFan's scheduler")
 DEFINE_BOOL(trace_turbo_reduction, false, "trace TurboFan's various reducers")
 DEFINE_BOOL(trace_turbo_bailouts, false, "trace TurboFan's various bailouts")
@@ -1451,8 +1404,6 @@ DEFINE_BOOL(fuzzing_and_concurrent_recompilation, true,
 DEFINE_NEG_NEG_IMPLICATION(fuzzing, fuzzing_and_concurrent_recompilation)
 DEFINE_NEG_NEG_IMPLICATION(concurrent_recompilation,
                            fuzzing_and_concurrent_recompilation)
-DEFINE_DISABLE_FLAG_IMPLICATION(fuzzing_and_concurrent_recompilation,
-                                trace_turbo)
 DEFINE_DISABLE_FLAG_IMPLICATION(fuzzing_and_concurrent_recompilation,
                                 trace_turbo_graph)
 DEFINE_DISABLE_FLAG_IMPLICATION(fuzzing_and_concurrent_recompilation,
@@ -1558,8 +1509,6 @@ DEFINE_BOOL(maglev_osr, true, "use maglev as on-stack replacement target")
 // cumulative budgets (small vs. large) still apply regardless of the inlining
 // type.
 DEFINE_INT(max_maglev_eager_inlined_bytecode_size, 30,
-           "maximum size of bytecode considered for eager inlining")
-DEFINE_INT(max_turbolev_eager_inlined_bytecode_size, 30,
            "maximum size of bytecode considered for eager inlining")
 
 // When using maglev as OSR target allow us to tier up further
@@ -1708,23 +1657,6 @@ DEFINE_BOOL(turboshaft_enable_debug_features, false,
 DEFINE_BOOL(turboshaft_wasm_load_elimination, true,
             "enable Turboshaft's WasmLoadElimination")
 
-DEFINE_EXPERIMENTAL_FEATURE(
-    turboshaft_wasm_in_js_inlining,
-    "inline Wasm code into JS functions via Turboshaft (instead of via "
-    "TurboFan). Only the Wasm code is inlined in Turboshaft, the JS-to-Wasm "
-    "wrappers are still inlined in TurboFan. For controlling whether to inline "
-    "at all, see --turbo-inline-js-wasm-calls.")
-// Can't use Turboshaft Wasm-in-JS inlining without the Turboshaft JavaScript
-// pipeline. Note however, that this feature is independent of the Turboshaft
-// Wasm pipeline (since the inlinee gets compiled with the JS pipeline).
-DEFINE_IMPLICATION(turboshaft_wasm_in_js_inlining, turboshaft)
-DEFINE_IMPLICATION(turboshaft_wasm_in_js_inlining, turbo_inline_js_wasm_calls)
-
-DEFINE_EXPERIMENTAL_FEATURE(
-    turbolev_inline_js_wasm_wrappers,
-    "inline JS-to-Wasm wrappers via Turboshaft/Turbolev.")
-DEFINE_IMPLICATION(turbolev_future, turbolev_inline_js_wasm_wrappers)
-
 DEFINE_BOOL(turboshaft_load_elimination, true,
             "enable Turboshaft's low-level load elimination for JS")
 DEFINE_BOOL(turboshaft_loop_unrolling, true,
@@ -1740,9 +1672,11 @@ DEFINE_IMPLICATION(future, turboshaft_trusted_load_elimination)
 DEFINE_IMPLICATION(turboshaft_trusted_load_elimination,
                    turboshaft_load_elimination)
 
+#ifdef V8_ENABLE_DEBUG_CODE
 DEFINE_EXPERIMENTAL_FEATURE(turboshaft_typed_optimizations,
                             "enable an additional Turboshaft phase that "
                             "performs optimizations based on type information")
+#endif  // V8_ENABLE_DEBUG_CODE
 #if V8_TARGET_ARCH_ARM64
 DEFINE_BOOL(wasm_simd_opt, false, "enable optimizations for Webassembly SIMD")
 DEFINE_IMPLICATION(future, wasm_simd_opt)
@@ -1753,21 +1687,6 @@ DEFINE_EXPERIMENTAL_FEATURE(experimental_wasm_deinterleave_loads,
 DEFINE_IMPLICATION(experimental_wasm_simd_opt, wasm_simd_opt)
 DEFINE_IMPLICATION(experimental_wasm_deinterleave_loads, wasm_simd_opt)
 #endif  // V8_TARGET_ARCH_ARM64
-
-DEFINE_BOOL(turbolev, false,
-            "use Turbolev (≈ Maglev + Turboshaft combined) as the 4th tier "
-            "compiler instead of Turbofan")
-
-DEFINE_BOOL(print_turbolev_frontend, false,
-            "print Turbolev frontend (Maglev graphs)")
-
-DEFINE_BOOL(print_turbolev_inline_functions, false,
-            "print Turbolev inline functions")
-
-DEFINE_EXPERIMENTAL_FEATURE(
-    turbolev_future,
-    "enable Turbolev features that we want to ship in the not-too-far future")
-DEFINE_IMPLICATION(turbolev_future, turbolev)
 
 DEFINE_BOOL(
     typed_array_length_loading, true,
@@ -1819,9 +1738,6 @@ DEFINE_BOOL(turboshaft_trace_load_elimination, false,
 DEFINE_BOOL(turboshaft_trace_if_else_to_switch, false,
             "trace Turboshaft's if-else to switch reducer")
 
-DEFINE_BOOL(trace_turbolev_graph_building, false,
-            "trace the translation from Maglev to Turboshaft in Turbolev")
-DEFINE_IMPLICATION(trace_turbolev_graph_building, turboshaft_trace_emitted)
 
 DEFINE_BOOL(verify_turboshaft, false,
             "enable various verifications on Turboshaft")
@@ -2307,7 +2223,6 @@ DEFINE_NEG_IMPLICATION(wasm_enable_exec_time_histograms, wasm_generic_wrapper)
 DEFINE_BOOL_READONLY(wasm_jitless, false,
                      "execute all Wasm code in the Wasm interpreter")
 DEFINE_BOOL(wasm_jitless_if_available_for_testing, false, "")
-DEFINE_NEG_IMPLICATION(wasm_jitless_if_available_for_testing, turbolev)
 #endif  // V8_ENABLE_DRUMBRAKE
 
 DEFINE_BOOL(wasm_allow_mixed_eh_for_testing, false,
@@ -3598,9 +3513,6 @@ DEFINE_BOOL(target_is_simulator, false,
 DEFINE_STRING(turbo_profiling_input, nullptr,
               "Path of the input file containing basic information for "
               "builtins. (mksnapshot only)")
-DEFINE_STRING(turbo_log_builtins_count_input, nullptr,
-              "Path of the input file containing basic block counters for "
-              "builtins for logging in turbolizer. (mksnapshot only)")
 
 // On some platforms, the .text section only has execute permissions.
 DEFINE_BOOL(text_is_readable, true,
@@ -4095,8 +4007,6 @@ DEFINE_BOOL(is_standalone_d8_shell, false,
             "Tells V8 it's running as part of the d8. This flag should not be "
             "set in other cases.")
 DEFINE_WEAK_NEG_IMPLICATION(is_standalone_d8_shell, logfile_per_isolate)
-DEFINE_WEAK_VALUE_IMPLICATION(is_standalone_d8_shell, trace_turbo_cfg_file,
-                              "turbo.cfg")
 DEFINE_WEAK_VALUE_IMPLICATION(is_standalone_d8_shell, redirect_code_traces_to,
                               "code.asm")
 

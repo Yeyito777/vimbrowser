@@ -22,10 +22,10 @@
 #include "components/permissions/contexts/pointer_lock_permission_context.h"
 #include "components/permissions/contexts/sensor_permission_context.h"
 #include "components/permissions/contexts/wake_lock_permission_context.h"
+#include "services/device/public/cpp/geolocation/buildflags.h"
 #include "services/network/public/cpp/features.h"
 
 #if BUILDFLAG(IS_ANDROID)
-#include "components/permissions/contexts/geolocation_permission_context_android.h"
 #include "components/permissions/contexts/nfc_permission_context_android.h"
 #endif  // BUILDFLAG(IS_ANDROID)
 
@@ -37,70 +37,39 @@
 
 namespace embedder_support {
 
-PermissionContextDelegates::PermissionContextDelegates() = default;
-
-PermissionContextDelegates::PermissionContextDelegates(
-    PermissionContextDelegates&&) = default;
-
-PermissionContextDelegates& PermissionContextDelegates::operator=(
-    PermissionContextDelegates&&) = default;
-
-PermissionContextDelegates::~PermissionContextDelegates() = default;
-
 permissions::PermissionManager::PermissionContextMap
-CreateDefaultPermissionContexts(content::BrowserContext* browser_context,
-                                bool is_regular_profile,
-                                PermissionContextDelegates delegates) {
+CreateDefaultPermissionContexts(
+    content::BrowserContext* browser_context,
+    const webrtc::MediaStreamDeviceEnumerator* device_enumerator) {
   permissions::PermissionManager::PermissionContextMap permission_contexts;
-
-  DCHECK(delegates.camera_pan_tilt_zoom_permission_context_delegate);
-  DCHECK(delegates.geolocation_permission_context_delegate);
-  DCHECK(delegates.media_stream_device_enumerator);
+  DCHECK(device_enumerator);
 
   permission_contexts[ContentSettingsType::BACKGROUND_SYNC] =
       std::make_unique<BackgroundSyncPermissionContext>(browser_context);
   permission_contexts[ContentSettingsType::CAMERA_PAN_TILT_ZOOM] =
       std::make_unique<permissions::CameraPanTiltZoomPermissionContext>(
-          browser_context,
-          std::move(delegates.camera_pan_tilt_zoom_permission_context_delegate),
-          delegates.media_stream_device_enumerator);
+          browser_context, device_enumerator);
   permission_contexts[ContentSettingsType::CLIPBOARD_READ_WRITE] =
       std::make_unique<permissions::ClipboardReadWritePermissionContext>(
-          browser_context,
-          std::move(
-              delegates.clipboard_read_write_permission_context_delegate));
-
+          browser_context);
   permission_contexts[ContentSettingsType::CLIPBOARD_SANITIZED_WRITE] =
       std::make_unique<permissions::ClipboardSanitizedWritePermissionContext>(
-          browser_context,
-          std::move(
-              delegates.clipboard_sanitized_write_permission_context_delegate));
+          browser_context);
+
   ContentSettingsType location_context_key =
       content_settings::GeolocationContentSettingsType();
-#if BUILDFLAG(IS_ANDROID)
-  permission_contexts[location_context_key] =
-      std::make_unique<permissions::GeolocationPermissionContextAndroid>(
-          browser_context,
-          std::move(delegates.geolocation_permission_context_delegate),
-          is_regular_profile);
-#elif BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
+#if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
   if (features::IsOsLevelGeolocationPermissionSupportEnabled()) {
     permission_contexts[location_context_key] =
         std::make_unique<permissions::GeolocationPermissionContextSystem>(
-            browser_context,
-            std::move(delegates.geolocation_permission_context_delegate));
-  } else {
+            browser_context);
+  } else
+#endif
+  {
     permission_contexts[location_context_key] =
         std::make_unique<permissions::GeolocationPermissionContext>(
-            browser_context,
-            std::move(delegates.geolocation_permission_context_delegate));
+            browser_context);
   }
-#else
-  permission_contexts[location_context_key] =
-      std::make_unique<permissions::GeolocationPermissionContext>(
-          browser_context,
-          std::move(delegates.geolocation_permission_context_delegate));
-#endif  // BUILDFLAG(IS_ANDROID)
   permission_contexts[ContentSettingsType::KEYBOARD_LOCK] =
       std::make_unique<permissions::KeyboardLockPermissionContext>(
           browser_context);

@@ -442,6 +442,10 @@ class CONTENT_EXPORT WebContentsImpl
       bool is_activity) override;
   const blink::mojom::CaptureHandleConfig& GetCaptureHandleConfig() override;
   bool IsBeingCaptured() override;
+
+  // Keep a background page interactive for a bounded IPC operation. Does not
+  // select the tab, capture media, or change the native window's focus.
+  void SetVimbrowserActivity(bool active);
   bool IsBeingVisiblyCaptured() override;
 #if BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
   [[nodiscard]] base::ScopedClosureRunner ForbidExternalPopupMenus() override;
@@ -629,7 +633,6 @@ class CONTENT_EXPORT WebContentsImpl
       const std::optional<cc::BrowserControlsOffsetTagModifications>&
           offset_tag_modifications) override;
   void SetSupportsDraggableRegions(bool supports_draggable_regions) override;
-  void SetV8CompileHints(base::ReadOnlySharedMemoryRegion data) override;
   void SetTabSwitchStartTime(base::TimeTicks start_time,
                              bool destination_is_loaded) override;
   bool IsInPreviewMode() const override;
@@ -751,7 +754,8 @@ class CONTENT_EXPORT WebContentsImpl
   void OnFocusedElementChangedInFrame(
       RenderFrameHostImpl* frame,
       const gfx::Rect& bounds_in_root_view,
-      blink::mojom::FocusType focus_type) override;
+      blink::mojom::FocusType focus_type,
+      blink::mojom::EditablePurpose purpose) override;
   void OnAdvanceFocus(RenderFrameHostImpl* source_rfh) override;
   FrameTree* CreateNewWindow(
       RenderFrameHostImpl* opener,

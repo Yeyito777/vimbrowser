@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4f2ed767fdb678c540dbd47a9245d18b7efc6a00$
+// $hash=640f30e752037b414fe74f98ccaac9f30b13aff2$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_POST_DATA_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_request.h"
-#include "include/capi/cef_request_capi_versions.h"
+#include "include/capi/cef_request_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefPostData_0_CppToC
-    : public CefCppToCRefCounted<CefPostData_0_CppToC, CefPostData, cef_post_data_0_t> {
+class CefPostDataCppToC
+    : public CefCppToCRefCounted<CefPostDataCppToC, CefPostData, cef_post_data_t> {
  public:
-  CefPostData_0_CppToC();
-  virtual ~CefPostData_0_CppToC();
+  CefPostDataCppToC();
+  virtual ~CefPostDataCppToC();
 };
 
-constexpr auto CefPostDataCppToC_Wrap = CefPostData_0_CppToC::Wrap;
-constexpr auto CefPostDataCppToC_Unwrap = CefPostData_0_CppToC::Unwrap;
+constexpr auto CefPostDataCppToC_Wrap = CefPostDataCppToC::Wrap;
+constexpr auto CefPostDataCppToC_Unwrap = CefPostDataCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_POST_DATA_CPPTOC_H_

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d7fae9aaf98fc575f6e73f9aeaa205174e503378$
+// $hash=eb48ddfef32ce8aeac5b0ec0c83ddbe1bee27612$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_BUTTON_DELEGATE_CTOCPP_H_
@@ -21,18 +21,18 @@
 #endif
 
 #include "include/views/cef_button_delegate.h"
-#include "include/capi/views/cef_button_delegate_capi_versions.h"
+#include "include/capi/views/cef_button_delegate_capi.h"
 #include "include/views/cef_button.h"
-#include "include/capi/views/cef_button_capi_versions.h"
+#include "include/capi/views/cef_button_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefButtonDelegate_0_CToCpp
-    : public CefCToCppRefCounted<CefButtonDelegate_0_CToCpp, CefButtonDelegate, cef_button_delegate_0_t> {
+class CefButtonDelegateCToCpp
+    : public CefCToCppRefCounted<CefButtonDelegateCToCpp, CefButtonDelegate, cef_button_delegate_t> {
  public:
-  CefButtonDelegate_0_CToCpp();
-  virtual ~CefButtonDelegate_0_CToCpp();
+  CefButtonDelegateCToCpp();
+  virtual ~CefButtonDelegateCToCpp();
 
   // CefButtonDelegate methods.
   void OnButtonPressed(CefRefPtr<CefButton> button) override;
@@ -52,7 +52,7 @@ class CefButtonDelegate_0_CToCpp
   void OnThemeChanged(CefRefPtr<CefView> view) override;
 };
 
-constexpr auto CefButtonDelegateCToCpp_Wrap = CefButtonDelegate_0_CToCpp::Wrap;
-constexpr auto CefButtonDelegateCToCpp_Unwrap = CefButtonDelegate_0_CToCpp::Unwrap;
+constexpr auto CefButtonDelegateCToCpp_Wrap = CefButtonDelegateCToCpp::Wrap;
+constexpr auto CefButtonDelegateCToCpp_Unwrap = CefButtonDelegateCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_VIEWS_BUTTON_DELEGATE_CTOCPP_H_

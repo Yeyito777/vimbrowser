@@ -22,7 +22,6 @@
 #include "base/syslog_logging.h"
 #include "base/task/sequenced_task_runner.h"
 #include "components/policy/core/common/policy_bundle.h"
-#include "components/policy/core/common/policy_logger.h"
 #include "components/policy/core/common/policy_types.h"
 
 namespace policy {
@@ -112,12 +111,12 @@ void ConfigDirPolicyLoader::LoadFromPath(const base::FilePath& path,
   for (base::FilePath config_file_path = file_enumerator.Next();
        !config_file_path.empty(); config_file_path = file_enumerator.Next()) {
     files.insert(config_file_path);
-    VLOG_POLICY(1, POLICY_FETCHING)
+    VLOG(1)
         << "Found " << policy_level << " policy file: " << config_file_path;
   }
 
   if (files.empty()) {
-    VLOG_POLICY(1, POLICY_FETCHING)
+    VLOG(1)
         << "Skipping " << policy_level
         << " platform policies because no policy file was found at: " << path;
     return;

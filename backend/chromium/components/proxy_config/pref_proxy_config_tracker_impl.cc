@@ -575,8 +575,6 @@ ProxyPrefs::ConfigState PrefProxyConfigTrackerImpl::ReadPrefConfig(
     state = ProxyPrefs::CONFIG_FALLBACK;
   } else if (pref->IsManaged()) {
     state = ProxyPrefs::CONFIG_POLICY;
-  } else if (pref->IsExtensionControlled()) {
-    state = ProxyPrefs::CONFIG_EXTENSION;
   }
 
   const PrefService::Preference* proxy_override_pref =

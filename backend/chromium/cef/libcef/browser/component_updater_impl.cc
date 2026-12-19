@@ -9,7 +9,6 @@
 #include "base/notreached.h"
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "cef/libcef/common/api_version_util.h"
 #include "chrome/browser/browser_process.h"
 #include "components/component_updater/component_updater_service.h"
 #include "components/update_client/crx_update_item.h"
@@ -205,7 +204,6 @@ void CefComponentUpdaterImpl::Update(
 
 // static
 CefRefPtr<CefComponentUpdater> CefComponentUpdater::GetComponentUpdater() {
-  CEF_API_REQUIRE_ADDED(14600);
   CEF_REQUIRE_UIT_RETURN(nullptr);
 
   static base::NoDestructor<CefRefPtr<CefComponentUpdaterImpl>> instance(

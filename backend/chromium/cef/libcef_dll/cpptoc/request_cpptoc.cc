@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ddfb21c630651cf762f6887233523e5d6ee30b68$
+// $hash=b9dbbf9367c35efcbe7118f5bd9d628d93c21391$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/post_data_cpptoc.h"
 #include "libcef_dll/cpptoc/request_cpptoc.h"
 #include "libcef_dll/transfer_util.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_request_0_t* cef_request_create() {
+CEF_EXPORT cef_request_t* cef_request_create() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -31,9 +30,9 @@ CEF_EXPORT cef_request_0_t* cef_request_create() {
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK request_is_read_only(struct _cef_request_0_t* self) {
+int CEF_CALLBACK request_is_read_only(struct _cef_request_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -42,13 +41,13 @@ int CEF_CALLBACK request_is_read_only(struct _cef_request_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefRequest_0_CppToC::Get(self)->IsReadOnly();
+  bool _retval = CefRequestCppToC::Get(self)->IsReadOnly();
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK request_get_url(struct _cef_request_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK request_get_url(struct _cef_request_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -57,13 +56,13 @@ cef_string_userfree_t CEF_CALLBACK request_get_url(struct _cef_request_0_t* self
   }
 
   // Execute
-  CefString _retval = CefRequest_0_CppToC::Get(self)->GetURL();
+  CefString _retval = CefRequestCppToC::Get(self)->GetURL();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK request_set_url(struct _cef_request_0_t* self, const cef_string_t* url) {
+void CEF_CALLBACK request_set_url(struct _cef_request_t* self, const cef_string_t* url) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -77,11 +76,11 @@ void CEF_CALLBACK request_set_url(struct _cef_request_0_t* self, const cef_strin
   }
 
   // Execute
-  CefRequest_0_CppToC::Get(self)->SetURL(
+  CefRequestCppToC::Get(self)->SetURL(
       CefString(url));
 }
 
-cef_string_userfree_t CEF_CALLBACK request_get_method(struct _cef_request_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK request_get_method(struct _cef_request_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -90,13 +89,13 @@ cef_string_userfree_t CEF_CALLBACK request_get_method(struct _cef_request_0_t* s
   }
 
   // Execute
-  CefString _retval = CefRequest_0_CppToC::Get(self)->GetMethod();
+  CefString _retval = CefRequestCppToC::Get(self)->GetMethod();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK request_set_method(struct _cef_request_0_t* self, const cef_string_t* method) {
+void CEF_CALLBACK request_set_method(struct _cef_request_t* self, const cef_string_t* method) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -110,11 +109,11 @@ void CEF_CALLBACK request_set_method(struct _cef_request_0_t* self, const cef_st
   }
 
   // Execute
-  CefRequest_0_CppToC::Get(self)->SetMethod(
+  CefRequestCppToC::Get(self)->SetMethod(
       CefString(method));
 }
 
-void CEF_CALLBACK request_set_referrer(struct _cef_request_0_t* self, const cef_string_t* referrer_url, cef_referrer_policy_t policy) {
+void CEF_CALLBACK request_set_referrer(struct _cef_request_t* self, const cef_string_t* referrer_url, cef_referrer_policy_t policy) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -124,12 +123,12 @@ void CEF_CALLBACK request_set_referrer(struct _cef_request_0_t* self, const cef_
   // Unverified params: referrer_url
 
   // Execute
-  CefRequest_0_CppToC::Get(self)->SetReferrer(
+  CefRequestCppToC::Get(self)->SetReferrer(
       CefString(referrer_url),
       policy);
 }
 
-cef_string_userfree_t CEF_CALLBACK request_get_referrer_url(struct _cef_request_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK request_get_referrer_url(struct _cef_request_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -138,13 +137,13 @@ cef_string_userfree_t CEF_CALLBACK request_get_referrer_url(struct _cef_request_
   }
 
   // Execute
-  CefString _retval = CefRequest_0_CppToC::Get(self)->GetReferrerURL();
+  CefString _retval = CefRequestCppToC::Get(self)->GetReferrerURL();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_referrer_policy_t CEF_CALLBACK request_get_referrer_policy(struct _cef_request_0_t* self) {
+cef_referrer_policy_t CEF_CALLBACK request_get_referrer_policy(struct _cef_request_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -153,13 +152,13 @@ cef_referrer_policy_t CEF_CALLBACK request_get_referrer_policy(struct _cef_reque
   }
 
   // Execute
-  cef_referrer_policy_t _retval = CefRequest_0_CppToC::Get(self)->GetReferrerPolicy();
+  cef_referrer_policy_t _retval = CefRequestCppToC::Get(self)->GetReferrerPolicy();
 
   // Return type: simple
   return _retval;
 }
 
-struct _cef_post_data_0_t* CEF_CALLBACK request_get_post_data(struct _cef_request_0_t* self) {
+struct _cef_post_data_t* CEF_CALLBACK request_get_post_data(struct _cef_request_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -168,13 +167,13 @@ struct _cef_post_data_0_t* CEF_CALLBACK request_get_post_data(struct _cef_reques
   }
 
   // Execute
-  CefRefPtr<CefPostData> _retval = CefRequest_0_CppToC::Get(self)->GetPostData();
+  CefRefPtr<CefPostData> _retval = CefRequestCppToC::Get(self)->GetPostData();
 
   // Return type: refptr_same
   return CefPostDataCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK request_set_post_data(struct _cef_request_0_t* self, struct _cef_post_data_0_t* postData) {
+void CEF_CALLBACK request_set_post_data(struct _cef_request_t* self, struct _cef_post_data_t* postData) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -188,11 +187,11 @@ void CEF_CALLBACK request_set_post_data(struct _cef_request_0_t* self, struct _c
   }
 
   // Execute
-  CefRequest_0_CppToC::Get(self)->SetPostData(
+  CefRequestCppToC::Get(self)->SetPostData(
       CefPostDataCppToC_Unwrap(postData));
 }
 
-void CEF_CALLBACK request_get_header_map(struct _cef_request_0_t* self, cef_string_multimap_t headerMap) {
+void CEF_CALLBACK request_get_header_map(struct _cef_request_t* self, cef_string_multimap_t headerMap) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -210,7 +209,7 @@ void CEF_CALLBACK request_get_header_map(struct _cef_request_0_t* self, cef_stri
   transfer_string_multimap_contents(headerMap, headerMapMultimap);
 
   // Execute
-  CefRequest_0_CppToC::Get(self)->GetHeaderMap(
+  CefRequestCppToC::Get(self)->GetHeaderMap(
       headerMapMultimap);
 
   // Restore param: headerMap; type: string_map_multi_byref
@@ -218,7 +217,7 @@ void CEF_CALLBACK request_get_header_map(struct _cef_request_0_t* self, cef_stri
   transfer_string_multimap_contents(headerMapMultimap, headerMap);
 }
 
-void CEF_CALLBACK request_set_header_map(struct _cef_request_0_t* self, cef_string_multimap_t headerMap) {
+void CEF_CALLBACK request_set_header_map(struct _cef_request_t* self, cef_string_multimap_t headerMap) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -236,11 +235,11 @@ void CEF_CALLBACK request_set_header_map(struct _cef_request_0_t* self, cef_stri
   transfer_string_multimap_contents(headerMap, headerMapMultimap);
 
   // Execute
-  CefRequest_0_CppToC::Get(self)->SetHeaderMap(
+  CefRequestCppToC::Get(self)->SetHeaderMap(
       headerMapMultimap);
 }
 
-cef_string_userfree_t CEF_CALLBACK request_get_header_by_name(struct _cef_request_0_t* self, const cef_string_t* name) {
+cef_string_userfree_t CEF_CALLBACK request_get_header_by_name(struct _cef_request_t* self, const cef_string_t* name) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -254,14 +253,14 @@ cef_string_userfree_t CEF_CALLBACK request_get_header_by_name(struct _cef_reques
   }
 
   // Execute
-  CefString _retval = CefRequest_0_CppToC::Get(self)->GetHeaderByName(
+  CefString _retval = CefRequestCppToC::Get(self)->GetHeaderByName(
       CefString(name));
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK request_set_header_by_name(struct _cef_request_0_t* self, const cef_string_t* name, const cef_string_t* value, int overwrite) {
+void CEF_CALLBACK request_set_header_by_name(struct _cef_request_t* self, const cef_string_t* name, const cef_string_t* value, int overwrite) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -276,13 +275,13 @@ void CEF_CALLBACK request_set_header_by_name(struct _cef_request_0_t* self, cons
   // Unverified params: value
 
   // Execute
-  CefRequest_0_CppToC::Get(self)->SetHeaderByName(
+  CefRequestCppToC::Get(self)->SetHeaderByName(
       CefString(name),
       CefString(value),
       overwrite?true:false);
 }
 
-void CEF_CALLBACK request_set(struct _cef_request_0_t* self, const cef_string_t* url, const cef_string_t* method, struct _cef_post_data_0_t* postData, cef_string_multimap_t headerMap) {
+void CEF_CALLBACK request_set(struct _cef_request_t* self, const cef_string_t* url, const cef_string_t* method, struct _cef_post_data_t* postData, cef_string_multimap_t headerMap) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -311,14 +310,14 @@ void CEF_CALLBACK request_set(struct _cef_request_0_t* self, const cef_string_t*
   transfer_string_multimap_contents(headerMap, headerMapMultimap);
 
   // Execute
-  CefRequest_0_CppToC::Get(self)->Set(
+  CefRequestCppToC::Get(self)->Set(
       CefString(url),
       CefString(method),
       CefPostDataCppToC_Unwrap(postData),
       headerMapMultimap);
 }
 
-int CEF_CALLBACK request_get_flags(struct _cef_request_0_t* self) {
+int CEF_CALLBACK request_get_flags(struct _cef_request_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -327,13 +326,13 @@ int CEF_CALLBACK request_get_flags(struct _cef_request_0_t* self) {
   }
 
   // Execute
-  int _retval = CefRequest_0_CppToC::Get(self)->GetFlags();
+  int _retval = CefRequestCppToC::Get(self)->GetFlags();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK request_set_flags(struct _cef_request_0_t* self, int flags) {
+void CEF_CALLBACK request_set_flags(struct _cef_request_t* self, int flags) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -342,11 +341,11 @@ void CEF_CALLBACK request_set_flags(struct _cef_request_0_t* self, int flags) {
   }
 
   // Execute
-  CefRequest_0_CppToC::Get(self)->SetFlags(
+  CefRequestCppToC::Get(self)->SetFlags(
       flags);
 }
 
-cef_string_userfree_t CEF_CALLBACK request_get_first_party_for_cookies(struct _cef_request_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK request_get_first_party_for_cookies(struct _cef_request_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -355,13 +354,13 @@ cef_string_userfree_t CEF_CALLBACK request_get_first_party_for_cookies(struct _c
   }
 
   // Execute
-  CefString _retval = CefRequest_0_CppToC::Get(self)->GetFirstPartyForCookies();
+  CefString _retval = CefRequestCppToC::Get(self)->GetFirstPartyForCookies();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK request_set_first_party_for_cookies(struct _cef_request_0_t* self, const cef_string_t* url) {
+void CEF_CALLBACK request_set_first_party_for_cookies(struct _cef_request_t* self, const cef_string_t* url) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -371,11 +370,11 @@ void CEF_CALLBACK request_set_first_party_for_cookies(struct _cef_request_0_t* s
   // Unverified params: url
 
   // Execute
-  CefRequest_0_CppToC::Get(self)->SetFirstPartyForCookies(
+  CefRequestCppToC::Get(self)->SetFirstPartyForCookies(
       CefString(url));
 }
 
-cef_resource_type_t CEF_CALLBACK request_get_resource_type(struct _cef_request_0_t* self) {
+cef_resource_type_t CEF_CALLBACK request_get_resource_type(struct _cef_request_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -384,13 +383,13 @@ cef_resource_type_t CEF_CALLBACK request_get_resource_type(struct _cef_request_0
   }
 
   // Execute
-  cef_resource_type_t _retval = CefRequest_0_CppToC::Get(self)->GetResourceType();
+  cef_resource_type_t _retval = CefRequestCppToC::Get(self)->GetResourceType();
 
   // Return type: simple
   return _retval;
 }
 
-cef_transition_type_t CEF_CALLBACK request_get_transition_type(struct _cef_request_0_t* self) {
+cef_transition_type_t CEF_CALLBACK request_get_transition_type(struct _cef_request_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -399,13 +398,13 @@ cef_transition_type_t CEF_CALLBACK request_get_transition_type(struct _cef_reque
   }
 
   // Execute
-  cef_transition_type_t _retval = CefRequest_0_CppToC::Get(self)->GetTransitionType();
+  cef_transition_type_t _retval = CefRequestCppToC::Get(self)->GetTransitionType();
 
   // Return type: simple
   return _retval;
 }
 
-uint64_t CEF_CALLBACK request_get_identifier(struct _cef_request_0_t* self) {
+uint64_t CEF_CALLBACK request_get_identifier(struct _cef_request_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -414,7 +413,7 @@ uint64_t CEF_CALLBACK request_get_identifier(struct _cef_request_0_t* self) {
   }
 
   // Execute
-  uint64_t _retval = CefRequest_0_CppToC::Get(self)->GetIdentifier();
+  uint64_t _retval = CefRequestCppToC::Get(self)->GetIdentifier();
 
   // Return type: simple
   return _retval;
@@ -422,12 +421,9 @@ uint64_t CEF_CALLBACK request_get_identifier(struct _cef_request_0_t* self) {
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefRequest_0_CppToC::CefRequest_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefRequestCppToC::CefRequestCppToC() {
   GetStruct()->is_read_only = request_is_read_only;
   GetStruct()->get_url = request_get_url;
   GetStruct()->set_url = request_set_url;
@@ -452,15 +448,15 @@ CefRequest_0_CppToC::CefRequest_0_CppToC() {
   GetStruct()->get_identifier = request_get_identifier;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefRequest_0_CppToC::~CefRequest_0_CppToC() {
+CefRequestCppToC::~CefRequestCppToC() {
 }
 
-template<> CefRefPtr<CefRequest> CefCppToCRefCounted<CefRequest_0_CppToC, CefRequest, cef_request_0_t>::UnwrapDerived(CefWrapperType type, cef_request_0_t* s) {
+template<> CefRefPtr<CefRequest> CefCppToCRefCounted<CefRequestCppToC, CefRequest, cef_request_t>::UnwrapDerived(CefWrapperType type, cef_request_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefRequest_0_CppToC, CefRequest, cef_request_0_t>::kWrapperType = WT_REQUEST;
+template<> CefWrapperType CefCppToCRefCounted<CefRequestCppToC, CefRequest, cef_request_t>::kWrapperType = WT_REQUEST;
 
 

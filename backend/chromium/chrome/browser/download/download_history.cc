@@ -37,7 +37,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/observer_list.h"
 #include "build/build_config.h"
-#include "chrome/browser/download/download_crx_util.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/download/public/common/download_features.h"
 #include "components/download/public/common/download_item.h"
@@ -50,11 +49,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/storage_partition_config.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/api/downloads/downloads_api.h"
-#endif
 
 #if !BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/download/download_item_web_app_data.h"
@@ -146,14 +140,6 @@ const char DownloadHistoryData::kKey[] =
 
 history::DownloadRow GetDownloadRow(download::DownloadItem* item) {
   std::string by_ext_id, by_ext_name;
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extensions::DownloadedByExtension* by_ext =
-      extensions::DownloadedByExtension::Get(item);
-  if (by_ext) {
-    by_ext_id = by_ext->id();
-    by_ext_name = by_ext->name();
-  }
-#endif
 
   history::DownloadRow download;
   download.current_path = item->GetFullPath();
@@ -446,13 +432,6 @@ void DownloadHistory::LoadHistoryDownloads(
     // modification, so that observers who care about the extra info may have an
     // updated view of the item.
     bool should_update_observers = false;
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-    if (!row.by_ext_id.empty() && !row.by_ext_name.empty()) {
-      new extensions::DownloadedByExtension(item, row.by_ext_id,
-                                            row.by_ext_name);
-      should_update_observers = true;
-    }
-#endif
 #if !BUILDFLAG(IS_ANDROID)
     if (!row.by_web_app_id.empty()) {
       DownloadItemWebAppData::CreateAndAttachToItem(item, row.by_web_app_id);
@@ -488,12 +467,7 @@ void DownloadHistory::MaybeAddToHistory(download::DownloadItem* item) {
   bool removing = removing_ids_.find(download_id) != removing_ids_.end();
 
   // TODO(benjhayden): Remove IsTemporary().
-  if ((notifier_.GetManager() &&
-       download_crx_util::IsTrustedExtensionDownload(
-           Profile::FromBrowserContext(
-               notifier_.GetManager()->GetBrowserContext()),
-           *item)) ||
-      item->IsTemporary() ||
+  if (item->IsTemporary() ||
       (data->state() != DownloadHistoryData::NOT_PERSISTED) || removing) {
     return;
   }
@@ -660,17 +634,6 @@ void DownloadHistory::OnDownloadRestoredFromHistory(
 
 bool DownloadHistory::NeedToUpdateDownloadHistory(
     download::DownloadItem* item) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Always populate new extension downloads to history.
-  DownloadHistoryData* data = DownloadHistoryData::Get(item);
-  extensions::DownloadedByExtension* by_ext =
-      extensions::DownloadedByExtension::Get(item);
-  if (by_ext && !by_ext->id().empty() && !by_ext->name().empty() &&
-      data->state() != DownloadHistoryData::NOT_PERSISTED) {
-    return true;
-  }
-#endif
-
   // When download DB is enabled, only downloads that are in terminal state
   // are added to or updated in history DB. Non-transient in-progress and
   // interrupted download will be stored in the in-progress DB.

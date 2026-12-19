@@ -24,26 +24,10 @@ namespace permissions {
 class CameraPanTiltZoomPermissionContext
     : public permissions::ContentSettingPermissionContextBase {
  public:
-  // Delegate which allows embedders to modify the logic of this permission
-  // context.
-  class Delegate {
-   public:
-    virtual ~Delegate() = default;
-
-    // Allows the delegate to override the context's
-    // GetPermissionStatusInternal() logic. If this returns true, the base
-    // context's GetPermissionStatusInternal() will not be called.
-    virtual bool GetPermissionStatusInternal(
-        const GURL& requesting_origin,
-        const GURL& embedding_origin,
-        ContentSetting* content_setting_result) = 0;
-  };
-
   // Constructs a CameraPanTiltZoomPermissionContext for |browser_context|. Note
   // that the passed in |device_enumerator| must outlive |this|.
   CameraPanTiltZoomPermissionContext(
       content::BrowserContext* browser_context,
-      std::unique_ptr<Delegate> delegate,
       const webrtc::MediaStreamDeviceEnumerator* device_enumerator);
   ~CameraPanTiltZoomPermissionContext() override;
 
@@ -58,12 +42,6 @@ class CameraPanTiltZoomPermissionContext
       std::unique_ptr<PermissionRequestData> request_data,
       permissions::BrowserPermissionCallback callback) override;
 
-  // ContentSettingPermissionContextBase
-  ContentSetting GetContentSettingStatusInternal(
-      content::RenderFrameHost* render_frame_host,
-      const GURL& requesting_origin,
-      const GURL& embedding_origin) const override;
-
   // content_settings::Observer
   void OnContentSettingChanged(
       const ContentSettingsPattern& primary_pattern,
@@ -73,8 +51,6 @@ class CameraPanTiltZoomPermissionContext
   // Returns true if at least one video capture device has PTZ capabilities.
   // Otherwise returns false.
   bool HasAvailableCameraPtzDevices() const;
-
-  std::unique_ptr<Delegate> delegate_;
 
   raw_ptr<HostContentSettingsMap> host_content_settings_map_;
 

@@ -88,7 +88,6 @@
 #include "third_party/blink/public/mojom/frame_sinks/embedded_frame_sink.mojom-forward.h"
 #include "third_party/blink/public/mojom/indexeddb/indexeddb.mojom-shared.h"
 #include "third_party/blink/public/mojom/loader/code_cache.mojom-forward.h"
-#include "third_party/blink/public/mojom/plugins/plugin_registry.mojom-forward.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_proto.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_value_forward.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
@@ -147,7 +146,6 @@ class MediaStreamTrackMetricsHost;
 class P2PSocketDispatcherHost;
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
 class PermissionServiceContext;
-class PluginRegistryImpl;
 class ProcessLock;
 class RenderProcessHostCreationObserver;
 class RenderProcessHostFactory;
@@ -1041,11 +1039,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       mojo::PendingReceiver<blink::mojom::AecDumpManager> receiver);
   void CreateMediaLogRecordHost(
       mojo::PendingReceiver<content::mojom::MediaInternalLogRecords> receiver);
-#if BUILDFLAG(ENABLE_PLUGINS)
-  void BindPluginRegistry(
-      mojo::PendingReceiver<blink::mojom::PluginRegistry> receiver);
-#endif
-
   // blink::mojom::DomStorageProvider:
   void BindDomStorage(
       mojo::PendingReceiver<blink::mojom::DomStorage> receiver,
@@ -1488,10 +1481,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
 #endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
   std::unique_ptr<EmbeddedFrameSinkProviderImpl> embedded_frame_sink_provider_;
-#if BUILDFLAG(ENABLE_PLUGINS)
-  std::unique_ptr<PluginRegistryImpl> plugin_registry_;
-#endif
-
   mojo::Remote<mojom::ChildProcess> child_process_;
   // This will be bound to |io_thread_host_impl_|.
   mojo::PendingReceiver<mojom::ChildProcessHost> child_host_pending_receiver_;

@@ -18,7 +18,6 @@
 #include "components/language/core/browser/language_prefs.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/prefs/pref_service.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "content/public/browser/global_request_id.h"
 #include "content/public/browser/reduce_accept_language_utils.h"
 #include "content/public/browser/storage_partition.h"
@@ -146,10 +145,6 @@ void PrefetchResource(
       net::HttpRequestHeaders::kAccept,
       blink::network_utils::GetAcceptHeaderForDestination(destination));
 
-  // Add the X-Client-Data header for requests to Google properties.
-  variations::AppendVariationsHeaderUnknownSignedIn(
-      url, variations::InIncognito::kNo, &request);
-
   request.load_flags =
       net::LOAD_SUPPORT_ASYNC_REVALIDATION | net::LOAD_PREFETCH;
 
@@ -191,10 +186,6 @@ void PrefetchResource(
   // lot of information we don't currently have available here.
 
   // TODO(crbug.com/342445996): Support interception by extensions.
-
-  // TODO(crbug.com/342445996): Factor out the URLLoaderThrottle code from
-  // chrome/browser/preloading/prefetch/search_prefetch/search_prefetch_request.cc
-  // and reuse it here.
 
   network_context->Prefetch(
       content::GlobalRequestID::MakeBrowserInitiated().request_id,

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fc620e788f77f8524d0661e86ee3a656588a375f$
+// $hash=5f6fa0383a185d709e6303ac5b09d3d002b2c96e$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_TASK_CTOCPP_H_
@@ -21,22 +21,22 @@
 #endif
 
 #include "include/cef_task.h"
-#include "include/capi/cef_task_capi_versions.h"
+#include "include/capi/cef_task_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefTask_0_CToCpp
-    : public CefCToCppRefCounted<CefTask_0_CToCpp, CefTask, cef_task_0_t> {
+class CefTaskCToCpp
+    : public CefCToCppRefCounted<CefTaskCToCpp, CefTask, cef_task_t> {
  public:
-  CefTask_0_CToCpp();
-  virtual ~CefTask_0_CToCpp();
+  CefTaskCToCpp();
+  virtual ~CefTaskCToCpp();
 
   // CefTask methods.
   void Execute() override;
 };
 
-constexpr auto CefTaskCToCpp_Wrap = CefTask_0_CToCpp::Wrap;
-constexpr auto CefTaskCToCpp_Unwrap = CefTask_0_CToCpp::Unwrap;
+constexpr auto CefTaskCToCpp_Wrap = CefTaskCToCpp::Wrap;
+constexpr auto CefTaskCToCpp_Unwrap = CefTaskCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_TASK_CTOCPP_H_

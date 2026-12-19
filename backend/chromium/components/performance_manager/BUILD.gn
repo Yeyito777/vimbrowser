@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//components/guest_view/buildflags/buildflags.gni")
 import("//third_party/protobuf/proto_library.gni")
 
 proto_library("site_data_proto") {
@@ -309,7 +308,6 @@ static_library("performance_manager") {
 
   deps = [
     "//components/content_settings/core/common",
-    "//components/guest_view/buildflags",
     "//components/metrics",
     "//components/performance_manager/scenario_api",
     "//components/pref_registry",
@@ -332,10 +330,6 @@ static_library("performance_manager") {
   ]
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-  if (enable_guest_view) {
-    deps += [ "//components/guest_view/browser" ]
-  }
 
   sources += [
     "graph/policies/process_priority_policy.cc",

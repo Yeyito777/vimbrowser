@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f5494a9032cf1da96b541d79066331f141d142d1$
+// $hash=d1ada5449a156acb7b19a657307e4654bbddf919$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_COMMAND_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_command_handler.h"
-#include "include/capi/cef_command_handler_capi_versions.h"
+#include "include/capi/cef_command_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefCommandHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefCommandHandler_0_CToCpp, CefCommandHandler, cef_command_handler_0_t> {
+class CefCommandHandlerCToCpp
+    : public CefCToCppRefCounted<CefCommandHandlerCToCpp, CefCommandHandler, cef_command_handler_t> {
  public:
-  CefCommandHandler_0_CToCpp();
-  virtual ~CefCommandHandler_0_CToCpp();
+  CefCommandHandlerCToCpp();
+  virtual ~CefCommandHandlerCToCpp();
 
   // CefCommandHandler methods.
   bool OnChromeCommand(CefRefPtr<CefBrowser> browser, int command_id, cef_window_open_disposition_t disposition) override;
@@ -40,7 +40,7 @@ class CefCommandHandler_0_CToCpp
   bool IsChromeToolbarButtonVisible(cef_chrome_toolbar_button_type_t button_type) override;
 };
 
-constexpr auto CefCommandHandlerCToCpp_Wrap = CefCommandHandler_0_CToCpp::Wrap;
-constexpr auto CefCommandHandlerCToCpp_Unwrap = CefCommandHandler_0_CToCpp::Unwrap;
+constexpr auto CefCommandHandlerCToCpp_Wrap = CefCommandHandlerCToCpp::Wrap;
+constexpr auto CefCommandHandlerCToCpp_Unwrap = CefCommandHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_COMMAND_HANDLER_CTOCPP_H_

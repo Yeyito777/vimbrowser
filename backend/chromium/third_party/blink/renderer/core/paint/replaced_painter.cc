@@ -14,7 +14,6 @@
 #include "third_party/blink/renderer/core/layout/layout_theme.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/layout/svg/layout_svg_root.h"
-#include "third_party/blink/renderer/core/mobile_metrics/mobile_friendliness_checker.h"
 #include "third_party/blink/renderer/core/paint/border_shape_utils.h"
 #include "third_party/blink/renderer/core/paint/box_background_paint_context.h"
 #include "third_party/blink/renderer/core/paint/box_decoration_data.h"
@@ -49,10 +48,6 @@ class ScopedReplacedContentPaintState : public ScopedPaintState {
  public:
   ScopedReplacedContentPaintState(const ScopedPaintState& input,
                                   const LayoutReplaced& replaced);
-
- private:
-  std::optional<MobileFriendlinessChecker::IgnoreBeyondViewportScope>
-      mf_ignore_scope_;
 };
 
 ScopedReplacedContentPaintState::ScopedReplacedContentPaintState(
@@ -61,21 +56,6 @@ ScopedReplacedContentPaintState::ScopedReplacedContentPaintState(
     : ScopedPaintState(input) {
   if (!fragment_to_paint_)
     return;
-
-  if (input_paint_info_.phase == PaintPhase::kForeground) {
-    if (auto* mf_checker =
-            MobileFriendlinessChecker::From(replaced.GetDocument())) {
-      PhysicalRect content_rect = replaced.ReplacedContentRect();
-      content_rect.Move(paint_offset_);
-      content_rect.Intersect(PhysicalRect(GetPaintInfo().GetCullRect().Rect()));
-      mf_checker->NotifyPaintReplaced(content_rect,
-                                      GetPaintInfo()
-                                          .context.GetPaintController()
-                                          .CurrentPaintChunkProperties()
-                                          .Transform());
-      mf_ignore_scope_.emplace(*mf_checker);
-    }
-  }
 
   const auto* paint_properties = fragment_to_paint_->PaintProperties();
   if (!paint_properties)

@@ -35,6 +35,7 @@
 namespace blink {
 
 class FragmentData;
+class LayoutObject;
 class PhysicalBoxFragment;
 
 // PaintLayerFragment is the representation of a fragment of a PaintLayer.
@@ -79,8 +80,10 @@ struct PaintLayerFragment {
   // The fragment index of fragment_data / physical_fragment.
   wtf_size_t fragment_idx = kNotFound;
 
-  // The corresponding FragmentData of this structure.
-  Member<const FragmentData> fragment_data = nullptr;
+  // Keep the actual owner alive, never an interior pointer to its inline
+  // paint data. Hit testing already tracks the index within its list.
+  Member<const LayoutObject> owner;
+  const FragmentData* GetFragmentData() const;
 
   Member<const PhysicalBoxFragment> physical_fragment = nullptr;
 

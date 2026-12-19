@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e0bb813762d8599ad594e7d026621774834eaf66$
+// $hash=cf820d4a4b6fb73189a35d96215f9dad3d8c8456$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_SCHEME_HANDLER_FACTORY_CTOCPP_H_
@@ -21,22 +21,22 @@
 #endif
 
 #include "include/cef_scheme.h"
-#include "include/capi/cef_scheme_capi_versions.h"
+#include "include/capi/cef_scheme_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefSchemeHandlerFactory_0_CToCpp
-    : public CefCToCppRefCounted<CefSchemeHandlerFactory_0_CToCpp, CefSchemeHandlerFactory, cef_scheme_handler_factory_0_t> {
+class CefSchemeHandlerFactoryCToCpp
+    : public CefCToCppRefCounted<CefSchemeHandlerFactoryCToCpp, CefSchemeHandlerFactory, cef_scheme_handler_factory_t> {
  public:
-  CefSchemeHandlerFactory_0_CToCpp();
-  virtual ~CefSchemeHandlerFactory_0_CToCpp();
+  CefSchemeHandlerFactoryCToCpp();
+  virtual ~CefSchemeHandlerFactoryCToCpp();
 
   // CefSchemeHandlerFactory methods.
   CefRefPtr<CefResourceHandler> Create(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& scheme_name, CefRefPtr<CefRequest> request) override;
 };
 
-constexpr auto CefSchemeHandlerFactoryCToCpp_Wrap = CefSchemeHandlerFactory_0_CToCpp::Wrap;
-constexpr auto CefSchemeHandlerFactoryCToCpp_Unwrap = CefSchemeHandlerFactory_0_CToCpp::Unwrap;
+constexpr auto CefSchemeHandlerFactoryCToCpp_Wrap = CefSchemeHandlerFactoryCToCpp::Wrap;
+constexpr auto CefSchemeHandlerFactoryCToCpp_Unwrap = CefSchemeHandlerFactoryCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_SCHEME_HANDLER_FACTORY_CTOCPP_H_

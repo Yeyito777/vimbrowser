@@ -27,7 +27,8 @@ class WasmCode;
 class SafepointEntry : public SafepointEntryBase {
  public:
   SafepointEntry() = default;
-  ~SafepointEntry() { ReleaseData(); }
+  SafepointEntry(SafepointEntry&&) = default;
+  SafepointEntry& operator=(SafepointEntry&&) = default;
 
   // Only used by DCHECKs.
   bool operator==(const SafepointEntry& other) const {
@@ -47,22 +48,8 @@ class SafepointEntry : public SafepointEntryBase {
     return tagged_slots_.as_vector();
   }
 
-  // For clearing cache entries.
-  void ReleaseData() { tagged_slots_.ReleaseData(); }
-
-  void CopyFrom(const SafepointEntry& src) {
-    SafepointEntryBase::operator=(src);
-    tagged_register_indexes_ = src.tagged_register_indexes_;
-    tagged_slots_.ReleaseData();
-    tagged_slots_ = base::OwnedCopyOf(src.tagged_slots());
-  }
-
  private:
   friend class SafepointTable;
-
-  // Copies are expensive, so should use the explicit {CopyFrom()}.
-  SafepointEntry(const SafepointEntry&) = delete;
-  SafepointEntry& operator=(const SafepointEntry&) = delete;
 
   void ResetTaggedSlots(uint32_t num_tagged_slots) {
     size_t num_bytes = (num_tagged_slots + kBitsPerByte - 1) / kBitsPerByte;
@@ -71,7 +58,6 @@ class SafepointEntry : public SafepointEntryBase {
     } else {
       std::fill(tagged_slots_.begin(), tagged_slots_.end(), 0);
     }
-    tagged_register_indexes_ = 0;
   }
 
   uint32_t tagged_register_indexes_ = 0;
@@ -102,6 +88,9 @@ class SafepointTable {
   // Returns the entry for the given pc. The underlying {SafepointEntry} is
   // ephemeral; don't let the reference outlive the {SafepointTable} instance!
   V8_EXPORT_PRIVATE SafepointEntry& FindEntry(Address pc);
+  // Stack walkers cache the decoded bitmap. Transfer ownership out of this
+  // one-shot decoder instead of allocating and copying it a second time.
+  SafepointEntry TakeEntry(Address pc) { return std::move(FindEntry(pc)); }
   // Same, but doesn't populate the result's {tagged_slots()} to save time.
   SafepointEntry& FindEntry_NoStackSlots(Address pc);
 

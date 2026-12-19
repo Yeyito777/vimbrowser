@@ -36,7 +36,6 @@ class TestingPrefServiceSyncable
   TestingPrefServiceSyncable(
       scoped_refptr<TestingPrefStore> managed_prefs,
       scoped_refptr<TestingPrefStore> supervised_user_prefs,
-      scoped_refptr<TestingPrefStore> extension_prefs,
       scoped_refptr<TestingPrefStore> user_prefs,
       scoped_refptr<TestingPrefStore> recommended_prefs,
       scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry,
@@ -62,7 +61,6 @@ TestingPrefServiceBase<sync_preferences::PrefServiceSyncable,
     TestingPrefServiceBase(
         scoped_refptr<TestingPrefStore> managed_prefs,
         scoped_refptr<TestingPrefStore> supervised_user_prefs,
-        scoped_refptr<TestingPrefStore> extension_prefs,
         scoped_refptr<TestingPrefStore> user_prefs,
         scoped_refptr<TestingPrefStore> recommended_prefs,
         scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry,

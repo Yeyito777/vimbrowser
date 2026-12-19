@@ -24,8 +24,7 @@ namespace apps {
 namespace {
 
 void TerminateIfNoAppWindows() {
-  auto* app_shim_manager = AppShimManager::Get();
-  if (app_shim_manager && !app_shim_manager->HasNonBookmarkAppWindowsOpen())
+  if (AppShimManager::Get())
     chrome::AttemptExit();
 }
 

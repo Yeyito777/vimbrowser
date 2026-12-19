@@ -17,7 +17,7 @@
 // It also fires OnPermissionChanged when the effective permission state may
 // have changed when the system permission is updated.
 
-#include "components/permissions/contexts//geolocation_permission_context.h"
+#include "components/permissions/contexts/geolocation_permission_context.h"
 #include "services/device/public/cpp/geolocation/geolocation_system_permission_manager.h"
 
 namespace permissions {
@@ -28,8 +28,8 @@ class GeolocationPermissionContextSystem
     : public GeolocationPermissionContext,
       public device::GeolocationSystemPermissionManager::PermissionObserver {
  public:
-  GeolocationPermissionContextSystem(content::BrowserContext* browser_context,
-                                     std::unique_ptr<Delegate> delegate);
+  explicit GeolocationPermissionContextSystem(
+      content::BrowserContext* browser_context);
   ~GeolocationPermissionContextSystem() override;
 
   GeolocationPermissionContextSystem(

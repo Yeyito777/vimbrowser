@@ -430,9 +430,7 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
       uint32_t frame_token,
       const viz::FrameTimingDetails& frame_timing_details) override;
   void RecordStartOfFrameMetrics() override {}
-  void RecordEndOfFrameMetrics(
-      base::TimeTicks frame_begin_time,
-      cc::ActiveFrameSequenceTrackers trackers) override {}
+  void RecordEndOfFrameMetrics() override {}
   std::unique_ptr<cc::BeginMainFrameMetrics> GetBeginMainFrameMetrics()
       override;
   void NotifyCompositorMetricsTrackerResults(

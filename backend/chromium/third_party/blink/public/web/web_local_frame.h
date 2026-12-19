@@ -90,7 +90,6 @@ class PageState;
 class WebAssociatedURLLoader;
 class WebAutofillClient;
 class WebRecordReplayClient;
-class WebContentCaptureClient;
 class WebContentSettingsClient;
 class WebLocalFrameClient;
 class WebFrameWidget;
@@ -211,9 +210,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   virtual void SetRecordReplayClient(WebRecordReplayClient*) = 0;
   virtual WebRecordReplayClient* RecordReplayClient() = 0;
 
-  virtual void SetContentCaptureClient(WebContentCaptureClient*) = 0;
-  virtual WebContentCaptureClient* ContentCaptureClient() const = 0;
-
   // Basic properties ---------------------------------------------------
 
   virtual BrowserInterfaceBrokerProxy& GetBrowserInterfaceBroker() = 0;
@@ -293,12 +289,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   // that it can uniquely refer to the document in this frame.
   virtual void SetEmbeddingToken(
       const base::UnguessableToken& embedding_token) = 0;
-
-  // Returns the embedding token for this frame or nullopt if the frame hasn't
-  // committed a navigation. This token changes when a new document is committed
-  // in this WebLocalFrame.
-  virtual const std::optional<base::UnguessableToken>& GetEmbeddingToken()
-      const = 0;
 
   // "Returns true if the frame the document belongs to, or any of its ancestor
   // nodes (within the frame tree) is a fenced frame. See

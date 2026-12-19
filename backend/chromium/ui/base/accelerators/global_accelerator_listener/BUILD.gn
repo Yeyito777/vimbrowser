@@ -5,7 +5,6 @@
 import("//build/config/features.gni")
 import("//build/config/ozone.gni")
 import("//build/config/ui.gni")
-import("//extensions/buildflags/buildflags.gni")
 
 # TODO(crbug.com/378487333): Look into renaming from accelerator to hotkey.
 source_set("global_accelerator_listener") {

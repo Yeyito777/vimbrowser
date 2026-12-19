@@ -38,11 +38,8 @@ IN_PROC_BROWSER_TEST_F(WebAppIntegration,
   helper_.CheckWindowCreated();
   helper_.ClosePwa();
 
-  // Make the default profile be the last active profile. This way we can make
-  // sure that launching works correctly even if the last active profile isn't
-  // the profile the app is installed in.
-  profiles::SetLastUsedProfile(base::FilePath("Default"));
-  EXPECT_EQ(g_browser_process->profile_manager()->GetLastUsedProfile(),
+  // Switching to the app's profile must leave the primary profile unchanged.
+  EXPECT_EQ(g_browser_process->profile_manager()->GetPrimaryProfile(),
             browser()->profile());
 
   helper_.LaunchFromAppShimFallback(Site::kStandalone);

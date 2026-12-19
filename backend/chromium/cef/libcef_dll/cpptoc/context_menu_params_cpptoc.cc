@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8603c5d8f09ab57fd2e15f0ffe5e20bb3e2e8892$
+// $hash=db3d88ff94ef11aaebaa0e4a33ad0aea7e777171$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/context_menu_params_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 #include "libcef_dll/transfer_util.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK context_menu_params_get_xcoord(struct _cef_context_menu_params_0_t* self) {
+int CEF_CALLBACK context_menu_params_get_xcoord(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -32,13 +31,13 @@ int CEF_CALLBACK context_menu_params_get_xcoord(struct _cef_context_menu_params_
   }
 
   // Execute
-  int _retval = CefContextMenuParams_0_CppToC::Get(self)->GetXCoord();
+  int _retval = CefContextMenuParamsCppToC::Get(self)->GetXCoord();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK context_menu_params_get_ycoord(struct _cef_context_menu_params_0_t* self) {
+int CEF_CALLBACK context_menu_params_get_ycoord(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -49,13 +48,13 @@ int CEF_CALLBACK context_menu_params_get_ycoord(struct _cef_context_menu_params_
   }
 
   // Execute
-  int _retval = CefContextMenuParams_0_CppToC::Get(self)->GetYCoord();
+  int _retval = CefContextMenuParamsCppToC::Get(self)->GetYCoord();
 
   // Return type: simple
   return _retval;
 }
 
-cef_context_menu_type_flags_t CEF_CALLBACK context_menu_params_get_type_flags(struct _cef_context_menu_params_0_t* self) {
+cef_context_menu_type_flags_t CEF_CALLBACK context_menu_params_get_type_flags(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -66,13 +65,13 @@ cef_context_menu_type_flags_t CEF_CALLBACK context_menu_params_get_type_flags(st
   }
 
   // Execute
-  cef_context_menu_type_flags_t _retval = CefContextMenuParams_0_CppToC::Get(self)->GetTypeFlags();
+  cef_context_menu_type_flags_t _retval = CefContextMenuParamsCppToC::Get(self)->GetTypeFlags();
 
   // Return type: simple
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK context_menu_params_get_link_url(struct _cef_context_menu_params_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK context_menu_params_get_link_url(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -83,13 +82,13 @@ cef_string_userfree_t CEF_CALLBACK context_menu_params_get_link_url(struct _cef_
   }
 
   // Execute
-  CefString _retval = CefContextMenuParams_0_CppToC::Get(self)->GetLinkUrl();
+  CefString _retval = CefContextMenuParamsCppToC::Get(self)->GetLinkUrl();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK context_menu_params_get_unfiltered_link_url(struct _cef_context_menu_params_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK context_menu_params_get_unfiltered_link_url(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -100,13 +99,13 @@ cef_string_userfree_t CEF_CALLBACK context_menu_params_get_unfiltered_link_url(s
   }
 
   // Execute
-  CefString _retval = CefContextMenuParams_0_CppToC::Get(self)->GetUnfilteredLinkUrl();
+  CefString _retval = CefContextMenuParamsCppToC::Get(self)->GetUnfilteredLinkUrl();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK context_menu_params_get_source_url(struct _cef_context_menu_params_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK context_menu_params_get_source_url(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -117,13 +116,13 @@ cef_string_userfree_t CEF_CALLBACK context_menu_params_get_source_url(struct _ce
   }
 
   // Execute
-  CefString _retval = CefContextMenuParams_0_CppToC::Get(self)->GetSourceUrl();
+  CefString _retval = CefContextMenuParamsCppToC::Get(self)->GetSourceUrl();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK context_menu_params_has_image_contents(struct _cef_context_menu_params_0_t* self) {
+int CEF_CALLBACK context_menu_params_has_image_contents(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -134,13 +133,13 @@ int CEF_CALLBACK context_menu_params_has_image_contents(struct _cef_context_menu
   }
 
   // Execute
-  bool _retval = CefContextMenuParams_0_CppToC::Get(self)->HasImageContents();
+  bool _retval = CefContextMenuParamsCppToC::Get(self)->HasImageContents();
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK context_menu_params_get_title_text(struct _cef_context_menu_params_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK context_menu_params_get_title_text(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -151,13 +150,13 @@ cef_string_userfree_t CEF_CALLBACK context_menu_params_get_title_text(struct _ce
   }
 
   // Execute
-  CefString _retval = CefContextMenuParams_0_CppToC::Get(self)->GetTitleText();
+  CefString _retval = CefContextMenuParamsCppToC::Get(self)->GetTitleText();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK context_menu_params_get_page_url(struct _cef_context_menu_params_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK context_menu_params_get_page_url(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -168,13 +167,13 @@ cef_string_userfree_t CEF_CALLBACK context_menu_params_get_page_url(struct _cef_
   }
 
   // Execute
-  CefString _retval = CefContextMenuParams_0_CppToC::Get(self)->GetPageUrl();
+  CefString _retval = CefContextMenuParamsCppToC::Get(self)->GetPageUrl();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK context_menu_params_get_frame_url(struct _cef_context_menu_params_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK context_menu_params_get_frame_url(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -185,13 +184,13 @@ cef_string_userfree_t CEF_CALLBACK context_menu_params_get_frame_url(struct _cef
   }
 
   // Execute
-  CefString _retval = CefContextMenuParams_0_CppToC::Get(self)->GetFrameUrl();
+  CefString _retval = CefContextMenuParamsCppToC::Get(self)->GetFrameUrl();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK context_menu_params_get_frame_charset(struct _cef_context_menu_params_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK context_menu_params_get_frame_charset(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -202,13 +201,13 @@ cef_string_userfree_t CEF_CALLBACK context_menu_params_get_frame_charset(struct 
   }
 
   // Execute
-  CefString _retval = CefContextMenuParams_0_CppToC::Get(self)->GetFrameCharset();
+  CefString _retval = CefContextMenuParamsCppToC::Get(self)->GetFrameCharset();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_context_menu_media_type_t CEF_CALLBACK context_menu_params_get_media_type(struct _cef_context_menu_params_0_t* self) {
+cef_context_menu_media_type_t CEF_CALLBACK context_menu_params_get_media_type(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -219,13 +218,13 @@ cef_context_menu_media_type_t CEF_CALLBACK context_menu_params_get_media_type(st
   }
 
   // Execute
-  cef_context_menu_media_type_t _retval = CefContextMenuParams_0_CppToC::Get(self)->GetMediaType();
+  cef_context_menu_media_type_t _retval = CefContextMenuParamsCppToC::Get(self)->GetMediaType();
 
   // Return type: simple
   return _retval;
 }
 
-cef_context_menu_media_state_flags_t CEF_CALLBACK context_menu_params_get_media_state_flags(struct _cef_context_menu_params_0_t* self) {
+cef_context_menu_media_state_flags_t CEF_CALLBACK context_menu_params_get_media_state_flags(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -236,13 +235,13 @@ cef_context_menu_media_state_flags_t CEF_CALLBACK context_menu_params_get_media_
   }
 
   // Execute
-  cef_context_menu_media_state_flags_t _retval = CefContextMenuParams_0_CppToC::Get(self)->GetMediaStateFlags();
+  cef_context_menu_media_state_flags_t _retval = CefContextMenuParamsCppToC::Get(self)->GetMediaStateFlags();
 
   // Return type: simple
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK context_menu_params_get_selection_text(struct _cef_context_menu_params_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK context_menu_params_get_selection_text(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -253,13 +252,13 @@ cef_string_userfree_t CEF_CALLBACK context_menu_params_get_selection_text(struct
   }
 
   // Execute
-  CefString _retval = CefContextMenuParams_0_CppToC::Get(self)->GetSelectionText();
+  CefString _retval = CefContextMenuParamsCppToC::Get(self)->GetSelectionText();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK context_menu_params_get_misspelled_word(struct _cef_context_menu_params_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK context_menu_params_get_misspelled_word(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -270,13 +269,13 @@ cef_string_userfree_t CEF_CALLBACK context_menu_params_get_misspelled_word(struc
   }
 
   // Execute
-  CefString _retval = CefContextMenuParams_0_CppToC::Get(self)->GetMisspelledWord();
+  CefString _retval = CefContextMenuParamsCppToC::Get(self)->GetMisspelledWord();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-int CEF_CALLBACK context_menu_params_get_dictionary_suggestions(struct _cef_context_menu_params_0_t* self, cef_string_list_t suggestions) {
+int CEF_CALLBACK context_menu_params_get_dictionary_suggestions(struct _cef_context_menu_params_t* self, cef_string_list_t suggestions) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -296,7 +295,7 @@ int CEF_CALLBACK context_menu_params_get_dictionary_suggestions(struct _cef_cont
   transfer_string_list_contents(suggestions, suggestionsList);
 
   // Execute
-  bool _retval = CefContextMenuParams_0_CppToC::Get(self)->GetDictionarySuggestions(
+  bool _retval = CefContextMenuParamsCppToC::Get(self)->GetDictionarySuggestions(
       suggestionsList);
 
   // Restore param: suggestions; type: string_vec_byref
@@ -307,7 +306,7 @@ int CEF_CALLBACK context_menu_params_get_dictionary_suggestions(struct _cef_cont
   return _retval;
 }
 
-int CEF_CALLBACK context_menu_params_is_editable(struct _cef_context_menu_params_0_t* self) {
+int CEF_CALLBACK context_menu_params_is_editable(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -318,13 +317,13 @@ int CEF_CALLBACK context_menu_params_is_editable(struct _cef_context_menu_params
   }
 
   // Execute
-  bool _retval = CefContextMenuParams_0_CppToC::Get(self)->IsEditable();
+  bool _retval = CefContextMenuParamsCppToC::Get(self)->IsEditable();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK context_menu_params_is_spell_check_enabled(struct _cef_context_menu_params_0_t* self) {
+int CEF_CALLBACK context_menu_params_is_spell_check_enabled(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -335,13 +334,13 @@ int CEF_CALLBACK context_menu_params_is_spell_check_enabled(struct _cef_context_
   }
 
   // Execute
-  bool _retval = CefContextMenuParams_0_CppToC::Get(self)->IsSpellCheckEnabled();
+  bool _retval = CefContextMenuParamsCppToC::Get(self)->IsSpellCheckEnabled();
 
   // Return type: bool
   return _retval;
 }
 
-cef_context_menu_edit_state_flags_t CEF_CALLBACK context_menu_params_get_edit_state_flags(struct _cef_context_menu_params_0_t* self) {
+cef_context_menu_edit_state_flags_t CEF_CALLBACK context_menu_params_get_edit_state_flags(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -352,13 +351,13 @@ cef_context_menu_edit_state_flags_t CEF_CALLBACK context_menu_params_get_edit_st
   }
 
   // Execute
-  cef_context_menu_edit_state_flags_t _retval = CefContextMenuParams_0_CppToC::Get(self)->GetEditStateFlags();
+  cef_context_menu_edit_state_flags_t _retval = CefContextMenuParamsCppToC::Get(self)->GetEditStateFlags();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK context_menu_params_is_custom_menu(struct _cef_context_menu_params_0_t* self) {
+int CEF_CALLBACK context_menu_params_is_custom_menu(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -369,7 +368,7 @@ int CEF_CALLBACK context_menu_params_is_custom_menu(struct _cef_context_menu_par
   }
 
   // Execute
-  bool _retval = CefContextMenuParams_0_CppToC::Get(self)->IsCustomMenu();
+  bool _retval = CefContextMenuParamsCppToC::Get(self)->IsCustomMenu();
 
   // Return type: bool
   return _retval;
@@ -377,12 +376,9 @@ int CEF_CALLBACK context_menu_params_is_custom_menu(struct _cef_context_menu_par
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefContextMenuParams_0_CppToC::CefContextMenuParams_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefContextMenuParamsCppToC::CefContextMenuParamsCppToC() {
   GetStruct()->get_xcoord = context_menu_params_get_xcoord;
   GetStruct()->get_ycoord = context_menu_params_get_ycoord;
   GetStruct()->get_type_flags = context_menu_params_get_type_flags;
@@ -405,16 +401,16 @@ CefContextMenuParams_0_CppToC::CefContextMenuParams_0_CppToC() {
   GetStruct()->is_custom_menu = context_menu_params_is_custom_menu;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefContextMenuParams_0_CppToC::~CefContextMenuParams_0_CppToC() {
+CefContextMenuParamsCppToC::~CefContextMenuParamsCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefContextMenuParams> CefCppToCRefCounted<CefContextMenuParams_0_CppToC, CefContextMenuParams, cef_context_menu_params_0_t>::UnwrapDerived(CefWrapperType type, cef_context_menu_params_0_t* s) {
+template<> CefRefPtr<CefContextMenuParams> CefCppToCRefCounted<CefContextMenuParamsCppToC, CefContextMenuParams, cef_context_menu_params_t>::UnwrapDerived(CefWrapperType type, cef_context_menu_params_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefContextMenuParams_0_CppToC, CefContextMenuParams, cef_context_menu_params_0_t>::kWrapperType = WT_CONTEXT_MENU_PARAMS;
+template<> CefWrapperType CefCppToCRefCounted<CefContextMenuParamsCppToC, CefContextMenuParams, cef_context_menu_params_t>::kWrapperType = WT_CONTEXT_MENU_PARAMS;
 
 

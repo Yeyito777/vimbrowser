@@ -11,8 +11,8 @@
 #include "base/functional/callback_helpers.h"
 #include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/sessions/app_session_service_factory.h"
-#include "chrome/browser/sessions/session_service_factory.h"
+#include "chrome/browser/sessions/session_data_service.h"
+#include "chrome/browser/sessions/session_data_service_factory.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_list.h"
 #include "chrome/browser/ui/browser_window.h"
@@ -541,9 +541,9 @@ void CloseAllBrowsersWithProfile(
     bool skip_beforeunload,
     const ProfileBrowsersCloseCallback& on_close_success,
     const ProfileBrowsersCloseCallback& on_close_aborted) {
-  SessionServiceFactory::ShutdownForProfile(profile);
-  AppSessionServiceFactory::ShutdownForProfile(profile);
-
+  if (auto* data = SessionDataServiceFactory::GetForProfile(profile)) {
+    data->StartCleanup();
+  }
   TryToCloseBrowsersForProfile(profile->GetOriginalProfile(),
                                /*match_original_profile=*/true,
                                on_close_success, on_close_aborted,

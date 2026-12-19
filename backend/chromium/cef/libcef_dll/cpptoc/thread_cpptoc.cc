@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6a1179fb8eca7d89ac82e23aca458b1fae368b0b$
+// $hash=964302728652168fd3cd505c43928c97dffbe02e$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/task_runner_cpptoc.h"
 #include "libcef_dll/cpptoc/thread_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_thread_0_t* cef_thread_create(const cef_string_t* display_name, cef_thread_priority_t priority, cef_message_loop_type_t message_loop_type, int stoppable, cef_com_init_mode_t com_init_mode) {
+CEF_EXPORT cef_thread_t* cef_thread_create(const cef_string_t* display_name, cef_thread_priority_t priority, cef_message_loop_type_t message_loop_type, int stoppable, cef_com_init_mode_t com_init_mode) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -40,9 +39,9 @@ CEF_EXPORT cef_thread_0_t* cef_thread_create(const cef_string_t* display_name, c
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-struct _cef_task_runner_0_t* CEF_CALLBACK thread_get_task_runner(struct _cef_thread_0_t* self) {
+struct _cef_task_runner_t* CEF_CALLBACK thread_get_task_runner(struct _cef_thread_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -53,13 +52,13 @@ struct _cef_task_runner_0_t* CEF_CALLBACK thread_get_task_runner(struct _cef_thr
   }
 
   // Execute
-  CefRefPtr<CefTaskRunner> _retval = CefThread_0_CppToC::Get(self)->GetTaskRunner();
+  CefRefPtr<CefTaskRunner> _retval = CefThreadCppToC::Get(self)->GetTaskRunner();
 
   // Return type: refptr_same
   return CefTaskRunnerCppToC_Wrap(_retval);
 }
 
-cef_platform_thread_id_t CEF_CALLBACK thread_get_platform_thread_id(struct _cef_thread_0_t* self) {
+cef_platform_thread_id_t CEF_CALLBACK thread_get_platform_thread_id(struct _cef_thread_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -70,13 +69,13 @@ cef_platform_thread_id_t CEF_CALLBACK thread_get_platform_thread_id(struct _cef_
   }
 
   // Execute
-  cef_platform_thread_id_t _retval = CefThread_0_CppToC::Get(self)->GetPlatformThreadId();
+  cef_platform_thread_id_t _retval = CefThreadCppToC::Get(self)->GetPlatformThreadId();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK thread_stop(struct _cef_thread_0_t* self) {
+void CEF_CALLBACK thread_stop(struct _cef_thread_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -87,10 +86,10 @@ void CEF_CALLBACK thread_stop(struct _cef_thread_0_t* self) {
   }
 
   // Execute
-  CefThread_0_CppToC::Get(self)->Stop();
+  CefThreadCppToC::Get(self)->Stop();
 }
 
-int CEF_CALLBACK thread_is_running(struct _cef_thread_0_t* self) {
+int CEF_CALLBACK thread_is_running(struct _cef_thread_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -101,7 +100,7 @@ int CEF_CALLBACK thread_is_running(struct _cef_thread_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefThread_0_CppToC::Get(self)->IsRunning();
+  bool _retval = CefThreadCppToC::Get(self)->IsRunning();
 
   // Return type: bool
   return _retval;
@@ -109,28 +108,25 @@ int CEF_CALLBACK thread_is_running(struct _cef_thread_0_t* self) {
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefThread_0_CppToC::CefThread_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefThreadCppToC::CefThreadCppToC() {
   GetStruct()->get_task_runner = thread_get_task_runner;
   GetStruct()->get_platform_thread_id = thread_get_platform_thread_id;
   GetStruct()->stop = thread_stop;
   GetStruct()->is_running = thread_is_running;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefThread_0_CppToC::~CefThread_0_CppToC() {
+CefThreadCppToC::~CefThreadCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefThread> CefCppToCRefCounted<CefThread_0_CppToC, CefThread, cef_thread_0_t>::UnwrapDerived(CefWrapperType type, cef_thread_0_t* s) {
+template<> CefRefPtr<CefThread> CefCppToCRefCounted<CefThreadCppToC, CefThread, cef_thread_t>::UnwrapDerived(CefWrapperType type, cef_thread_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefThread_0_CppToC, CefThread, cef_thread_0_t>::kWrapperType = WT_THREAD;
+template<> CefWrapperType CefCppToCRefCounted<CefThreadCppToC, CefThread, cef_thread_t>::kWrapperType = WT_THREAD;
 
 

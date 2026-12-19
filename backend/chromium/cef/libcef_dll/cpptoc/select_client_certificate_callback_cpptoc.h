@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ddf145e8e33b66cdefdecde6e0293c131d291e8a$
+// $hash=0e8d9195fc4470da7ef5442abbfaadd095dcf3a0$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_SELECT_CLIENT_CERTIFICATE_CALLBACK_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_request_handler.h"
-#include "include/capi/cef_request_handler_capi_versions.h"
+#include "include/capi/cef_request_handler_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefSelectClientCertificateCallback_0_CppToC
-    : public CefCppToCRefCounted<CefSelectClientCertificateCallback_0_CppToC, CefSelectClientCertificateCallback, cef_select_client_certificate_callback_0_t> {
+class CefSelectClientCertificateCallbackCppToC
+    : public CefCppToCRefCounted<CefSelectClientCertificateCallbackCppToC, CefSelectClientCertificateCallback, cef_select_client_certificate_callback_t> {
  public:
-  CefSelectClientCertificateCallback_0_CppToC();
-  virtual ~CefSelectClientCertificateCallback_0_CppToC();
+  CefSelectClientCertificateCallbackCppToC();
+  virtual ~CefSelectClientCertificateCallbackCppToC();
 };
 
-constexpr auto CefSelectClientCertificateCallbackCppToC_Wrap = CefSelectClientCertificateCallback_0_CppToC::Wrap;
-constexpr auto CefSelectClientCertificateCallbackCppToC_Unwrap = CefSelectClientCertificateCallback_0_CppToC::Unwrap;
+constexpr auto CefSelectClientCertificateCallbackCppToC_Wrap = CefSelectClientCertificateCallbackCppToC::Wrap;
+constexpr auto CefSelectClientCertificateCallbackCppToC_Unwrap = CefSelectClientCertificateCallbackCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_SELECT_CLIENT_CERTIFICATE_CALLBACK_CPPTOC_H_

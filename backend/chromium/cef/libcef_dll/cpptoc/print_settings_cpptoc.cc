@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=320dcf073c77c52d3846decbc5d880769c95db3f$
+// $hash=8b09d4ddd4d12786c1284187a9744bda8e984f4c$
 //
 
 #include <algorithm>
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/print_settings_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_print_settings_0_t* cef_print_settings_create() {
+CEF_EXPORT cef_print_settings_t* cef_print_settings_create() {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -34,9 +33,9 @@ CEF_EXPORT cef_print_settings_0_t* cef_print_settings_create() {
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK print_settings_is_valid(struct _cef_print_settings_0_t* self) {
+int CEF_CALLBACK print_settings_is_valid(struct _cef_print_settings_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -47,13 +46,13 @@ int CEF_CALLBACK print_settings_is_valid(struct _cef_print_settings_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefPrintSettings_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefPrintSettingsCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK print_settings_is_read_only(struct _cef_print_settings_0_t* self) {
+int CEF_CALLBACK print_settings_is_read_only(struct _cef_print_settings_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -64,13 +63,13 @@ int CEF_CALLBACK print_settings_is_read_only(struct _cef_print_settings_0_t* sel
   }
 
   // Execute
-  bool _retval = CefPrintSettings_0_CppToC::Get(self)->IsReadOnly();
+  bool _retval = CefPrintSettingsCppToC::Get(self)->IsReadOnly();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK print_settings_set_orientation(struct _cef_print_settings_0_t* self, int landscape) {
+void CEF_CALLBACK print_settings_set_orientation(struct _cef_print_settings_t* self, int landscape) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -81,11 +80,11 @@ void CEF_CALLBACK print_settings_set_orientation(struct _cef_print_settings_0_t*
   }
 
   // Execute
-  CefPrintSettings_0_CppToC::Get(self)->SetOrientation(
+  CefPrintSettingsCppToC::Get(self)->SetOrientation(
       landscape?true:false);
 }
 
-int CEF_CALLBACK print_settings_is_landscape(struct _cef_print_settings_0_t* self) {
+int CEF_CALLBACK print_settings_is_landscape(struct _cef_print_settings_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -96,13 +95,13 @@ int CEF_CALLBACK print_settings_is_landscape(struct _cef_print_settings_0_t* sel
   }
 
   // Execute
-  bool _retval = CefPrintSettings_0_CppToC::Get(self)->IsLandscape();
+  bool _retval = CefPrintSettingsCppToC::Get(self)->IsLandscape();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK print_settings_set_printer_printable_area(struct _cef_print_settings_0_t* self, const cef_size_t* physical_size_device_units, const cef_rect_t* printable_area_device_units, int landscape_needs_flip) {
+void CEF_CALLBACK print_settings_set_printer_printable_area(struct _cef_print_settings_t* self, const cef_size_t* physical_size_device_units, const cef_rect_t* printable_area_device_units, int landscape_needs_flip) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -128,13 +127,13 @@ void CEF_CALLBACK print_settings_set_printer_printable_area(struct _cef_print_se
   CefRect printable_area_device_unitsVal = printable_area_device_units?*printable_area_device_units:CefRect();
 
   // Execute
-  CefPrintSettings_0_CppToC::Get(self)->SetPrinterPrintableArea(
+  CefPrintSettingsCppToC::Get(self)->SetPrinterPrintableArea(
       physical_size_device_unitsVal,
       printable_area_device_unitsVal,
       landscape_needs_flip?true:false);
 }
 
-void CEF_CALLBACK print_settings_set_device_name(struct _cef_print_settings_0_t* self, const cef_string_t* name) {
+void CEF_CALLBACK print_settings_set_device_name(struct _cef_print_settings_t* self, const cef_string_t* name) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -146,11 +145,11 @@ void CEF_CALLBACK print_settings_set_device_name(struct _cef_print_settings_0_t*
   // Unverified params: name
 
   // Execute
-  CefPrintSettings_0_CppToC::Get(self)->SetDeviceName(
+  CefPrintSettingsCppToC::Get(self)->SetDeviceName(
       CefString(name));
 }
 
-cef_string_userfree_t CEF_CALLBACK print_settings_get_device_name(struct _cef_print_settings_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK print_settings_get_device_name(struct _cef_print_settings_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -161,13 +160,13 @@ cef_string_userfree_t CEF_CALLBACK print_settings_get_device_name(struct _cef_pr
   }
 
   // Execute
-  CefString _retval = CefPrintSettings_0_CppToC::Get(self)->GetDeviceName();
+  CefString _retval = CefPrintSettingsCppToC::Get(self)->GetDeviceName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK print_settings_set_dpi(struct _cef_print_settings_0_t* self, int dpi) {
+void CEF_CALLBACK print_settings_set_dpi(struct _cef_print_settings_t* self, int dpi) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -178,11 +177,11 @@ void CEF_CALLBACK print_settings_set_dpi(struct _cef_print_settings_0_t* self, i
   }
 
   // Execute
-  CefPrintSettings_0_CppToC::Get(self)->SetDPI(
+  CefPrintSettingsCppToC::Get(self)->SetDPI(
       dpi);
 }
 
-int CEF_CALLBACK print_settings_get_dpi(struct _cef_print_settings_0_t* self) {
+int CEF_CALLBACK print_settings_get_dpi(struct _cef_print_settings_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -193,13 +192,13 @@ int CEF_CALLBACK print_settings_get_dpi(struct _cef_print_settings_0_t* self) {
   }
 
   // Execute
-  int _retval = CefPrintSettings_0_CppToC::Get(self)->GetDPI();
+  int _retval = CefPrintSettingsCppToC::Get(self)->GetDPI();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK print_settings_set_page_ranges(struct _cef_print_settings_0_t* self, size_t rangesCount, cef_range_t const* ranges) {
+void CEF_CALLBACK print_settings_set_page_ranges(struct _cef_print_settings_t* self, size_t rangesCount, cef_range_t const* ranges) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -224,11 +223,11 @@ void CEF_CALLBACK print_settings_set_page_ranges(struct _cef_print_settings_0_t*
   }
 
   // Execute
-  CefPrintSettings_0_CppToC::Get(self)->SetPageRanges(
+  CefPrintSettingsCppToC::Get(self)->SetPageRanges(
       rangesList);
 }
 
-size_t CEF_CALLBACK print_settings_get_page_ranges_count(struct _cef_print_settings_0_t* self) {
+size_t CEF_CALLBACK print_settings_get_page_ranges_count(struct _cef_print_settings_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -239,13 +238,13 @@ size_t CEF_CALLBACK print_settings_get_page_ranges_count(struct _cef_print_setti
   }
 
   // Execute
-  size_t _retval = CefPrintSettings_0_CppToC::Get(self)->GetPageRangesCount();
+  size_t _retval = CefPrintSettingsCppToC::Get(self)->GetPageRangesCount();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK print_settings_get_page_ranges(struct _cef_print_settings_0_t* self, size_t* rangesCount, cef_range_t* ranges) {
+void CEF_CALLBACK print_settings_get_page_ranges(struct _cef_print_settings_t* self, size_t* rangesCount, cef_range_t* ranges) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -269,7 +268,7 @@ void CEF_CALLBACK print_settings_get_page_ranges(struct _cef_print_settings_0_t*
   }
 
   // Execute
-  CefPrintSettings_0_CppToC::Get(self)->GetPageRanges(
+  CefPrintSettingsCppToC::Get(self)->GetPageRanges(
       rangesList);
 
   // Restore param: ranges; type: simple_vec_byref
@@ -283,7 +282,7 @@ void CEF_CALLBACK print_settings_get_page_ranges(struct _cef_print_settings_0_t*
   }
 }
 
-void CEF_CALLBACK print_settings_set_selection_only(struct _cef_print_settings_0_t* self, int selection_only) {
+void CEF_CALLBACK print_settings_set_selection_only(struct _cef_print_settings_t* self, int selection_only) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -294,11 +293,11 @@ void CEF_CALLBACK print_settings_set_selection_only(struct _cef_print_settings_0
   }
 
   // Execute
-  CefPrintSettings_0_CppToC::Get(self)->SetSelectionOnly(
+  CefPrintSettingsCppToC::Get(self)->SetSelectionOnly(
       selection_only?true:false);
 }
 
-int CEF_CALLBACK print_settings_is_selection_only(struct _cef_print_settings_0_t* self) {
+int CEF_CALLBACK print_settings_is_selection_only(struct _cef_print_settings_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -309,13 +308,13 @@ int CEF_CALLBACK print_settings_is_selection_only(struct _cef_print_settings_0_t
   }
 
   // Execute
-  bool _retval = CefPrintSettings_0_CppToC::Get(self)->IsSelectionOnly();
+  bool _retval = CefPrintSettingsCppToC::Get(self)->IsSelectionOnly();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK print_settings_set_collate(struct _cef_print_settings_0_t* self, int collate) {
+void CEF_CALLBACK print_settings_set_collate(struct _cef_print_settings_t* self, int collate) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -326,11 +325,11 @@ void CEF_CALLBACK print_settings_set_collate(struct _cef_print_settings_0_t* sel
   }
 
   // Execute
-  CefPrintSettings_0_CppToC::Get(self)->SetCollate(
+  CefPrintSettingsCppToC::Get(self)->SetCollate(
       collate?true:false);
 }
 
-int CEF_CALLBACK print_settings_will_collate(struct _cef_print_settings_0_t* self) {
+int CEF_CALLBACK print_settings_will_collate(struct _cef_print_settings_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -341,13 +340,13 @@ int CEF_CALLBACK print_settings_will_collate(struct _cef_print_settings_0_t* sel
   }
 
   // Execute
-  bool _retval = CefPrintSettings_0_CppToC::Get(self)->WillCollate();
+  bool _retval = CefPrintSettingsCppToC::Get(self)->WillCollate();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK print_settings_set_color_model(struct _cef_print_settings_0_t* self, cef_color_model_t model) {
+void CEF_CALLBACK print_settings_set_color_model(struct _cef_print_settings_t* self, cef_color_model_t model) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -358,11 +357,11 @@ void CEF_CALLBACK print_settings_set_color_model(struct _cef_print_settings_0_t*
   }
 
   // Execute
-  CefPrintSettings_0_CppToC::Get(self)->SetColorModel(
+  CefPrintSettingsCppToC::Get(self)->SetColorModel(
       model);
 }
 
-cef_color_model_t CEF_CALLBACK print_settings_get_color_model(struct _cef_print_settings_0_t* self) {
+cef_color_model_t CEF_CALLBACK print_settings_get_color_model(struct _cef_print_settings_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -373,13 +372,13 @@ cef_color_model_t CEF_CALLBACK print_settings_get_color_model(struct _cef_print_
   }
 
   // Execute
-  cef_color_model_t _retval = CefPrintSettings_0_CppToC::Get(self)->GetColorModel();
+  cef_color_model_t _retval = CefPrintSettingsCppToC::Get(self)->GetColorModel();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK print_settings_set_copies(struct _cef_print_settings_0_t* self, int copies) {
+void CEF_CALLBACK print_settings_set_copies(struct _cef_print_settings_t* self, int copies) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -390,11 +389,11 @@ void CEF_CALLBACK print_settings_set_copies(struct _cef_print_settings_0_t* self
   }
 
   // Execute
-  CefPrintSettings_0_CppToC::Get(self)->SetCopies(
+  CefPrintSettingsCppToC::Get(self)->SetCopies(
       copies);
 }
 
-int CEF_CALLBACK print_settings_get_copies(struct _cef_print_settings_0_t* self) {
+int CEF_CALLBACK print_settings_get_copies(struct _cef_print_settings_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -405,13 +404,13 @@ int CEF_CALLBACK print_settings_get_copies(struct _cef_print_settings_0_t* self)
   }
 
   // Execute
-  int _retval = CefPrintSettings_0_CppToC::Get(self)->GetCopies();
+  int _retval = CefPrintSettingsCppToC::Get(self)->GetCopies();
 
   // Return type: simple
   return _retval;
 }
 
-void CEF_CALLBACK print_settings_set_duplex_mode(struct _cef_print_settings_0_t* self, cef_duplex_mode_t mode) {
+void CEF_CALLBACK print_settings_set_duplex_mode(struct _cef_print_settings_t* self, cef_duplex_mode_t mode) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -422,11 +421,11 @@ void CEF_CALLBACK print_settings_set_duplex_mode(struct _cef_print_settings_0_t*
   }
 
   // Execute
-  CefPrintSettings_0_CppToC::Get(self)->SetDuplexMode(
+  CefPrintSettingsCppToC::Get(self)->SetDuplexMode(
       mode);
 }
 
-cef_duplex_mode_t CEF_CALLBACK print_settings_get_duplex_mode(struct _cef_print_settings_0_t* self) {
+cef_duplex_mode_t CEF_CALLBACK print_settings_get_duplex_mode(struct _cef_print_settings_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -437,7 +436,7 @@ cef_duplex_mode_t CEF_CALLBACK print_settings_get_duplex_mode(struct _cef_print_
   }
 
   // Execute
-  cef_duplex_mode_t _retval = CefPrintSettings_0_CppToC::Get(self)->GetDuplexMode();
+  cef_duplex_mode_t _retval = CefPrintSettingsCppToC::Get(self)->GetDuplexMode();
 
   // Return type: simple
   return _retval;
@@ -445,12 +444,9 @@ cef_duplex_mode_t CEF_CALLBACK print_settings_get_duplex_mode(struct _cef_print_
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefPrintSettings_0_CppToC::CefPrintSettings_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefPrintSettingsCppToC::CefPrintSettingsCppToC() {
   GetStruct()->is_valid = print_settings_is_valid;
   GetStruct()->is_read_only = print_settings_is_read_only;
   GetStruct()->set_orientation = print_settings_set_orientation;
@@ -475,16 +471,16 @@ CefPrintSettings_0_CppToC::CefPrintSettings_0_CppToC() {
   GetStruct()->get_duplex_mode = print_settings_get_duplex_mode;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefPrintSettings_0_CppToC::~CefPrintSettings_0_CppToC() {
+CefPrintSettingsCppToC::~CefPrintSettingsCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefPrintSettings> CefCppToCRefCounted<CefPrintSettings_0_CppToC, CefPrintSettings, cef_print_settings_0_t>::UnwrapDerived(CefWrapperType type, cef_print_settings_0_t* s) {
+template<> CefRefPtr<CefPrintSettings> CefCppToCRefCounted<CefPrintSettingsCppToC, CefPrintSettings, cef_print_settings_t>::UnwrapDerived(CefWrapperType type, cef_print_settings_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefPrintSettings_0_CppToC, CefPrintSettings, cef_print_settings_0_t>::kWrapperType = WT_PRINT_SETTINGS;
+template<> CefWrapperType CefCppToCRefCounted<CefPrintSettingsCppToC, CefPrintSettings, cef_print_settings_t>::kWrapperType = WT_PRINT_SETTINGS;
 
 

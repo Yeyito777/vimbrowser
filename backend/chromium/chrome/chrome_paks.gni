@@ -8,7 +8,6 @@ import("//cef/libcef/features/features.gni")
 import("//chrome/browser/buildflags.gni")
 import("//chrome/common/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//pdf/features.gni")
 import("//ui/base/ui_features.gni")
 import("//ui/webui/webui_features.gni")
@@ -73,10 +72,6 @@ template("chrome_repack_percent") {
       sources += [ "$root_gen_dir/third_party/search_engines_data/search_engines_resources_${percent}_percent.pak" ]
       deps += [ "//third_party/search_engines_data:resources" ]
     }
-    if (enable_extensions_core) {
-      sources += [ "$root_gen_dir/extensions/extensions_browser_resources_${percent}_percent.pak" ]
-      deps += [ "//extensions:extensions_browser_resources" ]
-    }
 
     output = "${invoker.output_dir}/chrome_${percent}_percent.pak"
   }
@@ -96,7 +91,6 @@ template("chrome_extra_paks") {
       "$root_gen_dir/base/tracing/protos/tracing_proto_resources.pak",
       "$root_gen_dir/chrome/browser_resources.pak",
       "$root_gen_dir/chrome/chrome_unscaled_resources.pak",
-      "$root_gen_dir/chrome/common_resources.pak",
       "$root_gen_dir/chrome/saved_tab_groups_unsupported_resources.pak",
       "$root_gen_dir/chrome/segmentation_internals_resources.pak",
       "$root_gen_dir/components/chrome_urls_resources.pak",
@@ -104,7 +98,6 @@ template("chrome_extra_paks") {
       "$root_gen_dir/components/crashes_resources.pak",
       "$root_gen_dir/components/flags_ui_resources.pak",
       "$root_gen_dir/components/internal_debug_pages_disabled_resources.pak",
-      "$root_gen_dir/components/metrics/metrics_server_urls.pak",
       "$root_gen_dir/components/net_export_resources.pak",
       "$root_gen_dir/components/regional_capabilities_internals_resources.pak",
       "$root_gen_dir/components/safe_browsing_resources.pak",
@@ -129,8 +122,6 @@ template("chrome_extra_paks") {
       "//chrome/browser:resources",
       "//chrome/browser/resources",
       "//chrome/browser/resources/saved_tab_groups_unsupported:resources",
-      "//chrome/common:resources",
-      "//components/metrics:server_urls_grd",
       "//components/resources",
       "//content:content_resources",
       "//content/browser/resources",
@@ -149,21 +140,14 @@ template("chrome_extra_paks") {
       sources += invoker.additional_paks
     }
 
-    if (enable_extensions_core) {
-      sources += [ "$root_gen_dir/chrome/component_extension_resources.pak" ]
-      deps += [ "//chrome/browser/resources:component_extension_resources" ]
-    }
-
     # New paks should be added here by default.
     sources += [
       "$root_gen_dir/chrome/app_service_internals_resources.pak",
       "$root_gen_dir/chrome/content_annotator_internals_resources.pak",
-      "$root_gen_dir/chrome/contextual_tasks_resources.pak",
       "$root_gen_dir/chrome/dev_ui_resources.pak",
       "$root_gen_dir/chrome/gaia_auth_host_resources.pak",
       "$root_gen_dir/chrome/lens_shared_resources.pak",
       "$root_gen_dir/chrome/lens_untrusted_resources.pak",
-      "$root_gen_dir/chrome/new_tab_page_instant_resources.pak",
       "$root_gen_dir/chrome/new_tab_shared_resources.pak",
       "$root_gen_dir/chrome/profile_internals_resources.pak",
       "$root_gen_dir/chrome/side_panel_commerce_resources.pak",
@@ -178,7 +162,6 @@ template("chrome_extra_paks") {
     ]
     deps += [
       "//chrome/browser/resources:dev_ui_paks",
-      "//chrome/browser/resources/contextual_tasks:resources",
       "//chrome/browser/resources/lens/overlay:resources",
       "//chrome/browser/resources/lens/shared:resources",
       "//chrome/browser/resources/tab_group_home:resources",
@@ -227,18 +210,6 @@ template("chrome_extra_paks") {
     if (enable_cef) {
       sources += [ "$root_gen_dir/cef/cef_resources.pak" ]
       deps += [ "//cef:cef_resources" ]
-    }
-
-    if (enable_extensions_core) {
-      sources += [
-        "$root_gen_dir/chrome/extensions_resources.pak",
-        "$root_gen_dir/extensions/extensions_renderer_resources.pak",
-        "$root_gen_dir/extensions/extensions_resources.pak",
-      ]
-      deps += [
-        "//chrome/browser/resources/extensions:resources",
-        "//extensions:extensions_resources",
-      ]
     }
 
     if (enable_pdf) {

@@ -7,7 +7,7 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_countries.h"
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 
 namespace {
 
@@ -17,11 +17,11 @@ namespace {
  * Returns an empty string if the variations service is not available.
  */
 std::string GetLatestCountry(
-    variations::VariationsService* variations_service) {
-  if (!variations_service) {
+    const variations::CountryCodes* countries) {
+  if (!countries) {
     return "";
   }
-  return variations_service->GetLatestCountry();
+  return countries->latest;
 }
 
 /**
@@ -30,11 +30,11 @@ std::string GetLatestCountry(
  * Returns an empty string if the variations service is not available.
  */
 std::string GetStoredPermanentCountry(
-    variations::VariationsService* variations_service) {
-  if (!variations_service) {
+    const variations::CountryCodes* countries) {
+  if (!countries) {
     return "";
   }
-  return variations_service->GetStoredPermanentCountry();
+  return countries->permanent;
 }
 
 constexpr auto kPrivacySandboxConsentCountries =
@@ -51,16 +51,16 @@ class PrivacySandboxCountriesImpl : public PrivacySandboxCountries {
   bool IsConsentCountry() override {
     CHECK(g_browser_process);
     return kPrivacySandboxConsentCountries.contains(
-        GetStoredPermanentCountry(g_browser_process->variations_service()));
+        GetStoredPermanentCountry(g_browser_process->country_codes()));
   }
 
   bool IsRestOfWorldCountry() override {
     CHECK(g_browser_process);
     base::UmaHistogramBoolean(
         "PrivacySandbox.NoticeRequirement.IsVariationServiceReady",
-        g_browser_process->variations_service() != nullptr);
+        g_browser_process->country_codes() != nullptr);
     std::string country =
-        GetStoredPermanentCountry(g_browser_process->variations_service());
+        GetStoredPermanentCountry(g_browser_process->country_codes());
     base::UmaHistogramBoolean(
         "PrivacySandbox.NoticeRequirement.IsVariationCountryEmpty",
         country.empty());
@@ -70,7 +70,7 @@ class PrivacySandboxCountriesImpl : public PrivacySandboxCountries {
 
   bool IsLatestCountryChina() override {
     CHECK(g_browser_process);
-    return GetLatestCountry(g_browser_process->variations_service()) == "cn";
+    return GetLatestCountry(g_browser_process->country_codes()) == "cn";
   }
 };
 

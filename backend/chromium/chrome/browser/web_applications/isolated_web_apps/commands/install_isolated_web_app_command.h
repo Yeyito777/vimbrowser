@@ -33,7 +33,6 @@
 #include "components/webapps/browser/install_result_code.h"
 #include "components/webapps/browser/installable/installable_logging.h"
 #include "components/webapps/common/web_app_id.h"
-#include "components/webapps/isolated_web_apps/reading/response_reader_factory.h"
 #include "components/webapps/isolated_web_apps/types/iwa_version.h"
 #include "components/webapps/isolated_web_apps/types/storage_location.h"
 
@@ -94,10 +93,6 @@ class InstallIsolatedWebAppCommand
   // `callback` must be not null.
   //
   // The `id` in the application's manifest must equal "/".
-  //
-  // `response_reader_factory` should be created via
-  // `CreateDefaultResponseReaderFactory` and is used to create the
-  // `IsolatedWebAppResponseReader` for the Web Bundle.
   InstallIsolatedWebAppCommand(
       const IsolatedWebAppUrlInfo& url_info,
       const IsolatedWebAppInstallSource& install_source,

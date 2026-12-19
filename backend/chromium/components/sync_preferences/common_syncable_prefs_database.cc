@@ -15,7 +15,6 @@
 #include "components/commerce/core/pref_names.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/language/core/browser/pref_names.h"
-#include "components/metrics/demographics/user_demographics.h"
 #include "components/metrics/metrics_pref_names.h"
 #include "components/ntp_tiles/pref_names.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
@@ -25,7 +24,6 @@
 #include "components/sync/base/data_type.h"
 #include "components/sync/base/features.h"
 #include "components/sync_preferences/cross_device_pref_tracker/prefs/cross_device_pref_names.h"
-#include "components/variations/service/google_groups_manager_prefs.h"
 
 namespace sync_preferences {
 
@@ -75,7 +73,7 @@ enum {
   kAcceptLanguages = 32,
   // kApplicationLocale = 33,  (moved to chrome_syncable_prefs_database.cc)
   kSelectedLanguages = 34,
-  kSyncDemographicsPrefName = 35,
+  // 35 was the retired demographics preference.
   kCustomLinksInitialized = 36,
   kCustomLinksList = 37,
   kKeywordSpaceTriggeringEnabled = 38,
@@ -93,7 +91,7 @@ enum {
   // IDs 50-61 were used by removed page-translation preferences.
   // kPrefNeverPromptSitesDeprecated = 51, (deprecated)
   // kPrefTranslateIgnoredCount = 56, (no longer synced)
-  kDogfoodGroupsSyncPrefName = 62,
+  // 62 was kDogfoodGroupsSyncPrefName.
   kSyncableMergeableDictPrefForTesting = 63,  // For tests.
   kAutofillPaymentCvcStorage = 64,
   // kDeleteTimePeriodV2 = 65, (no longer synced)
@@ -183,11 +181,6 @@ constexpr auto kCommonSyncablePrefsAllowlist =
         {language::prefs::kSelectedLanguages,
          {syncable_prefs_ids::kSelectedLanguages, syncer::PREFERENCES,
           PrefSensitivity::kNone, MergeBehavior::kNone}},
-        {metrics::kSyncDemographicsPrefName,
-         {syncable_prefs_ids::kSyncDemographicsPrefName,
-          syncer::PRIORITY_PREFERENCES,
-          PrefSensitivity::kExemptFromUserControlWhileSignedIn,
-          MergeBehavior::kNone}},
         {ntp_tiles::prefs::kCustomLinksInitialized,
          {syncable_prefs_ids::kCustomLinksInitialized, syncer::PREFERENCES,
           PrefSensitivity::kNone, MergeBehavior::kNone}},
@@ -245,13 +238,6 @@ constexpr auto kCommonSyncablePrefsAllowlist =
         {tab_groups::prefs::kAutoPinNewTabGroups,
          {syncable_prefs_ids::kAutoPinNewTabGroups, syncer::PREFERENCES,
           PrefSensitivity::kNone, MergeBehavior::kNone}},
-// For Ash, the OS_PRIORITY_PREFERENCES equivalent is defined in
-// chrome/browser/sync/prefs/chrome_syncable_prefs_database.cc instead.
-        {variations::kDogfoodGroupsSyncPrefName,
-         {syncable_prefs_ids::kDogfoodGroupsSyncPrefName,
-          syncer::PRIORITY_PREFERENCES,
-          PrefSensitivity::kExemptFromUserControlWhileSignedIn,
-          MergeBehavior::kNone}},
         {kSyncablePrefForTesting,
          {syncable_prefs_ids::kSyncablePrefForTesting, syncer::PREFERENCES,
           PrefSensitivity::kNone, MergeBehavior::kNone}},

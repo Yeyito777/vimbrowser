@@ -285,8 +285,6 @@ class CORE_EXPORT ImagePaintTimingDetector final
   uint32_t frame_index_ = 1;
   bool added_entry_in_latest_frame_ = false;
 
-  bool contains_full_viewport_image_ = false;
-
   // We cache the viewport size computation to avoid performing it on every
   // image. This value is reset when paint is finished and is computed if unset
   // when needed. 0 means that the size has not been computed.

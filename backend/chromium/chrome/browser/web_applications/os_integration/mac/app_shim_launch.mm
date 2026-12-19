@@ -32,7 +32,7 @@
 #include "chrome/browser/web_applications/os_integration/web_app_shortcut.h"
 #include "chrome/common/chrome_constants.h"
 #import "chrome/common/mac/app_mode_common.h"
-#include "components/variations/net/variations_command_line.h"
+#include "components/variations/variations_command_line.h"
 #include "content/public/browser/browser_thread.h"
 #include "url/gurl.h"
 

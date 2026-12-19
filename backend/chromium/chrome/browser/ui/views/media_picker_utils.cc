@@ -6,7 +6,6 @@
 
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_window.h"
-#include "chrome/browser/ui/extensions/extensions_container.h"
 #include "components/constrained_window/constrained_window_views.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
 #include "content/public/browser/web_contents.h"
@@ -29,13 +28,6 @@ views::Widget* CreateMediaPickerDialogWidget(Browser* browser,
   // window.
   views::Widget* widget = nullptr;
   if (MediaPickerCanShowAsWebModal(web_contents)) {
-    // Close the extension popup to prevent spoofing.
-    if (browser) {
-      ExtensionsContainer* container = ExtensionsContainer::From(*browser);
-      if (container) {
-        container->HideActivePopup();
-      }
-    }
     widget =
         constrained_window::ShowWebModalDialogViews(delegate, web_contents);
   } else {

@@ -32,10 +32,6 @@ class LensSearchboxController;
 class LensSearchContextualizationController;
 }  // namespace lens
 
-namespace variations {
-class VariationsClient;
-}  // namespace variations
-
 namespace signin {
 class IdentityManager;
 }  // namespace signin
@@ -64,8 +60,7 @@ class LensSearchController {
   static LensSearchController* From(tabs::TabInterface* tab);
 
   // Initializes all the necessary dependencies for the LensSearchController.
-  void Initialize(variations::VariationsClient* variations_client,
-                  signin::IdentityManager* identity_manager,
+  void Initialize(signin::IdentityManager* identity_manager,
                   PrefService* pref_service,
                   syncer::SyncService* sync_service,
                   ThemeService* theme_service);
@@ -302,7 +297,6 @@ class LensSearchController {
       lens::LensOverlayInteractionResponseCallback interaction_callback,
       lens::LensOverlayThumbnailCreatedCallback thumbnail_created_callback,
       lens::UploadProgressCallback page_content_upload_progress_callback,
-      variations::VariationsClient* variations_client,
       signin::IdentityManager* identity_manager,
       Profile* profile,
       lens::LensOverlayInvocationSource invocation_source,
@@ -540,7 +534,6 @@ class LensSearchController {
   std::vector<base::CallbackListSubscription> tab_subscriptions_;
 
   // Owned by Profile, and thus guaranteed to outlive this instance.
-  raw_ptr<variations::VariationsClient> variations_client_;
 
   // Callback to be invoked when a thumbnail is created.
   base::RepeatingCallback<void(const std::string&)> thumbnail_created_callback_;

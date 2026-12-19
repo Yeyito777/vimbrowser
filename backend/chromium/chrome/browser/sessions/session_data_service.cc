@@ -4,18 +4,11 @@
 
 #include "chrome/browser/sessions/session_data_service.h"
 
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "chrome/browser/defaults.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/exit_type_service.h"
 #include "chrome/browser/sessions/session_data_deleter.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_window/public/browser_collection.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
-#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
 #include "storage/browser/quota/special_storage_policy.h"
@@ -52,13 +45,6 @@ SessionDataService::SessionDataService(
   if (policy && policy->HasSessionOnlyOrigins()) {
     MaybeContinueDeletionFromLastSesssion(last_status);
   }
-
-  auto* browser_collection = GlobalBrowserCollection::GetInstance();
-  browser_collection_observation_.Observe(browser_collection);
-  browser_collection->ForEach([this](BrowserWindowInterface* browser) {
-    OnBrowserCreated(browser);
-    return true;
-  });
 }
 
 SessionDataService::~SessionDataService() = default;
@@ -105,46 +91,7 @@ void SessionDataService::SetStatusPref(Status status) {
                                    static_cast<int>(status));
 }
 
-void SessionDataService::OnBrowserCreated(BrowserWindowInterface* browser) {
-  if (browser->GetProfile() != profile_) {
-    return;
-  }
-  // A window was opened. Ensure that we run another cleanup the next time
-  // all windows are closed.
-  SetStatusPref(Status::kInitialized);
-  cleanup_started_ = false;
-}
-
-void SessionDataService::OnBrowserClosed(BrowserWindowInterface* browser) {
-  if (browser->GetProfile() != profile_) {
-    return;
-  }
-  // Check for any open windows for the current profile.
-  bool has_open_window = false;
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [this, &has_open_window](BrowserWindowInterface* bwi) {
-        if (bwi->GetProfile() == profile_) {
-          has_open_window = true;
-        }
-        return !has_open_window;
-      });
-  if (has_open_window) {
-    return;
-  }
-
-  // Session cookies should stay alive on platforms where the browser stays
-  // alive without windows.
-  bool skip_session_cookies = browser_defaults::kBrowserAliveWithNoWindows;
-
-  // Clear session data if the last window for a profile has been closed.
-  StartCleanupInternal(skip_session_cookies);
-}
-
 void SessionDataService::StartCleanup() {
-  StartCleanupInternal(false);
-}
-
-void SessionDataService::StartCleanupInternal(bool skip_session_cookies) {
   if (cleanup_started_)
     return;
 
@@ -160,7 +107,7 @@ void SessionDataService::StartCleanupInternal(bool skip_session_cookies) {
   SetStatusPref(Status::kDeletionStarted);
 
   deleter_->DeleteSessionOnlyData(
-      skip_session_cookies,
+      /*skip_session_cookies=*/false,
       base::BindOnce(&SessionDataService::OnCleanupAtSessionEndFinished,
                      weak_factory_.GetWeakPtr()));
 }

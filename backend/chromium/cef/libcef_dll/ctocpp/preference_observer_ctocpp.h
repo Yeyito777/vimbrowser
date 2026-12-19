@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=91581d9c1d1d0d51eefda070e6a346c668880307$
+// $hash=cc139c753e53b401815b9eb6366aed2820410b7f$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_PREFERENCE_OBSERVER_CTOCPP_H_
@@ -21,22 +21,26 @@
 #endif
 
 #include "include/cef_preference.h"
-#include "include/capi/cef_preference_capi_versions.h"
+#include "include/capi/cef_preference_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 13401.
+#if CEF_API_ADDED(13401)
+
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefPreferenceObserver_13401_CToCpp
-    : public CefCToCppRefCounted<CefPreferenceObserver_13401_CToCpp, CefPreferenceObserver, cef_preference_observer_13401_t> {
+class CefPreferenceObserverCToCpp
+    : public CefCToCppRefCounted<CefPreferenceObserverCToCpp, CefPreferenceObserver, cef_preference_observer_t> {
  public:
-  CefPreferenceObserver_13401_CToCpp();
-  virtual ~CefPreferenceObserver_13401_CToCpp();
+  CefPreferenceObserverCToCpp();
+  virtual ~CefPreferenceObserverCToCpp();
 
   // CefPreferenceObserver methods.
   void OnPreferenceChanged(const CefString& name) override;
 };
 
-constexpr auto CefPreferenceObserverCToCpp_Wrap = CefPreferenceObserver_13401_CToCpp::Wrap;
-constexpr auto CefPreferenceObserverCToCpp_Unwrap = CefPreferenceObserver_13401_CToCpp::Unwrap;
+constexpr auto CefPreferenceObserverCToCpp_Wrap = CefPreferenceObserverCToCpp::Wrap;
+constexpr auto CefPreferenceObserverCToCpp_Unwrap = CefPreferenceObserverCToCpp::Unwrap;
+
+#endif  // CEF_API_ADDED(13401)
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_PREFERENCE_OBSERVER_CTOCPP_H_

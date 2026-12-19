@@ -241,7 +241,6 @@ scoped_refptr<base::SingleThreadTaskRunner> WorkerSchedulerImpl::GetTaskRunner(
     case TaskType::kWorkerThreadTaskQueueCompositor:
     case TaskType::kInternalTranslation:
     case TaskType::kServiceWorkerClientMessage:
-    case TaskType::kInternalContentCapture:
     case TaskType::kWebSchedulingPostedTask:
     case TaskType::kInternalFrameLifecycleControl:
     case TaskType::kInternalFindInPage:

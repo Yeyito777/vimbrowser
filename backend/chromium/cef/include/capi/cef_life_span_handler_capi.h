@@ -33,16 +33,12 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=42927bf79376ed17d3e4f5827d4f75d790e19707$
+// $hash=74171557897e29b4f310e91d7ee3191d53d37275$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_LIFE_SPAN_HANDLER_CAPI_H_
 #define CEF_INCLUDE_CAPI_CEF_LIFE_SPAN_HANDLER_CAPI_H_
 #pragma once
-
-#if defined(BUILDING_CEF_SHARED)
-#error This file cannot be included DLL-side
-#endif
 
 #include "include/capi/cef_base_capi.h"
 #include "include/capi/cef_browser_capi.h"
@@ -86,10 +82,7 @@ typedef struct _cef_life_span_handler_t {
   /// value is set to false (0) the new browser will not be scriptable and may
   /// not be hosted in the same renderer process as the source browser. Any
   /// modifications to |windowInfo| will be ignored if the parent browser is
-  /// wrapped in a cef_browser_view_t. The |extra_info| parameter provides an
-  /// opportunity to specify extra information specific to the created popup
-  /// browser that will be passed to
-  /// cef_render_process_handler_t::on_browser_created() in the render process.
+  /// wrapped in a cef_browser_view_t.
   ///
   /// If popup browser creation succeeds then OnAfterCreated will be called for
   /// the new popup browser. If popup browser creation fails, and if the opener
@@ -109,7 +102,7 @@ typedef struct _cef_life_span_handler_t {
   ///   default; set CefSettings.use_views_default_popup to true (1) to instead
   ///   create a Views-hosted popup window.
   ///
-  int (CEF_CALLBACK *on_before_popup)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, int popup_id, const cef_string_t* target_url, const cef_string_t* target_frame_name, cef_window_open_disposition_t target_disposition, int user_gesture, const cef_popup_features_t* popupFeatures, struct _cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t** extra_info, int* no_javascript_access);
+  int (CEF_CALLBACK *on_before_popup)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, int popup_id, const cef_string_t* target_url, const cef_string_t* target_frame_name, cef_window_open_disposition_t target_disposition, int user_gesture, const cef_popup_features_t* popupFeatures, struct _cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* no_javascript_access);
 
   ///
   /// Called on the UI thread if a new popup browser is aborted. This only
@@ -131,29 +124,20 @@ typedef struct _cef_life_span_handler_t {
   ///
   /// Called on the UI thread before a new DevTools popup browser is created.
   /// The |browser| value represents the source of the popup request. Optionally
-  /// modify |windowInfo|, |client|, |settings| and |extra_info| values. The
-  /// |client|, |settings| and |extra_info| values will default to the source
-  /// browser's values. Any modifications to |windowInfo| will be ignored if the
-  /// parent browser is Views-hosted (wrapped in a cef_browser_view_t).
-  ///
-  /// The |extra_info| parameter provides an opportunity to specify extra
-  /// information specific to the created popup browser that will be passed to
-  /// cef_render_process_handler_t::on_browser_created() in the render process.
-  /// The existing |extra_info| object, if any, will be read-only but may be
-  /// replaced with a new object.
+  /// modify |windowInfo|, |client| and |settings|. The client and settings
+  /// default to the source browser's values. Changes to |windowInfo| are
+  /// ignored when the parent browser is wrapped in a cef_browser_view_t.
   ///
   /// Views-hosted source browsers will create Views-hosted DevTools popups
   /// unless |use_default_window| is set to to true (1). DevTools popups can be
   /// blocked by returning true (1) from cef_command_handler_t::OnChromeCommand
   /// for IDC_DEV_TOOLS. Only used with Chrome style.
   ///
-  void (CEF_CALLBACK *on_before_dev_tools_popup)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t** extra_info, int* use_default_window);
+  void (CEF_CALLBACK *on_before_dev_tools_popup)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* use_default_window);
 
   ///
   /// Called after a new browser is created. It is now safe to begin performing
-  /// actions with |browser|. cef_frame_handler_t callbacks related to initial
-  /// main frame creation will arrive before this callback. See
-  /// cef_frame_handler_t documentation for additional usage information.
+  /// actions with |browser|.
   ///
   void (CEF_CALLBACK *on_after_created)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser);
 
@@ -270,14 +254,13 @@ typedef struct _cef_life_span_handler_t {
   /// Called just before a browser is destroyed. Release all references to the
   /// browser object and do not attempt to execute any functions on the browser
   /// object (other than IsValid, GetIdentifier or IsSame) after this callback
-  /// returns. cef_frame_handler_t callbacks related to final main frame
-  /// destruction, and OnBeforePopupAborted callbacks for any pending popups,
-  /// will arrive after this callback and cef_browser_t::IsValid will return
-  /// false (0) at that time. Any in-progress network requests associated with
-  /// |browser| will be aborted when the browser is destroyed, and
+  /// returns. OnBeforePopupAborted callbacks for pending popups will arrive
+  /// after this callback and cef_browser_t::IsValid will return false (0) at
+  /// that time. Any in-progress network requests associated with |browser| will
+  /// be aborted when the browser is destroyed, and
   /// cef_resource_request_handler_t callbacks related to those requests may
-  /// still arrive on the IO thread after this callback. See cef_frame_handler_t
-  /// and do_close() documentation for additional usage information.
+  /// still arrive on the IO thread after this callback. See do_close()
+  /// documentation for additional usage information.
   ///
   void (CEF_CALLBACK *on_before_close)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser);
 } cef_life_span_handler_t;

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4e839d0ada7010cd7decaf402ee27d151e09a547$
+// $hash=cf3597b9a7329a35535aba4a61cebf529c006f78$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_STREAM_WRITER_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_stream.h"
-#include "include/capi/cef_stream_capi_versions.h"
+#include "include/capi/cef_stream_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefStreamWriter_0_CppToC
-    : public CefCppToCRefCounted<CefStreamWriter_0_CppToC, CefStreamWriter, cef_stream_writer_0_t> {
+class CefStreamWriterCppToC
+    : public CefCppToCRefCounted<CefStreamWriterCppToC, CefStreamWriter, cef_stream_writer_t> {
  public:
-  CefStreamWriter_0_CppToC();
-  virtual ~CefStreamWriter_0_CppToC();
+  CefStreamWriterCppToC();
+  virtual ~CefStreamWriterCppToC();
 };
 
-constexpr auto CefStreamWriterCppToC_Wrap = CefStreamWriter_0_CppToC::Wrap;
-constexpr auto CefStreamWriterCppToC_Unwrap = CefStreamWriter_0_CppToC::Unwrap;
+constexpr auto CefStreamWriterCppToC_Wrap = CefStreamWriterCppToC::Wrap;
+constexpr auto CefStreamWriterCppToC_Unwrap = CefStreamWriterCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_STREAM_WRITER_CPPTOC_H_

@@ -17,7 +17,6 @@ static_library("content") {
     "//components/keyed_service/content",
     "//components/policy/core/browser",
     "//components/policy/core/common",
-    "//components/policy/proto",
     "//components/prefs",
     "//components/strings:components_strings_grit",
     "//components/url_matcher",

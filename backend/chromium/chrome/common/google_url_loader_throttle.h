@@ -12,7 +12,6 @@
 #include "build/build_config.h"
 #include "chrome/common/renderer_configuration.mojom.h"
 #include "components/signin/public/base/signin_buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "services/network/public/mojom/network_context.mojom-forward.h"
 #include "third_party/blink/public/common/loader/url_loader_throttle.h"
 
@@ -20,9 +19,8 @@
 #include "chrome/common/bound_session_request_throttled_handler.h"
 #endif
 
-// This class changes requests for Google-specific features (e.g. adding &
-// removing Variations headers, Safe Search & Restricted YouTube & restricting
-// consumer accounts through group policy.
+// Applies Safe Search, Restricted YouTube and account policy to requests
+// for Google services.
 class GoogleURLLoaderThrottle final : public blink::URLLoaderThrottle {
  public:
   explicit GoogleURLLoaderThrottle(

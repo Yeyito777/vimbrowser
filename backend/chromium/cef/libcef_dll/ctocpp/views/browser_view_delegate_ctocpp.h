@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f359b5fad8c2f3f4e7e5bc025256195fa82b2b6d$
+// $hash=7ba6cec8446f7084811e3a5355d9969180866e5d$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_BROWSER_VIEW_DELEGATE_CTOCPP_H_
@@ -21,20 +21,20 @@
 #endif
 
 #include "include/views/cef_browser_view_delegate.h"
-#include "include/capi/views/cef_browser_view_delegate_capi_versions.h"
+#include "include/capi/views/cef_browser_view_delegate_capi.h"
 #include "include/cef_browser.h"
-#include "include/capi/cef_browser_capi_versions.h"
+#include "include/capi/cef_browser_capi.h"
 #include "include/views/cef_browser_view.h"
-#include "include/capi/views/cef_browser_view_capi_versions.h"
+#include "include/capi/views/cef_browser_view_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefBrowserViewDelegate_0_CToCpp
-    : public CefCToCppRefCounted<CefBrowserViewDelegate_0_CToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_0_t> {
+class CefBrowserViewDelegateCToCpp
+    : public CefCToCppRefCounted<CefBrowserViewDelegateCToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_t> {
  public:
-  CefBrowserViewDelegate_0_CToCpp();
-  virtual ~CefBrowserViewDelegate_0_CToCpp();
+  CefBrowserViewDelegateCToCpp();
+  virtual ~CefBrowserViewDelegateCToCpp();
 
   // CefBrowserViewDelegate methods.
   void OnBrowserCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) override;
@@ -43,8 +43,12 @@ class CefBrowserViewDelegate_0_CToCpp
   bool OnPopupBrowserViewCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowserView> popup_browser_view, bool is_devtools) override;
   ChromeToolbarType GetChromeToolbarType(CefRefPtr<CefBrowserView> browser_view) override;
   bool UseFramelessWindowForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) override;
+#if CEF_API_ADDED(13601)
   bool AllowMoveForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) override;
+#endif
+#if CEF_API_ADDED(14400)
   bool AllowPictureInPictureWithoutUserActivation(CefRefPtr<CefBrowserView> browser_view) override;
+#endif
   bool OnGestureCommand(CefRefPtr<CefBrowserView> browser_view, cef_gesture_command_t gesture_command) override;
   cef_runtime_style_t GetBrowserRuntimeStyle() override;
 
@@ -62,76 +66,7 @@ class CefBrowserViewDelegate_0_CToCpp
   void OnThemeChanged(CefRefPtr<CefView> view) override;
 };
 
-// Wrap a C structure with a C++ class at API version 13601.
-// This class may be instantiated and accessed DLL-side only.
-class CefBrowserViewDelegate_13601_CToCpp
-    : public CefCToCppRefCounted<CefBrowserViewDelegate_13601_CToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_13601_t> {
- public:
-  CefBrowserViewDelegate_13601_CToCpp();
-  virtual ~CefBrowserViewDelegate_13601_CToCpp();
-
-  // CefBrowserViewDelegate methods.
-  void OnBrowserCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) override;
-  void OnBrowserDestroyed(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) override;
-  CefRefPtr<CefBrowserViewDelegate> GetDelegateForPopupBrowserView(CefRefPtr<CefBrowserView> browser_view, const CefBrowserSettings& settings, CefRefPtr<CefClient> client, bool is_devtools) override;
-  bool OnPopupBrowserViewCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowserView> popup_browser_view, bool is_devtools) override;
-  ChromeToolbarType GetChromeToolbarType(CefRefPtr<CefBrowserView> browser_view) override;
-  bool UseFramelessWindowForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) override;
-  bool AllowMoveForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) override;
-  bool AllowPictureInPictureWithoutUserActivation(CefRefPtr<CefBrowserView> browser_view) override;
-  bool OnGestureCommand(CefRefPtr<CefBrowserView> browser_view, cef_gesture_command_t gesture_command) override;
-  cef_runtime_style_t GetBrowserRuntimeStyle() override;
-
-  // CefViewDelegate methods.
-  CefSize GetPreferredSize(CefRefPtr<CefView> view) override;
-  CefSize GetMinimumSize(CefRefPtr<CefView> view) override;
-  CefSize GetMaximumSize(CefRefPtr<CefView> view) override;
-  int GetHeightForWidth(CefRefPtr<CefView> view, int width) override;
-  void OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) override;
-  void OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) override;
-  void OnWindowChanged(CefRefPtr<CefView> view, bool added) override;
-  void OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) override;
-  void OnFocus(CefRefPtr<CefView> view) override;
-  void OnBlur(CefRefPtr<CefView> view) override;
-  void OnThemeChanged(CefRefPtr<CefView> view) override;
-};
-
-// Wrap a C structure with a C++ class at API version 14400.
-// This class may be instantiated and accessed DLL-side only.
-class CefBrowserViewDelegate_14400_CToCpp
-    : public CefCToCppRefCounted<CefBrowserViewDelegate_14400_CToCpp, CefBrowserViewDelegate, cef_browser_view_delegate_14400_t> {
- public:
-  CefBrowserViewDelegate_14400_CToCpp();
-  virtual ~CefBrowserViewDelegate_14400_CToCpp();
-
-  // CefBrowserViewDelegate methods.
-  void OnBrowserCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) override;
-  void OnBrowserDestroyed(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowser> browser) override;
-  CefRefPtr<CefBrowserViewDelegate> GetDelegateForPopupBrowserView(CefRefPtr<CefBrowserView> browser_view, const CefBrowserSettings& settings, CefRefPtr<CefClient> client, bool is_devtools) override;
-  bool OnPopupBrowserViewCreated(CefRefPtr<CefBrowserView> browser_view, CefRefPtr<CefBrowserView> popup_browser_view, bool is_devtools) override;
-  ChromeToolbarType GetChromeToolbarType(CefRefPtr<CefBrowserView> browser_view) override;
-  bool UseFramelessWindowForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) override;
-  bool AllowMoveForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) override;
-  bool AllowPictureInPictureWithoutUserActivation(CefRefPtr<CefBrowserView> browser_view) override;
-  bool OnGestureCommand(CefRefPtr<CefBrowserView> browser_view, cef_gesture_command_t gesture_command) override;
-  cef_runtime_style_t GetBrowserRuntimeStyle() override;
-
-  // CefViewDelegate methods.
-  CefSize GetPreferredSize(CefRefPtr<CefView> view) override;
-  CefSize GetMinimumSize(CefRefPtr<CefView> view) override;
-  CefSize GetMaximumSize(CefRefPtr<CefView> view) override;
-  int GetHeightForWidth(CefRefPtr<CefView> view, int width) override;
-  void OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) override;
-  void OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) override;
-  void OnWindowChanged(CefRefPtr<CefView> view, bool added) override;
-  void OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) override;
-  void OnFocus(CefRefPtr<CefView> view) override;
-  void OnBlur(CefRefPtr<CefView> view) override;
-  void OnThemeChanged(CefRefPtr<CefView> view) override;
-};
-
-// Helpers to return objects at the globally configured API version.
-CefRefPtr<CefBrowserViewDelegate> CefBrowserViewDelegateCToCpp_Wrap(cef_browser_view_delegate_0_t* s);
-cef_browser_view_delegate_0_t* CefBrowserViewDelegateCToCpp_Unwrap(CefRefPtr<CefBrowserViewDelegate> c);
+constexpr auto CefBrowserViewDelegateCToCpp_Wrap = CefBrowserViewDelegateCToCpp::Wrap;
+constexpr auto CefBrowserViewDelegateCToCpp_Unwrap = CefBrowserViewDelegateCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_VIEWS_BROWSER_VIEW_DELEGATE_CTOCPP_H_

@@ -9,7 +9,6 @@
 #include "base/byte_count.h"
 #include "base/rand_util.h"
 #include "components/performance_manager/public/mojom/coordination_unit.mojom-blink.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
 #include "third_party/blink/renderer/bindings/core/v8/to_v8_traits.h"
@@ -318,66 +317,11 @@ MemoryMeasurement* ConvertResult(const WebMemoryMeasurementPtr& measurement) {
   return result;
 }
 
-bool IsDedicatedWorkerEntry(const WebMemoryBreakdownEntryPtr& breakdown_entry) {
-  for (const auto& entry : breakdown_entry->attribution) {
-    if (entry->scope == WebMemoryAttribution::Scope::kDedicatedWorker)
-      return true;
-  }
-  return false;
-}
-
-uint64_t GetDedicatedWorkerJavaScriptUkm(
-    const WebMemoryMeasurementPtr& measurement) {
-  size_t result = 0;
-  for (const auto& entry : measurement->breakdown) {
-    if (entry->memory && IsDedicatedWorkerEntry(entry)) {
-      result += entry->memory->InBytes();
-    }
-  }
-  return result;
-}
-
-uint64_t GetJavaScriptUkm(const WebMemoryMeasurementPtr& measurement) {
-  size_t result = 0;
-  for (const auto& entry : measurement->breakdown) {
-    if (entry->memory) {
-      result += entry->memory->InBytes();
-    }
-  }
-  return result;
-}
-
-uint64_t GetDomUkm(const WebMemoryMeasurementPtr& measurement) {
-  return measurement->blink_memory->InBytes();
-}
-
-uint64_t GetSharedUkm(const WebMemoryMeasurementPtr& measurement) {
-  return measurement->shared_memory->InBytes();
-}
-
-void RecordWebMemoryUkm(ExecutionContext* execution_context,
-                        const WebMemoryMeasurementPtr& measurement) {
-  if (!execution_context) {
-    // This may happen if the context was detached while the memory
-    // measurement was in progress.
-    return;
-  }
-  const uint64_t kBytesInKB = 1024;
-  ukm::builders::PerformanceAPI_Memory(execution_context->UkmSourceID())
-      .SetJavaScript(GetJavaScriptUkm(measurement) / kBytesInKB)
-      .SetJavaScript_DedicatedWorker(
-          GetDedicatedWorkerJavaScriptUkm(measurement) / kBytesInKB)
-      .SetDom(GetDomUkm(measurement) / kBytesInKB)
-      .SetShared(GetSharedUkm(measurement) / kBytesInKB)
-      .Record(execution_context->UkmRecorder());
-}
-
 }  // anonymous namespace
 
 void MeasureMemoryController::MeasurementComplete(
     WebMemoryMeasurementPtr measurement) {
   resolver_->Resolve(ConvertResult(measurement));
-  RecordWebMemoryUkm(resolver_->GetExecutionContext(), measurement);
 }
 
 }  // namespace blink

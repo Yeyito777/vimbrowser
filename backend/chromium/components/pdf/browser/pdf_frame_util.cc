@@ -19,8 +19,6 @@ namespace pdf_frame_util {
 
 content::RenderFrameHost* FindFullPagePdfExtensionHost(
     content::WebContents* contents) {
-  CHECK(chrome_pdf::features::IsOopifPdfEnabled());
-
   // MIME type associated with `contents` must be `application/pdf` for a
   // full-page PDF.
   if (contents->GetContentsMimeType() != pdf::kPDFMimeType) {
@@ -72,8 +70,6 @@ content::RenderFrameHost* FindPdfChildFrame(
 
 content::RenderFrameHost* GetEmbedderHost(
     content::RenderFrameHost* content_host) {
-  CHECK(chrome_pdf::features::IsOopifPdfEnabled());
-
   if (!content_host) {
     return nullptr;
   }

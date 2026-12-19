@@ -46,7 +46,6 @@
 #include "content/public/common/gpu_stream_constants.h"
 #include "content/public/common/origin_util.h"
 #include "content/public/common/url_utils.h"
-#include "content/public/common/webplugininfo.h"
 #include "content/public/renderer/content_renderer_client.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/renderer/media/audio_decoder.h"
@@ -61,7 +60,6 @@
 #include "content/renderer/service_worker/controller_service_worker_connector.h"
 #include "content/renderer/service_worker/service_worker_subresource_loader.h"
 #include "content/renderer/v8_value_converter_impl.h"
-#include "content/renderer/variations_render_thread_observer.h"
 #include "content/renderer/webgraphicscontext3d_provider_impl.h"
 #include "content/renderer/worker/dedicated_worker_host_factory_client.h"
 #include "content/renderer/worker/worker_thread_registry.h"
@@ -365,12 +363,6 @@ bool RendererBlinkPlatformImpl::IsRedirectSafe(
          (!GetContentClient()->renderer() ||  // null in unit tests.
           GetContentClient()->renderer()->IsSafeRedirectTarget(
               from_url, to_url, request_initiator));
-}
-
-void RendererBlinkPlatformImpl::AppendVariationsThrottles(
-    const url::Origin& top_origin,
-    std::vector<std::unique_ptr<blink::URLLoaderThrottle>>* throttles) {
-  VariationsRenderThreadObserver::AppendThrottleIfNeeded(top_origin, throttles);
 }
 
 std::unique_ptr<blink::URLLoaderThrottleProvider>

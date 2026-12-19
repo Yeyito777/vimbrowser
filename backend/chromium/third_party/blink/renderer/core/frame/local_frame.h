@@ -124,7 +124,6 @@ class BackgroundColorPaintImageGenerator;
 class BoxShadowPaintImageGenerator;
 class ClipPathPaintImageGenerator;
 class Color;
-class ContentCaptureManager;
 class CoreProbeSink;
 class Document;
 class Editor;
@@ -152,7 +151,6 @@ class Node;
 class NodeTraversal;
 class PerformanceMonitor;
 class WebLinkPreviewTriggerer;
-class PluginData;
 class PolicyContainer;
 class PostLayoutSnapshotClient;
 class SpellChecker;
@@ -326,10 +324,6 @@ class CORE_EXPORT LocalFrame final
 
   CoreProbeSink* GetProbeSink() { return probe_sink_.Get(); }
   scoped_refptr<InspectorTaskRunner> GetInspectorTaskRunner();
-
-  // Returns ContentCaptureManager in LocalFrameRoot, create or destroy it as
-  // needed.
-  ContentCaptureManager* GetOrResetContentCaptureManager();
 
   void AddWidgetCreationObserver(WidgetCreationObserver* observer);
   void NotifyFrameWidgetCreated();
@@ -533,8 +527,6 @@ class CORE_EXPORT LocalFrame final
   const mojom::RendererContentSettingsPtr& GetContentSettings() const;
 
   WebAutofillClient* GetAutofillClient();
-
-  PluginData* GetPluginData() const;
 
   PerformanceMonitor* GetPerformanceMonitor() {
     return performance_monitor_.Get();
@@ -1106,9 +1098,6 @@ class CORE_EXPORT LocalFrame final
   Member<AttributionSrcLoader> attribution_src_loader_;
   Member<InspectorIssueReporter> inspector_issue_reporter_;
   Member<InspectorTraceEvents> inspector_trace_events_;
-  // Access content_capture_manager_ through GetOrResetContentCaptureManager()
-  // because WebContentCaptureClient might already stop the capture.
-  Member<ContentCaptureManager> content_capture_manager_;
   Member<LCPScriptObserver> script_observer_;
 
   HistoryUserActivationState history_user_activation_state_;

@@ -19,7 +19,6 @@ class CollaborationMessagingPageActionController;
 class ContextualTasksPageActionController;
 class CookieControlsPageActionController;
 class FileSystemAccessPageActionController;
-class FromGWSNavigationAndKeepAliveRequestObserver;
 class IntentPickerViewPageActionController;
 class LensOverlayController;
 class LensSearchController;
@@ -30,8 +29,6 @@ class RollBackModeBInfoBarController;
 class SidePanelRegistry;
 class TabUIHelper;
 class QwacWebContentsObserver;
-class BookmarkBarPreloadPipelineManager;
-class NewTabPagePreloadPipelineManager;
 
 namespace back_to_opener {
 class BackToOpenerController;
@@ -181,14 +178,6 @@ class TabFeatures {
   }
 
   back_to_opener::BackToOpenerController* back_to_opener_controller() {
-    return nullptr;
-  }
-
-  BookmarkBarPreloadPipelineManager* bookmarkbar_preload_pipeline_manager() {
-    return nullptr;
-  }
-
-  NewTabPagePreloadPipelineManager* new_tab_page_preload_pipeline_manager() {
     return nullptr;
   }
 

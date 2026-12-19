@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1bed5eb3078d504a274563c7904f151af3111c0a$
+// $hash=8c6198f04e3a1bb501462085fc9c89deca209e18$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_KEYBOARD_HANDLER_CTOCPP_H_
@@ -21,23 +21,23 @@
 #endif
 
 #include "include/cef_keyboard_handler.h"
-#include "include/capi/cef_keyboard_handler_capi_versions.h"
+#include "include/capi/cef_keyboard_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefKeyboardHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefKeyboardHandler_0_CToCpp, CefKeyboardHandler, cef_keyboard_handler_0_t> {
+class CefKeyboardHandlerCToCpp
+    : public CefCToCppRefCounted<CefKeyboardHandlerCToCpp, CefKeyboardHandler, cef_keyboard_handler_t> {
  public:
-  CefKeyboardHandler_0_CToCpp();
-  virtual ~CefKeyboardHandler_0_CToCpp();
+  CefKeyboardHandlerCToCpp();
+  virtual ~CefKeyboardHandlerCToCpp();
 
   // CefKeyboardHandler methods.
   bool OnPreKeyEvent(CefRefPtr<CefBrowser> browser, const CefKeyEvent& event, CefEventHandle os_event, bool* is_keyboard_shortcut) override;
   bool OnKeyEvent(CefRefPtr<CefBrowser> browser, const CefKeyEvent& event, CefEventHandle os_event) override;
 };
 
-constexpr auto CefKeyboardHandlerCToCpp_Wrap = CefKeyboardHandler_0_CToCpp::Wrap;
-constexpr auto CefKeyboardHandlerCToCpp_Unwrap = CefKeyboardHandler_0_CToCpp::Unwrap;
+constexpr auto CefKeyboardHandlerCToCpp_Wrap = CefKeyboardHandlerCToCpp::Wrap;
+constexpr auto CefKeyboardHandlerCToCpp_Unwrap = CefKeyboardHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_KEYBOARD_HANDLER_CTOCPP_H_

@@ -574,7 +574,6 @@ void ZeroSuggestProvider::RunZeroSuggestPrefetch(const AutocompleteInput& input,
           ->GetRemoteSuggestionsService(/*create_if_necessary=*/true)
           ->StartZeroPrefixSuggestionsRequest(
               RemoteRequestType::kZeroSuggestPrefetch,
-              client()->IsOffTheRecord(),
               template_url_service->GetDefaultSearchProvider(),
               search_terms_args, template_url_service->search_terms_data(),
               base::BindOnce(&ZeroSuggestProvider::OnPrefetchURLLoadComplete,
@@ -639,7 +638,7 @@ void ZeroSuggestProvider::Start(const AutocompleteInput& input,
       client()
           ->GetRemoteSuggestionsService(/*create_if_necessary=*/true)
           ->StartZeroPrefixSuggestionsRequest(
-              RemoteRequestType::kZeroSuggest, client()->IsOffTheRecord(),
+              RemoteRequestType::kZeroSuggest,
               template_url_service->GetDefaultSearchProvider(),
               search_terms_args, template_url_service->search_terms_data(),
               base::BindOnce(&ZeroSuggestProvider::OnURLLoadComplete,

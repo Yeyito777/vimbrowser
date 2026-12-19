@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=855c2426dccca5ebdff1c9a61dbeeb678ef82fb7$
+// $hash=4dd5e165b8514c848f482534a852ff729a9ce444$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_END_TRACING_CALLBACK_CTOCPP_H_
@@ -21,22 +21,22 @@
 #endif
 
 #include "include/cef_trace.h"
-#include "include/capi/cef_trace_capi_versions.h"
+#include "include/capi/cef_trace_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefEndTracingCallback_0_CToCpp
-    : public CefCToCppRefCounted<CefEndTracingCallback_0_CToCpp, CefEndTracingCallback, cef_end_tracing_callback_0_t> {
+class CefEndTracingCallbackCToCpp
+    : public CefCToCppRefCounted<CefEndTracingCallbackCToCpp, CefEndTracingCallback, cef_end_tracing_callback_t> {
  public:
-  CefEndTracingCallback_0_CToCpp();
-  virtual ~CefEndTracingCallback_0_CToCpp();
+  CefEndTracingCallbackCToCpp();
+  virtual ~CefEndTracingCallbackCToCpp();
 
   // CefEndTracingCallback methods.
   void OnEndTracingComplete(const CefString& tracing_file) override;
 };
 
-constexpr auto CefEndTracingCallbackCToCpp_Wrap = CefEndTracingCallback_0_CToCpp::Wrap;
-constexpr auto CefEndTracingCallbackCToCpp_Unwrap = CefEndTracingCallback_0_CToCpp::Unwrap;
+constexpr auto CefEndTracingCallbackCToCpp_Wrap = CefEndTracingCallbackCToCpp::Wrap;
+constexpr auto CefEndTracingCallbackCToCpp_Unwrap = CefEndTracingCallbackCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_END_TRACING_CALLBACK_CTOCPP_H_

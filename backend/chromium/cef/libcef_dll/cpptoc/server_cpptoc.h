@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=aeb798aa3b89fa9e15d596103b2c28a5f652c6cf$
+// $hash=0dd7ae8459f83ba0e732ebabb8c075c47f5a5f6e$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_SERVER_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_server.h"
-#include "include/capi/cef_server_capi_versions.h"
+#include "include/capi/cef_server_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefServer_0_CppToC
-    : public CefCppToCRefCounted<CefServer_0_CppToC, CefServer, cef_server_0_t> {
+class CefServerCppToC
+    : public CefCppToCRefCounted<CefServerCppToC, CefServer, cef_server_t> {
  public:
-  CefServer_0_CppToC();
-  virtual ~CefServer_0_CppToC();
+  CefServerCppToC();
+  virtual ~CefServerCppToC();
 };
 
-constexpr auto CefServerCppToC_Wrap = CefServer_0_CppToC::Wrap;
-constexpr auto CefServerCppToC_Unwrap = CefServer_0_CppToC::Unwrap;
+constexpr auto CefServerCppToC_Wrap = CefServerCppToC::Wrap;
+constexpr auto CefServerCppToC_Unwrap = CefServerCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_SERVER_CPPTOC_H_

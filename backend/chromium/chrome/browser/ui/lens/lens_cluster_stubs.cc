@@ -2,29 +2,15 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// vimbrowser: Lens, contextual search and contextual tasks (the AI-mode
+// vimbrowser: Lens and contextual search (the AI-mode
 // composebox cluster) are not built. These stubs keep the code that still
 // names them linking; nothing creates their controllers or services.
 
-#include "chrome/browser/contextual_tasks/contextual_tasks_side_panel_coordinator.h"  // nogncheck
-#include "chrome/browser/contextual_tasks/entry_point_eligibility_manager.h"  // nogncheck
 #include "chrome/browser/ui/lens/lens_search_controller.h"
-#include "chrome/browser/ui/views/contextual_tasks/contextual_tasks_button.h"  // nogncheck
-#include "chrome/browser/ui/views/contextual_tasks/contextual_tasks_close_button_controller.h"  // nogncheck
-#include "chrome/browser/ui/views/contextual_tasks/contextual_tasks_ephemeral_button_controller.h"  // nogncheck
-#include "chrome/browser/ui/views/contextual_tasks/contextual_tasks_page_action_controller.h"  // nogncheck
 #include "components/contextual_search/contextual_search_context_controller.h"
 #include "ui/base/interaction/element_identifier.h"
 #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
 #include "chrome/browser/contextual_search/contextual_search_service_factory.h"
-#include "chrome/browser/contextual_tasks/contextual_tasks_navigation_throttle.h"  // nogncheck
-#include "chrome/browser/contextual_tasks/contextual_tasks_panel_controller.h"  // nogncheck
-#include "chrome/browser/contextual_tasks/contextual_tasks_service_factory.h"  // nogncheck
-#include "chrome/browser/contextual_tasks/contextual_tasks_ui.h"  // nogncheck
-#include "chrome/browser/contextual_tasks/contextual_tasks_ui_service_factory.h"  // nogncheck
-#include "chrome/browser/contextual_tasks/contextual_tasks_url_loader_factory_interceptor.h"  // nogncheck
-#include "chrome/browser/contextual_tasks/contextual_tasks_utils.h"  // nogncheck
-#include "chrome/browser/contextual_tasks/entry_point_eligibility_manager.h"  // nogncheck
 #include "chrome/browser/ui/lens/lens_overlay_entry_point_controller.h"
 #include "chrome/browser/ui/lens/lens_overlay_side_panel_navigation_throttle.h"
 #include "chrome/browser/ui/lens/lens_search_controller.h"
@@ -32,10 +18,7 @@
 #include "components/contextual_search/contextual_search_service.h"
 #include "components/contextual_search/contextual_search_session_handle.h"
 
-contextual_tasks::ContextualTasksUIInterface* contextual_tasks::GetWebUiInterface(content::WebContents* web_contents) { return nullptr; }
-void contextual_tasks::MaybeInterceptURLLoaderFactory(content::RenderFrameHost* frame, network::URLLoaderFactoryBuilder& factory_builder) {}
-base::RefCountedMemory* ContextualTasksUI::GetFaviconResourceBytes(ui::ResourceScaleFactor scale_factor) { return nullptr; }
-void LensSearchController::Initialize(variations::VariationsClient* variations_client, signin::IdentityManager* identity_manager, PrefService* pref_service, syncer::SyncService* sync_service, ThemeService* theme_service) {}
+void LensSearchController::Initialize(signin::IdentityManager* identity_manager, PrefService* pref_service, syncer::SyncService* sync_service, ThemeService* theme_service) {}
 tabs::TabInterface* LensSearchController::GetTabInterface() { return nullptr; }
 LensSearchController* LensSearchController::FromTabWebContents(content::WebContents* tab_web_contents) { return nullptr; }
 LensSearchController* LensSearchController::FromWebUIWebContents(content::WebContents* webui_web_contents) { return nullptr; }
@@ -64,19 +47,6 @@ std::vector<base::UnguessableToken> ContextualSearchSessionHandle::GetSubmittedC
 
 }  // namespace contextual_search
 
-namespace contextual_tasks {
-
-bool EntryPointEligibilityManager::AreEntryPointsEligible() { return false; }
-EntryPointEligibilityManager* EntryPointEligibilityManager::From(BrowserWindowInterface* browser_window_interface) { return nullptr; }
-ContextualTasksServiceFactory* ContextualTasksServiceFactory::GetInstance() { return nullptr; }
-ContextualTasksService* ContextualTasksServiceFactory::GetForProfile(Profile* profile) { return nullptr; }
-ContextualTasksPanelController* ContextualTasksPanelController::From(BrowserWindowInterface* browser) { return nullptr; }
-ContextualTasksUiServiceFactory* ContextualTasksUiServiceFactory::GetInstance() { return nullptr; }
-ContextualTasksUiService* ContextualTasksUiServiceFactory::GetForBrowserContext(content::BrowserContext* context) { return nullptr; }
-void ContextualTasksNavigationThrottle::MaybeCreateAndAdd(content::NavigationThrottleRegistry& registry) {}
-
-}  // namespace contextual_tasks
-
 namespace lens {
 
 base::CallbackListSubscription LensSearchboxController::GetLensSuggestInputsWhenReady(::LensOverlaySuggestInputsCallback callback) { return {}; }
@@ -90,17 +60,6 @@ bool LensOverlayEntryPointController::IsEnabled() const { return false; }
 }  // namespace lens
 
 DEFINE_USER_DATA(LensSearchController);
-DEFINE_USER_DATA(ContextualTasksPageActionController);
-DEFINE_USER_DATA(ContextualTasksCloseButtonController);
-DEFINE_USER_DATA(ContextualTasksEphemeralButtonController);
-DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(ContextualTasksButton,
-                                      kContextualTasksToolbarButton);
-
-namespace contextual_tasks {
-DEFINE_USER_DATA(EntryPointEligibilityManager);
-DEFINE_USER_DATA(ContextualTasksSidePanelCoordinator);
-}  // namespace contextual_tasks
-
 namespace contextual_search {
 ContextualSearchContextController::CreateSearchUrlRequestInfo::
     CreateSearchUrlRequestInfo() = default;

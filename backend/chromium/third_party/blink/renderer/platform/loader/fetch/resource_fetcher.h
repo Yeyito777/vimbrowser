@@ -35,7 +35,6 @@
 #include "base/memory/memory_pressure_listener.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/unguessable_token.h"
-#include "services/metrics/public/cpp/mojo_ukm_recorder.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/subresource_load_metrics.h"
 #include "third_party/blink/public/mojom/blob/blob_registry.mojom-blink.h"
@@ -368,9 +367,6 @@ class PLATFORM_EXPORT ResourceFetcher
       HashMap<KURL, EarlyHintsPreloadEntry> resources) {
     unused_early_hints_preloaded_resources_ = std::move(resources);
   }
-
-  // Access the UKMRecorder.
-  ukm::MojoUkmRecorder* UkmRecorder();
 
   void CancelWebBundleSubresourceLoadersFor(
       const base::UnguessableToken& web_bundle_token);
@@ -705,8 +701,6 @@ class PLATFORM_EXPORT ResourceFetcher
   // 28 bits left (decrease the count when you add bit fields above)
 
   static constexpr uint32_t kKeepaliveInflightBytesQuota = 64 * 1024;
-
-  std::unique_ptr<ukm::MojoUkmRecorder> ukm_recorder_;
 
   SubresourceLoadMetrics subresource_load_metrics_;
 

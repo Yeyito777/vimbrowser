@@ -867,8 +867,8 @@ void BrowserWindow::OpenClipboard(bool new_tab) {
     AddTabAfterSelection(url, true);
   } else if (CefRefPtr<CefBrowser> browser = ActiveBrowser()) {
     last_tab_close_placeholder_ = false;
-    if (active_index_ < tabs_.size()) {
-      SetTabUrl(tabs_[active_index_], url);
+    if (tabs_.active_index() < tabs_.size()) {
+      tabs_[tabs_.active_index()].url = url;
     }
     browser->GetMainFrame()->LoadURL(url);
     SaveState();
@@ -883,15 +883,15 @@ void BrowserWindow::RecordOpenHistory(const std::string &text) {
   }
 
   const std::string folded = ToLowerAscii(entry);
-  open_history_.erase(std::remove_if(open_history_.begin(), open_history_.end(),
+  persisted_.open_history.erase(std::remove_if(persisted_.open_history.begin(), persisted_.open_history.end(),
                                      [&](const std::string &existing) {
                                        return ToLowerAscii(existing) == folded;
                                      }),
-                      open_history_.end());
-  open_history_.push_back(std::move(entry));
-  if (open_history_.size() > kMaxOpenHistoryEntries) {
-    open_history_.erase(open_history_.begin(),
-                        open_history_.end() - static_cast<std::ptrdiff_t>(
+                      persisted_.open_history.end());
+  persisted_.open_history.push_back(std::move(entry));
+  if (persisted_.open_history.size() > kMaxOpenHistoryEntries) {
+    persisted_.open_history.erase(persisted_.open_history.begin(),
+                        persisted_.open_history.end() - static_cast<std::ptrdiff_t>(
                                                   kMaxOpenHistoryEntries));
   }
 }
@@ -908,7 +908,7 @@ void BrowserWindow::RecordSearchHistory(const std::string &engine,
     return;
   }
 
-  std::vector<std::string> &history = search_history_[folded_engine];
+  std::vector<std::string> &history = persisted_.search_history[folded_engine];
   const std::string folded_entry = ToLowerAscii(entry);
   history.erase(std::remove_if(history.begin(), history.end(),
                                [&](const std::string &existing) {
@@ -985,8 +985,8 @@ void BrowserWindow::StartMuseScorePdfDownload() {
   musescore_download_in_progress_ = true;
   SetStatusOutput("MuseScore: extracting score pages...", 0);
   CefRefPtr<BrowserWindow> self = this;
-  HandleJsIpcCommand(
-      tab->id, {}, MuseScoreMetadataScript(),
+  RunDocumentCommand(
+      tab->id, {}, VIMBROWSER_DOCUMENT_EVALUATE, MuseScoreMetadataScript(),
       [self](std::string response) {
         self->OnMuseScoreMetadata(std::move(response));
       },

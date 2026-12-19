@@ -27,8 +27,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "components/variations/field_trial_config/field_trial_util.h"
-#include "components/variations/variations_associated_data.h"
-#include "components/variations/variations_switches.h"
 #include "components/webui/flags/feature_entry.h"
 #include "components/webui/flags/flags_storage.h"
 #include "components/webui/flags/flags_ui_switches.h"
@@ -251,10 +249,6 @@ struct FlagsState::SwitchEntry {
   // If |switch_name| is not empty, the value of the switch to set.
   std::string switch_value;
 
-  // If |variation_id| is not empty, variation id value to set.
-  // In the format of VariationsIdsProvider::ForceVariationIds().
-  std::string variation_id;
-
   SwitchEntry() : feature_state(false) {}
 };
 
@@ -289,39 +283,6 @@ void FlagsState::ConvertFlagsToSwitches(
   AddSwitchesToCommandLine(enabled_entries, name_to_switch_map, sentinels,
                            command_line, enable_features_flag_name,
                            disable_features_flag_name);
-}
-
-void FlagsState::GetSwitchesAndFeaturesFromFlags(
-    FlagsStorage* flags_storage,
-    std::set<std::string>* switches,
-    std::set<std::string>* features,
-    std::set<std::string>* variation_ids) const {
-  std::set<std::string> enabled_entries;
-  std::map<std::string, SwitchEntry> name_to_switch_map;
-  GenerateFlagsToSwitchesMapping(flags_storage,
-                                 *base::CommandLine::ForCurrentProcess(),
-                                 &enabled_entries, &name_to_switch_map);
-
-  for (const std::string& entry_name : enabled_entries) {
-    const auto& entry_it = name_to_switch_map.find(entry_name);
-    CHECK(entry_it != name_to_switch_map.end());
-
-    const SwitchEntry& entry = entry_it->second;
-    if (!entry.switch_name.empty()) {
-      switches->insert("--" + entry.switch_name);
-    }
-
-    if (!entry.feature_name.empty()) {
-      if (entry.feature_state) {
-        features->insert(entry.feature_name + ":enabled");
-      } else {
-        features->insert(entry.feature_name + ":disabled");
-      }
-      if (!entry.variation_id.empty()) {
-        variation_ids->insert(entry.variation_id);
-      }
-    }
-  }
 }
 
 bool FlagsState::IsRestartNeededToCommitChanges() {
@@ -465,23 +426,22 @@ void FlagsState::Reset() {
   appended_switches_.clear();
 }
 
-std::vector<std::string> FlagsState::RegisterAllFeatureVariationParameters(
+void FlagsState::RegisterAllFeatureVariationParameters(
     FlagsStorage* flags_storage,
     base::FeatureList* feature_list) {
   std::set<std::string> enabled_entries;
   GetSanitizedEnabledFlagsForCurrentPlatform(flags_storage, &enabled_entries);
-  return RegisterEnabledFeatureVariationParameters(
+  RegisterEnabledFeatureVariationParameters(
       feature_entries_, enabled_entries, internal::kTrialGroupAboutFlags,
       feature_list);
 }
 
 // static
-std::vector<std::string> FlagsState::RegisterEnabledFeatureVariationParameters(
+void FlagsState::RegisterEnabledFeatureVariationParameters(
     const base::span<const FeatureEntry>& feature_entries,
     const std::set<std::string>& enabled_entries,
     const std::string& trial_group,
     base::FeatureList* feature_list) {
-  std::vector<std::string> variation_ids;
   std::map<std::string, std::set<std::string>> enabled_features_by_trial_name;
   std::map<std::string, std::map<std::string, std::string>>
       params_by_trial_name;
@@ -507,17 +467,13 @@ std::vector<std::string> FlagsState::RegisterEnabledFeatureVariationParameters(
             continue;
           }
 
-          // The selected variation is non-default, collect its params & id.
-
+          // Collect parameters for the selected, non-default variation.
           for (const auto& param : variation->params) {
             auto insert_result = params_by_trial_name[trial_name].insert(
                 std::make_pair(param.param_name, param.param_value));
             DCHECK(insert_result.second)
                 << "Multiple values for the same parameter '"
                 << param.param_name << "' are specified in chrome://flags!";
-          }
-          if (variation->variation_id) {
-            variation_ids.push_back(variation->variation_id);
           }
         }
       }
@@ -542,8 +498,6 @@ std::vector<std::string> FlagsState::RegisterEnabledFeatureVariationParameters(
           field_trial);
     }
   }
-
-  return variation_ids;
 }
 
 void FlagsState::GetFlagFeatureEntries(
@@ -651,14 +605,12 @@ void FlagsState::AddFeatureMapping(
     const std::string& key,
     const std::string& feature_name,
     bool feature_state,
-    const std::string& variation_id,
     std::map<std::string, SwitchEntry>* name_to_switch_map) const {
   DCHECK(!name_to_switch_map->contains(key));
 
   SwitchEntry* entry = &(*name_to_switch_map)[key];
   entry->feature_name = feature_name;
   entry->feature_state = feature_state;
-  entry->variation_id = variation_id;
 }
 
 void FlagsState::AddSwitchesToCommandLine(
@@ -674,8 +626,6 @@ void FlagsState::AddSwitchesToCommandLine(
     modified_flag_switches_.insert(switches::kFlagSwitchesBegin);
   }
 
-  std::vector<std::string> variation_ids;
-
   for (const std::string& entry_name : enabled_entries) {
     const auto& entry_it = name_to_switch_map.find(entry_name);
     if (entry_it == name_to_switch_map.end()) {
@@ -685,9 +635,6 @@ void FlagsState::AddSwitchesToCommandLine(
     const SwitchEntry& entry = entry_it->second;
     if (!entry.feature_name.empty()) {
       feature_switches[entry.feature_name] = entry.feature_state;
-      if (!entry.variation_id.empty()) {
-        variation_ids.push_back(entry.variation_id);
-      }
     } else if (!entry.switch_name.empty()) {
       if (entry.switch_name == enable_features_flag_name ||
           entry.switch_name == disable_features_flag_name) {
@@ -716,9 +663,6 @@ void FlagsState::AddSwitchesToCommandLine(
                                   true, command_line);
     MergeFeatureCommandLineSwitch(feature_switches, disable_features_flag_name,
                                   false, command_line);
-  }
-  if (!variation_ids.empty()) {
-    MergeVariationIdsCommandLineSwitch(variation_ids, command_line);
   }
 
   if (sentinels == kAddSentinels) {
@@ -753,25 +697,6 @@ void FlagsState::MergeFeatureCommandLineSwitch(
   if (switch_value != original_switch_value) {
     command_line->AppendSwitchASCII(switch_name, switch_value);
   }
-}
-
-void FlagsState::MergeVariationIdsCommandLineSwitch(
-    const std::vector<std::string>& variation_ids,
-    base::CommandLine* command_line) {
-  DCHECK(!variation_ids.empty());
-  std::string variation_ids_switch = command_line->GetSwitchValueASCII(
-      variations::switches::kForceVariationIds);
-
-  // At this point, the switch value is guaranteed to change since
-  // |variation_ids| is not empty. Hence, we do not conditionally update the
-  // switch value, as is done in FlagsState::MergeFeatureCommandLineSwitch().
-  // Note that it is an error to try to set the same variation id in multiple
-  // ways.
-  command_line->AppendSwitchASCII(
-      variations::switches::kForceVariationIds,
-      base::StrCat({variation_ids_switch,
-                    variation_ids_switch.empty() ? "" : ",",
-                    base::JoinString(variation_ids, ",")}));
 }
 
 std::set<std::string> FlagsState::SanitizeList(
@@ -887,7 +812,7 @@ void FlagsState::GenerateFlagsToSwitchesMapping(
           FeatureEntry::FeatureState state = entry.StateForOption(j);
           if (state == FeatureEntry::FeatureState::DEFAULT) {
             AddFeatureMapping(entry.NameForOption(j), std::string(), false,
-                              std::string(), name_to_switch_map);
+                              name_to_switch_map);
           } else {
             const FeatureEntry::FeatureVariation* variation =
                 entry.VariationForOption(j);
@@ -898,7 +823,6 @@ void FlagsState::GenerateFlagsToSwitchesMapping(
             }
             std::vector<std::string> params_value;
 
-            std::string variation_id;
             if (variation) {
               feature_name.append(":");
               for (const auto& param : variation->params) {
@@ -909,14 +833,11 @@ void FlagsState::GenerateFlagsToSwitchesMapping(
                 params_value.push_back(
                     param_name.append("/").append(param_value));
               }
-              if (variation->variation_id) {
-                variation_id = variation->variation_id;
-              }
             }
             AddFeatureMapping(
                 entry.NameForOption(j),
                 feature_name.append(base::JoinString(params_value, "/")),
-                state == FeatureEntry::FeatureState::ENABLED, variation_id,
+                state == FeatureEntry::FeatureState::ENABLED,
                 name_to_switch_map);
           }
         }

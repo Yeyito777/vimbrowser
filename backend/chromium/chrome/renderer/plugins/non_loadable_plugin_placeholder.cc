@@ -5,7 +5,6 @@
 #include "chrome/renderer/plugins/non_loadable_plugin_placeholder.h"
 
 #include "base/values.h"
-#include "chrome/common/plugin.mojom.h"
 #include "chrome/grit/generated_resources.h"
 #include "chrome/grit/renderer_resources.h"
 #include "components/plugins/renderer/plugin_placeholder.h"

@@ -59,7 +59,6 @@ class CallInterfaceDescriptor;
 class CodeStubArguments;
 class CodeStubAssembler;
 class StatsCounter;
-class StubCache;
 
 // Provides JavaScript-specific "macro-assembler" functionality on top of the
 // CodeAssembler. By factoring the JavaScript-isms out of the CodeAssembler,

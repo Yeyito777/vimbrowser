@@ -13,9 +13,8 @@
 
 namespace permissions {
 GeolocationPermissionContextSystem::GeolocationPermissionContextSystem(
-    content::BrowserContext* browser_context,
-    std::unique_ptr<Delegate> delegate)
-    : GeolocationPermissionContext(browser_context, std::move(delegate)) {
+    content::BrowserContext* browser_context)
+    : GeolocationPermissionContext(browser_context) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   auto* geolocation_system_permission_manager =
       device::GeolocationSystemPermissionManager::GetInstance();

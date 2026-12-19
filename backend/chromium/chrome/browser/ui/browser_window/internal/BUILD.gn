@@ -35,7 +35,6 @@ source_set("internal") {
     "//chrome/browser:global_features",
     "//chrome/browser/autocomplete:aim_eligibility_service",
     "//chrome/browser/collaboration",
-    "//chrome/browser/contextual_tasks:ui",
     "//chrome/browser/devtools",
     "//chrome/browser/prefs",
     "//chrome/browser/tab_group_sync:factories",
@@ -46,7 +45,6 @@ source_set("internal") {
     "//chrome/browser/ui/context_highlight",
     "//chrome/browser/ui/contextual_search",
     "//chrome/browser/ui/exclusive_access",
-    "//chrome/browser/ui/extensions",
     "//chrome/browser/ui/find_bar",
     "//chrome/browser/ui/lens",
     "//chrome/browser/ui/signin",
@@ -60,7 +58,6 @@ source_set("internal") {
     "//chrome/browser/ui/tabs/tab_strip_api",
     "//chrome/browser/ui/tabs/tab_strip_api:impl_header",
     "//chrome/browser/ui/toolbar/chrome_labs",
-    "//chrome/browser/ui/views/contextual_tasks",
     "//chrome/browser/ui/views/download",
     "//chrome/browser/ui/views/interaction:impl",
     "//chrome/browser/ui/views/location_bar/cookie_controls",
@@ -87,10 +84,6 @@ source_set("internal") {
     deps += [
       "//chrome/browser/ui/pdf/infobar",
     ]
-
-    if (enable_extensions_core) {
-      deps += [ "//chrome/browser/ui/search_engines" ]
-    }
   }
 
   if (is_win || is_mac || is_linux) {
@@ -99,9 +92,5 @@ source_set("internal") {
 
   if (use_aura) {
     deps += [ "//chrome/browser/ui:overscroll_pref_manager" ]
-  }
-
-  if (enable_extensions_core) {
-    deps += [ "//chrome/browser/extensions" ]
   }
 }

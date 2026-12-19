@@ -299,12 +299,6 @@ class BLINK_PLATFORM_EXPORT Platform {
     return false;
   }
 
-  // Appends throttles if the browser has sent a variations header to the
-  // renderer.
-  virtual void AppendVariationsThrottles(
-      const url::Origin& top_origin,
-      std::vector<std::unique_ptr<blink::URLLoaderThrottle>>* throttles) {}
-
   // Allows the embedder to return a (possibly null)
   // blink::URLLoaderThrottleProvider for a worker.
   virtual std::unique_ptr<URLLoaderThrottleProvider>

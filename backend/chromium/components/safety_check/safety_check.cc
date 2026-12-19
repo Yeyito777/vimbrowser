@@ -33,8 +33,6 @@ SafeBrowsingStatus CheckSafeBrowsing(PrefService* pref_service) {
     return SafeBrowsingStatus::kEnabledStandardAvailableEnhanced;
   if (is_sb_managed)
     return SafeBrowsingStatus::kDisabledByAdmin;
-  if (enabled_pref->IsExtensionControlled())
-    return SafeBrowsingStatus::kDisabledByExtension;
   return SafeBrowsingStatus::kDisabled;
 }
 

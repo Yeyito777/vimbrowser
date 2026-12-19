@@ -24,11 +24,6 @@
 #include "components/browsing_data/core/pref_names.h"
 #include "components/history/core/browser/web_history_service.h"
 #include "components/sync/service/sync_service.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/browsing_data/counters/hosted_apps_counter.h"
-#endif
 
 #include "content/public/browser/host_zoom_map.h"
 
@@ -82,13 +77,6 @@ BrowsingDataCounterFactory::GetForProfileAndPref(Profile* profile,
         ProtocolHandlerRegistryFactory::GetForBrowserContext(profile),
         profile->GetPrefs());
   }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  if (pref_name == browsing_data::prefs::kDeleteHostedAppsData) {
-    return std::make_unique<HostedAppsCounter>(profile);
-  }
-#endif
-
 
   return nullptr;
 }

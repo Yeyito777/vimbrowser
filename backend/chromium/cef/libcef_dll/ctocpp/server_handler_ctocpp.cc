@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1cbfc1704f177184eaa84b1463931657e15012f0$
+// $hash=5c8296318c37f3dfe1329f194b7e0f7033ea7679$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/callback_cpptoc.h"
 #include "libcef_dll/cpptoc/request_cpptoc.h"
 #include "libcef_dll/cpptoc/server_cpptoc.h"
@@ -20,9 +19,9 @@
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnServerCreated(CefRefPtr<CefServer> server) {
+NO_SANITIZE("cfi-icall") void CefServerHandlerCToCpp::OnServerCreated(CefRefPtr<CefServer> server) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -43,7 +42,7 @@ NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnServerCreated(CefRefP
       CefServerCppToC_Wrap(server));
 }
 
-NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnServerDestroyed(CefRefPtr<CefServer> server) {
+NO_SANITIZE("cfi-icall") void CefServerHandlerCToCpp::OnServerDestroyed(CefRefPtr<CefServer> server) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -64,7 +63,7 @@ NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnServerDestroyed(CefRe
       CefServerCppToC_Wrap(server));
 }
 
-NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnClientConnected(CefRefPtr<CefServer> server, int connection_id) {
+NO_SANITIZE("cfi-icall") void CefServerHandlerCToCpp::OnClientConnected(CefRefPtr<CefServer> server, int connection_id) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -86,7 +85,7 @@ NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnClientConnected(CefRe
       connection_id);
 }
 
-NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnClientDisconnected(CefRefPtr<CefServer> server, int connection_id) {
+NO_SANITIZE("cfi-icall") void CefServerHandlerCToCpp::OnClientDisconnected(CefRefPtr<CefServer> server, int connection_id) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -108,7 +107,7 @@ NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnClientDisconnected(Ce
       connection_id);
 }
 
-NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnHttpRequest(CefRefPtr<CefServer> server, int connection_id, const CefString& client_address, CefRefPtr<CefRequest> request) {
+NO_SANITIZE("cfi-icall") void CefServerHandlerCToCpp::OnHttpRequest(CefRefPtr<CefServer> server, int connection_id, const CefString& client_address, CefRefPtr<CefRequest> request) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -142,7 +141,7 @@ NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnHttpRequest(CefRefPtr
       CefRequestCppToC_Wrap(request));
 }
 
-NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnWebSocketRequest(CefRefPtr<CefServer> server, int connection_id, const CefString& client_address, CefRefPtr<CefRequest> request, CefRefPtr<CefCallback> callback) {
+NO_SANITIZE("cfi-icall") void CefServerHandlerCToCpp::OnWebSocketRequest(CefRefPtr<CefServer> server, int connection_id, const CefString& client_address, CefRefPtr<CefRequest> request, CefRefPtr<CefCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -182,7 +181,7 @@ NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnWebSocketRequest(CefR
       CefCallbackCppToC_Wrap(callback));
 }
 
-NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnWebSocketConnected(CefRefPtr<CefServer> server, int connection_id) {
+NO_SANITIZE("cfi-icall") void CefServerHandlerCToCpp::OnWebSocketConnected(CefRefPtr<CefServer> server, int connection_id) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -204,7 +203,7 @@ NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnWebSocketConnected(Ce
       connection_id);
 }
 
-NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnWebSocketMessage(CefRefPtr<CefServer> server, int connection_id, const void* data, size_t data_size) {
+NO_SANITIZE("cfi-icall") void CefServerHandlerCToCpp::OnWebSocketMessage(CefRefPtr<CefServer> server, int connection_id, const void* data, size_t data_size) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -233,23 +232,21 @@ NO_SANITIZE("cfi-icall") void CefServerHandler_0_CToCpp::OnWebSocketMessage(CefR
       data_size);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefServerHandler_0_CToCpp::CefServerHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefServerHandlerCToCpp::CefServerHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefServerHandler_0_CToCpp::~CefServerHandler_0_CToCpp() {
+CefServerHandlerCToCpp::~CefServerHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_server_handler_0_t* CefCToCppRefCounted<CefServerHandler_0_CToCpp, CefServerHandler, cef_server_handler_0_t>::UnwrapDerived(CefWrapperType type, CefServerHandler* c) {
+template<> cef_server_handler_t* CefCToCppRefCounted<CefServerHandlerCToCpp, CefServerHandler, cef_server_handler_t>::UnwrapDerived(CefWrapperType type, CefServerHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefServerHandler_0_CToCpp, CefServerHandler, cef_server_handler_0_t>::kWrapperType = WT_SERVER_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefServerHandlerCToCpp, CefServerHandler, cef_server_handler_t>::kWrapperType = WT_SERVER_HANDLER;
 
 

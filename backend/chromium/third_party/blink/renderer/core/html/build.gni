@@ -3,12 +3,6 @@
 # found in the LICENSE file.
 
 blink_core_sources_html = [
-  "anchor_element_metrics.cc",
-  "anchor_element_metrics.h",
-  "anchor_element_metrics_sender.cc",
-  "anchor_element_metrics_sender.h",
-  "anchor_element_viewport_position_tracker.h",
-  "anchor_element_viewport_position_tracker.cc",
   "anchor_element_utils.cc",
   "anchor_element_utils.h",
   "blocking_attribute.cc",
@@ -45,7 +39,6 @@ blink_core_sources_html = [
   "canvas/text_metrics.h",
   "canvas/text_cluster.cc",
   "canvas/text_cluster.h",
-  "canvas/ukm_parameters.h",
   "canvas/unique_font_selector.cc",
   "canvas/unique_font_selector.h",
   "client_hints_util.cc",
@@ -621,8 +614,6 @@ blink_core_hot_sources_html = [
   "parser/html_meta_charset_parser.h",
   "parser/html_parser_idioms.cc",
   "parser/html_parser_idioms.h",
-  "parser/html_parser_metrics.cc",
-  "parser/html_parser_metrics.h",
   "parser/html_parser_options.cc",
   "parser/html_parser_options.h",
   "parser/html_parser_reentry_permit.cc",
@@ -661,8 +652,6 @@ blink_core_hot_sources_html = [
 ]
 
 blink_core_tests_html = [
-  "anchor_element_metrics_sender_test.cc",
-  "anchor_element_metrics_test.cc",
   "blocking_attribute_test.cc",
   "canvas/canvas_async_blob_creator_test.cc",
   "canvas/canvas_font_cache_test.cc",

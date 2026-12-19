@@ -60,8 +60,6 @@
 #include "content/public/common/content_switches.h"
 #include "content/public/common/url_utils.h"
 #include "device/vr/buildflags/buildflags.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/common/constants.h"
 #include "services/network/public/cpp/features.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/features_generated.h"
@@ -76,8 +74,6 @@
 
 namespace site_settings {
 
-constexpr char kAppName[] = "appName";
-constexpr char kAppId[] = "appId";
 
 namespace {
 
@@ -351,8 +347,7 @@ bool IsFromWebUIAllowlistSource(const ContentSettingPatternSource& pattern) {
 std::string GetDisplayNameForPattern(Profile* profile,
                                      const ContentSettingsPattern& pattern) {
   GURL url(pattern.ToString());
-  if (url.is_valid() && (url.SchemeIs(extensions::kExtensionScheme) ||
-                         url.SchemeIs(webapps::kIsolatedAppScheme))) {
+  if (url.is_valid() && url.SchemeIs(webapps::kIsolatedAppScheme)) {
     return GetDisplayNameForGURL(profile, url, /*hostname_only=*/false);
   }
   return pattern.ToString();
@@ -691,29 +686,6 @@ std::string_view ProviderToDefaultSettingSourceString(
   }
 }
 
-// Add an "Allow"-entry to the list of |exceptions| for a |url_pattern| from
-// the web extent of a hosted |app|.
-void AddExceptionForHostedApp(const std::string& url_pattern,
-                              const extensions::Extension& app,
-                              base::ListValue* exceptions) {
-  base::DictValue exception;
-
-  std::string setting_string =
-      content_settings::ContentSettingToString(CONTENT_SETTING_ALLOW);
-  DCHECK(!setting_string.empty());
-
-  exception.Set(kSetting, setting_string);
-  exception.Set(kOrigin, url_pattern);
-  exception.Set(kDisplayName, url_pattern);
-  exception.Set(kEmbeddingOrigin, url_pattern);
-  exception.Set(kSource,
-                SiteSettingSourceToString(SiteSettingSource::kHostedApp));
-  exception.Set(kIncognito, false);
-  exception.Set(kAppName, app.name());
-  exception.Set(kAppId, app.id());
-  exceptions->Append(std::move(exception));
-}
-
 // Create a base::DictValue that will act as a data source for a single row
 // for a File System Access permission grant.
 base::DictValue GetFileSystemExceptionForPage(ContentSettingsType content_type,
@@ -816,8 +788,7 @@ std::string GetStorageAccessDisplayNameForPattern(
     Profile* profile,
     ContentSettingsPattern pattern) {
   GURL url(pattern.ToString());
-  if (url.is_valid() && (url.SchemeIs(extensions::kExtensionScheme) ||
-                         url.SchemeIs(webapps::kIsolatedAppScheme))) {
+  if (url.is_valid() && url.SchemeIs(webapps::kIsolatedAppScheme)) {
     return GetDisplayNameForGURL(profile, url, /*hostname_only=*/false);
   }
 

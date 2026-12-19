@@ -2,8 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//content/public/common/features.gni")
-
 static_library("renderer") {
   sources = [
     "plugin_placeholder.cc",
@@ -11,13 +9,6 @@ static_library("renderer") {
     "webview_plugin.cc",
     "webview_plugin.h",
   ]
-  if (enable_plugins) {
-    sources += [
-      "loadable_plugin_placeholder.cc",
-      "loadable_plugin_placeholder.h",
-    ]
-  }
-
   public_deps = [ "//ui/base/cursor" ]
 
   deps = [

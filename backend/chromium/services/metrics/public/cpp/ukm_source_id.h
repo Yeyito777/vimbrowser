@@ -18,9 +18,7 @@ const SourceId kInvalidSourceId = 0;
 
 // An ID used to identify a Source to UKM, and contains the type information.
 // These objects are copyable, assignable, and occupy 64-bits per instance.
-// Prefer passing them by value. When a new type is added, please also update
-// the enum type in third_party/metrics_proto/ukm/source.proto and the
-// conversion function ToProtobufSourceType.
+// Prefer passing them by value.
 // NOTES ON USAGE: if only the underlying int value is required to identify a
 // Source and is used in Mojo interface, and no type conversion needs to be
 // performed, use ukm::SourceId instead.

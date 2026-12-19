@@ -10,8 +10,6 @@
 namespace prefetch {
 namespace prefs {
 
-extern const char kCachePrefPath[];
-
 extern const char kRetryAfterPrefPath[];
 
 extern const char kNetworkPredictionOptions[];

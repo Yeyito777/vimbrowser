@@ -9,16 +9,15 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9f605c50f6fd21928e5208a900532a07471c166d$
+// $hash=af21b81bb4104f99bdf6859ebd0177b1ce4ef84b$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/task_ctocpp.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefTask_0_CToCpp::Execute() {
+NO_SANITIZE("cfi-icall") void CefTaskCToCpp::Execute() {
   auto* _struct = GetStruct();
   if (!_struct->execute) {
     return;
@@ -30,22 +29,20 @@ NO_SANITIZE("cfi-icall") void CefTask_0_CToCpp::Execute() {
   _struct->execute(_struct);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefTask_0_CToCpp::CefTask_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefTaskCToCpp::CefTaskCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefTask_0_CToCpp::~CefTask_0_CToCpp() {
+CefTaskCToCpp::~CefTaskCToCpp() {
 }
 
-template<> cef_task_0_t* CefCToCppRefCounted<CefTask_0_CToCpp, CefTask, cef_task_0_t>::UnwrapDerived(CefWrapperType type, CefTask* c) {
+template<> cef_task_t* CefCToCppRefCounted<CefTaskCToCpp, CefTask, cef_task_t>::UnwrapDerived(CefWrapperType type, CefTask* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefTask_0_CToCpp, CefTask, cef_task_0_t>::kWrapperType = WT_TASK;
+template<> CefWrapperType CefCToCppRefCounted<CefTaskCToCpp, CefTask, cef_task_t>::kWrapperType = WT_TASK;
 
 

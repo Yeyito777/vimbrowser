@@ -8,6 +8,7 @@
 #include <map>
 #include <optional>
 #include <memory>
+#include <set>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -16,7 +17,10 @@
 
 #include "a26_keyboard.h"
 #include "browser_client.h"
+#include "config.h"
+#include "include/base/cef_weak_ptr.h"
 #include "include/cef_request_context.h"
+#include "include/internal/vimbrowser_private_api.h"
 #include "include/views/cef_box_layout.h"
 #include "include/views/cef_browser_view.h"
 #include "include/views/cef_button_delegate.h"
@@ -29,6 +33,7 @@
 #include "include/views/cef_window.h"
 #include "ipc_server.h"
 #include "tab.h"
+#include "tab_strip.h"
 #include "vim.h"
 
 namespace vimbrowser {
@@ -54,29 +59,16 @@ class BrowserWindow final : public CefWindowDelegate,
                             public CefButtonDelegate,
                             public CefTextfieldDelegate {
  public:
-  BrowserWindow(std::vector<std::string> initial_urls,
-                std::vector<uint64_t> initial_tab_ids,
-                std::vector<uint64_t> initial_tab_folder_ids,
-                std::vector<uint64_t> initial_tab_sort_orders,
-                std::vector<bool> initial_tab_pinned,
-                std::vector<std::string> initial_tab_contexts,
-                size_t active_index,
-                uint64_t next_tab_id,
-                bool show_mode_indicator,
-                bool show_fps_indicator,
-                bool show_statusline,
-                bool shader_enabled,
-                std::string state_path,
-                std::string dwm_save_argv,
-                std::string root_cache_path,
-                bool a26_shell);
+  explicit BrowserWindow(WindowSession session);
 
   void Create();
   void OnClientBrowserCreated(BrowserClient* client);
   void OnClientBeforeClose(BrowserClient* client);
   void OnClientLoadStart(BrowserClient* client, const std::string& url);
   void OnClientLoadEnd(BrowserClient* client);
+  void NotifyPageReady(uint64_t tab_id);
   void OnClientAddressChange(BrowserClient* client, const std::string& url);
+  void OnClientAudioStateChanged(BrowserClient* client, bool audible);
   void OnClientTitleChange(BrowserClient* client, const std::string& title);
   void OnClientLoadingStateChange(BrowserClient* client,
                                   bool is_loading,
@@ -84,11 +76,8 @@ class BrowserWindow final : public CefWindowDelegate,
                                   bool can_go_forward);
   bool CanClientReceiveFocus(BrowserClient* client,
                              cef_focus_source_t source);
-  bool OnClientProcessMessage(BrowserClient* client,
-                              CefRefPtr<CefBrowser> browser,
-                              CefRefPtr<CefFrame> frame,
-                              CefProcessId source_process,
-                              CefRefPtr<CefProcessMessage> message);
+  void OnEditableFocusChanged(BrowserClient* client, CefRefPtr<CefFrame> frame,
+                              std::string purpose);
   bool OnClientDoClose(BrowserClient* client);
   bool OnClientBeforePopup(BrowserClient* client,
                            CefRefPtr<BrowserClient> popup_client,
@@ -153,9 +142,7 @@ class BrowserWindow final : public CefWindowDelegate,
   bool OnDevToolsDoClose(CefRefPtr<CefBrowser> browser);
   // Canonical vimbrowser IPC command dispatcher. Keep external app automation
   // here and documented in docs/ipc.md.
-  std::string HandleIpcCommand(const std::string& command);
-  void HandleIpcCommandAsync(const std::string& command, IpcReplyCallback reply,
-                             int readiness_attempt = 0);
+  void HandleIpcCommandAsync(const std::string& command, IpcReplyCallback reply);
 
   void OnWindowCreated(CefRefPtr<CefWindow> window) override;
 #if defined(__APPLE__)
@@ -264,13 +251,7 @@ class BrowserWindow final : public CefWindowDelegate,
     uint32_t audible_utf16_offset = 0;
   };
 
-  struct SidebarFolder {
-    uint64_t id = 0;
-    uint64_t parent_id = 0;
-    uint64_t sort_order = 0;
-    std::string name;
-    bool pinned = false;
-  };
+  using SidebarFolder = SavedSidebarFolder;
 
   enum class SidebarPromptPurpose {
     kNone,
@@ -399,16 +380,9 @@ class BrowserWindow final : public CefWindowDelegate,
               std::string context_name = {});
   void AddTabAfterSelection(std::string url, bool activate);
   std::optional<size_t> NewTabInsertionAnchorIndex() const;
-  uint64_t AllocateTabId(uint64_t restored_id = 0);
-  void InsertTab(std::string url,
-                 size_t index,
-                 bool activate,
-                 bool defer_load = false,
-                 uint64_t folder_id = 0,
-                 uint64_t sidebar_sort_order = 0,
-                 bool pinned = false,
-                 std::string context_name = {},
-                 uint64_t restored_id = 0);
+  void InsertTab(SavedTab saved, size_t index, bool activate,
+                 bool defer_load = false);
+  Tab MakeTab(SavedTab saved) const;
   bool AddContextTab(std::string context_name,
                      std::string url,
                      bool activate,
@@ -416,11 +390,14 @@ class BrowserWindow final : public CefWindowDelegate,
   CefRefPtr<CefRequestContext> RequestContextForName(
       const std::string& context_name,
       std::string* error = nullptr);
-  bool EnsureTabBrowser(size_t index, bool load_deferred_now);
+  bool EnsureTabBrowser(size_t index);
+  std::optional<size_t> IndexOfClient(const BrowserClient* client) const;
   bool SetTabActivity(uint64_t tab_id, int duration_ms = 60000,
                       bool extend_only = true);
   void ApplyTabActivity(uint64_t tab_id);
-  void ExpireTabActivity(uint64_t tab_id, uint64_t generation);
+  using ActivityTime = std::chrono::steady_clock::time_point;
+  void ScheduleActivityExpiry();
+  void ExpireTabActivity(ActivityTime wakeup);
   void InsertPopupTab(CefRefPtr<CefBrowserView> popup_browser_view,
                       CefRefPtr<BrowserClient> popup_client,
                       std::string url,
@@ -434,9 +411,9 @@ class BrowserWindow final : public CefWindowDelegate,
                        const std::string& url,
                        bool force_update);
   void ScheduleActiveBrowserSync();
-  void ApplyActiveBrowserSelection(uint64_t generation);
+  void ApplyActiveBrowserSelection();
   void ScheduleStateSave();
-  void SaveStateForGeneration(uint64_t generation);
+  void FlushScheduledState();
   void ActivateRelative(int delta);
   bool ActivateRelativeAudible(int delta);
   void ActivateFirstTab();
@@ -460,11 +437,23 @@ class BrowserWindow final : public CefWindowDelegate,
       const std::unordered_set<uint64_t>& folder_ids);
   void QuitBrowser();
   void UndoCloseTab();
-  std::optional<size_t> FindTabIndexById(uint64_t tab_id) const;
   std::string TabsJson() const;
   void AppendTabJson(std::string& out, const Tab& tab, size_t index) const;
-  uint64_t ActiveTabId() const;
-  void CompleteJsIpcRequest(uint64_t request_id, std::string response);
+  // The socket transport serializes commands. Retain just one parsed command
+  // until its requested tab completes initial navigation.
+  struct PendingPageCommand {
+    uint64_t tab_id;
+    uint64_t sequence;
+    std::chrono::steady_clock::time_point deadline;
+    bool wait_for_load;
+    std::vector<std::string> argv;
+    IpcReplyCallback reply;
+  };
+  void ResumePageCommand(uint64_t sequence, bool timeout);
+  void CancelPageCommand(uint64_t tab_id);
+  void DispatchIpcCommand(const std::vector<std::string>& argv,
+                          IpcReplyCallback reply);
+  std::string HandleSyncIpcCommand(const std::vector<std::string>& argv);
   std::string FrameTreeJson(uint64_t tab_id) const;
   void HandleInputIpcCommand(const std::string& command,
                              uint64_t tab_id,
@@ -473,13 +462,10 @@ class BrowserWindow final : public CefWindowDelegate,
   void HandleInspectControlsIpcCommand(uint64_t tab_id,
                                        std::string encoded_query,
                                        IpcReplyCallback reply);
-  void HandleHtmlIpcCommand(uint64_t tab_id,
-                            std::string frame_id,
-                            bool text,
-                            IpcReplyCallback reply);
-  void HandleJsIpcCommand(uint64_t tab_id,
-                          std::string frame_id,
-                          std::string code,
+  void RunDocumentCommand(uint64_t tab_id,
+                          const std::string& frame_id,
+                          vimbrowser_document_command_t command,
+                          const std::string& source,
                           IpcReplyCallback reply,
                           int timeout_ms = 10000);
   void ReadJsFileForIpc(uint64_t tab_id,
@@ -653,7 +639,6 @@ class BrowserWindow final : public CefWindowDelegate,
   void RestoreSidebarSearchOrigin();
   std::string SidebarJson() const;
   std::string FoldersJson() const;
-  void RefreshAudibleTabs();
   void SetFocusArea(FocusArea area);
   void FocusRelative(int delta);
   void ToggleSidebar();
@@ -734,11 +719,10 @@ class BrowserWindow final : public CefWindowDelegate,
   void SetShowFpsIndicator(bool visible);
   void SetShowStatusLine(bool visible);
   void SetShaderEnabled(bool enabled);
-  void BroadcastShaderState();
   void ScheduleFpsIndicatorUpdate();
   void OnFpsIndicatorUpdateTimer();
   std::string IpcStatusJson() const;
-  void SaveState() const;
+  void SaveState();
   void RebuildCommandCells();
   void RebuildAutocompleteRows();
   std::string ModeIndicatorText() const;
@@ -776,12 +760,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void CopyContextImageToClipboard(CefRefPtr<CefBrowser> browser,
                                    const std::string& image_url);
 
-  std::vector<std::string> initial_urls_;
-  std::vector<uint64_t> initial_tab_ids_;
-  std::vector<uint64_t> initial_tab_folder_ids_;
-  std::vector<uint64_t> initial_tab_sort_orders_;
-  std::vector<bool> initial_tab_pinned_;
-  std::vector<std::string> initial_tab_contexts_;
+  std::vector<SavedTab> initial_tabs_;
   std::string state_path_;
   std::string dwm_save_argv_;
   std::string root_cache_path_;
@@ -793,13 +772,13 @@ class BrowserWindow final : public CefWindowDelegate,
   SidebarItemRef sidebar_search_saved_item_;
   uint64_t sidebar_search_saved_folder_id_ = 0;
   size_t sidebar_search_saved_scroll_offset_ = 0;
-  std::vector<std::string> open_history_;
-  std::map<std::string, std::vector<std::string>> search_history_;
-  std::unordered_map<std::string, uint32_t> media_permission_grants_;
-  std::unordered_map<std::string, uint32_t> media_permission_denials_;
-  std::unordered_map<std::string, CefRefPtr<CefRequestContext>>
-      request_contexts_;
-  std::unordered_set<std::string> initialized_request_contexts_;
+  SessionData persisted_;
+  struct NamedContext {
+    CefRefPtr<CefRequestContext> context;
+    bool ready = false;
+    std::unordered_set<uint64_t> waiting;
+  };
+  std::unordered_map<std::string, NamedContext> request_contexts_;
   std::string website_pending_keys_;
   std::string sidebar_pending_keys_;
   std::vector<ClosedTab> closed_tabs_;
@@ -847,19 +826,19 @@ class BrowserWindow final : public CefWindowDelegate,
   bool musescore_download_in_progress_ = false;
   bool window_close_pending_ = false;
   bool window_close_allowed_ = false;
-  size_t visible_tab_index_ = static_cast<size_t>(-1);
   uint64_t rejected_background_focus_requests_ = 0;
-  uint64_t active_browser_sync_generation_ = 0;
-  uint64_t state_save_generation_ = 0;
+  std::set<std::pair<ActivityTime, uint64_t>> activity_expirations_;
+  std::optional<ActivityTime> activity_wakeup_;
+  bool selection_sync_pending_ = false;
+  bool state_save_pending_ = false;
+  bool state_dirty_ = false;
   uint64_t sidebar_refresh_generation_ = 0;
   uint64_t status_output_generation_ = 0;
   uint64_t sidebar_delete_generation_ = 0;
   uint64_t a26_control_dedup_generation_ = 0;
   uint64_t a26_page_focus_generation_ = 0;
   int a26_last_control_id_ = 0;
-  uint64_t next_tab_id_ = 1;
   uint64_t next_folder_id_ = 1;
-  uint64_t next_ipc_request_id_ = 1;
   int page_search_browser_id_ = 0;
   std::atomic<bool> sidebar_mouse_watcher_running_{false};
   std::atomic<int> sidebar_mouse_screen_x_{0};
@@ -877,21 +856,17 @@ class BrowserWindow final : public CefWindowDelegate,
   std::atomic<int> context_menu_mouse_height_{0};
   std::atomic<int> context_menu_mouse_row_count_{0};
   std::atomic<unsigned long> context_menu_mouse_window_{0};
-  size_t tab_client_count_ = 0;
-  mutable std::array<uint64_t, 4> cached_tab_lookup_ids_{};
-  mutable std::array<size_t, 4> cached_tab_lookup_indexes_{};
   int laid_out_content_width_ = 0;
   int laid_out_content_height_ = 0;
-  std::vector<Tab> tabs_;
-  std::vector<SidebarFolder> sidebar_folders_;
+  TabStrip<Tab> tabs_;
   uint64_t current_sidebar_folder_id_ = 0;
   SidebarItemRef sidebar_selected_item_;
   SidebarItemRef sidebar_visual_anchor_;
   size_t sidebar_scroll_offset_ = 0;
   SidebarPromptContext sidebar_prompt_;
-  std::unordered_map<uint64_t, IpcReplyCallback> pending_js_ipc_;
+  std::optional<PendingPageCommand> pending_page_;
+  uint64_t page_sequence_ = 0;
   FileChooserUpload file_chooser_upload_;
-  size_t active_index_ = 0;
 
   CefRefPtr<CefWindow> window_;
   CefRefPtr<CefPanel> root_panel_;
@@ -973,6 +948,8 @@ class BrowserWindow final : public CefWindowDelegate,
   std::unique_ptr<IpcServer> ipc_server_;
   uint64_t devtools_opener_tab_id_ = 0;
   bool devtools_visible_ = false;
+
+  base::WeakPtrFactory<BrowserWindow> weak_factory_{this};
 
   IMPLEMENT_REFCOUNTING(BrowserWindow);
   DISALLOW_COPY_AND_ASSIGN(BrowserWindow);

@@ -704,21 +704,6 @@ class RTCPeerConnectionHandler::Observer
     }
   }
 
-  void OnInterestingUsage(int usage_pattern) override {
-    PostCrossThreadTask(
-        *main_thread_.get(), FROM_HERE,
-        CrossThreadBindOnce(
-            &RTCPeerConnectionHandler::Observer::OnInterestingUsageImpl,
-            WrapCrossThreadPersistent(this), usage_pattern));
-  }
-
-  void OnInterestingUsageImpl(int usage_pattern) {
-    DCHECK(main_thread_->BelongsToCurrentThread());
-    if (handler_) {
-      handler_->OnInterestingUsage(usage_pattern);
-    }
-  }
-
  private:
   const base::WeakPtr<RTCPeerConnectionHandler> handler_;
   const scoped_refptr<base::SingleThreadTaskRunner> main_thread_;
@@ -2078,11 +2063,6 @@ void RTCPeerConnectionHandler::OnIceCandidateError(const String& address,
     client_->DidFailICECandidate(address, port, host_candidate, url, error_code,
                                  error_text);
   }
-}
-
-void RTCPeerConnectionHandler::OnInterestingUsage(int usage_pattern) {
-  if (client_)
-    client_->DidNoteInterestingUsage(usage_pattern);
 }
 
 RTCPeerConnectionHandler::FirstSessionDescription::FirstSessionDescription(

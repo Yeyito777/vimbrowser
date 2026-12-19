@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//chrome/browser/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
 
 source_set("link_capturing") {
   sources = [
@@ -37,9 +36,6 @@ source_set("link_capturing") {
     "//third_party/abseil-cpp:absl",
     "//url",
   ]
-  if (enable_extensions) {
-    deps += [ "//extensions/common" ]
-  }
 
   sources += [
     "enable_link_capturing_infobar_delegate.h",

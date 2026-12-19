@@ -100,7 +100,6 @@
 #include "ui/gl/gl_switches.h"
 #include "ui/latency/latency_info.h"
 
-#include "components/metrics/stability_metrics_helper.h"
 
 
 #if BUILDFLAG(IS_OZONE)
@@ -648,19 +647,6 @@ GpuProcessHost::~GpuProcessHost() {
                                 ConvertToGpuTerminationStatus(info.status),
                                 GpuTerminationStatus::MAX_ENUM);
       int exit_code = std::clamp(info.exit_code, 0, 100);
-      if (info.status != base::TERMINATION_STATUS_NORMAL_TERMINATION &&
-          info.status != base::TERMINATION_STATUS_STILL_RUNNING &&
-          exit_code !=
-              static_cast<int>(content::RESULT_CODE_GPU_DEAD_ON_ARRIVAL)) {
-        // Add a sample to Stability.Counts2's GPU crash bucket.
-        //
-        // On Android Chrome, GPU crashes are logged via
-        // ContentStabilityMetricsProvider::OnCrashDumpProcessed() and
-        // StabilityMetricsHelper::IncreaseGpuCrashCount().
-        metrics::StabilityMetricsHelper::RecordStabilityEvent(
-            metrics::StabilityEventType::kGpuCrash);
-      }
-
       if (info.status == base::TERMINATION_STATUS_NORMAL_TERMINATION ||
           info.status == base::TERMINATION_STATUS_ABNORMAL_TERMINATION ||
           info.status == base::TERMINATION_STATUS_PROCESS_CRASHED) {

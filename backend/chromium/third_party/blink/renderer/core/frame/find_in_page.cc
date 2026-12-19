@@ -65,9 +65,6 @@ void FindInPage::Find(int request_id,
                       mojom::blink::FindOptionsPtr options) {
   DCHECK(!search_text.empty());
 
-  // Record the fact that we have a find-in-page request.
-  frame_->GetFrame()->GetDocument()->MarkHasFindInPageRequest();
-
   blink::WebPlugin* plugin = GetWebPluginForFind();
   // Check if the plugin still exists in the document.
   if (plugin) {

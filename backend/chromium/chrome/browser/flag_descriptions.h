@@ -14,7 +14,6 @@
 #include "components/webui/flags/feature_entry.h"
 #include "content/public/common/content_features.h"
 #include "device/vr/buildflags/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/gpu/buildflags.h"
 #include "media/media_buildflags.h"
 #include "net/net_buildflags.h"
@@ -375,12 +374,6 @@ inline constexpr char kCSSGridLanesLayoutDescription[] =
     "etc.). More details on grid-lanes syntax can be found at "
     "https://www.w3.org/TR/css-grid-3/#masonry-model.";
 
-inline constexpr char kCustomizeChromeSidePanelExtensionsCardName[] =
-    "Customize Chrome Side Panel Extension Card";
-inline constexpr char kCustomizeChromeSidePanelExtensionsCardDescription[] =
-    "If enabled, shows an extension card within the Customize Chrome Side "
-    "Panel for access to the Chrome Web Store extensions.";
-
 inline constexpr char kCustomizeChromeWallpaperSearchName[] =
     "Customize Chrome Wallpaper Search";
 inline constexpr char kCustomizeChromeWallpaperSearchDescription[] =
@@ -454,12 +447,6 @@ inline constexpr char kDefaultBrowserPromptSurfacesDescription[] =
     "Enables using various default browser prompt surfaces.";
 inline constexpr char kDefaultBrowserPromptSurfacesName[] =
     "Default Browser Prompt Surfaces";
-
-inline constexpr char kDefaultSearchEnginePrewarmName[] =
-    "Default search engine prewarm";
-inline constexpr char kDefaultSearchEnginePrewarmDescription[] =
-    "Performance optimization to prewarm the default search engine used in the "
-    "Omnibox";
 
 inline constexpr char kDisableAutofillStrikeSystemName[] =
     "Disable the Autofill strike system";
@@ -631,12 +618,6 @@ inline constexpr char kEnableCrossDevicePrefTrackerDescription[] =
     "Enables the tracking and sharing of select non-syncing preference values "
     "across a user's signed-in devices.";
 
-inline constexpr char kEnableExtensionInstallPolicyFetchingName[] =
-    "Enable Extension Install Policy Fetching";
-inline constexpr char kEnableExtensionInstallPolicyFetchingDescription[] =
-    "Enables fetching of extension install policies from the cloud for the "
-    "ExtensionInstallCloudPolicyChecksEnabled policy.";
-
 inline constexpr char kEnableToolbarSwipeOnNonDesktopLffName[] =
     "Enable Toolbar Swipe On Non-Desktop LFF";
 inline constexpr char kEnableToolbarSwipeOnNonDesktopLffDescription[] =
@@ -674,14 +655,6 @@ inline constexpr char kPrerenderActivationByFormSubmissionName[] =
     "Prerender Activation By Form Submission";
 inline constexpr char kPrerenderActivationByFormSubmissiontDescription[] =
     "Allow Prerender activations by form submission.";
-
-inline constexpr char kBookmarkBarPrefetchName[] = "BookmarkBarPrefetch";
-inline constexpr char kBookmarkBarPrefetchDescription[] =
-    "If enabled, bookmarkbar can trigger prefetch";
-
-inline constexpr char kNewTabPagePrefetchName[] = "NewTabPagePrefetch";
-inline constexpr char kNewTabPagePrefetchDescription[] =
-    "If enabled, NewTabPage can trigger prefetch";
 
 inline constexpr char kEnableDrDcName[] =
     "Enables Display Compositor to use a new gpu thread.";
@@ -1270,16 +1243,6 @@ inline constexpr char kAudioDuckingDescription[] =
     "Allows Chrome to duck (attenuate) "
     "audio from other tabs.";
 
-inline constexpr char kDsePreload2Name[] = "Default Search Engine preload 2";
-inline constexpr char kDsePreload2Description[] =
-    "Enables new DSE preload instead of existing one, which uses //content "
-    "prefetch";
-
-inline constexpr char kDsePreload2OnPressName[] =
-    "Default Search Engine preload 2, on-press triggers";
-inline constexpr char kDsePreload2OnPressDescription[] =
-    "Enables on-press triggers of DsePreload2";
-
 inline constexpr char kHttpCacheCustomBackendName[] =
     "Use custom disk cache backend for HTTP Cache";
 inline constexpr char kHttpCacheCustomBackendDescription[] =
@@ -1626,12 +1589,6 @@ inline constexpr char kDesktopPWAsAppTitleName[] =
     "Desktop PWA Application Title";
 inline constexpr char kDesktopPWAsAppTitleDescription[] =
     "Enable PWAs to set a custom title for their windows.";
-
-inline constexpr char kDesktopPWAsElidedExtensionsMenuName[] =
-    "Desktop PWAs elided extensions menu";
-inline constexpr char kDesktopPWAsElidedExtensionsMenuDescription[] =
-    "Moves the Extensions \"puzzle piece\" icon from the title bar into the "
-    "app menu for web app windows.";
 
 inline constexpr char kDesktopPWAsTabStripName[] = "Desktop PWA tab strips";
 inline constexpr char kDesktopPWAsTabStripDescription[] =
@@ -2117,85 +2074,6 @@ inline constexpr char kEnableWebHidInWebViewName[] = "Web HID in WebView";
 inline constexpr char kEnableWebHidInWebViewDescription[] =
     "Enable WebViews to access Web HID upon embedder's permission.";
 
-inline constexpr char kExperimentalOmniboxLabsName[] =
-    "Enable extension permission omnibox.directInput";
-inline constexpr char kExperimentalOmniboxLabsDescription[] =
-    "Allows extensions to request permission omnibox.directInput, which "
-    "enables unscoped mode in the Omnibox";
-inline constexpr char kExtensionAiDataCollectionName[] =
-    "Enables AI Data collection via extension";
-inline constexpr char kExtensionAiDataCollectionDescription[] =
-    "Enables an extension API to allow specific extensions to collect data "
-    "from browser process. This data may contain profile specific information "
-    " and may be otherwise unavailable to an extension.";
-inline constexpr char kExtensionsCollapseMainMenuName[] =
-    "Collapse Extensions Submenu";
-inline constexpr char kExtensionsCollapseMainMenuDescription[] =
-    "Enables a mode where if the current profile has no extensions, the "
-    "extensions submenu in the application menu is replaced by a single item, "
-    "e.g. \"Explore Extensions\".";
-inline constexpr char kExtensionsMenuAccessControlName[] =
-    "Extensions Menu Access Control";
-inline constexpr char kExtensionsMenuAccessControlDescription[] =
-    "Enables a redesigned extensions menu that allows the user to control "
-    "extensions site access.";
-inline constexpr char kIPHExtensionsMenuFeatureName[] = "IPH Extensions Menu";
-inline constexpr char kIPHExtensionsMenuFeatureDescription[] =
-    "Enables In-Product-Help that appears when at least one extension has "
-    "access to the current page. This feature is gated by "
-    "extensions-menu-access-control.";
-inline constexpr char kIPHExtensionsRequestAccessButtonFeatureName[] =
-    "IPH Extensions Request Access Button Feature";
-inline constexpr char kIPHExtensionsRequestAccessButtonFeatureDescription[] =
-    "Enables In-Product-Help that appears when at least one extension is "
-    "requesting access to the current page. This feature is gated by "
-    "extensions-menu-access-control.";
-inline constexpr char kExtensionManifestV2DeprecationDisabledName[] =
-    "Extension Manifest V2 Deprecation Disabled Stage";
-inline constexpr char kExtensionManifestV2DeprecationDisabledDescription[] =
-    "Displays a warning that affected MV2 extensions were turned off due to "
-    "the Manifest V2 deprecation.";
-inline constexpr char kExtensionManifestV2DeprecationUnsupportedName[] =
-    "Extension Manifest V2 Deprecation Unsupported Stage";
-inline constexpr char kExtensionManifestV2DeprecationUnsupportedDescription[] =
-    "Displays a warning that affected MV2 extensions were turned off due to "
-    "the Manifest V2 deprecation and cannot be re-enabled.";
-
-inline constexpr char kCWSInfoFastCheckName[] = "CWS Info Fast Check";
-inline constexpr char kCWSInfoFastCheckDescription[] =
-    "When enabled, Chrome checks and fetches metadata for installed extensions "
-    "more frequently.";
-
-inline constexpr char kExtensionDisableUnsupportedDeveloperName[] =
-    "Extension Disable Unsupported Developer";
-inline constexpr char kExtensionDisableUnsupportedDeveloperDescription[] =
-    "When enabled, disable unpacked extensions if developer mode is off.";
-
-inline constexpr char kExtensionsToolbarZeroStateName[] =
-    "Extensions Toolbar Zero State";
-inline constexpr char kExtensionsToolbarZeroStateDescription[] =
-    "When enabled, show an IPH to prompt users with zero extensions installed "
-    "to interact with the Extensions Toolbar Button. Upon the user clicking "
-    "the toolbar button, display a submenu that suggests exploring the Chrome "
-    "Web Store.";
-inline constexpr char kExtensionsToolbarZeroStateChoicesDisabled[] = "Disabled";
-inline constexpr char kExtensionsToolbarZeroStateVistWebStore[] =
-    "Visit Chrome Web Store";
-inline constexpr char kExtensionsToolbarZeroStateExploreExtensionsByCategory[] =
-    "Explore CWS extensions by category";
-
-inline constexpr char kExtensionsOnChromeUrlsName[] =
-    "Extensions on chrome:// URLs";
-inline constexpr char kExtensionsOnChromeUrlsDescription[] =
-    "Enables running extensions on chrome:// URLs, where extensions explicitly "
-    "request this permission.";
-
-inline constexpr char kExtensionsOnExtensionUrlsName[] =
-    "Extensions on chrome-extension:// URLs";
-inline constexpr char kExtensionsOnExtensionUrlsDescription[] =
-    "Enables running extensions on chrome-extension:// URLs, where extensions "
-    "explicitly request this permission.";
-
 inline constexpr char kFractionalScrollOffsetsName[] =
     "Fractional Scroll Offsets";
 inline constexpr char kFractionalScrollOffsetsDescription[] =
@@ -2329,11 +2207,6 @@ inline constexpr char kForceUiDirectionDescription[] =
     "Explicitly force the UI to left-to-right (LTR) or right-to-left (RTL) "
     "mode, overriding the default direction of the UI language.";
 
-inline constexpr char kPolicyRegistrationDelayName[] =
-    "Policy Registration Delay";
-inline constexpr char kPolicyRegistrationDelayDescription[] =
-    "Enables a configurable delay for policy registration.";
-
 inline constexpr char kInitializePoliciesForSignedInUserInNewEntryPointsName[] =
     "Initialize policy for signed in user in new entry points";
 inline constexpr char
@@ -2346,10 +2219,6 @@ inline constexpr char kGoogleOneOfferFilesBannerName[] =
 inline constexpr char kGoogleOneOfferFilesBannerDescription[] =
     "Shows a Files banner about Google One offer.";
 
-inline constexpr char kChromeWebStoreNavigationThrottleName[] =
-    "Chrome Web Store navigation throttle";
-inline constexpr char kChromeWebStoreNavigationThrottleDescription[] =
-    "When enabled, passes DM Token to the Chrome Web Store.";
 
 inline constexpr char kChromeFindsInternalsName[] = "Chrome Finds Internals";
 inline constexpr char kChromeFindsInternalsDescription[] =
@@ -2730,11 +2599,6 @@ inline constexpr char kLogJsConsoleMessagesDescription[] =
     "Enable logging JS console messages in system logs, please note that they "
     "may contain PII.";
 
-inline constexpr char kMigrateSyncingUserToSignedInName[] =
-    "Migrate syncing user to signed in state";
-inline constexpr char kMigrateSyncingUserToSignedInDescription[] =
-    "When enabled, a syncing user is migrated to the signed in non-syncing "
-    "state on the next browser startup.";
 
 inline constexpr char kMojoUseEventFdName[] =
     "Notify about new Mojo Channel messages using eventfd";
@@ -3404,11 +3268,6 @@ inline constexpr char kReportNotificationContentDetectionDataDescription[] =
     "Enables reporting a notification's contents to Google, when the user taps "
     "the `Report` button on the notification.";
 
-inline constexpr char kReportOmniboxAutofocusHeaderName[] =
-    "Option to report 'X-Omnibox-Autofocus' header";
-inline constexpr char kReportOmniboxAutofocusHeaderDescription[] =
-    "Enables reporting 'X-Omnibox-Autofocus' header to Google.";
-
 inline constexpr char kReportUnsafeSiteName[] = "Report Unsafe Site";
 inline constexpr char kReportUnsafeSiteDescription[] =
     "Enables the 'Report Unsafe Site' menu item in the app Help menu, which "
@@ -3484,19 +3343,6 @@ inline constexpr char kTreesInVizDescription[] =
     "instead of a CompositorFrame. This allows viz to generate and submit "
     "the CompositorFrame directly.";
 
-inline constexpr char kEnableOmniboxSearchPrefetchName[] =
-    "Omnibox prefetch Search";
-inline constexpr char kEnableOmniboxSearchPrefetchDescription[] =
-    "Allows omnibox to prefetch likely search suggestions provided by the "
-    "Default Search Engine";
-
-inline constexpr char kEnableOmniboxClientSearchPrefetchName[] =
-    "Omnibox client prefetch Search";
-inline constexpr char kEnableOmniboxClientSearchPrefetchDescription[] =
-    "Allows omnibox to prefetch search suggestions provided by the Default "
-    "Search Engine that the client thinks are likely to be navigated. Requires "
-    "chrome://flags/#omnibox-search-prefetch";
-
 inline constexpr char kNtpComposeboxUsesChromeComposeClientName[] =
     "Composebox uses chrome-compose client";
 inline constexpr char kNtpComposeboxUsesChromeComposeClientDescription[] =
@@ -3528,17 +3374,6 @@ inline constexpr char kPrivacySandboxInternalsName[] =
     "Privacy Sandbox Internals Page";
 inline constexpr char kPrivacySandboxInternalsDescription[] =
     "Enables the chrome://privacy-sandbox-internals debugging page.";
-
-inline constexpr char kPrivateMetricsEnablePumaName[] =
-    "Enable Private User Metrics";
-inline constexpr char kPrivateMetricsEnablePumaDescription[] =
-    "Enables collection of Private User Metrics.";
-
-inline constexpr char kPrivateMetricsEnablePumaRcName[] =
-    "Enable Private User Metrics for Regional Capabilities";
-inline constexpr char kPrivateMetricsEnablePumaRcDescription[] =
-    "Enables collection of Private User Metrics for Regional Capabilities. For "
-    "it to work, Private User Metrics need to be enabled too.";
 
 inline constexpr char kProfileSignalsReportingEnabledName[] =
     "Profile Signals Reporting Enabled";
@@ -4147,12 +3982,6 @@ inline constexpr char kTpcdMetadataGrantsName[] =
 inline constexpr char kTpcdMetadataGrantsDescription[] =
     "Provides a control for enabling/disabling Third-Party Cookie Deprecation "
     "Metadata Grants (WRT its default state) for testing.";
-
-inline constexpr char kUndoMigrationOfSyncingUserToSignedInName[] =
-    "Undo the migration of syncing users to signed-in state";
-inline constexpr char kUndoMigrationOfSyncingUserToSignedInDescription[] =
-    "When enabled, reverts the migration of syncing users who were previously "
-    "migrated to the signed-in, non-syncing state.";
 
 inline constexpr char kUseSearchClickForRightClickName[] =
     "Use Search+Click for right click";
@@ -7936,10 +7765,6 @@ inline constexpr char kPdfInk2Description[] =
 inline constexpr char kPdfSaveToDriveName[] = "Save PDF to Drive";
 inline constexpr char kPdfSaveToDriveDescription[] =
     "Enables the ability to save PDFs to Google Drive.";
-
-inline constexpr char kPdfOopifName[] = "OOPIF for PDF Viewer";
-inline constexpr char kPdfOopifDescription[] =
-    "Use an OOPIF for the PDF Viewer, instead of a GuestView.";
 
 inline constexpr char kPdfPortfolioName[] = "PDF portfolio";
 inline constexpr char kPdfPortfolioDescription[] =

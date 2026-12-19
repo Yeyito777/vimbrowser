@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=243c700b911359b835f0706ab2c8b004684d031e$
+// $hash=e7343d9a603f243f12e71ce71b01367122aedffb$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_LOAD_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_load_handler.h"
-#include "include/capi/cef_load_handler_capi_versions.h"
+#include "include/capi/cef_load_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefLoadHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefLoadHandler_0_CToCpp, CefLoadHandler, cef_load_handler_0_t> {
+class CefLoadHandlerCToCpp
+    : public CefCToCppRefCounted<CefLoadHandlerCToCpp, CefLoadHandler, cef_load_handler_t> {
  public:
-  CefLoadHandler_0_CToCpp();
-  virtual ~CefLoadHandler_0_CToCpp();
+  CefLoadHandlerCToCpp();
+  virtual ~CefLoadHandlerCToCpp();
 
   // CefLoadHandler methods.
   void OnLoadingStateChange(CefRefPtr<CefBrowser> browser, bool isLoading, bool canGoBack, bool canGoForward) override;
@@ -39,7 +39,7 @@ class CefLoadHandler_0_CToCpp
   void OnLoadError(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, ErrorCode errorCode, const CefString& errorText, const CefString& failedUrl) override;
 };
 
-constexpr auto CefLoadHandlerCToCpp_Wrap = CefLoadHandler_0_CToCpp::Wrap;
-constexpr auto CefLoadHandlerCToCpp_Unwrap = CefLoadHandler_0_CToCpp::Unwrap;
+constexpr auto CefLoadHandlerCToCpp_Wrap = CefLoadHandlerCToCpp::Wrap;
+constexpr auto CefLoadHandlerCToCpp_Unwrap = CefLoadHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_LOAD_HANDLER_CTOCPP_H_

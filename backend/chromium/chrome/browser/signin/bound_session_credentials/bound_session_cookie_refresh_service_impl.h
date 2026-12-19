@@ -67,8 +67,7 @@ class BoundSessionCookieRefreshServiceImpl
       std::unique_ptr<BoundSessionParamsStorage> session_params_storage,
       content::StoragePartition* storage_partition,
       network::NetworkConnectionTracker* network_connection_tracker,
-      const PrefService* profile_prefs,
-      bool is_off_the_record_profile);
+      const PrefService* profile_prefs);
 
   ~BoundSessionCookieRefreshServiceImpl() override;
 
@@ -115,7 +114,6 @@ class BoundSessionCookieRefreshServiceImpl
       base::RepeatingCallback<std::unique_ptr<BoundSessionRefreshCookieFetcher>(
           std::string_view session_id,
           const GURL& refresh_url,
-          bool is_off_the_record_profile,
           bound_session_credentials::RotationDebugInfo debug_info)>;
 
   // BoundSessionCookieRefreshService:
@@ -171,8 +169,7 @@ class BoundSessionCookieRefreshServiceImpl
 
   std::unique_ptr<BoundSessionCookieController>
   CreateBoundSessionCookieController(
-      const bound_session_credentials::BoundSessionParams& bound_session_params,
-      bool is_off_the_record_profile);
+      const bound_session_credentials::BoundSessionParams& bound_session_params);
   void InitializeBoundSession(
       const bound_session_credentials::BoundSessionParams& bound_session_params,
       bool is_new_session);
@@ -203,9 +200,6 @@ class BoundSessionCookieRefreshServiceImpl
   const raw_ptr<content::StoragePartition> storage_partition_;
   const raw_ptr<network::NetworkConnectionTracker> network_connection_tracker_;
   const raw_ptr<const PrefService> profile_prefs_;
-  // Required to attach X-Client-Data header to session registration and cookie
-  // rotation requests for GWS-visible Finch experiment.
-  const bool is_off_the_record_profile_;
   ControllerFactoryForTesting controller_factory_for_testing_;
   RegistrationFetcherFactoryForTesting
       registration_fetcher_factory_for_testing_;

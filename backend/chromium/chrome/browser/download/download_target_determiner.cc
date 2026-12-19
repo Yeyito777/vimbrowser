@@ -21,10 +21,10 @@
 #include "build/build_config.h"
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
 #include "chrome/browser/download/download_confirmation_reason.h"
-#include "chrome/browser/download/download_crx_util.h"
 #include "chrome/browser/download/download_prefs.h"
 #include "chrome/browser/download/download_stats.h"
 #include "chrome/browser/history/history_service_factory.h"
+#include "chrome/browser/plugins/pdf_viewer_policy.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/safe_browsing/safe_browsing_metrics_collector_factory.h"
 #include "chrome/common/pref_names.h"
@@ -42,24 +42,11 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/download_item_utils.h"
 #include "content/public/common/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
-#include "extensions/common/constants.h"
 #include "net/base/filename_util.h"
 #include "net/http/http_content_disposition.h"
 #include "third_party/blink/public/common/mime_util/mime_util.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "url/origin.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/common/feature_switch.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/plugin_prefs.h"
-#include "content/public/browser/plugin_service.h"
-#include "content/public/browser/render_process_host.h"
-#include "content/public/common/webplugininfo.h"
-#endif
 
 
 
@@ -654,16 +641,10 @@ bool DownloadTargetDeterminer::DetermineIfHandledSafelyHelper(
     return true;
   }
 
-#if BUILDFLAG(ENABLE_PLUGINS)
   DCHECK(!mime_type.empty());
-  auto* plugin_service = content::PluginService::GetInstance();
-  plugin_service->GetPlugins();
-  return plugin_service->HasPlugin(
+  return pdf::CanHandleResponse(
       content::DownloadItemUtils::GetBrowserContext(download),
       net::FilePathToFileURL(local_path), mime_type);
-#else
-  return false;
-#endif
 }
 
 DownloadTargetDeterminer::Result
@@ -925,13 +906,6 @@ DownloadConfirmationReason DownloadTargetDeterminer::NeedsConfirmation(
       DownloadItem::TARGET_DISPOSITION_PROMPT)
     return DownloadConfirmationReason::SAVE_AS;
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Don't prompt for extension downloads if the installation site is allow
-  // listed.
-  if (download_crx_util::IsTrustedExtensionDownload(GetProfile(), *download_))
-    return DownloadConfirmationReason::NONE;
-#endif
-
   // Don't prompt for file types that are marked for opening automatically.
   if (download_prefs_->IsAutoOpenEnabled(download_->GetURL(), filename))
     return DownloadConfirmationReason::NONE;
@@ -961,13 +935,6 @@ bool DownloadTargetDeterminer::HasPromptedForPath() const {
 DownloadFileType::DangerLevel DownloadTargetDeterminer::GetDangerLevel(
     PriorVisitsToReferrer visits) const {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  // User-initiated extension downloads from pref-whitelisted sources are not
-  // considered dangerous.
-  if (download_->HasUserGesture() &&
-      download_crx_util::IsTrustedExtensionDownload(GetProfile(), *download_)) {
-    return DownloadFileType::NOT_DANGEROUS;
-  }
 
   return DownloadFileType::NOT_DANGEROUS;
 }

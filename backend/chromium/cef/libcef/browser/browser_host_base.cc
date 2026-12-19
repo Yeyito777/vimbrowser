@@ -9,7 +9,6 @@
 
 #include "base/logging.h"
 #include "base/unguessable_token.h"
-#include "cef/libcef/browser/browser_guest_util.h"
 #include "cef/libcef/browser/browser_info_manager.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
 #include "cef/libcef/browser/context.h"
@@ -118,81 +117,7 @@ CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetBrowserForContents(
     const content::WebContents* contents) {
   DCHECK(contents);
   CEF_REQUIRE_UIT();
-  if (auto browser = WebContentsUserDataAdapter::Get(contents)) {
-    return browser;
-  }
-
-  // Try the owner WebContents if |contents| originates from an excluded view
-  // such as the PDF viewer or Print Preview. This is safe to call even if Alloy
-  // extensions are disabled.
-  if (auto* owner_contents = GetOwnerForGuestContents(contents)) {
-    return WebContentsUserDataAdapter::Get(owner_contents);
-  }
-
-  return nullptr;
-}
-
-// static
-CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetBrowserForGlobalId(
-    const content::GlobalRenderFrameHostId& global_id) {
-  if (!frame_util::IsValidGlobalId(global_id)) {
-    return nullptr;
-  }
-
-  if (CEF_CURRENTLY_ON_UIT()) {
-    // Use the non-thread-safe but potentially faster approach.
-    content::RenderFrameHost* render_frame_host =
-        content::RenderFrameHost::FromID(global_id);
-    if (!render_frame_host) {
-      return nullptr;
-    }
-    return GetBrowserForHost(render_frame_host);
-  } else {
-    // Use the thread-safe approach.
-    auto info = CefBrowserInfoManager::GetInstance()->GetBrowserInfo(global_id);
-    if (info) {
-      auto browser = info->browser();
-      if (!browser) {
-        LOG(WARNING) << "Found browser id " << info->browser_id()
-                     << " but no browser object matching frame "
-                     << frame_util::GetFrameDebugString(global_id);
-      }
-      return browser;
-    }
-    return nullptr;
-  }
-}
-
-// static
-CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetBrowserForGlobalToken(
-    const content::GlobalRenderFrameHostToken& global_token) {
-  if (!frame_util::IsValidGlobalToken(global_token)) {
-    return nullptr;
-  }
-
-  if (CEF_CURRENTLY_ON_UIT()) {
-    // Use the non-thread-safe but potentially faster approach.
-    content::RenderFrameHost* render_frame_host =
-        content::RenderFrameHost::FromFrameToken(global_token);
-    if (!render_frame_host) {
-      return nullptr;
-    }
-    return GetBrowserForHost(render_frame_host);
-  } else {
-    // Use the thread-safe approach.
-    auto info =
-        CefBrowserInfoManager::GetInstance()->GetBrowserInfo(global_token);
-    if (info) {
-      auto browser = info->browser();
-      if (!browser) {
-        LOG(WARNING) << "Found browser id " << info->browser_id()
-                     << " but no browser object matching frame "
-                     << frame_util::GetFrameDebugString(global_token);
-      }
-      return browser;
-    }
-    return nullptr;
-  }
+  return WebContentsUserDataAdapter::Get(contents);
 }
 
 // static
@@ -219,16 +144,9 @@ CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetBrowserForBrowserId(
     int browser_id) {
   DCHECK_GT(browser_id, 0);
 
-  for (const auto& browser_info :
-       CefBrowserInfoManager::GetInstance()->GetBrowserInfoList()) {
-    if (auto browser = browser_info->browser()) {
-      if (browser->GetIdentifier() == browser_id) {
-        return browser;
-      }
-    }
-  }
-
-  return nullptr;
+  auto info = CefBrowserInfoManager::GetInstance()->GetBrowserInfoById(browser_id);
+  // Resolve the live host only after releasing the registry lock.
+  return info ? info->browser() : nullptr;
 }
 
 std::string CefBrowserHostBase::RegisterVimbrowserElementHandle(
@@ -1255,7 +1173,7 @@ CefRefPtr<CefFrame> CefBrowserHostBase::GetFrameByName(const CefString& name) {
 }
 
 size_t CefBrowserHostBase::GetFrameCount() {
-  return browser_info_->GetAllFrames().size();
+  return browser_info_->GetFrameCount();
 }
 
 void CefBrowserHostBase::GetFrameIdentifiers(

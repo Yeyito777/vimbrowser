@@ -46,6 +46,6 @@ ContextualSearchServiceFactory::BuildServiceInstanceForBrowserContext(
       IdentityManagerFactory::GetForProfile(profile),
       profile->GetURLLoaderFactory(),
       TemplateURLServiceFactory::GetForProfile(profile),
-      profile->GetVariationsClient(), chrome::GetChannel(),
+      chrome::GetChannel(),
       g_browser_process->GetApplicationLocale());
 }

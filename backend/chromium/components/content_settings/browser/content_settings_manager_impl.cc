@@ -10,8 +10,6 @@
 #include "components/content_settings/browser/page_specific_content_settings.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
 #include "components/content_settings/core/common/cookie_settings_base.h"
-#include "components/page_load_metrics/browser/metrics_web_contents_observer.h"
-#include "components/page_load_metrics/browser/page_load_metrics_observer.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/render_frame_host.h"
@@ -31,31 +29,8 @@ namespace content_settings {
 namespace {
 using StorageType = mojom::ContentSettingsManager::StorageType;
 
-void OnStorageAccessed(const content::GlobalRenderFrameHostToken& frame_token,
-                       const GURL& origin_url,
-                       const GURL& top_origin_url,
-                       bool blocked_by_policy,
-                       page_load_metrics::StorageType storage_type) {
-  content::RenderFrameHost* render_frame_host =
-      content::RenderFrameHost::FromFrameToken(frame_token);
-  content::WebContents* web_contents =
-      content::WebContents::FromRenderFrameHost(render_frame_host);
-  if (!web_contents)
-    return;
-
-  page_load_metrics::MetricsWebContentsObserver* metrics_observer =
-      page_load_metrics::MetricsWebContentsObserver::FromWebContents(
-          web_contents);
-  if (metrics_observer) {
-    metrics_observer->OnStorageAccessed(render_frame_host, origin_url,
-                                        top_origin_url, blocked_by_policy,
-                                        storage_type);
-  }
-}
-
 void NotifyStorageAccess(const content::GlobalRenderFrameHostToken& frame_token,
                          StorageType storage_type,
-                         const url::Origin& top_frame_origin,
                          bool allowed) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   bool should_notify_pscs = ([storage_type]() {
@@ -78,33 +53,9 @@ void NotifyStorageAccess(const content::GlobalRenderFrameHostToken& frame_token,
     return;
   }
 
-  auto metrics_type =
-      ([storage_type]() -> std::optional<page_load_metrics::StorageType> {
-        switch (storage_type) {
-          case StorageType::LOCAL_STORAGE:
-            return page_load_metrics::StorageType::kLocalStorage;
-          case StorageType::SESSION_STORAGE:
-            return page_load_metrics::StorageType::kSessionStorage;
-          case StorageType::FILE_SYSTEM:
-            return page_load_metrics::StorageType::kFileSystem;
-          case StorageType::INDEXED_DB:
-            return page_load_metrics::StorageType::kIndexedDb;
-          case StorageType::CACHE:
-            return page_load_metrics::StorageType::kCacheStorage;
-          case StorageType::WEB_LOCKS:
-            return std::nullopt;
-        }
-      })();
-
   if (should_notify_pscs) {
     PageSpecificContentSettings::StorageAccessed(
         storage_type, frame_token, rfh->GetStorageKey(), !allowed);
-  }
-
-  if (metrics_type) {
-    OnStorageAccessed(frame_token, rfh->GetLastCommittedURL(),
-                      top_frame_origin.GetURL(), !allowed,
-                      metrics_type.value());
   }
 }
 
@@ -214,7 +165,7 @@ void ContentSettingsManagerImpl::AllowStorageAccess(
       FROM_HERE, base::BindOnce(&NotifyStorageAccess,
                                 content::GlobalRenderFrameHostToken(
                                     render_process_id_, frame_token),
-                                storage_type, top_frame_origin, allowed));
+                                storage_type, allowed));
 
   std::move(callback).Run(allowed);
 }

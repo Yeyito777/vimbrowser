@@ -9,31 +9,27 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=65dce759c58802d81ce9b4fbc277a52bc1ce9e9d$
+// $hash=3aabba8444b7b5fefe08a3f9663b3c1b3c3ed6b5$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/registration_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefRegistration_0_CppToC::CefRegistration_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefRegistrationCppToC::CefRegistrationCppToC() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefRegistration_0_CppToC::~CefRegistration_0_CppToC() {
+CefRegistrationCppToC::~CefRegistrationCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefRegistration> CefCppToCRefCounted<CefRegistration_0_CppToC, CefRegistration, cef_registration_0_t>::UnwrapDerived(CefWrapperType type, cef_registration_0_t* s) {
+template<> CefRefPtr<CefRegistration> CefCppToCRefCounted<CefRegistrationCppToC, CefRegistration, cef_registration_t>::UnwrapDerived(CefWrapperType type, cef_registration_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefRegistration_0_CppToC, CefRegistration, cef_registration_0_t>::kWrapperType = WT_REGISTRATION;
+template<> CefWrapperType CefCppToCRefCounted<CefRegistrationCppToC, CefRegistration, cef_registration_t>::kWrapperType = WT_REGISTRATION;
 
 

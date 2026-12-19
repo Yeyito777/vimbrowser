@@ -81,7 +81,6 @@
 #include "content/public/common/referrer.h"
 #include "content/public/common/url_constants.h"
 #include "content/public/common/url_utils.h"
-#include "content/public/common/webplugininfo.h"
 #include "media/media_buildflags.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -98,8 +97,6 @@
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "net/url_request/redirect_util.h"
 #include "services/metrics/public/cpp/metrics_utils.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/constants.h"
 #include "services/network/public/cpp/features.h"
@@ -123,10 +120,6 @@
 
 #if BUILDFLAG(IS_ANDROID)
 #include "content/browser/android/content_url_loader_factory.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "content/public/browser/plugin_service.h"
 #endif
 
 namespace content {
@@ -1517,54 +1510,23 @@ void NavigationURLLoaderImpl::OnReceiveResponse(
       browser_context_, url_, head->headers.get(), head->mime_type);
   bool known_mime_type = blink::IsSupportedMimeType(head->mime_type);
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-  if (!head->intercepted_by_plugin && !must_download && !known_mime_type) {
-    // No plugin throttles intercepted the response. Ask if the plugin
-    // registered to PluginService wants to handle the request.
-    CheckPluginAndCallOnReceiveResponse(std::move(head),
-                                        std::move(url_loader_client_endpoints));
-    return;
-  }
-#endif
-
-  // When a plugin intercepted the response, we don't want to download it.
-  bool is_download =
-      !head->intercepted_by_plugin && (must_download || !known_mime_type);
+  // Never override an attachment or a response already claimed by the PDF
+  // stream interceptor. Only otherwise unsupported types need a policy query.
+  const bool is_download =
+      !head->intercepted_by_plugin &&
+      (must_download ||
+       (!known_mime_type && !GetContentClient()->browser()->CanHandlePdfResponse(
+                                browser_context_, resource_request_->url,
+                                head->mime_type)));
 
   CallOnReceivedResponse(std::move(head),
                          std::move(url_loader_client_endpoints), is_download);
 }
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-void NavigationURLLoaderImpl::CheckPluginAndCallOnReceiveResponse(
-    network::mojom::URLResponseHeadPtr head,
-    network::mojom::URLLoaderClientEndpointsPtr url_loader_client_endpoints) {
-  // Refresh the plugins.
-  PluginService::GetInstance()->GetPlugins();
-  bool has_plugin = PluginService::GetInstance()->HasPlugin(
-      browser_context_, resource_request_->url, head->mime_type);
-
-  bool is_download = !has_plugin;
-  CallOnReceivedResponse(std::move(head),
-                         std::move(url_loader_client_endpoints), is_download);
-}
-#endif
 
 void NavigationURLLoaderImpl::CallOnReceivedResponse(
     network::mojom::URLResponseHeadPtr head,
     network::mojom::URLLoaderClientEndpointsPtr url_loader_client_endpoints,
     bool is_download) {
-  // Record navigation loader response metrics.  We don't want to record the
-  // metrics for requests that had redirects to avoid adding noise to the
-  // latency measurements.
-  if (resource_request_->is_outermost_main_frame &&
-      resource_request_->navigation_redirect_chain.size() == 1) {
-    RecordReceivedResponseUkmForOutermostMainFrame();
-  }
-
-  // Record ServiceWorker and the Static Routing API metrics.
-  MaybeRecordServiceWorkerMainResourceInfo(head);
-
   auto on_receive_response = base::BindOnce(
       &NavigationURLLoaderImpl::NotifyResponseStarted,
       weak_factory_.GetWeakPtr(), std::move(url_loader_client_endpoints),
@@ -1741,7 +1703,6 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
       "Navigation.URLLoader.OnAcceptCHFrameReceived.ExecutionTime",
       base::ScopedUmaHistogramTimer::ScopedHistogramTiming::kMicrosecondTimes);
   TRACE_EVENT("navigation", "NavigationURLLoaderImpl::OnAcceptCHFrameReceived");
-  received_accept_ch_frame_ = true;
   const bool is_off_the_record = browser_context_->IsOffTheRecord();
   if (!base::FeatureList::IsEnabled(network::features::kAcceptCHFrame)) {
     std::move(callback).Run(net::OK);
@@ -1757,15 +1718,6 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
   FrameTreeNode* frame_tree_node =
       FrameTreeNode::GloballyFindByID(frame_tree_node_id_);
   DCHECK(frame_tree_node);
-  // Log each hint requested via an ACCEPT_CH Frame whether or not this caused
-  // the connection to be restarted.
-  auto* ukm_recorder = ukm::UkmRecorder::Get();
-  for (const auto& hint : accept_ch_frame) {
-    ukm::builders::ClientHints_AcceptCHFrameUsage(ukm_source_id_)
-        .SetType(static_cast<int64_t>(hint))
-        .Record(ukm_recorder->Get());
-  }
-
   ClientHintsControllerDelegate* client_hint_delegate =
       browser_context_->GetClientHintsControllerDelegate();
 
@@ -2495,72 +2447,6 @@ NavigationURLLoaderImpl::CreateURLLoaderFactoryWithHeaderClient(
   return std::move(factory_builder)
       .Finish<mojo::PendingRemote<network::mojom::URLLoaderFactory>>(
           partition->GetNetworkContext(), std::move(params));
-}
-
-void NavigationURLLoaderImpl::RecordReceivedResponseUkmForOutermostMainFrame() {
-  FrameTreeNode* frame_tree_node =
-      FrameTreeNode::GloballyFindByID(frame_tree_node_id_);
-  DCHECK(frame_tree_node);
-
-  auto* ukm_recorder = ukm::UkmRecorder::Get();
-  ukm::builders::Navigation_ReceivedResponse builder(ukm_source_id_);
-  base::TimeDelta latency = base::TimeTicks::Now() - loader_creation_time_;
-  builder.SetHasAcceptCHFrame(received_accept_ch_frame_)
-      .SetNavigationFirstResponseLatency(latency.InMilliseconds());
-  builder.Record(ukm_recorder->Get());
-
-  // Reset whether the ACCEPT_CH frame was received for the navigation.
-  received_accept_ch_frame_ = false;
-}
-
-void NavigationURLLoaderImpl::MaybeRecordServiceWorkerMainResourceInfo(
-    const network::mojom::URLResponseHeadPtr& head) {
-  CHECK(head);
-  if (!head->initial_service_worker_status.has_value() &&
-      !head->service_worker_router_info) {
-    return;
-  }
-
-  ukm::builders::ServiceWorker_MainResourceLoadCompleted builder(
-      ukm_source_id_);
-
-  CHECK(head->initial_service_worker_status.has_value());
-  builder.SetInitialWorkerStatus(
-      static_cast<int64_t>(head->initial_service_worker_status.value()));
-
-  if (head->service_worker_router_info) {
-    network::mojom::ServiceWorkerRouterInfo* router_info =
-        head->service_worker_router_info.get();
-    if (router_info->evaluation_worker_status.has_value()) {
-      builder.SetWorkerStatusOnEvaluation(
-          static_cast<int64_t>(router_info->evaluation_worker_status.value()));
-    }
-    // Check if `matched_source_type` and `actual_source_type` exists. If
-    // `matched_source_type` exists, `actual_source_type` should also exist.
-    // Likewise, if `matched_source_type` does not exist, `actual_source_type`
-    // should also not exist.
-    CHECK_EQ(router_info->matched_source_type.has_value(),
-             router_info->actual_source_type.has_value());
-    if (router_info->matched_source_type) {
-      builder.SetMatchedFirstRouterSourceType(
-          static_cast<int64_t>(*router_info->matched_source_type));
-      if (router_info->matched_source_type ==
-          network::mojom::ServiceWorkerRouterSourceType::kCache) {
-        builder.SetCacheLookupTime(
-            router_info->cache_lookup_time.InMilliseconds());
-      }
-    }
-    if (router_info->actual_source_type) {
-      builder.SetActualRouterSourceType(
-          static_cast<int64_t>(*router_info->actual_source_type));
-    }
-    builder
-        .SetRouterRuleCount(ukm::GetExponentialBucketMinForCounts1000(
-            router_info->route_rule_num))
-        .SetRouterEvaluationTime(
-            router_info->router_evaluation_time.InMicroseconds());
-  }
-  builder.Record(ukm::UkmRecorder::Get());
 }
 
 }  // namespace content

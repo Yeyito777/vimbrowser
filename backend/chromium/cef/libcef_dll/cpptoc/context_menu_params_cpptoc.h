@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=93b6ea9ae76dab77141bea71b953597b82f1e98f$
+// $hash=b87faf7a7c545c740b61b48fc2ff858222e09c17$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_CONTEXT_MENU_PARAMS_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_context_menu_handler.h"
-#include "include/capi/cef_context_menu_handler_capi_versions.h"
+#include "include/capi/cef_context_menu_handler_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefContextMenuParams_0_CppToC
-    : public CefCppToCRefCounted<CefContextMenuParams_0_CppToC, CefContextMenuParams, cef_context_menu_params_0_t> {
+class CefContextMenuParamsCppToC
+    : public CefCppToCRefCounted<CefContextMenuParamsCppToC, CefContextMenuParams, cef_context_menu_params_t> {
  public:
-  CefContextMenuParams_0_CppToC();
-  virtual ~CefContextMenuParams_0_CppToC();
+  CefContextMenuParamsCppToC();
+  virtual ~CefContextMenuParamsCppToC();
 };
 
-constexpr auto CefContextMenuParamsCppToC_Wrap = CefContextMenuParams_0_CppToC::Wrap;
-constexpr auto CefContextMenuParamsCppToC_Unwrap = CefContextMenuParams_0_CppToC::Unwrap;
+constexpr auto CefContextMenuParamsCppToC_Wrap = CefContextMenuParamsCppToC::Wrap;
+constexpr auto CefContextMenuParamsCppToC_Unwrap = CefContextMenuParamsCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_CONTEXT_MENU_PARAMS_CPPTOC_H_

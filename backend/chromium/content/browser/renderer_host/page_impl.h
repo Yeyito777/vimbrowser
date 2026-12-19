@@ -21,7 +21,7 @@
 #include "content/common/navigation_client.mojom.h"
 #include "content/public/browser/page.h"
 #include "net/base/schemeful_site.h"
-#include "services/metrics/public/cpp/ukm_source.h"
+#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/fingerprinting_protection/noise_token.h"

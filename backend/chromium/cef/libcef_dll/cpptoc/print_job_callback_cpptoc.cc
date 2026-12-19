@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=a98e4fd2ce938ef814e0de7f04be6db9910f3f9a$
+// $hash=01162bc7fab3c09be39b0cf37c98a08d3ad19f8c$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/print_job_callback_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK print_job_callback_cont(struct _cef_print_job_callback_0_t* self) {
+void CEF_CALLBACK print_job_callback_cont(struct _cef_print_job_callback_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -31,30 +30,27 @@ void CEF_CALLBACK print_job_callback_cont(struct _cef_print_job_callback_0_t* se
   }
 
   // Execute
-  CefPrintJobCallback_0_CppToC::Get(self)->Continue();
+  CefPrintJobCallbackCppToC::Get(self)->Continue();
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefPrintJobCallback_0_CppToC::CefPrintJobCallback_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefPrintJobCallbackCppToC::CefPrintJobCallbackCppToC() {
   GetStruct()->cont = print_job_callback_cont;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefPrintJobCallback_0_CppToC::~CefPrintJobCallback_0_CppToC() {
+CefPrintJobCallbackCppToC::~CefPrintJobCallbackCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefPrintJobCallback> CefCppToCRefCounted<CefPrintJobCallback_0_CppToC, CefPrintJobCallback, cef_print_job_callback_0_t>::UnwrapDerived(CefWrapperType type, cef_print_job_callback_0_t* s) {
+template<> CefRefPtr<CefPrintJobCallback> CefCppToCRefCounted<CefPrintJobCallbackCppToC, CefPrintJobCallback, cef_print_job_callback_t>::UnwrapDerived(CefWrapperType type, cef_print_job_callback_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefPrintJobCallback_0_CppToC, CefPrintJobCallback, cef_print_job_callback_0_t>::kWrapperType = WT_PRINT_JOB_CALLBACK;
+template<> CefWrapperType CefCppToCRefCounted<CefPrintJobCallbackCppToC, CefPrintJobCallback, cef_print_job_callback_t>::kWrapperType = WT_PRINT_JOB_CALLBACK;
 
 

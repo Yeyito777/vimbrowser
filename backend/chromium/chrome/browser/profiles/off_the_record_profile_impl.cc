@@ -19,7 +19,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
-#include "chrome/browser/background/background_contents_service_factory.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.h"
@@ -57,7 +56,6 @@
 #include "chrome/common/chrome_switches.h"
 #include "components/background_sync/background_sync_controller_impl.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
 #include "components/keyed_service/core/simple_dependency_manager.h"
 #include "components/keyed_service/core/simple_key_map.h"
@@ -78,31 +76,11 @@
 #include "content/public/browser/url_data_source.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/capabilities/in_memory_video_decode_stats_db_impl.h"
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "net/http/transport_security_state.h"
 
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/extension_special_storage_policy.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/extension_pref_store.h"
-#include "extensions/browser/extension_pref_value_map_factory.h"
-#include "extensions/common/extension.h"
-#endif
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "components/guest_view/browser/guest_view_manager.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/chrome_plugin_service_filter.h"
-#include "chrome/browser/plugins/plugin_prefs.h"
-#endif
 
 using content::BrowserThread;
 using content::DownloadManagerDelegate;
@@ -152,15 +130,10 @@ OffTheRecordProfileImpl::OffTheRecordProfileImpl(
         profile_, ProfileKeepAliveOrigin::kOffTheRecordProfile);
   }
 
-  if (otr_profile_id.IsDevTools()) {
-    prefs_ =
-        CreateAutomationPrefService(PrefServiceSyncableFromProfile(profile_),
-                                    CreateExtensionPrefStore(profile_, true));
-  } else {
-    prefs_ = CreateIncognitoPrefServiceSyncable(
-        PrefServiceSyncableFromProfile(profile_),
-        CreateExtensionPrefStore(profile_, true));
-  }
+  auto* parent_prefs = PrefServiceSyncableFromProfile(profile_);
+  prefs_ = otr_profile_id.IsDevTools()
+               ? CreateAutomationPrefService(parent_prefs)
+               : CreateIncognitoPrefServiceSyncable(parent_prefs);
 
   key_->SetPrefs(prefs_.get());
   SimpleKeyMap::GetInstance()->Associate(this, key_.get());
@@ -184,10 +157,6 @@ void OffTheRecordProfileImpl::Init() {
 
   TrackZoomLevelsFromParent();
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-  ChromePluginServiceFilter::GetInstance()->RegisterProfile(this);
-#endif
-
 
   key_->SetProtoDatabaseProvider(
       GetDefaultStoragePartition()->GetProtoDatabaseProvider());
@@ -199,10 +168,6 @@ void OffTheRecordProfileImpl::Init() {
 
 OffTheRecordProfileImpl::~OffTheRecordProfileImpl() {
   MaybeSendDestroyedNotification();
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  ChromePluginServiceFilter::GetInstance()->UnregisterProfile(this);
-#endif
 
   FullBrowserTransitionManager::Get()->OnProfileDestroyed(this);
 
@@ -323,11 +288,6 @@ const Profile* OffTheRecordProfileImpl::GetOriginalProfile() const {
   return profile_;
 }
 
-ExtensionSpecialStoragePolicy*
-OffTheRecordProfileImpl::GetExtensionSpecialStoragePolicy() {
-  return GetOriginalProfile()->GetExtensionSpecialStoragePolicy();
-}
-
 bool OffTheRecordProfileImpl::IsChild() const {
   return profile_->IsChild();
 }
@@ -350,17 +310,6 @@ OffTheRecordProfileImpl::GetPolicySchemaRegistryService() {
   return nullptr;
 }
 
-policy::UserCloudPolicyManager*
-OffTheRecordProfileImpl::GetUserCloudPolicyManager() {
-  return GetOriginalProfile()->GetUserCloudPolicyManager();
-}
-policy::ProfileCloudPolicyManager*
-OffTheRecordProfileImpl::GetProfileCloudPolicyManager() {
-  return GetOriginalProfile()->GetProfileCloudPolicyManager();
-}
-policy::CloudPolicyManager* OffTheRecordProfileImpl::GetCloudPolicyManager() {
-  return GetOriginalProfile()->GetCloudPolicyManager();
-}
 
 scoped_refptr<network::SharedURLLoaderFactory>
 OffTheRecordProfileImpl::GetURLLoaderFactory() {
@@ -368,20 +317,12 @@ OffTheRecordProfileImpl::GetURLLoaderFactory() {
 }
 
 content::BrowserPluginGuestManager* OffTheRecordProfileImpl::GetGuestManager() {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  return guest_view::GuestViewManager::FromBrowserContext(this);
-#else
   return NULL;
-#endif
 }
 
 storage::SpecialStoragePolicy*
 OffTheRecordProfileImpl::GetSpecialStoragePolicy() {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return GetExtensionSpecialStoragePolicy();
-#else
   return NULL;
-#endif
 }
 
 content::PlatformNotificationService*

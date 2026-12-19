@@ -203,6 +203,15 @@ class CefDisplayHandler : public virtual CefBaseRefCounted {
     return false;
   }
 #endif
+
+#if CEF_API_ADDED(CEF_EXPERIMENTAL)
+  ///
+  /// Called on the UI thread when the page starts or stops emitting audio.
+  /// This reflects the combined output of all frames and embedded pages.
+  ///
+  /*--cef(added=experimental)--*/
+  virtual void OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) {}
+#endif
 };
 
 #endif  // CEF_INCLUDE_CEF_DISPLAY_HANDLER_H_

@@ -11,7 +11,6 @@
 #include "src/compiler/turboshaft/instruction-selection-normalization-reducer.h"
 #include "src/compiler/turboshaft/load-store-simplification-reducer.h"
 #include "src/compiler/turboshaft/load-store-verification-reducer.h"
-#include "src/compiler/turboshaft/maglev-assert-types-reducer.h"
 #include "src/compiler/turboshaft/phase.h"
 #include "src/compiler/turboshaft/stack-check-lowering-reducer.h"
 #include "src/compiler/turboshaft/store-store-elimination-reducer-inl.h"
@@ -29,8 +28,8 @@ void CodeEliminationAndSimplificationPhase::Run(PipelineData* data,
   // consecutive stores of read-only objects (for the RO check).
   UnparkedScopeIfNeeded scope(data->broker());
 
-  CopyingPhase<MaglevAssertTypesReducer, DeadCodeEliminationReducer,
-               StackCheckLoweringReducer, StoreStoreEliminationReducer,
+  CopyingPhase<DeadCodeEliminationReducer, StackCheckLoweringReducer,
+               StoreStoreEliminationReducer,
 #ifdef DEBUG
                StoreLoadVerificationReducer,
 #endif

@@ -15,14 +15,10 @@
 #include "content/public/browser/web_contents_user_data.h"
 #include "url/origin.h"
 
-class SearchEnginePreconnector;
-
 namespace content {
 class BrowserContext;
 class RenderFrameHost;
 }  // namespace content
-
-class NavigationPredictorKeyedService;
 
 class NavigationPredictorPreconnectClient
     : public content::WebContentsObserver,
@@ -51,21 +47,12 @@ class NavigationPredictorPreconnectClient
   explicit NavigationPredictorPreconnectClient(
       content::WebContents* web_contents);
 
-  NavigationPredictorKeyedService* GetNavigationPredictorKeyedService() const;
-  SearchEnginePreconnector* GetSearchEnginePreconnector();
-
   // content::WebContentsObserver:
   void OnVisibilityChanged(content::Visibility visibility) override;
   void DidFinishLoad(content::RenderFrameHost* render_frame_host,
                      const GURL& validated_url) override;
   void DidFinishNavigation(
       content::NavigationHandle* navigation_handle) override;
-
-  // Returns template URL service. Guaranteed to be non-null.
-  bool IsSearchEnginePage() const;
-
-  std::optional<url::Origin> GetOriginToPreconnect(
-      const GURL& document_url) const;
 
   // MaybePreconnectNow preconnects to an origin server if it's allowed.
   void MaybePreconnectNow(size_t preconnects_attempted);

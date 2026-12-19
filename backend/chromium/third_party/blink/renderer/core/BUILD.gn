@@ -23,7 +23,6 @@ import("//third_party/blink/renderer/core/animation_frame/build.gni")
 import("//third_party/blink/renderer/core/annotation/build.gni")
 import("//third_party/blink/renderer/core/canvas_interventions/build.gni")
 import("//third_party/blink/renderer/core/clipboard/build.gni")
-import("//third_party/blink/renderer/core/content_capture/build.gni")
 import("//third_party/blink/renderer/core/context_features/build.gni")
 import("//third_party/blink/renderer/core/core.gni")
 import("//third_party/blink/renderer/core/css/build.gni")
@@ -52,7 +51,6 @@ import(
 import("//third_party/blink/renderer/core/loader/build.gni")
 import("//third_party/blink/renderer/core/mathml/build.gni")
 import("//third_party/blink/renderer/core/messaging/build.gni")
-import("//third_party/blink/renderer/core/mobile_metrics/build.gni")
 import("//third_party/blink/renderer/core/mojo/build.gni")
 import("//third_party/blink/renderer/core/navigation_api/build.gni")
 import("//third_party/blink/renderer/core/offscreencanvas/build.gni")
@@ -256,8 +254,6 @@ component("core") {
                          "canvas_interventions")
   sources += rebase_path(blink_core_sources_clipboard, "", "clipboard")
   sources +=
-      rebase_path(blink_core_sources_content_capture, "", "content_capture")
-  sources +=
       rebase_path(blink_core_sources_context_features, "", "context_features")
   sources += rebase_path(blink_core_sources_css, "", "css")
   sources += rebase_path(blink_core_sources_display_lock, "", "display_lock")
@@ -297,8 +293,6 @@ component("core") {
   sources += rebase_path(blink_core_sources_loader, "", "loader")
   sources += rebase_path(blink_core_sources_mathml, "", "mathml")
   sources += rebase_path(blink_core_sources_messaging, "", "messaging")
-  sources +=
-      rebase_path(blink_core_sources_mobile_metrics, "", "mobile_metrics")
   sources += rebase_path(blink_core_sources_mojo, "", "mojo")
   sources +=
       rebase_path(blink_core_sources_navigation_api, "", "navigation_api")
@@ -391,7 +385,6 @@ component("core") {
     "//printing/mojom:mojom_blink",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/metrics/public/cpp:ukm_builders",
-    "//services/metrics/public/mojom",
     "//services/network/public/cpp",
     "//services/service_manager/public/cpp",
     "//skia",

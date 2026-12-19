@@ -21,7 +21,6 @@
 #include "base/containers/flat_set.h"
 #include "base/functional/callback_forward.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/supports_user_data.h"
 #include "base/time/time.h"
 #include "base/types/strong_alias.h"
 #include "base/values.h"
@@ -30,7 +29,6 @@
 #include "components/browsing_topics/common/common_types.h"
 #include "components/download/public/common/quarantine_connection.h"
 #include "components/file_access/scoped_file_access.h"
-#include "components/language_detection/content/common/language_detection.mojom-forward.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/allow_service_worker_result.h"
 #include "content/public/browser/auction_result.h"
@@ -46,7 +44,6 @@
 #include "content/public/browser/generated_code_cache_settings.h"
 #include "content/public/browser/interest_group_api_operation.h"
 #include "content/public/browser/interest_group_manager.h"
-#include "content/public/browser/keep_alive_request_tracker.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/login_delegate.h"
 #include "content/public/browser/mojo_binder_policy_map.h"
@@ -82,7 +79,6 @@
 #include "storage/browser/file_system/file_system_context.h"
 #include "third_party/blink/public/common/mediastream/media_devices.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
-#include "third_party/blink/public/mojom/ai/ai_manager.mojom-forward.h"
 #include "third_party/blink/public/mojom/browsing_topics/browsing_topics.mojom-forward.h"
 #include "third_party/blink/public/mojom/cpu_performance.mojom-forward.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_cloud_identifier.mojom-forward.h"
@@ -168,10 +164,6 @@ class URLLoaderClient;
 }  // namespace mojom
 }  // namespace network
 
-namespace optimization_guide {
-class ModelBrokerClient;
-}  // namespace optimization_guide
-
 namespace service_manager {
 template <typename...>
 class BinderRegistryWithArgs;
@@ -210,10 +202,6 @@ namespace ui {
 class SelectFilePolicy;
 class ClipboardFormatType;
 }  // namespace ui
-
-namespace ukm {
-class UkmService;
-}  // namespace ukm
 
 namespace url {
 class Origin;
@@ -366,9 +354,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns true if the embedder is in the process of shutting down, whether
   // because of the user closing the browser or the OS is shutting down.
   virtual bool IsShuttingDown();
-
-  // Indicating that the thread pool will terminate shortly.
-  virtual void ThreadPoolWillTerminate();
 
   // If content creates the WebContentsView implementation, it will ask the
   // embedder to return an (optional) delegate to customize it.
@@ -1447,11 +1432,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       RenderFrameHost* opener,
       bool success) {}
 
-  // Allows the embedder to create a ModelBrokerClient.
-  virtual std::unique_ptr<optimization_guide::ModelBrokerClient>
-  CreateModelBrokerClient(BrowserContext* browser_context);
-
-
   // Applies policy-dictated changes to the manifest that was loaded from the
   // provided render_frame_host.
   virtual void MaybeOverrideManifest(RenderFrameHost* render_frame_host,
@@ -1668,14 +1648,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual void RegisterAssociatedInterfaceBindersForRenderFrameHost(
       RenderFrameHost& render_frame_host,
       blink::AssociatedInterfaceRegistry& associated_registry);
-
-  // Handles an unhandled incoming interface binding request from the GPU
-  // process. Called on the IO thread.
-  virtual void BindGpuHostReceiver(mojo::GenericPendingReceiver receiver) {}
-
-  // Handles an unhandled incoming interface binding request from a Utility
-  // process. Called on the IO thread.
-  virtual void BindUtilityHostReceiver(mojo::GenericPendingReceiver receiver) {}
 
   // Called on the main thread to handle an unhandled interface receiver binding
   // request from a render process. See |RenderThread::BindHostReceiver()|.
@@ -2469,10 +2441,11 @@ class CONTENT_EXPORT ContentBrowserClient {
                                            BrowserContext* context,
                                            RenderFrameHost* render_frame_host);
 
-
-  // Obtains the list of MIME types that are for plugins with external handlers.
-  virtual base::flat_set<std::string> GetPluginMimeTypesWithExternalHandlers(
-      BrowserContext* browser_context);
+  // Called on the UI thread for otherwise unsupported responses. A positive
+  // result only affects download classification, not access to PDFium.
+  virtual bool CanHandlePdfResponse(BrowserContext* browser_context,
+                                    const GURL& url,
+                                    const std::string& mime_type);
 
   // Possibly augment |download_policy| based on the status of |frame_host| as
   // well as |user_gesture|.
@@ -2692,9 +2665,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Whether Advanced Protection is enabled for Android.
   // Returns false if build is not Android.
   virtual bool IsAndroidAdvancedProtectionEnabled();
-
-  // Returns the URL-Keyed Metrics service for chrome:ukm.
-  virtual ukm::UkmService* GetUkmService();
 
   // Returns the Origin Trials Settings. If the embedder does not support Origin
   // Trials, the method will return a null
@@ -3009,26 +2979,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // today to suppress the event when the user navigates to the new tab page.
   virtual bool ShouldSuppressAXLoadComplete(RenderFrameHost* rfh);
 
-  // Binds the AIManager for a given `browser_context` to `receiver`. The
-  // created AIManager will be owned by the `context_user_data`. The
-  // RenderFrameHost may be null if this is called for a service worker or
-  // shared worker. If present, `rfh` will be used to listen for page visibility
-  // changes, and that will be used to adjust priority of requests.
-  virtual void BindAIManager(
-      BrowserContext* browser_context,
-      base::SupportsUserData* context_user_data,
-      RenderFrameHost* rfh,
-      mojo::PendingReceiver<blink::mojom::AIManager> receiver);
-
-  // Binds to a singleton new instance of
-  // `language_detection::ContentLanguageDetectionDriver` which receives the
-  // model from a local file specified by a flag param..
-  virtual void BindLanguageDetectionDriver(
-      BrowserContext* browser_context,
-      base::SupportsUserData* context_user_data,
-      mojo::PendingReceiver<
-          language_detection::mojom::ContentLanguageDetectionDriver> receiver);
-
   // Given the last committed URL of the RenderFrameHost, |frame_url|, and the
   // |manifest_id| of an app, the embedder should call |callback| with the
   // first matching web app ensuring:
@@ -3087,21 +3037,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // adjusted depending on its visibility and other properties (i.e. audibility,
   // mirroring, etc). Defaults to returning true.
   virtual bool IsRendererProcessPriorityEnabled();
-
-  // Returns a list of `KeepAliveRequestTracker` instances if `request` is
-  // eligible to be tracked, or returns an empty list otherwise.
-  //
-  // `ukm_source_id` is the UKM ID to associate with the events logged by the
-  // returned tracker.
-  // `is_context_detached_callback` tells if the context of `request` is
-  // detached at the time running the callback.
-  virtual std::vector<std::unique_ptr<KeepAliveRequestTracker>>
-  MaybeCreateKeepAliveRequestTracker(
-      const network::ResourceRequest& request,
-      std::optional<ukm::SourceId> ukm_source_id,
-      content::BrowserContext* browser_context,
-      KeepAliveRequestTracker::IsContextDetachedCallback
-          is_context_detached_callback);
 
   // Allows embedder to override the clipboard types if a policy has inspected
   // or modified the clipboard content. This is called by the browser process

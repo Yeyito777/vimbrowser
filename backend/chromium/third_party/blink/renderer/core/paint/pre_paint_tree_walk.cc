@@ -758,7 +758,8 @@ const PhysicalBoxFragment* PrePaintTreeWalk::RebuildContextForMissedDescendant(
     // Also just create a dummy FragmentData object. We don't want any
     // side-effect, but the paint property tree builder requires a FragmentData
     // object to write stuff into.
-    pre_paint_info.fragment_data = MakeGarbageCollected<FragmentData>();
+    FragmentData scratch{};
+    pre_paint_info.fragment_data = &scratch;
 
     PaintPropertyTreeBuilderContext& builder_context =
         context.tree_builder_context.value();

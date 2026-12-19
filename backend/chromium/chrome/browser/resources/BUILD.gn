@@ -18,14 +18,9 @@ assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
 group("resources") {
   public_deps = [
-    "contextual_tasks:resources",
     "saved_tab_groups_unsupported:resources",
     "segmentation_internals:resources",
   ]
-
-  if (enable_extensions_core) {
-    public_deps += [ ":component_extension_resources" ]
-  }
 
   public_deps += [
     ":app_icon_resources",
@@ -35,7 +30,6 @@ group("resources") {
     "gaia_auth_host:resources",
     "lens/overlay:resources",
     "lens/shared:resources",
-    "new_tab_page_instant:resources",
     "new_tab_shared:resources",
     "profile_internals:resources",
     "settings_shared:resources",
@@ -47,11 +41,6 @@ group("resources") {
     "web_app_internals:resources",
     "//components/browser_apis/tab_strip/resources",
   ]
-  if (enable_extensions) {
-    public_deps += [
-      "accessibility:reading_mode_gdocs_extension_resources",
-    ]
-  }
 
   if (is_mac) {
     public_deps += [
@@ -71,10 +60,6 @@ group("resources") {
   public_deps += [
     "signin/profile_picker:resources",
   ]
-
-  if (enable_extensions_core) {
-    public_deps += [ "extensions:resources" ]
-  }
 
   if (enable_pdf) {
     public_deps += [ "pdf:resources" ]
@@ -103,28 +88,6 @@ if (is_chromeos && enable_js_type_check) {
       "chromeos/contact_center_insights:closure_compile",
       "gaia_auth_host:closure_compile",
     ]
-  }
-}
-
-if (enable_extensions_core) {
-  grit("component_extension_resources") {
-    source = "component_extension_resources.grd"
-
-    defines = chrome_grit_defines
-    if (enable_hangout_services_extension) {
-      defines += [ "enable_hangout_services_extension" ]
-    }
-
-    # Some resources within component_extension_resources.grd are generated at
-    # build time so we include them as explicit dependencies here
-
-    outputs = [
-      "grit/component_extension_resources.h",
-      "grit/component_extension_resources_map.cc",
-      "grit/component_extension_resources_map.h",
-      "component_extension_resources.pak",
-    ]
-    output_dir = "$root_gen_dir/chrome"
   }
 }
 
@@ -163,11 +126,9 @@ group("dev_ui_resources") {
     "net_internals:resources",
     "predictors:resources",
     "//components/download/resources/download_internals:resources",
-    "//components/metrics/debug:resources",
     "//components/ntp_tiles/webui/resources",
     "//components/resources:dev_ui_components_resources",
     "//components/signin/core/browser/resources",
-    "//components/ukm/debug:resources",
     "//content/browser/resources/gpu:resources",
     "//content/browser/resources/media:resources",
     "//content/browser/resources/net:resources",
@@ -210,10 +171,8 @@ repack("dev_ui_paks") {
     "$root_gen_dir/chrome/predictors_resources.pak",
     "$root_gen_dir/components/dev_ui_components_resources.pak",
     "$root_gen_dir/components/download_internals_resources.pak",
-    "$root_gen_dir/components/metrics_internals_resources.pak",
     "$root_gen_dir/components/ntp_tiles_internals_resources.pak",
     "$root_gen_dir/components/signin_internals_resources.pak",
-    "$root_gen_dir/components/ukm_resources.pak",
     "$root_gen_dir/content/browser/resources/media/media_internals_resources.pak",
     "$root_gen_dir/content/browser/webrtc/resources/webrtc_internals_resources.pak",
     "$root_gen_dir/content/gpu_resources.pak",

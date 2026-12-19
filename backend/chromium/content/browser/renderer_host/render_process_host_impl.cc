@@ -97,8 +97,6 @@
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/browser/code_cache/generated_code_cache_context.h"
 #include "content/browser/compositor/surface_utils.h"
-#include "content/browser/field_trial_recorder.h"
-#include "content/browser/field_trial_synchronizer.h"
 #include "content/browser/file_system/file_system_manager_impl.h"
 #include "content/browser/file_system_access/file_system_access_manager_impl.h"
 #include "content/browser/gpu/browser_gpu_client_delegate.h"
@@ -204,7 +202,6 @@
 #include "third_party/blink/public/mojom/blob/file_backed_blob_factory.mojom.h"
 #include "third_party/blink/public/mojom/disk_allocator.mojom.h"
 #include "third_party/blink/public/mojom/origin_trials/origin_trials_settings.mojom.h"
-#include "third_party/blink/public/mojom/plugins/plugin_registry.mojom.h"
 #include "third_party/blink/public/public_buildflags.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_proto.h"
 #include "ui/accessibility/accessibility_switches.h"
@@ -247,10 +244,6 @@
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS) || BUILDFLAG(IS_WIN)
 #include "content/browser/media/key_system_support_impl.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "content/browser/renderer_host/plugin_registry_impl.h"
 #endif
 
 #if BUILDFLAG(IS_OZONE)
@@ -1789,9 +1782,6 @@ bool RenderProcessHostImpl::Init() {
   // Call the embedder first so that their IPC filters have priority.
   GetContentClient()->browser()->RenderProcessWillLaunch(this);
 
-  FieldTrialSynchronizer::UpdateRendererVariationsHeader(this);
-
-
   CreateMessageFilters();
   RegisterMojoInterfaces();
   CreateMetricsAllocator();
@@ -2599,13 +2589,6 @@ void RenderProcessHostImpl::CreateMediaLogRecordHost(
   content::MediaInternals::CreateMediaLogRecords(GetDeprecatedID(),
                                                  std::move(receiver));
 }
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-void RenderProcessHostImpl::BindPluginRegistry(
-    mojo::PendingReceiver<blink::mojom::PluginRegistry> receiver) {
-  plugin_registry_->Bind(std::move(receiver));
-}
-#endif
 
 
 void RenderProcessHostImpl::BindDomStorage(

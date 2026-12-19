@@ -14,8 +14,6 @@
 #include "net/base/url_util.h"
 #include "net/http/http_response_headers.h"
 #include "net/http/http_util.h"
-#include "services/metrics/public/cpp/metrics_utils.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/common/mime_util/mime_util.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource_response.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
@@ -66,11 +64,7 @@ String GetDomainAndRegistry(const StringView& host,
 
 std::tuple<int, ResourceResponse, scoped_refptr<SharedBuffer>> ParseDataURL(
     const KURL& url,
-    const String& method,
-    ukm::SourceId source_id,
-    ukm::UkmRecorder* recorder) {
-  base::ElapsedTimer timer;
-
+    const String& method) {
   std::string utf8_mime_type;
   std::string utf8_charset;
   std::string data_string;
@@ -99,47 +93,6 @@ std::tuple<int, ResourceResponse, scoped_refptr<SharedBuffer>> ParseDataURL(
   while (headers->EnumerateHeaderLines(&iter, &name, &value)) {
     response.AddHttpHeaderField(AtomicString(base::as_byte_span(name)),
                                 AtomicString(base::as_byte_span(value)));
-  }
-
-  base::TimeDelta elapsed = timer.Elapsed();
-  base::UmaHistogramMicrosecondsTimes("Blink.Network.ParseDataURLTime",
-                                      elapsed);
-  size_t length = url.GetString().length();
-  base::UmaHistogramCounts10M("Blink.Network.DataUrlLength",
-                              static_cast<int>(length));
-  if (length >= 0 && length < 1000) {
-    base::UmaHistogramMicrosecondsTimes(
-        "Blink.Network.ParseDataURLTime.Under1000Char", elapsed);
-  } else if (length >= 1000 && length < 100000) {
-    base::UmaHistogramMicrosecondsTimes(
-        "Blink.Network.ParseDataURLTime.Under100000Char", elapsed);
-  } else {
-    base::UmaHistogramMicrosecondsTimes(
-        "Blink.Network.ParseDataURLTime.Over100000Char", elapsed);
-  }
-  bool is_image = utf8_mime_type.starts_with("image/");
-  if (is_image) {
-    base::UmaHistogramCounts10M("Blink.Network.DataUrlLength.Image",
-                                static_cast<int>(length));
-    base::UmaHistogramMicrosecondsTimes("Blink.Network.ParseDataURLTime.Image",
-                                        elapsed);
-    if (length >= 0 && length < 1000) {
-      base::UmaHistogramMicrosecondsTimes(
-          "Blink.Network.ParseDataURLTime.Image.Under1000Char", elapsed);
-    } else if (length >= 1000 && length < 100000) {
-      base::UmaHistogramMicrosecondsTimes(
-          "Blink.Network.ParseDataURLTime.Image.Under100000Char", elapsed);
-    } else {
-      base::UmaHistogramMicrosecondsTimes(
-          "Blink.Network.ParseDataURLTime.Image.Over100000Char", elapsed);
-    }
-  }
-  if (source_id != ukm::kInvalidSourceId && recorder) {
-    ukm::builders::Network_DataUrls builder(source_id);
-    builder.SetUrlLength(ukm::GetExponentialBucketMinForCounts1000(length));
-    builder.SetParseTime(elapsed.InMicroseconds());
-    builder.SetIsImage(is_image);
-    builder.Record(recorder);
   }
 
   return std::make_tuple(net::OK, std::move(response), std::move(buffer));

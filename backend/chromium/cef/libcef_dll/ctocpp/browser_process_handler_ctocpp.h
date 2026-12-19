@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f4d91118bc29a92be915efd77b4ba3ae81065830$
+// $hash=acd81b66127fd61711db7ed574f1fac6905b351a$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_BROWSER_PROCESS_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_browser_process_handler.h"
-#include "include/capi/cef_browser_process_handler_capi_versions.h"
+#include "include/capi/cef_browser_process_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefBrowserProcessHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefBrowserProcessHandler_0_CToCpp, CefBrowserProcessHandler, cef_browser_process_handler_0_t> {
+class CefBrowserProcessHandlerCToCpp
+    : public CefCToCppRefCounted<CefBrowserProcessHandlerCToCpp, CefBrowserProcessHandler, cef_browser_process_handler_t> {
  public:
-  CefBrowserProcessHandler_0_CToCpp();
-  virtual ~CefBrowserProcessHandler_0_CToCpp();
+  CefBrowserProcessHandlerCToCpp();
+  virtual ~CefBrowserProcessHandlerCToCpp();
 
   // CefBrowserProcessHandler methods.
   void OnRegisterCustomPreferences(cef_preferences_type_t type, CefRawPtr<CefPreferenceRegistrar> registrar) override;
@@ -42,7 +42,7 @@ class CefBrowserProcessHandler_0_CToCpp
   CefRefPtr<CefRequestContextHandler> GetDefaultRequestContextHandler() override;
 };
 
-constexpr auto CefBrowserProcessHandlerCToCpp_Wrap = CefBrowserProcessHandler_0_CToCpp::Wrap;
-constexpr auto CefBrowserProcessHandlerCToCpp_Unwrap = CefBrowserProcessHandler_0_CToCpp::Unwrap;
+constexpr auto CefBrowserProcessHandlerCToCpp_Wrap = CefBrowserProcessHandlerCToCpp::Wrap;
+constexpr auto CefBrowserProcessHandlerCToCpp_Unwrap = CefBrowserProcessHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_BROWSER_PROCESS_HANDLER_CTOCPP_H_

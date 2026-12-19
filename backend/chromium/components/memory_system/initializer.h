@@ -9,8 +9,6 @@
 #include <string_view>
 
 #include "components/memory_system/parameters.h"
-#include "components/sampling_profiler/process_type.h"
-#include "components/version_info/channel.h"
 
 namespace memory_system {
 
@@ -26,12 +24,7 @@ class Initializer {
 
   Initializer& SetGwpAsanParameters(bool boost_sampling,
                                     std::string_view process_type);
-  Initializer& SetProfilingClientParameters(
-      version_info::Channel channel,
-      sampling_profiler::ProfilerProcessType process_type);
   Initializer& SetDispatcherParameters(
-      DispatcherParameters::PoissonAllocationSamplerInclusion
-          poisson_allocation_sampler_inclusion,
       DispatcherParameters::AllocationTraceRecorderInclusion
           allocation_trace_recorder_inclusion,
       std::string_view process_type);
@@ -40,7 +33,6 @@ class Initializer {
 
  private:
   std::optional<GwpAsanParameters> gwp_asan_parameters_;
-  std::optional<ProfilingClientParameters> profiling_client_parameters_;
   std::optional<DispatcherParameters> dispatcher_parameters_;
 };
 

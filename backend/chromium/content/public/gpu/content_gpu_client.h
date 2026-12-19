@@ -36,9 +36,6 @@ class CONTENT_EXPORT ContentGpuClient {
  public:
   virtual ~ContentGpuClient() {}
 
-  // Called during initialization once the GpuService has been initialized.
-  virtual void GpuServiceInitialized() {}
-
   // Registers Mojo interface binders that can handle interface requests from
   // the browser. Binders registered here will never run until the GPU process
   // has received a |CreateGpuService()| call from the browser.
@@ -50,9 +47,7 @@ class CONTENT_EXPORT ContentGpuClient {
 
   // Called immediately after the sandbox is initialized on the main thread.
   virtual void PostSandboxInitialized() {}
-  // Called right after the IO/compositor thread is created.
-  virtual void PostIOThreadCreated(
-      base::SingleThreadTaskRunner* io_task_runner) {}
+  // Called right after the compositor thread is created.
   virtual void PostCompositorThreadCreated(
       base::SingleThreadTaskRunner* task_runner) {}
 

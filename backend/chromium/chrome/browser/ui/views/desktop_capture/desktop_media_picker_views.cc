@@ -25,14 +25,12 @@
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
-#include "chrome/browser/ui/extensions/extensions_container.h"
 #include "chrome/browser/ui/layout_constants.h"
 #include "chrome/browser/ui/view_ids.h"
 #include "chrome/browser/ui/views/chrome_layout_provider.h"
 #include "chrome/browser/ui/views/desktop_capture/desktop_media_source_view.h"
 #include "chrome/browser/ui/views/desktop_capture/screen_capture_permission_checker.h"
 #include "chrome/browser/ui/views/desktop_capture/share_this_tab_dialog_views.h"
-#include "chrome/browser/ui/views/extensions/security_dialog_tracker.h"
 #include "chrome/browser/ui/views/media_picker_utils.h"
 #include "chrome/browser/ui/views/title_origin_label.h"
 #include "chrome/common/chrome_switches.h"
@@ -664,8 +662,6 @@ DesktopMediaPickerDialogView::DesktopMediaPickerDialogView(
       modal_dialog ? chrome::FindBrowserWithTab(params.web_contents) : nullptr,
       params.web_contents,
       /*delegate=*/this, params.context, /*parent=*/gfx::NativeView());
-
-  extensions::SecurityDialogTracker::GetInstance()->AddSecurityDialog(widget);
 
 #if BUILDFLAG(IS_MAC)
   // On Mac, even modals are shown using separate native windows.

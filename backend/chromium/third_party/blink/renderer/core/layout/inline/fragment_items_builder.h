@@ -135,6 +135,9 @@ class CORE_EXPORT FragmentItemsBuilder {
   // Once this method has been called, new items cannot be added.
   const ItemWithOffsetList& Items(const PhysicalSize& outer_size);
 
+ private:
+  friend class PhysicalBoxFragment;
+
   // Build a |FragmentItems|. The builder cannot build twice because data set
   // to this builder may be cleared.
   //
@@ -143,7 +146,6 @@ class CORE_EXPORT FragmentItemsBuilder {
   std::optional<PhysicalSize> ToFragmentItems(const PhysicalSize& outer_size,
                                               void* data);
 
- private:
   void MoveCurrentLogicalLineItemsToMap();
 
   void AddItems(base::span<LogicalLineItem> child_span);

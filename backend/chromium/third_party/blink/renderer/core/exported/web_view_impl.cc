@@ -89,7 +89,6 @@
 #include "third_party/blink/public/web/web_view_client.h"
 #include "third_party/blink/public/web/web_window_features.h"
 #include "third_party/blink/renderer/core/clipboard/data_object.h"
-#include "third_party/blink/renderer/core/content_capture/content_capture_manager.h"
 #include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/css_value_keywords.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -122,7 +121,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
-#include "third_party/blink/renderer/core/frame/local_frame_ukm_aggregator.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
 #include "third_party/blink/renderer/core/frame/page_scale_constraints_set.h"
 #include "third_party/blink/renderer/core/frame/remote_frame.h"
@@ -2379,6 +2377,7 @@ void WebViewImpl::SetPageLifecycleStateFromNewPageCommit(
       GetPage()->GetPageLifecycleState().Clone();
   state->visibility = visibility;
   state->pagehide_dispatch = pagehide_dispatch;
+  state->vimbrowser_activity = false;
   SetPageLifecycleStateInternal(std::move(state),
                                 /*page_restore_params=*/nullptr);
 }
@@ -2454,6 +2453,12 @@ void WebViewImpl::SetPageLifecycleStateInternal(
   bool eviction_changed =
       new_state->eviction_enabled != old_state->eviction_enabled;
 
+  // A focus change may dispatch script. Release before freezing and acquire
+  // only after the page has resumed, before its pageshow handlers run.
+  if (old_state->vimbrowser_activity && !new_state->vimbrowser_activity) {
+    page->GetFocusController().SetFocusEmulationEnabled(
+        false, FocusController::FocusSource::kVimbrowser);
+  }
   if (dispatching_pagehide) {
     RemoveFocusAndTextInputState();
   }
@@ -2504,6 +2509,10 @@ void WebViewImpl::SetPageLifecycleStateInternal(
   }
   if (showing_page) {
     SetVisibilityState(new_state->visibility, /*is_initial_state=*/false);
+  }
+  if (new_state->vimbrowser_activity && !old_state->vimbrowser_activity) {
+    page->GetFocusController().SetFocusEmulationEnabled(
+        true, FocusController::FocusSource::kVimbrowser);
   }
   if (restoring_from_bfcache) {
     DCHECK(dispatching_pageshow);

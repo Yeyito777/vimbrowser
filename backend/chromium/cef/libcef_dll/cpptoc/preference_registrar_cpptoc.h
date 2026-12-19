@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=65bfe86d74fd5e9c50de5307ce2b4b35506127da$
+// $hash=80d22704156e2ad9184beefc47284b96720edc5a$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_PREFERENCE_REGISTRAR_CPPTOC_H_
@@ -21,25 +21,25 @@
 #endif
 
 #include "include/cef_preference.h"
-#include "include/capi/cef_preference_capi_versions.h"
+#include "include/capi/cef_preference_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_scoped.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefPreferenceRegistrar_0_CppToC
-    : public CefCppToCScoped<CefPreferenceRegistrar_0_CppToC, CefPreferenceRegistrar, cef_preference_registrar_0_t> {
+class CefPreferenceRegistrarCppToC
+    : public CefCppToCScoped<CefPreferenceRegistrarCppToC, CefPreferenceRegistrar, cef_preference_registrar_t> {
  public:
-  CefPreferenceRegistrar_0_CppToC();
-  virtual ~CefPreferenceRegistrar_0_CppToC();
+  CefPreferenceRegistrarCppToC();
+  virtual ~CefPreferenceRegistrarCppToC();
 };
 
-constexpr auto CefPreferenceRegistrarCppToC_WrapOwn = CefPreferenceRegistrar_0_CppToC::WrapOwn;
-constexpr auto CefPreferenceRegistrarCppToC_WrapRaw = CefPreferenceRegistrar_0_CppToC::WrapRaw;
-constexpr auto CefPreferenceRegistrarCppToC_UnwrapOwn = CefPreferenceRegistrar_0_CppToC::UnwrapOwn;
-constexpr auto CefPreferenceRegistrarCppToC_UnwrapRaw = CefPreferenceRegistrar_0_CppToC::UnwrapRaw;
-constexpr auto CefPreferenceRegistrarCppToC_GetWrapper = CefPreferenceRegistrar_0_CppToC::GetWrapper;
+constexpr auto CefPreferenceRegistrarCppToC_WrapOwn = CefPreferenceRegistrarCppToC::WrapOwn;
+constexpr auto CefPreferenceRegistrarCppToC_WrapRaw = CefPreferenceRegistrarCppToC::WrapRaw;
+constexpr auto CefPreferenceRegistrarCppToC_UnwrapOwn = CefPreferenceRegistrarCppToC::UnwrapOwn;
+constexpr auto CefPreferenceRegistrarCppToC_UnwrapRaw = CefPreferenceRegistrarCppToC::UnwrapRaw;
+constexpr auto CefPreferenceRegistrarCppToC_GetWrapper = CefPreferenceRegistrarCppToC::GetWrapper;
 
-inline cef_preference_registrar_0_t* CefPreferenceRegistrarCppToC_WrapRawAndRelease(CefRawPtr<CefPreferenceRegistrar> c) {
+inline cef_preference_registrar_t* CefPreferenceRegistrarCppToC_WrapRawAndRelease(CefRawPtr<CefPreferenceRegistrar> c) {
   auto [ownerPtr, structPtr] = CefPreferenceRegistrarCppToC_WrapRaw(c);
   ownerPtr.release();
   return structPtr;

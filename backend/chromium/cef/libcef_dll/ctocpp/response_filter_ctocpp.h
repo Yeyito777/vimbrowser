@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=bf8c40323495fc4db582a895460878b48de7902a$
+// $hash=eecc8ca50bcd14372a10ce175f68f40b615daabf$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_RESPONSE_FILTER_CTOCPP_H_
@@ -21,23 +21,23 @@
 #endif
 
 #include "include/cef_response_filter.h"
-#include "include/capi/cef_response_filter_capi_versions.h"
+#include "include/capi/cef_response_filter_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefResponseFilter_0_CToCpp
-    : public CefCToCppRefCounted<CefResponseFilter_0_CToCpp, CefResponseFilter, cef_response_filter_0_t> {
+class CefResponseFilterCToCpp
+    : public CefCToCppRefCounted<CefResponseFilterCToCpp, CefResponseFilter, cef_response_filter_t> {
  public:
-  CefResponseFilter_0_CToCpp();
-  virtual ~CefResponseFilter_0_CToCpp();
+  CefResponseFilterCToCpp();
+  virtual ~CefResponseFilterCToCpp();
 
   // CefResponseFilter methods.
   bool InitFilter() override;
   FilterStatus Filter(void* data_in, size_t data_in_size, size_t& data_in_read, void* data_out, size_t data_out_size, size_t& data_out_written) override;
 };
 
-constexpr auto CefResponseFilterCToCpp_Wrap = CefResponseFilter_0_CToCpp::Wrap;
-constexpr auto CefResponseFilterCToCpp_Unwrap = CefResponseFilter_0_CToCpp::Unwrap;
+constexpr auto CefResponseFilterCToCpp_Wrap = CefResponseFilterCToCpp::Wrap;
+constexpr auto CefResponseFilterCToCpp_Unwrap = CefResponseFilterCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_RESPONSE_FILTER_CTOCPP_H_

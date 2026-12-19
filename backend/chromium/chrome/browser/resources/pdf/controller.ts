@@ -17,7 +17,7 @@ import {verifyPdfHeader} from './pdf_viewer_utils.js';
 import type {Viewport} from './viewport.js';
 import {PinchPhase} from './viewport.js';
 
-type SaveRequestType = chrome.pdfViewerPrivate.SaveRequestType;
+import type {SaveRequestType} from './browser_api.js';
 
 export interface MessageData {
   type: string;

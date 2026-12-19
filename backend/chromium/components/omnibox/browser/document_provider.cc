@@ -508,7 +508,7 @@ void DocumentProvider::Run(const AutocompleteInput& input) {
   time_run_invoked_ = base::TimeTicks::Now();
   client_->GetRemoteSuggestionsService(/*create_if_necessary=*/true)
       ->CreateDocumentSuggestionsRequest(
-          input_.text(), /*is_off_the_record=*/false,
+          input_.text(),
           input.current_page_classification(),
           base::BindOnce(
               &DocumentProvider::OnDocumentSuggestionsLoaderAvailable,

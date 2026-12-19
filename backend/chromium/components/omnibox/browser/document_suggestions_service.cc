@@ -19,7 +19,6 @@
 #include "components/signin/public/identity_manager/account_capabilities.h"
 #include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/signin/public/identity_manager/primary_account_access_token_fetcher.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "google_apis/gaia/gaia_constants.h"
 #include "net/base/load_flags.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
@@ -101,7 +100,6 @@ void DocumentSuggestionsService::SetAccountStateForTesting(bool valid) {
 
 void DocumentSuggestionsService::CreateDocumentSuggestionsRequest(
     const std::u16string& query,
-    bool is_incognito,
     CreationCallback creation_callback,
     StartCallback start_callback,
     CompletionCallback completion_callback) {
@@ -142,14 +140,6 @@ void DocumentSuggestionsService::CreateDocumentSuggestionsRequest(
   request->load_flags = net::LOAD_DO_NOT_SAVE_COOKIES;
   // Set the SiteForCookies to the request URL's site to avoid cookie blocking.
   request->site_for_cookies = net::SiteForCookies::FromUrl(suggest_url);
-  // It is expected that the user is signed in here. But we only care about
-  // experiment IDs from the variations server, which do not require the
-  // signed-in version of this method.
-  variations::AppendVariationsHeaderUnknownSignedIn(
-      request->url,
-      is_incognito ? variations::InIncognito::kYes
-                   : variations::InIncognito::kNo,
-      request.get());
 
   std::move(creation_callback).Run(request.get());
 

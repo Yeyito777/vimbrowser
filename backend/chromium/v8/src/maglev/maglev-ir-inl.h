@@ -110,7 +110,7 @@ CallKnownJSFunction::CallKnownJSFunction(
 }
 
 void NodeBase::UnwrapDeoptFrames() {
-  // Unwrap (and remove uses of its inputs) of Identity and ReturnedValue.
+  // Unwrap (and remove uses of its inputs) of Identity nodes.
   if (properties().has_eager_deopt_info()) {
     eager_deopt_info()->Unwrap();
   }
@@ -163,40 +163,12 @@ void NodeBase::OverwriteWithIdentityTo(ValueNode* node) {
   // Remove use of all inputs first.
   ClearInputs();
   // Unfortunately we cannot remove uses from deopt frames, since these could be
-  // shared with other nodes. But we can remove uses from Identity and
-  // ReturnedValue nodes.
+  // shared with other nodes. We can remove uses from identity nodes.
   UnwrapDeoptFrames();
 
   set_opcode(Opcode::kIdentity);
   set_properties(StaticPropertiesForOpcode(Opcode::kIdentity));
   bitfield_ = InputCountField::update(bitfield_, 1);
-  set_input(0, node);
-}
-
-void NodeBase::OverwriteWithReturnValue(ValueNode* node) {
-  DCHECK_EQ(opcode(), Opcode::kCallKnownJSFunction);
-  // This node might eventually be overwritten by conversion nodes which need
-  // a register snapshot.
-  DCHECK(properties().needs_register_snapshot());
-  if (node->is_tagged()) {
-    return OverwriteWithIdentityTo(node);
-  }
-
-  DCHECK_GE(input_count(), 1);
-  // Remove use of all inputs first.
-  ClearInputs();
-  // Unfortunately we cannot remove uses from deopt frames, since these could be
-  // shared with other nodes. But we can remove uses from Identity and
-  // ReturnedValue nodes.
-  UnwrapDeoptFrames();
-
-  RegisterSnapshot registers = register_snapshot();
-  set_opcode(Opcode::kReturnedValue);
-  set_properties(StaticPropertiesForOpcode(Opcode::kReturnedValue));
-  bitfield_ = InputCountField::update(bitfield_, 1);
-  // After updating the input count, the possition of the register snapshot is
-  // wrong. We simply write a copy to the new location.
-  set_register_snapshot(registers);
   set_input(0, node);
 }
 

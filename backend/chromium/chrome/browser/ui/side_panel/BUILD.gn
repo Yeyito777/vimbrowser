@@ -2,8 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//extensions/buildflags/buildflags.gni")
-
 source_set("side_panel") {
   sources = [
     "side_panel_entry_id.cc",
@@ -35,10 +33,6 @@ source_set("side_panel") {
     "//chrome/browser/ui/tabs:tab_model",
     "//components/pref_registry",
   ]
-
-  if (enable_extensions) {
-    deps += [ "//extensions/common:common_constants" ]
-  }
 }
 
 source_set("side_panel_views_dependent") {

@@ -59,6 +59,10 @@ void SetSelectionColors(unsigned active_background_color,
       Color::FromRGBA32(inactive_foreground_color));
 }
 
+void SetVimbrowserShaderEnabled(bool enabled) {
+  LayoutTheme::SetVimbrowserShaderEnabled(enabled);
+}
+
 void SystemColorsChanged() {
   LayoutTheme::GetTheme().PlatformColorsDidChange();
 }

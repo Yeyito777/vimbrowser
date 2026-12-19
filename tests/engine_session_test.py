@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Restore a mixed 223-tab profile twice. Only uses a fresh Xvfb and temp data."""
+
+import argparse
+from pathlib import Path
+import tempfile
+
+from engine_harness import launch, until
+from engine_lifecycle_test import pages
+
+
+def session(url):
+    state = ["folder=7\t0\t1024\tFixture", "folder_pinned=7", "active=222",
+             "next_tab_id=700", "shader=off"]
+    tabs = []
+    for i in range(223):
+        context = "fixture-mail" if i >= 200 else None
+        folder = 7 if i % 2 else 0
+        order = 1000 + i * 1024
+        pin = "on" if i % 3 == 0 else "off"
+        address = f"{url}/{i}"
+        tab = dict(id=400+i, url=address, context=context, folder_id=folder,
+                   sidebar_sort_order=order, pinned=(pin == "on"))
+        tabs.append(tab)
+        if context:
+            state.append(f"context_tab={context}\t{400+i}\t{folder}\t{order}\t{pin}\t{address}")
+        else:
+            state.extend([f"tab={address}", f"tab_id={400+i}", f"tab_folder={folder}",
+                          f"tab_order={order}", f"tab_pinned={pin}"])
+    return "\n".join(state) + "\n", tabs
+
+
+def check(b, expected):
+    data = b.json("tabs")
+    assert data["active_tabid"] == 622, data["active_tabid"]
+    assert len(data["tabs"]) == len(expected)
+    for got, want in zip(data["tabs"], expected):
+        for key in ("id", "url", "context", "folder_id", "sidebar_sort_order", "pinned"):
+            assert got[key] == want[key], (key, want, got)
+    assert not b.json("diagnose-tab", 500)["browser_present"]
+    until(lambda: b.js(622, "document.readyState") == "complete", "named tab loaded")
+
+
+def run(binary):
+    with pages() as server, tempfile.TemporaryDirectory(prefix="vb-session-") as fixture:
+        url = f"http://127.0.0.1:{server.server_port}"
+        state, expected = session(url)
+        with launch(binary, state=state, fixture=fixture) as b:
+            check(b, expected)
+            assert b.js(622, 'localStorage.setItem("session", "mail"); "ok"') == "ok"
+            assert b.js(400, 'localStorage.getItem("session") || "empty"') == "empty"
+            assert b.js(400, 'localStorage.setItem("session", "default"); "ok"') == "ok"
+            extra = b.json("open-background-context-tab-brief",
+                           "fixture-second", url+"/extra")["tab"]
+            assert extra["id"] == 700, extra
+            assert b.js(700, 'localStorage.getItem("session") || "empty"') == "empty"
+            assert b.js(700, 'localStorage.setItem("session", "second"); "ok"') == "ok"
+            # A stale alias must never reopen the default storage under a
+            # different name. The failed request must not add another tab.
+            alias = Path(fixture) / "cef" / "contexts-alias"
+            alias.symlink_to("Default", target_is_directory=True)
+            try:
+                b.ipc("open-background-context-tab-brief", "alias", url+"/alias")
+            except RuntimeError as error:
+                assert "symlink" in str(error), error
+            else:
+                raise AssertionError("context alias unexpectedly opened")
+            finally:
+                alias.unlink()
+            expected.append(extra)
+            check(b, expected)
+            b.close_window()
+        for _ in range(2):
+            with launch(binary, fixture=fixture) as b:
+                check(b, expected)
+                for tab_id, label in ((622, "mail"), (400, "default"), (700, "second")):
+                    value = b.js(tab_id, 'localStorage.getItem("session")')
+                    assert value == label, (tab_id, value)
+                check(b, expected)
+                b.close_window()
+        print("PASS 224 tabs, two restarts, three separate persistent storage contexts")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary")
+    run(parser.parse_args().binary)

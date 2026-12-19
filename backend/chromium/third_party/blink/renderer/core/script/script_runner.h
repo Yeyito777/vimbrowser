@@ -49,22 +49,9 @@ class CORE_EXPORT ScriptRunner final : public GarbageCollected<ScriptRunner>,
   ScriptRunner(const ScriptRunner&) = delete;
   ScriptRunner& operator=(const ScriptRunner&) = delete;
 
-  // Delays script evaluation after `ScriptRunnerDelayer::Activate()` until
-  // `ScriptRunnerDelayer::Deactivate()`.
-  //
-  // Each `DelayReason` value represents one reason to delay, and for each
-  // `ScriptRunner` there should be at most one active `ScriptRunnerDelayer` for
-  // each `DelayReason`.
-  //
-  // Each script can choose to wait or not to wait for each `DelayReason`, and
-  // are evaluated after all of its relevant `ScriptRunnerDelayer`s are
-  // deactivated.
-  //
-  // This can be spec-conformant (pretending that the loading of async scripts
-  // are not completed until `ScriptRunnerDelayer`s are deactivated), but be
-  // careful to avoid deadlocks and infinite delays.
-  //
-  // Currently this only affects async scripts and not in-order scripts.
+  // Each pending async script waits for its own subset of delay reasons.
+  // The document independently controls milestone and prerender delays.
+  // In-order scripts are unaffected.
   enum class DelayReason : uint8_t {
     // Script is loaded. Should be enabled for all scripts.
     kLoad = 1 << 0,
@@ -103,7 +90,7 @@ class CORE_EXPORT ScriptRunner final : public GarbageCollected<ScriptRunner>,
   // Execute the given pending script.
   void ExecutePendingScript(PendingScript*);
 
-  friend class ScriptRunnerDelayer;
+  friend class Document;
   void AddDelayReason(DelayReason);
   void RemoveDelayReason(DelayReason);
   void RemoveDelayReasonFromScript(PendingScript*, DelayReason);
@@ -121,25 +108,6 @@ class CORE_EXPORT ScriptRunner final : public GarbageCollected<ScriptRunner>,
   scoped_refptr<base::SingleThreadTaskRunner> low_priority_task_runner_;
 
   DelayReasons active_delay_reasons_ = 0;
-};
-
-class CORE_EXPORT ScriptRunnerDelayer final
-    : public GarbageCollected<ScriptRunnerDelayer> {
- public:
-  ScriptRunnerDelayer(ScriptRunner*, ScriptRunner::DelayReason);
-  ~ScriptRunnerDelayer() = default;
-  void Activate();
-  void Deactivate();
-
-  ScriptRunnerDelayer(const ScriptRunnerDelayer&) = delete;
-  ScriptRunnerDelayer& operator=(const ScriptRunnerDelayer&) = delete;
-
-  void Trace(Visitor*) const;
-
- private:
-  WeakMember<ScriptRunner> script_runner_;
-  const ScriptRunner::DelayReason delay_reason_;
-  bool activated_ = false;
 };
 
 // This function is exported for testing purposes only.

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f1bb6e813c511db4daaae422ebc33a2e564d4aa8$
+// $hash=fa7b9ef466d880adfa4a1795c1945dc45d079f31$
 //
 
 #include "libcef_dll/ctocpp/component_ctocpp.h"
@@ -114,4 +114,3 @@ template<> CefWrapperType CefCToCppRefCounted<CefComponentCToCpp, CefComponent, 
 
 
 #endif  // CEF_API_ADDED(14600)
-

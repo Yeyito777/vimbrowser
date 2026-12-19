@@ -61,20 +61,15 @@
 #define CEF_NEXT CEF_API_VERSION_NEXT
 #define CEF_EXPERIMENTAL CEF_API_VERSION_EXPERIMENTAL
 
-// API version that will be compiled client-side. The experimental (unversioned)
-// API is selected by default. Clients can set the CEF_API_VERSION value in
-// their project configuration to configure an explicit API version. Unlike
-// the experimental API, explicit API versions are back/forward compatible with
-// a specific range of CEF versions.
+// Vimbrowser builds the client and libcef together. Both use the complete
+// in-tree API. Check the platform hash before exchanging any C structures.
 #if !defined(CEF_API_VERSION)
 #define CEF_API_VERSION CEF_API_VERSION_EXPERIMENTAL
 #endif
 
 #if !defined(GENERATING_CEF_API_HASH)
-#if CEF_API_VERSION < CEF_API_VERSION_MIN ||                                  \
-    (CEF_API_VERSION > CEF_API_VERSION_LAST && CEF_API_VERSION != CEF_NEXT && \
-     CEF_API_VERSION != CEF_EXPERIMENTAL)
-#error Building with unsupported CEF_API_VERSION value
+#if CEF_API_VERSION != CEF_EXPERIMENTAL
+#error Vimbrowser builds libcef and its wrapper at the same in-tree API version
 #endif
 #endif
 
@@ -88,19 +83,10 @@
 // cause binary incompatibility with other builds.
 #define CEF_API_HASH_PLATFORM _CEF_AH_DECLARE(CEF_API_VERSION)
 
-#if defined(BUILDING_CEF_SHARED)
-
-#define _CEF_AV_LT(v) 1
-#define _CEF_AV_GE(v) 1
-
-#else  // !defined(BUILDING_CEF_SHARED)
-
 #define _CEF_AV_CMP(v, op) (CEF_API_VERSION op v)
 
 #define _CEF_AV_LT(v) _CEF_AV_CMP(v, <)
 #define _CEF_AV_GE(v) _CEF_AV_CMP(v, >=)
-
-#endif  // !defined(BUILDING_CEF_SHARED)
 
 ///
 /// API was added in the specified version.
@@ -122,11 +108,8 @@ extern "C" {
 #endif
 
 ///
-/// Configures the CEF API version and returns API hashes for the libcef
-/// library. The returned string is owned by the library and should not be
-/// freed. The |version| parameter should be CEF_API_VERSION and any changes to
-/// this value will be ignored after the first call to this method. The |entry|
-/// parameter describes which hash value will be returned:
+/// Returns a library-owned string, or NULL for an unsupported version or
+/// entry. The version must match CEF_API_VERSION. Entries are as follows.
 ///
 /// 0 - CEF_API_HASH_PLATFORM
 /// 1 - CEF_API_HASH_UNIVERSAL (deprecated, same as CEF_API_HASH_PLATFORM)
@@ -136,8 +119,7 @@ extern "C" {
 CEF_EXPORT const char* cef_api_hash(int version, int entry);
 
 ///
-/// Returns the CEF API version that was configured by the first call to
-/// cef_api_hash().
+/// Returns the single API version compiled into the library.
 ///
 CEF_EXPORT int cef_api_version();
 

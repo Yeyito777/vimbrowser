@@ -21,7 +21,6 @@
 #include "chrome/browser/download/bubble/download_display_controller.h"
 #include "chrome/browser/download/download_core_service.h"
 #include "chrome/browser/download/download_core_service_factory.h"
-#include "chrome/browser/download/download_crx_util.h"
 #include "chrome/browser/download/download_item_model.h"
 #include "chrome/browser/download/download_item_web_app_data.h"
 #include "chrome/browser/download/download_ui_model.h"
@@ -65,16 +64,6 @@ constexpr size_t kDefaultExtraItemsToCache = 30u;
 // Amount of time to show an item in the bubble. Items older than this duration
 // ago will be pruned.
 constexpr base::TimeDelta kShowItemInBubbleDuration = base::Hours(24);
-// Don't send the "download started" notification for an extension or theme
-// (crx) download until 2 seconds after it has begun. If it is a small download
-// that finishes in under 2 seconds, the download UI does not show at all. If it
-// is a large download that takes longer than 2 seconds, show the UI so that the
-// user knows Chrome is working on it.
-constexpr base::TimeDelta kCrxShowNewItemDelay = base::Seconds(2);
-// Limit the size of the |delayed_crx_guids_| set so it doesn't grow
-// unboundedly. It is unlikely that the user would have 20 active crx downloads
-// simultaneously.
-constexpr int kMaxDelayedCrxGuids = 20;
 
 template <typename Item>
 ItemSortKey::State GetState(const Item& item) {
@@ -758,47 +747,9 @@ void DownloadBubbleUpdateService::OnDownloadCreated(
   if (!download_item_notifier_) {
     return;
   }
-  if (download_crx_util::IsExtensionDownload(*item) &&
-      delayed_crx_guids_.size() < kMaxDelayedCrxGuids) {
-    const std::string& guid = item->GetGuid();
-    CHECK(!delayed_crx_guids_.contains(guid));
-    delayed_crx_guids_.insert(guid);
-    base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
-        FROM_HERE,
-        base::BindOnce(
-            &DownloadBubbleUpdateService::OnDelayedCrxDownloadCreated,
-            weak_factory_.GetWeakPtr(), guid),
-        kCrxShowNewItemDelay);
-    return;
-  }
   GetCacheForItem(item).MaybeAddDownloadItemToCache(
       item, /*is_new=*/true,
       /*maybe_add_alert=*/download_history_loaded_);
-  // NotifyWindowsOfDownloadItemAdded() is called from
-  // DownloadBubbleUIControllerDelegate for new non-crx downloads.
-}
-
-void DownloadBubbleUpdateService::OnDelayedCrxDownloadCreated(
-    const std::string& guid) {
-  if (IsShutDown()) {
-    return;
-  }
-  CHECK(download_item_notifier_ || original_download_item_notifier_);
-  if (!download_item_notifier_) {
-    return;
-  }
-  // This assumes that for extension/theme downloads, the DownloadItem is
-  // removed from the DownloadManager upon completion.
-  download::DownloadItem* item =
-      download_item_notifier_->GetManager()->GetDownloadByGuid(guid);
-  if (item && !item->IsDone()) {
-    GetCacheForItem(item).MaybeAddDownloadItemToCache(
-        item, /*is_new=*/true,
-        /*maybe_add_alert=*/download_history_loaded_);
-    NotifyWindowsOfDownloadItemAdded(item);
-  }
-  size_t erased = delayed_crx_guids_.erase(guid);
-  CHECK_EQ(erased, 1u);
 }
 
 void DownloadBubbleUpdateService::NotifyWindowsOfDownloadItemAdded(
@@ -824,11 +775,6 @@ void DownloadBubbleUpdateService::OnDownloadUpdated(
   }
   CHECK(download_item_notifier_ || original_download_item_notifier_);
   if (!download_item_notifier_) {
-    return;
-  }
-  // If the item is an extension or theme download waiting out its 2-second
-  // delay, don't show a UI update for it.
-  if (delayed_crx_guids_.contains(item->GetGuid())) {
     return;
   }
   CacheManager& cache = GetCacheForItem(item);

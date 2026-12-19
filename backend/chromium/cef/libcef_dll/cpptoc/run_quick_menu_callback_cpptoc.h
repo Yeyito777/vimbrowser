@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9d0baa0b1355400499b82983632c2d4059aa4546$
+// $hash=d35c6a31eb32a9db6da3d64dc256ea6cf1a1162e$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_RUN_QUICK_MENU_CALLBACK_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_context_menu_handler.h"
-#include "include/capi/cef_context_menu_handler_capi_versions.h"
+#include "include/capi/cef_context_menu_handler_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefRunQuickMenuCallback_0_CppToC
-    : public CefCppToCRefCounted<CefRunQuickMenuCallback_0_CppToC, CefRunQuickMenuCallback, cef_run_quick_menu_callback_0_t> {
+class CefRunQuickMenuCallbackCppToC
+    : public CefCppToCRefCounted<CefRunQuickMenuCallbackCppToC, CefRunQuickMenuCallback, cef_run_quick_menu_callback_t> {
  public:
-  CefRunQuickMenuCallback_0_CppToC();
-  virtual ~CefRunQuickMenuCallback_0_CppToC();
+  CefRunQuickMenuCallbackCppToC();
+  virtual ~CefRunQuickMenuCallbackCppToC();
 };
 
-constexpr auto CefRunQuickMenuCallbackCppToC_Wrap = CefRunQuickMenuCallback_0_CppToC::Wrap;
-constexpr auto CefRunQuickMenuCallbackCppToC_Unwrap = CefRunQuickMenuCallback_0_CppToC::Unwrap;
+constexpr auto CefRunQuickMenuCallbackCppToC_Wrap = CefRunQuickMenuCallbackCppToC::Wrap;
+constexpr auto CefRunQuickMenuCallbackCppToC_Unwrap = CefRunQuickMenuCallbackCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_RUN_QUICK_MENU_CALLBACK_CPPTOC_H_

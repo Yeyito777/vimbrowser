@@ -14,20 +14,13 @@
 #include "base/files/file_path.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/safe_ref.h"
-#include "base/no_destructor.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
-#include "base/supports_user_data.h"
 #include "base/task/sequenced_task_runner.h"
-#include "base/task/thread_pool/thread_pool_instance.h"
 #include "base/uuid.h"
 #include "base/values.h"
 #include "build/build_config.h"
 #include "build/buildflag.h"
-#include "components/language_detection/content/browser/content_language_detection_driver.h"
-#include "components/language_detection/content/common/language_detection.mojom.h"
-#include "components/language_detection/core/browser/language_detection_model_provider.h"
-#include "content/browser/ai/echo_ai_manager_impl.h"
 #include "content/browser/cpu_performance/cpu_performance.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/public/browser/anchor_element_preconnect_delegate.h"
@@ -131,8 +124,6 @@ ContentBrowserClient::GetWebContentsViewDelegate(WebContents* web_contents) {
 bool ContentBrowserClient::IsShuttingDown() {
   return false;
 }
-
-void ContentBrowserClient::ThreadPoolWillTerminate() {}
 
 bool ContentBrowserClient::AllowGpuLaunchRetryOnIOThread() {
   return true;
@@ -862,11 +853,6 @@ bool ContentBrowserClient::CanCreateWindow(
   return true;
 }
 
-std::unique_ptr<optimization_guide::ModelBrokerClient>
-ContentBrowserClient::CreateModelBrokerClient(BrowserContext* browser_context) {
-  return nullptr;
-}
-
 base::FilePath ContentBrowserClient::GetDefaultDownloadDirectory() {
   return base::FilePath();
 }
@@ -1306,10 +1292,10 @@ ContentBrowserClient::GetSpareRendererDelayForSiteURL(const GURL& site_url) {
 }
 
 
-base::flat_set<std::string>
-ContentBrowserClient::GetPluginMimeTypesWithExternalHandlers(
-    BrowserContext* browser_context) {
-  return base::flat_set<std::string>();
+bool ContentBrowserClient::CanHandlePdfResponse(BrowserContext* browser_context,
+                                                const GURL& url,
+                                                const std::string& mime_type) {
+  return false;
 }
 
 void ContentBrowserClient::AugmentNavigationDownloadPolicy(
@@ -1458,10 +1444,6 @@ bool ContentBrowserClient::DisallowV8FeatureFlagOverridesForSite(
 
 bool ContentBrowserClient::IsAndroidAdvancedProtectionEnabled() {
   return false;
-}
-
-ukm::UkmService* ContentBrowserClient::GetUkmService() {
-  return nullptr;
 }
 
 blink::mojom::OriginTrialsSettingsPtr
@@ -1688,61 +1670,6 @@ bool ContentBrowserClient::ShouldSuppressAXLoadComplete(RenderFrameHost* rfh) {
   return false;
 }
 
-void ContentBrowserClient::BindAIManager(
-    BrowserContext* browser_context,
-    base::SupportsUserData* context_user_data,
-    RenderFrameHost* rfh,
-    mojo::PendingReceiver<blink::mojom::AIManager> receiver) {
-  EchoAIManagerImpl::Create(std::move(receiver));
-}
-
-namespace {
-// TODO(https://crbug.com/383035345): Use BASE_FEATURE_PARAM.
-const base::FeatureParam<std::string> kLanguageDetectionLocalFileModelPath{
-    &blink::features::kLanguageDetectionAPI,
-    "language_detection_local_file_model_path", ""};
-
-// We need to initialize the provider after it is created. This should not be
-// inside `GetContentLanguageDetectionDriver` or it will be performed on every
-// call.
-language_detection::LanguageDetectionModelProvider*
-CreateLanguageDetectionModelProvider() {
-  auto* provider = new language_detection::LanguageDetectionModelProvider(
-      base::ThreadPool::CreateSequencedTaskRunner(
-          {base::MayBlock(), base::TaskPriority::BEST_EFFORT}));
-  const std::string model_file_path =
-      kLanguageDetectionLocalFileModelPath.Get();
-  if (model_file_path.length()) {
-    provider->ReplaceModelFile(base::FilePath::FromASCII(model_file_path));
-  } else {
-    // There is no model and there's not going to be one. If we don't call this
-    // the provider will queue requests, expecting that some time in the future
-    // a model will become available.
-    provider->UnloadModelFile();
-  }
-  return provider;
-}
-
-// Returns a singleton of `ContentLanguageDetectionDriver`. This will provide
-// the model from a flag-param path.
-language_detection::ContentLanguageDetectionDriver&
-GetContentLanguageDetectionDriver() {
-  static base::NoDestructor<language_detection::ContentLanguageDetectionDriver>
-      driver(CreateLanguageDetectionModelProvider());
-  return *driver.get();
-}
-}  // namespace
-
-void ContentBrowserClient::BindLanguageDetectionDriver(
-    content::BrowserContext* browser_context,
-    base::SupportsUserData* context_user_data,
-    mojo::PendingReceiver<
-        language_detection::mojom::ContentLanguageDetectionDriver> receiver) {
-  if (base::FeatureList::IsEnabled(blink::features::kLanguageDetectionAPI)) {
-    GetContentLanguageDetectionDriver().AddReceiver(std::move(receiver));
-  }
-}
-
 void ContentBrowserClient::QueryInstalledWebAppsByManifestId(
     const GURL& frame_url,
     const GURL& manifest_id,
@@ -1780,16 +1707,6 @@ bool ContentBrowserClient::ShouldPrioritizeForBackForwardCache(
 
 bool ContentBrowserClient::IsRendererProcessPriorityEnabled() {
   return true;
-}
-
-std::vector<std::unique_ptr<KeepAliveRequestTracker>>
-ContentBrowserClient::MaybeCreateKeepAliveRequestTracker(
-    const network::ResourceRequest& request,
-    std::optional<ukm::SourceId> ukm_source_id,
-    content::BrowserContext* browser_context,
-    KeepAliveRequestTracker::IsContextDetachedCallback
-        is_context_detached_callback) {
-  return {};
 }
 
 std::optional<std::vector<std::u16string>>

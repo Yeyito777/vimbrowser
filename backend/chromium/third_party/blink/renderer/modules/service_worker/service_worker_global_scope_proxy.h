@@ -125,7 +125,6 @@ class ServiceWorkerGlobalScopeProxy final : public WebServiceWorkerContextProxy,
                             mojom::ConsoleMessageLevel,
                             const String& message,
                             const SourceLocation*) override;
-  void WillInitializeWorkerContext() override;
   void DidCreateWorkerGlobalScope(WorkerOrWorkletGlobalScope*) override;
   void DidLoadClassicScript() override;
   void DidFetchScript() override;

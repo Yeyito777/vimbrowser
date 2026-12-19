@@ -71,22 +71,4 @@ bool CefDumpWithoutCrashing(
     const char* file_name = __builtin_FILE(),
     int line_number = __builtin_LINE());
 
-#if CEF_API_REMOVED(13500)
-///
-/// This function allows for generating of crash dumps without any throttling
-/// constraints. If should also only be called after CefInitialize has been
-/// successfully called.
-///
-/// Returns true if the dump was successfully generated, false otherwise.
-///
-/// For detailed behavior, usage instructions, and considerations, refer to the
-/// documentation of DumpWithoutCrashingUnthrottled in
-/// base/debug/dump_without_crashing.h.
-///
-/// This function is removed in API version 13500. Use CefDumpWithoutCrashing()
-/// instead.
-///
-bool CefDumpWithoutCrashingUnthrottled();
-#endif
-
 #endif  // CEF_INCLUDE_BASE_CEF_DUMP_WITHOUT_CRASHING_H_

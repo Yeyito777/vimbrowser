@@ -56,7 +56,6 @@
 #include "components/search_engines/template_url_starter_pack_data.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/url_formatter/url_formatter.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "net/base/load_flags.h"
 #include "net/http/http_request_headers.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
@@ -941,7 +940,7 @@ std::unique_ptr<network::SimpleURLLoader> SearchProvider::CreateSuggestLoader(
       ->StartSuggestionsRequest(
           input.IsZeroSuggest() ? RemoteRequestType::kSearchWarmup
                                 : RemoteRequestType::kSearch,
-          client()->IsOffTheRecord(), template_url,
+          template_url,
           input.IsZeroSuggest() ? TemplateURLRef::SearchTermsArgs()
                                 : search_term_args,
           search_terms_data,

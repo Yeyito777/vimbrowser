@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6326c9e297b37248555eed7ca639195fbe2fa6d4$
+// $hash=5b36f1aadd3be2e4090f5316ae4b39a41129e1e6$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_TEXTFIELD_DELEGATE_CTOCPP_H_
@@ -21,18 +21,18 @@
 #endif
 
 #include "include/views/cef_textfield_delegate.h"
-#include "include/capi/views/cef_textfield_delegate_capi_versions.h"
+#include "include/capi/views/cef_textfield_delegate_capi.h"
 #include "include/views/cef_textfield.h"
-#include "include/capi/views/cef_textfield_capi_versions.h"
+#include "include/capi/views/cef_textfield_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefTextfieldDelegate_0_CToCpp
-    : public CefCToCppRefCounted<CefTextfieldDelegate_0_CToCpp, CefTextfieldDelegate, cef_textfield_delegate_0_t> {
+class CefTextfieldDelegateCToCpp
+    : public CefCToCppRefCounted<CefTextfieldDelegateCToCpp, CefTextfieldDelegate, cef_textfield_delegate_t> {
  public:
-  CefTextfieldDelegate_0_CToCpp();
-  virtual ~CefTextfieldDelegate_0_CToCpp();
+  CefTextfieldDelegateCToCpp();
+  virtual ~CefTextfieldDelegateCToCpp();
 
   // CefTextfieldDelegate methods.
   bool OnKeyEvent(CefRefPtr<CefTextfield> textfield, const CefKeyEvent& event) override;
@@ -52,7 +52,7 @@ class CefTextfieldDelegate_0_CToCpp
   void OnThemeChanged(CefRefPtr<CefView> view) override;
 };
 
-constexpr auto CefTextfieldDelegateCToCpp_Wrap = CefTextfieldDelegate_0_CToCpp::Wrap;
-constexpr auto CefTextfieldDelegateCToCpp_Unwrap = CefTextfieldDelegate_0_CToCpp::Unwrap;
+constexpr auto CefTextfieldDelegateCToCpp_Wrap = CefTextfieldDelegateCToCpp::Wrap;
+constexpr auto CefTextfieldDelegateCToCpp_Unwrap = CefTextfieldDelegateCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_VIEWS_TEXTFIELD_DELEGATE_CTOCPP_H_

@@ -13,8 +13,7 @@ namespace internal {
 namespace compiler {
 
 OsrHelper::OsrHelper(OptimizedCompilationInfo* info)
-    : parameter_count_(info->bytecode_array()->parameter_count()),
-      stack_slot_count_(UnoptimizedFrameConstants::RegisterStackSlotCount(
+    : stack_slot_count_(UnoptimizedFrameConstants::RegisterStackSlotCount(
                             info->bytecode_array()->register_count()) +
                         UnoptimizedFrameConstants::kExtraSlotCount) {}
 

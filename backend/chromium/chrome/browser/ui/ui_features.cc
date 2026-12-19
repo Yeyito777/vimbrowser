@@ -11,7 +11,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/common/chrome_features.h"
 #include "components/search/ntp_features.h"
-#include "components/variations/service/variations_service.h"
 #include "components/webui/flags/feature_entry.h"
 #include "content/public/common/content_features.h"
 #include "ui/base/ui_base_features.h"
@@ -40,12 +39,6 @@ BASE_FEATURE(kDseIntegrity, base::FEATURE_ENABLED_BY_DEFAULT);
 // to update Chrome.
 BASE_FEATURE(kFewerUpdateConfirmations, base::FEATURE_ENABLED_BY_DEFAULT);
 #endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-
-BASE_FEATURE(kExtensionsCollapseMainMenu, base::FEATURE_DISABLED_BY_DEFAULT);
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 BASE_FEATURE(kInfobarRefresh, base::FEATURE_DISABLED_BY_DEFAULT);
 

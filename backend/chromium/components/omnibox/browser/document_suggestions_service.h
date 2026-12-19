@@ -59,7 +59,6 @@ class DocumentSuggestionsService : public KeyedService,
   // Creates and starts a document suggestion request for |query|.
   // May obtain an OAuth2 token for the signed-in user.
   void CreateDocumentSuggestionsRequest(const std::u16string& query,
-                                        bool is_incognito,
                                         CreationCallback creation_callback,
                                         StartCallback start_callback,
                                         CompletionCallback completion_callback);

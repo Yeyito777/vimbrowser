@@ -15,6 +15,27 @@ class GURL;
 
 namespace omnibox {
 
+// High-level groupings for Omnibox Suggestion ResultTypes, indicating whether
+// the user Searched or Navigated from the omnibox.
+// These values are written to logs. New enum values can be added, but existing
+// enums must never be renumbered or deleted and reused.
+// Must be kept in sync with ClientSummarizedResultType in
+// //tools/metrics/histograms/enums.xml.
+// LINT.IfChange(ClientSummarizedResultType)
+enum class ClientSummarizedResultType : int {
+  kUrl = 0,
+  kSearch = 1,
+  kApp = 2,
+  kContact = 3,
+  kOnDevice = 4,
+  kUnknown = 5,
+  kMaxValue = kUnknown
+};
+// LINT.ThenChange(//tools/metrics/histograms/enums.xml:ClientSummarizedResultType)
+
+ClientSummarizedResultType GetClientSummarizedResultType(
+    ::metrics::OmniboxEventProto::Suggestion::ResultType type);
+
 // Logs metrics related to the time elapsed from when the user focused the
 // omnibox until a suggestion is opened/acted upon.
 void LogFocusToOpenTime(

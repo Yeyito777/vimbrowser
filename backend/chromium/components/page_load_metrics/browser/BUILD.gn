@@ -2,71 +2,10 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//testing/test.gni")
-
 source_set("browser") {
   sources = [
-    "features.cc",
-    "features.h",
-    "interaction_to_next_paint_calculator.cc",
-    "interaction_to_next_paint_calculator.h",
-    "layout_shift_normalization.cc",
-    "layout_shift_normalization.h",
-    "metrics_lifecycle_observer.cc",
-    "metrics_lifecycle_observer.h",
-    "metrics_navigation_throttle.cc",
-    "metrics_navigation_throttle.h",
-    "metrics_web_contents_observer.cc",
-    "metrics_web_contents_observer.h",
     "navigation_handle_user_data.cc",
     "navigation_handle_user_data.h",
-    "observers/assert_page_load_metrics_observer.h",
-    "observers/click_input_tracker.cc",
-    "observers/click_input_tracker.h",
-    "observers/core/largest_contentful_paint_handler.cc",
-    "observers/core/largest_contentful_paint_handler.h",
-    "page_load_metrics_embedder_base.cc",
-    "page_load_metrics_embedder_base.h",
-    "page_load_metrics_embedder_interface.h",
-    "page_load_metrics_forward_observer.cc",
-    "page_load_metrics_forward_observer.h",
-    "page_load_metrics_observer.cc",
-    "page_load_metrics_observer.h",
-    "page_load_metrics_observer_delegate.cc",
-    "page_load_metrics_observer_delegate.h",
-    "page_load_metrics_observer_interface.cc",
-    "page_load_metrics_observer_interface.h",
-    "page_load_metrics_update_dispatcher.cc",
-    "page_load_metrics_update_dispatcher.h",
-    "page_load_metrics_util.cc",
-    "page_load_metrics_util.h",
-    "page_load_tracker.cc",
-    "page_load_tracker.h",
-    "protocol_util.cc",
-    "protocol_util.h",
-    "resource_tracker.cc",
-    "resource_tracker.h",
-    "soft_navigation_tracker.cc",
-    "soft_navigation_tracker.h",
   ]
-  configs += [
-    "//build/config/compiler:wexit_time_destructors",
-    "//build/config/compiler:wglobal_constructors",
-  ]
-  deps = [
-    "//base",
-    "//components/keyed_service/content",
-    "//components/keyed_service/core",
-    "//components/metrics",
-    "//components/page_load_metrics/common",
-    "//components/page_load_metrics/common:page_load_metrics_mojom",
-    "//components/performance_manager",
-    "//content/public/browser",
-    "//content/public/common",
-    "//net",
-    "//services/metrics/public/cpp:ukm_builders",
-    "//services/service_manager/public/cpp",
-    "//third_party/blink/public/common",
-    "//ui/base",
-  ]
+  public_deps = [ "//content/public/browser" ]
 }

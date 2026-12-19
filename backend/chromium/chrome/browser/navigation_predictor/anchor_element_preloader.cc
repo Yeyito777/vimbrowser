@@ -9,6 +9,7 @@
 #include "chrome/browser/predictors/loading_predictor_factory.h"
 #include "chrome/browser/preloading/chrome_preloading.h"
 #include "chrome/browser/preloading/preloading_prefs.h"
+#include "chrome/browser/profiles/profile.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/preloading.h"
@@ -87,8 +88,8 @@ void AnchorElementPreloader::MaybePreconnect(const GURL& target) {
   auto* loading_predictor = predictors::LoadingPredictorFactory::GetForProfile(
       Profile::FromBrowserContext(render_frame_host_->GetBrowserContext()));
   if (!loading_predictor) {
-    attempt->SetEligibility(ToPreloadingEligibility(
-        ChromePreloadingEligibility::kUnableToGetLoadingPredictor));
+    attempt->SetEligibility(
+        chrome_preloading_eligibility::kUnableToGetLoadingPredictor);
     return;
   }
 

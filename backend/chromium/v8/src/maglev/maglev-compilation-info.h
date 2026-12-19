@@ -50,31 +50,10 @@ inline bool FlagsMightEnableMaglevTracing() {
 }
 
 struct CompilationFlags {
-  // If the feedback suggests that the result of an addition will be a safe
-  // integer (where Float64 can represent integers exactly), then we can
-  // speculate its range. During the truncation pass:
-  //
-  // 1. If Float64SpeculateSafeAdd CANNOT be truncated to Int32 (i.e., its
-  //    result is used as a Float64 or Tagged value), it's lowered to a
-  //    standard Float64Add.
-  // 2. If it CAN be truncated to Int32, we check if we should speculate:
-  //    - If the result is already known to be a safe integer (via range
-  //      analysis), we lower it to Int32Add (non-speculative).
-  //    - If we decide to speculate (e.g., at least one input is already a safe
-  //      integer or a Phi), we insert speculative truncations for the inputs
-  //      (which may eager deopt if an input isn't a safe integer) and
-  //      lower to Int32Add.
-  //    - Otherwise, we fall back to Float64Add.
-  const bool can_speculative_additive_safe_int;
-
   const bool trace_inlining;
-  const bool is_non_eager_inlining_enabled;
   const bool is_inline_api_calls_enabled;
-  const bool enable_truncated_int32_phis;
   const int max_eager_inlined_bytecode;
   const int max_inlined_bytecode_size;
-  const int max_inlined_bytecode_size_small;
-  const int max_inlined_bytecode_size_small_with_heapnum_in_out;
   const int max_inlined_bytecode_size_cumulative;
   const int max_inlined_bytecode_size_small_total;
   const int max_inline_depth;
@@ -83,15 +62,10 @@ struct CompilationFlags {
 
   static CompilationFlags ForMaglev() {
     return {
-        /* can_speculative_additive_safe_int */ false,
         v8_flags.trace_maglev_inlining,
-        v8_flags.maglev_non_eager_inlining,
         v8_flags.maglev_inline_api_calls,
-        /* enable_truncated_int32_phis */ false,
         v8_flags.max_maglev_eager_inlined_bytecode_size,
         v8_flags.max_maglev_inlined_bytecode_size,
-        v8_flags.max_maglev_inlined_bytecode_size_small,
-        v8_flags.max_maglev_inlined_bytecode_size_small_with_heapnum_in_out,
         v8_flags.max_maglev_inlined_bytecode_size_cumulative,
         v8_flags.max_maglev_inlined_bytecode_size_small_total,
         v8_flags.max_maglev_inline_depth,
@@ -99,42 +73,10 @@ struct CompilationFlags {
         v8_flags.min_maglev_inlining_frequency,
     };
   }
-
-  static CompilationFlags ForTurbolev() {
-    return {
-        /* can_speculative_additive_safe_int */ Is64() &&
-            v8_flags.turbolev_additive_safe_int_feedback &&
-            v8_flags.turbolev_non_eager_inlining,
-        v8_flags.trace_turbo_inlining,
-        v8_flags.turbolev_non_eager_inlining,
-        // TODO(victorgomes): Inline API calls are still not supported by
-        // Turbolev.
-        /* is_inline_api_calls_enabled */ false,
-        v8_flags.turbolev_truncated_int32_phis,
-        v8_flags.max_turbolev_eager_inlined_bytecode_size,
-        v8_flags.max_inlined_bytecode_size,
-        v8_flags.max_inlined_bytecode_size_small,
-        v8_flags.max_inlined_bytecode_size_small_with_heapnum_in_out,
-        v8_flags.max_inlined_bytecode_size_cumulative,
-        v8_flags.max_inlined_bytecode_size_small_total,
-        v8_flags.max_turbolev_inline_depth,
-        v8_flags.max_turbolev_inline_depth,
-        v8_flags.min_inlining_frequency,
-    };
-  }
 };
 
 class MaglevCompilationInfo final {
  public:
-  static std::unique_ptr<MaglevCompilationInfo> NewForTurbolev(
-      Isolate* isolate, compiler::JSHeapBroker* broker,
-      IndirectHandle<JSFunction> function, BytecodeOffset osr_offset,
-      bool specialize_to_function_context) {
-    // Doesn't use make_unique due to the private ctor.
-    return std::unique_ptr<MaglevCompilationInfo>(new MaglevCompilationInfo(
-        isolate, function, osr_offset, broker, specialize_to_function_context,
-        /*is_turbolev*/ true));
-  }
   static std::unique_ptr<MaglevCompilationInfo> New(
       Isolate* isolate, IndirectHandle<JSFunction> function,
       BytecodeOffset osr_offset) {
@@ -160,7 +102,6 @@ class MaglevCompilationInfo final {
   }
   MaybeIndirectHandle<Code> get_code() { return code_; }
 
-  bool is_turbolev() const { return is_turbolev_; }
   bool is_tracing_enabled() const { return is_tracing_enabled_; }
 
   bool has_graph_labeller() const { return !!graph_labeller_; }
@@ -208,12 +149,9 @@ class MaglevCompilationInfo final {
   }
 
  private:
-  V8_EXPORT_PRIVATE MaglevCompilationInfo(
-      Isolate* isolate, IndirectHandle<JSFunction> function,
-      BytecodeOffset osr_offset,
-      std::optional<compiler::JSHeapBroker*> broker = std::nullopt,
-      std::optional<bool> specialize_to_function_context = std::nullopt,
-      bool is_turbolev = false);
+  V8_EXPORT_PRIVATE MaglevCompilationInfo(Isolate* isolate,
+                                          IndirectHandle<JSFunction> function,
+                                          BytecodeOffset osr_offset);
 
   // Storing the raw pointer to the CanonicalHandlesMap is generally not safe.
   // Use DetachCanonicalHandles() to transfer ownership instead.
@@ -231,15 +169,6 @@ class MaglevCompilationInfo final {
   IndirectHandle<Code> code_;
   BytecodeOffset osr_offset_;
   const uint16_t trace_id_;
-
-  // True if this MaglevCompilationInfo owns its broker and false otherwise. In
-  // particular, when used as Turboshaft front-end, this will use Turboshaft's
-  // broker.
-  bool owns_broker_ = true;
-
-  // When this MaglevCompilationInfo is created to be used in Turboshaft's
-  // frontend, {is_turbolev} is true.
-  bool is_turbolev_ = false;
 
   // True if some inlinees were skipped due to total size constraints.
   bool could_not_inline_all_candidates_ = false;

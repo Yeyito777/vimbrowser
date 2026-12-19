@@ -9,16 +9,15 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9d0c7ea6a400c5b8c426a1f6b33ecc46bd8c9930$
+// $hash=3490585787dac4c6c3f8d9d645e28f080a599a4e$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/command_line_cpptoc.h"
 #include "libcef_dll/transfer_util.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT cef_command_line_0_t* cef_command_line_create() {
+CEF_EXPORT cef_command_line_t* cef_command_line_create() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -28,7 +27,7 @@ CEF_EXPORT cef_command_line_0_t* cef_command_line_create() {
   return CefCommandLineCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_command_line_0_t* cef_command_line_get_global() {
+CEF_EXPORT cef_command_line_t* cef_command_line_get_global() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
@@ -38,35 +37,11 @@ CEF_EXPORT cef_command_line_0_t* cef_command_line_get_global() {
   return CefCommandLineCppToC_Wrap(_retval);
 }
 
-// HELPER FUNCTIONS - Do not edit by hand.
-
-cef_command_line_0_t* CefCommandLineCppToC_Wrap(CefRefPtr<CefCommandLine> c) {
-  const int version = cef_api_version();
-  if (version >= 14100) {
-    return reinterpret_cast<cef_command_line_0_t*>(CefCommandLine_14100_CppToC::Wrap(c));
-  }
-  if (version >= 0) {
-    return CefCommandLine_0_CppToC::Wrap(c);
-  }
-  NOTREACHED() << __func__ << " called with invalid version " << version;
-}
-
-CefRefPtr<CefCommandLine> CefCommandLineCppToC_Unwrap(cef_command_line_0_t* s) {
-  const int version = cef_api_version();
-  if (version >= 14100) {
-    return CefCommandLine_14100_CppToC::Unwrap(reinterpret_cast<cef_command_line_14100_t*>(s));
-  }
-  if (version >= 0) {
-    return CefCommandLine_0_CppToC::Unwrap(s);
-  }
-  NOTREACHED() << __func__ << " called with invalid version " << version;
-}
-
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK command_line_is_valid(struct _cef_command_line_0_t* self) {
+int CEF_CALLBACK command_line_is_valid(struct _cef_command_line_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -75,13 +50,13 @@ int CEF_CALLBACK command_line_is_valid(struct _cef_command_line_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefCommandLine_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefCommandLineCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK command_line_is_read_only(struct _cef_command_line_0_t* self) {
+int CEF_CALLBACK command_line_is_read_only(struct _cef_command_line_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -90,13 +65,13 @@ int CEF_CALLBACK command_line_is_read_only(struct _cef_command_line_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefCommandLine_0_CppToC::Get(self)->IsReadOnly();
+  bool _retval = CefCommandLineCppToC::Get(self)->IsReadOnly();
 
   // Return type: bool
   return _retval;
 }
 
-cef_command_line_0_t* CEF_CALLBACK command_line_copy(struct _cef_command_line_0_t* self) {
+cef_command_line_t* CEF_CALLBACK command_line_copy(struct _cef_command_line_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -105,13 +80,13 @@ cef_command_line_0_t* CEF_CALLBACK command_line_copy(struct _cef_command_line_0_
   }
 
   // Execute
-  CefRefPtr<CefCommandLine> _retval = CefCommandLine_0_CppToC::Get(self)->Copy();
+  CefRefPtr<CefCommandLine> _retval = CefCommandLineCppToC::Get(self)->Copy();
 
   // Return type: refptr_same
   return CefCommandLineCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK command_line_init_from_argv(struct _cef_command_line_0_t* self, int argc, const char* const* argv) {
+void CEF_CALLBACK command_line_init_from_argv(struct _cef_command_line_t* self, int argc, const char* const* argv) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -125,12 +100,12 @@ void CEF_CALLBACK command_line_init_from_argv(struct _cef_command_line_0_t* self
   }
 
   // Execute
-  CefCommandLine_0_CppToC::Get(self)->InitFromArgv(
+  CefCommandLineCppToC::Get(self)->InitFromArgv(
       argc,
       argv);
 }
 
-void CEF_CALLBACK command_line_init_from_string(struct _cef_command_line_0_t* self, const cef_string_t* command_line) {
+void CEF_CALLBACK command_line_init_from_string(struct _cef_command_line_t* self, const cef_string_t* command_line) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -144,11 +119,11 @@ void CEF_CALLBACK command_line_init_from_string(struct _cef_command_line_0_t* se
   }
 
   // Execute
-  CefCommandLine_0_CppToC::Get(self)->InitFromString(
+  CefCommandLineCppToC::Get(self)->InitFromString(
       CefString(command_line));
 }
 
-void CEF_CALLBACK command_line_reset(struct _cef_command_line_0_t* self) {
+void CEF_CALLBACK command_line_reset(struct _cef_command_line_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -157,10 +132,10 @@ void CEF_CALLBACK command_line_reset(struct _cef_command_line_0_t* self) {
   }
 
   // Execute
-  CefCommandLine_0_CppToC::Get(self)->Reset();
+  CefCommandLineCppToC::Get(self)->Reset();
 }
 
-void CEF_CALLBACK command_line_get_argv(struct _cef_command_line_0_t* self, cef_string_list_t argv) {
+void CEF_CALLBACK command_line_get_argv(struct _cef_command_line_t* self, cef_string_list_t argv) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -178,7 +153,7 @@ void CEF_CALLBACK command_line_get_argv(struct _cef_command_line_0_t* self, cef_
   transfer_string_list_contents(argv, argvList);
 
   // Execute
-  CefCommandLine_0_CppToC::Get(self)->GetArgv(
+  CefCommandLineCppToC::Get(self)->GetArgv(
       argvList);
 
   // Restore param: argv; type: string_vec_byref
@@ -186,7 +161,7 @@ void CEF_CALLBACK command_line_get_argv(struct _cef_command_line_0_t* self, cef_
   transfer_string_list_contents(argvList, argv);
 }
 
-cef_string_userfree_t CEF_CALLBACK command_line_get_command_line_string(struct _cef_command_line_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK command_line_get_command_line_string(struct _cef_command_line_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -195,13 +170,13 @@ cef_string_userfree_t CEF_CALLBACK command_line_get_command_line_string(struct _
   }
 
   // Execute
-  CefString _retval = CefCommandLine_0_CppToC::Get(self)->GetCommandLineString();
+  CefString _retval = CefCommandLineCppToC::Get(self)->GetCommandLineString();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK command_line_get_program(struct _cef_command_line_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK command_line_get_program(struct _cef_command_line_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -210,13 +185,13 @@ cef_string_userfree_t CEF_CALLBACK command_line_get_program(struct _cef_command_
   }
 
   // Execute
-  CefString _retval = CefCommandLine_0_CppToC::Get(self)->GetProgram();
+  CefString _retval = CefCommandLineCppToC::Get(self)->GetProgram();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK command_line_set_program(struct _cef_command_line_0_t* self, const cef_string_t* program) {
+void CEF_CALLBACK command_line_set_program(struct _cef_command_line_t* self, const cef_string_t* program) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -230,11 +205,11 @@ void CEF_CALLBACK command_line_set_program(struct _cef_command_line_0_t* self, c
   }
 
   // Execute
-  CefCommandLine_0_CppToC::Get(self)->SetProgram(
+  CefCommandLineCppToC::Get(self)->SetProgram(
       CefString(program));
 }
 
-int CEF_CALLBACK command_line_has_switches(struct _cef_command_line_0_t* self) {
+int CEF_CALLBACK command_line_has_switches(struct _cef_command_line_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -243,13 +218,13 @@ int CEF_CALLBACK command_line_has_switches(struct _cef_command_line_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefCommandLine_0_CppToC::Get(self)->HasSwitches();
+  bool _retval = CefCommandLineCppToC::Get(self)->HasSwitches();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK command_line_has_switch(struct _cef_command_line_0_t* self, const cef_string_t* name) {
+int CEF_CALLBACK command_line_has_switch(struct _cef_command_line_t* self, const cef_string_t* name) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -263,14 +238,14 @@ int CEF_CALLBACK command_line_has_switch(struct _cef_command_line_0_t* self, con
   }
 
   // Execute
-  bool _retval = CefCommandLine_0_CppToC::Get(self)->HasSwitch(
+  bool _retval = CefCommandLineCppToC::Get(self)->HasSwitch(
       CefString(name));
 
   // Return type: bool
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK command_line_get_switch_value(struct _cef_command_line_0_t* self, const cef_string_t* name) {
+cef_string_userfree_t CEF_CALLBACK command_line_get_switch_value(struct _cef_command_line_t* self, const cef_string_t* name) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -284,14 +259,14 @@ cef_string_userfree_t CEF_CALLBACK command_line_get_switch_value(struct _cef_com
   }
 
   // Execute
-  CefString _retval = CefCommandLine_0_CppToC::Get(self)->GetSwitchValue(
+  CefString _retval = CefCommandLineCppToC::Get(self)->GetSwitchValue(
       CefString(name));
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-void CEF_CALLBACK command_line_get_switches(struct _cef_command_line_0_t* self, cef_string_map_t switches) {
+void CEF_CALLBACK command_line_get_switches(struct _cef_command_line_t* self, cef_string_map_t switches) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -309,7 +284,7 @@ void CEF_CALLBACK command_line_get_switches(struct _cef_command_line_0_t* self, 
   transfer_string_map_contents(switches, switchesMap);
 
   // Execute
-  CefCommandLine_0_CppToC::Get(self)->GetSwitches(
+  CefCommandLineCppToC::Get(self)->GetSwitches(
       switchesMap);
 
   // Restore param: switches; type: string_map_single_byref
@@ -317,7 +292,7 @@ void CEF_CALLBACK command_line_get_switches(struct _cef_command_line_0_t* self, 
   transfer_string_map_contents(switchesMap, switches);
 }
 
-void CEF_CALLBACK command_line_append_switch(struct _cef_command_line_0_t* self, const cef_string_t* name) {
+void CEF_CALLBACK command_line_append_switch(struct _cef_command_line_t* self, const cef_string_t* name) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -331,11 +306,11 @@ void CEF_CALLBACK command_line_append_switch(struct _cef_command_line_0_t* self,
   }
 
   // Execute
-  CefCommandLine_0_CppToC::Get(self)->AppendSwitch(
+  CefCommandLineCppToC::Get(self)->AppendSwitch(
       CefString(name));
 }
 
-void CEF_CALLBACK command_line_append_switch_with_value(struct _cef_command_line_0_t* self, const cef_string_t* name, const cef_string_t* value) {
+void CEF_CALLBACK command_line_append_switch_with_value(struct _cef_command_line_t* self, const cef_string_t* name, const cef_string_t* value) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -354,12 +329,32 @@ void CEF_CALLBACK command_line_append_switch_with_value(struct _cef_command_line
   }
 
   // Execute
-  CefCommandLine_0_CppToC::Get(self)->AppendSwitchWithValue(
+  CefCommandLineCppToC::Get(self)->AppendSwitchWithValue(
       CefString(name),
       CefString(value));
 }
 
-int CEF_CALLBACK command_line_has_arguments(struct _cef_command_line_0_t* self) {
+#if CEF_API_ADDED(14100)
+void CEF_CALLBACK command_line_remove_switch(struct _cef_command_line_t* self, const cef_string_t* name) {
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  DCHECK(self);
+  if (!self) {
+    return;
+  }
+  // Verify param: name; type: string_byref_const
+  DCHECK(name);
+  if (!name) {
+    return;
+  }
+
+  // Execute
+  CefCommandLineCppToC::Get(self)->RemoveSwitch(
+      CefString(name));
+}
+#endif  // CEF_API_ADDED(14100)
+
+int CEF_CALLBACK command_line_has_arguments(struct _cef_command_line_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -368,13 +363,13 @@ int CEF_CALLBACK command_line_has_arguments(struct _cef_command_line_0_t* self) 
   }
 
   // Execute
-  bool _retval = CefCommandLine_0_CppToC::Get(self)->HasArguments();
+  bool _retval = CefCommandLineCppToC::Get(self)->HasArguments();
 
   // Return type: bool
   return _retval;
 }
 
-void CEF_CALLBACK command_line_get_arguments(struct _cef_command_line_0_t* self, cef_string_list_t arguments) {
+void CEF_CALLBACK command_line_get_arguments(struct _cef_command_line_t* self, cef_string_list_t arguments) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -392,7 +387,7 @@ void CEF_CALLBACK command_line_get_arguments(struct _cef_command_line_0_t* self,
   transfer_string_list_contents(arguments, argumentsList);
 
   // Execute
-  CefCommandLine_0_CppToC::Get(self)->GetArguments(
+  CefCommandLineCppToC::Get(self)->GetArguments(
       argumentsList);
 
   // Restore param: arguments; type: string_vec_byref
@@ -400,7 +395,7 @@ void CEF_CALLBACK command_line_get_arguments(struct _cef_command_line_0_t* self,
   transfer_string_list_contents(argumentsList, arguments);
 }
 
-void CEF_CALLBACK command_line_append_argument(struct _cef_command_line_0_t* self, const cef_string_t* argument) {
+void CEF_CALLBACK command_line_append_argument(struct _cef_command_line_t* self, const cef_string_t* argument) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -414,11 +409,11 @@ void CEF_CALLBACK command_line_append_argument(struct _cef_command_line_0_t* sel
   }
 
   // Execute
-  CefCommandLine_0_CppToC::Get(self)->AppendArgument(
+  CefCommandLineCppToC::Get(self)->AppendArgument(
       CefString(argument));
 }
 
-void CEF_CALLBACK command_line_prepend_wrapper(struct _cef_command_line_0_t* self, const cef_string_t* wrapper) {
+void CEF_CALLBACK command_line_prepend_wrapper(struct _cef_command_line_t* self, const cef_string_t* wrapper) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -432,18 +427,15 @@ void CEF_CALLBACK command_line_prepend_wrapper(struct _cef_command_line_0_t* sel
   }
 
   // Execute
-  CefCommandLine_0_CppToC::Get(self)->PrependWrapper(
+  CefCommandLineCppToC::Get(self)->PrependWrapper(
       CefString(wrapper));
 }
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefCommandLine_0_CppToC::CefCommandLine_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0 || version >= 14100) << __func__ << " called with invalid version " << version;
-
+CefCommandLineCppToC::CefCommandLineCppToC() {
   GetStruct()->is_valid = command_line_is_valid;
   GetStruct()->is_read_only = command_line_is_read_only;
   GetStruct()->copy = command_line_copy;
@@ -464,451 +456,20 @@ CefCommandLine_0_CppToC::CefCommandLine_0_CppToC() {
   GetStruct()->get_arguments = command_line_get_arguments;
   GetStruct()->append_argument = command_line_append_argument;
   GetStruct()->prepend_wrapper = command_line_prepend_wrapper;
+#if CEF_API_ADDED(14100)
+  GetStruct()->remove_switch = command_line_remove_switch;
+#endif
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefCommandLine_0_CppToC::~CefCommandLine_0_CppToC() {
+CefCommandLineCppToC::~CefCommandLineCppToC() {
 }
 
-template<> CefRefPtr<CefCommandLine> CefCppToCRefCounted<CefCommandLine_0_CppToC, CefCommandLine, cef_command_line_0_t>::UnwrapDerived(CefWrapperType type, cef_command_line_0_t* s) {
+template<> CefRefPtr<CefCommandLine> CefCppToCRefCounted<CefCommandLineCppToC, CefCommandLine, cef_command_line_t>::UnwrapDerived(CefWrapperType type, cef_command_line_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefCommandLine_0_CppToC, CefCommandLine, cef_command_line_0_t>::kWrapperType = WT_COMMAND_LINE;
-
-namespace {
-
-// MEMBER FUNCTIONS FOR VERSION 14100 - Body may be edited by hand.
-
-int CEF_CALLBACK command_line_is_valid_14100(struct _cef_command_line_14100_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefCommandLine_14100_CppToC::Get(self)->IsValid();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK command_line_is_read_only_14100(struct _cef_command_line_14100_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefCommandLine_14100_CppToC::Get(self)->IsReadOnly();
-
-  // Return type: bool
-  return _retval;
-}
-
-cef_command_line_0_t* CEF_CALLBACK command_line_copy_14100(struct _cef_command_line_14100_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefCommandLine> _retval = CefCommandLine_14100_CppToC::Get(self)->Copy();
-
-  // Return type: refptr_same
-  return CefCommandLineCppToC_Wrap(_retval);
-}
-
-void CEF_CALLBACK command_line_init_from_argv_14100(struct _cef_command_line_14100_t* self, int argc, const char* const* argv) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: argv; type: simple_byaddr
-  DCHECK(argv);
-  if (!argv) {
-    return;
-  }
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->InitFromArgv(
-      argc,
-      argv);
-}
-
-void CEF_CALLBACK command_line_init_from_string_14100(struct _cef_command_line_14100_t* self, const cef_string_t* command_line) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: command_line; type: string_byref_const
-  DCHECK(command_line);
-  if (!command_line) {
-    return;
-  }
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->InitFromString(
-      CefString(command_line));
-}
-
-void CEF_CALLBACK command_line_reset_14100(struct _cef_command_line_14100_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->Reset();
-}
-
-void CEF_CALLBACK command_line_get_argv_14100(struct _cef_command_line_14100_t* self, cef_string_list_t argv) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: argv; type: string_vec_byref
-  DCHECK(argv);
-  if (!argv) {
-    return;
-  }
-
-  // Translate param: argv; type: string_vec_byref
-  std::vector<CefString> argvList;
-  transfer_string_list_contents(argv, argvList);
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->GetArgv(
-      argvList);
-
-  // Restore param: argv; type: string_vec_byref
-  cef_string_list_clear(argv);
-  transfer_string_list_contents(argvList, argv);
-}
-
-cef_string_userfree_t CEF_CALLBACK command_line_get_command_line_string_14100(struct _cef_command_line_14100_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefCommandLine_14100_CppToC::Get(self)->GetCommandLineString();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-cef_string_userfree_t CEF_CALLBACK command_line_get_program_14100(struct _cef_command_line_14100_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefCommandLine_14100_CppToC::Get(self)->GetProgram();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-void CEF_CALLBACK command_line_set_program_14100(struct _cef_command_line_14100_t* self, const cef_string_t* program) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: program; type: string_byref_const
-  DCHECK(program);
-  if (!program) {
-    return;
-  }
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->SetProgram(
-      CefString(program));
-}
-
-int CEF_CALLBACK command_line_has_switches_14100(struct _cef_command_line_14100_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefCommandLine_14100_CppToC::Get(self)->HasSwitches();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK command_line_has_switch_14100(struct _cef_command_line_14100_t* self, const cef_string_t* name) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: name; type: string_byref_const
-  DCHECK(name);
-  if (!name) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefCommandLine_14100_CppToC::Get(self)->HasSwitch(
-      CefString(name));
-
-  // Return type: bool
-  return _retval;
-}
-
-cef_string_userfree_t CEF_CALLBACK command_line_get_switch_value_14100(struct _cef_command_line_14100_t* self, const cef_string_t* name) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-  // Verify param: name; type: string_byref_const
-  DCHECK(name);
-  if (!name) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefCommandLine_14100_CppToC::Get(self)->GetSwitchValue(
-      CefString(name));
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-void CEF_CALLBACK command_line_get_switches_14100(struct _cef_command_line_14100_t* self, cef_string_map_t switches) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: switches; type: string_map_single_byref
-  DCHECK(switches);
-  if (!switches) {
-    return;
-  }
-
-  // Translate param: switches; type: string_map_single_byref
-  std::map<CefString, CefString> switchesMap;
-  transfer_string_map_contents(switches, switchesMap);
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->GetSwitches(
-      switchesMap);
-
-  // Restore param: switches; type: string_map_single_byref
-  cef_string_map_clear(switches);
-  transfer_string_map_contents(switchesMap, switches);
-}
-
-void CEF_CALLBACK command_line_append_switch_14100(struct _cef_command_line_14100_t* self, const cef_string_t* name) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: name; type: string_byref_const
-  DCHECK(name);
-  if (!name) {
-    return;
-  }
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->AppendSwitch(
-      CefString(name));
-}
-
-void CEF_CALLBACK command_line_append_switch_with_value_14100(struct _cef_command_line_14100_t* self, const cef_string_t* name, const cef_string_t* value) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: name; type: string_byref_const
-  DCHECK(name);
-  if (!name) {
-    return;
-  }
-  // Verify param: value; type: string_byref_const
-  DCHECK(value);
-  if (!value) {
-    return;
-  }
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->AppendSwitchWithValue(
-      CefString(name),
-      CefString(value));
-}
-
-void CEF_CALLBACK command_line_remove_switch_14100(struct _cef_command_line_14100_t* self, const cef_string_t* name) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: name; type: string_byref_const
-  DCHECK(name);
-  if (!name) {
-    return;
-  }
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->RemoveSwitch(
-      CefString(name));
-}
-
-int CEF_CALLBACK command_line_has_arguments_14100(struct _cef_command_line_14100_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefCommandLine_14100_CppToC::Get(self)->HasArguments();
-
-  // Return type: bool
-  return _retval;
-}
-
-void CEF_CALLBACK command_line_get_arguments_14100(struct _cef_command_line_14100_t* self, cef_string_list_t arguments) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: arguments; type: string_vec_byref
-  DCHECK(arguments);
-  if (!arguments) {
-    return;
-  }
-
-  // Translate param: arguments; type: string_vec_byref
-  std::vector<CefString> argumentsList;
-  transfer_string_list_contents(arguments, argumentsList);
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->GetArguments(
-      argumentsList);
-
-  // Restore param: arguments; type: string_vec_byref
-  cef_string_list_clear(arguments);
-  transfer_string_list_contents(argumentsList, arguments);
-}
-
-void CEF_CALLBACK command_line_append_argument_14100(struct _cef_command_line_14100_t* self, const cef_string_t* argument) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: argument; type: string_byref_const
-  DCHECK(argument);
-  if (!argument) {
-    return;
-  }
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->AppendArgument(
-      CefString(argument));
-}
-
-void CEF_CALLBACK command_line_prepend_wrapper_14100(struct _cef_command_line_14100_t* self, const cef_string_t* wrapper) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: wrapper; type: string_byref_const
-  DCHECK(wrapper);
-  if (!wrapper) {
-    return;
-  }
-
-  // Execute
-  CefCommandLine_14100_CppToC::Get(self)->PrependWrapper(
-      CefString(wrapper));
-}
-
-}  // namespace
-
-// CONSTRUCTOR FOR VERSION 14100 - Do not edit by hand.
-
-CefCommandLine_14100_CppToC::CefCommandLine_14100_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 14100) << __func__ << " called with invalid version " << version;
-
-  GetStruct()->is_valid = command_line_is_valid_14100;
-  GetStruct()->is_read_only = command_line_is_read_only_14100;
-  GetStruct()->copy = command_line_copy_14100;
-  GetStruct()->init_from_argv = command_line_init_from_argv_14100;
-  GetStruct()->init_from_string = command_line_init_from_string_14100;
-  GetStruct()->reset = command_line_reset_14100;
-  GetStruct()->get_argv = command_line_get_argv_14100;
-  GetStruct()->get_command_line_string = command_line_get_command_line_string_14100;
-  GetStruct()->get_program = command_line_get_program_14100;
-  GetStruct()->set_program = command_line_set_program_14100;
-  GetStruct()->has_switches = command_line_has_switches_14100;
-  GetStruct()->has_switch = command_line_has_switch_14100;
-  GetStruct()->get_switch_value = command_line_get_switch_value_14100;
-  GetStruct()->get_switches = command_line_get_switches_14100;
-  GetStruct()->append_switch = command_line_append_switch_14100;
-  GetStruct()->append_switch_with_value = command_line_append_switch_with_value_14100;
-  GetStruct()->has_arguments = command_line_has_arguments_14100;
-  GetStruct()->get_arguments = command_line_get_arguments_14100;
-  GetStruct()->append_argument = command_line_append_argument_14100;
-  GetStruct()->prepend_wrapper = command_line_prepend_wrapper_14100;
-  GetStruct()->remove_switch = command_line_remove_switch_14100;
-}
-
-// DESTRUCTOR FOR VERSION 14100 - Do not edit by hand.
-
-CefCommandLine_14100_CppToC::~CefCommandLine_14100_CppToC() {
-}
-
-template<> CefRefPtr<CefCommandLine> CefCppToCRefCounted<CefCommandLine_14100_CppToC, CefCommandLine, cef_command_line_14100_t>::UnwrapDerived(CefWrapperType type, cef_command_line_14100_t* s) {
-  NOTREACHED() << __func__ << " called with unexpected class type " << type;
-}
-
-template<> CefWrapperType CefCppToCRefCounted<CefCommandLine_14100_CppToC, CefCommandLine, cef_command_line_14100_t>::kWrapperType = WT_COMMAND_LINE;
+template<> CefWrapperType CefCppToCRefCounted<CefCommandLineCppToC, CefCommandLine, cef_command_line_t>::kWrapperType = WT_COMMAND_LINE;
 
 

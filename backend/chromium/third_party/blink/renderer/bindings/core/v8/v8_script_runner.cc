@@ -41,8 +41,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_code_cache.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_common.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_consumer.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_producer.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_initializer.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_local_compile_hints_consumer.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_local_compile_hints_producer.h"
@@ -122,7 +120,6 @@ v8::MaybeLocal<v8::Script> CompileScriptInternal(
     v8::ScriptOrigin origin,
     v8::ScriptCompiler::CompileOptions compile_options,
     v8::ScriptCompiler::NoCacheReason no_cache_reason,
-    bool can_use_crowdsourced_compile_hints,
     std::optional<inspector_compile_script_event::V8ConsumeCacheResult>*
         cache_result) {
   // Record the script compilation in ScriptState (accessible via
@@ -170,50 +167,6 @@ v8::MaybeLocal<v8::Script> CompileScriptInternal(
     // v8::ScriptCompiler::kFollowCompileHintsMagicComment and/or
     // v8::ScriptCompiler::kFollowCompileHintsPerFunctionMagicComment.
 
-    // We can only consume local or crowdsourced compile hints, but
-    // not both at the same time. If the page has crowdsourced compile hints,
-    // we won't generate local compile hints, so won't ever have them.
-    // We'd only have both local and crowdsourced compile hints available in
-    // special cases, e.g., if crowdsourced compile hints were temporarily
-    // unavailable, we generated local compile hints, and during the next page
-    // load we have both available.
-
-    // TODO(40286622): Enable using crowdsourced compile hints and augmenting
-    // them with local compile hints. 1) Enable consuming compile hints and at
-    // the same time, producing compile hints for functions which were still
-    // lazy and 2) enable consuming both kind of compile hints at the same
-    // time.
-    if (can_use_crowdsourced_compile_hints) {
-      base::UmaHistogramEnumeration(
-          v8_compile_hints::kStatusHistogram,
-          v8_compile_hints::Status::
-              kConsumeCrowdsourcedCompileHintsClassicNonStreaming);
-
-      // Based on how `can_use_crowdsourced_compile_hints` in CompileScript is
-      // computed, we must get a non-null LocalDOMWindow and LocalFrame here.
-      LocalDOMWindow* window = DynamicTo<LocalDOMWindow>(execution_context);
-      CHECK(window);
-      LocalFrame* frame = window->GetFrame();
-      CHECK(frame);
-      Page* page = frame->GetPage();
-      CHECK(page);
-      // This ptr keeps the data alive during v8::ScriptCompiler::Compile.
-      std::unique_ptr<v8_compile_hints::V8CrowdsourcedCompileHintsConsumer::
-                          DataAndScriptNameHash>
-          compile_hint_data =
-              page->GetV8CrowdsourcedCompileHintsConsumer()
-                  .GetDataWithScriptNameHash(v8_compile_hints::ScriptNameHash(
-                      origin.ResourceName(), script_state->GetContext(),
-                      isolate));
-      v8::ScriptCompiler::Source source(
-          code, origin,
-          &v8_compile_hints::V8CrowdsourcedCompileHintsConsumer::
-              CompileHintCallback,
-          compile_hint_data.get());
-      return v8::ScriptCompiler::Compile(script_state->GetContext(), &source,
-                                         compile_options, no_cache_reason);
-    }
-    // No crowdsourced compile hints; compile with local compile hints.
     CHECK(base::FeatureList::IsEnabled(features::kLocalCompileHints));
     base::UmaHistogramEnumeration(
         v8_compile_hints::kStatusHistogram,
@@ -315,8 +268,7 @@ v8::MaybeLocal<v8::Script> V8ScriptRunner::CompileScript(
     const ClassicScript& classic_script,
     v8::ScriptOrigin origin,
     v8::ScriptCompiler::CompileOptions compile_options,
-    v8::ScriptCompiler::NoCacheReason no_cache_reason,
-    bool can_use_crowdsourced_compile_hints) {
+    v8::ScriptCompiler::NoCacheReason no_cache_reason) {
   v8::Isolate* isolate = script_state->GetIsolate();
   if (classic_script.SourceText().length() >= v8::String::kMaxLength) {
     V8ThrowException::ThrowError(isolate, "Source file too large.");
@@ -337,14 +289,14 @@ v8::MaybeLocal<v8::Script> V8ScriptRunner::CompileScript(
   if (!*TRACE_EVENT_API_GET_CATEGORY_GROUP_ENABLED(kTraceEventCategoryGroup)) {
     return CompileScriptInternal(isolate, script_state, classic_script, origin,
                                  compile_options, no_cache_reason,
-                                 can_use_crowdsourced_compile_hints, nullptr);
+                                 nullptr);
   }
 
   std::optional<inspector_compile_script_event::V8ConsumeCacheResult>
       cache_result;
   v8::MaybeLocal<v8::Script> script = CompileScriptInternal(
       isolate, script_state, classic_script, origin, compile_options,
-      no_cache_reason, can_use_crowdsourced_compile_hints, &cache_result);
+      no_cache_reason, &cache_result);
   TRACE_EVENT_END1(
       kTraceEventCategoryGroup, "v8.compile", "data",
       [&](perfetto::TracedValue context) {
@@ -604,26 +556,15 @@ ScriptEvaluationResult V8ScriptRunner::CompileAndRunScript(
     V8CodeCache::ProduceCacheOptions produce_cache_options;
     v8::ScriptCompiler::NoCacheReason no_cache_reason;
     Page* page = frame != nullptr ? frame->GetPage() : nullptr;
-    const bool is_http = classic_script->SourceUrl().ProtocolIsInHttpFamily();
-    const bool might_generate_crowdsourced_compile_hints =
-        is_http && page != nullptr &&
-        page->GetV8CrowdsourcedCompileHintsProducer().MightGenerateData();
-    const bool can_use_crowdsourced_compile_hints =
-        is_http && page != nullptr && page->MainFrame() == frame &&
-        page->GetV8CrowdsourcedCompileHintsConsumer().HasData();
-
     std::tie(compile_options, produce_cache_options, no_cache_reason) =
         V8CodeCache::GetCompileOptions(
             execution_context->GetV8CacheOptions(), *classic_script,
-            might_generate_crowdsourced_compile_hints,
-            can_use_crowdsourced_compile_hints,
             v8_compile_hints::GetMagicCommentMode(execution_context));
 
     v8::ScriptOrigin origin = classic_script->CreateScriptOrigin(isolate);
     v8::MaybeLocal<v8::Value> maybe_result;
     if (V8ScriptRunner::CompileScript(script_state, *classic_script, origin,
-                                      compile_options, no_cache_reason,
-                                      can_use_crowdsourced_compile_hints)
+                                      compile_options, no_cache_reason)
             .ToLocal(&script)) {
       DEVTOOLS_TIMELINE_TRACE_EVENT_WITH_CATEGORIES(
           TRACE_DISABLED_BY_DEFAULT("devtools.target-rundown"),
@@ -682,16 +623,6 @@ ScriptEvaluationResult V8ScriptRunner::CompileAndRunScript(
           !execution_context->IsSharedStorageWorkletGlobalScope()) {
         CHECK(page);
         CHECK(frame);
-        // We can produce both crowdsourced and local compile hints at the
-        // same time.
-#if BUILDFLAG(PRODUCE_V8_COMPILE_HINTS)
-        // TODO(40286622): Add a compile hints solution for workers.
-        // TODO(40286622): Add a compile hints solution for fenced frames.
-        // TODO(40286622): Add a compile hints solution for out-of-process
-        // iframes.
-        page->GetV8CrowdsourcedCompileHintsProducer().RecordScript(
-            frame, execution_context, script, script_state);
-#endif  // BUILDFLAG(ENABLE_V8_COMPILE_HINTS)
         frame->GetV8LocalCompileHintsProducer().RecordScript(
             execution_context, script, classic_script);
       }

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8beec87a3ef50a2020744b4181ceb5e5736cd83a$
+// $hash=1afa6f1ee36d1ce231611e774422281496e554d7$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_FOCUS_HANDLER_CTOCPP_H_
@@ -21,24 +21,25 @@
 #endif
 
 #include "include/cef_focus_handler.h"
-#include "include/capi/cef_focus_handler_capi_versions.h"
+#include "include/capi/cef_focus_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefFocusHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefFocusHandler_0_CToCpp, CefFocusHandler, cef_focus_handler_0_t> {
+class CefFocusHandlerCToCpp
+    : public CefCToCppRefCounted<CefFocusHandlerCToCpp, CefFocusHandler, cef_focus_handler_t> {
  public:
-  CefFocusHandler_0_CToCpp();
-  virtual ~CefFocusHandler_0_CToCpp();
+  CefFocusHandlerCToCpp();
+  virtual ~CefFocusHandlerCToCpp();
 
   // CefFocusHandler methods.
   void OnTakeFocus(CefRefPtr<CefBrowser> browser, bool next) override;
   bool OnSetFocus(CefRefPtr<CefBrowser> browser, FocusSource source) override;
   void OnGotFocus(CefRefPtr<CefBrowser> browser) override;
+  void OnEditableFocusChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& purpose) override;
 };
 
-constexpr auto CefFocusHandlerCToCpp_Wrap = CefFocusHandler_0_CToCpp::Wrap;
-constexpr auto CefFocusHandlerCToCpp_Unwrap = CefFocusHandler_0_CToCpp::Unwrap;
+constexpr auto CefFocusHandlerCToCpp_Wrap = CefFocusHandlerCToCpp::Wrap;
+constexpr auto CefFocusHandlerCToCpp_Unwrap = CefFocusHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_FOCUS_HANDLER_CTOCPP_H_

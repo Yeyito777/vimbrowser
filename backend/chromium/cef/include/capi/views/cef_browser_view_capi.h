@@ -33,16 +33,12 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=f42bf5b0b32d198378e782693171f1b9e72477eb$
+// $hash=1509b3045439cd65687f246ca8eabd434c67a5de$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_BROWSER_VIEW_CAPI_H_
 #define CEF_INCLUDE_CAPI_VIEWS_CEF_BROWSER_VIEW_CAPI_H_
 #pragma once
-
-#if defined(BUILDING_CEF_SHARED)
-#error This file cannot be included DLL-side
-#endif
 
 #include "include/capi/cef_browser_capi.h"
 #include "include/capi/views/cef_browser_view_delegate_capi.h"
@@ -108,12 +104,9 @@ typedef struct _cef_browser_view_t {
 
 ///
 /// Create a new BrowserView. The underlying cef_browser_t will not be created
-/// until this view is added to the views hierarchy. The optional |extra_info|
-/// parameter provides an opportunity to specify extra information specific to
-/// the created browser that will be passed to
-/// cef_render_process_handler_t::on_browser_created() in the render process.
+/// until this view is added to the views hierarchy.
 ///
-CEF_EXPORT cef_browser_view_t* cef_browser_view_create(struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context, struct _cef_browser_view_delegate_t* delegate);
+CEF_EXPORT cef_browser_view_t* cef_browser_view_create(struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context, struct _cef_browser_view_delegate_t* delegate);
 
 ///
 /// Returns the BrowserView associated with |browser|.

@@ -10,14 +10,13 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
+#include "base/logging.h"
 #include "base/strings/strcat.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/types/optional_util.h"
 #include "base/values.h"
 #include "build/build_config.h"
-#include "components/policy/core/common/cloud/affiliation.h"
 #include "components/policy/core/common/policy_details.h"
-#include "components/policy/core/common/policy_logger.h"
 #include "components/policy/core/common/policy_merger.h"
 #include "components/policy/policy_constants.h"
 #include "components/strings/grit/components_strings.h"
@@ -123,12 +122,10 @@ PolicyMap::Entry::Entry(
     PolicyScope scope,
     PolicySource source,
     std::optional<base::Value> value,
-    std::unique_ptr<ExternalDataFetcher> external_data_fetcher,
     const PolicyDetails* details)
     : level(level),
       scope(scope),
       source(source),
-      external_data_fetcher(std::move(external_data_fetcher)),
       details(details),
       value_(std::move(value)) {}
 
@@ -141,9 +138,6 @@ PolicyMap::Entry PolicyMap::Entry::DeepCopy() const {
   Entry copy(
       level, scope, source,
       value_ ? std::make_optional<base::Value>(value_->Clone()) : std::nullopt,
-      external_data_fetcher
-          ? std::make_unique<ExternalDataFetcher>(*external_data_fetcher)
-          : nullptr,
       details);
   copy.ignored_ = ignored_;
   copy.message_ids_ = message_ids_;
@@ -191,9 +185,7 @@ bool PolicyMap::Entry::Equals(const PolicyMap::Entry& other) const {
       message_ids_ == other.message_ids_ &&
       is_default_value_ == other.is_default_value_ &&
       ((!value_ && !other.value_unsafe()) ||
-       (value_ && other.value_unsafe() && *value_ == *other.value_unsafe())) &&
-      ExternalDataFetcher::Equals(external_data_fetcher.get(),
-                                  other.external_data_fetcher.get());
+       (value_ && other.value_unsafe() && *value_ == *other.value_unsafe()));
   return equals;
 }
 
@@ -383,10 +375,8 @@ void PolicyMap::Set(
     PolicyLevel level,
     PolicyScope scope,
     PolicySource source,
-    std::optional<base::Value> value,
-    std::unique_ptr<ExternalDataFetcher> external_data_fetcher) {
-  Entry entry(level, scope, source, std::move(value),
-              std::move(external_data_fetcher), GetPolicyDetails(policy));
+    std::optional<base::Value> value) {
+  Entry entry(level, scope, source, std::move(value), GetPolicyDetails(policy));
   Set(policy, std::move(entry));
 }
 
@@ -562,11 +552,11 @@ void PolicyMap::LoadFrom(const base::DictValue& policies,
                          PolicySource source) {
   for (auto it : policies) {
     if (IsPolicyExternal(it.first)) {
-      LOG_POLICY(WARNING, POLICY_PROCESSING)
+      LOG(WARNING)
           << "Ignoring external policy: " << it.first;
       continue;
     }
-    Set(it.first, level, scope, source, it.second.Clone(), nullptr);
+    Set(it.first, level, scope, source, it.second.Clone());
   }
 }
 
@@ -675,8 +665,10 @@ void PolicyMap::UpdateStoredComputedMetapolicies() {
 }
 
 void PolicyMap::UpdateStoredUserAffiliation() {
-  is_user_affiliated_ =
-      IsAffiliated(user_affiliation_ids_, device_affiliation_ids_);
+  is_user_affiliated_ = std::ranges::any_of(
+      device_affiliation_ids_, [this](const std::string& id) {
+        return user_affiliation_ids_.contains(id);
+      });
 }
 
 }  // namespace policy

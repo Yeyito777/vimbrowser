@@ -32,7 +32,6 @@
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
-#include "components/enterprise/browser/controller/browser_dm_token_storage.h"
 #include "components/prefs/pref_service.h"
 #include "components/version_info/version_info.h"
 #include "components/version_info/version_info_values.h"
@@ -150,11 +149,12 @@ void DeleteMovedUserData(const base::FilePath& user_data_dir,
 }
 
 bool UserDataSnapshotEnabled() {
-  return g_snapshots_enabled_for_testing ||
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-         base::IsEnterpriseDevice() ||
+  if (base::IsEnterpriseDevice()) {
+    return true;
+  }
 #endif
-         policy::BrowserDMTokenStorage::Get()->RetrieveDMToken().is_valid();
+  return g_snapshots_enabled_for_testing;
 }
 
 #if BUILDFLAG(IS_WIN)
@@ -173,19 +173,12 @@ bool DowngradeManager::PrepareUserDataDirectoryForCurrentVersion(
   DCHECK(!user_data_dir.empty());
 
   auto& command_line = *base::CommandLine::ForCurrentProcess();
-  // Ensure extensions are repaired only the first time the browser starts
-  // after a downgrade.
-  if (command_line.HasSwitch(switches::kRepairAllValidExtensions)) {
-    command_line.RemoveSwitch(switches::kRepairAllValidExtensions);
-  }
   // Do not attempt migration if this process is the product of a relaunch from
   // a previous in which migration was attempted/performed.
   if (command_line.HasSwitch(switches::kUserDataMigrated)) {
     // Strip the switch from the command line so that it does not propagate to
     // any subsequent relaunches.
     command_line.RemoveSwitch(switches::kUserDataMigrated);
-    // Ensure all extensions are repaired.
-    command_line.AppendSwitch(switches::kRepairAllValidExtensions);
     return false;
   }
 

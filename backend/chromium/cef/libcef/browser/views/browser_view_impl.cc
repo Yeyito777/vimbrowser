@@ -68,11 +68,10 @@ CefRefPtr<CefBrowserView> CefBrowserView::CreateBrowserView(
     CefRefPtr<CefClient> client,
     const CefString& url,
     const CefBrowserSettings& settings,
-    CefRefPtr<CefDictionaryValue> extra_info,
     CefRefPtr<CefRequestContext> request_context,
     CefRefPtr<CefBrowserViewDelegate> delegate) {
   return CefBrowserViewImpl::Create(CefWindowInfo(), client, url, settings,
-                                    extra_info, request_context, delegate);
+                                    request_context, delegate);
 }
 
 // static
@@ -93,7 +92,6 @@ CefRefPtr<CefBrowserViewImpl> CefBrowserViewImpl::Create(
     CefRefPtr<CefClient> client,
     const CefString& url,
     const CefBrowserSettings& settings,
-    CefRefPtr<CefDictionaryValue> extra_info,
     CefRefPtr<CefRequestContext> request_context,
     CefRefPtr<CefBrowserViewDelegate> delegate) {
   CEF_REQUIRE_UIT_RETURN(nullptr);
@@ -113,7 +111,7 @@ CefRefPtr<CefBrowserViewImpl> CefBrowserViewImpl::Create(
   CefRefPtr<CefBrowserViewImpl> browser_view =
       new CefBrowserViewImpl(delegate);
   browser_view->SetPendingBrowserCreateParams(
-      window_info, client, url, settings, extra_info, request_context);
+      window_info, client, url, settings, request_context);
   browser_view->Initialize();
   browser_view->SetDefaults(settings);
   return browser_view;
@@ -379,7 +377,6 @@ void CefBrowserViewImpl::SetPendingBrowserCreateParams(
     CefRefPtr<CefClient> client,
     const CefString& url,
     const CefBrowserSettings& settings,
-    CefRefPtr<CefDictionaryValue> extra_info,
     CefRefPtr<CefRequestContext> request_context) {
   DCHECK(!pending_browser_create_params_);
   pending_browser_create_params_ = std::make_unique<CefBrowserCreateParams>();
@@ -388,7 +385,6 @@ void CefBrowserViewImpl::SetPendingBrowserCreateParams(
   pending_browser_create_params_->client = client;
   pending_browser_create_params_->url = url;
   pending_browser_create_params_->settings = settings;
-  pending_browser_create_params_->extra_info = extra_info;
   pending_browser_create_params_->request_context = request_context;
 }
 

@@ -11,7 +11,6 @@
 #include <set>
 #include <utility>
 
-#include "apps/app_lifetime_monitor_factory.h"
 #include "base/apple/bundle_locations.h"
 #include "base/apple/foundation_util.h"
 #include "base/apple/osstatus_logging.h"
@@ -328,9 +327,6 @@ struct AppShimManager::ProfileState {
 
   // All browser instances for this (app, Profile) pair.
   std::set<Browser*> browsers;
-
-  // The current BadgeValue for this (app, Profile) pair.
-  std::optional<badging::BadgeManager::BadgeValue> badge;
 };
 
 // The state for an individual app. This includes the state for all
@@ -507,33 +503,6 @@ AppShimHost* AppShimManager::FindHost(Profile* profile,
   return profile_state->GetHost();
 }
 
-bool AppShimManager::HasNonBookmarkAppWindowsOpen() {
-  return delegate_->HasNonBookmarkAppWindowsOpen();
-}
-
-void AppShimManager::UpdateAppBadge(
-    Profile* profile,
-    const webapps::AppId& app_id,
-    const std::optional<badging::BadgeManager::BadgeValue>& badge) {
-  // TODO(crbug.com/40761338): Support updating the app badge for apps
-  // that aren't currently running.
-  auto found_app = apps_.find(app_id);
-  if (found_app == apps_.end()) {
-    return;
-  }
-  AppState* app_state = found_app->second.get();
-  DCHECK(app_state);
-  auto found_profile = app_state->profiles.find(profile);
-  if (found_profile == app_state->profiles.end()) {
-    return;
-  }
-  ProfileState* profile_state = found_profile->second.get();
-  DCHECK(profile_state);
-
-  profile_state->badge = badge;
-  UpdateApplicationBadge(profile_state);
-}
-
 mojo::Remote<mac_notifications::mojom::MacNotificationProvider>
 AppShimManager::LaunchNotificationProvider(const webapps::AppId& app_id) {
   CHECK(web_app::UseNotificationAttributionForWebAppShims());
@@ -686,35 +655,6 @@ void AppShimManager::OnNotificationAction(
         base::BindOnce(&AppShimManager::OnShimProcessConnectedForRegisterOnly,
                        base::Unretained(this), std::move(it->second)));
     bootstraps_pending_notification_actions_.erase(it);
-  }
-}
-
-void AppShimManager::UpdateApplicationBadge(ProfileState* profile_state) {
-  if (profile_state->single_profile_host &&
-      profile_state->single_profile_host->GetAppShim()) {
-    profile_state->single_profile_host->GetAppShim()->SetBadgeLabel(
-        profile_state->badge
-            ? badging::GetBadgeString(profile_state->badge.value())
-            : "");
-  } else if (profile_state->app_state->multi_profile_host &&
-             profile_state->app_state->multi_profile_host->GetAppShim()) {
-    std::optional<badging::BadgeManager::BadgeValue> combined_badge;
-    for (const auto& [profile, state] : profile_state->app_state->profiles) {
-      if (state->badge) {
-        if (!combined_badge) {
-          combined_badge.emplace();
-        }
-        if (state->badge->has_value()) {
-          // Number badge, add to combined badge.
-          if (!combined_badge->has_value()) {
-            combined_badge->emplace(0);
-          }
-          combined_badge->value() += state->badge->value();
-        }
-      }
-    }
-    profile_state->app_state->multi_profile_host->GetAppShim()->SetBadgeLabel(
-        combined_badge ? badging::GetBadgeString(combined_badge.value()) : "");
   }
 }
 
@@ -1227,8 +1167,8 @@ void AppShimManager::LoadAndLaunchApp_LaunchIfAppropriate(
   // are closing (where IsBrowserClosing() returns true), but doing so is
   // tricky.
   if (!do_launch) {
-    bool had_windows = delegate_->ShowAppWindows(profile, params.app_id);
-    if (!had_windows && profile_state && !profile_state->browsers.empty()) {
+    bool had_windows = false;
+    if (profile_state && !profile_state->browsers.empty()) {
       // Try to activate the most recently used open window.
       BrowserWindowInterface* browser = nullptr;
       ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
@@ -1314,30 +1254,6 @@ void AppShimManager::LoadProfileAndApp_OnProfileLoaded(
 }
 
 void AppShimManager::LoadProfileAndApp_OnProfileAppRegistryReady(
-    const base::FilePath& profile_path,
-    const webapps::AppId& app_id,
-    LoadProfileAndAppCallback callback) {
-  // It may be that the profile was destroyed while waiting for the callback to
-  // be issued.
-  Profile* profile = ProfileForPath(profile_path);
-  if (!profile) {
-    std::move(callback).Run(nullptr);
-    return;
-  }
-  // Run |app_enabled_callback| once the app is enabled (now or async). Note
-  // that this is only relevant for extension-based apps.
-  auto app_enabled_callback = base::BindOnce(
-      &AppShimManager::LoadProfileAndApp_OnAppEnabled,
-      weak_factory_.GetWeakPtr(), profile_path, app_id, std::move(callback));
-  if (delegate_->AppIsInstalled(profile, app_id)) {
-    std::move(app_enabled_callback).Run();
-  } else {
-    delegate_->EnableExtension(profile, app_id,
-                               std::move(app_enabled_callback));
-  }
-}
-
-void AppShimManager::LoadProfileAndApp_OnAppEnabled(
     const base::FilePath& profile_path,
     const webapps::AppId& app_id,
     LoadProfileAndAppCallback callback) {
@@ -1448,7 +1364,7 @@ void AppShimManager::OpenAppURLInBrowserWindow(
   Profile* profile =
       profile_path.empty() ? nullptr : ProfileForPath(profile_path);
   if (!profile) {
-    profile = profile_manager_->GetLastUsedProfile();
+    profile = profile_manager_->GetPrimaryProfile();
   }
   if (!profile || Browser::GetCreationStatusForProfile(profile) !=
                       Browser::CreationStatus::kOk) {
@@ -1493,12 +1409,6 @@ void AppShimManager::OnShimProcessDisconnected(AppShimHost* host) {
     return;
   }
 
-  // For non-RemoteCocoa apps, close all of the windows only if the the shim
-  // process has successfully connected (if it never connected, then let the
-  // app run as normal).
-  bool close_windows =
-      !host->UsesRemoteViews() && host->HasBootstrapConnected();
-
   // Erase the ProfileState, which will delete |host|.
   Profile* profile = ProfileForPath(host->GetProfilePath());
   auto found_profile = app_state->profiles.find(profile);
@@ -1512,23 +1422,10 @@ void AppShimManager::OnShimProcessDisconnected(AppShimHost* host) {
   if (app_state->profiles.empty()) {
     apps_.erase(found_app);
   }
-
-  // Close app windows if we decided to do so above.
-  if (close_windows) {
-    delegate_->CloseAppWindows(profile, app_id);
-  }
 }
 
 void AppShimManager::OnShimFocus(AppShimHost* host) {
-  // This path is only for legacy apps (which are perforce single-profile).
-  if (host->UsesRemoteViews()) {
-    return;
-  }
-
-  // Legacy apps don't own their own windows, so when we focus the app,
-  // what we really want to do is focus the Chrome windows.
-  Profile* profile = ProfileForPath(host->GetProfilePath());
-  delegate_->ShowAppWindows(profile, host->GetAppId());
+  // Remote Cocoa handles focus in the app process.
 }
 
 void AppShimManager::OnShimReopen(AppShimHost* host) {
@@ -1648,29 +1545,9 @@ void AppShimManager::OnNotificationPermissionStatusChanged(
       host->GetAppId(), status);
 }
 
-void AppShimManager::OnProfileAdded(Profile* profile) {
-  if (profile->IsOffTheRecord()) {
-    return;
-  }
-
-  // The app lifetime monitor service might not be available for some irregular
-  // profiles, like the System Profile.
-  if (AppLifetimeMonitor* app_lifetime_monitor =
-          AppLifetimeMonitorFactory::GetForBrowserContext(profile)) {
-    app_lifetime_monitor->AddObserver(this);
-  }
-}
-
 void AppShimManager::OnProfileMarkedForPermanentDeletion(Profile* profile) {
   if (profile->IsOffTheRecord()) {
     return;
-  }
-
-  // The app lifetime monitor service might not be available for some irregular
-  // profiles, like the System Profile.
-  if (AppLifetimeMonitor* app_lifetime_monitor =
-          AppLifetimeMonitorFactory::GetForBrowserContext(profile)) {
-    app_lifetime_monitor->RemoveObserver(this);
   }
 
   // Close app shims that were kept alive only for this profile.
@@ -1683,9 +1560,6 @@ void AppShimManager::OnProfileMarkedForPermanentDeletion(Profile* profile) {
     }
   }
 }
-
-void AppShimManager::OnAppStart(content::BrowserContext* context,
-                                const std::string& app_id) {}
 
 void AppShimManager::OnAppActivated(content::BrowserContext* context,
                                     const std::string& app_id) {
@@ -1735,9 +1609,6 @@ void AppShimManager::OnAppDeactivated(content::BrowserContext* context,
     DumpError(inconsistent_app_ids);
   }
 }
-
-void AppShimManager::OnAppStop(content::BrowserContext* context,
-                               const std::string& app_id) {}
 
 void AppShimManager::OnBrowserAdded(Browser* browser) {
   Profile* profile = browser->profile();

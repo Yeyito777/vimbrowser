@@ -9,42 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=c07d13f12a103edb848f842a7a5bb9bf5c85f153$
+// $hash=8cad6fe9497ef226ba637f57cbd21aca59b3e711$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/download_item_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
 
-// HELPER FUNCTIONS - Do not edit by hand.
-
-cef_download_item_0_t* CefDownloadItemCppToC_Wrap(CefRefPtr<CefDownloadItem> c) {
-  const int version = cef_api_version();
-  if (version >= 14400) {
-    return reinterpret_cast<cef_download_item_0_t*>(CefDownloadItem_14400_CppToC::Wrap(c));
-  }
-  if (version >= 0) {
-    return CefDownloadItem_0_CppToC::Wrap(c);
-  }
-  NOTREACHED() << __func__ << " called with invalid version " << version;
-}
-
-CefRefPtr<CefDownloadItem> CefDownloadItemCppToC_Unwrap(cef_download_item_0_t* s) {
-  const int version = cef_api_version();
-  if (version >= 14400) {
-    return CefDownloadItem_14400_CppToC::Unwrap(reinterpret_cast<cef_download_item_14400_t*>(s));
-  }
-  if (version >= 0) {
-    return CefDownloadItem_0_CppToC::Unwrap(s);
-  }
-  NOTREACHED() << __func__ << " called with invalid version " << version;
-}
-
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK download_item_is_valid(struct _cef_download_item_0_t* self) {
+int CEF_CALLBACK download_item_is_valid(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -55,13 +30,13 @@ int CEF_CALLBACK download_item_is_valid(struct _cef_download_item_0_t* self) {
   }
 
   // Execute
-  bool _retval = CefDownloadItem_0_CppToC::Get(self)->IsValid();
+  bool _retval = CefDownloadItemCppToC::Get(self)->IsValid();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK download_item_is_in_progress(struct _cef_download_item_0_t* self) {
+int CEF_CALLBACK download_item_is_in_progress(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -72,13 +47,13 @@ int CEF_CALLBACK download_item_is_in_progress(struct _cef_download_item_0_t* sel
   }
 
   // Execute
-  bool _retval = CefDownloadItem_0_CppToC::Get(self)->IsInProgress();
+  bool _retval = CefDownloadItemCppToC::Get(self)->IsInProgress();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK download_item_is_complete(struct _cef_download_item_0_t* self) {
+int CEF_CALLBACK download_item_is_complete(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -89,13 +64,13 @@ int CEF_CALLBACK download_item_is_complete(struct _cef_download_item_0_t* self) 
   }
 
   // Execute
-  bool _retval = CefDownloadItem_0_CppToC::Get(self)->IsComplete();
+  bool _retval = CefDownloadItemCppToC::Get(self)->IsComplete();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK download_item_is_canceled(struct _cef_download_item_0_t* self) {
+int CEF_CALLBACK download_item_is_canceled(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -106,13 +81,13 @@ int CEF_CALLBACK download_item_is_canceled(struct _cef_download_item_0_t* self) 
   }
 
   // Execute
-  bool _retval = CefDownloadItem_0_CppToC::Get(self)->IsCanceled();
+  bool _retval = CefDownloadItemCppToC::Get(self)->IsCanceled();
 
   // Return type: bool
   return _retval;
 }
 
-int CEF_CALLBACK download_item_is_interrupted(struct _cef_download_item_0_t* self) {
+int CEF_CALLBACK download_item_is_interrupted(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -123,13 +98,32 @@ int CEF_CALLBACK download_item_is_interrupted(struct _cef_download_item_0_t* sel
   }
 
   // Execute
-  bool _retval = CefDownloadItem_0_CppToC::Get(self)->IsInterrupted();
+  bool _retval = CefDownloadItemCppToC::Get(self)->IsInterrupted();
 
   // Return type: bool
   return _retval;
 }
 
-cef_download_interrupt_reason_t CEF_CALLBACK download_item_get_interrupt_reason(struct _cef_download_item_0_t* self) {
+#if CEF_API_ADDED(14400)
+int CEF_CALLBACK download_item_is_paused(struct _cef_download_item_t* self) {
+  shutdown_checker::AssertNotShutdown();
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  DCHECK(self);
+  if (!self) {
+    return 0;
+  }
+
+  // Execute
+  bool _retval = CefDownloadItemCppToC::Get(self)->IsPaused();
+
+  // Return type: bool
+  return _retval;
+}
+#endif  // CEF_API_ADDED(14400)
+
+cef_download_interrupt_reason_t CEF_CALLBACK download_item_get_interrupt_reason(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -140,13 +134,13 @@ cef_download_interrupt_reason_t CEF_CALLBACK download_item_get_interrupt_reason(
   }
 
   // Execute
-  cef_download_interrupt_reason_t _retval = CefDownloadItem_0_CppToC::Get(self)->GetInterruptReason();
+  cef_download_interrupt_reason_t _retval = CefDownloadItemCppToC::Get(self)->GetInterruptReason();
 
   // Return type: simple
   return _retval;
 }
 
-int64_t CEF_CALLBACK download_item_get_current_speed(struct _cef_download_item_0_t* self) {
+int64_t CEF_CALLBACK download_item_get_current_speed(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -157,13 +151,13 @@ int64_t CEF_CALLBACK download_item_get_current_speed(struct _cef_download_item_0
   }
 
   // Execute
-  int64_t _retval = CefDownloadItem_0_CppToC::Get(self)->GetCurrentSpeed();
+  int64_t _retval = CefDownloadItemCppToC::Get(self)->GetCurrentSpeed();
 
   // Return type: simple
   return _retval;
 }
 
-int CEF_CALLBACK download_item_get_percent_complete(struct _cef_download_item_0_t* self) {
+int CEF_CALLBACK download_item_get_percent_complete(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -174,13 +168,13 @@ int CEF_CALLBACK download_item_get_percent_complete(struct _cef_download_item_0_
   }
 
   // Execute
-  int _retval = CefDownloadItem_0_CppToC::Get(self)->GetPercentComplete();
+  int _retval = CefDownloadItemCppToC::Get(self)->GetPercentComplete();
 
   // Return type: simple
   return _retval;
 }
 
-int64_t CEF_CALLBACK download_item_get_total_bytes(struct _cef_download_item_0_t* self) {
+int64_t CEF_CALLBACK download_item_get_total_bytes(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -191,13 +185,13 @@ int64_t CEF_CALLBACK download_item_get_total_bytes(struct _cef_download_item_0_t
   }
 
   // Execute
-  int64_t _retval = CefDownloadItem_0_CppToC::Get(self)->GetTotalBytes();
+  int64_t _retval = CefDownloadItemCppToC::Get(self)->GetTotalBytes();
 
   // Return type: simple
   return _retval;
 }
 
-int64_t CEF_CALLBACK download_item_get_received_bytes(struct _cef_download_item_0_t* self) {
+int64_t CEF_CALLBACK download_item_get_received_bytes(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -208,13 +202,13 @@ int64_t CEF_CALLBACK download_item_get_received_bytes(struct _cef_download_item_
   }
 
   // Execute
-  int64_t _retval = CefDownloadItem_0_CppToC::Get(self)->GetReceivedBytes();
+  int64_t _retval = CefDownloadItemCppToC::Get(self)->GetReceivedBytes();
 
   // Return type: simple
   return _retval;
 }
 
-cef_basetime_t CEF_CALLBACK download_item_get_start_time(struct _cef_download_item_0_t* self) {
+cef_basetime_t CEF_CALLBACK download_item_get_start_time(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -225,13 +219,13 @@ cef_basetime_t CEF_CALLBACK download_item_get_start_time(struct _cef_download_it
   }
 
   // Execute
-  cef_basetime_t _retval = CefDownloadItem_0_CppToC::Get(self)->GetStartTime();
+  cef_basetime_t _retval = CefDownloadItemCppToC::Get(self)->GetStartTime();
 
   // Return type: simple
   return _retval;
 }
 
-cef_basetime_t CEF_CALLBACK download_item_get_end_time(struct _cef_download_item_0_t* self) {
+cef_basetime_t CEF_CALLBACK download_item_get_end_time(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -242,13 +236,13 @@ cef_basetime_t CEF_CALLBACK download_item_get_end_time(struct _cef_download_item
   }
 
   // Execute
-  cef_basetime_t _retval = CefDownloadItem_0_CppToC::Get(self)->GetEndTime();
+  cef_basetime_t _retval = CefDownloadItemCppToC::Get(self)->GetEndTime();
 
   // Return type: simple
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK download_item_get_full_path(struct _cef_download_item_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK download_item_get_full_path(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -259,13 +253,13 @@ cef_string_userfree_t CEF_CALLBACK download_item_get_full_path(struct _cef_downl
   }
 
   // Execute
-  CefString _retval = CefDownloadItem_0_CppToC::Get(self)->GetFullPath();
+  CefString _retval = CefDownloadItemCppToC::Get(self)->GetFullPath();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-uint32_t CEF_CALLBACK download_item_get_id(struct _cef_download_item_0_t* self) {
+uint32_t CEF_CALLBACK download_item_get_id(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -276,13 +270,13 @@ uint32_t CEF_CALLBACK download_item_get_id(struct _cef_download_item_0_t* self) 
   }
 
   // Execute
-  uint32_t _retval = CefDownloadItem_0_CppToC::Get(self)->GetId();
+  uint32_t _retval = CefDownloadItemCppToC::Get(self)->GetId();
 
   // Return type: simple
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK download_item_get_url(struct _cef_download_item_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK download_item_get_url(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -293,13 +287,13 @@ cef_string_userfree_t CEF_CALLBACK download_item_get_url(struct _cef_download_it
   }
 
   // Execute
-  CefString _retval = CefDownloadItem_0_CppToC::Get(self)->GetURL();
+  CefString _retval = CefDownloadItemCppToC::Get(self)->GetURL();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK download_item_get_original_url(struct _cef_download_item_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK download_item_get_original_url(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -310,13 +304,13 @@ cef_string_userfree_t CEF_CALLBACK download_item_get_original_url(struct _cef_do
   }
 
   // Execute
-  CefString _retval = CefDownloadItem_0_CppToC::Get(self)->GetOriginalUrl();
+  CefString _retval = CefDownloadItemCppToC::Get(self)->GetOriginalUrl();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK download_item_get_suggested_file_name(struct _cef_download_item_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK download_item_get_suggested_file_name(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -327,13 +321,13 @@ cef_string_userfree_t CEF_CALLBACK download_item_get_suggested_file_name(struct 
   }
 
   // Execute
-  CefString _retval = CefDownloadItem_0_CppToC::Get(self)->GetSuggestedFileName();
+  CefString _retval = CefDownloadItemCppToC::Get(self)->GetSuggestedFileName();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK download_item_get_content_disposition(struct _cef_download_item_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK download_item_get_content_disposition(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -344,13 +338,13 @@ cef_string_userfree_t CEF_CALLBACK download_item_get_content_disposition(struct 
   }
 
   // Execute
-  CefString _retval = CefDownloadItem_0_CppToC::Get(self)->GetContentDisposition();
+  CefString _retval = CefDownloadItemCppToC::Get(self)->GetContentDisposition();
 
   // Return type: string
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK download_item_get_mime_type(struct _cef_download_item_0_t* self) {
+cef_string_userfree_t CEF_CALLBACK download_item_get_mime_type(struct _cef_download_item_t* self) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -361,7 +355,7 @@ cef_string_userfree_t CEF_CALLBACK download_item_get_mime_type(struct _cef_downl
   }
 
   // Execute
-  CefString _retval = CefDownloadItem_0_CppToC::Get(self)->GetMimeType();
+  CefString _retval = CefDownloadItemCppToC::Get(self)->GetMimeType();
 
   // Return type: string
   return _retval.DetachToUserFree();
@@ -369,12 +363,9 @@ cef_string_userfree_t CEF_CALLBACK download_item_get_mime_type(struct _cef_downl
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefDownloadItem_0_CppToC::CefDownloadItem_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0 || version >= 14400) << __func__ << " called with invalid version " << version;
-
+CefDownloadItemCppToC::CefDownloadItemCppToC() {
   GetStruct()->is_valid = download_item_is_valid;
   GetStruct()->is_in_progress = download_item_is_in_progress;
   GetStruct()->is_complete = download_item_is_complete;
@@ -394,404 +385,21 @@ CefDownloadItem_0_CppToC::CefDownloadItem_0_CppToC() {
   GetStruct()->get_suggested_file_name = download_item_get_suggested_file_name;
   GetStruct()->get_content_disposition = download_item_get_content_disposition;
   GetStruct()->get_mime_type = download_item_get_mime_type;
+#if CEF_API_ADDED(14400)
+  GetStruct()->is_paused = download_item_is_paused;
+#endif
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefDownloadItem_0_CppToC::~CefDownloadItem_0_CppToC() {
+CefDownloadItemCppToC::~CefDownloadItemCppToC() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> CefRefPtr<CefDownloadItem> CefCppToCRefCounted<CefDownloadItem_0_CppToC, CefDownloadItem, cef_download_item_0_t>::UnwrapDerived(CefWrapperType type, cef_download_item_0_t* s) {
+template<> CefRefPtr<CefDownloadItem> CefCppToCRefCounted<CefDownloadItemCppToC, CefDownloadItem, cef_download_item_t>::UnwrapDerived(CefWrapperType type, cef_download_item_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCRefCounted<CefDownloadItem_0_CppToC, CefDownloadItem, cef_download_item_0_t>::kWrapperType = WT_DOWNLOAD_ITEM;
-
-namespace {
-
-// MEMBER FUNCTIONS FOR VERSION 14400 - Body may be edited by hand.
-
-int CEF_CALLBACK download_item_is_valid_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefDownloadItem_14400_CppToC::Get(self)->IsValid();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK download_item_is_in_progress_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefDownloadItem_14400_CppToC::Get(self)->IsInProgress();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK download_item_is_complete_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefDownloadItem_14400_CppToC::Get(self)->IsComplete();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK download_item_is_canceled_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefDownloadItem_14400_CppToC::Get(self)->IsCanceled();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK download_item_is_interrupted_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefDownloadItem_14400_CppToC::Get(self)->IsInterrupted();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK download_item_is_paused_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefDownloadItem_14400_CppToC::Get(self)->IsPaused();
-
-  // Return type: bool
-  return _retval;
-}
-
-cef_download_interrupt_reason_t CEF_CALLBACK download_item_get_interrupt_reason_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CEF_DOWNLOAD_INTERRUPT_REASON_NONE;
-  }
-
-  // Execute
-  cef_download_interrupt_reason_t _retval = CefDownloadItem_14400_CppToC::Get(self)->GetInterruptReason();
-
-  // Return type: simple
-  return _retval;
-}
-
-int64_t CEF_CALLBACK download_item_get_current_speed_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  int64_t _retval = CefDownloadItem_14400_CppToC::Get(self)->GetCurrentSpeed();
-
-  // Return type: simple
-  return _retval;
-}
-
-int CEF_CALLBACK download_item_get_percent_complete_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = CefDownloadItem_14400_CppToC::Get(self)->GetPercentComplete();
-
-  // Return type: simple
-  return _retval;
-}
-
-int64_t CEF_CALLBACK download_item_get_total_bytes_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  int64_t _retval = CefDownloadItem_14400_CppToC::Get(self)->GetTotalBytes();
-
-  // Return type: simple
-  return _retval;
-}
-
-int64_t CEF_CALLBACK download_item_get_received_bytes_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  int64_t _retval = CefDownloadItem_14400_CppToC::Get(self)->GetReceivedBytes();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_basetime_t CEF_CALLBACK download_item_get_start_time_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefBaseTime();
-  }
-
-  // Execute
-  cef_basetime_t _retval = CefDownloadItem_14400_CppToC::Get(self)->GetStartTime();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_basetime_t CEF_CALLBACK download_item_get_end_time_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefBaseTime();
-  }
-
-  // Execute
-  cef_basetime_t _retval = CefDownloadItem_14400_CppToC::Get(self)->GetEndTime();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_string_userfree_t CEF_CALLBACK download_item_get_full_path_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefDownloadItem_14400_CppToC::Get(self)->GetFullPath();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-uint32_t CEF_CALLBACK download_item_get_id_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  uint32_t _retval = CefDownloadItem_14400_CppToC::Get(self)->GetId();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_string_userfree_t CEF_CALLBACK download_item_get_url_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefDownloadItem_14400_CppToC::Get(self)->GetURL();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-cef_string_userfree_t CEF_CALLBACK download_item_get_original_url_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefDownloadItem_14400_CppToC::Get(self)->GetOriginalUrl();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-cef_string_userfree_t CEF_CALLBACK download_item_get_suggested_file_name_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefDownloadItem_14400_CppToC::Get(self)->GetSuggestedFileName();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-cef_string_userfree_t CEF_CALLBACK download_item_get_content_disposition_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefDownloadItem_14400_CppToC::Get(self)->GetContentDisposition();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-cef_string_userfree_t CEF_CALLBACK download_item_get_mime_type_14400(struct _cef_download_item_14400_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefDownloadItem_14400_CppToC::Get(self)->GetMimeType();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-}  // namespace
-
-// CONSTRUCTOR FOR VERSION 14400 - Do not edit by hand.
-
-CefDownloadItem_14400_CppToC::CefDownloadItem_14400_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 14400) << __func__ << " called with invalid version " << version;
-
-  GetStruct()->is_valid = download_item_is_valid_14400;
-  GetStruct()->is_in_progress = download_item_is_in_progress_14400;
-  GetStruct()->is_complete = download_item_is_complete_14400;
-  GetStruct()->is_canceled = download_item_is_canceled_14400;
-  GetStruct()->is_interrupted = download_item_is_interrupted_14400;
-  GetStruct()->get_interrupt_reason = download_item_get_interrupt_reason_14400;
-  GetStruct()->get_current_speed = download_item_get_current_speed_14400;
-  GetStruct()->get_percent_complete = download_item_get_percent_complete_14400;
-  GetStruct()->get_total_bytes = download_item_get_total_bytes_14400;
-  GetStruct()->get_received_bytes = download_item_get_received_bytes_14400;
-  GetStruct()->get_start_time = download_item_get_start_time_14400;
-  GetStruct()->get_end_time = download_item_get_end_time_14400;
-  GetStruct()->get_full_path = download_item_get_full_path_14400;
-  GetStruct()->get_id = download_item_get_id_14400;
-  GetStruct()->get_url = download_item_get_url_14400;
-  GetStruct()->get_original_url = download_item_get_original_url_14400;
-  GetStruct()->get_suggested_file_name = download_item_get_suggested_file_name_14400;
-  GetStruct()->get_content_disposition = download_item_get_content_disposition_14400;
-  GetStruct()->get_mime_type = download_item_get_mime_type_14400;
-  GetStruct()->is_paused = download_item_is_paused_14400;
-}
-
-// DESTRUCTOR FOR VERSION 14400 - Do not edit by hand.
-
-CefDownloadItem_14400_CppToC::~CefDownloadItem_14400_CppToC() {
-  shutdown_checker::AssertNotShutdown();
-}
-
-template<> CefRefPtr<CefDownloadItem> CefCppToCRefCounted<CefDownloadItem_14400_CppToC, CefDownloadItem, cef_download_item_14400_t>::UnwrapDerived(CefWrapperType type, cef_download_item_14400_t* s) {
-  NOTREACHED() << __func__ << " called with unexpected class type " << type;
-}
-
-template<> CefWrapperType CefCppToCRefCounted<CefDownloadItem_14400_CppToC, CefDownloadItem, cef_download_item_14400_t>::kWrapperType = WT_DOWNLOAD_ITEM;
+template<> CefWrapperType CefCppToCRefCounted<CefDownloadItemCppToC, CefDownloadItem, cef_download_item_t>::kWrapperType = WT_DOWNLOAD_ITEM;
 
 

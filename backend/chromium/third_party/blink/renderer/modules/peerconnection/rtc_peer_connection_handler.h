@@ -283,7 +283,6 @@ class MODULES_EXPORT RTCPeerConnectionHandler {
                            const String& url,
                            int error_code,
                            const String& error_text);
-  void OnInterestingUsage(int usage_pattern);
 
  private:
   // Record info about the first SessionDescription from the local and

@@ -199,8 +199,6 @@ source_set("browser_sources") {
     "javascript_dialog_manager.cc",
     "javascript_dialog_manager.h",
     "k_anonymity_service_delegate.h",
-    "keep_alive_request_tracker.cc",
-    "keep_alive_request_tracker.h",
     "keyboard_event_processing_result.h",
     "legacy_tech_cookie_issue_details.cc",
     "legacy_tech_cookie_issue_details.h",
@@ -392,7 +390,6 @@ source_set("browser_sources") {
     "storage_usage_info.h",
     "surface_embed_connector.h",
     "swap_metrics_driver.h",
-    "synthetic_trial_syncer.h",
     "touch_selection_controller_client_manager.h",
     "tracing_controller.h",
     "tracing_delegate.cc",
@@ -500,8 +497,6 @@ source_set("browser_sources") {
     "//services/media_session/public/cpp",
     "//services/media_session/public/mojom",
     "//services/network/public/mojom",
-    "//services/on_device_model/public/cpp",
-    "//services/on_device_model/public/mojom",
     "//services/resource_coordinator/public/cpp:resource_coordinator_cpp",
     "//services/service_manager/public/cpp",
     "//services/tracing/public/cpp",
@@ -521,9 +516,6 @@ source_set("browser_sources") {
   deps = [
     "//cc",
     "//components/input",
-    "//components/language_detection/content/browser",
-    "//components/language_detection/content/common",
-    "//components/language_detection/core/browser:language_detection_model_service",
     "//components/services/storage/public/cpp",
     "//components/variations",
     "//components/viz/host",
@@ -550,13 +542,6 @@ source_set("browser_sources") {
     # include headers from each other.
     "//content/browser",
   ]
-
-  if (enable_plugins) {
-    sources += [
-      "plugin_service.h",
-      "plugin_service_filter.h",
-    ]
-  }
 
   if (enable_surface_embed) {
     sources += [ "surface_embed_connector.h" ]

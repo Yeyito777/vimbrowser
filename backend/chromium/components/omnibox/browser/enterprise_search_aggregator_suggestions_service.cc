@@ -15,7 +15,6 @@
 #include "components/omnibox/common/omnibox_feature_configs.h"
 #include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/signin/public/identity_manager/primary_account_access_token_fetcher.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "google_apis/gaia/gaia_constants.h"
 #include "net/base/load_flags.h"
 #include "net/cookies/site_for_cookies.h"
@@ -91,8 +90,6 @@ void EnterpriseSearchAggregatorSuggestionsService::
     requests[i]->load_flags = net::LOAD_DO_NOT_SAVE_COOKIES;
 
     requests[i]->site_for_cookies = net::SiteForCookies::FromUrl(suggest_url);
-    variations::AppendVariationsHeaderUnknownSignedIn(
-        requests[i]->url, variations::InIncognito::kNo, requests[i].get());
 
     creation_callback.Run(requests[i].get());
   }

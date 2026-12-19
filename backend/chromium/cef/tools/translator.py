@@ -9,7 +9,6 @@ from clang_util import clang_format
 from file_util import *
 import hashlib
 from make_capi_header import write_capi_header
-from make_capi_versions_header import write_capi_versions_header
 from make_cpptoc_header import write_cpptoc_header
 from make_cpptoc_impl import write_cpptoc_impl
 from make_ctocpp_header import write_ctocpp_header
@@ -122,7 +121,8 @@ def translate(cef_dir,
               clean=False,
               backup=False,
               verbose=False,
-              selected_classes=None):
+              selected_classes=None,
+              bindings_only=False):
   # determine the paths
   root_dir = os.path.abspath(cef_dir)
   cpp_header_dir = os.path.join(root_dir, 'include')
@@ -183,10 +183,6 @@ def translate(cef_dir,
       writect += _update_file(*write_capi_header(header, capi_header_dir,
                                                  filename), False, force, clean,
                               backup, gitignore)
-      debug_string = 'CAPI versions header for ' + filename
-      writect += _update_file(*write_capi_versions_header(
-          header, capi_header_dir, filename), False, force, clean, backup,
-                              gitignore)
 
     # output the wrapper types header
     if verbose:
@@ -266,6 +262,10 @@ def translate(cef_dir,
     debug_string = libcef_dll_dylib_impl
     writect += _update_file(*write_libcef_dll_dylib_impl(
         header, libcef_dll_dylib_impl), False, force, clean, backup, gitignore)
+
+    # The vendored tree tracks its own version stamp and ignore rules.
+    if bindings_only:
+      return writect
 
     # output the VERSION.stamp file that triggers cef_version.h regen at build time
     if verbose:

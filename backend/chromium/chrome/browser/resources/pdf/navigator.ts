@@ -46,31 +46,15 @@ export class NavigatorDelegateImpl implements NavigatorDelegate {
   }
 
   navigateInNewTab(url: string, active: boolean) {
-    // Prefer the tabs API because it guarantees we can just open a new tab.
-    // window.open doesn't have this guarantee.
-    if (chrome.tabs) {
-      chrome.tabs.create({url: url, active: active});
-    } else {
-      window.open(url);
-    }
+    this.browserApi_.navigateInNewTab(url, active);
   }
 
   navigateInNewWindow(url: string) {
-    // Prefer the windows API because it guarantees we can just open a new
-    // window. window.open with '_blank' argument doesn't have this guarantee.
-    if (chrome.windows) {
-      chrome.windows.create({url: url});
-    } else {
-      window.open(url, '_blank');
-    }
+    this.browserApi_.navigateInNewWindow(url);
   }
 
-
-  isAllowedLocalFileAccess(url: string): Promise<boolean> {
-    return new Promise(resolve => {
-      chrome.pdfViewerPrivate.isAllowedLocalFileAccess(
-          url, result => resolve(result));
-    });
+  isAllowedLocalFileAccess(_url: string): Promise<boolean> {
+    return Promise.resolve(this.browserApi_.getStreamInfo().allowLocalFiles);
   }
 }
 

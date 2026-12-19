@@ -90,9 +90,6 @@ inline constexpr char kChromeUIContentAnnotatorInternalsHost[] =
     "content-annotator-internals";
 inline constexpr char kChromeUIContentAnnotatorInternalsURL[] =
     "chrome://content-annotator-internals/";
-inline constexpr char kChromeUIContextualTasksHost[] = "contextual-tasks";
-inline constexpr char kChromeUIContextualTasksURL[] =
-    "chrome://contextual-tasks/";
 inline constexpr char kChromeUIContentSettingsURL[] =
     "chrome://settings/content";
 inline constexpr char16_t kChromeUIContentSettingsURL16[] =
@@ -218,11 +215,6 @@ inline constexpr char kChromeUIUntrustedNtpMicrosoftAuthURL[] =
     "chrome-untrusted://ntp-microsoft-auth/";
 inline constexpr char kChromeUINTPTilesInternalsHost[] = "ntp-tiles-internals";
 inline constexpr char kChromeUIOmniboxHost[] = "omnibox";
-inline constexpr char kChromeUIOmniboxPopupHost[] = "omnibox-popup.top-chrome";
-inline constexpr char kChromeUIOmniboxPopupURL[] =
-    "chrome://omnibox-popup.top-chrome/";
-inline constexpr char kChromeUIOmniboxPopupAimURL[] =
-    "chrome://omnibox-popup.top-chrome/omnibox_popup_aim.html";
 inline constexpr char kChromeUIOmniboxURL[] = "chrome://omnibox/";
 inline constexpr char kChromeUIPasswordManagerCheckupURL[] =
     "chrome://password-manager/checkup?start=true";

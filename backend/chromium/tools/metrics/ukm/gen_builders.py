@@ -17,7 +17,6 @@ import setup_modules
 
 import chromium_src.tools.metrics.ukm.ukm_model as ukm_model
 import chromium_src.tools.metrics.ukm.builders_template as builders_template
-import chromium_src.tools.metrics.ukm.decode_template as decode_template
 
 parser = argparse.ArgumentParser(description='Generate UKM entry builders')
 parser.add_argument('--input', help='Path to ukm.xml')
@@ -29,7 +28,6 @@ def main(argv):
   data = ReadFilteredData(args.input)
   relpath = 'services/metrics/public/cpp/'
   builders_template.WriteFiles(args.output, relpath, data)
-  decode_template.WriteFiles(args.output, relpath, data)
   return 0
 
 

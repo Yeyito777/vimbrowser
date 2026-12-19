@@ -34,24 +34,8 @@ std::unique_ptr<PreconnectManager> PreconnectManager::Create(
                                                  browser_context);
 }
 
-PreconnectedRequestStats::PreconnectedRequestStats(const url::Origin& origin,
-                                                   bool was_preconnected)
-    : origin(origin), was_preconnected(was_preconnected) {}
-
-PreconnectedRequestStats::PreconnectedRequestStats(
-    const PreconnectedRequestStats& other) = default;
-PreconnectedRequestStats::~PreconnectedRequestStats() = default;
-
-PreconnectStats::PreconnectStats(const GURL& url)
-    : url(url), start_time(base::TimeTicks::Now()) {}
-PreconnectStats::~PreconnectStats() = default;
-
 PreresolveInfo::PreresolveInfo(const GURL& url, size_t count)
-    : url(url),
-      queued_count(count),
-      inflight_count(0),
-      was_canceled(false),
-      stats(std::make_unique<PreconnectStats>(url)) {}
+    : url(url), queued_count(count) {}
 
 PreresolveInfo::~PreresolveInfo() = default;
 
@@ -352,9 +336,6 @@ void PreconnectManagerImpl::TryToLaunchPreresolveJobs() {
                          weak_factory_.GetWeakPtr(), job_id));
       if (info) {
         ++info->inflight_count;
-        if (delegate_) {
-          delegate_->PreconnectInitiated(info->url, job->url);
-        }
       }
       ++inflight_preresolves_count_;
     } else {
@@ -426,10 +407,6 @@ void PreconnectManagerImpl::FinishPreresolveJob(PreresolveJobId job_id,
   }
 
   PreresolveInfo* info = job->info;
-  if (info) {
-    info->stats->requests_stats.emplace_back(url::Origin::Create(job->url),
-                                             need_preconnect);
-  }
   preresolve_jobs_.Remove(job_id);
   --inflight_preresolves_count_;
   if (info) {
@@ -449,7 +426,7 @@ void PreconnectManagerImpl::AllPreresolvesForUrlFinished(PreresolveInfo* info) {
   CHECK(it != preresolve_info_.end());
   DCHECK(info == it->second.get());
   if (delegate_) {
-    delegate_->PreconnectFinished(std::move(info->stats));
+    delegate_->PreconnectFinished(info->url);
   }
   preresolve_info_.erase(it);
 }

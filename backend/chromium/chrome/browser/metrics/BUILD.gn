@@ -2,27 +2,16 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//components/metrics/generate_expired_histograms_array.gni")
-
 source_set("metrics") {
   sources = [
     "cached_metrics_profile.h",
-    "ukm_background_recorder_service.h",
   ]
   public_deps = [
     "//base",
     "//chrome/browser/profiles:profile",
     "//components/keyed_service/core",
     "//components/metrics",
-    "//components/metrics:net",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/network/public/cpp",
   ]
-}
-
-generate_expired_histograms_array("expired_histograms_array") {
-  namespace = "chrome_metrics"
-  header_filename = "expired_histograms_array.h"
-  major_branch_date_filepath = "//chrome/MAJOR_BRANCH_DATE"
-  milestone_filepath = "//chrome/VERSION"
 }

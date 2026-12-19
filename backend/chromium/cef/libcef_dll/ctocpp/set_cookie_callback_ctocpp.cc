@@ -9,17 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ad4f065580e660c51f7cc02dbdfdaec45e0f261d$
+// $hash=361a6cecb7a77f8891adde2685469245372693ce$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/set_cookie_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefSetCookieCallback_0_CToCpp::OnComplete(bool success) {
+NO_SANITIZE("cfi-icall") void CefSetCookieCallbackCToCpp::OnComplete(bool success) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -34,23 +33,21 @@ NO_SANITIZE("cfi-icall") void CefSetCookieCallback_0_CToCpp::OnComplete(bool suc
       success);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefSetCookieCallback_0_CToCpp::CefSetCookieCallback_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefSetCookieCallbackCToCpp::CefSetCookieCallbackCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefSetCookieCallback_0_CToCpp::~CefSetCookieCallback_0_CToCpp() {
+CefSetCookieCallbackCToCpp::~CefSetCookieCallbackCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_set_cookie_callback_0_t* CefCToCppRefCounted<CefSetCookieCallback_0_CToCpp, CefSetCookieCallback, cef_set_cookie_callback_0_t>::UnwrapDerived(CefWrapperType type, CefSetCookieCallback* c) {
+template<> cef_set_cookie_callback_t* CefCToCppRefCounted<CefSetCookieCallbackCToCpp, CefSetCookieCallback, cef_set_cookie_callback_t>::UnwrapDerived(CefWrapperType type, CefSetCookieCallback* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefSetCookieCallback_0_CToCpp, CefSetCookieCallback, cef_set_cookie_callback_0_t>::kWrapperType = WT_SET_COOKIE_CALLBACK;
+template<> CefWrapperType CefCToCppRefCounted<CefSetCookieCallbackCToCpp, CefSetCookieCallback, cef_set_cookie_callback_t>::kWrapperType = WT_SET_COOKIE_CALLBACK;
 
 

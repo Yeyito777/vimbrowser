@@ -66,6 +66,8 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   bool loads_images_automatically = true;
   bool images_enabled = true;
   bool plugins_enabled = true;
+  // Public PDF handling. The internal PDFium renderer has separate checks.
+  bool pdf_viewer_enabled = false;
   bool dom_paste_enabled = false;
   bool shrinks_standalone_images_to_fit = true;
   bool text_areas_are_resizable = true;

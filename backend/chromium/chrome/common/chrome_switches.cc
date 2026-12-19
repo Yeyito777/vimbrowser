@@ -6,7 +6,6 @@
 
 #include "build/build_config.h"
 #include "build/buildflag.h"
-#include "extensions/buildflags/buildflags.h"
 #include "printing/buildflags/buildflags.h"
 
 namespace switches {
@@ -39,8 +38,7 @@ const char kAllowAppShimSignatureMismatchForTests[] =
 // auth username/password pair.
 const char kAllowCrossOriginAuthPrompt[] = "allow-cross-origin-auth-prompt";
 
-// Allow non-secure origins to use the screen capture API and the desktopCapture
-// extension API.
+// Allow non-secure origins to use the screen capture API.
 const char kAllowHttpScreenCapture[] = "allow-http-screen-capture";
 
 // By default, an https page cannot run JavaScript, CSS or plugins from http
@@ -77,13 +75,6 @@ const char kAppRunOnOsLoginMode[] = "app-run-on-os-login-mode";
 // A process type (switches::kProcessType) that is used by App Shim processes.
 // See chrome/app_shim/app_shim_main_delegate.mm.
 const char kAppShim[] = "app-shim";
-
-// Overrides the URL that the webstore APIs download extensions from.
-// Note: the URL must contain one '%s' for the extension ID.
-const char kAppsGalleryDownloadURL[] = "apps-gallery-download-url";
-
-// Overrides the update url used by webstore extensions.
-const char kAppsGalleryUpdateURL[] = "apps-gallery-update-url";
 
 // Allowlist for Negotiate Auth servers
 const char kAuthServerAllowlist[] = "auth-server-allowlist";
@@ -200,11 +191,6 @@ const char kDisableAutoReload[] = "disable-auto-reload";
 // measurements.
 const char kDisableBackgroundNetworking[] = "disable-background-networking";
 
-// Disable default component extensions with background pages - useful for
-// performance tests where these pages may interfere with perf results.
-const char kDisableComponentExtensionsWithBackgroundPages[] =
-    "disable-component-extensions-with-background-pages";
-
 const char kDisableComponentUpdate[] = "disable-component-update";
 
 // Disables crashpad initialization for testing. The crashpad binary will not
@@ -262,10 +248,6 @@ const char kDoNotDeElevateOnLaunch[] = "do-not-de-elevate";
 // given file. The file is overwritten if it exists.
 const char kDumpBrowserHistograms[] = "dump-browser-histograms";
 
-// If the WebRTC logging private API is active, enables audio debug recordings.
-const char kEnableAudioDebugRecordingsFromExtension[] =
-    "enable-audio-debug-recordings-from-extension";
-
 // Enable auto-reload of pages on top-level error.
 const char kEnableAutoReload[] = "enable-auto-reload";
 
@@ -283,22 +265,6 @@ const char kEnableDomainReliability[] = "enable-domain-reliability";
 // Enables the experimental GreenDev UI in DevTools.
 const char kEnableDevToolsGreenDevUi[] = "devtools-greendev-ui";
 
-// Enables logging for extension activity.
-const char kEnableExtensionActivityLogging[] =
-    "enable-extension-activity-logging";
-
-const char kEnableExtensionActivityLogTesting[] =
-    "enable-extension-activity-log-testing";
-
-// Enables installing/uninstalling extensions at runtime via Chrome DevTools
-// Protocol if the protocol client is connected over --remote-debugging-pipe.
-const char kEnableUnsafeExtensionDebugging[] =
-    "enable-unsafe-extension-debugging";
-
-// Force enabling HangoutServicesExtension.
-const char kEnableHangoutServicesExtensionForTesting[] =
-    "enable-hangout-services-extension-for-testing";
-
 // Enables the network-related benchmarking extensions.
 const char kEnableNetBenchmarking[] = "enable-net-benchmarking";
 
@@ -307,48 +273,9 @@ const char kEnableNetBenchmarking[] = "enable-net-benchmarking";
 const char kEnablePotentiallyAnnoyingSecurityFeatures[] =
     "enable-potentially-annoying-security-features";
 
-// Allows experimental ai extension APIs to be used in stable channel.
-// This disables chrome sign-in if set, regardless of channel.
-const char kExperimentalAiStableChannel[] = "experimental-ai-stable-channel";
-
 // Allows overriding the list of restricted ports by passing a comma-separated
 // list of port numbers.
 const char kExplicitlyAllowedPorts[] = "explicitly-allowed-ports";
-
-// Name of the command line flag to allow the ai data collection extension API.
-const char kExtensionAiDataCollection[] = "enable-extension-ai-data-collection";
-
-// Name of the command line flag to force content verification to be on in one
-// of various modes.
-const char kExtensionContentVerification[] = "extension-content-verification";
-
-// Values for the kExtensionContentVerification flag.
-// See ContentVerifierDelegate::Mode for more explanation.
-const char kExtensionContentVerificationBootstrap[] = "bootstrap";
-const char kExtensionContentVerificationEnforce[] = "enforce";
-const char kExtensionContentVerificationEnforceStrict[] = "enforce_strict";
-
-// Name of the command line flag to allow the experimental actor API.
-const char kExtensionExperimentalActor[] = "enable-extension-actor-api";
-
-// Specifies the variation of Zero State extensions toolbar recommendation to
-// show.
-// When a user with zero extensions installed clicks on the extensions puzzle
-// piece in the Chrome toolbar, Chrome displays a submenu suggesting the user
-// to explore the Chrome Web Store.
-const char kExtensionsToolbarZeroStateVariation[] =
-    "extensions-toolbar-zero-state-variation";
-
-// This variation of the Zero State extensions toolbar recommendation presents
-// the user with a single link to the Chrome Web Store home page.
-const char kExtensionsToolbarZeroStateSingleWebStoreLink[] =
-    "extensions-toolbar-zero-state-single-web-store-link";
-
-// This variation of the Zero State extensions toolbar recommendation suggests
-// extension categories the user can explore in the Chrome Web Store.
-// (e.g. find coupons, increase productivity)
-const char kExtensionsToolbarZeroStateExploreExtensionsByCategory[] =
-    "extensions-toolbar-zero-state-explore-extensions-by-category";
 
 // Forces application mode. This hides certain system UI elements and forces
 // the app to be installed if it hasn't been already.
@@ -382,11 +309,6 @@ const char kImportPasswords[] = "import-passwords";
 // may or may not be in incognito mode; see `IncognitoModePrefs`.
 const char kIncognito[] = "incognito";
 
-// Specifies that the main-thread Isolate should initialize in foreground mode.
-// If not specified, the the Isolate will start in background mode for extension
-// processes and foreground mode otherwise.
-const char kInitIsolateAsForeground[] = "init-isolate-as-foreground";
-
 // Installs an autogenerated theme based on the given RGB value.
 // The format is "r,g,b", where r, g, b are a numeric values from 0 to 255.
 const char kInstallAutogeneratedTheme[] = "install-autogenerated-theme";
@@ -411,8 +333,6 @@ const char kInstallIsolatedWebAppFromFile[] =
 const char kInstallIsolatedWebAppFromUrl[] =
     "install-isolated-web-app-from-url";
 
-// Marks a renderer as an Instant process.
-const char kInstantProcess[] = "instant-process";
 
 // Used for testing - keeps browser alive after last browser window closes.
 const char kKeepAliveForTest[] = "keep-alive-for-test";
@@ -429,22 +349,6 @@ const char kMakeDefaultBrowser[] = "make-default-browser";
 // Allows setting a different destination ID for connection-monitoring GCM
 // messages. Useful when running against a non-prod management server.
 const char kMonitoringDestinationID[] = "monitoring-destination-id";
-
-// Requests a native messaging connection be established between the native
-// messaging host named by this switch and the extension with ID specified by
-// kNativeMessagingConnectExtension.
-const char kNativeMessagingConnectHost[] = "native-messaging-connect-host";
-
-// Requests a native messaging connection be established between the extension
-// with ID specified by this switch and the native messaging host named by the
-// kNativeMessagingConnectHost switch.
-const char kNativeMessagingConnectExtension[] =
-    "native-messaging-connect-extension";
-
-// If set when kNativeMessagingConnectHost and kNativeMessagingConnectExtension
-// are specified, is reflected to the native messaging host as a command line
-// parameter.
-const char kNativeMessagingConnectId[] = "native-messaging-connect-id";
 
 // Disables the default browser check. Useful for UI/browser tests where we
 // want to avoid having the default browser info-bar displayed.
@@ -505,12 +409,6 @@ const char kFocus[] = "focus";
 
 // Specifies a file path to write JSON focus result information.
 const char kFocusResultFile[] = "focus-result-file";
-
-// Packages an extension to a .crx installable file from a given directory.
-const char kPackExtension[] = "pack-extension";
-
-// Optional PEM private key to use in signing packaged .crx.
-const char kPackExtensionKey[] = "pack-extension-key";
 
 // Causes the browser process to crash very early in startup, just before
 // crashpad (or breakpad) is initialized.
@@ -573,10 +471,6 @@ const char kProxyServer[] = "proxy-server";
 // The format is <host>:<port>,...,<host>:port.
 const char kRemoteDebuggingTargets[] = "remote-debugging-targets";
 
-// Indicates that all corrupted extensions should be repaired if they are
-// are enabled by policy. This is mainly used after a user data downgrade.
-const char kRepairAllValidExtensions[] = "repair-all-valid-extensions";
-
 // Indicates that Chrome was restarted (e.g., after a flag change). This is used
 // to ignore the launch when recording the Launch.Mode2 metric.
 const char kRestart[] = "restart";
@@ -592,10 +486,6 @@ const char kRestoreLastSession[] = "restore-last-session";
 // instead of a new tab. In case of multiple URLS given as arguments, the
 // first one will replace the active tab.
 const char kSameTab[] = "same-tab";
-
-// Does not show an infobar when an extension attaches to a page using
-// chrome.debugger page. Required to attach to extension background pages.
-const char kSilentDebuggerExtensionAPI[] = "silent-debugger-extension-api";
 
 // Causes Chrome to launch without opening any windows by default. Useful if
 // one wishes to use Chrome as an ash server.

@@ -46,7 +46,6 @@
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
 #include "third_party/blink/renderer/platform/bindings/thread_debugger.h"
 #include "third_party/blink/renderer/platform/bindings/v8_binding.h"
-#include "third_party/blink/renderer/platform/bindings/v8_histogram_accumulator.h"
 #include "third_party/blink/renderer/platform/bindings/v8_object_constructor.h"
 #include "third_party/blink/renderer/platform/bindings/v8_private_property.h"
 #include "third_party/blink/renderer/platform/bindings/v8_value_cache.h"
@@ -84,8 +83,6 @@ V8PerIsolateData::V8PerIsolateData(
     scoped_refptr<base::SingleThreadTaskRunner> user_visible_task_runner,
     scoped_refptr<base::SingleThreadTaskRunner> best_effort_task_runner,
     V8ContextSnapshotMode v8_context_snapshot_mode,
-    v8::CreateHistogramCallback create_histogram_callback,
-    v8::AddHistogramSampleCallback add_histogram_sample_callback,
     std::unique_ptr<v8::CppHeap> cpp_heap)
     : v8_context_snapshot_mode_(v8_context_snapshot_mode),
       isolate_holder_(
@@ -100,8 +97,8 @@ V8PerIsolateData::V8PerIsolateData(
                   V8PerIsolateData::V8ContextSnapshotMode::kTakeSnapshot
               ? gin::IsolateHolder::IsolateCreationMode::kCreateSnapshot
               : gin::IsolateHolder::IsolateCreationMode::kNormal,
-          create_histogram_callback,
-          add_histogram_sample_callback,
+          /*create_histogram_callback=*/nullptr,
+          /*add_histogram_sample_callback=*/nullptr,
           std::move(user_visible_task_runner),
           std::move(best_effort_task_runner),
           std::move(cpp_heap)),
@@ -137,15 +134,12 @@ v8::Isolate* V8PerIsolateData::Initialize(
     scoped_refptr<base::SingleThreadTaskRunner> user_visible_task_runner,
     scoped_refptr<base::SingleThreadTaskRunner> best_effort_task_runner,
     V8ContextSnapshotMode context_mode,
-    v8::CreateHistogramCallback create_histogram_callback,
-    v8::AddHistogramSampleCallback add_histogram_sample_callback,
     std::unique_ptr<v8::CppHeap> cpp_heap) {
   TRACE_EVENT1("v8", "V8PerIsolateData::Initialize", "V8ContextSnapshotMode",
                context_mode);
   V8PerIsolateData* data = new V8PerIsolateData(
       std::move(task_runner), std::move(user_visible_task_runner),
       std::move(best_effort_task_runner), context_mode,
-      create_histogram_callback, add_histogram_sample_callback,
       std::move(cpp_heap));
   DCHECK(data);
 
@@ -358,32 +352,6 @@ void V8PerIsolateData::SetTaskAttributionTrackerFactory(
   CHECK(!task_attribution_tracker_factory);
   CHECK(IsMainThread());
   task_attribution_tracker_factory = factory;
-}
-
-void* CreateHistogram(const char* name, int min, int max, size_t buckets) {
-  // Each histogram has an implicit '0' bucket (for underflow), so we can always
-  // bump the minimum to 1.
-  DCHECK_LE(0, min);
-  min = std::max(1, min);
-
-  // For boolean histograms, always include an overflow bucket [2, infinity).
-  if (max == 1 && buckets == 2) {
-    max = 2;
-    buckets = 3;
-  }
-
-  const std::string histogram_name =
-      Platform::Current()->GetNameForHistogram(name);
-  base::HistogramBase* histogram = base::Histogram::FactoryGet(
-      histogram_name, min, max, static_cast<uint32_t>(buckets),
-      base::Histogram::kUmaTargetedHistogramFlag);
-
-  return V8HistogramAccumulator::GetInstance()->RegisterHistogram(
-      histogram, histogram_name);
-}
-
-void AddHistogramSample(void* hist, int sample) {
-  V8HistogramAccumulator::GetInstance()->AddSample(hist, sample);
 }
 
 }  // namespace blink

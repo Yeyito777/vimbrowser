@@ -4,11 +4,8 @@
 
 // Multiply-included file, hence no include guard.
 
-#include "chrome/common/search/instant_mojom_traits.h"
 #include "components/safe_browsing/buildflags.h"
 #include "content/public/common/common_param_traits.h"
 #include "content/public/common/common_param_traits_macros.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/media_buildflags.h"
 #include "services/network/public/cpp/p2p_param_traits.h"
-

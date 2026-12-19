@@ -61,23 +61,6 @@ void SourcePositionTable::SetSourcePosition(Node* node,
   table_.Set(node, position);
 }
 
-void SourcePositionTable::PrintJson(std::ostream& os) const {
-  os << "{";
-  bool needs_comma = false;
-  for (auto i : table_) {
-    SourcePosition pos = i.second;
-    if (pos.IsKnown()) {
-      if (needs_comma) {
-        os << ",";
-      }
-      os << "\"" << i.first << "\" : ";
-      pos.PrintJson(os);
-      needs_comma = true;
-    }
-  }
-  os << "}";
-}
-
 }  // namespace compiler
 }  // namespace internal
 }  // namespace v8

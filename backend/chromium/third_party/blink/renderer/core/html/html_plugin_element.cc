@@ -648,22 +648,13 @@ HTMLPlugInElement::ObjectContentType HTMLPlugInElement::GetObjectContentType()
     return ObjectContentType::kFrame;
   }
 
-  // If Chrome is started with the --disable-plugins switch, pluginData is 0.
-  PluginData* plugin_data = GetDocument().GetFrame()->GetPluginData();
-  bool plugin_supports_mime_type =
-      plugin_data && plugin_data->SupportsMimeType(mime_type);
-  if (plugin_supports_mime_type &&
-      plugin_data->IsExternalPluginMimeType(mime_type)) {
+  if (SupportsPdfMimeType(GetDocument().GetFrame(), mime_type)) {
+    // The renderer checks the viewer origin before embedding PDFium.
     return ObjectContentType::kExternalPlugin;
   }
-
   if (MIMETypeRegistry::IsSupportedImageMIMEType(mime_type)) {
-    return plugin_supports_mime_type ? ObjectContentType::kPlugin
-                                     : ObjectContentType::kImage;
+    return ObjectContentType::kImage;
   }
-
-  if (plugin_supports_mime_type)
-    return ObjectContentType::kPlugin;
   if (MIMETypeRegistry::IsSupportedNonImageMIMEType(mime_type))
     return ObjectContentType::kFrame;
   return ObjectContentType::kNone;

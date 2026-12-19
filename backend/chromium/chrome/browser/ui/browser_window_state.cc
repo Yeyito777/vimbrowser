@@ -14,8 +14,6 @@
 #include "base/strings/string_number_conversions.h"
 #include "chrome/browser/buildflags.h"
 #include "chrome/browser/defaults.h"
-#include "chrome/browser/sessions/session_service_base.h"
-#include "chrome/browser/sessions/session_service_lookup.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"
 #include "chrome/browser/ui/window_sizer/window_sizer.h"
@@ -102,8 +100,7 @@ const base::DictValue* GetWindowPlacementDictionaryReadOnly(
 
 bool ShouldSaveWindowPlacement(const Browser* browser) {
   // Never track app windows that do not have a trusted source (i.e. windows
-  // spawned by an app).  See similar code in
-  // SessionServiceBase::ShouldTrackBrowser().
+  // spawned by an app).
   return !(browser->is_type_app() || browser->is_type_app_popup()) ||
          browser->is_trusted_source();
 }
@@ -114,35 +111,6 @@ bool SavedBoundsAreContentBounds(const Browser* browser) {
   // their content bounds.
   return !browser->is_type_normal() && !browser->is_type_devtools() &&
          !browser->is_trusted_source();
-}
-
-void SaveWindowPlacement(const Browser* browser,
-                         const gfx::Rect& bounds,
-                         ui::mojom::WindowShowState show_state) {
-  // Save to the session storage service, used when reloading a past session.
-  // Note that we don't want to be the ones who cause lazy initialization of
-  // the session service. This function gets called during initial window
-  // showing, and we don't want to bring in the session service this early.
-  SessionServiceBase* service = GetAppropriateSessionServiceIfExisting(browser);
-  if (service) {
-    service->SetWindowBounds(browser->session_id(), bounds, show_state);
-  }
-}
-
-void SaveWindowWorkspace(const Browser* browser, const std::string& workspace) {
-  SessionServiceBase* service = GetAppropriateSessionServiceIfExisting(browser);
-  if (service) {
-    service->SetWindowWorkspace(browser->session_id(), workspace);
-  }
-}
-
-void SaveWindowVisibleOnAllWorkspaces(const Browser* browser,
-                                      bool visible_on_all_workspaces) {
-  SessionServiceBase* service = GetAppropriateSessionServiceIfExisting(browser);
-  if (service) {
-    service->SetWindowVisibleOnAllWorkspaces(browser->session_id(),
-                                             visible_on_all_workspaces);
-  }
 }
 
 void GetSavedWindowBoundsAndShowState(const Browser* browser,

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4e2ef445e35dcb6e64dc087c521b01f5c7bb33b3$
+// $hash=d3f456025626246f553e7d6afd45e110493c3281$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_VIEW_DELEGATE_CTOCPP_H_
@@ -21,18 +21,18 @@
 #endif
 
 #include "include/views/cef_view_delegate.h"
-#include "include/capi/views/cef_view_delegate_capi_versions.h"
+#include "include/capi/views/cef_view_delegate_capi.h"
 #include "include/views/cef_view.h"
-#include "include/capi/views/cef_view_capi_versions.h"
+#include "include/capi/views/cef_view_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefViewDelegate_0_CToCpp
-    : public CefCToCppRefCounted<CefViewDelegate_0_CToCpp, CefViewDelegate, cef_view_delegate_0_t> {
+class CefViewDelegateCToCpp
+    : public CefCToCppRefCounted<CefViewDelegateCToCpp, CefViewDelegate, cef_view_delegate_t> {
  public:
-  CefViewDelegate_0_CToCpp();
-  virtual ~CefViewDelegate_0_CToCpp();
+  CefViewDelegateCToCpp();
+  virtual ~CefViewDelegateCToCpp();
 
   // CefViewDelegate methods.
   CefSize GetPreferredSize(CefRefPtr<CefView> view) override;
@@ -48,7 +48,7 @@ class CefViewDelegate_0_CToCpp
   void OnThemeChanged(CefRefPtr<CefView> view) override;
 };
 
-constexpr auto CefViewDelegateCToCpp_Wrap = CefViewDelegate_0_CToCpp::Wrap;
-constexpr auto CefViewDelegateCToCpp_Unwrap = CefViewDelegate_0_CToCpp::Unwrap;
+constexpr auto CefViewDelegateCToCpp_Wrap = CefViewDelegateCToCpp::Wrap;
+constexpr auto CefViewDelegateCToCpp_Unwrap = CefViewDelegateCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_VIEWS_VIEW_DELEGATE_CTOCPP_H_

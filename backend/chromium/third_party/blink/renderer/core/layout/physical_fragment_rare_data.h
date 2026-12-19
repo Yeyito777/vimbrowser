@@ -38,10 +38,6 @@ class PhysicalFragmentRareData
  public:
   explicit PhysicalFragmentRareData(wtf_size_t num_fields);
   PhysicalFragmentRareData(const PhysicalRect* scrollable_overflow,
-                           const PhysicalBoxStrut* borders,
-                           const PhysicalBoxStrut* scrollbar,
-                           const PhysicalBoxStrut* padding,
-                           std::optional<PhysicalRect> inflow_bounds,
                            BoxFragmentBuilder& builder,
                            wtf_size_t num_fields);
   PhysicalFragmentRareData(const PhysicalFragmentRareData& other);
@@ -64,10 +60,6 @@ class PhysicalFragmentRareData
   // as the size of shifted data. So FieldId should be RareBitFieldType.
   enum class FieldId : RareBitFieldType {
     kScrollableOverflow = 0,
-    kBorders,
-    kScrollbar,
-    kPadding,
-    kInflowBounds,
     kFrameSetLayoutData,
     kTableGridRect,
     kTableCollapsedBordersGeometry,
@@ -87,10 +79,6 @@ class PhysicalFragmentRareData
   struct RareField {
     union {
       PhysicalRect scrollable_overflow;
-      PhysicalBoxStrut borders;
-      PhysicalBoxStrut scrollbar;
-      PhysicalBoxStrut padding;
-      PhysicalRect inflow_bounds;
       std::unique_ptr<const FrameSetLayoutData> frame_set_layout_data;
       LogicalRect table_grid_rect;
       scoped_refptr<const TableBorders> table_collapsed_borders;

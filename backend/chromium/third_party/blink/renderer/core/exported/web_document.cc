@@ -158,11 +158,6 @@ std::optional<SkColor> WebDocument::ThemeColor() {
   return std::nullopt;
 }
 
-WebURL WebDocument::OpenSearchDescriptionURL() const {
-  return const_cast<Document*>(ConstUnwrap<Document>())
-      ->OpenSearchDescriptionURL();
-}
-
 WebLocalFrame* WebDocument::GetFrame() const {
   return WebLocalFrameImpl::FromFrame(ConstUnwrap<Document>()->GetFrame());
 }

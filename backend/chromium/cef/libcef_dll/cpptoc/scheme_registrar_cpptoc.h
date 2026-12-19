@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e8aeb1b526b53f965b0f25960c2da4413ee4904d$
+// $hash=864ce304547c5abfd60a0ed87881dc49de31b35b$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_SCHEME_REGISTRAR_CPPTOC_H_
@@ -21,25 +21,25 @@
 #endif
 
 #include "include/cef_scheme.h"
-#include "include/capi/cef_scheme_capi_versions.h"
+#include "include/capi/cef_scheme_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_scoped.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefSchemeRegistrar_0_CppToC
-    : public CefCppToCScoped<CefSchemeRegistrar_0_CppToC, CefSchemeRegistrar, cef_scheme_registrar_0_t> {
+class CefSchemeRegistrarCppToC
+    : public CefCppToCScoped<CefSchemeRegistrarCppToC, CefSchemeRegistrar, cef_scheme_registrar_t> {
  public:
-  CefSchemeRegistrar_0_CppToC();
-  virtual ~CefSchemeRegistrar_0_CppToC();
+  CefSchemeRegistrarCppToC();
+  virtual ~CefSchemeRegistrarCppToC();
 };
 
-constexpr auto CefSchemeRegistrarCppToC_WrapOwn = CefSchemeRegistrar_0_CppToC::WrapOwn;
-constexpr auto CefSchemeRegistrarCppToC_WrapRaw = CefSchemeRegistrar_0_CppToC::WrapRaw;
-constexpr auto CefSchemeRegistrarCppToC_UnwrapOwn = CefSchemeRegistrar_0_CppToC::UnwrapOwn;
-constexpr auto CefSchemeRegistrarCppToC_UnwrapRaw = CefSchemeRegistrar_0_CppToC::UnwrapRaw;
-constexpr auto CefSchemeRegistrarCppToC_GetWrapper = CefSchemeRegistrar_0_CppToC::GetWrapper;
+constexpr auto CefSchemeRegistrarCppToC_WrapOwn = CefSchemeRegistrarCppToC::WrapOwn;
+constexpr auto CefSchemeRegistrarCppToC_WrapRaw = CefSchemeRegistrarCppToC::WrapRaw;
+constexpr auto CefSchemeRegistrarCppToC_UnwrapOwn = CefSchemeRegistrarCppToC::UnwrapOwn;
+constexpr auto CefSchemeRegistrarCppToC_UnwrapRaw = CefSchemeRegistrarCppToC::UnwrapRaw;
+constexpr auto CefSchemeRegistrarCppToC_GetWrapper = CefSchemeRegistrarCppToC::GetWrapper;
 
-inline cef_scheme_registrar_0_t* CefSchemeRegistrarCppToC_WrapRawAndRelease(CefRawPtr<CefSchemeRegistrar> c) {
+inline cef_scheme_registrar_t* CefSchemeRegistrarCppToC_WrapRawAndRelease(CefRawPtr<CefSchemeRegistrar> c) {
   auto [ownerPtr, structPtr] = CefSchemeRegistrarCppToC_WrapRaw(c);
   ownerPtr.release();
   return structPtr;

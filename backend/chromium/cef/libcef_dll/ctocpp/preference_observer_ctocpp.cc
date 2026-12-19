@@ -9,17 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=c14766f43425e27c931b5d0eac4e67c20013c312$
+// $hash=087ca97d31167617221abef0de0c8827c5419297$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/ctocpp/preference_observer_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
+#if CEF_API_ADDED(13401)
 
-// VIRTUAL METHODS FOR VERSION 13401 - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefPreferenceObserver_13401_CToCpp::OnPreferenceChanged(const CefString& name) {
+// VIRTUAL METHODS - Body may be edited by hand.
+
+NO_SANITIZE("cfi-icall") void CefPreferenceObserverCToCpp::OnPreferenceChanged(const CefString& name) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -40,23 +41,22 @@ NO_SANITIZE("cfi-icall") void CefPreferenceObserver_13401_CToCpp::OnPreferenceCh
       name.GetStruct());
 }
 
-// CONSTRUCTOR FOR VERSION 13401 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefPreferenceObserver_13401_CToCpp::CefPreferenceObserver_13401_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 13401) << __func__ << " called with invalid version " << version;
+CefPreferenceObserverCToCpp::CefPreferenceObserverCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 13401 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefPreferenceObserver_13401_CToCpp::~CefPreferenceObserver_13401_CToCpp() {
+CefPreferenceObserverCToCpp::~CefPreferenceObserverCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_preference_observer_13401_t* CefCToCppRefCounted<CefPreferenceObserver_13401_CToCpp, CefPreferenceObserver, cef_preference_observer_13401_t>::UnwrapDerived(CefWrapperType type, CefPreferenceObserver* c) {
+template<> cef_preference_observer_t* CefCToCppRefCounted<CefPreferenceObserverCToCpp, CefPreferenceObserver, cef_preference_observer_t>::UnwrapDerived(CefWrapperType type, CefPreferenceObserver* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefPreferenceObserver_13401_CToCpp, CefPreferenceObserver, cef_preference_observer_13401_t>::kWrapperType = WT_PREFERENCE_OBSERVER;
+template<> CefWrapperType CefCToCppRefCounted<CefPreferenceObserverCToCpp, CefPreferenceObserver, cef_preference_observer_t>::kWrapperType = WT_PREFERENCE_OBSERVER;
 
 
+#endif  // CEF_API_ADDED(13401)

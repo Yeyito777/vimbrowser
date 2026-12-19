@@ -1,3 +1,9 @@
+> **Vimbrowser fork.** The wrapper and library share one C layout, pinned to
+> the in-tree API. Run `python3 scripts/refresh-cef-api.py` at the repository
+> root after editing an API. Commit the generated bridge and platform hashes
+> with the change. Both sides must be rebuilt before testing. The version
+> negotiation described below applies to upstream CEF only.
+
 This page explains CEF API versioning.
 
 **Contents**

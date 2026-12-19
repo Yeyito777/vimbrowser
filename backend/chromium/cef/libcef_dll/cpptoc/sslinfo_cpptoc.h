@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7d2a42a6556df4e4194a5fe678bef63b8fd7e486$
+// $hash=926af6b45e8c897182cc35194bdb7c1f881e6ae9$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_SSLINFO_CPPTOC_H_
@@ -21,19 +21,19 @@
 #endif
 
 #include "include/cef_ssl_info.h"
-#include "include/capi/cef_ssl_info_capi_versions.h"
+#include "include/capi/cef_ssl_info_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefSSLInfo_0_CppToC
-    : public CefCppToCRefCounted<CefSSLInfo_0_CppToC, CefSSLInfo, cef_sslinfo_0_t> {
+class CefSSLInfoCppToC
+    : public CefCppToCRefCounted<CefSSLInfoCppToC, CefSSLInfo, cef_sslinfo_t> {
  public:
-  CefSSLInfo_0_CppToC();
-  virtual ~CefSSLInfo_0_CppToC();
+  CefSSLInfoCppToC();
+  virtual ~CefSSLInfoCppToC();
 };
 
-constexpr auto CefSSLInfoCppToC_Wrap = CefSSLInfo_0_CppToC::Wrap;
-constexpr auto CefSSLInfoCppToC_Unwrap = CefSSLInfo_0_CppToC::Unwrap;
+constexpr auto CefSSLInfoCppToC_Wrap = CefSSLInfoCppToC::Wrap;
+constexpr auto CefSSLInfoCppToC_Unwrap = CefSSLInfoCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_SSLINFO_CPPTOC_H_

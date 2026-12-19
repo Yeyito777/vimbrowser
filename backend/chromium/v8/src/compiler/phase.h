@@ -52,67 +52,8 @@ void TraceSchedule(OptimizedCompilationInfo* info, TFPipelineData* data,
 
 enum class PhaseKind {
   kTurbofan,
-  kTurbolev,
   kTurboshaft,
 };
-
-struct InstructionStartsAsJSON {
-  const ZoneVector<TurbolizerInstructionStartInfo>* instr_starts;
-};
-
-inline std::ostream& operator<<(std::ostream& out, InstructionStartsAsJSON s) {
-  out << ", \"instructionOffsetToPCOffset\": {";
-  bool needs_comma = false;
-  for (size_t i = 0; i < s.instr_starts->size(); ++i) {
-    if (needs_comma) out << ", ";
-    const TurbolizerInstructionStartInfo& info = (*s.instr_starts)[i];
-    out << "\"" << i << "\": {";
-    out << "\"gap\": " << info.gap_pc_offset;
-    out << ", \"arch\": " << info.arch_instr_pc_offset;
-    out << ", \"condition\": " << info.condition_pc_offset;
-    out << "}";
-    needs_comma = true;
-  }
-  out << "}";
-  return out;
-}
-
-struct TurbolizerCodeOffsetsInfoAsJSON {
-  const TurbolizerCodeOffsetsInfo* offsets_info;
-};
-
-inline std::ostream& operator<<(std::ostream& out,
-                                TurbolizerCodeOffsetsInfoAsJSON s) {
-  out << ", \"codeOffsetsInfo\": {";
-  out << "\"codeStartRegisterCheck\": "
-      << s.offsets_info->code_start_register_check << ", ";
-  out << "\"deoptCheck\": " << s.offsets_info->deopt_check << ", ";
-  out << "\"blocksStart\": " << s.offsets_info->blocks_start << ", ";
-  out << "\"outOfLineCode\": " << s.offsets_info->out_of_line_code << ", ";
-  out << "\"deoptimizationExits\": " << s.offsets_info->deoptimization_exits
-      << ", ";
-  out << "\"pools\": " << s.offsets_info->pools << ", ";
-  out << "\"jumpTables\": " << s.offsets_info->jump_tables;
-  out << "}";
-  return out;
-}
-
-struct BlockStartsAsJSON {
-  const ZoneVector<int>* block_starts;
-};
-
-inline std::ostream& operator<<(std::ostream& out, BlockStartsAsJSON s) {
-  out << ", \"blockIdToOffset\": {";
-  bool needs_comma = false;
-  for (size_t i = 0; i < s.block_starts->size(); ++i) {
-    if (needs_comma) out << ", ";
-    int offset = (*s.block_starts)[i];
-    out << "\"" << i << "\":" << offset;
-    needs_comma = true;
-  }
-  out << "},";
-  return out;
-}
 
 }  // namespace compiler
 }  // namespace v8::internal

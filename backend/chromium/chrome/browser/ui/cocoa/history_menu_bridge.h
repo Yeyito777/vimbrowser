@@ -22,9 +22,6 @@
 #include "components/history/core/browser/history_service.h"
 #include "components/history/core/browser/history_service_observer.h"
 #include "components/history/core/browser/history_types.h"
-#include "components/sessions/core/session_id.h"
-#include "components/sessions/core/tab_restore_service.h"
-#include "components/sessions/core/tab_restore_service_observer.h"
 
 class Profile;
 class ScopedProfileKeepAlive;
@@ -39,35 +36,16 @@ namespace favicon_base {
 struct FaviconImageResult;
 }
 
-// C++ bridge for the history menu; one per AppController (means there
-// is only one). This class observes various data sources, namely the
-// HistoryService and the TabRestoreService, and then updates the NSMenu when
-// there is new data.
-//
-// The history menu is broken up into sections: recently visited and recently
-// closed. The overall menu has a tag of IDC_HISTORY_MENU, with the user content
-// items having the local tags defined in the enum below. Items within a section
-// all share the same tag. The structure of the menu is laid out in MainMenu.xib
-// and the generated content is inserted after the Title elements. The recently
-// closed section is special in that those menu items can have submenus to list
-// all the tabs within that closed window. By convention, these submenu items
-// have a tag that's equal to the parent + 1. Tags within the history menu have
-// a range of [400,500) and do not go through CommandDispatch for their target-
-// action mechanism.
-//
 // These menu items do not use firstResponder as their target. Rather, they are
 // hooked directly up to the HistoryMenuCocoaController that then bridges back
 // to this class. These items are created via the AddItemToMenu() helper. Also,
 // unlike the typical ownership model, this bridge owns its controller. The
 // controller is very thin and only exists to interact with Cocoa, but this
 // class does the bulk of the work.
-class HistoryMenuBridge : public sessions::TabRestoreServiceObserver,
-                          public MainMenuItem,
+class HistoryMenuBridge : public MainMenuItem,
                           public history::HistoryServiceObserver,
                           public ProfileManagerObserver {
  public:
-  // This is a generalization of the data we store in the history menu because
-  // we pull things from different sources with different data types.
   struct HistoryItem {
    public:
     HistoryItem();
@@ -81,8 +59,6 @@ class HistoryMenuBridge : public sessions::TabRestoreServiceObserver,
     GURL url;
     // Favicon for the URL.
     NSImage* __strong icon;
-
-    std::optional<tab_groups::TabGroupColorId> tab_group_color_id;
 
     // If the icon is being requested from the FaviconService, |icon_requested|
     // will be true and |icon_task_id| will be valid. If this is false, then
@@ -100,19 +76,6 @@ class HistoryMenuBridge : public sessions::TabRestoreServiceObserver,
     // zombie.
     NSMenuItem* __strong menu_item;
 
-    // This ID is unique for a browser session and can be passed to the
-    // TabRestoreService to re-open the closed window or tab that this
-    // references. A valid session ID indicates that this is an entry can be
-    // restored that way. Otherwise, the URL will be used to open the item and
-    // this ID will be SessionID::InvalidValue().
-    SessionID session_id;
-
-    // If the HistoryItem is a window, this will be the vector of tabs. Note
-    // that this is a list of weak references. The |menu_item_map_| is the owner
-    // of all items. If it is not a window, then the entry is a single page and
-    // the vector will be empty.
-    std::vector<HistoryItem*> tabs;
-
    private:
     // Copying is explicitly allowed, but assignment is not.
     void operator=(const HistoryItem&);
@@ -123,9 +86,6 @@ class HistoryMenuBridge : public sessions::TabRestoreServiceObserver,
   // history menu items are hooked directly up to their target, they do not need
   // to have the global IDC view tags.
   enum Tags {
-    kRecentlyClosedSeparator = 400,  // Item before recently closed section.
-    kRecentlyClosedTitle = 401,      // Title of recently closed section.
-    kRecentlyClosed = 420,    // Used for items in the recently closed section.
     kVisitedSeparator = 440,  // Separator before visited section.
     kVisitedTitle = 441,      // Title of the visited section.
     kVisited = 460,           // Used for all entries in the visited section.
@@ -138,12 +98,6 @@ class HistoryMenuBridge : public sessions::TabRestoreServiceObserver,
   HistoryMenuBridge& operator=(const HistoryMenuBridge&) = delete;
 
   ~HistoryMenuBridge() override;
-
-  // TabRestoreServiceObserver:
-  void TabRestoreServiceChanged(sessions::TabRestoreService* service) override;
-  void TabRestoreServiceDestroyed(
-      sessions::TabRestoreService* service) override;
-  void TabRestoreServiceLoaded(sessions::TabRestoreService* service) override;
 
   // MainMenuItem:
   void ResetMenu() override;
@@ -192,28 +146,6 @@ class HistoryMenuBridge : public sessions::TabRestoreServiceObserver,
                             NSInteger tag,
                             NSInteger index);
 
-  // Adds an item for the window entry with a submenu containing its tabs.
-  // Returns whether the item was successfully added.
-  bool AddWindowEntryToMenu(sessions::tab_restore::Window* window,
-                            NSMenu* menu,
-                            NSInteger tag,
-                            NSInteger index);
-
-  // Adds an item for the group entry with a submenu containing its tabs.
-  // Returns whether the item was successfully added.
-  bool AddGroupEntryToMenu(sessions::tab_restore::Group* group,
-                           NSMenu* menu,
-                           NSInteger tag,
-                           NSInteger index);
-
-  // Adds standard 'Restore All' items and an item for each tab in |tabs|,
-  // potentially filtering out tabs like the NTP. Returns the number of tabs
-  // successfully added and updates the HistoryItem with those tabs.
-  int AddTabsToSubmenu(
-      NSMenu* submenu,
-      HistoryItem* item,
-      const std::vector<std::unique_ptr<sessions::tab_restore::Tab>>& tabs);
-
   // Called by the ctor if |service_| is ready at the time, or by a
   // notification receiver. Finishes initialization tasks by subscribing for
   // change notifications and calling CreateMenu().
@@ -228,11 +160,6 @@ class HistoryMenuBridge : public sessions::TabRestoreServiceObserver,
   // Callback method for when HistoryService query results are ready with the
   // most recently-visited sites.
   void OnVisitedHistoryResults(history::QueryResults results);
-
-  // Creates a HistoryItem* for the given tab entry.
-  std::unique_ptr<HistoryItem> HistoryItemForTab(
-      const sessions::tab_restore::Tab& entry,
-      bool attach_group_icon);
 
   // Helper function that sends an async request to the FaviconService to get
   // an icon. The callback will update the NSMenuItem directly.
@@ -277,13 +204,10 @@ class HistoryMenuBridge : public sessions::TabRestoreServiceObserver,
 
   raw_ptr<Profile> profile_;                                            // weak
   raw_ptr<history::HistoryService> history_service_ = nullptr;          // weak
-  raw_ptr<sessions::TabRestoreService> tab_restore_service_ = nullptr;  // weak
   base::FilePath profile_dir_;  // Remembered after OnProfileWillBeDestroyed().
 
-  // Inhibit Profile destruction until the HistoryService and TabRestoreService
-  // are finished loading.
+  // Keep the profile alive until history has loaded.
   std::unique_ptr<ScopedProfileKeepAlive> history_service_keep_alive_;
-  std::unique_ptr<ScopedProfileKeepAlive> tab_restore_service_keep_alive_;
 
   base::CancelableTaskTracker cancelable_task_tracker_;
 
@@ -310,9 +234,6 @@ class HistoryMenuBridge : public sessions::TabRestoreServiceObserver,
   base::ScopedObservation<history::HistoryService,
                           history::HistoryServiceObserver>
       history_service_observation_{this};
-  base::ScopedObservation<sessions::TabRestoreService,
-                          sessions::TabRestoreServiceObserver>
-      tab_restore_service_observation_{this};
   base::ScopedObservation<ProfileManager, ProfileManagerObserver>
       profile_manager_observation_{this};
 

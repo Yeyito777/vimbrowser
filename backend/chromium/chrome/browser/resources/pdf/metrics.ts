@@ -22,7 +22,7 @@ export function recordFitTo(fittingType: FittingType) {
 
 /** Records the given action to chrome.metricsPrivate. */
 export function record(action: UserAction) {
-  if (!chrome.metricsPrivate) {
+  if (typeof chrome === 'undefined' || !chrome.metricsPrivate) {
     return;
   }
   if (!actionsMetric) {
@@ -47,7 +47,7 @@ export function record(action: UserAction) {
 /** Records the given enumeration to chrome.metricsPrivate. */
 export function recordEnumeration(
     enumKey: string, enumValue: number, enumSize: number) {
-  if (!chrome.metricsPrivate) {
+  if (typeof chrome === 'undefined' || !chrome.metricsPrivate) {
     return;
   }
   chrome.metricsPrivate.recordEnumerationValue(enumKey, enumValue, enumSize);

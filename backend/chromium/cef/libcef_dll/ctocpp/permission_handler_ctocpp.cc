@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e5599b9ce5b08b10c957b06a0784aed88dc9978e$
+// $hash=fbdbfc400c29ba34e5ecc281147e78806c414ce4$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/cpptoc/media_access_callback_cpptoc.h"
@@ -21,9 +20,9 @@
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefPermissionHandler_0_CToCpp::OnRequestMediaAccessPermission(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& requesting_origin, uint32_t requested_permissions, CefRefPtr<CefMediaAccessCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefPermissionHandlerCToCpp::OnRequestMediaAccessPermission(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& requesting_origin, uint32_t requested_permissions, CefRefPtr<CefMediaAccessCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -66,7 +65,7 @@ NO_SANITIZE("cfi-icall") bool CefPermissionHandler_0_CToCpp::OnRequestMediaAcces
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefPermissionHandler_0_CToCpp::OnShowPermissionPrompt(CefRefPtr<CefBrowser> browser, uint64_t prompt_id, const CefString& requesting_origin, uint32_t requested_permissions, CefRefPtr<CefPermissionPromptCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefPermissionHandlerCToCpp::OnShowPermissionPrompt(CefRefPtr<CefBrowser> browser, uint64_t prompt_id, const CefString& requesting_origin, uint32_t requested_permissions, CefRefPtr<CefPermissionPromptCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -104,7 +103,7 @@ NO_SANITIZE("cfi-icall") bool CefPermissionHandler_0_CToCpp::OnShowPermissionPro
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") void CefPermissionHandler_0_CToCpp::OnDismissPermissionPrompt(CefRefPtr<CefBrowser> browser, uint64_t prompt_id, cef_permission_request_result_t result) {
+NO_SANITIZE("cfi-icall") void CefPermissionHandlerCToCpp::OnDismissPermissionPrompt(CefRefPtr<CefBrowser> browser, uint64_t prompt_id, cef_permission_request_result_t result) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -127,23 +126,21 @@ NO_SANITIZE("cfi-icall") void CefPermissionHandler_0_CToCpp::OnDismissPermission
       result);
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefPermissionHandler_0_CToCpp::CefPermissionHandler_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefPermissionHandlerCToCpp::CefPermissionHandlerCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefPermissionHandler_0_CToCpp::~CefPermissionHandler_0_CToCpp() {
+CefPermissionHandlerCToCpp::~CefPermissionHandlerCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_permission_handler_0_t* CefCToCppRefCounted<CefPermissionHandler_0_CToCpp, CefPermissionHandler, cef_permission_handler_0_t>::UnwrapDerived(CefWrapperType type, CefPermissionHandler* c) {
+template<> cef_permission_handler_t* CefCToCppRefCounted<CefPermissionHandlerCToCpp, CefPermissionHandler, cef_permission_handler_t>::UnwrapDerived(CefWrapperType type, CefPermissionHandler* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefPermissionHandler_0_CToCpp, CefPermissionHandler, cef_permission_handler_0_t>::kWrapperType = WT_PERMISSION_HANDLER;
+template<> CefWrapperType CefCToCppRefCounted<CefPermissionHandlerCToCpp, CefPermissionHandler, cef_permission_handler_t>::kWrapperType = WT_PERMISSION_HANDLER;
 
 

@@ -8,7 +8,6 @@ import("//build/config/ui.gni")
 import("//components/optimization_guide/features.gni")
 import("//components/vector_icons/vector_icons.gni")
 import("//device/vr/buildflags/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/protobuf/proto_library.gni")
@@ -222,8 +221,6 @@ static_library("browser") {
     "omnibox_log.h",
     "omnibox_logging_utils.cc",
     "omnibox_logging_utils.h",
-    "omnibox_metrics_provider.cc",
-    "omnibox_metrics_provider.h",
     "omnibox_navigation_observer.h",
     "omnibox_popup_selection.cc",
     "omnibox_popup_selection.h",
@@ -351,9 +348,7 @@ static_library("browser") {
     "//components/sync",
     "//components/url_formatter",
     "//components/variations",
-    "//components/variations/net",
     "//components/vector_icons",
-    "//extensions/buildflags",
     "//net",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/metrics/public/cpp:ukm_builders",
@@ -374,20 +369,6 @@ static_library("browser") {
   deps += [ "//ui/base/clipboard" ]
 
   deps += [ ":vector_icons" ]
-
-  if (enable_extensions_core) {
-    deps += [
-      "//extensions/common:common_constants",
-      "//extensions/common:extension_features",
-    ]
-
-    sources += [
-      "omnibox_input_watcher.cc",
-      "omnibox_input_watcher.h",
-      "omnibox_suggestions_watcher.cc",
-      "omnibox_suggestions_watcher.h",
-    ]
-  }
 
   if (is_chrome_branded) {
     deps += [ "//components/vector_icons" ]

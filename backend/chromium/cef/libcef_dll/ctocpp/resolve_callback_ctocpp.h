@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=694e23aa647466d51ad1f024cf34c900418fe95e$
+// $hash=ed6b3daa42ac5b41f25bc00b30cc1cc333a8fbb0$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_RESOLVE_CALLBACK_CTOCPP_H_
@@ -22,26 +22,26 @@
 
 #include <vector>
 #include "include/cef_request_context.h"
-#include "include/capi/cef_request_context_capi_versions.h"
+#include "include/capi/cef_request_context_capi.h"
 #include "include/cef_request_context_handler.h"
-#include "include/capi/cef_request_context_handler_capi_versions.h"
+#include "include/capi/cef_request_context_handler_capi.h"
 #include "include/cef_scheme.h"
-#include "include/capi/cef_scheme_capi_versions.h"
+#include "include/capi/cef_scheme_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefResolveCallback_0_CToCpp
-    : public CefCToCppRefCounted<CefResolveCallback_0_CToCpp, CefResolveCallback, cef_resolve_callback_0_t> {
+class CefResolveCallbackCToCpp
+    : public CefCToCppRefCounted<CefResolveCallbackCToCpp, CefResolveCallback, cef_resolve_callback_t> {
  public:
-  CefResolveCallback_0_CToCpp();
-  virtual ~CefResolveCallback_0_CToCpp();
+  CefResolveCallbackCToCpp();
+  virtual ~CefResolveCallbackCToCpp();
 
   // CefResolveCallback methods.
   void OnResolveCompleted(cef_errorcode_t result, const std::vector<CefString>& resolved_ips) override;
 };
 
-constexpr auto CefResolveCallbackCToCpp_Wrap = CefResolveCallback_0_CToCpp::Wrap;
-constexpr auto CefResolveCallbackCToCpp_Unwrap = CefResolveCallback_0_CToCpp::Unwrap;
+constexpr auto CefResolveCallbackCToCpp_Wrap = CefResolveCallbackCToCpp::Wrap;
+constexpr auto CefResolveCallbackCToCpp_Unwrap = CefResolveCallbackCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_RESOLVE_CALLBACK_CTOCPP_H_

@@ -9,18 +9,17 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=716e01373a24eb9de6b56a0c8fe2733e7f0c0905$
+// $hash=07446a7508eef8ebd862434e53aeb540e33ccf72$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/preference_registrar_cpptoc.h"
 #include "libcef_dll/cpptoc/value_cpptoc.h"
 
 namespace {
 
-// MEMBER FUNCTIONS FOR VERSION 0 - Body may be edited by hand.
+// MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK preference_registrar_add_preference(struct _cef_preference_registrar_0_t* self, const cef_string_t* name, struct _cef_value_0_t* default_value) {
+int CEF_CALLBACK preference_registrar_add_preference(struct _cef_preference_registrar_t* self, const cef_string_t* name, struct _cef_value_t* default_value) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   DCHECK(self);
@@ -39,7 +38,7 @@ int CEF_CALLBACK preference_registrar_add_preference(struct _cef_preference_regi
   }
 
   // Execute
-  bool _retval = CefPreferenceRegistrar_0_CppToC::Get(self)->AddPreference(
+  bool _retval = CefPreferenceRegistrarCppToC::Get(self)->AddPreference(
       CefString(name),
       CefValueCppToC_Unwrap(default_value));
 
@@ -49,28 +48,25 @@ int CEF_CALLBACK preference_registrar_add_preference(struct _cef_preference_regi
 
 }  // namespace
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefPreferenceRegistrar_0_CppToC::CefPreferenceRegistrar_0_CppToC() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
-
+CefPreferenceRegistrarCppToC::CefPreferenceRegistrarCppToC() {
   GetStruct()->add_preference = preference_registrar_add_preference;
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefPreferenceRegistrar_0_CppToC::~CefPreferenceRegistrar_0_CppToC() {
+CefPreferenceRegistrarCppToC::~CefPreferenceRegistrarCppToC() {
 }
 
-template<> CefOwnPtr<CefPreferenceRegistrar> CefCppToCScoped<CefPreferenceRegistrar_0_CppToC, CefPreferenceRegistrar, cef_preference_registrar_0_t>::UnwrapDerivedOwn(CefWrapperType type, cef_preference_registrar_0_t* s) {
+template<> CefOwnPtr<CefPreferenceRegistrar> CefCppToCScoped<CefPreferenceRegistrarCppToC, CefPreferenceRegistrar, cef_preference_registrar_t>::UnwrapDerivedOwn(CefWrapperType type, cef_preference_registrar_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefRawPtr<CefPreferenceRegistrar> CefCppToCScoped<CefPreferenceRegistrar_0_CppToC, CefPreferenceRegistrar, cef_preference_registrar_0_t>::UnwrapDerivedRaw(CefWrapperType type, cef_preference_registrar_0_t* s) {
+template<> CefRawPtr<CefPreferenceRegistrar> CefCppToCScoped<CefPreferenceRegistrarCppToC, CefPreferenceRegistrar, cef_preference_registrar_t>::UnwrapDerivedRaw(CefWrapperType type, cef_preference_registrar_t* s) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCppToCScoped<CefPreferenceRegistrar_0_CppToC, CefPreferenceRegistrar, cef_preference_registrar_0_t>::kWrapperType = WT_PREFERENCE_REGISTRAR;
+template<> CefWrapperType CefCppToCScoped<CefPreferenceRegistrarCppToC, CefPreferenceRegistrar, cef_preference_registrar_t>::kWrapperType = WT_PREFERENCE_REGISTRAR;
 
 

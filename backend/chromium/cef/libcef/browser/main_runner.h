@@ -83,7 +83,6 @@ class CefMainRunner final {
   // thread RunLoop has stopped and before running exit callbacks.
   void FinishShutdownOnUIThread();
 
-  void BeforeUIThreadInitialize();
   void BeforeUIThreadShutdown();
 
   const bool multi_threaded_message_loop_;

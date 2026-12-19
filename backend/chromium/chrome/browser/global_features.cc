@@ -38,9 +38,6 @@
 #include "chrome/browser/win/installer_downloader/installer_downloader_infobar_delegate.h"
 #endif
 
-#include "chrome/browser/ui/startup/profile_launch_observer.h"
-
-
 #if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
 #include "chrome/browser/signin/bound_session_credentials/unexportable_key_obsolete_profile_garbage_collector.h"  // nogncheck
 #include "chrome/browser/signin/bound_session_credentials/unexportable_key_provider_config.h"  // nogncheck
@@ -102,8 +99,6 @@ void GlobalFeatures::PostBrowserProcessInit() {
   ip_address_space_overrides_prefs_observer_ = std::make_unique<
       local_network_access::IPAddressSpaceOverridesPrefsObserver>(
       g_browser_process->local_state());
-
-  profile_launch_observer_ = std::make_unique<ProfileLaunchObserver>();
 }
 
 void GlobalFeatures::PreBrowserProcessInitCore() {
@@ -127,12 +122,6 @@ void GlobalFeatures::PostBrowserProcessInitCore() {
             &ChromeMetricsServiceAccessor::IsMetricsAndCrashReportingEnabled)));
   }
 #endif
-}
-
-void GlobalFeatures::PostMainMessageLoopRun() {
-  profile_launch_observer_.reset();
-
-
 }
 
 void GlobalFeatures::PostDestroyThreads() {

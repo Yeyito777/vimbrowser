@@ -9,19 +9,18 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=96fb1fc4fedb1ec00cb4d0c481e26f23428029d4$
+// $hash=f236433d97293939c04a4dff62f3e64261c6bf66$
 //
 
-#include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/auth_callback_cpptoc.h"
 #include "libcef_dll/cpptoc/urlrequest_cpptoc.h"
 #include "libcef_dll/ctocpp/urlrequest_client_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
-// VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
+// VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") void CefURLRequestClient_0_CToCpp::OnRequestComplete(CefRefPtr<CefURLRequest> request) {
+NO_SANITIZE("cfi-icall") void CefURLRequestClientCToCpp::OnRequestComplete(CefRefPtr<CefURLRequest> request) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -42,7 +41,7 @@ NO_SANITIZE("cfi-icall") void CefURLRequestClient_0_CToCpp::OnRequestComplete(Ce
       CefURLRequestCppToC_Wrap(request));
 }
 
-NO_SANITIZE("cfi-icall") void CefURLRequestClient_0_CToCpp::OnUploadProgress(CefRefPtr<CefURLRequest> request, int64_t current, int64_t total) {
+NO_SANITIZE("cfi-icall") void CefURLRequestClientCToCpp::OnUploadProgress(CefRefPtr<CefURLRequest> request, int64_t current, int64_t total) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -65,7 +64,7 @@ NO_SANITIZE("cfi-icall") void CefURLRequestClient_0_CToCpp::OnUploadProgress(Cef
       total);
 }
 
-NO_SANITIZE("cfi-icall") void CefURLRequestClient_0_CToCpp::OnDownloadProgress(CefRefPtr<CefURLRequest> request, int64_t current, int64_t total) {
+NO_SANITIZE("cfi-icall") void CefURLRequestClientCToCpp::OnDownloadProgress(CefRefPtr<CefURLRequest> request, int64_t current, int64_t total) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -88,7 +87,7 @@ NO_SANITIZE("cfi-icall") void CefURLRequestClient_0_CToCpp::OnDownloadProgress(C
       total);
 }
 
-NO_SANITIZE("cfi-icall") void CefURLRequestClient_0_CToCpp::OnDownloadData(CefRefPtr<CefURLRequest> request, const void* data, size_t data_length) {
+NO_SANITIZE("cfi-icall") void CefURLRequestClientCToCpp::OnDownloadData(CefRefPtr<CefURLRequest> request, const void* data, size_t data_length) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -116,7 +115,7 @@ NO_SANITIZE("cfi-icall") void CefURLRequestClient_0_CToCpp::OnDownloadData(CefRe
       data_length);
 }
 
-NO_SANITIZE("cfi-icall") bool CefURLRequestClient_0_CToCpp::GetAuthCredentials(bool isProxy, const CefString& host, int port, const CefString& realm, const CefString& scheme, CefRefPtr<CefAuthCallback> callback) {
+NO_SANITIZE("cfi-icall") bool CefURLRequestClientCToCpp::GetAuthCredentials(bool isProxy, const CefString& host, int port, const CefString& realm, const CefString& scheme, CefRefPtr<CefAuthCallback> callback) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -156,23 +155,21 @@ NO_SANITIZE("cfi-icall") bool CefURLRequestClient_0_CToCpp::GetAuthCredentials(b
   return _retval?true:false;
 }
 
-// CONSTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// CONSTRUCTOR - Do not edit by hand.
 
-CefURLRequestClient_0_CToCpp::CefURLRequestClient_0_CToCpp() {
-  const int version = cef_api_version();
-  LOG_IF(FATAL, version < 0) << __func__ << " called with invalid version " << version;
+CefURLRequestClientCToCpp::CefURLRequestClientCToCpp() {
 }
 
-// DESTRUCTOR FOR VERSION 0 - Do not edit by hand.
+// DESTRUCTOR - Do not edit by hand.
 
-CefURLRequestClient_0_CToCpp::~CefURLRequestClient_0_CToCpp() {
+CefURLRequestClientCToCpp::~CefURLRequestClientCToCpp() {
   shutdown_checker::AssertNotShutdown();
 }
 
-template<> cef_urlrequest_client_0_t* CefCToCppRefCounted<CefURLRequestClient_0_CToCpp, CefURLRequestClient, cef_urlrequest_client_0_t>::UnwrapDerived(CefWrapperType type, CefURLRequestClient* c) {
+template<> cef_urlrequest_client_t* CefCToCppRefCounted<CefURLRequestClientCToCpp, CefURLRequestClient, cef_urlrequest_client_t>::UnwrapDerived(CefWrapperType type, CefURLRequestClient* c) {
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 
-template<> CefWrapperType CefCToCppRefCounted<CefURLRequestClient_0_CToCpp, CefURLRequestClient, cef_urlrequest_client_0_t>::kWrapperType = WT_URLREQUEST_CLIENT;
+template<> CefWrapperType CefCToCppRefCounted<CefURLRequestClientCToCpp, CefURLRequestClient, cef_urlrequest_client_t>::kWrapperType = WT_URLREQUEST_CLIENT;
 
 

@@ -33,7 +33,6 @@
 #include "components/signin/public/base/consent_level.h"
 #include "components/signin/public/identity_manager/access_token_info.h"
 #include "components/signin/public/identity_manager/identity_manager.h"
-#include "components/variations/variations_client.h"
 #include "components/version_info/channel.h"
 #include "google_apis/common/api_error_codes.h"
 #include "google_apis/gaia/gaia_constants.h"
@@ -332,7 +331,6 @@ ComposeboxQueryController::ComposeboxQueryController(
     version_info::Channel channel,
     std::string locale,
     TemplateURLService* template_url_service,
-    variations::VariationsClient* variations_client,
     std::unique_ptr<
         contextual_search::ContextualSearchContextController::ConfigParams>
         feature_params)
@@ -341,7 +339,6 @@ ComposeboxQueryController::ComposeboxQueryController(
       channel_(channel),
       locale_(locale),
       template_url_service_(template_url_service),
-      variations_client_(variations_client),
       cluster_info_backoff_(&kClusterInfoBackoffPolicy) {
   send_lns_surface_ = feature_params->send_lns_surface;
   suppress_lns_surface_param_if_no_image_ =
@@ -1122,7 +1119,6 @@ ComposeboxQueryController::CreateEndpointFetcher(
     HttpMethod http_method,
     base::TimeDelta timeout,
     const std::vector<std::string>& request_headers,
-    const std::vector<std::string>& cors_exempt_headers,
     UploadProgressCallback upload_progress_callback) {
   return std::make_unique<EndpointFetcher>(
       url_loader_factory_, /*identity_manager=*/nullptr,
@@ -1131,7 +1127,6 @@ ComposeboxQueryController::CreateEndpointFetcher(
           .SetAuthType(endpoint_fetcher::CHROME_API_KEY)
           .SetChannel(channel_)
           .SetContentType(kContentType)
-          .SetCorsExemptHeaders(cors_exempt_headers)
           .SetCredentialsMode(CredentialsMode::kInclude)
           .SetHeaders(request_headers)
           .SetPostData(std::move(request_string))
@@ -1424,13 +1419,6 @@ void ComposeboxQueryController::SendClusterInfoNetworkRequest(
   request_headers.push_back(kContentTypeKey);
   request_headers.push_back(kContentType);
 
-  // Get client experiment variations to include in the request.
-  std::vector<std::string> cors_exempt_headers;
-  // The variations client may be null in tests.
-  if (variations_client_) {
-    cors_exempt_headers = lens::CreateVariationsHeaders(variations_client_);
-  }
-
   // Generate the URL to fetch.
   GURL fetch_url = GURL(lens::features::GetLensOverlayClusterInfoEndpointUrl());
 
@@ -1448,7 +1436,7 @@ void ComposeboxQueryController::SendClusterInfoNetworkRequest(
   cluster_info_endpoint_fetcher_ = CreateEndpointFetcher(
       std::move(request_string), fetch_url, HttpMethod::kPost,
       base::Milliseconds(lens::features::GetLensOverlayServerRequestTimeout()),
-      request_headers, cors_exempt_headers, base::DoNothing());
+      request_headers, base::DoNothing());
 
   // Finally, perform the request.
   cluster_info_endpoint_fetcher_->PerformRequest(
@@ -2089,13 +2077,6 @@ void ComposeboxQueryController::PerformFetchRequest(
     }
   }
 
-  // Get client experiment variations to include in the request.
-  std::vector<std::string> cors_exempt_headers;
-  // The variations client may be null in tests.
-  if (variations_client_) {
-    cors_exempt_headers = lens::CreateVariationsHeaders(variations_client_);
-  }
-
   // Generate the URL to fetch to and include the server session id if present.
   GURL fetch_url = GURL(lens::features::GetLensOverlayEndpointURL());
   // The endpoint fetches should use the server session id from the cluster
@@ -2113,7 +2094,7 @@ void ComposeboxQueryController::PerformFetchRequest(
       std::move(request_string), fetch_url, HttpMethod::kPost,
       base::Milliseconds(
           lens::features::GetLensOverlayPageContentRequestTimeoutMs()),
-      *request_headers, cors_exempt_headers,
+      *request_headers,
       std::move(upload_progress_callback));
   EndpointFetcher* fetcher = endpoint_fetcher.get();
   base::SequencedTaskRunner::GetCurrentDefault()->PostTask(

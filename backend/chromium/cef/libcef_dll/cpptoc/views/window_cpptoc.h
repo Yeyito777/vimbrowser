@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6fe257f9d9482d9f99abb9b4642244bf042c6949$
+// $hash=9e3b92e03e05e8efa7c4142fd6d38cc8fbb12760$
 //
 
 #ifndef CEF_LIBCEF_DLL_CPPTOC_VIEWS_WINDOW_CPPTOC_H_
@@ -21,23 +21,23 @@
 #endif
 
 #include "include/views/cef_window.h"
-#include "include/capi/views/cef_window_capi_versions.h"
+#include "include/capi/views/cef_window_capi.h"
 #include "include/views/cef_browser_view.h"
-#include "include/capi/views/cef_browser_view_capi_versions.h"
+#include "include/capi/views/cef_browser_view_capi.h"
 #include "include/views/cef_view.h"
-#include "include/capi/views/cef_view_capi_versions.h"
+#include "include/capi/views/cef_view_capi.h"
 #include "libcef_dll/cpptoc/cpptoc_ref_counted.h"
 
-// Wrap a C++ class with a C structure at API version 0.
+// Wrap a C++ class with a C structure.
 // This class may be instantiated and accessed DLL-side only.
-class CefWindow_0_CppToC
-    : public CefCppToCRefCounted<CefWindow_0_CppToC, CefWindow, cef_window_0_t> {
+class CefWindowCppToC
+    : public CefCppToCRefCounted<CefWindowCppToC, CefWindow, cef_window_t> {
  public:
-  CefWindow_0_CppToC();
-  virtual ~CefWindow_0_CppToC();
+  CefWindowCppToC();
+  virtual ~CefWindowCppToC();
 };
 
-constexpr auto CefWindowCppToC_Wrap = CefWindow_0_CppToC::Wrap;
-constexpr auto CefWindowCppToC_Unwrap = CefWindow_0_CppToC::Unwrap;
+constexpr auto CefWindowCppToC_Wrap = CefWindowCppToC::Wrap;
+constexpr auto CefWindowCppToC_Unwrap = CefWindowCppToC::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CPPTOC_VIEWS_WINDOW_CPPTOC_H_

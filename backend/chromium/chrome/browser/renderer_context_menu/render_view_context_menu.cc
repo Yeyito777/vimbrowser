@@ -39,7 +39,6 @@
 #include "chrome/browser/apps/app_service/app_service_proxy.h"
 #include "chrome/browser/apps/app_service/app_service_proxy_factory.h"
 #include "chrome/browser/apps/app_service/browser_app_launcher.h"
-#include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
@@ -50,8 +49,6 @@
 #include "chrome/browser/download/download_stats.h"
 #include "chrome/browser/language/language_model_manager_factory.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor_features.h"
-#include "chrome/browser/navigation_predictor/navigation_predictor_keyed_service.h"
-#include "chrome/browser/navigation_predictor/navigation_predictor_keyed_service_factory.h"
 #include "chrome/browser/platform_util.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/predictors/loading_predictor.h"
@@ -111,7 +108,6 @@
 #include "components/custom_handlers/protocol_handler.h"
 #include "components/download/public/common/download_url_parameters.h"
 #include "components/google/core/common/google_util.h"
-#include "components/guest_view/browser/guest_view_base.h"
 #include "components/language/core/browser/language_model_manager.h"
 #include "components/lens/lens_constants.h"
 #include "components/lens/lens_features.h"
@@ -120,8 +116,6 @@
 #include "components/lens/lens_overlay_invocation_source.h"
 #include "components/live_caption/caption_util.h"
 #include "components/live_caption/pref_names.h"
-#include "components/omnibox/browser/autocomplete_classifier.h"
-#include "components/omnibox/browser/autocomplete_match.h"
 #include "components/pdf/common/pdf_util.h"
 #include "components/policy/core/browser/url_list/policy_blocklist_service.h"
 #include "components/policy/core/common/policy_pref_names.h"
@@ -138,7 +132,6 @@
 #include "components/vector_icons/vector_icons.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
 #include "content/public/browser/browser_context.h"
-#include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/navigation_details.h"
 #include "content/public/browser/navigation_entry.h"
@@ -154,7 +147,6 @@
 #include "content/public/common/referrer.h"
 #include "content/public/common/url_constants.h"
 #include "content/public/common/url_utils.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/base/media_switches.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "net/base/network_anonymization_key.h"
@@ -204,27 +196,11 @@
         // BUILDFLAG(IS_CHROMEOS)
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/devtools_util.h"
-#include "chrome/browser/extensions/extension_service.h"
-#include "chrome/common/extensions/api/url_handlers/url_handlers_parser.h"
-#include "extensions/browser/extension_host.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/extension_system.h"
-#include "extensions/browser/guest_view/mime_handler_view/mime_handler_view_guest.h"
-#include "extensions/browser/view_type_utils.h"
-#include "extensions/common/extension.h"
-#endif
-
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/pdf_extension_util.h"
 #include "components/pdf/browser/pdf_frame_util.h"
 #include "components/pdf/common/constants.h"
 #include "pdf/pdf_features.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/chrome_plugin_service_filter.h"
 #endif
 
 #if BUILDFLAG(ENABLE_PRINTING)
@@ -254,7 +230,6 @@ using blink::ContextMenuData;
 using blink::ContextMenuDataEditFlags;
 using blink::mojom::ContextMenuDataMediaType;
 using content::BrowserContext;
-using content::ChildProcessSecurityPolicy;
 using content::DownloadManager;
 using content::NavigationEntry;
 using content::OpenURLParams;
@@ -263,7 +238,6 @@ using content::RenderViewHost;
 using content::SSLStatus;
 using content::WebContents;
 using download::DownloadUrlParameters;
-using extensions::Extension;
 
 namespace {
 
@@ -593,14 +567,6 @@ content::Referrer CreateReferrer(const GURL& url,
 
 content::WebContents* GetWebContentsToUse(
     content::RenderFrameHost* render_frame_host) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // If we're viewing in a MimeHandlerViewGuest, use its embedder WebContents.
-  auto* guest_view =
-      extensions::MimeHandlerViewGuest::FromRenderFrameHost(render_frame_host);
-  if (guest_view) {
-    return guest_view->embedder_web_contents();
-  }
-#endif
   return content::WebContents::FromRenderFrameHost(render_frame_host);
 }
 
@@ -694,8 +660,7 @@ BrowserWindowInterface* FindNormalBrowser(const Profile* profile) {
 #if BUILDFLAG(ENABLE_PDF)
 // Returns true if the PDF viewer is handling the save, false otherwise.
 bool MaybePdfViewerHandlesSave(RenderFrameHost* frame_host) {
-  if (!chrome_pdf::features::IsOopifPdfEnabled() ||
-      !IsFrameInPdfViewer(frame_host)) {
+  if (!IsFrameInPdfViewer(frame_host)) {
     return false;
   }
 
@@ -722,15 +687,6 @@ bool IsLensOptionEnteredThroughKeyboard(int event_flags) {
 #else
   return false;
 #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
-}
-
-bool IsPrintPreviewContent(const GURL& current_url) {
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  return printing::PrintPreviewDialogController::IsPrintPreviewContentURL(
-      current_url);
-#else
-  return false;
-#endif
 }
 
 }  // namespace
@@ -944,12 +900,6 @@ void RenderViewContextMenu::InitMenu() {
     AppendSharingItems();
   }
 
-  if (content_type_->SupportsGroup(
-          ContextMenuContentType::ITEM_GROUP_SEARCH_PROVIDER) &&
-      params_.misspelled_word.empty()) {
-    AppendSearchProvider();
-  }
-
   if (!media_image &&
       content_type_->SupportsGroup(ContextMenuContentType::ITEM_GROUP_PRINT)) {
     AppendPrintItem();
@@ -985,11 +935,6 @@ void RenderViewContextMenu::InitMenu() {
   if (content_type_->SupportsGroup(
           ContextMenuContentType::ITEM_GROUP_DEVELOPER)) {
     AppendDeveloperItems();
-  }
-
-  if (content_type_->SupportsGroup(
-          ContextMenuContentType::ITEM_GROUP_DEVTOOLS_UNPACKED_EXT)) {
-    AppendDevtoolsForUnpackedExtensions();
   }
 
   if (content_type_->SupportsGroup(
@@ -1120,10 +1065,6 @@ void RenderViewContextMenu::RecordUsedItem(int id) {
       base::RecordAction(base::UserMetricsAction(
           "Downloads_OpenUrlOfDownloadedItemFromContextMenu"));
     } else if (doc_url.DeprecatedGetOriginAsURL() ==
-               chrome::kChromeSearchMostVisitedUrl) {
-      base::RecordAction(
-          base::UserMetricsAction("MostVisited_ClickedFromContextMenu"));
-    } else if (doc_url.DeprecatedGetOriginAsURL() ==
                    GURL(chrome::kChromeUINewTabPageURL) ||
                doc_url.DeprecatedGetOriginAsURL() ==
                    GURL(chrome::kChromeUIUntrustedNewTabPageUrl)) {
@@ -1229,13 +1170,6 @@ bool RenderViewContextMenu::IsPressAndHoldEscRequiredToExitFullscreen() const {
   return controller->RequiresPressAndHoldEscToExit();
 }
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-void RenderViewContextMenu::HandleAuthorizeAllPlugins() {
-  ChromePluginServiceFilter::GetInstance()->AuthorizeAllPlugins(
-      source_web_contents_->GetPrimaryMainFrame(), false, std::string());
-}
-#endif
-
 void RenderViewContextMenu::AppendPrintPreviewItems() {
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW)
   if (!print_preview_menu_observer_) {
@@ -1246,12 +1180,6 @@ void RenderViewContextMenu::AppendPrintPreviewItems() {
   observers_.AddObserver(print_preview_menu_observer_.get());
 #endif
 }
-
-const Extension* RenderViewContextMenu::GetExtension() const {
-  return extensions::ProcessManager::Get(browser_context_)
-      ->GetExtensionForWebContents(source_web_contents_);
-}
-
 
 void RenderViewContextMenu::AppendDeveloperItems() {
   // Do not Show Inspect Element for DevTools unless DevTools runs with the
@@ -1276,8 +1204,7 @@ void RenderViewContextMenu::AppendDeveloperItems() {
     bool should_add_reload_frame_item = true;
 #if BUILDFLAG(ENABLE_PDF)
     // Do not add the "reload frame" item for OOPIF PDF frames.
-    should_add_reload_frame_item = !chrome_pdf::features::IsOopifPdfEnabled() ||
-                                   !IsFrameInPdfViewer(GetRenderFrameHost());
+    should_add_reload_frame_item = !IsFrameInPdfViewer(GetRenderFrameHost());
 #endif  // BUILDFLAG(ENABLE_PDF)
     if (should_add_reload_frame_item) {
       menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_RELOADFRAME,
@@ -1299,19 +1226,6 @@ void RenderViewContextMenu::AppendDeveloperItems() {
     menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_INSPECTELEMENT,
                                     IDS_CONTENT_CONTEXT_INSPECTELEMENT);
   }
-}
-
-void RenderViewContextMenu::AppendDevtoolsForUnpackedExtensions() {
-  // Add a separator if there are any items already in the menu.
-  menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
-
-  menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_RELOAD_PACKAGED_APP,
-                                  IDS_CONTENT_CONTEXT_RELOAD_PACKAGED_APP);
-  menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_RESTART_PACKAGED_APP,
-                                  IDS_CONTENT_CONTEXT_RESTART_APP);
-  AppendDeveloperItems();
-  menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE,
-                                  IDS_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE);
 }
 
 void RenderViewContextMenu::AppendLinkItems() {
@@ -1747,16 +1661,13 @@ void RenderViewContextMenu::AppendPluginItems() {
   bool is_full_page_oopif_pdf_viewer = false;
 #if BUILDFLAG(ENABLE_PDF)
   is_full_page_oopif_pdf_viewer =
-      chrome_pdf::features::IsOopifPdfEnabled() && embedder_web_contents_ &&
+      embedder_web_contents_ &&
       embedder_web_contents_->GetContentsMimeType() == pdf::kPDFMimeType;
 #endif  // BUILDFLAG(ENABLE_PDF)
 
   if (params_.page_url == params_.src_url ||
-      ((is_full_page_oopif_pdf_viewer ||
-        guest_view::GuestViewBase::IsGuest(GetRenderFrameHost())) &&
+      (is_full_page_oopif_pdf_viewer &&
        (!embedder_web_contents_ || !embedder_web_contents_->IsSavable()))) {
-    // Both full page and embedded plugins are hosted as guest now,
-    // the difference is a full page plugin is not considered as savable.
     // For full page plugin, we show page menu items so long as focus is not
     // within an editable text area.
     if (params_.link_url.is_empty() && params_.selection_text.empty() &&
@@ -1902,73 +1813,7 @@ void RenderViewContextMenu::AppendRotationItems() {
   }
 }
 
-void RenderViewContextMenu::AppendSearchProvider() {
-  DCHECK(browser_context_);
-
-  base::TrimWhitespace(params_.selection_text, base::TRIM_ALL,
-                       &params_.selection_text);
-  if (params_.selection_text.empty()) {
-    return;
-  }
-
-  base::ReplaceChars(params_.selection_text, AutocompleteMatch::kInvalidChars,
-                     u" ", &params_.selection_text);
-
-  AutocompleteMatch match;
-  AutocompleteClassifierFactory::GetForProfile(GetProfile())
-      ->Classify(params_.selection_text, false, false,
-                 metrics::OmniboxEventProto::INVALID_SPEC, &match, nullptr);
-  selection_navigation_url_ = match.destination_url;
-  if (!selection_navigation_url_.is_valid()) {
-    return;
-  }
-
-  std::u16string printable_selection_text = PrintableSelectionText();
-  EscapeAmpersands(&printable_selection_text);
-
-  if (AutocompleteMatch::IsSearchType(match.type)) {
-    const TemplateURL* const default_provider =
-        TemplateURLServiceFactory::GetForProfile(GetProfile())
-            ->GetDefaultSearchProvider();
-    if (!default_provider) {
-      return;
-    }
-
-    if (!params_.properties.contains(
-            prefs::kDefaultSearchProviderContextMenuAccessAllowed)) {
-      return;
-    }
-
-    // When the Lens text selection entrypoint flag is enabled, checking for the
-    // availability of Lens requires the browser, so hide the menu item if the
-    // flag is enabled and there is no browser (e.g. when selecting in the side
-    // panel). However, show the menu item in print preview.
-    if (!lens::features::
-            IsLensOverlayTextSelectionContextMenuEntrypointEnabled() ||
-        GetBrowser() || IsPrintPreviewContent(current_url_)) {
-      menu_model_.AddItem(
-          IDC_CONTENT_CONTEXT_SEARCHWEBFOR,
-          l10n_util::GetStringFUTF16(IDS_CONTENT_CONTEXT_SEARCHWEBFOR,
-                                     default_provider->short_name(),
-                                     printable_selection_text));
-    }
-  } else {
-    if ((selection_navigation_url_ != params_.link_url) &&
-        ChildProcessSecurityPolicy::GetInstance()->IsWebSafeScheme(
-            selection_navigation_url_.GetScheme())) {
-      menu_model_.AddItem(
-          IDC_CONTENT_CONTEXT_GOTOURL,
-          l10n_util::GetStringFUTF16(IDS_CONTENT_CONTEXT_GOTOURL,
-                                     printable_selection_text));
-    }
-  }
-}
-
 void RenderViewContextMenu::AppendSpellingAndSearchSuggestionItems() {
-  if (!params_.misspelled_word.empty()) {
-    AppendSearchProvider();
-    menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
-  }
   bool render_separator = false;
   if (params_.misspelled_word.empty()) {
     if ((!params_.form_control_type ||
@@ -2231,11 +2076,8 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
       return IsViewSourceEnabled();
 
     case IDC_CONTENT_CONTEXT_INSPECTELEMENT:
-    case IDC_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE:
     case IDC_CONTENT_CONTEXT_INSPECTELEMENT_WITH_GEMINI:
     case IDC_CONTENT_CONTEXT_INSPECTELEMENT_WITH_DEVTOOLS:
-    case IDC_CONTENT_CONTEXT_RELOAD_PACKAGED_APP:
-    case IDC_CONTENT_CONTEXT_RESTART_PACKAGED_APP:
       return IsDevCommandEnabled(id);
 
     case IDC_CONTENT_CONTEXT_OPENLINKBOOKMARKAPP:
@@ -2354,15 +2196,6 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
 
     case IDC_PRINT:
       return IsPrintPreviewEnabled();
-
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFOR:
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFORNEWTAB:
-      return navigation_allowed &&
-             IsOpenLinkAllowedByDlp(selection_navigation_url_);
-
-    case IDC_CONTENT_CONTEXT_GOTOURL:
-      return navigation_allowed &&
-             IsOpenLinkAllowedByDlp(selection_navigation_url_);
 
     case IDC_SPELLPANEL_TOGGLE:
     case IDC_CONTENT_CONTEXT_LANGUAGE_SETTINGS:
@@ -2695,14 +2528,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
       ExecLiveCaption();
       break;
 
-    case IDC_CONTENT_CONTEXT_RELOAD_PACKAGED_APP:
-      ExecReloadPackagedApp();
-      break;
-
-    case IDC_CONTENT_CONTEXT_RESTART_PACKAGED_APP:
-      ExecRestartPackagedApp();
-      break;
-
     case IDC_PRINT:
       ExecPrint();
       break;
@@ -2724,10 +2549,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
 
     case IDC_CONTENT_CONTEXT_INSPECTELEMENT:
       ExecInspectElement();
-      break;
-
-    case IDC_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE:
-      ExecInspectBackgroundPage();
       break;
 
     case IDC_CONTENT_CONTEXT_INSPECTELEMENT_WITH_GEMINI:
@@ -2779,20 +2600,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
     case IDC_CONTENT_CONTEXT_SELECTALL:
       source_web_contents_->SelectAll();
       break;
-
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFOR: {
-      RecordAmbientSearchQuery(
-          lens::AmbientSearchEntryPoint::CONTEXT_MENU_SEARCH_WEB_FOR);
-      [[fallthrough]];
-    }
-    case IDC_CONTENT_CONTEXT_SEARCHWEBFORNEWTAB:
-    case IDC_CONTENT_CONTEXT_GOTOURL: {
-      auto disposition = ui::DispositionFromEventFlags(
-          event_flags, WindowOpenDisposition::NEW_FOREGROUND_TAB);
-      OpenURL(selection_navigation_url_, GURL(), {}, disposition,
-              ui::PAGE_TRANSITION_LINK);
-      break;
-    }
 
     case IDC_CONTENT_CONTEXT_LANGUAGE_SETTINGS:
       ExecLanguageSettings(event_flags);
@@ -2963,16 +2770,6 @@ bool RenderViewContextMenu::IsUntrustedNetworkDisabled() const {
          GetRenderFrameHost()->IsUntrustedNetworkDisabled();
 }
 
-bool RenderViewContextMenu::ShouldOpenTextQueryInLens() const {
-  BrowserWindowInterface* browser = GetBrowser();
-  return lens::features::
-             IsLensOverlayTextSelectionContextMenuEntrypointEnabled() &&
-         browser &&
-         browser->GetFeatures()
-             .lens_overlay_entry_point_controller()
-             ->IsEnabled();
-}
-
 // Controller functions --------------------------------------------------------
 
 bool RenderViewContextMenu::IsReloadEnabled() const {
@@ -2982,11 +2779,6 @@ bool RenderViewContextMenu::IsReloadEnabled() const {
 }
 
 bool RenderViewContextMenu::IsViewSourceEnabled() const {
-  if (extensions::MimeHandlerViewGuest::FromRenderFrameHost(
-          GetRenderFrameHost())) {
-    return false;
-  }
-
   // Disallow ViewSource if DevTools are disabled.
   if (!IsDevCommandEnabled(IDC_CONTENT_CONTEXT_INSPECTELEMENT)) {
     return false;
@@ -2996,8 +2788,7 @@ bool RenderViewContextMenu::IsViewSourceEnabled() const {
 }
 
 bool RenderViewContextMenu::IsDevCommandEnabled(int id) const {
-  if (id == IDC_CONTENT_CONTEXT_INSPECTELEMENT ||
-      id == IDC_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE) {
+  if (id == IDC_CONTENT_CONTEXT_INSPECTELEMENT) {
     PrefService* prefs = GetPrefs(browser_context_);
     if (!prefs->GetBoolean(prefs::kWebKitJavascriptEnabled)) {
       return false;
@@ -3255,15 +3046,6 @@ void RenderViewContextMenu::ExecInspectElement() {
   DevToolsWindow::InspectElement(render_frame_host, params_.x, params_.y);
 }
 
-void RenderViewContextMenu::ExecInspectBackgroundPage() {
-  const Extension* platform_app = GetExtension();
-  DCHECK(platform_app);
-  DCHECK(platform_app->is_platform_app());
-
-  extensions::devtools_util::InspectBackgroundPage(
-      platform_app, GetProfile(), DevToolsOpenedByAction::kContextMenuInspect);
-}
-
 void RenderViewContextMenu::ExecInspectElementWithGemini() {
   LOG(ERROR) << "ExecInspectElementWithGemini called at " << params_.x << ", "
              << params_.y;
@@ -3338,7 +3120,7 @@ void RenderViewContextMenu::ExecSaveAs() {
   RenderFrameHost* target_frame_host = nullptr;
 
 #if BUILDFLAG(ENABLE_PDF)
-  if (chrome_pdf::features::IsOopifPdfEnabled() && is_plugin &&
+  if (is_plugin &&
       IsFrameInPdfViewer(frame_host)) {
     // Give the PDF viewer a chance to handle the save.
     if (MaybePdfViewerHandlesSave(frame_host)) {
@@ -3610,23 +3392,6 @@ void RenderViewContextMenu::ExecRotateCCW() {
                  blink::mojom::PluginActionType::kRotate90Counterclockwise);
 }
 
-void RenderViewContextMenu::ExecReloadPackagedApp() {
-  const Extension* platform_app = GetExtension();
-  DCHECK(platform_app);
-  DCHECK(platform_app->is_platform_app());
-
-  extensions::ExtensionRegistrar::Get(browser_context_)
-      ->ReloadExtension(platform_app->id());
-}
-
-void RenderViewContextMenu::ExecRestartPackagedApp() {
-  const Extension* platform_app = GetExtension();
-  DCHECK(platform_app);
-  DCHECK(platform_app->is_platform_app());
-
-  // vimbrowser: there are no platform apps to restart.
-}
-
 void RenderViewContextMenu::ExecPrint() {
 #if BUILDFLAG(ENABLE_PRINTING)
   const bool print_preview_disabled =
@@ -3766,16 +3531,11 @@ void RenderViewContextMenu::PluginActionAt(
   // frame. To trigger any plugin action, detect this child frame and trigger
   // the actions from there.
   content::RenderFrameHost* rfh = GetRenderFrameHost();
-  if (chrome_pdf::features::IsOopifPdfEnabled() && IsFrameInPdfViewer(rfh)) {
+  if (IsFrameInPdfViewer(rfh)) {
     // For OOPIF PDF viewer, the current frame should be the PDF plugin frame.
     // The PDF extension frame shouldn't be performing any plugin actions.
     CHECK(rfh->GetProcess()->IsPdf());
     plugin_rfh = rfh;
-  } else {
-    // For GuestView PDF viewer, find the plugin frame by using the PDF
-    // extension frame.
-    plugin_rfh = pdf_frame_util::FindPdfChildFrame(
-        source_web_contents_->GetPrimaryMainFrame());
   }
 #endif
   if (!plugin_rfh) {
@@ -3787,23 +3547,6 @@ void RenderViewContextMenu::PluginActionAt(
   if (execute_plugin_action_callback_) {
     std::move(execute_plugin_action_callback_).Run(plugin_rfh, plugin_action);
   }
-}
-
-void RenderViewContextMenu::OpenTextQueryInLens() {
-  auto* const controller =
-      LensSearchController::FromTabWebContents(source_web_contents_);
-  CHECK(controller);
-  controller->IssueTextSearchRequest(
-      lens::LensOverlayInvocationSource::kContentAreaContextMenuText,
-      base::UTF16ToUTF8(params_.selection_text),
-      /*additional_query_parameters=*/{},
-      // TODO(crbug.com/432490312): Match type here is likely not ideal.
-      // Investigate removing match type from this function.
-      AutocompleteMatchType::Type::SEARCH_WHAT_YOU_TYPED,
-      /*is_zero_prefix_suggestion=*/false,
-      /*suppress_contextualization=*/
-      !lens::features::
-          IsLensOverlayTextSelectionContextMenuEntrypointContextualized());
 }
 
 Browser* RenderViewContextMenu::GetBrowser() const {

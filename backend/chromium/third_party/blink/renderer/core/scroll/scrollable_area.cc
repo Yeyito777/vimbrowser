@@ -49,12 +49,10 @@
 #include "third_party/blink/renderer/core/css/properties/longhands.h"
 #include "third_party/blink/renderer/core/dom/scroll_marker_group_pseudo_element.h"
 #include "third_party/blink/renderer/core/editing/frame_selection.h"
-#include "third_party/blink/renderer/core/editing/markers/document_marker_controller.h"
 #include "third_party/blink/renderer/core/event_type_names.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
-#include "third_party/blink/renderer/core/html/anchor_element_viewport_position_tracker.h"
 #include "third_party/blink/renderer/core/input/event_handler.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
 #include "third_party/blink/renderer/core/layout/layout_embedded_content.h"
@@ -1142,14 +1140,6 @@ void ScrollableArea::OnScrollFinished(bool enqueue_scrollend) {
     active_smooth_scroll_type_.reset();
     UpdateSnappedTargetsAndEnqueueScrollSnapChange();
     if (Node* node = EventTargetNode()) {
-      if (auto* viewport_position_tracker =
-              AnchorElementViewportPositionTracker::MaybeGetOrCreateFor(
-                  node->GetDocument())) {
-        viewport_position_tracker->OnScrollEnd();
-      }
-      // TODO(https://crbug.com/41406914): This is temporary. Remove once we
-      // start to migrate to scroll-promises.
-      node->GetDocument().Markers().StartGlicMarkerAnimationIfNeeded();
       node->GetDocument().EnqueueScrollEndEventForNode(node);
     }
   }

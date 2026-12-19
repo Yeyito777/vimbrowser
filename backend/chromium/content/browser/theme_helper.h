@@ -22,6 +22,7 @@ class ThemeHelper : public ui::NativeThemeObserver {
   ThemeHelper(const ThemeHelper&) = delete;
   ThemeHelper& operator=(const ThemeHelper&) = delete;
 
+  void SetVimbrowserShaderEnabled(bool enabled);
   void SendSystemColorInfo(mojom::Renderer* renderer) const;
 
  private:
@@ -32,6 +33,9 @@ class ThemeHelper : public ui::NativeThemeObserver {
   // Overridden from ui::NativeThemeObserver:
   void OnNativeThemeUpdated(ui::NativeTheme* updated_theme) override;
 
+  void BroadcastSystemColorInfo();
+
+  bool vimbrowser_shader_enabled_ = true;
   base::ScopedObservation<ui::NativeTheme, ui::NativeThemeObserver>
       theme_observation_{this};
 };

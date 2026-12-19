@@ -5,7 +5,6 @@
 import("//chrome/common/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//components/safe_browsing/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//pdf/features.gni")
 
 assert(is_win || is_mac || is_linux || is_chromeos)
@@ -77,7 +76,6 @@ source_set("impl") {
     "//chrome/browser/tracing",
     "//chrome/browser/ui/prefs",
     "//chrome/browser/ui/profiles",
-    "//chrome/browser/ui/search_engines",
     "//chrome/browser/ui/side_search",
     "//chrome/browser/ui/startup",
     "//chrome/browser/ui/startup:startup_tab",
@@ -86,7 +84,6 @@ source_set("impl") {
     "//components/blocked_content",
     "//components/bookmarks/common",
     "//components/breadcrumbs/core:status",
-    "//components/browser_sync:switches",
     "//components/browsing_data/core",
     "//components/certificate_transparency",
     "//components/collaboration/public:prefs",
@@ -96,7 +93,6 @@ source_set("impl") {
     "//components/custom_handlers",
     "//components/domain_reliability:prefs",
     "//components/enterprise/browser/identifiers",
-    "//components/enterprise/browser/promotion:prefs",
     "//components/feature_engagement/public:prefs",
     "//components/history_clusters/core",
     "//components/image_fetcher/core/cache",
@@ -108,11 +104,10 @@ source_set("impl") {
     "//components/live_caption:constants",
     "//components/lookalikes/core",
     "//components/media_device_salt",
-    "//components/metrics/demographics",
+    "//components/metrics",
     "//components/network_time",
     "//components/ntp_tiles:pref_names",
     "//components/omnibox/browser",
-    "//components/optimization_guide/core:features",
     "//components/performance_manager",
     "//components/permissions",
     "//components/pref_registry",
@@ -134,7 +129,7 @@ source_set("impl") {
     "//components/sync_preferences/cross_device_pref_tracker/prefs",
     "//components/sync_sessions",
     "//components/tpcd/metadata/browser:prefs",
-    "//components/ukm",
+    "//components/unified_consent",
     "//components/update_client",
     "//components/variations/service",
     "//components/visited_url_ranking/internal:internal_url_grouping",
@@ -147,14 +142,6 @@ source_set("impl") {
     "//services/preferences/tracked:features",
   ]
 
-  if (enable_extensions_core) {
-    deps += [ "//extensions/common" ]
-  }
-
-  if (enable_background_mode) {
-    deps += [ "//chrome/browser/background/extensions" ]
-  }
-
   if (is_win || is_mac || is_linux) {
     deps += [
       "//chrome/browser/browser_switcher",
@@ -165,7 +152,6 @@ source_set("impl") {
     "//chrome/browser/device_identity",
     "//chrome/browser/search_engine_choice",
     "//chrome/browser/search_engines",
-    "//chrome/browser/ui/extensions",
     "//chrome/browser/ui/side_panel",
     "//chrome/browser/ui/tabs",
     "//chrome/browser/ui/tabs:tab_strip",
@@ -179,21 +165,6 @@ source_set("impl") {
     "persistent_renderer_prefs_manager.cc",
     "persistent_renderer_prefs_manager_factory.cc",
   ]
-
-  if (enable_extensions) {
-    deps += [
-      "//chrome/browser/apps/platform_apps",
-      "//extensions/browser/api/audio",
-      "//extensions/browser/api/runtime",
-    ]
-  }
-
-  if (enable_extensions_core) {
-    deps += [
-      "//chrome/browser/extensions",
-      "//extensions/browser",
-    ]
-  }
 
   if (enable_pdf) {
     deps += [ "//chrome/browser/pdf:pdf_pref_names" ]
@@ -237,12 +208,10 @@ source_set("util_impl") {
     "//chrome/common:constants",
     "//components/bookmarks/common",
     "//components/content_settings/core/common",
-    "//components/metrics:metrics_pref_names",
     "//components/pref_registry",
     "//components/prefs",
     "//components/reading_list/core",
     "//components/sync_preferences",
-    "//components/ukm",
     "//components/url_formatter",
   ]
 }

@@ -387,7 +387,6 @@ mojom("mojo_bindings") {
     "child_process.mojom",
     "dom_automation_controller.mojom",
     "download/mhtml_file_writer.mojom",
-    "field_trial_recorder.mojom",
     "frame.mojom",
     "frame_messages.mojom",
     "input/input_injector.mojom",
@@ -396,8 +395,6 @@ mojom("mojo_bindings") {
     "render_message_filter.mojom",
     "renderer.mojom",
     "renderer_host.mojom",
-    "renderer_variations_configuration.mojom",
-    "synthetic_trial_configuration.mojom",
     "web_ui.mojom",
   ]
 
@@ -506,7 +503,6 @@ mojom("mojo_bindings") {
     "//cc/mojom",
     "//components/attribution_reporting:mojom",
     "//components/metrics/public/mojom:histogram_fetcher_mojo_bindings",
-    "//components/variations:variations_mojom",
     "//content/public/common:interfaces",
     "//ipc:mojom",
     "//ipc:mojom_constants",

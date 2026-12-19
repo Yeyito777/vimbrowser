@@ -18,6 +18,5 @@ static_library("browser") {
     "//base",
     "//components/policy/core/common:common_constants",
     "//components/supervised_user/core/common",
-    "//extensions/buildflags",
   ]
 }

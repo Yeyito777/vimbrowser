@@ -38,10 +38,6 @@ class SharedImageManager;
 class SyncPointManager;
 }  // namespace gpu
 
-namespace ukm {
-class MojoUkmRecorder;
-}
-
 namespace viz {
 
 class VizMainImpl : public mojom::VizMain {
@@ -88,7 +84,6 @@ class VizMainImpl : public mojom::VizMain {
     mutable std::unique_ptr<base::PowerMonitorSource> power_monitor_source;
     raw_ptr<base::WaitableEvent> shutdown_event = nullptr;
     scoped_refptr<base::SingleThreadTaskRunner> io_thread_task_runner;
-    std::unique_ptr<ukm::MojoUkmRecorder> ukm_recorder;
   };
 
   VizMainImpl(Delegate* delegate,

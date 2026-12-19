@@ -245,12 +245,6 @@ def main():
       help='generate source file of policy constants',
       metavar='FILE')
   parser.add_argument(
-      '--cpp',
-      '--cloud-policy-protobuf',
-      dest='cloud_policy_proto_path',
-      help='generate cloud policy protobuf file',
-      metavar='FILE')
-  parser.add_argument(
       '--csp',
       '--chrome-settings-protobuf',
       dest='chrome_settings_proto_path',
@@ -354,34 +348,20 @@ def main():
       policy_atomic_groups, key=lambda group: group.name)
 
 
-  def GenerateFile(path, writer, sorted=False, xml=False, mutable=False):
+  def GenerateFile(path, writer, sorted=False, xml=False):
     if path:
       with open(path, 'w', encoding='utf-8') as f:
         _OutputGeneratedWarningHeader(f, template_file_name, xml)
         writer(sorted and sorted_policy_details or policy_details,
                sorted and sorted_policy_atomic_groups or policy_atomic_groups,
-               target_platform, f, risk_tags, args.chunking, mutable)
+               target_platform, f, risk_tags, args.chunking)
 
   if args.header_path:
     GenerateFile(args.header_path, _WritePolicyConstantHeader, sorted=True)
-    # Also write a version of the header with get_proto_mutable() functions.
-    assert args.header_path.endswith('.h')
-    GenerateFile(args.header_path.replace('.h', '_mutable.h'),
-                 _WritePolicyConstantHeader,
-                 sorted=True,
-                 mutable=True)
   if args.source_path:
     GenerateFile(args.source_path, _WritePolicyConstantSource, sorted=True)
-    # Also write a version of the source with get_proto_mutable() functions.
-    assert args.source_path.endswith('.cc')
-    GenerateFile(args.source_path.replace('.cc', '_mutable.cc'),
-                 _WritePolicyConstantSource,
-                 sorted=True,
-                 mutable=True)
   if args.risk_header_path:
     GenerateFile(args.risk_header_path, _WritePolicyRiskTagHeader)
-  if args.cloud_policy_proto_path:
-    GenerateFile(args.cloud_policy_proto_path, _WriteCloudPolicyProtobuf)
   if args.chrome_settings_proto_path:
     GenerateFile(args.chrome_settings_proto_path,
                  _WriteChromeSettingsProtobuf,
@@ -436,13 +416,6 @@ def _LoadJSONFile(json_file):
     return json.load(f)
 
 
-def _GetSupportedChromeUserPolicies(policies, protobuf_type):
-  return [
-      p for p in policies if p.is_supported and not p.is_device_only
-      and p.policy_protobuf_type == protobuf_type
-  ]
-
-
 # Returns the policies supported by at least one platform.
 # Ensure only windows supported policies are returned when building for windows.
 # Eventually only supported policies on every platforms will be returned.
@@ -470,13 +443,10 @@ def _GetMetapoliciesOfType(policies, metapolicy_type):
 
 
 def _WritePolicyConstantHeader(all_policies, policy_atomic_groups,
-                               target_platform, f, risk_tags, chunking,
-                               mutable):
+                               target_platform, f, risk_tags, chunking):
   policies = _GetSupportedPolicies(all_policies, target_platform)
-  namespace = 'policy::test' if mutable else 'policy'
-  suffix = '_MUTABLE' if mutable else ''
-  f.write(f'''#ifndef COMPONENTS_POLICY_POLICY_CONSTANTS{suffix}_H_
-#define COMPONENTS_POLICY_POLICY_CONSTANTS{suffix}_H_
+  f.write(f'''#ifndef COMPONENTS_POLICY_POLICY_CONSTANTS_H_
+#define COMPONENTS_POLICY_POLICY_CONSTANTS_H_
 
 #include <cstdint>
 #include <string>
@@ -485,21 +455,11 @@ def _WritePolicyConstantHeader(all_policies, policy_atomic_groups,
 #include "components/policy/core/common/policy_details.h"
 #include "components/policy/core/common/policy_map.h"
 
-namespace enterprise_management {{
-class BooleanPolicyProto;
-class CloudPolicySettings;
-class IntegerPolicyProto;
-class StringListPolicyProto;
-class StringPolicyProto;
-}}
-
-namespace em = enterprise_management;
-
 namespace policy::internal {{
 struct SchemaData;
 }}
 
-namespace {namespace} {{
+namespace policy {{
 
 ''')
 
@@ -557,52 +517,8 @@ const policy::internal::SchemaData* GetChromeSchemaData();
 
   _WriteSensitivePoliciesHeader(f)
 
-  f.write('enum class StringPolicyType {\n'
-          '  STRING,\n'
-          '  JSON,\n'
-          '  EXTERNAL,\n'
-          '};\n\n')
-
-  # User policy proto pointers, one struct for each protobuf type.
-  protobuf_types = _GetProtobufTypes()
-  for protobuf_type in protobuf_types:
-    _WriteChromePolicyAccessHeader(policies, f, protobuf_type, mutable)
-
-  f.write('constexpr int64_t kDevicePolicyExternalDataResourceCacheSize = '
-          '%d;\n' % _ComputeTotalDevicePolicyExternalDataMaxSize(policies))
-
-  f.write(f'\n}}  // namespace {namespace}\n\n'
-          f'#endif  // COMPONENTS_POLICY_POLICY_CONSTANTS{suffix}_H_\n')
-
-
-def _WriteChromePolicyAccessHeader(policies, f, protobuf_type, mutable):
-  supported_user_policies = _GetSupportedChromeUserPolicies(
-      policies, protobuf_type)
-  f.write(
-      f"// {'Read/write' if mutable else 'Read'} access to the protobufs of "
-      f"all supported {protobuf_type.lower()} user policies.\n")
-  f.write('struct %sPolicyAccess {\n' % protobuf_type)
-  f.write('  const char* policy_key;\n'
-          '  bool per_profile;\n'
-          '  bool (*has_proto)(const em::CloudPolicySettings& policy);\n'
-          '  const em::%sPolicyProto& (*get_proto)(\n'
-          '      const em::CloudPolicySettings& policy);\n' % (protobuf_type))
-  if mutable:
-    f.write('  em::%sPolicyProto* (*get_proto_mutable)(\n'
-            '      em::CloudPolicySettings& policy);\n' % (protobuf_type))
-  if protobuf_type == 'String':
-    f.write('  const StringPolicyType type;\n')
-  f.write('};\n')
-  f.write('extern const std::array<%sPolicyAccess, %d> k%sPolicyAccess;\n\n' %
-          (protobuf_type, len(supported_user_policies), protobuf_type))
-
-
-def _ComputeTotalDevicePolicyExternalDataMaxSize(policies):
-  total_device_policy_external_data_max_size = 0
-  for policy in policies:
-    if policy.is_device_only and policy.policy_type == 'TYPE_EXTERNAL':
-      total_device_policy_external_data_max_size += policy.max_size
-  return total_device_policy_external_data_max_size
+  f.write(f'\n}}  // namespace policy\n\n'
+          f'#endif  // COMPONENTS_POLICY_POLICY_CONSTANTS_H_\n')
 
 
 def _WriteSensitivePoliciesHeader(f):
@@ -1079,15 +995,10 @@ def _GenerateDefaultValue(value):
 
 
 def _WritePolicyConstantSource(all_policies, policy_atomic_groups,
-                               target_platform, f, risk_tags, chunking,
-                               mutable):
+                               target_platform, f, risk_tags, chunking):
   policies = _GetSupportedPolicies(all_policies, target_platform)
   policy_names = [policy.name for policy in policies]
-  namespace = 'policy::test' if mutable else 'policy'
-  if mutable:
-    f.write('#include "components/policy/policy_constants_mutable.h"')
-  else:
-    f.write('#include "components/policy/policy_constants.h"')
+  f.write('#include "components/policy/policy_constants.h"')
   f.write(f'''
 
 #include <algorithm>
@@ -1100,15 +1011,11 @@ def _WritePolicyConstantSource(all_policies, policy_atomic_groups,
 #include "build/branding_buildflags.h"
 #include "components/policy/core/common/policy_types.h"
 #include "components/policy/core/common/schema_internal.h"
-#include "components/policy/proto/cloud_policy.pb.h"
 #include "components/policy/risk_tag.h"
 
-namespace {namespace} {{
+namespace policy {{
 
 ''')
-  if mutable:
-    f.write('namespace internal = ::policy::internal;\n\n')
-
   # Generate the Chrome schema.
   chrome_schema = {
       'type': 'object',
@@ -1219,8 +1126,7 @@ namespace {namespace} {{
                     %s,
                     POLICY_SCOPE_USER,
                     POLICY_SOURCE_ENTERPRISE_DEFAULT,
-                    %s,
-                    nullptr);
+                    %s);
   }
 ''' % (policy.name, declare_default, policy.name, policy_level, fetch_default)
 
@@ -1337,75 +1243,7 @@ void SetEnterpriseUsersDefaults(PolicyMap* policy_map) {
   f.write('};\n\n')
   f.write('}  // namespace metapolicy\n\n')
 
-  protobuf_types = _GetProtobufTypes()
-  for protobuf_type in protobuf_types:
-    _WriteChromePolicyAccessSource(policies, f, protobuf_type, chunking,
-                                   mutable)
-
-  f.write(f'\n}}  // namespace {namespace}\n')
-
-
-# Return the StringPolicyType enum value for a particular policy type.
-def _GetStringPolicyType(policy_type):
-  if policy_type == 'Type::STRING':
-    return 'StringPolicyType::STRING'
-  elif policy_type == 'Type::DICT':
-    return 'StringPolicyType::JSON'
-  elif policy_type == 'TYPE_EXTERNAL':
-    return 'StringPolicyType::EXTERNAL'
-  raise RuntimeError('Invalid string type: ' + policy_type + '!\n')
-
-
-# Writes an array that contains the pointers to the proto field for each policy
-# in |policies| of the given |protobuf_type|.
-def _WriteChromePolicyAccessSource(policies, f, protobuf_type, chunking,
-                                   mutable):
-  supported_user_policies = _GetSupportedChromeUserPolicies(
-      policies, protobuf_type)
-  f.write('const std::array<%sPolicyAccess, %d> k%sPolicyAccess {{\n' %
-          (protobuf_type, len(supported_user_policies), protobuf_type))
-  for policy in supported_user_policies:
-    name = policy.name
-    lowercase_name = name.lower()
-
-    if protobuf_type == 'String':
-      extra_args = ',\n   ' + _GetStringPolicyType(policy.policy_type)
-    else:
-      extra_args = ''
-
-    chunk_number = _ChunkNumber(policy.id, chunking)
-    if chunk_number == 0:
-      has_proto = 'policy.has_%s()' % lowercase_name
-      get_proto = 'policy.%s()' % lowercase_name
-      get_mutable_proto = 'policy.mutable_%s()' % lowercase_name
-    else:
-      has_subproto = 'policy.has_subproto%d() &&\n' % chunk_number
-      has_policy = '              policy.subproto%d().has_%s()' % (
-          chunk_number, lowercase_name)
-      has_proto = has_subproto + has_policy
-      get_proto = 'policy.subproto%d().%s()' % (chunk_number, lowercase_name)
-      get_mutable_proto = 'policy.mutable_subproto%d()->mutable_%s()' % (
-          chunk_number, lowercase_name)
-
-    f.write('  {key::k%s,\n'
-            '   %s,\n'
-            '   [](const em::CloudPolicySettings& policy) {\n'
-            '     return %s;\n'
-            '   },\n'
-            '   [](const em::CloudPolicySettings& policy)\n'
-            '       -> const em::%sPolicyProto& {\n'
-            '     return %s;\n'
-            '   }' % (name, str(policy.per_profile).lower(), has_proto,
-                      protobuf_type, get_proto))
-    if mutable:
-      f.write(',\n'
-              '   [](em::CloudPolicySettings& policy)\n'
-              '       -> em::%sPolicyProto* {\n'
-              '     return %s;\n'
-              '   }' % (protobuf_type, get_mutable_proto))
-    f.write('%s\n'
-            '  },\n' % extra_args)
-  f.write('}};\n\n')
+  f.write(f'\n}}  // namespace policy\n')
 
 
 def _WriteSensitivePoliciesSource(f, policies):
@@ -1486,7 +1324,7 @@ class RiskTags(object):
 
 
 def _WritePolicyRiskTagHeader(policies, policy_atomic_groups, target_platform,
-                              f, risk_tags, chunking, mutable):
+                              f, risk_tags, chunking):
   f.write('''#ifndef CHROME_COMMON_POLICY_RISK_TAG_H_
 #define CHROME_COMMON_POLICY_RISK_TAG_H_
 
@@ -1522,19 +1360,6 @@ package enterprise_management;
 option go_package="chromium/policy/enterprise_management_proto";
 
 // For StringList and PolicyOptions.
-import "policy_common_definitions.proto";
-
-'''
-
-CLOUD_POLICY_PROTO_HEAD = '''
-syntax = "proto2";
-
-option optimize_for = LITE_RUNTIME;
-
-package enterprise_management;
-
-option go_package="chromium/policy/enterprise_management_proto";
-
 import "policy_common_definitions.proto";
 
 '''
@@ -1599,8 +1424,7 @@ def _FieldNumber(policy_id, chunk_number):
 
 
 def _WriteChromeSettingsProtobuf(policies, policy_atomic_groups,
-                                 target_platform, f, risk_tags, chunking,
-                                 mutable):
+                                 target_platform, f, risk_tags, chunking):
   f.write(CHROME_SETTINGS_PROTO_HEAD)
   fields = defaultdict(list)
   f.write('// PBs for individual settings.\n\n')
@@ -1646,52 +1470,6 @@ def _WriteChromeSettingsProtobuf(policies, policy_atomic_groups,
   f.write('}\n')
 
 
-def _WriteCloudPolicyProtobuf(policies, policy_atomic_groups, target_platform,
-                              f, risk_tags, chunking, mutable):
-  f.write(CLOUD_POLICY_PROTO_HEAD)
-
-  fields = defaultdict(list)
-
-  for policy in policies:
-    if not policy.is_supported or policy.is_device_only:
-      continue
-
-    chunk_number = _ChunkNumber(policy.id, chunking)
-    field_number = _FieldNumber(policy.id, chunk_number)
-
-    # Add to |fields| in order to eventually add to CloudPolicyProto.
-    fields[chunk_number].append(
-        '  optional %sPolicyProto %s = %s;\n' %
-        (policy.policy_protobuf_type, policy.name, field_number))
-
-  sorted_chunk_numbers = sorted(fields.keys())
-
-  if len(sorted_chunk_numbers) > 1:
-    for sorted_chunk_number in sorted_chunk_numbers:
-      if sorted_chunk_number == 0:
-        continue
-      f.write('message CloudPolicySubProto%d {\n' % sorted_chunk_number)
-      f.write(''.join(fields[sorted_chunk_number]))
-      f.write('}\n\n')
-
-  f.write('message CloudPolicySettings {\n')
-
-  for sorted_chunk_number in sorted_chunk_numbers:
-    if sorted_chunk_number == 0:
-      f.write(''.join(fields[sorted_chunk_number]))
-    else:
-      f.write('  optional CloudPolicySubProto%d subProto%d = %s;\n' %
-              (sorted_chunk_number, sorted_chunk_number,
-               _LAST_TOP_LEVEL_POLICY_ID + RESERVED_IDS + sorted_chunk_number))
-
-  f.write('}\n')
-
-
-# Returns the list of all policy.policy_protobuf_type strings from |policies|.
-def _GetProtobufTypes():
-  return sorted(['Integer', 'Boolean', 'String', 'StringList'])
-
-
 #------------------ app restrictions -------------------------------#
 
 
@@ -1720,7 +1498,7 @@ def _FormatDefaultValue(default_value):
 
 
 def _WriteAppRestrictions(policies, policy_atomic_groups, target_platform, f,
-                          risk_tags, chunking, mutable):
+                          risk_tags, chunking):
 
   def WriteRestrictionCommon(key):
     f.write('    <restriction\n' '        android:key="%s"\n' % key)

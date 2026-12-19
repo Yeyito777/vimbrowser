@@ -50,12 +50,7 @@ class TypeInferenceAnalysis {
         predecessors_(phase_zone),
         graph_zone_(graph.graph_zone()) {}
 
-  GrowingOpIndexSidetable<Type> Run(
-      GrowingBlockSidetable<std::vector<std::pair<OpIndex, Type>>>*
-          block_refinements = nullptr) {
-#ifdef DEBUG
-    block_refinements_ = block_refinements;
-#endif  // DEBUG
+  GrowingOpIndexSidetable<Type> Run() {
     TURBOSHAFT_TRACE_TYPING("=== Running Type Inference Analysis ===\n");
     for (uint32_t unprocessed_index = 0;
          unprocessed_index < graph_.block_count();) {
@@ -137,7 +132,7 @@ class TypeInferenceAnalysis {
       const Operation& terminator = predecessor->LastOperation(graph_);
       if (const BranchOp* branch = terminator.TryCast<BranchOp>()) {
         DCHECK(branch->if_true == &block || branch->if_false == &block);
-        RefineTypesAfterBranch(branch, &block, branch->if_true == &block);
+        RefineTypesAfterBranch(branch, branch->if_true == &block);
       }
     }
     current_block_ = &block;
@@ -405,16 +400,14 @@ class TypeInferenceAnalysis {
     return result_type;
   }
 
-  void RefineTypesAfterBranch(const BranchOp* branch, const Block* new_block,
-                              bool then_branch) {
+  void RefineTypesAfterBranch(const BranchOp* branch, bool then_branch) {
     TURBOSHAFT_TRACE_TYPING_OK("Br   %3d:%-40s\n", graph_.Index(*branch).id(),
                                branch->ToString().substr(0, 40).c_str());
 
     Typer::BranchRefinements refinements(
         [this](OpIndex index) { return GetType(index); },
         [&](OpIndex index, const Type& refined_type) {
-          RefineOperationType(new_block, index, refined_type,
-                              then_branch ? 'T' : 'F');
+          RefineOperationType(index, refined_type, then_branch ? 'T' : 'F');
         });
 
     // Inspect branch condition.
@@ -422,7 +415,7 @@ class TypeInferenceAnalysis {
     refinements.RefineTypes(condition, then_branch, graph_zone_);
   }
 
-  void RefineOperationType(const Block* new_block, OpIndex op, const Type& type,
+  void RefineOperationType(OpIndex op, const Type& type,
                            char case_for_tracing) {
     DCHECK(op.valid());
     DCHECK(!type.IsInvalid());
@@ -435,12 +428,6 @@ class TypeInferenceAnalysis {
     auto key_opt = op_to_key_mapping_[op];
     DCHECK(key_opt.has_value());
     table_.Set(*key_opt, type);
-
-#ifdef DEBUG
-    if (block_refinements_) {
-      (*block_refinements_)[new_block->index()].emplace_back(op, type);
-    }
-#endif
 
     // TODO(nicohartmann@): One could push the refined type deeper into the
     // operations.
@@ -546,12 +533,6 @@ class TypeInferenceAnalysis {
   // it, in order to save memory and not reallocate it for each merge.
   ZoneVector<table_t::Snapshot> predecessors_;
   Zone* graph_zone_;
-
-#ifdef DEBUG
-  // {block_refinements_} are only stored for tracing in Debug builds.
-  GrowingBlockSidetable<std::vector<std::pair<OpIndex, Type>>>*
-      block_refinements_ = nullptr;
-#endif
 };
 
 }  // namespace v8::internal::compiler::turboshaft

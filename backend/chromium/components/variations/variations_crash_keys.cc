@@ -7,7 +7,6 @@
 #include <set>
 #include <string>
 
-#include "base/command_line.h"
 #include "base/debug/leak_annotations.h"
 #include "base/metrics/field_trial_list_including_low_anonymity.h"
 #include "base/metrics/histogram_functions.h"
@@ -19,8 +18,6 @@
 #include "components/crash/core/common/crash_key.h"
 #include "components/variations/active_field_trials.h"
 #include "components/variations/buildflags.h"
-#include "components/variations/synthetic_trials.h"
-#include "components/variations/variations_switches.h"
 
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
 #include "base/task/thread_pool.h"
@@ -55,9 +52,6 @@ crash_reporter::CrashKeyString<8> g_num_variations_crash_key(
 crash_reporter::CrashKeyString<kVariationsKeySize> g_variations_crash_key(
     kExperimentListKey);
 
-crash_reporter::CrashKeyString<64> g_variations_seed_version_crash_key(
-    kVariationsSeedVersionKey);
-
 }  // namespace
 
 class VariationsCrashKeys final : public base::FieldTrialList::Observer {
@@ -72,11 +66,6 @@ class VariationsCrashKeys final : public base::FieldTrialList::Observer {
   // base::FieldTrialList::Observer:
   void OnFieldTrialGroupFinalized(const base::FieldTrial& trial,
                                   const std::string& group_name) override;
-
-  // Notifies the object that the list of synthetic field trial groups has
-  // changed. Note: This matches the SyntheticTrialObserver interface, but this
-  // object isn't a direct observer, so doesn't implement it.
-  void OnSyntheticTrialsChanged(const std::vector<SyntheticTrialGroup>& groups);
 
   // Gets the list of experiments and number of experiments in the format we
   // want to place it in the crash keys.
@@ -114,12 +103,6 @@ class VariationsCrashKeys final : public base::FieldTrialList::Observer {
 
   // A serialized string containing the variations state.
   std::string variations_string_;
-
-  // A serialized string containing the synthetic trials state.
-  std::string synthetic_trials_string_;
-
-  // Number of entries in |synthetic_trials_string_|.
-  size_t num_synthetic_trials_ = 0;
 
   SEQUENCE_CHECKER(sequence_checker_);
 };
@@ -166,7 +149,6 @@ VariationsCrashKeys::~VariationsCrashKeys() {
   base::FieldTrialListIncludingLowAnonymity::RemoveObserver(this);
   g_num_variations_crash_key.Clear();
   g_variations_crash_key.Clear();
-  g_variations_seed_version_crash_key.Clear();
 }
 
 void VariationsCrashKeys::OnFieldTrialGroupFinalized(
@@ -222,11 +204,8 @@ void VariationsCrashKeys::AppendFieldTrialAndUpdateCrashKeys(
 ExperimentListInfo VariationsCrashKeys::GetExperimentListInfo() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   ExperimentListInfo result;
-  result.num_experiments = active_trials_.size() + num_synthetic_trials_;
-  result.experiment_list.reserve(variations_string_.size() +
-                                 synthetic_trials_string_.size());
-  result.experiment_list.append(variations_string_);
-  result.experiment_list.append(synthetic_trials_string_);
+  result.num_experiments = active_trials_.size();
+  result.experiment_list = variations_string_;
   return result;
 }
 
@@ -247,33 +226,6 @@ void VariationsCrashKeys::UpdateCrashKeys() {
   }
 
   g_variations_crash_key.Set(info.experiment_list);
-
-  // If we're in the child process, set the variations seed version from the
-  // command line, which is passed from the browser process. In the browser
-  // process, SetVariationsSeedVersionCrashKey() gets called on startup.
-  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-  if (command_line->HasSwitch(variations::switches::kVariationsSeedVersion)) {
-    SetVariationsSeedVersionCrashKey(command_line->GetSwitchValueASCII(
-        variations::switches::kVariationsSeedVersion));
-  }
-
-
-}
-
-void VariationsCrashKeys::OnSyntheticTrialsChanged(
-    const std::vector<SyntheticTrialGroup>& synthetic_trials) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // Note: This part is inefficient as each time synthetic trials change, this
-  // code recomputes all their name hashes. However, given that there should
-  // not be too many synthetic trials, this is not too big of an issue.
-  synthetic_trials_string_.clear();
-  for (const auto& synthetic_trial : synthetic_trials) {
-    synthetic_trials_string_ += ActiveGroupToString(synthetic_trial.id());
-  }
-  num_synthetic_trials_ = synthetic_trials.size();
-
-  UpdateCrashKeys();
 }
 
 // Singletone crash key manager. Allocated once at process start up and
@@ -283,7 +235,6 @@ VariationsCrashKeys* g_variations_crash_keys = nullptr;
 
 const char kNumExperimentsKey[] = "num-experiments";
 const char kExperimentListKey[] = "variations";
-const char kVariationsSeedVersionKey[] = "variations-seed-version";
 
 void InitCrashKeys() {
   DCHECK(!g_variations_crash_keys);
@@ -296,16 +247,6 @@ void RecreateCrashKeys() {
   delete g_variations_crash_keys;
   g_variations_crash_keys = nullptr;
   InitCrashKeys();
-}
-
-void UpdateCrashKeysWithSyntheticTrials(
-    const std::vector<SyntheticTrialGroup>& synthetic_trials) {
-  DCHECK(g_variations_crash_keys);
-  g_variations_crash_keys->OnSyntheticTrialsChanged(synthetic_trials);
-}
-
-void SetVariationsSeedVersionCrashKey(std::string_view seed_version) {
-  g_variations_seed_version_crash_key.Set(seed_version);
 }
 
 void ClearCrashKeysInstanceForTesting() {

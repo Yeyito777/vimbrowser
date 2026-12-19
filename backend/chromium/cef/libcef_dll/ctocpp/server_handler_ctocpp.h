@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6d2f85e7f5ea62ed3fb0e654a9933bd7a0edbb56$
+// $hash=e829fa8046b8d6a4d09d38ff9853cdfabfdd1b31$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_SERVER_HANDLER_CTOCPP_H_
@@ -21,16 +21,16 @@
 #endif
 
 #include "include/cef_server.h"
-#include "include/capi/cef_server_capi_versions.h"
+#include "include/capi/cef_server_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
-// Wrap a C structure with a C++ class at API version 0.
+// Wrap a C structure with a C++ class.
 // This class may be instantiated and accessed DLL-side only.
-class CefServerHandler_0_CToCpp
-    : public CefCToCppRefCounted<CefServerHandler_0_CToCpp, CefServerHandler, cef_server_handler_0_t> {
+class CefServerHandlerCToCpp
+    : public CefCToCppRefCounted<CefServerHandlerCToCpp, CefServerHandler, cef_server_handler_t> {
  public:
-  CefServerHandler_0_CToCpp();
-  virtual ~CefServerHandler_0_CToCpp();
+  CefServerHandlerCToCpp();
+  virtual ~CefServerHandlerCToCpp();
 
   // CefServerHandler methods.
   void OnServerCreated(CefRefPtr<CefServer> server) override;
@@ -43,7 +43,7 @@ class CefServerHandler_0_CToCpp
   void OnWebSocketMessage(CefRefPtr<CefServer> server, int connection_id, const void* data, size_t data_size) override;
 };
 
-constexpr auto CefServerHandlerCToCpp_Wrap = CefServerHandler_0_CToCpp::Wrap;
-constexpr auto CefServerHandlerCToCpp_Unwrap = CefServerHandler_0_CToCpp::Unwrap;
+constexpr auto CefServerHandlerCToCpp_Wrap = CefServerHandlerCToCpp::Wrap;
+constexpr auto CefServerHandlerCToCpp_Unwrap = CefServerHandlerCToCpp::Unwrap;
 
 #endif  // CEF_LIBCEF_DLL_CTOCPP_SERVER_HANDLER_CTOCPP_H_

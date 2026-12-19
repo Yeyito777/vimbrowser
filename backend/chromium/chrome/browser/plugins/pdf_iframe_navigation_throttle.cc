@@ -4,6 +4,8 @@
 
 #include "chrome/browser/plugins/pdf_iframe_navigation_throttle.h"
 
+#include "chrome/browser/plugins/pdf_viewer_policy.h"
+
 #include <string>
 
 #include "base/feature_list.h"
@@ -21,11 +23,6 @@
 #include "content/public/browser/web_contents_user_data.h"
 #include "net/http/http_response_headers.h"
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/chrome_plugin_service_filter.h"
-#include "content/public/browser/plugin_service.h"
-#include "content/public/common/webplugininfo.h"
-#endif
 
 namespace {
 
@@ -54,15 +51,6 @@ class PdfWebContentsLifetimeHelper
 };
 
 WEB_CONTENTS_USER_DATA_KEY_IMPL(PdfWebContentsLifetimeHelper);
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-// Returns true if the PDF plugin for `navigation_handle` is enabled.
-bool IsPDFPluginEnabled(content::NavigationHandle* navigation_handle) {
-  return content::PluginService::GetInstance()->HasPlugin(
-      navigation_handle->GetWebContents()->GetBrowserContext(),
-      navigation_handle->GetURL(), pdf::kPDFMimeType);
-}
-#endif
 
 }  // namespace
 
@@ -106,16 +94,10 @@ PDFIFrameNavigationThrottle::WillProcessResponse() {
     return content::NavigationThrottle::PROCEED;
   }
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-  // Refresh plugins.
-  content::PluginService::GetInstance()->GetPlugins();
-
-  // If the plugin was found, proceed on the navigation. Otherwise fall through
-  // to the placeholder case.
-  if (IsPDFPluginEnabled(navigation_handle())) {
+  if (pdf::ShouldHandlePdf(
+          navigation_handle()->GetWebContents()->GetBrowserContext())) {
     return content::NavigationThrottle::PROCEED;
   }
-#endif
 
   LoadPlaceholderHTML();
   return content::NavigationThrottle::CANCEL_AND_IGNORE;

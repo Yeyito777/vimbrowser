@@ -23,18 +23,11 @@ class CONTENT_EXPORT ContentUtilityClient {
  public:
   virtual ~ContentUtilityClient() {}
 
-  // Notifies us that the UtilityThread has been created.
-  virtual void UtilityThreadStarted() {}
-
   // Allows the embedder to register interface binders to handle interface
   // requests coming in from the browser process. These are requests that the
   // browser issues through the ChildProcessHost's BindReceiver() API on the
   // corresponding UtilityProcessHost.
   virtual void ExposeInterfacesToBrowser(mojo::BinderMap* binders) {}
-
-  // Called on the main thread immediately after the IO thread is created.
-  virtual void PostIOThreadCreated(
-      base::SingleThreadTaskRunner* io_thread_task_runner) {}
 
   // Allows the embedder to handle an incoming service interface request to run
   // a service on the IO thread.
