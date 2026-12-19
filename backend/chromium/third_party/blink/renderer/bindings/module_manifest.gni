@@ -199,23 +199,6 @@ blink_module_manifest = [
     test_idls = [ "testing/internals_content_extraction" ]
   },
   {
-    name = "content_index"
-    interfaces = [
-      "content_index",
-      "content_index_event",
-    ]
-    dictionaries = [
-      "content_description",
-      "content_icon_definition",
-      "content_index_event_init",
-    ]
-    supplements = [
-      "service_worker_global_scope_content_index",
-      "service_worker_registration_content_index",
-    ]
-    extra_enumerations = [ "content_category" ]
-  },
-  {
     name = "cookie_store"
     interfaces = [
       "cookie_change_event",

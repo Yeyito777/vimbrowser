@@ -39,7 +39,6 @@ class MODULES_EXPORT WaitUntilObserver final
     kBackgroundFetchClick,
     kBackgroundFetchFail,
     kBackgroundFetchSuccess,
-    kContentDelete,
   };
 
   WaitUntilObserver(ExecutionContext*, EventType, int event_id);

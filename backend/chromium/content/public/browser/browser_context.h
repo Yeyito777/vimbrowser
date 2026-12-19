@@ -85,7 +85,6 @@ class BrowserPluginGuestManager;
 class BrowsingDataRemover;
 class BrowsingDataRemoverDelegate;
 class ClientHintsControllerDelegate;
-class ContentIndexProvider;
 class DownloadManager;
 class DownloadManagerDelegate;
 class FederatedIdentityPermissionContextDelegate;
@@ -414,10 +413,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // if any, nullptr otherwise.
   virtual FileSystemAccessPermissionContext*
   GetFileSystemAccessPermissionContext();
-
-  // Returns the ContentIndexProvider associated with that context if any,
-  // nullptr otherwise.
-  virtual ContentIndexProvider* GetContentIndexProvider();
 
   // Returns true iff the sandboxed file system implementation should be disk
   // backed, even if this browser context is off the record. By default this

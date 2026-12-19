@@ -64,7 +64,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/core/v8/worker_or_worklet_script_controller.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_background_fetch_event_init.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_content_index_event_init.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_notification_event_init.h"
 #include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
@@ -95,7 +94,6 @@
 #include "third_party/blink/renderer/modules/background_fetch/background_fetch_update_ui_event.h"
 #include "third_party/blink/renderer/modules/background_sync/periodic_sync_event.h"
 #include "third_party/blink/renderer/modules/background_sync/sync_event.h"
-#include "third_party/blink/renderer/modules/content_index/content_index_event.h"
 #include "third_party/blink/renderer/modules/cookie_store/cookie_change_event.h"
 #include "third_party/blink/renderer/modules/cookie_store/extendable_cookie_change_event.h"
 #include "third_party/blink/renderer/modules/event_target_modules.h"
@@ -1172,19 +1170,6 @@ void ServiceWorkerGlobalScope::DidHandleCookieChangeEvent(
                    event_id, status);
 }
 
-void ServiceWorkerGlobalScope::DidHandleContentDeleteEvent(
-    int event_id,
-    mojom::ServiceWorkerEventStatus status) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DidHandleContentDeleteEvent",
-              perfetto::TerminatingFlow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope),
-              "status", MojoEnumToString(status));
-  RunEventCallback(&content_delete_callbacks_, event_queue_.get(), event_id,
-                   status);
-}
-
 void ServiceWorkerGlobalScope::SetIsInstalling(bool is_installing) {
   is_installing_ = is_installing;
   UpdateFetcherThrottleOptionOverride();
@@ -2095,39 +2080,6 @@ void ServiceWorkerGlobalScope::StartCookieChangeEvent(
   //               (changed.empty() && deleted.empty()).
 
   // TODO(pwnall): Investigate dispatching this on cookieStore.
-  DispatchExtendableEvent(event, observer);
-}
-
-void ServiceWorkerGlobalScope::DispatchContentDeleteEvent(
-    const String& id,
-    DispatchContentDeleteEventCallback callback) {
-  const int event_id = event_queue_->NextEventId();
-  content_delete_callbacks_.Set(event_id, std::move(callback));
-
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartContentDeleteEvent,
-               WrapWeakPersistent(this), id),
-      CreateAbortCallback(&content_delete_callbacks_), std::nullopt);
-}
-
-void ServiceWorkerGlobalScope::StartContentDeleteEvent(String id,
-                                                       int event_id) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DispatchContentDeleteEvent",
-              perfetto::Flow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope));
-
-  auto* observer = MakeGarbageCollected<WaitUntilObserver>(
-      this, WaitUntilObserver::kContentDelete, event_id);
-
-  auto* init = ContentIndexEventInit::Create();
-  init->setId(id);
-
-  auto* event = MakeGarbageCollected<ContentIndexEvent>(
-      event_type_names::kContentdelete, init, observer);
-
   DispatchExtendableEvent(event, observer);
 }
 

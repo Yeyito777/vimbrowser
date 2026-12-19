@@ -126,9 +126,6 @@ class FakeServiceWorker : public blink::mojom::ServiceWorker {
   void DispatchExtendableMessageEvent(
       blink::mojom::ExtendableMessageEventPtr event,
       DispatchExtendableMessageEventCallback callback) override;
-  void DispatchContentDeleteEvent(
-      const std::string& id,
-      DispatchContentDeleteEventCallback callback) override;
   void Ping(PingCallback callback) override;
   void SetIdleDelay(base::TimeDelta delay) override;
   void AddKeepAlive() override;

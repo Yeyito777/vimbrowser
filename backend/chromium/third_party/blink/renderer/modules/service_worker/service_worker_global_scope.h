@@ -280,8 +280,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
                                   mojom::ServiceWorkerEventStatus status);
   void DidHandleCookieChangeEvent(int event_id,
                                   mojom::ServiceWorkerEventStatus);
-  void DidHandleContentDeleteEvent(int event_id,
-                                   mojom::ServiceWorkerEventStatus);
 
   mojo::PendingRemote<mojom::blink::CacheStorage> TakeCacheStorage();
 
@@ -505,9 +503,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   void DispatchCookieChangeEvent(
       network::mojom::blink::CookieChangeInfoPtr change,
       DispatchCookieChangeEventCallback callback) override;
-  void DispatchContentDeleteEvent(
-      const String& id,
-      DispatchContentDeleteEventCallback callback) override;
   void Ping(PingCallback callback) override;
   void SetIdleDelay(base::TimeDelta delay) override;
   void AddKeepAlive() override;
@@ -566,8 +561,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
                               int event_id);
   void StartCookieChangeEvent(network::mojom::blink::CookieChangeInfoPtr change,
                               int event_id);
-  void StartContentDeleteEvent(String id,
-                               int event_id);
 
   // Records the time that a fetch event was queued in the
   // ServiceWorker.FetchEvent.QueuingTime histogram.
@@ -641,7 +634,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   HashMap<int, DispatchCookieChangeEventCallback>
       cookie_change_event_callbacks_;
   HashMap<int, DispatchExtendableMessageEventCallback> message_event_callbacks_;
-  HashMap<int, DispatchContentDeleteEventCallback> content_delete_callbacks_;
 
   // Maps for response callbacks.
   // These are mapped from an event id to the Mojo interface pointer which is

@@ -236,7 +236,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/client_hints",
     "//chrome/browser/collaboration",
     "//chrome/browser/collaboration/messaging",
-    "//chrome/browser/content_index",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/contextual_search",
     "//chrome/browser/contextual_tasks",

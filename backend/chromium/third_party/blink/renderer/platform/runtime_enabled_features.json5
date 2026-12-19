@@ -1250,10 +1250,6 @@
       status: "experimental",
     },
     {
-      name: "ContentIndex",
-      status:  {"Android": "stable", "default": "experimental"},
-    },
-    {
       name: "ContextMenu",
       status: "experimental",
     },

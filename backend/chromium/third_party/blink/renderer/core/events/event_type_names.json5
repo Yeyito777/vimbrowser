@@ -80,7 +80,6 @@
     "connecting",
     "connectionavailable",
     "connectionstatechange",
-    "contentdelete",
     "contentvisibilityautostatechange",
     "contextlost",
     "contextmenu",

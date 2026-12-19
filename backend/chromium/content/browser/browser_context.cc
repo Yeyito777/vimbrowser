@@ -374,10 +374,6 @@ BrowserContext::GetFileSystemAccessPermissionContext() {
   return nullptr;
 }
 
-ContentIndexProvider* BrowserContext::GetContentIndexProvider() {
-  return nullptr;
-}
-
 bool BrowserContext::CanUseDiskWhenOffTheRecord() {
   return false;
 }

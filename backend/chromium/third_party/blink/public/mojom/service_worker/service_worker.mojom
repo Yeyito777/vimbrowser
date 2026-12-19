@@ -291,8 +291,6 @@ interface ServiceWorker {
       => (ServiceWorkerEventStatus status);
   DispatchExtendableMessageEvent(ExtendableMessageEvent event)
       => (ServiceWorkerEventStatus status);
-  // Ref: https://github.com/rknoll/content-index
-  DispatchContentDeleteEvent(string id) => (ServiceWorkerEventStatus status);
 
   // Pings the service worker to check if it is responsive. If the callback is
   // not called within a certain period of time, the browser will terminate the

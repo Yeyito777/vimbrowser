@@ -1175,10 +1175,6 @@ void StoragePartitionImpl::OnBrowserContextWillBeDestroyed() {
     GetFileSystemAccessManager()->Shutdown();
   }
 
-  if (GetContentIndexContext()) {
-    GetContentIndexContext()->Shutdown();
-  }
-
   if (GetPlatformNotificationContext()) {
     GetPlatformNotificationContext()->Shutdown();
   }
@@ -1380,9 +1376,6 @@ void StoragePartitionImpl::Initialize(
   devtools_background_services_context_ =
       std::make_unique<DevToolsBackgroundServicesContextImpl>(
           browser_context_, service_worker_context_);
-
-  content_index_context_ = base::MakeRefCounted<ContentIndexContextImpl>(
-      browser_context_, service_worker_context_);
 
   background_fetch_context_ = base::MakeRefCounted<BackgroundFetchContext>(
       weak_factory_.GetWeakPtr(), service_worker_context_, quota_manager_proxy,
@@ -1780,11 +1773,6 @@ BrowsingTopicsSiteDataManager*
 StoragePartitionImpl::GetBrowsingTopicsSiteDataManager() {
   // vimbrowser: Topics is removed.
   return nullptr;
-}
-
-ContentIndexContextImpl* StoragePartitionImpl::GetContentIndexContext() {
-  DCHECK(initialized_);
-  return content_index_context_.get();
 }
 
 leveldb_proto::ProtoDatabaseProvider*

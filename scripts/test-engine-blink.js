@@ -66,6 +66,7 @@ async function check({dawn, requireGL}) {
   for (const key of ["PushManager", "PushSubscription", "PushEvent", "PushMessageData"]) {
     expect(!(key in self), key);
   }
+  expect(!("index" in ServiceWorkerRegistration.prototype || "ContentIndex" in self), "content index");
   expect(!("pushManager" in ServiceWorkerRegistration.prototype), "registration.pushManager");
   if ("document" in self) {
     expect(typeof Notification.requestPermission === "function", "notifications");
@@ -75,6 +76,7 @@ async function check({dawn, requireGL}) {
     const response = new Promise(resolve => { channel.port1.onmessage = e => resolve(e.data); });
     reg.active.postMessage(null, [channel.port2]);
     const sw = await response;
+    expect(!sw.index, "service worker content index");
     expect(!sw.push && !sw.badge, "service worker push or badge");
     expect(sw.notifications && sw.cache, "service worker notification or cache APIs");
     await reg.unregister();
@@ -159,6 +161,7 @@ if ("document" in self) {
     const cache = await caches.open("blink-test");
     await cache.put("/item", new Response("stored"));
     event.ports[0].postMessage({
+      index: "oncontentdelete" in self || "ContentIndexEvent" in self || "index" in registration,
       push: "onpush" in self || "onpushsubscriptionchange" in self || "PushEvent" in self ||
           "PushSubscriptionChangeEvent" in self || "pushManager" in registration,
       badge: "setAppBadge" in navigator || "clearAppBadge" in navigator,

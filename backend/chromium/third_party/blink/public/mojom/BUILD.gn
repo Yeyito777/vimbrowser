@@ -65,7 +65,6 @@ mojom("mojom_platform") {
     "content_extraction/inner_html.mojom",
     "content_extraction/inner_text.mojom",
     "content_extraction/script_tools.mojom",
-    "content_index/content_index.mojom",
     "context_menu/context_menu.mojom",
     "conversions/conversions.mojom",
     "cookie_store/cookie_store.mojom",
