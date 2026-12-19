@@ -194,7 +194,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/cookie_settings_base.h"
-#include "components/contextual_tasks/public/features.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
 #include "components/custom_handlers/protocol_handler_throttle.h"
 #include "components/dom_distiller/core/dom_distiller_switches.h"
@@ -379,9 +378,6 @@
 #include "sandbox/policy/mac/sandbox_mac.h"
 #endif
 
-#include "chrome/browser/contextual_tasks/contextual_tasks_ui_service.h"
-#include "chrome/browser/contextual_tasks/contextual_tasks_ui_service_factory.h"
-#include "chrome/browser/contextual_tasks/contextual_tasks_url_loader_factory_interceptor.h"
 #include "chrome/browser/devtools/chrome_devtools_manager_delegate.h"
 #include "chrome/browser/devtools/devtools_availability_checker.h"
 #include "chrome/browser/devtools/devtools_window.h"
@@ -3368,30 +3364,6 @@ bool ChromeContentBrowserClient::CanCreateWindow(
   DCHECK(profile);
   *no_javascript_access = false;
 
-  // This block gives the Contextual Tasks feature the opportunity to intercept
-  // tab creation in the event it doesn't go directly through the feature's
-  // navigation throttle. When a new tab/window is created, it is done before
-  // the WebContents is created, so if we only let the navigation throttle
-  // handle it, we would end up with an empty tab or window.
-  contextual_tasks::ContextualTasksUiService* contextual_tasks_ui_service =
-      contextual_tasks::ContextualTasksUiServiceFactory::GetForBrowserContext(
-          profile);
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks)) {
-    content::OpenURLParams url_params(
-        target_url, referrer, disposition,
-        ui::PageTransition::PAGE_TRANSITION_AUTO_TOPLEVEL, true);
-    content::WebContents* responsible_web_contents =
-        web_contents->GetResponsibleWebContents();
-    bool is_from_embedded_page = web_contents != responsible_web_contents;
-    if (contextual_tasks_ui_service &&
-        contextual_tasks_ui_service->HandleNavigation(
-            std::move(url_params), responsible_web_contents,
-            is_from_embedded_page,
-            /*is_to_new_tab=*/true)) {
-      return false;
-    }
-  }
-
   // If the opener is trying to create a background window but doesn't have
   // the appropriate permission, fail the attempt.
   if (container_type == content::mojom::WindowContainerType::BACKGROUND) {
@@ -4530,10 +4502,6 @@ void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
         request_initiator, type, browser_context, factory_builder);
   }
 #endif
-
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks)) {
-    contextual_tasks::MaybeInterceptURLLoaderFactory(frame, factory_builder);
-  }
 
 #if BUILDFLAG(ENABLE_GUEST_VIEW) && !BUILDFLAG(ENABLE_EXTENSIONS_CORE)
   guest_view::MaybeInterceptURLLoaderFactoryForSlimWebView(

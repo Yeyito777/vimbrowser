@@ -134,8 +134,6 @@ source_set("impl") {
 
 source_set("aim_eligibility_service") {
   sources = [
-    "aim_eligibility_refresh_navigation_throttle.cc",
-    "aim_eligibility_refresh_navigation_throttle.h",
     "aim_eligibility_service_factory.cc",
     "aim_eligibility_service_factory.h",
     "chrome_aim_eligibility_service.cc",

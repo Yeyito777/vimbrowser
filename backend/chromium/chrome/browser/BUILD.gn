@@ -1029,10 +1029,6 @@ static_library("browser") {
     "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/content_settings:impl",
     "//chrome/browser/contextmenu",
-    "//chrome/browser/contextual_tasks",
-    "//chrome/browser/contextual_tasks:impl",
-    "//chrome/browser/contextual_tasks:ui",
-    "//chrome/browser/contextual_tasks:ui_impl",
     "//chrome/browser/crash_upload_list",
     "//chrome/browser/custom_handlers",
     "//chrome/browser/data_saver",
@@ -1768,8 +1764,6 @@ static_library("browser") {
     "//chrome/browser/apps/app_service",
     "//chrome/browser/apps/app_service/publishers",
     "//chrome/browser/apps/link_capturing",
-    "//chrome/browser/contextual_tasks",
-    "//chrome/browser/contextual_tasks:ui_impl",
     "//chrome/browser/device_api",
     "//chrome/browser/device_api:impl",
     "//chrome/browser/device_identity",
@@ -1840,15 +1834,12 @@ static_library("browser") {
     "//chrome/browser/ui/web_applications:impl",
     "//chrome/browser/ui/webui:webui_util",
     "//chrome/browser/ui/webui/app_service_internals",
-    "//chrome/browser/ui/webui/cr_components/searchbox:searchbox_impl",
     "//chrome/browser/ui/webui/cr_components/theme_color_picker",
     "//chrome/browser/ui/webui/infobar_internals",
     "//chrome/browser/ui/webui/metrics_reporter",
     "//chrome/browser/ui/webui/metrics_reporter:impl",
-    "//chrome/browser/ui/webui/omnibox_popup/mojom",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
-    "//chrome/browser/ui/webui/searchbox",
     "//chrome/browser/ui/webui/signin",
     "//chrome/browser/ui/webui/signin:signin_impl",
     "//chrome/browser/ui/webui/signin:signin_utils",
@@ -1915,8 +1906,6 @@ static_library("browser") {
     "//chrome/browser/apps/app_service/publishers",
 
     # TODO(crbug.com/469850388): Decouple profile manager dependencies
-    # For contextual tasks usage here:
-    "//chrome/browser/contextual_tasks:ui_impl",
 
     # TODO(crbug.com/40761673): Remove cycles and simplify all dependencies.
     "//chrome/browser/web_applications",
@@ -1963,8 +1952,6 @@ static_library("browser") {
     "//chrome/browser/ui/views/toolbar",
 
     "//chrome/browser/ui/views/toolbar:impl",
-    "//chrome/browser/ui/webui/searchbox",
-    "//chrome/browser/ui/webui/cr_components/searchbox:searchbox_impl",
     "//chrome/browser/ui/content_settings:impl",
     "//chrome/browser/picture_in_picture:impl",
     "//chrome/browser/ui/signin:impl",
