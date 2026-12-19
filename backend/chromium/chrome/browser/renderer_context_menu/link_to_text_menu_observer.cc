@@ -7,8 +7,6 @@
 #include <memory>
 
 #include "base/memory/ptr_util.h"
-#include "base/metrics/user_metrics.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/no_destructor.h"
 #include "base/notimplemented.h"
 #include "base/strings/utf_string_conversions.h"
@@ -131,11 +129,6 @@ void LinkToTextMenuObserver::InitMenu(
         proxy_->AddMenuItem(
             IDC_CONTENT_CONTEXT_RESHARELINKTOTEXT,
             l10n_util::GetStringUTF16(IDS_CONTENT_CONTEXT_RESHARELINKTOTEXT));
-        proxy_->AddMenuItem(
-            IDC_CONTENT_CONTEXT_REMOVELINKTOTEXT,
-            l10n_util::GetStringUTF16(IDS_CONTENT_CONTEXT_REMOVELINKTOTEXT));
-        break;
-      case blink::mojom::AnnotationType::kGlic:
         proxy_->AddMenuItem(
             IDC_CONTENT_CONTEXT_REMOVELINKTOTEXT,
             l10n_util::GetStringUTF16(IDS_CONTENT_CONTEXT_REMOVELINKTOTEXT));
@@ -386,19 +379,6 @@ void LinkToTextMenuObserver::RemoveHighlights() {
       proxy_->GetWebContents()->GetPrimaryMainFrame()->ForEachRenderFrameHost(
           &RemoveHighlightsInFrame);
       return;
-    case blink::mojom::AnnotationType::kGlic: {
-      mojo::Remote<blink::mojom::AnnotationAgentContainer>
-          annotation_agent_container;
-      proxy_->GetWebContents()
-          ->GetPrimaryMainFrame()
-          ->GetRemoteInterfaces()
-          ->GetInterface(
-              annotation_agent_container.BindNewPipeAndPassReceiver());
-      annotation_agent_container->RemoveAgentsOfType(
-          blink::mojom::AnnotationType::kGlic);
-      base::RecordAction(base::UserMetricsAction("GlicRemoveHighlight"));
-      return;
-    }
     case blink::mojom::AnnotationType::kTextFinder:
     case blink::mojom::AnnotationType::kUserNote:
     case blink::mojom::AnnotationType::kScrollOnly:

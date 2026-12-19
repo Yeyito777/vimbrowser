@@ -39,8 +39,6 @@ const char* ToString(mojom::blink::AnnotationType type) {
       return "UserNote";
     case mojom::blink::AnnotationType::kTextFinder:
       return "TextFinder";
-    case mojom::blink::AnnotationType::kGlic:
-      return "Glic";
     case mojom::blink::AnnotationType::kScrollOnly:
       return "ScrollOnly";
   }
@@ -255,28 +253,6 @@ void AnnotationAgentContainerImpl::CreateAgentFromSelection(
       type, blink::BindOnce(
                 &AnnotationAgentContainerImpl::DidFinishSelectorGeneration,
                 WrapWeakPersistent(this), std::move(callback)));
-}
-
-void AnnotationAgentContainerImpl::RemoveAgentsOfType(
-    mojom::blink::AnnotationType type) {
-  TRACE_EVENT("blink", "AnnotationAgentContainerImpl::RemoveAgentsOfType",
-              "type", ToString(type));
-  HeapVector<Member<AnnotationAgentImpl>> agents_to_reset;
-  EraseIf(agents_,[type, &agents_to_reset](AnnotationAgentImpl* agent) {
-    if (agent->GetType() == type) {
-      agents_to_reset.push_back(agent);
-      return true;
-    }
-    return false;
-  });
-
-  // Note: We cannot call Reset() directly inside the EraseIf predicate above
-  // because Reset() can result in PerformInitialAttachments() being called,
-  // which will iterate over `agents_` in the middle of the EraseIf operation
-  // (which is not safe).
-  for (AnnotationAgentImpl* agent : agents_to_reset) {
-    agent->Reset(PassKey());
-  }
 }
 
 // TODO(cheickcisse@): Move shared highlighting enums, also used in user note to
