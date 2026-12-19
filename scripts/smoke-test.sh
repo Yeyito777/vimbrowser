@@ -232,6 +232,20 @@ check "open https tab" ipc open-focus-tab https://example.com/
 sleep 1
 tab2=$(ipc tabs 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); t=d.get("tabs",d); print(t[-1].get("id",2) if isinstance(t,list) and t else 2)' 2>/dev/null || echo 2)
 check "https page load (example.com)" wait_title "${tab2}" "Example Domain"
+# The Privacy Sandbox web APIs are removed: pages must feature-detect them as
+# absent (in a secure context, where they would otherwise be exposed).
+privacy_sandbox_absent() {
+  local r
+  r=$(ipc js-base64 "${tab2}" "$(b64 "(()=>{const n=navigator,d=document,w=window;
+    const present=[['joinAdInterestGroup',n],['runAdAuction',n],['createAuctionNonce',n],
+      ['sharedStorage',w],['fence',w],['HTMLFencedFrameElement',w],['browsingTopics',d],
+      ['hasPrivateToken',d],['attributionSrc',HTMLAnchorElement.prototype]]
+      .filter(([k,o])=>k in o).map(([k])=>k);
+    return isSecureContext ? (present.length ? 'present:'+present.join(',') : 'absent')
+                           : 'insecure';})()")")
+  [[ "${r}" == *'"result":"absent"'* ]] || { echo "${r:-<none>}"; return 1; }
+}
+check "privacy sandbox web APIs absent" privacy_sandbox_absent
 ipc screenshot "${tab2}" -o "${out_dir}/tab-example.png" >/dev/null 2>&1
 check "tab screenshot (https)" test -s "${out_dir}/tab-example.png"
 command -v import >/dev/null && import -display "${DISPLAY}" -window root "${out_dir}/window.png" 2>/dev/null
