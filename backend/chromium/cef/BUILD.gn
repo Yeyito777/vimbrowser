@@ -442,6 +442,8 @@ source_set("libcef_static") {
               "libcef/browser/crashpad_runner.h",
               "libcef/browser/devtools/devtools_controller.cc",
               "libcef/browser/devtools/devtools_controller.h",
+              "libcef/browser/devtools/devtools_frontend.cc",
+              "libcef/browser/devtools/devtools_frontend.h",
               "libcef/browser/devtools/devtools_protocol_manager.cc",
               "libcef/browser/devtools/devtools_protocol_manager.h",
               "libcef/browser/devtools/devtools_window_runner.cc",

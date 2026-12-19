@@ -40,16 +40,9 @@ bool ComputeAlloyStyle(
     CefBrowserViewDelegate* cef_delegate,
     bool is_devtools_popup,
     std::optional<cef_runtime_style_t> opener_runtime_style) {
-  if (is_devtools_popup) {
-    // Alloy style is not supported with Chrome DevTools popups.
-    if (cef_delegate &&
-        cef_delegate->GetBrowserRuntimeStyle() == CEF_RUNTIME_STYLE_ALLOY) {
-      LOG(ERROR) << "GetBrowserRuntimeStyle() requested Alloy style; only "
-                    "Chrome style is supported for DevTools popups";
-    }
-    return false;
-  }
-
+  // vimbrowser: DevTools frontends are Alloy-style popups of the inspected
+  // browser (CefDevToolsFrontend), so they follow the same rule as other
+  // popups.
   if (opener_runtime_style) {
     // Popup style must match the opener style.
     const bool opener_alloy_style =

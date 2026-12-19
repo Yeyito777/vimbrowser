@@ -8,11 +8,12 @@
 
 #include <memory>
 
+#include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "cef/include/cef_client.h"
 
 class CefBrowserHostBase;
-class ChromeBrowserHostImpl;
+class CefDevToolsFrontend;
 
 // Parameters passed to ShowDevTools.
 struct CefShowDevToolsParams {
@@ -31,10 +32,15 @@ struct CefShowDevToolsParams {
   CefPoint inspect_element_at_;
 };
 
-// Creates and runs a DevTools window instance. Only accessed on the UI thread.
+// Creates and runs the DevTools frontend for one inspected browser. Only
+// accessed on the UI thread.
+//
+// vimbrowser: the frontend is an Alloy-style browser (CefDevToolsFrontend),
+// never a Chrome-style DevTools Browser window.
 class CefDevToolsWindowRunner final {
  public:
-  CefDevToolsWindowRunner() = default;
+  CefDevToolsWindowRunner();
+  ~CefDevToolsWindowRunner();
 
   CefDevToolsWindowRunner(const CefDevToolsWindowRunner&) = delete;
   CefDevToolsWindowRunner& operator=(const CefDevToolsWindowRunner&) =
@@ -45,15 +51,13 @@ class CefDevToolsWindowRunner final {
   void CloseDevTools();
   bool HasDevTools();
 
-  std::unique_ptr<CefShowDevToolsParams> TakePendingParams();
-
-  void SetDevToolsBrowserHost(
-      base::WeakPtr<ChromeBrowserHostImpl> browser_host);
-
  private:
-  std::unique_ptr<CefShowDevToolsParams> pending_params_;
+  void OnFrontendDestroyed();
 
-  base::WeakPtr<ChromeBrowserHostImpl> browser_host_;
+  // Deletes itself with its WebContents.
+  raw_ptr<CefDevToolsFrontend> devtools_frontend_ = nullptr;
+
+  base::WeakPtrFactory<CefDevToolsWindowRunner> weak_ptr_factory_{this};
 };
 
 #endif  // CEF_LIBCEF_BROWSER_DEVTOOLS_DEVTOOLS_WINDOW_RUNNER_H_

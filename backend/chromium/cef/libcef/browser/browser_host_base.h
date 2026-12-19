@@ -92,6 +92,10 @@ struct CefBrowserCreateParams {
   // with Chrome style.
   bool popup_with_alloy_style_opener = false;
 
+  // vimbrowser: the inspected browser when creating an Alloy-style DevTools
+  // frontend browser (see CefDevToolsFrontend).
+  CefRefPtr<CefBrowserHostBase> devtools_opener;
+
   // Client implementation. May be nullptr.
   CefRefPtr<CefClient> client;
 

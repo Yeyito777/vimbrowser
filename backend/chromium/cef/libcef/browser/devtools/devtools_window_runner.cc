@@ -4,10 +4,18 @@
 
 #include "cef/libcef/browser/devtools/devtools_window_runner.h"
 
-#include "cef/libcef/browser/chrome/chrome_browser_host_impl.h"
+#include "cef/libcef/browser/browser_host_base.h"
+#include "cef/libcef/browser/devtools/devtools_frontend.h"
 #include "cef/libcef/browser/request_context_impl.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "chrome/browser/devtools/devtools_window.h"
+#include "chrome/browser/devtools/devtools_availability_checker.h"
+
+CefDevToolsWindowRunner::CefDevToolsWindowRunner() = default;
+
+CefDevToolsWindowRunner::~CefDevToolsWindowRunner() {
+  // The inspected browser is going away; so is its DevTools frontend.
+  CloseDevTools();
+}
 
 void CefDevToolsWindowRunner::ShowDevTools(
     CefBrowserHostBase* opener,
@@ -19,56 +27,41 @@ void CefDevToolsWindowRunner::ShowDevTools(
   }
 
   auto* profile = CefRequestContextImpl::GetProfile(opener->request_context());
-  if (!DevToolsWindow::AllowDevToolsFor(profile, web_contents)) {
+  if (!IsInspectionAllowed(profile, web_contents)) {
     LOG(WARNING) << "DevTools is not allowed for this browser";
     return;
   }
 
-  auto inspect_element_at = params->inspect_element_at_;
-
-  if (!browser_host_) {
-    // Configure parameters for ChromeBrowserDelegate::CreateDevToolsBrowser
-    // which will be called indirectly to create the DevTools window.
-    DCHECK(!pending_params_);
-    pending_params_ = std::move(params);
+  // Focus the existing DevTools frontend or create a new one.
+  if (devtools_frontend_) {
+    if (!params->inspect_element_at_.IsEmpty()) {
+      devtools_frontend_->InspectElementAt(params->inspect_element_at_.x,
+                                           params->inspect_element_at_.y);
+    }
+    devtools_frontend_->Focus();
+    return;
   }
 
-  // Focus the existing DevTools window or create a new one.
-  if (!inspect_element_at.IsEmpty()) {
-    DevToolsWindow::InspectElement(web_contents->GetPrimaryMainFrame(),
-                                   inspect_element_at.x, inspect_element_at.y);
-  } else {
-    DevToolsWindow::OpenDevToolsWindow(
-        web_contents, profile, DevToolsOpenedByAction::kUnknown,
-        content::DevToolsManagerDelegate::DevToolsOptions());
-  }
-
-  // The DevTools browser host should now exist.
-  DCHECK(browser_host_);
+  devtools_frontend_ = CefDevToolsFrontend::Show(
+      opener, params->window_info_, params->client_, params->settings_,
+      params->inspect_element_at_,
+      base::BindOnce(&CefDevToolsWindowRunner::OnFrontendDestroyed,
+                     weak_ptr_factory_.GetWeakPtr()));
 }
 
 void CefDevToolsWindowRunner::CloseDevTools() {
   CEF_REQUIRE_UIT();
-  if (browser_host_) {
-    browser_host_->TryCloseBrowser();
-    browser_host_ = nullptr;
+  if (devtools_frontend_) {
+    devtools_frontend_->Close();
   }
 }
 
 bool CefDevToolsWindowRunner::HasDevTools() {
   CEF_REQUIRE_UIT();
-  return !!browser_host_;
+  return !!devtools_frontend_;
 }
 
-std::unique_ptr<CefShowDevToolsParams>
-CefDevToolsWindowRunner::TakePendingParams() {
+void CefDevToolsWindowRunner::OnFrontendDestroyed() {
   CEF_REQUIRE_UIT();
-  return std::move(pending_params_);
-}
-
-void CefDevToolsWindowRunner::SetDevToolsBrowserHost(
-    base::WeakPtr<ChromeBrowserHostImpl> browser_host) {
-  CEF_REQUIRE_UIT();
-  DCHECK(!browser_host_);
-  browser_host_ = browser_host;
+  devtools_frontend_ = nullptr;
 }
