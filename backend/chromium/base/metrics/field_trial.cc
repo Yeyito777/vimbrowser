@@ -5,34 +5,21 @@
 #include "base/metrics/field_trial.h"
 
 #include <algorithm>
+#include <optional>
 #include <string_view>
 #include <utility>
 
 #include "base/base_switches.h"
 #include "base/command_line.h"
-#include "base/compiler_specific.h"
-#include "base/containers/span.h"
-#include "base/debug/crash_logging.h"
+#include "base/feature_list.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/field_trial_entry.h"
+#include "base/memory/read_only_shared_memory_region.h"
 #include "base/metrics/field_trial_param_associator.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/no_destructor.h"
-#include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/process/memory.h"
-#include "base/process/process_handle.h"
-#include "base/process/process_info.h"
-#include "base/rand_util.h"
+#include "base/pickle.h"
 #include "base/strings/strcat.h"
-#include "base/strings/string_number_conversions.h"
-#include "base/strings/string_split.h"
-#include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
-#include "base/strings/utf_string_conversions.h"
-#include "base/unguessable_token.h"
 #include "build/build_config.h"
 
 #if BUILDFLAG(USE_BLINK)
@@ -40,15 +27,9 @@
 #include "base/process/launch.h"
 #endif
 
-
-
 namespace base {
 
 namespace {
-
-#if BUILDFLAG(USE_BLINK)
-using shared_memory::SharedMemoryError;
-#endif
 
 // Define a separator character to use when creating a persistent form of an
 // instance.  This is intended for use as a command line argument, passed to a
@@ -58,47 +39,6 @@ const char kPersistentStringSeparator = '/';  // Currently a slash.
 // Define a marker character to be used as a prefix to a trial name on the
 // command line which forces its activation.
 const char kActivationMarker = '*';
-
-// Constants for the field trial allocator.
-const char kAllocatorName[] = "FieldTrialAllocator";
-
-// We allocate 256 KiB to hold all the field trial data. This should be enough,
-// as most people use 3 - 25 KiB for field trials (as of 11/25/2016).
-// This also doesn't allocate all 256 KiB at once -- the pages only get mapped
-// to physical memory when they are touched. If the size of the allocated field
-// trials does get larger than 256 KiB, then we will drop some field trials in
-// child processes, leading to an inconsistent view between browser and child
-// processes and possibly causing crashes (see crbug.com/661617).
-const size_t kFieldTrialAllocationSize = 256 << 10;  // 256 KiB
-
-// Writes out string1 and then string2 to pickle.
-void WriteStringPair(Pickle* pickle,
-                     std::string_view string1,
-                     std::string_view string2) {
-  pickle->WriteString(string1);
-  pickle->WriteString(string2);
-}
-
-// Writes out the field trial's contents (via trial_state) to the pickle. The
-// format of the pickle looks like:
-// TrialName, GroupName, is_overridden, ParamKey1, ParamValue1, ParamKey2,
-// ParamValue2, ... If there are no parameters, then it just ends at
-// is_overridden.
-void PickleFieldTrial(const FieldTrial::PickleState& trial_state,
-                      Pickle* pickle) {
-  WriteStringPair(pickle, *trial_state.trial_name, *trial_state.group_name);
-  pickle->WriteBool(trial_state.is_overridden);
-
-  // Get field trial params.
-  std::map<std::string, std::string> params;
-  FieldTrialParamAssociator::GetInstance()->GetFieldTrialParamsWithoutFallback(
-      *trial_state.trial_name, *trial_state.group_name, &params);
-
-  // Write params to pickle.
-  for (const auto& param : params) {
-    WriteStringPair(pickle, param.first, param.second);
-  }
-}
 
 // Returns the boundary value for comparing against the FieldTrial's added
 // groups for a given `divisor` (total probability) and `entropy_value`.
@@ -116,10 +56,6 @@ FieldTrial::Probability GetGroupBoundaryValue(FieldTrial::Probability divisor,
       static_cast<FieldTrial::Probability>(divisor * entropy_value + kEpsilon);
   // Ensure that adding the epsilon still results in a value < `divisor`.
   return std::min(result, divisor - 1);
-}
-
-void OnOutOfMemory(size_t size) {
-  TerminateBecauseOutOfMemory(size);
 }
 
 void AppendFieldTrialGroupToString(bool activated,
@@ -349,7 +285,6 @@ FieldTrial::FieldTrial(std::string_view trial_name,
       is_overridden_(is_overridden),
       group_reported_(false),
       trial_registered_(false),
-      ref_(FieldTrialList::FieldTrialAllocator::kReferenceNull),
       is_low_anonymity_(is_low_anonymity) {
   DCHECK_GT(total_probability, 0);
   DCHECK(!trial_name_.empty());
@@ -543,8 +478,8 @@ std::string FieldTrialList::AllParamsToString(EscapeDataFunc encode_data_func) {
     DCHECK_EQ(std::string::npos,
               trial.group_name->find(kPersistentStringSeparator));
     std::map<std::string, std::string> params;
-    if (params_associator->GetFieldTrialParamsWithoutFallback(
-            *trial.trial_name, *trial.group_name, &params)) {
+    if (params_associator->GetFieldTrialParams(*trial.trial_name,
+                                               *trial.group_name, &params)) {
       if (params.size() > 0) {
         // Add comma to separate from previous entry if it exists.
         if (!output.empty()) {
@@ -582,34 +517,6 @@ void FieldTrialList::GetActiveFieldTrialGroups(
 }
 
 // static
-std::set<std::string> FieldTrialList::GetActiveTrialsOfParentProcess() {
-  CHECK(global_);
-  CHECK(global_->create_trials_in_child_process_called_);
-
-  std::set<std::string> result;
-  // CreateTrialsInChildProcess() may not have created the allocator if
-  // kFieldTrialHandle was not passed on the command line.
-  if (!global_->field_trial_allocator_) {
-    return result;
-  }
-
-  FieldTrialAllocator* allocator = global_->field_trial_allocator_.get();
-  FieldTrialAllocator::Iterator mem_iter(allocator);
-  const internal::FieldTrialEntry* entry;
-  while ((entry = mem_iter.GetNextOfObject<internal::FieldTrialEntry>()) !=
-         nullptr) {
-    std::string_view trial_name;
-    std::string_view group_name;
-    bool is_overridden;
-    if (entry->activated.load(std::memory_order_relaxed) &&
-        entry->GetState(trial_name, group_name, is_overridden)) {
-      result.emplace(trial_name);
-    }
-  }
-  return result;
-}
-
-// static
 bool FieldTrialList::CreateTrialsFromString(const std::string& trials_string,
                                             bool override_trials) {
   DCHECK(global_);
@@ -633,81 +540,120 @@ bool FieldTrialList::CreateTrialsFromFieldTrialStates(
   return CreateTrialsFromFieldTrialStatesInternal(entries);
 }
 
-// static
-void FieldTrialList::CreateTrialsInChildProcess(const CommandLine& cmd_line) {
-  CHECK(!global_->create_trials_in_child_process_called_);
-  global_->create_trials_in_child_process_called_ = true;
-
-#if BUILDFLAG(USE_BLINK)
-  // TODO(crbug.com/41403903): Change to a CHECK.
-  if (cmd_line.HasSwitch(switches::kFieldTrialHandle)) {
-    std::string switch_value =
-        cmd_line.GetSwitchValueASCII(switches::kFieldTrialHandle);
-    SharedMemoryError result = CreateTrialsFromSwitchValue(switch_value);
-    SCOPED_CRASH_KEY_NUMBER("FieldTrialList", "SharedMemoryError",
-                            static_cast<int>(result));
-    CHECK_EQ(result, SharedMemoryError::kNoError);
-  }
-#endif  // BUILDFLAG(USE_BLINK)
-}
-
-// static
-void FieldTrialList::ApplyFeatureOverridesInChildProcess(
-    FeatureList* feature_list) {
-  CHECK(global_->create_trials_in_child_process_called_);
-  // TODO(crbug.com/41403903): Change to a CHECK.
-  if (global_->field_trial_allocator_) {
-    feature_list->InitFromSharedMemory(global_->field_trial_allocator_.get());
-  }
-}
-
 #if BUILDFLAG(USE_BLINK)
 // static
 void FieldTrialList::PopulateLaunchOptionsWithFieldTrialState(
     shared_memory::SharedMemorySwitch* shared_memory_switch,
     CommandLine* command_line,
     LaunchOptions* launch_options) {
-  CHECK(command_line);
-
-  // Use shared memory to communicate field trial state to child processes.
-  // The browser is the only process that has write access to the shared memory.
-  InstantiateFieldTrialAllocatorIfNeeded();
-  CHECK(global_);
-  CHECK(global_->readonly_allocator_region_.IsValid());
-
-  global_->field_trial_allocator_->UpdateTrackingHistograms();
-  shared_memory_switch->AddToLaunchParameters(
-      global_->readonly_allocator_region_, command_line, launch_options);
-
-  // Append --enable-features and --disable-features switches corresponding
-  // to the features enabled on the command-line, so that child and browser
-  // process command lines match and clearly show what has been specified
-  // explicitly by the user.
-  std::string enabled_features;
-  std::string disabled_features;
-  FeatureList::GetInstance()->GetCommandLineFeatureOverrides(
-      &enabled_features, &disabled_features);
-
-  if (!enabled_features.empty()) {
-    command_line->AppendSwitchASCII(switches::kEnableFeatures,
-                                    enabled_features);
+  // Pass the resolved overrides, including platform defaults added after
+  // parsing flags. In ordinary launches these two switches are sufficient.
+  const auto* features = FeatureList::GetInstance();
+  std::string enabled;
+  std::string disabled;
+  const bool complete = features->GetFeatureOverridesImpl(
+      &enabled, &disabled, /*command_line_only=*/true);
+  command_line->RemoveSwitch(switches::kEnableFeatures);
+  command_line->RemoveSwitch(switches::kDisableFeatures);
+  if (!enabled.empty()) {
+    command_line->AppendSwitchASCII(switches::kEnableFeatures, enabled);
   }
-  if (!disabled_features.empty()) {
-    command_line->AppendSwitchASCII(switches::kDisableFeatures,
-                                    disabled_features);
+  if (!disabled.empty()) {
+    command_line->AppendSwitchASCII(switches::kDisableFeatures, disabled);
   }
+
+  // Take a consistent snapshot at launch. A configured trial can carry
+  // arbitrary strings, parameters, activation state and reporting-only
+  // associations that cannot be reconstructed from feature switches.
+  std::optional<Pickle> snapshot;
+  {
+    AutoLock guard(global_->lock_);
+    if (complete && global_->registered_.empty()) {
+      return;
+    }
+    snapshot.emplace();
+    snapshot->WriteUInt32(checked_cast<uint32_t>(global_->registered_.size()));
+    for (const auto& [name, trial] : global_->registered_) {
+      FieldTrial::PickleState state;
+      trial->GetStateWhileLocked(&state);
+      snapshot->WriteString(name);
+      snapshot->WriteString(*state.group_name);
+      snapshot->WriteBool(state.activated);
+      snapshot->WriteBool(state.is_overridden);
+      snapshot->WriteBool(trial->is_low_anonymity_);
+
+      FieldTrialParams params;
+      FieldTrialParamAssociator::GetInstance()->GetFieldTrialParams(
+          name, *state.group_name, &params);
+      snapshot->WriteUInt32(checked_cast<uint32_t>(params.size()));
+      for (const auto& [key, value] : params) {
+        snapshot->WriteString(key);
+        snapshot->WriteString(value);
+      }
+    }
+  }
+  features->WriteOverrides(*snapshot);
+  auto region = ReadOnlySharedMemoryRegion::Create(snapshot->size());
+  CHECK(region.IsValid());
+  region.mapping.GetMemoryAsSpan<uint8_t>().copy_from(*snapshot);
+  shared_memory_switch->AddToLaunchParameters(region.region, command_line,
+                                              launch_options);
 }
-#endif  // BUILDFLAG(USE_BLINK)
 
 // static
-ReadOnlySharedMemoryRegion
-FieldTrialList::DuplicateFieldTrialSharedMemoryForTesting() {
-  if (!global_) {
-    return ReadOnlySharedMemoryRegion();
+void FieldTrialList::InitializeChildFeatures(const CommandLine& command_line,
+                                             FeatureList* features) {
+  if (!command_line.HasSwitch(switches::kFieldTrialHandle)) {
+    // These names have already been resolved in the browser. Do not parse
+    // them a second time as inline trial definitions.
+    features->RegisterOverridesFromCommandLine(
+        command_line.GetSwitchValueASCII(switches::kDisableFeatures),
+        FeatureList::OVERRIDE_DISABLE_FEATURE);
+    features->RegisterOverridesFromCommandLine(
+        command_line.GetSwitchValueASCII(switches::kEnableFeatures),
+        FeatureList::OVERRIDE_ENABLE_FEATURE);
+    return;
   }
 
-  return global_->readonly_allocator_region_.Duplicate();
+  // The snapshot is private to this launch. Copy the selected parameters into
+  // the local map before activation, then release both the mapping and handle.
+  auto region = shared_memory::ReadOnlySharedMemoryRegionFrom(
+      command_line.GetSwitchValueASCII(switches::kFieldTrialHandle));
+  CHECK(region.has_value());
+  auto mapping = region->Map();
+  CHECK(mapping.IsValid());
+  auto reader = PickleIterator::WithData(mapping.GetMemoryAsSpan<uint8_t>());
+  uint32_t trials;
+  CHECK(reader.ReadUInt32(&trials));
+  for (uint32_t i = 0; i < trials; ++i) {
+    std::string name, group;
+    bool activated, overridden, low_anonymity;
+    CHECK(reader.ReadString(&name));
+    CHECK(reader.ReadString(&group));
+    CHECK(reader.ReadBool(&activated));
+    CHECK(reader.ReadBool(&overridden));
+    CHECK(reader.ReadBool(&low_anonymity));
+    uint32_t count;
+    CHECK(reader.ReadUInt32(&count));
+    FieldTrialParams params;
+    for (uint32_t j = 0; j < count; ++j) {
+      std::string key, value;
+      CHECK(reader.ReadString(&key));
+      CHECK(reader.ReadString(&value));
+      CHECK(params.emplace(std::move(key), std::move(value)).second);
+    }
+    CHECK(FieldTrialParamAssociator::GetInstance()->AssociateFieldTrialParams(
+        name, group, params));
+    auto* trial = CreateFieldTrial(name, group, low_anonymity, overridden);
+    CHECK(trial);
+    if (activated) {
+      trial->Activate();
+    }
+  }
+  features->ReadOverrides(reader);
+  CHECK(reader.ReachedEnd());
 }
+#endif  // BUILDFLAG(USE_BLINK)
 
 // static
 FieldTrial* FieldTrialList::CreateFieldTrial(std::string_view name,
@@ -772,8 +718,6 @@ void FieldTrialList::NotifyFieldTrialGroupSelection(FieldTrial* field_trial) {
 
     ++global_->num_ongoing_notify_field_trial_group_selection_calls_;
 
-    ActivateFieldTrialEntryWhileLocked(field_trial);
-
     // Copy observers to a local variable to access outside the scope of the
     // lock. Since removing observers concurrently with this method is
     // disallowed, pointers should remain valid while observers are notified.
@@ -818,141 +762,6 @@ size_t FieldTrialList::GetRandomizedFieldTrialCount() {
 }
 
 // static
-bool FieldTrialList::GetParamsFromSharedMemory(
-    FieldTrial* field_trial,
-    std::map<std::string, std::string>* params) {
-  DCHECK(global_);
-  // If the field trial allocator is not set up yet, then there are several
-  // cases:
-  //   - We are in the browser process and the allocator has not been set up
-  //   yet. If we got here, then we couldn't find the params in
-  //   FieldTrialParamAssociator, so it's definitely not here. Return false.
-  //   - Using shared memory for field trials is not enabled. If we got here,
-  //   then there's nothing in shared memory. Return false.
-  //   - We are in the child process and the allocator has not been set up yet.
-  //   If this is the case, then you are calling this too early. The field trial
-  //   allocator should get set up very early in the lifecycle. Try to see if
-  //   you can call it after it's been set up.
-  AutoLock auto_lock(global_->lock_);
-  if (!global_->field_trial_allocator_) {
-    return false;
-  }
-
-  // If ref_ isn't set, then the field trial data can't be in shared memory.
-  if (!field_trial->ref_) {
-    return false;
-  }
-
-  size_t allocated_size = 0;
-  const internal::FieldTrialEntry* entry =
-      global_->field_trial_allocator_->GetAsObject<internal::FieldTrialEntry>(
-          field_trial->ref_, &allocated_size);
-  CHECK(entry);
-
-  uint64_t actual_size = sizeof(internal::FieldTrialEntry) + entry->pickle_size;
-  if (allocated_size < actual_size) {
-    return false;
-  }
-
-  return entry->GetParams(params);
-}
-
-// static
-void FieldTrialList::ClearParamsFromSharedMemoryForTesting() {
-  if (!global_) {
-    return;
-  }
-
-  AutoLock auto_lock(global_->lock_);
-  if (!global_->field_trial_allocator_) {
-    return;
-  }
-
-  // To clear the params, we iterate through every item in the allocator, copy
-  // just the trial and group name into a newly-allocated segment and then clear
-  // the existing item.
-  FieldTrialAllocator* allocator = global_->field_trial_allocator_.get();
-  FieldTrialAllocator::Iterator mem_iter(allocator);
-
-  // List of refs to eventually be made iterable. We can't make it in the loop,
-  // since it would go on forever.
-  std::vector<FieldTrial::FieldTrialRef> new_refs;
-
-  FieldTrial::FieldTrialRef prev_ref;
-  while ((prev_ref = mem_iter.GetNextOfType<internal::FieldTrialEntry>()) !=
-         FieldTrialAllocator::kReferenceNull) {
-    // Get the existing field trial entry in shared memory.
-    const internal::FieldTrialEntry* prev_entry =
-        allocator->GetAsObject<internal::FieldTrialEntry>(prev_ref);
-    std::string_view trial_name;
-    std::string_view group_name;
-    bool is_overridden;
-    if (!prev_entry->GetState(trial_name, group_name, is_overridden)) {
-      continue;
-    }
-
-    // Write a new entry, minus the params.
-    Pickle pickle;
-    pickle.WriteString(trial_name);
-    pickle.WriteString(group_name);
-    pickle.WriteBool(is_overridden);
-
-    if (prev_entry->GetPickledDataAsSpan() == base::span(pickle)) {
-      // If the new entry is going to be the exact same as the existing one,
-      // then simply keep the existing one to avoid taking extra space in the
-      // allocator. This should mean that this trial has no params.
-      std::map<std::string, std::string> params;
-      CHECK(prev_entry->GetParams(&params));
-      CHECK(params.empty());
-      continue;
-    }
-
-    size_t total_size = sizeof(internal::FieldTrialEntry) + pickle.size();
-    internal::FieldTrialEntry* new_entry =
-        allocator->New<internal::FieldTrialEntry>(total_size);
-    DCHECK(new_entry)
-        << "Failed to allocate a new entry, likely because the allocator is "
-           "full. Consider increasing kFieldTrialAllocationSize.";
-    new_entry->activated.store(
-        prev_entry->activated.load(std::memory_order_relaxed),
-        std::memory_order_relaxed);
-    new_entry->pickle_size = pickle.size();
-
-    // TODO(lawrencewu): Modify base::Pickle to be able to write over a section
-    // in memory, so we can avoid this copy.
-    new_entry->GetPickledDataAsSpan().copy_from(pickle);
-
-    // Update the ref on the field trial and add it to the list to be made
-    // iterable.
-    FieldTrial::FieldTrialRef new_ref = allocator->GetAsReference(new_entry);
-    FieldTrial* trial = global_->PreLockedFind(trial_name);
-    trial->ref_ = new_ref;
-    new_refs.push_back(new_ref);
-
-    // Mark the existing entry as unused.
-    allocator->ChangeType(prev_ref, 0,
-                          internal::FieldTrialEntry::kPersistentTypeId,
-                          /*clear=*/false);
-  }
-
-  for (const auto& ref : new_refs) {
-    allocator->MakeIterable(ref);
-  }
-}
-
-// static
-void FieldTrialList::DumpAllFieldTrialsToPersistentAllocator(
-    PersistentMemoryAllocator* allocator) {
-  if (!global_) {
-    return;
-  }
-  AutoLock auto_lock(global_->lock_);
-  for (const auto& registered : global_->registered_) {
-    AddToAllocatorWhileLocked(allocator, registered.second);
-  }
-}
-
-// static
 FieldTrialList* FieldTrialList::GetInstance() {
   return global_;
 }
@@ -975,178 +784,6 @@ FieldTrialList* FieldTrialList::BackupInstanceForTesting() {
 // static
 void FieldTrialList::RestoreInstanceForTesting(FieldTrialList* instance) {
   global_ = instance;
-}
-
-#if BUILDFLAG(USE_BLINK)
-
-// static
-SharedMemoryError FieldTrialList::CreateTrialsFromSwitchValue(
-    const std::string& switch_value) {
-  auto shm = shared_memory::ReadOnlySharedMemoryRegionFrom(switch_value);
-  if (!shm.has_value()) {
-    return shm.error();
-  }
-  if (!FieldTrialList::CreateTrialsFromSharedMemoryRegion(shm.value())) {
-    return SharedMemoryError::kCreateTrialsFailed;
-  }
-  return SharedMemoryError::kNoError;
-}
-
-#endif  // BUILDFLAG(USE_BLINK)
-
-// static
-bool FieldTrialList::CreateTrialsFromSharedMemoryRegion(
-    const ReadOnlySharedMemoryRegion& shm_region) {
-  ReadOnlySharedMemoryMapping shm_mapping =
-      shm_region.MapAt(0, kFieldTrialAllocationSize);
-  if (!shm_mapping.IsValid()) {
-    OnOutOfMemory(kFieldTrialAllocationSize);
-  }
-
-  return FieldTrialList::CreateTrialsFromSharedMemoryMapping(
-      std::move(shm_mapping));
-}
-
-// static
-bool FieldTrialList::CreateTrialsFromSharedMemoryMapping(
-    ReadOnlySharedMemoryMapping shm_mapping) {
-  global_->field_trial_allocator_ =
-      std::make_unique<ReadOnlySharedPersistentMemoryAllocator>(
-          std::move(shm_mapping), 0, kAllocatorName);
-  FieldTrialAllocator* shalloc = global_->field_trial_allocator_.get();
-  FieldTrialAllocator::Iterator mem_iter(shalloc);
-
-  const internal::FieldTrialEntry* entry;
-  while ((entry = mem_iter.GetNextOfObject<internal::FieldTrialEntry>()) !=
-         nullptr) {
-    std::string_view trial_name;
-    std::string_view group_name;
-    bool is_overridden;
-    if (!entry->GetState(trial_name, group_name, is_overridden)) {
-      return false;
-    }
-    // TODO(crbug.com/40263398): Don't set is_low_anonymity=false, but instead
-    // propagate the is_low_anonymity state to the child process.
-    FieldTrial* trial = CreateFieldTrial(
-        trial_name, group_name, /*is_low_anonymity=*/false, is_overridden);
-    trial->ref_ = mem_iter.GetAsReference(entry);
-    if (entry->activated.load(std::memory_order_relaxed)) {
-      // Mark the trial as "used" and notify observers, if any.
-      // This is useful to ensure that field trials created in child
-      // processes are properly reported in crash reports.
-      trial->Activate();
-    }
-  }
-  return true;
-}
-
-// static
-void FieldTrialList::InstantiateFieldTrialAllocatorIfNeeded() {
-  if (!global_) {
-    return;
-  }
-
-  AutoLock auto_lock(global_->lock_);
-  // Create the allocator if not already created and add all existing trials.
-  if (global_->field_trial_allocator_ != nullptr) {
-    return;
-  }
-
-  MappedReadOnlyRegion shm =
-      ReadOnlySharedMemoryRegion::Create(kFieldTrialAllocationSize);
-
-  if (!shm.IsValid()) {
-    OnOutOfMemory(kFieldTrialAllocationSize);
-  }
-
-  global_->field_trial_allocator_ =
-      std::make_unique<WritableSharedPersistentMemoryAllocator>(
-          std::move(shm.mapping), 0, kAllocatorName);
-  global_->field_trial_allocator_->CreateTrackingHistograms(kAllocatorName);
-
-  // Add all existing field trials.
-  for (const auto& registered : global_->registered_) {
-    AddToAllocatorWhileLocked(global_->field_trial_allocator_.get(),
-                              registered.second);
-  }
-
-  // Add all existing features.
-  FeatureList::GetInstance()->AddFeaturesToAllocator(
-      global_->field_trial_allocator_.get());
-
-  global_->readonly_allocator_region_ = std::move(shm.region);
-}
-
-// static
-void FieldTrialList::AddToAllocatorWhileLocked(
-    PersistentMemoryAllocator* allocator,
-    FieldTrial* field_trial) {
-  // Don't do anything if the allocator hasn't been instantiated yet.
-  if (allocator == nullptr) {
-    return;
-  }
-
-  // Or if the allocator is read only, which means we are in a child process and
-  // shouldn't be writing to it.
-  if (allocator->IsReadonly()) {
-    return;
-  }
-
-  FieldTrial::PickleState trial_state;
-  field_trial->GetStateWhileLocked(&trial_state);
-
-  // Or if we've already added it. We must check after GetState since it can
-  // also add to the allocator.
-  if (field_trial->ref_) {
-    return;
-  }
-
-  Pickle pickle;
-  PickleFieldTrial(trial_state, &pickle);
-
-  size_t total_size = sizeof(internal::FieldTrialEntry) + pickle.size();
-  FieldTrial::FieldTrialRef ref = allocator->Allocate(
-      total_size, internal::FieldTrialEntry::kPersistentTypeId);
-  if (ref == FieldTrialAllocator::kReferenceNull) {
-    NOTREACHED();
-  }
-
-  internal::FieldTrialEntry* entry =
-      allocator->GetAsObject<internal::FieldTrialEntry>(ref);
-  entry->activated.store(trial_state.activated, std::memory_order_relaxed);
-  entry->pickle_size = pickle.size();
-
-  // TODO(lawrencewu): Modify base::Pickle to be able to write over a section in
-  // memory, so we can avoid this copy.
-  entry->GetPickledDataAsSpan().copy_from(pickle);
-
-  allocator->MakeIterable(ref);
-  field_trial->ref_ = ref;
-}
-
-// static
-void FieldTrialList::ActivateFieldTrialEntryWhileLocked(
-    FieldTrial* field_trial) {
-  FieldTrialAllocator* allocator = global_->field_trial_allocator_.get();
-
-  // Check if we're in the child process and return early if so.
-  if (!allocator || allocator->IsReadonly()) {
-    return;
-  }
-
-  FieldTrial::FieldTrialRef ref = field_trial->ref_;
-  if (ref == FieldTrialAllocator::kReferenceNull) {
-    // It's fine to do this even if the allocator hasn't been instantiated
-    // yet -- it'll just return early.
-    AddToAllocatorWhileLocked(allocator, field_trial);
-  } else {
-    // It's also okay to do this even though the callee doesn't have a lock --
-    // the only thing that happens on a stale read here is a slight performance
-    // hit from the child re-synchronizing activation state.
-    internal::FieldTrialEntry* entry =
-        allocator->GetAsObject<internal::FieldTrialEntry>(ref);
-    entry->activated.store(true, std::memory_order_relaxed);
-  }
 }
 
 FieldTrial* FieldTrialList::PreLockedFind(std::string_view name) {

@@ -96,9 +96,9 @@ void InitializeFeatureState() {
   ANNOTATE_LEAKING_OBJECT_PTR(leaked_field_trial_list);
   std::ignore = leaked_field_trial_list;
 
-  base::FieldTrialList::CreateTrialsInChildProcess(command_line);
   auto feature_list = std::make_unique<base::FeatureList>();
-  base::FieldTrialList::ApplyFeatureOverridesInChildProcess(feature_list.get());
+  base::FieldTrialList::InitializeChildFeatures(command_line,
+                                                feature_list.get());
   base::FeatureList::SetInstance(std::move(feature_list));
 }
 

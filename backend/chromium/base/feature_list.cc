@@ -27,9 +27,9 @@
 #include "base/metrics/field_trial.h"
 #include "base/metrics/field_trial_param_associator.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/persistent_memory_allocator.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
+#include "base/numerics/safe_conversions.h"
 #include "base/pickle.h"
 #include "base/rand_util.h"
 #include "base/strings/string_split.h"
@@ -139,80 +139,6 @@ void DCheckOverridesAllowed() {
 #else
 void DCheckOverridesAllowed() {}
 #endif
-
-// An allocator entry for a feature in shared memory. The FeatureEntry is
-// followed by a base::Pickle object that contains the feature and trial name.
-class FeatureEntry {
- public:
-  // SHA1(FeatureEntry): Increment this if structure changes!
-  static constexpr uint32_t kPersistentTypeId = 0x06567CA6 + 2;
-
-  // Expected size for 32/64-bit check.
-  static constexpr size_t kExpectedInstanceSize = 16;
-
-  static FeatureEntry* Create(PersistentMemoryAllocator* allocator,
-                              uint32_t override_state,
-                              const Pickle& pickle) {
-    size_t total_size = sizeof(FeatureEntry) + pickle.size();
-    FeatureEntry* entry = allocator->New<FeatureEntry>(total_size);
-    if (entry) {
-      entry->override_state_ = override_state;
-      entry->pickle_size_ = pickle.size();
-      entry->GetPickleData().copy_from(span(pickle));
-    }
-    return entry;
-  }
-
-  FeatureEntry(const FeatureEntry&) = delete;
-  FeatureEntry& operator=(const FeatureEntry&) = delete;
-
-  FeatureList::OverrideState override_state() const {
-    return static_cast<FeatureList::OverrideState>(override_state_);
-  }
-
-  // Reads the feature and trial name from the pickle. Calling this is only
-  // valid on an initialized entry that's in shared memory.
-  bool GetFeatureAndTrialName(std::string_view* feature_name,
-                              std::string_view* trial_name) const {
-    PickleIterator pickle_iter = PickleIterator::WithData(GetPickleData());
-    if (!pickle_iter.ReadStringPiece(feature_name)) {
-      return false;
-    }
-    // Return true because we are not guaranteed to have a trial name anyways.
-    std::ignore = pickle_iter.ReadStringPiece(trial_name);
-    return true;
-  }
-
- private:
-  friend class ::base::PersistentMemoryAllocator;
-
-  FeatureEntry() = default;
-
-  // Return a span to the pickled data area immediately following the entry.
-  span<uint8_t> GetPickleData() {
-    // SAFETY: `Create()` guarantees that `pickle_size_` bytes are allocated for
-    // Pickle data immediately following FeatureEntry data.
-    return UNSAFE_BUFFERS(span(reinterpret_cast<uint8_t*>(this + 1),
-                               checked_cast<size_t>(pickle_size_)));
-  }
-  span<const uint8_t> GetPickleData() const {
-    // SAFETY: `Create()` guarantees that `pickle_size_` bytes are allocated for
-    // Pickle data immediately following FeatureEntry data.
-    return UNSAFE_BUFFERS(span(reinterpret_cast<const uint8_t*>(this + 1),
-                               checked_cast<size_t>(pickle_size_)));
-  }
-
-  // Specifies whether a feature override enables or disables the feature. Same
-  // values as the OverrideState enum in feature_list.h
-  uint32_t override_state_;
-
-  // On e.g. x86, alignof(uint64_t) is 4.  Ensure consistent size and alignment
-  // of `pickle_size` across platforms.
-  uint32_t padding_;
-
-  // Size of the pickled structure, NOT the total size of this entry.
-  uint64_t pickle_size_;
-};
 
 // Splits |text| into two parts by the |separator| where the first part will be
 // returned updated in |first| and the second part will be returned as |second|.
@@ -375,22 +301,45 @@ void FeatureList::InitFromCommandLine(const std::string& enable_features,
   initialized_from_command_line_ = true;
 }
 
-void FeatureList::InitFromSharedMemory(PersistentMemoryAllocator* allocator) {
-  DCHECK(!initialized_);
-
-  PersistentMemoryAllocator::Iterator iter(allocator);
-  const FeatureEntry* entry;
-  while ((entry = iter.GetNextOfObject<FeatureEntry>()) != nullptr) {
-    OverrideState override_state = entry->override_state();
-
-    std::string_view feature_name;
-    std::string_view trial_name;
-    if (!entry->GetFeatureAndTrialName(&feature_name, &trial_name)) {
-      continue;
+void FeatureList::WriteOverrides(Pickle& snapshot) const {
+  DCHECK(initialized_);
+  snapshot.WriteUInt32(checked_cast<uint32_t>(overrides_.size()));
+  for (const auto& [name, entry] : overrides_) {
+    snapshot.WriteString(name);
+    snapshot.WriteInt(entry.overridden_state);
+    snapshot.WriteBool(entry.field_trial != nullptr);
+    if (entry.field_trial) {
+      snapshot.WriteString(entry.field_trial->trial_name());
+      snapshot.WriteBool(entry.overridden_by_field_trial);
     }
+  }
+}
 
-    FieldTrial* trial = FieldTrialList::Find(trial_name);
-    RegisterOverride(feature_name, override_state, trial);
+void FeatureList::ReadOverrides(PickleIterator& reader) {
+  DCHECK(!initialized_);
+  uint32_t count;
+  CHECK(reader.ReadUInt32(&count));
+  for (uint32_t i = 0; i < count; ++i) {
+    std::string name;
+    int state;
+    bool has_trial;
+    CHECK(reader.ReadString(&name));
+    CHECK(reader.ReadInt(&state));
+    CHECK(state == OVERRIDE_USE_DEFAULT || state == OVERRIDE_ENABLE_FEATURE ||
+          state == OVERRIDE_DISABLE_FEATURE);
+    CHECK(reader.ReadBool(&has_trial));
+    FieldTrial* trial = nullptr;
+    bool overridden_by_trial = false;
+    if (has_trial) {
+      std::string_view trial_name;
+      CHECK(reader.ReadStringPiece(&trial_name));
+      trial = FieldTrialList::Find(trial_name);
+      CHECK(trial);
+      CHECK(reader.ReadBool(&overridden_by_trial));
+    }
+    OverrideEntry entry(static_cast<OverrideState>(state), trial);
+    entry.overridden_by_field_trial = overridden_by_trial;
+    CHECK(overrides_.emplace(std::move(name), std::move(entry)).second);
   }
 }
 
@@ -456,37 +405,11 @@ void FeatureList::RegisterExtraFeatureOverrides(
   }
 }
 
-void FeatureList::AddFeaturesToAllocator(PersistentMemoryAllocator* allocator) {
-  DCHECK(initialized_);
-
-  for (const auto& override : overrides_) {
-    Pickle pickle;
-    pickle.WriteString(override.first);
-    if (override.second.field_trial) {
-      pickle.WriteString(override.second.field_trial->trial_name());
-    }
-
-    FeatureEntry* entry = FeatureEntry::Create(
-        allocator, override.second.overridden_state, pickle);
-    if (!entry) {
-      return;
-    }
-
-    allocator->MakeIterable(entry);
-  }
-}
-
 void FeatureList::GetFeatureOverrides(std::string* enable_overrides,
                                       std::string* disable_overrides,
                                       bool include_group_name) const {
   GetFeatureOverridesImpl(enable_overrides, disable_overrides, false,
                           include_group_name);
-}
-
-void FeatureList::GetCommandLineFeatureOverrides(
-    std::string* enable_overrides,
-    std::string* disable_overrides) const {
-  GetFeatureOverridesImpl(enable_overrides, disable_overrides, true);
 }
 
 // static
@@ -970,7 +893,7 @@ void FeatureList::RegisterOverride(std::string_view feature_name,
                      OverrideEntry(overridden_state, field_trial));
 }
 
-void FeatureList::GetFeatureOverridesImpl(std::string* enable_overrides,
+bool FeatureList::GetFeatureOverridesImpl(std::string* enable_overrides,
                                           std::string* disable_overrides,
                                           bool command_line_only,
                                           bool include_group_name) const {
@@ -987,13 +910,14 @@ void FeatureList::GetFeatureOverridesImpl(std::string* enable_overrides,
   enable_overrides->clear();
   disable_overrides->clear();
 
-  // Note: Since |overrides_| is a std::map, iteration will be in alphabetical
-  // order. This is not guaranteed to users of this function, but is useful for
-  // tests to assume the order.
+  bool complete = true;
   for (const auto& entry : overrides_) {
     if (command_line_only &&
-        (entry.second.field_trial != nullptr ||
-         entry.second.overridden_state == OVERRIDE_USE_DEFAULT)) {
+        (entry.second.field_trial ||
+         entry.second.overridden_state == OVERRIDE_USE_DEFAULT ||
+         entry.first.empty() || !IsValidFeatureOrFieldTrialName(entry.first) ||
+         TrimWhitespaceASCII(entry.first, TRIM_ALL) != entry.first)) {
+      complete = false;
       continue;
     }
 
@@ -1025,6 +949,7 @@ void FeatureList::GetFeatureOverridesImpl(std::string* enable_overrides,
       }
     }
   }
+  return complete;
 }
 
 bool FeatureList::CheckFeatureIdentity(const Feature& feature) const {

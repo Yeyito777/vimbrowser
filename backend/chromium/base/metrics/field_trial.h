@@ -74,7 +74,6 @@
 #include <functional>
 #include <map>
 #include <memory>
-#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -83,10 +82,7 @@
 #include "base/compiler_specific.h"
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/memory/read_only_shared_memory_region.h"
 #include "base/memory/ref_counted.h"
-#include "base/memory/shared_memory_mapping.h"
-#include "base/metrics/persistent_memory_allocator.h"
 #include "base/synchronization/lock.h"
 #include "base/types/pass_key.h"
 #include "build/blink_buildflags.h"
@@ -107,7 +103,6 @@ struct LaunchOptions;
 
 #if BUILDFLAG(USE_BLINK)
 namespace shared_memory {
-enum class SharedMemoryError;
 struct SharedMemorySwitch;
 }  // namespace shared_memory
 #endif
@@ -279,9 +274,6 @@ class BASE_EXPORT FieldTrial : public RefCounted<FieldTrial> {
   FRIEND_TEST_ALL_PREFIXES(FieldTrialTest, FloatBoundariesGiveEqualGroupSizes);
   FRIEND_TEST_ALL_PREFIXES(FieldTrialTest, DoesNotSurpassTotalProbability);
   FRIEND_TEST_ALL_PREFIXES(FieldTrialListTest,
-                           DoNotAddSimulatedFieldTrialsToAllocator);
-  FRIEND_TEST_ALL_PREFIXES(FieldTrialListTest, ClearParamsFromSharedMemory);
-  FRIEND_TEST_ALL_PREFIXES(FieldTrialListTest,
                            TestGetRandomizedFieldTrialCount);
   FRIEND_TEST_ALL_PREFIXES(FieldTrialTest, SetLowAnonymity);
 
@@ -291,8 +283,6 @@ class BASE_EXPORT FieldTrial : public RefCounted<FieldTrial> {
   friend class base::FieldTrialList;
 
   friend class RefCounted<FieldTrial>;
-
-  using FieldTrialRef = PersistentMemoryAllocator::Reference;
 
   // This is the group number of the 'default' group when a choice wasn't forced
   // by a call to FieldTrialList::CreateFieldTrial. It is kept private so that
@@ -383,9 +373,6 @@ class BASE_EXPORT FieldTrial : public RefCounted<FieldTrial> {
   // should notify it when its group is queried.
   bool trial_registered_;
 
-  // Reference to related field trial struct and data in shared memory.
-  FieldTrialRef ref_;
-
   // Denotes whether benchmarking is enabled. In this case, field trials all
   // revert to the default group.
   static bool enable_benchmarking_;
@@ -402,8 +389,6 @@ class BASE_EXPORT FieldTrial : public RefCounted<FieldTrial> {
 // will live for the entire life time of the process.
 class BASE_EXPORT FieldTrialList {
  public:
-  using FieldTrialAllocator = PersistentMemoryAllocator;
-
   // Type for function pointer passed to |AllParamsToString| used to escape
   // special characters from |input|.
   typedef std::string (*EscapeDataFunc)(const std::string& input);
@@ -512,13 +497,6 @@ class BASE_EXPORT FieldTrialList {
   static void GetActiveFieldTrialGroups(
       FieldTrial::ActiveGroups* active_groups);
 
-  // Returns the names of field trials that are active in the parent process.
-  // If this process is not a child process with inherited field trials passed
-  // to it through PopulateLaunchOptionsWithFieldTrialState(), an empty set will
-  // be returned.
-  // Must be called only after a call to CreateTrialsInChildProcess().
-  static std::set<std::string> GetActiveTrialsOfParentProcess();
-
   // Use a state string (re: AllStatesToString()) to augment the current list of
   // field trials to include the supplied trials, and using a 100% probability
   // for each trial, force them to have the same group string. This is commonly
@@ -532,28 +510,18 @@ class BASE_EXPORT FieldTrialList {
   static bool CreateTrialsFromString(const std::string& trials_string,
                                      bool override_trials = false);
 
-  // Creates trials in a child process from a command line that was produced
-  // via PopulateLaunchOptionsWithFieldTrialState() in the parent process.
-  // Trials are retrieved from a shared memory segment that has been shared with
-  // the child process.
-  static void CreateTrialsInChildProcess(const CommandLine& cmd_line);
-
-  // Creates base::Feature overrides in a child process using shared memory.
-  // Requires CreateTrialsInChildProcess() to have been called first which
-  // initializes access to the shared memory segment.
-  static void ApplyFeatureOverridesInChildProcess(FeatureList* feature_list);
-
 #if BUILDFLAG(USE_BLINK)
-  // Populates |command_line| and |launch_options| with the handles and command
-  // line arguments necessary for a child process to inherit the shared-memory
-  // object containing the FieldTrial configuration.
+  // Install resolved overrides and any trial snapshot sent by the browser.
+  static void InitializeChildFeatures(const CommandLine& command_line,
+                                      FeatureList* features);
+
+  // Plain overrides use the existing feature switches. Only local experiments
+  // or overrides with additional state require a read-only launch snapshot.
   static void PopulateLaunchOptionsWithFieldTrialState(
       shared_memory::SharedMemorySwitch* shared_memory_switch,
       CommandLine* command_line,
       LaunchOptions* launch_options);
-#endif  // !BUILDFLAG(USE_BLINK)
-
-  static ReadOnlySharedMemoryRegion DuplicateFieldTrialSharedMemoryForTesting();
+#endif  // BUILDFLAG(USE_BLINK)
 
   // Create a FieldTrial with the given |name| and using 100% probability for
   // the FieldTrial, force FieldTrial to have the same group string as
@@ -599,21 +567,6 @@ class BASE_EXPORT FieldTrialList {
   // total.
   static size_t GetRandomizedFieldTrialCount();
 
-  // Gets the parameters for |field_trial| from shared memory and stores them in
-  // |params|. This is only exposed for use by FieldTrialParamAssociator and
-  // shouldn't be used by anything else.
-  static bool GetParamsFromSharedMemory(
-      FieldTrial* field_trial,
-      std::map<std::string, std::string>* params);
-
-  // Clears all the params in the allocator.
-  static void ClearParamsFromSharedMemoryForTesting();
-
-  // Dumps field trial state to an allocator so that it can be analyzed after a
-  // crash.
-  static void DumpAllFieldTrialsToPersistentAllocator(
-      PersistentMemoryAllocator* allocator);
-
   // Returns a pointer to the global instance. This is exposed so that it can
   // be used in a DCHECK in FeatureList and ScopedFeatureList test-only logic
   // and is not intended to be used widely beyond those cases.
@@ -652,71 +605,12 @@ class BASE_EXPORT FieldTrialList {
 
  private:
   // Allow tests to access our innards for testing purposes.
-  FRIEND_TEST_ALL_PREFIXES(FieldTrialListTest, InstantiateAllocator);
-  FRIEND_TEST_ALL_PREFIXES(FieldTrialListTest, AddTrialsToAllocator);
-  FRIEND_TEST_ALL_PREFIXES(FieldTrialListTest,
-                           DoNotAddSimulatedFieldTrialsToAllocator);
   FRIEND_TEST_ALL_PREFIXES(FieldTrialListTest, AssociateFieldTrialParams);
-  FRIEND_TEST_ALL_PREFIXES(FieldTrialListTest, ClearParamsFromSharedMemory);
-  FRIEND_TEST_ALL_PREFIXES(FieldTrialListTest,
-                           SerializeSharedMemoryRegionMetadata);
-  friend int SerializeSharedMemoryRegionMetadata();
-  FRIEND_TEST_ALL_PREFIXES(FieldTrialListTest, CheckReadOnlySharedMemoryRegion);
   FRIEND_TEST_ALL_PREFIXES(TestFeatureVisitor, FeatureHasParams);
 
   // Required so that |FieldTrialListIncludingLowAnonymity| can expose APIs from
   // this class to its friends.
   friend class FieldTrialListIncludingLowAnonymity;
-
-#if BUILDFLAG(USE_BLINK)
-  // Serialization is used to pass information about the shared memory handle
-  // to child processes. This is achieved by passing a stringified reference to
-  // the relevant OS resources to the child process.
-  //
-  // Serialization populates |launch_options| with the relevant OS handles to
-  // transfer or copy to the child process and returns serialized information
-  // to be passed to the kFieldTrialHandle command-line switch.
-  // Note: On non-Mac POSIX platforms, it is necessary to pass down the file
-  // descriptor for the shared memory separately. It can be accessed via the
-  // GetFieldTrialDescriptor() API.
-  static std::string SerializeSharedMemoryRegionMetadata(
-      const ReadOnlySharedMemoryRegion& shm,
-      LaunchOptions* launch_options);
-
-  // Takes in |handle_switch| from the command line which represents the shared
-  // memory handle for field trials, parses it, and creates the field trials.
-  // Returns true on success, false on failure.
-  // |switch_value| also contains the serialized GUID.
-  static base::shared_memory::SharedMemoryError CreateTrialsFromSwitchValue(
-      const std::string& switch_value);
-#endif  // BUILDFLAG(USE_BLINK)
-
-  // Takes an unmapped ReadOnlySharedMemoryRegion, maps it with the correct size
-  // and creates field trials via CreateTrialsFromSharedMemoryMapping(). Returns
-  // true if successful and false otherwise.
-  static bool CreateTrialsFromSharedMemoryRegion(
-      const ReadOnlySharedMemoryRegion& shm_region);
-
-  // Expects a mapped piece of shared memory |shm_mapping| that was created from
-  // the browser process's field_trial_allocator and shared via the command
-  // line. This function recreates the allocator, iterates through all the field
-  // trials in it, and creates them via CreateFieldTrial(). Returns true if
-  // successful and false otherwise.
-  static bool CreateTrialsFromSharedMemoryMapping(
-      ReadOnlySharedMemoryMapping shm_mapping);
-
-  // Instantiate the field trial allocator, add all existing field trials to it,
-  // and duplicates its handle to a read-only handle, which gets stored in
-  // |readonly_allocator_handle|.
-  static void InstantiateFieldTrialAllocatorIfNeeded();
-
-  // Adds the field trial to the allocator. Caller must hold a lock before
-  // calling this.
-  static void AddToAllocatorWhileLocked(PersistentMemoryAllocator* allocator,
-                                        FieldTrial* field_trial);
-
-  // Activate the corresponding field trial entry struct in shared memory.
-  static void ActivateFieldTrialEntryWhileLocked(FieldTrial* field_trial);
 
   // A map from FieldTrial names to the actual instances.
   typedef std::
@@ -791,19 +685,6 @@ class BASE_EXPORT FieldTrialList {
   // FieldTrialList::NotifyFieldTrialGroupSelection(). Used to ensure that
   // RemoveObserver() isn't called while notifying observers.
   std::atomic_int num_ongoing_notify_field_trial_group_selection_calls_{0};
-
-  // Allocator in shared memory containing field trial data. Used in both
-  // browser and child processes, but readonly in the child.
-  // In the future, we may want to move this to a more generic place if we want
-  // to start passing more data other than field trials.
-  std::unique_ptr<FieldTrialAllocator> field_trial_allocator_;
-
-  // Readonly copy of the region to the allocator. Needs to be a member variable
-  // because it's needed from multiple methods.
-  ReadOnlySharedMemoryRegion readonly_allocator_region_;
-
-  // Tracks whether CreateTrialsInChildProcess() has been called.
-  bool create_trials_in_child_process_called_ = false;
 
   // Tracks if ResetInstance was called for this instance, to avoid resetting
   // `global_` in the destructor.

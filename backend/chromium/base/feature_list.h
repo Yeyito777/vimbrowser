@@ -34,7 +34,8 @@ namespace base {
 
 class FieldTrial;
 class FieldTrialList;
-class PersistentMemoryAllocator;
+class Pickle;
+class PickleIterator;
 class FeatureVisitor;
 
 // Specifies whether a given feature is enabled or disabled by default.
@@ -416,11 +417,6 @@ class BASE_EXPORT FeatureList {
   void InitFromCommandLine(const std::string& enable_features,
                            const std::string& disable_features);
 
-  // Initializes feature overrides through the field trial allocator, which
-  // we're using to store the feature names, their override state, and the name
-  // of the associated field trial.
-  void InitFromSharedMemory(PersistentMemoryAllocator* allocator);
-
   // Returns true if the state of |feature_name| has been overridden (regardless
   // of whether the overridden value is the same as the default value) for any
   // reason (e.g. command line or field trial). Note: This will return true even
@@ -472,9 +468,6 @@ class BASE_EXPORT FeatureList {
       const std::vector<FeatureOverrideInfo>& extra_overrides,
       bool replace_use_default_overrides = false);
 
-  // Loops through feature overrides and serializes them all into |allocator|.
-  void AddFeaturesToAllocator(PersistentMemoryAllocator* allocator);
-
   // Returns comma-separated lists of feature names (in the same format that is
   // accepted by InitFromCommandLine()) corresponding to features that
   // have been overridden - either through command-line or via FieldTrials. For
@@ -489,11 +482,6 @@ class BASE_EXPORT FeatureList {
   void GetFeatureOverrides(std::string* enable_overrides,
                            std::string* disable_overrides,
                            bool include_group_names = false) const;
-
-  // Like GetFeatureOverrides(), but only returns overrides that were specified
-  // explicitly on the command-line, omitting the ones from field trials.
-  void GetCommandLineFeatureOverrides(std::string* enable_overrides,
-                                      std::string* disable_overrides) const;
 
   // Returns the field trial associated with the given feature |name|. Used for
   // getting the FieldTrial without requiring a struct Feature.
@@ -657,10 +645,10 @@ class BASE_EXPORT FeatureList {
 
  private:
   FRIEND_TEST_ALL_PREFIXES(FeatureListTest, CheckFeatureIdentity);
-  FRIEND_TEST_ALL_PREFIXES(FeatureListTest,
-                           StoreAndRetrieveFeaturesFromSharedMemory);
-  FRIEND_TEST_ALL_PREFIXES(FeatureListTest,
-                           StoreAndRetrieveAssociatedFeaturesFromSharedMemory);
+  friend class FieldTrialList;
+  void WriteOverrides(Pickle& snapshot) const;
+  void ReadOverrides(PickleIterator& reader);
+
   // Allow Accessor to access GetOverrideStateByFeatureName().
   friend class Accessor;
 
@@ -747,8 +735,8 @@ class BASE_EXPORT FeatureList {
 
   // Implementation of GetFeatureOverrides() with a parameter that specifies
   // whether only command-line enabled overrides should be emitted. See that
-  // function's comments for more details.
-  void GetFeatureOverridesImpl(std::string* enable_overrides,
+  // Returns false if any override cannot travel via these switches.
+  bool GetFeatureOverridesImpl(std::string* enable_overrides,
                                std::string* disable_overrides,
                                bool command_line_only,
                                bool include_group_name = false) const;
