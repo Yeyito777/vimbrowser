@@ -2825,12 +2825,6 @@ inline constexpr char kMediaRouterCastAllowAllIPsDescription[] =
     "Have the Media Router connect to Cast devices on all IP addresses, not "
     "just RFC1918/RFC4193 private addresses.";
 
-inline constexpr char kMigrateSyncingUserToSignedInName[] =
-    "Migrate syncing user to signed in state";
-inline constexpr char kMigrateSyncingUserToSignedInDescription[] =
-    "When enabled, a syncing user is migrated to the signed in non-syncing "
-    "state on the next browser startup.";
-
 inline constexpr char kMojoUseEventFdName[] =
     "Notify about new Mojo Channel messages using eventfd";
 inline constexpr char kMojoUseEventFdDescription[] =
@@ -4287,12 +4281,6 @@ inline constexpr char kTpcdMetadataGrantsName[] =
 inline constexpr char kTpcdMetadataGrantsDescription[] =
     "Provides a control for enabling/disabling Third-Party Cookie Deprecation "
     "Metadata Grants (WRT its default state) for testing.";
-
-inline constexpr char kUndoMigrationOfSyncingUserToSignedInName[] =
-    "Undo the migration of syncing users to signed-in state";
-inline constexpr char kUndoMigrationOfSyncingUserToSignedInDescription[] =
-    "When enabled, reverts the migration of syncing users who were previously "
-    "migrated to the signed-in, non-syncing state.";
 
 inline constexpr char kUseSearchClickForRightClickName[] =
     "Use Search+Click for right click";

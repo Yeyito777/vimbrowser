@@ -56,11 +56,9 @@
 #include "chrome/browser/profiles/profile_selections.h"
 #include "chrome/browser/profiles/profile_impl.h"
 #include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/signin/account_reconcilor_factory.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/signin/signin_util.h"
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/unified_consent/unified_consent_service_factory.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_constants.h"
@@ -814,15 +812,10 @@ void ProfileManager::DoFinalInitForServices(Profile* profile,
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
   IdentityManagerFactory::GetForProfile(profile)->OnNetworkInitialized();
-  AccountReconcilorFactory::GetForProfile(profile);
 
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
   BoundSessionCookieRefreshServiceFactory::GetForProfile(profile);
 #endif  // BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-
-  // Initialization needs to happen after the browser context is available
-  // because SyncService needs the URL context getter.
-  UnifiedConsentServiceFactory::GetForProfile(profile);
 
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_DICE_SUPPORT)
   signin_util::SigninWithCredentialProviderIfPossible(profile);

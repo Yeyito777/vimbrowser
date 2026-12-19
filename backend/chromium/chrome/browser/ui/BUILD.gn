@@ -288,7 +288,6 @@ static_library("ui") {
     "//components/blocked_content",
     "//components/bookmarks/browser",
     "//components/bookmarks/managed",
-    "//components/browser_sync",
     "//components/browsing_data/content",
     "//components/browsing_data/core",
     "//components/browsing_data/core:cookie_or_cache_deletion_choice",

@@ -601,7 +601,6 @@ source_set("extensions") {
       "//chrome/services/removable_storage_writer/public/mojom",
       "//components/app_constants",
       "//components/back_forward_cache",
-      "//components/browser_sync",
       "//components/browsing_data/content",
       "//components/browsing_data/core",
       "//components/device_signals/core/browser",

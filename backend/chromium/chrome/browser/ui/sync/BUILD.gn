@@ -48,7 +48,6 @@ source_set("impl") {
     "//chrome/browser/sync",
     "//chrome/browser/ui/tabs:tab_strip",
     "//components/bookmarks/browser",
-    "//components/browser_sync",
     "//components/history/core/browser",
   ]
 
