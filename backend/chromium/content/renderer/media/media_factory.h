@@ -17,11 +17,9 @@
 #include "media/base/key_systems.h"
 #include "media/base/key_systems_support_registration.h"
 #include "media/base/media_player_logging_id.h"
-#include "media/base/renderer_factory_selector.h"
 #include "media/base/routing_token_callback.h"
 #include "media/media_buildflags.h"
 #include "media/mojo/buildflags.h"
-#include "media/mojo/clients/mojo_renderer_factory.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "third_party/blink/public/platform/web_media_player_source.h"
@@ -57,7 +55,6 @@ namespace content {
 
 class RenderFrameImpl;
 class MediaInterfaceFactory;
-struct RenderFrameMediaPlaybackOptions;
 
 // Assist to RenderFrameImpl in creating various media clients.
 class MediaFactory {
@@ -104,13 +101,6 @@ class MediaFactory {
   // Initializes `decoder_factory_` if it hasn't been initialized yet.
   void EnsureDecoderFactory();
 
-  std::unique_ptr<media::RendererFactorySelector> CreateRendererFactorySelector(
-      media::MediaPlayerLoggingID player_id,
-      media::MediaLog* media_log,
-      const RenderFrameMediaPlaybackOptions& renderer_media_playback_options,
-      media::DecoderFactory* decoder_factory,
-      int element_id);
-
   std::unique_ptr<blink::WebMediaPlayer> CreateWebMediaPlayerForMediaStream(
       blink::WebMediaPlayerClient* client,
       blink::MediaInspectorContext* inspector_context,
@@ -135,8 +125,6 @@ class MediaFactory {
   media::CdmFactory* GetCdmFactory();
 
   media::mojom::InterfaceFactory* GetMediaInterfaceFactory();
-
-  std::unique_ptr<media::MojoRendererFactory> CreateMojoRendererFactory();
 
   const blink::BrowserInterfaceBrokerProxy& GetInterfaceBroker() const;
 

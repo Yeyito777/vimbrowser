@@ -621,7 +621,6 @@ class CORE_EXPORT HTMLMediaElement
                                          base::TimeDelta position,
                                          bool end_of_media) override;
   void DidDisableAudioOutputSinkChanges() override;
-  void DidUseAudioServiceChange(bool uses_audio_service) override;
   void DidPlayerSizeChange(const gfx::Size& size) override;
 
   // Returns a reference to the mojo remote for the MediaPlayerHost interface,

@@ -15,7 +15,7 @@
 #include "media/base/audio_renderer_sink.h"
 #include "media/base/demuxer.h"
 #include "media/base/media_log.h"
-#include "media/base/renderer_factory_selector.h"
+#include "media/base/renderer_factory.h"
 #include "media/mojo/mojom/media_metrics_provider.mojom-shared.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/cross_variant_mojo_util.h"
@@ -72,7 +72,7 @@ std::unique_ptr<WebMediaPlayer> WebMediaPlayerBuilder::Build(
     WebMediaPlayerClient* client,
     WebMediaPlayerEncryptedMediaClient* encrypted_client,
     WebMediaPlayerDelegate* delegate,
-    std::unique_ptr<media::RendererFactorySelector> factory_selector,
+    std::unique_ptr<media::RendererFactory> renderer_factory,
     std::unique_ptr<WebVideoFrameSubmitter> video_frame_submitter,
     std::unique_ptr<media::MediaLog> media_log,
     media::MediaPlayerLoggingID player_id,
@@ -102,7 +102,7 @@ std::unique_ptr<WebMediaPlayer> WebMediaPlayerBuilder::Build(
       video_frame_compositor_task_runner, std::move(video_frame_submitter));
   return std::make_unique<WebMediaPlayerImpl>(
       frame, static_cast<MediaPlayerClient*>(client), encrypted_client,
-      delegate, std::move(factory_selector), url_index_.get(),
+      delegate, std::move(renderer_factory), url_index_.get(),
       std::move(video_frame_compositor), std::move(media_log), player_id,
       std::move(defer_load_cb), std::move(audio_renderer_sink),
       std::move(media_task_runner), std::move(worker_task_runner),

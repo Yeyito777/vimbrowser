@@ -43,12 +43,10 @@
 #include "media/base/demuxer.h"
 #include "media/base/key_systems_impl.h"
 #include "media/base/media_switches.h"
-#include "media/base/renderer_factory_selector.h"
 #include "media/media_buildflags.h"
 #include "media/mojo/buildflags.h"
 #include "media/mojo/mojom/key_system_support.mojom.h"
 #include "media/mojo/mojom/media_metrics_provider.mojom.h"
-#include "media/renderers/decrypting_renderer_factory.h"
 #include "media/renderers/default_decoder_factory.h"
 #include "media/renderers/renderer_impl_factory.h"
 #include "media/video/gpu_video_accelerator_factories.h"
@@ -187,20 +185,6 @@ void LogRoughness(
     // score we want.  For now, don't record anything so we don't have a mis-
     // match of UMA values.
   }
-}
-
-std::unique_ptr<media::RendererImplFactory> CreateRendererImplFactory(
-    media::MediaPlayerLoggingID player_id,
-    media::MediaLog* media_log,
-    media::DecoderFactory* decoder_factory,
-    content::RenderThreadImpl* render_thread,
-    content::RenderFrameImpl* render_frame) {
-  auto factory = std::make_unique<media::RendererImplFactory>(
-      media_log, decoder_factory,
-      base::BindRepeating(&content::RenderThreadImpl::GetGpuFactories,
-                          base::Unretained(render_thread)),
-      player_id, render_frame->CreateSpeechRecognitionClient());
-  return factory;
 }
 
 enum class MediaPlayerType {
@@ -352,10 +336,13 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
 
   EnsureDecoderFactory();
 
-  auto factory_selector = CreateRendererFactorySelector(
-      player_id, media_log.get(),
-      render_frame_->GetRenderFrameMediaPlaybackOptions(),
-      decoder_factory_.get(), client->GetElementId());
+  // RendererImpl handles both local and encrypted content. Decoder and CDM
+  // selection remain independent of the player's lifetime.
+  auto renderer_factory = std::make_unique<media::RendererImplFactory>(
+      media_log.get(), decoder_factory_.get(),
+      base::BindRepeating(&RenderThreadImpl::GetGpuFactories,
+                          base::Unretained(render_thread)),
+      player_id, render_frame_->CreateSpeechRecognitionClient());
 
   mojo::PendingRemote<media::mojom::MediaMetricsProvider> metrics_provider;
   GetInterfaceBroker().GetInterface(
@@ -390,7 +377,7 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
 
   return media_player_builder_->Build(
       web_frame, client, encrypted_client, delegate,
-      std::move(factory_selector), std::move(submitter), std::move(media_log),
+      std::move(renderer_factory), std::move(submitter), std::move(media_log),
       player_id,
       base::BindRepeating(&RenderFrameImpl::DeferMediaLoad,
                           base::Unretained(render_frame_),
@@ -424,57 +411,6 @@ blink::WebEncryptedMediaClient* MediaFactory::EncryptedMediaClient() {
             std::make_unique<LocalFrameDelegate>(render_frame_->GetWebFrame()));
   }
   return web_encrypted_media_client_.get();
-}
-
-std::unique_ptr<media::RendererFactorySelector>
-MediaFactory::CreateRendererFactorySelector(
-    media::MediaPlayerLoggingID player_id,
-    media::MediaLog* media_log,
-    const RenderFrameMediaPlaybackOptions& renderer_media_playback_options,
-    media::DecoderFactory* decoder_factory,
-    int element_id) {
-  using media::RendererType;
-
-  RenderThreadImpl* render_thread = RenderThreadImpl::current();
-  // Render thread may not exist in tests, returning nullptr if it does not.
-  if (!render_thread)
-    return nullptr;
-
-  auto factory_selector = std::make_unique<media::RendererFactorySelector>();
-  bool is_base_renderer_factory_set = false;
-
-  auto factory = GetContentClient()->renderer()->GetBaseRendererFactory(
-      render_frame_, media_log, decoder_factory,
-      base::BindRepeating(&RenderThreadImpl::GetGpuFactories,
-                          base::Unretained(render_thread)),
-      element_id);
-  if (factory) {
-    is_base_renderer_factory_set = true;
-    factory_selector->AddBaseFactory(RendererType::kContentEmbedderDefined,
-                                     std::move(factory));
-  }
-
-
-#if BUILDFLAG(ENABLE_MOJO_RENDERER)
-  if (!is_base_renderer_factory_set &&
-      renderer_media_playback_options.is_mojo_renderer_enabled()) {
-    is_base_renderer_factory_set = true;
-    // The "default" MojoRendererFactory can be wrapped by a
-    // DecryptingRendererFactory without changing any behavior.
-    factory_selector->AddBaseFactory(
-        RendererType::kMojo, std::make_unique<media::DecryptingRendererFactory>(
-                                 media_log, CreateMojoRendererFactory()));
-  }
-#endif  // BUILDFLAG(ENABLE_MOJO_RENDERER)
-
-  if (!is_base_renderer_factory_set) {
-    auto renderer_impl_factory = CreateRendererImplFactory(
-        player_id, media_log, decoder_factory, render_thread, render_frame_);
-    factory_selector->AddBaseFactory(RendererType::kRendererImpl,
-                                     std::move(renderer_impl_factory));
-  }
-
-  return factory_selector;
 }
 
 std::unique_ptr<blink::WebMediaPlayer>
@@ -586,12 +522,6 @@ media::mojom::InterfaceFactory* MediaFactory::GetMediaInterfaceFactory() {
   }
 
   return media_interface_factory_.get();
-}
-
-std::unique_ptr<media::MojoRendererFactory>
-MediaFactory::CreateMojoRendererFactory() {
-  return std::make_unique<media::MojoRendererFactory>(
-      GetMediaInterfaceFactory());
 }
 
 const blink::BrowserInterfaceBrokerProxy& MediaFactory::GetInterfaceBroker()

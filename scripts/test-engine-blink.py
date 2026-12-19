@@ -52,6 +52,7 @@ def check_graph(out, dawn):
     # Do not infer capability absence from a disabled runtime flag alone.
     forbidden = [
         r"/renderer/modules/(presentation|remoteplayback)/|/content/browser/presentation/",
+        r"/renderer_factory_selector\.cc$|/media_playback_renderer_type\.mojom",
         r"/media_control_cast_button_element\.cc$|/media_remoting_interstitial\.cc$",
         r"/remote_playback_controller\.cc$|/presentation/presentation\.mojom",
         r"/v8/v8_(presentation|remote_playback)",

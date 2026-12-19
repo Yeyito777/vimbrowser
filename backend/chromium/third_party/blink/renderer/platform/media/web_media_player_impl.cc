@@ -227,16 +227,16 @@ void DestructionHelper(
     std::unique_ptr<media::CdmContextRef> cdm_context_1,
     std::unique_ptr<media::CdmContextRef> cdm_context_2,
     std::unique_ptr<media::MediaLog> media_log,
-    std::unique_ptr<media::RendererFactorySelector> renderer_factory_selector,
+    std::unique_ptr<media::RendererFactory> renderer_factory,
     std::unique_ptr<WebSurfaceLayerBridge> bridge) {
   // We release `bridge` after pipeline stop to ensure layout tests receive
   // painted video frames before test harness exit.
   main_task_runner->DeleteSoon(FROM_HERE, std::move(bridge));
 
   // Since the media::Renderer is gone we can now destroy the compositor and
-  // renderer factory selector.
+  // renderer factory.
   vfc_task_runner->DeleteSoon(FROM_HERE, std::move(compositor));
-  main_task_runner->DeleteSoon(FROM_HERE, std::move(renderer_factory_selector));
+  main_task_runner->DeleteSoon(FROM_HERE, std::move(renderer_factory));
 
   // ChunkDemuxer can be deleted on any thread, but other demuxers are bound to
   // the main thread and must be deleted there now that the renderer is gone.
@@ -331,13 +331,6 @@ bool MediaPositionNeedsUpdate(
   return drift > base::Milliseconds(100);
 }
 
-// Returns whether the player uses AudioService. This is needed to enable
-// AudioStreamMonitor (for audio indicator) when not using AudioService.
-// TODO(crbug.com/40104699): Support other RendererTypes.
-bool UsesAudioService(media::RendererType renderer_type) {
-  return renderer_type != media::RendererType::kMediaFoundation;
-}
-
 WebTimeRanges ConvertToWebTimeRanges(
     const media::Ranges<base::TimeDelta>& ranges) {
   WebTimeRanges result(ranges.size());
@@ -399,7 +392,7 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
     MediaPlayerClient* client,
     WebMediaPlayerEncryptedMediaClient* encrypted_client,
     WebMediaPlayerDelegate* delegate,
-    std::unique_ptr<media::RendererFactorySelector> renderer_factory_selector,
+    std::unique_ptr<media::RendererFactory> renderer_factory,
     UrlIndex* url_index,
     std::unique_ptr<VideoFrameCompositor> compositor,
     std::unique_ptr<media::MediaLog> media_log,
@@ -447,7 +440,7 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
       raster_context_provider_(std::move(raster_context_provider)),
       vfc_task_runner_(std::move(video_frame_compositor_task_runner)),
       compositor_(std::move(compositor)),
-      renderer_factory_selector_(std::move(renderer_factory_selector)),
+      renderer_factory_(std::move(renderer_factory)),
       embedded_media_experience_enabled_(embedded_media_experience_enabled),
       use_surface_layer_(use_surface_layer),
       create_bridge_callback_(std::move(create_bridge_callback)),
@@ -465,7 +458,7 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
                                Unretained(this))) {
   DVLOG(1) << __func__;
   DCHECK(isolate_);
-  DCHECK(renderer_factory_selector_);
+  DCHECK(renderer_factory_);
   DCHECK(client_);
   DCHECK(delegate_);
 
@@ -656,7 +649,7 @@ void WebMediaPlayerImpl::Shutdown() {
           std::move(vfc_task_runner_), std::move(demuxer_manager_),
           std::move(compositor_), std::move(cdm_context_ref_),
           std::move(pending_cdm_context_ref_), std::move(media_log_),
-          std::move(renderer_factory_selector_), std::move(bridge_)));
+          std::move(renderer_factory_), std::move(bridge_)));
 }
 
 WebMediaPlayer::LoadTiming WebMediaPlayerImpl::Load(
@@ -2724,8 +2717,7 @@ void WebMediaPlayerImpl::MaybeSendOverlayInfoToDecoder() {
   provide_overlay_info_cb_.Run(overlay_info_);
 }
 
-std::unique_ptr<media::Renderer> WebMediaPlayerImpl::CreateRenderer(
-    std::optional<media::RendererType> renderer_type) {
+std::unique_ptr<media::Renderer> WebMediaPlayerImpl::CreateRenderer() {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
 
   // Make sure that overlays are enabled if they're always allowed.
@@ -2734,36 +2726,11 @@ std::unique_ptr<media::Renderer> WebMediaPlayerImpl::CreateRenderer(
 
   media::RequestOverlayInfoCB request_overlay_info_cb;
 
-  if (renderer_type) {
-    DVLOG(1) << __func__
-             << ": renderer_type=" << static_cast<int>(renderer_type.value());
-    renderer_factory_selector_->SetBaseRendererType(renderer_type.value());
-  }
+  media_metrics_provider_->SetRendererType(media::RendererType::kRendererImpl);
+  media_log_->SetProperty<MediaLogProperty::kRendererName>(
+      media::RendererType::kRendererImpl);
 
-  bool old_uses_audio_service = UsesAudioService(renderer_type_);
-  const auto old_renderer_type = renderer_type_;
-  renderer_type_ = renderer_factory_selector_->GetCurrentRendererType();
-
-  // TODO(crbug.com/40261162): Support codec changing for Media Foundation.
-  if (renderer_type_ == media::RendererType::kMediaFoundation) {
-    demuxer_manager_->DisableDemuxerCanChangeType();
-  }
-
-  bool new_uses_audio_service = UsesAudioService(renderer_type_);
-  if (new_uses_audio_service != old_uses_audio_service)
-    client_->DidUseAudioServiceChange(new_uses_audio_service);
-
-  media_metrics_provider_->SetRendererType(renderer_type_);
-  media_log_->SetProperty<MediaLogProperty::kRendererName>(renderer_type_);
-
-  // Recreate the watch time reporter if renderer type is changed so that
-  // WatchTimeReporter constructor can take PlaybackProperties with the updated
-  // renderer type.
-  if (old_renderer_type != renderer_type_ && watch_time_reporter_) {
-    CreateWatchTimeReporter();
-  }
-
-  return renderer_factory_selector_->GetCurrentFactory()->CreateRenderer(
+  return renderer_factory_->CreateRenderer(
       media_task_runner_, worker_task_runner_, audio_source_provider_.get(),
       compositor_.get(), std::move(request_overlay_info_cb),
       client_->TargetColorSpace());
@@ -3289,7 +3256,7 @@ void WebMediaPlayerImpl::CreateWatchTimeReporter() {
           /*is_embedded_media_experience=*/
           embedded_media_experience_enabled_,
           /*media_stream_type=*/media::mojom::blink::MediaStreamType::kNone,
-          /*renderer_type=*/renderer_type_,
+          /*renderer_type=*/media::RendererType::kRendererImpl,
           /*demuxer_type=*/demuxer_type),
       pipeline_metadata_.natural_size,
       blink::BindRepeating(&WebMediaPlayerImpl::GetCurrentTimeInternal,
@@ -3838,16 +3805,11 @@ void WebMediaPlayerImpl::RecordAutoPictureInPictureInfo(
 }
 
 void WebMediaPlayerImpl::ReportSessionUMAs() const {
-  if (renderer_type_ != media::RendererType::kRendererImpl &&
-      renderer_type_ != media::RendererType::kMediaFoundation) {
-    return;
-  }
-
   // Report the `Media.DroppedFrameCount2.{RendererType}.{EncryptedOrClear}`
   // UMA.
   constexpr char kDroppedFrameUmaPrefix[] = "Media.DroppedFrameCount2.";
   std::string uma_name = kDroppedFrameUmaPrefix;
-  uma_name += GetRendererName(renderer_type_);
+  uma_name += GetRendererName(media::RendererType::kRendererImpl);
   if (is_encrypted_)
     uma_name += ".Encrypted";
   else
@@ -3858,7 +3820,7 @@ void WebMediaPlayerImpl::ReportSessionUMAs() const {
     // Report the `Media.FrameReadBackCount.{RendererType}` UMA.
     constexpr char kFrameReadBackUmaPrefix[] = "Media.FrameReadBackCount.";
     uma_name = kFrameReadBackUmaPrefix;
-    uma_name += GetRendererName(renderer_type_);
+    uma_name += GetRendererName(media::RendererType::kRendererImpl);
     base::UmaHistogramCounts10M(uma_name, video_frame_readback_count_);
   }
 

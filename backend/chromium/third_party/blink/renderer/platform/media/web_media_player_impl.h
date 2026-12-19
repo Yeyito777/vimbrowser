@@ -35,7 +35,7 @@
 #include "media/base/overlay_info.h"
 #include "media/base/picture_in_picture_events_info.h"
 #include "media/base/pipeline_impl.h"
-#include "media/base/renderer_factory_selector.h"
+#include "media/base/renderer_factory.h"
 #include "media/base/routing_token_callback.h"
 #include "media/base/simple_watch_timer.h"
 #include "media/filters/demuxer_manager.h"
@@ -126,13 +126,13 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
       public WebSurfaceLayerBridgeObserver {
  public:
   // Constructs a WebMediaPlayer implementation using Chromium's media stack.
-  // |delegate| and |renderer_factory_selector| must not be null.
+  // |delegate| and |renderer_factory| must not be null.
   WebMediaPlayerImpl(
       WebLocalFrame* frame,
       MediaPlayerClient* client,
       WebMediaPlayerEncryptedMediaClient* encrypted_client,
       WebMediaPlayerDelegate* delegate,
-      std::unique_ptr<media::RendererFactorySelector> renderer_factory_selector,
+      std::unique_ptr<media::RendererFactory> renderer_factory,
       UrlIndex* url_index,
       std::unique_ptr<VideoFrameCompositor> compositor,
       std::unique_ptr<media::MediaLog> media_log,
@@ -463,11 +463,7 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   void OnOverlayInfoRequested(
       media::ProvideOverlayInfoCB provide_overlay_info_cb);
 
-  // Creates a Renderer via the |renderer_factory_selector_|. If the
-  // |renderer_type| is std::nullopt, create the base Renderer. Otherwise, set
-  // the base type to be |renderer_type| and create a Renderer of that type.
-  std::unique_ptr<media::Renderer> CreateRenderer(
-      std::optional<media::RendererType> renderer_type);
+  std::unique_ptr<media::Renderer> CreateRenderer();
 
   // Finishes starting the pipeline due to a call to load().
   void StartPipeline();
@@ -871,7 +867,7 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   double volume_ = 1.0;
   double volume_multiplier_ = 1.0;
 
-  std::unique_ptr<media::RendererFactorySelector> renderer_factory_selector_;
+  std::unique_ptr<media::RendererFactory> renderer_factory_;
 
   // For canceling AndroidOverlay routing token requests.
   base::CancelableOnceCallback<void(const base::UnguessableToken&)>
@@ -1051,7 +1047,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   base::CancelableOnceClosure have_enough_after_lazy_load_cb_;
 
-  media::RendererType renderer_type_ = media::RendererType::kRendererImpl;
   media::SimpleWatchTimer simple_watch_timer_;
 
   // Time of the last call to GetCurrentFrameFromCompositor(). Used to prevent

@@ -26,10 +26,22 @@ async function check({dawn, requireGL}) {
     expect("mediaSession" in navigator, "media session");
     video.controls = video.muted = true;
     document.body.append(video);
+    video.preload = "metadata";
+    const metadata = new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve;
+      video.onerror = () => reject(Error(video.error.message));
+    });
     video.src = "/clip.wav";
+    await metadata;
+    expect(video.duration === 0.5 && video.paused, "metadata-only media load");
     await video.play();
-    expect(video.duration === 0.5 && !video.paused, "local media playback");
+    expect(!video.paused, "local media playback");
     video.pause();
+    const seek = new Promise(resolve => { video.onseeked = resolve; });
+    video.currentTime = 0.25;
+    await seek;
+    expect(video.currentTime === 0.25, "media seek");
+    video.onerror = null;
     video.removeAttribute("src");
     video.load();
 

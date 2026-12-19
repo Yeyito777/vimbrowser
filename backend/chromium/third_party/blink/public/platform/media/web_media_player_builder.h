@@ -29,7 +29,7 @@ class TaskRunner;
 namespace media {
 class Demuxer;
 class MediaLog;
-class RendererFactorySelector;
+class RendererFactory;
 class SwitchableAudioRendererSink;
 }  // namespace media
 
@@ -73,7 +73,7 @@ class BLINK_PLATFORM_EXPORT WebMediaPlayerBuilder {
       WebMediaPlayerClient* client,
       WebMediaPlayerEncryptedMediaClient* encrypted_client,
       WebMediaPlayerDelegate* delegate,
-      std::unique_ptr<media::RendererFactorySelector> renderer_factory_selector,
+      std::unique_ptr<media::RendererFactory> renderer_factory,
       std::unique_ptr<WebVideoFrameSubmitter> video_frame_submitter,
       std::unique_ptr<media::MediaLog> media_log,
       media::MediaPlayerLoggingID player_id,
