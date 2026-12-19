@@ -1830,8 +1830,6 @@ static_library("browser") {
 
   #!is_android
   sources += [
-    "accessibility/invert_bubble_prefs.cc",
-    "accessibility/invert_bubble_prefs.h",
     "apps/intent_helper/intent_chip_display_prefs.cc",
     "apps/intent_helper/intent_chip_display_prefs.h",
     "certificate_viewer.h",

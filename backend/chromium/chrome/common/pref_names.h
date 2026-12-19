@@ -640,11 +640,6 @@ inline constexpr char kProfileUsingDefaultAvatar[] =
     "profile.using_default_avatar";
 inline constexpr char kProfileUsingGAIAAvatar[] = "profile.using_gaia_avatar";
 
-// Indicates if we've already shown a notification that high contrast
-// mode is on, recommending high-contrast extensions and themes.
-inline constexpr char kInvertNotificationShown[] =
-    "invert_notification_version_2_shown";
-
 // A pref holding the list of printer types to be disabled.
 inline constexpr char kPrinterTypeDenyList[] =
     "printing.printer_type_deny_list";
