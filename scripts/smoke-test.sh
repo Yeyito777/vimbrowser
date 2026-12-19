@@ -6,7 +6,8 @@
 # Starts a private Xvfb (unless SMOKE_DISPLAY is set), launches the built
 # browser with a throwaway profile, and over native IPC checks: startup/IPC
 # readiness, a local page load + JS evaluation, vim-style keys (hints, sidebar
-# focus), an https page load, the built-in PDF viewer, and tab screenshots. Writes
+# focus), a form (typing, JS form APIs, submit), an https page load, the
+# built-in PDF viewer, and tab screenshots. Writes
 # screenshots and a summary into the output dir. Exit status 0 = all passed.
 set -uo pipefail
 
@@ -65,7 +66,15 @@ cat > "${page}" <<'HTML'
 <p><a href="https://example.com/">example.com link</a> <a href="#two">second link</a></p>
 <p><input id="field" placeholder="text field"></p>
 <p><input id="upload" type="file"></p>
+<form id="login" action="smoke-form-done.html" method="get">
+<p><input id="user" name="user" autocomplete="username" required>
+<input id="pass" name="pass" type="password" autocomplete="current-password" required>
+<button>Sign in</button></p>
+</form>
 <div style="height:3000px">tall content</div>
+HTML
+cat > "${out_dir}/smoke-form-done.html" <<'HTML'
+<!doctype html><title>vimbrowser form done</title><p>submitted</p>
 HTML
 
 start_ns=$(date +%s%N)
@@ -125,6 +134,99 @@ file_chooser() {
 }
 check "file chooser (native activate + supply)" file_chooser
 check "scroll" ipc scroll 400
+
+top_level_windows() { # pid
+  xdotool search --onlyvisible --pid "$1" 2>/dev/null | wc -l
+}
+# Forms (autofill, the password manager and payments are removed): trusted
+# clicks and typing into a text and a password field, the JS form APIs, and a
+# GET submission by Enter that navigates without opening any extra window
+# (no save-password bubble).
+b64() { printf '%s' "$1" | base64 -w0; }
+json_get() { python3 -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
+form_main_frame() {
+  local f
+  for _ in $(seq 1 20); do
+    f=$(ipc frame-tree "${tab1}" 2>/dev/null | json_get main_frame_id 2>/dev/null)
+    [[ -n "${f}" ]] && { echo "${f}"; return 0; }
+    sleep 0.25
+  done
+  return 1
+}
+form_point() { # element id -> "x y", its centre once scrolled into view and still
+  # (re-scrolled each try: the smooth scroll of an earlier check may still run)
+  local p= q=
+  for _ in $(seq 1 40); do
+    q=$(ipc js-base64 "${tab1}" "$(b64 "(()=>{const e=document.getElementById('$1');
+      let r=e.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight) {
+        e.scrollIntoView({block:'center',behavior:'instant'}); r=e.getBoundingClientRect(); }
+      return Math.round(r.x+r.width/2)+' '+Math.round(r.y+r.height/2);})()")" | json_get result 2>/dev/null)
+    [[ -n "${q}" && "${q}" == "${p}" && "${q}" != *-* ]] && { echo "${q}"; return 0; }
+    p=${q}
+    sleep 0.25
+  done
+  echo "#$1 did not settle in view: ${q:-<none>}" >&2; return 1
+}
+form_ipc() { # command tab json -> runs it, fails unless the reply is ok
+  local r; r=$(ipc "$1" "${tab1}" "$(b64 "$2")" 2>&1)
+  [[ "${r}" == *'"ok":true'* ]] || { echo "$1 refused ($2): ${r:0:200}" >&2; return 1; }
+  printf '%s\n' "${r}"
+}
+form_handle() { # x y -> input-region handle on the main frame
+  local main_frame; main_frame=$(form_main_frame) || { echo "no main frame id" >&2; return 1; }
+  form_ipc input-region "{\"version\":1,\"frame_id\":\"${main_frame}\",\"x\":$1,\"y\":$2}" | json_get handle
+}
+form_click() { # x y
+  local h; h=$(form_handle "$1" "$2") || return 1
+  form_ipc pointer-gesture "{\"version\":1,\"handle\":\"${h}\",\"bound\":\"element\",\"steps\":[{\"type\":\"down\",\"x\":$1,\"y\":$2},{\"type\":\"up\",\"x\":$1,\"y\":$2}]}" >/dev/null
+}
+form_keys() { # x y json-fragment ("text":"..." or "key":"...")
+  local h; h=$(form_handle "$1" "$2") || return 1
+  form_ipc key-input "{\"version\":1,\"handle\":\"${h}\",$3}" >/dev/null
+}
+form_type() { # element id, text
+  local xy x y r
+  xy=$(form_point "$1") || return 1; read -r x y <<< "${xy}"
+  form_click "${x}" "${y}" || return 1
+  for _ in $(seq 1 20); do
+    r=$(ipc js "${tab1}" "document.activeElement.id" 2>/dev/null)
+    [[ "${r}" == *"\"result\":\"$1\""* ]] && break
+    sleep 0.25
+  done
+  [[ "${r}" == *"\"result\":\"$1\""* ]] || { echo "click did not focus #$1: ${r:-<none>}"; return 1; }
+  form_keys "${x}" "${y}" "\"text\":\"$2\"" || return 1
+  for _ in $(seq 1 20); do
+    r=$(ipc js "${tab1}" "document.getElementById('$1').value" 2>/dev/null)
+    [[ "${r}" == *"\"result\":\"$2\""* ]] && return 0
+    sleep 0.25
+  done
+  echo "#$1 value: ${r:-<none>}"; return 1
+}
+check "form: type into text field" form_type user vbuser
+check "form: type into password field" form_type pass vbpass
+form_apis() {
+  local r
+  r=$(ipc js-base64 "${tab1}" "$(b64 "(()=>{const f=document.forms.login, u=f.elements.user;
+    const d=new FormData(f); u.setSelectionRange(1,3);
+    return f.checkValidity() && d.get('user')==='vbuser' && d.get('pass')==='vbpass' &&
+      u.autocomplete==='username' && f.elements.pass.autocomplete==='current-password' &&
+      typeof f.requestSubmit==='function' && u.selectionStart===1 && u.selectionEnd===3 &&
+      document.activeElement===f.elements.pass;})()")")
+  [[ "${r}" == *'"result":true'* ]] || { echo "${r:-<none>}"; return 1; }
+}
+check "form: JS form APIs (FormData, validity, selection)" form_apis
+form_submit() {
+  local xy x y r
+  xy=$(form_point pass) || return 1; read -r x y <<< "${xy}"
+  form_keys "${x}" "${y}" '"key":"Enter"' || return 1
+  wait_title "${tab1}" "vimbrowser form done" || return 1
+  r=$(ipc js "${tab1}" 'location.search' 2>/dev/null)
+  [[ "${r}" == *'user=vbuser&pass=vbpass'* ]] || { echo "query: ${r:-<none>}"; return 1; }
+  sleep 1
+  [[ "$(top_level_windows "${browser_pid}")" == 1 ]] || { echo "extra top-level window after submit"; return 1; }
+}
+check "form: Enter submits (GET navigation, no extra window)" form_submit
 
 check "open https tab" ipc open-focus-tab https://example.com/
 sleep 1
@@ -278,9 +380,6 @@ check "pdf find (/vimbrowser)" pdf_find
 # DevTools opens docked next to the page: an Alloy-style frontend browser
 # (CefDevToolsFrontend) running Chrome's DevToolsUIBindings.
 # It must not open a top-level window of its own.
-top_level_windows() { # pid
-  xdotool search --onlyvisible --pid "$1" 2>/dev/null | wc -l
-}
 devtools_open() {
   local m n
   ipc key ctrl+shift+i >/dev/null || return 1
