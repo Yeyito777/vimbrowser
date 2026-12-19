@@ -44,7 +44,6 @@ source_set("impl") {
     "//chrome/browser/preloading:prefs",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/sync:factories",
-    "//chrome/browser/task_manager",
     "//chrome/browser/ui",
     "//chrome/common",
     "//components/content_settings/core/browser:cookie_settings",

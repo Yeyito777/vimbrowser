@@ -327,7 +327,6 @@ source_set("web_applications") {
     "//chrome/browser/profiles/keep_alive",
     "//chrome/browser/shortcuts",
     "//chrome/browser/sync:factories",
-    "//chrome/browser/task_manager",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/web_applications/locks:partitioned_lock_manager",
     "//chrome/common",

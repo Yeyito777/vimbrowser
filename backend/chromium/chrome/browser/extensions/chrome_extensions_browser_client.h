@@ -176,8 +176,6 @@ class ChromeExtensionsBrowserClient : public ExtensionsBrowserClient {
   ExtensionWebContentsObserver* GetExtensionWebContentsObserver(
       content::WebContents* web_contents) override;
   void ClearBackForwardCache() override;
-  void AttachExtensionTaskManagerTag(content::WebContents* web_contents,
-                                     mojom::ViewType view_type) override;
   std::unique_ptr<ScopedBrowserContextKeepAlive> CreateUpdaterKeepAlive(
       content::BrowserContext* context) override;
   std::unique_ptr<ScopedBrowserContextKeepAlive> CreateCrxInstallerKeepAlive(

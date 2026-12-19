@@ -244,7 +244,6 @@
 #include "chrome/browser/screen_ai/pref_names.h"
 #include "chrome/browser/search_engine_choice/search_engine_choice_dialog_service.h"
 #include "chrome/browser/signin/signin_promo.h"
-#include "chrome/browser/task_manager/task_manager_interface.h"
 #include "chrome/browser/themes/theme_syncable_service.h"
 #include "chrome/browser/ui/hats/hats_service_desktop.h"
 #include "chrome/browser/ui/read_anything/read_anything_prefs.h"
@@ -950,7 +949,9 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   performance_manager::user_tuning::prefs::RegisterLocalStatePrefs(registry);
   RegisterBrowserPrefs(registry);
   StartupBrowserCreator::RegisterLocalStatePrefs(registry);
-  task_manager::TaskManagerInterface::RegisterPrefs(registry);
+  // vimbrowser: the Task Manager is removed; its end-process pref stays
+  // registered because the TaskManagerEndProcessEnabled policy maps to it.
+  registry->RegisterBooleanPref(prefs::kTaskManagerEndProcessEnabled, true);
   UpgradeDetector::RegisterPrefs(registry);
   registry->RegisterIntegerPref(prefs::kLastWhatsNewVersion, 0);
 

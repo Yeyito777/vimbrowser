@@ -67,7 +67,6 @@ static_library("flags_android_impl") {
     "//chrome/browser/glic/public:features",
     "//chrome/browser/notifications/chime/android",
     "//chrome/browser/predictors",
-    "//chrome/browser/task_manager/common",
     "//chrome/browser/ui:ui_features",
     "//chrome/common:chrome_features",
     "//components/android_autofill/browser:features",

@@ -10,7 +10,6 @@
 #include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "cef/libcef/common/net/url_util.h"
 #include "chrome/browser/history/history_tab_helper.h"
-#include "chrome/browser/task_manager/web_contents_tags.h"
 #include "chrome/browser/ui/tab_helpers.h"
 #include "components/find_in_page/find_tab_helper.h"
 #include "components/find_in_page/find_types.h"
@@ -204,9 +203,6 @@ void CefBrowserPlatformDelegateAlloy::AttachHelpers(
   // Adopt the WebContents now, so all observers are in place, as the network
   // requests for its initial navigation will start immediately
   TabHelpers::AttachTabHelpers(web_contents);
-
-  // Make the tab show up in the task manager.
-  task_manager::WebContentsTags::CreateForTabContents(web_contents);
 
   // Support visited links. The HistoryTabHelper object is created in
   // TabHelpers::AttachTabHelpers.

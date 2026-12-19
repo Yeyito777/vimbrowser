@@ -8,7 +8,7 @@
 # by hand. See the translator.README.txt file in the tools directory for
 # more information.
 #
-# $hash=f058e59ef123bf3655646d608a26829d6ad7d4c8$
+# $hash=15e13f727ea0182a93fc5780c239e8b34c21e520$
 #
 
 {
@@ -80,7 +80,6 @@
       'include/cef_stream.h',
       'include/cef_string_visitor.h',
       'include/cef_task.h',
-      'include/cef_task_manager.h',
       'include/cef_thread.h',
       'include/cef_trace.h',
       'include/cef_unresponsive_process_callback.h',
@@ -180,7 +179,6 @@
       'include/capi/cef_stream_capi.h',
       'include/capi/cef_string_visitor_capi.h',
       'include/capi/cef_task_capi.h',
-      'include/capi/cef_task_manager_capi.h',
       'include/capi/cef_thread_capi.h',
       'include/capi/cef_trace_capi.h',
       'include/capi/cef_unresponsive_process_callback_capi.h',
@@ -280,7 +278,6 @@
       'include/capi/cef_stream_capi_versions.h',
       'include/capi/cef_string_visitor_capi_versions.h',
       'include/capi/cef_task_capi_versions.h',
-      'include/capi/cef_task_manager_capi_versions.h',
       'include/capi/cef_thread_capi_versions.h',
       'include/capi/cef_trace_capi_versions.h',
       'include/capi/cef_unresponsive_process_callback_capi_versions.h',
@@ -548,8 +545,6 @@
       'libcef_dll/ctocpp/string_visitor_ctocpp.h',
       'libcef_dll/ctocpp/task_ctocpp.cc',
       'libcef_dll/ctocpp/task_ctocpp.h',
-      'libcef_dll/cpptoc/task_manager_cpptoc.cc',
-      'libcef_dll/cpptoc/task_manager_cpptoc.h',
       'libcef_dll/cpptoc/task_runner_cpptoc.cc',
       'libcef_dll/cpptoc/task_runner_cpptoc.h',
       'libcef_dll/cpptoc/views/textfield_cpptoc.cc',
@@ -844,8 +839,6 @@
       'libcef_dll/cpptoc/string_visitor_cpptoc.h',
       'libcef_dll/cpptoc/task_cpptoc.cc',
       'libcef_dll/cpptoc/task_cpptoc.h',
-      'libcef_dll/ctocpp/task_manager_ctocpp.cc',
-      'libcef_dll/ctocpp/task_manager_ctocpp.h',
       'libcef_dll/ctocpp/task_runner_ctocpp.cc',
       'libcef_dll/ctocpp/task_runner_ctocpp.h',
       'libcef_dll/ctocpp/views/textfield_ctocpp.cc',

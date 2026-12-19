@@ -74,6 +74,8 @@ chrome/browser/ui/views/search_engine_choice/search_engine_choice_dialog_view.cc
 POST = {
 'chrome/browser/ui/tabs/tab_features.cc': [
     ('#include "chrome/browser/enterprise/reporting/saas_usage/saas_usage_navigation_observer.h"\n', ''),
+    # No Task Manager.
+    ('#include "chrome/browser/task_manager/web_contents_tags.h"\n', ''),
 ],
 'chrome/browser/ui/browser_window/internal/browser_window_features.cc': [
     ('#include "chrome/browser/enterprise/data_protection/data_protection_ui_controller.h"\n', ''),
@@ -92,6 +94,15 @@ POST = {
 }""", """    return;
   }
 }"""),
+    # No Task Manager.
+    ("""bool CanOpenTaskManager() {
+  return {};
+}
+
+void OpenTaskManager(BrowserWindowInterface* bwi,
+                     task_manager::StartAction start_action) {}
+
+""", ''),
 ]}
 
 if sys.argv[1:2] == ['--regen']:

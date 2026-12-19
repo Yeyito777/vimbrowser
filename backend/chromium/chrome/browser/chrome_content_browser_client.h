@@ -781,11 +781,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       mojo::PendingRemote<blink::mojom::RendererPreferenceWatcher> watcher)
       override;
   bool CanAcceptUntrustedExchangesIfNeeded() override;
-  void OnNetworkServiceDataUseUpdate(
-      content::GlobalRenderFrameHostId render_frame_host_id,
-      int32_t network_traffic_annotation_id_hash,
-      base::ByteSize recv_bytes,
-      base::ByteSize sent_bytes) override;
   base::FilePath GetSandboxedStorageServiceDataDirectory() override;
   bool ShouldSandboxAudioService() override;
   bool ShouldSandboxNetworkService() override;

@@ -38,7 +38,6 @@ source_set("impl") {
   deps = [
     ":background",
     "//chrome/browser/profiles",
-    "//chrome/browser/task_manager",
     "//services/metrics/public/cpp:ukm_builders",
   ]
 

@@ -65,7 +65,6 @@
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
 #include "chrome/browser/shortcuts/chrome_webloc_file.h"
 #include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
-#include "chrome/browser/task_manager/task_manager_metrics_recorder.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_command_controller.h"
 #include "chrome/browser/ui/browser_commands.h"
@@ -1577,11 +1576,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   }
 
   NSInteger tag = [sender tag];
-  // The task manager can be shown without profile.
-  if (tag == IDC_TASK_MANAGER_MAIN_MENU) {
-    chrome::OpenTaskManager(nullptr, task_manager::StartAction::kMainMenu);
-    return;
-  }
 
   if (unsafeLastProfile && !lastProfile) {
     // The profile is disallowed by policy (locked or guest mode disabled).

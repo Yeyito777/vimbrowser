@@ -12,7 +12,6 @@
 
 #include "base/functional/callback.h"
 #include "build/build_config.h"
-#include "chrome/browser/task_manager/task_manager_metrics_recorder.h"
 #include "chrome/browser/ui/bookmarks/bookmark_editor.h"
 #include "extensions/buildflags/buildflags.h"
 #include "third_party/skia/include/core/SkBitmap.h"
@@ -45,10 +44,6 @@ class ChooserController;
 enum class PermissionAction;
 }  // namespace permissions
 
-namespace task_manager {
-class TaskManagerTableModel;
-}
-
 namespace ui {
 class WebDialogDelegate;
 struct SelectedFileInfo;
@@ -60,14 +55,6 @@ class Widget;
 
 
 namespace chrome {
-
-// Shows or hides the Task Manager. |browser| can be NULL when called from Ash.
-// Returns a pointer to the underlying TableModel, which can be ignored, or used
-// for testing.
-task_manager::TaskManagerTableModel* ShowTaskManager(
-    Browser* browser,
-    task_manager::StartAction start_action = task_manager::StartAction::kOther);
-void HideTaskManager();
 
 // Show `dialog_model` as a modal dialog to `browser`.
 views::Widget* ShowBrowserModal(Browser* browser,
@@ -118,11 +105,6 @@ gfx::NativeWindow ShowWebDialog(gfx::NativeView parent,
 
 #if BUILDFLAG(IS_MAC)
 
-// Bridging methods that show/hide the toolkit-views based Task Manager on Mac.
-task_manager::TaskManagerTableModel* ShowTaskManagerViews(
-    Browser* browser,
-    task_manager::StartAction start_action = task_manager::StartAction::kOther);
-void HideTaskManagerViews();
 
 #endif  // BUILDFLAG(IS_MAC)
 

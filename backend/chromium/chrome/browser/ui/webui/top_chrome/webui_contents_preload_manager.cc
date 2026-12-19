@@ -20,7 +20,6 @@
 #include "base/timer/timer.h"
 #include "chrome/browser/page_load_metrics/page_load_metrics_initialize.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/task_manager/web_contents_tags.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
 #include "chrome/browser/ui/ui_features.h"
@@ -455,8 +454,6 @@ RequestResult WebUIContentsPreloadManager::Request(
                                   PreloadReason::kWebUIRequested);
   }
 
-  task_manager::WebContentsTags::ClearTag(web_contents_ret.get());
-
   auto* preload_state =
       WebUIContentsPreloadState::FromWebContents(web_contents_ret.get());
   CHECK(preload_state);
@@ -521,8 +518,6 @@ WebUIContentsPreloadManager::CreateNewContents(
   // This is needed by, for example, text selection color on ChromeOS.
   PrefsTabHelper::CreateForWebContents(web_contents.get());
   WebUIContentsPreloadState::CreateForWebContents(web_contents.get());
-  task_manager::WebContentsTags::CreateForToolContents(
-      web_contents.get(), IDS_TASK_MANAGER_PRELOADED_RENDERER_FOR_UI);
   InitializePageLoadMetricsForWebContents(web_contents.get());
   webui_tracker_->AddWebContents(web_contents.get());
 

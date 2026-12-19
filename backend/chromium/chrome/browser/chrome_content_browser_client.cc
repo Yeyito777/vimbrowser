@@ -157,8 +157,6 @@
 #include "chrome/browser/ssl/sct_reporting_service.h"
 #include "chrome/browser/ssl/ssl_client_certificate_selector.h"
 #include "chrome/browser/tab_group_sync/tab_group_sync_utils.h"
-#include "chrome/browser/task_manager/sampling/task_manager_impl.h"
-#include "chrome/browser/task_manager/task_manager_interface.h"
 #include "chrome/browser/tracing/chrome_tracing_delegate.h"
 #include "chrome/browser/ui/blocked_content/blocked_window_params.h"
 #include "chrome/browser/ui/blocked_content/chrome_popup_navigation_delegate.h"
@@ -5399,11 +5397,6 @@ void ChromeContentBrowserClient::OnNetworkServiceCreated(
 
   SystemNetworkContextManager::GetInstance()->OnNetworkServiceCreated(
       network_service);
-
-  if (task_manager::TaskManagerImpl::IsCreated() &&
-      task_manager::TaskManagerImpl::GetInstance()->is_running()) {
-    network_service->EnableDataUseUpdates(true);
-  }
 }
 
 bool ChromeContentBrowserClient::ConfigureNetworkContextParams(
@@ -5860,15 +5853,6 @@ bool ChromeContentBrowserClient::CanAcceptUntrustedExchangesIfNeeded() {
   // in the user's regular profile.
   return base::CommandLine::ForCurrentProcess()->HasSwitch(
       switches::kUserDataDir);
-}
-
-void ChromeContentBrowserClient::OnNetworkServiceDataUseUpdate(
-    content::GlobalRenderFrameHostId render_frame_host_id,
-    int32_t network_traffic_annotation_id_hash,
-    base::ByteSize recv_bytes,
-    base::ByteSize sent_bytes) {
-  task_manager::TaskManagerInterface::UpdateAccumulatedStatsNetworkForRoute(
-      render_frame_host_id, recv_bytes, sent_bytes);
 }
 
 base::FilePath

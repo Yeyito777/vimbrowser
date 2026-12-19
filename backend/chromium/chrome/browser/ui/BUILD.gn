@@ -163,7 +163,6 @@ static_library("ui") {
     "//chrome/browser/headless",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/search",
-    "//chrome/browser/task_manager",
     "//chrome/browser/ui/dialogs",
     "//chrome/browser/ui/tabs:tab_enums",
     "//chrome/browser/ui/webui/omnibox/aim_eligibility",
@@ -273,9 +272,6 @@ static_library("ui") {
     "//chrome/browser/status_icons",
     "//chrome/browser/storage_access_api",
     "//chrome/browser/sync",
-    "//chrome/browser/task_manager:impl",
-    "//chrome/browser/task_manager/common",
-    "//chrome/browser/task_manager/common:impl",
     "//chrome/browser/ui/blocked_content",
     "//chrome/browser/ui/blocked_content:impl",
     "//chrome/browser/ui/bluetooth",
@@ -623,7 +619,6 @@ static_library("ui") {
     "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/prefs:impl",
 
-    "//chrome/browser/task_manager:impl",
 
     # TODO(crbug.com/364667551): includes //c/b/about_flags.h and other sources
     # from //chrome/browser/ui/webui, which are not modularized yet.
@@ -884,7 +879,6 @@ static_library("ui") {
     "//chrome/browser/ui/tabs/organization:impl",
     "//chrome/browser/ui/tabs/saved_tab_groups",
     "//chrome/browser/ui/tabs/saved_tab_groups:impl",
-    "//chrome/browser/ui/task_manager",
     "//chrome/browser/ui/thumbnails",
     "//chrome/browser/ui/waap:window_metrics_manager",
     "//chrome/browser/ui/web_applications",
@@ -2222,10 +2216,6 @@ static_library("ui") {
       "views/tabs/vertical/vertical_tab_strip_controller.h",
       "views/tabs/window_finder.h",
       "views/tabs/z_orderable_tab_container_element.h",
-      "views/task_manager_search_bar_view.cc",
-      "views/task_manager_search_bar_view.h",
-      "views/task_manager_view.cc",
-      "views/task_manager_view.h",
       "views/theme_copying_widget.cc",
       "views/theme_copying_widget.h",
       "views/title_origin_label.cc",
