@@ -70,7 +70,6 @@
 #endif
 
 
-#include "chrome/browser/badging/badge_manager.h"
 #include "chrome/browser/ui/search/search_tab_helper.h"
 
 #if BUILDFLAG(ENABLE_PDF)
@@ -94,26 +93,6 @@
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_tab_helper.h"
 #endif
-
-namespace {
-
-
-// BadgeManager is not used for Android.
-void BindBadgeServiceForServiceWorker(
-    const content::ServiceWorkerVersionBaseInfo& info,
-    mojo::PendingReceiver<blink::mojom::BadgeService> receiver) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  content::RenderProcessHost* render_process_host =
-      content::RenderProcessHost::FromID(info.process_id);
-  if (!render_process_host)
-    return;
-
-  badging::BadgeManager::BindServiceWorkerReceiverIfAllowed(
-      render_process_host, info, std::move(receiver));
-}
-
-}  // namespace
 
 void ChromeContentBrowserClient::ExposeInterfacesToRenderer(
     service_manager::BinderRegistry* registry,
@@ -186,7 +165,7 @@ void ChromeContentBrowserClient::BindMediaServiceReceiver(
 void ChromeContentBrowserClient::RegisterBrowserInterfaceBindersForFrame(
     content::RenderFrameHost* render_frame_host,
     mojo::BinderMapWithContext<content::RenderFrameHost*>* map) {
-  chrome::internal::PopulateChromeFrameBinders(map, render_frame_host);
+  chrome::internal::PopulateChromeFrameBinders(map);
   chrome::internal::PopulateChromeWebUIFrameBinders(map, render_frame_host);
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
@@ -224,7 +203,6 @@ void ChromeContentBrowserClient::
             service_worker_version_info,
         mojo::BinderMapWithContext<
             const content::ServiceWorkerVersionBaseInfo&>* map) {
-  map->Add<blink::mojom::BadgeService>(&BindBadgeServiceForServiceWorker);
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
   const GURL& site = service_worker_version_info.scope;

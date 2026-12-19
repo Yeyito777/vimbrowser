@@ -1305,9 +1305,6 @@ bool BrowserView::FindCommandIdForAccelerator(
   return {};
 }
 
-void BrowserView::ObserveAppBannerManager(
-    webapps::AppBannerManager* new_manager) {}
-
 ///////////////////////////////////////////////////////////////////////////////
 // BrowserView, ExclusiveAccessContext implementation:
 Profile* BrowserView::GetProfile() const {
@@ -1323,11 +1320,6 @@ void BrowserView::OnImmersiveFullscreenExited() {}
 void BrowserView::OnImmersiveModeControllerDestroyed() {}
 
 ///////////////////////////////////////////////////////////////////////////////
-// BrowserView, webapps::AppBannerManager::Observer implementation:
-void BrowserView::OnInstallableWebAppStatusUpdated(
-    webapps::InstallableWebAppCheckResult result,
-    const std::optional<webapps::WebAppBannerData>& data) {}
-
 void BrowserView::OnWillChangeFocus(View* focused_before, View* focused_now) {}
 void BrowserView::OnDidChangeFocus(View* focused_before, View* focused_now) {}
 

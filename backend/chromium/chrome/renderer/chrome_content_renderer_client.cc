@@ -1219,13 +1219,6 @@ void ChromeContentRendererClient::
   // embedder only.
   blink::WebRuntimeFeatures::EnablePerformanceManagerInstrumentation(true);
 
-// Web Share is conditionally enabled here in chrome/, to avoid it
-// being made available in WebView or Linux.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || \
-    BUILDFLAG(IS_MAC)
-  blink::WebRuntimeFeatures::EnableWebShare(true);
-#endif
-
   // vimbrowser: no ad tagging; the subresource filter and the ad metrics that
   // consumed the tags are removed.
 

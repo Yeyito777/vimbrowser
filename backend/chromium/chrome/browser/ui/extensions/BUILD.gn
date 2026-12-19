@@ -60,7 +60,6 @@ source_set("extensions") {
       "extension_side_panel_utils.h",
       "installation_error_infobar_delegate.h",
       "mv2_disabled_dialog_controller.h",
-      "web_file_handlers/multiclient_util.h",
     ]
 
     # vimbrowser: link-dead on Linux, but macOS app shims and browser commands use it.
@@ -176,7 +175,6 @@ source_set("impl") {
       "confirm_protocol_handler_dialog.cc",
       "extension_enable_flow.cc",
       "installation_error_infobar_delegate.cc",
-      "web_file_handlers/multiclient_util.cc",
     ]
 
     deps += [

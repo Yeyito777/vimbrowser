@@ -804,8 +804,6 @@ static_library("browser") {
     "visibility_timer_tab_helper.h",
     "visited_url_ranking/visited_url_ranking_service_factory.cc",
     "visited_url_ranking/visited_url_ranking_service_factory.h",
-    "webapps/chrome_webapps_client.cc",
-    "webapps/chrome_webapps_client.h",
     "webapps/installable/installable_utils.cc",
     "webapps/installable/installable_utils.h",
     "webapps/web_app_offline.cc",
@@ -1068,8 +1066,6 @@ static_library("browser") {
     "//chrome/browser/background_fetch:impl",
     "//chrome/browser/background_sync",
     "//chrome/browser/background_sync:impl",
-    "//chrome/browser/banners",
-    "//chrome/browser/banners:impl",
     "//chrome/browser/battery",
     "//chrome/browser/bitmap_fetcher",
     "//chrome/browser/bookmarks",
@@ -1835,8 +1831,6 @@ static_library("browser") {
     "storage/storage_notification_service_impl.h",
     "tab_contents/form_interaction_tab_helper.cc",
     "tab_contents/form_interaction_tab_helper.h",
-    "webapps/webapps_client_desktop.cc",
-    "webapps/webapps_client_desktop.h",
   ]
 
   sources += [
@@ -1860,8 +1854,6 @@ static_library("browser") {
     "//chrome/browser/apps/app_service",
     "//chrome/browser/apps/app_service/publishers",
     "//chrome/browser/apps/link_capturing",
-    "//chrome/browser/badging",
-    "//chrome/browser/badging:impl",
     "//chrome/browser/contextual_tasks",
     "//chrome/browser/contextual_tasks:ui_impl",
     "//chrome/browser/device_api",
@@ -1956,7 +1948,6 @@ static_library("browser") {
     "//chrome/browser/upgrade_detector:impl",
     "//chrome/browser/web_applications",
     "//chrome/browser/web_applications:features",
-    "//chrome/browser/web_applications:sub_apps_service",
     "//chrome/browser/web_applications:web_applications_metrics",
     "//chrome/browser/web_applications/app_service",
     "//chrome/common/importer:interfaces",
@@ -2129,11 +2120,6 @@ static_library("browser") {
 
     # TODO(crbug.com/353332589): Remove this circular dependency when c/b/profiles/profile_manager.h
     # gets componentized.
-
-    # TODO(crbug.com/353332589): Remove this circular dependency when:
-    # - c/b/taskbar/taskbar_decorator_win.h
-    # gets componentized.
-    "//chrome/browser/badging:impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependency when:
     # - c/b/browser_process_platform_part.h
@@ -2398,15 +2384,12 @@ static_library("browser") {
       "renderer_host/chrome_render_widget_host_view_mac_delegate.h",
       "renderer_host/chrome_render_widget_host_view_mac_delegate.mm",
       "shell_integration_mac.mm",
-      "webshare/mac/sharing_service_operation.h",
-      "webshare/mac/sharing_service_operation.mm",
     ]
     deps += [
       "//chrome/app_shim",
       "//chrome/browser/apps/app_shim",
       "//chrome/browser/renderer_host:history_swiper",
       "//chrome/browser/web_applications/os_integration/mac:web_app_shortcut_copier_lib",
-      "//chrome/browser/webshare:storage",
       "//chrome/services/mac_notifications",
       "//chrome/services/mac_notifications/public/cpp",
       "//chrome/services/mac_notifications/public/mojom",
@@ -2592,13 +2575,6 @@ static_library("browser") {
   }
 
   if (is_win || is_linux || is_chromeos) {
-  }
-
-  if (is_win || is_chromeos || is_mac) {
-    sources += [
-      "webshare/share_service_impl.cc",
-      "webshare/share_service_impl.h",
-    ]
   }
 
   if (is_win || is_mac || is_linux) {

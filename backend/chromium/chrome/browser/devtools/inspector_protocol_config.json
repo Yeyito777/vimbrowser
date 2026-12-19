@@ -47,10 +47,6 @@
             {
                 "domain": "SystemInfo",
                 "include": ["getFeatureState"]
-            },
-            {
-                "domain": "PWA",
-                "async": [ "changeAppUserSettings", "getOsAppState", "install", "launch", "launchFilesInApp", "uninstall" ]
             }
         ]
     },

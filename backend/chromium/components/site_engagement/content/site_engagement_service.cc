@@ -35,7 +35,6 @@
 #include "components/site_engagement/content/site_engagement_score.h"
 #include "components/site_engagement/core/pref_names.h"
 #include "components/user_prefs/user_prefs.h"
-#include "components/webapps/browser/webapps_client.h"
 #include "components/webapps/common/web_app_id.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_task_traits.h"
@@ -671,19 +670,10 @@ void SiteEngagementService::OnEngagementEvent(
     const std::optional<webapps::AppId>& app_id_override) {
   SiteEngagementMetrics::RecordEngagement(type);
 
-  std::optional<webapps::AppId> app_id = app_id_override;
-  if (!app_id && web_contents && webapps::WebappsClient::Get()) {
-    app_id =
-        webapps::WebappsClient::Get()->GetAppIdForWebContents(web_contents);
-  }
-  // TODO(crbug.com/358168777): Possibly look up the app_id from the url
-  // for the notification use-case, if the notification system doesn't have the
-  // app_id to provide to this system.
-
   double score = GetScore(url);
   for (SiteEngagementObserver& observer : observer_list_)
     observer.OnEngagementEvent(web_contents, url, score, old_score, type,
-                               app_id);
+                               app_id_override);
 }
 
 bool SiteEngagementService::IsLastEngagementStale() const {

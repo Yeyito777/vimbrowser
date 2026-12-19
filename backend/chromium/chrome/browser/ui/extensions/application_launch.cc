@@ -23,7 +23,6 @@
 #include "chrome/browser/apps/platform_apps/platform_app_launch.h"
 #include "chrome/browser/extensions/app_tab_helper.h"
 #include "chrome/browser/extensions/extension_util.h"
-#include "chrome/browser/extensions/file_handlers/file_handling_launch_utils.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_commands.h"
@@ -37,7 +36,6 @@
 #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
 #include "chrome/browser/ui/extensions/extension_enable_flow.h"
 #include "chrome/browser/ui/extensions/extension_enable_flow_delegate.h"
-#include "chrome/browser/ui/extensions/web_file_handlers/multiclient_util.h"
 #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
 #include "chrome/browser/ui/web_applications/web_app_launch_utils.h"
 #include "chrome/browser/web_applications/web_app_helpers.h"
@@ -283,10 +281,8 @@ WebContents* OpenEnabledApplicationHelper(Profile* profile,
   WebContents* tab = nullptr;
   ExtensionPrefs* prefs = ExtensionPrefs::Get(profile);
   prefs->SetActiveBit(extension.id(), true);
-  bool supports_web_file_handlers =
-      extensions::WebFileHandlers::SupportsWebFileHandlers(extension);
 
-  if (CanLaunchViaEvent(&extension) && !supports_web_file_handlers) {
+  if (CanLaunchViaEvent(&extension)) {
     // When launching an app with a command line, there might be a file path to
     // work with that command line, so
     // LaunchPlatformAppWithCommandLineAndLaunchId should be called to handle
@@ -316,17 +312,7 @@ WebContents* OpenEnabledApplicationHelper(Profile* profile,
   UMA_HISTOGRAM_ENUMERATION("Extensions.HostedAppLaunchContainer",
                             params.container);
 
-  GURL url;
-  if (supports_web_file_handlers && params.intent->activity_name.has_value()) {
-    // `params.intent->activity_name` is actually the `action` url set in the
-    // manifest of the extension.
-    url = extension.GetResourceURL(params.intent->activity_name.value());
-    if (!url.is_valid()) {
-      return nullptr;
-    }
-  } else {
-    url = UrlForExtension(&extension, profile, params);
-  }
+  GURL url = UrlForExtension(&extension, profile, params);
 
   // Record v1 app launch. Platform app launch is recorded when dispatching
   // the onLaunched event.
@@ -349,11 +335,6 @@ WebContents* OpenEnabledApplicationHelper(Profile* profile,
       NOTREACHED();
   }
 
-  if (supports_web_file_handlers) {
-    extensions::EnqueueLaunchParamsInWebContents(tab, extension, url,
-                                                 params.launch_files);
-  }
-
   return tab;
 }
 
@@ -365,36 +346,11 @@ WebContents* OpenEnabledApplication(Profile* profile,
     return nullptr;
   }
 
+  // No launch queue exists. Never redirect web file handlers into a
+  // platform-app dispatch path.
   if (extensions::WebFileHandlers::SupportsWebFileHandlers(*extension)) {
-    // If the extension supports Web File Handlers, File Handlers are required.
-    auto* handlers = extensions::WebFileHandlers::GetFileHandlers(*extension);
-    if (!handlers) {
-      return nullptr;
-    }
-
-    // Support for multiple-clients in Web File Handlers. Launch if this is a
-    // for multiple-clients. Otherwise fallthrough to
-    // `OpenEnabledApplicationHelper`.
-    std::vector<apps::AppLaunchParams> app_launch_params_list =
-        CheckForMultiClientLaunchSupport(extension, profile, *handlers, params);
-
-    // If list isn't empty, then launch files for multiple-clients and return.
-    WebContents* web_contents = nullptr;
-    if (!app_launch_params_list.empty()) {
-      for (const auto& app_launch_params : app_launch_params_list) {
-        // Return the last web_contents to the caller. The web_contents is
-        // only currently used for Arc and therefore WFH doesn't need any of
-        // them. This code path can only be reached by Web File Handlers, not
-        // Arc.
-        web_contents = OpenEnabledApplicationHelper(profile, app_launch_params,
-                                                    *extension);
-      }
-      return web_contents;
-    }
+    return nullptr;
   }
-
-  // This is the default case. Alternatively, Web File Handlers could also reach
-  // this point if they have a single-client launch_type, which is the default.
   return OpenEnabledApplicationHelper(profile, params, *extension);
 }
 

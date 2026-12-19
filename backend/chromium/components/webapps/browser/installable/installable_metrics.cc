@@ -12,7 +12,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
-#include "components/webapps/browser/webapps_client.h"
 
 namespace webapps {
 
@@ -240,13 +239,6 @@ bool InstallableMetrics::IsReportableInstallSource(WebappInstallSource source) {
     case WebappInstallSource::SYNC:
       return false;
   }
-}
-
-// static
-WebappInstallSource InstallableMetrics::GetInstallSource(
-    content::WebContents* web_contents,
-    InstallTrigger trigger) {
-  return WebappsClient::Get()->GetInstallSource(web_contents, trigger);
 }
 
 // static

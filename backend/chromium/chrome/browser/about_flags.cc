@@ -157,7 +157,6 @@
 #include "components/visited_url_ranking/public/features.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/switches.h"
-#include "components/webapps/browser/features.h"
 #include "components/webui/flags/feature_entry.h"
 #include "components/webui/flags/feature_entry_macros.h"
 #include "components/webui/flags/flags_state.h"
@@ -3421,9 +3420,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kDesktopPWAsTabStripCustomizationsDescription,
      kOsDesktop,
      FEATURE_VALUE_TYPE(blink::features::kDesktopPWAsTabStripCustomizations)},
-    {"enable-sub-apps", flag_descriptions::kSubAppsName,
-     flag_descriptions::kSubAppsDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(blink::features::kSubApps)},
     // TODO(crbug.com/466441366): Remove "borderless".
     {"enable-desktop-pwas-borderless",
      flag_descriptions::kDesktopPWAsBorderlessName,
@@ -6354,13 +6350,7 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"web-app-install-element", flag_descriptions::kWebAppInstallElementName,
-     flag_descriptions::kWebAppInstallElementDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(blink::features::kInstallElement)},
 
-    {"web-app-installation-api", flag_descriptions::kWebAppInstallationApiName,
-     flag_descriptions::kWebAppInstallationApiDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(blink::features::kWebAppInstallation)},
 
     {"web-app-migration-api", flag_descriptions::kWebAppMigrationApiName,
      flag_descriptions::kWebAppMigrationApiDescription, kOsDesktop,
@@ -7007,11 +6997,6 @@ const FeatureEntry kFeatureEntries[] = {
      kOsDesktop,
      FEATURE_VALUE_TYPE(safe_browsing::kBundledSecuritySettingsSecureDnsV2)},
 
-    {"launch-queue-stop-sending-on-reload",
-     flag_descriptions::kWebAppLaunchQueueStopSendingOnReloadName,
-     flag_descriptions::kWebAppLaunchQueueStopSendingOnReloadDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(webapps::features::kLaunchQueueStopSendingOnReload)},
 
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)

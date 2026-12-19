@@ -18,7 +18,6 @@
 #include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"  // nogncheck
 #include "chrome/browser/apps/link_capturing/link_capturing_navigation_throttle.h"  // nogncheck
 #include "chrome/browser/apps/platform_apps/browser_context_keyed_service_factories.h"  // nogncheck
-#include "chrome/browser/banners/app_banner_manager_desktop.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/navigation_capturing_process.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/navigation_capturing_redirection_throttle.h"  // nogncheck
@@ -49,7 +48,6 @@
 #include "chrome/browser/web_applications/preinstalled_web_app_manager.h"  // nogncheck
 #include "chrome/browser/web_applications/preinstalled_web_app_utils.h"  // nogncheck
 #include "chrome/browser/web_applications/sampling_metrics_provider.h"  // nogncheck
-#include "chrome/browser/web_applications/sub_apps_service_impl.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_command_manager.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_command_scheduler.h"  // nogncheck
@@ -63,7 +61,6 @@
 #include "chrome/browser/web_applications/web_app_sync_bridge.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_tab_helper.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_utils.h"  // nogncheck
-#include "chrome/browser/web_applications/web_install_service_impl.h"  // nogncheck
 #include "build/build_config.h"
 
 #if BUILDFLAG(IS_MAC)
@@ -167,7 +164,6 @@ SamplingMetricsProvider::~SamplingMetricsProvider() = default;
 void SignedWebBundleMetadata::Create(Profile* profile, WebAppProvider* provider, const IsolatedWebAppUrlInfo& url_info, const IwaSourceBundleWithMode& source, SignedWebBundleMetadataCallback callback) {}
 SignedWebBundleMetadata::SignedWebBundleMetadata(const SignedWebBundleMetadata&) = default;
 SignedWebBundleMetadata::~SignedWebBundleMetadata() = default;
-void SubAppsServiceImpl::CreateIfAllowed(content::RenderFrameHost* render_frame_host, mojo::PendingReceiver<blink::mojom::SubAppsService> receiver) {}
 void TabbedWebAppNavigationThrottle::MaybeCreateAndAdd(content::NavigationThrottleRegistry& registry) {}
 bool WebApp::IsIwaPolicyInstalledApp() const { return false; }
 bool WebApp::IsKioskInstalledApp() const { return false; }
@@ -240,7 +236,6 @@ void WebAppSyncBridge::SetUserLaunchOrdinal(const webapps::AppId& app_id, syncer
 void WebAppSyncBridge::SetUserPageOrdinal(const webapps::AppId& app_id, syncer::StringOrdinal user_page_ordinal) {}
 void WebAppTabHelper::Create(tabs::TabInterface* tab, content::WebContents* contents) {}
 const webapps::AppId* WebAppTabHelper::GetAppId(const content::WebContents* web_contents) { return nullptr; }
-void WebInstallServiceImpl::CreateIfAllowed(content::RenderFrameHost* render_frame_host, mojo::PendingReceiver<blink::mojom::WebInstallService> receiver) {}
 void internal::CommandBase::CompleteAndSelfDestructInternal(CommandResult result, base::OnceClosure after_destruction) {}
 content::WebContents* internal::CommandBase::GetInstallingWebContents(base::PassKey<WebAppCommandManager>) { return nullptr; }
 void internal::CommandBase::OnShutdown(base::PassKey<WebAppCommandManager>) const {}
@@ -257,12 +252,6 @@ namespace web_apps {
 bool ChromeContentBrowserClientIsolatedWebAppsPart::AreIsolatedWebAppsEnabled(content::BrowserContext* browser_context) { return false; }
 
 }  // namespace web_apps
-
-namespace webapps {
-
-void AppBannerManagerDesktop::CreateForWebContents(content::WebContents* web_contents) {}
-
-}  // namespace webapps
 
 // --- reference-returning accessors: unreachable (no provider/proxy) ---
 #include "base/notreached.h"
@@ -325,9 +314,6 @@ VisitedManifestManager& WebAppProvider::visited_manifest_manager() {
 const GURL& WebAppRegistrar::GetAppStartUrl(const webapps::AppId& app_id) const {
   NOTREACHED();
 }
-webapps::LaunchQueue& WebAppTabHelper::EnsureLaunchQueue() {
-  NOTREACHED();
-}
 WebAppRegistrar& WithAppResources::registrar() {
   NOTREACHED();
 }
@@ -342,7 +328,6 @@ base::DictValue& internal::CommandBase::GetMutableDebugValue() {
 // TODO no decl: web_app::WebAppRegistrar::GetAllAppsControllingUrl(GURL const&, web_app::WebAppScopeScoreOptions) const
 
 // --- value types, keys and constants (defaulted / trivial) ---
-#include "chrome/browser/banners/app_banner_manager_desktop.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_helpers.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_install_info.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_tab_helper.h"  // nogncheck
@@ -390,10 +375,6 @@ WebAppInstallInfo::~WebAppInstallInfo() = default;
 // needs them (callers: isolated_web_apps_window_open_permission_service,
 // web_app_profile_switcher).
 }  // namespace web_app
-
-namespace webapps {
-WEB_CONTENTS_USER_DATA_KEY_IMPL(AppBannerManagerDesktop);
-}  // namespace webapps
 
 namespace web_app {
 IconBitmaps::IconBitmaps() = default;
