@@ -45,13 +45,11 @@ class ValueStoreFactory;
 
 namespace extensions {
 
-class AutomationInternalApiDelegate;
 class AppViewGuestDelegate;
 class ContentRulesRegistry;
 class DisplayInfoProvider;
 class ExtensionOptionsGuest;
 class ExtensionOptionsGuestDelegate;
-class FeedbackPrivateDelegate;
 class FileSystemDelegate;
 class ManagementAPIDelegate;
 class MediaPerceptionAPIDelegate;
@@ -207,11 +205,6 @@ class ExtensionsAPIClient {
 // The APIs that need these methods are not supported on desktop Android.
   // Returns a delegate for embedder-specific chrome.fileSystem behavior.
   virtual FileSystemDelegate* GetFileSystemDelegate();
-
-  // Returns a delegate for the chrome.feedbackPrivate API.
-  virtual FeedbackPrivateDelegate* GetFeedbackPrivateDelegate();
-
-  virtual AutomationInternalApiDelegate* GetAutomationInternalApiDelegate();
 
 
   // Gets keyed service factories that are used in the other methods on this

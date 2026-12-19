@@ -19,7 +19,6 @@ class SingleThreadTaskRunner;
 
 namespace extensions {
 
-class ChromeAutomationInternalApiDelegate;
 class ChromeMetricsPrivateDelegate;
 class ClipboardExtensionHelper;
 
@@ -98,7 +97,6 @@ class ChromeExtensionsAPIClient : public ExtensionsAPIClient {
   MetricsPrivateDelegate* GetMetricsPrivateDelegate() override;
 
   FileSystemDelegate* GetFileSystemDelegate() override;
-  AutomationInternalApiDelegate* GetAutomationInternalApiDelegate() override;
 
 
   std::vector<KeyedServiceBaseFactory*> GetFactoryDependencies() override;
@@ -108,8 +106,6 @@ class ChromeExtensionsAPIClient : public ExtensionsAPIClient {
 
   // Desktop Android does not support these APIs.
   std::unique_ptr<FileSystemDelegate> file_system_delegate_;
-  std::unique_ptr<extensions::ChromeAutomationInternalApiDelegate>
-      extensions_automation_api_delegate_;
 
 };
 

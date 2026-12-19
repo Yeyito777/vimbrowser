@@ -48,7 +48,6 @@ source_set("extensions") {
     "permissions/chrome_permission_message_provider.cc",
     "permissions/chrome_permission_message_rules.cc",
     "sync_helper.cc",
-    "webstore_install_result.cc",
     "webstore_override.cc",
   ]
 

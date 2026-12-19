@@ -11,7 +11,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/threading/thread_checker.h"
 #include "base/unguessable_token.h"
-#include "extensions/common/mojom/automation_registry.mojom.h"
 #include "extensions/common/mojom/event_dispatcher.mojom.h"
 #include "extensions/common/mojom/event_router.mojom.h"
 #include "extensions/common/mojom/renderer_host.mojom.h"
@@ -69,7 +68,6 @@ class ServiceWorkerData
 
   mojom::ServiceWorkerHost* GetServiceWorkerHost();
   mojom::EventRouter* GetEventRouter();
-  mojom::RendererAutomationRegistry* GetAutomationRegistry();
 
   // mojom::ServiceWorker overrides:
   void UpdatePermissions(PermissionSet active_permissions,
@@ -107,8 +105,6 @@ class ServiceWorkerData
   mojo::AssociatedReceiver<mojom::EventDispatcher> event_dispatcher_receiver_{
       this};
   mojo::AssociatedRemote<mojom::EventRouter> event_router_remote_;
-  mojo::AssociatedRemote<mojom::RendererAutomationRegistry>
-      renderer_automation_registry_remote_;
   mojo::AssociatedReceiver<mojom::ServiceWorker> receiver_{this};
 
   THREAD_CHECKER(thread_checker_);

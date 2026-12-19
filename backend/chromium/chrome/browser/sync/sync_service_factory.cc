@@ -73,7 +73,6 @@
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/sync/extension_sync_service.h"  // nogncheck
 #include "extensions/browser/api/storage/storage_frontend.h"        // nogncheck
 #include "extensions/browser/extension_system_provider.h"           // nogncheck
 #include "extensions/browser/extensions_browser_client.h"           // nogncheck

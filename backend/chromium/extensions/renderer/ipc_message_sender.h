@@ -15,7 +15,6 @@
 #include "extensions/renderer/bindings/api_binding_types.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
-#include "services/accessibility/public/mojom/accessibility_service.mojom.h"
 
 namespace base {
 class Uuid;
@@ -83,11 +82,6 @@ class IPCMessageSender {
       const std::string& event_name,
       const base::DictValue& filter,
       bool remove_lazy_listener) = 0;
-
-  // Sends a message to bind a pipe for the Automation API.
-  virtual void SendBindAutomationIPC(
-      ScriptContext* context,
-      mojo::PendingAssociatedRemote<ax::mojom::Automation> pending_remote) = 0;
 
   // Opens a message channel to the specified target.
   virtual void SendOpenMessageChannel(

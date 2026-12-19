@@ -17,7 +17,6 @@
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "cef/libcef/features/features.h"
-#include "chrome/browser/extensions/api/automation_internal/chrome_automation_internal_api_delegate.h"
 #include "chrome/browser/extensions/api/declarative_content/chrome_content_rules_registry.h"
 #include "chrome/browser/extensions/api/declarative_content/default_content_predicate_evaluators.h"
 #include "chrome/browser/extensions/api/management/chrome_management_api_delegate.h"
@@ -407,14 +406,6 @@ FileSystemDelegate* ChromeExtensionsAPIClient::GetFileSystemDelegate() {
   return file_system_delegate_.get();
 }
 
-AutomationInternalApiDelegate*
-ChromeExtensionsAPIClient::GetAutomationInternalApiDelegate() {
-  if (!extensions_automation_api_delegate_) {
-    extensions_automation_api_delegate_ =
-        std::make_unique<ChromeAutomationInternalApiDelegate>();
-  }
-  return extensions_automation_api_delegate_.get();
-}
 
 
 std::unique_ptr<DisplayInfoProvider>

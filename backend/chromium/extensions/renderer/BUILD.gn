@@ -212,7 +212,6 @@ source_set("renderer") {
     "//gin",
     "//mojo/public/js:resources",
     "//pdf:buildflags",
-    "//services/accessibility/public/mojom",
     "//services/metrics/public/cpp:metrics_cpp",
     "//skia",
     "//storage/common",
