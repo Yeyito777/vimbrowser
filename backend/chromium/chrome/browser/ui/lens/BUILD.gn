@@ -142,7 +142,6 @@ source_set("impl") {
     "//components/sync_preferences",
     "//components/unified_consent",
     "//components/variations",
-    "//components/variations:variations_mojom",
     "//components/version_info:channel",
     "//components/web_modal",
     "//components/zoom",

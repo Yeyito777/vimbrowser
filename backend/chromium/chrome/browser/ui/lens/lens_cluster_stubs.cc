@@ -35,7 +35,7 @@
 contextual_tasks::ContextualTasksUIInterface* contextual_tasks::GetWebUiInterface(content::WebContents* web_contents) { return nullptr; }
 void contextual_tasks::MaybeInterceptURLLoaderFactory(content::RenderFrameHost* frame, network::URLLoaderFactoryBuilder& factory_builder) {}
 base::RefCountedMemory* ContextualTasksUI::GetFaviconResourceBytes(ui::ResourceScaleFactor scale_factor) { return nullptr; }
-void LensSearchController::Initialize(variations::VariationsClient* variations_client, signin::IdentityManager* identity_manager, PrefService* pref_service, syncer::SyncService* sync_service, ThemeService* theme_service) {}
+void LensSearchController::Initialize(signin::IdentityManager* identity_manager, PrefService* pref_service, syncer::SyncService* sync_service, ThemeService* theme_service) {}
 tabs::TabInterface* LensSearchController::GetTabInterface() { return nullptr; }
 LensSearchController* LensSearchController::FromTabWebContents(content::WebContents* tab_web_contents) { return nullptr; }
 LensSearchController* LensSearchController::FromWebUIWebContents(content::WebContents* webui_web_contents) { return nullptr; }

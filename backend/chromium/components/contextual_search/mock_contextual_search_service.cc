@@ -10,13 +10,11 @@ MockContextualSearchService::MockContextualSearchService(
     signin::IdentityManager* identity_manager,
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
     TemplateURLService* template_url_service,
-    variations::VariationsClient* variations_client,
     version_info::Channel channel,
     const std::string& locale)
     : ContextualSearchService(identity_manager,
                               url_loader_factory,
                               template_url_service,
-                              variations_client,
                               channel,
                               locale) {}
 

@@ -157,7 +157,6 @@
 #include "components/webui/flags/feature_entry_macros.h"
 #include "components/webui/flags/flags_state.h"
 #include "components/webui/flags/flags_storage.h"
-#include "components/webui/flags/flags_ui_metrics.h"
 #include "components/webui/flags/flags_ui_switches.h"
 #include "components/webui/flags/pref_service_flags_storage.h"
 #include "content/common/features.h"
@@ -221,7 +220,6 @@
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/web_applications/preinstalled_app_install_features.h"
 
-#include "components/variations/net/variations_command_line.h"
 
 #if BUILDFLAG(IS_MAC)
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
@@ -7003,10 +7001,10 @@ void ConvertFlagsToSwitches(flags_ui::FlagsStorage* flags_storage,
       switches::kDisableFeatures);
 }
 
-std::vector<std::string> RegisterAllFeatureVariationParameters(
+void RegisterAllFeatureVariationParameters(
     flags_ui::FlagsStorage* flags_storage,
     base::FeatureList* feature_list) {
-  return FlagsStateSingleton::GetFlagsState()
+  FlagsStateSingleton::GetFlagsState()
       ->RegisterAllFeatureVariationParameters(flags_storage, feature_list);
 }
 
@@ -7067,17 +7065,6 @@ void RemoveFlagsSwitches(base::CommandLine::SwitchMap* switch_list) {
 
 void ResetAllFlags(flags_ui::FlagsStorage* flags_storage) {
   FlagsStateSingleton::GetFlagsState()->ResetAllFlags(flags_storage);
-}
-
-void RecordUMAStatistics(flags_ui::FlagsStorage* flags_storage,
-                         const std::string& histogram_name) {
-  std::set<std::string> switches;
-  std::set<std::string> features;
-  std::set<std::string> variation_ids;
-  FlagsStateSingleton::GetFlagsState()->GetSwitchesAndFeaturesFromFlags(
-      flags_storage, &switches, &features, &variation_ids);
-  // Don't report variation IDs since we don't have an UMA histogram for them.
-  flags_ui::ReportAboutFlagsHistogram(histogram_name, switches, features);
 }
 
 namespace testing {

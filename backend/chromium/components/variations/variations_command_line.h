@@ -2,16 +2,11 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#ifndef COMPONENTS_VARIATIONS_NET_VARIATIONS_COMMAND_LINE_H_
-#define COMPONENTS_VARIATIONS_NET_VARIATIONS_COMMAND_LINE_H_
+#ifndef COMPONENTS_VARIATIONS_VARIATIONS_COMMAND_LINE_H_
+#define COMPONENTS_VARIATIONS_VARIATIONS_COMMAND_LINE_H_
 
 #include <optional>
 #include <string>
-
-#include "build/build_config.h"
-#include "build/buildflag.h"
-
-#include "base/feature_list.h"
 
 namespace base {
 class CommandLine;
@@ -20,21 +15,6 @@ class FilePath;
 }  // namespace base
 
 namespace variations {
-
-BASE_DECLARE_FEATURE(kFeedbackIncludeVariations);
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(VariationsStateEncryptionStatus)
-enum class VariationsStateEncryptionStatus {
-  kSuccess = 0,
-  kEmptyInput = 1,
-  kHpkeSetupFailure = 2,
-  kHpkeSealFailure = 3,
-  kMaxValue = kHpkeSealFailure,
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/variations/enums.xml:VariationsStateEncryptionStatus)
 
 // Parses the content of `variations::switches::kVariationsStateFile` and
 // modifies the command-line arguments of the running process by setting the
@@ -92,26 +72,8 @@ struct VariationsCommandLine {
   // loaded back in with `ReadFromString`. Returns false if saving failed for
   // some reason.
   bool WriteToString(std::string* serialized_json) const;
-
-  // Serializes and encrypts the state to `ciphertext` with a public key.
-  // Encryption is needed for security and privacy purpose. This is used by
-  // the feedback component.
-  // The `ciphertext` is a combination of:
-  //   The encapsulated shared secret + encrypted bytes.
-  VariationsStateEncryptionStatus EncryptToString(
-      std::vector<uint8_t>* ciphertext) const;
-
-  // Test the internal function `EncryptStringWithPublicKey`.
-  // The `ciphertext` is a combination of:
-  //   The encapsulated shared secret + encrypted bytes.
-  // If `enc_len` is not null, it will store the length of the
-  // encapsulated shared secret.
-  VariationsStateEncryptionStatus EncryptToStringForTesting(
-      std::vector<uint8_t>* ciphertext,
-      base::span<const uint8_t> public_key,
-      size_t* enc_len) const;
 };
 
 }  // namespace variations
 
-#endif  // COMPONENTS_VARIATIONS_NET_VARIATIONS_COMMAND_LINE_H_
+#endif  // COMPONENTS_VARIATIONS_VARIATIONS_COMMAND_LINE_H_

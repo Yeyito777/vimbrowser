@@ -349,7 +349,6 @@ static_library("browser") {
     "//components/sync",
     "//components/url_formatter",
     "//components/variations",
-    "//components/variations/net",
     "//components/vector_icons",
     "//extensions/buildflags",
     "//net",

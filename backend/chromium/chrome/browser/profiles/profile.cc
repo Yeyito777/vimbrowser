@@ -34,9 +34,6 @@
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
 #include "components/profile_metrics/browser_profile_type.h"
-#include "components/variations/variations.mojom.h"
-#include "components/variations/variations_client.h"
-#include "components/variations/variations_ids_provider.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/host_zoom_map.h"
@@ -434,32 +431,8 @@ bool Profile::AllowsBrowserWindows() const {
   return !IsSystemProfile();
 }
 
-class Profile::ChromeVariationsClient : public variations::VariationsClient {
- public:
-  explicit ChromeVariationsClient(Profile* profile) : profile_(profile) {}
-
-  ~ChromeVariationsClient() override = default;
-
-  bool IsOffTheRecord() const override { return profile_->IsOffTheRecord(); }
-
-  variations::mojom::VariationsHeadersPtr GetVariationsHeaders()
-      const override {
-    return variations::VariationsIdsProvider::GetInstance()
-        ->GetClientDataHeaders(profile_->IsSignedIn());
-  }
-
- private:
-  raw_ptr<Profile> profile_;
-};
-
 bool Profile::IsOffTheRecord() {
   return otr_profile_id_.has_value();
-}
-
-variations::VariationsClient* Profile::GetVariationsClient() {
-  if (!chrome_variations_client_)
-    chrome_variations_client_ = std::make_unique<ChromeVariationsClient>(this);
-  return chrome_variations_client_.get();
 }
 
 base::WeakPtr<Profile> Profile::GetWeakPtr() {

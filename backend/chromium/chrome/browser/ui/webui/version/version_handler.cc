@@ -19,7 +19,7 @@
 #include "chrome/grit/generated_resources.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/variations/active_field_trials.h"
-#include "components/variations/net/variations_command_line.h"
+#include "components/variations/variations_command_line.h"
 #include "components/webui/version/version_handler_helper.h"
 #include "components/webui/version/version_ui_constants.h"
 #include "content/public/browser/browser_thread.h"

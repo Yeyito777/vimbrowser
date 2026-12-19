@@ -38,7 +38,6 @@
 #include "components/signin/public/identity_manager/access_token_info.h"
 #include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/signin/public/identity_manager/primary_account_access_token_fetcher.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "google_apis/gaia/gaia_constants.h"
 #include "net/base/isolation_info.h"
 #include "net/base/load_flags.h"
@@ -396,7 +395,6 @@ class FeedNetworkImpl::NetworkFetch {
 
     request.headers.MergeFrom(headers_);
 
-    variations::SignedIn signed_in_status = variations::SignedIn::kNo;
     if (!access_token_.empty()) {
       std::string_view token = access_token_;
       std::string token_override =
@@ -407,12 +405,7 @@ class FeedNetworkImpl::NetworkFetch {
       }
       request.headers.SetHeader(net::HttpRequestHeaders::kAuthorization,
                                 base::StrCat({"Bearer ", token}));
-      signed_in_status = variations::SignedIn::kYes;
     }
-
-    // Add X-Client-Data header with experiment IDs from field trials.
-    variations::AppendVariationsHeader(url_, variations::InIncognito::kNo,
-                                       signed_in_status, &request);
   }
 
   void OnSimpleLoaderComplete(std::optional<std::string> response) {

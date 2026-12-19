@@ -16,10 +16,6 @@
 #include "content/common/content_export.h"
 #include "content/public/common/main_function_params.h"
 
-namespace variations {
-class VariationsIdsProvider;
-}
-
 namespace content {
 
 class ContentBrowserClient;
@@ -131,11 +127,6 @@ class CONTENT_EXPORT ContentMainDelegate {
   // after FeatureList, so embedders who delay FeatureList setup must also delay
   // Mojo setup.
   virtual bool ShouldInitializeMojo(InvokedIn invoked_in);
-
-  // Creates and returns the VariationsIdsProvider. If null is returned,
-  // a VariationsIdsProvider is created with a mode of `kUseSignedInState`.
-  // VariationsIdsProvider is a singleton.
-  virtual variations::VariationsIdsProvider* CreateVariationsIdsProvider();
 
   // Called when it's time to create a base::ThreadPoolInstance for the
   // browser process. This is not exposed in ContentBrowserClient

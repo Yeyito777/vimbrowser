@@ -4,8 +4,6 @@
 
 #include "chrome/browser/ui/webui/cr_components/searchbox/searchbox_handler.h"
 
-#include "base/base64.h"
-#include "base/base64url.h"
 #include "base/containers/fixed_flat_map.h"
 #include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
@@ -48,7 +46,6 @@
 #include "components/omnibox/common/omnibox_features.h"
 #include "components/search/ntp_features.h"
 #include "components/strings/grit/components_strings.h"
-#include "components/variations/variations_client.h"
 #include "components/vector_icons/vector_icons.h"
 #include "content/public/browser/web_ui_data_source.h"
 #include "content/public/common/url_constants.h"
@@ -267,30 +264,6 @@ bool MatchHasSideTypeAndRenderType(
          suggestion_groups_map.at(group_id).render_type() == render_type;
 }
 
-std::string GetBase64UrlVariations(Profile* profile) {
-  variations::VariationsClient* provider = profile->GetVariationsClient();
-
-  variations::mojom::VariationsHeadersPtr headers =
-      provider->GetVariationsHeaders();
-  if (headers.is_null()) {
-    return std::string();
-  }
-  const std::string variations_base64 = headers->headers_map.at(
-      variations::mojom::GoogleWebVisibility::FIRST_PARTY);
-
-  // Variations headers are base64 encoded, however, we're attaching the value
-  // to a URL query parameter so they need to be base64url encoded.
-  std::string variations_decoded;
-  base::Base64Decode(variations_base64, &variations_decoded);
-
-  std::string variations_base64url;
-  base::Base64UrlEncode(variations_decoded,
-                        base::Base64UrlEncodePolicy::OMIT_PADDING,
-                        &variations_base64url);
-
-  return variations_base64url;
-}
-
 BASE_FEATURE(kDropMismatchedSelections, base::FEATURE_ENABLED_BY_DEFAULT);
 
 }  // namespace
@@ -417,7 +390,6 @@ void SearchboxHandler::SetupWebUIDataSource(content::WebUIDataSource* source,
 
   source->AddBoolean("searchboxVoiceSearch", enable_voice_search);
   source->AddBoolean("searchboxLensSearch", enable_lens_search);
-  source->AddString("searchboxLensVariations", GetBase64UrlVariations(profile));
   source->AddBoolean(
       "searchboxCr23Theming",
       base::FeatureList::IsEnabled(ntp_features::kRealboxCr23Theming));

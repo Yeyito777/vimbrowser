@@ -14,7 +14,6 @@
 #include "components/prefs/pref_registry_simple.h"
 #include "components/search_engines/template_url_service.h"
 #include "components/signin/public/identity_manager/identity_manager.h"
-#include "components/variations/variations_client.h"
 #include "components/version_info/channel.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 
@@ -38,13 +37,11 @@ ContextualSearchService::ContextualSearchService(
     signin::IdentityManager* identity_manager,
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
     TemplateURLService* template_url_service,
-    variations::VariationsClient* variations_client,
     version_info::Channel channel,
     const std::string& locale)
     : identity_manager_(identity_manager),
       url_loader_factory_(std::move(url_loader_factory)),
       template_url_service_(template_url_service),
-      variations_client_(variations_client),
       channel_(channel),
       locale_(locale) {}
 
@@ -80,7 +77,7 @@ ContextualSearchService::CreateComposeboxQueryController(
         query_controller_config_params) {
   return std::make_unique<ComposeboxQueryController>(
       identity_manager_, url_loader_factory_, channel_, locale_,
-      template_url_service_, variations_client_,
+      template_url_service_,
       std::move(query_controller_config_params));
 }
 

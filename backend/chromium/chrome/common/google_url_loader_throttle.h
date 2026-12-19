@@ -20,9 +20,8 @@
 #include "chrome/common/bound_session_request_throttled_handler.h"
 #endif
 
-// This class changes requests for Google-specific features (e.g. adding &
-// removing Variations headers, Safe Search & Restricted YouTube & restricting
-// consumer accounts through group policy.
+// Applies Safe Search, Restricted YouTube and account policy to requests
+// for Google services.
 class GoogleURLLoaderThrottle final : public blink::URLLoaderThrottle {
  public:
   explicit GoogleURLLoaderThrottle(

@@ -5,7 +5,6 @@ include_rules = [
   "+components/translate/core/common",
   "+components/translate/core/language_detection",
   "+components/variations",
-  "+components/variations/net",
   "+content/public/browser",
   "+net/http",
   "+services/network/public",

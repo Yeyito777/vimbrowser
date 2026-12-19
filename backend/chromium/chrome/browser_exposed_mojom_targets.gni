@@ -109,7 +109,6 @@ browser_exposed_mojom_targets = [
   "//components/site_engagement/core/mojom:mojo_bindings",
   "//components/subresource_filter/core/mojom:mojom",
   "//components/tab_groups/public/mojom:mojo_bindings",
-  "//components/variations:variations_mojom",
   "//components/visitedlink/common:interfaces",
   "//components/viz/service/debugger/mojom:mojom",
   "//components/web_cache/public/mojom:mojom",

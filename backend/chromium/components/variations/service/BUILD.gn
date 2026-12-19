@@ -35,14 +35,10 @@ static_library("service") {
   sources = [
     "country_codes.cc",
     "country_codes.h",
-    "variations_network_clock.cc",
-    "variations_network_clock.h",
   ]
   deps = [
     "//base",
     "//components/country_codes",
-    "//components/network_time",
-    "//components/network_time/time_tracker",
     "//components/prefs",
     "//components/variations",
     "//components/version_info",

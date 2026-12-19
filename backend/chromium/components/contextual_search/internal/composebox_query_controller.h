@@ -47,10 +47,6 @@ class IdentityManager;
 class PrimaryAccountAccessTokenFetcher;
 }  // namespace signin
 
-namespace variations {
-class VariationsClient;
-}
-
 namespace version_info {
 enum class Channel;
 }  // namespace version_info
@@ -76,7 +72,6 @@ class ComposeboxQueryController
       version_info::Channel channel,
       std::string locale,
       TemplateURLService* template_url_service,
-      variations::VariationsClient* variations_client,
       std::unique_ptr<
           contextual_search::ContextualSearchContextController::ConfigParams>
           config_params);
@@ -258,7 +253,6 @@ class ComposeboxQueryController
                         endpoint_fetcher::HttpMethod http_method,
                         base::TimeDelta timeout,
                         const std::vector<std::string>& request_headers,
-                        const std::vector<std::string>& cors_exempt_headers,
                         UploadProgressCallback upload_progress_callback);
 
   // Creates the client context for Lens requests. Protected to allow access
@@ -555,7 +549,6 @@ class ComposeboxQueryController
   const raw_ptr<TemplateURLService> template_url_service_;
 
   // Owned by the Profile, and thus guaranteed to outlive this instance.
-  const raw_ptr<variations::VariationsClient> variations_client_;
 
   // Backoff entry used to control the retry logic for the cluster info request.
   net::BackoffEntry cluster_info_backoff_;

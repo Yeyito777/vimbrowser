@@ -201,7 +201,7 @@ static_library("common_lib") {
     "//components/supervised_user/core/common",
     "//components/url_formatter",
     "//components/variations",
-    "//components/variations/net",
+    "//components/variations:command_line",
     "//components/visitedlink/common",
     "//components/webui/flags:switches",
     "//content/public/common:buildflags",
@@ -550,7 +550,7 @@ mojom("mojo_bindings") {
         ]
         traits_headers = [ "mac/app_shim_mojom_traits.h" ]
         traits_sources = [ "mac/app_shim_mojom_traits.cc" ]
-        traits_public_deps = [ "//components/variations/net" ]
+        traits_public_deps = [ "//components/variations:command_line" ]
       },
     ]
   }

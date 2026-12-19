@@ -19,7 +19,6 @@ static_library("browser") {
     "//components/touch_to_search/core/proto:client_discourse_context_proto",
     "//components/translate/core/language_detection",
     "//components/variations",
-    "//components/variations/net",
     "//content/public/browser",
     "//net",
     "//services/network/public/cpp",

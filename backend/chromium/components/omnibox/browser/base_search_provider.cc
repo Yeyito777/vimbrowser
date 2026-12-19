@@ -34,7 +34,6 @@
 #include "components/search/search.h"
 #include "components/search_engines/template_url.h"
 #include "components/search_engines/template_url_service.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "services/network/public/cpp/resource_request.h"
@@ -486,7 +485,6 @@ void BaseSearchProvider::DeleteMatch(const AutocompleteMatch& match) {
             ->StartDeletionRequest(
                 match.GetAdditionalInfoForDebugging(
                     BaseSearchProvider::kDeletionUrlKey),
-                /*is_off_the_record=*/false,
                 base::BindOnce(&BaseSearchProvider::OnDeletionComplete,
                                base::Unretained(this))));
   }

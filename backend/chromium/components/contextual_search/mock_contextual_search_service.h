@@ -16,7 +16,6 @@ class MockContextualSearchService : public ContextualSearchService {
       signin::IdentityManager* identity_manager,
       scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
       TemplateURLService* template_url_service,
-      variations::VariationsClient* variations_client,
       version_info::Channel channel,
       const std::string& locale);
   ~MockContextualSearchService() override;

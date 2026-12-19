@@ -15,7 +15,7 @@ static_library("version") {
   deps = [
     "//base",
     "//components/variations",
-    "//components/variations/net",
+    "//components/variations:command_line",
   ]
 
   if (enable_cef) {

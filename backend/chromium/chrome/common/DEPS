@@ -54,7 +54,7 @@ include_rules = [
   "+components/supervised_user/core/common",
   "+components/translate/core/common",
   "+components/url_formatter",
-  "+components/variations/net",
+  "+components/variations/variations_command_line.h",
   "+components/version_info",
   "+components/webui/flags/flags_ui_switches.h",
   "+device/vr/buildflags/buildflags.h",

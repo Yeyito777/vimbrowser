@@ -2,7 +2,7 @@
 """Exercise the desktop browser and all worker types on a loopback origin.
 
 Run scripts/test-engine-platform.py build-ci after the Linux CEF and shell build.
-Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral port.
+Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral ports.
 """
 
 import argparse
@@ -47,6 +47,17 @@ PAGE = """<!doctype html><title>platform probe</title><script>
 async function check() {
   document.cookie = 'platform_probe=yes; SameSite=Strict; Path=/';
   const win = await probe();
+  const otherOrigin = 'http://127.0.0.1:OTHER_PORT';
+  const headers = {'X-Client-Data': 'script-request'};
+  const echo = await fetch(otherOrigin + '/allowed', {headers});
+  if (await echo.text() !== 'script-request') throw Error('CORS allow failed');
+  let blocked = false;
+  try {
+    await fetch(otherOrigin + '/denied', {headers});
+  } catch (e) {
+    blocked = e.name === 'TypeError';
+  }
+  if (!blocked) throw Error('CORS did not enforce preflight');
   const worker = new Worker('/worker.js');
   const dedicated = await new Promise(resolve => worker.onmessage = e => resolve(e.data));
   const sharedWorker = new SharedWorker('/worker.js');
@@ -64,10 +75,31 @@ check().catch(e => ({error: String(e)})).then(data =>
 </script>"""
 
 
+class OtherOrigin(http.server.BaseHTTPRequestHandler):
+    def do_OPTIONS(self):
+        if self.headers.get('Access-Control-Request-Headers') != 'x-client-data':
+            self.send_error(400)
+            return
+        self.server.preflights.add(self.path)
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        if self.path == '/allowed':
+            self.send_header('Access-Control-Allow-Headers', 'X-Client-Data')
+        self.end_headers()
+
+    def do_GET(self):
+        self.server.requests.add(self.path)
+        self.send_response(200)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+        self.wfile.write(self.headers.get('X-Client-Data', '').encode())
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == '/':
-            body, mime = PAGE, 'text/html'
+            body = PAGE.replace('OTHER_PORT', str(self.server.other.server_port))
+            mime = 'text/html'
         elif self.path in ('/worker.js', '/service.js'):
             body, mime = WORKER, 'text/javascript'
         elif self.path == '/headers':
@@ -134,6 +166,10 @@ def run(release, profile, server):
                         except queue.Empty:
                             continue
                         validate(result)
+                        if (server.other.preflights != {'/allowed', '/denied'}
+                                or server.other.requests != {'/allowed'}):
+                            raise RuntimeError('Unexpected CORS request sequence')
+                        print('PASS cross-origin header preflight and denial')
                         if list(Path(profile).rglob('BrowserMetrics*')):
                             raise RuntimeError('Unexpected persistent UMA storage')
                         print('PASS no persistent browser histogram files')
@@ -155,11 +191,18 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build', type=Path)
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory() as profile, http.server.ThreadingHTTPServer(
-            ('127.0.0.1', 0), Handler) as server:
+    address = ('127.0.0.1', 0)
+    with (tempfile.TemporaryDirectory() as profile,
+          http.server.ThreadingHTTPServer(address, Handler) as server,
+          http.server.ThreadingHTTPServer(address, OtherOrigin) as other):
         server.results = queue.Queue()
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        server.other = other
+        other.requests = set()
+        other.preflights = set()
+        for host in (server, other):
+            threading.Thread(target=host.serve_forever, daemon=True).start()
         try:
             run(args.build.resolve() / 'Release', profile, server)
         finally:
             server.shutdown()
+            other.shutdown()

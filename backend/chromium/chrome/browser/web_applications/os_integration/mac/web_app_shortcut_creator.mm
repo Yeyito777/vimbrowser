@@ -51,8 +51,7 @@
 #include "base/memory/shared_memory_switch.h"
 #include "chrome/browser/web_applications/os_integration/os_integration_test_override.h"
 #import "chrome/common/mac/app_mode_common.h"
-#include "components/variations/active_field_trials.h"
-#include "components/variations/variations_switches.h"
+#include "base/metrics/field_trial.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/common/content_descriptors.h"
 #include "content/public/common/content_switches.h"
@@ -302,7 +301,7 @@ bool CopyStagingBundleToDestination(bool use_ad_hoc_signing_for_web_app_shims,
   // Ensure that the helper tool sees the same feature state as the browser.
   base::shared_memory::SharedMemorySwitch shared_memory_switch(
       switches::kFieldTrialHandle, 'fldt', kFieldTrialDescriptor);
-  variations::PopulateLaunchOptionsWithVariationsInfo(
+  base::FieldTrialList::PopulateLaunchOptionsWithFieldTrialState(
       &shared_memory_switch, &command_line, &options);
 
   base::Process copier_process = base::LaunchProcess(command_line, options);

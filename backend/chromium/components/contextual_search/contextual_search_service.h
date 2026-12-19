@@ -26,10 +26,6 @@ namespace signin {
 class IdentityManager;
 }
 
-namespace variations {
-class VariationsClient;
-}
-
 namespace contextual_search {
 class ContextualSearchSessionEntry;
 
@@ -43,7 +39,6 @@ class ContextualSearchService : public KeyedService {
       signin::IdentityManager* identity_manager,
       scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
       TemplateURLService* template_url_service,
-      variations::VariationsClient* variations_client,
       version_info::Channel channel,
       const std::string& locale);
   ~ContextualSearchService() override;
@@ -98,7 +93,6 @@ class ContextualSearchService : public KeyedService {
   raw_ptr<signin::IdentityManager> identity_manager_;
   const scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_;
   const raw_ptr<TemplateURLService> template_url_service_;
-  const raw_ptr<variations::VariationsClient> variations_client_;
   const version_info::Channel channel_;
   const std::string locale_;
 

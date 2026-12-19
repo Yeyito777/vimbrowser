@@ -268,7 +268,6 @@
 #include "components/site_isolation/site_isolation_policy.h"
 #include "components/supervised_user/core/common/features.h"
 #include "components/user_prefs/user_prefs.h"
-#include "components/variations/variations_associated_data.h"
 #include "components/variations/variations_switches.h"
 #include "components/version_info/version_info.h"
 #include "components/webapps/common/web_app_id.h"

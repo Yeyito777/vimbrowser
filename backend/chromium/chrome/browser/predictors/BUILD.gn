@@ -106,7 +106,6 @@ source_set("impl") {
     "//components/omnibox/browser",
     "//components/omnibox/common",
     "//components/prefs",
-    "//components/variations/net",
     "//extensions/buildflags",
     "//services/network/public/cpp",
     "//sql",

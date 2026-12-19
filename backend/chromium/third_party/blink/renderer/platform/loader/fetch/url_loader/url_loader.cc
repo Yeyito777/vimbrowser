@@ -103,7 +103,6 @@ class URLLoader::Context : public ResourceRequestClient {
   void DidChangePriority(WebURLRequest::Priority new_priority,
                          int intra_priority_value);
   void Start(std::unique_ptr<network::ResourceRequest> request,
-             scoped_refptr<const SecurityOrigin> top_frame_origin,
              bool download_to_blob,
              bool no_mime_sniffing,
              base::TimeDelta timeout_interval,
@@ -236,7 +235,6 @@ void URLLoader::Context::DidChangePriority(WebURLRequest::Priority new_priority,
 
 void URLLoader::Context::Start(
     std::unique_ptr<network::ResourceRequest> request,
-    scoped_refptr<const SecurityOrigin> top_frame_origin,
     bool download_to_blob,
     bool no_mime_sniffing,
     base::TimeDelta timeout_interval,
@@ -253,11 +251,6 @@ void URLLoader::Context::Start(
   for (auto& throttle : throttles_) {
     throttles.push_back(std::move(throttle));
   }
-
-  // The top frame origin of shared and service workers is null.
-  Platform::Current()->AppendVariationsThrottles(
-      top_frame_origin ? top_frame_origin->ToUrlOrigin() : url::Origin(),
-      &throttles);
 
   uint32_t loader_options = network::mojom::kURLLoadOptionNone;
   if (!no_mime_sniffing) {
@@ -457,7 +450,7 @@ void URLLoader::LoadSynchronously(
   context_->set_client(client);
 
   const bool has_devtools_request_id = request->devtools_request_id.has_value();
-  context_->Start(std::move(request), std::move(top_frame_origin),
+  context_->Start(std::move(request),
                   download_to_blob, no_mime_sniffing, timeout_interval,
                   &sync_load_response,
                   std::move(resource_load_info_notifier_wrapper),
@@ -527,7 +520,7 @@ void URLLoader::LoadAsynchronously(
   DCHECK(!context_->client());
 
   context_->set_client(client);
-  context_->Start(std::move(request), std::move(top_frame_origin),
+  context_->Start(std::move(request),
                   /*download_to_blob=*/false, no_mime_sniffing,
                   base::TimeDelta(), /*sync_load_response=*/nullptr,
                   std::move(resource_load_info_notifier_wrapper),

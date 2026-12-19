@@ -27,7 +27,6 @@
 #include "components/touch_to_search/core/browser/public.h"
 #include "components/touch_to_search/core/browser/resolved_search_term.h"
 #include "components/touch_to_search/core/proto/client_discourse_context.pb.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "net/http/http_request_headers.h"
@@ -288,14 +287,9 @@ void ContextualSearchDelegateImpl::ResolveSearchTermFromContext(
             }
           })");
 
-  // Add Chrome experiment state to the request headers.
   // Reset will delete any previous loader, and we won't get any callback.
-  url_loader_ =
-      variations::CreateSimpleURLLoaderWithVariationsHeaderUnknownSignedIn(
-          std::move(resource_request),
-          variations::InIncognito::kNo,  // Impossible to be incognito at this
-                                         // point.
-          traffic_annotation);
+  url_loader_ = network::SimpleURLLoader::Create(std::move(resource_request),
+                                                  traffic_annotation);
 
   url_loader_->DownloadToStringOfUnboundedSizeUntilCrashAndDie(
       url_loader_factory_.get(),

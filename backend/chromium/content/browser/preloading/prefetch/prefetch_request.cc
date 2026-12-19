@@ -74,7 +74,6 @@ PrefetchRequest::PrefetchRequest(
     const net::HttpRequestHeaders& additional_headers,
     base::TimeDelta ttl,
     PreloadingHoldbackStatus holdback_status_override,
-    bool should_append_variations_header,
     bool should_disable_block_until_head_timeout,
     bool should_bypass_http_cache,
     std::variant<PrefetchRendererInitiatorInfo, PrefetchBrowserInitiatorInfo>
@@ -95,7 +94,6 @@ PrefetchRequest::PrefetchRequest(
       additional_headers_(additional_headers),
       ttl_(std::move(ttl)),
       holdback_status_override_(std::move(holdback_status_override)),
-      should_append_variations_header_(should_append_variations_header),
       should_disable_block_until_head_timeout_(
           should_disable_block_until_head_timeout),
       should_bypass_http_cache_(should_bypass_http_cache),
@@ -107,7 +105,6 @@ PrefetchRequest::PrefetchRequest(
     CHECK(additional_headers_.IsEmpty());
     CHECK_EQ(ttl_, PrefetchContainerDefaultTtlInPrefetchService());
     CHECK_EQ(holdback_status_override_, PreloadingHoldbackStatus::kUnspecified);
-    CHECK(should_append_variations_header_);
     CHECK(!should_disable_block_until_head_timeout_);
   } else {
     CHECK(!GetRendererInitiatorInfo());
@@ -147,7 +144,6 @@ std::unique_ptr<const PrefetchRequest> PrefetchRequest::CreateRendererInitiated(
       /*Must be empty: additional_headers=*/net::HttpRequestHeaders(),
       PrefetchContainerDefaultTtlInPrefetchService(),
       /*holdback_status_override=*/PreloadingHoldbackStatus::kUnspecified,
-      /*should_append_variations_header=*/true,
       /*should_disable_block_until_head_timeout=*/false,
       /*should_bypass_http_cache=*/false,
       PrefetchRendererInitiatorInfo(referring_render_frame_host,
@@ -182,7 +178,6 @@ std::unique_ptr<const PrefetchRequest> PrefetchRequest::CreateBrowserInitiated(
       ttl.has_value() ? ttl.value()
                       : PrefetchContainerDefaultTtlInPrefetchService(),
       std::move(holdback_status_override),
-      /*should_append_variations_header=*/true,
       /*should_disable_block_until_head_timeout=*/false,
       /*should_bypass_http_cache=*/false,
       PrefetchBrowserInitiatorInfo(embedder_histogram_suffix,
@@ -205,7 +200,6 @@ PrefetchRequest::CreateBrowserInitiatedWithoutWebContents(
     const net::HttpRequestHeaders& additional_headers,
     std::unique_ptr<PrefetchRequestStatusListener> request_status_listener,
     base::TimeDelta ttl,
-    bool should_append_variations_header,
     bool should_disable_block_until_head_timeout,
     bool should_bypass_http_cache) {
   return std::make_unique<PrefetchRequest>(
@@ -220,7 +214,7 @@ PrefetchRequest::CreateBrowserInitiatedWithoutWebContents(
       /*speculation_rules_tags=*/
       std::nullopt, additional_headers, ttl,
       /*holdback_status_override=*/PreloadingHoldbackStatus::kUnspecified,
-      should_append_variations_header, should_disable_block_until_head_timeout,
+      should_disable_block_until_head_timeout,
       should_bypass_http_cache,
       PrefetchBrowserInitiatorInfo(embedder_histogram_suffix,
                                    std::move(request_status_listener)));
