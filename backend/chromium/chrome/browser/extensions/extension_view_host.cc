@@ -6,6 +6,7 @@
 
 #include "chrome/browser/extensions/extension_view.h"
 #include "chrome/browser/file_select_helper.h"
+#include "components/input/native_web_keyboard_event.h"
 #include "content/public/browser/file_select_listener.h"
 #include "content/public/browser/host_zoom_map.h"
 #include "content/public/browser/keyboard_event_processing_result.h"
