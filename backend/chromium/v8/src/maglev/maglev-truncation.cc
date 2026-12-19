@@ -29,7 +29,6 @@ void TruncationProcessor::UnwrapInputs(NodeBase* node) {
 BlockProcessResult TruncationProcessor::PreProcessBasicBlock(
     BasicBlock* block) {
   reducer_.set_current_block(block);
-  current_node_index_ = 0;
   return BlockProcessResult::kContinue;
 }
 
@@ -113,33 +112,6 @@ ValueNode* TruncationProcessor::GetTruncatedInt32Input(ValueNode* node,
     input = GetTruncatedInt32Constant(f64_cst->value().get_scalar());
   } else if (input->Is<ChangeInt32ToFloat64>()) {
     input = input->input(0).node();
-  }
-  DCHECK(input->is_int32());
-  return input;
-}
-
-ValueNode* TruncationProcessor::GetSpeculatedTruncatedInt32Input(
-    ValueNode* node, int index) {
-  ValueNode* input = node->input_node(index);
-  if (auto f64_cst = input->TryCast<Float64Constant>()) {
-    DCHECK(input->GetStaticRange().IsSafeInt());
-    input = GetTruncatedInt32Constant(f64_cst->value().get_scalar());
-  } else if (input->Is<ChangeInt32ToFloat64>()) {
-    input = input->input(0).node();
-  } else if (input->Is<UnsafeNumberToFloat64>()) {
-    input =
-        reducer_
-            .AddNewNodeNoInputConversion<TruncateUnsafeNumberAsSafeIntToInt32>(
-                {input->input_node(0)});
-  } else if (input->Is<CheckedNumberToFloat64>()) {
-    input =
-        reducer_
-            .AddNewNodeNoInputConversion<TruncateCheckedNumberAsSafeIntToInt32>(
-                {input->input_node(0)});
-  } else if (input->is_float64()) {
-    input =
-        reducer_.AddNewNodeNoInputConversion<TruncateFloat64AsSafeIntToInt32>(
-            {input});
   }
   DCHECK(input->is_int32());
   return input;

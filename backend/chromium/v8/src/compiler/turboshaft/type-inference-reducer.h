@@ -17,7 +17,6 @@
 #include "src/compiler/turboshaft/representations.h"
 #include "src/compiler/turboshaft/sidetable.h"
 #include "src/compiler/turboshaft/snapshot-table.h"
-#include "src/compiler/turboshaft/tracing.h"
 #include "src/compiler/turboshaft/type-inference-analysis.h"
 #include "src/compiler/turboshaft/typer.h"
 #include "src/compiler/turboshaft/types.h"
@@ -94,38 +93,7 @@ class TypeInferenceReducer
 
   void Analyze() {
     if (args_.input_graph_typing == Args::InputGraphTyping::kPrecise) {
-#ifdef DEBUG
-      GrowingBlockSidetable<std::vector<std::pair<OpIndex, Type>>>
-          block_refinements(Asm().input_graph().block_count(), {},
-                            Asm().phase_zone());
-      input_graph_types_ = analyzer_.Run(&block_refinements);
-      Tracing::Get().PrintPerBlockData(
-          "Type Refinements", Asm().input_graph(),
-          [&](std::ostream& stream, const turboshaft::Graph& graph,
-              turboshaft::BlockIndex index) -> bool {
-            const std::vector<std::pair<turboshaft::OpIndex, turboshaft::Type>>&
-                refinements = block_refinements[index];
-            if (refinements.empty()) return false;
-            stream << "\\n";
-            for (const auto& [op, type] : refinements) {
-              stream << op << " : " << type << "\\n";
-            }
-            return true;
-          });
-#else
-      input_graph_types_ = analyzer_.Run(nullptr);
-#endif  // DEBUG
-      Tracing::Get().PrintPerOperationData(
-          "Types", Asm().input_graph(),
-          [&](std::ostream& stream, const turboshaft::Graph& graph,
-              turboshaft::OpIndex index) -> bool {
-            turboshaft::Type type = input_graph_types_[index];
-            if (!type.IsInvalid() && !type.IsNone()) {
-              type.PrintTo(stream);
-              return true;
-            }
-            return false;
-          });
+      input_graph_types_ = analyzer_.Run();
     }
     Next::Analyze();
   }
@@ -227,16 +195,14 @@ class TypeInferenceReducer
             predecessor->LastOperation(Asm().output_graph());
         if (const BranchOp* branch = terminator.TryCast<BranchOp>()) {
           DCHECK(branch->if_true == new_block || branch->if_false == new_block);
-          RefineTypesAfterBranch(branch, new_block,
-                                 branch->if_true == new_block);
+          RefineTypesAfterBranch(branch, branch->if_true == new_block);
         }
       }
     }
     current_block_ = new_block;
   }
 
-  void RefineTypesAfterBranch(const BranchOp* branch, Block* new_block,
-                              bool then_branch) {
+  void RefineTypesAfterBranch(const BranchOp* branch, bool then_branch) {
     TURBOSHAFT_TRACE_TYPING_OK("Br   %3d:%-40s\n",
                                Asm().output_graph().Index(*branch).id(),
                                branch->ToString().substr(0, 40).c_str());
@@ -244,8 +210,7 @@ class TypeInferenceReducer
     Typer::BranchRefinements refinements(
         [this](OpIndex index) { return GetType(index); },
         [&](OpIndex index, const Type& refined_type) {
-          RefineOperationType(new_block, index, refined_type,
-                              then_branch ? 'T' : 'F');
+          RefineOperationType(index, refined_type, then_branch ? 'T' : 'F');
         });
 
     // Inspect branch condition.
@@ -253,7 +218,7 @@ class TypeInferenceReducer
     refinements.RefineTypes(condition, then_branch, Asm().graph_zone());
   }
 
-  void RefineOperationType(Block* new_block, OpIndex op, const Type& type,
+  void RefineOperationType(OpIndex op, const Type& type,
                            char case_for_tracing) {
     DCHECK(op.valid());
     DCHECK(!type.IsInvalid());
@@ -268,12 +233,6 @@ class TypeInferenceReducer
     // where we don't type all operations.
     if (key_opt.has_value()) {
       table_.Set(*key_opt, type);
-
-#ifdef DEBUG
-      std::vector<std::pair<OpIndex, Type>>& refinement =
-          Asm().output_graph().block_type_refinement()[new_block->index()];
-      refinement.push_back(std::make_pair(op, type));
-#endif
 
       // TODO(nicohartmann@): One could push the refined type deeper into the
       // operations.
@@ -435,7 +394,7 @@ class TypeInferenceReducer
         (og_type.IsInvalid() ? "invalid" : og_type.ToString().c_str()),
         ig_type.ToString().c_str());
 
-    RefineOperationType(Asm().current_block(), index, ig_type, 'I');
+    RefineOperationType(index, ig_type, 'I');
   }
 
   Type GetTypeOrInvalid(OpIndex index) {
@@ -496,61 +455,18 @@ class TypeInferenceReducer
     }
   }
 
-// Verification is more difficult, now that the output graph uses types from the
-// input graph. It is generally not possible to verify that the output graph's
-// type is a subtype of the input graph's type, because the typer might not
-// support a precise typing of the operations after the lowering.
-// TODO(nicohartmann@): Evaluate new strategies for verification.
-#if 0
-#ifdef DEBUG
-  void Verify(OpIndex input_index, OpIndex output_index) {
-    DCHECK(input_index.valid());
-    DCHECK(output_index.valid());
-
-    const auto& input_type = Asm().input_graph().operation_types()[input_index];
-    const auto& output_type = types_[output_index];
-
-    if (input_type.IsInvalid()) return;
-    DCHECK(!output_type.IsInvalid());
-
-    const bool is_okay = output_type.IsSubtypeOf(input_type);
-
-    TURBOSHAFT_TRACE_TYPING(
-        "\033[%s %3d:%-40s %-40s\n     %3d:%-40s %-40s\033[0m\n",
-        is_okay ? "32mOK  " : "31mFAIL", input_index.id(),
-        Asm().input_graph().Get(input_index).ToString().substr(0, 40).c_str(),
-        input_type.ToString().substr(0, 40).c_str(), output_index.id(),
-        Asm().output_graph().Get(output_index).ToString().substr(0, 40).c_str(),
-        output_type.ToString().substr(0, 40).c_str());
-
-    if (V8_UNLIKELY(!is_okay)) {
-      FATAL(
-          "\033[%s %3d:%-40s %-40s\n     %3d:%-40s %-40s\033[0m\n",
-          is_okay ? "32mOK  " : "31mFAIL", input_index.id(),
-          Asm().input_graph().Get(input_index).ToString().substr(0, 40).c_str(),
-          input_type.ToString().substr(0, 40).c_str(), output_index.id(),
-          Asm()
-              .output_graph()
-              .Get(output_index)
-              .ToString()
-              .substr(0, 40)
-              .c_str(),
-          output_type.ToString().substr(0, 40).c_str());
-    }
-  }
-#endif
-#endif
-
   bool NeedsTyping(OpIndex index) const {
     return index.valid() && args_.output_graph_typing ==
                                 Args::OutputGraphTyping::kRefineFromInputGraph;
   }
 
   TypeInferenceReducerArgs args_{TypeInferenceReducerArgs::Get()};
-  GrowingOpIndexSidetable<Type> input_graph_types_{Asm().graph_zone(),
+  // The analysis and its consumers run in the same copying phase.
+  // Neither graph needs persistent type metadata.
+  GrowingOpIndexSidetable<Type> input_graph_types_{Asm().phase_zone(),
                                                    &Asm().input_graph()};
-  GrowingOpIndexSidetable<Type>& output_graph_types_{
-      Asm().output_graph().operation_types()};
+  GrowingOpIndexSidetable<Type> output_graph_types_{Asm().phase_zone(),
+                                                    &Asm().output_graph()};
   table_t table_{Asm().phase_zone()};
   const Block* current_block_ = nullptr;
   GrowingOpIndexSidetable<std::optional<table_t::Key>> op_to_key_mapping_{

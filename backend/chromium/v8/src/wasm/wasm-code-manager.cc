@@ -3067,18 +3067,20 @@ std::pair<WasmCode*, SafepointEntry&> WasmCodeManager::LookupCodeAndSafepoint(
         pc - WasmFrameConstants::kProtectedInstructionReturnAddressOffset);
     return !is_protected_instruction || code->for_debugging();
   };
-  if (!entry->safepoint_entry.is_initialized() && expect_safepoint()) {
+  if (!entry->safepoint) entry->safepoint = std::make_unique<SafepointEntry>();
+  SafepointEntry& safepoint = *entry->safepoint;
+  if (!safepoint.is_initialized() && expect_safepoint()) {
     SafepointTable table{code};
-    entry->safepoint_entry.CopyFrom(table.FindEntry(pc));
+    safepoint = table.TakeEntry(pc);
 #if DEBUG
   } else if (expect_safepoint()) {
     SafepointTable table{code};
-    DCHECK_EQ(entry->safepoint_entry, table.FindEntry(pc));
+    DCHECK_EQ(safepoint, table.FindEntry(pc));
   } else {
-    DCHECK(!entry->safepoint_entry.is_initialized());
+    DCHECK(!safepoint.is_initialized());
 #endif  // DEBUG
   }
-  return {code, entry->safepoint_entry};
+  return {code, safepoint};
 }
 
 void WasmCodeManager::FlushCodeLookupCache(Isolate* isolate) {
@@ -3157,7 +3159,7 @@ WasmCodeLookupCache::CacheEntry* WasmCodeLookupCache::GetCacheEntry(
     wasm::WasmCodeRefScope code_ref_scope;
     entry->pc.store(pc, std::memory_order_release);
     entry->code = wasm::GetWasmCodeManager()->LookupCode(pc);
-    entry->safepoint_entry.Reset();
+    if (entry->safepoint) entry->safepoint->Reset();
   }
   return entry;
 }

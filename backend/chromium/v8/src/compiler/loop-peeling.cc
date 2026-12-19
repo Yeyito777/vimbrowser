@@ -8,7 +8,6 @@
 #include "src/compiler/compiler-source-position-table.h"
 #include "src/compiler/loop-analysis.h"
 #include "src/compiler/node-marker.h"
-#include "src/compiler/node-origin-table.h"
 #include "src/compiler/node-properties.h"
 #include "src/compiler/node.h"
 #include "src/compiler/turbofan-graph.h"
@@ -130,9 +129,7 @@ PeeledIteration* LoopPeeler::Peel(LoopTree::Loop* loop) {
   //============================================================================
   PeeledIterationImpl* iter = tmp_zone_->New<PeeledIterationImpl>(tmp_zone_);
   uint32_t estimated_peeled_size = 5 + loop->TotalSize() * 2;
-  NodeCopier copier(graph_, estimated_peeled_size, &iter->node_pairs_, 1);
-
-  Node* dead = graph_->NewNode(common_->Dead());
+  NodeCopier copier(graph_, estimated_peeled_size, &iter->node_pairs_);
 
   // Map the loop header nodes to their entry values.
   for (Node* node : loop_tree_->HeaderNodes(loop)) {
@@ -140,8 +137,7 @@ PeeledIteration* LoopPeeler::Peel(LoopTree::Loop* loop) {
   }
 
   // Copy all the nodes of loop body for the peeled iteration.
-  copier.CopyNodes(graph_, tmp_zone_, dead, loop_tree_->BodyNodes(loop),
-                   source_positions_, node_origins_);
+  copier.CopyNodes(graph_, loop_tree_->BodyNodes(loop), source_positions_);
 
   //============================================================================
   // Replace the entry to the loop with the output of the peeled iteration.

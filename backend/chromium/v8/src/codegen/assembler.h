@@ -75,7 +75,6 @@ using base::WriteUnalignedValue;
 class EmbeddedData;
 class OffHeapInstructionStream;
 class Isolate;
-class SCTableReference;
 class SourcePosition;
 class StatsCounter;
 class Label;

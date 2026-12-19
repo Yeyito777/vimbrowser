@@ -373,7 +373,8 @@ bool WasmShuffleAnalyzer::CouldLoadPair(const LoadOp& load0,
   }
 
   // Only try this for loads in the same block.
-  if (input_graph().BlockIndexOf(load0) != input_graph().BlockIndexOf(load1)) {
+  if (!input_graph().InSameBlock(input_graph().Index(load0),
+                                 input_graph().Index(load1))) {
     return false;
   }
 

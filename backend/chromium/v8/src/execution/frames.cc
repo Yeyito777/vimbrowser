@@ -776,6 +776,7 @@ namespace {
 
 std::optional<Tagged<GcSafeCode>> GetContainingCode(Isolate* isolate,
                                                     Address pc) {
+  if (pc == kNullAddress) return std::nullopt;
   return isolate->inner_pointer_to_code_cache()->GetCacheEntry(pc)->code;
 }
 
@@ -1661,38 +1662,34 @@ void VisitSpillSlots(Isolate* isolate, RootVisitor* v,
 SafepointEntry& GetSafepointEntryFromCodeCache(
     Isolate* isolate, Address inner_pointer,
     InnerPointerToCodeCache::Entry* entry) {
-  if (!entry->safepoint_is_initialized()) {
-    SafepointTable table(isolate, inner_pointer, entry->code.value());
-    entry->ToSafepoint();
-    entry->safepoint_entry.CopyFrom(table.FindEntry(inner_pointer));
-    DCHECK(entry->safepoint_entry.is_initialized());
-  } else {
-#if DEBUG
-    DCHECK_EQ(entry->safepoint_kind,
-              InnerPointerToCodeCache::Entry::kSafepoint);
-    SafepointTable table(isolate, inner_pointer, entry->code.value());
-    DCHECK_EQ(entry->safepoint_entry, table.FindEntry(inner_pointer));
-#endif  // DEBUG
+  auto& map = entry->GetStackMap();
+  if (map.pc != inner_pointer) {
+    SafepointTable table(isolate, inner_pointer, entry->code);
+    map.entry = table.TakeEntry(inner_pointer);
+    map.pc = inner_pointer;
   }
-  return entry->safepoint_entry;
+  auto& result = std::get<SafepointEntry>(map.entry);
+#ifdef DEBUG
+  SafepointTable table(isolate, inner_pointer, entry->code);
+  DCHECK_EQ(result, table.FindEntry(inner_pointer));
+#endif
+  return result;
 }
 
 MaglevSafepointEntry& GetMaglevSafepointEntryFromCodeCache(
     Isolate* isolate, Address inner_pointer,
     InnerPointerToCodeCache::Entry* entry) {
-  if (!entry->safepoint_is_initialized()) {
-    entry->ToMaglevSafepoint();
-    entry->maglev_safepoint_entry = MaglevSafepointTable::FindEntry(
-        isolate, entry->code.value(), inner_pointer);
-    DCHECK(entry->maglev_safepoint_entry.is_initialized());
-  } else {
-    DCHECK_EQ(entry->safepoint_kind,
-              InnerPointerToCodeCache::Entry::kMaglevSafepoint);
-    DCHECK_EQ(entry->maglev_safepoint_entry,
-              MaglevSafepointTable::FindEntry(isolate, entry->code.value(),
-                                              inner_pointer));
+  auto& map = entry->GetStackMap();
+  if (map.pc != inner_pointer) {
+    map.entry = MaglevSafepointTable::FindEntry(isolate, entry->code,
+                                                inner_pointer);
+    map.pc = inner_pointer;
   }
-  return entry->maglev_safepoint_entry;
+  auto& result = std::get<MaglevSafepointEntry>(map.entry);
+  DCHECK(result.is_initialized());
+  DCHECK_EQ(result, MaglevSafepointTable::FindEntry(isolate, entry->code,
+                                                    inner_pointer));
+  return result;
 }
 
 }  // namespace
@@ -1778,7 +1775,8 @@ void WasmFrame::Iterate(RootVisitor* v) const {
   SafepointEntry& safepoint_entry = pair.second;
 #else   // !V8_ENABLE_DRUMBRAKE
   std::unique_ptr<DrumBrakeWasmCode> interpreter_wasm_code;
-  SafepointEntry safepoint_entry;
+  SafepointEntry empty_safepoint;
+  SafepointEntry* compiled_safepoint = nullptr;
   bool is_wasm_interpreter_frame =
       v8_flags.wasm_jitless &&
       (type() == WASM_INTERPRETER_ENTRY || type() == C_WASM_ENTRY);
@@ -1788,10 +1786,12 @@ void WasmFrame::Iterate(RootVisitor* v) const {
     auto pair =
         wasm::GetWasmCodeManager()->LookupCodeAndSafepoint(isolate(), pc());
     wasm::WasmCode* wasm_code = pair.first;
-    safepoint_entry.CopyFrom(pair.second);
+    compiled_safepoint = &pair.second;
     DCHECK(wasm_code);
     interpreter_wasm_code = DrumBrakeWasmCode::Compiled(wasm_code);
   }
+  SafepointEntry& safepoint_entry =
+      compiled_safepoint ? *compiled_safepoint : empty_safepoint;
 
   // Reuse the same name "wasm_code" for this variable, to use the
   // DrumBrakeWasmCode adapter and minimize merge issues in the following code.
@@ -2038,8 +2038,8 @@ void TypedFrame::Iterate(RootVisitor* v) const {
   Address inner_pointer = pc();
   InnerPointerToCodeCache::Entry* entry =
       isolate()->inner_pointer_to_code_cache()->GetCacheEntry(inner_pointer);
-  CHECK(entry->code.has_value());
-  Tagged<GcSafeCode> code = entry->code.value();
+  CHECK(!entry->code.is_null());
+  Tagged<GcSafeCode> code = entry->code;
 #if V8_ENABLE_WEBASSEMBLY
   bool is_generic_wasm_to_js =
       code->is_builtin() && code->builtin_id() == Builtin::kWasmToJsWrapperCSA;
@@ -2179,8 +2179,8 @@ void MaglevFrame::Iterate(RootVisitor* v) const {
   Address inner_pointer = pc();
   InnerPointerToCodeCache::Entry* entry =
       isolate()->inner_pointer_to_code_cache()->GetCacheEntry(inner_pointer);
-  CHECK(entry->code.has_value());
-  Tagged<GcSafeCode> code = entry->code.value();
+  CHECK(!entry->code.is_null());
+  Tagged<GcSafeCode> code = entry->code;
   DCHECK(code->is_maglevved());
   MaglevSafepointEntry maglev_safepoint_entry =
       GetMaglevSafepointEntryFromCodeCache(isolate(), inner_pointer, entry);
@@ -2339,8 +2339,8 @@ void CommonFrame::IterateTurbofanJSOptimizedFrame(RootVisitor* v) const {
   const Address inner_pointer = maybe_unauthenticated_pc();
   InnerPointerToCodeCache::Entry* entry =
       isolate()->inner_pointer_to_code_cache()->GetCacheEntry(inner_pointer);
-  CHECK(entry->code.has_value());
-  Tagged<GcSafeCode> code = entry->code.value();
+  CHECK(!entry->code.is_null());
+  Tagged<GcSafeCode> code = entry->code;
   DCHECK(code->is_turbofanned());
   SafepointEntry& safepoint_entry =
       GetSafepointEntryFromCodeCache(isolate(), inner_pointer, entry);
@@ -4237,6 +4237,7 @@ uint32_t PcAddressForHashing(Isolate* isolate, Address address) {
 
 InnerPointerToCodeCache::Entry* InnerPointerToCodeCache::GetCacheEntry(
     Address inner_pointer) {
+  CHECK_NE(inner_pointer, kNullAddress);
   DCHECK(base::bits::IsPowerOfTwo(kInnerPointerToCodeCacheSize));
   uint32_t hash =
       ComputeUnseededHash(PcAddressForHashing(isolate_, inner_pointer));
@@ -4262,7 +4263,6 @@ InnerPointerToCodeCache::Entry* InnerPointerToCodeCache::GetCacheEntry(
     // the code has been computed.
     entry->code =
         isolate_->heap()->GcSafeFindCodeForInnerPointer(inner_pointer);
-    entry->ResetSafepoint();
     entry->inner_pointer = inner_pointer;
   }
   return entry;

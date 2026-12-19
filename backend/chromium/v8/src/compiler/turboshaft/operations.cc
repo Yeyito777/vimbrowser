@@ -20,7 +20,6 @@
 #include "src/compiler/frame-states.h"
 #include "src/compiler/js-heap-broker.h"
 #include "src/compiler/machine-operator.h"
-#include "src/compiler/turbofan-graph-visualizer.h"
 #include "src/compiler/turboshaft/deopt-data.h"
 #include "src/compiler/turboshaft/graph.h"
 #include "src/compiler/turboshaft/opmasks.h"
@@ -117,7 +116,7 @@ void ValidateOpInputRep(
       }
     }
     if (input_rep.AllowImplicitRepresentationChangeTo(
-            expected_rep, graph.IsCreatedFromTurbofan(), graph.IsTurbolev())) {
+            expected_rep, graph.IsCreatedFromTurbofan())) {
       return;
     }
   }
@@ -163,39 +162,6 @@ std::ostream& operator<<(std::ostream& os, RootIndex index) {
   // Clearly this doesn't maximize convenience, but we don't want to include
   // all those names in the binary.
   return os << static_cast<uint16_t>(index);
-}
-
-std::ostream& operator<<(std::ostream& os, GenericBinopOp::Kind kind) {
-  switch (kind) {
-#define PRINT_KIND(Name)              \
-  case GenericBinopOp::Kind::k##Name: \
-    return os << #Name;
-    GENERIC_BINOP_LIST(PRINT_KIND)
-#undef PRINT_KIND
-  }
-}
-
-std::ostream& operator<<(std::ostream& os, GenericUnopOp::Kind kind) {
-  switch (kind) {
-#define PRINT_KIND(Name)             \
-  case GenericUnopOp::Kind::k##Name: \
-    return os << #Name;
-    GENERIC_UNOP_LIST(PRINT_KIND)
-#undef PRINT_KIND
-  }
-}
-
-std::ostream& operator<<(std::ostream& os, TypeHintOp::Type type) {
-  switch (type) {
-    case TypeHintOp::Type::kInt32:
-      return os << "Int32";
-    case TypeHintOp::Type::kUint32:
-      return os << "Uint32";
-    case TypeHintOp::Type::kFloat64:
-      return os << "Float64";
-    case TypeHintOp::Type::kHoleyFloat64:
-      return os << "HoleyFloat64";
-  }
 }
 
 std::ostream& operator<<(std::ostream& os, WordUnaryOp::Kind kind) {

@@ -1330,8 +1330,9 @@ class WasmCodeLookupCache final {
   struct CacheEntry {
     std::atomic<Address> pc;
     wasm::WasmCode* code;
-    SafepointEntry safepoint_entry;
-    CacheEntry() : safepoint_entry() {}
+    // Ordinary frame classification probes this table even for non-Wasm PCs.
+    // Only GC stack walks need a decoded safepoint.
+    std::unique_ptr<SafepointEntry> safepoint;
   };
 
   void Flush();

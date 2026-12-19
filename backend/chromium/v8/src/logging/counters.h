@@ -5,12 +5,14 @@
 #ifndef V8_LOGGING_COUNTERS_H_
 #define V8_LOGGING_COUNTERS_H_
 
+#include <atomic>
 #include <memory>
 #include <variant>
 
 #include "include/v8-callbacks.h"
 #include "src/base/atomic-utils.h"
 #include "src/base/platform/elapsed-timer.h"
+#include "src/base/platform/mutex.h"
 #include "src/base/platform/time.h"
 #include "src/common/globals.h"
 #include "src/logging/counters-definitions.h"
@@ -62,14 +64,15 @@ class StatsTable {
     return lookup_function_(name);
   }
 
-  // Create a histogram by name. If the create is successful,
-  // returns a non-nullptr pointer for use with AddHistogramSample
-  // function. min and max define the expected minimum and maximum
-  // sample values. buckets is the maximum number of buckets
-  // that the samples will be grouped into.
+  bool HasHistogramFunction() const {
+    return create_histogram_function_.load(std::memory_order_acquire) !=
+           nullptr;
+  }
+
+  // The embedder can decline creation and will be retried on next use.
   void* CreateHistogram(const char* name, int min, int max, size_t buckets) {
-    if (!create_histogram_function_) return nullptr;
-    return create_histogram_function_(name, min, max, buckets);
+    auto create = create_histogram_function_.load(std::memory_order_acquire);
+    return create ? create(name, min, max, buckets) : nullptr;
   }
 
   // Add a sample to a histogram created with the CreateHistogram
@@ -82,11 +85,11 @@ class StatsTable {
  private:
   friend class Counters;
 
-  explicit StatsTable(Counters* counters);
+  StatsTable() = default;
 
-  CounterLookupCallback lookup_function_;
-  CreateHistogramCallback create_histogram_function_;
-  AddHistogramSampleCallback add_histogram_sample_function_;
+  CounterLookupCallback lookup_function_ = nullptr;
+  std::atomic<CreateHistogramCallback> create_histogram_function_{nullptr};
+  AddHistogramSampleCallback add_histogram_sample_function_ = nullptr;
 };
 
 // StatsCounters are dynamically created values which can be tracked in the
@@ -101,15 +104,23 @@ class StatsCounter {
  public:
   const char* name() const { return name_; }
 
-  void Set(int value) { GetPtr()->store(value, std::memory_order_relaxed); }
+  void Set(int value) {
+    if (auto* ptr = GetPtr(); ptr != &disabled_) {
+      ptr->store(value, std::memory_order_relaxed);
+    }
+  }
   int Get() { return GetPtr()->load(); }
 
   void Increment(int value = 1) {
-    GetPtr()->fetch_add(value, std::memory_order_relaxed);
+    if (auto* ptr = GetPtr(); ptr != &disabled_) {
+      ptr->fetch_add(value, std::memory_order_relaxed);
+    }
   }
 
   void Decrement(int value = 1) {
-    GetPtr()->fetch_sub(value, std::memory_order_relaxed);
+    if (auto* ptr = GetPtr(); ptr != &disabled_) {
+      ptr->fetch_sub(value, std::memory_order_relaxed);
+    }
   }
 
   // Returns true if this counter is enabled (a lookup function was provided and
@@ -123,8 +134,9 @@ class StatsCounter {
 
  private:
   friend class Counters;
-  friend class CountersInitializer;
-  friend class StatsCounterResetter;
+  // Code generation still requires a stable address for disabled counters.
+  // C++ updates must never contend on that process-wide cache line.
+  static V8_EXPORT_PRIVATE std::atomic<int> disabled_;
 
   void Initialize(const char* name, Counters* counters) {
     DCHECK_NULL(counters_);
@@ -137,8 +149,9 @@ class StatsCounter {
 
   V8_NOINLINE V8_EXPORT_PRIVATE std::atomic<int>* SetupPtrFromStatsTable();
 
-  // Reset the cached internal pointer.
-  void Reset() { ptr_.store(nullptr, std::memory_order_relaxed); }
+  void Reset(bool enabled) {
+    ptr_.store(enabled ? nullptr : &disabled_, std::memory_order_release);
+  }
 
   // Returns the cached address of this counter location.
   std::atomic<int>* GetPtr() {
@@ -150,8 +163,10 @@ class StatsCounter {
   Counters* counters_ = nullptr;
   const char* name_ = nullptr;
   // A pointer to an atomic, set atomically in {GetPtr}.
-  std::atomic<std::atomic<int>*> ptr_{nullptr};
+  std::atomic<std::atomic<int>*> ptr_{&disabled_};
 };
+
+enum class TimedHistogramResolution { MILLISECOND, MICROSECOND };
 
 // A Histogram represents a dynamically created histogram in the
 // StatsTable.  Note: This class is thread safe.
@@ -161,13 +176,14 @@ class Histogram {
   V8_EXPORT_PRIVATE void AddSample(int sample);
 
   // Returns true if this histogram is enabled.
-  bool Enabled() { return histogram_ != nullptr; }
+  bool Enabled() const {
+    return histogram_.load(std::memory_order_acquire) != nullptr;
+  }
 
-  const char* name() const { return name_; }
-
-  int min() const { return min_; }
-  int max() const { return max_; }
-  int num_buckets() const { return num_buckets_; }
+  const char* name() const { return descriptor_->name; }
+  int min() const { return descriptor_->min; }
+  int max() const { return descriptor_->max; }
+  int num_buckets() const { return descriptor_->num_buckets; }
 
   // Asserts that |expected_counters| are the same as the Counters this
   // Histogram reports to.
@@ -180,54 +196,29 @@ class Histogram {
   Histogram(const Histogram&) = delete;
   Histogram& operator=(const Histogram&) = delete;
 
-  void Initialize(const char* name, int min, int max, int num_buckets,
-                  Counters* counters) {
-    name_ = name;
-    min_ = min;
-    max_ = max;
-    num_buckets_ = num_buckets;
-    histogram_ = nullptr;
-    counters_ = counters;
-    DCHECK_NOT_NULL(counters_);
-  }
-
   Counters* counters() const { return counters_; }
-
-  // Reset the cached internal pointer to nullptr; the histogram will be
-  // created lazily, the first time it is needed.
-  void Reset() { histogram_ = nullptr; }
-
-  // Lazily create the histogram, if it has not been created yet.
-  void EnsureCreated(bool create_new = true) {
-    if (create_new && histogram_.load(std::memory_order_acquire) == nullptr) {
-      base::MutexGuard Guard(&mutex_);
-      if (histogram_.load(std::memory_order_relaxed) == nullptr)
-        histogram_.store(CreateHistogram(), std::memory_order_release);
-    }
+  TimedHistogramResolution resolution() const {
+    return descriptor_->resolution;
   }
 
  private:
   friend class Counters;
-  friend class CountersInitializer;
-  friend class HistogramResetter;
 
-  V8_EXPORT_PRIVATE void* CreateHistogram() const;
+  struct Descriptor {
+    const char* name;
+    int min;
+    int max;
+    int num_buckets;
+    TimedHistogramResolution resolution = TimedHistogramResolution::MILLISECOND;
+  };
 
-  const char* name_;
-  int min_;
-  int max_;
-  int num_buckets_;
-  std::atomic<void*> histogram_;
+  V8_EXPORT_PRIVATE void Create();
+  void Reset() { histogram_.store(nullptr, std::memory_order_release); }
+
+  const Descriptor* descriptor_;
   Counters* counters_;
-  base::Mutex mutex_;
+  std::atomic<void*> histogram_{nullptr};
 };
-
-// Dummy classes for better visiting.
-
-class PercentageHistogram : public Histogram {};
-class LegacyMemoryHistogram : public Histogram {};
-
-enum class TimedHistogramResolution { MILLISECOND, MICROSECOND };
 
 // A thread safe histogram timer.
 class TimedHistogram : public Histogram {
@@ -254,20 +245,10 @@ class TimedHistogram : public Histogram {
   void LogEnd(Isolate* isolate);
 
   friend class Counters;
-  friend class CountersInitializer;
-
-  TimedHistogramResolution resolution_;
 
   TimedHistogram() = default;
   TimedHistogram(const TimedHistogram&) = delete;
   TimedHistogram& operator=(const TimedHistogram&) = delete;
-
-  void Initialize(const char* name, int min, int max,
-                  TimedHistogramResolution resolution, int num_buckets,
-                  Counters* counters) {
-    Histogram::Initialize(name, min, max, num_buckets, counters);
-    resolution_ = resolution;
-  }
 };
 
 class NestedTimedHistogramScope;
@@ -282,15 +263,6 @@ class PauseNestedTimedHistogramScope;
 //   f();  // Recursive call.
 // }
 class NestedTimedHistogram : public TimedHistogram {
- public:
-  // Note: public for testing purposes only.
-  NestedTimedHistogram(const char* name, int min, int max,
-                       TimedHistogramResolution resolution, int num_buckets,
-                       Counters* counters)
-      : NestedTimedHistogram() {
-    Initialize(name, min, max, resolution, num_buckets, counters);
-  }
-
  private:
   friend class Counters;
   friend class NestedTimedHistogramScope;
@@ -522,74 +494,41 @@ class Counters : public std::enable_shared_from_this<Counters> {
     stats_table_.SetAddHistogramSampleFunction(f);
   }
 
-#define HR(name, caption, min, max, num_buckets) \
-  Histogram* name() {                            \
-    name##_.EnsureCreated();                     \
-    return &name##_;                             \
-  }
+#define HR(name, ...) \
+  Histogram* name() { return Get(histograms_[k_##name]); }
   HISTOGRAM_RANGE_LIST(HR)
+  HISTOGRAM_PERCENTAGE_LIST(HR)
+  HISTOGRAM_LEGACY_MEMORY_LIST(HR)
 #undef HR
-
 #if V8_ENABLE_DRUMBRAKE
-#define HR(name, caption, min, max, num_buckets)     \
-  Histogram* name() {                                \
-    name##_.EnsureCreated(v8_flags.slow_histograms); \
-    return &name##_;                                 \
+#define HR(name, ...)                                            \
+  Histogram* name() {                                            \
+    return Get(histograms_[k_##name], v8_flags.slow_histograms); \
   }
   HISTOGRAM_RANGE_LIST_SLOW(HR)
 #undef HR
-#endif  // V8_ENABLE_DRUMBRAKE
+#endif
 
-#define HT(name, caption, max, res) \
-  NestedTimedHistogram* name() {    \
-    name##_.EnsureCreated();        \
-    return &name##_;                \
-  }
+#define HT(name, ...) \
+  NestedTimedHistogram* name() { return Get(nested_[k_##name]); }
   NESTED_TIMED_HISTOGRAM_LIST(HT)
 #undef HT
-
-#define HT(name, caption, max, res)                  \
-  NestedTimedHistogram* name() {                     \
-    name##_.EnsureCreated(v8_flags.slow_histograms); \
-    return &name##_;                                 \
+#define HT(name, ...)                                        \
+  NestedTimedHistogram* name() {                             \
+    return Get(nested_[k_##name], v8_flags.slow_histograms); \
   }
   NESTED_TIMED_HISTOGRAM_LIST_SLOW(HT)
 #undef HT
-
-#define HT(name, caption, max, res) \
-  TimedHistogram* name() {          \
-    name##_.EnsureCreated();        \
-    return &name##_;                \
-  }
+#define HT(name, ...) \
+  TimedHistogram* name() { return Get(timed_[k_##name]); }
   TIMED_HISTOGRAM_LIST(HT)
 #undef HT
-
-#define AHT(name, caption)             \
-  AggregatableHistogramTimer* name() { \
-    name##_.EnsureCreated();           \
-    return &name##_;                   \
-  }
+#define AHT(name, ...) \
+  AggregatableHistogramTimer* name() { return Get(aggregated_[k_##name]); }
   AGGREGATABLE_HISTOGRAM_TIMER_LIST(AHT)
 #undef AHT
-
-#define HP(name, caption)       \
-  PercentageHistogram* name() { \
-    name##_.EnsureCreated();    \
-    return &name##_;            \
-  }
-  HISTOGRAM_PERCENTAGE_LIST(HP)
-#undef HP
-
-#define HM(name, caption)         \
-  LegacyMemoryHistogram* name() { \
-    name##_.EnsureCreated();      \
-    return &name##_;              \
-  }
-  HISTOGRAM_LEGACY_MEMORY_LIST(HM)
-#undef HM
-
-#define SC(name, caption) \
-  StatsCounter* name() { return &name##_; }
+#define SC(name, ...) \
+  StatsCounter* name() { return &stats_[k_##name]; }
   STATS_COUNTER_LIST(SC)
   STATS_COUNTER_NATIVE_CODE_LIST(SC)
 #undef SC
@@ -609,7 +548,6 @@ class Counters : public std::enable_shared_from_this<Counters> {
 #endif  // V8_RUNTIME_CALL_STATS
 
  private:
-  friend class CountersVisitor;
   friend class Histogram;
   friend class NestedTimedHistogramScope;
   friend class StatsCounter;
@@ -619,8 +557,13 @@ class Counters : public std::enable_shared_from_this<Counters> {
     return stats_table_.FindLocation(name);
   }
 
-  void* CreateHistogram(const char* name, int min, int max, size_t buckets) {
-    return stats_table_.CreateHistogram(name, min, max, buckets);
+  template <class H>
+  H* Get(H& histogram, bool enabled = true) {
+    if (enabled && !histogram.Enabled() &&
+        stats_table_.HasHistogramFunction()) {
+      histogram.Create();
+    }
+    return &histogram;
   }
 
   void AddHistogramSample(void* histogram, int sample) {
@@ -629,38 +572,42 @@ class Counters : public std::enable_shared_from_this<Counters> {
 
   Isolate* isolate() { return isolate_; }
 
-#define HR(name, caption, min, max, num_buckets) Histogram name##_;
-  HISTOGRAM_RANGE_LIST(HR)
+  // Index each kind separately. Only live runtime state belongs to an
+  // isolate. The corresponding immutable descriptors live in counters.cc.
+  // clang-format off
+#define HISTOGRAM_INDEX(name, ...) k_##name,
+  enum {
+    HISTOGRAM_RANGE_LIST(HISTOGRAM_INDEX)
+    HISTOGRAM_PERCENTAGE_LIST(HISTOGRAM_INDEX)
+    HISTOGRAM_LEGACY_MEMORY_LIST(HISTOGRAM_INDEX)
 #if V8_ENABLE_DRUMBRAKE
-  HISTOGRAM_RANGE_LIST_SLOW(HR)
-#endif  // V8_ENABLE_DRUMBRAKE
-#undef HR
+    HISTOGRAM_RANGE_LIST_SLOW(HISTOGRAM_INDEX)
+#endif
+    kHistogramCount
+  };
+  enum {
+    NESTED_TIMED_HISTOGRAM_LIST(HISTOGRAM_INDEX)
+    NESTED_TIMED_HISTOGRAM_LIST_SLOW(HISTOGRAM_INDEX)
+    kNestedCount
+  };
+  enum { TIMED_HISTOGRAM_LIST(HISTOGRAM_INDEX) kTimedCount };
+  enum { AGGREGATABLE_HISTOGRAM_TIMER_LIST(HISTOGRAM_INDEX) kAggregateCount };
+  enum {
+    STATS_COUNTER_LIST(HISTOGRAM_INDEX)
+    STATS_COUNTER_NATIVE_CODE_LIST(HISTOGRAM_INDEX)
+    kStatsCount
+  };
+#undef HISTOGRAM_INDEX
+  // clang-format on
 
-#define HT(name, caption, max, res) NestedTimedHistogram name##_;
-  NESTED_TIMED_HISTOGRAM_LIST(HT)
-  NESTED_TIMED_HISTOGRAM_LIST_SLOW(HT)
-#undef HT
-
-#define HT(name, caption, max, res) TimedHistogram name##_;
-  TIMED_HISTOGRAM_LIST(HT)
-#undef HT
-
-#define AHT(name, caption) AggregatableHistogramTimer name##_;
-  AGGREGATABLE_HISTOGRAM_TIMER_LIST(AHT)
-#undef AHT
-
-#define HP(name, caption) PercentageHistogram name##_;
-  HISTOGRAM_PERCENTAGE_LIST(HP)
-#undef HP
-
-#define HM(name, caption) LegacyMemoryHistogram name##_;
-  HISTOGRAM_LEGACY_MEMORY_LIST(HM)
-#undef HM
-
-#define SC(name, caption) StatsCounter name##_;
-  STATS_COUNTER_LIST(SC)
-  STATS_COUNTER_NATIVE_CODE_LIST(SC)
-#undef SC
+  Histogram histograms_[kHistogramCount];
+  NestedTimedHistogram nested_[kNestedCount];
+  TimedHistogram timed_[kTimedCount];
+  AggregatableHistogramTimer aggregated_[kAggregateCount];
+  StatsCounter stats_[kStatsCount];
+  // Only first use enters this lock. Embedder creation may request another
+  // histogram on the same thread.
+  base::RecursiveMutex histogram_creation_mutex_;
 
 #ifdef V8_RUNTIME_CALL_STATS
   RuntimeCallStats runtime_call_stats_;
@@ -670,71 +617,6 @@ class Counters : public std::enable_shared_from_this<Counters> {
   StatsTable stats_table_;
 
   DISALLOW_IMPLICIT_CONSTRUCTORS(Counters);
-};
-
-class CountersVisitor {
- public:
-  explicit CountersVisitor(Counters* counters) : counters_(counters) {}
-
-  void Start();
-  Counters* counters() { return counters_; }
-
- protected:
-  virtual void VisitHistograms();
-  virtual void VisitStatsCounters();
-
-  virtual void VisitHistogram(Histogram* histogram, const char* caption) {}
-  virtual void VisitStatsCounter(StatsCounter* counter, const char* caption) {}
-
-  virtual void Visit(Histogram* histogram, const char* caption, int min,
-                     int max, int num_buckets);
-  virtual void Visit(TimedHistogram* histogram, const char* caption, int max,
-                     TimedHistogramResolution res);
-  virtual void Visit(NestedTimedHistogram* histogram, const char* caption,
-                     int max, TimedHistogramResolution res);
-  virtual void Visit(AggregatableHistogramTimer* histogram,
-                     const char* caption);
-  virtual void Visit(PercentageHistogram* histogram, const char* caption);
-  virtual void Visit(LegacyMemoryHistogram* histogram, const char* caption);
-  virtual void Visit(StatsCounter* counter, const char* caption);
-
- private:
-  Counters* counters_;
-};
-
-class CountersInitializer : public CountersVisitor {
- public:
-  using CountersVisitor::CountersVisitor;
-
- protected:
-  void Visit(Histogram* histogram, const char* caption, int min, int max,
-             int num_buckets) final;
-  void Visit(TimedHistogram* histogram, const char* caption, int max,
-             TimedHistogramResolution res) final;
-  void Visit(NestedTimedHistogram* histogram, const char* caption, int max,
-             TimedHistogramResolution res) final;
-  void Visit(AggregatableHistogramTimer* histogram, const char* caption) final;
-  void Visit(PercentageHistogram* histogram, const char* caption) final;
-  void Visit(LegacyMemoryHistogram* histogram, const char* caption) final;
-  void Visit(StatsCounter* counter, const char* caption) final;
-};
-
-class StatsCounterResetter : public CountersVisitor {
- public:
-  using CountersVisitor::CountersVisitor;
-
- protected:
-  void VisitHistograms() final {}
-  void VisitStatsCounter(StatsCounter* counter, const char* caption) final;
-};
-
-class HistogramResetter : public CountersVisitor {
- public:
-  using CountersVisitor::CountersVisitor;
-
- protected:
-  void VisitStatsCounters() final {}
-  void VisitHistogram(Histogram* histogram, const char* caption) final;
 };
 
 // Stores histogram samples and other counter updates and allows to publish them

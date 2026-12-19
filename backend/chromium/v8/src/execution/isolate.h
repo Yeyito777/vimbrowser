@@ -159,7 +159,6 @@ class SnapshotData;
 class StackFrame;
 class StringForwardingTable;
 class StringTable;
-class StubCache;
 class ThreadManager;
 class ThreadState;
 class ThreadVisitor;  // Defined in v8threads.h
@@ -1305,9 +1304,11 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
 
   bool IsBuiltinTableHandleLocation(Address* handle_location);
 
-  StubCache* load_stub_cache() const { return load_stub_cache_; }
-  StubCache* store_stub_cache() const { return store_stub_cache_; }
-  StubCache* define_own_stub_cache() const { return define_own_stub_cache_; }
+  StubCache* load_stub_cache() { return &isolate_data_.load_stub_cache_; }
+  StubCache* store_stub_cache() { return &isolate_data_.store_stub_cache_; }
+  StubCache* define_own_stub_cache() {
+    return &isolate_data_.define_own_stub_cache_;
+  }
   Deoptimizer* GetAndClearCurrentDeoptimizer() {
     Deoptimizer* result = current_deoptimizer_;
     CHECK_NOT_NULL(result);
@@ -1814,8 +1815,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   // Count multiple usages at once; cheaper than calling the {CountUsage}
   // separately for each feature.
   void CountUsage(base::Vector<const v8::Isolate::UseCounterFeature> features);
-
-  static std::string GetTurboCfgFileName(Isolate* isolate);
 
   int GetNextScriptId();
 
@@ -2598,9 +2597,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   base::Mutex map_updater_access_;
   base::Mutex boilerplate_migration_access_;
   V8FileLogger* v8_file_logger_ = nullptr;
-  StubCache* load_stub_cache_ = nullptr;
-  StubCache* store_stub_cache_ = nullptr;
-  StubCache* define_own_stub_cache_ = nullptr;
   Deoptimizer* current_deoptimizer_ = nullptr;
   bool deoptimizer_lazy_throw_ = false;
   MaterializedObjectStore* materialized_object_store_ = nullptr;

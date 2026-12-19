@@ -18,7 +18,6 @@
 #include "src/codegen/optimized-compilation-info.h"
 #include "src/codegen/source-position.h"
 #include "src/common/scoped-modification.h"
-#include "src/compiler/node-origin-table.h"
 #include "src/compiler/turboshaft/assembler.h"
 #include "src/compiler/turboshaft/graph.h"
 #include "src/compiler/turboshaft/index.h"
@@ -127,36 +126,12 @@ class GraphVisitor : public OutputGraphAssembler<GraphVisitor<AfterNext>,
     // Visiting the graph.
     VisitAllBlocks<trace_reduction>();
 
-    Finalize();
+    input_graph_.SwapWithCompanion();
   }
 
   void Bind(Block* block) {
     Next::Bind(block);
     block->SetOrigin(current_input_block());
-  }
-
-  void Finalize() {
-    // Updating the source_positions.
-    if (!Asm().input_graph().source_positions().empty()) {
-      for (OpIndex index : Asm().output_graph().AllOperationIndices()) {
-        OpIndex origin = Asm().output_graph().operation_origins()[index];
-        Asm().output_graph().source_positions()[index] =
-            origin.valid() ? Asm().input_graph().source_positions()[origin]
-                           : SourcePosition::Unknown();
-      }
-    }
-    // Updating the operation origins.
-    NodeOriginTable* origins = Asm().data()->node_origins();
-    if (origins) {
-      for (OpIndex index : Asm().output_graph().AllOperationIndices()) {
-        OpIndex origin = Asm().output_graph().operation_origins()[index];
-        if (origin.valid()) {
-          origins->SetNodeOrigin(index.id(), origin.id());
-        }
-      }
-    }
-
-    input_graph_.SwapWithCompanion();
   }
 
   const Block* current_input_block() { return current_input_block_; }

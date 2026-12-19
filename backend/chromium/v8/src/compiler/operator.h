@@ -53,13 +53,7 @@ class V8_EXPORT_PRIVATE Operator : public NON_EXPORTED_BASE(ZoneObject) {
     kPure = kKontrol | kIdempotent
   };
 
-// List of all bits, for the visualizer.
-#define OPERATOR_PROPERTY_LIST(V) \
-  V(Commutative)                  \
-  V(Associative) V(Idempotent) V(NoRead) V(NoWrite) V(NoThrow) V(NoDeopt)
-
   using Properties = base::Flags<Property, uint8_t>;
-  enum class PrintVerbosity { kVerbose, kSilent };
 
   // Constructor.
   Operator(Opcode opcode, Properties properties, const char* mnemonic,
@@ -123,14 +117,7 @@ class V8_EXPORT_PRIVATE Operator : public NON_EXPORTED_BASE(ZoneObject) {
 
   // Print the full operator into the given stream, including any
   // static parameters. Useful for debugging and visualizing the IR.
-  void PrintTo(std::ostream& os,
-               PrintVerbosity verbose = PrintVerbosity::kVerbose) const {
-    // We cannot make PrintTo virtual, because default arguments to virtual
-    // methods are banned in the style guide.
-    return PrintToImpl(os, verbose);
-  }
-
-  void PrintPropsTo(std::ostream& os) const;
+  virtual void PrintTo(std::ostream& os) const;
 
 #if defined(DEBUG) && !defined(COMPONENT_BUILD)
   // Tag for checking whether the subclass matches when downcasting. Each
@@ -144,9 +131,6 @@ class V8_EXPORT_PRIVATE Operator : public NON_EXPORTED_BASE(ZoneObject) {
     return &kCanonicalClassTag;
   }
 #endif
-
- protected:
-  virtual void PrintToImpl(std::ostream& os, PrintVerbosity verbose) const;
 
  private:
   const char* mnemonic_;
@@ -207,19 +191,9 @@ class Operator1 : public Operator {
   size_t HashCode() const final {
     return base::hash_combine(this->opcode(), Hash{}(this->parameter()));
   }
-  // For most parameter types, we have only a verbose way to print them, namely
-  // ostream << parameter. But for some types it is particularly useful to have
-  // a shorter way to print them for the node labels in Turbolizer. The
-  // following method can be overridden to provide a concise and a verbose
-  // printing of a parameter.
 
-  virtual void PrintParameter(std::ostream& os, PrintVerbosity verbose) const {
-    os << "[" << parameter() << "]";
-  }
-
-  void PrintToImpl(std::ostream& os, PrintVerbosity verbose) const override {
-    os << mnemonic();
-    PrintParameter(os, verbose);
+  void PrintTo(std::ostream& os) const override {
+    os << mnemonic() << "[" << parameter() << "]";
   }
 
 #if defined(DEBUG) && !defined(COMPONENT_BUILD)

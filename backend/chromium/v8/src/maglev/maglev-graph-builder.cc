@@ -1189,29 +1189,11 @@ MaglevGraphBuilder::MaglevGraphBuilder(LocalIsolate* local_isolate,
           is_inline() ? caller_details->known_node_aspects
                       : compilation_unit_->zone()->New<KnownNodeAspects>(
                             compilation_unit_->zone())),
-      is_turbolev_(compilation_unit->info()->is_turbolev()),
       entrypoint_(compilation_unit->is_osr()
                       ? bytecode_analysis_.osr_entry_point()
                       : 0),
       catch_block_stack_(zone()),
       unobserved_context_slot_stores_(zone()) {
-  if (V8_UNLIKELY(v8_flags.print_turbolev_inline_functions)) {
-    current_inlining_tree_debug_info_ = zone()->New<InliningTreeDebugInfo>(
-        zone(), compilation_unit->shared_function_info(), caller_details);
-    if (is_inline()) {
-      DCHECK_NOT_NULL(caller_details->parent_inlining_tree_debug_info);
-      current_inlining_tree_debug_info_->budget =
-          caller_details->is_eager_inline
-              ? graph_->total_inlined_bytecode_size_small()
-              : graph_->total_inlined_bytecode_size();
-      current_inlining_tree_debug_info_->order =
-          static_cast<int>(graph_->inlined_functions().size()) + 1;
-      caller_details->parent_inlining_tree_debug_info->children.push_back(
-          current_inlining_tree_debug_info_);
-    } else {
-      graph_->set_inlining_tree_debug_info(current_inlining_tree_debug_info_);
-    }
-  }
   memset(merge_states_, 0,
          (bytecode().length() + 1) * sizeof(InterpreterFrameState*));
   // Default construct basic block refs.
@@ -2375,8 +2357,6 @@ size_t MaglevGraphBuilder::StringLengthStaticLowerBound(ValueNode* string,
         return ConsString::kMinLength;
       }
       break;
-    case Opcode::kNewConsString:
-      return ConsString::kMinLength;
     case Opcode::kStringConcat:
       if (max_depth == 0) return 0;
       return StringLengthStaticLowerBound(string->input(0).node(),
@@ -2451,12 +2431,6 @@ MaybeReduceResult MaglevGraphBuilder::TryBuildNewConsString(
         new_length, GetInt32Constant(String::kMaxLength),
         AssertCondition::kUnsignedLessThanEqual,
         DeoptimizeReason::kStringTooLarge));
-
-    if (is_turbolev()) {
-      // TODO(dmercadier): This can be removed once the Turbolev escape
-      // analysis can handle VirtualConsStrings.
-      return AddNewNode<NewConsString>({new_length, left, right});
-    }
 
     ValueNode* new_map;
     GET_VALUE_OR_ABORT(new_map, BuildNewConsStringMap(left, right));
@@ -2572,20 +2546,6 @@ ReduceResult MaglevGraphBuilder::BuildStringConcat(ValueNode* left,
   return SetAccumulator(AddNewNode<StringConcat>({left, right}));
 }
 
-ReduceResult MaglevGraphBuilder::BuildFloat64SpeculateSafeAdd(
-    ValueNode* left, ValueNode* right) {
-  DCHECK(flags_.can_speculative_additive_safe_int);
-  PROCESS_AND_RETURN_IF_DONE(
-      reducer_.TryFoldFloat64BinaryOperationForToNumber<Operation::kAdd>(
-          TaggedToFloat64ConversionType::kOnlyNumber, left, right),
-      SetAccumulator);
-  ReduceResult result = AddNewNode<Float64SpeculateSafeAdd>({left, right});
-  if (result.IsDoneWithValue()) {
-    result.value()->set_can_truncate_to_int32(true);
-  }
-  return SetAccumulator(result);
-}
-
 template <Operation kOperation>
 ReduceResult MaglevGraphBuilder::VisitBinaryOperation() {
   FeedbackNexus nexus = FeedbackNexusForOperand(1);
@@ -2595,17 +2555,6 @@ ReduceResult MaglevGraphBuilder::VisitBinaryOperation() {
       return EmitUnconditionalDeopt(
           DeoptimizeReason::kInsufficientTypeFeedbackForBinaryOperation);
     case BinaryOperationHint::kAdditiveSafeInteger:
-      if (flags_.can_speculative_additive_safe_int) {
-        DCHECK_EQ(kOperation, Operation::kAdd);
-        ValueNode* left;
-        GET_VALUE_OR_ABORT(
-            left, LoadRegisterFloat64ForToNumber(0, NodeType::kNumber));
-        ValueNode* right;
-        GET_VALUE_OR_ABORT(right,
-                           GetAccumulatorFloat64ForToNumber(NodeType::kNumber));
-        return BuildFloat64SpeculateSafeAdd(left, right);
-      }
-      [[fallthrough]];
     case BinaryOperationHint::kSignedSmall:
     case BinaryOperationHint::kSignedSmallInputs:
     case BinaryOperationHint::kNumber:
@@ -2680,15 +2629,6 @@ ReduceResult MaglevGraphBuilder::VisitBinarySmiOperation() {
       return EmitUnconditionalDeopt(
           DeoptimizeReason::kInsufficientTypeFeedbackForBinaryOperation);
     case BinaryOperationHint::kAdditiveSafeInteger:
-      if (flags_.can_speculative_additive_safe_int) {
-        DCHECK_EQ(kOperation, Operation::kAdd);
-        ValueNode* left;
-        GET_VALUE_OR_ABORT(left,
-                           GetAccumulatorFloat64ForToNumber(NodeType::kNumber));
-        double constant = static_cast<double>(iterator_.GetImmediateOperand(0));
-        return BuildFloat64SpeculateSafeAdd(left, GetFloat64Constant(constant));
-      }
-      [[fallthrough]];
     case BinaryOperationHint::kSignedSmall:
     case BinaryOperationHint::kSignedSmallInputs:
     case BinaryOperationHint::kNumber:
@@ -4569,11 +4509,8 @@ bool MaglevGraphBuilder::CanElideWriteBarrier(
 
   // No need for a write barrier if both object and value are part of the same
   // folded young allocation.
-  // Turbolev will do this optimization later after allocation folding. Doing it
-  // here could interfere with turboshaft pretenuring.
   AllocationBlock* allocation = GetAllocation(object);
-  if (!is_turbolev() && allocation != nullptr &&
-      current_allocation_block_ == allocation &&
+  if (allocation != nullptr && current_allocation_block_ == allocation &&
       allocation->allocation_type() == AllocationType::kYoung &&
       allocation == GetAllocation(value)) {
     allocation->set_elided_write_barriers_depend_on_type();
@@ -5228,17 +5165,6 @@ ReduceResult MaglevGraphBuilder::BuildLoadField(
     GET_VALUE_OR_ABORT(
         load_source,
         BuildLoadTaggedField(load_source, JSReceiver::kPropertiesOrHashOffset));
-    if (is_turbolev()) {
-      // We record a map hint for Turbolev so that LateEscapeAnalysis knows that
-      // we just loaded a property array, which means that it can't alias with
-      // anything that isn't a property array itself.
-      // TODO(dmercadier): also record from which object this property array
-      // came from, since 2 property array maps for objects with different maps
-      // cannot alias.
-      RETURN_IF_ABORT(AddNewNode<AssumeMap>(
-          {load_source},
-          compiler::ZoneRefSet<Map>(broker()->property_array_map())));
-    }
   }
 
   // Do the load.
@@ -6097,19 +6023,6 @@ ReduceResult MaglevGraphBuilder::BuildLoadElements(
                      BuildLoadTaggedField(object, JSObject::kElementsOffset));
   RecordKnownProperty(object, PropertyKey::Elements(), elements, false,
                       compiler::AccessMode::kLoad);
-  if (is_turbolev() && kind.has_value()) {
-    // We record a map hint for Turbolev so that LateEscapeAnalysis knows that
-    // we just loaded a FixedArray array, which means that it can't alias with
-    // anything that isn't a property array itself.
-    // TODO(dmercadier): also record from which object this elements array came
-    // from, since 2 elements arrays for objects with different maps cannot
-    // alias.
-    RETURN_IF_ABORT(AddNewNode<AssumeMap>(
-        {elements},
-        compiler::ZoneRefSet<Map>(IsDoubleElementsKind(kind.value())
-                                      ? broker()->fixed_double_array_map()
-                                      : broker()->fixed_array_map())));
-  }
   return elements;
 }
 
@@ -8555,45 +8468,14 @@ bool MaglevGraphBuilder::CanInlineCall(compiler::SharedFunctionInfoRef shared,
   return true;
 }
 
-bool MaglevGraphBuilder::IsFunctionCandidateForEagerInlining(
-    compiler::SharedFunctionInfoRef shared, CallArguments& args) {
-  compiler::BytecodeArrayRef bytecode = shared.GetBytecodeArray(broker());
-  if (bytecode.length() < flags_.max_eager_inlined_bytecode) {
-    TRACE_INLINING(TraceInlineEager(shared)
-                   << "Small function, skipping max-depth");
-    return true;
-  }
-
-  // Small-ish functions that have float64 inputs are considered small.
-  // TODO(victorgomes): Evaluate why this is not worth for Maglev, it regresses
-  // crypto benchmarks.
-  if (is_turbolev() && inlining_depth() <= flags_.max_inline_depth &&
-      bytecode.length() <
-          flags_.max_inlined_bytecode_size_small_with_heapnum_in_out &&
-      args.mode() == CallArguments::kDefault) {
-    bool has_float_arg = false;
-    for (size_t i = 1; i < args.count_with_receiver(); i++) {
-      if (args[i] && args[i]->is_float64_or_holey_float64()) {
-        has_float_arg = true;
-        break;
-      }
-    }
-    if (has_float_arg) {
-      TRACE_INLINING(TraceInlineEager(shared)
-                     << "Small function with heap number inputs");
-      return true;
-    }
-  }
-
-  return false;
-}
-
 bool MaglevGraphBuilder::ShouldEagerInlineCall(
-    compiler::SharedFunctionInfoRef shared, CallArguments& args) {
-  if (!IsFunctionCandidateForEagerInlining(shared, args)) {
-    // Functions that aren't small aren't greedily inlined.
+    compiler::SharedFunctionInfoRef shared) {
+  if (shared.GetBytecodeArray(broker()).length() >=
+      flags_.max_eager_inlined_bytecode) {
     return false;
   }
+  TRACE_INLINING(TraceInlineEager(shared)
+                 << "Small function, skipping max-depth");
 
   if (graph()->total_inlined_bytecode_size_small() >=
       flags_.max_inlined_bytecode_size_small_total) {
@@ -8619,7 +8501,7 @@ bool MaglevGraphBuilder::ShouldEagerInlineCall(
 
 MaybeReduceResult MaglevGraphBuilder::TryBuildInlineCall(
     ValueNode* context, ValueNode* function, ValueNode* new_target,
-    JSDispatchHandle dispatch_handle, compiler::SharedFunctionInfoRef shared,
+    compiler::SharedFunctionInfoRef shared,
     compiler::FeedbackCellRef feedback_cell, CallArguments& args,
     const compiler::FeedbackSource& feedback_source) {
   DCHECK_EQ(args.mode(), CallArguments::kDefault);
@@ -8635,23 +8517,19 @@ MaybeReduceResult MaglevGraphBuilder::TryBuildInlineCall(
         broker()->GetFeedbackForCall(feedback_source);
     feedback_frequency =
         feedback.IsInsufficient() ? 0.0f : feedback.AsCall().frequency();
-  } else if (IsAccessorFunction(shared.kind()) && is_turbolev()) {
-    // Accessors don't have feedback since there's no CallIC. This allows
-    // inlining them in turbolev.
-    feedback_frequency = 1.0f;
   }
   float call_frequency = feedback_frequency * GetCurrentCallFrequency();
 
   if (!CanInlineCall(shared, call_frequency)) return {};
 
   compiler::BytecodeArrayRef bytecode = shared.GetBytecodeArray(broker());
-  if (ShouldEagerInlineCall(shared, args)) {
+  if (ShouldEagerInlineCall(shared)) {
     graph()->add_inlined_bytecode_size_small(bytecode.length());
     return BuildEagerInlineCall(context, function, new_target, shared,
                                 feedback_cell, args, call_frequency);
   }
 
-  if (!is_turbolev() && only_inline_small_) {
+  if (only_inline_small_) {
     return {};
   }
 
@@ -8673,58 +8551,16 @@ MaybeReduceResult MaglevGraphBuilder::TryBuildInlineCall(
     }
   }
 
-  if (!flags_.is_non_eager_inlining_enabled) {
-    if (graph()->total_inlined_bytecode_size() >=
-        flags_.max_inlined_bytecode_size_cumulative) {
-      compilation_unit_->info()->set_could_not_inline_all_candidates();
-      TRACE_CANNOT_INLINE("maximum inlined bytecode size");
-      return {};
-    }
-
-    graph()->add_inlined_bytecode_size(bytecode.length());
-    return BuildEagerInlineCall(context, function, new_target, shared,
-                                feedback_cell, args, call_frequency);
+  if (graph()->total_inlined_bytecode_size() >=
+      flags_.max_inlined_bytecode_size_cumulative) {
+    compilation_unit_->info()->set_could_not_inline_all_candidates();
+    TRACE_CANNOT_INLINE("maximum inlined bytecode size");
+    return {};
   }
 
-  auto [result, arguments] = GetArgumentsAsArrayOfValueNodes(shared, args);
-  RETURN_IF_ABORT(result);
-
-  // Creating the CallKnownJSFUnction node will conservatively clear the
-  // unstable maps from the KNA. So, we save them before doing this, since this
-  // could clear maps that don't need to be cleared.
-  KnownNodeAspects* call_aspects = known_node_aspects().Clone(zone());
-
-  CallKnownJSFunction* generic_call;
-  GET_VALUE_OR_ABORT(generic_call, BuildCallKnownJSFunction(
-                                       context, function, new_target,
-                                       dispatch_handle, shared, arguments));
-
-  // Note: We point to the generic call exception handler instead of
-  // jump_targets_ because the former contains a BasicBlockRef that is
-  // guaranteed to be updated correctly upon exception block creation.
-  // BuildLoopForPeeling might reset the BasicBlockRef in jump_targets_. If this
-  // happens, inlined calls within the peeled loop would incorrectly point to
-  // the loop's exception handler instead of the original call's.
-  CatchBlockDetails catch_details = GetTryCatchBlockForNonEagerInlining(
-      generic_call->exception_handler_info());
-  catch_details.deopt_frame_distance++;
-  float score =
-      (call_frequency / bytecode.length()) * (IsInsideLoop() ? 1.5 : 1.0);
-  MaglevCallSiteInfo* call_site = zone()->New<MaglevCallSiteInfo>(
-      MaglevCallerDetails{
-          arguments, &generic_call->lazy_deopt_info()->top_frame(),
-          call_aspects, loop_effects_, unobserved_context_slot_stores_,
-          catch_details, GetLoopDepth(), peeled_iteration_count_,
-          /* is_eager_inline */ false, /* is_small_function */ false,
-          call_frequency, current_inlining_tree_debug_info_},
-      generic_call, feedback_cell, score, bytecode.length());
-  TRACE_INLINING(TracePush(shared)
-                 << "Score: " << std::right << std::setw(6) << std::fixed
-                 << std::setprecision(2) << call_site->score << ", Node: n"
-                 << graph_->graph_labeller()->NodeId(
-                        call_site->generic_call_node));
-  graph()->inlineable_calls().push(call_site);
-  return generic_call;
+  graph()->add_inlined_bytecode_size(bytecode.length());
+  return BuildEagerInlineCall(context, function, new_target, shared,
+                              feedback_cell, args, call_frequency);
 }
 
 ReduceResult MaglevGraphBuilder::BuildEagerInlineCall(
@@ -8761,9 +8597,7 @@ ReduceResult MaglevGraphBuilder::BuildEagerInlineCall(
       arguments_vector, deopt_frame,
       current_interpreter_frame_.known_node_aspects(), loop_effects_,
       unobserved_context_slot_stores_, catch_block_details, GetLoopDepth(),
-      peeled_iteration_count_,
-      /* is_eager_inline */ true, /* is_small_function */ true, call_frequency,
-      current_inlining_tree_debug_info_);
+      peeled_iteration_count_, call_frequency);
 
   // Create a new graph builder for the inlined function.
   MaglevGraphBuilder inner_graph_builder(local_isolate_, inner_unit, graph_,
@@ -8858,10 +8692,6 @@ MaybeReduceResult MaglevGraphBuilder::TryReduceArrayIsArray(
     }
   }
 
-  if (is_turbolev()) {
-    return AddNewNode<ObjectIsArray>({node});
-  }
-  // TODO(dmercadier): consider supporting ObjectIsArray in Maglev.
   return {};
 }
 
@@ -8933,101 +8763,6 @@ MaybeReduceResult MaglevGraphBuilder::TryReduceArrayForEach(
   }
   DCHECK(builtin_result.IsDoneWithoutPayload());
   return GetRootConstant(RootIndex::kUndefinedValue);
-}
-
-MaybeReduceResult MaglevGraphBuilder::TryReduceArrayMap(
-    compiler::JSFunctionRef target, CallArguments& args) {
-  if (!is_turbolev()) {
-    return {};
-  }
-
-  if (!broker()->dependencies()->DependOnArraySpeciesProtector()) {
-    FAIL(
-        "  to reduce Array.prototype.map - invalidated array species "
-        "protector");
-  }
-
-  compiler::NativeContextRef native_context = broker()->target_native_context();
-  compiler::MapRef holey_smi_map =
-      native_context.GetInitialJSArrayMap(broker(), HOLEY_SMI_ELEMENTS);
-  compiler::MapRef holey_map =
-      native_context.GetInitialJSArrayMap(broker(), HOLEY_ELEMENTS);
-  compiler::MapRef holey_double_map =
-      native_context.GetInitialJSArrayMap(broker(), HOLEY_DOUBLE_ELEMENTS);
-
-  ValueNode* result_array = nullptr;
-
-  // We don't need to check the "array constructor inlining" protector (probably
-  // Turbofan wouldn't need either for the Array.p.map case, but it does
-  // anyway). CanInlineArrayIteratingBuiltin allows only fast mode maps, and if
-  // at runtime we encounter a dictionary mode map, we will deopt. If the
-  // feedback contains dictionary mode maps to start with, we won't even lower
-  // Array.prototype.map here, so there's no risk for a deopt loop.
-
-  // We always inline the Array ctor here, even if Turbofan doesn't. Since the
-  // top frame cannot be deopted because of the allocation, we don't need a
-  // DeoptFrameScope here.
-
-  auto initial_callback = [this, &result_array,
-                           holey_smi_map](ValueNode* length_smi) {
-    ValueNode* elements;
-    GET_VALUE_OR_ABORT(elements, AddNewNode<CreateFastArrayElements>(
-                                     {length_smi}, AllocationType::kYoung));
-    VirtualObject* array;
-    GET_VALUE_OR_ABORT(
-        array, CreateJSArray(holey_smi_map, holey_smi_map.instance_size(),
-                             length_smi));
-    array->set(JSArray::kElementsOffset, elements);
-    GET_VALUE_OR_ABORT(result_array,
-                       BuildInlinedAllocation(array, AllocationType::kYoung));
-    return ReduceResult::Done();
-  };
-
-  auto process_element_callback = [this, &holey_map, &holey_double_map,
-                                   &result_array](ValueNode* index_int32,
-                                                  ValueNode* element) {
-    return AddNewNode<TransitionAndStoreArrayElement>(
-        {result_array, index_int32, element}, holey_map, holey_double_map);
-  };
-
-  auto get_lazy_deopt_scope = [this, &result_array](
-                                  compiler::JSFunctionRef target,
-                                  ValueNode* receiver, ValueNode* callback,
-                                  ValueNode* this_arg, ValueNode* index_int32,
-                                  ValueNode* next_index_int32,
-                                  ValueNode* original_length) {
-    DCHECK_NOT_NULL(result_array);
-    return LazyDeoptFrameScope(
-        this, Builtin::kArrayMapLoopLazyDeoptContinuation, target,
-        base::VectorOf<ValueNode*>({receiver, callback, this_arg, result_array,
-                                    index_int32, original_length}));
-  };
-
-  auto get_eager_deopt_scope = [this, &result_array](
-                                   compiler::JSFunctionRef target,
-                                   ValueNode* receiver, ValueNode* callback,
-                                   ValueNode* this_arg, ValueNode* index_int32,
-                                   ValueNode* next_index_int32,
-                                   ValueNode* original_length) {
-    DCHECK_NOT_NULL(result_array);
-    return EagerDeoptFrameScope(
-        this, Builtin::kArrayMapLoopEagerDeoptContinuation, target,
-        base::VectorOf<ValueNode*>({receiver, callback, this_arg, result_array,
-                                    next_index_int32, original_length}));
-  };
-
-  MaybeReduceResult builtin_result = TryReduceArrayIteratingBuiltin(
-      "Array.prototype.map", target, args, get_eager_deopt_scope,
-      get_lazy_deopt_scope, initial_callback, process_element_callback);
-  if (builtin_result.IsFail() || builtin_result.IsDoneWithAbort()) {
-    return builtin_result;
-  }
-  DCHECK(builtin_result.IsDoneWithoutPayload());
-
-  // If the result was not fail or abort, the initial callback has successfully
-  // created the array which we can return now.
-  DCHECK(result_array);
-  return result_array;
 }
 
 MaybeReduceResult MaglevGraphBuilder::TryReduceArrayIteratingBuiltin(
@@ -10559,112 +10294,6 @@ MaglevGraphBuilder::BuildJSArrayBuiltinMapSwitchOnElementsKind(
   return any_successful ? ReduceResult::Done() : ReduceResult::DoneWithAbort();
 }
 
-MaybeReduceResult MaglevGraphBuilder::TryReduceMapPrototypeGet(
-    compiler::JSFunctionRef target, CallArguments& args) {
-  if (!CanSpeculateCall()) return {};
-  if (!is_turbolev()) {
-    // TODO(dmercadier): consider also doing this lowering for Maglev. This is
-    // currently not done, because to be efficient, this lowering would need to
-    // inline FindOrderedHashMapEntryInt32Key (cf
-    // turboshaft/machine-lowering-reducer-inl.h), which might be a bit too
-    // low-level for Maglev.
-    return {};
-  }
-
-  if (args.receiver_mode() == ConvertReceiverMode::kNullOrUndefined) {
-    FAIL(" to reduce Map.prototype.Get - no receiver");
-  }
-  if (args.count() != 1) {
-    FAIL(" to reduce Map.prototype.Get - invalid argument count");
-  }
-
-  ValueNode* receiver = GetValueOrUndefined(args.receiver());
-  MapInference inference(this, receiver);
-  auto possible_receiver_maps = inference.TryGetPossibleMaps();
-  // If the map set is not found, then we don't know anything about the map of
-  // the receiver, so bail.
-  if (!possible_receiver_maps) {
-    FAIL(" to reduce Map.prototype.Get - unknown receiver map");
-  }
-
-  // If the set of possible maps is empty, then there's no possible map for this
-  // receiver, therefore this path is unreachable at runtime. We're unlikely to
-  // ever hit this case, BuildCheckMaps should already unconditionally deopt,
-  // but check it in case another checking operation fails to statically
-  // unconditionally deopt.
-  if (possible_receiver_maps->is_empty()) {
-    // TODO(leszeks): Add an unreachable assert here.
-    return ReduceResult::DoneWithAbort();
-  }
-
-  if (!AllOfInstanceTypesAre(*possible_receiver_maps, JS_MAP_TYPE)) {
-    FAIL(" to reduce Map.prototype.Get - wrong receiver maps");
-  }
-
-  RETURN_IF_ABORT(inference.InsertMapChecks(zone()));
-
-  ValueNode* key = args[0];
-  ValueNode* table;
-  GET_VALUE_OR_ABORT(
-      table, BuildLoadTaggedField(receiver, JSCollection::kTableOffset));
-
-  ValueNode* entry;
-  auto key_info = known_node_aspects().TryGetInfoFor(key);
-  if (key_info && key_info->alternative().int32()) {
-    GET_VALUE_OR_ABORT(entry, AddNewNode<MapPrototypeGetInt32Key>(
-                                  {table, key_info->alternative().int32()}));
-  } else {
-    GET_VALUE_OR_ABORT(entry, AddNewNode<MapPrototypeGet>({table, key}));
-  }
-
-  return entry;
-}
-
-MaybeReduceResult MaglevGraphBuilder::TryReduceSetPrototypeHas(
-    compiler::JSFunctionRef target, CallArguments& args) {
-  if (!CanSpeculateCall()) return {};
-  if (!is_turbolev()) {
-    // See the comment in TryReduceMapPrototypeGet.
-    return {};
-  }
-
-  ValueNode* receiver = args.receiver();
-  if (!receiver) return {};
-
-  if (args.count() != 1) {
-    FAIL(" to reduce Set.prototype.has - invalid argument count");
-  }
-
-  MapInference inference(this, receiver);
-  auto possible_receiver_maps = inference.TryGetPossibleMaps();
-  if (!possible_receiver_maps) {
-    FAIL(" to reduce Set.prototype.has - receiver map is unknown");
-  }
-
-  // If the set of possible maps is empty, then there's no possible map for this
-  // receiver, therefore this path is unreachable at runtime. We're unlikely to
-  // ever hit this case, BuildCheckMaps should already unconditionally deopt,
-  // but check it in case another checking operation fails to statically
-  // unconditionally deopt.
-  if (possible_receiver_maps->is_empty()) {
-    // TODO(leszeks): Add an unreachable assert here.
-    return ReduceResult::DoneWithAbort();
-  }
-
-  if (!AllOfInstanceTypesAre(*possible_receiver_maps, JS_SET_TYPE)) {
-    FAIL(" to reduce Set.prototype.has - wrong receiver maps");
-  }
-
-  RETURN_IF_ABORT(inference.InsertMapChecks(zone()));
-
-  ValueNode* key = args[0];
-  ValueNode* table;
-  GET_VALUE_OR_ABORT(
-      table, BuildLoadTaggedField(receiver, JSCollection::kTableOffset));
-
-  return AddNewNode<SetPrototypeHas>({table, key});
-}
-
 MaybeReduceResult MaglevGraphBuilder::TryReduceArrayPrototypePush(
     compiler::JSFunctionRef target, CallArguments& args) {
   if (!CanSpeculateCall()) return {};
@@ -11989,9 +11618,8 @@ MaybeReduceResult MaglevGraphBuilder::TryBuildCallKnownJSFunction(
     }
   }
   if (v8_flags.maglev_inlining) {
-    RETURN_IF_DONE(TryBuildInlineCall(context, function, new_target,
-                                      dispatch_handle, shared, feedback_cell,
-                                      args, feedback_source));
+    RETURN_IF_DONE(TryBuildInlineCall(context, function, new_target, shared,
+                                      feedback_cell, args, feedback_source));
   }
   return BuildCallKnownJSFunction(context, function, new_target,
                                   dispatch_handle, shared, feedback_cell, args,
@@ -12663,12 +12291,6 @@ ReduceResult MaglevGraphBuilder::VisitCallRuntime() {
   switch (function_id) {
     case Runtime::kMajorGCForCompilerTesting:
       RETURN_IF_ABORT(AddNewNode<MajorGCForCompilerTesting>({}));
-      SetAccumulator(GetRootConstant(RootIndex::kUndefinedValue));
-      return ReduceResult::Done();
-    case Runtime::kTurbofanStaticAssert:
-      if (!is_turbolev()) break;
-      RETURN_IF_ABORT(AddNewNode<TurbofanStaticAssert>(
-          {current_interpreter_frame_.get(args[0])}));
       SetAccumulator(GetRootConstant(RootIndex::kUndefinedValue));
       return ReduceResult::Done();
     default:
@@ -15040,7 +14662,7 @@ InlinedAllocation* MaglevGraphBuilder::ExtendOrReallocateCurrentAllocationBlock(
   DCHECK_LE(vobject->size(), kMaxRegularHeapObjectSize);
   if (!current_allocation_block_ || v8_flags.maglev_allocation_folding == 0 ||
       current_allocation_block_->allocation_type() != allocation_type ||
-      !v8_flags.inline_new || is_turbolev()) {
+      !v8_flags.inline_new) {
     current_allocation_block_ =
         AddNewNodeNoInputConversion<AllocationBlock>({}, allocation_type);
   }
@@ -15612,25 +15234,6 @@ void MaglevGraphBuilder::PeelLoop() {
     BuildLoopForPeeling();
   }
   allow_loop_peeling_ = true;
-}
-
-BasicBlock* MaglevGraphBuilder::FinishInlinedBlockForCaller(
-    ControlNode* control_node, ZoneVector<Node*> rem_nodes_in_call_block) {
-  BasicBlock* result = current_block();
-  reducer_.FlushNodesToBlock();
-  set_current_block(nullptr);
-  for (Node* n : rem_nodes_in_call_block) {
-    if (n == nullptr) continue;
-    n->set_owner(result);
-    result->nodes().push_back(n);
-  }
-  control_node->set_owner(result);
-  CHECK_NULL(result->control_node());
-  result->set_control_node(control_node);
-
-  // Add the final block to the graph.
-  graph_->Add(result);
-  return result;
 }
 
 void MaglevGraphBuilder::BuildLoopForPeeling() {
@@ -17211,11 +16814,6 @@ bool MaglevGraphBuilder::ShouldEmitInterruptBudgetChecks() {
   if (is_inline()) {
     return false;
   }
-  if (is_turbolev()) {
-    // As the top-tier compiler, Turboshaft doesn't need interrupt budget
-    // checks.
-    return false;
-  }
   return v8_flags.force_emit_interrupt_budget_checks || v8_flags.turbofan;
 }
 
@@ -17634,25 +17232,12 @@ CatchBlockDetails MaglevGraphBuilder::GetCurrentTryCatchBlock() {
     // Inside a try-block.
     int offset = catch_block_stack_.top().handler;
     return {&jump_targets_[offset],
-            merge_states_[offset]->exception_handler_was_used(), false, 0};
+            merge_states_[offset]->exception_handler_was_used(), 0};
   }
   if (!is_inline()) {
     return CatchBlockDetails{};
   }
   return caller_details_->catch_block;
-}
-
-CatchBlockDetails MaglevGraphBuilder::GetTryCatchBlockForNonEagerInlining(
-    ExceptionHandlerInfo* info) {
-  if (!info->HasExceptionHandler()) return CatchBlockDetails{};
-  int deopt_frame_distance =
-      is_inline() && !IsInsideTryBlock()
-          ? caller_details_->catch_block.deopt_frame_distance
-          : 0;
-  // Since this CatchBlockDetails is stored in a non-eager call site,
-  // the catch block will already exist by the time inlining is attempted.
-  return {info->catch_block_ref_address(), !info->ShouldLazyDeopt(), true,
-          deopt_frame_distance};
 }
 
 ReduceResult MaglevGraphBuilder::GetTaggedValue(
@@ -18031,30 +17616,13 @@ void MaglevGraphBuilder::AttachExceptionHandlerInfo(NodeBase* node) {
           ExceptionHandlerInfo(ExceptionHandlerInfo::kLazyDeopt);
       DCHECK(node->exception_handler_info()->HasExceptionHandler());
       DCHECK(node->exception_handler_info()->ShouldLazyDeopt());
-      if (node->Is<CallKnownJSFunction>()) {
-        if (flags_.is_non_eager_inlining_enabled) {
-          // Ensure that we always have the handler of inline call
-          // candidates.
-          current_block()->AddExceptionHandler(node->exception_handler_info());
-        }
-      }
       return;
     }
 
     DCHECK_IMPLIES(!IsInsideTryBlock(), is_inline());
-    if (catch_block.block_already_exists) {
-      DCHECK(!IsInsideTryBlock());
-      // If we are inlining a function non-eagerly and we are not inside a
-      // try block, then the catch block already exists.
-      new (node->exception_handler_info()) ExceptionHandlerInfo(
-          catch_block.ref->block_ptr(), catch_block.deopt_frame_distance);
-    } else {
-      // If we are inside a try block for the current builder or if we are
-      // inside an eager inlined call inside a try block, the catch basic
-      // block doesn't exist yet, use the ref-list mechanism.
-      new (node->exception_handler_info()) ExceptionHandlerInfo(
-          catch_block.ref, catch_block.deopt_frame_distance);
-    }
+    // The catch block is still pending, including when inlining in a try.
+    new (node->exception_handler_info())
+        ExceptionHandlerInfo(catch_block.ref, catch_block.deopt_frame_distance);
 
     DCHECK(node->exception_handler_info()->HasExceptionHandler());
     DCHECK(!node->exception_handler_info()->ShouldLazyDeopt());
@@ -18074,12 +17642,6 @@ void MaglevGraphBuilder::AttachExceptionHandlerInfo(NodeBase* node) {
     // case.
     new (node->exception_handler_info()) ExceptionHandlerInfo();
     DCHECK(!node->exception_handler_info()->HasExceptionHandler());
-    if (node->Is<CallKnownJSFunction>()) {
-      if (flags_.is_non_eager_inlining_enabled) {
-        // Ensure that we always have the handler of inline call candidates.
-        current_block()->AddExceptionHandler(node->exception_handler_info());
-      }
-    }
   }
 }
 

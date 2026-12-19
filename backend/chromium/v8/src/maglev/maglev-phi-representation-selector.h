@@ -30,8 +30,6 @@ constexpr bool IsUntagging(Opcode op) {
     case Opcode::kCheckedObjectToIndex:
     case Opcode::kTruncateCheckedNumberOrOddballToInt32:
     case Opcode::kTruncateUnsafeNumberOrOddballToInt32:
-    case Opcode::kTruncateCheckedNumberAsSafeIntToInt32:
-    case Opcode::kTruncateUnsafeNumberAsSafeIntToInt32:
     case Opcode::kCheckedNumberOrOddballToFloat64:
     case Opcode::kCheckedNumberToFloat64:
     case Opcode::kUnsafeNumberOrOddballToFloat64:
@@ -320,8 +318,6 @@ class MaglevPhiRepresentationSelector {
   ZoneVector<Snapshot> predecessors_;
 
   absl::flat_hash_map<BasicBlock::Id, Snapshot> snapshots_;
-
-  bool enable_truncated_int32_phis_;
 
 #ifdef DEBUG
   std::unordered_set<NodeBase*> new_nodes_;

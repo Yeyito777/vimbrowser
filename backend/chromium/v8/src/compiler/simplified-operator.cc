@@ -105,13 +105,8 @@ std::ostream& operator<<(std::ostream& os, FieldAccess const& access) {
 }
 
 template <>
-void Operator1<FieldAccess>::PrintParameter(std::ostream& os,
-                                            PrintVerbosity verbose) const {
-  if (verbose == PrintVerbosity::kVerbose) {
-    os << parameter();
-  } else {
-    os << "[+" << parameter().offset << "]";
-  }
+void Operator1<FieldAccess>::PrintTo(std::ostream& os) const {
+  os << mnemonic() << parameter();
 }
 
 bool operator==(ElementAccess const& lhs, ElementAccess const& rhs) {

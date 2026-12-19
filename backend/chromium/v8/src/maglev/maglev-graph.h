@@ -21,27 +21,6 @@ using BlockConstIterator = ZoneVector<BasicBlock*>::const_iterator;
 using BlockConstReverseIterator =
     ZoneVector<BasicBlock*>::const_reverse_iterator;
 
-struct MaglevCallSiteInfo;
-class MaglevCallSiteInfoCompare {
- public:
-  V8_EXPORT_PRIVATE bool operator()(const MaglevCallSiteInfo*,
-                                    const MaglevCallSiteInfo*);
-};
-using MaglevCallSiteCandidates =
-    ZonePriorityQueue<MaglevCallSiteInfo*, MaglevCallSiteInfoCompare>;
-
-struct MaglevCallerDetails;
-struct InliningTreeDebugInfo : public ZoneObject {
-  compiler::SharedFunctionInfoRef shared;
-  MaglevCallerDetails* details;
-  int budget = 0;
-  int order = 0;
-  ZoneVector<InliningTreeDebugInfo*> children;
-  InliningTreeDebugInfo(Zone* zone, compiler::SharedFunctionInfoRef shared,
-                        MaglevCallerDetails* details)
-      : shared(shared), details(details), children(zone) {}
-};
-
 class Graph final : public ZoneObject {
  public:
   static Graph* New(MaglevCompilationInfo* info) {
@@ -65,14 +44,12 @@ class Graph final : public ZoneObject {
         parameters_(zone()),
         eager_deopt_top_frames_(zone()),
         lazy_deopt_top_frames_(zone()),
-        inlineable_calls_(zone()),
         allocations_escape_map_(zone()),
         allocations_elide_map_(zone()),
         register_inputs_(),
         constants_(zone()),
         trusted_constants_(zone()),
         inlined_functions_(zone()),
-        inlining_tree_debug_info_(nullptr),
         scope_infos_(zone()) {}
 
   BasicBlock* operator[](int i) { return blocks_[i]; }
@@ -89,13 +66,8 @@ class Graph final : public ZoneObject {
   BasicBlock* last_block() const { return blocks_.back(); }
 
   void Add(BasicBlock* block) {
-    if (block->has_id()) {
-      // The inliner adds blocks multiple times.
-      DCHECK(v8_flags.maglev_non_eager_inlining ||
-             v8_flags.turbolev_non_eager_inlining);
-    } else {
-      block->set_id(max_block_id_++);
-    }
+    DCHECK(!block->has_id());
+    block->set_id(max_block_id_++);
     blocks_.push_back(block);
   }
 
@@ -174,8 +146,6 @@ class Graph final : public ZoneObject {
   ZoneVector<InitialValue*>& osr_values() { return osr_values_; }
   ZoneVector<ValueNode*>& parameters() { return parameters_; }
 
-  MaglevCallSiteCandidates& inlineable_calls() { return inlineable_calls_; }
-
   const ZoneAbslFlatHashSet<DeoptFrame*>& eager_deopt_top_frames() const {
     return eager_deopt_top_frames_;
   }
@@ -215,12 +185,6 @@ class Graph final : public ZoneObject {
   ZoneVector<OptimizedCompilationInfo::InlinedFunctionHolder>&
   inlined_functions() {
     return inlined_functions_;
-  }
-  InliningTreeDebugInfo* inlining_tree_debug_info() const {
-    return inlining_tree_debug_info_;
-  }
-  void set_inlining_tree_debug_info(InliningTreeDebugInfo* tree) {
-    inlining_tree_debug_info_ = tree;
   }
   bool has_recursive_calls() const { return has_recursive_calls_; }
   void set_has_recursive_calls(bool value) { has_recursive_calls_ = value; }
@@ -356,7 +320,6 @@ class Graph final : public ZoneObject {
   ZoneAbslFlatHashSet<DeoptFrame*> eager_deopt_top_frames_;
   ZoneAbslFlatHashMap<DeoptFrame*, std::pair<interpreter::Register, int>>
       lazy_deopt_top_frames_;
-  MaglevCallSiteCandidates inlineable_calls_;
   ZoneMap<InlinedAllocation*, SmallAllocationVector> allocations_escape_map_;
   ZoneMap<InlinedAllocation*, SmallAllocationVector> allocations_elide_map_;
   RegList register_inputs_;
@@ -365,7 +328,6 @@ class Graph final : public ZoneObject {
       trusted_constants_;
   ZoneVector<OptimizedCompilationInfo::InlinedFunctionHolder>
       inlined_functions_;
-  InliningTreeDebugInfo* inlining_tree_debug_info_;
 
   bool has_recursive_calls_ = false;
   int total_inlined_bytecode_size_ = 0;

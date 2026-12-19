@@ -937,7 +937,7 @@ class BuiltinsReducer : public Next {
     return Next::template CallRuntime<Desc>(
         compiler::turboshaft::OptionalV<
             compiler::turboshaft::FrameState>::Nullopt(),
-        context, args, compiler::LazyDeoptOnThrow::kNo);
+        context, args);
   }
 
   template <typename Desc>
@@ -960,7 +960,7 @@ class BuiltinsReducer : public Next {
     return Next::template CallBuiltin<Desc>(
         compiler::turboshaft::OptionalV<
             compiler::turboshaft::FrameState>::Nullopt(),
-        context, args, compiler::LazyDeoptOnThrow::kNo);
+        context, args);
   }
 
   template <typename Desc>
@@ -969,7 +969,7 @@ class BuiltinsReducer : public Next {
     return Next::template CallBuiltin<Desc>(
         compiler::turboshaft::OptionalV<
             compiler::turboshaft::FrameState>::Nullopt(),
-        args, compiler::LazyDeoptOnThrow::kNo);
+        args);
   }
 
   V<String> StringConstant(const char* str) {
@@ -1114,8 +1114,7 @@ class BuiltinsReducer : public Next {
         target, OptionalV<compiler::turboshaft::FrameState>::Nullopt(),
         base::VectorOf(inputs),
         compiler::turboshaft::TSCallDescriptor::Create(
-            call_descriptor, compiler::CanThrow::kYes,
-            compiler::LazyDeoptOnThrow::kNo, __ graph_zone()));
+            call_descriptor, compiler::CanThrow::kYes, __ graph_zone()));
   }
 
   void ThrowTypeError(V<Context> context, MessageTemplate message,

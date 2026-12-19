@@ -61,10 +61,6 @@ class Deoptimizer : public Malloced {
     return deopt_info_;
   }
 
-  static bool GetOutermostOuterLoopWithCodeKind(
-      Isolate* isolate, Tagged<JSFunction> function, BytecodeOffset osr_offset,
-      CodeKind outer_loop_code_kind, BytecodeOffset* outer_loop_osr_offset);
-
   static const char* MessageFor(DeoptimizeKind kind);
 
   DirectHandle<JSFunction> function() const;

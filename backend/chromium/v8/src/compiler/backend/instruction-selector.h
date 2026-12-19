@@ -409,10 +409,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
     kDisableSwitchJumpTable = false,
     kEnableSwitchJumpTable = true
   };
-  enum EnableTraceTurboJson : bool {
-    kDisableTraceTurboJson = false,
-    kEnableTraceTurboJson = true
-  };
   enum EnsureDeterministicNan : bool {
     kNoDeterministicNan = false,
     kEnsureDeterministicNan = true
@@ -430,7 +426,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
       SourcePositionMode source_position_mode, CpuFeatureSet features,
       EnableScheduling enable_scheduling,
       EnableRootsRelativeAddressing enable_roots_relative_addressing,
-      EnableTraceTurboJson trace_turbo,
       EnsureDeterministicNan ensure_deterministic_nan);
 
   InstructionSelector(
@@ -443,7 +438,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
       SourcePositionMode source_position_mode, CpuFeatureSet features,
       EnableScheduling enable_scheduling,
       EnableRootsRelativeAddressing enable_roots_relative_addressing,
-      EnableTraceTurboJson trace_turbo,
       EnsureDeterministicNan ensure_deterministic_nan);
 
   // Visit code for the entire graph with the included schedule.
@@ -610,10 +604,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
   bool CanUseRootsRegister() const;
 
   Isolate* isolate() const { return sequence()->isolate(); }
-
-  const ZoneVector<std::pair<int, int>>& instr_origins() const {
-    return instr_origins_;
-  }
 
   turboshaft::OptionalOpIndex FindProjection(turboshaft::OpIndex node,
                                              size_t projection_index);
@@ -1596,8 +1586,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
 
   Frame* frame_;
   bool instruction_selection_failed_;
-  ZoneVector<std::pair<int, int>> instr_origins_;
-  EnableTraceTurboJson trace_turbo_;
   EnsureDeterministicNan ensure_deterministic_nan_;
   TickCounter* const tick_counter_;
   // The broker is only used for unparking the LocalHeap for diagnostic printing

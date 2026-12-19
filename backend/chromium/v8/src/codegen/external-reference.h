@@ -18,7 +18,6 @@ namespace internal {
 
 class Isolate;
 class NormalPage;
-class SCTableReference;
 class StatsCounter;
 enum class IsolateFieldId : uint8_t;
 
@@ -619,7 +618,6 @@ class ExternalReference {
   address_of_pending_message(LocalIsolate* local_isolate);
 
   ExternalReference() : raw_(kNullAddress) {}
-  static ExternalReference Create(const SCTableReference& table_ref);
   static ExternalReference Create(StatsCounter* counter);
   static V8_EXPORT_PRIVATE ExternalReference Create(ApiFunction* ptr,
                                                     Type type);
