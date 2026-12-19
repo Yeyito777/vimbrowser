@@ -5,6 +5,8 @@
 #ifndef CHROME_BROWSER_RENDERER_HOST_CHROME_NAVIGATION_UI_DATA_H_
 #define CHROME_BROWSER_RENDERER_HOST_CHROME_NAVIGATION_UI_DATA_H_
 
+#include <stdint.h>
+
 #include <memory>
 #include <optional>
 #include <string>

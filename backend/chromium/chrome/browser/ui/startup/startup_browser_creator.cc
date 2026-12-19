@@ -61,7 +61,6 @@
 #include "chrome/browser/ui/browser_list.h"
 #include "chrome/browser/ui/browser_list_observer.h"
 #include "chrome/browser/ui/browser_window.h"
-#include "chrome/browser/ui/extensions/application_launch.h"
 #include "chrome/browser/ui/startup/profile_launch_observer.h"
 #include "chrome/browser/ui/startup/startup_browser_creator_impl.h"
 #include "chrome/browser/ui/startup/startup_tab_provider.h"
@@ -88,8 +87,6 @@
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/common/content_switches.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/common/switches.h"
 #include "printing/buildflags/buildflags.h"
 
 #include "chrome/browser/ui/profiles/profile_picker.h"
@@ -277,70 +274,6 @@ bool IsSilentLaunchEnabled(const base::CommandLine& command_line,
 bool CanOpenWebApp(Profile* profile) {
   return web_app::AreWebAppsEnabled(profile) &&
          apps::AppServiceProxyFactory::IsAppServiceAvailableForProfile(profile);
-}
-
-// Handles the --app switch.
-bool MaybeLaunchAppShortcutWindow(const base::CommandLine& command_line,
-                                  const base::FilePath& cur_dir,
-                                  chrome::startup::IsFirstRun is_first_run,
-                                  Profile* profile) {
-  if (!profile) {
-    return false;
-  }
-
-  if (!command_line.HasSwitch(switches::kApp)) {
-    return false;
-  }
-
-  std::string url_string = command_line.GetSwitchValueASCII(switches::kApp);
-  if (url_string.empty()) {
-    return false;
-  }
-
-  GURL url(url_string);
-
-  // Restrict allowed URLs for --app switch.
-  if (!url.is_empty() && url.is_valid()) {
-    content::ChildProcessSecurityPolicy* policy =
-        content::ChildProcessSecurityPolicy::GetInstance();
-    if (policy->IsWebSafeScheme(url.GetScheme()) ||
-        url.SchemeIs(url::kFileScheme)) {
-      const content::WebContents* web_contents =
-          apps::OpenExtensionAppShortcutWindow(profile, url);
-      if (web_contents) {
-        web_app::startup::FinalizeWebAppLaunch(
-            web_app::startup::OpenMode::kInWindowByUrl, command_line,
-            is_first_run, chrome::FindBrowserWithTab(web_contents),
-            apps::LaunchContainer::kLaunchContainerWindow);
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-bool MaybeLaunchExtensionApp(const base::CommandLine& command_line,
-                             const base::FilePath& cur_dir,
-                             chrome::startup::IsFirstRun is_first_run,
-                             Profile* profile) {
-  if (!command_line.HasSwitch(switches::kAppId)) {
-    return false;
-  }
-
-  std::string app_id = command_line.GetSwitchValueASCII(switches::kAppId);
-  const extensions::Extension* extension =
-      extensions::ExtensionRegistry::Get(profile)->GetInstalledExtension(
-          app_id);
-  if (!extension) {
-    return false;
-  }
-
-  LaunchAppWithCallback(
-      profile, app_id, command_line, cur_dir,
-      base::BindOnce(&web_app::startup::FinalizeWebAppLaunch,
-                     web_app::startup::OpenMode::kInWindowByAppId, command_line,
-                     is_first_run));
-  return true;
 }
 
 // These values are persisted to logs. Entries should not be renumbered and
@@ -826,57 +759,11 @@ bool StartupBrowserCreator::ProcessCmdLineImpl(
     return true;
   }
 
-
-  // vimbrowser: --load-apps and --load-and-launch-app are ignored (no
-  // extension or app installs).
-
-
-  if (command_line.HasSwitch(switches::kAppId)) {
-    // `switches::kAppId` presence suppresses the profile picker, see
-    // `ShouldShowProfilePickerAtProcessLaunch()`.
-    // TODO(http://crbug.com/1293024): Refactor command line processing logic to
-    // validate the flag sets and reliably determine the startup mode.
-    CHECK_EQ(profile_info.mode, StartupProfileMode::kBrowserWindow)
-        << "Failed launch with app: couldn't pick a profile";
-    std::string app_id = command_line.GetSwitchValueASCII(switches::kAppId);
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-    // If Chrome Apps are deprecated and |app_id| is a Chrome App, display the
-    // deprecation UI instead of launching the app.
-    if (apps::OpenDeprecatedApplicationPrompt(privacy_safe_profile, app_id)) {
-      return true;
-    }
-#endif
-    // If |app_id| is a disabled or terminated platform app we handle it
-    // specially here, otherwise it will be handled below.
-    if (apps::OpenExtensionApplicationWithReenablePrompt(
-            privacy_safe_profile, app_id, command_line, cur_dir)) {
-      return true;
-    }
-  }
-
-  // TODO(http://crbug.com/1293024): Refactor command line processing logic to
-  // validate the flag sets and reliably determine the startup mode.
-  // Try a shortcut app launch (--app is present).
-  // When running in incognito or guest mode, there typically won't be an
-  // AppServiceProxyFactory available. The --app command line switch does not
-  // require the AppServiceProxyFactory. This also allows the --app parameter
-  // to work in conjunction with the --incognito command line parameter.
-  if (MaybeLaunchAppShortcutWindow(command_line, cur_dir, is_first_run,
-                                   privacy_safe_profile)) {
-    return true;
-  }
-
   // Launch the browser if the profile is unable to open web apps.
   if (!CanOpenWebApp(privacy_safe_profile)) {
     LaunchBrowserForLastProfiles(
         command_line, cur_dir, process_startup, is_first_run, profile_info,
         last_opened_profiles, /*restore_tabbed_browser=*/true);
-    return true;
-  }
-
-  // Try a platform app launch.
-  if (MaybeLaunchExtensionApp(command_line, cur_dir, is_first_run,
-                              privacy_safe_profile)) {
     return true;
   }
 

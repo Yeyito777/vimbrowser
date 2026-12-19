@@ -3546,16 +3546,6 @@ GetPreferredColorScheme(const WebPreferences& web_prefs,
             : blink::mojom::PreferredColorScheme::kDark;
   }
 
-  // Guest contents uses the same color scheme as the owner contents.
-  content::WebContents* owner_contents =
-      guest_view::GuestViewBase::GetTopLevelWebContents(web_contents);
-  // If the top-level WebContents is the same as the guest, then
-  // `web_contents` is *not* a guest.
-  if (owner_contents != web_contents) {
-    preferred_color_scheme =
-        owner_contents->GetOrCreateWebPreferences().preferred_color_scheme;
-  }
-
   // Update the preferred root scrollbar color based on the lightness level of
   // the toolbar's color.
   const auto preferred_root_scrollbar_color_scheme =

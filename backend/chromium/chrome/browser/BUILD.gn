@@ -1745,8 +1745,6 @@ static_library("browser") {
     "download/offline_item_model_manager_factory.h",
     "enterprise/data_protection/data_protection_features.cc",
     "enterprise/data_protection/data_protection_features.h",
-    "enterprise/reporting/extension_request/extension_request_policy_handler.cc",
-    "enterprise/reporting/extension_request/extension_request_policy_handler.h",
     "first_run/bookmark_importer.h",
     "first_run/first_run.cc",
     "first_run/first_run.h",

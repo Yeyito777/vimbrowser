@@ -363,7 +363,6 @@ class PdfViewerStreamManager
   // Stores stream info by embedder host info.
   std::map<EmbedderHostInfo, std::unique_ptr<StreamInfo>> stream_infos_;
 };
-};
 
 }  // namespace pdf
 

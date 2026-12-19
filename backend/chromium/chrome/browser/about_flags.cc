@@ -6919,11 +6919,6 @@ const FeatureEntry kFeatureEntries[] = {
     BUILDFLAG(IS_CHROMEOS)
 #endif
 
-    {"cws-promotion-banner-flag",
-     flag_descriptions::kEnableShouldShowPromotionName,
-     flag_descriptions::kEnableShouldShowPromotionDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(extensions_features::kEnableShouldShowPromotion)},
-
 
 
 
@@ -7009,23 +7004,6 @@ const FeatureEntry kFeatureEntries[] = {
      kOsAll,
      FEATURE_VALUE_TYPE(webapps::features::kLaunchQueueStopSendingOnReload)},
 
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-    {"search-engine-explicit-choice-dialog",
-     flag_descriptions::kSearchEngineExplicitChoiceDialogName,
-     flag_descriptions::kSearchEngineExplicitChoiceDialogDescription,
-     kOsWin | kOsMac,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         extensions_features::kSearchEngineExplicitChoiceDialog,
-         kSearchEngineExplicitChoiceDialogVariations,
-         "SearchEngineExplicitChoiceDialogVariations")},
-
-    {"search-engine-unconditional-dialog",
-     flag_descriptions::kSearchEngineUnconditionalDialogName,
-     flag_descriptions::kSearchEngineUnconditionalDialogDescription,
-     kOsWin | kOsMac,
-     FEATURE_VALUE_TYPE(extensions_features::kSearchEngineUnconditionalDialog)},
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 
     {"enable-webmcp-testing", flag_descriptions::kWebMCPTestingName,
      flag_descriptions::kWebMCPTestingDescription, kOsAll,

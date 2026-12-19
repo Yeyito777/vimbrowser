@@ -154,7 +154,6 @@
 #include "content/public/common/referrer.h"
 #include "content/public/common/url_constants.h"
 #include "content/public/common/url_utils.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/base/media_switches.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "net/base/network_anonymization_key.h"
@@ -204,18 +203,6 @@
         // BUILDFLAG(IS_CHROMEOS)
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/devtools_util.h"
-#include "chrome/browser/extensions/extension_service.h"
-#include "chrome/common/extensions/api/url_handlers/url_handlers_parser.h"
-#include "extensions/browser/extension_host.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/extension_system.h"
-#include "extensions/browser/guest_view/mime_handler_view/mime_handler_view_guest.h"
-#include "extensions/browser/view_type_utils.h"
-#include "extensions/common/extension.h"
-#endif
-
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/pdf_extension_util.h"
 #include "components/pdf/browser/pdf_frame_util.h"
@@ -263,7 +250,6 @@ using content::RenderViewHost;
 using content::SSLStatus;
 using content::WebContents;
 using download::DownloadUrlParameters;
-using extensions::Extension;
 
 namespace {
 
@@ -594,14 +580,6 @@ content::Referrer CreateReferrer(const GURL& url,
 
 content::WebContents* GetWebContentsToUse(
     content::RenderFrameHost* render_frame_host) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // If we're viewing in a MimeHandlerViewGuest, use its embedder WebContents.
-  auto* guest_view =
-      extensions::MimeHandlerViewGuest::FromRenderFrameHost(render_frame_host);
-  if (guest_view) {
-    return guest_view->embedder_web_contents();
-  }
-#endif
   return content::WebContents::FromRenderFrameHost(render_frame_host);
 }
 
@@ -988,11 +966,6 @@ void RenderViewContextMenu::InitMenu() {
   }
 
   if (content_type_->SupportsGroup(
-          ContextMenuContentType::ITEM_GROUP_DEVTOOLS_UNPACKED_EXT)) {
-    AppendDevtoolsForUnpackedExtensions();
-  }
-
-  if (content_type_->SupportsGroup(
           ContextMenuContentType::ITEM_GROUP_PRINT_PREVIEW)) {
     AppendPrintPreviewItems();
   }
@@ -1247,12 +1220,6 @@ void RenderViewContextMenu::AppendPrintPreviewItems() {
 #endif
 }
 
-const Extension* RenderViewContextMenu::GetExtension() const {
-  return extensions::ProcessManager::Get(browser_context_)
-      ->GetExtensionForWebContents(source_web_contents_);
-}
-
-
 void RenderViewContextMenu::AppendDeveloperItems() {
   // Do not Show Inspect Element for DevTools unless DevTools runs with the
   // debugFrontend query param.
@@ -1298,19 +1265,6 @@ void RenderViewContextMenu::AppendDeveloperItems() {
     menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_INSPECTELEMENT,
                                     IDS_CONTENT_CONTEXT_INSPECTELEMENT);
   }
-}
-
-void RenderViewContextMenu::AppendDevtoolsForUnpackedExtensions() {
-  // Add a separator if there are any items already in the menu.
-  menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
-
-  menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_RELOAD_PACKAGED_APP,
-                                  IDS_CONTENT_CONTEXT_RELOAD_PACKAGED_APP);
-  menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_RESTART_PACKAGED_APP,
-                                  IDS_CONTENT_CONTEXT_RESTART_APP);
-  AppendDeveloperItems();
-  menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE,
-                                  IDS_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE);
 }
 
 void RenderViewContextMenu::AppendLinkItems() {
@@ -2230,11 +2184,8 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
       return IsViewSourceEnabled();
 
     case IDC_CONTENT_CONTEXT_INSPECTELEMENT:
-    case IDC_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE:
     case IDC_CONTENT_CONTEXT_INSPECTELEMENT_WITH_GEMINI:
     case IDC_CONTENT_CONTEXT_INSPECTELEMENT_WITH_DEVTOOLS:
-    case IDC_CONTENT_CONTEXT_RELOAD_PACKAGED_APP:
-    case IDC_CONTENT_CONTEXT_RESTART_PACKAGED_APP:
       return IsDevCommandEnabled(id);
 
     case IDC_CONTENT_CONTEXT_OPENLINKBOOKMARKAPP:
@@ -2694,14 +2645,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
       ExecLiveCaption();
       break;
 
-    case IDC_CONTENT_CONTEXT_RELOAD_PACKAGED_APP:
-      ExecReloadPackagedApp();
-      break;
-
-    case IDC_CONTENT_CONTEXT_RESTART_PACKAGED_APP:
-      ExecRestartPackagedApp();
-      break;
-
     case IDC_PRINT:
       ExecPrint();
       break;
@@ -2723,10 +2666,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
 
     case IDC_CONTENT_CONTEXT_INSPECTELEMENT:
       ExecInspectElement();
-      break;
-
-    case IDC_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE:
-      ExecInspectBackgroundPage();
       break;
 
     case IDC_CONTENT_CONTEXT_INSPECTELEMENT_WITH_GEMINI:
@@ -2981,11 +2920,6 @@ bool RenderViewContextMenu::IsReloadEnabled() const {
 }
 
 bool RenderViewContextMenu::IsViewSourceEnabled() const {
-  if (extensions::MimeHandlerViewGuest::FromRenderFrameHost(
-          GetRenderFrameHost())) {
-    return false;
-  }
-
   // Disallow ViewSource if DevTools are disabled.
   if (!IsDevCommandEnabled(IDC_CONTENT_CONTEXT_INSPECTELEMENT)) {
     return false;
@@ -2995,8 +2929,7 @@ bool RenderViewContextMenu::IsViewSourceEnabled() const {
 }
 
 bool RenderViewContextMenu::IsDevCommandEnabled(int id) const {
-  if (id == IDC_CONTENT_CONTEXT_INSPECTELEMENT ||
-      id == IDC_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE) {
+  if (id == IDC_CONTENT_CONTEXT_INSPECTELEMENT) {
     PrefService* prefs = GetPrefs(browser_context_);
     if (!prefs->GetBoolean(prefs::kWebKitJavascriptEnabled)) {
       return false;
@@ -3252,15 +3185,6 @@ void RenderViewContextMenu::ExecInspectElement() {
     return;
   }
   DevToolsWindow::InspectElement(render_frame_host, params_.x, params_.y);
-}
-
-void RenderViewContextMenu::ExecInspectBackgroundPage() {
-  const Extension* platform_app = GetExtension();
-  DCHECK(platform_app);
-  DCHECK(platform_app->is_platform_app());
-
-  extensions::devtools_util::InspectBackgroundPage(
-      platform_app, GetProfile(), DevToolsOpenedByAction::kContextMenuInspect);
 }
 
 void RenderViewContextMenu::ExecInspectElementWithGemini() {
@@ -3607,23 +3531,6 @@ void RenderViewContextMenu::ExecRotateCCW() {
       UserMetricsAction("PluginContextMenu_RotateCounterclockwise"));
   PluginActionAt(gfx::Point(params_.x, params_.y),
                  blink::mojom::PluginActionType::kRotate90Counterclockwise);
-}
-
-void RenderViewContextMenu::ExecReloadPackagedApp() {
-  const Extension* platform_app = GetExtension();
-  DCHECK(platform_app);
-  DCHECK(platform_app->is_platform_app());
-
-  extensions::ExtensionRegistrar::Get(browser_context_)
-      ->ReloadExtension(platform_app->id());
-}
-
-void RenderViewContextMenu::ExecRestartPackagedApp() {
-  const Extension* platform_app = GetExtension();
-  DCHECK(platform_app);
-  DCHECK(platform_app->is_platform_app());
-
-  // vimbrowser: there are no platform apps to restart.
 }
 
 void RenderViewContextMenu::ExecPrint() {

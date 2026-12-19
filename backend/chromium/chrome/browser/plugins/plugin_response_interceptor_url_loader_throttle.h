@@ -33,7 +33,5 @@ class PluginResponseInterceptorURLLoaderThrottle
   const network::mojom::RequestDestination request_destination_;
   const content::FrameTreeNodeId frame_tree_node_id_;
 };
-}
-;
 
 #endif  // CHROME_BROWSER_PLUGINS_PLUGIN_RESPONSE_INTERCEPTOR_URL_LOADER_THROTTLE_H_

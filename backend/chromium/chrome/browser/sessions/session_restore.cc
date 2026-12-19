@@ -77,7 +77,6 @@
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/waap/initial_webui_window_metrics_manager.h"
 #include "chrome/browser/web_applications/web_app_provider.h"
-#include "chrome/common/extensions/extension_metrics.h"
 #include "chrome/common/url_constants.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
@@ -99,8 +98,6 @@
 #include "content/public/browser/session_storage_namespace.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/common/extension_set.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
 
 
@@ -719,25 +716,6 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
     return last_normal_browser ? last_normal_browser : last_app_browser;
   }
 
-  // Record an app launch event (if appropriate) for a tab which is about to
-  // be restored. Callers should ensure that selected_index is within the
-  // bounds of tab.navigations before calling.
-  void RecordAppLaunchForTab(Browser* browser,
-                             const sessions::SessionTab& tab,
-                             int selected_index) {
-    DCHECK(selected_index >= 0 &&
-           selected_index < static_cast<int>(tab.navigations.size()));
-    GURL url = tab.navigations[selected_index].virtual_url();
-    const extensions::Extension* extension =
-        extensions::ExtensionRegistry::Get(profile())
-            ->enabled_extensions()
-            .GetAppByURL(url);
-    if (extension) {
-      extensions::RecordAppLaunchType(
-          extension_misc::APP_LAUNCH_SESSION_RESTORE, extension->GetType());
-    }
-  }
-
   // Adds the tabs from |window| to |browser|. Normal tabs go after the existing
   // tabs but pinned tabs will be pushed in front.
   // If there are no existing tabs, the tab at |window.selected_tab_index| will
@@ -836,8 +814,6 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
 
     SessionRestore::NotifySessionRestoreStartedLoadingTabs();
     int selected_index = GetNavigationIndexToSelect(tab);
-
-    RecordAppLaunchForTab(browser, tab, selected_index);
 
     // Associate sessionStorage (if any) to the restored tab.
     scoped_refptr<content::SessionStorageNamespace> session_storage_namespace;

@@ -1134,8 +1134,6 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
       ChromePluginServiceFilter::GetInstance());
 #endif  // BUILDFLAG(ENABLE_PLUGINS)
 
-  storage_monitor::StorageMonitor::Create();
-
   platform_part_->PreMainMessageLoopRun();
 
   InitializeNetworkTimeTracker();
