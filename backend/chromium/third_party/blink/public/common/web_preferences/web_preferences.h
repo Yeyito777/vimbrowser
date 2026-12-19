@@ -229,8 +229,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // Cues will not be placed in this margin area.
   float text_track_margin_percentage = 0.0f;
 
-  bool immersive_mode_enabled = false;
-
   bool double_tap_to_zoom_enabled =
       BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_APPLE);
 

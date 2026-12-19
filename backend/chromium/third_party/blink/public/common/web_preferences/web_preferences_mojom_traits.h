@@ -508,10 +508,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.text_track_margin_percentage;
   }
 
-  static bool immersive_mode_enabled(const blink::web_pref::WebPreferences& r) {
-    return r.immersive_mode_enabled;
-  }
-
   static bool double_tap_to_zoom_enabled(
       const blink::web_pref::WebPreferences& r) {
     return r.double_tap_to_zoom_enabled;

@@ -264,8 +264,6 @@ struct WebPreferences {
   // Cues will not be placed in this margin area.
   float text_track_margin_percentage;
 
-  bool immersive_mode_enabled;
-
   bool double_tap_to_zoom_enabled;
 
   bool fullscreen_supported;

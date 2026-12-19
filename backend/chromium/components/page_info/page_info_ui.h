@@ -170,13 +170,6 @@ class PageInfoUI {
     bool show_change_password_buttons;
   };
 
-  struct PageFeatureInfo {
-    PageFeatureInfo();
-
-    // True if VR content is being presented in a headset.
-    bool is_vr_presentation_in_headset;
-  };
-
   struct PermissionUIInfo {
     ContentSettingsType type;
     int string_id;
@@ -267,10 +260,6 @@ class PageInfoUI {
 
   // Sets site identity information.
   virtual void SetIdentityInfo(const IdentityInfo& identity_info) {}
-
-  // Sets feature related information; for now only if VR content is being
-  // presented in a headset.
-  virtual void SetPageFeatureInfo(const PageFeatureInfo& page_feature_info) {}
 
   // Sets ad personalization information.
   virtual void SetAdPersonalizationInfo(

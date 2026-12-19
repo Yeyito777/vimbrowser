@@ -27,7 +27,6 @@ import("//components/os_crypt/sync/features.gni")
 import("//components/surface_embed/buildflags/buildflags.gni")
 import("//content/public/common/features.gni")
 import("//crypto/features.gni")
-import("//device/vr/buildflags/buildflags.gni")
 import("//extensions/buildflags/buildflags.gni")
 import("//media/gpu/args.gni")
 import("//net/features.gni")
@@ -881,7 +880,6 @@ static_library("browser") {
     "//chrome/browser/storage_access_api",
     "//chrome/browser/top_level_storage_access_api:permissions",
     "//chrome/browser/ui",
-    "//chrome/browser/vr:impl",
     "//chrome/browser/ui/javascript_dialogs:impl",
     "//chrome/browser/ui/omnibox:impl",
     "//chrome/browser/ui/page_info:impl",
@@ -1279,8 +1277,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui/internal_debug_pages_disabled",
     "//chrome/browser/ui/zoom",
     "//chrome/browser/updater",
-    "//chrome/browser/vr",
-    "//chrome/browser/vr:impl",
     "//chrome/browser/web_share_target",
     "//chrome/common:channel_info",
     "//chrome/common:version_header",
@@ -3127,23 +3123,6 @@ static_library("browser") {
       "//chrome/browser/ui/webui/tab_strip_internals",
       "//components/tab_groups",
     ]
-  }
-
-  if (enable_vr) {
-    sources += [
-      "vr/chrome_xr_integration_client.cc",
-      "vr/chrome_xr_integration_client.h",
-      "vr/ui_host/vr_ui_host_impl.cc",
-      "vr/ui_host/vr_ui_host_impl.h",
-    ]
-
-    deps += [
-      "//chrome/browser/vr:vr_common",
-      "//device/vr",
-      "//device/vr/public/mojom:isolated_xr_service",
-    ]
-
-    deps += [ "//device/vr/public/mojom:isolated_xr_service" ]
   }
 
   if (use_nss_certs) {

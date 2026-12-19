@@ -17,7 +17,6 @@ import("//components/metrics/structured/buildflags/buildflags.gni")
 import("//components/offline_pages/buildflags/features.gni")
 import("//content/browser/devtools/features.gni")
 import("//crypto/features.gni")
-import("//device/vr/buildflags/buildflags.gni")
 import("//extensions/buildflags/buildflags.gni")
 import("//pdf/features.gni")
 import("//printing/buildflags/buildflags.gni")
@@ -286,7 +285,6 @@ static_library("ui") {
     "//chrome/browser/ui/webui/about",
     "//chrome/browser/ui/webui/about:impl",
     "//chrome/browser/ui/zoom",
-    "//chrome/browser/vr",
     "//chrome/common",
     "//chrome/common/net",
     "//chrome/common/search:mojo_bindings",
@@ -576,9 +574,6 @@ static_library("ui") {
     "//chrome/browser/ui/extensions:impl",
   ]
 
-  if (enable_vr && is_win) {
-    deps += [ "//chrome/browser/vr:vr_base" ]
-  }
 
   if (is_win || is_linux || is_chromeos) {
     sources += [

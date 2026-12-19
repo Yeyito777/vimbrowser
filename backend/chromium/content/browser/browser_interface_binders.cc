@@ -81,8 +81,6 @@
 #include "device/gamepad/gamepad_haptics_manager.h"
 #include "device/gamepad/gamepad_monitor.h"
 #include "device/gamepad/public/mojom/gamepad.mojom.h"
-#include "device/vr/buildflags/buildflags.h"
-#include "device/vr/public/mojom/vr_service.mojom.h"
 #include "media/capture/mojom/image_capture.mojom.h"
 #include "media/capture/mojom/video_capture.mojom.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
@@ -179,12 +177,6 @@
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
 #include "content/browser/date_time_chooser/date_time_chooser.h"
-#endif
-
-#if BUILDFLAG(ENABLE_VR)
-#include "content/browser/xr/service/vr_service_impl.h"
-#include "content/browser/xr/webxr_internals/mojom/webxr_internals.mojom.h"
-#include "content/browser/xr/webxr_internals/webxr_internals_ui.h"
 #endif
 
 #if BUILDFLAG(IS_MAC)
@@ -944,12 +936,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::PictureInPictureService>(
       &PictureInPictureServiceImpl::Create);
   map->Add<blink::mojom::WakeLockService>(&WakeLockServiceImpl::Create);
-#if BUILDFLAG(ENABLE_VR)
-  map->Add<device::mojom::VRService>(&VRServiceImpl::Create);
-#else
-  map->Add<device::mojom::VRService>(
-      &EmptyBinderForFrame<device::mojom::VRService>);
-#endif
   RegisterWebUIControllerInterfaceBinder<storage::mojom::IdbInternalsHandler,
                                          indexed_db::IndexedDBInternalsUI>(map);
   RegisterWebUIControllerInterfaceBinder<::mojom::ProcessInternalsHandler,
@@ -960,10 +946,6 @@ void PopulateBinderMapWithContext(
   RegisterWebUIControllerInterfaceBinder<
       traces_internals::mojom::TracesInternalsHandlerFactory,
       TracesInternalsUI>(map);
-#endif
-#if BUILDFLAG(ENABLE_VR)
-  RegisterWebUIControllerInterfaceBinder<webxr::mojom::WebXrInternalsHandler,
-                                         WebXrInternalsUI>(map);
 #endif
 #if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
   map->Add<blink::mojom::DateTimeChooser>(&BindDateTimeChooserForFrame);

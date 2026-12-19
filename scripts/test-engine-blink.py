@@ -64,6 +64,7 @@ def check_graph(out, dawn):
         r"/remote_playback_controller\.cc$|/presentation/presentation\.mojom",
         r"/v8/v8_(presentation|remote_playback)",
         r"/modules/xr/|/platform/graphics/gpu/xr_|/v8/v8_xr_|/vr_service\.mojom-blink",
+        r"/chrome/browser/vr/|/components/permissions/contexts/webxr_permission_context\.cc$",
         r"/renderer/modules/(locked_mode|managed_device)/|/chrome/browser/device_api/",
         r"/v8/v8_(locked_mode|navigator_managed_data)|/mojom/device/device\.mojom",
         r"/(renderer/(core|modules)|blink/public/mojom)/speech/|/speech_synthesis_impl\.cc$",
