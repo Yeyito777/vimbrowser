@@ -4,7 +4,6 @@
 
 #include "chrome/browser/chrome_content_browser_client_binder_policies.h"
 
-#include "chrome/browser/ui/webui/bluetooth_internals/bluetooth_internals.mojom.h"
 #include "components/page_load_metrics/common/page_load_metrics.mojom.h"
 #include "extensions/buildflags/buildflags.h"
 #include "third_party/blink/public/common/features.h"
@@ -21,10 +20,7 @@ namespace {
 // `RegisterBrowserInterfaceBindersForFrame()`.
 void RegisterPoliciesForNonAssociatedInterfaces(
     content::MojoBinderPolicyMap& policy_map) {
-  // Prerendering does not happen for WebUI pages, so set kUnexpected as the
-  // policy for interfaces registered by WebUI.
-  policy_map.SetNonAssociatedPolicy<::mojom::BluetoothInternalsHandler>(
-      content::MojoBinderNonAssociatedPolicy::kUnexpected);
+  // vimbrowser: the only entry (chrome://bluetooth-internals) is gone.
 }
 
 // Registers policies for channel-associated interfaces registered in

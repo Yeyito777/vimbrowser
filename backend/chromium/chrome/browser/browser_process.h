@@ -44,14 +44,11 @@ class MediaFileSystemRegistry;
 class NotificationUIManager;
 class PrefService;
 class ProfileManager;
-class SerialPolicyAllowedPorts;
 class StartupData;
 class StatusTray;
 class SystemNetworkContextManager;
 class WebRtcLogUploader;
 
-class HidSystemTrayIcon;
-class UsbSystemTrayIcon;
 class IntranetRedirectDetector;
 
 namespace embedder_support {
@@ -269,18 +266,6 @@ class BrowserProcess {
 
   // Avoid using this. Prefer using GCMProfileServiceFactory.
   virtual gcm::GCMDriver* gcm_driver() = 0;
-
-  // Returns the object which keeps track of serial port permissions configured
-  // through the policy engine.
-  virtual SerialPolicyAllowedPorts* serial_policy_allowed_ports() = 0;
-
-  // Returns the object which maintains Human Interface Device (HID) system tray
-  // icon.
-  virtual HidSystemTrayIcon* hid_system_tray_icon() = 0;
-
-  // Returns the object which maintains Universal Serial Bus (USB) system tray
-  // icon.
-  virtual UsbSystemTrayIcon* usb_system_tray_icon() = 0;
 
   // Obtain the browser instance of OSCryptAsync, which should be used for data
   // encryption.

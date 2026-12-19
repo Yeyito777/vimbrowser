@@ -16,7 +16,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "chrome/browser/app_mode/app_mode_utils.h"
-#include "chrome/browser/bluetooth/bluetooth_chooser_context_factory.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
@@ -33,15 +32,11 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/search_engines/ui_thread_search_terms_data.h"
-#include "chrome/browser/serial/serial_chooser_context.h"
-#include "chrome/browser/serial/serial_chooser_context_factory.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/hats/hats_service.h"
 #include "chrome/browser/ui/hats/hats_service_factory.h"
 #include "chrome/browser/ui/hats/survey_config.h"
 #include "chrome/browser/ui/page_info/page_info_infobar_delegate.h"
-#include "chrome/browser/usb/usb_chooser_context.h"
-#include "chrome/browser/usb/usb_chooser_context_factory.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/url_constants.h"
@@ -172,19 +167,9 @@ permissions::ObjectPermissionContextBase*
 ChromePermissionsClient::GetChooserContext(
     content::BrowserContext* browser_context,
     ContentSettingsType type) {
-  switch (type) {
-    case ContentSettingsType::USB_CHOOSER_DATA:
-      return UsbChooserContextFactory::GetForProfile(
-          Profile::FromBrowserContext(browser_context));
-    case ContentSettingsType::BLUETOOTH_CHOOSER_DATA:
-      return BluetoothChooserContextFactory::GetForProfile(
-          Profile::FromBrowserContext(browser_context));
-    case ContentSettingsType::SERIAL_CHOOSER_DATA:
-      return SerialChooserContextFactory::GetForProfile(
-          Profile::FromBrowserContext(browser_context));
-    default:
-      NOTREACHED();
-  }
+  // vimbrowser: WebUSB, Web Bluetooth and Web Serial are not built, so there
+  // are no device chooser contexts.
+  return nullptr;
 }
 
 permissions::OriginKeyedPermissionActionService*

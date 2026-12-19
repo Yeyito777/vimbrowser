@@ -77,7 +77,6 @@
 #include "chrome/browser/prefs/browser_prefs.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/serial/serial_policy_allowed_ports.h"
 #include "chrome/browser/shell_integration.h"
 #include "chrome/browser/site_isolation/prefs_observer.h"
 #include "chrome/browser/ssl/secure_origin_prefs_observer.h"
@@ -162,11 +161,9 @@
 #include "chrome/browser/devtools/devtools_auto_opener.h"
 #include "chrome/browser/error_reporting/chrome_js_error_report_processor.h"
 #include "chrome/browser/gcm/gcm_product_util.h"
-#include "chrome/browser/hid/hid_system_tray_icon.h"
 #include "chrome/browser/intranet_redirect_detector.h"
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
 #include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/usb/usb_system_tray_icon.h"
 #include "chrome/browser/web_applications/isolated_web_apps/runtime_init.h"
 #include "chrome/browser/webapps/webapps_client_desktop.h"
 #include "components/gcm_driver/gcm_client_factory.h"
@@ -209,9 +206,7 @@
 #include "chrome/browser/notifications/notification_ui_manager.h"
 #endif
 
-#include "chrome/browser/hid/hid_status_icon.h"
 #include "chrome/browser/screen_ai/screen_ai_downloader_non_chromeos.h"
-#include "chrome/browser/usb/usb_status_icon.h"
 #include "components/enterprise/browser/controller/chrome_browser_cloud_management_controller.h"
 
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)
@@ -388,9 +383,6 @@ void BrowserProcessImpl::Init() {
 #endif
 
 
-  hid_system_tray_icon_ = std::make_unique<HidStatusIcon>();
-  usb_system_tray_icon_ = std::make_unique<UsbStatusIcon>();
-
   features_->PostBrowserProcessInit();
 
   // `Unretained` is safe as CallbackListSubscription does not outlive `this`.
@@ -457,12 +449,6 @@ void BrowserProcessImpl::StartTearDown() {
   if (cloud_management_controller) {
     cloud_management_controller->ShutDown();
   }
-
-  // |hid_system_tray_icon_| and |usb_system_tray_icon_| must be destroyed
-  // before |system_notification_helper_| for ChromeOS and |status_tray_| for
-  // non-ChromeOS.
-  hid_system_tray_icon_.reset();
-  usb_system_tray_icon_.reset();
 
   system_notification_helper_.reset();
 
@@ -955,25 +941,6 @@ gcm::GCMDriver* BrowserProcessImpl::gcm_driver() {
   return gcm_driver_.get();
 }
 
-
-SerialPolicyAllowedPorts* BrowserProcessImpl::serial_policy_allowed_ports() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!serial_policy_allowed_ports_) {
-    serial_policy_allowed_ports_ =
-        std::make_unique<SerialPolicyAllowedPorts>(local_state());
-  }
-  return serial_policy_allowed_ports_.get();
-}
-
-HidSystemTrayIcon* BrowserProcessImpl::hid_system_tray_icon() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return hid_system_tray_icon_.get();
-}
-
-UsbSystemTrayIcon* BrowserProcessImpl::usb_system_tray_icon() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return usb_system_tray_icon_.get();
-}
 
 os_crypt_async::OSCryptAsync* BrowserProcessImpl::os_crypt_async() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

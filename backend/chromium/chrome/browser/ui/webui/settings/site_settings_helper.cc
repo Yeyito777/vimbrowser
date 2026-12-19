@@ -22,20 +22,13 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/values.h"
 #include "build/build_config.h"
-#include "chrome/browser/bluetooth/bluetooth_chooser_context_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
 #include "chrome/browser/file_system_access/file_system_access_features.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_context_factory.h"
-#include "chrome/browser/hid/hid_chooser_context.h"
-#include "chrome/browser/hid/hid_chooser_context_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/serial/serial_chooser_context.h"
-#include "chrome/browser/serial/serial_chooser_context_factory.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/url_identity.h"
-#include "chrome/browser/usb/usb_chooser_context.h"
-#include "chrome/browser/usb/usb_chooser_context_factory.h"
 #include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_url_info.h"
 #include "chrome/browser/web_applications/web_app.h"
 #include "chrome/browser/web_applications/web_app_filter.h"
@@ -437,40 +430,18 @@ SiteSettingSource GetSourceForChooserException(Profile* profile,
   return calculated_source;
 }
 
-permissions::ObjectPermissionContextBase* GetUsbChooserContext(
+// vimbrowser: WebUSB, Web Serial, WebHID and Web Bluetooth are not built, so
+// none of them has a chooser context.
+permissions::ObjectPermissionContextBase* GetNoChooserContext(
     Profile* profile) {
-  return UsbChooserContextFactory::GetForProfile(profile);
-}
-
-permissions::ObjectPermissionContextBase* GetSerialChooserContext(
-    Profile* profile) {
-  return SerialChooserContextFactory::GetForProfile(profile);
-}
-
-permissions::ObjectPermissionContextBase* GetHidChooserContext(
-    Profile* profile) {
-  return HidChooserContextFactory::GetForProfile(profile);
-}
-
-// The BluetoothChooserContext is only available when the
-// WebBluetoothNewPermissionsBackend flag is enabled.
-// TODO(crbug.com/40458188): Remove the feature check when it is enabled
-// by default.
-permissions::ObjectPermissionContextBase* GetBluetoothChooserContext(
-    Profile* profile) {
-  if (base::FeatureList::IsEnabled(
-          features::kWebBluetoothNewPermissionsBackend)) {
-    return BluetoothChooserContextFactory::GetForProfile(profile);
-  }
   return nullptr;
 }
 
-
 const ChooserTypeNameEntry kChooserTypeGroupNames[] = {
-    {&GetUsbChooserContext, kUsbChooserDataGroupType},
-    {&GetSerialChooserContext, kSerialChooserDataGroupType},
-    {&GetHidChooserContext, kHidChooserDataGroupType},
-    {&GetBluetoothChooserContext, kBluetoothChooserDataGroupType},
+    {&GetNoChooserContext, kUsbChooserDataGroupType},
+    {&GetNoChooserContext, kSerialChooserDataGroupType},
+    {&GetNoChooserContext, kHidChooserDataGroupType},
+    {&GetNoChooserContext, kBluetoothChooserDataGroupType},
 };
 
 // These variables represent different formatting options for default (i.e. not

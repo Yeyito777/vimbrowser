@@ -63,7 +63,6 @@
 #include "chrome/browser/rlz/chrome_rlz_tracker_delegate.h"
 #include "chrome/browser/search/background/ntp_custom_background_service.h"
 #include "chrome/browser/search/search.h"
-#include "chrome/browser/serial/serial_policy_allowed_ports.h"
 #include "chrome/browser/signin/chrome_signin_client.h"
 #include "chrome/browser/signin/signin_promo_util.h"
 #include "chrome/browser/ssl/ssl_config_service_manager.h"
@@ -217,7 +216,6 @@
 #include "chrome/browser/media/unified_autoplay_config.h"
 
 #include "chrome/browser/gcm/gcm_product_util.h"
-#include "chrome/browser/hid/hid_policy_allowed_devices.h"
 #include "chrome/browser/intranet_redirect_detector.h"
 #include "chrome/browser/media/router/discovery/access_code/access_code_cast_feature.h"
 #include "chrome/browser/media/router/media_router_feature.h"
@@ -898,8 +896,16 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   safe_browsing::RegisterLocalStatePrefs(registry);
   search_engines::SearchEngineChoiceService::RegisterLocalStatePrefs(registry);
   secure_origin_allowlist::RegisterPrefs(registry);
-  SerialPolicyAllowedPorts::RegisterPrefs(registry);
-  HidPolicyAllowedDevices::RegisterLocalStatePrefs(registry);
+  // vimbrowser: Web Serial/WebHID are gone; their policy prefs stay
+  // registered so the policy handlers that set them keep working.
+  registry->RegisterListPref(prefs::kManagedSerialAllowAllPortsForUrls);
+  registry->RegisterListPref(prefs::kManagedSerialAllowUsbDevicesForUrls);
+  registry->RegisterListPref(prefs::kManagedWebHidAllowAllDevicesForUrls);
+  registry->RegisterListPref(prefs::kManagedWebHidAllowDevicesForUrls);
+  registry->RegisterListPref(
+      prefs::kManagedWebHidAllowDevicesForUrlsOnLoginScreen);
+  registry->RegisterListPref(
+      prefs::kManagedWebHidAllowDevicesWithHidUsagesForUrls);
   sessions::SessionIdGenerator::RegisterPrefs(registry);
   signin::ActivePrimaryAccountsMetricsRecorder::RegisterLocalStatePrefs(
       registry);

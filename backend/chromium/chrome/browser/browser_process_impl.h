@@ -200,9 +200,6 @@ class BrowserProcessImpl : public BrowserProcess,
   network_time::NetworkTimeTracker* network_time_tracker() override;
   gcm::GCMDriver* gcm_driver() override;
 
-  SerialPolicyAllowedPorts* serial_policy_allowed_ports() override;
-  HidSystemTrayIcon* hid_system_tray_icon() override;
-  UsbSystemTrayIcon* usb_system_tray_icon() override;
 
   os_crypt_async::OSCryptAsync* os_crypt_async() override;
 
@@ -389,12 +386,9 @@ class BrowserProcessImpl : public BrowserProcess,
   std::unique_ptr<SecureOriginPrefsObserver> secure_origin_prefs_observer_;
   std::unique_ptr<SiteIsolationPrefsObserver> site_isolation_prefs_observer_;
 
-  std::unique_ptr<SerialPolicyAllowedPorts> serial_policy_allowed_ports_;
   // Called to signal the process' main message loop to exit.
   base::OnceClosure quit_closure_;
 
-  std::unique_ptr<HidSystemTrayIcon> hid_system_tray_icon_;
-  std::unique_ptr<UsbSystemTrayIcon> usb_system_tray_icon_;
 
   BuildState build_state_;
 
