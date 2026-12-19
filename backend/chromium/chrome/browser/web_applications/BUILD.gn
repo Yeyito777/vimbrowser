@@ -161,8 +161,6 @@ source_set("web_applications") {
     "os_integration/web_app_shortcut.h",
     "os_integration/web_app_shortcuts_menu.h",
     "os_integration/web_app_uninstallation_via_os_settings_registration.h",
-    "policy/pre_redirection_url_observer.cc",
-    "policy/pre_redirection_url_observer.h",
     "policy/web_app_policy_constants.cc",
     "policy/web_app_policy_constants.h",
     "policy/web_app_policy_manager.h",

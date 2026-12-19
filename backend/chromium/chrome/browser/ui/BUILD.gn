@@ -268,7 +268,6 @@ static_library("ui") {
     "//chrome/browser/ui/prefs:impl",
     "//chrome/browser/ui/profiles",
     "//chrome/browser/ui/profiles:impl",
-    "//chrome/browser/ui/search_engines",
     "//chrome/browser/ui/startup",
     "//chrome/browser/ui/startup:impl",
     "//chrome/browser/ui/sync",

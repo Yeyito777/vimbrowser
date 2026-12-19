@@ -18,7 +18,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
-#include "chrome/browser/ui/search_engines/search_engine_tab_helper.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
 #include "components/language_detection/content/common/language_detection.mojom.h"
@@ -178,10 +177,6 @@ void PopulateChromeFrameBinders(
   if (pm_registry) {
     pm_registry->GetBinders().ExposeInterfacesToRenderFrame(map);
   }
-
-  map->Add<chrome::mojom::OpenSearchDescriptionDocumentHandler>(
-      base::BindRepeating(
-          &SearchEngineTabHelper::BindOpenSearchDescriptionDocumentHandler));
 
   map->Add<blink::mojom::PersistentRendererPrefsService>(
       &PersistentRendererPrefsManager::BindFrameReceiver);

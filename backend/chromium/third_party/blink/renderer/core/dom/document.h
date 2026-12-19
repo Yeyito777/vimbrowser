@@ -1446,8 +1446,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool queryCommandSupported(const String& command, ExceptionState&);
   String queryCommandValue(const String& command, ExceptionState&);
 
-  KURL OpenSearchDescriptionURL();
-
   // designMode support
   bool InDesignMode() const { return design_mode_; }
   String designMode() const;

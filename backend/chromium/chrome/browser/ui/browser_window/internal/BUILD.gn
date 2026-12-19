@@ -88,10 +88,6 @@ source_set("internal") {
     deps += [
       "//chrome/browser/ui/pdf/infobar",
     ]
-
-    if (enable_extensions_core) {
-      deps += [ "//chrome/browser/ui/search_engines" ]
-    }
   }
 
   if (is_win || is_mac || is_linux) {

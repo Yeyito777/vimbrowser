@@ -7618,55 +7618,6 @@ bool Document::ShouldInheritSecurityOriginFromOwner(const KURL& url) {
   return url.IsEmpty() || url.ProtocolIsAbout();
 }
 
-KURL Document::OpenSearchDescriptionURL() {
-  static const char kOpenSearchMIMEType[] =
-      "application/opensearchdescription+xml";
-  static const char kOpenSearchRelation[] = "search";
-
-  // FIXME: Why do only top-level frames have openSearchDescriptionURLs?
-  if (!GetFrame() || GetFrame()->Tree().Parent())
-    return KURL();
-
-  // FIXME: Why do we need to wait for load completion?
-  if (!LoadEventFinished())
-    return KURL();
-
-  if (!head())
-    return KURL();
-
-  for (HTMLLinkElement* link_element =
-           Traversal<HTMLLinkElement>::FirstChild(*head());
-       link_element;
-       link_element = Traversal<HTMLLinkElement>::NextSibling(*link_element)) {
-    if (!EqualIgnoringAsciiCase(link_element->GetType(), kOpenSearchMIMEType) ||
-        !EqualIgnoringAsciiCase(link_element->Rel(), kOpenSearchRelation)) {
-      continue;
-    }
-    if (link_element->Href().IsEmpty())
-      continue;
-
-    // Count usage; perhaps we can lock this to secure contexts.
-    WebFeature osd_disposition;
-    scoped_refptr<const SecurityOrigin> target =
-        SecurityOrigin::Create(link_element->Href());
-    if (execution_context_->IsSecureContext()) {
-      osd_disposition = target->IsPotentiallyTrustworthy()
-                            ? WebFeature::kOpenSearchSecureOriginSecureTarget
-                            : WebFeature::kOpenSearchSecureOriginInsecureTarget;
-    } else {
-      osd_disposition =
-          target->IsPotentiallyTrustworthy()
-              ? WebFeature::kOpenSearchInsecureOriginSecureTarget
-              : WebFeature::kOpenSearchInsecureOriginInsecureTarget;
-    }
-    UseCounter::Count(*this, osd_disposition);
-
-    return link_element->Href();
-  }
-
-  return KURL();
-}
-
 V8HTMLOrSVGScriptElement* Document::currentScriptForBinding() const {
   if (current_script_stack_.empty())
     return nullptr;
