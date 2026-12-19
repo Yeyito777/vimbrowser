@@ -103,9 +103,6 @@
 #include "third_party/blink/renderer/core/accessibility/ax_context.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
 #include "third_party/blink/renderer/core/animation/document_animations.h"
-#include "third_party/blink/renderer/core/animation/document_timeline.h"
-#include "third_party/blink/renderer/core/animation/pending_animations.h"
-#include "third_party/blink/renderer/core/animation/worklet_animation_controller.h"
 #include "third_party/blink/renderer/core/annotation/annotation_agent_container_impl.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/css/css_font_selector.h"
@@ -1017,10 +1014,6 @@ Document::Document(const DocumentInit& initializer,
           this,
           &Document::ElementDataCacheClearTimerFired),
       document_animations_(MakeGarbageCollected<DocumentAnimations>(this)),
-      timeline_(MakeGarbageCollected<DocumentTimeline>(this)),
-      pending_animations_(MakeGarbageCollected<PendingAnimations>(*this)),
-      worklet_animation_controller_(
-          MakeGarbageCollected<WorkletAnimationController>(this)),
       // Use the source id from the document initializer if it is available.
       // Otherwise, generate a new source id to cover any cases that don't
       // receive a valid source id, this for example includes but is not limited
@@ -9045,6 +9038,22 @@ Locale& Document::GetCachedLocale(const AtomicString& locale) {
   return *(result.stored_value->value);
 }
 
+DocumentTimeline& Document::Timeline() const {
+  return document_animations_->EnsureDefaultTimeline();
+}
+
+DocumentTimeline* Document::ExistingTimeline() const {
+  return document_animations_->DefaultTimeline();
+}
+
+PendingAnimations& Document::GetPendingAnimations() {
+  return document_animations_->EnsurePendingAnimations();
+}
+
+WorkletAnimationController& Document::GetWorkletAnimationController() {
+  return document_animations_->EnsureWorkletAnimationController();
+}
+
 AnimationClock& Document::GetAnimationClock() {
   return animation_clock_;
 }
@@ -9530,9 +9539,6 @@ void Document::Trace(Visitor* visitor) const {
   visitor->Trace(selector_query_cache_);
   visitor->Trace(layout_view_);
   visitor->Trace(document_animations_);
-  visitor->Trace(timeline_);
-  visitor->Trace(pending_animations_);
-  visitor->Trace(worklet_animation_controller_);
   visitor->Trace(execution_context_);
   visitor->Trace(agent_);
   visitor->Trace(canvas_font_cache_);

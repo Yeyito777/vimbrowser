@@ -1693,11 +1693,10 @@ class CORE_EXPORT Document : public ContainerNode,
   DocumentAnimations& GetDocumentAnimations() const {
     return *document_animations_;
   }
-  DocumentTimeline& Timeline() const { return *timeline_; }
-  PendingAnimations& GetPendingAnimations() { return *pending_animations_; }
-  WorkletAnimationController& GetWorkletAnimationController() {
-    return *worklet_animation_controller_;
-  }
+  DocumentTimeline& Timeline() const;
+  DocumentTimeline* ExistingTimeline() const;
+  PendingAnimations& GetPendingAnimations();
+  WorkletAnimationController& GetWorkletAnimationController();
 
   void AttachCompositorTimeline(cc::AnimationTimeline*) const;
 
@@ -3035,9 +3034,6 @@ class CORE_EXPORT Document : public ContainerNode,
   LocaleIdentifierToLocaleMap locale_cache_;
 
   Member<DocumentAnimations> document_animations_;
-  Member<DocumentTimeline> timeline_;
-  Member<PendingAnimations> pending_animations_;
-  Member<WorkletAnimationController> worklet_animation_controller_;
   AnimationClock animation_clock_;
 
   Member<Document> template_document_;

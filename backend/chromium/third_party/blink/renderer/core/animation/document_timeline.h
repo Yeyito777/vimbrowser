@@ -80,6 +80,10 @@ class CORE_EXPORT DocumentTimeline : public AnimationTimeline {
   // TODO(crbug.com/1162960) Convert DocumentTimeline::zero_time_ from
   // base::TimeTicks to AnimationTimeDelta
   base::TimeTicks CalculateZeroTime();
+  // PageAnimator needs the default timeline's time for every frame, even
+  // when script and style have never requested a timeline.
+  static base::TimeTicks DefaultZeroTime(Document&);
+  static double DefaultCurrentTimeMilliseconds(Document&);
   AnimationTimeDelta ZeroTime() override {
     return AnimationTimeDelta(CalculateZeroTime().since_origin());
   }
