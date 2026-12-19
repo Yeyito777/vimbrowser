@@ -257,8 +257,6 @@ Tab::Tab(tabs::TabHandle handle, TabSlotController* controller)
   alert_indicator_button_ =
       AddChildView(std::make_unique<AlertIndicatorButton>(this));
 
-  BrowserWindowInterface* const browser_window_interface =
-      controller_->GetBrowserWindowInterface();
   // Unretained is safe here because this class outlives its close button, and
   // the controller outlives this Tab.
   close_button_ = AddChildView(std::make_unique<TabCloseButton>(
@@ -1043,8 +1041,6 @@ void Tab::UpdateIconVisibility() {
       (alert_indicator_button_ ? alert_indicator_button_->showing_alert_state()
                                : data().alert_state)
           .has_value();
-  std::optional<tabs::TabAlert> current_alert_state =
-      alert_indicator_button_->showing_alert_state();
 
   is_animating_from_pinned_ &= animating();
 

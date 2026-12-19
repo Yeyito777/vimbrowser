@@ -148,8 +148,6 @@ VerticalTabView::VerticalTabView(TabCollectionNode* collection_node)
       hover_controller_(gfx::Animation::ShouldRenderRichAnimation()
                             ? std::make_unique<GlowHoverController>(this)
                             : nullptr) {
-  tabs::TabInterface* tab = const_cast<tabs::TabInterface*>(GetTabInterface());
-  BrowserWindowInterface* browser_window = tab->GetBrowserWindowInterface();
   // Ordered vector of children to be rendered in the tab.
   tab_children_configs_ = {
       TabChildConfig(close_button_, kIconDesignWidth, kDefaultPadding,
