@@ -991,9 +991,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   bool ShouldSkipBeforeUnloadDialog(content::RenderFrameHost* rfh) override;
 
-  std::unique_ptr<content::ResponsivenessCalculatorDelegate>
-  CreateResponsivenessCalculatorDelegate() override;
-
   void GetCloudIdentifiers(
       const storage::FileSystemURL& url,
       content::FileSystemAccessPermissionContext::HandleType handle_type,

@@ -41,7 +41,6 @@
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/metrics/accessibility_state_provider.h"
 #include "chrome/browser/metrics/cached_metrics_profile.h"
-#include "chrome/browser/metrics/chrome_browser_main_extra_parts_metrics.h"
 #include "chrome/browser/metrics/chrome_metrics_extensions_helper.h"
 #include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
 #include "chrome/browser/metrics/chrome_metrics_services_manager_client.h"
@@ -157,7 +156,9 @@
 #include "components/metrics/motherboard_metrics_provider.h"
 #endif
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
+#include "components/crash/core/app/crashpad_buildflags.h"
+#if (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)) && \
+    BUILDFLAG(VIMBROWSER_CRASHPAD)
 #include "chrome/browser/metrics/chrome_metrics_service_crash_reporter.h"
 #endif
 
@@ -197,7 +198,8 @@ const int kMaxHistogramGatheringWaitDuration = 60000;  // 60 seconds.
 // Needs to be kept in sync with the writer in
 // third_party/crashpad/crashpad/handler/handler_main.cc.
 const char kCrashpadHistogramAllocatorName[] = "CrashpadMetrics";
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
+#if (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)) && \
+    BUILDFLAG(VIMBROWSER_CRASHPAD)
 ChromeMetricsServiceCrashReporter& GetCrashReporter() {
   static base::NoDestructor<ChromeMetricsServiceCrashReporter> crash_reporter;
   return *crash_reporter;
@@ -408,7 +410,6 @@ std::unique_ptr<ChromeMetricsServiceClient> ChromeMetricsServiceClient::Create(
 
 // static
 void ChromeMetricsServiceClient::RegisterPrefs(PrefRegistrySimple* registry) {
-  ChromeBrowserMainExtraPartsMetrics::RegisterPrefs(registry);
   metrics::MetricsService::RegisterPrefs(registry);
   ukm::UkmService::RegisterPrefs(registry);
   metrics::dwa::DwaService::RegisterPrefs(registry);
@@ -507,7 +508,8 @@ std::string ChromeMetricsServiceClient::GetVersionString() {
 void ChromeMetricsServiceClient::OnEnvironmentUpdate(std::string* environment) {
   // TODO(https://bugs.chromium.org/p/crashpad/issues/detail?id=135): call this
   // on Mac when the Crashpad API supports it.
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
+#if (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)) && \
+    BUILDFLAG(VIMBROWSER_CRASHPAD)
   // Register the environment with the crash reporter. Note that there is a
   // window from startup to this point during which crash reports will not have
   // an environment set.
@@ -572,255 +574,21 @@ ChromeMetricsServiceClient::GetMetricsReportingDefaultState() {
 void ChromeMetricsServiceClient::Initialize() {
   PrefService* local_state = g_browser_process->local_state();
 
+  // vimbrowser: a bare MetricsService only, because Chrome code still asks
+  // g_browser_process for one. Metrics reporting has no consent and no upload
+  // endpoint here, so no UMA providers are registered and no UKM, DWA, PUMA or
+  // structured-metrics services are created.
   metrics_service_ = std::make_unique<metrics::MetricsService>(
       metrics_state_manager_, this, local_state);
-
-  observers_active_ = RegisterObservers();
-
-  CreateStructuredMetricsService();
-
-  RegisterMetricsServiceProviders();
-
-  if (IsMetricsReportingForceEnabled() ||
-      base::FeatureList::IsEnabled(ukm::kUkmFeature)) {
-    ukm_service_ = std::make_unique<ukm::UkmService>(
-        local_state, this,
-        MakeDemographicMetricsProvider(
-            metrics::MetricsLogUploader::MetricServiceType::UKM));
-    ukm_service_->SetIsWebstoreExtensionCallback(
-        base::BindRepeating(&IsWebstoreExtension));
-
-    RegisterUKMProviders();
-  }
-
-  if (metrics::dwa::DwaRecorder::IsDwaOrPrivateMetricsFeatureEnabled()) {
-    dwa_service_ = std::make_unique<metrics::dwa::DwaService>(
-        this, local_state, g_browser_process->shared_url_loader_factory());
-  }
-  if (metrics::private_metrics::PumaService::IsPumaEnabled()) {
-    puma_service_ = std::make_unique<metrics::private_metrics::PumaService>(
-        this, local_state);
-  }
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_CHROMEOS)
-  metrics::structured::Recorder::GetInstance()->SetUiTaskRunner(
-      base::SequencedTaskRunner::GetCurrentDefault());
-#endif
-
+  observers_active_ = false;
 }
 
 void ChromeMetricsServiceClient::RegisterMetricsServiceProviders() {
-  PrefService* local_state = g_browser_process->local_state();
-
-  // Gets access to persistent metrics shared by sub-processes.
-  CHECK(metrics::SubprocessMetricsProvider::GetInstance());
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<AccessibilityStateProvider>());
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<ExtensionsMetricsProvider>(metrics_state_manager_));
-#endif
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::NetworkMetricsProvider>(
-          content::CreateNetworkConnectionTrackerAsyncGetter(),
-          std::make_unique<metrics::NetworkQualityEstimatorProviderImpl>()));
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<OmniboxMetricsProvider>());
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::ContentStabilityMetricsProvider>(
-          local_state, std::make_unique<ChromeMetricsExtensionsHelper>()));
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::GPUMetricsProvider>());
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::RenderingPerfMetricsProvider>());
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::CPUMetricsProvider>());
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::MotherboardMetricsProvider>());
-#endif
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::EntropyStateProvider>(local_state));
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::ScreenInfoMetricsProvider>());
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::FormFactorMetricsProvider>());
-
-  metrics_service_->RegisterMetricsProvider(CreateFileMetricsProvider(
-      metrics_state_manager_->IsMetricsReportingEnabled()));
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::DriveMetricsProvider>(
-          chrome::FILE_LOCAL_STATE));
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::CallStackProfileMetricsProvider>());
-
-  int sample_rate;
-  // Only log the sample rate if it's defined.
-  if (ChromeMetricsServicesManagerClient::GetSamplingRatePerMille(
-          &sample_rate)) {
-    metrics_service_->RegisterMetricsProvider(
-        std::make_unique<metrics::SamplingMetricsProvider>(sample_rate));
-  }
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::ComponentMetricsProvider>(
-          std::make_unique<ChromeComponentMetricsProviderDelegate>(
-              g_browser_process->component_updater())));
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<tracing::ChromeBackgroundTracingMetricsProvider>(
-          reinterpret_cast<ChromeOSSystemProfileProvider*>(
-              cros_system_profile_provider_.get())));
-
-  metrics_service_->RegisterMetricsProvider(MakeDemographicMetricsProvider(
-      metrics::MetricsLogUploader::MetricServiceType::UMA));
-
-  // TODO(crbug.com/40765618): Add metrics registration for WebView and iOS.
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<safe_browsing::SafeBrowsingMetricsProvider>());
-  if (base::FeatureList::IsEnabled(safe_browsing::kBundledSecuritySettings)) {
-    metrics_service_->RegisterMetricsProvider(
-        std::make_unique<safe_browsing::BundledSettingsMetricsProvider>());
-  }
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::BluetoothMetricsProvider>());
-#endif
-
-  metrics_service_->RegisterMetricsProvider(base::WrapUnique(
-      new performance_manager::MetricsProviderDesktop(local_state)));
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<performance_manager::MetricsProviderCommon>());
-
-
-#if BUILDFLAG(IS_MAC)
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<GoogleUpdateMetricsProviderMac>());
-#endif
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<DesktopPlatformFeaturesMetricsProvider>());
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-
-
-  // vimbrowser: no sign-in/sync status metrics provider (no sign-in).
-  // ChromeOS uses ChromeOSFamilyLinkUserMetricsProvider to categorize the user
-  // based on Family Link user type.
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<FamilyLinkUserMetricsProvider>());
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<syncer::DeviceCountMetricsProvider>(base::BindRepeating(
-          &DeviceInfoSyncServiceFactory::GetAllDeviceInfoTrackers)));
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<syncer::PassphraseTypeMetricsProvider>(
-          syncer::PassphraseTypeMetricsProvider::HistogramVersion::kV2,
-          base::BindRepeating(&SyncServiceFactory::GetAllSyncServices)));
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<syncer::PassphraseTypeMetricsProvider>(
-          syncer::PassphraseTypeMetricsProvider::HistogramVersion::kV4,
-          base::BindRepeating(&SyncServiceFactory::GetAllSyncServices)));
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<syncer::PassphraseTypeMetricsProvider>(
-          syncer::PassphraseTypeMetricsProvider::HistogramVersion::kV5,
-          base::BindRepeating(&SyncServiceFactory::GetAllSyncServices)));
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<HttpsEngagementMetricsProvider>());
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<TabMetricsProvider>(
-          g_browser_process->profile_manager()));
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-
-#if BUILDFLAG(IS_MAC)
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<PowerMetricsProvider>());
-#endif
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  metrics_service_->RegisterMetricsProvider(
-      metrics::CreateDesktopSessionMetricsProvider());
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<UpdateMetricsProvider>());
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || (BUILDFLAG(IS_LINUX)
-
-
-  // Only register the RegionalCapabilitiesMetricsProvider if the dynamic
-  // profile country feature is enabled. This is because that feature
-  // significantly changes the cases under which the "Mixed" bucket is emitted.
-  if (base::FeatureList::IsEnabled(switches::kDynamicProfileCountry)) {
-    metrics_service_->RegisterMetricsProvider(
-        std::make_unique<
-            regional_capabilities::RegionalCapabilitiesMetricsProvider>());
-  }
-
-  metrics_service_->RegisterMetricsProvider(
-      std::make_unique<
-          subscription_eligibility::SubscriptionEligibilityMetricsProvider>());
+  // vimbrowser: see Initialize().
 }
 
 void ChromeMetricsServiceClient::RegisterUKMProviders() {
-  // LINT.IfChange(UkmProviders)
-  ukm_service_->RegisterMetricsProvider(
-      std::make_unique<AccessibilityStateProvider>());
-
-  ukm_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::NetworkMetricsProvider>(
-          content::CreateNetworkConnectionTrackerAsyncGetter(),
-          std::make_unique<metrics::NetworkQualityEstimatorProviderImpl>()));
-
-
-  PrefService* local_state = g_browser_process->local_state();
-  ukm_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::InstallDateProvider>(local_state));
-
-  ukm_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::GPUMetricsProvider>());
-
-  ukm_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::CPUMetricsProvider>());
-
-  ukm_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::ScreenInfoMetricsProvider>());
-
-  ukm_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::FormFactorMetricsProvider>());
-
-  ukm_service_->RegisterMetricsProvider(
-      ukm::CreateFieldTrialsProviderForUkm(synthetic_trial_registry_.get()));
-
-  ukm_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::ComponentMetricsProvider>(
-          std::make_unique<ChromeComponentMetricsProviderDelegate>(
-              g_browser_process->component_updater())));
-
-  ukm_service_->RegisterMetricsProvider(
-      std::make_unique<metrics::EntropyStateProvider>(local_state));
-
-
-  // LINT.ThenChange(/ios/chrome/browser/metrics/model/ios_chrome_metrics_service_client.mm:UkmProviders)
+  // vimbrowser: see Initialize().
 }
 
 void ChromeMetricsServiceClient::NotifyApplicationNotIdle() {
@@ -898,68 +666,13 @@ void ChromeMetricsServiceClient::OnHistogramSynchronizationDone() {
 }
 
 bool ChromeMetricsServiceClient::RegisterObservers() {
-  omnibox_url_opened_subscription_ =
-      OmniboxEventGlobalTracker::GetInstance()->RegisterCallback(
-          base::BindRepeating(
-              &ChromeMetricsServiceClient::OnURLOpenedFromOmnibox,
-              base::Unretained(this)));
-
-  browser_activity_watcher_ = std::make_unique<BrowserActivityWatcher>(
-      base::BindRepeating(&metrics::MetricsService::OnApplicationNotIdle,
-                          base::Unretained(metrics_service_.get())));
-
-  bool all_profiles_succeeded = true;
-  for (Profile* profile :
-       g_browser_process->profile_manager()->GetLoadedProfiles()) {
-    if (!RegisterForProfileEvents(profile)) {
-      all_profiles_succeeded = false;
-    }
-  }
-  profile_manager_observer_.Observe(g_browser_process->profile_manager());
-
-  synthetic_trial_observation_.Observe(synthetic_trial_registry_.get());
-
-  return all_profiles_succeeded;
+  // vimbrowser: never called; see Initialize().
+  return false;
 }
 
 bool ChromeMetricsServiceClient::RegisterForProfileEvents(Profile* profile) {
-  // Only Original Profiles are checked in this call, meaning Incognito and
-  // Guest Off the record status are not checked in this method for UKM consent.
-  // The equivalent check is done in this method
-  // `MetricsServicesManager::UpdateUkmService()`
-  DCHECK(!profile->IsOffTheRecord());
-
-  // Non-Regular Profiles consent information are not expected to be
-  // observed or checked, therefore they are whitelisted for the UKM
-  // validation that checks consent on all profiles.
-  // E.g System Profile consent should be always true.
-  if (!profiles::IsRegularUserProfile(profile)) {
-    return true;
-  }
-
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  // This creates the DesktopProfileSessionDurationsServices if it didn't exist
-  // already.
-  metrics::DesktopProfileSessionDurationsServiceFactory::GetForBrowserContext(
-      profile);
-#endif
-
-  history::HistoryService* history_service =
-      HistoryServiceFactory::GetForProfile(profile,
-                                           ServiceAccessType::IMPLICIT_ACCESS);
-  if (!history_service) {
-    return false;
-  }
-
-  ObserveServiceForDeletions(history_service);
-
-  syncer::SyncService* sync = SyncServiceFactory::GetForProfile(profile);
-  if (!sync) {
-    return false;
-  }
-  StartObserving(sync, profile->GetPrefs());
-  return true;
+  // vimbrowser: never called; see Initialize().
+  return false;
 }
 
 void ChromeMetricsServiceClient::OnProfileAdded(Profile* profile) {
@@ -1189,30 +902,5 @@ void ChromeMetricsServiceClient::ResetClientStateWhenMsbbOrAppConsentIsRevoked(
 }
 
 void ChromeMetricsServiceClient::CreateStructuredMetricsService() {
-  PrefService* local_state = g_browser_process->local_state();
-  std::unique_ptr<metrics::structured::StructuredMetricsRecorder> recorder;
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
-
-  // Make sure that Structured Metrics recording delegates have been created
-  // before the service is created. This is handled in other places for ChromeOS
-  // but isn't needed for the other platforms. So here is fine.
-  metrics::structured::ChromeStructuredMetricsDelegate::Get()->Initialize();
-  if (base::FeatureList::IsEnabled(::features::kChromeStructuredMetrics)) {
-    recorder =
-        std::make_unique<metrics::structured::ChromeStructuredMetricsRecorder>(
-            local_state);
-  }
-#endif  // BUILDFLAG(IS_CHROMEOS)
-
-  // Only create the Structured Metrics Service if there is a recorder. It will
-  // not be created on Windows, Mac, and Linux if the kChromeStructuredMetrics
-  // feature is disabled. It will always be created on ChromeOS.
-  if (recorder) {
-    structured_metrics_service_ =
-        std::make_unique<metrics::structured::StructuredMetricsService>(
-            this, local_state, std::move(recorder));
-    structured_metrics_service_->RegisterMetricsProvider(
-        std::make_unique<variations::FieldTrialsProvider>(
-            synthetic_trial_registry_, "StructuredMetrics"));
-  }
+  // vimbrowser: see Initialize().
 }

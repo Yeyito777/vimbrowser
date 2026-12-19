@@ -26,6 +26,7 @@ import("//components/optimization_guide/features.gni")
 import("//components/os_crypt/sync/features.gni")
 import("//components/surface_embed/buildflags/buildflags.gni")
 import("//content/public/common/features.gni")
+import("//components/crash/core/app/vimbrowser.gni")
 import("//crypto/features.gni")
 import("//device/vr/buildflags/buildflags.gni")
 import("//extensions/buildflags/buildflags.gni")
@@ -351,12 +352,8 @@ static_library("browser") {
     "enterprise/connectors/interstitials/enterprise_warn_controller_client.h",
     "enterprise/connectors/interstitials/enterprise_warn_page.cc",
     "enterprise/connectors/interstitials/enterprise_warn_page.h",
-    "enterprise/connectors/referrer_cache_utils.cc",
-    "enterprise/connectors/referrer_cache_utils.h",
     "enterprise/core/dependency_factory_impl.cc",
     "enterprise/core/dependency_factory_impl.h",
-    "enterprise/data_protection/view_source_navigation_throttle.cc",
-    "enterprise/data_protection/view_source_navigation_throttle.h",
     "enterprise/encryption/cache_encryption_provider_impl.cc",
     "enterprise/encryption/cache_encryption_provider_impl.h",
     "enterprise/identifiers/profile_id_delegate_impl.cc",
@@ -474,8 +471,6 @@ static_library("browser") {
     "memory_details.h",
     "metrics/accessibility_state_provider.cc",
     "metrics/cached_metrics_profile.cc",
-    "metrics/chrome_browser_main_extra_parts_metrics.cc",
-    "metrics/chrome_browser_main_extra_parts_metrics.h",
     "metrics/chrome_browser_sampling_trials.cc",
     "metrics/chrome_browser_sampling_trials.h",
     "metrics/chrome_feature_list_creator.cc",
@@ -2617,7 +2612,6 @@ static_library("browser") {
     "//services/screen_ai",
     "//services/screen_ai/public/cpp:utilities",
     "//services/screen_ai/public/mojom",
-    "//third_party/crashpad/crashpad/client:common",
     "//ui/views",
     "//ui/web_dialogs",
     "//ui/webui",
@@ -3072,7 +3066,6 @@ static_library("browser") {
       "mac/relauncher.h",
       "mac/relauncher.mm",
       "memory_details_mac.cc",
-      "metrics/chrome_browser_main_extra_parts_metrics_mac.mm",
       "metrics/google_update_metrics_provider_mac.cc",
       "metrics/google_update_metrics_provider_mac.h",
       "metrics/power/power_metrics_provider_mac.h",
@@ -3110,9 +3103,11 @@ static_library("browser") {
       "//sandbox/mac:seatbelt",
       "//sandbox/policy",
       "//services/video_capture/public/mojom:constants",
-      "//third_party/crashpad/crashpad/client",
       "//third_party/google_toolbox_for_mac",
     ]
+    if (vimbrowser_crashpad) {
+      deps += [ "//third_party/crashpad/crashpad/client" ]
+    }
 
     # Any circular includes must depend on the target
     # "browser_public_dependencies".
@@ -3593,11 +3588,15 @@ static_library("browser") {
     ]
   }
 
-  if (is_win || is_linux) {
+  if (is_win || (is_linux && vimbrowser_crashpad)) {
     sources += [
       "metrics/chrome_metrics_service_crash_reporter.cc",
       "metrics/chrome_metrics_service_crash_reporter.h",
     ]
+  }
+  deps += [ "//components/crash/core/app:buildflags" ]
+  if (vimbrowser_crashpad && !is_android) {
+    deps += [ "//third_party/crashpad/crashpad/client:common" ]
   }
 
   if (use_aura) {
@@ -4224,6 +4223,10 @@ static_library("browser") {
     sources += [
       "component_updater/file_type_policies_component_installer.cc",
       "component_updater/file_type_policies_component_installer.h",
+      "enterprise/connectors/referrer_cache_utils.cc",
+      "enterprise/connectors/referrer_cache_utils.h",
+      "enterprise/data_protection/view_source_navigation_throttle.cc",
+      "enterprise/data_protection/view_source_navigation_throttle.h",
     ]
     deps += [
       "//components/safe_browsing/content/browser:client_side_detection",

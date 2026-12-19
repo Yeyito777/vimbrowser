@@ -207,6 +207,17 @@ enable_compute_pressure=false
 # debloat3 features: no Media Remoting (rendering media on a Cast receiver);
 # casting itself is removed, so nothing provides a remoter on any platform.
 enable_media_remoting=false
+# debloat3 services: no Crashpad. CEF only starts it when a crash_reporter.cfg
+# ships next to the binary, which vimbrowser never did, so nothing was ever
+# captured or uploaded. components/crash/core/app becomes no-op stubs and crash
+# keys are stubbed; a crash still prints base's stack dump to stderr.
+vimbrowser_crashpad=false
+use_crash_key_stubs=true
+# debloat3 services: no Safe Browsing. Without a Google API key every Safe
+# Browsing request (list updates, hash/URL lookups, download pings, CSD model)
+# gets HTTP 400 "API key not valid", and --disable-background-networking
+# already stops list updates, so it never blocked anything in vimbrowser.
+safe_browsing_mode=0
 EOF
 
 if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then

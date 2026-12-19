@@ -48,13 +48,30 @@ class CrashKeyWithName {
   ~CrashKeyWithName() = delete;
 
   std::string_view Name() const { return name_; }
+#if BUILDFLAG(USE_CRASHPAD_ANNOTATION)
   std::string_view Value() const { return crash_key_.value(); }
   void Clear() { crash_key_.Clear(); }
   void Set(std::string_view value) { crash_key_.Set(value); }
+#else
+  // vimbrowser: stub crash keys (use_crash_key_stubs) can't be read back, so
+  // keep the value here for AppendStringAnnotationsCommandLineSwitch().
+  std::string_view Value() const { return value_; }
+  void Clear() {
+    crash_key_.Clear();
+    value_.clear();
+  }
+  void Set(std::string_view value) {
+    crash_key_.Set(value);
+    value_ = std::string(value.substr(0, 64));
+  }
+#endif
 
  private:
   std::string name_;
   crash_reporter::CrashKeyString<64> crash_key_;
+#if !BUILDFLAG(USE_CRASHPAD_ANNOTATION)
+  std::string value_;
+#endif
 };
 
 void SplitAndPopulateCrashKeys(std::deque<CrashKeyWithName>& crash_keys,

@@ -6,7 +6,14 @@
 assert(!is_fuchsia)
 
 import("//base/debug/debug.gni")
+import("//build/buildflag_header.gni")
+import("//components/crash/core/app/vimbrowser.gni")
 import("//components/gwp_asan/buildflags/buildflags.gni")
+
+buildflag_header("buildflags") {
+  header = "crashpad_buildflags.h"
+  flags = [ "VIMBROWSER_CRASHPAD=$vimbrowser_crashpad" ]
+}
 
 source_set("lib") {
   visibility = [ ":*" ]
@@ -46,57 +53,86 @@ source_set("crashpad_handler_main") {
   }
 }
 
-static_library("app") {
-  sources = [
-    "client_upload_info.cc",
-    "client_upload_info.h",
-    "crash_export_thunks.h",
-    "crash_switches.cc",
-    "crash_switches.h",
-    "crashpad.cc",
-    "crashpad.h",
-  ]
-
-  defines = [ "CRASH_IMPLEMENTATION" ]
-
-  public_deps = [ ":lib" ]
-  deps = [
-    "//base",
-    "//build:branding_buildflags",
-    "//build:chromeos_buildflags",
-    "//components/crash/core/common:crash_key",
-    "//content/public/common:content_descriptors",
-    "//third_party/crashpad/crashpad/client",
-    "//third_party/crashpad/crashpad/util",
-  ]
-
-  if (is_linux || is_chromeos) {
-    sources += [ "crashpad_linux.cc" ]
-    data_deps = [ ":chrome_crashpad_handler" ]
-  }
-
-  if (is_linux || is_chromeos) {
-    deps += [
-      "//base:base_static",
-      "//components/crash/core/common",
-      "//sandbox",
+if (!vimbrowser_crashpad) {
+  # vimbrowser: see vimbrowser.gni.
+  static_library("app") {
+    sources = [
+      "client_upload_info.cc",
+      "client_upload_info.h",
+      "crash_export_thunks.h",
+      "crash_switches.cc",
+      "crash_switches.h",
+      "crashpad.h",
+      "crashpad_stubs.cc",
+    ]
+    defines = [ "CRASH_IMPLEMENTATION" ]
+    public_deps = [
+      ":buildflags",
+      ":lib",
+    ]
+    deps = [
+      "//base",
+      "//build:chromeos_buildflags",
     ]
   }
-
-  if (is_mac) {
-    sources += [ "crashpad_mac.mm" ]
-    deps += [
-      "//third_party/crashpad/crashpad/minidump",
-      "//third_party/crashpad/crashpad/snapshot",
-    ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
 
-if (is_mac || is_linux || is_chromeos) {
+if (vimbrowser_crashpad) {
+  static_library("app") {
+    sources = [
+      "client_upload_info.cc",
+      "client_upload_info.h",
+      "crash_export_thunks.h",
+      "crash_switches.cc",
+      "crash_switches.h",
+      "crashpad.cc",
+      "crashpad.h",
+    ]
+
+    defines = [ "CRASH_IMPLEMENTATION" ]
+
+    public_deps = [
+      ":buildflags",
+      ":lib",
+    ]
+    deps = [
+      "//base",
+      "//build:branding_buildflags",
+      "//build:chromeos_buildflags",
+      "//components/crash/core/common:crash_key",
+      "//content/public/common:content_descriptors",
+      "//third_party/crashpad/crashpad/client",
+      "//third_party/crashpad/crashpad/util",
+    ]
+
+    if (is_linux || is_chromeos) {
+      sources += [ "crashpad_linux.cc" ]
+      data_deps = [ ":chrome_crashpad_handler" ]
+    }
+
+    if (is_linux || is_chromeos) {
+      deps += [
+        "//base:base_static",
+        "//components/crash/core/common",
+        "//sandbox",
+      ]
+    }
+
+    if (is_mac) {
+      sources += [ "crashpad_mac.mm" ]
+      deps += [
+        "//third_party/crashpad/crashpad/minidump",
+        "//third_party/crashpad/crashpad/snapshot",
+      ]
+    }
+
+    # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
+    # enable the diagnostic by removing this line.
+    configs += [ "//build/config/compiler:no_exit_time_destructors" ]
+  }
+}
+
+if ((is_mac || is_linux || is_chromeos) && vimbrowser_crashpad) {
   # We build a chromium-specific crashpad_handler executable so that we can
   # define custom UserStreamDataSources.
   executable("chrome_crashpad_handler") {
