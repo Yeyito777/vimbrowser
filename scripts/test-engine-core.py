@@ -163,6 +163,27 @@ async function animation() {
   verify(getComputedStyle(card).opacity==='1' && document.getAnimations().length===1,'cancel');
   return [full,scoped,card.scrollTop,card.getBoundingClientRect().left];
 }
+function highlight() {
+  app.innerHTML='<style>::highlight(review) { color:blue; background:gold; text-decoration:underline }</style><p>A long selection wraps over several words.</p>';
+  const p=app.querySelector('p');
+  const range=new Range();
+  range.setStart(p.firstChild,2);
+  range.setEnd(p.firstChild,16);
+  CSS.highlights.set('review',new Highlight(range));
+  p.firstChild.insertData(0,'note: ');
+  verify(range.toString()==='long selection','highlight after text edits');
+  const rect=range.getBoundingClientRect();
+  verify(rect.width>0,'highlight bounds');
+  return [rect.x,rect.width,range.startOffset,range.endOffset];
+}
+function clearHighlight() {
+  const p=app.querySelector('p');
+  const d=document.implementation.createHTMLDocument('');
+  d.body.append(p);
+  app.append(p);
+  verify(CSS.highlights.delete('review'),'highlight removal');
+  return p.offsetWidth;
+}
 function markerGroup() {
   app.innerHTML=`<style>
     #rail {display:flex; width:250px; overflow-x:scroll; scroll-marker-group:after}
@@ -263,7 +284,8 @@ def test(ws, args):
     out['detached'] = snapshot()
     js('window.docs=null')
     out['final'] = snapshot()
-    for name, expr in [('animation', 'animation()'), ('markers', 'markerGroup()')]:
+    for name, expr in [('animation', 'animation()'), ('highlight', 'highlight()'),
+                       ('adopt', 'clearHighlight()'), ('markers', 'markerGroup()')]:
         dims = js(expr)
         out[name] = snapshot(True)
         out[name]['geometry'] = dims
