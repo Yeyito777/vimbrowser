@@ -193,16 +193,24 @@ check "pdf page rendered" pdf_painted
 
 # DevTools opens docked next to the page: an Alloy-style frontend browser
 # (CefDevToolsFrontend) running Chrome's DevToolsUIBindings.
+# It must not open a top-level window of its own.
+top_level_windows() { # pid
+  xdotool search --onlyvisible --pid "$1" 2>/dev/null | wc -l
+}
 devtools_open() {
+  local m n
   ipc key ctrl+shift+i >/dev/null || return 1
   for _ in $(seq 1 30); do
     m=$(ipc status 2>/dev/null | grep -o '"mode":"[^"]*"')
-    [[ "${m}" == *DEV* ]] && return 0
+    [[ "${m}" == *DEV* ]] && break
     sleep 0.5
   done
-  echo "status mode: ${m:-<none>}"; return 1
+  [[ "${m}" == *DEV* ]] || { echo "status mode: ${m:-<none>}"; return 1; }
+  sleep 2
+  n=$(top_level_windows "${browser_pid}")
+  [[ "${n}" == 1 ]] || { echo "${n} top-level windows (DevTools not docked?)"; return 1; }
 }
-check "devtools window (Ctrl+Shift+I)" devtools_open
+check "devtools docked (Ctrl+Shift+I)" devtools_open
 sleep 3
 check "browser alive after devtools" kill -0 "${browser_pid}"
 check "browser still alive" kill -0 "${browser_pid}"
@@ -224,10 +232,16 @@ https_start() {
     sleep 0.5
   done
   sleep 4
-  kill -0 "${pid2}" 2>/dev/null && ok=0
+  # The URL opens as an ordinary tab of the one vimbrowser window.
+  if kill -0 "${pid2}" 2>/dev/null &&
+     VIMBROWSER_IPC="${prof2}/ipc.sock" ipc tabs 2>/dev/null |
+       grep -Eq '"url": ?"https://example.com/"' &&
+     [[ "$(top_level_windows "${pid2}")" == 1 ]]; then
+    ok=0
+  fi
   kill -TERM -- "-${pid2}" 2>/dev/null; sleep 1; kill -KILL -- "-${pid2}" 2>/dev/null
   rm -rf "${prof2}"
-  [[ "${ok}" == 0 ]] || { echo "browser died; see browser-https-start.log"; return 1; }
+  [[ "${ok}" == 0 ]] || { echo "browser died, no example.com tab or extra windows; see browser-https-start.log"; return 1; }
 }
 check "startup with https URL" https_start
 
