@@ -65,10 +65,6 @@ class TabHelper : public content::WebContentsObserver,
   void OnWatchedPageChanged(const std::vector<std::string>& css_selectors);
 
  private:
-  // Utility function to invoke member functions on all relevant
-  // ContentRulesRegistries.
-  template <class Func>
-  void InvokeForContentRulesRegistries(const Func& func);
 
   explicit TabHelper(content::WebContents* web_contents);
 

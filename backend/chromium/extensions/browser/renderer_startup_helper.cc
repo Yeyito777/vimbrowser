@@ -34,8 +34,6 @@
 #include "extensions/browser/l10n_file_util.h"
 #include "extensions/browser/network_permissions_updater.h"
 #include "extensions/browser/service_worker/service_worker_task_queue.h"
-#include "extensions/browser/user_script_manager.h"
-#include "extensions/browser/user_script_world_configuration_manager.h"
 #include "extensions/common/extension_id.h"
 #include "extensions/common/extension_l10n_util.h"
 #include "extensions/common/extension_set.h"
@@ -131,11 +129,8 @@ mojom::ExtensionLoadedParamsPtr CreateExtensionLoadedParams(
 
   // TODO(crbug.com/390138269): Optimize by only setting the value for the
   // process(es) that host an extension that can use the userScripts API.
-  UserScriptManager* user_script_manager =
-      ExtensionSystem::Get(browser_context)->user_script_manager();
-  bool user_scripts_allowed =
-      user_script_manager &&
-      user_script_manager->AreUserScriptsAllowed(extension);
+  // vimbrowser: there are no user scripts.
+  bool user_scripts_allowed = false;
 
   return mojom::ExtensionLoadedParams::New(
       extension.manifest()->value()->Clone(), extension.location(),
@@ -314,11 +309,6 @@ void RendererStartupHelper::InitializeProcess(
         *ext, true /* include tab permissions*/, renderer_context));
     extension_process_map_[ext->id()].insert(process);
 
-    // Each extension needs to know its user script world configurations.
-    std::vector<mojom::UserScriptWorldInfoPtr> worlds_info =
-        UserScriptWorldConfigurationManager::Get(browser_context_)
-            ->GetAllUserScriptWorlds(ext->id());
-    renderer->UpdateUserScriptWorlds(std::move(worlds_info));
   }
 
   // Activate pending extensions.

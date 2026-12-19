@@ -22,8 +22,6 @@
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_features.h"
-#include "extensions/browser/api/declarative/rules_registry_service.h"
-#include "extensions/browser/api/declarative_content/content_rules_registry.h"
 #include "extensions/browser/extension_web_contents_observer.h"
 #include "extensions/browser/permissions/active_tab_permission_granter.h"
 #include "extensions/browser/permissions/site_permissions_helper.h"
@@ -89,10 +87,6 @@ TabHelper::TabHelper(content::WebContents* web_contents)
   ActiveTabPermissionGranter::CreateForWebContents(web_contents, tab_id,
                                                    profile_);
 
-  InvokeForContentRulesRegistries([this](ContentRulesRegistry* registry) {
-    registry->MonitorWebContentsForRuleEvaluation(this->web_contents());
-  });
-
   ExtensionWebContentsObserver::GetForWebContents(web_contents)
       ->dispatcher()
       ->set_delegate(this);
@@ -148,35 +142,7 @@ bool TabHelper::IsReloadRequired() {
 
 void TabHelper::OnWatchedPageChanged(
     const std::vector<std::string>& css_selectors) {
-  InvokeForContentRulesRegistries(
-      [this, css_selectors](ContentRulesRegistry* registry) {
-        registry->OnWatchedPageChanged(web_contents(), css_selectors);
-      });
-}
-
-// Encapsulates the logic to decide which ContentRulesRegistries need to be
-// invoked, depending on whether this WebContents is associated with an Original
-// or OffTheRecord profile. In the latter case, we need to invoke on both the
-// Original and OffTheRecord ContentRulesRegistries since the Original registry
-// handles spanning-mode incognito extensions.
-template <class Func>
-void TabHelper::InvokeForContentRulesRegistries(const Func& func) {
-  RulesRegistryService* rules_registry_service =
-      RulesRegistryService::Get(profile_);
-  if (rules_registry_service) {
-    func(rules_registry_service->content_rules_registry());
-    if (profile_->IsOffTheRecord()) {
-      // The original profile's content rules registry handles rules for
-      // spanning extensions in incognito profiles, so invoke it also.
-      RulesRegistryService* original_profile_rules_registry_service =
-          RulesRegistryService::Get(profile_->GetOriginalProfile());
-      DCHECK_NE(rules_registry_service,
-                original_profile_rules_registry_service);
-      if (original_profile_rules_registry_service) {
-        func(original_profile_rules_registry_service->content_rules_registry());
-      }
-    }
-  }
+  // vimbrowser: there are no declarativeContent rules.
 }
 
 void TabHelper::RenderFrameCreated(content::RenderFrameHost* host) {
@@ -189,11 +155,6 @@ void TabHelper::DidFinishNavigation(
       !navigation_handle->IsInPrimaryMainFrame()) {
     return;
   }
-
-  InvokeForContentRulesRegistries(
-      [this, navigation_handle](ContentRulesRegistry* registry) {
-        registry->DidFinishNavigation(web_contents(), navigation_handle);
-      });
 
   content::BrowserContext* context = web_contents()->GetBrowserContext();
   ExtensionRegistry* registry = ExtensionRegistry::Get(context);
@@ -217,10 +178,6 @@ void TabHelper::DidCloneToNewWebContents(WebContents* old_web_contents,
 }
 
 void TabHelper::WebContentsDestroyed() {
-  InvokeForContentRulesRegistries([this](ContentRulesRegistry* registry) {
-    registry->WebContentsDestroyed(web_contents());
-  });
-
   reload_required_ = false;
 }
 
