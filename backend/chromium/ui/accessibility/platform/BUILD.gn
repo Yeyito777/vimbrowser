@@ -67,34 +67,6 @@ component("platform") {
     "//ui/display",
   ]
 
-  if (enable_extensions || is_fuchsia) {
-    sources += [
-      # Use by the Automation API and the Accessibility service.
-      # TODO(crbug.com/1357889): Rename to atp/ or javascript/?
-      "automation/automation_api_util.cc",
-      "automation/automation_api_util.h",
-      "automation/automation_ax_tree_wrapper.cc",
-      "automation/automation_ax_tree_wrapper.h",
-      "automation/automation_position.cc",
-      "automation/automation_position.h",
-      "automation/automation_tree_manager_owner.cc",
-      "automation/automation_tree_manager_owner.h",
-      "automation/automation_v8_bindings.cc",
-      "automation/automation_v8_bindings.h",
-      "automation/automation_v8_router.cc",
-      "automation/automation_v8_router.h",
-      "automation/v8_handler_function_wrapper.cc",
-      "automation/v8_handler_function_wrapper.h",
-    ]
-
-    deps += [
-      "//base:i18n",
-      "//components/crash/core/common:crash_key",
-      "//gin",
-      "//services/accessibility/public/mojom:automation",
-    ]
-  }
-
   # BrowserAccessibility was historically used only by AXNodes
   # coming from blink and has a dependency on `cc/base/rtree.h`.
   # If we want to support using BrowserAccessibility on platforms

@@ -116,7 +116,6 @@ mojom("mojom") {
     "//content/public/common:interfaces",
     "//extensions/common/api:mojom",
     "//mojo/public/mojom/base",
-    "//services/accessibility/public/mojom:automation",
     "//third_party/blink/public/mojom:mojom_core",
     "//ui/gfx/geometry/mojom",
     "//url/mojom:url_mojom_gurl",
