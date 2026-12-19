@@ -34,40 +34,5 @@ function initViewer(browserApi: BrowserApi) {
   Object.assign(window, {viewer});
 }
 
-/**
- * Determine if the content settings allow PDFs to execute javascript.
- */
-function configureJavaScriptContentSetting(browserApi: BrowserApi):
-    Promise<BrowserApi> {
-  return new Promise(resolve => {
-    chrome.contentSettings.javascript.get(
-        {
-          'primaryUrl': browserApi.getStreamInfo().originalUrl,
-          'secondaryUrl': window.location.origin,
-        },
-        (result) => {
-          browserApi.getStreamInfo().javascript = result.setting;
-          resolve(browserApi);
-        });
-  });
-}
-
-/**
- * Entrypoint for starting the PDF viewer. This function obtains the browser
- * API for the PDF and initializes the PDF Viewer.
- */
-function main() {
-  // Set up an event listener to catch scripting messages which are sent prior
-  // to the PDFViewer being created.
-  window.addEventListener('message', handleScriptingMessage, false);
-  let chain = createBrowserApi();
-
-  // Content settings may not be present in test environments.
-  if (chrome.contentSettings) {
-    chain = chain.then(configureJavaScriptContentSetting);
-  }
-
-  chain.then(initViewer);
-}
-
-main();
+window.addEventListener('message', handleScriptingMessage, false);
+createBrowserApi().then(initViewer);

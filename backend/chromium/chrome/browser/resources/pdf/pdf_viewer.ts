@@ -23,7 +23,6 @@ import './elements/viewer_save_to_drive_bubble.js';
 // </if> enable_pdf_save_to_drive
 import './elements/viewer_toolbar.js';
 
-import {PdfHelpBubbleProxyImpl} from 'chrome://resources/cr_components/help_bubble/pdf_help_bubble_proxy.js';
 import type {CrToastElement} from 'chrome://resources/cr_elements/cr_toast/cr_toast.js';
 import {assert, assertNotReached, assertNotReachedCase} from 'chrome://resources/js/assert.js';
 import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
@@ -36,6 +35,7 @@ import {BeforeUnloadProxyImpl} from './before_unload_proxy.js';
 // </if>
 import type {Bookmark} from './bookmark_type.js';
 import type {BrowserApi} from './browser_api.js';
+import {SaveRequestType} from './browser_api.js';
 import type {Attachment, DocumentMetadata, Point} from './constants.js';
 // <if expr="enable_pdf_ink2">
 import type {ExtendedKeyEvent} from './constants.js';
@@ -78,12 +78,14 @@ import {LoadState} from './pdf_scripting_api.js';
 import {getCss} from './pdf_viewer.css.js';
 import {getHtml} from './pdf_viewer.html.js';
 import {PdfViewerBaseElement} from './pdf_viewer_base.js';
+// <if expr="enable_pdf_save_to_drive">
 import {PdfViewerPrivateProxyImpl} from './pdf_viewer_private_proxy.js';
+// </if>
 import type {DocumentDimensionsMessageData} from './pdf_viewer_utils.js';
 // <if expr="enable_pdf_save_to_drive">
 import {getSaveToDriveManageStorageUrl, getSaveToDriveOpenInDriveUrl} from './pdf_viewer_utils.js';
 // </if> enable_pdf_save_to_drive
-import {hasCtrlModifier, hasCtrlModifierOnly, shouldIgnoreKeyEvents, verifyPdfHeader} from './pdf_viewer_utils.js';
+import {hasCtrlModifier, hasCtrlModifierOnly, shouldIgnoreKeyEvents} from './pdf_viewer_utils.js';
 // <if expr="enable_pdf_save_to_drive">
 import {recordSaveToDriveBubbleActionMetrics, recordSaveToDriveBubbleRetryMetrics, recordSaveToDriveMetrics, recordShowSaveToDriveBubbleMetrics} from './save_to_drive_metrics.js';
 // </if> enable_pdf_save_to_drive
@@ -95,8 +97,6 @@ const SaveToDriveStatus = chrome.pdfViewerPrivate.SaveToDriveStatus;
 type SaveToDriveProgress = chrome.pdfViewerPrivate.SaveToDriveProgress;
 type SaveToDriveStatus = chrome.pdfViewerPrivate.SaveToDriveStatus;
 // </if> enable_pdf_save_to_drive
-const SaveRequestType = chrome.pdfViewerPrivate.SaveRequestType;
-type SaveRequestType = chrome.pdfViewerPrivate.SaveRequestType;
 
 /**
  * Keep in sync with the values for enum PDFPostMessageDataType in
@@ -374,7 +374,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   protected accessor loadProgress_: number = 0;
   private navigator_: PdfNavigator|null = null;
   protected accessor pageNo_: number = 0;
-  private pdfGetSaveDataInBlocks_: boolean = false;
   // <if expr="enable_pdf_ink2">
   protected accessor pdfInk2Enabled_: boolean = false;
   // </if>
@@ -389,7 +388,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   private saveToDriveRequestType_: SaveRequestType = SaveRequestType.ORIGINAL;
   // </if>
   private pdfSearchifySaveEnabled_: boolean = false;
-  private pdfUseShowSaveFilePicker_: boolean = false;
   private pluginController_: PluginController = PluginController.getInstance();
   private vimbrowserHintOverlay_: HTMLElement|null = null;
   private vimbrowserHintScrollTarget_: HTMLElement|null = null;
@@ -425,8 +423,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   private hasSearchifyText_: boolean = false;
 
   constructor() {
-    PdfHelpBubbleProxyImpl.createConnectedInstance();
-
     super();
 
     // TODO(dpapad): Add tests after crbug.com/1111459 is fixed.
@@ -522,15 +518,8 @@ export class PdfViewerElement extends PdfViewerBaseElement {
         this.originalUrl, this.viewport, this.paramsParser,
         new NavigatorDelegateImpl(browserApi));
 
-    // Listen for save commands from the browser.
-    if (this.pdfOopifEnabled) {
-      chrome.pdfViewerPrivate.onSave.addListener(this.onSave_.bind(this));
-    } else {
-      chrome.mimeHandlerPrivate.onSave.addListener(this.onSave_.bind(this));
-    }
-
-    // Listen for hash updates from the browser.
-    chrome.pdfViewerPrivate.onShouldUpdateViewport.addListener(
+    browserApi.events.save.addListener(() => this.onSave_());
+    browserApi.events.updateViewport.addListener(
         this.handleMaybeUpdateViewport_.bind(this));
 
     // <if expr="enable_pdf_save_to_drive">
@@ -874,15 +863,14 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   }
 
   protected onErrorDialog_() {
-    // The error screen can only reload from a normal tab.
-    if (!chrome.tabs || this.browserApi!.getStreamInfo().tabId === -1) {
+    if (this.embedded_) {
       return;
     }
 
     const errorDialog = this.shadowRoot.querySelector<ViewerErrorDialogElement>(
         '#error-dialog')!;
     errorDialog.reloadFn = () => {
-      chrome.tabs.reload(this.browserApi!.getStreamInfo().tabId);
+      this.browserApi!.reload();
     };
   }
 
@@ -1212,8 +1200,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   override handleStrings(strings: LoadTimeDataRaw) {
     super.handleStrings(strings);
 
-    this.pdfGetSaveDataInBlocks_ =
-        loadTimeData.getBoolean('pdfGetSaveDataInBlocks');
     // <if expr="enable_pdf_ink2">
     this.pdfInk2Enabled_ = loadTimeData.getBoolean('pdfInk2Enabled');
     // </if>
@@ -1222,8 +1208,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     // </if>
     this.pdfSearchifySaveEnabled_ =
         loadTimeData.getBoolean('pdfSearchifySaveEnabled');
-    this.pdfUseShowSaveFilePicker_ =
-        loadTimeData.getBoolean('pdfUseShowSaveFilePicker');
     const presetZoomFactors = this.viewport.presetZoomFactors;
     assert(presetZoomFactors.length > 0);
     this.zoomBounds_.min = Math.round(presetZoomFactors[0]! * 100);
@@ -1540,7 +1524,7 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     // private API to set the tab title.
     // NOTE: Title should only be set for full-page PDFs.
     if (this.pdfOopifEnabled && !this.embedded_) {
-      PdfViewerPrivateProxyImpl.getInstance().setPdfDocumentTitle(this.title_);
+      this.browserApi!.setTitle(this.title_);
     } else {
       document.title = this.title_;
     }
@@ -1585,38 +1569,10 @@ export class PdfViewerElement extends PdfViewerBaseElement {
 
     const blob = new Blob(dataArray);
     const fileName = this.attachments_[index].name;
-    if (this.pdfUseShowSaveFilePicker_) {
-      try {
-        const fileHandle = await window.showSaveFilePicker({
-          suggestedName: fileName,
-        });
-
-        const writable = await fileHandle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-      } catch (error: any) {
-        if (error.name !== 'AbortError') {
-          console.error('window.showSaveFilePicker failed: ' + error);
-        }
-      }
-    } else {
-      const writer = await this.selectFileAndGetWriter_(fileName);
-      if (writer !== null) {
-        writer.write(blob);
-      }
-    }
+    this.downloadBlob_(blob, fileName);
   }
 
-  /**
-   * An event handler for when the browser tells the PDF Viewer to perform a
-   * save.
-   * @param streamUrl Unique identifier for a PDF Viewer instance.
-   */
-  private onSave_(streamUrl: string) {
-    if (streamUrl !== this.browserApi!.getStreamInfo().streamUrl) {
-      return;
-    }
-
+  private onSave_() {
     let shouldSaveWithAnnotation = false;
     // <if expr="enable_pdf_ink2">
     if (this.pdfInk2Enabled_) {
@@ -1853,68 +1809,14 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     }
   }
 
-  /**
-   * Shows save file picker and returns a writable.
-   * @param: suggestedName The default value for the filename.
-   * @returns A Writable if successful, otherwise throws an exception.
-   */
-  private async selectFileAndGetWritable_(suggestedName: string) {
-    assert(this.pdfUseShowSaveFilePicker_);
-    const fileHandle = await window.showSaveFilePicker({
-      suggestedName: suggestedName,
-      types: [{
-        description: 'PDF Files',
-        accept: {'application/pdf': ['.pdf']},
-      }],
-    });
-
-    return fileHandle.createWritable();
-  }
-
-  /**
-   * Shows deprecated save file picker and returns a FileWriter if successful.
-   * @param suggestedName The default value for the filename.
-   * @returns A FileWriter if successful, otherwise returns null.
-   */
-  private async selectFileAndGetWriter_(suggestedName: string):
-      Promise<FileWriter|null> {
-    assert(!this.pdfUseShowSaveFilePicker_);
-    return new Promise(resolve => {
-      chrome.fileSystem.chooseEntry(
-          {
-            type: 'saveFile',
-            accepts: [{description: '*.pdf', extensions: ['pdf']}],
-            suggestedName: suggestedName,
-          },
-          (entry?: FileSystemFileEntry) => {
-            if (chrome.runtime.lastError) {
-              if (chrome.runtime.lastError.message !== 'User cancelled') {
-                console.error(
-                    'chrome.fileSystem.chooseEntry failed: ' +
-                    chrome.runtime.lastError.message);
-              }
-              resolve(null);
-            }
-            assert(entry);
-            entry.createWriter(writer => {
-              resolve(writer);
-            });
-          });
-    });
-  }
-
-  /**
-   * Writes a blob to a FileWriter, waiting until writing is completed. Throws
-   * an exception on error.
-   * @param writer: The FileWriter into which data is written.
-   * @param blob: The Blob of data to write.
-   */
-  private writeToWriter_(writer: FileWriter, blob: Blob): Promise<void> {
-    return new Promise((resolve, reject) => {
-      writer.onwriteend = () => resolve();
-      writer.onerror = () => reject(writer.error);
-      writer.write(blob);
-    });
+  // Use the ordinary browser download path, including its filename checks and
+  // user-selected destination. The viewer never receives filesystem access.
+  private downloadBlob_(blob: Blob, fileName: string) {
+    const anchor = document.createElement('a');
+    anchor.download = fileName;
+    anchor.href = URL.createObjectURL(blob);
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(anchor.href), 0);
   }
 
   /**
@@ -1948,11 +1850,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     }
     // </if>
 
-    if (this.pdfGetSaveDataInBlocks_) {
-      this.saveInBlocks_(requestType);
-      return;
-    }
-
     const result = await this.currentController.save(requestType);
     if (result === null) {
       // The content controller handled the save internally.
@@ -1973,140 +1870,8 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     }
     // </if>
 
-    // Create blob before callback to avoid race condition.
-    const blob = new Blob([result.dataToSave], {type: 'application/pdf'});
-    if (!this.pdfUseShowSaveFilePicker_) {
-      const writer = await this.selectFileAndGetWriter_(fileName);
-      if (writer === null) {
-        // <if expr="enable_pdf_ink2">
-        this.onSaveFailedOrCancelled_(requestType);
-        // </if>
-        return;
-      }
-      writer.write(blob);
-      // <if expr="enable_pdf_ink2">
-      this.onSaveSuccessful_(requestType);
-      // </if>
-      return;
-    }
-
-    try {
-      const writable = await this.selectFileAndGetWritable_(fileName);
-      await writable.write(blob);
-      await writable.close();
-      // <if expr="enable_pdf_ink2">
-      this.onSaveSuccessful_(requestType);
-      // </if>
-    } catch (error: any) {
-      if (error.name !== 'AbortError') {
-        console.error('window.showSaveFilePicker failed: ' + error);
-      }
-      // <if expr="enable_pdf_ink2">
-      this.onSaveFailedOrCancelled_(requestType);
-      // </if>
-    }
-  }
-
-  /**
-   * Saves the current PDF document to disk in blocks.
-   *
-   * This function does not perform pre/post steps of saving and should be
-   * called by `save_`.
-   */
-  private async saveInBlocks_(requestType: SaveRequestType) {
-    // TODO(crbug.com/382610226): Update for `SaveRequestType.SEARCHIFIED` to
-    // allow users to select saving original PDF or text extracted one.
-    // To do so, the save type should be asked first, and then content would be
-    // fetched based on the selected type.
-    assert(this.pluginController_.isActive);
-
-    // Request type is only passed for testing purposes.
-    const nameResult =
-        await this.pluginController_.getSuggestedFileName(requestType);
-
-    // Make sure file extension is .pdf, avoids dangerous extensions.
-    let fileName = nameResult.fileName;
-    if (!fileName.toLowerCase().endsWith('.pdf')) {
-      fileName = fileName + '.pdf';
-    }
-
-    // <if expr="enable_pdf_ink2">
-    if (nameResult.bypassSaveFileForTesting) {
-      // Only set by the mock plugin.
-      this.onSaveSuccessful_(requestType);
-      return;
-    }
-    // </if>
-
-    try {
-      let writable: FileSystemWritableFileStream|null;
-      let writer: FileWriter|null;
-      if (this.pdfUseShowSaveFilePicker_) {
-        writable = await this.selectFileAndGetWritable_(fileName);
-        writer = null;
-      } else {
-        writer = await this.selectFileAndGetWriter_(fileName);
-        if (writer === null) {
-          // <if expr="enable_pdf_ink2">
-          this.onSaveFailedOrCancelled_(requestType);
-          // </if>
-          return;
-        }
-        writable = null;
-      }
-
-      // Total file size is updated after the first results are received.
-      let totalFileSize = 0;
-      let offset = 0;
-      do {
-        // Get save data from plugin in maximum 16 MB blocks.
-        // LINT.IfChange(MaxSaveBufferSize)
-        const MAX_SAVE_BUFFER_SIZE = 16 * 1000 * 1000;
-        // LINT.ThenChange(//pdf/pdf_view_web_plugin.cc:MaxSaveBufferSize)
-
-        // `blockSize` will be 0 on the first call, since the total file size
-        // is not known yet.
-        const blockSize =
-            Math.min(totalFileSize - offset, MAX_SAVE_BUFFER_SIZE);
-
-        const result = await this.pluginController_.getSaveDataBlock(
-            requestType, offset, blockSize);
-        if (offset === 0) {
-          // Update `totalFileSize` after the first block of data is received.
-          totalFileSize = result.totalFileSize;
-          if (totalFileSize === 0) {
-            // File could not be saved.
-            throw new Error('File size is zero.');
-          }
-          verifyPdfHeader(result.dataToSave);
-          assert(result.dataToSave.byteLength !== 0);
-        } else {
-          assert(result.dataToSave.byteLength === blockSize);
-        }
-        offset += result.dataToSave.byteLength;
-        if (writable !== null) {
-          await writable.write(result.dataToSave);
-        } else {
-          assert(writer !== null);
-          const blob = new Blob([result.dataToSave], {type: 'application/pdf'});
-          await this.writeToWriter_(writer, blob);
-        }
-      } while (offset < totalFileSize);
-      if (writable !== null) {
-        await writable.close();
-      }
-      // <if expr="enable_pdf_ink2">
-      this.onSaveSuccessful_(requestType);
-      // </if>
-    } catch (error: any) {
-      this.pluginController_.releaseSaveInBlockBuffers();
-      if (error.name !== 'AbortError') {
-        console.error('window.showSaveFilePicker failed: ' + error);
-      }
-      // <if expr="enable_pdf_ink2">
-      this.onSaveFailedOrCancelled_(requestType);
-      // </if>
-    }
+    this.downloadBlob_(
+        new Blob([result.dataToSave], {type: 'application/pdf'}), fileName);
   }
 
   // <if expr="enable_pdf_ink2 or enable_pdf_save_to_drive">
@@ -2171,10 +1936,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
       default:
         assertNotReachedCase(requestType);
     }
-  }
-
-  protected onGlicSummarize_() {
-    PdfViewerPrivateProxyImpl.getInstance().glicSummarize();
   }
 
   /**

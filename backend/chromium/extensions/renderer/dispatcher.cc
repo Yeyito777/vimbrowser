@@ -36,6 +36,7 @@
 #include "components/guest_view/buildflags/buildflags.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/content_switches.h"
+#include "content/public/common/isolated_world_ids.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_thread.h"
 #include "content/public/renderer/v8_value_converter.h"
@@ -94,6 +95,7 @@
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/public/mojom/frame/user_activation_notification_type.mojom.h"
+#include "third_party/blink/public/platform/web_security_origin.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_url_request.h"
 #include "third_party/blink/public/web/modules/service_worker/web_service_worker_context_proxy.h"
@@ -357,90 +359,21 @@ void Dispatcher::DidCreateScriptContext(
     blink::WebLocalFrame* frame,
     const v8::Local<v8::Context>& v8_context,
     int32_t world_id) {
-  const base::TimeTicks start_time = base::TimeTicks::Now();
-
-  ScriptContext* context = script_context_set_->Register(
-      frame, v8_context, world_id,
-      /*is_webview=*/webview_partition_id_.has_value());
-
-  // Initialize origin permissions for content scripts, which can't be
-  // initialized in |ActivateExtension|.
-  if (context->context_type() == mojom::ContextType::kContentScript) {
-    InitOriginPermissions(context->extension());
+  // Only the shipped viewer uses Mojo JS. Do not install an extension API
+  // namespace, content scripts, or a module system in any JS context.
+  if (world_id != content::ISOLATED_WORLD_ID_GLOBAL || !frame->Parent()) {
+    return;
   }
-
-  context->SetModuleSystem(
-      std::make_unique<ModuleSystem>(context, &source_map_));
-
-  ModuleSystem* module_system = context->module_system();
-
-  // Enable natives in startup.
-  ModuleSystem::NativesEnabledScope natives_enabled_scope(module_system);
-
-  RegisterNativeHandlers(module_system, context, bindings_system_.get(),
-                         v8_schema_registry_.get());
-
-  bindings_system_->DidCreateScriptContext(context);
-
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-  // Inject custom JS into the platform app context.
-  if (IsWithinPlatformApp()) {
-    module_system->Require("platformApp");
+  const url::Origin origin = frame->GetSecurityOrigin();
+  if (origin.scheme() != kExtensionScheme ||
+      origin.host() != extension_misc::kPdfExtensionId ||
+      !IsExtensionActive(extension_misc::kPdfExtensionId) ||
+      GURL(frame->GetDocument().Url()) != origin.GetURL().Resolve("index.html") ||
+      !blink::WebV8Features::IsSupported(v8_context)) {
+    return;
   }
-#endif
-
-  const base::TimeDelta elapsed = base::TimeTicks::Now() - start_time;
-  switch (context->context_type()) {
-    case mojom::ContextType::kUnspecified:
-      UMA_HISTOGRAM_TIMES("Extensions.DidCreateScriptContext_Unspecified",
-                          elapsed);
-      break;
-    case mojom::ContextType::kPrivilegedExtension:
-      // For service workers this is handled in
-      // WillEvaluateServiceWorkerOnWorkerThread().
-      DCHECK(!context->IsForServiceWorker());
-      UMA_HISTOGRAM_TIMES("Extensions.DidCreateScriptContext_Blessed", elapsed);
-      break;
-    case mojom::ContextType::kUnprivilegedExtension:
-      UMA_HISTOGRAM_TIMES("Extensions.DidCreateScriptContext_Unblessed",
-                          elapsed);
-      break;
-    case mojom::ContextType::kContentScript:
-      UMA_HISTOGRAM_TIMES("Extensions.DidCreateScriptContext_ContentScript",
-                          elapsed);
-      break;
-    case mojom::ContextType::kWebPage:
-      UMA_HISTOGRAM_TIMES("Extensions.DidCreateScriptContext_WebPage", elapsed);
-      break;
-    case mojom::ContextType::kPrivilegedWebPage:
-      UMA_HISTOGRAM_TIMES("Extensions.DidCreateScriptContext_BlessedWebPage",
-                          elapsed);
-      break;
-    case mojom::ContextType::kWebUi:
-      UMA_HISTOGRAM_TIMES("Extensions.DidCreateScriptContext_WebUI", elapsed);
-      break;
-    case mojom::ContextType::kUntrustedWebUi:
-      // Extension APIs in untrusted WebUIs are temporary so don't bother
-      // recording metrics for them.
-      break;
-    case mojom::ContextType::kOffscreenExtension:
-    case mojom::ContextType::kUserScript:
-      // We don't really care about offscreen extension context or user script
-      // context initialization time at the moment. Offscreen extension context
-      // initialization is a strict subset (and very similar to) privileged
-      // extension context time, while user script context initialization is
-      // very similar to content script initialization.
-      break;
-  }
-
-  VLOG(1) << "Num tracked contexts: " << script_context_set_->size();
-
-  ExtensionFrameHelper* frame_helper =
-      ExtensionFrameHelper::Get(content::RenderFrame::FromWebFrame(frame));
-  if (!frame_helper)
-    return;  // The frame is invisible to extensions.
-
-  frame_helper->NotifyDidCreateScriptContext(world_id);
+  blink::WebV8Features::AllowMojoJSForProcess();
+  blink::WebV8Features::EnableMojoJS(v8_context, true);
 }
 
 void Dispatcher::DidInitializeServiceWorkerContextOnWorkerThread(

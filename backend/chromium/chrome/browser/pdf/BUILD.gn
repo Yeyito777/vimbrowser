@@ -2,9 +2,15 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import("//mojo/public/tools/bindings/mojom.gni")
 import("//pdf/features.gni")
 
 assert(enable_pdf)
+
+mojom("viewer_bindings") {
+  sources = [ "pdf_viewer.mojom" ]
+  webui_module_path = "/"
+}
 
 source_set("pdf") {
   sources = [
@@ -12,20 +18,19 @@ source_set("pdf") {
     "chrome_pdf_stream_delegate.h",
     "pdf_extension_util.cc",
     "pdf_extension_util.h",
-    "pdf_help_bubble_handler_factory.cc",
-    "pdf_help_bubble_handler_factory.h",
+    "pdf_viewer_host.cc",
+    "pdf_viewer_host.h",
     "pdf_viewer_stream_manager.cc",
     "pdf_viewer_stream_manager.h",
   ]
   public_deps = [
+    ":viewer_bindings",
     "//base",
     "//components/pdf/browser",
     "//content/public/browser",
     "//extensions/common/api",
     "//mojo/public/cpp/bindings",
     "//pdf:buildflags",
-    "//ui/base/interaction",
-    "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
   ]
   deps = [
     "//build:chromeos_buildflags",
@@ -34,7 +39,8 @@ source_set("pdf") {
     "//chrome/browser/pdf:pdf_pref_names",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/resources/pdf:resources",
-    "//chrome/browser/ui:browser_element_identifiers",
+    "//chrome/browser/content_settings:content_settings_factory",
+    "//components/content_settings/core/browser",
     "//chrome/common",
     "//components/pdf/browser:interceptors",
     "//components/pdf/common:util",

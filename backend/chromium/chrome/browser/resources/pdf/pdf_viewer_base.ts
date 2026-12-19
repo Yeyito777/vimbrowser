@@ -2,8 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import {HelpBubbleMixinLit} from 'chrome://resources/cr_components/help_bubble/help_bubble_mixin_lit.js';
-import {PdfHelpBubbleProxyImpl} from 'chrome://resources/cr_components/help_bubble/pdf_help_bubble_proxy.js';
 import {assert} from 'chrome://resources/js/assert.js';
 import {EventTracker} from 'chrome://resources/js/event_tracker.js';
 import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
@@ -39,9 +37,8 @@ function getScrollbarWidth(): number {
   return result;
 }
 
-const HelpBubbleCrLitElementBase = HelpBubbleMixinLit(CrLitElement);
 
-export abstract class PdfViewerBaseElement extends HelpBubbleCrLitElementBase {
+export abstract class PdfViewerBaseElement extends CrLitElement {
   static override get properties() {
     return {
       showErrorDialog: {type: Boolean},
@@ -77,10 +74,6 @@ export abstract class PdfViewerBaseElement extends HelpBubbleCrLitElementBase {
 
   protected abstract setPluginSrc(plugin: HTMLEmbedElement): void;
 
-  override createHelpBubbleProxy() {
-    return PdfHelpBubbleProxyImpl.getInstance();
-  }
-
   /** Whether to enable the new UI. */
   protected isNewUiEnabled(): boolean {
     return true;
@@ -107,7 +100,8 @@ export abstract class PdfViewerBaseElement extends HelpBubbleCrLitElementBase {
     plugin.setAttribute(
         'background-color', this.getBackgroundColor().toString());
 
-    const javascript = this.browserApi!.getStreamInfo().javascript || 'block';
+    const javascript = this.browserApi!.getStreamInfo().allowJavascript ?
+        'allow' : 'block';
     plugin.setAttribute('javascript', javascript);
 
     if (this.browserApi!.getStreamInfo().embedded) {
@@ -119,22 +113,6 @@ export abstract class PdfViewerBaseElement extends HelpBubbleCrLitElementBase {
 
     if (this.isNewUiEnabled()) {
       plugin.toggleAttribute('pdf-viewer-update-enabled', true);
-    }
-
-    // Pass the attributes for loading PDF plugin through the `pdfViewerPrivate`
-    // API if OOPIF PDF is enabled, or the `mimeHandlerPrivate` API.
-    const attributesForLoading:
-        chrome.mimeHandlerPrivate.PdfPluginAttributes = {
-      backgroundColor: this.getBackgroundColor(),
-      allowJavascript: javascript === 'allow',
-    };
-
-    if (this.pdfOopifEnabled) {
-      if (chrome.pdfViewerPrivate) {
-        chrome.pdfViewerPrivate.setPdfPluginAttributes(attributesForLoading);
-      }
-    } else if (chrome.mimeHandlerPrivate) {
-      chrome.mimeHandlerPrivate.setPdfPluginAttributes(attributesForLoading);
     }
 
     return plugin;
@@ -227,10 +205,8 @@ export abstract class PdfViewerBaseElement extends HelpBubbleCrLitElementBase {
     this.browserApi.addZoomEventListener(
         (zoom: number) => this.zoomManager_!.onBrowserZoomChange(zoom));
 
-    // Request translated strings.
-    chrome.resourcesPrivate.getStrings(
-        chrome.resourcesPrivate.Component.PDF,
-        strings => this.handleStrings(strings));
+    // Initialize the UI after the subclass has finished its synchronous setup.
+    queueMicrotask(() => this.handleStrings(browserApi.getStrings()));
   }
 
   /**
@@ -421,8 +397,7 @@ export abstract class PdfViewerBaseElement extends HelpBubbleCrLitElementBase {
   }
 
   /**
-   * Load a dictionary of translated strings into the UI. Used as a callback for
-   * chrome.resourcesPrivate.
+   * Load a dictionary of translated strings into the UI.
    * @param strings Dictionary of translated strings
    */
   protected handleStrings(strings?: LoadTimeDataRaw) {

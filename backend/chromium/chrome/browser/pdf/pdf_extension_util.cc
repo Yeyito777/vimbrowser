@@ -16,7 +16,7 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
 #include "chrome/common/chrome_features.h"
-#include "chrome/common/extensions/api/pdf_viewer_private.h"
+#include "chrome/browser/pdf/pdf_viewer_host.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/browser_resources.h"
 #include "chrome/grit/generated_resources.h"
@@ -26,10 +26,6 @@
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/browser/event_router.h"
-#include "extensions/browser/extension_event_histogram_value.h"
-#include "extensions/browser/guest_view/mime_handler_view/mime_handler_view_guest.h"
-#include "extensions/common/api/mime_handler_private.h"
 #include "pdf/buildflags.h"
 #include "pdf/pdf_features.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -87,8 +83,6 @@ base::DictValue GetPdfViewerStrings() {
       {"bookmarks", IDS_PDF_BOOKMARKS},
       {"downloadEdited", IDS_PDF_DOWNLOAD_EDITED},
       {"downloadOriginal", IDS_PDF_DOWNLOAD_ORIGINAL},
-      {"glicSummarize", IDS_PDF_GLIC_SUMMARIZE},
-      {"glicSummarizeTooltip", IDS_PDF_GLIC_SUMMARIZE_TOOLTIP},
       {"labelPageNumber", IDS_PDF_LABEL_PAGE_NUMBER},
       {"moreActions", IDS_DOWNLOAD_MORE_ACTIONS},
       {"oversizeAttachmentWarning", IDS_PDF_OVERSIZE_ATTACHMENT_WARNING},
@@ -289,16 +283,9 @@ base::DictValue GetAdditionalData(content::BrowserContext* context) {
   // replacements. The i18n string resources should be added using GetStrings()
   // above instead.
   base::DictValue dict;
-  dict.Set("pdfGetSaveDataInBlocks",
-           base::FeatureList::IsEnabled(
-               chrome_pdf::features::kPdfGetSaveDataInBlocks));
-  dict.Set("pdfGlicSummarizeEnabled", ShouldShowGlicSummarizeButton(context));
   dict.Set(
       "pdfSearchifySaveEnabled",
       base::FeatureList::IsEnabled(chrome_pdf::features::kPdfSearchifySave));
-  dict.Set("pdfUseShowSaveFilePicker",
-           base::FeatureList::IsEnabled(
-               chrome_pdf::features::kPdfUseShowSaveFilePicker));
 #if BUILDFLAG(ENABLE_PDF_INK2)
   const bool use_ink2 = IsPdfInk2AnnotationsEnabled(context);
   dict.Set("pdfInk2Enabled", use_ink2);
@@ -335,41 +322,19 @@ bool MaybeDispatchSaveEvent(content::RenderFrameHost* embedder_host) {
     return false;
   }
 
-  base::WeakPtr<extensions::StreamContainer> stream =
-      pdf_viewer_stream_manager->GetStreamContainer(embedder_host);
-
-  base::ListValue args;
-  args.Append(stream->stream_url().spec());
-
-  content::BrowserContext* context = embedder_host->GetBrowserContext();
-  auto event = std::make_unique<extensions::Event>(
-      extensions::events::PDF_VIEWER_PRIVATE_ON_SAVE,
-      extensions::api::pdf_viewer_private::OnSave::kEventName, std::move(args),
-      context);
-  extensions::EventRouter* event_router = extensions::EventRouter::Get(context);
-  event_router->DispatchEventToExtension(extension_misc::kPdfExtensionId,
-                                         std::move(event));
+  auto* viewer = pdf::GetViewerClient(embedder_host);
+  if (!viewer) {
+    return false;
+  }
+  viewer->Save();
   return true;
 }
 
 void DispatchShouldUpdateViewportEvent(content::RenderFrameHost* embedder_host,
                                        const GURL& new_pdf_url) {
-  base::ListValue args;
-  args.Append(new_pdf_url.spec());
-
-  content::BrowserContext* context = embedder_host->GetBrowserContext();
-  auto event = std::make_unique<extensions::Event>(
-      extensions::events::PDF_VIEWER_PRIVATE_ON_SHOULD_UPDATE_VIEWPORT,
-      extensions::api::pdf_viewer_private::OnShouldUpdateViewport::kEventName,
-      std::move(args), context);
-  extensions::EventRouter* event_router = extensions::EventRouter::Get(context);
-  event_router->DispatchEventToExtension(extension_misc::kPdfExtensionId,
-                                         std::move(event));
-}
-
-bool ShouldShowGlicSummarizeButton(content::BrowserContext* context) {
-  // vimbrowser: Gemini in Chrome (glic) is removed.
-  return false;
+  if (auto* viewer = pdf::GetViewerClient(embedder_host)) {
+    viewer->UpdateViewport(new_pdf_url.spec());
+  }
 }
 
 }  // namespace pdf_extension_util
