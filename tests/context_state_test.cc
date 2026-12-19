@@ -10,23 +10,16 @@
 
 int main() {
   char directory[] = "/tmp/vb-context-state-XXXXXX";
-  assert(mkdtemp(directory));
+  if (!mkdtemp(directory)) return 1;
   const std::string path = std::string(directory) + "/state";
   vimbrowser::AppState state;
-  state.tabs = {"https://default.test/", "https://isolated.test/?q=a\tb\nc",
-                "https://default.test/last"};
-  state.tab_contexts = {"", "work-1", ""};
-  state.tab_folder_ids = {0, 7, 0};
-  state.tab_sort_orders = {1024, 2048, 3072};
-  state.tab_pinned = {false, true, false};
+  state.tabs = {{"https://default.test/", 0, 0, 1024, false, ""},
+                {"https://isolated.test/?q=a\tb\nc", 0, 7, 2048, true, "work-1"},
+                {"https://default.test/last", 0, 0, 3072, false, ""}};
   state.active_index = 1;
   vimbrowser::WriteAppState(path, state);
   auto restored = vimbrowser::ReadAppState(path);
   assert(restored.tabs == state.tabs);
-  assert(restored.tab_contexts == state.tab_contexts);
-  assert(restored.tab_folder_ids == state.tab_folder_ids);
-  assert(restored.tab_sort_orders == state.tab_sort_orders);
-  assert(restored.tab_pinned == state.tab_pinned);
   assert(restored.active_index == 1);
   std::ifstream input(path);
   std::string text((std::istreambuf_iterator<char>(input)), {});
@@ -43,8 +36,9 @@ int main() {
   malformed.close();
   restored = vimbrowser::ReadAppState(path);
   assert(restored.tabs.size() == 3);
-  assert((restored.tab_contexts == std::vector<std::string>{"", "valid", ""}));
-  assert(restored.tabs[1] == "https://good.test/");
+  assert(restored.tabs[0].context.empty() && restored.tabs[1].context == "valid" &&
+         restored.tabs[2].context.empty());
+  assert(restored.tabs[1].url == "https://good.test/");
   std::filesystem::remove_all(directory);
   std::cout << "PASS context roundtrip, escaping, isolation, legacy and invalid records\n";
 }

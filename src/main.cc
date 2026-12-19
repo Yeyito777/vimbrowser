@@ -7,6 +7,7 @@
 #include <limits.h>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -23,7 +24,6 @@
 #include "app.h"
 #include "config.h"
 #include "include/cef_app.h"
-#include "include/cef_command_line.h"
 #include "platform_compat.h"
 
 #if defined(__APPLE__)
@@ -415,8 +415,15 @@ VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
   }
 
   CefMainArgs main_args(argc, argv);
-  CefRefPtr<CefCommandLine> command_line = CefCommandLine::CreateCommandLine();
-  command_line->InitFromArgv(argc, argv);
+#if !defined(__APPLE__)
+  // Dispatch Chromium children before reading any browser configuration.
+  // Like the macOS Helper, they inherit the shader and profile environment.
+  const int child_result =
+      CefExecuteProcess(main_args, new vimbrowser::App(), nullptr);
+  if (child_result >= 0) {
+    return child_result;
+  }
+#endif
 
   vimbrowser::Config config = vimbrowser::ParseConfig(argc, argv);
   if (!config.cache_path.empty()) {
@@ -430,41 +437,16 @@ VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
       config.cache_path = canonical_cache.string();
     }
   }
-  if (!config.state_path.empty()) {
-    setenv("VIMBROWSER_STATE_PATH", config.state_path.c_str(), 1);
-  }
-  setenv("VIMBROWSER_SHADER", config.shader_enabled ? "on" : "off", 1);
-  CefRefPtr<vimbrowser::App> app(new vimbrowser::App(config.initial_urls,
-                                                      config.initial_tab_ids,
-                                                      config.initial_tab_folder_ids,
-                                                      config.initial_tab_sort_orders,
-                                                      config.initial_tab_pinned,
-                                                      config.initial_tab_contexts,
-                                                      config.active_index,
-                                                      config.next_tab_id,
-                                                      config.show_mode_indicator,
-                                                      config.show_fps_indicator,
-                                                      config.show_statusline,
-                                                      config.shader_enabled,
-                                                      config.state_path,
-                                                      config.dwm_save_argv,
-                                                      config.cache_path,
-                                                      config.disable_gpu,
-                                                      config.a26_shell));
-
-#if !defined(__APPLE__)
-  // On macOS subprocesses are launched through the Helper app bundles and
-  // never reach this executable's main().
-  const int sub_process_exit_code = CefExecuteProcess(main_args, app, nullptr);
-  if (sub_process_exit_code >= 0) {
-    return sub_process_exit_code;
-  }
-#endif
-
   if (ShouldExitForExistingProfile(config.cache_path, config.state_path,
                                    config.explicit_initial_urls)) {
     return 0;
   }
+
+  auto session = vimbrowser::LoadSession(config);
+  setenv("VIMBROWSER_STATE_PATH", session.state_path.c_str(), 1);
+  setenv("VIMBROWSER_SHADER", session.state.shader_enabled ? "on" : "off", 1);
+  CefRefPtr<vimbrowser::App> app(
+      new vimbrowser::App(std::move(session), config.disable_gpu));
 
   CefSettings settings;
   settings.no_sandbox = true;
@@ -508,7 +490,6 @@ VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
     return exit_code == 0 ? 1 : exit_code;
   }
 
-  std::cout << "vimbrowser: " << config.initial_url << std::endl;
   if (config.explicit_profile_dir) {
     std::cout << "vimbrowser: profile " << config.profile_dir << std::endl;
   }

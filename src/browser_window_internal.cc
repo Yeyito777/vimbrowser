@@ -1045,20 +1045,6 @@ void SetTabId(Tab &tab, uint64_t id) {
   AppendJsonNumber(tab.id_json, tab.id);
 }
 
-bool IsValidRequestContextName(std::string_view name) {
-  // Context names are also suffixes of profile directories below the CEF cache
-  // root. Keep the accepted grammar deliberately smaller than a generic path.
-  const auto is_lower = [](char c) { return c >= 'a' && c <= 'z'; };
-  const auto is_digit = [](char c) { return c >= '0' && c <= '9'; };
-  if (name.empty() || name.size() > 48 ||
-      (!is_lower(name.front()) && !is_digit(name.front()))) {
-    return false;
-  }
-  return std::all_of(name.begin(), name.end(), [&](char c) {
-    return is_lower(c) || is_digit(c) || c == '-' || c == '_';
-  });
-}
-
 std::string IpcSocketPathForStatePath(const std::string &state_path) {
   std::filesystem::path dir = std::filesystem::path(state_path).parent_path();
   if (dir.empty()) {

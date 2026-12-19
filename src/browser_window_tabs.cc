@@ -135,7 +135,8 @@ void BrowserWindow::InsertTab(std::string url,
   if (visible_tab_index_ != kNoTabIndex && insert_index <= visible_tab_index_) {
     ++visible_tab_index_;
   }
-  tabs_.insert(tabs_.begin() + static_cast<std::ptrdiff_t>(insert_index), tab);
+  tabs_.insert(tabs_.begin() + static_cast<std::ptrdiff_t>(insert_index),
+               std::move(tab));
   if (!deferred_load) {
     EnsureTabBrowser(insert_index, false);
   }
@@ -428,7 +429,8 @@ void BrowserWindow::InsertPopupTab(CefRefPtr<CefBrowserView> popup_browser_view,
   if (visible_tab_index_ != kNoTabIndex && insert_index <= visible_tab_index_) {
     ++visible_tab_index_;
   }
-  tabs_.insert(tabs_.begin() + static_cast<std::ptrdiff_t>(insert_index), tab);
+  tabs_.insert(tabs_.begin() + static_cast<std::ptrdiff_t>(insert_index),
+               std::move(tab));
   RefreshSidebar();
   Layout();
 

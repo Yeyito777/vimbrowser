@@ -348,51 +348,38 @@ void ApplyWindowThemeColors(CefRefPtr<CefWindow> window) {
 
 } // namespace
 
-BrowserWindow::BrowserWindow(std::vector<std::string> initial_urls,
-                             std::vector<uint64_t> initial_tab_ids,
-                             std::vector<uint64_t> initial_tab_folder_ids,
-                             std::vector<uint64_t> initial_tab_sort_orders,
-                             std::vector<bool> initial_tab_pinned,
-                             std::vector<std::string> initial_tab_contexts,
-                             size_t active_index, uint64_t next_tab_id,
-                             bool show_mode_indicator,
-                             bool show_fps_indicator, bool show_statusline,
-                             bool shader_enabled, std::string state_path,
-                             std::string dwm_save_argv,
-                             std::string root_cache_path, bool a26_shell)
-    : initial_urls_(std::move(initial_urls)),
-      initial_tab_ids_(std::move(initial_tab_ids)),
-      initial_tab_folder_ids_(std::move(initial_tab_folder_ids)),
-      initial_tab_sort_orders_(std::move(initial_tab_sort_orders)),
-      initial_tab_pinned_(std::move(initial_tab_pinned)),
-      initial_tab_contexts_(std::move(initial_tab_contexts)),
-      state_path_(std::move(state_path)),
-      dwm_save_argv_(std::move(dwm_save_argv)),
-      root_cache_path_(std::move(root_cache_path)),
-      initial_active_index_(active_index),
-      show_mode_indicator_(show_mode_indicator),
-      show_fps_indicator_(show_fps_indicator),
-      show_statusline_(show_statusline), shader_enabled_(shader_enabled),
-      a26_shell_(a26_shell), next_tab_id_(next_tab_id) {
+BrowserWindow::BrowserWindow(WindowSession session)
+    : initial_tabs_(std::move(session.state.tabs)),
+      state_path_(std::move(session.state_path)),
+      dwm_save_argv_(std::move(session.dwm_save_argv)),
+      root_cache_path_(std::move(session.root_cache_path)),
+      initial_active_index_(session.state.active_index),
+      open_history_(std::move(session.state.open_history)),
+      search_history_(std::move(session.state.search_history)),
+      show_mode_indicator_(session.state.show_mode_indicator),
+      show_fps_indicator_(session.state.show_fps_indicator),
+      show_statusline_(session.state.show_statusline),
+      shader_enabled_(session.state.shader_enabled),
+      a26_shell_(session.a26_shell),
+      next_tab_id_(session.state.next_tab_id) {
   const char* xtest_workaround = std::getenv("A26_VIMBROWSER_XTEST_CHAR_WORKAROUND");
   a26_xtest_char_workaround_ =
       a26_shell_ && xtest_workaround && std::string_view(xtest_workaround) == "1";
   sidebar_visible_ = !a26_shell_;
-  const AppState state = ReadAppState(state_path_);
-  open_history_ = state.open_history;
-  search_history_ = state.search_history;
+  AppState& state = session.state;
   media_permission_grants_.insert(state.media_permission_grants.begin(),
                                   state.media_permission_grants.end());
   media_permission_denials_.insert(state.media_permission_denials.begin(),
                                    state.media_permission_denials.end());
   std::unordered_set<uint64_t> folder_ids;
-  for (const SavedSidebarFolder &saved : state.sidebar_folders) {
+  sidebar_folders_.reserve(state.sidebar_folders.size());
+  for (SavedSidebarFolder &saved : state.sidebar_folders) {
     if (saved.id == 0 || saved.name.empty() ||
         !folder_ids.insert(saved.id).second) {
       continue;
     }
     sidebar_folders_.push_back({saved.id, saved.parent_id, saved.sort_order,
-                                saved.name, saved.pinned});
+                                std::move(saved.name), saved.pinned});
     next_folder_id_ = std::max(next_folder_id_, saved.id + 1);
   }
   next_folder_id_ = std::max(next_folder_id_, state.next_sidebar_folder_id);
@@ -411,38 +398,6 @@ BrowserWindow::BrowserWindow(std::vector<std::string> initial_urls,
   current_sidebar_folder_id_ = folder_ids.contains(state.sidebar_folder_id)
                                    ? state.sidebar_folder_id
                                    : 0;
-  if (initial_urls_.empty()) {
-    initial_urls_.push_back(ResolveUrlOrSearch(""));
-  }
-  initial_tab_ids_.resize(initial_urls_.size(), 0);
-  initial_tab_folder_ids_.resize(initial_urls_.size(), 0);
-  initial_tab_sort_orders_.resize(initial_urls_.size(), 0);
-  initial_tab_pinned_.resize(initial_urls_.size(), false);
-  initial_tab_contexts_.resize(initial_urls_.size());
-  for (uint64_t &folder_id : initial_tab_folder_ids_) {
-    if (folder_id != 0 && !folder_ids.contains(folder_id)) {
-      folder_id = 0;
-    }
-  }
-  // State files are external input. Preserve every valid unique id, replace
-  // duplicates through the allocator, and ensure a stale counter can never
-  // collide with a restored tab. A zero next id is the explicit exhausted
-  // namespace sentinel and remains zero.
-  std::unordered_set<uint64_t> restored_tab_ids;
-  for (uint64_t &tab_id : initial_tab_ids_) {
-    if (tab_id == 0 || !restored_tab_ids.insert(tab_id).second) {
-      tab_id = 0;
-      continue;
-    }
-    if (next_tab_id_ != 0 && tab_id >= next_tab_id_) {
-      next_tab_id_ = tab_id == std::numeric_limits<uint64_t>::max()
-                         ? 0
-                         : tab_id + 1;
-    }
-  }
-  if (initial_active_index_ >= initial_urls_.size()) {
-    initial_active_index_ = 0;
-  }
 }
 
 void BrowserWindow::Create() { CefWindow::CreateTopLevelWindow(this); }
@@ -1279,15 +1234,18 @@ void BrowserWindow::OnWindowCreated(CefRefPtr<CefWindow> window) {
       std::make_unique<IpcServer>(this, IpcSocketPathForStatePath(state_path_));
   ipc_server_->Start();
   BuildChrome();
+  auto initial_tabs = std::move(initial_tabs_);
   const bool lazy_restore_background_tabs =
-      initial_urls_.size() >= kLazyRestoreBackgroundTabThreshold;
+      initial_tabs.size() >= kLazyRestoreBackgroundTabThreshold;
+  tabs_.reserve(initial_tabs.size());
   bulk_tab_update_ = true;
-  for (size_t i = 0; i < initial_urls_.size(); ++i) {
+  for (size_t i = 0; i < initial_tabs.size(); ++i) {
     const bool activate = i == initial_active_index_;
-    InsertTab(initial_urls_[i], tabs_.size(), activate,
+    SavedTab& tab = initial_tabs[i];
+    InsertTab(std::move(tab.url), tabs_.size(), activate,
               lazy_restore_background_tabs && !activate,
-              initial_tab_folder_ids_[i], initial_tab_sort_orders_[i],
-              initial_tab_pinned_[i], initial_tab_contexts_[i], initial_tab_ids_[i]);
+              tab.folder_id, tab.sort_order, tab.pinned,
+              std::move(tab.context), tab.id);
   }
   bulk_tab_update_ = false;
   RefreshSidebar();
@@ -6486,6 +6444,7 @@ void BrowserWindow::SaveState() const {
                                         media_permission_denials_.end());
   state.sidebar_folder_id = current_sidebar_folder_id_;
   state.next_sidebar_folder_id = next_folder_id_;
+  state.tabs.reserve(tabs_.size());
   state.sidebar_folders.reserve(sidebar_folders_.size());
   for (const SidebarFolder &folder : sidebar_folders_) {
     state.sidebar_folders.push_back({folder.id, folder.parent_id,
@@ -6498,12 +6457,8 @@ void BrowserWindow::SaveState() const {
       if (i <= active_index_) {
         state.active_index = state.tabs.size();
       }
-      state.tabs.push_back(tab.url);
-      state.tab_ids.push_back(tab.id);
-      state.tab_folder_ids.push_back(tab.folder_id);
-      state.tab_sort_orders.push_back(tab.sidebar_sort_order);
-      state.tab_pinned.push_back(tab.pinned);
-      state.tab_contexts.push_back(tab.context);
+      state.tabs.push_back({tab.url, tab.id, tab.folder_id,
+                            tab.sidebar_sort_order, tab.pinned, tab.context});
     }
   }
   if (!state.tabs.empty() && state.active_index >= state.tabs.size()) {

@@ -1,6 +1,7 @@
 #include "config.h"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <chrono>
 #include <cctype>
@@ -444,6 +445,20 @@ std::string ResolveSearchEngineUrl(std::string_view name,
   return url;
 }
 
+bool IsValidRequestContextName(std::string_view name) {
+  // Context names are also suffixes of profile directories below the CEF cache
+  // root. Keep the accepted grammar deliberately smaller than a generic path.
+  const auto is_lower = [](char c) { return c >= 'a' && c <= 'z'; };
+  const auto is_digit = [](char c) { return c >= '0' && c <= '9'; };
+  if (name.empty() || name.size() > 48 ||
+      (!is_lower(name.front()) && !is_digit(name.front()))) {
+    return false;
+  }
+  return std::all_of(name.begin(), name.end(), [&](char c) {
+    return is_lower(c) || is_digit(c) || c == '-' || c == '_';
+  });
+}
+
 AppState ReadAppState(const std::string& state_path) {
   AppState state;
   std::ifstream file(state_path);
@@ -458,18 +473,17 @@ AppState ReadAppState(const std::string& state_path) {
       // accidentally restoring an isolated URL in the default context.
       std::string_view payload(line);
       payload.remove_prefix(12);
-      std::vector<std::string_view> fields;
-      for (size_t i = 0; i < 5; ++i) {
+      std::array<std::string_view, 5> fields;
+      size_t count = 0;
+      while (count < fields.size()) {
         const size_t separator = payload.find('\t');
         if (separator == std::string_view::npos) break;
-        fields.push_back(payload.substr(0, separator));
+        fields[count++] = payload.substr(0, separator);
         payload.remove_prefix(separator + 1);
       }
-      if (fields.size() != 5 || fields[0].empty() || fields[0].size() > 48 ||
-          fields[0].find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-_") !=
-              std::string_view::npos ||
-          !((fields[0][0] >= 'a' && fields[0][0] <= 'z') ||
-            (fields[0][0] >= '0' && fields[0][0] <= '9'))) continue;
+      if (count != fields.size() || !IsValidRequestContextName(fields[0])) {
+        continue;
+      }
       uint64_t id = 0, folder = 0, order = 0;
       if (!ParseStateUint64(fields[1], &id) ||
           !ParseStateUint64(fields[2], &folder) ||
@@ -477,44 +491,32 @@ AppState ReadAppState(const std::string& state_path) {
           (fields[4] != "on" && fields[4] != "off")) continue;
       std::string url = UnescapeStateValue(payload);
       if (url.empty()) continue;
-      state.tabs.push_back(std::move(url));
-      state.tab_ids.push_back(id);
-      state.tab_folder_ids.push_back(folder);
-      state.tab_sort_orders.push_back(order);
-      state.tab_pinned.push_back(fields[4] == "on");
-      state.tab_contexts.emplace_back(fields[0]);
+      state.tabs.push_back({std::move(url), id, folder, order,
+                            fields[4] == "on", std::string(fields[0])});
     } else if (StartsWith(line, "tab=")) {
-      const std::string tab = UnescapeStateValue(std::string_view(line).substr(4));
+      std::string tab = UnescapeStateValue(std::string_view(line).substr(4));
       if (!tab.empty()) {
-        state.tabs.push_back(tab);
-        state.tab_ids.push_back(0);
-        state.tab_folder_ids.push_back(0);
-        state.tab_sort_orders.push_back(0);
-        state.tab_pinned.push_back(false);
-        state.tab_contexts.emplace_back();
+        state.tabs.emplace_back(std::move(tab));
       }
-    } else if (StartsWith(line, "tab_id=") && !state.tab_ids.empty()) {
+    } else if (StartsWith(line, "tab_id=") && !state.tabs.empty()) {
       uint64_t tab_id = 0;
       if (ParseStateUint64(std::string_view(line).substr(7), &tab_id) &&
           tab_id != 0) {
-        state.tab_ids.back() = tab_id;
+        state.tabs.back().id = tab_id;
       }
-    } else if (StartsWith(line, "tab_folder=") &&
-               !state.tab_folder_ids.empty()) {
+    } else if (StartsWith(line, "tab_folder=") && !state.tabs.empty()) {
       uint64_t folder_id = 0;
       if (ParseStateUint64(std::string_view(line).substr(11), &folder_id)) {
-        state.tab_folder_ids.back() = folder_id;
+        state.tabs.back().folder_id = folder_id;
       }
-    } else if (StartsWith(line, "tab_order=") &&
-               !state.tab_sort_orders.empty()) {
+    } else if (StartsWith(line, "tab_order=") && !state.tabs.empty()) {
       uint64_t sort_order = 0;
       if (ParseStateUint64(std::string_view(line).substr(10), &sort_order)) {
-        state.tab_sort_orders.back() = sort_order;
+        state.tabs.back().sort_order = sort_order;
       }
-    } else if (StartsWith(line, "tab_pinned=") &&
-               !state.tab_pinned.empty()) {
-      state.tab_pinned.back() =
-          ParseBoolSetting(line.substr(11), state.tab_pinned.back());
+    } else if (StartsWith(line, "tab_pinned=") && !state.tabs.empty()) {
+      state.tabs.back().pinned =
+          ParseBoolSetting(line.substr(11), state.tabs.back().pinned);
     } else if (StartsWith(line, "folder=")) {
       ReadSidebarFolder(std::string_view(line).substr(7),
                         &state.sidebar_folders);
@@ -583,7 +585,9 @@ AppState ReadAppState(const std::string& state_path) {
   // manually edited state files so newly created tabs cannot collide.
   std::unordered_set<uint64_t> tab_ids;
   uint64_t largest_tab_id = 0;
-  for (uint64_t& tab_id : state.tab_ids) {
+  tab_ids.reserve(state.tabs.size());
+  for (SavedTab& tab : state.tabs) {
+    uint64_t& tab_id = tab.id;
     if (tab_id == 0 || !tab_ids.insert(tab_id).second) {
       tab_id = 0;
       continue;
@@ -646,39 +650,29 @@ void WriteAppState(const std::string& state_path, const AppState& state) {
         }
       }
     }
-    for (size_t i = 0; i < state.tabs.size(); ++i) {
-      const std::string& tab = state.tabs[i];
-      if (!tab.empty()) {
-        if (i < state.tab_contexts.size() && !state.tab_contexts[i].empty()) {
-          file << "context_tab=" << EscapeStateValue(state.tab_contexts[i]) << '\t'
-               << (i < state.tab_ids.size() ? state.tab_ids[i] : 0) << '\t'
-               << (i < state.tab_folder_ids.size() ? state.tab_folder_ids[i] : 0) << '\t'
-               << (i < state.tab_sort_orders.size() ? state.tab_sort_orders[i] : 0) << '\t'
-               << (i < state.tab_pinned.size() && state.tab_pinned[i] ? "on" : "off") << '\t'
-               << EscapeStateValue(tab) << '\n';
-          continue;
-        }
-        file << "tab=" << EscapeStateValue(tab) << '\n';
-        const uint64_t tab_id =
-            i < state.tab_ids.size() ? state.tab_ids[i] : 0;
-        if (tab_id != 0) {
-          file << "tab_id=" << tab_id << '\n';
-        }
-        const uint64_t folder_id = i < state.tab_folder_ids.size()
-                                       ? state.tab_folder_ids[i]
-                                       : 0;
-        const uint64_t sort_order = i < state.tab_sort_orders.size()
-                                        ? state.tab_sort_orders[i]
-                                        : 0;
-        if (folder_id != 0) {
-          file << "tab_folder=" << folder_id << '\n';
-        }
-        if (sort_order != 0) {
-          file << "tab_order=" << sort_order << '\n';
-        }
-        if (i < state.tab_pinned.size() && state.tab_pinned[i]) {
-          file << "tab_pinned=on\n";
-        }
+    for (const SavedTab& tab : state.tabs) {
+      if (tab.url.empty()) {
+        continue;
+      }
+      if (!tab.context.empty()) {
+        file << "context_tab=" << EscapeStateValue(tab.context) << '\t'
+             << tab.id << '\t' << tab.folder_id << '\t' << tab.sort_order
+             << '\t' << (tab.pinned ? "on" : "off") << '\t'
+             << EscapeStateValue(tab.url) << '\n';
+        continue;
+      }
+      file << "tab=" << EscapeStateValue(tab.url) << '\n';
+      if (tab.id != 0) {
+        file << "tab_id=" << tab.id << '\n';
+      }
+      if (tab.folder_id != 0) {
+        file << "tab_folder=" << tab.folder_id << '\n';
+      }
+      if (tab.sort_order != 0) {
+        file << "tab_order=" << tab.sort_order << '\n';
+      }
+      if (tab.pinned) {
+        file << "tab_pinned=on\n";
       }
     }
     const size_t history_start = state.open_history.size() > kMaxOpenHistoryEntries
@@ -786,122 +780,77 @@ Config ParseConfig(int argc, char* argv[]) {
       state_path && *state_path) {
     config.state_path = AbsolutePath(state_path);
   }
-  bool is_subprocess = false;
 
   for (int i = 1; i < argc; ++i) {
     std::string_view arg(argv[i]);
-    if (StartsWith(arg, "--type=")) {
-      is_subprocess = true;
-    } else if (arg == "--a26-shell") {
+    if (arg == "--a26-shell") {
       config.a26_shell = true;
     } else if (arg == "--disable-gpu") {
       config.disable_gpu = true;
     } else if (StartsWith(arg, "--remote-debugging-port=")) {
       config.remote_debugging_port =
           std::stoi(ValueAfter(arg, "--remote-debugging-port="));
-      config.explicit_remote_debugging_port = true;
     } else if (StartsWith(arg, "--profile-dir=")) {
       ApplyProfileDir(config, ValueAfter(arg, "--profile-dir="));
     } else if (arg == "--profile-dir" && i + 1 < argc) {
       ApplyProfileDir(config, argv[++i]);
     } else if (StartsWith(arg, "--cache-path=")) {
       config.cache_path = AbsolutePath(ValueAfter(arg, "--cache-path="));
-      config.explicit_cache_path = true;
     } else if (arg == "--cache-path" && i + 1 < argc) {
       config.cache_path = AbsolutePath(argv[++i]);
-      config.explicit_cache_path = true;
     } else if (StartsWith(arg, "--vimbrowser-state-path=")) {
       config.state_path = AbsolutePath(ValueAfter(arg, "--vimbrowser-state-path="));
     } else if (arg == "--vimbrowser-state-path" && i + 1 < argc) {
       config.state_path = AbsolutePath(argv[++i]);
     } else if (StartsWith(arg, "--vimbrowser-shader=")) {
       config.shader_enabled = ParseBoolSetting(
-          ValueAfter(arg, "--vimbrowser-shader="), config.shader_enabled);
-      config.explicit_shader_enabled = true;
+          ValueAfter(arg, "--vimbrowser-shader="), config.shader_enabled.value_or(true));
     } else if (arg == "--vimbrowser-shader") {
       config.shader_enabled = true;
-      config.explicit_shader_enabled = true;
     } else if (!arg.empty() && arg[0] != '-') {
-      const std::string url = ResolveUrlOrSearch(std::string(arg));
-      config.initial_urls.push_back(url);
-      config.initial_tab_ids.push_back(0);
-      config.initial_tab_folder_ids.push_back(0);
-      config.initial_tab_sort_orders.push_back(0);
-      config.initial_tab_pinned.push_back(false);
-      config.initial_tab_contexts.emplace_back();
-      config.explicit_initial_urls.push_back(url);
+      config.explicit_initial_urls.push_back(ResolveUrlOrSearch(std::string(arg)));
     }
-  }
-
-  const AppState state = ReadAppState(config.state_path);
-  config.next_tab_id = state.next_tab_id;
-  config.show_mode_indicator = state.show_mode_indicator;
-  config.show_fps_indicator = state.show_fps_indicator;
-  config.show_statusline = state.show_statusline;
-  if (!config.explicit_shader_enabled) {
-    config.shader_enabled = state.shader_enabled;
   }
 
   if (config.a26_shell) {
-    // The phone shell owns system status, app switching and the bottom-edge
-    // close gesture.  Start with a page-only surface and software rendering;
-    // browser controls can still be exercised through the existing IPC while
-    // touch behavior is being measured.
     config.disable_gpu = true;
-    config.show_mode_indicator = false;
-    config.show_fps_indicator = false;
-    config.show_statusline = false;
   }
-
-  if (!config.explicit_initial_urls.empty()) {
-    if (!state.tabs.empty()) {
-      config.initial_urls = state.tabs;
-      config.initial_tab_ids = state.tab_ids;
-      config.initial_tab_folder_ids = state.tab_folder_ids;
-      config.initial_tab_sort_orders = state.tab_sort_orders;
-      config.initial_tab_pinned = state.tab_pinned;
-      config.initial_tab_contexts = state.tab_contexts;
-      config.initial_urls.insert(config.initial_urls.end(),
-                                 config.explicit_initial_urls.begin(),
-                                 config.explicit_initial_urls.end());
-      config.initial_tab_ids.resize(config.initial_urls.size(), 0);
-      config.initial_tab_folder_ids.resize(config.initial_urls.size(), 0);
-      config.initial_tab_sort_orders.resize(config.initial_urls.size(), 0);
-      config.initial_tab_pinned.resize(config.initial_urls.size(), false);
-      config.initial_tab_contexts.resize(config.initial_urls.size());
-      config.active_index = config.initial_urls.size() - 1;
-    }
-    if (!config.initial_urls.empty()) {
-      config.initial_url = config.initial_urls[std::min(config.active_index,
-                                                        config.initial_urls.size() - 1)];
-    }
-  } else if (!state.tabs.empty()) {
-    config.initial_urls = state.tabs;
-    config.initial_tab_ids = state.tab_ids;
-    config.initial_tab_folder_ids = state.tab_folder_ids;
-    config.initial_tab_sort_orders = state.tab_sort_orders;
-    config.initial_tab_pinned = state.tab_pinned;
-    config.initial_tab_contexts = state.tab_contexts;
-    config.active_index = std::min(state.active_index, config.initial_urls.size() - 1);
-    config.initial_url = config.initial_urls[config.active_index];
-  } else {
-    config.initial_urls.push_back(config.initial_url);
-    config.initial_tab_ids.push_back(0);
-    config.initial_tab_folder_ids.push_back(0);
-    config.initial_tab_sort_orders.push_back(0);
-    config.initial_tab_pinned.push_back(false);
-    config.initial_tab_contexts.emplace_back();
-  }
-
   if (!dwm_save_disabled && config.dwm_save_argv.empty()) {
     config.dwm_save_argv = BuildDefaultDwmSaveArgv(config);
   }
-
-  if (!is_subprocess) {
-    std::filesystem::create_directories(config.cache_path);
-    std::filesystem::create_directories(std::filesystem::path(config.state_path).parent_path());
-  }
+  std::filesystem::create_directories(config.cache_path);
+  std::filesystem::create_directories(
+      std::filesystem::path(config.state_path).parent_path());
   return config;
+}
+
+WindowSession LoadSession(const Config& config) {
+  WindowSession session{ReadAppState(config.state_path), config.state_path,
+                        config.dwm_save_argv, config.cache_path, config.a26_shell};
+  AppState& state = session.state;
+  if (config.shader_enabled.has_value()) {
+    state.shader_enabled = *config.shader_enabled;
+  }
+  if (config.a26_shell) {
+    // The phone shell owns system status and switching.
+    state.show_mode_indicator = false;
+    state.show_fps_indicator = false;
+    state.show_statusline = false;
+  }
+  const size_t restored = state.tabs.size();
+  if (!config.explicit_initial_urls.empty()) {
+    state.tabs.reserve(restored + config.explicit_initial_urls.size());
+    for (const auto& url : config.explicit_initial_urls) {
+      state.tabs.emplace_back(url);
+    }
+    // A fresh profile starts on its first argument. Relaunching a saved
+    // session selects the last URL supplied on this invocation.
+    state.active_index = restored ? state.tabs.size() - 1 : 0;
+  } else if (!restored) {
+    state.tabs.emplace_back("https://example.com");
+    state.active_index = 0;
+  }
+  return session;
 }
 
 }  // namespace vimbrowser

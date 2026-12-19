@@ -16,6 +16,7 @@
 
 #include "a26_keyboard.h"
 #include "browser_client.h"
+#include "config.h"
 #include "include/cef_request_context.h"
 #include "include/views/cef_box_layout.h"
 #include "include/views/cef_browser_view.h"
@@ -54,22 +55,7 @@ class BrowserWindow final : public CefWindowDelegate,
                             public CefButtonDelegate,
                             public CefTextfieldDelegate {
  public:
-  BrowserWindow(std::vector<std::string> initial_urls,
-                std::vector<uint64_t> initial_tab_ids,
-                std::vector<uint64_t> initial_tab_folder_ids,
-                std::vector<uint64_t> initial_tab_sort_orders,
-                std::vector<bool> initial_tab_pinned,
-                std::vector<std::string> initial_tab_contexts,
-                size_t active_index,
-                uint64_t next_tab_id,
-                bool show_mode_indicator,
-                bool show_fps_indicator,
-                bool show_statusline,
-                bool shader_enabled,
-                std::string state_path,
-                std::string dwm_save_argv,
-                std::string root_cache_path,
-                bool a26_shell);
+  explicit BrowserWindow(WindowSession session);
 
   void Create();
   void OnClientBrowserCreated(BrowserClient* client);
@@ -776,12 +762,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void CopyContextImageToClipboard(CefRefPtr<CefBrowser> browser,
                                    const std::string& image_url);
 
-  std::vector<std::string> initial_urls_;
-  std::vector<uint64_t> initial_tab_ids_;
-  std::vector<uint64_t> initial_tab_folder_ids_;
-  std::vector<uint64_t> initial_tab_sort_orders_;
-  std::vector<bool> initial_tab_pinned_;
-  std::vector<std::string> initial_tab_contexts_;
+  std::vector<SavedTab> initial_tabs_;
   std::string state_path_;
   std::string dwm_save_argv_;
   std::string root_cache_path_;

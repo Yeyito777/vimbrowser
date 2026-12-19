@@ -17,23 +17,26 @@ void Expect(bool condition, const std::string& message) {
   }
 }
 
-void ExpectEqual(const std::vector<uint64_t>& actual,
-                 const std::vector<uint64_t>& expected,
-                 const std::string& message) {
-  Expect(actual == expected, message);
+std::vector<uint64_t> Ids(const vimbrowser::AppState& state) {
+  std::vector<uint64_t> ids;
+  for (const auto& tab : state.tabs) {
+    ids.push_back(tab.id);
+  }
+  return ids;
 }
 
 void TestPersistentTabIdRoundTrip(const std::filesystem::path& state_path) {
   vimbrowser::AppState written;
-  written.tabs = {"https://three.example/", "https://one.example/",
-                  "https://two.example/"};
-  // Deliberately use nonsequential ids in a different order. This is the shape
-  // produced after tabs have been closed and reordered before a restart.
-  written.tab_ids = {30, 10, 20};
-  written.tab_folder_ids = {3, 1, 2};
-  written.tab_sort_orders = {300, 100, 200};
-  written.tab_pinned = {true, false, true};
-  written.tab_contexts = {"", "fixture-a", "fixture-b"};
+  // Deliberately nonsequential after closing and reordering tabs.
+  written.tabs = {{"https://three.example/", 30, 3, 300, true, ""},
+                  {"https://one.example/", 10, 1, 100, false, "fixture-a"},
+                  {"https://two.example/", 20, 2, 200, true, "fixture-b"}};
+  written.open_history = {"foo", "bar"};
+  written.search_history["gh"] = {"test"};
+  written.media_permission_grants["https://one.example"] = 1;
+  written.media_permission_denials["https://two.example"] = 2;
+  written.shader_enabled = false;
+  written.show_fps_indicator = true;
   written.active_index = 1;
   // The allocator can be higher than every live tab after higher-id tabs close.
   written.next_tab_id = 91;
@@ -42,16 +45,12 @@ void TestPersistentTabIdRoundTrip(const std::filesystem::path& state_path) {
   const vimbrowser::AppState read =
       vimbrowser::ReadAppState(state_path.string());
 
-  Expect(read.tabs == written.tabs, "tab URLs changed during state round trip");
-  Expect(read.tab_contexts == written.tab_contexts, "tab contexts changed during round trip");
-  ExpectEqual(read.tab_ids, written.tab_ids,
-              "tab IDs changed during state round trip");
-  Expect(read.tab_folder_ids == written.tab_folder_ids,
-         "tab folders changed during state round trip");
-  Expect(read.tab_sort_orders == written.tab_sort_orders,
-         "tab order changed during state round trip");
-  Expect(read.tab_pinned == written.tab_pinned,
-         "tab pin state changed during state round trip");
+  Expect(read.tabs == written.tabs, "tab records changed during state round trip");
+  Expect(read.open_history == written.open_history &&
+         read.search_history == written.search_history &&
+         read.media_permission_grants == written.media_permission_grants &&
+         read.media_permission_denials == written.media_permission_denials,
+         "history or permissions changed during state round trip");
   Expect(read.active_index == written.active_index,
          "active tab changed during state round trip");
   Expect(read.next_tab_id == written.next_tab_id,
@@ -73,14 +72,41 @@ void TestConfigRestoresIdsAndAllocatesExplicitUrls(
 
   const vimbrowser::Config config =
       vimbrowser::ParseConfig(static_cast<int>(argv.size()), argv.data());
-  Expect(config.initial_urls.size() == 4,
-         "explicit URL was not appended to restored tabs");
-  ExpectEqual(config.initial_tab_ids, {30, 10, 20, 0},
-              "config did not preserve restored IDs and reserve a fresh one");
-  Expect(config.initial_tab_contexts == std::vector<std::string>({"", "fixture-a", "fixture-b", ""}),
-         "config lost restored context identity or misassigned explicit URL context");
-  Expect(config.next_tab_id == 91,
-         "config did not restore the persistent tab allocator");
+  const auto session = vimbrowser::LoadSession(config);
+  const auto& state = session.state;
+  Expect(state.tabs.size() == 4 && state.active_index == 3,
+         "explicit URL was not appended and selected");
+  Expect(Ids(state) == std::vector<uint64_t>{30, 10, 20, 0},
+         "config did not preserve restored IDs and reserve a fresh one");
+  Expect(state.tabs[0].context.empty() && state.tabs[1].context == "fixture-a" &&
+         state.tabs[2].context == "fixture-b" &&
+         state.tabs[3] == vimbrowser::SavedTab{"https://new.example/"},
+         "config lost context identity or assigned the URL to the wrong context");
+  Expect(state.next_tab_id == 91 && !state.shader_enabled && state.show_fps_indicator,
+         "config lost settings or allocator");
+  Expect(state.open_history.size() == 2 && state.search_history.size() == 1 &&
+         state.media_permission_grants.size() == 1 &&
+         state.media_permission_denials.size() == 1,
+         "window lost non-tab state");
+  auto override = config;
+  override.shader_enabled = true;
+  override.explicit_initial_urls.clear();
+  const auto resumed = vimbrowser::LoadSession(override);
+  Expect(resumed.state.shader_enabled && resumed.state.active_index == 1,
+         "explicit shader override or saved selection lost");
+}
+
+void TestFreshProfile(const std::filesystem::path& state_path) {
+  vimbrowser::Config config;
+  config.state_path = state_path.string();
+  auto state = vimbrowser::LoadSession(config).state;
+  Expect(state.tabs.size() == 1 && state.tabs.front().url == "https://example.com" &&
+         state.active_index == 0, "unexpected default session");
+  config.explicit_initial_urls = {"https://first.example/", "https://second.example/"};
+  state = vimbrowser::LoadSession(config).state;
+  Expect(state.tabs.size() == 2 && state.active_index == 0 &&
+         state.tabs.front().url == config.explicit_initial_urls.front(),
+         "fresh profile should select first argument");
 }
 
 void TestLegacyStateMigration(const std::filesystem::path& state_path) {
@@ -93,7 +119,7 @@ void TestLegacyStateMigration(const std::filesystem::path& state_path) {
 
   const vimbrowser::AppState read =
       vimbrowser::ReadAppState(state_path.string());
-  ExpectEqual(read.tab_ids, {0, 0},
+  Expect(Ids(read) == std::vector<uint64_t>{0, 0},
               "legacy tabs should request fresh persistent IDs");
   Expect(read.next_tab_id == 1,
          "legacy state should start the persistent allocator at one");
@@ -113,7 +139,7 @@ void TestMalformedIdsAreRepaired(const std::filesystem::path& state_path) {
 
   const vimbrowser::AppState read =
       vimbrowser::ReadAppState(state_path.string());
-  ExpectEqual(read.tab_ids, {9, 0, 3},
+  Expect(Ids(read) == std::vector<uint64_t>{9, 0, 3},
               "duplicate tab ID was not rejected deterministically");
   Expect(read.next_tab_id == 10,
          "stale allocator was not advanced beyond restored IDs");
@@ -136,26 +162,22 @@ void TestAllocatorExhaustionSentinel(const std::filesystem::path& state_path) {
 void TestMoreThan200MixedContexts(const std::filesystem::path& path) {
   vimbrowser::AppState written;
   for (uint64_t i = 0; i < 223; ++i) {
-    written.tabs.push_back("https://fixture.invalid/" + std::to_string(i));
-    written.tab_ids.push_back(400 + i);
-    written.tab_contexts.push_back(i % 10 == 0 ? "fixture-isolated" : "");
-    written.tab_folder_ids.push_back(0);
-    written.tab_sort_orders.push_back(i * 1024 + 1);
-    written.tab_pinned.push_back(i % 2 == 0);
+    written.tabs.push_back({"https://fixture.invalid/" + std::to_string(i),
+                            400 + i, 0, i * 1024 + 1, i % 2 == 0,
+                            i % 10 == 0 ? "fixture-isolated" : ""});
   }
   written.active_index = 222;
   written.next_tab_id = 700;
   vimbrowser::WriteAppState(path.string(), written);
   const auto read = vimbrowser::ReadAppState(path.string());
-  Expect(read.tabs == written.tabs && read.tab_ids == written.tab_ids &&
-         read.tab_contexts == written.tab_contexts && read.tab_pinned == written.tab_pinned &&
-         read.tab_sort_orders == written.tab_sort_orders && read.active_index == 222 && read.next_tab_id == 700,
+  Expect(read.tabs == written.tabs && read.active_index == 222 &&
+         read.next_tab_id == 700,
          "223 mixed-context tabs failed exact round trip");
   std::ofstream file(path, std::ios::trunc);
   file << "tab=https://safe.invalid/\ntab_id=1\ncontext_tab=../unsafe\t2\t0\t0\toff\thttps://isolated.invalid/\n";
   file.close();
   const auto invalid = vimbrowser::ReadAppState(path.string());
-  Expect(invalid.tabs.size() == 1 && invalid.tab_contexts[0].empty(),
+  Expect(invalid.tabs.size() == 1 && invalid.tabs[0].context.empty(),
          "malformed context record must not fall back to global context");
 }
 
@@ -171,6 +193,7 @@ int main() {
   std::filesystem::create_directories(root);
 
   try {
+    TestFreshProfile(state_path);
     TestPersistentTabIdRoundTrip(state_path);
     TestConfigRestoresIdsAndAllocatesExplicitUrls(state_path, root / "cache");
     TestLegacyStateMigration(state_path);
