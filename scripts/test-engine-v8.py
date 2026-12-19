@@ -2,9 +2,12 @@
 """Run fresh-profile V8 correctness, latency and isolate scaling checks.
 
 Linux, python3-websocket and an X display are required. Example:
-  xvfb-run -a python3 scripts/test-engine-v8.py build-source --runs 7 > v8.json
+  xvfb-run -a python3 scripts/test-engine-v8.py build-source --baseline /path/to/old-build --runs 9 > v8.json
 Use the same host with no concurrent build for both revisions. Each run gets
 a new process and empty disk profile. The OS file cache is not flushed.
+With --baseline, run paired samples in alternating order. Times include CDP
+transport only where named and for page readiness. MAD is the median absolute
+deviation of the raw samples. Deltas are candidate median minus baseline.
 """
 
 import argparse
@@ -184,9 +187,76 @@ function wasmLoops() {
   const warm = [bench(run),bench(run),bench(run)].sort((a,b) => a-b)[1];
   return {wasm_compile_ms:compile, wasm_first_ms:first, wasm_warm_ms:warm};
 }
+// Verify that the optimizer preserves Wasm trap offsets and the original JS
+// location for inlined calls. This also exercises imported JS stack frames.
+function locations() {
+  const module = new Uint8Array([
+    0,97,115,109,1,0,0,0,1,6,1,96,1,127,1,127,3,2,1,0,
+    7,9,1,5,99,114,97,115,104,0,0,10,9,1,7,0,65,1,32,0,109,11]);
+  const {crash} = new WebAssembly.Instance(new WebAssembly.Module(module)).exports;
+  const invoke = (0,eval)("(function invoke(fn,n) {\n" +
+    "  return fn(n);\n})\n//# sourceURL=vb-v8-locations.js");
+  for (let i = 0; i < 250000; ++i) check(invoke(crash, 1) === 1);
+  let caught = false;
+  try {
+    invoke(crash, 0);
+  } catch (e) {
+    check(e instanceof WebAssembly.RuntimeError);
+    check(e.stack.includes("wasm-function[0]:0x" + (module.length-2).toString(16)));
+    check(e.stack.includes("vb-v8-locations.js:2:"));
+    caught = true;
+  }
+  check(caught);
+}
+// Exercise concurrent tiering across many small hot loops and re-enter
+// optimized code after a collection. Each function has distinct source.
+const hot = [];
+function tierup() {
+  if (!hot.length) {
+    for (let n = 1; n <= 128; ++n) {
+      hot.push(new Function("a", "let sum = 0; for (let i=0; i<65536; ++i)" +
+                           " sum += a[i & 31] + " + n + "; return sum;"));
+    }
+  }
+  const data = Array.from({length:32}, (_, i) => i);
+  for (let n = 1; n <= hot.length; ++n) {
+    check(hot[n-1](data) === (15.5+n)*65536);
+  }
+}
+// Keep an old-to-young graph with pointer cycles live across repeated major
+// collections, including ephemerons and typed-array backing stores.
+let retained;
+function grow() {
+  const nodes = Array.from({length:64000}, (_, i) => ({i, child:null, next:null}));
+  const edges = new WeakMap();
+  for (let i=0; i<nodes.length; ++i) {
+    nodes[i].next = nodes[(i+1)%nodes.length];
+    if (!(i&7)) edges.set(nodes[i], new Uint32Array([i, i+1]));
+  }
+  retained = {nodes, edges};
+}
+function refresh(round) {
+  const {nodes,edges} = retained;
+  for (let i=0; i<nodes.length; ++i) {
+    const n = nodes[i];
+    check(n.next === nodes[(i+1)%nodes.length]);
+    if (!(i&7)) check(edges.get(n)[1] === i+1);
+    if (round) check(n.child.parent === n && n.child.epoch === round-1);
+    n.child = {parent:n, epoch:round};
+  }
+}
 const workers = [];
 function workerMain() {
-  onmessage = () => {
+  onmessage = event => {
+    if (event.data === 2) {
+      for (let i = 0; i < 16; ++i) {
+        const f = new Function("let n=0; for(let j=0; j<65536; ++j)" +
+                               " n+=(j&7)+" + i + "; return n;");
+        if (f() !== (3.5+i)*65536) throw Error("tier-up mismatch");
+      }
+      postMessage(2);
+      return;
+    }
     const shapes = Array.from({length:96}, (_,i) => ({['k'+i]:i, v:0}));
     let sum = 0;
     for (let i=0; i<10000; ++i) {
@@ -198,11 +268,11 @@ function workerMain() {
   };
   postMessage(42);
 }
-function activate() {
+function activate(mode=1) {
   return Promise.all(workers.map(w => new Promise((resolve,reject) => {
-    w.onmessage = e => e.data === 49995000 ? resolve() : reject(Error());
+    w.onmessage = e => e.data === (mode === 1 ? 49995000 : 2) ? resolve() : reject(Error());
     w.onerror = e => reject(Error(e.message));
-    w.postMessage(1);
+    w.postMessage(mode);
   }))).then(() => true);
 }
 async function spawn(count) {
@@ -322,14 +392,19 @@ def measure(client, proc, workers):
     for key in samples[0]:
         out["first_" + key] = samples[0][key]
         out["warm_" + key] = statistics.median(s[key] for s in samples[2:])
-    client.evaluate("properties(); deopt()")
+    client.evaluate("properties(); deopt(); locations()")
+    out["tier_first_ms"] = client.evaluate("bench(tierup)")
     out.update(client.evaluate("wasmLoops()"))
+    out["tier_warm_ms"] = client.evaluate("bench(tierup)")
+    client.evaluate("grow()")
     times = []
-    for _ in range(5):
+    for i in range(5):
+        client.evaluate(f"refresh({i})")
         client.evaluate("access(256*1024); render()")
         start = time.monotonic()
         client.call("HeapProfiler.collectGarbage")
         times.append((time.monotonic() - start)*1000)
+    client.evaluate("refresh(5); retained = undefined; tierup(); hot.length = 0")
     out["full_gc_cdp_ms"] = statistics.median(times)
     client.evaluate("properties()")  # Refill ICs after major GC.
     out["stack_pressure_ms"] = client.evaluate("bench(stacks)")
@@ -351,7 +426,8 @@ def measure(client, proc, workers):
     client.evaluate("activate()")
     active = renderer_private_kib(proc.pid)
     out["active_per_worker_KiB"] = (active - out["base_private_KiB"]) / workers
-    client.evaluate("workers.forEach(w => w.terminate()); properties()")
+    client.evaluate("activate(2)")
+    client.evaluate("workers.forEach(w => w.terminate()); properties(); locations()")
     client.check_debugger()
     client.evaluate("stacks()")
     return out
@@ -391,18 +467,34 @@ def run(release, workers):
             proc.wait(timeout=3)
 
 
+def summarize(release, raw):
+    median = {key: statistics.median(r[key] for r in raw) for key in raw[0]}
+    mad = {key: statistics.median(abs(r[key] - value) for r in raw)
+           for key, value in median.items()}
+    sizes = {f.name: f.stat().st_size for f in release.iterdir()
+             if f.name == "libcef.so" or f.suffix == ".bin"}
+    return dict(sizes_B=sizes, median=median, mad=mad, samples=raw)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
+    parser.add_argument("--baseline", type=Path)
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--workers", type=int, default=32)
     args = parser.parse_args()
     if min(args.runs, args.workers) < 1:
         parser.error("runs and workers must be positive")
-    release = args.build.resolve() / "Release"
-    raw = [run(release, args.workers) for _ in range(args.runs)]
-    median = {key: statistics.median(r[key] for r in raw) for key in raw[0]}
-    sizes = {f.name: f.stat().st_size for f in release.iterdir()
-             if f.name == "libcef.so" or f.suffix == ".bin"}
-    print(json.dumps(dict(workers=args.workers, sizes_B=sizes, median=median,
-                          samples=raw), indent=2))
+    releases = {"candidate": args.build.resolve() / "Release"}
+    if args.baseline:
+        releases["baseline"] = args.baseline.resolve() / "Release"
+    samples = {name: [] for name in releases}
+    for i in range(args.runs):
+        order = list(releases) if i % 2 else reversed(releases)
+        for name in order:
+            samples[name].append(run(releases[name], args.workers))
+    result = {name: summarize(release, samples[name]) for name, release in releases.items()}
+    if args.baseline:
+        result["delta"] = {key: value-result["baseline"]["median"][key]
+                           for key, value in result["candidate"]["median"].items()}
+    print(json.dumps(dict(workers=args.workers, **result), indent=2))
