@@ -380,7 +380,6 @@ static_library("ui") {
     "//components/lookalikes/core",
     "//components/metrics:content",
     "//components/metrics/debug:resources",
-    "//components/metrics/private_metrics",
     "//components/metrics/structured/buildflags",
     "//components/metrics_services_manager",
     "//components/navigation_metrics",
@@ -394,8 +393,6 @@ static_library("ui") {
     "//components/onc",
     "//components/optimization_guide/content/browser",
     "//components/optimization_guide/core",
-    "//components/optimization_guide/optimization_guide_internals/webui",
-    "//components/optimization_guide/optimization_guide_internals/webui:mojo_bindings",
     "//components/page_content_annotations/core:features",
     "//components/page_image_service",
     "//components/pdf/common:util",
@@ -2459,10 +2456,6 @@ static_library("ui") {
           "//dbus",
         ]
       }
-    }
-
-    if (structured_metrics_enabled) {
-      deps += [ "//components/metrics/debug/structured:debug" ]
     }
 
     sources += [

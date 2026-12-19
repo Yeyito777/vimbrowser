@@ -89,8 +89,6 @@ if (use_blink) {
       "//components/content_settings/core/browser:cookie_settings",
       "//components/content_settings/core/common",
       "//components/keyed_service/core",
-      "//components/metrics/dwa:dwa_builders",
-      "//components/metrics/private_metrics",
       "//components/pref_registry",
       "//components/prefs",
       "//components/privacy_sandbox/privacy_sandbox_attestations",

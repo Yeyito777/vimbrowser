@@ -40,7 +40,6 @@ include_rules = [
   "+components/no_state_prefetch/renderer",
   "+components/offline_pages/buildflags",
   "+components/page_content_annotations/core",
-  "+components/optimization_guide/content/renderer",
   "+components/optimization_guide/core",
   "+components/page_load_metrics/common",
   "+components/page_load_metrics/renderer",

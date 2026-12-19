@@ -94,10 +94,6 @@ class ChromeMetricsServiceClient
   variations::SyntheticTrialRegistry* GetSyntheticTrialRegistry() override;
   metrics::MetricsService* GetMetricsService() override;
   ukm::UkmService* GetUkmService() override;
-  metrics::dwa::DwaService* GetDwaService() override;
-  metrics::private_metrics::PumaService* GetPumaService() override;
-  metrics::structured::StructuredMetricsService* GetStructuredMetricsService()
-      override;
   void SetMetricsClientId(const std::string& client_id) override;
   int32_t GetProduct() override;
   std::string GetApplicationLocale() override;
@@ -224,8 +220,6 @@ class ChromeMetricsServiceClient
   void ResetClientStateWhenMsbbOrAppConsentIsRevoked(
       ukm::UkmConsentState previous_consent_state);
 
-  // Creates the Structured Metrics Service based on the platform.
-  void CreateStructuredMetricsService();
 
   SEQUENCE_CHECKER(sequence_checker_);
 
@@ -247,18 +241,11 @@ class ChromeMetricsServiceClient
   // needed by other metrics providers.
   std::unique_ptr<metrics::MetricsProvider> cros_system_profile_provider_;
 
-  // The StructuredMetricsService that |this| is a client of.
-  std::unique_ptr<metrics::structured::StructuredMetricsService>
-      structured_metrics_service_;
-
   // The MetricsService that |this| is a client of.
   std::unique_ptr<metrics::MetricsService> metrics_service_;
 
   // The UkmService that |this| is a client of.
   std::unique_ptr<ukm::UkmService> ukm_service_;
-
-  // The DwaService that |this| is a client of.
-  std::unique_ptr<metrics::dwa::DwaService> dwa_service_;
 
   // IMPORTANT: This member's declaration order is critical for shutdown
   // stability. It must be declared *before* `puma_service_` to ensure it is
@@ -269,9 +256,6 @@ class ChromeMetricsServiceClient
   //
   // This member variable ensures the profile lookup is cached across calls.
   metrics::CachedMetricsProfile cached_profile_;
-
-  // The PumaService that |this| is a client of.
-  std::unique_ptr<metrics::private_metrics::PumaService> puma_service_;
 
   // Listener for changes in incognito activity.
   std::unique_ptr<IncognitoObserver> incognito_observer_;

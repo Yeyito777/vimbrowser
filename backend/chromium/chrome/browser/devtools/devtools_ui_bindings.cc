@@ -66,8 +66,6 @@
 #include "chrome/grit/generated_resources.h"
 #include "components/content_settings/core/common/features.h"
 #include "components/infobars/content/content_infobar_manager.h"
-#include "components/metrics/structured/structured_events.h"
-#include "components/metrics/structured/structured_metrics_client.h"
 #include "components/permissions/permission_util.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/core/common/policy_service.h"
@@ -805,14 +803,6 @@ DevToolsUIBindings::DevToolsUIBindings(content::WebContents* web_contents)
 }
 
 DevToolsUIBindings::~DevToolsUIBindings() {
-  if (!session_id_for_logging_.is_empty()) {
-    metrics::structured::StructuredMetricsClient::Record(
-        metrics::structured::events::v2::dev_tools::SessionEnd()
-            .SetTrigger(delegate_->GetClosedByForLogging())
-            .SetTimeSinceSessionStart(
-                GetTimeSinceSessionStart().InMilliseconds())
-            .SetSessionId(session_id_for_logging_.GetLowForSerialization()));
-  }
   ThemeServiceFactory::GetForProfile(profile_->GetOriginalProfile())
       ->RemoveObserver(this);
 
@@ -2304,151 +2294,23 @@ void DevToolsUIBindings::RequestRestart() {
   chrome::AttemptRestart();
 }
 
-void DevToolsUIBindings::MaybeStartLogging() {
-  if (session_id_for_logging_.is_empty()) {
-    session_id_for_logging_ = base::UnguessableToken::Create();
-    session_start_time_ = base::TimeTicks::Now();
-    base::DictValue sync_info = GetSyncInformationForProfile(profile_);
-    int64_t session_tags = 0;
-    bool is_signed_in = sync_info.FindBool("accountEmail").has_value() &&
-                        !sync_info.FindBool("isSyncPaused").value_or(false);
-    if (is_signed_in) {
-      session_tags |= SessionTags::kUserSignedIn;
-    }
-    int gen_ai_settings =
-        profile_->GetPrefs()->GetInteger(prefs::kDevToolsGenAiSettings);
-    if (gen_ai_settings ==
-        static_cast<int>(DevToolsGenAiEnterprisePolicyValue::kDisable)) {
-      session_tags |= SessionTags::kDevToolsGetAiEnterprisePolicyDisabled;
-    }
-    if (gen_ai_settings ==
-        static_cast<int>(
-            DevToolsGenAiEnterprisePolicyValue::kAllowWithoutLogging)) {
-      session_tags |=
-          SessionTags::kDevToolsGetAiEnterprisePolicyAllowWithoutLogging;
-    }
-    bool remote_debugging_enabled =
-        g_browser_process->local_state()->GetBoolean(
-            prefs::kDevToolsRemoteDebuggingAllowed);
-    if (!remote_debugging_enabled) {
-      session_tags |= SessionTags::kDevToolsRemoteDebuggingDisabled;
-    }
-    metrics::structured::StructuredMetricsClient::Record(
-        metrics::structured::events::v2::dev_tools::SessionStart()
-            .SetTags(session_tags)
-            .SetTrigger(delegate_->GetOpenedByForLogging())
-            .SetDockSide(delegate_->GetDockStateForLogging())
-            .SetSessionId(session_id_for_logging_.GetLowForSerialization())
-            .SetIsSignedIn(is_signed_in));
-  }
-}
+// vimbrowser: DevTools usage events were only recorded as structured metrics,
+// which are not built; the recording hooks are no-ops.
+void DevToolsUIBindings::MaybeStartLogging() {}
 
 base::TimeDelta DevToolsUIBindings::GetTimeSinceSessionStart() {
   return base::TimeTicks::Now() - session_start_time_;
 }
 
-void DevToolsUIBindings::RecordImpression(const ImpressionEvent& event) {
-  MaybeStartLogging();
-  for (const auto& ve : event.impressions) {
-    metrics::structured::StructuredMetricsClient::Record(
-        metrics::structured::events::v2::dev_tools::Impression()
-            .SetVeId(ve.id)
-            .SetVeType(ve.type)
-            .SetVeParent(ve.parent)
-            .SetVeContext(ve.context)
-            .SetWidth(ve.width)
-            .SetHeight(ve.height)
-            .SetTimeSinceSessionStart(
-                GetTimeSinceSessionStart().InMilliseconds())
-            .SetSessionId(session_id_for_logging_.GetLowForSerialization()));
-  }
-}
-
-void DevToolsUIBindings::RecordResize(const ResizeEvent& event) {
-  MaybeStartLogging();
-  metrics::structured::StructuredMetricsClient::Record(
-      metrics::structured::events::v2::dev_tools::Resize()
-          .SetVeId(event.veid)
-          .SetWidth(event.width)
-          .SetHeight(event.height)
-          .SetTimeSinceSessionStart(GetTimeSinceSessionStart().InMilliseconds())
-          .SetSessionId(session_id_for_logging_.GetLowForSerialization()));
-}
-
-void DevToolsUIBindings::RecordClick(const ClickEvent& event) {
-  MaybeStartLogging();
-  metrics::structured::StructuredMetricsClient::Record(
-      metrics::structured::events::v2::dev_tools::Click()
-          .SetVeId(event.veid)
-          .SetMouseButton(event.mouse_button)
-          .SetDoubleClick(event.double_click)
-          .SetContext(event.context)
-          .SetTimeSinceSessionStart(GetTimeSinceSessionStart().InMilliseconds())
-          .SetSessionId(session_id_for_logging_.GetLowForSerialization()));
-}
-
-void DevToolsUIBindings::RecordHover(const HoverEvent& event) {
-  MaybeStartLogging();
-  metrics::structured::StructuredMetricsClient::Record(
-      metrics::structured::events::v2::dev_tools::Hover()
-          .SetVeId(event.veid)
-          .SetTime(event.time)
-          .SetContext(event.context)
-          .SetTimeSinceSessionStart(GetTimeSinceSessionStart().InMilliseconds())
-          .SetSessionId(session_id_for_logging_.GetLowForSerialization()));
-}
-
-void DevToolsUIBindings::RecordDrag(const DragEvent& event) {
-  MaybeStartLogging();
-  metrics::structured::StructuredMetricsClient::Record(
-      metrics::structured::events::v2::dev_tools::Drag()
-          .SetVeId(event.veid)
-          .SetDistance(event.distance)
-          .SetContext(event.context)
-          .SetTimeSinceSessionStart(GetTimeSinceSessionStart().InMilliseconds())
-          .SetSessionId(session_id_for_logging_.GetLowForSerialization()));
-}
-
-void DevToolsUIBindings::RecordChange(const ChangeEvent& event) {
-  MaybeStartLogging();
-  metrics::structured::StructuredMetricsClient::Record(
-      metrics::structured::events::v2::dev_tools::Change()
-          .SetVeId(event.veid)
-          .SetContext(event.context)
-          .SetTimeSinceSessionStart(GetTimeSinceSessionStart().InMilliseconds())
-          .SetSessionId(session_id_for_logging_.GetLowForSerialization()));
-}
-
-void DevToolsUIBindings::RecordKeyDown(const KeyDownEvent& event) {
-  MaybeStartLogging();
-  metrics::structured::StructuredMetricsClient::Record(
-      metrics::structured::events::v2::dev_tools::KeyDown()
-          .SetVeId(event.veid)
-          .SetContext(event.context)
-          .SetTimeSinceSessionStart(GetTimeSinceSessionStart().InMilliseconds())
-          .SetSessionId(session_id_for_logging_.GetLowForSerialization()));
-}
-
-void DevToolsUIBindings::RecordSettingAccess(const SettingAccessEvent& event) {
-  MaybeStartLogging();
-  metrics::structured::StructuredMetricsClient::Record(
-      metrics::structured::events::v2::dev_tools::SettingAccess()
-          .SetName(event.name)
-          .SetNumericValue(event.numeric_value)
-          .SetStringValue(event.string_value)
-          .SetTimeSinceSessionStart(GetTimeSinceSessionStart().InMilliseconds())
-          .SetSessionId(session_id_for_logging_.GetLowForSerialization()));
-}
-
-void DevToolsUIBindings::RecordFunctionCall(const FunctionCallEvent& event) {
-  MaybeStartLogging();
-  metrics::structured::StructuredMetricsClient::Record(
-      metrics::structured::events::v2::dev_tools::FunctionCall()
-          .SetName(event.name)
-          .SetContext(event.context)
-          .SetTimeSinceSessionStart(GetTimeSinceSessionStart().InMilliseconds())
-          .SetSessionId(session_id_for_logging_.GetLowForSerialization()));
-}
+void DevToolsUIBindings::RecordImpression(const ImpressionEvent& event) {}
+void DevToolsUIBindings::RecordResize(const ResizeEvent& event) {}
+void DevToolsUIBindings::RecordClick(const ClickEvent& event) {}
+void DevToolsUIBindings::RecordHover(const HoverEvent& event) {}
+void DevToolsUIBindings::RecordDrag(const DragEvent& event) {}
+void DevToolsUIBindings::RecordChange(const ChangeEvent& event) {}
+void DevToolsUIBindings::RecordKeyDown(const KeyDownEvent& event) {}
+void DevToolsUIBindings::RecordSettingAccess(const SettingAccessEvent& event) {}
+void DevToolsUIBindings::RecordFunctionCall(const FunctionCallEvent& event) {}
 
 
 void DevToolsUIBindings::FileSavedAs(const std::string& url,

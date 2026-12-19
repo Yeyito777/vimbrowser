@@ -30,8 +30,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_constraints.h"
 #include "components/content_settings/core/common/content_settings_types.h"
-#include "components/metrics/dwa/dwa_builders.h"
-#include "components/metrics/dwa/dwa_recorder.h"
 #include "components/permissions/constants.h"
 #include "components/permissions/content_setting_permission_context_base.h"
 #include "components/permissions/features.h"
@@ -145,10 +143,6 @@ void RecordOutcomeSample(RequestOutcome outcome,
                          const net::SchemefulSite& requesting_site) {
   base::UmaHistogramEnumeration("API.StorageAccess.RequestOutcome", outcome);
 
-  dwa::builders::StorageAccess_RequestOutcome()
-      .SetOutcome(static_cast<int>(outcome))
-      .SetContent(requesting_site.GetURL().spec())
-      .Record(metrics::dwa::DwaRecorder::Get());
 }
 
 content_settings::ContentSettingConstraints ComputeConstraints(

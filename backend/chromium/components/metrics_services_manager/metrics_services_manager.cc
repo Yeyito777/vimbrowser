@@ -12,16 +12,12 @@
 #include "base/functional/bind.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
-#include "components/metrics/dwa/dwa_recorder.h"
-#include "components/metrics/dwa/dwa_service.h"
 #include "components/metrics/enabled_state_provider.h"
 #include "components/metrics/metrics_service.h"
 #include "components/metrics/metrics_service_client.h"
 #include "components/metrics/metrics_state_manager.h"
 #include "components/metrics/metrics_switches.h"
-#include "components/metrics/private_metrics/puma_service.h"
 #include "components/metrics/reporting_service.h"
-#include "components/metrics/structured/structured_metrics_service.h"  // nogncheck
 #include "components/metrics_services_manager/metrics_services_manager_client.h"
 #include "components/ukm/ukm_service.h"
 #include "components/variations/service/variations_service.h"
@@ -90,18 +86,13 @@ metrics::ReportingService* MetricsServicesManager::GetReportingService(
       auto* service = GetUkmService();
       return service ? service->reporting_service() : nullptr;
     }
-    case metrics::MetricsLogUploader::MetricServiceType::DWA: {
-      auto* service = GetDwaService();
-      return service ? service->reporting_service() : nullptr;
-    }
-    case metrics::MetricsLogUploader::MetricServiceType::PRIVATE_METRICS: {
-      auto* service = GetPumaService();
-      return service ? service->reporting_service() : nullptr;
-    }
-    case metrics::MetricsLogUploader::MetricServiceType::STRUCTURED_METRICS: {
-      auto* service = GetStructuredMetricsService();
-      return service ? service->reporting_service() : nullptr;
-    }
+    case metrics::MetricsLogUploader::MetricServiceType::DWA:
+    case metrics::MetricsLogUploader::MetricServiceType::PRIVATE_METRICS:
+      // vimbrowser: DWA and private metrics (PUMA) are not built.
+      return nullptr;
+    case metrics::MetricsLogUploader::MetricServiceType::STRUCTURED_METRICS:
+      // vimbrowser: structured metrics are not built.
+      return nullptr;
   }
 }
 
@@ -177,22 +168,6 @@ void MetricsServicesManager::UpdatePermissions(bool current_may_record,
     if (ukm) {
       ukm->Purge();
       ukm->ResetClientState(ukm::ResetReason::kUpdatePermissions);
-    }
-    metrics::dwa::DwaService* dwa_service = GetDwaService();
-    if (dwa_service) {
-      dwa_service->Purge();
-    }
-  }
-
-  // If the user has opted out of metrics, purge Structured Metrics if consent
-  // is not granted. On ChromeOS, SM will record specific events when consent is
-  // unknown during primarily OOBE; but these events need to be purged once
-  // consent is confirmed. This feature shouldn't be used on other platforms.
-  if (!current_consent_given) {
-    metrics::structured::StructuredMetricsService* sm_service =
-        GetStructuredMetricsService();
-    if (sm_service) {
-      sm_service->Purge();
     }
   }
 
@@ -298,68 +273,15 @@ void MetricsServicesManager::UpdateUkmService() {
 }
 
 void MetricsServicesManager::UpdateStructuredMetricsService() {
-  metrics::structured::StructuredMetricsService* service =
-      GetStructuredMetricsService();
-  if (!service) {
-    return;
-  }
-
-  // Maybe write some helper methods for this.
-  if (may_record_) {
-    service->EnableRecording();
-    if (may_upload_) {
-      service->EnableReporting();
-    } else {
-      service->DisableReporting();
-    }
-  } else {
-    service->DisableRecording();
-    service->DisableReporting();
-  }
+  // vimbrowser: structured metrics are not built.
 }
 
 void MetricsServicesManager::UpdateDwaService() {
-  metrics::dwa::DwaService* dwa = GetDwaService();
-  if (!dwa) {
-    return;
-  }
-  // DWA is tied to the settings for allowing UKM.
-  bool listeners_active =
-      metrics_service_client_->AreNotificationListenersEnabledOnAllProfiles();
-  bool dwa_allowed =
-      metrics_service_client_->IsMetricsReportingForceEnabled() ||
-      metrics_service_client_->IsDwaAllowedForAllProfiles();
-  bool is_incognito = client_->IsOffTheRecordSessionActive();
-
-  if (consent_given_ && listeners_active && dwa_allowed && !is_incognito) {
-    metrics::dwa::DwaRecorder::Get()->EnableRecording();
-    if (may_upload_) {
-      dwa->EnableReporting();
-    } else {
-      dwa->DisableReporting();
-    }
-  } else {
-    metrics::dwa::DwaRecorder::Get()->DisableRecording();
-    dwa->DisableReporting();
-    // Purge the DWA recorder if the user is in incognito mode.
-    if (is_incognito) {
-      metrics::dwa::DwaRecorder::Get()->Purge();
-    }
-  }
+  // vimbrowser: DWA is not built.
 }
 
 void MetricsServicesManager::UpdatePumaService() {
-  metrics::private_metrics::PumaService* puma_service = GetPumaService();
-  if (!puma_service) {
-    return;
-  }
-
-  // PUMA is currently affected by the UMA setting.
-  if (may_record_ && may_upload_ && consent_given_) {
-    puma_service->EnableReporting();
-  } else {
-    puma_service->DisableReporting();
-  }
+  // vimbrowser: private metrics (PUMA) are not built.
 }
 
 void MetricsServicesManager::UpdateUploadPermissions(bool may_upload) {

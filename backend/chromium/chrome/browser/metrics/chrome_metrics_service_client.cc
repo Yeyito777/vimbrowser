@@ -64,8 +64,6 @@
 #include "components/metrics/content/gpu_metrics_provider.h"
 #include "components/metrics/content/subprocess_metrics_provider.h"
 #include "components/metrics/cpu_metrics_provider.h"
-#include "components/metrics/dwa/dwa_recorder.h"
-#include "components/metrics/dwa/dwa_service.h"
 #include "components/metrics/entropy_state_provider.h"
 #include "components/metrics/metrics_log_uploader.h"
 #include "components/metrics/metrics_pref_names.h"
@@ -79,10 +77,7 @@
 #include "components/metrics/net/network_metrics_provider.h"
 #include "components/metrics/persistent_histograms.h"
 #include "components/metrics/persistent_synthetic_trial_observer.h"
-#include "components/metrics/private_metrics/puma_service.h"
 #include "components/metrics/stability_metrics_helper.h"
-#include "components/metrics/structured/structured_metrics_features.h"  // nogncheck
-#include "components/metrics/structured/structured_metrics_service.h"  // nogncheck
 #include "components/metrics/version_utils.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/omnibox/browser/omnibox_metrics_provider.h"
@@ -117,7 +112,6 @@
 #endif
 
 
-#include "chrome/browser/metrics/structured/chrome_structured_metrics_recorder.h"
 
 
 #if BUILDFLAG(IS_MAC)
@@ -299,8 +293,6 @@ std::unique_ptr<ChromeMetricsServiceClient> ChromeMetricsServiceClient::Create(
 void ChromeMetricsServiceClient::RegisterPrefs(PrefRegistrySimple* registry) {
   metrics::MetricsService::RegisterPrefs(registry);
   ukm::UkmService::RegisterPrefs(registry);
-  metrics::dwa::DwaService::RegisterPrefs(registry);
-  metrics::private_metrics::PumaService::RegisterPrefs(registry);
   metrics::StabilityMetricsHelper::RegisterPrefs(registry);
 
   RegisterFileMetricsPreferences(registry);
@@ -308,15 +300,6 @@ void ChromeMetricsServiceClient::RegisterPrefs(PrefRegistrySimple* registry) {
   metrics::RegisterMetricsReportingStatePrefs(registry);
 
 
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_MAC)
-  metrics::structured::StructuredMetricsService::RegisterPrefs(registry);
-
-  metrics::structured::ChromeStructuredMetricsRecorder::RegisterLocalState(
-      registry);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
-        // BUILDFLAG(IS_MAC)
 }
 
 
@@ -331,20 +314,6 @@ metrics::MetricsService* ChromeMetricsServiceClient::GetMetricsService() {
 
 ukm::UkmService* ChromeMetricsServiceClient::GetUkmService() {
   return ukm_service_.get();
-}
-
-metrics::structured::StructuredMetricsService*
-ChromeMetricsServiceClient::GetStructuredMetricsService() {
-  return structured_metrics_service_.get();
-}
-
-metrics::dwa::DwaService* ChromeMetricsServiceClient::GetDwaService() {
-  return dwa_service_.get();
-}
-
-metrics::private_metrics::PumaService*
-ChromeMetricsServiceClient::GetPumaService() {
-  return puma_service_.get();
 }
 
 std::optional<regional_capabilities::CountryIdHolder>
@@ -596,9 +565,6 @@ void ChromeMetricsServiceClient::OnHistoryDeleted() {
   if (ukm_service_) {
     ukm_service_->Purge();
   }
-  if (dwa_service_) {
-    dwa_service_->Purge();
-  }
 }
 
 void ChromeMetricsServiceClient::OnUkmAllowedStateChanged(
@@ -645,16 +611,6 @@ void ChromeMetricsServiceClient::OnUkmAllowedStateChanged(
 
     // Broadcast UKM consent state change.
     ukm_service_->OnUkmAllowedStateChanged(consent_state);
-  }
-
-  // Purges DWA data if any of the UKM consents is missing. For consent changes
-  // to metrics collection, this is handled in a separate callback
-  // (see MetricsServicesManager::UpdatePermissions()). Other scenarios,
-  // such as incognito, are handled further downstream.
-  if (dwa_service_ &&
-      (total_purge ||
-       !consent_state.HasAll({ukm::MSBB, ukm::APPS, ukm::EXTENSIONS}))) {
-    dwa_service_->Purge();
   }
 
   // Signal service manager to enable/disable UKM/DWA based on new states.
@@ -788,6 +744,3 @@ void ChromeMetricsServiceClient::ResetClientStateWhenMsbbOrAppConsentIsRevoked(
     ukm::UkmConsentState previous_consent_state) {
 }
 
-void ChromeMetricsServiceClient::CreateStructuredMetricsService() {
-  // vimbrowser: see Initialize().
-}

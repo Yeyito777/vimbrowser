@@ -194,7 +194,6 @@ static_library("devtools") {
       "//components/infobars/core",
       "//components/javascript_dialogs",
       "//components/language/core/browser",
-      "//components/metrics/structured:structured_events",
       "//components/signin/public/base:signin_switches",
       "//components/viz/host",
       "//ui/shell_dialogs",

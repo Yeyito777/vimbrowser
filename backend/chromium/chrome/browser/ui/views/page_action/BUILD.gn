@@ -51,7 +51,6 @@ source_set("page_action") {
     "//chrome/browser/ui/toolbar",
     "//chrome/browser/ui/toolbar/pinned_toolbar",
     "//chrome/browser/ui/views/location_bar:icon_label_bubble",
-    "//components/metrics/structured:structured_events",
     "//components/prefs",
     "//components/saved_tab_groups/public",
     "//components/tabs",

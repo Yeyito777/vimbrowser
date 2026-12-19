@@ -339,8 +339,6 @@ static_library("browser") {
     "//components/navigation_metrics",
     "//components/open_from_clipboard",
     "//components/optimization_guide:machine_learning_tflite_buildflags",
-    "//components/optimization_guide/core",
-    "//components/optimization_guide/proto:optimization_guide_proto",
     "//components/pref_registry",
     "//components/prefs",
     "//components/query_parser",
@@ -395,6 +393,10 @@ static_library("browser") {
       "//third_party/tflite:tflite_public_headers",
       "//third_party/tflite_support",
       "//third_party/tflite_support:tflite_support_proto",
+    ]
+    deps += [
+      "//components/optimization_guide/core",
+      "//components/optimization_guide/proto:optimization_guide_proto",
     ]
   }
 

@@ -125,14 +125,10 @@ bool DefaultPlatformConfiguration::IsEnabledForThread(
 
 bool DefaultPlatformConfiguration::IsSupportedForChannel(
     std::optional<version_info::Channel> release_channel) const {
-  // The profiler is always supported for local builds and the CQ.
-  if (!release_channel) {
-    return true;
-  }
-
-
-  // All channels are supported in release builds.
-  return *release_channel != version_info::Channel::UNKNOWN;
+  // vimbrowser: never run the stack sampling profiler (its profiles are only
+  // uploaded through UMA). Local builds would otherwise profile the browser,
+  // GPU and network processes all the time on Mac.
+  return false;
 }
 
 
