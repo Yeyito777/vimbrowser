@@ -6,6 +6,7 @@
 
 #include "src/base/fpu.h"
 #include "src/codegen/compiler.h"
+#include "src/compiler-dispatcher/compilation-queue.h"
 #include "src/compiler/compilation-dependencies.h"
 #include "src/compiler/js-heap-broker.h"
 #include "src/execution/isolate.h"
@@ -23,7 +24,6 @@
 #include "src/objects/js-function-inl.h"
 #include "src/objects/shared-function-info-inl.h"
 #include "src/utils/identity-map.h"
-#include "src/utils/locked-queue-inl.h"
 
 namespace v8 {
 namespace internal {
@@ -255,28 +255,30 @@ void MaglevCompilationJob::EndPhaseKind() {
   }
 }
 
-// The JobTask is posted to V8::GetCurrentPlatform(). It's responsible for
-// processing the incoming queue on a worker thread.
+// Created on the first compilation and stable until the worker has stopped.
+struct MaglevConcurrentDispatcher::Queues {
+  CompilationQueue<MaglevCompilationJob> incoming;
+  CompilationQueue<MaglevCompilationJob> outgoing;
+  CompilationQueue<MaglevCompilationJob> destruction;
+};
+
 class MaglevConcurrentDispatcher::JobTask final : public v8::JobTask {
  public:
-  explicit JobTask(MaglevConcurrentDispatcher* dispatcher)
-      : dispatcher_(dispatcher) {}
+  JobTask(Isolate* isolate, Queues* queues)
+      : isolate_(isolate), queues_(queues) {}
 
   void Run(JobDelegate* delegate) override {
-    if (incoming_queue()->IsEmpty() && destruction_queue()->IsEmpty()) {
+    if (queues_->incoming.size() == 0 && queues_->destruction.size() == 0) {
       return;
     }
     TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"), "V8.MaglevTask");
     base::FlushDenormalsScope flush_denormals_scope(
-        isolate()->flush_denormals());
-    LocalIsolate local_isolate(isolate(), ThreadKind::kBackground);
+        isolate_->flush_denormals());
+    LocalIsolate local_isolate(isolate_, ThreadKind::kBackground);
     DCHECK(local_isolate.heap()->IsParked());
 
-    std::unique_ptr<MaglevCompilationJob> job_to_destruct;
     while (!delegate->ShouldYield()) {
-      std::unique_ptr<MaglevCompilationJob> job;
-      if (incoming_queue()->Dequeue(&job)) {
-        DCHECK_NOT_NULL(job);
+      if (auto job = queues_->incoming.Dequeue()) {
         TRACE_EVENT_WITH_FLOW0(
             TRACE_DISABLED_BY_DEFAULT("v8.compile"), "V8.MaglevBackground",
             job->trace_id(),
@@ -286,21 +288,21 @@ class MaglevConcurrentDispatcher::JobTask final : public v8::JobTask {
         CompilationJob::Status status =
             job->ExecuteJob(local_isolate.runtime_call_stats(), &local_isolate);
         if (status == CompilationJob::SUCCEEDED) {
-          outgoing_queue()->Enqueue(std::move(job));
-          isolate()->stack_guard()->RequestInstallMaglevCode();
+          if (queues_->outgoing.Enqueue(std::move(job))) {
+            isolate_->stack_guard()->RequestInstallMaglevCode();
+          }
         } else {
           UnparkedScope unparked_scope(&local_isolate);
           job.reset();
         }
-      } else if (destruction_queue()->Dequeue(&job)) {
+      } else if (auto discarded = queues_->destruction.Dequeue()) {
         // Maglev jobs aren't cheap to destruct, so destroy them here in the
         // background thread rather than on the main thread.
-        DCHECK_NOT_NULL(job);
         TRACE_EVENT_WITH_FLOW0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
-                               "V8.MaglevDestructBackground", job->trace_id(),
-                               TRACE_EVENT_FLAG_FLOW_IN);
+                               "V8.MaglevDestructBackground",
+                               discarded->trace_id(), TRACE_EVENT_FLAG_FLOW_IN);
         UnparkedScope unparked_scope(&local_isolate);
-        job.reset();
+        discarded.reset();
       } else {
         break;
       }
@@ -309,7 +311,7 @@ class MaglevConcurrentDispatcher::JobTask final : public v8::JobTask {
 
   size_t GetMaxConcurrency(size_t worker_count) const override {
     size_t num_tasks =
-        incoming_queue()->size() + destruction_queue()->size() + worker_count;
+        queues_->incoming.size() + queues_->destruction.size() + worker_count;
     size_t max_threads = v8_flags.concurrent_maglev_max_threads;
     if (max_threads > 0) {
       return std::min(max_threads, num_tasks);
@@ -318,55 +320,52 @@ class MaglevConcurrentDispatcher::JobTask final : public v8::JobTask {
   }
 
  private:
-  Isolate* isolate() const { return dispatcher_->isolate_; }
-  QueueT* incoming_queue() const { return &dispatcher_->incoming_queue_; }
-  QueueT* outgoing_queue() const { return &dispatcher_->outgoing_queue_; }
-  QueueT* destruction_queue() const { return &dispatcher_->destruction_queue_; }
-
-  MaglevConcurrentDispatcher* const dispatcher_;
+  Isolate* const isolate_;
+  Queues* const queues_;
 };
 
 MaglevConcurrentDispatcher::MaglevConcurrentDispatcher(Isolate* isolate)
-    : isolate_(isolate) {
-  bool enable = v8_flags.concurrent_recompilation && maglev::IsMaglevEnabled();
-  if (enable) {
-    if (FlagsMightEnableMaglevTracing()) {
-      PrintF("Concurrent maglev has been disabled for tracing.\n");
-      enable = false;
-    }
-  }
-  if (enable) {
-    TaskPriority priority = v8_flags.concurrent_maglev_high_priority_threads
-                                ? TaskPriority::kUserBlocking
-                                : TaskPriority::kUserVisible;
-    job_handle_ = V8::GetCurrentPlatform()->PostJob(
-        priority, std::make_unique<JobTask>(this));
-    DCHECK(is_enabled());
-  } else {
-    DCHECK(!is_enabled());
+    : isolate_(isolate),
+      enabled_(v8_flags.concurrent_recompilation && maglev::IsMaglevEnabled()) {
+  if (enabled_ && FlagsMightEnableMaglevTracing()) {
+    PrintF("Concurrent maglev has been disabled for tracing.\n");
+    enabled_ = false;
   }
 }
 
 MaglevConcurrentDispatcher::~MaglevConcurrentDispatcher() {
-  if (is_enabled() && job_handle_->IsValid()) {
+  if (job_handle_ && job_handle_->IsValid()) {
     // Wait for the job handle to complete, so that we know the queue
     // pointers are safe.
     job_handle_->Cancel();
   }
 }
 
-void MaglevConcurrentDispatcher::EnqueueJob(
-    std::unique_ptr<MaglevCompilationJob>&& job) {
-  DCHECK(is_enabled());
-  incoming_queue_.Enqueue(std::move(job));
+void MaglevConcurrentDispatcher::NotifyWork() {
+  // Join consumes a handle. Recreate it only when work arrives, including
+  // destruction of finished jobs after a join.
+  if (!job_handle_) {
+    TaskPriority priority = v8_flags.concurrent_maglev_high_priority_threads
+                                ? TaskPriority::kUserBlocking
+                                : TaskPriority::kUserVisible;
+    job_handle_ = V8::GetCurrentPlatform()->CreateJob(
+        priority, std::make_unique<JobTask>(isolate_, queues_.get()));
+  }
   job_handle_->NotifyConcurrencyIncrease();
 }
 
+void MaglevConcurrentDispatcher::EnqueueJob(
+    std::unique_ptr<MaglevCompilationJob>&& job) {
+  DCHECK(is_enabled());
+  if (!queues_) queues_ = std::make_unique<Queues>();
+  queues_->incoming.Enqueue(std::move(job));
+  NotifyWork();
+}
+
 void MaglevConcurrentDispatcher::FinalizeFinishedJobs() {
+  if (!queues_) return;
   HandleScope handle_scope(isolate_);
-  while (!outgoing_queue_.IsEmpty()) {
-    std::unique_ptr<MaglevCompilationJob> job;
-    outgoing_queue_.Dequeue(&job);
+  while (auto job = queues_->outgoing.Dequeue()) {
     TRACE_EVENT_WITH_FLOW0(
         TRACE_DISABLED_BY_DEFAULT("v8.compile"), "V8.MaglevConcurrentFinalize",
         job->trace_id(), TRACE_EVENT_FLAG_FLOW_IN | TRACE_EVENT_FLAG_FLOW_OUT);
@@ -377,8 +376,8 @@ void MaglevConcurrentDispatcher::FinalizeFinishedJobs() {
     if (v8_flags.maglev_destroy_on_background) {
       // Maglev jobs aren't cheap to destruct, so re-enqueue them for
       // destruction on a background thread.
-      destruction_queue_.Enqueue(std::move(job));
-      job_handle_->NotifyConcurrencyIncrease();
+      queues_->destruction.Enqueue(std::move(job));
+      NotifyWork();
     } else {
       TRACE_EVENT_WITH_FLOW0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
                              "V8.MaglevDestruct", job->trace_id(),
@@ -389,40 +388,26 @@ void MaglevConcurrentDispatcher::FinalizeFinishedJobs() {
 }
 
 void MaglevConcurrentDispatcher::AwaitCompileJobs() {
-  // Use Join to wait until there are no more queued or running jobs.
+  if (!job_handle_ || !job_handle_->IsValid()) return;
   {
     AllowGarbageCollection allow_before_parking;
     isolate_->main_thread_local_isolate()->ExecuteMainThreadWhileParked(
         [this]() { job_handle_->Join(); });
   }
-  // Join kills the job handle, so drop it and post a new one.
-  TaskPriority priority = v8_flags.concurrent_maglev_high_priority_threads
-                              ? TaskPriority::kUserBlocking
-                              : TaskPriority::kUserVisible;
-  job_handle_ = V8::GetCurrentPlatform()->PostJob(
-      priority, std::make_unique<JobTask>(this));
-  DCHECK(incoming_queue_.IsEmpty());
+  job_handle_.reset();
+  DCHECK_EQ(0, queues_->incoming.size());
 }
 
 void MaglevConcurrentDispatcher::Flush(BlockingBehavior behavior) {
-  while (!incoming_queue_.IsEmpty()) {
-    std::unique_ptr<MaglevCompilationJob> job;
-    if (incoming_queue_.Dequeue(&job)) {
-      Compiler::DisposeMaglevCompilationJob(job.get(), isolate_);
-    }
+  if (!queues_) return;
+  while (auto job = queues_->incoming.Dequeue()) {
+    Compiler::DisposeMaglevCompilationJob(job.get(), isolate_);
   }
-  while (!destruction_queue_.IsEmpty()) {
-    std::unique_ptr<MaglevCompilationJob> job;
-    destruction_queue_.Dequeue(&job);
+  while (queues_->destruction.Dequeue()) {
   }
-  if (behavior == BlockingBehavior::kBlock && job_handle_->IsValid()) {
-    AwaitCompileJobs();
-  }
-  while (!outgoing_queue_.IsEmpty()) {
-    std::unique_ptr<MaglevCompilationJob> job;
-    if (outgoing_queue_.Dequeue(&job)) {
-      Compiler::DisposeMaglevCompilationJob(job.get(), isolate_);
-    }
+  if (behavior == BlockingBehavior::kBlock) AwaitCompileJobs();
+  while (auto job = queues_->outgoing.Dequeue()) {
+    Compiler::DisposeMaglevCompilationJob(job.get(), isolate_);
   }
 }
 

@@ -9,6 +9,7 @@
 #include "src/base/fpu.h"
 #include "src/baseline/baseline-compiler.h"
 #include "src/codegen/compiler.h"
+#include "src/compiler-dispatcher/compilation-queue.h"
 #include "src/execution/isolate.h"
 #include "src/handles/global-handles-inl.h"
 #include "src/heap/factory-inl.h"
@@ -17,7 +18,6 @@
 #include "src/heap/parked-scope.h"
 #include "src/objects/fixed-array-inl.h"
 #include "src/objects/js-function-inl.h"
-#include "src/utils/locked-queue-inl.h"
 
 namespace v8 {
 namespace internal {
@@ -99,8 +99,6 @@ class BaselineBatchCompilerJob {
   BaselineBatchCompilerJob(Isolate* isolate,
                            DirectHandle<WeakFixedArray> task_queue,
                            int batch_size) {
-    handles_ = isolate->NewPersistentHandles();
-    tasks_.reserve(batch_size);
     for (int i = 0; i < batch_size; i++) {
       Tagged<MaybeObject> maybe_sfi = task_queue->get(i);
       // TODO(victorgomes): Do I need to clear the value?
@@ -113,6 +111,10 @@ class BaselineBatchCompilerJob {
       if (!CanCompileWithConcurrentBaseline(shared, isolate)) continue;
       // Skip functions that are already being compiled.
       if (shared->is_sparkplug_compiling()) continue;
+      if (!handles_) {
+        handles_ = isolate->NewPersistentHandles();
+        tasks_.reserve(batch_size);
+      }
       tasks_.emplace_back(isolate, handles_.get(), shared);
     }
     if (v8_flags.trace_baseline) {
@@ -121,6 +123,8 @@ class BaselineBatchCompilerJob {
              tasks_.size());
     }
   }
+
+  bool empty() const { return tasks_.empty(); }
 
   // Executed in the background thread.
   void Compile(LocalIsolate* local_isolate) {
@@ -141,6 +145,8 @@ class BaselineBatchCompilerJob {
   }
 
  private:
+  friend class v8::internal::CompilationQueue<BaselineBatchCompilerJob>;
+  std::unique_ptr<BaselineBatchCompilerJob> next_in_queue_;
   std::vector<BaselineCompilerTask> tasks_;
   std::unique_ptr<PersistentHandles> handles_;
 };
@@ -149,34 +155,31 @@ class ConcurrentBaselineCompiler {
  public:
   class JobDispatcher : public v8::JobTask {
    public:
-    JobDispatcher(
-        Isolate* isolate,
-        LockedQueue<std::unique_ptr<BaselineBatchCompilerJob>>* incoming_queue,
-        LockedQueue<std::unique_ptr<BaselineBatchCompilerJob>>* outcoming_queue)
-        : isolate_(isolate),
-          incoming_queue_(incoming_queue),
-          outgoing_queue_(outcoming_queue) {}
+    explicit JobDispatcher(ConcurrentBaselineCompiler* compiler)
+        : compiler_(compiler) {}
 
     void Run(JobDelegate* delegate) override {
+      if (compiler_->incoming_queue_.size() == 0) return;
+      Isolate* isolate = compiler_->isolate_;
       base::FlushDenormalsScope flush_denormals_scope(
-          isolate_->flush_denormals());
-      LocalIsolate local_isolate(isolate_, ThreadKind::kBackground);
+          isolate->flush_denormals());
+      LocalIsolate local_isolate(isolate, ThreadKind::kBackground);
       UnparkedScope unparked_scope(&local_isolate);
       LocalHandleScope handle_scope(&local_isolate);
 
-      while (!incoming_queue_->IsEmpty() && !delegate->ShouldYield()) {
-        std::unique_ptr<BaselineBatchCompilerJob> job;
-        if (!incoming_queue_->Dequeue(&job)) break;
-        DCHECK_NOT_NULL(job);
+      while (!delegate->ShouldYield()) {
+        auto job = compiler_->incoming_queue_.Dequeue();
+        if (!job) break;
         job->Compile(&local_isolate);
-        outgoing_queue_->Enqueue(std::move(job));
+        if (compiler_->outgoing_queue_.Enqueue(std::move(job))) {
+          isolate->stack_guard()->RequestInstallBaselineCode();
+        }
       }
-      isolate_->stack_guard()->RequestInstallBaselineCode();
     }
 
     size_t GetMaxConcurrency(size_t worker_count) const override {
       size_t max_threads = v8_flags.concurrent_sparkplug_max_threads;
-      size_t num_tasks = incoming_queue_->size() + worker_count;
+      size_t num_tasks = compiler_->incoming_queue_.size() + worker_count;
       if (max_threads > 0) {
         return std::min(max_threads, num_tasks);
       }
@@ -184,21 +187,16 @@ class ConcurrentBaselineCompiler {
     }
 
    private:
-    Isolate* isolate_;
-    LockedQueue<std::unique_ptr<BaselineBatchCompilerJob>>* incoming_queue_;
-    LockedQueue<std::unique_ptr<BaselineBatchCompilerJob>>* outgoing_queue_;
+    ConcurrentBaselineCompiler* const compiler_;
   };
 
   explicit ConcurrentBaselineCompiler(Isolate* isolate) : isolate_(isolate) {
-    if (v8_flags.concurrent_sparkplug) {
-      TaskPriority priority =
-          v8_flags.concurrent_sparkplug_high_priority_threads
-              ? TaskPriority::kUserBlocking
-              : TaskPriority::kUserVisible;
-      job_handle_ = V8::GetCurrentPlatform()->PostJob(
-          priority, std::make_unique<JobDispatcher>(isolate_, &incoming_queue_,
-                                                    &outgoing_queue_));
-    }
+    DCHECK(v8_flags.concurrent_sparkplug);
+    TaskPriority priority = v8_flags.concurrent_sparkplug_high_priority_threads
+                                ? TaskPriority::kUserBlocking
+                                : TaskPriority::kUserVisible;
+    job_handle_ = V8::GetCurrentPlatform()->CreateJob(
+        priority, std::make_unique<JobDispatcher>(this));
   }
 
   ~ConcurrentBaselineCompiler() {
@@ -209,27 +207,22 @@ class ConcurrentBaselineCompiler {
     }
   }
 
-  void CompileBatch(Handle<WeakFixedArray> task_queue, int batch_size) {
-    DCHECK(v8_flags.concurrent_sparkplug);
-    RCS_SCOPE(isolate_, RuntimeCallCounterId::kCompileBaseline);
-    incoming_queue_.Enqueue(std::make_unique<BaselineBatchCompilerJob>(
-        isolate_, task_queue, batch_size));
+  void CompileBatch(std::unique_ptr<BaselineBatchCompilerJob> job) {
+    incoming_queue_.Enqueue(std::move(job));
     job_handle_->NotifyConcurrencyIncrease();
   }
 
   void InstallBatch() {
-    while (!outgoing_queue_.IsEmpty()) {
-      std::unique_ptr<BaselineBatchCompilerJob> job;
-      outgoing_queue_.Dequeue(&job);
+    while (auto job = outgoing_queue_.Dequeue()) {
       job->Install(isolate_);
     }
   }
 
  private:
-  Isolate* isolate_;
-  std::unique_ptr<JobHandle> job_handle_ = nullptr;
-  LockedQueue<std::unique_ptr<BaselineBatchCompilerJob>> incoming_queue_;
-  LockedQueue<std::unique_ptr<BaselineBatchCompilerJob>> outgoing_queue_;
+  Isolate* const isolate_;
+  CompilationQueue<BaselineBatchCompilerJob> incoming_queue_;
+  CompilationQueue<BaselineBatchCompilerJob> outgoing_queue_;
+  std::unique_ptr<JobHandle> job_handle_;
 };
 
 BaselineBatchCompiler::BaselineBatchCompiler(Isolate* isolate)
@@ -237,12 +230,7 @@ BaselineBatchCompiler::BaselineBatchCompiler(Isolate* isolate)
       compilation_queue_(Handle<WeakFixedArray>::null()),
       last_index_(0),
       estimated_instruction_size_(0),
-      enabled_(true) {
-  if (v8_flags.concurrent_sparkplug) {
-    concurrent_compiler_ =
-        std::make_unique<ConcurrentBaselineCompiler>(isolate_);
-  }
-}
+      enabled_(true) {}
 
 BaselineBatchCompiler::~BaselineBatchCompiler() {
   if (!compilation_queue_.is_null()) {
@@ -292,7 +280,7 @@ void BaselineBatchCompiler::Enqueue(DirectHandle<SharedFunctionInfo> shared) {
 
 void BaselineBatchCompiler::InstallBatch() {
   DCHECK(v8_flags.concurrent_sparkplug);
-  concurrent_compiler_->InstallBatch();
+  if (concurrent_compiler_) concurrent_compiler_->InstallBatch();
 }
 
 void BaselineBatchCompiler::EnsureQueueCapacity() {
@@ -329,8 +317,17 @@ void BaselineBatchCompiler::CompileBatch(DirectHandle<JSFunction> function) {
 void BaselineBatchCompiler::CompileBatchConcurrent(
     Tagged<SharedFunctionInfo> shared) {
   Enqueue(DirectHandle<SharedFunctionInfo>(shared, isolate_));
-  concurrent_compiler_->CompileBatch(compilation_queue_, last_index_);
+  DCHECK(v8_flags.concurrent_sparkplug);
+  RCS_SCOPE(isolate_, RuntimeCallCounterId::kCompileBaseline);
+  auto job = std::make_unique<BaselineBatchCompilerJob>(
+      isolate_, compilation_queue_, last_index_);
   ClearBatch();
+  if (job->empty()) return;
+  if (!concurrent_compiler_) {
+    concurrent_compiler_ =
+        std::make_unique<ConcurrentBaselineCompiler>(isolate_);
+  }
+  concurrent_compiler_->CompileBatch(std::move(job));
 }
 
 bool BaselineBatchCompiler::ShouldCompileBatch(
