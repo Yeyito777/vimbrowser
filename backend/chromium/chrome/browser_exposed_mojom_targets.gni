@@ -61,8 +61,6 @@ browser_exposed_mojom_targets = [
   "//components/autofill/core/common/mojom:mojo_types",
   "//components/commerce/core/internals/mojom:mojo_bindings",
   "//components/commerce/core/mojom:mojo_bindings",
-  "//components/content_capture/common:mojo_interfaces",
-  "//components/content_capture/common:mojo_types",
   "//components/content_settings/common:mojom",
   "//components/content_settings/core/common:content_settings_enums",
   "//components/content_settings/core/common:content_settings_types",

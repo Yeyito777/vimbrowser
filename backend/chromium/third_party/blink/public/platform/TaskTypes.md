@@ -58,7 +58,6 @@ pausable. Some internal task queues are not.
 | InternalInspector                 | No          | No                      |  No        | No        | No       | No           |
 | InternalTranslation               | Yes         | No                      |  Yes       | Yes       | Yes      | Yes          |
 | InternalIntersectionObserver      | No          | No                      |  No        | Yes       | Yes      | Yes          |
-| InternalContentCapture            | Yes         | No                      |  Yes       | Yes       | Yes      | Yes          |
 | InternalNavigationAssociated      | No          | No                      |  No        | No        | No       | No           |
 | InternalFreezableIPC              | No          | No                      |  No        | Yes       | No       | No           |
 | InternalContinueScriptLoading     | No          | No                      |  No        | Yes       | Yes      | Yes          |

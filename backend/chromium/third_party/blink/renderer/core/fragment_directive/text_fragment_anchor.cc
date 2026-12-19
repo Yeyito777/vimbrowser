@@ -154,14 +154,10 @@ bool TextFragmentAnchor::GenerateNewTokenForSameDocument(
 
   // Only generate a token if it's going to be consumed (i.e. the new fragment
   // has a text fragment in it).
-  FragmentDirective& fragment_directive =
-      loader.GetFrame()->GetDocument()->fragmentDirective();
-  if (!fragment_directive.LastNavigationHadFragmentDirective() ||
-      fragment_directive.GetDirectives<TextDirective>().empty()) {
-    return false;
-  }
-
-  return true;
+  auto* directive =
+      loader.GetFrame()->GetDocument()->ExistingFragmentDirective();
+  return directive && directive->LastNavigationHadFragmentDirective() &&
+         !directive->GetDirectives<TextDirective>().empty();
 }
 
 // static
@@ -171,14 +167,14 @@ TextFragmentAnchor* TextFragmentAnchor::TryCreate(const KURL& url,
   DCHECK(RuntimeEnabledFeatures::TextFragmentIdentifiersEnabled(
       frame.DomWindow()));
 
-  HeapVector<Member<TextDirective>> text_directives =
-      frame.GetDocument()->fragmentDirective().GetDirectives<TextDirective>();
-
-  if (text_directives.empty() && frame.GetDocument()
-                                     ->fragmentDirective()
-                                     .LastNavigationHadFragmentDirective()) {
-    UseCounter::Count(frame.GetDocument(),
-                      WebFeature::kInvalidFragmentDirective);
+  HeapVector<Member<TextDirective>> text_directives;
+  if (auto* directive = frame.GetDocument()->ExistingFragmentDirective()) {
+    text_directives = directive->GetDirectives<TextDirective>();
+    if (text_directives.empty() &&
+        directive->LastNavigationHadFragmentDirective()) {
+      UseCounter::Count(frame.GetDocument(),
+                        WebFeature::kInvalidFragmentDirective);
+    }
   }
 
   if (frame.Loader().GetDocumentLoader()) {

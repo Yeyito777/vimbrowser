@@ -33,13 +33,11 @@
 #include "third_party/blink/renderer/core/layout/inline/inline_item_span.h"
 #include "third_party/blink/renderer/core/layout/layout_object.h"
 #include "third_party/blink/renderer/platform/geometry/length_functions.h"
-#include "third_party/blink/renderer/platform/graphics/dom_node_id.h"
 #include "third_party/blink/renderer/platform/wtf/forward.h"
 
 namespace blink {
 
 class AbstractInlineTextBox;
-class ContentCaptureManager;
 class OffsetMapping;
 struct InlineItemsData;
 struct InlineItemSpan;
@@ -285,11 +283,6 @@ class CORE_EXPORT LayoutText : public LayoutObject {
   bool MapDOMOffsetToTextContentOffset(const OffsetMapping&,
                                        unsigned* start,
                                        unsigned* end) const;
-  DOMNodeId EnsureNodeId();
-  bool HasNodeId() const {
-    NOT_DESTROYED();
-    return node_id_ != kInvalidDOMNodeId;
-  }
 
   void SetInlineItems(InlineItemsData* data, wtf_size_t begin, wtf_size_t size);
   void ClearInlineItems();
@@ -450,7 +443,6 @@ class CORE_EXPORT LayoutText : public LayoutObject {
   unsigned is_text_fragment_ : 1;
 
  private:
-  ContentCaptureManager* GetOrResetContentCaptureManager();
   void DetachAxHooks();
   void ClearBlockFlowCachedData();
 
@@ -469,7 +461,10 @@ class CORE_EXPORT LayoutText : public LayoutObject {
   mutable unsigned ignore_whitespace_for_accessibility_ : 1 = 0;
   mutable unsigned has_cached_ignore_whitespace_for_accessibility_ : 1 = 0;
 
-  DOMNodeId node_id_ = kInvalidDOMNodeId;
+  // The index of the first fragment item associated with this object in
+  // |FragmentItems::Items()|. Zero means there are no such item.
+  // Valid only when IsInLayoutNGInlineFormattingContext().
+  wtf_size_t first_fragment_item_index_ = 0u;
 
   String text_;
 
@@ -478,11 +473,6 @@ class CORE_EXPORT LayoutText : public LayoutObject {
       UninitializedLogicalStartingPoint();
 
   InlineItemSpan inline_items_;
-
-  // The index of the first fragment item associated with this object in
-  // |FragmentItems::Items()|. Zero means there are no such item.
-  // Valid only when IsInLayoutNGInlineFormattingContext().
-  wtf_size_t first_fragment_item_index_ = 0u;
 };
 
 inline wtf_size_t LayoutText::FirstInlineFragmentItemIndex() const {

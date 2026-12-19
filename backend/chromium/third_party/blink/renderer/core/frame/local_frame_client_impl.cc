@@ -198,11 +198,6 @@ WebLocalFrameImpl* LocalFrameClientImpl::GetWebFrame() const {
   return web_frame_.Get();
 }
 
-WebContentCaptureClient* LocalFrameClientImpl::GetWebContentCaptureClient()
-    const {
-  return web_frame_->ContentCaptureClient();
-}
-
 void LocalFrameClientImpl::DidCommitDocumentReplacementNavigation(
     DocumentLoader* loader) {
   if (web_frame_->Client()) {

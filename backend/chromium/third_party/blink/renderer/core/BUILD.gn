@@ -23,7 +23,6 @@ import("//third_party/blink/renderer/core/animation_frame/build.gni")
 import("//third_party/blink/renderer/core/annotation/build.gni")
 import("//third_party/blink/renderer/core/canvas_interventions/build.gni")
 import("//third_party/blink/renderer/core/clipboard/build.gni")
-import("//third_party/blink/renderer/core/content_capture/build.gni")
 import("//third_party/blink/renderer/core/context_features/build.gni")
 import("//third_party/blink/renderer/core/core.gni")
 import("//third_party/blink/renderer/core/css/build.gni")
@@ -256,8 +255,6 @@ component("core") {
                          "",
                          "canvas_interventions")
   sources += rebase_path(blink_core_sources_clipboard, "", "clipboard")
-  sources +=
-      rebase_path(blink_core_sources_content_capture, "", "content_capture")
   sources +=
       rebase_path(blink_core_sources_context_features, "", "context_features")
   sources += rebase_path(blink_core_sources_css, "", "css")

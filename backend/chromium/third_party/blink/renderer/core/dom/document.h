@@ -247,7 +247,6 @@ class SVGUseElement;
 class ScriptElementBase;
 class ScriptRegexp;
 class ScriptRunner;
-class ScriptRunnerDelayer;
 class ScriptValue;
 class ScriptableDocumentParser;
 class ScriptedAnimationController;
@@ -1345,7 +1344,10 @@ class CORE_EXPORT Document : public ContainerNode,
 
   // Fragment directive API, currently used to feature detect text-fragments.
   // https://wicg.github.io/scroll-to-text-fragment/#feature-detectability
-  FragmentDirective& fragmentDirective() const;
+  FragmentDirective& fragmentDirective();
+  FragmentDirective* ExistingFragmentDirective() const {
+    return fragment_directive_.Get();
+  }
 
   // Sends a query via Mojo to ask whether the user has any private
   // tokens. This can reject on permissions errors (e.g. associating |issuer|
@@ -1416,7 +1418,8 @@ class CORE_EXPORT Document : public ContainerNode,
   // Decide which element is to define the viewport's overflow policy.
   Element* ViewportDefiningElement() const;
 
-  DocumentMarkerController& Markers() const { return *markers_; }
+  DocumentMarkerController& Markers() const;
+  DocumentMarkerController* ExistingMarkers() const { return markers_.Get(); }
 
   // Support for Javascript execCommand, and related methods
   // See "core/editing/commands/document_exec_command.cc" for implementations.
@@ -1455,7 +1458,7 @@ class CORE_EXPORT Document : public ContainerNode,
   // Return the agent.
   Agent& GetAgent() const;
 
-  ScriptRunner* GetScriptRunner() { return script_runner_.Get(); }
+  ScriptRunner* GetScriptRunner();
   const base::ElapsedTimer& GetStartTime() const { return start_time_; }
 
   V8HTMLOrSVGScriptElement* currentScriptForBinding() const;
@@ -1683,11 +1686,10 @@ class CORE_EXPORT Document : public ContainerNode,
   DocumentAnimations& GetDocumentAnimations() const {
     return *document_animations_;
   }
-  DocumentTimeline& Timeline() const { return *timeline_; }
-  PendingAnimations& GetPendingAnimations() { return *pending_animations_; }
-  WorkletAnimationController& GetWorkletAnimationController() {
-    return *worklet_animation_controller_;
-  }
+  DocumentTimeline& Timeline() const;
+  DocumentTimeline* ExistingTimeline() const;
+  PendingAnimations& GetPendingAnimations();
+  WorkletAnimationController& GetWorkletAnimationController();
 
   void AttachCompositorTimeline(cc::AnimationTimeline*) const;
 
@@ -2832,7 +2834,7 @@ class CORE_EXPORT Document : public ContainerNode,
 
   Vector<AXContext*> ax_contexts_;
   Member<AXObjectCache> ax_object_cache_;
-  Member<DocumentMarkerController> markers_;
+  mutable Member<DocumentMarkerController> markers_;
 
   bool should_update_selection_after_layout_ = false;
 
@@ -2852,14 +2854,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // - ScriptSchedulingType::kInOrder
   // For other scheduling types, see ScriptLoader and HTMLParserScriptRunner.
   Member<ScriptRunner> script_runner_;
-  Member<ScriptRunnerDelayer> script_runner_delayer_;
-
-  // Defers the script runner until prerender activation, triggered by
-  // prerender-until-script. See https://crbug.com/428500219 for details.
-  // There is another plan to allow other triggers to specify whether to delay
-  // async scripts during prerendering, so it is named as
-  // `prerender_script_runner_delayer_`.
-  Member<ScriptRunnerDelayer> prerender_script_runner_delayer_;
 
   HeapVector<Member<ScriptElementBase>> current_script_stack_;
 
@@ -3024,9 +3018,6 @@ class CORE_EXPORT Document : public ContainerNode,
   LocaleIdentifierToLocaleMap locale_cache_;
 
   Member<DocumentAnimations> document_animations_;
-  Member<DocumentTimeline> timeline_;
-  Member<PendingAnimations> pending_animations_;
-  Member<WorkletAnimationController> worklet_animation_controller_;
   AnimationClock animation_clock_;
 
   Member<Document> template_document_;

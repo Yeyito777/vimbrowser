@@ -335,7 +335,7 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
  protected:
   void EnsureIdForTesting() {
     NOT_DESTROYED();
-    fragment_->EnsureId();
+    fragment_.EnsureId();
   }
 
  private:
@@ -575,7 +575,7 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
 
   UniqueObjectId UniqueId() const {
     NOT_DESTROYED();
-    return fragment_->UniqueId();
+    return fragment_.UniqueId();
   }
 
   // Returns true if the overflow property should be respected. Otherwise
@@ -2911,12 +2911,12 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   // See ../paint/README.md for more on fragments.
   const FragmentData& FirstFragment() const {
     NOT_DESTROYED();
-    return *fragment_;
+    return fragment_;
   }
 
   const FragmentDataList& FragmentList() const {
     NOT_DESTROYED();
-    return *fragment_;
+    return fragment_;
   }
 
   bool IsFragmented() const {
@@ -3119,10 +3119,10 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
       SetShouldDoFullPaintInvalidation(PaintInvalidationReason::kLayout);
     }
 
-    FragmentData& FirstFragment() { return *layout_object_.fragment_; }
-    FragmentDataList& FragmentList() { return *layout_object_.fragment_; }
+    FragmentData& FirstFragment() { return layout_object_.fragment_; }
+    FragmentDataList& FragmentList() { return layout_object_.fragment_; }
 
-    void EnsureId() { layout_object_.fragment_->EnsureId(); }
+    void EnsureId() { layout_object_.fragment_.EnsureId(); }
 
    protected:
     friend class LayoutBoxModelObject;
@@ -4178,7 +4178,7 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
 
     // True if LayoutBox::frame_size_ has the latest value computed from its
     // physical fragments.
-    // This is set to false when LayoutBox::layout_results_ is updated.
+    // This is set to false when the cached layout results change.
     ADD_BOOLEAN_BITFIELD(has_valid_cached_geometry_, HasValidCachedGeometry);
 
     // True if the size has changed since the associated PaintLayer updated
@@ -4240,7 +4240,7 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   Member<LayoutObject> parent_;
   Member<LayoutObject> previous_;
   Member<LayoutObject> next_;
-  Member<FragmentDataList> fragment_;
+  FragmentDataList fragment_;
 
 #if DCHECK_IS_ON()
   friend class CachedTextInputInfo;

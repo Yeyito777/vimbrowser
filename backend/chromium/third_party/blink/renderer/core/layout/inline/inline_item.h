@@ -20,7 +20,8 @@ namespace blink {
 
 class LayoutObject;
 
-using InlineItems = HeapVector<Member<InlineItem>>;
+// The single run in an ordinary text block lives in InlineItemsData itself.
+using InlineItems = HeapVector<Member<InlineItem>, 1>;
 
 // Class representing a single text node or styled inline element with text
 // content segmented by style, text direction, sideways rotation, font fallback

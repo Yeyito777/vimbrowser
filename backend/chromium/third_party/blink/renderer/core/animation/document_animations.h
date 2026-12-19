@@ -48,13 +48,21 @@ namespace blink {
 
 class AnimationTimeline;
 class Document;
+class DocumentTimeline;
 class PaintArtifactCompositor;
+class PendingAnimations;
+class WorkletAnimationController;
 
 class CORE_EXPORT DocumentAnimations final
     : public GarbageCollected<DocumentAnimations> {
  public:
   DocumentAnimations(Document*);
   ~DocumentAnimations() = default;
+
+  DocumentTimeline* DefaultTimeline() const { return default_timeline_.Get(); }
+  DocumentTimeline& EnsureDefaultTimeline();
+  PendingAnimations& EnsurePendingAnimations();
+  WorkletAnimationController& EnsureWorkletAnimationController();
 
   uint64_t TransitionGeneration() const {
     return current_transition_generation_;
@@ -131,10 +139,16 @@ class CORE_EXPORT DocumentAnimations final
   void RemoveReplacedAnimations(ReplaceableAnimationsMap*);
 
  private:
+  void UpdateAnimationTiming(TimingUpdateReason);
   void MarkPendingIfCompositorPropertyAnimationChanges(
       const PaintArtifactCompositor*);
 
   Member<Document> document_;
+  // The frame lifecycle visits this registry even when there are no
+  // animations. Only actual animation consumers create these services.
+  Member<DocumentTimeline> default_timeline_;
+  Member<PendingAnimations> pending_animations_;
+  Member<WorkletAnimationController> worklet_animation_controller_;
   HeapHashSet<WeakMember<AnimationTimeline>> timelines_;
   HeapHashSet<WeakMember<AnimationTrigger>> triggers_;
   // Animations which should be attached to triggers after style and layout

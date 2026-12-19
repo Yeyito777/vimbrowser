@@ -2913,8 +2913,9 @@ void LocalFrameView::RunPaintLifecyclePhase(PaintBenchmarkMode benchmark_mode) {
         Document& document = frame_view.GetLayoutView()->GetDocument();
         // Attach the compositor timeline during the commit as it blocks on
         // the previous commit completion.
-        document.AttachCompositorTimeline(
-            document.Timeline().CompositorTimeline());
+        if (auto* timeline = document.ExistingTimeline()) {
+          document.AttachCompositorTimeline(timeline->CompositorTimeline());
+        }
         {
           // Updating animations can notify ready promises which could mutate
           // the DOM. We should delay these until we have finished the lifecycle

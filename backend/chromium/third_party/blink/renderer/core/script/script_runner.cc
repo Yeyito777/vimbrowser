@@ -158,12 +158,13 @@ void ScriptRunner::QueueScriptForExecution(PendingScript* pending_script,
 }
 
 void ScriptRunner::AddDelayReason(DelayReason delay_reason) {
-  DCHECK(!IsActive(delay_reason));
   active_delay_reasons_ |= static_cast<DelayReasons>(delay_reason);
 }
 
 void ScriptRunner::RemoveDelayReason(DelayReason delay_reason) {
-  DCHECK(IsActive(delay_reason));
+  if (!IsActive(delay_reason)) {
+    return;
+  }
   active_delay_reasons_ &= ~static_cast<DelayReasons>(delay_reason);
 
   HeapVector<Member<PendingScript>> pending_async_scripts(
@@ -278,30 +279,6 @@ void ScriptRunner::Trace(Visitor* visitor) const {
   visitor->Trace(pending_in_order_scripts_);
   visitor->Trace(pending_async_scripts_);
   PendingScriptClient::Trace(visitor);
-}
-
-ScriptRunnerDelayer::ScriptRunnerDelayer(ScriptRunner* script_runner,
-                                         ScriptRunner::DelayReason delay_reason)
-    : script_runner_(script_runner), delay_reason_(delay_reason) {}
-
-void ScriptRunnerDelayer::Activate() {
-  if (activated_)
-    return;
-  activated_ = true;
-  if (script_runner_)
-    script_runner_->AddDelayReason(delay_reason_);
-}
-
-void ScriptRunnerDelayer::Deactivate() {
-  if (!activated_)
-    return;
-  activated_ = false;
-  if (script_runner_)
-    script_runner_->RemoveDelayReason(delay_reason_);
-}
-
-void ScriptRunnerDelayer::Trace(Visitor* visitor) const {
-  visitor->Trace(script_runner_);
 }
 
 }  // namespace blink

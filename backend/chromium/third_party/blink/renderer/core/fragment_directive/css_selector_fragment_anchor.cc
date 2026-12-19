@@ -26,10 +26,12 @@ CssSelectorFragmentAnchor* CssSelectorFragmentAnchor::TryCreate(
   DCHECK(RuntimeEnabledFeatures::CSSSelectorFragmentAnchorEnabled());
 
   Document& doc = *frame.GetDocument();
-  HeapVector<Member<CssSelectorDirective>> css_selector_directives =
-      frame.GetDocument()
-          ->fragmentDirective()
-          .GetDirectives<CssSelectorDirective>();
+  auto* fragment_directive = doc.ExistingFragmentDirective();
+  if (!fragment_directive) {
+    return nullptr;
+  }
+  auto css_selector_directives =
+      fragment_directive->GetDirectives<CssSelectorDirective>();
 
   if (css_selector_directives.empty())
     return nullptr;

@@ -10,7 +10,6 @@
 #include "third_party/blink/renderer/core/editing/frame_selection.h"
 #include "third_party/blink/renderer/core/editing/markers/custom_highlight_marker.h"
 #include "third_party/blink/renderer/core/editing/markers/document_marker_controller.h"
-#include "third_party/blink/renderer/core/editing/markers/glic_marker.h"
 #include "third_party/blink/renderer/core/editing/markers/styleable_marker.h"
 #include "third_party/blink/renderer/core/editing/markers/text_match_marker.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
@@ -356,12 +355,11 @@ void HighlightPainter::SelectionPaintState::PaintSelectedText(
     TextPainter& text_painter,
     const TextFragmentPaintInfo& fragment_paint_info,
     const TextPaintStyle& text_style,
-    DOMNodeId node_id,
     const AutoDarkMode& auto_dark_mode) {
-  text_painter.PaintSelectedText(
-      fragment_paint_info, selection_status_.start, selection_status_.end,
-      text_style, selection_style_.style, LineRelativeSelectionRect(), node_id,
-      auto_dark_mode);
+  text_painter.PaintSelectedText(fragment_paint_info, selection_status_.start,
+                                 selection_status_.end, text_style,
+                                 selection_style_.style,
+                                 LineRelativeSelectionRect(), auto_dark_mode);
 }
 
 // Paint the given text range in the given style, suppressing the text proper
@@ -371,11 +369,10 @@ void HighlightPainter::SelectionPaintState::
         TextPainter& text_painter,
         const TextFragmentPaintInfo& fragment_paint_info,
         const TextPaintStyle& text_style,
-        DOMNodeId node_id,
         const AutoDarkMode& auto_dark_mode) {
   // First paint the shadows for the whole range.
   if (text_style.shadow) {
-    text_painter.Paint(fragment_paint_info, text_style, node_id, auto_dark_mode,
+    text_painter.Paint(fragment_paint_info, text_style, auto_dark_mode,
                        TextPainter::kShadowsOnly);
   }
 
@@ -384,12 +381,12 @@ void HighlightPainter::SelectionPaintState::
   if (fragment_paint_info.from < selection_status_.start) {
     text_painter.Paint(
         fragment_paint_info.WithEndOffset(selection_status_.start), text_style,
-        node_id, auto_dark_mode, TextPainter::kTextProperOnly);
+        auto_dark_mode, TextPainter::kTextProperOnly);
   }
   if (selection_status_.end < fragment_paint_info.to) {
     text_painter.Paint(
         fragment_paint_info.WithStartOffset(selection_status_.end), text_style,
-        node_id, auto_dark_mode, TextPainter::kTextProperOnly);
+        auto_dark_mode, TextPainter::kTextProperOnly);
   }
 }
 
@@ -442,33 +439,33 @@ HighlightPainter::HighlightPainter(
   if (!fragment_item_.IsGeneratedText()) {
     const auto* text_node = DynamicTo<Text>(node_);
     if (text_node) {
-      DocumentMarkerController& controller = node_->GetDocument().Markers();
-      if (controller.HasAnyMarkersForText(*text_node)) {
+      auto* controller = node_->GetDocument().ExistingMarkers();
+      if (controller && controller->HasAnyMarkersForText(*text_node)) {
         fragment_dom_offsets_ = GetFragmentDOMOffsets(
             *text_node, fragment_paint_info_.from, fragment_paint_info_.to);
         DCHECK(fragment_dom_offsets_);
-        markers_ = controller.ComputeMarkersToPaint(*text_node);
+        markers_ = controller->ComputeMarkersToPaint(*text_node);
         if (!paint_info.IsPrivacyPreserving()) {
           // When preserving privacy, only paint custom highlights and
           // find-in-page. This check only protects markers painted with the
           // highlight overlay system.
-          target_ = controller.MarkersFor(
+          target_ = controller->MarkersFor(
               *text_node, DocumentMarker::kTextFragment,
               fragment_dom_offsets_->start, fragment_dom_offsets_->end);
-          spelling_ = controller.MarkersFor(
+          spelling_ = controller->MarkersFor(
               *text_node, DocumentMarker::kSpelling,
               fragment_dom_offsets_->start, fragment_dom_offsets_->end);
-          grammar_ = controller.MarkersFor(*text_node, DocumentMarker::kGrammar,
-                                           fragment_dom_offsets_->start,
-                                           fragment_dom_offsets_->end);
+          grammar_ = controller->MarkersFor(
+              *text_node, DocumentMarker::kGrammar,
+              fragment_dom_offsets_->start, fragment_dom_offsets_->end);
         }
         if (RuntimeEnabledFeatures::SearchTextHighlightPseudoEnabled() &&
             !fragment_item_.IsSvgText()) {
-          search_ = controller.MarkersFor(
+          search_ = controller->MarkersFor(
               *text_node, DocumentMarker::kTextMatch,
               fragment_dom_offsets_->start, fragment_dom_offsets_->end);
         }
-        custom_ = controller.MarkersFor(
+        custom_ = controller->MarkersFor(
             *text_node, DocumentMarker::kCustomHighlight,
             fragment_dom_offsets_->start, fragment_dom_offsets_->end);
       } else if (selection) {
@@ -586,7 +583,7 @@ void HighlightPainter::PaintNonCssMarkers(Phase phase) {
         }
         text_painter_.Paint(
             fragment_paint_info_.Slice(paint_start_offset, paint_end_offset),
-            text_style, kInvalidDOMNodeId, foreground_auto_dark_mode_);
+            text_style, foreground_auto_dark_mode_);
       } break;
 
       case DocumentMarker::kComposition:
@@ -625,14 +622,6 @@ void HighlightPainter::PaintNonCssMarkers(Phase phase) {
         }
         break;
       }
-      case DocumentMarker::kGlic: {
-        // GLIC markers may be related to agentic AI or other features that the
-        // document origin would not normally have access to.
-        if (phase == kBackground && !paint_info_.IsPrivacyPreserving()) {
-          PaintBackgroundForGlicMarker(marker, text, paint_start_offset,
-                                       paint_end_offset);
-        }
-      } break;
       case DocumentMarker::kSpelling:
       case DocumentMarker::kGrammar:
       case DocumentMarker::kTextFragment:
@@ -795,11 +784,11 @@ void HighlightPainter::PaintOneSpellingGrammarDecoration(
       LineFor(marker_type));
 }
 
-void HighlightPainter::PaintOriginatingShadow(const TextPaintStyle& text_style,
-                                              DOMNodeId node_id) {
+void HighlightPainter::PaintOriginatingShadow(
+    const TextPaintStyle& text_style) {
   // Paint the shadows for the whole range.
   if (text_style.shadow) {
-    text_painter_.Paint(fragment_paint_info_, text_style, node_id,
+    text_painter_.Paint(fragment_paint_info_, text_style,
                         foreground_auto_dark_mode_, TextPainter::kShadowsOnly);
   }
 }
@@ -833,7 +822,6 @@ const PhysicalRect HighlightPainter::ComputeBackgroundRectForSelection(
 
 void HighlightPainter::PaintHighlightOverlays(
     const TextPaintStyle& originating_text_style,
-    DOMNodeId node_id,
     bool paint_marker_backgrounds,
     std::optional<AffineTransform> rotation) {
   DCHECK_EQ(paint_case_, kOverlay);
@@ -904,7 +892,7 @@ void HighlightPainter::PaintHighlightOverlays(
           text_shadow_style.current_color = merged.inner.current_color;
           text_painter_.Paint(
               fragment_paint_info_.Slice(merged.from, merged.to),
-              text_shadow_style, node_id, foreground_auto_dark_mode_,
+              text_shadow_style, foreground_auto_dark_mode_,
               TextPainter::kShadowsOnly);
         };
     for (const HighlightPart& part : parts_) {
@@ -970,7 +958,7 @@ void HighlightPainter::PaintHighlightOverlays(
           &start, &end);
 
       text_painter_.Paint(fragment_paint_info_.Slice(start, end), part.style,
-                          node_id, foreground_auto_dark_mode_,
+                          foreground_auto_dark_mode_,
                           TextPainter::kTextProperOnly);
     }
 
@@ -1245,23 +1233,9 @@ void HighlightPainter::PaintTextForCompositionMarker(
 
   text_painter_.Paint(
       fragment_paint_info_.Slice(paint_start_offset, paint_end_offset),
-      text_style, kInvalidDOMNodeId, foreground_auto_dark_mode_);
+      text_style, foreground_auto_dark_mode_);
 
   decoration_painter.PaintOnlyLineThrough();
-}
-
-void HighlightPainter::PaintBackgroundForGlicMarker(
-    const DocumentMarker* marker,
-    const StringView& text,
-    unsigned paint_start_offset,
-    unsigned paint_end_offset) {
-  const auto& glic_highlight = To<GlicMarker>(*marker);
-  gfx::RectF text_box(
-      ComputeBackgroundRect(text, paint_start_offset, paint_end_offset));
-  cc::PaintFlags flags;
-  flags.setAntiAlias(true);
-  flags.setColor(glic_highlight.BackgroundColor().toSkColor4f());
-  paint_info_.context.Canvas()->drawRect(RectFToSkRect(text_box), flags);
 }
 
 }  // namespace blink

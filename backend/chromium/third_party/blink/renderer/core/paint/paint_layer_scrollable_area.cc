@@ -63,7 +63,6 @@
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
 #include "third_party/blink/renderer/core/animation/scroll_timeline.h"
-#include "third_party/blink/renderer/core/content_capture/content_capture_manager.h"
 #include "third_party/blink/renderer/core/core_probes_inl.h"
 #include "third_party/blink/renderer/core/css/color_scheme_flags.h"
 #include "third_party/blink/renderer/core/css/container_query_evaluator.h"
@@ -527,11 +526,6 @@ void PaintLayerScrollableArea::UpdateScrollOffset(
       scroll_type == mojom::blink::ScrollType::kScrollStart) {
     ShowNonMacOverlayScrollbars();
     GetScrollAnchor()->Clear();
-  }
-  if (ContentCaptureManager* manager = frame_view->GetFrame()
-                                           .LocalFrameRoot()
-                                           .GetOrResetContentCaptureManager()) {
-    manager->OnScrollPositionChanged();
   }
   if (AXObjectCache* cache =
           GetLayoutBox()->GetDocument().ExistingAXObjectCache())

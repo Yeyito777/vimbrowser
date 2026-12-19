@@ -139,8 +139,6 @@ perfetto::StaticString TaskTypeNames::TaskTypeToString(TaskType task_type) {
       return "WorkerAnimation";
     case TaskType::kInternalTranslation:
       return "InternalTranslation";
-    case TaskType::kInternalContentCapture:
-      return "InternalContentCapture";
     case TaskType::kInternalNavigationAssociated:
       return "InternalNavigationAssociated";
     case TaskType::kInternalNavigationAssociatedUnfreezable:

@@ -75,7 +75,8 @@ void PageAnimator::ServiceScriptedAnimations(
   DocumentsVector documents = GetAllDocuments(page_->MainFrame());
   for (const auto& [document, can_throttle] : documents) {
     static TimeClamper time_clamper;
-    base::TimeTicks animation_time = document->Timeline().CalculateZeroTime();
+    base::TimeTicks animation_time =
+        DocumentTimeline::DefaultZeroTime(*document);
     if (monotonic_animation_start_time > animation_time) {
       animation_time += time_clamper.ClampTimeResolution(
           monotonic_animation_start_time - animation_time,
@@ -130,7 +131,7 @@ void PageAnimator::ServiceScriptedAnimations(
     }
 
     controller->SetCurrentFrameTimeMs(
-        window->document()->Timeline().CurrentTimeMilliseconds().value());
+        DocumentTimeline::DefaultCurrentTimeMilliseconds(*window->document()));
     controller->SetCurrentFrameLegacyTimeMs(
         loader->GetTiming()
             .MonotonicTimeToPseudoWallTime(monotonic_time_now)
