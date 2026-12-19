@@ -46,6 +46,9 @@ Current command text is simple whitespace-tokenized UTF-8-ish text. This keeps t
 Opaque JavaScript is transported by automation clients through `js-base64` and
 `frame-js-base64`. Their final argument is standard base64 over the exact UTF-8
 source, avoiding command-line whitespace normalization and newline framing.
+Both versions of `vimbrowser-ipc` select these forms automatically when a
+`js` or `frame-js` argument spans multiple lines. Other commands must fit
+on one line. The 1 MiB limit applies after encoding.
 
 Responses are either:
 
