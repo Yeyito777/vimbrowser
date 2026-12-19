@@ -21,7 +21,6 @@
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "components/variations/hashing.h"
-#include "extensions/buildflags/buildflags.h"
 #include "third_party/metrics_proto/system_profile.pb.h"
 
 
@@ -243,13 +242,7 @@ void StabilityMetricsHelper::LogRendererCrashImpl(
     CoarseRendererType renderer_type,
     int exit_code) {
   if (renderer_type == CoarseRendererType::kExtension) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    RecordStabilityEvent(StabilityEventType::kExtensionCrash);
-    base::UmaHistogramSparse("CrashExitCodes.Extension",
-                             MapCrashExitCodeForHistogram(exit_code));
-#else
     NOTREACHED();
-#endif
   } else {
     IncreaseRendererCrashCount();
     base::UmaHistogramSparse("CrashExitCodes.Renderer",

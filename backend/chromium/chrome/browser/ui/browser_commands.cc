@@ -18,17 +18,6 @@
 #include "pdf/buildflags.h"
 #include "rlz/buildflags/buildflags.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/ui/extensions/app_launch_params.h"
-#include "chrome/browser/ui/extensions/application_launch.h"
-#include "chrome/common/extensions/extension_metrics.h"
-#include "chrome/common/extensions/manifest_handlers/app_launch_info.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/extension_system.h"
-#include "extensions/common/extension.h"
-#include "extensions/common/extension_set.h"
-#endif
-
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/pdf_extension_util.h"
 #include "pdf/pdf_features.h"
@@ -48,9 +37,6 @@
 
 
 
-#if BUILDFLAG(IS_MAC)
-#include "chrome/browser/web_applications/extensions/launch.h"
-#endif
 
 #if BUILDFLAG(ENABLE_LENS_DESKTOP_GOOGLE_BRANDED_FEATURES)
 #include "components/lens/lens_features.h"
@@ -583,4 +569,3 @@ void ExecLensOverlay(Browser* browser) {}
 void ExecLensRegionSearch(Browser* browser) {}
 
 }  // namespace chrome
-

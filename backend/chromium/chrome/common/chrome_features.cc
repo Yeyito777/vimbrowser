@@ -1199,11 +1199,6 @@ BASE_FEATURE(kNewMacNotificationAPI, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kNoReferrers, base::FEATURE_DISABLED_BY_DEFAULT);
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-BASE_FEATURE(kOnConnectNative, base::FEATURE_DISABLED_BY_DEFAULT);
-#endif
-
-
 
 
 // Allows Chrome to do preconnect when prerender fails.
@@ -1232,18 +1227,6 @@ BASE_FEATURE(kAbusiveNotificationPermissionRevocation,
              "AbusiveOriginNotificationPermissionRevocation",
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-BASE_FEATURE(kSafetyHubExtensionsUwSTrigger, base::FEATURE_ENABLED_BY_DEFAULT);
-// Enables extensions that do not display proper privacy practices in the
-// Safety Hub Extension Reivew Panel.
-BASE_FEATURE(kSafetyHubExtensionsNoPrivacyPracticesTrigger,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-// Enables offstore extensions to be shown in the Safety Hub Extension
-// review panel.
-BASE_FEATURE(kSafetyHubExtensionsOffStoreTrigger,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
 
 BASE_FEATURE(kSafetyHubThreeDotDetails, base::FEATURE_ENABLED_BY_DEFAULT);
 

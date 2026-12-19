@@ -36,11 +36,6 @@
 #include "components/permissions/contexts/web_app_installation_permission_context.h"
 #include "components/permissions/contexts/window_management_permission_context.h"
 #include "components/permissions/permission_manager.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/clipboard/chrome_clipboard_permission_context_delegate.h"
-#endif
 
 #include "services/device/public/cpp/device_features.h"
 #include "services/device/public/cpp/geolocation/buildflags.h"
@@ -79,15 +74,6 @@ permissions::PermissionManager::PermissionContextMap CreatePermissionContexts(
   delegates.camera_pan_tilt_zoom_permission_context_delegate =
       std::make_unique<ChromeCameraPanTiltZoomPermissionContextDelegate>(
           profile);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  delegates.clipboard_read_write_permission_context_delegate =
-      std::make_unique<ChromeClipboardPermissionContextDelegate>(
-          ChromeClipboardPermissionContextDelegate::Type::kReadWrite);
-  delegates.clipboard_sanitized_write_permission_context_delegate =
-      std::make_unique<ChromeClipboardPermissionContextDelegate>(
-          ChromeClipboardPermissionContextDelegate::Type::kSanitizedWrite);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
   // Create default permission contexts initially.
   permissions::PermissionManager::PermissionContextMap permission_contexts =

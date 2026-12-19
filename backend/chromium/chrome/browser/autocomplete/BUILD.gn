@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//components/optimization_guide/features.gni")
-import("//extensions/buildflags/buildflags.gni")
 
 source_set("autocomplete") {
   sources = [
@@ -32,22 +31,6 @@ source_set("autocomplete") {
     "//components/search_engines",
     "//content/public/browser",
   ]
-
-  if (enable_extensions_core) {
-    sources += [
-      "keyword_extensions_delegate_impl.h",
-      "unscoped_extension_provider_delegate_impl.h",
-    ]
-    public_deps += [
-      "//extensions/buildflags",
-      "//extensions/common",
-    ]
-  }
-
-  if (enable_extensions) {
-    sources += [ "shortcuts_extensions_manager.h" ]
-    public_deps += [ "//extensions/browser" ]
-  }
 }
 
 source_set("impl") {
@@ -111,23 +94,6 @@ source_set("impl") {
     "//chrome/browser/ui/views/side_panel",
     "//chrome/browser/web_applications/app_service",
   ]
-
-  if (enable_extensions_core) {
-    sources += [
-      "keyword_extensions_delegate_impl.cc",
-      "unscoped_extension_provider_delegate_impl.cc",
-    ]
-    deps += [
-      "//chrome/browser/extensions",
-      "//chrome/browser/extensions/api/omnibox",
-      "//chrome/browser/omnibox",
-      "//extensions/browser",
-    ]
-  }
-
-  if (enable_extensions) {
-    sources += [ "shortcuts_extensions_manager.cc" ]
-  }
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }

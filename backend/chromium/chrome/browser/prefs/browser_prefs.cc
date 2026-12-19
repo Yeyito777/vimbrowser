@@ -162,35 +162,13 @@
 #include "components/webui/flags/pref_service_flags_storage.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/common/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "net/http/http_server_properties_manager.h"
 #include "pdf/buildflags.h"
 #include "rlz/buildflags/buildflags.h"
 
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-#include "chrome/browser/background/extensions/background_mode_manager.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/commands/command_service.h"
-#include "chrome/browser/extensions/extension_url_overrides.h"
-#include "chrome/browser/extensions/extension_util.h"
-#include "chrome/browser/ui/webui/extensions/extensions_ui_prefs.h"
-#include "extensions/browser/api/runtime/runtime_api.h"
-#include "extensions/browser/extension_prefs.h"
-#include "extensions/browser/permissions_manager.h"
-#include "extensions/browser/pref_names.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
 #if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/browser/prefs/browser_prefs.h"
 #endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/accessibility/animation_policy_prefs.h"
-#include "chrome/browser/extensions/preinstalled_apps.h"
-#include "extensions/browser/api/audio/audio_api.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/pdf_pref_names.h"
@@ -874,10 +852,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   // calls. Please follow the helper-function-first-then-direct-calls pattern
   // established above, and keep things alphabetized.
 
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-  BackgroundModeManager::RegisterPrefs(registry);
-#endif
-
   headless::RegisterPrefs(registry);
   IntranetRedirectDetector::RegisterPrefs(registry);
   media_router::RegisterLocalStatePrefs(registry);
@@ -1080,27 +1054,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   SessionDataService::RegisterProfilePrefs(registry);
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // vimbrowser: no extension activity log; keep its pref registered.
-  registry->RegisterIntegerPref(prefs::kWatchdogExtensionActive, 0);
-  extensions::PermissionsManager::RegisterProfilePrefs(registry);
-  extensions::ExtensionPrefs::RegisterProfilePrefs(registry);
-  extensions::RuntimeAPI::RegisterPrefs(registry);
-  extensions::CommandService::RegisterProfilePrefs(registry);
-  extensions::util::RegisterProfilePrefs(registry);
-  extensions_ui_prefs::RegisterProfilePrefs(registry);
-  ExtensionUrlOverrides::RegisterProfilePrefs(registry);
-  update_client::RegisterProfilePrefs(registry);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  RegisterAnimationPolicyPrefs(registry);
-  extensions::AudioAPI::RegisterUserPrefs(registry);
-  // TODO(devlin): This would be more inline with the other calls here if it
-  // were nested in either a class or separate namespace with a simple
-  // Register[Profile]Prefs() name.
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 #if BUILDFLAG(ENABLE_PDF)
   registry->RegisterListPref(prefs::kPdfLocalFileAccessAllowedForDomains,
                              base::ListValue());
@@ -1198,10 +1151,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   browser_switcher::BrowserSwitcherPrefs::RegisterProfilePrefs(registry);
   enterprise_signin::RegisterProfilePrefs(registry);
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS) && !BUILDFLAG(IS_CHROMEOS)
-  preinstalled_apps::RegisterProfilePrefs(registry);
 #endif
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)

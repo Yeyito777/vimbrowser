@@ -100,21 +100,8 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/content_switches.h"
-#include "extensions/buildflags/buildflags.h"
 #include "google_apis/gaia/gaia_auth_util.h"
 #include "ui/base/l10n/l10n_util.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/browser/extension_system.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
-#include "extensions/browser/api/management/management_api.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/common/extension_set.h"
-#include "extensions/common/manifest.h"
-#endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 #include "chrome/browser/sessions/app_session_service_factory.h"
@@ -248,35 +235,6 @@ void ProfileSizeTask(const base::FilePath& path, int enabled_app_count) {
   if (enabled_app_count != -1)
     UMA_HISTOGRAM_COUNTS_10000("Profile.AppCount", enabled_app_count);
 }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-
-// Returns the number of installed (and enabled) apps, excluding any component
-// apps.
-size_t GetEnabledAppCount(Profile* profile) {
-  if (extensions::ChromeContentBrowserClientExtensionsPart::
-          AreExtensionsDisabledForProfile(profile)) {
-    return 0u;
-  }
-
-  extensions::ExtensionRegistry* registry =
-      extensions::ExtensionRegistry::Get(profile);
-  DCHECK(registry);
-
-  size_t installed_apps = 0u;
-  const extensions::ExtensionSet& extensions = registry->enabled_extensions();
-  for (extensions::ExtensionSet::const_iterator iter = extensions.begin();
-       iter != extensions.end(); ++iter) {
-    if ((*iter)->is_app() &&
-        (*iter)->location() !=
-            extensions::mojom::ManifestLocation::kComponent) {
-      ++installed_apps;
-    }
-  }
-  return installed_apps;
-}
-
-#endif  // ENABLE_EXTENSIONS
 
 // Once a profile is initialized through LoadProfile this method is executed.
 // It will then run |client_callback| with the right profile.
@@ -1240,14 +1198,6 @@ void ProfileManager::DoFinalInitForServices(Profile* profile,
 
   TRACE_EVENT0("browser", "ProfileManager::DoFinalInitForServices");
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  bool extensions_enabled = !go_off_the_record;
-  extensions::ExtensionSystem::Get(profile)->InitForRegularProfile(
-      extensions_enabled);
-
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
   // Ensure NavigationPredictorKeyedService is started.
   NavigationPredictorKeyedServiceFactory::GetForProfile(profile);
 
@@ -1285,9 +1235,6 @@ void ProfileManager::DoFinalInitLogging(Profile* profile) {
 
   // Count number of extensions in this profile.
   int enabled_app_count = -1;
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  enabled_app_count = GetEnabledAppCount(profile);
-#endif
 
   // Log the profile size after a reasonable startup delay.
   base::ThreadPool::PostDelayedTask(

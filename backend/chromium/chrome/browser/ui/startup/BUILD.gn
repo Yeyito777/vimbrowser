@@ -6,7 +6,6 @@ import("//build/buildflag_header.gni")
 import("//build/config/chrome_build.gni")
 import("//build/config/ui.gni")
 import("//components/signin/features.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//rlz/buildflags/buildflags.gni")
 
 # Allow browser tests that startup with --gcpw-signin flag only on
@@ -199,10 +198,6 @@ source_set("impl") {
 
   if (toolkit_views) {
     deps += [ "//ui/views" ]
-  }
-
-  if (enable_extensions) {
-    deps += [ "//extensions/common" ]
   }
 
   if (is_chrome_for_testing) {

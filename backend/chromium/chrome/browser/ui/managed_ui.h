@@ -9,7 +9,6 @@
 #include <string>
 
 #include "build/build_config.h"
-#include "extensions/buildflags/buildflags.h"
 
 class GURL;
 class Profile;
@@ -32,8 +31,6 @@ struct VectorIcon;
 // N.B.: This is independent of Chrome OS's system tray message for enterprise
 // users.
 bool ShouldDisplayManagedUi(Profile* profile);
-
-#if !BUILDFLAG(IS_ANDROID) || BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 // The URL which management surfaces should link to for more info.
 //
@@ -68,7 +65,6 @@ std::u16string GetManagedUiWebUILabel(Profile* profile);
 // The label for the string describing whether the browser is managed or not, in
 // the chrome://settings/help page.
 std::u16string GetDeviceManagedUiHelpLabel(Profile* profile);
-#endif  // !BUILDFLAG(IS_ANDROID) || BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 std::u16string GetManagementPageSubtitle(Profile* profile);
 std::u16string GetManagementBubbleTitle(Profile* profile);

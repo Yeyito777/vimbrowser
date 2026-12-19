@@ -20,7 +20,6 @@ import("//chrome/services/speech/buildflags/buildflags.gni")
 import("//components/captive_portal/core/features.gni")
 import("//components/crash/core/app/vimbrowser.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
-import("//components/guest_view/buildflags/buildflags.gni")
 import("//components/lens/features.gni")
 import("//components/offline_pages/buildflags/features.gni")
 import("//components/os_crypt/sync/features.gni")
@@ -28,7 +27,6 @@ import("//components/surface_embed/buildflags/buildflags.gni")
 import("//content/public/common/features.gni")
 import("//crypto/features.gni")
 import("//device/vr/buildflags/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//media/gpu/args.gni")
 import("//net/features.gni")
 import("//pdf/features.gni")
@@ -125,7 +123,6 @@ source_set("flags") {
     "//components/webui/flags",
     "//content/public/common",
     "//device/vr/buildflags",
-    "//extensions/buildflags",
     "//media:media_buildflags",
     "//net:buildflags",
     "//pdf:buildflags",
@@ -336,8 +333,6 @@ static_library("browser") {
     "external_protocol/external_protocol_observer.h",
     "file_select_helper.cc",
     "file_select_helper.h",
-    "file_util_service.cc",
-    "file_util_service.h",
     "first_party_sets/first_party_sets_navigation_throttle.cc",
     "first_party_sets/first_party_sets_navigation_throttle.h",
     "first_party_sets/first_party_sets_policy_service.cc",
@@ -1036,8 +1031,6 @@ static_library("browser") {
     "//chrome/browser/autocomplete",
     "//chrome/browser/autocomplete:aim_eligibility_service",
     "//chrome/browser/autocomplete:impl",
-    "//chrome/browser/background",
-    "//chrome/browser/background:impl",
     "//chrome/browser/background_fetch",
     "//chrome/browser/background_fetch:impl",
     "//chrome/browser/background_sync",
@@ -1339,7 +1332,6 @@ static_library("browser") {
     "//components/enterprise/browser/data_region",
     "//components/enterprise/browser/identifiers",
     "//components/enterprise/common/proto:connectors_proto",
-    "//components/enterprise/common/proto:extensions_workflow_events_proto",
     "//components/enterprise/content",
     "//components/error_page/common",
     "//components/error_page/content/browser",
@@ -1352,7 +1344,6 @@ static_library("browser") {
     "//components/feed/core/shared_prefs:feed_shared_prefs",
     "//components/filename_generation",
     "//components/find_in_page",
-    "//components/guest_view/buildflags",
     "//components/handoff",
     "//components/headless/select_file_dialog",
     "//components/history/content/browser",
@@ -1562,7 +1553,6 @@ static_library("browser") {
     "//device/fido/public",
     "//device/gamepad/public/cpp:switches",
     "//device/vr/buildflags",
-    "//extensions/buildflags",
     "//google_apis",
     "//gpu/config",
     "//media",
@@ -2218,16 +2208,6 @@ static_library("browser") {
     "signin/wait_for_network_callback_helper_chrome.h",
   ]
 
-  if (enable_background_mode) {
-    deps += [
-      "//chrome/browser/background/extensions",
-      "//chrome/browser/background/extensions:impl",
-    ]
-
-    allow_circular_includes_from +=
-        [ "//chrome/browser/background/extensions:impl" ]
-  }
-
   if (is_mac || is_win) {
     sources += [
       "enterprise/platform_auth/platform_auth_navigation_throttle.cc",
@@ -2615,14 +2595,6 @@ static_library("browser") {
     ]
   }
 
-  if (enable_background_contents) {
-    allow_circular_includes_from += [
-      # TODO(crbug.com/353332589): Remove this circular dependency when
-      # c/b/profiles/profile_manager.h gets componentized.
-      "//chrome/browser/background:impl",
-    ]
-  }
-
   if (enterprise_content_analysis) {
     sources += []
   }
@@ -2713,118 +2685,10 @@ static_library("browser") {
         [ "//chrome/browser/ui/webui/unexportable_keys_internals:impl" ]
   }
 
-  if (enable_guest_view) {
-    deps += [ "//components/guest_view/browser" ]
-  }
-
   if (enable_surface_embed) {
     deps += [
       "//components/surface_embed/browser",
       "//components/surface_embed/common",
-    ]
-  }
-
-  if (enable_extensions_core) {
-    if (enable_guest_view) {
-      sources += [
-        "guest_view/chrome_guest_view_manager_delegate.cc",
-        "guest_view/chrome_guest_view_manager_delegate.h",
-      ]
-    }
-    sources += [
-      "policy/extension_developer_mode_policy_handler.cc",
-      "policy/extension_developer_mode_policy_handler.h",
-    ]
-
-    # Any circular includes must depend on the target
-    # "browser_public_dependencies".
-    allow_circular_includes_from +=
-        [ "//chrome/browser/extensions:chrome_extensions_browser_client" ]
-    public_deps += [
-      "//chrome/browser/extensions:chrome_extensions_browser_client",
-      "//chrome/browser/extensions/api",
-      "//chrome/browser/extensions/keyed_services:keyed_service_factories",
-      "//extensions/browser",
-    ]
-    deps += [
-      "//chrome/browser/resources:component_extension_resources",
-      "//chrome/browser/ui/extensions",
-      "//extensions/browser:crx_installer",
-      "//extensions/browser/updater",
-      "//extensions/strings",
-    ]
-  } else {
-    if (enable_guest_view) {
-      deps += [ "//components/guest_view/browser/slim_web_view" ]
-    }
-  }
-
-  if (enable_extensions) {
-    sources += [
-      "accessibility/animation_policy_prefs.cc",
-      "accessibility/animation_policy_prefs.h",
-      "browsing_data/counters/hosted_apps_counter.cc",
-      "browsing_data/counters/hosted_apps_counter.h",
-      "guest_view/mime_handler_view/chrome_mime_handler_view_guest_delegate.cc",
-      "guest_view/mime_handler_view/chrome_mime_handler_view_guest_delegate.h",
-      "media/extension_media_access_handler.cc",
-      "media/extension_media_access_handler.h",
-      "performance_manager/extension_watcher.cc",
-      "performance_manager/extension_watcher.h",
-      "renderer_context_menu/context_menu_content_type_app_mode.cc",
-      "renderer_context_menu/context_menu_content_type_app_mode.h",
-      "renderer_context_menu/context_menu_content_type_extension_popup.cc",
-      "renderer_context_menu/context_menu_content_type_extension_popup.h",
-      "renderer_context_menu/context_menu_content_type_platform_app.cc",
-      "renderer_context_menu/context_menu_content_type_platform_app.h",
-    ]
-    public_deps += [
-      "//chrome/browser/apps/platform_apps",
-      "//chrome/browser/extensions",
-      "//chrome/browser/ui/tabs:tab_strip_model_observer",
-      "//ui/base/mojom:ui_base_types",
-    ]
-
-    # Any circular includes must depend on the target
-    # "browser_public_dependencies".
-    allow_circular_includes_from += [
-      "//chrome/browser/apps/platform_apps",
-      "//chrome/browser/ui/extensions:impl",
-
-      # TODO(crbug.com/40593486): This is unfortunate, but not easy to
-      # fix. Ideally, //chrome/browser:browser shouldn't depend on these APIs
-      # (though the APIs likely will depend on //chrome/browser), but we need
-      # to pull them in here to allow registration of keyed services.
-
-      "//chrome/browser/extensions",
-
-      # TODO(crbug.com/40761673): Remove cycles and simplify all dependencies.
-      "//chrome/browser/web_applications/extensions",
-    ]
-    deps += [
-      "//apps",
-      "//chrome/browser/clipboard:impl",
-      "//chrome/browser/policy:policy_migrator",
-      "//chrome/browser/ui/web_applications",
-      "//chrome/browser/web_applications/extensions",
-      "//chrome/common/apps/platform_apps",
-      "//chrome/common/extensions/api",
-      "//chrome/common/extensions/api:extensions_features",
-      "//components/app_constants",
-      "//extensions/browser/api/content_settings",
-      "//extensions/common:common_constants",
-      "//extensions/common:mojom",
-      "//extensions/components/javascript_dialog_extensions_client",
-      "//google_apis/calendar",
-      "//google_apis/common",
-    ]
-    deps += [
-      # TODO(crbug.com/420905611): Remove this circular dependency when:
-      # - c/b/app_mode/app_mode_utils.h,
-      # - c/b/supervised_user/supervised_user_browser_utils.h and
-      # - c/b/signin/signin_promo_util.h
-      # ... get modularized.
-      "//chrome/browser/ui/extensions:impl",
     ]
   }
 
@@ -3151,7 +3015,6 @@ static_library("browser_public_dependencies") {
     "//chrome/common",
     "//chrome/common:buildflags",
     "//chrome/common:constants",
-    "//chrome/services/file_util/public/mojom",
     "//components/account_id",
     "//components/cross_device/logging",
     "//components/enterprise/buildflags",
@@ -3188,7 +3051,6 @@ static_library("browser_public_dependencies") {
   public_deps += [
     "//components/commerce/core:coupon_db_content_proto",
     "//components/commerce/core/mojom:mojo_bindings",
-    "//extensions/buildflags",
     "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
   ]
 
@@ -3350,9 +3212,6 @@ grit("resources") {
   use_brotli = true
 
   defines = chrome_grit_defines
-  if (enable_hangout_services_extension) {
-    defines += [ "enable_hangout_services_extension" ]
-  }
 
   output_dir = "$root_gen_dir/chrome"
   outputs = [

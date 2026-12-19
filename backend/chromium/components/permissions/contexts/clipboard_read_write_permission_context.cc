@@ -13,7 +13,6 @@
 #include "components/permissions/content_setting_permission_context_base.h"
 #include "components/permissions/permission_request_id.h"
 #include "content/public/browser/browser_thread.h"
-#include "extensions/buildflags/buildflags.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
 
 namespace permissions {
@@ -38,14 +37,6 @@ void ClipboardReadWritePermissionContext::DecidePermission(
   auto [callback_delegate, callback_base] =
       base::SplitOnceCallback(std::move(callback));
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  CHECK(delegate_);
-  if (delegate_->DecidePermission(*request_data,
-                                  std::move(callback_delegate))) {
-    return;
-  }
-#endif
-
   PermissionContextBase::DecidePermission(std::move(request_data),
                                           std::move(callback_base));
 }
@@ -56,14 +47,6 @@ ClipboardReadWritePermissionContext::GetContentSettingStatusInternal(
     const GURL& requesting_origin,
     const GURL& embedding_origin) const {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  CHECK(delegate_);
-  if (auto permission_status_delegated = delegate_->GetPermissionStatus(
-          render_frame_host, requesting_origin)) {
-    return *permission_status_delegated;
-  }
-#endif
 
   return ContentSettingPermissionContextBase::GetContentSettingStatusInternal(
       render_frame_host, requesting_origin, embedding_origin);

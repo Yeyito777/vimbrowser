@@ -2,8 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//extensions/buildflags/buildflags.gni")
-
 source_set("geolocation") {
   sources = [
     "geolocation_permission_context_delegate.h",
@@ -16,7 +14,6 @@ source_set("geolocation") {
     "//components/content_settings/core/common",
     "//components/permissions",
     "//content/public/browser",
-    "//extensions/buildflags",
   ]
 }
 
@@ -30,16 +27,8 @@ source_set("impl") {
   deps = [
     ":geolocation",
     "//chrome/browser/profiles:profile",
-    "//components/guest_view/buildflags",
     "//url",
   ]
-
-  if (enable_extensions_core) {
-    deps += [
-      "//extensions/browser",
-      "//extensions/common",
-    ]
-  }
 
   # Standard for impl targets; on Android also provides access to browser
   # headers (e.g. installed_webapp_bridge.h) via allow_circular_includes_from

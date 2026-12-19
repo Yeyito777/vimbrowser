@@ -80,16 +80,11 @@ source_set("impl") {
     "//components/permissions",
     "//content/public/browser",
     "//content/public/common",
-    "//extensions/buildflags",
     "//media",
     "//services/metrics/public/cpp:ukm_builders",
     "//ui/display",
     "//ui/gfx/geometry",
   ]
-
-  if (enable_extensions_core) {
-    deps += [ "//extensions/common:common_constants" ]
-  }
 
   sources += [
     "auto_picture_in_picture_tab_strip_observer_helper.cc",

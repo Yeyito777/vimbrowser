@@ -11,7 +11,6 @@
 #include "base/memory/raw_ptr.h"
 #include "components/browser_sync/sync_engine_factory_impl.h"
 #include "components/sync/service/sync_client.h"
-#include "extensions/buildflags/buildflags.h"
 
 namespace supervised_user {
 class FamilyLinkSettingsService;

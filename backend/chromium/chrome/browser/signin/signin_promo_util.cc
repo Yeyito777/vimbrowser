@@ -40,10 +40,6 @@
 #include "chrome/browser/ui/webui/signin/signin_utils_desktop.h"
 #include "components/sync/service/sync_prefs.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/sync/extension_sync_util.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 #include "chrome/browser/signin/chrome_signin_pref_names.h"
 #include "chrome/browser/signin/signin_util.h"
@@ -574,43 +570,6 @@ bool ShouldShowSyncPromo(Profile& profile) {
   // or signin, additional checks are necessary.
   return true;
 }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-bool ShouldShowExtensionSignInPromo(Profile& profile,
-                                    const extensions::Extension& extension) {
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-  // Don't show the promo if it does not pass the sync base checks.
-  if (!signin::ShouldShowSyncPromo(profile)) {
-    return false;
-  }
-
-  if (!extensions::sync_util::ShouldSync(&profile, &extension)) {
-    return false;
-  }
-
-  if (!base::FeatureList::IsEnabled(syncer::kUnoPhase2FollowUp)) {
-    // `ShouldShowSyncPromo()` does not check if extensions are syncing in
-    // transport mode. That's why `IsSyncingExtensionsEnabled()` is added so the
-    // sign in promo is not shown in that case.
-    if (extensions::sync_util::IsSyncingExtensionsEnabled(&profile)) {
-      return false;
-    }
-
-    if (const signin::IdentityManager* identity_manager =
-            IdentityManagerFactory::GetForProfile(&profile);
-        identity_manager->HasPrimaryAccount(signin::ConsentLevel::kSignin)) {
-      // The promo is not shown to users that have explicitly signed in through
-      // the browser (even if extensions are not syncing).
-      return false;
-    }
-  }
-
-  return ShouldShowSignInPromoCommon(profile, SignInPromoType::kExtension);
-#else
-  return false;
-#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 bool ShouldShowPasswordSignInPromo(Profile& profile) {
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)

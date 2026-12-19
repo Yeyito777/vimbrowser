@@ -192,15 +192,6 @@ void BrowserCloseManager::CloseBrowsers() {
   // exit can restore all browsers open before exiting.
   ProfileManager::ShutdownSessionServices();
 #endif
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-  if (!browser_shutdown::IsTryingToQuit()) {
-    BackgroundModeManager* background_mode_manager =
-        g_browser_process->background_mode_manager();
-    if (background_mode_manager) {
-      background_mode_manager->SuspendBackgroundMode();
-    }
-  }
-#endif
 
 
   ForEachCurrentAndNewBrowserWindowInterfaceOrderedByActivation(

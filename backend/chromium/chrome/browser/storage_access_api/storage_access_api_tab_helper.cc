@@ -6,14 +6,9 @@
 
 #include "base/metrics/histogram_functions.h"
 #include "chrome/browser/storage_access_api/storage_access_api_service.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "components/guest_view/browser/guest_view_base.h"
-#endif
 
 StorageAccessAPITabHelper::~StorageAccessAPITabHelper() = default;
 
@@ -25,13 +20,6 @@ void StorageAccessAPITabHelper::FrameReceivedUserActivation(
     // No need to do anything in a main frame.
     return;
   }
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  if (guest_view::GuestViewBase::IsGuest(rfh)) {
-    // No need to do anything in a guest.
-    return;
-  }
-#endif
 
   if (rfh->GetLastCommittedOrigin().opaque() ||
       rfh->GetParentOrOuterDocument()->GetLastCommittedOrigin().opaque()) {

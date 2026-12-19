@@ -22,7 +22,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/buildflags/buildflags.h"
 #include "net/base/load_flags.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "services/network/public/cpp/single_request_url_loader_factory.h"
@@ -63,13 +62,8 @@ SearchPrefetchURLLoaderInterceptor::SearchPrefetchURLLoaderInterceptor(
     int64_t navigation_id,
     scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner)
     : frame_tree_node_id_(frame_tree_node_id) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  navigation_id_ = navigation_id;
-  navigation_response_task_runner_ = navigation_response_task_runner;
-#else
   std::ignore = navigation_id;
   std::ignore = navigation_response_task_runner;
-#endif
 }
 
 SearchPrefetchURLLoaderInterceptor::~SearchPrefetchURLLoaderInterceptor() =

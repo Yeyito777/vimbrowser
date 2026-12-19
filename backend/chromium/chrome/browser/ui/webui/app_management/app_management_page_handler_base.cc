@@ -36,7 +36,6 @@
 #include "components/services/app_service/public/cpp/intent_util.h"
 #include "components/services/app_service/public/cpp/permission.h"
 #include "components/services/app_service/public/cpp/types_util.h"
-#include "extensions/common/constants.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/receiver.h"
@@ -55,16 +54,6 @@ namespace {
 
 const char kFileHandlingLearnMore[] =
     "https://support.google.com/chrome/?p=pwa_default_associations";
-
-bool ShouldHideMoreSettings(const std::string& app_id) {
-  constexpr auto kAppIdsWithHiddenMoreSettings =
-      base::MakeFixedFlatSet<std::string_view>({
-          extensions::kWebStoreAppId,
-          extension_misc::kFilesManagerAppId,
-      });
-
-  return kAppIdsWithHiddenMoreSettings.contains(app_id);
-}
 
 bool ShouldHidePinToShelf(const std::string& app_id) {
   constexpr auto kAppIdsWithHiddenPinToShelf =
@@ -220,7 +209,6 @@ AppManagementPageHandlerBase::CreateAppFromAppUpdate(
 
   app->description = update.Description();
 
-  app->hide_more_settings = ShouldHideMoreSettings(app->id);
   app->hide_pin_to_shelf =
       !update.ShowInShelf().value_or(true) || ShouldHidePinToShelf(app->id);
   app->window_mode = update.WindowMode();

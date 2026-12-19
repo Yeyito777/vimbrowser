@@ -33,7 +33,6 @@ source_set("impl") {
     "//components/no_state_prefetch/browser",
     "//components/strings:components_strings",
     "//components/url_formatter",
-    "//extensions/buildflags",
     "//services/network/public/cpp",
     "//services/network/public/mojom",
     "//third_party/blink/public/common:headers",

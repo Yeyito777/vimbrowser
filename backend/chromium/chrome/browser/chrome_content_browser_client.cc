@@ -221,7 +221,6 @@
 #include "components/error_page/common/localized_error.h"
 #include "components/google/core/common/google_switches.h"
 #include "components/google/core/common/google_util.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
 #include "components/language/core/browser/pref_names.h"
@@ -316,7 +315,6 @@
 #include "content/public/common/url_utils.h"
 #include "content/public/common/window_container_type.mojom-shared.h"
 #include "device/vr/buildflags/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "google_apis/gaia/gaia_urls.h"
 #include "google_apis/google_api_keys.h"
 #include "gpu/config/gpu_switches.h"
@@ -446,39 +444,6 @@
 #include "components/captive_portal/content/captive_portal_url_loader_throttle.h"
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
-#include "chrome/browser/extensions/chrome_extension_cookies.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/extension_util.h"
-#include "extensions/browser/process_map.h"
-#include "extensions/browser/script_injection_tracker.h"
-#include "extensions/common/constants.h"
-#include "extensions/common/extension.h"
-#include "extensions/common/extension_set.h"
-#include "extensions/common/manifest_handlers/background_info.h"
-#include "extensions/common/permissions/permissions_data.h"
-#include "extensions/common/switches.h"
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "components/guest_view/browser/guest_view_base.h"
-#include "extensions/browser/guest_view/web_view/web_view_renderer_state.h"
-#endif
-
-#else
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "components/guest_view/browser/slim_web_view/slim_web_view_url_loader_factory_interceptor.h"  // nogncheck
-#endif
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/accessibility/animation_policy_prefs.h"
-#include "chrome/browser/extensions/extension_util.h"
-#include "chrome/browser/ui/web_applications/app_browser_controller.h"
-#include "chrome/browser/web_applications/web_app_utils.h"
-#include "extensions/common/user_script.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 #if BUILDFLAG(ENABLE_PLUGINS)
 #include "chrome/browser/plugins/chrome_content_browser_client_plugins_part.h"
 #include "chrome/browser/plugins/plugin_response_interceptor_url_loader_throttle.h"
@@ -540,14 +505,6 @@ using content::WebContents;
 using content_settings::JavascriptOptimizerSetting;
 
 using content::PosixFileDescriptorInfo;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-using extensions::APIPermission;
-using extensions::ChromeContentBrowserClientExtensionsPart;
-using extensions::Extension;
-using extensions::Manifest;
-using extensions::mojom::APIPermissionID;
-#endif
 
 #if BUILDFLAG(ENABLE_PLUGINS)
 using plugins::ChromeContentBrowserClientPluginsPart;
@@ -754,43 +711,6 @@ void SetApplicationLocaleOnIOThread(const std::string& locale) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
   GetIOThreadApplicationLocale() = locale;
 }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-// Returns true if there is is an extension matching `url` in
-// `render_process_id` with `permission`.
-//
-// GetExtensionOrAppByURL requires a full URL in order to match with a hosted
-// app, even though normal extensions just use the host.
-bool URLHasExtensionPermission(extensions::ProcessMap* process_map,
-                               extensions::ExtensionRegistry* registry,
-                               const GURL& url,
-                               int render_process_id,
-                               APIPermissionID permission) {
-  // Includes web URLs that are part of an extension's web extent.
-  const Extension* extension =
-      registry->enabled_extensions().GetExtensionOrAppByURL(url);
-  return extension &&
-         extension->permissions_data()->HasAPIPermission(permission) &&
-         process_map->Contains(extension->id(), render_process_id);
-}
-
-// Returns true if |extension_id| is allowed to run as an Isolated Context,
-// giving it access to additional APIs.
-bool IsExtensionIdAllowedToUseIsolatedContext(std::string_view extension_id) {
-  constexpr auto kAllowedIsolatedContextExtensionIds =
-      base::MakeFixedFlatSet<std::string_view>({
-          "algkcnfjnajfhgimadimbjhmpaeohhln",  // Secure Shell Extension (dev)
-          "iodihamcpbpeioajjeobimgagajmlibd",  // Secure Shell Extension
-                                               // (stable)
-          // Extension IDs used in tests.
-          "bbobefdodiifgmhhdijgpelmkdaebfpn",  // Controlled Frame Service
-                                               // Worker Test
-      });
-  return kAllowedIsolatedContextExtensionIds.contains(extension_id);
-}
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 mojo::PendingRemote<prerender::mojom::NoStatePrefetchCanceler>
 GetNoStatePrefetchCanceler(
@@ -1120,11 +1040,6 @@ ChromeContentBrowserClient::ChromeContentBrowserClient() {
   extra_parts_.push_back(
       std::make_unique<ChromeContentBrowserClientWebUiPart>());
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extra_parts_.push_back(
-      std::make_unique<ChromeContentBrowserClientExtensionsPart>());
-#endif
-
   // vimbrowser: no isolated web apps (web apps are not built).
 
   extra_parts_.push_back(
@@ -1232,11 +1147,6 @@ void ChromeContentBrowserClient::RegisterProfilePrefs(
 
   registry->RegisterBooleanPref(
       policy::policy_prefs::kForcePermissionPolicyUnloadDefaultEnabled, false);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  registry->RegisterListPref(prefs::kMandatoryExtensionsForIncognitoNavigation);
-#endif
-
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
   registry->RegisterBooleanPref(
@@ -1399,32 +1309,6 @@ ChromeContentBrowserClient::GetStoragePartitionConfigForSite(
   //
   // In general, those use cases aren't considered part of the user's normal
   // browsing activity.
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (site.SchemeIs(extensions::kExtensionScheme)) {
-    // The host in an extension site URL is the extension_id.
-    CHECK(site.has_host());
-    return extensions::util::GetStoragePartitionConfigForExtensionId(
-        site.GetHost(), browser_context);
-  }
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  if (content::SiteIsolationPolicy::ShouldUrlUseApplicationIsolationLevel(
-          browser_context, site)) {
-    CHECK(url::Origin::Create(site).scheme() == webapps::kIsolatedAppScheme);
-    ASSIGN_OR_RETURN(const auto iwa_url_info,
-                     web_app::IsolatedWebAppUrlInfo::Create(site), [&](auto) {
-                       LOG(ERROR) << "Invalid isolated-app URL: " << site;
-                       return default_storage_partition_config;
-                     });
-
-    return iwa_url_info.storage_partition_config(browser_context);
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-#endif
 
   return default_storage_partition_config;
 }
@@ -1483,17 +1367,7 @@ std::optional<GURL> ChromeContentBrowserClient::GetEffectiveURL(
     return search::GetEffectiveURLForInstant(url, profile);
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (ChromeContentBrowserClientExtensionsPart::AreExtensionsDisabledForProfile(
-          profile)) {
-    return std::nullopt;
-  }
-
-  return ChromeContentBrowserClientExtensionsPart::GetEffectiveURL(profile,
-                                                                   url);
-#else
   return std::nullopt;
-#endif
 }
 
 void ChromeContentBrowserClient::OnRendererProcessLockedStateUpdated(
@@ -1531,19 +1405,7 @@ bool ChromeContentBrowserClient::
         const GURL& destination_url) {
   DCHECK(browser_context);
   DCHECK(candidate_site_instance);
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (ChromeContentBrowserClientExtensionsPart::AreExtensionsDisabledForProfile(
-          browser_context)) {
-    return true;
-  }
-
-  return ChromeContentBrowserClientExtensionsPart::
-      ShouldCompareEffectiveURLsForSiteInstanceSelection(
-          browser_context, candidate_site_instance, is_outermost_main_frame,
-          candidate_url, destination_url);
-#else
   return true;
-#endif
 }
 
 bool ChromeContentBrowserClient::ShouldUseProcessPerSite(
@@ -1664,13 +1526,6 @@ bool ChromeContentBrowserClient::
         const GURL& precursor,
         const GURL& url) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (!ChromeContentBrowserClientExtensionsPart::
-          ShouldAllowCrossProcessSandboxedFrameForPrecursor(browser_context,
-                                                            precursor, url)) {
-    return false;
-  }
-#endif
   return true;
 }
 
@@ -1703,11 +1558,7 @@ bool ChromeContentBrowserClient::ShouldTreatURLSchemeAsFirstPartyWhenTopLevel(
   if (is_embedded_origin_secure && scheme == content::kChromeUIScheme) {
     return true;
   }
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return scheme == extensions::kExtensionScheme;
-#else
   return false;
-#endif
 }
 
 bool ChromeContentBrowserClient::
@@ -1725,20 +1576,6 @@ std::string ChromeContentBrowserClient::GetSiteDisplayNameForCdmProcess(
   // By default, use the |site_url| spec as the display name.
   std::string name = site_url.spec();
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // If |site_url| wraps a chrome extension ID, we can display the extension
-  // name instead, which is more human-readable.
-  if (site_url.SchemeIs(extensions::kExtensionScheme)) {
-    const extensions::Extension* extension =
-        extensions::ExtensionRegistry::Get(browser_context)
-            ->enabled_extensions()
-            .GetExtensionOrAppByURL(site_url);
-    if (extension) {
-      name = extension->name();
-    }
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
   return name;
 }
 
@@ -1748,16 +1585,6 @@ void ChromeContentBrowserClient::OverrideURLLoaderFactoryParams(
     bool is_for_isolated_world,
     bool is_for_service_worker,
     network::mojom::URLLoaderFactoryParams* factory_params) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (ChromeContentBrowserClientExtensionsPart::AreExtensionsDisabledForProfile(
-          browser_context)) {
-    return;
-  }
-
-  ChromeContentBrowserClientExtensionsPart::OverrideURLLoaderFactoryParams(
-      browser_context, origin, is_for_isolated_world, is_for_service_worker,
-      factory_params);
-#endif
 }
 
 // These are treated as WebUI schemes but do not get WebUI bindings. Also,
@@ -1779,10 +1606,6 @@ bool ChromeContentBrowserClient::IsInternalScheme(const GURL& url) {
 void ChromeContentBrowserClient::GetAdditionalViewSourceSchemes(
     std::vector<std::string>* additional_schemes) {
   GetAdditionalWebUISchemes(additional_schemes);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  additional_schemes->push_back(extensions::kExtensionScheme);
-#endif
 }
 
 network::mojom::IPAddressSpace
@@ -1793,11 +1616,6 @@ ChromeContentBrowserClient::DetermineAddressSpaceFromURL(const GURL& url) {
   if (url.SchemeIs(dom_distiller::kDomDistillerScheme)) {
     return network::mojom::IPAddressSpace::kPublic;
   }
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (url.SchemeIs(extensions::kExtensionScheme)) {
-    return network::mojom::IPAddressSpace::kLoopback;
-  }
-#endif
 
   return network::mojom::IPAddressSpace::kUnknown;
 }
@@ -1826,12 +1644,6 @@ bool ChromeContentBrowserClient::HasCustomSchemeHandler(
     return protocol_handler_registry->IsHandledProtocol(scheme);
   }
 
-  return false;
-}
-
-bool ChromeContentBrowserClient::HasWebRequestAPIProxy(
-    content::BrowserContext* browser_context) {
-  // vimbrowser: no extension webRequest proxies.
   return false;
 }
 
@@ -1953,12 +1765,7 @@ bool ChromeContentBrowserClient::MayReuseHost(
 }
 
 size_t ChromeContentBrowserClient::GetProcessCountToIgnoreForLimit() {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return ChromeContentBrowserClientExtensionsPart::
-      GetProcessCountToIgnoreForLimit();
-#else
   return 0;
-#endif
 }
 
 bool ChromeContentBrowserClient::
@@ -2011,12 +1818,7 @@ bool ChromeContentBrowserClient::ShouldTryToUseExistingProcessHost(
 
 bool ChromeContentBrowserClient::ShouldEmbeddedFramesTryToReuseExistingProcess(
     content::RenderFrameHost* outermost_main_frame) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return ChromeContentBrowserClientExtensionsPart::
-      ShouldEmbeddedFramesTryToReuseExistingProcess(outermost_main_frame);
-#else
   return true;
-#endif
 }
 
 void ChromeContentBrowserClient::SiteInstanceGotProcessAndSite(
@@ -2061,13 +1863,7 @@ bool ChromeContentBrowserClient::ShouldSwapBrowsingInstancesForNavigation(
     SiteInstance* site_instance,
     const GURL& current_effective_url,
     const GURL& destination_effective_url) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  return ChromeContentBrowserClientExtensionsPart::
-      ShouldSwapBrowsingInstancesForNavigation(
-          site_instance, current_effective_url, destination_effective_url);
-#else
   return false;
-#endif
 }
 
 bool ChromeContentBrowserClient::ShouldIsolateErrorPage(bool in_main_frame) {
@@ -2083,14 +1879,6 @@ ChromeContentBrowserClient::GetOriginsRequiringDedicatedProcess() {
   if (DoesGaiaOriginRequireDedicatedProcess()) {
     isolated_origin_list.push_back(GaiaUrls::GetInstance()->gaia_origin());
   }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  auto origins_from_extensions = ChromeContentBrowserClientExtensionsPart::
-      GetOriginsRequiringDedicatedProcess();
-  std::move(std::begin(origins_from_extensions),
-            std::end(origins_from_extensions),
-            std::back_inserter(isolated_origin_list));
-#endif
 
   // Include additional origins preloaded with specific browser configurations,
   // if any.  For example, this is used on Google Chrome for Android to preload
@@ -2227,22 +2015,6 @@ void ChromeContentBrowserClient::PersistIsolatedOrigin(
 bool ChromeContentBrowserClient::ShouldUrlUseApplicationIsolationLevel(
     content::BrowserContext* browser_context,
     const GURL& url) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-
-  if (!content::AreIsolatedWebAppsEnabled(browser_context)) {
-    return false;
-  }
-
-  // Convert |url| to an origin to resolve blob: URLs.
-  auto origin = url::Origin::Create(url);
-  if (origin.scheme() == webapps::kIsolatedAppScheme) {
-    return true;
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-#endif
   return false;
 }
 
@@ -2257,22 +2029,7 @@ bool ChromeContentBrowserClient::IsTopChromeWebUIURL(const GURL& url) {
 bool ChromeContentBrowserClient::IsIsolatedContextAllowedForUrl(
     content::BrowserContext* browser_context,
     const GURL& lock_url) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (ChromeContentBrowserClientExtensionsPart::AreExtensionsDisabledForProfile(
-          browser_context)) {
-    return false;
-  }
-
-  // Allow restricted context APIs in Chrome Apps.
-  auto* extension = extensions::ExtensionRegistry::Get(browser_context)
-                        ->enabled_extensions()
-                        .GetExtensionOrAppByURL(lock_url);
-  return extension &&
-         (extension->is_platform_app() ||
-          IsExtensionIdAllowedToUseIsolatedContext(extension->id()));
-#else
   return false;
-#endif
 }
 
 bool ChromeContentBrowserClient::IsMultiCaptureAllowed(
@@ -2402,7 +2159,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
     if (process) {
       if (IsViewerProcess(process)) {
         command_line->AppendSwitch(pdf::kViewerProcess);
-        command_line->AppendSwitch(switches::kInitIsolateAsForeground);
       }
       for (auto& part : extra_parts_) {
         part->AppendExtraRendererCommandLineSwitches(command_line, *process);
@@ -2533,27 +2289,12 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
 
     // Please keep this in alphabetical order.
     static const char* const kSwitchNames[] = {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-        extensions::switches::kAllowHTTPBackgroundPage,
-        extensions::switches::kAllowLegacyExtensionManifests,
-        extensions::switches::kDisableExtensionsHttpThrottling,
-        extensions::switches::kEnableExperimentalExtensionApis,
-        extensions::switches::kExtensionsOnChromeURLs,
-        extensions::switches::kExtensionsOnExtensionURLs,
-        extensions::switches::kSetExtensionThrottleTestParams,  // For tests
-                                                                // only.
-        extensions::switches::kAllowlistedExtensionID,
-        extensions::switches::kExtensionTestApiOnWebPages,  // For tests only.
-        extensions::switches::kAppsGalleryURL,
-#endif
         switches::kAllowInsecureLocalhost,
         switches::kDisableJavaScriptHarmonyShipping,
         variations::switches::kEnableBenchmarkingApi,
         switches::kEnableBenchmarking,
         switches::kEnableDistillabilityService,
         switches::kEnableNetBenchmarking,
-        switches::kExtensionAiDataCollection,
-        switches::kExtensionExperimentalActor,
         switches::kForceUIDirection,
         switches::kIgnoreGooglePortNumbers,
         switches::kJavaScriptHarmony,
@@ -2565,17 +2306,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
 
     command_line->CopySwitchesFrom(browser_command_line, kSwitchNames);
   } else if (process_type == switches::kUtilityProcess) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-    static const char* const kSwitchNames[] = {
-        extensions::switches::kAllowHTTPBackgroundPage,
-        extensions::switches::kEnableExperimentalExtensionApis,
-        extensions::switches::kExtensionsOnChromeURLs,
-        extensions::switches::kAllowlistedExtensionID,
-        switches::kExtensionAiDataCollection,
-    };
-
-    command_line->CopySwitchesFrom(browser_command_line, kSwitchNames);
-#endif
     MaybeAppendSecureOriginsAllowlistSwitch(command_line);
   } else if (process_type == switches::kZygoteProcess) {
   } else if (process_type == switches::kGpuProcess) {
@@ -2670,19 +2400,6 @@ ChromeContentBrowserClient::AllowServiceWorker(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   GURL first_party_url = top_frame_origin ? top_frame_origin->GetURL() : GURL();
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Check if this is an extension-related service worker, and, if so, if it's
-  // allowed (this can return false if, e.g., the extension is disabled).
-  // If it's not allowed, return immediately. We deliberately do *not* report
-  // to the PageSpecificContentSettings, since the service worker is blocked
-  // because of the extension, rather than because of the user's content
-  // settings.
-  if (!ChromeContentBrowserClientExtensionsPart::AllowServiceWorker(
-          scope, first_party_url, script_url, context)) {
-    return content::AllowServiceWorkerResult::No();
-  }
-#endif
-
   Profile* profile = Profile::FromBrowserContext(context);
   scoped_refptr<content_settings::CookieSettings> cookie_settings =
       CookieSettingsFactory::GetForProfile(profile);
@@ -2698,13 +2415,6 @@ bool ChromeContentBrowserClient::MayDeleteServiceWorkerRegistration(
   DCHECK(browser_context);
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (!ChromeContentBrowserClientExtensionsPart::
-          MayDeleteServiceWorkerRegistration(scope, browser_context)) {
-    return false;
-  }
-#endif
-
   return true;
 }
 
@@ -2713,13 +2423,6 @@ bool ChromeContentBrowserClient::ShouldTryToUpdateServiceWorkerRegistration(
     content::BrowserContext* browser_context) {
   DCHECK(browser_context);
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (!ChromeContentBrowserClientExtensionsPart::
-          ShouldTryToUpdateServiceWorkerRegistration(scope, browser_context)) {
-    return false;
-  }
-#endif
 
   return true;
 }
@@ -2748,13 +2451,6 @@ bool ChromeContentBrowserClient::AllowSharedWorker(
 
 bool ChromeContentBrowserClient::DoesSchemeAllowCrossOriginSharedWorker(
     const std::string& scheme) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Extensions are allowed to start cross-origin shared workers.
-  if (scheme == extensions::kExtensionScheme) {
-    return true;
-  }
-#endif
-
   return false;
 }
 
@@ -2811,24 +2507,8 @@ void ChromeContentBrowserClient::AllowWorkerFileSystem(
           Profile::FromBrowserContext(browser_context));
   bool allow = embedder_support::AllowWorkerFileSystem(
       url, {}, cookie_settings.get(), storage_key);
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-  GuestPermissionRequestHelper(url, render_frames, std::move(callback), allow);
-#else
-  FileSystemAccessed(url, render_frames, std::move(callback), allow);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-}
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-void ChromeContentBrowserClient::GuestPermissionRequestHelper(
-    const GURL& url,
-    const std::vector<content::GlobalRenderFrameHostId>& render_frames,
-    base::OnceCallback<void(bool)> callback,
-    bool allow) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  // vimbrowser: there are no <webview> guests to ask.
   FileSystemAccessed(url, render_frames, std::move(callback), allow);
 }
-#endif
 
 void ChromeContentBrowserClient::FileSystemAccessed(
     const GURL& url,
@@ -3662,24 +3342,6 @@ base::OnceClosure ChromeContentBrowserClient::SelectClientCertificate(
   // the process to check for a cert will *also* show the picker. Thus, we
   // typically just early-out here unless we're ready to show a cert picker.
   if (!web_contents) {
-    // There's one exception to the above. In the case of extensions, we allow
-    // the request to continue without a certificate if there are no client
-    // certs. This allows extension service workers to behave in the same way
-    // as extension offscreen documents and legacy extension background pages.
-    // Those cases would lead to the SSLClientCertificateSelector, which would
-    // automatically continue if the associated certificate list was empty.
-    // See https://crbug.com/333954429.
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    if (matching_certificates.empty() && nonmatching_certificates.empty()) {
-      extensions::ProcessMap* process_map =
-          extensions::ProcessMap::Get(profile);
-      if (process_map && process_map->Contains(process_id)) {
-        delegate->ContinueWithCertificate(nullptr, nullptr);
-        return base::OnceClosure();
-      }
-    }
-#endif
-
     // Return without calling anything on `delegate`. This results in the
     // `delegate` being deleted, which implicitly calls to cancel the request.
     return base::OnceClosure();
@@ -3886,21 +3548,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
   web_prefs->hyperlink_auditing_enabled =
       prefs->GetBoolean(prefs::kEnableHyperlinkAuditing);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  std::string image_animation_policy =
-      prefs->GetString(prefs::kAnimationPolicy);
-  if (image_animation_policy == kAnimationPolicyOnce) {
-    web_prefs->animation_policy =
-        blink::mojom::ImageAnimationPolicy::kImageAnimationPolicyAnimateOnce;
-  } else if (image_animation_policy == kAnimationPolicyNone) {
-    web_prefs->animation_policy =
-        blink::mojom::ImageAnimationPolicy::kImageAnimationPolicyNoAnimation;
-  } else {
-    web_prefs->animation_policy =
-        blink::mojom::ImageAnimationPolicy::kImageAnimationPolicyAllowed;
-  }
-#endif
-
   // Make sure we will set the default_encoding with canonical encoding name.
   web_prefs->default_encoding =
       base::GetCanonicalEncodingNameByAliasName(web_prefs->default_encoding);
@@ -3921,42 +3568,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
   if (web_contents) {
 
     // web_app_scope value is platform specific.
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    {
-      web_prefs->web_app_scope = GURL();
-      // Set |web_app_scope| based on the app associated with the app window if
-      // any. Note that the app associated with the window never changes, even
-      // if the app navigates off scope. This is not a problem because we still
-      // want to use the scope of the app associated with the window, not the
-      // WebContents.
-      Browser* browser = chrome::FindBrowserWithTab(web_contents);
-      if (browser && browser->app_controller()) {
-        web_app::WebAppProvider* const web_app_provider =
-            web_app::WebAppProvider::GetForLocalAppsUnchecked(profile);
-        const webapps::AppId& app_id = browser->app_controller()->app_id();
-        const web_app::WebAppRegistrar& registrar =
-            web_app_provider->registrar_unsafe();
-        if (registrar.AppMatches(app_id,
-                                 web_app::WebAppFilter::InstalledInChrome())) {
-          web_prefs->web_app_scope = registrar.GetAppScope(app_id);
-        }
-
-        // IWA with window management permission can close windows and
-        // focus windows without user gesture.
-        if (browser->app_controller()->IsIsolatedWebApp() &&
-            profile->GetPermissionController()
-                    ->GetPermissionStatusForCurrentDocument(
-                        content::PermissionDescriptorUtil::
-                            CreatePermissionDescriptorForPermissionType(
-                                blink::PermissionType::WINDOW_MANAGEMENT),
-                        web_contents->GetPrimaryMainFrame()) ==
-                blink::mojom::PermissionStatus::GRANTED) {
-          web_prefs->allow_scripts_to_close_windows = true;
-          web_prefs->allow_window_focus_without_user_gesture = true;
-        }
-      }
-    }
-#endif
 
     web_prefs->immersive_mode_enabled = vr::VrTabHelper::IsInVr(web_contents);
   }
@@ -4625,7 +4236,6 @@ mojo::PendingRemote<network::mojom::URLLoaderFactory>
 ChromeContentBrowserClient::CreateNonNetworkNavigationURLLoaderFactory(
     const std::string& scheme,
     content::FrameTreeNodeId frame_tree_node_id) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) || BUILDFLAG(IS_CHROMEOS) ||  !0
   content::WebContents* web_contents =
       content::WebContents::FromFrameTreeNodeId(frame_tree_node_id);
   content::BrowserContext* browser_context = web_contents->GetBrowserContext();
@@ -4656,8 +4266,6 @@ ChromeContentBrowserClient::CreateNonNetworkNavigationURLLoaderFactory(
   }
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE) || BUILDFLAG(IS_CHROMEOS) ||
-        // !BUILDFLAG(IS_ANDROID)
 
   return {};
 }
@@ -4722,11 +4330,8 @@ void ChromeContentBrowserClient::
         int render_frame_id,
         const std::optional<url::Origin>& request_initiator_origin,
         NonNetworkURLLoaderFactoryMap* factories) {
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_EXTENSIONS_CORE) ||  !0
   content::RenderFrameHost* frame_host =
       RenderFrameHost::FromID(render_process_id, render_frame_id);
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_EXTENSIONS_CORE) || \
-        // !BUILDFLAG(IS_ANDROID)
 
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
@@ -4818,11 +4423,6 @@ void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
     contextual_tasks::MaybeInterceptURLLoaderFactory(frame, factory_builder);
   }
 
-#if BUILDFLAG(ENABLE_GUEST_VIEW) && !BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  guest_view::MaybeInterceptURLLoaderFactoryForSlimWebView(
-      frame, factory_builder, header_client);
-#endif
-
   // WARNING: This must be the last interceptor in the chain as the proxying
   // URLLoaderFactory installed by this needs to be the one actually sending
   // packets over the network (to effectively target `bound_network`).
@@ -4881,57 +4481,6 @@ ChromeContentBrowserClient::
       SearchPrefetchURLLoaderInterceptor::MaybeCreateLoaderForRequest(
           resource_request, frame_tree_node_id);
   return prefetch_handler;
-}
-
-bool ChromeContentBrowserClient::WillInterceptWebSocket(
-    content::RenderFrameHost* frame) {
-  // vimbrowser: no extension webRequest proxies.
-  return false;
-}
-
-void ChromeContentBrowserClient::CreateWebSocket(
-    content::RenderFrameHost* frame,
-    WebSocketFactory factory,
-    const GURL& url,
-    const net::SiteForCookies& site_for_cookies,
-    const std::optional<std::string>& user_agent,
-    mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>
-        handshake_client) {
-  // vimbrowser: never called; WillInterceptWebSocket() returns false.
-}
-
-void ChromeContentBrowserClient::WillCreateWebTransport(
-    int process_id,
-    int frame_routing_id,
-    const GURL& url,
-    const url::Origin& initiator_origin,
-    mojo::PendingRemote<network::mojom::WebTransportHandshakeClient>
-        handshake_client,
-    WillCreateWebTransportCallback callback) {
-  // vimbrowser: no extension webRequest proxies.
-  std::move(callback).Run(std::move(handshake_client), std::nullopt);
-}
-
-bool ChromeContentBrowserClient::WillCreateRestrictedCookieManager(
-    network::mojom::RestrictedCookieManagerRole role,
-    content::BrowserContext* browser_context,
-    const url::Origin& origin,
-    const net::IsolationInfo& isolation_info,
-    bool is_service_worker,
-    int process_id,
-    int routing_id,
-    mojo::PendingReceiver<network::mojom::RestrictedCookieManager>* receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (origin.scheme() == extensions::kExtensionScheme) {
-    DCHECK_EQ(network::mojom::RestrictedCookieManagerRole::SCRIPT, role);
-    extensions::ChromeExtensionCookies::Get(browser_context)
-        ->CreateRestrictedCookieManager(origin, isolation_info,
-                                        std::move(*receiver));
-    return true;
-  }
-#endif
-  return false;
 }
 
 void ChromeContentBrowserClient::OnNetworkServiceCreated(
@@ -5012,13 +4561,6 @@ bool ChromeContentBrowserClient::ShouldForceDownloadResource(
     content::BrowserContext* browser_context,
     const GURL& url,
     const std::string& mime_type) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Special-case user scripts to get downloaded instead of viewed.
-  if (extensions::UserScript::IsURLUserScript(url, mime_type)) {
-    return true;
-  }
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
   return false;
 }
 
@@ -5106,20 +4648,6 @@ bool ChromeContentBrowserClient::HandleExternalProtocol(
     }
   }
 #endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // External protocols are disabled for guests. An exception is made for the
-  // "mailto" protocol, so that pages that utilize it work properly in a
-  // WebView.
-  ChromeNavigationUIData* chrome_data =
-      static_cast<ChromeNavigationUIData*>(navigation_data);
-  if ((chrome_data &&
-       chrome_data->GetExtensionNavigationUIData()->is_web_view()) &&
-      !url.SchemeIs(url::kMailToScheme)) {
-    return false;
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 
   auto weak_initiator_document = initiator_document
                                      ? initiator_document->GetWeakDocumentPtr()
@@ -5597,37 +5125,6 @@ bool ChromeContentBrowserClient::IsClipboardPasteAllowed(
   if (status == blink::mojom::PermissionStatus::GRANTED) {
     return true;
   }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // (3) origination directly from a Chrome extension, ...
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  DCHECK(profile);
-  const GURL& url =
-      render_frame_host->GetMainFrame()->GetLastCommittedOrigin().GetURL();
-  auto* registry = extensions::ExtensionRegistry::Get(profile);
-  if (url.SchemeIs(extensions::kExtensionScheme)) {
-    return URLHasExtensionPermission(
-        extensions::ProcessMap::Get(profile), registry, url,
-        render_frame_host->GetProcess()->GetDeprecatedID(),
-        APIPermissionID::kClipboardRead);
-  }
-
-  // or (4) origination from a process that at least might be running a
-  // content script from an extension with the clipboardRead permission.
-  // Note that we currently don't allow clipboard operations based just on user
-  // script injections.
-  extensions::ExtensionIdSet extension_ids = extensions::
-      ScriptInjectionTracker::GetExtensionsThatRanContentScriptsInProcess(
-          *render_frame_host->GetProcess());
-  for (const auto& extension_id : extension_ids) {
-    const Extension* extension =
-        registry->enabled_extensions().GetByID(extension_id);
-    if (extension && extension->permissions_data()->HasAPIPermission(
-                         APIPermissionID::kClipboardRead)) {
-      return true;
-    }
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
   return false;
 }
@@ -6121,46 +5618,6 @@ void ChromeContentBrowserClient::OnSharedStorageSelectURLCalled(
               WebContents::FromRenderFrameHost(main_rfh))) {
     observer->OnSharedStorageSelectURLCalled(main_rfh);
   }
-}
-
-bool ChromeContentBrowserClient::ShouldSendOutermostOriginToRenderer(
-    const url::Origin& outermost_origin) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // We only want to send the outermost origin if it is an extension scheme.
-  // We do not send the outermost origin to every renderer to avoid leaking
-  // additional information into the renderer about the embedder. For
-  // extensions though this is required for the way content injection API
-  // works. We do not want one extension injecting content into the context
-  // of another extension.
-  return outermost_origin.scheme() == extensions::kExtensionScheme;
-#else
-  return false;
-#endif
-}
-
-bool ChromeContentBrowserClient::IsFileSystemURLNavigationAllowed(
-    content::BrowserContext* browser_context,
-    const GURL& url) {
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-  // filesystem: URLs for Chrome Apps are in the following format:
-  // `filesystem:chrome-extension://<extension-id>/...`
-  if (!url.SchemeIsFileSystem()) {
-    return false;
-  }
-  // Once converted into an origin, we expect the following:
-  // scheme() is chrome-extension: (filesystem: is automatically discarded)
-  // host() is the extension-id
-  const url::Origin origin = url::Origin::Create(url);
-  if (origin.scheme() == extensions::kExtensionScheme) {
-    const Extension* extension =
-        extensions::ExtensionRegistry::Get(browser_context)
-            ->enabled_extensions()
-            .GetByID(origin.host());
-    DCHECK(extension);
-    return extension->is_platform_app();
-  }
-#endif  // BUILDFLAG(ENABLE_PLATFORM_APPS)
-  return false;
 }
 
 bool ChromeContentBrowserClient::AreIsolatedWebAppsEnabled(

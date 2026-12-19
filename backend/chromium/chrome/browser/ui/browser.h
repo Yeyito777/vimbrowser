@@ -46,7 +46,6 @@
 #include "content/public/browser/page_navigator.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
-#include "extensions/buildflags/buildflags.h"
 #include "printing/buildflags/buildflags.h"
 #include "third_party/blink/public/mojom/page/draggable_region.mojom-forward.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
@@ -65,7 +64,6 @@
 #include "ui/ozone/public/platform_session_manager.h"
 #endif
 
-class BackgroundContents;
 class BrowserActions;
 class BrowserView;
 class BrowserWindow;
@@ -649,10 +647,6 @@ class Browser : public TabStripModelObserver,
   // NOTE: Within each of the following sections, the IDs are ordered roughly by
   // how they appear in the GUI/menus (left to right, top to bottom, etc.).
 
-  // See the description of
-  // FullscreenController::ToggleFullscreenModeWithExtension.
-  void ToggleFullscreenModeWithExtension(const GURL& extension_url);
-
   // Returns true if the Browser supports the specified feature. The value of
   // this varies during the lifetime of the browser. For example, if the window
   // is fullscreen this may return a different value. If you only care about
@@ -1207,25 +1201,6 @@ class Browser : public TabStripModelObserver,
   // `feature`.
   bool SupportsWindowFeatureImpl(WindowFeature feature,
                                  bool check_can_support) const;
-
-  // Returns true if a BackgroundContents should be created in response to a
-  // WebContents::CreateNewWindow() call.
-  bool ShouldCreateBackgroundContents(
-      content::SiteInstance* source_site_instance,
-      const GURL& opener_url,
-      const std::string& frame_name);
-
-  // Creates a BackgroundContents. This should only be called when
-  // ShouldCreateBackgroundContents() is true.
-  BackgroundContents* CreateBackgroundContents(
-      content::SiteInstance* source_site_instance,
-      content::RenderFrameHost* opener,
-      const GURL& opener_url,
-      bool is_new_browsing_instance,
-      const std::string& frame_name,
-      const GURL& target_url,
-      const content::StoragePartitionConfig& partition_config,
-      content::SessionStorageNamespace* session_storage_namespace);
 
   void UpdateTabGroupSessionDataForTab(
       tabs::TabInterface* tab,

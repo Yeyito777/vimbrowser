@@ -65,7 +65,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/url_constants.h"
-#include "extensions/buildflags/buildflags.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "services/metrics/public/cpp/ukm_recorder.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -74,11 +73,6 @@
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/permission_bubble/permission_prompt.h"
 #include "components/vector_icons/vector_icons.h"
-
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/common/constants.h"
-#endif
 
 
 namespace {
@@ -432,15 +426,6 @@ ChromePermissionsClient::GetAutoApprovalStatus(
 bool ChromePermissionsClient::CanBypassEmbeddingOriginCheck(
     const GURL& requesting_origin,
     const GURL& embedding_origin) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Extensions are excluded from origin checks as currently they can request
-  // permission from iframes when embedded in non-secure contexts
-  // (https://crbug.com/40435309).
-  if (requesting_origin.SchemeIs(extensions::kExtensionScheme)) {
-    return true;
-  }
-#endif
-
   // New Tab Page:
   // Bypass embedding origin check as the `requesting_origin` will later be
   // transformed to the DSE origin in `GetCanonicalOriginOverride()`.
@@ -483,16 +468,6 @@ std::optional<GURL> ChromePermissionsClient::GetCanonicalOriginOverride(
     return GURL(UIThreadSearchTermsData().GoogleBaseURLValue())
         .DeprecatedGetOriginAsURL();
   }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Note that currently chrome extensions are allowed to use permissions even
-  // when in embedded in non-secure contexts. This is unfortunate and we
-  // should remove this at some point, but for now always use the requesting
-  // origin for embedded extensions. https://crbug.com/40435309.
-  if (requesting_origin.SchemeIs(extensions::kExtensionScheme)) {
-    return requesting_origin;
-  }
-#endif
 
   return std::nullopt;
 }

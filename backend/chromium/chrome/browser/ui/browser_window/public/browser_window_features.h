@@ -9,7 +9,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "chrome/common/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/base/unowned_user_data/user_data_factory.h"
 
 class ContextHighlightWindowFeature;
@@ -93,14 +92,8 @@ class DownloadToolbarUIController;
 class OverscrollPrefManager;
 #endif  // defined(USE_AURA)
 
-#if BUILDFLAG(ENABLE_EXTENSIONS) && (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC))
-#endif
-
 namespace extensions {
 class BrowserExtensionWindowController;
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-class ExtensionBrowserWindowHelper;
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 class ExtensionSidePanelManager;
 class Mv2DisabledDialogController;
 }  // namespace extensions

@@ -21,7 +21,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
 #include "components/content_settings/core/common/features.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/permissions/permission_decision_auto_blocker.h"
 #include "components/permissions/permission_recovery_success_rate_tracker.h"
 #include "components/permissions/permission_uma_util.h"
@@ -30,12 +29,7 @@
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
-#include "extensions/buildflags/buildflags.h"
 #include "pdf/buildflags.h"
-
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "components/guest_view/browser/guest_view_base.h"
-#endif  // BUILDFLAG(ENABLE_GUEST_VIEW)
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
@@ -189,31 +183,11 @@ PageSpecificContentSettingsDelegate::CreateBrowsingDataModelDelegate() {
 namespace {
 // By default, JavaScript, images and auto dark are allowed, and blockable mixed
 // content is blocked in guest content
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-void GetGuestViewDefaultContentSettingRules(
-    bool incognito,
-    RendererContentSettingRules* rules) {
-  rules->mixed_content_rules.clear();
-  rules->mixed_content_rules.push_back(ContentSettingPatternSource(
-      ContentSettingsPattern::Wildcard(), ContentSettingsPattern::Wildcard(),
-      content_settings::ContentSettingToValue(CONTENT_SETTING_BLOCK),
-      content_settings::ProviderType::kNone, incognito));
-}
-#endif
 }  // namespace
 
 void PageSpecificContentSettingsDelegate::SetDefaultRendererContentSettingRules(
     content::RenderFrameHost* rfh,
     RendererContentSettingRules* rules) {
-#if BUILDFLAG(ENABLE_GUEST_VIEW)
-  bool is_off_the_record =
-      web_contents()->GetBrowserContext()->IsOffTheRecord();
-
-  if (guest_view::GuestViewBase::IsGuest(rfh)) {
-    GetGuestViewDefaultContentSettingRules(is_off_the_record, rules);
-    return;
-  }
-#endif
 }
 
 PageSpecificContentSettings::MicrophoneCameraState

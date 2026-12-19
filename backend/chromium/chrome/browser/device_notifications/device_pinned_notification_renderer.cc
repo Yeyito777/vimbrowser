@@ -12,40 +12,13 @@
 #include "chrome/browser/device_notifications/device_connection_tracker.h"
 #include "chrome/browser/notifications/system_notification_helper.h"
 #include "components/vector_icons/vector_icons.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/base/l10n/l10n_util.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/extension_registry.h"
-#include "extensions/common/constants.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 namespace {
 
 std::u16string GetMessageLabel(DeviceConnectionTracker* connection_tracker,
                                int message_id) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  std::vector<std::u16string> extension_names;
-  for (const auto& [origin, state] : connection_tracker->origins()) {
-    CHECK_EQ(origin.scheme(), extensions::kExtensionScheme);
-    extension_names.push_back(base::UTF8ToUTF16(state.name));
-  }
-  CHECK(!extension_names.empty());
-  if (extension_names.size() == 1) {
-    return base::i18n::MessageFormatter::FormatWithNumberedArgs(
-        l10n_util::GetStringUTF16(message_id), 1, extension_names[0]);
-  } else if (extension_names.size() == 2) {
-    return base::i18n::MessageFormatter::FormatWithNumberedArgs(
-        l10n_util::GetStringUTF16(message_id), 2, extension_names[0],
-        extension_names[1]);
-  }
-  return base::i18n::MessageFormatter::FormatWithNumberedArgs(
-      l10n_util::GetStringUTF16(message_id),
-      static_cast<int>(extension_names.size()), extension_names[0],
-      extension_names[1], static_cast<int>(extension_names.size() - 2));
-#else
   NOTREACHED();
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 }
 
 }  // namespace

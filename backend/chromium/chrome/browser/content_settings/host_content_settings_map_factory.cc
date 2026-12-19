@@ -20,15 +20,7 @@
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/permissions/features.h"
 #include "content/public/browser/browser_thread.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/webui/webui_allowlist_provider.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "base/trace_event/trace_event.h"
-#include "extensions/browser/api/content_settings/content_settings_custom_extension_provider.h"  // nogncheck
-#include "extensions/browser/api/content_settings/content_settings_service.h"  // nogncheck
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
 
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
@@ -50,9 +42,6 @@ HostContentSettingsMapFactory::HostContentSettingsMapFactory()
               .WithAshInternals(ProfileSelection::kOwnInstance)
               .Build()) {
   DependsOn(OneTimePermissionsTrackerFactory::GetInstance());
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  DependsOn(extensions::ContentSettingsService::GetFactoryInstance());
-#endif
   // Used by way of ShouldRestoreOldSessionCookies().
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
   DependsOn(ExitTypeServiceFactory::GetInstance());
@@ -82,7 +71,6 @@ scoped_refptr<RefcountedKeyedService>
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
 
   Profile* profile = static_cast<Profile*>(context);
-  // extensions::ContentSettingsService::Get() needs the original profile.
   Profile* original_profile = profile->GetOriginalProfile();
 
   // In OffTheRecord mode, retrieve the host content settings map of the parent
@@ -104,21 +92,6 @@ scoped_refptr<RefcountedKeyedService>
   settings_map->RegisterProvider(ProviderType::kWebuiAllowlistProvider,
                                  std::move(allowlist_provider));
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // These must be registered before before the HostSettings are passed over to
-  // the IOThread.  Simplest to do this on construction.
-  settings_map->RegisterProvider(
-      ProviderType::kCustomExtensionProvider,
-      std::make_unique<content_settings::CustomExtensionProvider>(
-          extensions::ContentSettingsService::Get(original_profile)
-              ->content_settings_store(),
-          // TODO(crbug.com/40199565): This is the only call site, so can we
-          // remove this constructor parameter, or should this actually reflect
-          // the case where profile->IsOffTheRecord() is true? And what is the
-          // interaction with profile->IsGuestSession()?
-          false));
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
   auto one_time_permission_provider =
       std::make_unique<OneTimePermissionProvider>(

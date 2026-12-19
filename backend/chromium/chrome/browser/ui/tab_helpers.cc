@@ -109,7 +109,6 @@
 #include "components/webapps/browser/installable/ml_installability_promoter.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/base/media_switches.h"
 #include "pdf/buildflags.h"
 #include "printing/buildflags/buildflags.h"
@@ -141,23 +140,6 @@
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 #include "chrome/browser/captive_portal/captive_portal_service_factory.h"
 #include "components/captive_portal/content/captive_portal_tab_helper.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/app_tab_helper.h"
-#include "chrome/browser/ui/extensions/extension_side_panel_utils.h"
-#include "chrome/browser/web_applications/isolated_web_apps/window_management/window_management_content_setting_observer.h"
-#include "chrome/browser/web_applications/policy/pre_redirection_url_observer.h"
-#include "chrome/browser/web_applications/web_app_utils.h"
-#include "extensions/common/extension_features.h"
-#include "extensions/common/mojom/view_type.mojom.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/api/web_navigation/web_navigation_tab_observer.h"
-#include "chrome/browser/extensions/navigation_extension_enabler.h"
-#include "chrome/browser/extensions/tab_helper.h"
-#include "extensions/browser/view_type_utils.h"
 #endif
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
@@ -325,10 +307,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
 
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  webapps::PreRedirectionURLObserver::CreateForWebContents(web_contents);
-#endif
-
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 #endif
 
@@ -346,28 +324,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
       base::BindRepeating(
           &ChromeSecurityBlockingPageFactory::OpenLoginTabForWebContents,
           web_contents, false));
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // If the web contents already have a view type, don't overwrite it here. One
-  // case where this can happen is when the user opens undocked developer tools.
-  // For all developer tools web contents, the view type is set to
-  // `kDeveloperTools` by the `DevToolsWindow` before tab helpers are attached.
-  if (extensions::GetViewType(web_contents) ==
-      extensions::mojom::ViewType::kInvalid) {
-    extensions::SetViewType(web_contents,
-                            extensions::mojom::ViewType::kTabContents);
-  }
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions::AppTabHelper::CreateForWebContents(web_contents);
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // These helpers are used on Win/Mac/Linux and also desktop Android.
-  extensions::WebNavigationTabObserver::CreateForWebContents(web_contents);
-  extensions::TabHelper::CreateForWebContents(web_contents);
 #endif
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)

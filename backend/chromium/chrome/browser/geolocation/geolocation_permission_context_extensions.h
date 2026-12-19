@@ -12,7 +12,6 @@
 #include "components/permissions/permission_manager.h"
 #include "components/permissions/permission_prompt_decision.h"
 #include "content/public/browser/permission_result.h"
-#include "extensions/buildflags/buildflags.h"
 
 namespace content {
 class WebContents;
@@ -59,9 +58,6 @@ class GeolocationPermissionContextExtensions {
       base::OnceCallback<void(content::PermissionResult)>* callback);
 
  private:
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  raw_ptr<Profile> profile_;
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 };
 
 #endif  // CHROME_BROWSER_GEOLOCATION_GEOLOCATION_PERMISSION_CONTEXT_EXTENSIONS_H_

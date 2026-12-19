@@ -33,7 +33,6 @@
 #include "content/public/common/bindings_policy.h"
 #include "content/public/common/content_constants.h"
 #include "content/public/common/zygote/zygote_buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "services/resource_coordinator/public/cpp/memory_instrumentation/global_memory_dump.h"
 #include "services/resource_coordinator/public/cpp/memory_instrumentation/memory_instrumentation.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -42,32 +41,16 @@
 #include "content/public/browser/zygote_host/zygote_host_linux.h"
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/process_manager.h"
-#include "extensions/browser/process_map.h"
-#include "extensions/browser/view_type_utils.h"
-#include "extensions/common/extension.h"
-#include "extensions/common/mojom/view_type.mojom.h"
-#endif
-
 using base::StringPrintf;
 using content::BrowserChildProcessHostIterator;
 using content::BrowserThread;
 using content::NavigationEntry;
 using content::RenderWidgetHost;
 using content::WebContents;
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-using extensions::Extension;
-#endif
 
 namespace {
 
 void UpdateProcessTypeAndTitles(
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    const extensions::ExtensionSet* extension_set,
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
     ProcessMemoryInformation& process,
     content::RenderFrameHost* rfh) {
   // We check the title and the renderer type only of the primary main
@@ -89,24 +72,6 @@ void UpdateProcessTypeAndTitles(
   if (is_webui) {
     process.renderer_type = ProcessMemoryInformation::RENDERER_CHROME;
   }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  if (!is_webui && extension_set) {
-    const Extension* extension = extension_set->GetByID(page_url.GetHost());
-    if (extension) {
-      process.titles.push_back(base::UTF8ToUTF16(extension->name()));
-      process.renderer_type = ProcessMemoryInformation::RENDERER_EXTENSION;
-      return;
-    }
-  }
-
-  extensions::mojom::ViewType type = extensions::GetViewType(contents);
-  if (type == extensions::mojom::ViewType::kBackgroundContents) {
-    process.titles.push_back(base::UTF8ToUTF16(page_url.spec()));
-    process.renderer_type = ProcessMemoryInformation::RENDERER_BACKGROUND_APP;
-    return;
-  }
-#endif
 
   std::u16string title = contents->GetTitle();
   if (!title.length())
@@ -288,37 +253,6 @@ void MemoryDetails::CollectChildInfoOnUIThread() {
       render_process_host = widgets_by_pid[process.pid].front()->GetProcess();
     }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    // Determine if this is an extension process.
-    bool process_is_for_extensions = false;
-    const extensions::ExtensionSet* extension_set = nullptr;
-    if (render_process_host &&
-        !extensions::ChromeContentBrowserClientExtensionsPart::
-            AreExtensionsDisabledForProfile(
-                render_process_host->GetBrowserContext())) {
-      content::BrowserContext* context =
-          render_process_host->GetBrowserContext();
-      extensions::ExtensionRegistry* extension_registry =
-          extensions::ExtensionRegistry::Get(context);
-      DCHECK(extension_registry);
-      extension_set = &extension_registry->enabled_extensions();
-      extensions::ProcessMap* process_map =
-          extensions::ProcessMap::Get(context);
-      DCHECK(process_map);
-      int rph_id = render_process_host->GetDeprecatedID();
-      process_is_for_extensions = process_map->Contains(rph_id);
-
-      // For our purposes, don't count processes running hosted apps as
-      // extension processes. See also: crbug.com/40107820.
-      if (const Extension* extension =
-              process_map->GetEnabledExtensionByProcessID(rph_id)) {
-        if (!extension->is_hosted_app()) {
-          process.renderer_type = ProcessMemoryInformation::RENDERER_EXTENSION;
-        }
-      }
-    }
-#endif
-
     if (render_process_host) {
       // Use the list of RenderFrameHosts to iterate over the WebContents
       // instances whose primary main RenderFrameHosts are in `process`. Refine
@@ -327,9 +261,6 @@ void MemoryDetails::CollectChildInfoOnUIThread() {
       render_process_host->ForEachRenderFrameHost(
           [&](content::RenderFrameHost* frame) {
             UpdateProcessTypeAndTitles(
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-                process_is_for_extensions ? extension_set : nullptr,
-#endif
                 process, frame);
           });
     }

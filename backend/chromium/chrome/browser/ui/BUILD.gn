@@ -17,7 +17,6 @@ import("//components/offline_pages/buildflags/features.gni")
 import("//content/browser/devtools/features.gni")
 import("//crypto/features.gni")
 import("//device/vr/buildflags/buildflags.gni")
-import("//extensions/buildflags/buildflags.gni")
 import("//pdf/features.gni")
 import("//printing/buildflags/buildflags.gni")
 import("//rlz/buildflags/buildflags.gni")
@@ -434,7 +433,6 @@ static_library("ui") {
     "//components/zoom",
     "//content/public/common",
     "//crypto",
-    "//extensions/buildflags",
     "//gpu/config",
     "//media",
     "//net",
@@ -655,7 +653,6 @@ static_library("ui") {
     "webui/inspect/inspect_ui.h",
     "webui/new_tab_page/ntp_pref_names.cc",
     "webui/new_tab_page/ntp_pref_names.h",
-    "webui/ntp/core_app_launcher_handler.h",
     "webui/ntp/new_tab_ui.cc",
     "webui/ntp/new_tab_ui.h",
     "webui/ntp/ntp_resource_cache.cc",
@@ -704,7 +701,6 @@ static_library("ui") {
     "//chrome/browser/apps/app_service/app_icon",
     "//chrome/browser/apps/app_service/app_icon:util",
     "//chrome/browser/apps/link_capturing",
-    "//chrome/browser/background",
     "//chrome/browser/browsing_data:constants",
     "//chrome/browser/contextual_search",
     "//chrome/browser/custom_handlers",
@@ -1015,13 +1011,6 @@ static_library("ui") {
     deps += [ "//chrome/browser/win/installer_downloader:controller" ]
   }
 
-  if (enable_extensions) {
-    deps += [
-      "//chrome/browser/web_applications/extensions",
-      "//google_apis/common",
-    ]
-  }
-
   if (!is_official_build) {
     sources += []
   }
@@ -1033,10 +1022,6 @@ static_library("ui") {
       "webui/devtools/devtools_ui_data_source.cc",
       "webui/devtools/devtools_ui_data_source.h",
     ]
-  }
-
-  if (enable_extensions) {
-    deps += [ "//chrome/browser/extensions/api/web_navigation" ]
   }
 
   if (is_win || is_mac || is_linux || is_chromeos) {
@@ -2123,63 +2108,6 @@ static_library("ui") {
     ]
   }
 
-  if (enable_extensions_core) {
-    sources += [
-      "webui/extensions/extension_icon_source.cc",
-      "webui/extensions/extension_icon_source.h",
-      "webui/extensions/extensions_internals_source.h",
-      "webui/extensions/extensions_ui.h",
-      "webui/managed_ui_handler.h",
-      "webui/plural_string_handler.cc",
-      "webui/plural_string_handler.h",
-    ]
-    deps += [
-      "//chrome/browser/extensions",
-      "//extensions/common",
-      "//extensions/strings",
-    ]
-
-    # TODO(crbug.com/420905611): Verify whether this circular dependency declaration can
-    # be removed from here.
-    allow_circular_includes_from += [ "//chrome/browser/extensions" ]
-  }
-
-  if (enable_extensions) {
-    deps += [
-      "//apps",
-      "//chrome/browser/apps:icon_standardizer",
-      "//chrome/browser/apps/platform_apps",
-      "//chrome/browser/extensions/api/omnibox",
-      "//chrome/browser/policy:policy_util",
-      "//chrome/browser/profiles",
-      "//chrome/browser/tab_list",
-      "//chrome/browser/ui/extensions:extension_enable_flow_delegate",
-      "//chrome/browser/ui/extensions:extension_popup_types",
-      "//chrome/browser/web_applications",
-      "//chrome/browser/web_applications/app_service",
-      "//chrome/browser/web_share_target",
-      "//chrome/common/extensions/api",
-      "//components/guest_view/browser",
-      "//extensions/browser",
-      "//extensions/browser/api/management",
-      "//extensions/common:mojom",
-      "//extensions/components/native_app_window",
-      "//extensions/strings",
-      "//ui/base/cursor",
-      "//ui/color",
-      "//ui/color:mixers",
-    ]
-
-    # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
-    allow_circular_includes_from += [ "//chrome/browser/apps/platform_apps" ]
-
-    sources += [
-      "webui/extensions/extension_basic_info.cc",
-      "webui/extensions/extension_basic_info.h",
-    ]
-
-  }
-
   sources += [
     "webui/favicon_source.cc",
     "webui/favicon_source.h",
@@ -2296,9 +2224,6 @@ static_library("ui_public_dependencies") {
     "//services/webnn/public/cpp",
     "//ui/webui/resources",
   ]
-  if (enable_extensions_core) {
-    public_deps += [ "//extensions/browser" ]
-  }
 
   public_deps += [
     "//build:branding_buildflags",
@@ -2343,18 +2268,10 @@ source_set("url_identity") {
     "//chrome/common",
     "//components/url_formatter",
     "//components/webapps/common",
-    "//extensions/buildflags",
     "//url",
   ]
   if (is_mac || is_win || is_linux || is_chromeos) {
     deps += [ "//components/webapps/isolated_web_apps:scheme" ]
-  }
-  if (enable_extensions) {
-    deps += [
-      "//chrome/browser/web_applications",
-      "//extensions/common",
-      "//extensions/common:common_constants",
-    ]
   }
 }
 
@@ -2369,7 +2286,6 @@ source_set("ui_features") {
     "//chrome/browser:browser_process",
     "//chrome/common:buildflags",
     "//components/variations/service",
-    "//extensions/buildflags",
   ]
   deps = [
     "//chrome/common:chrome_features",

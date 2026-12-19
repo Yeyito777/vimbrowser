@@ -16,11 +16,6 @@
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
 #include "chrome/browser/webdata_services/web_data_service_factory.h"
 #include "content/public/browser/browser_context.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/extension_prefs_factory.h"
-#endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 #include "chrome/browser/sessions/session_service_factory.h"
@@ -68,10 +63,6 @@ ChromeBrowsingDataRemoverDelegateFactory::
   DependsOn(TemplateURLServiceFactory::GetInstance());
   DependsOn(WebDataServiceFactory::GetInstance());
   DependsOn(WebHistoryServiceFactory::GetInstance());
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  DependsOn(extensions::ExtensionPrefsFactory::GetInstance());
-#endif
 
   // In Android, depends on offline_pages::OfflinePageModelFactory in
   // SimpleDependencyManager.

@@ -12,7 +12,6 @@
 #include "chrome/browser/ui/webui/webui_embedding_context.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/browser/view_type_utils.h"
 #include "ui/views/view_class_properties.h"
 
 namespace contextual_tasks {
@@ -49,9 +48,6 @@ void ContextualTasksWebView::SetWebContents(content::WebContents* wc) {
     wc->WasShown();
     // Set `this` as the delegate to handle media access permissions.
     wc->SetDelegate(this);
-    // Set ViewType::kComponent so `ChromeSpeechRecognitionManagerDelegate`
-    // allows speech recognition in `CheckRenderFrameType()`.
-    extensions::SetViewType(wc, extensions::mojom::ViewType::kComponent);
   }
 }
 

@@ -1,4 +1,0 @@
-include_rules = [
-  "+net/http/http_request_headers.h",
-  "+services/network/public",
-]

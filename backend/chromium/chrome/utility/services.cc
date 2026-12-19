@@ -18,7 +18,6 @@
 #include "components/user_data_importer/content/content_bookmark_parser_in_utility_process.h"
 #include "components/user_data_importer/mojom/bookmark_html_parser.mojom.h"
 #include "content/public/utility/utility_thread.h"
-#include "extensions/buildflags/buildflags.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/service_factory.h"
 #include "pdf/buildflags.h"
@@ -37,16 +36,6 @@
 #include "services/proxy_resolver/proxy_resolver_factory_impl.h"  // nogncheck
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/services/removable_storage_writer/public/mojom/removable_storage_writer.mojom.h"
-#include "chrome/services/removable_storage_writer/removable_storage_writer.h"
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS) || BUILDFLAG(IS_ANDROID)
-#include "chrome/services/media_gallery_util/media_parser_factory.h"
-#include "chrome/services/media_gallery_util/public/mojom/media_parser.mojom.h"
-#endif
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW) || \
     (BUILDFLAG(ENABLE_PRINTING) && BUILDFLAG(IS_WIN))
@@ -116,21 +105,6 @@ auto RunProfileImporter(
 
 
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-auto RunRemovableStorageWriter(
-    mojo::PendingReceiver<chrome::mojom::RemovableStorageWriter> receiver) {
-  return std::make_unique<RemovableStorageWriter>(std::move(receiver));
-}
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS) || BUILDFLAG(IS_ANDROID)
-auto RunMediaParserFactory(
-    mojo::PendingReceiver<chrome::mojom::MediaParserFactory> receiver) {
-  return std::make_unique<MediaParserFactory>(std::move(receiver));
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) || BUILDFLAG(IS_ANDROID)
-
-
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW) || \
     (BUILDFLAG(ENABLE_PRINTING) && BUILDFLAG(IS_WIN))
 auto RunPrintingService(
@@ -171,10 +145,6 @@ auto RunPrintCompositor(
 void RegisterElevatedMainThreadServices(mojo::ServiceFactory& services) {
   // NOTE: This ServiceFactory is only used in utility processes which are run
   // with elevated system privileges.
-#if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(IS_WIN)
-  // On non-Windows, this service runs in a regular utility process.
-  services.Add(RunRemovableStorageWriter);
-#endif
 }
 
 void RegisterMainThreadServices(mojo::ServiceFactory& services) {
@@ -189,16 +159,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
 #if BUILDFLAG(IS_MAC)
   services.Add(RunMacNotificationService);
 #endif  // BUILDFLAG(IS_MAC)
-
-
-#if BUILDFLAG(ENABLE_EXTENSIONS) && !BUILDFLAG(IS_WIN)
-  // On Windows, this service runs in an elevated utility process.
-  services.Add(RunRemovableStorageWriter);
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS) || BUILDFLAG(IS_ANDROID)
-  services.Add(RunMediaParserFactory);
-#endif
 
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW) || \

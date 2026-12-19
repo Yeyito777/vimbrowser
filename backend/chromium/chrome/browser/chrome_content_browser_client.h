@@ -28,7 +28,6 @@
 #include "chrome/browser/startup_data.h"
 #include "chrome/common/renderer_configuration.mojom.h"
 #include "components/file_access/scoped_file_access.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/safe_browsing/buildflags.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/content_browser_client.h"
@@ -232,7 +231,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool IsHandledURL(const GURL& url) override;
   bool HasCustomSchemeHandler(content::BrowserContext* browser_context,
                               const std::string& scheme) override;
-  bool HasWebRequestAPIProxy(content::BrowserContext* browser_context) override;
   bool CanCommitURL(content::RenderProcessHost* process_host,
                     const GURL& url) override;
   void OverrideNavigationParams(
@@ -669,34 +667,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   CreateURLLoaderHandlerForServiceWorkerInitiatedNavigationRequest(
       content::FrameTreeNodeId frame_tree_node_id,
       const network::ResourceRequest& resource_request) override;
-  bool WillInterceptWebSocket(content::RenderFrameHost* frame) override;
-  void CreateWebSocket(
-      content::RenderFrameHost* frame,
-      WebSocketFactory factory,
-      const GURL& url,
-      const net::SiteForCookies& site_for_cookies,
-      const std::optional<std::string>& user_agent,
-      mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>
-          handshake_client) override;
-  void WillCreateWebTransport(
-      int process_id,
-      int frame_routing_id,
-      const GURL& url,
-      const url::Origin& initiator_origin,
-      mojo::PendingRemote<network::mojom::WebTransportHandshakeClient>
-          handshake_client,
-      WillCreateWebTransportCallback callback) override;
-
-  bool WillCreateRestrictedCookieManager(
-      network::mojom::RestrictedCookieManagerRole role,
-      content::BrowserContext* browser_context,
-      const url::Origin& origin,
-      const net::IsolationInfo& isolation_info,
-      bool is_service_worker,
-      int process_id,
-      int routing_id,
-      mojo::PendingReceiver<network::mojom::RestrictedCookieManager>* receiver)
-      override;
   void OnNetworkServiceCreated(
       network::mojom::NetworkService* network_service) override;
   bool ConfigureNetworkContextParams(
@@ -947,13 +917,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   void OnSharedStorageSelectURLCalled(
       content::RenderFrameHost* main_rfh) override;
 
-  bool ShouldSendOutermostOriginToRenderer(
-      const url::Origin& outermost_origin) override;
-
-  bool IsFileSystemURLNavigationAllowed(
-      content::BrowserContext* browser_context,
-      const GURL& url) override;
-
   bool AreIsolatedWebAppsEnabled(
       content::BrowserContext* browser_context) override;
 
@@ -1105,14 +1068,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const std::vector<content::GlobalRenderFrameHostId>& render_frames,
       base::OnceCallback<void(bool)> callback,
       bool allow);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
-  void GuestPermissionRequestHelper(
-      const GURL& url,
-      const std::vector<content::GlobalRenderFrameHostId>& render_frames,
-      base::OnceCallback<void(bool)> callback,
-      bool allow);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE) && BUILDFLAG(ENABLE_GUEST_VIEW)
 
   // Returns the existing UrlCheckerDelegate object if it is already created.
   // Otherwise, creates a new one and returns it. Updates the

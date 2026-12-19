@@ -192,15 +192,6 @@
 
 // Feature-specific #includes, in alphabetical order.
 
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-#include "chrome/browser/background/extensions/background_mode_manager.h"
-#endif  // BUILDFLAG(ENABLE_BACKGROUND_MODE)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/pref_names.h"
-#include "extensions/components/javascript_dialog_extensions_client/javascript_dialog_extension_client_impl.h"
-#endif
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_info_handler.h"
 #endif
@@ -673,11 +664,6 @@ ChromeBrowserMainParts::ChromeBrowserMainParts(bool is_integration_test,
                                                StartupData* startup_data)
     : is_integration_test_(is_integration_test), startup_data_(startup_data) {
   DCHECK(startup_data_);
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  if (is_integration_test_) {
-    extensions::ComponentLoader::DisableHelpAppForTesting();
-  }
-#endif
 }
 
 ChromeBrowserMainParts::~ChromeBrowserMainParts() {
@@ -962,20 +948,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 #endif  // !BUILDFLAG(ENABLE_CEF)
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) &&                                   \
-    (BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-     BUILDFLAG(IS_ANDROID))
-  // Create directory for user-level Native Messaging manifest files. This
-  // makes it less likely that the directory will be created by third-party
-  // software with incorrect owner or permission. See crbug.com/41321051 .
-  base::FilePath user_native_messaging_dir;
-  CHECK(base::PathService::Get(chrome::DIR_USER_NATIVE_MESSAGING,
-                               &user_native_messaging_dir));
-  if (!base::PathExists(user_native_messaging_dir)) {
-    base::CreateDirectory(user_native_messaging_dir);
-  }
-#endif
-
 #if BUILDFLAG(IS_MAC)
 #if defined(ARCH_CPU_X86_64)
   // The use of Rosetta to run the x64 version of Chromium on Arm is neither
@@ -1146,10 +1118,6 @@ void ChromeBrowserMainParts::PreProfileInit() {
   // vimbrowser: no web-app publishers for AppService (web apps are not
   // built).
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  javascript_dialog_extensions_client::InstallClient();
-#endif
-
 #if BUILDFLAG(IS_MAC)
   if (base::FeatureList::IsEnabled(features::kViewsJSAppModalDialog) ||
       headless::IsHeadlessMode()) {
@@ -1159,10 +1127,6 @@ void ChromeBrowserMainParts::PreProfileInit() {
   }
 #else
   InstallChromeJavaScriptAppModalDialogViewFactory();
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  SetChromeAppModalDialogManagerDelegate();
 #endif
 }
 
@@ -1384,12 +1348,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   // grabbed (where enabled) and no early return paths were otherwise hit above.
   first_run::CreateSentinelIfNeeded();
 
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-  // Autoload any profiles which are running background apps.
-  // TODO(rlp): Do this on a separate thread. See http://crbug.com/99075.
-  browser_process_->profile_manager()->AutoloadProfiles();
-#endif
-
   // The initial profile load is complete. From this point, profiles are
   // intended to be loaded asynchronously. Ideally, profiles should be loaded
   // asynchronously even before this call, but this would require significant
@@ -1452,19 +1410,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
         first_run::StartBookmarkImportFromDict(
             profile, std::move(master_prefs_->import_bookmarks_dict));
       }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-      if (base::FeatureList::IsEnabled(features::kInitialExternalExtensions)) {
-        profile->GetPrefs()->SetString(
-            extensions::pref_names::kInitialInstallProviderName,
-            std::move(master_prefs_->initial_extensions_provider_name));
-        // Store the initial extension IDs into the profile's prefs so that
-        // InitialExternalExtensionLoader can later pick them up.
-        profile->GetPrefs()->SetList(
-            extensions::pref_names::kInitialInstallList,
-            std::move(master_prefs_->initial_extensions));
-      }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
     }
 
     // Note: This can pop-up the first run consent dialog on Linux & Mac.
@@ -1688,12 +1633,6 @@ void ChromeBrowserMainParts::PostDestroyThreads() {
 
   if (restart_last_session_) {
     restart_mode = browser_shutdown::RestartMode::kRestartLastSession;
-
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-    if (BackgroundModeManager::should_restart_in_background()) {
-      restart_mode = browser_shutdown::RestartMode::kRestartInBackground;
-    }
-#endif
   }
 
   browser_process_->PostDestroyThreads();

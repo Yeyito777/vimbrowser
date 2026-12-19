@@ -175,15 +175,6 @@ source_set("webrtc") {
     "//ui/snapshot",
   ]
 
-  if (enable_extensions_core) {
-    sources += [
-      "desktop_capture_access_handler.cc",
-      "desktop_capture_access_handler.h",
-      "tab_capture_access_handler.cc",
-      "tab_capture_access_handler.h",
-    ]
-  }
-
   sources += [
     "current_tab_desktop_media_list.cc",
     "current_tab_desktop_media_list.h",
@@ -196,7 +187,6 @@ source_set("webrtc") {
   ]
   public_deps += [
     "//chrome/browser/ui/tabs:tab_strip_model_observer",
-    "//extensions/buildflags",
   ]
   deps += [
     "//chrome/browser/ui:browser_list",

@@ -17,7 +17,6 @@
 #include "chrome/browser/autocomplete/in_memory_url_index_factory.h"
 #include "chrome/browser/autocomplete/provider_state_service_factory.h"
 #include "chrome/browser/autocomplete/shortcuts_backend_factory.h"
-#include "chrome/browser/background/background_contents_service_factory.h"
 #include "chrome/browser/background_fetch/background_fetch_delegate_factory.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
 #include "chrome/browser/bitmap_fetcher/bitmap_fetcher_service_factory.h"
@@ -127,7 +126,6 @@
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
 #include "chrome/browser/ui/tabs/pinned_tab_service_factory.h"
 #include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model_factory.h"
-#include "chrome/browser/ui/toolbar/toolbar_actions_model_factory.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/webui/ntp/ntp_resource_cache_factory.h"
 #include "chrome/browser/undo/bookmark_undo_service_factory.h"
@@ -159,7 +157,6 @@
 #include "components/sync/base/features.h"
 #include "content/public/common/buildflags.h"
 #include "crypto/crypto_buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "media/base/media_switches.h"
 #include "pdf/buildflags.h"
 #include "printing/buildflags/buildflags.h"
@@ -243,25 +240,6 @@
 #include "chrome/browser/signin/dice_web_signin_interceptor_factory.h"
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "apps/browser_context_keyed_service_factories.h"
-#include "chrome/browser/apps/platform_apps/browser_context_keyed_service_factories.h"
-#include "chrome/browser/ui/web_applications/web_app_metrics_factory.h"
-#include "chrome/browser/web_applications/web_app_provider_factory.h"
-#include "components/webapps/isolated_web_apps/reading/response_reader_registry_factory.h"  // nogncheck
-#include "components/webapps/isolated_web_apps/url_loading/url_loader_factory.h"  // nogncheck
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/keyed_services/browser_context_keyed_service_factories.h"
-#include "chrome/browser/omnibox/omnibox_input_watcher_factory.h"
-#include "chrome/browser/omnibox/omnibox_suggestions_watcher_factory.h"
-#include "extensions/browser/browser_context_keyed_service_factories.h"
-#include "extensions/browser/extensions_browser_client.h"
-#endif
-
-
 
 #if BUILDFLAG(ENABLE_PLUGINS)
 #include "chrome/browser/plugins/plugin_info_host_impl.h"
@@ -318,13 +296,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   // Redirect to those lists for factories that are part of those modules.
   // Module specific registration functions:
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  apps::EnsureBrowserContextKeyedServiceFactoriesBuilt();
-  chrome_apps::EnsureBrowserContextKeyedServiceFactoriesBuilt();
-  chrome_extensions::EnsureBrowserContextKeyedServiceFactoriesBuilt();
-  extensions::EnsureBrowserContextKeyedServiceFactoriesBuilt();
-#endif
-
   // ---------------------------------------------------------------------------
   // Common factory registrations (Please keep this list ordered without taking
   // into consideration buildflags, repeating buildflags is ok):
@@ -341,9 +312,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   AutocompleteClassifierFactory::GetInstance();
   AutocompleteControllerEmitterFactory::GetInstance();
   AutocompleteDictionaryPreloadServiceFactory::GetInstance();
-#if BUILDFLAG(ENABLE_BACKGROUND_CONTENTS)
-  BackgroundContentsServiceFactory::GetInstance();
-#endif
   BackgroundDownloadServiceFactory::GetInstance();
   BackgroundFetchDelegateFactory::GetInstance();
   BackgroundSyncControllerFactory::GetInstance();
@@ -464,10 +432,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   offline_pages::RequestCoordinatorFactory::GetInstance();
 #endif
   OfflineItemModelManagerFactory::GetInstance();
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  OmniboxInputWatcherFactory::GetInstance();
-  OmniboxSuggestionsWatcherFactory::GetInstance();
-#endif
   OneTimePermissionsTrackerFactory::GetInstance();
   OriginKeyedPermissionActionServiceFactory::GetInstance();
   OriginTrialsFactory::GetInstance();
@@ -545,9 +509,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   TemplateURLServiceFactory::GetInstance();
   ThemeColorsSourceManagerFactory::GetInstance();
   ThemeServiceFactory::GetInstance();
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  ToolbarActionsModelFactory::GetInstance();
-#endif
   TopSitesFactory::GetInstance();
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
   unexportable_keys::UnexportableKeyProfileGarbageCollectionServiceFactory::
@@ -556,11 +517,6 @@ void ChromeBrowserMainExtraPartsProfiles::
   UnifiedConsentServiceFactory::GetInstance();
   UrlLanguageHistogramFactory::GetInstance();
   WaapUIMetricsServiceFactory::GetInstance();
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  web_app::IsolatedWebAppReaderRegistryFactory::GetInstance();
-  web_app::IsolatedWebAppURLLoaderFactory::EnsureAssociatedFactoryBuilt();
-  web_app::WebAppProviderFactory::GetInstance();
-#endif
   WebDataServiceFactory::GetInstance();
 }
 

@@ -2,12 +2,9 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//extensions/buildflags/buildflags.gni")
-
 source_set("app_icon") {
   sources = [
     "app_icon_factory.h",
-    "app_icon_loader.h",
   ]
 
   deps = [
@@ -30,14 +27,6 @@ source_set("app_icon") {
     "//components/webapps/common",
     "//content/public/browser",
   ]
-
-  if (enable_extensions) {
-    deps += [
-      "//extensions:extensions_browser_resources",
-      "//extensions/browser",
-      "//extensions/common",
-    ]
-  }
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }

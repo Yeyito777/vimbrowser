@@ -15,6 +15,5 @@ source_set("shortcuts") {
     "//components/tabs:public",
     "//content/public/browser",
     "//content/public/common",
-    "//extensions/buildflags",
   ]
 }

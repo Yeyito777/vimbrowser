@@ -21,7 +21,6 @@
 
 
 class ChromeZoomLevelPrefs;
-class ExtensionSpecialStoragePolicy;
 class GURL;
 class PrefService;
 class PrefStore;
@@ -255,10 +254,6 @@ class Profile : public content::BrowserContext {
   // example, Browser windows are not allowed in Sign-in profile on Chrome OS.
   // This condition is fixed for a given profile instance.
   bool AllowsBrowserWindows() const;
-
-  // Accessor. The instance is created upon first access.
-  virtual ExtensionSpecialStoragePolicy*
-      GetExtensionSpecialStoragePolicy() = 0;
 
   // Retrieves a pointer to the PrefService that manages the
   // preferences for this user profile.

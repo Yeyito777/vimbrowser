@@ -13,7 +13,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "build/build_config.h"
 #include "components/signin/public/base/signin_client.h"
-#include "extensions/buildflags/buildflags.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 
 class WaitForNetworkCallbackHelper;

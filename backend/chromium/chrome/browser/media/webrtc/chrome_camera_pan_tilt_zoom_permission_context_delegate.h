@@ -7,7 +7,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "components/permissions/contexts/camera_pan_tilt_zoom_permission_context.h"
-#include "extensions/buildflags/buildflags.h"
 
 class ChromeCameraPanTiltZoomPermissionContextDelegate
     : public permissions::CameraPanTiltZoomPermissionContext::Delegate {
@@ -27,11 +26,6 @@ class ChromeCameraPanTiltZoomPermissionContextDelegate
       ContentSetting* content_setting_result) override;
 
  private:
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Returns true if it's an extension that has the "cameraMove" permission
-  // declared in their manifest.
-  bool IsPermissionGrantedForExtension(const GURL& origin) const;
-#endif
 
   // Unused on Android so annotated as [[maybe_unused]].
   [[maybe_unused]] raw_ptr<content::BrowserContext> browser_context_;
