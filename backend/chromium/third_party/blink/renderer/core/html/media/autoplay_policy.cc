@@ -17,7 +17,6 @@
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/settings.h"
-#include "third_party/blink/renderer/core/html/media/autoplay_uma_helper.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
 #include "third_party/blink/renderer/core/html/media/html_video_element.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
@@ -155,14 +154,9 @@ bool AutoplayPolicy::DocumentIsCapturingUserMedia(const Document& document) {
 
 AutoplayPolicy::AutoplayPolicy(HTMLMediaElement* element)
     : locked_pending_user_gesture_(false),
-      element_(element),
-      autoplay_uma_helper_(MakeGarbageCollected<AutoplayUmaHelper>(element)) {
+      element_(element) {
   locked_pending_user_gesture_ =
       ComputeLockPendingUserGestureRequired(element->GetDocument());
-}
-
-void AutoplayPolicy::VideoWillBeDrawnToCanvas() const {
-  autoplay_uma_helper_->VideoWillBeDrawnToCanvas();
 }
 
 void AutoplayPolicy::DidMoveToNewDocument(Document& old_document) {
@@ -174,8 +168,6 @@ void AutoplayPolicy::DidMoveToNewDocument(Document& old_document) {
       ComputeLockPendingUserGestureRequired(element_->GetDocument());
   if (new_document_requires_user_gesture && !old_document_requires_user_gesture)
     locked_pending_user_gesture_ = true;
-
-  autoplay_uma_helper_->DidMoveToNewDocument(old_document);
 }
 
 bool AutoplayPolicy::IsEligibleForAutoplayMuted() const {
@@ -230,13 +222,8 @@ bool AutoplayPolicy::RequestAutoplayUnmute() {
                 mojom::ConsoleMessageSource::kJavaScript,
                 mojom::ConsoleMessageLevel::kWarning, kWarningUnmuteFailed));
       }
-
-      autoplay_uma_helper_->RecordAutoplayUnmuteStatus(
-          AutoplayUnmuteActionStatus::kFailure);
       return false;
     }
-    autoplay_uma_helper_->RecordAutoplayUnmuteStatus(
-        AutoplayUnmuteActionStatus::kSuccess);
   }
   return true;
 }
@@ -245,13 +232,8 @@ bool AutoplayPolicy::RequestAutoplayByAttribute() {
   if (!ShouldAutoplay())
     return false;
 
-  autoplay_uma_helper_->OnAutoplayInitiated(AutoplaySource::kAttribute);
-
   if (IsGestureNeededForPlayback())
     return false;
-
-  // If it's the first playback, track that it started because of autoplay.
-  MaybeSetAutoplayInitiated();
 
   // At this point the gesture is not needed for playback per the if statement
   // above.
@@ -299,14 +281,11 @@ std::optional<DOMExceptionCode> AutoplayPolicy::RequestPlay() {
   }
 
   if (!HasTransientUserActivation()) {
-    autoplay_uma_helper_->OnAutoplayInitiated(AutoplaySource::kMethod);
     if (IsGestureNeededForPlayback())
       return DOMExceptionCode::kNotAllowedError;
   } else {
     TryUnlockingUserGesture();
   }
-
-  MaybeSetAutoplayInitiated();
 
   return std::nullopt;
 }
@@ -371,19 +350,6 @@ String AutoplayPolicy::GetPlayErrorMessage() const {
              : kErrorAutoplayFuncMobile;
 }
 
-bool AutoplayPolicy::WasAutoplayInitiated() const {
-  if (!autoplay_initiated_.has_value())
-    return false;
-
-  return *autoplay_initiated_;
-}
-
-void AutoplayPolicy::EnsureAutoplayInitiatedSet() {
-  if (autoplay_initiated_)
-    return;
-  autoplay_initiated_ = false;
-}
-
 void AutoplayPolicy::OnIntersectionChangedForAutoplay(
     const HeapVector<Member<IntersectionObserverEntry>>& entries) {
   bool is_visible = (entries.back()->intersectionRatio() > 0);
@@ -431,29 +397,6 @@ bool AutoplayPolicy::IsUsingDocumentUserActivationRequiredPolicy() const {
          AutoplayPolicy::Type::kDocumentUserActivationRequired;
 }
 
-void AutoplayPolicy::MaybeSetAutoplayInitiated() {
-  if (autoplay_initiated_.has_value())
-    return;
-
-  autoplay_initiated_ = true;
-
-  bool permissions_policy_enabled =
-      element_->GetExecutionContext() &&
-      element_->GetExecutionContext()->IsFeatureEnabled(
-          network::mojom::PermissionsPolicyFeature::kAutoplay);
-
-  for (Frame* frame = element_->GetDocument().GetFrame(); frame;
-       frame = frame->Tree().Parent()) {
-    if (frame->HasStickyUserActivation() ||
-        frame->HadStickyUserActivationBeforeNavigation()) {
-      autoplay_initiated_ = false;
-      break;
-    }
-    if (!permissions_policy_enabled)
-      break;
-  }
-}
-
 bool AutoplayPolicy::ShouldAutoplay() {
   if (!element_->GetExecutionContext() ||
       element_->GetExecutionContext()->IsSandboxed(
@@ -466,7 +409,6 @@ bool AutoplayPolicy::ShouldAutoplay() {
 void AutoplayPolicy::Trace(Visitor* visitor) const {
   visitor->Trace(element_);
   visitor->Trace(autoplay_intersection_observer_);
-  visitor->Trace(autoplay_uma_helper_);
 }
 
 STATIC_ASSERT_ENUM(mojom::blink::AutoplayPolicy::kNoUserGestureRequired,

@@ -37,11 +37,6 @@ class MEDIA_EXPORT Pipeline {
     // NOTE: The client is responsible for calling Pipeline::Stop().
     virtual void OnError(PipelineStatus status) = 0;
 
-    // Executed whenever some fallback-enabled portion of the pipeline (Just
-    // Decoders and Renderers for now) fails in such a way that a fallback
-    // is still possible without a fatal pipeline error.
-    virtual void OnFallback(PipelineStatus status) = 0;
-
     // Executed whenever the media reaches the end.
     virtual void OnEnded() = 0;
 
@@ -74,11 +69,6 @@ class MEDIA_EXPORT Pipeline {
     // configs provided by OnMetadata.
     virtual void OnAudioConfigChange(const AudioDecoderConfig& config) = 0;
     virtual void OnVideoConfigChange(const VideoDecoderConfig& config) = 0;
-
-    // Executed whenever the underlying AudioDecoder or VideoDecoder changes
-    // during playback.
-    virtual void OnAudioPipelineInfoChange(const AudioPipelineInfo& info) = 0;
-    virtual void OnVideoPipelineInfoChange(const VideoPipelineInfo& info) = 0;
 
     // Executed whenever the video frame rate changes.  |fps| will be unset if
     // the frame rate is unstable.  The duration used for the frame rate is

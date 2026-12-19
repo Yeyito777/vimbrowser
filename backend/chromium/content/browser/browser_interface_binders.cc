@@ -85,7 +85,7 @@
 #include "media/capture/mojom/video_capture.mojom.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
 #include "media/mojo/mojom/key_system_support.mojom.h"
-#include "media/mojo/mojom/media_metrics_provider.mojom.h"
+#include "media/mojo/mojom/video_decode_stats_recorder.mojom.h"
 #include "media/mojo/mojom/media_player.mojom.h"
 #include "media/mojo/mojom/video_decode_perf_history.mojom.h"
 #include "media/mojo/mojom/video_encoder_metrics_provider.mojom.h"
@@ -770,9 +770,9 @@ void PopulateBinderMapWithContext(
           &RenderFrameHostImpl::BindKeySystemSupportReceiver>);
 #endif
 
-  map->Add<media::mojom::MediaMetricsProvider>(
+  map->Add<media::mojom::VideoDecodeStatsRecorder>(
       &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::BindMediaMetricsProviderReceiver>);
+          &RenderFrameHostImpl::BindVideoDecodeStatsRecorderReceiver>);
 
   map->Add<media::mojom::VideoEncoderMetricsProvider>(
       &BindRenderFrameHostImpl<

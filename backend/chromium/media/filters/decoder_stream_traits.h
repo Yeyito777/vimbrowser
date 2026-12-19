@@ -60,9 +60,6 @@ class MEDIA_EXPORT DecoderStreamTraits<DemuxerStream::AUDIO> {
                       SampleFormat initial_hw_sample_format);
 
   void ReportStatistics(const StatisticsCB& statistics_cb, int bytes_decoded);
-  void SetIsPlatformDecoder(bool is_platform_decoder);
-  void SetIsDecryptingDemuxerStream(bool is_dds);
-  void SetEncryptionType(EncryptionType decryption_type);
   void InitializeDecoder(DecoderType* decoder,
                          const DecoderConfigType& config,
                          bool low_delay,
@@ -70,9 +67,6 @@ class MEDIA_EXPORT DecoderStreamTraits<DemuxerStream::AUDIO> {
                          InitCB init_cb,
                          const OutputCB& output_cb,
                          const WaitingCB& waiting_cb);
-  void OnDecoderInitialized(DecoderType* decoder,
-                            InitCB cb,
-                            DecoderStatus status);
   DecoderConfigType GetDecoderConfig(DemuxerStream* stream);
   void OnDecode(const DecoderBuffer& buffer);
   PostDecodeAction OnDecodeDone(OutputType* buffer);
@@ -95,10 +89,6 @@ class MEDIA_EXPORT DecoderStreamTraits<DemuxerStream::AUDIO> {
   SampleFormat initial_hw_sample_format_;
   PipelineStatistics stats_;
   AudioDecoderConfig config_;
-
-  base::WeakPtr<DecoderStreamTraits<DemuxerStream::AUDIO>> weak_this_;
-  base::WeakPtrFactory<DecoderStreamTraits<DemuxerStream::AUDIO>> weak_factory_{
-      this};
 };
 
 template <>
@@ -124,9 +114,6 @@ class MEDIA_EXPORT DecoderStreamTraits<DemuxerStream::VIDEO> {
 
   DecoderConfigType GetDecoderConfig(DemuxerStream* stream);
   void ReportStatistics(const StatisticsCB& statistics_cb, int bytes_decoded);
-  void SetIsPlatformDecoder(bool is_platform_decoder);
-  void SetIsDecryptingDemuxerStream(bool is_dds);
-  void SetEncryptionType(EncryptionType decryption_type);
   void InitializeDecoder(DecoderType* decoder,
                          const DecoderConfigType& config,
                          bool low_delay,
@@ -134,9 +121,6 @@ class MEDIA_EXPORT DecoderStreamTraits<DemuxerStream::VIDEO> {
                          InitCB init_cb,
                          const OutputCB& output_cb,
                          const WaitingCB& waiting_cb);
-  void OnDecoderInitialized(DecoderType* decoder,
-                            InitCB cb,
-                            DecoderStatus status);
   void OnDecode(const DecoderBuffer& buffer);
   PostDecodeAction OnDecodeDone(OutputType* buffer);
   void OnStreamReset(DemuxerStream* stream);
@@ -158,10 +142,6 @@ class MEDIA_EXPORT DecoderStreamTraits<DemuxerStream::VIDEO> {
   PipelineStatistics stats_;
 
   VideoTransformation transform_ = kNoTransformation;
-
-  base::WeakPtr<DecoderStreamTraits<DemuxerStream::VIDEO>> weak_this_;
-  base::WeakPtrFactory<DecoderStreamTraits<DemuxerStream::VIDEO>> weak_factory_{
-      this};
 };
 
 }  // namespace media

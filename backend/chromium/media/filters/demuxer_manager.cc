@@ -186,14 +186,6 @@ std::optional<DemuxerType> DemuxerManager::GetDemuxerType() const {
   return demuxer_->GetDemuxerType();
 }
 
-std::optional<container_names::MediaContainerName>
-DemuxerManager::GetContainerForMetrics() {
-  if (!demuxer_) {
-    return std::nullopt;
-  }
-  return demuxer_->GetContainerForMetrics();
-}
-
 void DemuxerManager::RespondToDemuxerMemoryUsageReport(
     base::OnceCallback<void(int64_t)> cb) {
   if (!demuxer_) {

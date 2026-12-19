@@ -411,31 +411,15 @@ void HTMLVideoElement::SetPersistentStateInternal(bool persistent) {
 }
 
 void HTMLVideoElement::CreateVisibilityTrackerIfNeeded() {
-  const bool autopip_video_heuristics_enabled =
-      RuntimeEnabledFeatures::AutoPictureInPictureVideoHeuristicsEnabled();
-  const bool encryption_media_occlusion_tracking_enabled =
-      base::FeatureList::IsEnabled(media::kEncryptedMediaOcclusionTracking);
-
-  // Exit if neither feature needs the tracker.
-  if (!autopip_video_heuristics_enabled &&
-      !encryption_media_occlusion_tracking_enabled) {
+  if (visibility_tracker_ ||
+      !RuntimeEnabledFeatures::AutoPictureInPictureVideoHeuristicsEnabled()) {
     return;
-  }
-
-  if (visibility_tracker_) {
-    return;
-  }
-
-  MediaVideoVisibilityTracker::ReportVisibilityCb report_visibility_cb;
-  if (autopip_video_heuristics_enabled) {
-    // Callback used by |MediaVideoVisibilityTracker| to report whether |this|
-    // meets/does not meet the visibility threshold (kVisibilityThreshold).
-    report_visibility_cb = BindRepeating(&HTMLVideoElement::ReportVisibility,
-                                         WrapWeakPersistent(this));
   }
 
   visibility_tracker_ = MakeGarbageCollected<MediaVideoVisibilityTracker>(
-      *this, kVisibilityThreshold, std::move(report_visibility_cb));
+      *this, kVisibilityThreshold,
+      BindRepeating(&HTMLVideoElement::ReportVisibility,
+                    WrapWeakPersistent(this)));
 }
 
 void HTMLVideoElement::ReportVisibility(bool meets_visibility_threshold) {
@@ -443,24 +427,6 @@ void HTMLVideoElement::ReportVisibility(bool meets_visibility_threshold) {
     for (auto& observer : GetMediaPlayerObserverRemoteSet()) {
       observer->OnVideoVisibilityChanged(meets_visibility_threshold);
     }
-  }
-}
-
-void HTMLVideoElement::OnEncryptedMediaInitData() {
-  if (!base::FeatureList::IsEnabled(media::kEncryptedMediaOcclusionTracking)) {
-    return;
-  }
-
-  CreateVisibilityTrackerIfNeeded();
-  if (visibility_tracker_) {
-    visibility_tracker_->RequestVisibilityRatio(BindOnce(
-        &HTMLVideoElement::OnVisibilityRatioReport, WrapWeakPersistent(this)));
-  }
-}
-
-void HTMLVideoElement::OnVisibilityRatioReport(double ratio) {
-  if (GetWebMediaPlayer()) {
-    GetWebMediaPlayer()->SetVisibilityRatioAtPlaybackStart(ratio);
   }
 }
 

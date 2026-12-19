@@ -68,7 +68,6 @@ class MEDIA_EXPORT RendererImpl final : public Renderer {
   void OnTracksChanged(DemuxerStream::Type track_type,
                        DemuxerStream* enabled_track,
                        base::OnceClosure change_completed_cb) final;
-  RendererType GetRendererType() final;
 
   // Helper functions for testing purposes. Must be called before Initialize().
   void DisableUnderflowForTesting();
@@ -190,10 +189,6 @@ class MEDIA_EXPORT RendererImpl final : public Renderer {
 
   // Callback executed when a runtime error happens.
   void OnError(PipelineStatus error);
-
-  // Callback executed when there is a fallback somewhere in the pipeline which
-  // should be recorded for metrics analysis.
-  void OnFallback(PipelineStatus fallback);
 
   void OnWaiting(WaitingReason reason);
   void OnVideoNaturalSizeChange(const gfx::Size& size);

@@ -16,7 +16,6 @@
 #include "base/threading/thread_checker.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "media/mojo/mojom/media_types.mojom-shared.h"
 #include "media/renderers/paint_canvas_video_renderer.h"
 #include "media/video/gpu_video_accelerator_factories.h"
 #include "third_party/blink/public/platform/media/web_media_player_delegate.h"
@@ -49,7 +48,6 @@ class MediaStreamVideoRenderer;
 template <typename TimerFiredClass>
 class TaskRunnerTimer;
 class TimerBase;
-class WatchTimeReporter;
 class WebLocalFrame;
 class WebMediaPlayerMSCompositor;
 class WebString;
@@ -262,13 +260,6 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
 
   void StopForceBeginFrames(TimerBase*);
 
-  void MaybeCreateWatchTimeReporter();
-  void UpdateWatchTimeReporterSecondaryProperties();
-  base::TimeDelta GetCurrentTimeInterval();
-  media::PipelineStatistics GetPipelineStatistics();
-
-  std::optional<media::mojom::MediaStreamType> GetMediaStreamType();
-
   std::unique_ptr<MediaStreamInternalFrameWrapper> internal_frame_;
 
   WebMediaPlayer::NetworkState network_state_;
@@ -374,13 +365,6 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
   bool opaque_ = true;
 
   bool has_first_frame_ = false;
-
-  // Monitors the duration of the media stream.
-  std::unique_ptr<WatchTimeReporter> watch_time_reporter_;
-  base::TimeDelta compositor_initial_time_;
-  base::TimeDelta compositor_last_time_;
-  base::TimeDelta audio_initial_time_;
-  base::TimeDelta audio_last_time_;
 
   base::WeakPtr<WebMediaPlayerMS> weak_this_;
   base::WeakPtrFactory<WebMediaPlayerMS> weak_factory_{this};

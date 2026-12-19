@@ -2,7 +2,7 @@
 """Check the live Blink surface and/or libcef's compile graph.
 
   scripts/test-engine-blink.py --out out/Release_GN_x64 --generated
-  xvfb-run -a scripts/test-engine-blink.py --browser build-ci/Release/vimbrowser --software-gl
+  xvfb-run -a scripts/test-engine-blink.py --browser build-ci/Release/vimbrowser --software-gl --decode-history
   scripts/test-engine-blink.py --out out/Release_GN_arm64 --require-gl \
       --browser /path/to/vimbrowser.app/Contents/MacOS/vimbrowser
 
@@ -50,6 +50,9 @@ def check_graph(out, dawn):
                 "v8/v8_union_rendering_context.cc", "v8/v8_union_offscreen_rendering_context.cc"]
     required += ["media/renderers/renderer_impl_factory.cc", "media/renderers/renderer_impl.cc",
                  "media/base/pipeline_impl.cc", "platform/media/web_media_player_impl.cc"]
+    required += ["platform/media/video_decode_stats_reporter.cc",
+                 "media/mojo/services/video_decode_stats_recorder.cc",
+                 "media/mojo/services/video_decode_perf_history.cc"]
     if dawn:
         required += ["webgpu/gpu.cc", "webgpu/gpu_canvas_context.cc", "v8/v8_gpu.cc",
                      "v8/v8_gpu_canvas_context.cc", "gpu/webgpu_mailbox_texture.cc",
@@ -59,6 +62,8 @@ def check_graph(out, dawn):
     missing = [item for item in required if not any(s.endswith("/" + item) for s in sources)]
     # Do not infer capability absence from a disabled runtime flag alone.
     forbidden = [
+        r"/media/mojo/(mojom|services)/(media_metrics_provider|playback_events_recorder|watch_time_recorder)\.",
+        r"/(watch_time_(component|reporter|keys)|simple_watch_timer|autoplay_uma_helper)\.cc$",
         r"/services/webnn/|/mojom/webnn/|/webnn_internals/|/renderer/modules/ml/",
         r"/renderer/modules/(presentation|remoteplayback)/|/content/browser/presentation/",
         r"/mojo_renderer(_factory|_service|_wrapper)?\.cc$|/decrypting_renderer(_factory)?\.cc$",
@@ -138,10 +143,11 @@ def check_generated(out, dawn):
     print(f"PASS generated V8, canvas unions and GPU IPC (Dawn={dawn})")
 
 
-def check_browser(binary, dawn, require_gl, software_gl):
+def check_browser(binary, dawn, require_gl, software_gl, decode_history):
     result = queue.Queue()
     js = Path(__file__).with_suffix(".js").read_text()
-    settings = json.dumps(dict(dawn=dawn, requireGL=require_gl or software_gl))
+    settings = json.dumps(dict(dawn=dawn, requireGL=require_gl or software_gl,
+                               decodeHistory=decode_history))
     page = f'<!doctype html><body><script>const settings = {settings};</script><script defer src="/test.js"></script>'
 
     # Exercise the regular demuxer and media pipeline without external assets.
@@ -219,6 +225,15 @@ def check_browser(binary, dawn, require_gl, software_gl):
                     except subprocess.TimeoutExpired:
                         os.killpg(browser.pid, signal.SIGKILL)
                 server.shutdown()
+        if decode_history and report.get("ok"):
+            # The profile is new. Its LevelDB log must contain the key for
+            # this resolution, beyond merely opening the database for a read.
+            keys = {match.decode() for suffix in ("log", "ldb")
+                    for path in Path(root).rglob("VideoDecodeStats/*." + suffix)
+                    for match in re.findall(rb"\d+\|360x240\|\d+", path.read_bytes())}
+            if not keys:
+                raise SystemExit("No VP8 playback sample persisted in VideoDecodeStats")
+            report["decodeHistory"] = sorted(keys)
     print(json.dumps(report, indent=2))
     if report.get("ok") is not True:
         raise SystemExit("Blink live capability check failed")
@@ -232,11 +247,15 @@ if __name__ == "__main__":
     parser.add_argument("--browser", type=Path)
     parser.add_argument("--webgpu", action="store_true", default=sys.platform == "darwin")
     parser.add_argument("--require-gl", action="store_true")
+    parser.add_argument("--decode-history", action="store_true",
+                        help="verify sustained playback updates the disposable profile's decode history")
     parser.add_argument("--software-gl", action="store_true",
                         help="require WebGL with bundled SwiftShader on a disposable Xvfb display")
     args = parser.parse_args()
     if not (args.out or args.browser):
         parser.error("specify --out and/or --browser")
+    if args.decode_history and not args.browser:
+        parser.error("--decode-history needs --browser")
     if args.generated and not args.out:
         parser.error("--generated needs --out")
     if args.out:
@@ -244,4 +263,4 @@ if __name__ == "__main__":
         if args.generated:
             check_generated(args.out, args.webgpu)
     if args.browser:
-        check_browser(args.browser, args.webgpu, args.require_gl, args.software_gl)
+        check_browser(args.browser, args.webgpu, args.require_gl, args.software_gl, args.decode_history)

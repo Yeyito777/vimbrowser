@@ -22,7 +22,6 @@
 #include "base/threading/thread.h"
 #include "base/time/default_tick_clock.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/timer/timer.h"
 #include "build/build_config.h"
 #include "media/base/cdm_config.h"
@@ -37,13 +36,8 @@
 #include "media/base/pipeline_impl.h"
 #include "media/base/renderer_factory.h"
 #include "media/base/routing_token_callback.h"
-#include "media/base/simple_watch_timer.h"
 #include "media/filters/demuxer_manager.h"
-#include "media/mojo/mojom/media_metrics_provider.mojom-blink.h"
-#include "media/mojo/mojom/playback_events_recorder.mojom-blink.h"
 #include "media/renderers/paint_canvas_video_renderer.h"
-#include "mojo/public/cpp/bindings/pending_remote.h"
-#include "mojo/public/cpp/bindings/remote.h"
 #include "services/media_session/public/cpp/media_position.h"
 #include "third_party/blink/public/platform/media/web_media_player_builder.h"
 #include "third_party/blink/public/platform/media/web_media_player_delegate.h"
@@ -93,27 +87,13 @@ namespace blink {
 
 class BufferedDataSourceHostImpl;
 class KURL;
-class ThreadSafeBrowserInterfaceBrokerProxy;
 class UrlIndex;
 class VideoDecodeStatsReporter;
 class VideoFrameCompositor;
-class WatchTimeReporter;
 class WebAudioSourceProviderImpl;
 class WebContentDecryptionModule;
 class WebLocalFrame;
 class WebMediaPlayerEncryptedMediaClient;
-
-// The set of split histograms that are supported. Keeping them in an enum
-// helps prevent raw strings from being scattered throughout the source, and
-// can provide a convenient way to remember to update the histograms.xml file
-// when changes or additions are made.
-enum class SplitHistogramName {
-  kTimeToMetadata,
-  kTimeToPlayReady,
-  kUnderflowDuration2,
-  kVideoHeightInitial,
-  kTimeToFirstFrame,
-};
 
 // The canonical implementation of WebMediaPlayer that's backed by
 // Pipeline. Handles normal resource loading, Media Source, and
@@ -147,16 +127,13 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
       WebContentDecryptionModule* initial_cdm,
       media::RequestRoutingTokenCallback request_routing_token_cb,
       bool embedded_media_experience_enabled,
-      mojo::PendingRemote<media::mojom::blink::MediaMetricsProvider>
-          metrics_provider,
       CreateSurfaceLayerBridgeCB create_bridge_callback,
       scoped_refptr<viz::RasterContextProvider> raster_context_provider,
       bool use_surface_layer,
       bool is_background_suspend_enabled,
       bool is_background_video_play_enabled,
       bool is_background_video_track_optimization_supported,
-      std::unique_ptr<media::Demuxer> demuxer_override,
-      scoped_refptr<ThreadSafeBrowserInterfaceBrokerProxy> remote_interfaces);
+      std::unique_ptr<media::Demuxer> demuxer_override);
   WebMediaPlayerImpl(const WebMediaPlayerImpl&) = delete;
   WebMediaPlayerImpl& operator=(const WebMediaPlayerImpl&) = delete;
   ~WebMediaPlayerImpl() override;
@@ -268,7 +245,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   void BecameDominantVisibleContent(bool is_dominant) override;
   void SetIsEffectivelyFullscreen(
       WebFullscreenVideoStatus fullscreen_video_status) override;
-  void OnHasNativeControlsChanged(bool) override;
   void OnDisplayTypeChanged(WebMediaPlayer::DisplayType display_type) override;
 
   // WebMediaPlayerDelegate::Observer implementation.
@@ -300,7 +276,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   void UnregisterFrameSinkHierarchy() override;
 
   void RecordVideoOcclusionState(std::string_view occlusion_state) override;
-  void SetVisibilityRatioAtPlaybackStart(double ratio) override;
 
   void RecordAutoPictureInPictureInfo(
       const media::PictureInPictureEventsInfo::AutoPipInfo&
@@ -335,31 +310,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   friend class WebMediaPlayerImplTest;
   friend class WebMediaPlayerImplBackgroundBehaviorTest;
 
-  // Helper function that can be used for generating different UMA records:
-  // |key| is the UMA prefix, such as "Media.TimeToPlayReady", for example.
-  // |UmaFunction| is some UMA function, like base::UmaHistogramMediumTimes
-  //               which the record actually gets logged with
-  // |T...| are the arguments passed. Usually this is only one piece of data,
-  //        such as a base::TimeDelta, in the case of UmaHistogramMediumTimes,
-  //        but could also be a series of fields that customize bucket sizes
-  //        or the like.
-  //
-  // Finally, the |Flags| template argument is used to determine which suffixes
-  // are logged - An integer enum is provided |SplitHistogramTypes| which is
-  // a bitmask, and can be used to require logging:
-  //   PlaybackType: {".SRC", ".MSE", ".HLS" (in the future)} based on demuxer
-  //                 type
-  //   Encrypted:    {".EME"} based on the value of |is_encrypted_|
-  //   All:          {".All"} all the time.
-  // |Flags| is provided as a template argument instead of a function argument
-  // in order to guard different components in "if constexpr" conditionals,
-  // so we won't even compile in strings such as "Media.TimeToPlayReady.All"
-  // if it's not specified.
-  template <uint32_t Flags, typename... T>
-  void WriteSplitHistogram(void (*UmaFunction)(std::string_view, T...),
-                           SplitHistogramName key,
-                           const T&... value);
-
   void EnableOverlay();
   void DisableOverlay();
 
@@ -374,7 +324,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // call will do nothing.
   void MaybeSendOverlayInfoToDecoder();
 
-  void OnPipelineStarted(media::PipelineStatus status);
   void OnPipelineSuspended();
   void OnBeforePipelineResume();
   void OnPipelineResumed();
@@ -382,7 +331,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   // media::Pipeline::Client overrides.
   void OnError(media::PipelineStatus status) override;
-  void OnFallback(media::PipelineStatus status) override;
   void OnEnded() override;
   void OnMetadata(const media::PipelineMetadata& metadata) override;
   void OnBufferingStateChange(
@@ -396,8 +344,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   void OnVideoOpacityChange(bool opaque) override;
   void OnVideoFrameRateChange(std::optional<int> fps) override;
   void OnVideoAverageKeyframeDistanceUpdate() override;
-  void OnAudioPipelineInfoChange(const media::AudioPipelineInfo& info) override;
-  void OnVideoPipelineInfoChange(const media::VideoPipelineInfo& info) override;
 
   // media::DemuxerManager::Client overrides.
   void OnChunkDemuxerOpened(media::ChunkDemuxer* demuxer) override;
@@ -422,9 +368,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   base::SequenceBound<media::HlsDataSourceProvider> GetHlsDataSourceProvider()
       override;
 #endif  // BUILDFLAG(ENABLE_HLS_DEMUXER)
-
-  // Simplified watch time reporting.
-  void OnSimpleWatchTimerTick();
 
   // Actually seek. Avoids causing |should_notify_time_changed_| to be set when
   // |time_updated| is false.
@@ -536,9 +479,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // thus we think we are idle forever).
   bool IsPrerollAttemptNeeded();
 
-  void CreateWatchTimeReporter();
-  void UpdateSecondaryProperties();
-
   void CreateVideoDecodeStatsReporter();
 
   // Returns true if the player's hosting page (WebView) is hidden or closed.
@@ -616,10 +556,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   media::MediaContentType GetMediaContentType() const;
 
-  // Records |duration| to the appropriate metric based on whether we're
-  // handling a src= or MSE based playback.
-  void RecordUnderflowDuration(base::TimeDelta duration);
-
   // Returns true when we estimate that we can play the rest of the media
   // without buffering.
   bool CanPlayThrough();
@@ -631,7 +567,7 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
                                       media::BufferingStateChangeReason reason,
                                       bool for_suspended_start = false);
 
-  // Records |natural_size| to MediaLog and video height to UMA.
+  // Records the natural size in MediaLog.
   void RecordVideoNaturalSize(const gfx::Size& natural_size);
 
   void SetTickClockForTest(const base::TickClock* tick_clock);
@@ -645,18 +581,10 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // Called by the compositor the very first time a frame is received.
   void OnFirstFrame(base::TimeTicks frame_time, bool is_frame_readable);
 
-  // Records the encryption scheme used by the stream |stream_name|. This is
-  // only recorded when metadata is available.
-  void RecordEncryptionScheme(const std::string& stream_name,
-                              media::EncryptionScheme encryption_scheme);
-
   // Returns whether the player is currently displayed in video
   // Picture-in-Picture. It will return true even if the player is in AutoPIP
   // (Android) mode. The player MUST have a `client_` when this call happen.
   bool IsInVideoPictureInPicture() const;
-
-  // Sets the UKM container name if needed.
-  void MaybeSetContainerNameForMetrics();
 
   // Switch to SurfaceLayer, either initially or from VideoLayer.
   void ActivateSurfaceLayerForVideo();
@@ -676,9 +604,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   // Returns true if the video frame from this player are being captured.
   bool IsVideoBeingCaptured() const;
-
-  // Report UMAs when this object instance is destroyed.
-  void ReportSessionUMAs() const;
 
   std::optional<media::DemuxerType> GetDemuxerType() const;
 
@@ -703,7 +628,7 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // Preload state for when a DataSource is created after setPreload().
   media::DataSource::Preload preload_ = media::DataSource::METADATA;
 
-  // Poster state (for UMA reporting).
+  // Poster state controls lazy startup and first-frame repaint.
   bool has_poster_ = false;
 
   // Task runner for posting tasks on Chrome's main thread. Also used
@@ -854,10 +779,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // |video_decode_stats_reporter_|.
   std::optional<media::CdmConfig> cdm_config_;
 
-  // Whether the EME playback has been blocked waiting for the CDM to be set
-  // or waiting for decryption key.
-  bool has_waiting_for_key_ = false;
-
   // The last volume received by setVolume() and the last volume multiplier from
   // SetVolumeMultiplier().  The multiplier is typical 1.0, but may be less
   // if the WebMediaPlayerDelegate has requested a volume reduction (ducking)
@@ -895,28 +816,8 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // OnFrameHidden(), causing the state to change to paused.
   base::OneShotTimer background_pause_timer_;
 
-  // Monitors the watch time of the played content.
-  std::unique_ptr<WatchTimeReporter> watch_time_reporter_;
-  media::AudioDecoderType audio_decoder_type_ =
-      media::AudioDecoderType::kUnknown;
-  media::VideoDecoderType video_decoder_type_ =
-      media::VideoDecoderType::kUnknown;
-
-  // The time at which DoLoad() is executed.
-  base::TimeTicks load_start_time_;
-
-  // Time elapsed time from |load_start_time_| to OnMetadata(). Used to later
-  // adjust |load_start_time_| if a suspended startup occurred.
-  base::TimeDelta time_to_metadata_;
-  bool skip_metrics_due_to_startup_suspend_ = false;
-
-  bool have_reported_time_to_play_ready_ = false;
-
   // Records pipeline statistics for describing media capabilities.
   std::unique_ptr<VideoDecodeStatsReporter> video_decode_stats_reporter_;
-
-  // Elapsed time since we've last reached BUFFERING_HAVE_NOTHING.
-  std::unique_ptr<base::ElapsedTimer> underflow_timer_;
 
   // Used to track loading progress, used by IsPrerollAttemptNeeded().
   // |preroll_attempt_pending_| indicates that the clock has been reset
@@ -963,8 +864,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   CreateSurfaceLayerBridgeCB create_bridge_callback_;
 
-  bool initial_video_height_recorded_ = false;
-
   enum class OverlayMode {
     // All overlays are turned off.
     kNoOverlays,
@@ -995,11 +894,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // initialized to true to keep in line with the existing behavior of
   // base::CancellableOnceClosure.
   bool is_background_status_change_cancelled_ = true;
-
-  mojo::Remote<media::mojom::blink::MediaMetricsProvider>
-      media_metrics_provider_;
-  mojo::Remote<media::mojom::blink::PlaybackEventsRecorder>
-      playback_events_recorder_;
 
   std::optional<ReadyState> stale_state_override_for_testing_;
 
@@ -1045,15 +939,9 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   base::CancelableOnceClosure have_enough_after_lazy_load_cb_;
 
-  media::SimpleWatchTimer simple_watch_timer_;
-
   // Time of the last call to GetCurrentFrameFromCompositor(). Used to prevent
   // background optimizations from being applied when capturing is active.
   base::TimeTicks last_frame_request_time_;
-
-  // Count the number of times a video frame is being readback.
-  unsigned video_frame_readback_count_ = 0;
-
 
   base::WeakPtr<WebMediaPlayerImpl> weak_this_;
   base::WeakPtrFactory<WebMediaPlayerImpl> weak_factory_{this};

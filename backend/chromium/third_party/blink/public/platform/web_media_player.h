@@ -375,13 +375,6 @@ class WebMediaPlayer {
   virtual void SelectedVideoTrackChanged(
       std::optional<TrackId> selected_track_id) {}
 
-  // Callback called whenever the media element may have received or last native
-  // controls. It might be called twice with the same value: the caller has to
-  // check if the value have changed if it only wants to handle this case.
-  // This method is not used to say express if the native controls are visible
-  // but if the element is using them.
-  virtual void OnHasNativeControlsChanged(bool) {}
-
   // Callback called whenever the media element display type changes. By
   // default, the display type is `kInline`.
   virtual void OnDisplayTypeChanged(DisplayType) {}
@@ -434,9 +427,6 @@ class WebMediaPlayer {
   // HTMLVideoElement visibility is reported. The state is recorded using
   // `MediaLogEvent` s.
   virtual void RecordVideoOcclusionState(std::string_view occlusion_state) {}
-
-  // Sets the occlusion ratio of the video element at playback start.
-  virtual void SetVisibilityRatioAtPlaybackStart(double ratio) {}
 
   // Request the media player to record auto picture in picture related
   // information. This information helps identify why a request to enter picture

@@ -163,9 +163,6 @@ class CORE_EXPORT HTMLVideoElement final
     return visibility_tracker_.Get();
   }
 
-  // HTMLMediaElement overrides.
-  void OnEncryptedMediaInitData() final;
-
   bool poster_deferred_for_lazy_load_for_tests() const {
     return poster_deferred_for_lazy_load_;
   }
@@ -233,8 +230,6 @@ class CORE_EXPORT HTMLVideoElement final
   void CreateVisibilityTrackerIfNeeded();
 
   void ReportVisibility(bool meets_visibility_threshold);
-
-  void OnVisibilityRatioReport(double ratio);
 
   void ResetCache(TimerBase*);
 

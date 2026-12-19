@@ -11,10 +11,6 @@ import("//third_party/blink/renderer/platform/platform.gni")
 blink_platform_sources("media_final") {
   visibility = [ "//third_party/blink/renderer/platform/*" ]
   sources = [
-    "watch_time_component.cc",
-    "watch_time_component.h",
-    "watch_time_reporter.cc",
-    "watch_time_reporter.h",
   ]
   public_deps = [
     "//base",

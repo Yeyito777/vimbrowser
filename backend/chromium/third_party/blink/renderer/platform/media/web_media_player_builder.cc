@@ -16,9 +16,6 @@
 #include "media/base/demuxer.h"
 #include "media/base/media_log.h"
 #include "media/base/renderer_factory.h"
-#include "media/mojo/mojom/media_metrics_provider.mojom-shared.h"
-#include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
-#include "third_party/blink/public/platform/cross_variant_mojo_util.h"
 #include "third_party/blink/public/platform/media/web_media_player_delegate.h"
 #include "third_party/blink/public/platform/web_content_decryption_module.h"
 #include "third_party/blink/public/platform/web_media_player.h"
@@ -86,16 +83,13 @@ std::unique_ptr<WebMediaPlayer> WebMediaPlayerBuilder::Build(
     WebContentDecryptionModule* initial_cdm,
     media::RequestRoutingTokenCallback request_routing_token_cb,
     bool embedded_media_experience_enabled,
-    CrossVariantMojoRemote<media::mojom::MediaMetricsProviderInterfaceBase>
-        metrics_provider,
     CreateSurfaceLayerBridgeCB create_bridge_callback,
     scoped_refptr<viz::RasterContextProvider> raster_context_provider,
     bool use_surface_layer,
     bool is_background_suspend_enabled,
     bool is_background_video_playback_enabled,
     bool is_background_video_track_optimization_supported,
-    std::unique_ptr<media::Demuxer> demuxer_override,
-    scoped_refptr<ThreadSafeBrowserInterfaceBrokerProxy> remote_interfaces) {
+    std::unique_ptr<media::Demuxer> demuxer_override) {
   CHECK_EQ(&static_cast<FrameFetchContext*>(fetch_context_.get())->frame(),
            frame);
   auto video_frame_compositor = std::make_unique<VideoFrameCompositor>(
@@ -109,12 +103,12 @@ std::unique_ptr<WebMediaPlayer> WebMediaPlayerBuilder::Build(
       std::move(compositor_task_runner),
       std::move(video_frame_compositor_task_runner), initial_cdm,
       std::move(request_routing_token_cb),
-      embedded_media_experience_enabled, std::move(metrics_provider),
+      embedded_media_experience_enabled,
       std::move(create_bridge_callback), std::move(raster_context_provider),
       use_surface_layer, is_background_suspend_enabled,
       is_background_video_playback_enabled,
       is_background_video_track_optimization_supported,
-      std::move(demuxer_override), std::move(remote_interfaces));
+      std::move(demuxer_override));
 }
 
 }  // namespace blink

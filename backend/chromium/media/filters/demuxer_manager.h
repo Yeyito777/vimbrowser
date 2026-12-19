@@ -108,7 +108,6 @@ class MEDIA_EXPORT DemuxerManager {
   // Methods that help manage demuxers
   std::optional<double> GetDemuxerDuration();
   std::optional<DemuxerType> GetDemuxerType() const;
-  std::optional<container_names::MediaContainerName> GetContainerForMetrics();
   void RespondToDemuxerMemoryUsageReport(base::OnceCallback<void(int64_t)> cb);
   void DisableDemuxerCanChangeType();
 

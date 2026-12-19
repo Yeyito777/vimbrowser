@@ -14,8 +14,6 @@
 #include "third_party/blink/renderer/platform/wtf/forward.h"
 
 namespace blink {
-
-class AutoplayUmaHelper;
 class Document;
 class HTMLMediaElement;
 class IntersectionObserver;
@@ -62,8 +60,6 @@ class CORE_EXPORT AutoplayPolicy final
   explicit AutoplayPolicy(HTMLMediaElement*);
   AutoplayPolicy(const AutoplayPolicy&) = delete;
   AutoplayPolicy& operator=(const AutoplayPolicy&) = delete;
-
-  void VideoWillBeDrawnToCanvas() const;
 
   // Called when the media element is moved to a new document.
   void DidMoveToNewDocument(Document& old_document);
@@ -113,22 +109,9 @@ class CORE_EXPORT AutoplayPolicy final
   // method fails because of autoplay restrictions.
   String GetPlayErrorMessage() const;
 
-  // Returns whether the media element was initiated via autoplay.
-  // In this context, autoplay means that it was initiated before any user
-  // activation was received on the page and before a user initiated same-domain
-  // navigation. In other words, with the unified autoplay policy applied, it
-  // should only return `true` when MEI allowed autoplay.
-  bool WasAutoplayInitiated() const;
-
-  // Ensure that `autoplay_initiated_` has a value. It is set to `false` to
-  // avoid false positives.
-  void EnsureAutoplayInitiatedSet();
-
   void Trace(Visitor*) const;
 
  private:
-  friend class AutoplayUmaHelper;
-  friend class AutoplayUmaHelperTest;
 
   // Start autoplaying the video element whenever its visible.
   void StartAutoplayMutedWhenVisible();
@@ -160,17 +143,10 @@ class CORE_EXPORT AutoplayPolicy final
   // kDocumentUserActivationRequired. This is a helper method for readability.
   bool IsUsingDocumentUserActivationRequiredPolicy() const;
 
-  // Sets `autoplay_initiated_` if it wasn't already set.
-  void MaybeSetAutoplayInitiated();
-
   bool locked_pending_user_gesture_ : 1;
 
   Member<HTMLMediaElement> element_ = nullptr;
   Member<IntersectionObserver> autoplay_intersection_observer_ = nullptr;
-
-  Member<AutoplayUmaHelper> autoplay_uma_helper_;
-
-  std::optional<bool> autoplay_initiated_;
 };
 
 }  // namespace blink

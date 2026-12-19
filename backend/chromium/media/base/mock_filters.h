@@ -72,8 +72,6 @@ class MockPipelineClient : public Pipeline::Client {
   MOCK_METHOD1(OnVideoOpacityChange, void(bool));
   MOCK_METHOD1(OnVideoFrameRateChange, void(std::optional<int>));
   MOCK_METHOD0(OnVideoAverageKeyframeDistanceUpdate, void());
-  MOCK_METHOD1(OnAudioPipelineInfoChange, void(const AudioPipelineInfo&));
-  MOCK_METHOD1(OnVideoPipelineInfoChange, void(const VideoPipelineInfo&));
   MOCK_METHOD1(OnRemotePlayStateChange, void(MediaStatus::State state));
 };
 
@@ -186,10 +184,6 @@ class MockDemuxer : public Demuxer {
   MOCK_METHOD(base::TimeDelta, GetStartTime, (), (const, override));
   MOCK_METHOD(base::Time, GetTimelineOffset, (), (const, override));
   MOCK_METHOD(int64_t, GetMemoryUsage, (), (const, override));
-  MOCK_METHOD(std::optional<container_names::MediaContainerName>,
-              GetContainerForMetrics,
-              (),
-              (const, override));
   MOCK_METHOD(void,
               OnTracksChanged,
               (DemuxerStream::Type,
@@ -499,7 +493,6 @@ class MockRenderer : public Renderer {
 
   MockRenderer(const MockRenderer&) = delete;
   MockRenderer& operator=(const MockRenderer&) = delete;
-  explicit MockRenderer(RendererType renderer_type);
 
   ~MockRenderer() override;
 
@@ -532,14 +525,12 @@ class MockRenderer : public Renderer {
                void(std::vector<DemuxerStream*>, base::OnceClosure));
   MOCK_METHOD2(OnSelectedAudioTracksChanged,
                void(std::vector<DemuxerStream*>, base::OnceClosure));
-  RendererType GetRendererType() override { return renderer_type_; }
 
   base::WeakPtr<MockRenderer> AsWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();
   }
 
  private:
-  RendererType renderer_type_ = RendererType::kTest;
   base::WeakPtrFactory<MockRenderer> weak_ptr_factory_{this};
 };
 

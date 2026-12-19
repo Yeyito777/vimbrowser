@@ -232,7 +232,6 @@ class PipelineImpl::RendererWrapper final : public DemuxerHost,
 
   // RendererClient implementation.
   void OnError(PipelineStatus error) final;
-  void OnFallback(PipelineStatus status) final;
   void OnEnded() final;
   void OnStatisticsUpdate(const PipelineStatistics& stats) final;
   void OnBufferingStateChange(BufferingState state,
@@ -726,13 +725,6 @@ void PipelineImpl::RendererWrapper::OnError(PipelineStatus error) {
   media_task_runner_->PostTask(FROM_HERE, base::BindOnce(error_cb_, error));
 }
 
-void PipelineImpl::RendererWrapper::OnFallback(PipelineStatus fallback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
-  main_task_runner_->PostTask(
-      FROM_HERE, base::BindOnce(&PipelineImpl::OnFallback, weak_pipeline_,
-                                std::move(fallback).AddHere()));
-}
-
 void PipelineImpl::RendererWrapper::OnEnded() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
   media_log_->AddEvent<MediaLogEvent::kEnded>();
@@ -872,26 +864,6 @@ void PipelineImpl::RendererWrapper::OnStatisticsUpdate(
       stats.audio_memory_usage;
   shared_state_.mutable_media().statistics.video_memory_usage +=
       stats.video_memory_usage;
-
-  if (stats.audio_pipeline_info.decoder_type != AudioDecoderType::kUnknown &&
-      stats.audio_pipeline_info !=
-          shared_state_.media().statistics.audio_pipeline_info) {
-    shared_state_.mutable_media().statistics.audio_pipeline_info =
-        stats.audio_pipeline_info;
-    main_task_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&PipelineImpl::OnAudioPipelineInfoChange,
-                                  weak_pipeline_, stats.audio_pipeline_info));
-  }
-
-  if (stats.video_pipeline_info.decoder_type != VideoDecoderType::kUnknown &&
-      stats.video_pipeline_info !=
-          shared_state_.media().statistics.video_pipeline_info) {
-    shared_state_.mutable_media().statistics.video_pipeline_info =
-        stats.video_pipeline_info;
-    main_task_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&PipelineImpl::OnVideoPipelineInfoChange,
-                                  weak_pipeline_, stats.video_pipeline_info));
-  }
 
   if (stats.video_frame_duration_average != kNoTimestamp) {
     shared_state_.mutable_media().statistics.video_frame_duration_average =
@@ -1576,10 +1548,6 @@ void PipelineImpl::OnError(PipelineStatus error) {
   client_->OnError(error);
 }
 
-void PipelineImpl::OnFallback(PipelineStatus status) {
-  client_->OnFallback(std::move(status).AddHere());
-}
-
 void PipelineImpl::OnEnded() {
   DVLOG(2) << __func__;
   DCHECK(thread_checker_.CalledOnValidThread());
@@ -1679,24 +1647,6 @@ void PipelineImpl::OnVideoAverageKeyframeDistanceUpdate() {
 
   DCHECK(client_);
   client_->OnVideoAverageKeyframeDistanceUpdate();
-}
-
-void PipelineImpl::OnAudioPipelineInfoChange(const AudioPipelineInfo& info) {
-  DVLOG(2) << __func__ << ": info=" << info;
-  DCHECK(thread_checker_.CalledOnValidThread());
-  DCHECK(IsRunning());
-
-  DCHECK(client_);
-  client_->OnAudioPipelineInfoChange(info);
-}
-
-void PipelineImpl::OnVideoPipelineInfoChange(const VideoPipelineInfo& info) {
-  DVLOG(2) << __func__ << ": info=" << info;
-  DCHECK(thread_checker_.CalledOnValidThread());
-  DCHECK(IsRunning());
-
-  DCHECK(client_);
-  client_->OnVideoPipelineInfoChange(info);
 }
 
 void PipelineImpl::OnSeekDone(bool is_suspended) {

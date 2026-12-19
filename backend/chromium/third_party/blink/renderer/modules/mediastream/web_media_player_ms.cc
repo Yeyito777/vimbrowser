@@ -31,12 +31,8 @@
 #include "media/base/video_frame.h"
 #include "media/base/video_transformation.h"
 #include "media/base/video_types.h"
-#include "media/mojo/mojom/media_metrics_provider.mojom-blink.h"
-#include "media/mojo/mojom/watch_time_recorder.mojom-blink.h"
 #include "media/video/mappable_shared_image_video_frame_pool.h"
 #include "services/viz/public/cpp/gpu/context_provider_command_buffer.h"
-#include "third_party/blink/public/mojom/mediastream/media_stream.mojom-blink.h"
-#include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/modules/webrtc/webrtc_logging.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/url_conversion.h"
@@ -53,7 +49,6 @@
 #include "third_party/blink/renderer/platform/media/media_player_client.h"
 #include "third_party/blink/renderer/platform/media/media_player_util.h"
 #include "third_party/blink/renderer/platform/media/player_id_generator.h"
-#include "third_party/blink/renderer/platform/media/watch_time_reporter.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_audio_track.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_component.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_descriptor.h"
@@ -406,10 +401,6 @@ void WebMediaPlayerMS::Shutdown() {
 
   stop_force_begin_frames_timer_.reset();
 
-  // This must be destroyed before `compositor_` since it will grab a couple of
-  // final metrics during destruction.
-  watch_time_reporter_.reset();
-
   if (compositor_) {
     // `compositor_` receives frames on `video_task_runner_` from
     // `frame_deliverer_` and operates on the `compositor_task_runner_`, so
@@ -441,9 +432,6 @@ void WebMediaPlayerMS::Shutdown() {
 void WebMediaPlayerMS::OnAudioRenderErrorCallback() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
-  if (watch_time_reporter_)
-    watch_time_reporter_->OnError(media::AUDIO_RENDERER_ERROR);
-
   if (ready_state_ == WebMediaPlayer::kReadyStateHaveNothing) {
     // Any error that occurs before reaching ReadyStateHaveMetadata should
     // be considered a format error.
@@ -468,8 +456,6 @@ WebMediaPlayer::LoadTiming WebMediaPlayerMS::Load(
   web_stream_ = source.GetAsMediaStream();
   if (!web_stream_.IsNull())
     web_stream_.AddObserver(weak_this_);
-
-  watch_time_reporter_.reset();
 
   compositor_ = std::make_unique<WebMediaPlayerMSCompositor>(
       compositor_task_runner_, video_task_runner_, web_stream_,
@@ -500,12 +486,6 @@ WebMediaPlayer::LoadTiming WebMediaPlayerMS::Load(
       web_stream_,
       ConvertToBaseRepeatingCallback(frame_deliverer_->GetRepaintCallback()),
       video_task_runner_, main_render_task_runner_);
-
-  if (internal_frame_->web_frame()) {
-    WebURL url = source.GetAsURL();
-    // Report UMA metrics.
-    ReportMetrics(load_type, url, media_log_.get());
-  }
 
   audio_renderer_ = renderer_factory_->GetAudioRenderer(
       web_stream_, internal_frame_->web_frame(),
@@ -577,7 +557,6 @@ WebMediaPlayer::LoadTiming WebMediaPlayerMS::Load(
     SendLogMessage(String::Format("%s => (audio only mode)", __func__));
     SetReadyState(WebMediaPlayer::kReadyStateHaveMetadata);
     SetReadyState(WebMediaPlayer::kReadyStateHaveEnoughData);
-    MaybeCreateWatchTimeReporter();
   }
 
   client_->DidMediaMetadataChange(
@@ -734,8 +713,6 @@ void WebMediaPlayerMS::ReloadVideo() {
   DCHECK_NE(renderer_action, RendererReloadAction::KEEP_RENDERER);
   if (!paused_) {
     client_->DidPlayerSizeChange(NaturalSize());
-    if (watch_time_reporter_)
-      UpdateWatchTimeReporterSecondaryProperties();
   }
 
   // TODO(perkj, magjed): We use OneShot focus type here so that it takes
@@ -825,15 +802,8 @@ void WebMediaPlayerMS::Play() {
   if (audio_renderer_)
     audio_renderer_->Play();
 
-  if (watch_time_reporter_) {
-    watch_time_reporter_->SetAutoplayInitiated(client_->WasAutoplayInitiated());
-    watch_time_reporter_->OnPlaying();
-  }
-
   if (HasVideo()) {
     client_->DidPlayerSizeChange(NaturalSize());
-    if (watch_time_reporter_)
-      UpdateWatchTimeReporterSecondaryProperties();
   }
 
   client_->DidPlayerStartPlaying();
@@ -876,8 +846,6 @@ void WebMediaPlayerMS::Pause(PauseReason pause_reason) {
     audio_renderer_->Pause();
 
   client_->DidPlayerPaused(/* stream_ended = */ false);
-  if (watch_time_reporter_)
-    watch_time_reporter_->OnPaused();
 
   delegate_->DidPause(delegate_id_, /* reached_end_of_stream = */ false);
   delegate_->SetIdle(delegate_id_, true);
@@ -909,8 +877,6 @@ void WebMediaPlayerMS::SetVolume(double volume) {
 
   if (audio_renderer_.get())
     audio_renderer_->SetVolume(volume_ * volume_multiplier_);
-  if (watch_time_reporter_)
-    watch_time_reporter_->OnVolumeChange(volume);
   client_->DidPlayerMutedStatusChange(volume == 0.0);
 }
 
@@ -1158,9 +1124,6 @@ void WebMediaPlayerMS::OnPageHidden() {
       client_->GetDisplayType() ==
       WebMediaPlayer::DisplayType::kVideoPictureInPicture;
 
-  if (watch_time_reporter_ && !in_picture_in_picture)
-    watch_time_reporter_->OnHidden();
-
   // This method is called when the RenderFrame is sent to background or
   // suspended. During undoable tab closures OnHidden() may be called back to
   // back, so we can't rely on |render_frame_suspended_| being false here.
@@ -1197,9 +1160,6 @@ void WebMediaPlayerMS::SuspendForFrameClosed() {
 
 void WebMediaPlayerMS::OnPageShown() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  if (watch_time_reporter_)
-    watch_time_reporter_->OnShown();
 
   if (frame_deliverer_) {
     PostCrossThreadTask(
@@ -1289,7 +1249,6 @@ void WebMediaPlayerMS::OnFirstFrameReceived(
   SetReadyState(WebMediaPlayer::kReadyStateHaveEnoughData);
   TriggerResize();
   ResetCanvasCache();
-  MaybeCreateWatchTimeReporter();
 }
 
 void WebMediaPlayerMS::OnOpacityChanged(bool is_opaque) {
@@ -1368,8 +1327,6 @@ void WebMediaPlayerMS::TriggerResize() {
     get_client()->SizeChanged();
 
   client_->DidPlayerSizeChange(NaturalSize());
-  if (watch_time_reporter_)
-    UpdateWatchTimeReporterSecondaryProperties();
 }
 
 void WebMediaPlayerMS::SetMappableSharedImagePoolForTesting(
@@ -1395,24 +1352,6 @@ void WebMediaPlayerMS::OnDisplayTypeChanged(
           &WebMediaPlayerMSCompositor::SetForceSubmit,
           CrossThreadUnretained(compositor_.get()),
           display_type == WebMediaPlayer::DisplayType::kVideoPictureInPicture));
-
-  if (!watch_time_reporter_)
-    return;
-
-  switch (display_type) {
-    case WebMediaPlayer::DisplayType::kInline:
-      watch_time_reporter_->OnDisplayTypeInline();
-      break;
-    case WebMediaPlayer::DisplayType::kFullscreen:
-      watch_time_reporter_->OnDisplayTypeFullscreen();
-      break;
-    case WebMediaPlayer::DisplayType::kVideoPictureInPicture:
-      watch_time_reporter_->OnDisplayTypeVideoPictureInPicture();
-      break;
-    case DisplayType::kDocumentPictureInPicture:
-      watch_time_reporter_->OnDisplayTypeDocumentPictureInPicture();
-      break;
-  }
 }
 
 void WebMediaPlayerMS::OnNewFramePresentedCallback() {
@@ -1455,190 +1394,6 @@ void WebMediaPlayerMS::RequestVideoFrameCallback() {
 void WebMediaPlayerMS::StopForceBeginFrames(TimerBase* timer) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   compositor_->SetForceBeginFrames(false);
-}
-
-void WebMediaPlayerMS::MaybeCreateWatchTimeReporter() {
-  if (!internal_frame_->web_frame())
-    return;
-
-  if (!HasAudio() && !HasVideo())
-    return;
-
-  std::optional<media::mojom::MediaStreamType> media_stream_type =
-      GetMediaStreamType();
-  if (!media_stream_type)
-    return;
-
-  if (watch_time_reporter_)
-    return;
-
-  if (compositor_) {
-    compositor_initial_time_ = GetFrameTime(compositor_->GetCurrentFrame());
-    compositor_last_time_ = compositor_initial_time_;
-  }
-  if (audio_renderer_) {
-    audio_initial_time_ = audio_renderer_->GetCurrentRenderTime();
-    audio_last_time_ = audio_initial_time_;
-  }
-
-  mojo::Remote<media::mojom::blink::MediaMetricsProvider>
-      media_metrics_provider;
-  auto* execution_context =
-      internal_frame_->frame()->DomWindow()->GetExecutionContext();
-  scoped_refptr<base::SingleThreadTaskRunner> task_runner =
-      execution_context->GetTaskRunner(TaskType::kMediaElementEvent);
-  execution_context->GetBrowserInterfaceBroker().GetInterface(
-      media_metrics_provider.BindNewPipeAndPassReceiver(task_runner));
-  media_metrics_provider->Initialize(false /* is_mse */,
-                                     media::mojom::MediaURLScheme::kMissing,
-                                     *media_stream_type);
-
-  // Create the watch time reporter and synchronize its initial state.
-  // Unretained() is safe because WebMediaPlayerMS owns the
-  // |watch_time_reporter_|, and therefore outlives it.
-  watch_time_reporter_ = std::make_unique<WatchTimeReporter>(
-      media::mojom::blink::PlaybackProperties::New(
-          HasAudio(), HasVideo(), false /*is_background*/, false /*is_muted*/,
-          false /*is_eme*/, false /*is_embedded_media_experience*/,
-          *media_stream_type, media::RendererType::kRendererImpl,
-          media::DemuxerType::kUnknownDemuxer),
-      NaturalSize(),
-      blink::BindRepeating(&WebMediaPlayerMS::GetCurrentTimeInterval,
-                           Unretained(this)),
-      BindRepeating(&WebMediaPlayerMS::GetPipelineStatistics, Unretained(this)),
-      media_metrics_provider.get(),
-      internal_frame_->web_frame()->GetTaskRunner(
-          blink::TaskType::kInternalMedia));
-
-  watch_time_reporter_->OnVolumeChange(volume_);
-
-  if (delegate_->IsPageHidden()) {
-    watch_time_reporter_->OnHidden();
-  } else {
-    watch_time_reporter_->OnShown();
-  }
-
-  if (client_) {
-    if (client_->HasNativeControls())
-      watch_time_reporter_->OnNativeControlsEnabled();
-    else
-      watch_time_reporter_->OnNativeControlsDisabled();
-
-    switch (client_->GetDisplayType()) {
-      case WebMediaPlayer::DisplayType::kInline:
-        watch_time_reporter_->OnDisplayTypeInline();
-        break;
-      case WebMediaPlayer::DisplayType::kFullscreen:
-        watch_time_reporter_->OnDisplayTypeFullscreen();
-        break;
-      case WebMediaPlayer::DisplayType::kVideoPictureInPicture:
-        watch_time_reporter_->OnDisplayTypeVideoPictureInPicture();
-        break;
-      case DisplayType::kDocumentPictureInPicture:
-        watch_time_reporter_->OnDisplayTypeDocumentPictureInPicture();
-        break;
-    }
-  }
-
-  UpdateWatchTimeReporterSecondaryProperties();
-
-  // If the WatchTimeReporter was recreated in the middle of playback, we want
-  // to resume playback here too since we won't get another play() call.
-  if (!paused_)
-    watch_time_reporter_->OnPlaying();
-}
-
-void WebMediaPlayerMS::UpdateWatchTimeReporterSecondaryProperties() {
-  // Set only the natural size and use default values for the other secondary
-  // properties. MediaStreams generally operate with raw data, where there is no
-  // codec information. For the MediaStreams where coded information is
-  // available, the coded information is currently not accessible to the media
-  // player.
-  // TODO(https://crbug.com/1147813) Report codec information once accessible.
-  watch_time_reporter_->UpdateSecondaryProperties(
-      media::mojom::blink::SecondaryPlaybackProperties::New(
-          media::AudioCodec::kUnknown, media::VideoCodec::kUnknown,
-          media::AudioCodecProfile::kUnknown,
-          media::VideoCodecProfile::VIDEO_CODEC_PROFILE_UNKNOWN,
-          media::AudioDecoderType::kUnknown, media::VideoDecoderType::kUnknown,
-          media::EncryptionScheme::kUnencrypted,
-          media::EncryptionScheme::kUnencrypted, NaturalSize()));
-}
-
-base::TimeDelta WebMediaPlayerMS::GetCurrentTimeInterval() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  if (compositor_) {
-    compositor_last_time_ = std::max(
-        compositor_last_time_, GetFrameTime(compositor_->GetCurrentFrame()));
-  }
-  if (audio_renderer_) {
-    audio_last_time_ =
-        std::max(audio_last_time_, audio_renderer_->GetCurrentRenderTime());
-  }
-
-  base::TimeDelta compositor_interval =
-      compositor_last_time_ - compositor_initial_time_;
-  base::TimeDelta audio_interval = audio_last_time_ - audio_initial_time_;
-  return std::max(compositor_interval, audio_interval);
-}
-
-media::PipelineStatistics WebMediaPlayerMS::GetPipelineStatistics() {
-  media::PipelineStatistics stats;
-  stats.video_frames_decoded = DecodedFrameCount();
-  stats.video_frames_dropped = DroppedFrameCount();
-  return stats;
-}
-
-std::optional<media::mojom::MediaStreamType>
-WebMediaPlayerMS::GetMediaStreamType() {
-  if (web_stream_.IsNull())
-    return std::nullopt;
-
-  // If either the first video or audio source is remote, the media stream is
-  // of remote source.
-  MediaStreamDescriptor& descriptor = *web_stream_;
-  MediaStreamSource* media_source = nullptr;
-  if (HasVideo()) {
-    auto video_components = descriptor.VideoComponents();
-    DCHECK_GT(video_components.size(), 0U);
-    media_source = video_components[0]->Source();
-  } else if (HasAudio()) {
-    auto audio_components = descriptor.AudioComponents();
-    DCHECK_GT(audio_components.size(), 0U);
-    media_source = audio_components[0]->Source();
-  }
-  if (!media_source)
-    return std::nullopt;
-  if (media_source->Remote())
-    return media::mojom::MediaStreamType::kRemote;
-
-  auto* platform_source = media_source->GetPlatformSource();
-  if (!platform_source)
-    return std::nullopt;
-  switch (platform_source->device().type) {
-    case mojom::blink::MediaStreamType::NO_SERVICE:
-      // Element capture uses the default NO_SERVICE value since it does not set
-      // a device.
-      return media::mojom::MediaStreamType::kLocalElementCapture;
-    case mojom::blink::MediaStreamType::DEVICE_AUDIO_CAPTURE:
-    case mojom::blink::MediaStreamType::DEVICE_VIDEO_CAPTURE:
-      return media::mojom::MediaStreamType::kLocalDeviceCapture;
-    case mojom::blink::MediaStreamType::GUM_TAB_AUDIO_CAPTURE:
-    case mojom::blink::MediaStreamType::GUM_TAB_VIDEO_CAPTURE:
-      return media::mojom::MediaStreamType::kLocalTabCapture;
-    case mojom::blink::MediaStreamType::GUM_DESKTOP_AUDIO_CAPTURE:
-    case mojom::blink::MediaStreamType::GUM_DESKTOP_VIDEO_CAPTURE:
-      return media::mojom::MediaStreamType::kLocalDesktopCapture;
-    case mojom::blink::MediaStreamType::DISPLAY_AUDIO_CAPTURE:
-    case mojom::blink::MediaStreamType::DISPLAY_VIDEO_CAPTURE:
-    case mojom::blink::MediaStreamType::DISPLAY_VIDEO_CAPTURE_THIS_TAB:
-    case mojom::blink::MediaStreamType::DISPLAY_VIDEO_CAPTURE_SET:
-      return media::mojom::MediaStreamType::kLocalDisplayCapture;
-    case mojom::blink::MediaStreamType::NUM_MEDIA_TYPES:
-      NOTREACHED();
-  }
-
-  return std::nullopt;
 }
 
 void WebMediaPlayerMS::RegisterFrameSinkHierarchy() {

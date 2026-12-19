@@ -207,8 +207,6 @@ class MEDIA_EXPORT ManifestDemuxer : public Demuxer, ManifestDemuxerEngineHost {
   base::Time GetTimelineOffset() const override;
   int64_t GetMemoryUsage() const override;
   void SetPlaybackRate(double rate) override;
-  std::optional<container_names::MediaContainerName> GetContainerForMetrics()
-      const override;
 
   void OnTracksChanged(DemuxerStream::Type track_type,
                        std::optional<MediaTrack::Id> track_id,

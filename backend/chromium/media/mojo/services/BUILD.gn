@@ -2,13 +2,10 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//build/config/cast.gni")
 import("//media/gpu/args.gni")
 import("//media/media_options.gni")
 import("//mojo/public/tools/fuzzers/mojolpm.gni")
 import("//testing/test.gni")
-
-enable_playback_events_recorder = enable_cast_receiver && is_fuchsia
 
 component("services") {
   output_name = "media_mojo_services"
@@ -18,8 +15,6 @@ component("services") {
     "gpu_mojo_media_client.h",
     "interface_factory_impl.cc",
     "interface_factory_impl.h",
-    "media_metrics_provider.cc",
-    "media_metrics_provider.h",
     "media_mojo_export.h",
     "media_resource_shim.h",
     "media_service.cc",
@@ -55,8 +50,6 @@ component("services") {
     "video_decode_perf_history.h",
     "video_decode_stats_recorder.cc",
     "video_decode_stats_recorder.h",
-    "watch_time_recorder.cc",
-    "watch_time_recorder.h",
     "webrtc_video_perf_history.cc",
     "webrtc_video_perf_history.h",
     "webrtc_video_perf_recorder.cc",
@@ -68,13 +61,6 @@ component("services") {
     sources += [
       "mojo_audio_decoder_service.cc",
       "mojo_audio_encoder_service.cc",
-    ]
-  }
-
-  if (enable_playback_events_recorder) {
-    sources += [
-      "playback_events_recorder.cc",
-      "playback_events_recorder.h",
     ]
   }
 

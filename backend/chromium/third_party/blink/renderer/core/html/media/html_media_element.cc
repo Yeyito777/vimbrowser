@@ -4449,10 +4449,6 @@ void HTMLMediaElement::UpdateControlsVisibility() {
   } else if (media_controls_) {
     media_controls_->Hide();
   }
-
-  if (web_media_player_) {
-    web_media_player_->OnHasNativeControlsChanged(native_controls);
-  }
 }
 
 CueTimeline& HTMLMediaElement::GetCueTimeline() {
@@ -4619,7 +4615,6 @@ void HTMLMediaElement::SetNetworkState(NetworkState state,
 void HTMLMediaElement::VideoWillBeDrawnToCanvas() const {
   DCHECK(IsHTMLVideoElement());
   UseCounter::Count(GetDocument(), WebFeature::kVideoInCanvas);
-  autoplay_policy_->VideoWillBeDrawnToCanvas();
 }
 
 void HTMLMediaElement::ScheduleResolvePlayPromises() {
@@ -4865,12 +4860,7 @@ gfx::ColorSpace HTMLMediaElement::TargetColorSpace() {
       .display_color_spaces.GetScreenInfoColorSpace();
 }
 
-bool HTMLMediaElement::WasAutoplayInitiated() {
-  return autoplay_policy_->WasAutoplayInitiated();
-}
-
 void HTMLMediaElement::ResumePlayback() {
-  autoplay_policy_->EnsureAutoplayInitiatedSet();
   PlayInternal();
 }
 
@@ -4960,7 +4950,6 @@ void HTMLMediaElement::RequestPlay() {
     LocalFrame::NotifyUserActivation(
         frame, mojom::blink::UserActivationNotificationType::kInteraction);
   }
-  autoplay_policy_->EnsureAutoplayInitiatedSet();
   PlayInternal();
 }
 

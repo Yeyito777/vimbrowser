@@ -221,7 +221,7 @@
 #include "ipc/constants.mojom.h"
 #include "media/base/media_switches.h"
 #include "media/media_buildflags.h"
-#include "media/mojo/services/media_metrics_provider.h"
+#include "media/mojo/services/video_decode_stats_recorder.h"
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
@@ -14412,37 +14412,15 @@ void RenderFrameHostImpl::BindKeySystemSupportReceiver(
       std::move(receiver));
 }
 
-void RenderFrameHostImpl::BindMediaMetricsProviderReceiver(
-    mojo::PendingReceiver<media::mojom::MediaMetricsProvider> receiver) {
-  // Only save decode stats when BrowserContext provides a VideoPerfHistory.
-  // Off-the-record contexts will internally use an ephemeral history DB.
-  media::VideoDecodePerfHistory::SaveCallback save_stats_cb;
-  if (GetSiteInstance()->GetBrowserContext()->GetVideoDecodePerfHistory()) {
-    save_stats_cb = GetSiteInstance()
-                        ->GetBrowserContext()
-                        ->GetVideoDecodePerfHistory()
-                        ->GetSaveCallback();
+void RenderFrameHostImpl::BindVideoDecodeStatsRecorderReceiver(
+    mojo::PendingReceiver<media::mojom::VideoDecodeStatsRecorder> receiver) {
+  // Use this frame's BrowserContext, including ephemeral off-the-record history.
+  auto* history = GetBrowserContext()->GetVideoDecodePerfHistory();
+  if (!history) {
+    return;
   }
-
-  auto is_shutting_down_cb = base::BindRepeating(
-      [](base::WeakPtr<RenderFrameHostImpl> rfh) {
-        if (GetContentClient()->browser()->IsShuttingDown()) {
-          return true;
-        }
-        return !rfh ||
-               rfh->GetLifecycleState() == LifecycleState::kPendingDeletion;
-      },
-      weak_ptr_factory_.GetWeakPtr());
-
-  media::MediaMetricsProvider::Create(
-      GetProcess()->GetBrowserContext()->IsOffTheRecord()
-          ? media::MediaMetricsProvider::BrowsingMode::kIncognito
-          : media::MediaMetricsProvider::BrowsingMode::kNormal,
-      IsOutermostMainFrame()
-          ? media::MediaMetricsProvider::FrameStatus::kTopFrame
-          : media::MediaMetricsProvider::FrameStatus::kNotTopFrame,
-      GetPage().last_main_document_source_id(), std::move(save_stats_cb),
-      std::move(is_shutting_down_cb), CreateAutoPipReasonCallback(),
+  mojo::MakeSelfOwnedReceiver(
+      std::make_unique<media::VideoDecodeStatsRecorder>(history->GetSaveCallback()),
       std::move(receiver));
 }
 
@@ -19023,18 +19001,6 @@ blink::mojom::PermissionStatus RenderFrameHostImpl::GetCombinedPermissionStatus(
       ->GetPermissionController()
       ->GetPermissionResultForCurrentDocument(descriptor, this)
       .status;
-}
-
-media::PictureInPictureEventsInfo::AutoPipReasonCallback
-RenderFrameHostImpl::CreateAutoPipReasonCallback() {
-  return base::BindRepeating(
-      [](base::WeakPtr<RenderFrameHostImpl> rfh) {
-        if (rfh == nullptr) {
-          return media::PictureInPictureEventsInfo::AutoPipReason::kUnknown;
-        }
-        return rfh->delegate()->GetAutoPipInfo().auto_pip_reason;
-      },
-      weak_ptr_factory_.GetWeakPtr());
 }
 
 void RenderFrameHostImpl::MaybeNotifyDiscardedFrame() {

@@ -22,8 +22,6 @@
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -42,7 +40,6 @@
 #include "media/base/cdm_context.h"
 #include "media/base/demuxer.h"
 #include "media/base/encryption_scheme.h"
-#include "media/base/key_systems.h"
 #include "media/base/limits.h"
 #include "media/base/media_content_type.h"
 #include "media/base/media_log.h"
@@ -60,18 +57,12 @@
 #include "media/filters/memory_data_source.h"
 #include "media/filters/pipeline_controller.h"
 #include "media/media_buildflags.h"
-#include "media/mojo/mojom/media_metrics_provider.mojom-blink.h"
-#include "media/mojo/mojom/media_types.mojom-blink.h"
-#include "media/mojo/mojom/playback_events_recorder.mojom-blink.h"
 #include "media/mojo/mojom/video_decode_stats_recorder.mojom-blink.h"
-#include "media/mojo/mojom/watch_time_recorder.mojom-blink.h"
-#include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/base/data_url.h"
 #include "net/http/http_request_headers.h"
 #include "net/url_request/url_request_job.h"
-#include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
-#include "third_party/blink/public/platform/cross_variant_mojo_util.h"
+#include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/web_audio_source_provider_impl.h"
 #include "third_party/blink/public/platform/web_content_decryption_module.h"
 #include "third_party/blink/public/platform/web_encrypted_media_types.h"
@@ -96,7 +87,6 @@
 #include "third_party/blink/renderer/platform/media/url_index.h"
 #include "third_party/blink/renderer/platform/media/video_decode_stats_reporter.h"
 #include "third_party/blink/renderer/platform/media/video_frame_compositor.h"
-#include "third_party/blink/renderer/platform/media/watch_time_reporter.h"
 #include "third_party/blink/renderer/platform/media/web_content_decryption_module_impl.h"
 #include "third_party/blink/renderer/platform/media/web_media_source_impl.h"
 #include "third_party/blink/renderer/platform/scheduler/public/post_cross_thread_task.h"
@@ -119,35 +109,12 @@
 namespace blink {
 
 namespace {
-
-enum SplitHistogramTypes {
-  kTotal = 0x1 << 0,
-  kPlaybackType = 0x1 << 1,
-  kEncrypted = 0x1 << 2,
-};
-
 std::optional<media::MediaTrack::Id> ConvertTrackType(
     std::optional<WebMediaPlayer::TrackId> track_id) {
   if (track_id.has_value()) {
     return media::MediaTrack::Id(track_id->Utf8().data());
   }
   return std::nullopt;
-}
-
-constexpr const char* GetHistogramName(SplitHistogramName type) {
-  switch (type) {
-    case SplitHistogramName::kTimeToMetadata:
-      return "Media.TimeToMetadata";
-    case SplitHistogramName::kTimeToPlayReady:
-      return "Media.TimeToPlayReady";
-    case SplitHistogramName::kUnderflowDuration2:
-      return "Media.UnderflowDuration2";
-    case SplitHistogramName::kVideoHeightInitial:
-      return "Media.VideoHeight.Initial";
-    case SplitHistogramName::kTimeToFirstFrame:
-      return "Media.TimeToFirstFrame";
-  }
-  NOTREACHED();
 }
 
 using ::media::Demuxer;
@@ -191,31 +158,12 @@ gfx::Size GetRotatedVideoSize(media::VideoRotation rotation,
   return natural_size;
 }
 
-void RecordEncryptedEvent(bool encrypted_event_fired) {
-  UMA_HISTOGRAM_BOOLEAN("Media.EME.EncryptedEvent", encrypted_event_fired);
-}
-
 // How much time must have elapsed since loading last progressed before we
 // assume that the decoder will have had time to complete preroll.
 constexpr base::TimeDelta kPrerollAttemptTimeout = base::Seconds(3);
 
 // Maximum number, per-WMPI, of media logs of playback rate changes.
 constexpr int kMaxNumPlaybackRateLogs = 10;
-
-// These values are persisted to UMA. Entries should not be renumbered and
-// numeric values should never be reused.
-// TODO(crbug.com/40568386): This should use EncryptionScheme when kUnencrypted
-// removed.
-enum class EncryptionSchemeUMA { kCenc = 0, kCbcs = 1, kCount };
-
-EncryptionSchemeUMA DetermineEncryptionSchemeUMAValue(
-    media::EncryptionScheme encryption_scheme) {
-  if (encryption_scheme == media::EncryptionScheme::kCbcs)
-    return EncryptionSchemeUMA::kCbcs;
-
-  DCHECK_EQ(encryption_scheme, media::EncryptionScheme::kCenc);
-  return EncryptionSchemeUMA::kCenc;
-}
 
 // Handles destruction of media::Renderer dependent components after the
 // renderer has been destructed on the media thread.
@@ -407,16 +355,13 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
     WebContentDecryptionModule* initial_cdm,
     media::RequestRoutingTokenCallback request_routing_token_cb,
     bool embedded_media_experience_enabled,
-    mojo::PendingRemote<media::mojom::blink::MediaMetricsProvider>
-        metrics_provider,
     CreateSurfaceLayerBridgeCB create_bridge_callback,
     scoped_refptr<viz::RasterContextProvider> raster_context_provider,
     bool use_surface_layer,
     bool is_background_suspend_enabled,
     bool is_background_video_playback_enabled,
     bool is_background_video_track_optimization_supported,
-    std::unique_ptr<media::Demuxer> demuxer_override,
-    scoped_refptr<ThreadSafeBrowserInterfaceBrokerProxy> remote_interfaces)
+    std::unique_ptr<media::Demuxer> demuxer_override)
     : frame_(frame),
       main_task_runner_(frame->GetTaskRunner(TaskType::kMediaElementEvent)),
       media_task_runner_(std::move(media_task_runner)),
@@ -445,17 +390,11 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
       use_surface_layer_(use_surface_layer),
       create_bridge_callback_(std::move(create_bridge_callback)),
       request_routing_token_cb_(std::move(request_routing_token_cb)),
-      media_metrics_provider_(std::move(metrics_provider)),
       is_background_suspend_enabled_(is_background_suspend_enabled),
       is_background_video_playback_enabled_(
           is_background_video_playback_enabled),
       is_background_video_track_optimization_supported_(
-          is_background_video_track_optimization_supported),
-      simple_watch_timer_(
-          BindRepeating(&WebMediaPlayerImpl::OnSimpleWatchTimerTick,
-                        Unretained(this)),
-          blink::BindRepeating(&WebMediaPlayerImpl::GetCurrentTimeInternal,
-                               Unretained(this))) {
+          is_background_video_track_optimization_supported) {
   DVLOG(1) << __func__;
   DCHECK(isolate_);
   DCHECK(renderer_factory_);
@@ -480,7 +419,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
   // |pipeline_controller_|.
   pipeline_controller_ = std::make_unique<media::PipelineController>(
       std::move(pipeline),
-      blink::BindRepeating(&WebMediaPlayerImpl::OnPipelineStarted, weak_this_),
       blink::BindRepeating(&WebMediaPlayerImpl::OnPipelineSeeked, weak_this_),
       blink::BindRepeating(&WebMediaPlayerImpl::OnPipelineSuspended,
                            weak_this_),
@@ -518,9 +456,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
   if (initial_cdm)
     SetCdmInternal(initial_cdm);
 
-  // Report a false "EncryptedEvent" here as a baseline.
-  RecordEncryptedEvent(false);
-
   auto on_audio_source_provider_set_client_callback =
       ConvertToBaseOnceCallback(CrossThreadBindOnce(
           [](base::WeakPtr<WebMediaPlayerImpl> self,
@@ -546,14 +481,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
       main_task_runner_,
       blink::BindRepeating(&WebMediaPlayerImpl::OnMainThreadMemoryDump,
                            weak_this_, media_player_id_));
-
-  media_metrics_provider_->AcquirePlaybackEventsRecorder(
-      playback_events_recorder_.BindNewPipeAndPassReceiver());
-
-  // MediaMetricsProvider may drop the request for PlaybackEventsRecorder if
-  // it's not interested in recording these events.
-  playback_events_recorder_.reset_on_disconnect();
-
 }
 
 WebMediaPlayerImpl::~WebMediaPlayerImpl() {
@@ -564,8 +491,6 @@ WebMediaPlayerImpl::~WebMediaPlayerImpl() {
 void WebMediaPlayerImpl::Shutdown() {
   DVLOG(1) << __func__;
   DCHECK(main_task_runner_->BelongsToCurrentThread());
-
-  ReportSessionUMAs();
 
   if (set_cdm_result_) {
     DVLOG(2)
@@ -580,9 +505,6 @@ void WebMediaPlayerImpl::Shutdown() {
   delegate_->PlayerGone(delegate_id_);
   delegate_->RemoveObserver(delegate_id_);
   delegate_ = nullptr;
-
-  // Finalize any watch time metrics before destroying the pipeline.
-  watch_time_reporter_.reset();
 
   // Unregister dump providers on their corresponding threads.
   media_task_runner_->DeleteSoon(FROM_HERE,
@@ -609,9 +531,7 @@ void WebMediaPlayerImpl::Shutdown() {
     video_layer_->StopUsingProvider();
 
   // These hold Unretained(this), so must be destructed here.
-  watch_time_reporter_.reset();
   video_decode_stats_reporter_.reset();
-  simple_watch_timer_.Stop();
   memory_usage_reporting_timer_.Stop();
   background_pause_timer_.Stop();
   update_background_status_cb_.Cancel();
@@ -747,10 +667,6 @@ void WebMediaPlayerImpl::ExitedFullscreen() {
 
 void WebMediaPlayerImpl::BecameDominantVisibleContent(bool is_dominant) {
   is_dominant_visible_content_ = is_dominant;
-  if (!watch_time_reporter_) {
-    return;
-  }
-  watch_time_reporter_->OnDominantVisibleContentChanged(is_dominant);
 }
 
 void WebMediaPlayerImpl::SetIsEffectivelyFullscreen(
@@ -758,16 +674,6 @@ void WebMediaPlayerImpl::SetIsEffectivelyFullscreen(
   is_effectively_fullscreen_ =
       fullscreen_video_status !=
       WebFullscreenVideoStatus::kNotEffectivelyFullscreen;
-}
-
-void WebMediaPlayerImpl::OnHasNativeControlsChanged(bool has_native_controls) {
-  if (!watch_time_reporter_)
-    return;
-
-  if (has_native_controls)
-    watch_time_reporter_->OnNativeControlsEnabled();
-  else
-    watch_time_reporter_->OnNativeControlsDisabled();
 }
 
 void WebMediaPlayerImpl::OnDisplayTypeChanged(
@@ -803,23 +709,6 @@ void WebMediaPlayerImpl::OnDisplayTypeChanged(
     }
   }
 
-  if (watch_time_reporter_) {
-    switch (display_type) {
-      case WebMediaPlayer::DisplayType::kInline:
-        watch_time_reporter_->OnDisplayTypeInline();
-        break;
-      case WebMediaPlayer::DisplayType::kFullscreen:
-        watch_time_reporter_->OnDisplayTypeFullscreen();
-        break;
-      case WebMediaPlayer::DisplayType::kVideoPictureInPicture:
-        watch_time_reporter_->OnDisplayTypeVideoPictureInPicture();
-        break;
-      case DisplayType::kDocumentPictureInPicture:
-        watch_time_reporter_->OnDisplayTypeDocumentPictureInPicture();
-        break;
-    }
-  }
-
   SetPersistentState(display_type ==
                      WebMediaPlayer::DisplayType::kVideoPictureInPicture);
   UpdatePlayState();
@@ -840,21 +729,12 @@ void WebMediaPlayerImpl::DoLoad(LoadType load_type,
   demuxer_manager_->SetLoadedUrl(GURL(url));
   load_type_ = load_type;
 
-  ReportMetrics(load_type, url, media_log_.get());
-
   SetNetworkState(WebMediaPlayer::kNetworkStateLoading);
   SetReadyState(WebMediaPlayer::kReadyStateHaveNothing);
 
   // Do a truncation to kMaxUrlLength+1 at most; we can add ellipsis later.
   media_log_->AddEvent<MediaLogEvent::kLoad>(
       String(url).Substring(0, media::kMaxUrlLength + 1).Utf8());
-  load_start_time_ = base::TimeTicks::Now();
-
-  media_metrics_provider_->Initialize(
-      load_type == kLoadTypeMediaSource,
-      load_type == kLoadTypeURL ? GetMediaURLScheme(url)
-                                : media::mojom::blink::MediaURLScheme::kUnknown,
-      media::mojom::blink::MediaStreamType::kNone);
 
   // If a demuxer override was specified or a Media Source pipeline will be
   // used, the pipeline can start immediately.
@@ -922,24 +802,9 @@ void WebMediaPlayerImpl::Play() {
   pipeline_controller_->SetPlaybackRate(playback_rate_);
   background_pause_timer_.Stop();
 
-  if (playback_events_recorder_)
-    playback_events_recorder_->OnPlaying();
-
-  watch_time_reporter_->SetAutoplayInitiated(client_->WasAutoplayInitiated());
-
-  // If we're seeking we'll trigger the watch time reporter upon seek completed;
-  // we don't want to start it here since the seek time is unstable. E.g., when
-  // playing content with a positive start time we would have a zero seek time.
-  if (!Seeking()) {
-    DCHECK(watch_time_reporter_);
-    watch_time_reporter_->OnPlaying();
-  }
-
   if (video_decode_stats_reporter_)
     video_decode_stats_reporter_->OnPlaying();
 
-  simple_watch_timer_.Start();
-  media_metrics_provider_->SetHasPlayed();
   media_log_->AddEvent<MediaLogEvent::kPlay>();
 
   MaybeUpdateBufferSizesForPlayback();
@@ -970,16 +835,9 @@ void WebMediaPlayerImpl::Pause(PauseReason pause_reason) {
   if (highest_ready_state_ > WebMediaPlayer::kReadyStateHaveMetadata)
     paused_time_ = pipeline_controller_->GetMediaTime();
 
-  if (playback_events_recorder_)
-    playback_events_recorder_->OnPaused();
-
-  DCHECK(watch_time_reporter_);
-  watch_time_reporter_->OnPaused();
-
   if (video_decode_stats_reporter_)
     video_decode_stats_reporter_->OnPaused();
 
-  simple_watch_timer_.Stop();
   media_log_->AddEvent<MediaLogEvent::kPause>();
 
   UpdatePlayState();
@@ -1083,14 +941,6 @@ void WebMediaPlayerImpl::DoSeek(base::TimeDelta time, bool time_updated) {
 
   media_log_->AddEvent<MediaLogEvent::kSeek>(time.InSecondsF());
 
-  if (playback_events_recorder_)
-    playback_events_recorder_->OnSeeking();
-
-  // Call this before setting `seeking_` so that the current media time can be
-  // recorded by the reporter.
-  if (watch_time_reporter_)
-    watch_time_reporter_->OnSeeking();
-
   // TODO(sandersd): Move `seeking_` to PipelineController.
   // TODO(sandersd): Do we want to reset the idle timer here?
   delegate_->SetIdle(delegate_id_, false);
@@ -1129,8 +979,6 @@ void WebMediaPlayerImpl::SetVolume(double volume) {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
   volume_ = volume;
   pipeline_controller_->SetVolume(volume_ * volume_multiplier_);
-  if (watch_time_reporter_)
-    watch_time_reporter_->OnVolumeChange(volume);
   client_->DidPlayerMutedStatusChange(volume == 0.0);
 
   if (delegate_has_audio_ != HasUnmutedAudio()) {
@@ -1228,7 +1076,6 @@ bool WebMediaPlayerImpl::HasAudio() const {
 void WebMediaPlayerImpl::EnabledAudioTracksChanged(
     std::optional<WebMediaPlayer::TrackId> enabled_track_id) {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
-  media_metrics_provider_->SetHasTrackChange();
   auto media_track_id = ConvertTrackType(std::move(enabled_track_id));
   media_log_->AddEvent<MediaLogEvent::kAudioTrackChange>(media_track_id);
   pipeline_controller_->OnEnabledAudioTracksChanged(media_track_id);
@@ -1237,7 +1084,6 @@ void WebMediaPlayerImpl::EnabledAudioTracksChanged(
 void WebMediaPlayerImpl::SelectedVideoTrackChanged(
     std::optional<WebMediaPlayer::TrackId> selected_track_id) {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
-  media_metrics_provider_->SetHasTrackChange();
   auto media_track_id = ConvertTrackType(std::move(selected_track_id));
   media_log_->AddEvent<MediaLogEvent::kVideoTrackChange>(media_track_id);
   pipeline_controller_->OnSelectedVideoTrackChanged(media_track_id);
@@ -1447,7 +1293,6 @@ void WebMediaPlayerImpl::Paint(cc::PaintCanvas* canvas,
   scoped_refptr<media::VideoFrame> video_frame =
       GetCurrentFrameFromCompositor();
   last_frame_request_time_ = tick_clock_->NowTicks();
-  video_frame_readback_count_++;
   pipeline_controller_->OnExternalVideoFrameRequest();
 
   media::PaintCanvasVideoRenderer::PaintParams paint_params;
@@ -1462,7 +1307,6 @@ void WebMediaPlayerImpl::Paint(cc::PaintCanvas* canvas,
 scoped_refptr<media::VideoFrame>
 WebMediaPlayerImpl::GetCurrentFrameThenUpdate() {
   last_frame_request_time_ = tick_clock_->NowTicks();
-  video_frame_readback_count_++;
   pipeline_controller_->OnExternalVideoFrameRequest();
   return GetCurrentFrameFromCompositor();
 }
@@ -1559,16 +1403,9 @@ void WebMediaPlayerImpl::OnEncryptedMediaInitData(
     const std::vector<uint8_t>& init_data) {
   DCHECK(init_data_type != media::EmeInitDataType::UNKNOWN);
 
-  RecordEncryptedEvent(true);
-
-  // Recreate the watch time reporter if necessary.
   const bool was_encrypted = is_encrypted_;
   is_encrypted_ = true;
   if (!was_encrypted) {
-    media_metrics_provider_->SetIsEME();
-    if (watch_time_reporter_)
-      CreateWatchTimeReporter();
-
     // `was_encrypted` = false means we didn't have a CDM prior to observing
     // encrypted media init data. Reset the reporter until the CDM arrives. See
     // SetCdmInternal().
@@ -1630,15 +1467,7 @@ void WebMediaPlayerImpl::SetCdmInternal(WebContentDecryptionModule* cdm) {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
   DCHECK(cdm);
 
-  const bool was_encrypted = is_encrypted_;
   is_encrypted_ = true;
-
-  // Recreate the watch time reporter if necessary.
-  if (!was_encrypted) {
-    media_metrics_provider_->SetIsEME();
-    if (watch_time_reporter_)
-      CreateWatchTimeReporter();
-  }
 
   WebContentDecryptionModuleImpl* web_cdm =
       ToWebContentDecryptionModuleImpl(cdm);
@@ -1647,18 +1476,13 @@ void WebMediaPlayerImpl::SetCdmInternal(WebContentDecryptionModule* cdm) {
     NOTREACHED();
   }
 
-  // Arrival of `cdm_config_` unblocks recording of encrypted stats. Attempt to
-  // create the stats reporter. Note, we do NOT guard this within !was_encypted
-  // above because often the CDM arrives after the call to
-  // OnEncryptedMediaInitData().
+  // A CDM can arrive after encrypted init data. Recreate the decode history
+  // reporter with this key system even if the stream was already encrypted.
   cdm_config_ = web_cdm->GetCdmConfig();
   DCHECK(!cdm_config_->key_system.empty());
 
   media_log_->SetProperty<MediaLogProperty::kSetCdm>(cdm_config_.value());
 
-  media_metrics_provider_->SetKeySystem(String(cdm_config_->key_system));
-  if (cdm_config_->use_hw_secure_codecs)
-    media_metrics_provider_->SetIsHardwareSecure();
   CreateVideoDecodeStatsReporter();
 
   auto* cdm_context = cdm_context_ref->GetCdmContext();
@@ -1709,18 +1533,9 @@ void WebMediaPlayerImpl::OnPipelineSeeked(bool time_updated) {
 
   if (paused_) {
     paused_time_ = pipeline_controller_->GetMediaTime();
-  } else {
-    DCHECK(watch_time_reporter_);
-    watch_time_reporter_->OnPlaying();
-    if (playback_events_recorder_)
-      playback_events_recorder_->OnPlaying();
   }
   if (time_updated)
     should_notify_time_changed_ = true;
-
-  // Reset underflow duration upon seek; this prevents looping videos and user
-  // actions from artificially inflating the duration.
-  underflow_timer_.reset();
 
   // Background video optimizations are delayed when shown/hidden if pipeline
   // is seeking.
@@ -1731,8 +1546,6 @@ void WebMediaPlayerImpl::OnPipelineSeeked(bool time_updated) {
   // occurred during startup.
   if (attempting_suspended_start_ &&
       pipeline_controller_->IsPipelineSuspended()) {
-    skip_metrics_due_to_startup_suspend_ = true;
-
     // If we successfully completed a suspended startup, signal that we have
     // reached BUFFERING_HAVE_ENOUGH so that canplay and canplaythrough fire
     // correctly. We must unfortunately always do this because it's valid for
@@ -1747,10 +1560,6 @@ void WebMediaPlayerImpl::OnPipelineSeeked(bool time_updated) {
   }
 
   attempting_suspended_start_ = false;
-}
-
-void WebMediaPlayerImpl::OnPipelineStarted(media::PipelineStatus status) {
-  media_metrics_provider_->OnStarted(status);
 }
 
 void WebMediaPlayerImpl::OnPipelineSuspended() {
@@ -1800,20 +1609,6 @@ void WebMediaPlayerImpl::OnBeforePipelineResume() {
   // Since we're resuming, cancel closing of the network connection.
   have_enough_after_lazy_load_cb_.Cancel();
 
-  // We went through suspended startup, so the player is only just now spooling
-  // up for playback. As such adjust `load_start_time_` so it reports the same
-  // metric as what would be reported if we had not suspended at startup.
-  if (skip_metrics_due_to_startup_suspend_) {
-    // In the event that the call to SetReadyState() initiated after pipeline
-    // startup immediately tries to start playback, we should not update
-    // `load_start_time_` to avoid losing visibility into the impact of a
-    // suspended startup on the time until first frame / play ready for cases
-    // where suspended startup was applied incorrectly.
-    if (!attempting_suspended_start_)
-      load_start_time_ = base::TimeTicks::Now() - time_to_metadata_;
-    skip_metrics_due_to_startup_suspend_ = false;
-  }
-
   // Enable video track if we disabled it in the background - this way the new
   // renderer will attach its callbacks to the video stream properly.
   // TODO(crbug.com/41293579): Remove this when disabling and enabling video
@@ -1831,10 +1626,6 @@ void WebMediaPlayerImpl::OnPipelineResumed() {
 void WebMediaPlayerImpl::OnChunkDemuxerOpened(media::ChunkDemuxer* demuxer) {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
   client_->MediaSourceOpened(std::make_unique<WebMediaSourceImpl>(demuxer));
-}
-
-void WebMediaPlayerImpl::OnFallback(media::PipelineStatus status) {
-  media_metrics_provider_->OnFallback(std::move(status).AddHere());
 }
 
 void WebMediaPlayerImpl::StopForDemuxerReset() {
@@ -1875,15 +1666,7 @@ void WebMediaPlayerImpl::OnError(media::PipelineStatus status) {
   if (suppress_destruction_errors_)
     return;
 
-
-  MaybeSetContainerNameForMetrics();
-  simple_watch_timer_.Stop();
   media_log_->NotifyError(status);
-  media_metrics_provider_->OnError(status);
-  if (playback_events_recorder_)
-    playback_events_recorder_->OnError(status);
-  if (watch_time_reporter_)
-    watch_time_reporter_->OnError(status);
 
   if (ready_state_ == WebMediaPlayer::kReadyStateHaveNothing) {
     // Any error that occurs before reaching ReadyStateHaveMetadata should
@@ -1914,9 +1697,6 @@ void WebMediaPlayerImpl::OnEnded() {
     client_->TimeChanged();
   }
 
-  if (playback_events_recorder_)
-    playback_events_recorder_->OnEnded();
-
   // We don't actually want this to run until `client_` calls seek() or pause(),
   // but that should have already happened in timeChanged() and so this is
   // expected to be a no-op.
@@ -1927,29 +1707,9 @@ void WebMediaPlayerImpl::OnMetadata(const media::PipelineMetadata& metadata) {
   DVLOG(1) << __func__;
   DCHECK(main_task_runner_->BelongsToCurrentThread());
 
-  // Cache the `time_to_metadata_` to use for adjusting the TimeToFirstFrame and
-  // TimeToPlayReady metrics later if we end up doing a suspended startup.
-  time_to_metadata_ = base::TimeTicks::Now() - load_start_time_;
-  media_metrics_provider_->SetTimeToMetadata(time_to_metadata_);
-  WriteSplitHistogram<kPlaybackType | kEncrypted>(
-      &base::UmaHistogramMediumTimes, SplitHistogramName::kTimeToMetadata,
-      time_to_metadata_);
-
-  MaybeSetContainerNameForMetrics();
-
   pipeline_metadata_ = metadata;
 
-  if (HasAudio()) {
-    media_metrics_provider_->SetHasAudio(metadata.audio_decoder_config.codec());
-    RecordEncryptionScheme("Audio",
-                           metadata.audio_decoder_config.encryption_scheme());
-  }
-
   if (HasVideo()) {
-    media_metrics_provider_->SetHasVideo(metadata.video_decoder_config.codec());
-    RecordEncryptionScheme("Video",
-                           metadata.video_decoder_config.encryption_scheme());
-
     if (overlay_enabled_) {
       // SurfaceView doesn't support rotated video, so transition back if
       // the video is now rotated.  If `always_enable_overlays_`, we keep the
@@ -1991,10 +1751,6 @@ void WebMediaPlayerImpl::OnMetadata(const media::PipelineMetadata& metadata) {
     return;  // Do not transition to HAVE_METADATA.
   }
 
-  // TODO(dalecurtis): Don't create these until kReadyStateHaveFutureData; when
-  // we create them early we just increase the chances of needing to throw them
-  // away unnecessarily.
-  CreateWatchTimeReporter();
   CreateVideoDecodeStatsReporter();
 
   // SetReadyState() may trigger all sorts of calls into this class (e.g.,
@@ -2079,7 +1835,7 @@ void WebMediaPlayerImpl::CreateVideoDecodeStatsReporter() {
   }
 
   mojo::PendingRemote<media::mojom::blink::VideoDecodeStatsRecorder> recorder;
-  media_metrics_provider_->AcquireVideoDecodeStatsRecorder(
+  frame_->GetBrowserInterfaceBroker().GetInterface(
       recorder.InitWithNewPipeAndPassReceiver());
 
   // Create capabilities reporter and synchronize its initial state.
@@ -2159,25 +1915,9 @@ void WebMediaPlayerImpl::OnBufferingStateChangeInternal(
           media::SerializableBufferingStateType::kPipeline>{
           state, reason, for_suspended_start});
 
-  if (state == media::BUFFERING_HAVE_ENOUGH && !for_suspended_start)
-    media_metrics_provider_->SetHaveEnough();
-
   if (state == media::BUFFERING_HAVE_ENOUGH) {
     TRACE_EVENT1("media", "WebMediaPlayerImpl::BufferingHaveEnough", "id",
                  media_player_id_);
-    // The SetReadyState() call below may clear
-    // `skip_metrics_due_to_startup_suspend_` so report this first.
-    if (!have_reported_time_to_play_ready_ &&
-        !skip_metrics_due_to_startup_suspend_) {
-      DCHECK(!for_suspended_start);
-      have_reported_time_to_play_ready_ = true;
-      const base::TimeDelta elapsed = base::TimeTicks::Now() - load_start_time_;
-      media_metrics_provider_->SetTimeToPlayReady(elapsed);
-      WriteSplitHistogram<kPlaybackType | kEncrypted>(
-          &base::UmaHistogramMediumTimes, SplitHistogramName::kTimeToPlayReady,
-          elapsed);
-    }
-
     // Warning: This call may be re-entrant.
     SetReadyState(CanPlayThrough() ? WebMediaPlayer::kReadyStateHaveEnoughData
                                    : WebMediaPlayer::kReadyStateHaveFutureData);
@@ -2205,32 +1945,9 @@ void WebMediaPlayerImpl::OnBufferingStateChangeInternal(
     // Once we have enough, start reporting the total memory usage. We'll also
     // report once playback starts.
     ReportMemoryUsage();
-
-    // Report the amount of time it took to leave the underflow state.
-    if (underflow_timer_) {
-      auto elapsed = underflow_timer_->Elapsed();
-      RecordUnderflowDuration(elapsed);
-      watch_time_reporter_->OnUnderflowComplete(elapsed);
-      underflow_timer_.reset();
-    }
-
-    if (playback_events_recorder_)
-      playback_events_recorder_->OnBufferingComplete();
   } else {
     // Buffering has underflowed.
     DCHECK_EQ(state, media::BUFFERING_HAVE_NOTHING);
-
-    // Report the number of times we've entered the underflow state. Ensure we
-    // only report the value when transitioning from HAVE_ENOUGH to
-    // HAVE_NOTHING.
-    if (ready_state_ == WebMediaPlayer::kReadyStateHaveEnoughData &&
-        !seeking_) {
-      underflow_timer_ = std::make_unique<base::ElapsedTimer>();
-      watch_time_reporter_->OnUnderflow();
-
-      if (playback_events_recorder_)
-        playback_events_recorder_->OnBuffering();
-    }
 
     // It shouldn't be possible to underflow if we've not advanced past
     // HAVE_CURRENT_DATA.
@@ -2250,9 +1967,6 @@ void WebMediaPlayerImpl::OnDurationChange() {
   client_->DurationChanged();
   DidMediaMetadataChange();
   demuxer_manager_->DurationChanged();
-
-  if (watch_time_reporter_)
-    watch_time_reporter_->OnDurationChanged(GetPipelineMediaDuration());
 }
 
 void WebMediaPlayerImpl::OnWaiting(media::WaitingReason reason) {
@@ -2262,8 +1976,6 @@ void WebMediaPlayerImpl::OnWaiting(media::WaitingReason reason) {
   switch (reason) {
     case media::WaitingReason::kNoCdm:
     case media::WaitingReason::kNoDecryptionKey:
-      has_waiting_for_key_ = true;
-      media_metrics_provider_->SetHasWaitingForKey();
       encrypted_client_->DidBlockPlaybackWaitingForKey();
       // TODO(crbug.com/41159529): didResumePlaybackBlockedForKey() should only
       // be called when a key has been successfully added (e.g.
@@ -2314,8 +2026,6 @@ void WebMediaPlayerImpl::OnVideoNaturalSizeChange(const gfx::Size& size) {
 
   pipeline_metadata_.natural_size = rotated_size;
 
-  UpdateSecondaryProperties();
-
   if (video_decode_stats_reporter_ &&
       !video_decode_stats_reporter_->MatchesBucketedNaturalSize(
           pipeline_metadata_.natural_size)) {
@@ -2347,20 +2057,7 @@ void WebMediaPlayerImpl::OnAudioConfigChange(
   DCHECK(main_task_runner_->BelongsToCurrentThread());
   DCHECK_NE(ready_state_, WebMediaPlayer::kReadyStateHaveNothing);
 
-  const bool codec_change =
-      pipeline_metadata_.audio_decoder_config.codec() != config.codec();
-  const bool codec_profile_change =
-      pipeline_metadata_.audio_decoder_config.profile() != config.profile();
-
   pipeline_metadata_.audio_decoder_config = config;
-
-  if (codec_change) {
-    media_metrics_provider_->SetHasAudio(
-        pipeline_metadata_.audio_decoder_config.codec());
-  }
-
-  if (codec_change || codec_profile_change)
-    UpdateSecondaryProperties();
 }
 
 void WebMediaPlayerImpl::OnVideoConfigChange(
@@ -2368,66 +2065,16 @@ void WebMediaPlayerImpl::OnVideoConfigChange(
   DCHECK(main_task_runner_->BelongsToCurrentThread());
   DCHECK_NE(ready_state_, WebMediaPlayer::kReadyStateHaveNothing);
 
-  const bool codec_change =
-      pipeline_metadata_.video_decoder_config.codec() != config.codec();
   const bool codec_profile_change =
       pipeline_metadata_.video_decoder_config.profile() != config.profile();
-  const bool hdr_change =
-      pipeline_metadata_.video_decoder_config.color_space_info().IsHDR() !=
-      config.color_space_info().IsHDR();
 
   pipeline_metadata_.video_decoder_config = config;
-
-  if (codec_change) {
-    media_metrics_provider_->SetHasVideo(
-        pipeline_metadata_.video_decoder_config.codec());
-  }
-
-  if (hdr_change) {
-    watch_time_reporter_->OnHdrChanged(
-        pipeline_metadata_.video_decoder_config.color_space_info().IsHDR());
-  }
-
-  if (codec_change || codec_profile_change) {
-    UpdateSecondaryProperties();
-  }
-
   if (video_decode_stats_reporter_ && codec_profile_change)
     CreateVideoDecodeStatsReporter();
 }
 
 void WebMediaPlayerImpl::OnVideoAverageKeyframeDistanceUpdate() {
   UpdateBackgroundVideoOptimizationState();
-}
-
-void WebMediaPlayerImpl::OnAudioPipelineInfoChange(
-    const media::AudioPipelineInfo& info) {
-  media_metrics_provider_->SetAudioPipelineInfo(info);
-  if (info.decoder_type == audio_decoder_type_)
-    return;
-
-  audio_decoder_type_ = info.decoder_type;
-
-  // If there's no current reporter, there's nothing to be done.
-  if (!watch_time_reporter_)
-    return;
-
-  UpdateSecondaryProperties();
-}
-
-void WebMediaPlayerImpl::OnVideoPipelineInfoChange(
-    const media::VideoPipelineInfo& info) {
-  media_metrics_provider_->SetVideoPipelineInfo(info);
-  if (info.decoder_type == video_decoder_type_)
-    return;
-
-  video_decoder_type_ = info.decoder_type;
-
-  // If there's no current reporter, there's nothing to be done.
-  if (!watch_time_reporter_)
-    return;
-
-  UpdateSecondaryProperties();
 }
 
 void WebMediaPlayerImpl::OnPageHidden() {
@@ -2437,9 +2084,6 @@ void WebMediaPlayerImpl::OnPageHidden() {
   if (IsPageHidden()) {
     video_locked_when_paused_when_hidden_ = true;
   }
-
-  if (watch_time_reporter_)
-    watch_time_reporter_->OnHidden();
 
   if (video_decode_stats_reporter_)
     video_decode_stats_reporter_->OnHidden();
@@ -2475,9 +2119,6 @@ void WebMediaPlayerImpl::OnPageShown() {
   video_locked_when_paused_when_hidden_ = false;
 
   was_suspended_for_frame_closed_or_frozen_ = false;
-
-  if (watch_time_reporter_)
-    watch_time_reporter_->OnShown();
 
   if (video_decode_stats_reporter_)
     video_decode_stats_reporter_->OnShown();
@@ -2536,10 +2177,6 @@ void WebMediaPlayerImpl::OnFrameShown() {
 
   was_suspended_for_frame_closed_or_frozen_ = false;
 
-  if (watch_time_reporter_) {
-    watch_time_reporter_->OnShown();
-  }
-
   if (video_decode_stats_reporter_) {
     video_decode_stats_reporter_->OnShown();
   }
@@ -2555,10 +2192,6 @@ void WebMediaPlayerImpl::OnFrameHidden() {
   // Backgrounding a video requires a user gesture to resume playback.
   if (IsFrameHidden()) {
     video_locked_when_paused_when_hidden_ = true;
-  }
-
-  if (watch_time_reporter_) {
-    watch_time_reporter_->OnHidden();
   }
 
   if (video_decode_stats_reporter_) {
@@ -2609,7 +2242,6 @@ void WebMediaPlayerImpl::DataSourceInitialized(bool success) {
 
   if (!success) {
     SetNetworkState(WebMediaPlayer::kNetworkStateFormatError);
-    media_metrics_provider_->OnError(media::PIPELINE_ERROR_NETWORK);
 
     // Not really necessary, since the pipeline was never started, but it at
     // least this makes sure that the error handling code is in sync.
@@ -2719,9 +2351,8 @@ std::unique_ptr<media::Renderer> WebMediaPlayerImpl::CreateRenderer() {
 
   media::RequestOverlayInfoCB request_overlay_info_cb;
 
-  media_metrics_provider_->SetRendererType(media::RendererType::kRendererImpl);
   media_log_->SetProperty<MediaLogProperty::kRendererName>(
-      media::RendererType::kRendererImpl);
+      std::string("RendererImpl"));
 
   return renderer_factory_->CreateRenderer(
       media_task_runner_, worker_task_runner_, audio_source_provider_.get(),
@@ -2750,7 +2381,6 @@ media::PipelineStatus WebMediaPlayerImpl::OnDemuxerCreated(
     attempting_suspended_start_ = true;
   }
 
-  media_metrics_provider_->SetDemuxerType(demuxer->GetDemuxerType());
   pipeline_controller_->Start(start_type, demuxer, this, is_streaming,
                               is_static);
   return media::OkStatus();
@@ -3230,89 +2860,6 @@ void WebMediaPlayerImpl::ScheduleIdlePauseTimer() {
                PauseReason::kSuspendedPlayerIdleTimeout));
 }
 
-void WebMediaPlayerImpl::CreateWatchTimeReporter() {
-  if (!HasVideo() && !HasAudio())
-    return;
-
-  // Only the unit tests don't set a demuxer.
-  media::DemuxerType demuxer_type =
-      GetDemuxerType().value_or(media::DemuxerType::kMockDemuxer);
-
-  // Create the watch time reporter and synchronize its initial state.
-  watch_time_reporter_ = std::make_unique<WatchTimeReporter>(
-      media::mojom::blink::PlaybackProperties::New(
-          /*has_audio=*/pipeline_metadata_.has_audio,
-          /*has_video=*/pipeline_metadata_.has_video,
-          /*is_background=*/false,
-          /*is_muted=*/false,
-          /*is_eme=*/is_encrypted_,
-          /*is_embedded_media_experience=*/
-          embedded_media_experience_enabled_,
-          /*media_stream_type=*/media::mojom::blink::MediaStreamType::kNone,
-          /*renderer_type=*/media::RendererType::kRendererImpl,
-          /*demuxer_type=*/demuxer_type),
-      pipeline_metadata_.natural_size,
-      blink::BindRepeating(&WebMediaPlayerImpl::GetCurrentTimeInternal,
-                           Unretained(this)),
-      BindRepeating(&WebMediaPlayerImpl::GetPipelineStatistics,
-                    Unretained(this)),
-      media_metrics_provider_.get(),
-      frame_->GetTaskRunner(TaskType::kInternalMedia));
-  watch_time_reporter_->OnVolumeChange(volume_);
-  watch_time_reporter_->OnDurationChanged(GetPipelineMediaDuration());
-  watch_time_reporter_->OnHdrChanged(
-      pipeline_metadata_.video_decoder_config.color_space_info().IsHDR());
-  watch_time_reporter_->OnDominantVisibleContentChanged(
-      is_dominant_visible_content_);
-
-  if (delegate_->IsPageHidden()) {
-    watch_time_reporter_->OnHidden();
-  } else {
-    watch_time_reporter_->OnShown();
-  }
-
-  if (client_->HasNativeControls())
-    watch_time_reporter_->OnNativeControlsEnabled();
-  else
-    watch_time_reporter_->OnNativeControlsDisabled();
-
-  switch (client_->GetDisplayType()) {
-    case WebMediaPlayer::DisplayType::kInline:
-      watch_time_reporter_->OnDisplayTypeInline();
-      break;
-    case WebMediaPlayer::DisplayType::kFullscreen:
-      watch_time_reporter_->OnDisplayTypeFullscreen();
-      break;
-    case WebMediaPlayer::DisplayType::kVideoPictureInPicture:
-      watch_time_reporter_->OnDisplayTypeVideoPictureInPicture();
-      break;
-    case DisplayType::kDocumentPictureInPicture:
-      watch_time_reporter_->OnDisplayTypeDocumentPictureInPicture();
-      break;
-  }
-
-  UpdateSecondaryProperties();
-
-  // If the WatchTimeReporter was recreated in the middle of playback, we want
-  // to resume playback here too since we won't get another play() call. When
-  // seeking, the seek completion will restart it if necessary.
-  if (!paused_ && !seeking_)
-    watch_time_reporter_->OnPlaying();
-}
-
-void WebMediaPlayerImpl::UpdateSecondaryProperties() {
-  watch_time_reporter_->UpdateSecondaryProperties(
-      media::mojom::blink::SecondaryPlaybackProperties::New(
-          pipeline_metadata_.audio_decoder_config.codec(),
-          pipeline_metadata_.video_decoder_config.codec(),
-          pipeline_metadata_.audio_decoder_config.profile(),
-          pipeline_metadata_.video_decoder_config.profile(),
-          audio_decoder_type_, video_decoder_type_,
-          pipeline_metadata_.audio_decoder_config.encryption_scheme(),
-          pipeline_metadata_.video_decoder_config.encryption_scheme(),
-          pipeline_metadata_.natural_size));
-}
-
 bool WebMediaPlayerImpl::IsPageHidden() const {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
   if (base::FeatureList::IsEnabled(media::kSuspendMediaForFrozenFrames)) {
@@ -3595,69 +3142,10 @@ media::MediaContentType WebMediaPlayerImpl::GetMediaContentType() const {
   return media::DurationToMediaContentType(GetPipelineMediaDuration());
 }
 
-template <uint32_t Flags, typename... T>
-void WebMediaPlayerImpl::WriteSplitHistogram(
-    void (*UmaFunction)(std::string_view, T...),
-    SplitHistogramName key,
-    const T&... values) {
-  const char* strkey = GetHistogramName(key);
-
-  if constexpr (Flags & kEncrypted) {
-    if (is_encrypted_) {
-      UmaFunction(base::StrCat({strkey, ".EME"}), values...);
-    }
-  }
-
-  if constexpr (Flags & kTotal) {
-    UmaFunction(base::StrCat({strkey, ".All"}), values...);
-  }
-
-  if constexpr (Flags & kPlaybackType) {
-    auto demuxer_type = GetDemuxerType();
-    if (!demuxer_type.has_value()) {
-      return;
-    }
-    switch (*demuxer_type) {
-      case media::DemuxerType::kChunkDemuxer:
-        UmaFunction(base::StrCat({strkey, ".MSE"}), values...);
-        break;
-      case media::DemuxerType::kManifestDemuxer:
-        UmaFunction(base::StrCat({strkey, ".HLS"}), values...);
-        break;
-      default:
-        UmaFunction(base::StrCat({strkey, ".SRC"}), values...);
-        break;
-    }
-  }
-}
-
-void WebMediaPlayerImpl::RecordUnderflowDuration(base::TimeDelta duration) {
-  DCHECK(demuxer_manager_->HasDataSource() ||
-         GetDemuxerType() == media::DemuxerType::kChunkDemuxer ||
-         GetDemuxerType() == media::DemuxerType::kManifestDemuxer);
-  WriteSplitHistogram<kPlaybackType | kEncrypted>(
-      &base::UmaHistogramTimes, SplitHistogramName::kUnderflowDuration2,
-      duration);
-}
-
 void WebMediaPlayerImpl::RecordVideoNaturalSize(const gfx::Size& natural_size) {
   // Always report video natural size to MediaLog.
   media_log_->AddEvent<MediaLogEvent::kVideoSizeChanged>(natural_size);
   media_log_->SetProperty<MediaLogProperty::kResolution>(natural_size);
-
-  if (initial_video_height_recorded_)
-    return;
-
-  initial_video_height_recorded_ = true;
-
-  int height = natural_size.height();
-
-  WriteSplitHistogram<kPlaybackType | kEncrypted | kTotal>(
-      &base::UmaHistogramCustomCounts, SplitHistogramName::kVideoHeightInitial,
-      height, 100, 10000, size_t{50});
-
-  if (playback_events_recorder_)
-    playback_events_recorder_->OnNaturalSizeChanged(natural_size);
 }
 
 void WebMediaPlayerImpl::SetTickClockForTest(
@@ -3668,18 +3156,9 @@ void WebMediaPlayerImpl::SetTickClockForTest(
 
 void WebMediaPlayerImpl::OnFirstFrame(base::TimeTicks frame_time,
                                       bool is_frame_readable) {
-  DCHECK(!load_start_time_.is_null());
-  DCHECK(!skip_metrics_due_to_startup_suspend_);
-
   has_first_frame_ = true;
   needs_first_frame_ = false;
   is_frame_readable_ = is_frame_readable;
-
-  const base::TimeDelta elapsed = frame_time - load_start_time_;
-  media_metrics_provider_->SetTimeToFirstFrame(elapsed);
-  WriteSplitHistogram<kPlaybackType | kEncrypted>(
-      &base::UmaHistogramMediumTimes, SplitHistogramName::kTimeToFirstFrame,
-      elapsed);
 
   media::PipelineStatistics ps = GetPipelineStatistics();
   if (client_) {
@@ -3692,41 +3171,10 @@ void WebMediaPlayerImpl::OnFirstFrame(base::TimeTicks frame_time,
   }
 }
 
-void WebMediaPlayerImpl::RecordEncryptionScheme(
-    const std::string& stream_name,
-    media::EncryptionScheme encryption_scheme) {
-  DCHECK(stream_name == "Audio" || stream_name == "Video");
-
-  // If the stream is not encrypted, don't record it.
-  if (encryption_scheme == media::EncryptionScheme::kUnencrypted)
-    return;
-
-  base::UmaHistogramEnumeration(
-      "Media.EME.EncryptionScheme.Initial." + stream_name,
-      DetermineEncryptionSchemeUMAValue(encryption_scheme),
-      EncryptionSchemeUMA::kCount);
-}
-
 bool WebMediaPlayerImpl::IsInVideoPictureInPicture() const {
   DCHECK(client_);
   return client_->GetDisplayType() ==
          WebMediaPlayer::DisplayType::kVideoPictureInPicture;
-}
-
-void WebMediaPlayerImpl::MaybeSetContainerNameForMetrics() {
-  // Pipeline startup failed before even getting a demuxer setup.
-  if (!demuxer_manager_->HasDemuxer()) {
-    return;
-  }
-
-  // Container has already been set.
-  if (highest_ready_state_ >= WebMediaPlayer::kReadyStateHaveMetadata)
-    return;
-
-  // Only report metrics for demuxers that provide container information.
-  auto container = demuxer_manager_->GetContainerForMetrics();
-  if (container.has_value())
-    media_metrics_provider_->SetContainerName(container.value());
 }
 
 void WebMediaPlayerImpl::MaybeUpdateBufferSizesForPlayback() {
@@ -3738,11 +3186,6 @@ void WebMediaPlayerImpl::MaybeUpdateBufferSizesForPlayback() {
   }
 
   demuxer_manager_->OnDataSourcePlaybackRateChange(playback_rate_, paused_);
-}
-
-void WebMediaPlayerImpl::OnSimpleWatchTimerTick() {
-  if (playback_events_recorder_)
-    playback_events_recorder_->OnPipelineStatistics(GetPipelineStatistics());
 }
 
 GURL WebMediaPlayerImpl::GetSrcAfterRedirects() {
@@ -3785,46 +3228,11 @@ void WebMediaPlayerImpl::RecordVideoOcclusionState(
       std::string(occlusion_state));
 }
 
-void WebMediaPlayerImpl::SetVisibilityRatioAtPlaybackStart(double ratio) {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-  media_metrics_provider_->SetVisibilityRatioAtPlaybackStart(ratio);
-}
-
 void WebMediaPlayerImpl::RecordAutoPictureInPictureInfo(
     const media::PictureInPictureEventsInfo::AutoPipInfo&
         auto_picture_in_picture_info) {
   media_log_->AddEvent<MediaLogEvent::kAutoPictureInPictureInfoChanged>(
       auto_picture_in_picture_info);
-}
-
-void WebMediaPlayerImpl::ReportSessionUMAs() const {
-  // Report the `Media.DroppedFrameCount2.{RendererType}.{EncryptedOrClear}`
-  // UMA.
-  constexpr char kDroppedFrameUmaPrefix[] = "Media.DroppedFrameCount2.";
-  std::string uma_name = kDroppedFrameUmaPrefix;
-  uma_name += GetRendererName(media::RendererType::kRendererImpl);
-  if (is_encrypted_)
-    uma_name += ".Encrypted";
-  else
-    uma_name += ".Clear";
-  base::UmaHistogramCounts1M(uma_name, DroppedFrameCount());
-
-  if (!is_encrypted_) {
-    // Report the `Media.FrameReadBackCount.{RendererType}` UMA.
-    constexpr char kFrameReadBackUmaPrefix[] = "Media.FrameReadBackCount.";
-    uma_name = kFrameReadBackUmaPrefix;
-    uma_name += GetRendererName(media::RendererType::kRendererImpl);
-    base::UmaHistogramCounts10M(uma_name, video_frame_readback_count_);
-  }
-
-  if (cdm_config_) {
-    // Report the `Media.EME.{KeySystem}.{Robustness}.WaitingForKey` UMA.
-    auto key_system_name_for_uma = media::GetKeySystemNameForUMA(
-        cdm_config_->key_system, cdm_config_->use_hw_secure_codecs);
-    uma_name = "Media.EME." + key_system_name_for_uma + ".WaitingForKey";
-    base::UmaHistogramBoolean(uma_name, has_waiting_for_key_);
-  }
-
 }
 
 void WebMediaPlayerImpl::DidMediaMetadataChange() {

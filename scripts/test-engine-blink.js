@@ -1,5 +1,5 @@
 // Served from loopback so secure-context checks cannot hide leaked APIs.
-async function check({dawn, requireGL}) {
+async function check({dawn, requireGL, decodeHistory}) {
   const errors = [], gl = [];
   const expect = (ok, label) => { if (!ok) errors.push(label); };
   expect(isSecureContext, "insecure test origin");
@@ -34,6 +34,20 @@ async function check({dawn, requireGL}) {
     expect("requestPictureInPicture" in video && "disablePictureInPicture" in video, "video PiP");
     expect("requestMediaKeySystemAccess" in navigator && "setMediaKeys" in video, "EME");
     expect("mediaSession" in navigator, "media session");
+    const contentType = 'video/webm; codecs="vp8"';
+    const config = {type: "file", video: {contentType, width: 360, height: 240,
+                                         bitrate: 500000, framerate: 30}};
+    const prediction = async () => {
+      const info = await navigator.mediaCapabilities.decodingInfo(config);
+      expect(info.supported && typeof info.smooth === "boolean" &&
+             typeof info.powerEfficient === "boolean", "VP8 MediaCapabilities");
+    };
+    await prediction();
+    const access = await navigator.requestMediaKeySystemAccess("org.w3.clearkey",
+        [{initDataTypes: ["webm"], videoCapabilities: [{contentType}]}]);
+    const keys = await access.createMediaKeys();
+    await video.setMediaKeys(keys);
+    expect(video.mediaKeys === keys, "ClearKey attachment");
     video.controls = video.muted = true;
     document.body.append(video);
     const captions = video.addTextTrack("captions", "English", "en");
@@ -56,13 +70,21 @@ async function check({dawn, requireGL}) {
     await seek;
     expect(Math.abs(video.currentTime - 0.25) < 0.002, "media seek got " + video.currentTime);
     expect(captions.activeCues?.[0]?.text === "caption", "WebVTT cue active after seek");
+    const ended = new Promise(resolve => { video.onended = resolve; });
+    await video.play();
+    await ended;
+    expect(video.ended && video.paused && video.currentTime >= 0.49, "playback ended");
     video.onerror = null;
     video.removeAttribute("src");
     video.load();
 
     const canvas = document.createElement("canvas");
+    await video.setMediaKeys(null);
+    expect(!video.mediaKeys, "ClearKey detachment");
+    canvas.width = config.video.width;
+    canvas.height = config.video.height;
     const ctx = canvas.getContext("2d");
-    const stream = canvas.captureStream();
+    const stream = canvas.captureStream(30);
     video.srcObject = stream;
     const frame = new Promise(resolve => video.requestVideoFrameCallback(resolve));
     const playback = video.play();
@@ -70,8 +92,44 @@ async function check({dawn, requireGL}) {
     await Promise.all([frame, playback]);
     expect(video.videoWidth === canvas.width && video.videoHeight === canvas.height,
            "canvas stream video frame");
-    stream.getTracks().forEach(track => track.stop());
     video.srcObject = null;
+
+    // Record our own fixture. A sustained stream lets the reporter stabilize
+    // its frame-rate estimate and save an actual MediaCapabilities sample.
+    const recorder = new MediaRecorder(stream, {mimeType: contentType});
+    const data = new Promise((resolve, reject) => {
+      recorder.ondataavailable = event => resolve(event.data);
+      recorder.onerror = event => reject(event.error);
+    });
+    recorder.start();
+    let frameNumber = 0;
+    await new Promise(resolve => {
+      const start = performance.now();
+      const timer = setInterval(() => {
+        ctx.fillStyle = frameNumber++ % 2 ? "green" : "blue";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (performance.now() - start >= (decodeHistory ? 7500 : 850)) {
+          clearInterval(timer);
+          resolve();
+        }
+      }, 33);
+    });
+    recorder.stop();
+    const url = URL.createObjectURL(await data);
+    stream.getTracks().forEach(track => track.stop());
+    const decoded = new Promise((resolve, reject) => {
+      video.onended = resolve;
+      video.onerror = () => reject(Error(video.error.message));
+    });
+    video.src = url;
+    await video.play();
+    await decoded;
+    expect(video.videoWidth === 360 && video.videoHeight === 240 &&
+           video.getVideoPlaybackQuality().totalVideoFrames >= 2, "VP8 playback");
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(url);
+    await prediction();
     video.remove();
     expect("getUserMedia" in navigator.mediaDevices, "media devices");
     // Drive real Web Audio and WebRTC track plumbing without opening a device.
