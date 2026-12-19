@@ -406,7 +406,7 @@ class CacheStorageDispatcherHost::CacheImpl
           std::vector<blink::mojom::FetchAPIRequestPtr> requests_;
           for (const auto& request : *requests) {
             requests_.push_back(
-                CacheStorageCache::CloneRequest(request));
+                content::CacheStorageCache::CloneRequest(request));
           }
 
           TRACE_EVENT("CacheStorage",
