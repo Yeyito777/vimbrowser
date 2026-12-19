@@ -94,7 +94,6 @@ class OverscrollPrefManager;
 #endif  // defined(USE_AURA)
 
 #if BUILDFLAG(ENABLE_EXTENSIONS) && (BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC))
-class DefaultSearchExtensionControlledController;
 #endif
 
 namespace extensions {

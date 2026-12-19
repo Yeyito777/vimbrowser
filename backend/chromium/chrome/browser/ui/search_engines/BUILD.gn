@@ -47,18 +47,4 @@ source_set("search_engines") {
     "//third_party/icu:icuuc_public",
     "//url",
   ]
-
-  if (is_win || is_mac) {
-    if (enable_extensions_core) {
-      public += [ "default_search_extension_controlled_controller.h" ]
-      sources += [ "default_search_extension_controlled_controller.cc" ]
-
-      deps += [
-        "//chrome/browser/extensions",
-        "//chrome/browser/ui/extensions",
-        "//chrome/browser/ui/tabs:tabs_public",
-        "//components/tabs:public",
-      ]
-    }
-  }
 }

@@ -602,7 +602,6 @@ BookmarkManagerPrivateStartDragFunction::RunOnReady() {
     return RespondNow(Error(bookmarks_errors::kEditBookmarksDisabled));
   }
 
-  content::WebContents* web_contents = GetSenderWebContents();
   std::optional<StartDrag::Params> params = StartDrag::Params::Create(args());
   if (!params) {
     return RespondNow(BadMessage());
@@ -616,15 +615,7 @@ BookmarkManagerPrivateStartDragFunction::RunOnReady() {
                             base::JoinString(params->id_list, ", ")));
   }
 
-  ui::mojom::DragEventSource source = ui::mojom::DragEventSource::kMouse;
-  if (params->is_from_touch) {
-    source = ui::mojom::DragEventSource::kTouch;
-  }
-
-  chrome::DragBookmarks(
-      GetProfile(), {std::move(nodes), params->drag_node_index, web_contents,
-                     source, gfx::Point(params->x, params->y)});
-
+  // vimbrowser: no bookmark drag from the bookmark manager.
   return RespondNow(NoArguments());
 }
 

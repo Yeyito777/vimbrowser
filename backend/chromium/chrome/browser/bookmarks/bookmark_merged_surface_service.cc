@@ -295,34 +295,16 @@ void BookmarkMergedSurfaceService::Move(const bookmarks::BookmarkNode* node,
     return;
   }
 
-  bool node_and_parent_have_same_storage =
-      model_->IsLocalOnlyNode(*node) ==
-      model_->IsLocalOnlyNode(*new_parent.as_non_permanent_folder());
-
-  // Move the bookmark if no user action is required.
-  if (node_and_parent_have_same_storage) {
-    // Observer notifications triggered by `BookmarkModel` will be propagated to
-    // `this` class's observers, see `BookmarkNodeMoved()`.
-    model_->Move(node, new_parent.as_non_permanent_folder(), index);
-    return;
-  }
-
-  // This will show a dialog which asks the user to confirm whether they would
-  // like to move their bookmark to a different storage.
-  CHECK(show_move_storage_dialog_callback_);
-  show_move_storage_dialog_callback_.Run(
-      browser, node, new_parent.as_non_permanent_folder(), index);
+  // vimbrowser: no confirmation dialog for moves between storages; move
+  // directly. Observer notifications triggered by `BookmarkModel` will be
+  // propagated to `this` class's observers, see `BookmarkNodeMoved()`.
+  model_->Move(node, new_parent.as_non_permanent_folder(), index);
 }
 
 void BookmarkMergedSurfaceService::LoadForTesting(
     BookmarkMergedSurfaceOrderingStorage::Loader::LoadResult result) {
   CHECK_IS_TEST();
   OnLoadOrderingComplete(std::move(result));
-}
-
-void BookmarkMergedSurfaceService::SetShowMoveStorageDialogCallback(
-    ShowMoveStorageDialogCallback callback) {
-  show_move_storage_dialog_callback_ = std::move(callback);
 }
 
 void BookmarkMergedSurfaceService::AddNodesAsCopiesOfNodeData(

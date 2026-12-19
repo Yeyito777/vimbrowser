@@ -67,7 +67,6 @@
 #include "chrome/browser/ui/color/chrome_color_mixers.h"
 #include "chrome/browser/ui/javascript_dialogs/chrome_javascript_app_modal_dialog_view_factory.h"
 #include "chrome/browser/ui/profiles/profile_error_dialog.h"
-#include "chrome/browser/ui/startup/bad_flags_prompt.h"
 #include "chrome/browser/ui/webui/chrome_untrusted_web_ui_configs.h"
 #include "chrome/browser/ui/webui/chrome_web_ui_configs.h"
 #include "chrome/browser/ui/webui/chrome_web_ui_controller_factory.h"
@@ -999,8 +998,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
     ShowMissingLocaleMessageBox();
     return CHROME_RESULT_CODE_MISSING_DATA;
   }
-
-  MaybeShowInvalidUserDataDirWarningDialog();
 
   DCHECK(!user_data_dir_.empty());
 
