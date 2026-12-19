@@ -23,7 +23,7 @@ source_set("reading_list") {
     "//chrome/browser/profiles",
     "//chrome/common:non_code_constants",
     "//components/pref_registry",
-    "//components/sync/base:features",
+    "//components/sync/base",
     "//components/sync/model",
   ]
 }

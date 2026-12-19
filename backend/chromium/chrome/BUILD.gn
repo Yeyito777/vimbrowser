@@ -1165,7 +1165,6 @@ group("dependencies") {
     "//components/devtools/devtools_pipe",
     "//components/memory_system",
     "//components/startup_metric_utils",
-    "//components/sync",
     "//components/upload_list",
     "//components/variations/service",
     "//components/webui/about",

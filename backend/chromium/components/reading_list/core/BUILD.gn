@@ -9,8 +9,6 @@ source_set("core") {
     "offline_url_utils.h",
     "reading_list_entry.cc",
     "reading_list_entry.h",
-    "reading_list_local_data_batch_uploader.cc",
-    "reading_list_local_data_batch_uploader.h",
     "reading_list_model.h",
     "reading_list_model_impl.cc",
     "reading_list_model_impl.h",
@@ -26,7 +24,7 @@ source_set("core") {
   deps = [
     "//components/keyed_service/core",
     "//components/prefs",
-    "//components/sync",
+    "//components/sync/model",
     "//net",
     "//url",
   ]

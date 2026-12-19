@@ -69,7 +69,6 @@ source_set("impl") {
     "//components/signin/public/identity_manager",
     "//components/strings:components_strings",
     "//components/sync/base",
-    "//components/sync/service",
     "//content/public/browser",
     "//google_apis",
     "//ui/base/interaction",

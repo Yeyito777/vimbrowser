@@ -39,7 +39,7 @@ static_library("desks_storage") {
     "//components/app_restore",
     "//components/policy/core/common",
     "//components/prefs",
-    "//components/sync",
+    "//components/sync/model",
     "//components/sync/model",
     "//components/sync/protocol",
     "//components/sync_device_info",

@@ -28,7 +28,7 @@ source_set("profiles") {
     public_deps += [
       "//chrome/browser/themes",
       "//components/signin/public/identity_manager",
-      "//components/sync/service",
+      "//components/sync/base:features",
       "//url",
     ]
   }

@@ -224,7 +224,6 @@ static_library("devtools") {
     "//components/services/app_service",
     "//components/sessions",
     "//components/signin/public/identity_manager",
-    "//components/sync/service",
     "//components/sync_preferences",
     "//components/tabs:public",
     "//components/web_modal",

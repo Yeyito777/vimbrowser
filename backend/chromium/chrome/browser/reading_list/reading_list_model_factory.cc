@@ -22,7 +22,7 @@
 #include "components/reading_list/core/reading_list_model_impl.h"
 #include "components/reading_list/core/reading_list_model_storage_impl.h"
 #include "components/reading_list/core/reading_list_pref_names.h"
-#include "components/sync/base/features.h"
+#include "components/sync/base/pref_names.h"
 #include "components/sync/model/data_type_store_service.h"
 #include "components/sync/model/wipe_model_upon_sync_disabled_behavior.h"
 #include "content/public/browser/browser_task_traits.h"
@@ -119,6 +119,10 @@ ReadingListModelFactory::BuildServiceInstanceForBrowserContext(
 
 void ReadingListModelFactory::RegisterProfilePrefs(
     user_prefs::PrefRegistrySyncable* registry) {
+  // DataTypeStoreServiceImpl completes an earlier profile's pending migration
+  // when it first opens the local reading list database.
+  registry->RegisterBooleanPref(
+      syncer::prefs::internal::kMigrateReadingListFromLocalToAccount, false);
 #if !BUILDFLAG(IS_ANDROID)
   registry->RegisterBooleanPref(
       reading_list::prefs::kReadingListDesktopFirstUseExperienceShown, false,
