@@ -875,7 +875,7 @@ source_set("extensions") {
       "//content/public/common",
       "//crypto",
       "//device/bluetooth",
-      "//device/fido",
+      "//device/fido/public",
       "//extensions:extensions_resources",
       "//extensions/browser/api:extensions_api_client",
       "//extensions/common:mojom",

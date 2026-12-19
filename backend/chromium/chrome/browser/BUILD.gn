@@ -2052,7 +2052,7 @@ static_library("browser") {
     "//crypto",
     "//device/base",
     "//device/base/synchronization",
-    "//device/fido",
+    "//device/fido/public",
     "//device/gamepad/public/cpp:switches",
     "//device/vr/buildflags",
     "//extensions/buildflags",
