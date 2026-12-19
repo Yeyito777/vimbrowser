@@ -93,7 +93,6 @@ source_set("impl") {
 
   if (enable_dice_support) {
     sources += [
-      "dice_migration_service.cc",
       "dice_web_signin_interceptor_delegate.cc",
       "promos/bubble_signin_promo_delegate.cc",
       "promos/bubble_signin_promo_signin_button_view.cc",

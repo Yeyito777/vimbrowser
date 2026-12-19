@@ -9,7 +9,6 @@ import("//ui/webui/webui_features.gni")
 
 source_set("toolbar") {
   public = [
-    "app_menu.h",
     "back_forward_button.h",
     "browser_app_menu_button.h",
     "chrome_labs/chrome_labs_bubble_view.h",
@@ -92,8 +91,6 @@ source_set("toolbar") {
 
 source_set("impl") {
   sources = [
-    "app_menu.cc",
-    "pinned_action_toolbar_button.cc",
     "toolbar_button.cc",
     "toolbar_controller.cc",
     "toolbar_ink_drop_util.cc",
