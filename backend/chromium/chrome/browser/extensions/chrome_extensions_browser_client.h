@@ -88,7 +88,6 @@ class ChromeExtensionsBrowserClient : public ExtensionsBrowserClient {
 
   // ExtensionsBrowserClient overrides:
   void Init() override;
-  void StartTearDown() override;
   bool IsShuttingDown() override;
   bool AreExtensionsDisabled(const base::CommandLine& command_line,
                              content::BrowserContext* context) override;
@@ -176,20 +175,13 @@ class ChromeExtensionsBrowserClient : public ExtensionsBrowserClient {
       content::WebContents* web_contents) override;
   ExtensionWebContentsObserver* GetExtensionWebContentsObserver(
       content::WebContents* web_contents) override;
-  void ReportError(content::BrowserContext* context,
-                   std::unique_ptr<ExtensionError> error) override;
   void ClearBackForwardCache() override;
   void AttachExtensionTaskManagerTag(content::WebContents* web_contents,
                                      mojom::ViewType view_type) override;
-  scoped_refptr<update_client::UpdateClient> CreateUpdateClient(
-      scoped_refptr<update_client::Configurator>) override;
-  scoped_refptr<update_client::Configurator> CreateUpdateClientConfigurator(
-      content::BrowserContext* context) override;
   std::unique_ptr<ScopedBrowserContextKeepAlive> CreateUpdaterKeepAlive(
       content::BrowserContext* context) override;
   std::unique_ptr<ScopedBrowserContextKeepAlive> CreateCrxInstallerKeepAlive(
       content::BrowserContext* context) override;
-  bool IsActivityLoggingEnabled(content::BrowserContext* context) override;
   void GetTabAndWindowIdForWebContents(content::WebContents* web_contents,
                                        int* tab_id,
                                        int* window_id) override;
@@ -200,8 +192,6 @@ class ChromeExtensionsBrowserClient : public ExtensionsBrowserClient {
                           content::BrowserContext* context) const override;
   bool IsWebUIAllowedToMakeNetworkRequests(const url::Origin& origin) override;
   network::mojom::NetworkContext* GetSystemNetworkContext() override;
-  UserScriptListener* GetUserScriptListener() override;
-  void SignalContentScriptsLoaded(content::BrowserContext* context) override;
   bool ShouldSchemeBypassNavigationChecks(
       const std::string& scheme) const override;
   base::FilePath GetSaveFilePath(content::BrowserContext* context) override;
@@ -215,42 +205,12 @@ class ChromeExtensionsBrowserClient : public ExtensionsBrowserClient {
                     int tab_id,
                     bool include_incognito,
                     content::WebContents** web_contents) const override;
-  ScriptExecutor* GetScriptExecutorForTab(
-      content::WebContents& web_contents) override;
-  bool IsUsbDeviceAllowedByPolicy(content::BrowserContext* context,
-                                  const ExtensionId& extension_id,
-                                  int vendor_id,
-                                  int product_id) const override;
-  void GetFavicon(content::BrowserContext* browser_context,
-                  const Extension* extension,
-                  const GURL& url,
-                  base::CancelableTaskTracker* tracker,
-                  base::OnceCallback<
-                      void(scoped_refptr<base::RefCountedMemory> bitmap_data)>
-                      callback) const override;
   std::vector<content::BrowserContext*> GetRelatedContextsForExtension(
       content::BrowserContext* browser_context,
       const Extension& extension) const override;
   void AddAdditionalAllowedHosts(
       const PermissionSet& desired_permissions,
       PermissionSet* granted_permissions) const override;
-  void AddAPIActionToActivityLog(content::BrowserContext* browser_context,
-                                 const ExtensionId& extension_id,
-                                 const std::string& call_name,
-                                 base::ListValue args,
-                                 const std::string& extra) override;
-  void AddEventToActivityLog(content::BrowserContext* browser_context,
-                             const ExtensionId& extension_id,
-                             const std::string& call_name,
-                             base::ListValue args,
-                             const std::string& extra) override;
-  void AddDOMActionToActivityLog(content::BrowserContext* browser_context,
-                                 const ExtensionId& extension_id,
-                                 const std::string& call_name,
-                                 base::ListValue args,
-                                 const GURL& url,
-                                 const std::u16string& url_title,
-                                 int call_type) override;
   media_device_salt::MediaDeviceSaltService* GetMediaDeviceSaltService(
       content::BrowserContext* context) override;
   bool HasControlledFrameCapability(content::BrowserContext* context,
@@ -260,9 +220,6 @@ class ChromeExtensionsBrowserClient : public ExtensionsBrowserClient {
 // for these methods, so we cannot declare them here (otherwise the linker
 // sees them as un-implemented).
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-  void CleanUpWebView(content::BrowserContext* browser_context,
-                      int embedder_process_id,
-                      int view_instance_id) override;
   void GetWebViewStoragePartitionConfig(
       content::BrowserContext* browser_context,
       content::SiteInstance* owner_site_instance,
@@ -279,30 +236,14 @@ class ChromeExtensionsBrowserClient : public ExtensionsBrowserClient {
   GetSafeBrowsingDatabaseManager() const override;
   std::optional<safe_browsing::V4ProtocolConfig> GetV4ProtocolConfig()
       const override;
-  void OnActiveTabPermissionGranted(
-      const Extension* extension,
-      content::WebContents* web_contents) const override;
   ExtensionManagementClient* GetExtensionManagementClient(
       content::BrowserContext* context) override;
-  void RunBlockActionsIfNeeded(const Extension* extension,
-                               content::WebContents* web_contents,
-                               SitePermissionsHelper* permission_helper,
-                               bool* reload_required) override;
-  void ShowReloadBubbleForAllExtensions(
-      const std::vector<const Extension*>& extensions,
-      content::WebContents* web_contents) override;
-  bool HasBeenBlocked(const Extension& extension,
-                      content::WebContents* web_contents) const override;
   void ShowWarningMessageBox(const std::u16string& title,
                              const std::u16string& message) override;
   void RecordCommandLineMetricsOnUnpackedInstallation(
       content::BrowserContext* context,
       const Extension* extension) const override;
   ExtensionAssetsManager* GetAssetsManager() override;
-  Blocklist* GetBlocklist(content::BrowserContext* context) override;
-  InstallStageTracker* GetInstallStageTracker(
-      content::BrowserContext* context) override;
-  InstallTracker* GetInstallTracker(content::BrowserContext* context) override;
 
   static void set_did_chrome_update_for_testing(bool did_update);
 
@@ -312,14 +253,6 @@ class ChromeExtensionsBrowserClient : public ExtensionsBrowserClient {
 
  private:
   friend struct base::LazyInstanceTraitsBase<ChromeExtensionsBrowserClient>;
-
-  void AddAPIActionOrEventToActivityLog(
-      content::BrowserContext* browser_context,
-      const ExtensionId& extension_id,
-      Action::ActionType action_type,
-      const std::string& call_name,
-      base::ListValue args,
-      const std::string& extra);
 
   // Support for ProcessManager. May be null on some platforms (e.g. Android).
   std::unique_ptr<ProcessManagerDelegate> process_manager_delegate_;
@@ -335,8 +268,6 @@ class ChromeExtensionsBrowserClient : public ExtensionsBrowserClient {
   std::unique_ptr<KioskDelegate> kiosk_delegate_;
 
   std::unique_ptr<SafeBrowsingDelegate> safe_browsing_delegate_;
-
-  std::unique_ptr<UserScriptListener> user_script_listener_;
 
   scoped_refptr<EventRouterForwarder> event_router_forwarder_;
 

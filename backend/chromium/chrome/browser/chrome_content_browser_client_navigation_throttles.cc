@@ -154,7 +154,6 @@
 
 #include "chrome/browser/enterprise/incognito/incognito_navigation_throttle.h"
 #include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
-#include "chrome/browser/extensions/user_script_listener.h"
 #include "extensions/browser/extension_navigation_throttle.h"
 #include "extensions/browser/extensions_browser_client.h"
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
@@ -292,10 +291,8 @@ void CreateAndAddChromeThrottlesForNavigation(
           AreExtensionsDisabledForProfile(profile)) {
     registry.AddThrottle(
         std::make_unique<extensions::ExtensionNavigationThrottle>(registry));
-
-    extensions::ExtensionsBrowserClient::Get()
-        ->GetUserScriptListener()
-        ->CreateAndAddNavigationThrottle(registry);
+    // vimbrowser: there are no content scripts to wait for, so there is no
+    // UserScriptListener throttle.
   }
 
 #if BUILDFLAG(ENABLE_GUEST_VIEW)
