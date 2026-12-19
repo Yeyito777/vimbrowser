@@ -344,13 +344,6 @@ void Profile::MaybeSendDestroyedNotification() {
   }
 }
 
-// static
-scoped_refptr<PrefStore> Profile::CreateExtensionPrefStore(
-    Profile* profile,
-    bool incognito_pref_store) {
-  return nullptr;
-}
-
 bool ProfileCompare::operator()(Profile* a, Profile* b) const {
   DCHECK(a && b);
   if (a->IsSameOrParent(b))

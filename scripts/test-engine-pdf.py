@@ -2,8 +2,8 @@
 """Run scripts/test-engine-pdf.py [build-source] on Linux after packaging.
 
 Requires Xvfb, python3-xlib and Pillow. Uses disposable profiles, a loopback
-HTTP server, and private Xvfb. Exercises
-the real browser, viewer frame, PDFium renderer, form script and downloads.
+HTTP server and a private display. Exercises the real browser, viewer frame,
+PDFium renderer, form scripts, per-profile permissions and downloads.
 """
 import base64
 import http.server
@@ -295,42 +295,49 @@ def exercise(release, profile, base, disabled=False):
         original = downloads / "form.pdf"
         wait("save unmodified PDF", lambda: original.exists() and original.read_bytes() == PDF)
         original.unlink()
-        # Focus the second AcroForm field on the private X server.
-        # Enter insert mode and type through the real Vimbrowser key path.
-        from Xlib import display, X, XK
-        from Xlib.ext import xtest
 
-        d = display.Display(env["DISPLAY"])
-        page, plugin, width, height = json.loads(js("""JSON.stringify([
-            viewer.viewport_.getPageScreenRect(0),
-            viewer.plugin_.getBoundingClientRect(), innerWidth, innerHeight])""", fid))
-        window = d.get_input_focus().focus.get_geometry()
-        x = window.x + window.width - width + plugin["x"] + page["x"] + page["width"] * 180 / 612
-        y = window.y + window.height - height + plugin["y"] + page["y"] + page["height"] * (792 - 530) / 792
-        xtest.fake_input(d, X.MotionNotify, x=round(x), y=round(y))
-        xtest.fake_input(d, X.ButtonPress, 1)
-        xtest.fake_input(d, X.ButtonRelease, 1)
-        d.sync()
-        wait("focus", lambda: js("viewer.formFieldFocus_ === 'text'", fid),3)
-        for ch in "i12345":
-            key = d.keysym_to_keycode(XK.string_to_keysym(ch))
-            xtest.fake_input(d, X.KeyPress, key)
-            xtest.fake_input(d, X.KeyRelease, key)
-        d.sync()
-        xtest.fake_input(d, X.MotionNotify, x=round(x), y=round(y + 80))
-        xtest.fake_input(d, X.ButtonPress, 1)
-        xtest.fake_input(d, X.ButtonRelease, 1)
-        d.sync()
-        wait("user edited", lambda: js("viewer.hasEdits_", fid),4)
-        d.close()
-        js("viewer.save_('EDITED'); 0", fid)
-        saved = wait("edited PDF download", lambda: next(downloads.glob("*.pdf"), None))
-        data = saved.read_bytes()
-        marker = "VB276TEST"
-        assert b"12345" in data, "missing typed value"
-        assert data.startswith(b"%PDF-") and any(
-            raw in data or raw.hex().encode() in data.lower()
-            for raw in (marker.encode(), marker.encode("utf-16-be"))), "missing script edit"
+        def edit_form(fid, filename, javascript):
+            # Focus the second AcroForm field on the private X server.
+            # Enter insert mode and type through the real Vimbrowser key path.
+            from Xlib import display, X, XK
+            from Xlib.ext import xtest
+
+            d = display.Display(env["DISPLAY"])
+            page, plugin, width, height = json.loads(js("""JSON.stringify([
+                viewer.viewport_.getPageScreenRect(0),
+                viewer.plugin_.getBoundingClientRect(), innerWidth, innerHeight])""", fid))
+            window = d.get_input_focus().focus.get_geometry()
+            x = window.x + window.width - width + plugin["x"] + page["x"] + page["width"] * 180 / 612
+            y = window.y + window.height - height + plugin["y"] + page["y"] + page["height"] * (792 - 530) / 792
+            xtest.fake_input(d, X.MotionNotify, x=round(x), y=round(y))
+            xtest.fake_input(d, X.ButtonPress, 1)
+            xtest.fake_input(d, X.ButtonRelease, 1)
+            d.sync()
+            wait("focus", lambda: js("viewer.formFieldFocus_ === 'text'", fid), 3)
+            for ch in "i12345":
+                key = d.keysym_to_keycode(XK.string_to_keysym(ch))
+                xtest.fake_input(d, X.KeyPress, key)
+                xtest.fake_input(d, X.KeyRelease, key)
+            d.sync()
+            xtest.fake_input(d, X.MotionNotify, x=round(x), y=round(y + 80))
+            xtest.fake_input(d, X.ButtonPress, 1)
+            xtest.fake_input(d, X.ButtonRelease, 1)
+            d.sync()
+            wait("user edited", lambda: js("viewer.hasEdits_", fid), 4)
+            d.close()
+            js("viewer.save_('EDITED'); 0", fid)
+            saved = downloads / filename
+            wait("edited PDF download", saved.exists)
+            data = saved.read_bytes()
+            marker = "VB276TEST"
+            assert b"12345" in data, "missing typed value"
+            assert data.startswith(b"%PDF-")
+            ran_script = any(
+                raw in data or raw.hex().encode() in data.lower()
+                for raw in (marker.encode(), marker.encode("utf-16-be")))
+            assert ran_script == javascript, (filename, ran_script)
+
+        edit_form(fid, "form.pdf", True)
         print("PASS PDF JavaScript and serialized AcroForm value")
         js("viewer.browserApi.navigateInCurrentTab(" + json.dumps(base + "/done") + "); 0", fid)
         wait("viewer link to ordinary document",
@@ -339,6 +346,32 @@ def exercise(release, profile, base, disabled=False):
         wait("attachment bypasses viewer", lambda: (downloads / "download.pdf").exists())
         assert (downloads / "download.pdf").read_bytes() == PDF
         assert not any(f["url"] == VIEWER for f in frames())
+        # The same bytes must honor the second profile's own JavaScript rule.
+        # A rendered form edit proves that the viewer still works when only
+        # document scripts are blocked.
+        pref = profile / "cef" / "contexts-blocked" / "Preferences"
+        pref.parent.mkdir(parents=True)
+        rule = {base + ",*": {"setting": 2}}
+        pref.write_text(json.dumps({
+            "profile": {"content_settings": {"exceptions": {"javascript": rule}}}
+        }))
+        tab = json.loads(ipc("open-background-context-tab-brief", "blocked",
+                             base + "/restricted.pdf"))["tab"]["id"]
+        ipc("tab-focus", tab)
+        fid = wait("PDF in a separate context", lambda: next((
+            f["id"] for f in frames() if f["url"] == VIEWER and
+            js("window.viewer?.loadProgress_ === 100", f["id"])), None))
+        assert js("""!viewer.browserApi.getStreamInfo().allowJavascript &&
+            viewer.plugin_.getAttribute('javascript') === 'block'""", fid)
+        # No script edit was made. An edited-save request is invalid until
+        # the user types, and must reject without closing the PDF renderer.
+        js("""window.rejectedEmptySave = false;
+            viewer.save_('EDITED').catch(() => { window.rejectedEmptySave = true; });
+            0""", fid)
+        wait("empty edited save rejected", lambda: js("window.rejectedEmptySave", fid))
+        assert not (downloads / "restricted.pdf").exists()
+        edit_form(fid, "restricted.pdf", False)
+        print("PASS PDF JavaScript blocked by context setting, edits still work")
     except Exception:
         if tab and browser.poll() is None:
             print(frames(), file=sys.stderr)

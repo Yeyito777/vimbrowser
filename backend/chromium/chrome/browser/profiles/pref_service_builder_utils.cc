@@ -70,7 +70,6 @@ void RegisterProfilePrefs(bool is_signin_profile,
 
 std::unique_ptr<sync_preferences::PrefServiceSyncable> CreateProfilePrefService(
     scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry,
-    scoped_refptr<PrefStore> extension_pref_store,
     policy::PolicyService* policy_service,
     policy::ChromeBrowserPolicyConnector* browser_policy_connector,
     mojo::PendingRemote<prefs::mojom::TrackedPreferenceValidationDelegate>
@@ -82,6 +81,6 @@ std::unique_ptr<sync_preferences::PrefServiceSyncable> CreateProfilePrefService(
     os_crypt_async::OSCryptAsync* os_crypt_async) {
   return chrome_prefs::CreateProfilePrefs(
       profile_path, std::move(pref_validation_delegate), policy_service,
-      std::move(extension_pref_store), pref_registry, browser_policy_connector,
-      async_prefs, io_task_runner, os_crypt_async);
+      pref_registry, browser_policy_connector, async_prefs, io_task_runner,
+      os_crypt_async);
 }

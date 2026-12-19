@@ -237,13 +237,11 @@ void PrepareFactory(sync_preferences::PrefServiceSyncableFactory* factory,
                     const base::FilePath& pref_filename,
                     policy::PolicyService* policy_service,
                     scoped_refptr<PersistentPrefStore> user_pref_store,
-                    scoped_refptr<PrefStore> extension_prefs,
                     bool async,
                     policy::BrowserPolicyConnector* policy_connector) {
   factory->SetManagedPolicies(policy_service, policy_connector);
   factory->SetRecommendedPolicies(policy_service, policy_connector);
   factory->set_async(async);
-  factory->set_extension_prefs(std::move(extension_prefs));
   factory->set_command_line_prefs(
       base::MakeRefCounted<ChromeCommandLinePrefStore>(
           base::CommandLine::ForCurrentProcess()));
@@ -291,7 +289,6 @@ std::unique_ptr<PrefService> CreateLocalState(
     policy::BrowserPolicyConnector* policy_connector) {
   sync_preferences::PrefServiceSyncableFactory factory;
   PrepareFactory(&factory, pref_filename, policy_service, pref_store,
-                 /*extension_prefs=*/nullptr,
                  /*async=*/false, policy_connector);
   return factory.Create(std::move(pref_registry));
 }
@@ -301,7 +298,6 @@ std::unique_ptr<sync_preferences::PrefServiceSyncable> CreateProfilePrefs(
     mojo::PendingRemote<prefs::mojom::TrackedPreferenceValidationDelegate>
         validation_delegate,
     policy::PolicyService* policy_service,
-    scoped_refptr<PrefStore> extension_prefs,
     scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry,
     policy::BrowserPolicyConnector* connector,
     bool async,
@@ -323,7 +319,7 @@ std::unique_ptr<sync_preferences::PrefServiceSyncable> CreateProfilePrefs(
               std::move(validation_delegate), os_crypt_async);
 
   PrepareFactory(&factory, profile_path, policy_service, user_pref_store,
-                 std::move(extension_prefs), async, connector);
+                 async, connector);
 
 #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
   // Get raw pointers to the filters before moving user_pref_store.
