@@ -620,10 +620,6 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
   chrome::CacheChannelInfo();
 #endif
 
-  // TODO(crbug.com/40237627): Consider deferring this to run after
-  // startup.
-  RequestUnwindPrerequisitesInstallation(chrome::GetChannel());
-
   return std::nullopt;
 }
 
