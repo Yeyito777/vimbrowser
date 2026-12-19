@@ -10,7 +10,6 @@
 #include "chrome/common/pref_names.h"
 #include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/content_settings/core/common/pref_names.h"
-#include "components/reading_list/core/reading_list_pref_names.h"
 
 namespace {
 

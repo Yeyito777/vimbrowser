@@ -109,7 +109,6 @@ source_set("impl") {
     "//components/pref_registry",
     "//components/privacy_sandbox:privacy_sandbox_prefs",
     "//components/proxy_config",
-    "//components/reading_list/core",
     "//components/regional_capabilities",
     "//components/safe_browsing/core/common",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
@@ -203,7 +202,6 @@ source_set("util_impl") {
     "//components/bookmarks/common",
     "//components/content_settings/core/common",
     "//components/prefs",
-    "//components/reading_list/core",
     "//components/url_formatter",
   ]
 }

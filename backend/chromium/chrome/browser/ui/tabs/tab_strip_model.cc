@@ -42,8 +42,6 @@
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/reading_list/reading_list_model_factory.h"
-#include "chrome/browser/ui/bookmarks/bookmark_utils.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_command_controller.h"
 #include "chrome/browser/ui/browser_commands.h"
@@ -79,7 +77,6 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/feature_engagement/public/feature_constants.h"
-#include "components/reading_list/core/reading_list_model.h"
 #include "components/split_tabs/split_tab_id.h"
 #include "components/split_tabs/split_tab_visual_data.h"
 #include "components/tab_groups/tab_group_id.h"
@@ -2101,32 +2098,6 @@ std::optional<tab_groups::TabGroupId> TabStripModel::GetFocusedGroup() const {
   return focused_group_;
 }
 
-bool TabStripModel::IsReadLaterSupportedForAny(
-    const std::vector<int>& indices) {
-  if (!delegate_->SupportsReadLater()) {
-    return false;
-  }
-
-  ReadingListModel* model =
-      ReadingListModelFactory::GetForBrowserContext(profile_);
-  if (!model || !model->loaded()) {
-    return false;
-  }
-  for (int index : indices) {
-    if (model->IsUrlSupported(
-            chrome::GetURLToBookmark(GetWebContentsAt(index)))) {
-      return true;
-    }
-  }
-  return false;
-}
-
-void TabStripModel::AddToReadLater(const std::vector<int>& indices) {
-  ReentrancyCheck reentrancy_check(&reentrancy_guard_);
-
-  AddToReadLaterImpl(indices);
-}
-
 void TabStripModel::OpenTabGroupEditor(const tab_groups::TabGroupId& group) {
   TabGroupChange change(this, group, TabGroupChange::kEditorOpened);
   for (auto& observer : observers_) {
@@ -2412,9 +2383,6 @@ bool TabStripModel::IsContextMenuCommandEnabled(
     case CommandSendTabToSelf:
       return true;
 
-    case CommandAddToReadLater:
-      return true;
-
     case CommandAddToNewGroup:
       return SupportsTabGroups();
 
@@ -2671,16 +2639,6 @@ void TabStripModel::ExecuteContextMenuCommand(int context_index,
             UserMetricsAction("SoundContentSetting.UnmuteBy.TabStrip"));
       }
       SetSitesMuted(GetIndicesForCommand(context_index), mute);
-      break;
-    }
-
-    case CommandAddToReadLater: {
-      base::UmaHistogramCounts1000(
-          "Tab.ContextMenu.AddToReadLater.SelectedTabsCount",
-          selection_model_.size());
-      base::RecordAction(
-          UserMetricsAction("DesktopReadingList.AddItem.FromTabContextMenu"));
-      AddToReadLater(GetIndicesForCommand(context_index));
       break;
     }
 
@@ -4420,11 +4378,6 @@ void TabStripModel::MoveTabsAndSetPropertiesImpl(
       base::BindOnce(&tabs::TabStripCollection::MoveTabsRecursive,
                      base::Unretained(contents_data_.get()), indices,
                      destination_index, group, pinned, kRetainCollectionTypes));
-}
-
-void TabStripModel::AddToReadLaterImpl(const std::vector<int>& indices) {
-  std::vector<WebContents*> web_contentses = GetWebContentsesByIndices(indices);
-  delegate_->AddToReadLater(web_contentses);
 }
 
 void TabStripModel::InsertTabAtIndexImpl(
