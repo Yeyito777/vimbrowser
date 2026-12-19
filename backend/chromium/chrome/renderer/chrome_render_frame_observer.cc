@@ -282,8 +282,6 @@ void ChromeRenderFrameObserver::SetCCTClientHeader(const std::string& header) {
 }
 #endif
 
-}
-
 void ChromeRenderFrameObserver::SetShouldDeferMediaLoad(bool should_defer) {
   prerender::SetShouldDeferMediaLoad(render_frame(), should_defer);
 }
