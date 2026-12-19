@@ -867,8 +867,8 @@ void BrowserWindow::OpenClipboard(bool new_tab) {
     AddTabAfterSelection(url, true);
   } else if (CefRefPtr<CefBrowser> browser = ActiveBrowser()) {
     last_tab_close_placeholder_ = false;
-    if (active_index_ < tabs_.size()) {
-      SetTabUrl(tabs_[active_index_], url);
+    if (tabs_.active_index() < tabs_.size()) {
+      tabs_[tabs_.active_index()].url = url;
     }
     browser->GetMainFrame()->LoadURL(url);
     SaveState();

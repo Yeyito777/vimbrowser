@@ -214,7 +214,6 @@ struct OpenAutocompleteContext {
   bool search_engine_token_is_current = false;
 };
 
-size_t IndexAfterVectorMove(size_t index, size_t from, size_t to);
 bool InIdRange(int id, int base, int count);
 void StyleTextfield(CefRefPtr<CefTextfield> field, cef_color_t text,
                     cef_color_t background,
@@ -290,8 +289,6 @@ void AppendJsonNumber(std::string &out, Integer value) {
 
 void AppendJsonNumber(std::string &out, double value);
 void AppendJsonBool(std::string &out, bool value);
-void SetTabUrl(Tab &tab, std::string url);
-void SetTabId(Tab &tab, uint64_t id);
 std::string IpcSocketPathForStatePath(const std::string &state_path);
 std::string IpcVersionJson();
 std::string IpcCommandsJson();

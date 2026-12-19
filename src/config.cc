@@ -512,7 +512,7 @@ AppState ReadAppState(const std::string& state_path) {
     } else if (StartsWith(line, "tab_order=") && !state.tabs.empty()) {
       uint64_t sort_order = 0;
       if (ParseStateUint64(std::string_view(line).substr(10), &sort_order)) {
-        state.tabs.back().sort_order = sort_order;
+        state.tabs.back().sidebar_sort_order = sort_order;
       }
     } else if (StartsWith(line, "tab_pinned=") && !state.tabs.empty()) {
       state.tabs.back().pinned =
@@ -656,7 +656,7 @@ void WriteAppState(const std::string& state_path, const AppState& state) {
       }
       if (!tab.context.empty()) {
         file << "context_tab=" << EscapeStateValue(tab.context) << '\t'
-             << tab.id << '\t' << tab.folder_id << '\t' << tab.sort_order
+             << tab.id << '\t' << tab.folder_id << '\t' << tab.sidebar_sort_order
              << '\t' << (tab.pinned ? "on" : "off") << '\t'
              << EscapeStateValue(tab.url) << '\n';
         continue;
@@ -668,8 +668,8 @@ void WriteAppState(const std::string& state_path, const AppState& state) {
       if (tab.folder_id != 0) {
         file << "tab_folder=" << tab.folder_id << '\n';
       }
-      if (tab.sort_order != 0) {
-        file << "tab_order=" << tab.sort_order << '\n';
+      if (tab.sidebar_sort_order != 0) {
+        file << "tab_order=" << tab.sidebar_sort_order << '\n';
       }
       if (tab.pinned) {
         file << "tab_pinned=on\n";

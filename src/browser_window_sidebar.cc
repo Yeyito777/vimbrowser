@@ -159,7 +159,7 @@ BrowserWindow::BuildSidebarDisplayRows() const {
       return;
     }
     const Tab& tab = tabs_[entry.tab_index];
-    const bool active = entry.tab_index == active_index_;
+    const bool active = entry.tab_index == tabs_.active_index();
     std::string text = selected ? "▸ " : active ? "• " : "  ";
     constexpr uint32_t audible_offset = 2;
     if (tab.audible) {
@@ -209,7 +209,7 @@ void BrowserWindow::EnsureSidebarSelection() {
              (searching || folder->parent_id == current_sidebar_folder_id_);
     }
     if (item.type == SidebarItemType::kTab) {
-      const std::optional<size_t> index = FindTabIndexById(item.id);
+      const std::optional<size_t> index = tabs_.Find(item.id);
       return index && (searching ||
                        tabs_[*index].folder_id == current_sidebar_folder_id_);
     }
@@ -223,8 +223,8 @@ void BrowserWindow::EnsureSidebarSelection() {
     sidebar_selected_item_ = {SidebarItemType::kParent, 0};
     return;
   }
-  if (active_index_ < tabs_.size() && tabs_[active_index_].folder_id == 0) {
-    sidebar_selected_item_ = {SidebarItemType::kTab, tabs_[active_index_].id};
+  if (tabs_.active_index() < tabs_.size() && tabs_[tabs_.active_index()].folder_id == 0) {
+    sidebar_selected_item_ = {SidebarItemType::kTab, tabs_[tabs_.active_index()].id};
     return;
   }
 
@@ -597,7 +597,7 @@ void BrowserWindow::ActivateSidebarItem(const SidebarItemRef& item) {
     return;
   }
   if (item.type == SidebarItemType::kTab) {
-    if (const std::optional<size_t> index = FindTabIndexById(item.id)) {
+    if (const std::optional<size_t> index = tabs_.Find(item.id)) {
       sidebar_search_highlights_visible_ = false;
       ActivateTab(*index);
     }
@@ -659,7 +659,7 @@ void BrowserWindow::ToggleSelectedSidebarItemPinned() {
   }
   if (sidebar_selected_item_.type == SidebarItemType::kTab) {
     const std::optional<size_t> selected_index =
-        FindTabIndexById(sidebar_selected_item_.id);
+        tabs_.Find(sidebar_selected_item_.id);
     if (selected_index) {
       SetTabPinned(sidebar_selected_item_.id, !tabs_[*selected_index].pinned);
     }
@@ -680,7 +680,7 @@ bool BrowserWindow::SetSidebarItemPinned(const SidebarItemRef& item,
     selected_order = &folder->sort_order;
     selected_pinned = &folder->pinned;
   } else if (item.type == SidebarItemType::kTab) {
-    const std::optional<size_t> index = FindTabIndexById(item.id);
+    const std::optional<size_t> index = tabs_.Find(item.id);
     if (!index) {
       return false;
     }
@@ -936,7 +936,7 @@ void BrowserWindow::ClearSidebarSearchHighlights() {
     }
   } else if (sidebar_selected_item_.type == SidebarItemType::kTab) {
     if (const std::optional<size_t> index =
-            FindTabIndexById(sidebar_selected_item_.id)) {
+            tabs_.Find(sidebar_selected_item_.id)) {
       current_sidebar_folder_id_ = tabs_[*index].folder_id;
     }
   }
@@ -1001,7 +1001,7 @@ BrowserWindow::SidebarFocusTargetAfterRemovingItems(
         return folder->pinned;
       }
     } else if (item.type == SidebarItemType::kTab) {
-      if (const std::optional<size_t> index = FindTabIndexById(item.id)) {
+      if (const std::optional<size_t> index = tabs_.Find(item.id)) {
         return tabs_[*index].pinned;
       }
     }
@@ -1198,7 +1198,7 @@ BrowserWindow::CreateSidebarFolder(std::string name, uint64_t parent_id,
         shell_sort_order = std::min(shell_sort_order, folder->sort_order);
       }
     } else if (item.type == SidebarItemType::kTab) {
-      const std::optional<size_t> index = FindTabIndexById(item.id);
+      const std::optional<size_t> index = tabs_.Find(item.id);
       if (index && tabs_[*index].folder_id == parent_id) {
         shell_sort_order =
             std::min(shell_sort_order, tabs_[*index].sidebar_sort_order);
@@ -1260,7 +1260,7 @@ bool BrowserWindow::MoveSidebarItems(const std::vector<SidebarItemRef>& items,
           SidebarFolderIsDescendantOf(destination_folder_id, item.id)) {
         return false;
       }
-    } else if (!FindTabIndexById(item.id)) {
+    } else if (!tabs_.Find(item.id)) {
       return false;
     }
     unique_items.push_back(item);
@@ -1286,7 +1286,7 @@ bool BrowserWindow::MoveSidebarItems(const std::vector<SidebarItemRef>& items,
       folder->parent_id = destination_folder_id;
       folder->sort_order = order;
     } else {
-      const std::optional<size_t> index = FindTabIndexById(item.id);
+      const std::optional<size_t> index = tabs_.Find(item.id);
       tabs_[*index].folder_id = destination_folder_id;
       tabs_[*index].sidebar_sort_order = order;
     }
@@ -1347,7 +1347,7 @@ bool BrowserWindow::MoveSelectedSidebarItem(int delta) {
       return folder && folder->pinned;
     }
     if (item.type == SidebarItemType::kTab) {
-      const std::optional<size_t> tab = FindTabIndexById(item.id);
+      const std::optional<size_t> tab = tabs_.Find(item.id);
       return tab && tabs_[*tab].pinned;
     }
     return false;
@@ -1381,7 +1381,7 @@ bool BrowserWindow::MoveSelectedSidebarItem(int delta) {
       SidebarFolder* folder = FindSidebarFolder(item.id);
       return folder ? &folder->sort_order : nullptr;
     }
-    const std::optional<size_t> tab = FindTabIndexById(item.id);
+    const std::optional<size_t> tab = tabs_.Find(item.id);
     return tab ? &tabs_[*tab].sidebar_sort_order : nullptr;
   };
   for (size_t i = 0; i < items.size(); ++i) {
@@ -1424,7 +1424,7 @@ bool BrowserWindow::DeleteSidebarFolder(uint64_t folder_id, bool unwrap) {
       return deleted_folders.contains(item.id);
     }
     if (item.type == SidebarItemType::kTab) {
-      const std::optional<size_t> index = FindTabIndexById(item.id);
+      const std::optional<size_t> index = tabs_.Find(item.id);
       return index && deleted_folders.contains(tabs_[*index].folder_id);
     }
     return false;
@@ -1533,7 +1533,7 @@ bool BrowserWindow::DeleteSidebarFolder(uint64_t folder_id, bool unwrap) {
       if (item.type == SidebarItemType::kFolder) {
         SidebarFolder* child_folder = FindSidebarFolder(item.id);
         child_folder->parent_id = parent_id;
-      } else if (const std::optional<size_t> tab = FindTabIndexById(item.id)) {
+      } else if (const std::optional<size_t> tab = tabs_.Find(item.id)) {
         tabs_[*tab].folder_id = parent_id;
       }
     }
@@ -1550,7 +1550,7 @@ bool BrowserWindow::DeleteSidebarFolder(uint64_t folder_id, bool unwrap) {
         if (SidebarFolder* sibling = FindSidebarFolder(item.id)) {
           sibling->sort_order = order;
         }
-      } else if (const std::optional<size_t> tab = FindTabIndexById(item.id)) {
+      } else if (const std::optional<size_t> tab = tabs_.Find(item.id)) {
         tabs_[*tab].sidebar_sort_order = order;
       }
     }
@@ -1611,7 +1611,7 @@ void BrowserWindow::DeleteSelectedSidebarItems() {
   const SidebarItemRef focus_after_delete =
       SidebarFocusTargetAfterRemovingItems(selected_items);
   const uint64_t original_folder_id = current_sidebar_folder_id_;
-  const uint64_t original_active_tab_id = ActiveTabId();
+  const uint64_t original_active_tab_id = tabs_.active_id();
   sidebar_pending_keys_.clear();
   ++sidebar_delete_generation_;
 
@@ -1629,7 +1629,7 @@ void BrowserWindow::DeleteSelectedSidebarItems() {
     if (item.type != SidebarItemType::kTab) {
       continue;
     }
-    if (const std::optional<size_t> index = FindTabIndexById(item.id)) {
+    if (const std::optional<size_t> index = tabs_.Find(item.id)) {
       tab_indexes.push_back(*index);
     }
   }
@@ -1643,10 +1643,10 @@ void BrowserWindow::DeleteSelectedSidebarItems() {
   if (SidebarFolderExists(original_folder_id)) {
     current_sidebar_folder_id_ = original_folder_id;
   }
-  if (!FindTabIndexById(original_active_tab_id) &&
+  if (!tabs_.Find(original_active_tab_id) &&
       focus_after_delete.type == SidebarItemType::kTab) {
     if (const std::optional<size_t> index =
-            FindTabIndexById(focus_after_delete.id)) {
+            tabs_.Find(focus_after_delete.id)) {
       ActivateTab(*index);
     }
   }
@@ -1822,7 +1822,7 @@ uint64_t BrowserWindow::SidebarSortOrderAfterItem(const SidebarItemRef& item) {
     }
     parent_id = folder->parent_id;
   } else if (item.type == SidebarItemType::kTab) {
-    const std::optional<size_t> index = FindTabIndexById(item.id);
+    const std::optional<size_t> index = tabs_.Find(item.id);
     if (!index) {
       return 0;
     }
@@ -1882,9 +1882,9 @@ uint64_t BrowserWindow::NewTabFolderId() const {
       SidebarFolderExists(current_sidebar_folder_id_)) {
     return current_sidebar_folder_id_;
   }
-  if (active_index_ < tabs_.size() &&
-      SidebarFolderExists(tabs_[active_index_].folder_id)) {
-    return tabs_[active_index_].folder_id;
+  if (tabs_.active_index() < tabs_.size() &&
+      SidebarFolderExists(tabs_[tabs_.active_index()].folder_id)) {
+    return tabs_[tabs_.active_index()].folder_id;
   }
   return 0;
 }

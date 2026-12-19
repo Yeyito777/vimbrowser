@@ -7,7 +7,6 @@
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
-#include <limits>
 #include <optional>
 #include <string>
 #include <utility>
@@ -50,8 +49,8 @@ class NamedRequestContextHandler final : public CefRequestContextHandler {
 void BrowserWindow::AddTab(std::string url,
                            bool activate,
                            std::string context_name) {
-  InsertTab(std::move(url), tabs_.size(), activate, false, NewTabFolderId(), 0,
-            false, std::move(context_name));
+  InsertTab({.url = std::move(url), .folder_id = NewTabFolderId(),
+             .context = std::move(context_name)}, tabs_.size(), activate);
 }
 
 std::optional<size_t> BrowserWindow::NewTabInsertionAnchorIndex() const {
@@ -60,12 +59,12 @@ std::optional<size_t> BrowserWindow::NewTabInsertionAnchorIndex() const {
   if ((sidebar_visible_ || focus_area_ == FocusArea::kTabSidebar) &&
       sidebar_selected_item_.type == SidebarItemType::kTab) {
     if (const std::optional<size_t> selected =
-            FindTabIndexById(sidebar_selected_item_.id)) {
+            tabs_.Find(sidebar_selected_item_.id)) {
       return selected;
     }
   }
-  if (active_index_ < tabs_.size()) {
-    return active_index_;
+  if (tabs_.active_index() < tabs_.size()) {
+    return tabs_.active_index();
   }
   return std::nullopt;
 }
@@ -82,68 +81,36 @@ void BrowserWindow::AddTabAfterSelection(std::string url, bool activate) {
         {SidebarItemType::kTab, tabs_[*anchor].id});
     context_name = tabs_[*anchor].context;
   }
-  InsertTab(std::move(url), insert_index, activate, false, folder_id,
-            sort_order, false, std::move(context_name));
+  InsertTab({.url = std::move(url), .folder_id = folder_id,
+             .sidebar_sort_order = sort_order, .context = std::move(context_name)},
+            insert_index, activate);
 }
 
-uint64_t BrowserWindow::AllocateTabId(uint64_t restored_id) {
-  if (restored_id != 0) {
-    if (next_tab_id_ != 0 && restored_id >= next_tab_id_) {
-      next_tab_id_ = restored_id == std::numeric_limits<uint64_t>::max()
-                         ? 0
-                         : restored_id + 1;
-    }
-    return restored_id;
+Tab BrowserWindow::MakeTab(SavedTab saved) const {
+  if (!SidebarFolderExists(saved.folder_id)) {
+    saved.folder_id = 0;
   }
-
-  if (next_tab_id_ == 0) {
-    std::cerr << "vimbrowser: exhausted persistent tab id namespace\n";
-    std::abort();
+  if (!saved.sidebar_sort_order) {
+    saved.sidebar_sort_order = NextSidebarSortOrder(saved.folder_id);
   }
-  const uint64_t id = next_tab_id_;
-  next_tab_id_ = id == std::numeric_limits<uint64_t>::max() ? 0 : id + 1;
-  return id;
+  return Tab(std::move(saved));
 }
 
-void BrowserWindow::InsertTab(std::string url,
-                              size_t index,
-                              bool activate,
-                              bool defer_load,
-                              uint64_t folder_id,
-                              uint64_t sidebar_sort_order,
-                              bool pinned,
-                              std::string context_name,
-                              uint64_t restored_id) {
+void BrowserWindow::InsertTab(SavedTab saved, size_t index, bool activate,
+                              bool defer_load) {
   last_tab_close_placeholder_ = false;
   const size_t insert_index = std::min(index, tabs_.size());
   const bool deferred_load = defer_load && !activate;
-
-  Tab tab;
-  SetTabId(tab, AllocateTabId(restored_id));
-  SetTabUrl(tab, std::move(url));
-  tab.context = std::move(context_name);
-  tab.folder_id = SidebarFolderExists(folder_id) ? folder_id : 0;
-  tab.sidebar_sort_order = sidebar_sort_order != 0
-                               ? sidebar_sort_order
-                               : NextSidebarSortOrder(tab.folder_id);
-  tab.pinned = pinned;
+  Tab tab = MakeTab(std::move(saved));
   tab.deferred_load = deferred_load;
-
-  if (!tabs_.empty() && insert_index <= active_index_) {
-    ++active_index_;
-  }
-  if (visible_tab_index_ != kNoTabIndex && insert_index <= visible_tab_index_) {
-    ++visible_tab_index_;
-  }
-  tabs_.insert(tabs_.begin() + static_cast<std::ptrdiff_t>(insert_index),
-               std::move(tab));
+  tabs_.Insert(insert_index, std::move(tab));
   if (!deferred_load) {
     EnsureTabBrowser(insert_index, false);
   }
 
   if (activate && !bulk_tab_update_) {
-    active_index_ = insert_index;
-    RevealTabInSidebar(active_index_);
+    tabs_.Select(insert_index);
+    RevealTabInSidebar(tabs_.active_index());
     if (RefreshSidebar()) {
       Layout();
     }
@@ -245,7 +212,7 @@ void BrowserWindow::OnNamedRequestContextInitialized(
   for (size_t i = 0; i < tabs_.size(); ++i) {
     if (tabs_[i].context == context_name && !tabs_[i].view &&
         !tabs_[i].deferred_load) {
-      if (EnsureTabBrowser(i, false) && i == active_index_) {
+      if (EnsureTabBrowser(i, false) && i == tabs_.active_index()) {
         active_view_materialized = true;
       }
     }
@@ -320,7 +287,7 @@ bool BrowserWindow::EnsureTabBrowser(size_t index, bool load_deferred_now) {
 
 bool BrowserWindow::SetTabActivity(uint64_t tab_id, int duration_ms,
                                    bool extend_only) {
-  const auto index = FindTabIndexById(tab_id);
+  const auto index = tabs_.Find(tab_id);
   if (!index || duration_ms < 0 || duration_ms > 300000) {
     return false;
   }
@@ -351,7 +318,7 @@ bool BrowserWindow::SetTabActivity(uint64_t tab_id, int duration_ms,
 }
 
 void BrowserWindow::ApplyTabActivity(uint64_t tab_id) {
-  const auto index = FindTabIndexById(tab_id);
+  const auto index = tabs_.Find(tab_id);
   if (!index) return;
   Tab& tab = tabs_[*index];
   const bool enabled = tab.activity_deadline > std::chrono::steady_clock::now();
@@ -362,9 +329,9 @@ void BrowserWindow::ApplyTabActivity(uint64_t tab_id) {
     // Views skips hidden children during layout/native widget sizing. Attach a
     // leased surface behind the currently displayed page so it has a real
     // viewport for layout, hit-testing and screenshots. Never RequestFocus.
-    if (enabled || *index != visible_tab_index_) tab.view->SetVisible(enabled);
-    if (visible_tab_index_ < tabs_.size() && tabs_[visible_tab_index_].view) {
-      content_inner_panel_->ReorderChildView(tabs_[visible_tab_index_].view, -1);
+    if (enabled || *index != tabs_.visible_index()) tab.view->SetVisible(enabled);
+    if (tabs_.visible_index() < tabs_.size() && tabs_[tabs_.visible_index()].view) {
+      content_inner_panel_->ReorderChildView(tabs_[tabs_.visible_index()].view, -1);
     }
     content_inner_panel_->Layout();
   }
@@ -375,7 +342,7 @@ void BrowserWindow::ApplyTabActivity(uint64_t tab_id) {
 }
 
 void BrowserWindow::ExpireTabActivity(uint64_t tab_id, uint64_t generation) {
-  const auto index = FindTabIndexById(tab_id);
+  const auto index = tabs_.Find(tab_id);
   if (!index) return;  // Closed tabs cannot be resurrected by a stale timer.
   Tab& tab = tabs_[*index];
   if (generation != tab.activity_timer_generation) return;
@@ -407,14 +374,9 @@ void BrowserWindow::InsertPopupTab(CefRefPtr<CefBrowserView> popup_browser_view,
 
   last_tab_close_placeholder_ = false;
 
-  Tab tab;
-  SetTabId(tab, AllocateTabId());
-  SetTabUrl(tab, std::move(url));
-  tab.context = std::move(context_name);
-  tab.folder_id = SidebarFolderExists(folder_id) ? folder_id : 0;
-  tab.sidebar_sort_order = sidebar_sort_order != 0
-                               ? sidebar_sort_order
-                               : NextSidebarSortOrder(tab.folder_id);
+  Tab tab = MakeTab({.url = std::move(url), .folder_id = folder_id,
+                     .sidebar_sort_order = sidebar_sort_order,
+                     .context = std::move(context_name)});
   tab.client = popup_client;
   ++tab_client_count_;
   tab.view = popup_browser_view;
@@ -423,14 +385,7 @@ void BrowserWindow::InsertPopupTab(CefRefPtr<CefBrowserView> popup_browser_view,
   content_inner_panel_->AddChildView(tab.view);
 
   const size_t insert_index = std::min(index, tabs_.size());
-  if (!tabs_.empty() && insert_index <= active_index_) {
-    ++active_index_;
-  }
-  if (visible_tab_index_ != kNoTabIndex && insert_index <= visible_tab_index_) {
-    ++visible_tab_index_;
-  }
-  tabs_.insert(tabs_.begin() + static_cast<std::ptrdiff_t>(insert_index),
-               std::move(tab));
+  tabs_.Insert(insert_index, std::move(tab));
   RefreshSidebar();
   Layout();
 
@@ -447,11 +402,11 @@ void BrowserWindow::ActivateTab(size_t index) {
   }
   tabs_[index].automation_popup_background = false;
 
-  if (active_index_ == index) {
+  if (tabs_.active_index() == index) {
     if (!bulk_tab_update_) {
       RevealTabInSidebar(index);
     }
-    if (visible_tab_index_ != index || !tabs_[index].view) {
+    if (tabs_.visible_index() != index || !tabs_[index].view) {
       ScheduleActiveBrowserSync();
     }
     if (!bulk_tab_update_ && RefreshSidebar()) {
@@ -464,9 +419,9 @@ void BrowserWindow::ActivateTab(size_t index) {
   if (a26_shell_) {
     RequestA26Keyboard(A26KeyboardPurpose::kHide);
   }
-  active_index_ = index;
+  tabs_.Select(index);
   if (!bulk_tab_update_) {
-    RevealTabInSidebar(active_index_);
+    RevealTabInSidebar(tabs_.active_index());
   }
   if (!bulk_tab_update_) {
     ScheduleStateSave();
@@ -494,19 +449,19 @@ void BrowserWindow::ScheduleActiveBrowserSync() {
 
 void BrowserWindow::ApplyActiveBrowserSelection(uint64_t generation) {
   if (!window_ || generation != active_browser_sync_generation_ || tabs_.empty() ||
-      active_index_ >= tabs_.size()) {
+      tabs_.active_index() >= tabs_.size()) {
     return;
   }
 
-  if (visible_tab_index_ < tabs_.size() && visible_tab_index_ != active_index_ &&
-      tabs_[visible_tab_index_].view) {
-    tabs_[visible_tab_index_].view->SetVisible(
-        tabs_[visible_tab_index_].activity_applied);
+  if (tabs_.visible_index() < tabs_.size() && tabs_.visible_index() != tabs_.active_index() &&
+      tabs_[tabs_.visible_index()].view) {
+    tabs_[tabs_.visible_index()].view->SetVisible(
+        tabs_[tabs_.visible_index()].activity_applied);
   }
 
-  visible_tab_index_ = active_index_;
-  EnsureTabBrowser(active_index_, true);
-  Tab& tab = tabs_[active_index_];
+  tabs_.ShowSelected();
+  EnsureTabBrowser(tabs_.active_index(), true);
+  Tab& tab = tabs_[tabs_.active_index()];
   if (tab.view) {
     tab.view->SetVisible(true);
     if (content_inner_panel_) content_inner_panel_->ReorderChildView(tab.view, -1);
@@ -560,7 +515,7 @@ void BrowserWindow::ActivateRelative(int delta) {
     return;
   }
   const int count = static_cast<int>(tabs_.size());
-  int next = static_cast<int>(active_index_) + delta;
+  int next = static_cast<int>(tabs_.active_index()) + delta;
   next = (next % count + count) % count;
   ActivateTab(static_cast<size_t>(next));
 }
@@ -576,8 +531,8 @@ bool BrowserWindow::ActivateRelativeAudible(int delta) {
   for (size_t step = 1; step <= count; ++step) {
     const size_t offset = step % count;
     const size_t index = direction > 0
-                             ? (active_index_ + offset) % count
-                             : (active_index_ + count - offset) % count;
+                             ? (tabs_.active_index() + offset) % count
+                             : (tabs_.active_index() + count - offset) % count;
     if (tabs_[index].audible) {
       ActivateTab(index);
       return true;
@@ -644,21 +599,15 @@ void BrowserWindow::MoveActiveTab(int delta) {
     return;
   }
   const int count = static_cast<int>(tabs_.size());
-  const int current = static_cast<int>(active_index_);
+  const int current = static_cast<int>(tabs_.active_index());
   const int next = (current + delta + count) % count;
-  const size_t old_active_index = active_index_;
+  const size_t old_active_index = tabs_.active_index();
   const size_t new_active_index = static_cast<size_t>(next);
   if (tabs_[old_active_index].folder_id == tabs_[new_active_index].folder_id) {
     std::swap(tabs_[old_active_index].sidebar_sort_order,
               tabs_[new_active_index].sidebar_sort_order);
   }
-  std::swap(tabs_[active_index_], tabs_[static_cast<size_t>(next)]);
-  if (visible_tab_index_ == old_active_index) {
-    visible_tab_index_ = new_active_index;
-  } else if (visible_tab_index_ == new_active_index) {
-    visible_tab_index_ = old_active_index;
-  }
-  active_index_ = new_active_index;
+  tabs_.Swap(old_active_index, new_active_index);
   SaveState();
   if (RefreshSidebar()) {
     Layout();
@@ -675,46 +624,22 @@ bool BrowserWindow::MoveTabToIndex(size_t from, size_t to) {
     return true;
   }
 
-  const size_t old_active_index = active_index_;
-  const size_t old_visible_index = visible_tab_index_;
-  const uint64_t moved_tab_id = tabs_[from].id;
-  const uint64_t moved_folder_id = tabs_[from].folder_id;
-  std::unordered_set<uint64_t> crossed_sibling_ids{moved_tab_id};
-  const size_t crossed_start = std::min(from, to);
-  const size_t crossed_end = std::max(from, to);
-  for (size_t i = crossed_start; i <= crossed_end; ++i) {
-    if (tabs_[i].folder_id == moved_folder_id) {
-      crossed_sibling_ids.insert(tabs_[i].id);
+  // Only siblings in the crossed range exchange sidebar positions.
+  const uint64_t folder_id = tabs_[from].folder_id;
+  const size_t first = std::min(from, to), last = std::max(from, to);
+  std::vector<uint64_t> orders;
+  for (size_t i = first; i <= last; ++i) {
+    if (tabs_[i].folder_id == folder_id) {
+      orders.push_back(tabs_[i].sidebar_sort_order);
     }
   }
-
-  Tab tab = tabs_[from];
-  tabs_.erase(tabs_.begin() + static_cast<std::ptrdiff_t>(from));
-  tabs_.insert(tabs_.begin() + static_cast<std::ptrdiff_t>(to), tab);
-
-  if (crossed_sibling_ids.size() > 1) {
-    std::vector<uint64_t> sibling_sort_orders;
-    for (const Tab& sibling : tabs_) {
-      if (crossed_sibling_ids.contains(sibling.id)) {
-        sibling_sort_orders.push_back(sibling.sidebar_sort_order);
-      }
+  tabs_.Move(from, to);
+  std::sort(orders.begin(), orders.end());
+  size_t next = 0;
+  for (size_t i = first; i <= last; ++i) {
+    if (tabs_[i].folder_id == folder_id) {
+      tabs_[i].sidebar_sort_order = orders[next++];
     }
-    std::sort(sibling_sort_orders.begin(), sibling_sort_orders.end());
-    size_t sibling_index = 0;
-    for (Tab& sibling : tabs_) {
-      if (crossed_sibling_ids.contains(sibling.id)) {
-        sibling.sidebar_sort_order = sibling_sort_orders[sibling_index++];
-      }
-    }
-  }
-
-  if (old_active_index < tabs_.size()) {
-    active_index_ = IndexAfterVectorMove(old_active_index, from, to);
-  }
-  if (old_visible_index < tabs_.size()) {
-    visible_tab_index_ = IndexAfterVectorMove(old_visible_index, from, to);
-  } else {
-    visible_tab_index_ = kNoTabIndex;
   }
 
   SaveState();
@@ -734,7 +659,7 @@ void BrowserWindow::CloneActiveTab() {
 }
 
 void BrowserWindow::CloseActiveTab(CloseFocus focus_after_close) {
-  CloseTabAtIndex(active_index_, focus_after_close);
+  CloseTabAtIndex(tabs_.active_index(), focus_after_close);
 }
 
 void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close) {
@@ -742,7 +667,7 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
     return;
   }
 
-  const bool closing_active = closing == active_index_;
+  const bool closing_active = closing == tabs_.active_index();
   const bool closing_sidebar_selection =
       sidebar_selected_item_.type == SidebarItemType::kTab &&
       sidebar_selected_item_.id == tabs_[closing].id;
@@ -765,12 +690,7 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
       ++entry;
     }
   }
-  const uint64_t active_id = active_index_ < tabs_.size() ? tabs_[active_index_].id : 0;
-  const std::string closing_url = tabs_[closing].url;
-  std::cerr << "vimbrowser: close-tab id=" << tabs_[closing].id
-            << " index=" << (closing + 1)
-            << " count=" << tabs_.size() << " url=" << closing_url
-            << std::endl;
+  const std::string& closing_url = tabs_[closing].url;
   if (!closing_url.empty() && tabs_[closing].context.empty()) {
     closed_tabs_.push_back({closing_url, closing, tabs_[closing].folder_id,
                             tabs_[closing].sidebar_sort_order,
@@ -779,12 +699,9 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
 
   ++active_browser_sync_generation_;
 
-  if (tabs_.size() == 1) {
-    Tab closing_tab = tabs_[0];
-    tabs_.clear();
-    active_index_ = 0;
-    visible_tab_index_ = kNoTabIndex;
-    CloseTabBackend(closing_tab);
+  Tab closing_tab = tabs_.Take(closing, focus_after_close == CloseFocus::kNextTab);
+  CloseTabBackend(closing_tab);
+  if (tabs_.empty()) {
     AddTab("about:blank", true);
     last_tab_close_placeholder_ = true;
     UpdateFpsIndicator();
@@ -794,39 +711,20 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
     return;
   }
 
-  if (visible_tab_index_ == closing) {
-    visible_tab_index_ = kNoTabIndex;
-  } else if (visible_tab_index_ > closing && visible_tab_index_ < tabs_.size()) {
-    --visible_tab_index_;
-  }
-  Tab closing_tab = tabs_[closing];
-  CloseTabBackend(closing_tab);
-
-  const size_t next_index = focus_after_close == CloseFocus::kNextTab
-                                ? closing
-                                : (closing == 0 ? 0 : closing - 1);
-  tabs_.erase(tabs_.begin() + static_cast<std::ptrdiff_t>(closing));
-
   if (closing_active) {
-    active_index_ = std::min(next_index, tabs_.size() - 1);
-    RevealTabInSidebar(active_index_);
+    RevealTabInSidebar(tabs_.active_index());
     if (tabs_.size() > kSidebarMaxRenderedRows && sidebar_spacer_) {
-      visible_tab_index_ = kNoTabIndex;
+      tabs_.Hide();
       ScheduleActiveBrowserSync();
     } else {
-      EnsureTabBrowser(active_index_, true);
-      if (tabs_[active_index_].view) {
-        tabs_[active_index_].view->SetVisible(true);
-        content_inner_panel_->ReorderChildView(tabs_[active_index_].view, -1);
+      EnsureTabBrowser(tabs_.active_index(), true);
+      if (tabs_[tabs_.active_index()].view) {
+        tabs_[tabs_.active_index()].view->SetVisible(true);
+        content_inner_panel_->ReorderChildView(tabs_[tabs_.active_index()].view, -1);
       }
-      visible_tab_index_ = active_index_;
+      tabs_.ShowSelected();
     }
-  } else if (active_id != 0) {
-    if (std::optional<size_t> index = FindTabIndexById(active_id)) {
-      active_index_ = *index;
-    } else {
-      active_index_ = std::min(active_index_, tabs_.size() - 1);
-    }
+  } else {
     if (closing_sidebar_selection) {
       std::vector<SidebarItemRef> remaining_items;
       sidebar_selected_item_ = {};
@@ -852,8 +750,8 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
   if (closing_active &&
       (focus_area_ == FocusArea::kWebView ||
        focus_area_ == FocusArea::kTabSidebar) &&
-      tabs_[active_index_].view) {
-    tabs_[active_index_].view->RequestFocus();
+      tabs_[tabs_.active_index()].view) {
+    tabs_[tabs_.active_index()].view->RequestFocus();
   }
   SaveState();
   if (closing_active && tabs_.size() > kSidebarMaxRenderedRows &&
@@ -921,55 +819,29 @@ void BrowserWindow::CloseTabsInDeletedSidebarFolders(
     return;
   }
 
-  const uint64_t old_active_id = ActiveTabId();
-  const uint64_t old_visible_id =
-      visible_tab_index_ < tabs_.size() ? tabs_[visible_tab_index_].id : 0;
-  const size_t old_active_index = active_index_;
-  size_t surviving_before_active = 0;
-  for (size_t i = 0; i < std::min(old_active_index, tabs_.size()); ++i) {
-    if (!folder_ids.contains(tabs_[i].folder_id)) {
-      ++surviving_before_active;
-    }
-  }
-  const bool active_deleted =
-      active_index_ < tabs_.size() &&
-      folder_ids.contains(tabs_[active_index_].folder_id);
-
+  const uint64_t old_active_id = tabs_.active_id();
   ++active_browser_sync_generation_;
   bulk_tab_update_ = true;
-  for (size_t i = tabs_.size(); i > 0; --i) {
-    const size_t index = i - 1;
-    if (!folder_ids.contains(tabs_[index].folder_id)) {
-      continue;
+  auto removed = tabs_.TakeIf([&](const Tab& tab) {
+    return folder_ids.contains(tab.folder_id);
+  });
+  // Preserve undo order and the original index for each removed tab.
+  for (auto it = removed.rbegin(); it != removed.rend(); ++it) {
+    Tab& tab = it->tab;
+    if (!tab.url.empty() && tab.context.empty()) {
+      closed_tabs_.push_back({std::move(tab.url), it->index, tab.folder_id,
+                              tab.sidebar_sort_order, tab.pinned});
     }
-    if (!tabs_[index].url.empty() && tabs_[index].context.empty()) {
-      closed_tabs_.push_back({tabs_[index].url, index, tabs_[index].folder_id,
-                              tabs_[index].sidebar_sort_order,
-                              tabs_[index].pinned});
-    }
-    Tab closing_tab = tabs_[index];
-    CloseTabBackend(closing_tab);
-    tabs_.erase(tabs_.begin() + static_cast<std::ptrdiff_t>(index));
+    CloseTabBackend(tab);
   }
 
   if (tabs_.empty()) {
-    active_index_ = 0;
-    visible_tab_index_ = kNoTabIndex;
-    InsertTab("about:blank", 0, true, false, current_sidebar_folder_id_);
+    InsertTab({.url = "about:blank", .folder_id = current_sidebar_folder_id_},
+              0, true);
     last_tab_close_placeholder_ = true;
-  } else {
-    if (!active_deleted) {
-      active_index_ = FindTabIndexById(old_active_id).value_or(0);
-    } else {
-      active_index_ = surviving_before_active > 0
-                          ? std::min(surviving_before_active - 1,
-                                     tabs_.size() - 1)
-                          : 0;
-    }
-    visible_tab_index_ = FindTabIndexById(old_visible_id).value_or(kNoTabIndex);
-    if (active_deleted || visible_tab_index_ != active_index_) {
-      ScheduleActiveBrowserSync();
-    }
+  } else if (tabs_.active_id() != old_active_id ||
+             tabs_.visible_index() != tabs_.active_index()) {
+    ScheduleActiveBrowserSync();
   }
   bulk_tab_update_ = false;
   UpdateFpsIndicator();
@@ -999,9 +871,9 @@ void BrowserWindow::UndoCloseTab() {
             << " placeholder=" << last_tab_close_placeholder_
             << " count=" << tabs_.size() << std::endl;
   if (last_tab_close_placeholder_ && tabs_.size() == 1 &&
-      active_index_ == 0 && tabs_[0].client && tabs_[0].client->browser()) {
+      tabs_.active_index() == 0 && tabs_[0].client && tabs_[0].client->browser()) {
     last_tab_close_placeholder_ = false;
-    SetTabUrl(tabs_[0], closed_tab.url);
+    tabs_[0].url = closed_tab.url;
     tabs_[0].folder_id = SidebarFolderExists(closed_tab.folder_id)
                              ? closed_tab.folder_id
                              : 0;
@@ -1016,62 +888,15 @@ void BrowserWindow::UndoCloseTab() {
     Layout();
     return;
   }
-  InsertTab(closed_tab.url, closed_tab.index, true, false,
-            closed_tab.folder_id, closed_tab.sidebar_sort_order,
-            closed_tab.pinned);
-}
-
-std::optional<size_t> BrowserWindow::FindTabIndexById(uint64_t tab_id) const {
-  if (tab_id == 0) {
-    return std::nullopt;
-  }
-  auto cache_lookup = [&]() -> std::optional<size_t> {
-    for (size_t i = 0; i < cached_tab_lookup_ids_.size(); ++i) {
-      if (cached_tab_lookup_ids_[i] == tab_id &&
-          cached_tab_lookup_indexes_[i] < tabs_.size() &&
-          tabs_[cached_tab_lookup_indexes_[i]].id == tab_id) {
-        return cached_tab_lookup_indexes_[i];
-      }
-    }
-    return std::nullopt;
-  };
-  auto cache_store = [&](size_t index) {
-    for (size_t i = cached_tab_lookup_ids_.size() - 1; i > 0; --i) {
-      cached_tab_lookup_ids_[i] = cached_tab_lookup_ids_[i - 1];
-      cached_tab_lookup_indexes_[i] = cached_tab_lookup_indexes_[i - 1];
-    }
-    cached_tab_lookup_ids_[0] = tab_id;
-    cached_tab_lookup_indexes_[0] = index;
-  };
-
-  const size_t likely_index = static_cast<size_t>(tab_id - 1);
-  if (likely_index < tabs_.size() && tabs_[likely_index].id == tab_id) {
-    cache_store(likely_index);
-    return likely_index;
-  }
-  if (std::optional<size_t> cached_index = cache_lookup()) {
-    return *cached_index;
-  }
-  for (size_t i = 0; i < tabs_.size(); ++i) {
-    if (tabs_[i].id == tab_id) {
-      cache_store(i);
-      return i;
-    }
-  }
-  return std::nullopt;
-}
-
-uint64_t BrowserWindow::ActiveTabId() const {
-  if (tabs_.empty() || active_index_ >= tabs_.size()) {
-    return 0;
-  }
-  return tabs_[active_index_].id;
+  InsertTab({.url = closed_tab.url, .folder_id = closed_tab.folder_id,
+             .sidebar_sort_order = closed_tab.sidebar_sort_order,
+             .pinned = closed_tab.pinned}, closed_tab.index, true);
 }
 
 CefRefPtr<CefBrowser> BrowserWindow::BrowserForTabId(uint64_t tab_id,
                                                      std::string* error,
                                                      size_t* index_out) const {
-  std::optional<size_t> index = FindTabIndexById(tab_id);
+  std::optional<size_t> index = tabs_.Find(tab_id);
   if (!index) {
     if (error) {
       *error = "ERR no such tabid\n";

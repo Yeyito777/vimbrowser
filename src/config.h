@@ -39,7 +39,7 @@ struct SavedTab {
   std::string url;
   uint64_t id = 0;
   uint64_t folder_id = 0;
-  uint64_t sort_order = 0;
+  uint64_t sidebar_sort_order = 0;
   bool pinned = false;
   std::string context;
 

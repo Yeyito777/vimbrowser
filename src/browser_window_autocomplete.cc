@@ -223,7 +223,7 @@ void BrowserWindow::AppendTabFocusMatches(
     }
 
     std::string description = "tab " + number;
-    if (i == active_index_) {
+    if (i == tabs_.active_index()) {
       description += " (active)";
     }
     if (!title.empty()) {

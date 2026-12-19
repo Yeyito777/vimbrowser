@@ -42,16 +42,6 @@
 
 namespace vimbrowser {
 
-size_t IndexAfterVectorMove(size_t index, size_t from, size_t to) {
-  if (index == from) {
-    return to;
-  }
-  if (from < to) {
-    return (index > from && index <= to) ? index - 1 : index;
-  }
-  return (index >= to && index < from) ? index + 1 : index;
-}
-
 bool InIdRange(int id, int base, int count) {
   return id >= base && id < base + count;
 }
@@ -1031,18 +1021,6 @@ void AppendJsonBool(std::string &out, bool value) {
   } else {
     out.append("false", 5);
   }
-}
-
-void SetTabUrl(Tab &tab, std::string url) {
-  tab.url = std::move(url);
-  tab.url_json.clear();
-  AppendJsonString(tab.url_json, tab.url);
-}
-
-void SetTabId(Tab &tab, uint64_t id) {
-  tab.id = id;
-  tab.id_json.clear();
-  AppendJsonNumber(tab.id_json, tab.id);
 }
 
 std::string IpcSocketPathForStatePath(const std::string &state_path) {

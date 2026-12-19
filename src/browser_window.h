@@ -30,6 +30,7 @@
 #include "include/views/cef_window.h"
 #include "ipc_server.h"
 #include "tab.h"
+#include "tab_strip.h"
 #include "vim.h"
 
 namespace vimbrowser {
@@ -385,16 +386,9 @@ class BrowserWindow final : public CefWindowDelegate,
               std::string context_name = {});
   void AddTabAfterSelection(std::string url, bool activate);
   std::optional<size_t> NewTabInsertionAnchorIndex() const;
-  uint64_t AllocateTabId(uint64_t restored_id = 0);
-  void InsertTab(std::string url,
-                 size_t index,
-                 bool activate,
-                 bool defer_load = false,
-                 uint64_t folder_id = 0,
-                 uint64_t sidebar_sort_order = 0,
-                 bool pinned = false,
-                 std::string context_name = {},
-                 uint64_t restored_id = 0);
+  void InsertTab(SavedTab saved, size_t index, bool activate,
+                 bool defer_load = false);
+  Tab MakeTab(SavedTab saved) const;
   bool AddContextTab(std::string context_name,
                      std::string url,
                      bool activate,
@@ -446,10 +440,8 @@ class BrowserWindow final : public CefWindowDelegate,
       const std::unordered_set<uint64_t>& folder_ids);
   void QuitBrowser();
   void UndoCloseTab();
-  std::optional<size_t> FindTabIndexById(uint64_t tab_id) const;
   std::string TabsJson() const;
   void AppendTabJson(std::string& out, const Tab& tab, size_t index) const;
-  uint64_t ActiveTabId() const;
   void CompleteJsIpcRequest(uint64_t request_id, std::string response);
   std::string FrameTreeJson(uint64_t tab_id) const;
   void HandleInputIpcCommand(const std::string& command,
@@ -828,7 +820,6 @@ class BrowserWindow final : public CefWindowDelegate,
   bool musescore_download_in_progress_ = false;
   bool window_close_pending_ = false;
   bool window_close_allowed_ = false;
-  size_t visible_tab_index_ = static_cast<size_t>(-1);
   uint64_t rejected_background_focus_requests_ = 0;
   uint64_t active_browser_sync_generation_ = 0;
   uint64_t state_save_generation_ = 0;
@@ -838,7 +829,6 @@ class BrowserWindow final : public CefWindowDelegate,
   uint64_t a26_control_dedup_generation_ = 0;
   uint64_t a26_page_focus_generation_ = 0;
   int a26_last_control_id_ = 0;
-  uint64_t next_tab_id_ = 1;
   uint64_t next_folder_id_ = 1;
   uint64_t next_ipc_request_id_ = 1;
   int page_search_browser_id_ = 0;
@@ -859,11 +849,9 @@ class BrowserWindow final : public CefWindowDelegate,
   std::atomic<int> context_menu_mouse_row_count_{0};
   std::atomic<unsigned long> context_menu_mouse_window_{0};
   size_t tab_client_count_ = 0;
-  mutable std::array<uint64_t, 4> cached_tab_lookup_ids_{};
-  mutable std::array<size_t, 4> cached_tab_lookup_indexes_{};
   int laid_out_content_width_ = 0;
   int laid_out_content_height_ = 0;
-  std::vector<Tab> tabs_;
+  TabStrip<Tab> tabs_;
   std::vector<SidebarFolder> sidebar_folders_;
   uint64_t current_sidebar_folder_id_ = 0;
   SidebarItemRef sidebar_selected_item_;
@@ -872,7 +860,6 @@ class BrowserWindow final : public CefWindowDelegate,
   SidebarPromptContext sidebar_prompt_;
   std::unordered_map<uint64_t, IpcReplyCallback> pending_js_ipc_;
   FileChooserUpload file_chooser_upload_;
-  size_t active_index_ = 0;
 
   CefRefPtr<CefWindow> window_;
   CefRefPtr<CefPanel> root_panel_;

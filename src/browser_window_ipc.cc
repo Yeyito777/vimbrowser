@@ -1533,7 +1533,7 @@ std::string BrowserWindow::ArmFileChooserUpload(
         "chooser_already_armed",
         "a file chooser upload is already armed; cancel it explicitly first");
   }
-  if (!FindTabIndexById(tab_id)) {
+  if (!tabs_.Find(tab_id)) {
     return UploadFileErrorJson("no_such_tabid", "no tab has the requested id");
   }
 
@@ -1916,7 +1916,7 @@ void BrowserWindow::CancelFileChooserUploadForClient(BrowserClient* client,
     return;
   }
   const std::optional<size_t> index =
-      FindTabIndexById(file_chooser_upload_.tab_id);
+      tabs_.Find(file_chooser_upload_.tab_id);
   if (!index || tabs_[*index].client.get() != client) {
     return;
   }
@@ -1954,7 +1954,7 @@ bool BrowserWindow::OnClientFileDialog(
     return false;
   }
   const std::optional<size_t> index =
-      FindTabIndexById(file_chooser_upload_.tab_id);
+      tabs_.Find(file_chooser_upload_.tab_id);
   if (!index || tabs_[*index].client.get() != client ||
       !tabs_[*index].client->browser() ||
       tabs_[*index].client->browser()->GetIdentifier() !=
@@ -2544,7 +2544,7 @@ void BrowserWindow::HandleNetworkWaitIpcCommand(uint64_t tab_id,
 void BrowserWindow::PollNetworkWait(
     uint64_t tab_id, std::string url_prefix, uint64_t after_request_id,
     std::chrono::steady_clock::time_point deadline, IpcReplyCallback reply) {
-  const std::optional<size_t> index = FindTabIndexById(tab_id);
+  const std::optional<size_t> index = tabs_.Find(tab_id);
   if (!index || !tabs_[*index].client) {
     reply("ERR tab has no client\n");
     return;
@@ -2598,39 +2598,6 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   const auto activity_remaining_ms = std::max<int64_t>(0,
       std::chrono::duration_cast<std::chrono::milliseconds>(
           tab.activity_deadline - std::chrono::steady_clock::now()).count());
-  if (!tab.client && !tab.url.empty()) {
-    out += "{\"id\":";
-    out += tab.id_json;
-    out += ",\"index\":";
-    AppendJsonNumber(out, index);
-    out += ",\"tab\":";
-    AppendJsonNumber(out, index + 1);
-    out += ",\"active\":";
-    AppendJsonBool(out, index == active_index_);
-    out += ",\"activity_remaining_ms\":";
-    AppendJsonNumber(out, activity_remaining_ms);
-    out += ",\"audible\":";
-    AppendJsonBool(out, tab.audible);
-    out += ",\"folder_id\":";
-    AppendJsonNumber(out, tab.folder_id);
-    out += ",\"sidebar_sort_order\":";
-    AppendJsonNumber(out, tab.sidebar_sort_order);
-    out += ",\"pinned\":";
-    AppendJsonBool(out, tab.pinned);
-    out += ",\"context\":";
-    if (tab.context.empty()) {
-      out += "null";
-    } else {
-      AppendJsonString(out, tab.context);
-    }
-    out += ",\"url\":";
-    out += tab.url_json;
-    out += ",\"title\":\"\",\"loading\":false,\"can_go_back\":false,"
-           "\"can_go_forward\":false,\"fps_has_sample\":false,\"fps\":null,"
-           "\"refresh_rate\":0}";
-    return;
-  }
-
   bool fps_has_sample = false;
   double fps = 0.0;
   double refresh_rate = 0.0;
@@ -2667,17 +2634,13 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   }
 
   out += "{\"id\":";
-  if (!tab.id_json.empty()) {
-    out += tab.id_json;
-  } else {
-    AppendJsonNumber(out, tab.id);
-  }
+  AppendJsonNumber(out, tab.id);
   out += ",\"index\":";
   AppendJsonNumber(out, index);
   out += ",\"tab\":";
   AppendJsonNumber(out, index + 1);
   out += ",\"active\":";
-  AppendJsonBool(out, index == active_index_);
+  AppendJsonBool(out, index == tabs_.active_index());
   out += ",\"activity_remaining_ms\":";
   AppendJsonNumber(out, activity_remaining_ms);
   out += ",\"audible\":";
@@ -2695,11 +2658,7 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
     AppendJsonString(out, tab.context);
   }
   out += ",\"url\":";
-  if (!tab.url.empty()) {
-    out += tab.url_json;
-  } else {
-    AppendJsonString(out, url);
-  }
+  AppendJsonString(out, tab.url.empty() ? url : tab.url);
   out += ",\"title\":";
   AppendJsonString(out, title);
   out += ",\"loading\":";
@@ -2733,17 +2692,15 @@ std::string BrowserWindow::TabsJson() const {
   out += "\",\"ipc_version\":";
   AppendJsonNumber(out, kIpcProtocolVersion);
   out += ",\"active_tabid\":";
-  AppendJsonNumber(out, ActiveTabId());
+  AppendJsonNumber(out, tabs_.active_id());
   out += ",\"visible_tabid\":";
-  AppendJsonNumber(out, visible_tab_index_ < tabs_.size()
-                            ? tabs_[visible_tab_index_].id
-                            : 0);
+  AppendJsonNumber(out, tabs_.visible_id());
   out += ",\"rejected_background_focus_requests\":";
   AppendJsonNumber(out, rejected_background_focus_requests_);
   out += ",\"active_index\":";
-  AppendJsonNumber(out, active_index_);
+  AppendJsonNumber(out, tabs_.active_index());
   out += ",\"active_tab\":";
-  AppendJsonNumber(out, active_index_ + 1);
+  AppendJsonNumber(out, tabs_.active_index() + 1);
   out += ",\"current_folder_id\":";
   AppendJsonNumber(out, current_sidebar_folder_id_);
   out += ",\"sidebar_selected_type\":";
@@ -2792,7 +2749,7 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
     uint64_t tab_id = 0;
     if (argv.size() != 2 || !ParseUint64Arg(argv[1], &tab_id))
       return "ERR usage: diagnose-tab <tabid>\n";
-    const auto index = FindTabIndexById(tab_id);
+    const auto index = tabs_.Find(tab_id);
     std::string out = "{\"ok\":true,\"shell_build\":\"" __DATE__ " " __TIME__ "\",\"control_backend_build\":\"";
     out += ControlBackendBuild();
     out += "\",\"renderer_probe\":\"not_requested_metadata_only\",\"tab\":";
@@ -2828,7 +2785,7 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
       return UploadFileErrorJson("invalid_tabid",
                                  "tabid must be a positive integer");
     }
-    if (!FindTabIndexById(tab_id)) {
+    if (!tabs_.Find(tab_id)) {
       return UploadFileErrorJson("no_such_tabid",
                                  "no tab has the requested id");
     }
@@ -2891,7 +2848,7 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
         *error = "ERR invalid tabid\n";
       return std::nullopt;
     }
-    std::optional<size_t> index = FindTabIndexById(tab_id);
+    std::optional<size_t> index = tabs_.Find(tab_id);
     if (!index && error) {
       *error = "ERR no such tabid\n";
     }
@@ -2905,7 +2862,7 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
           *error = "ERR no tabs\n";
         return std::nullopt;
       }
-      return active_index_;
+      return tabs_.active_index();
     }
     return find_tab_index_arg(argv[arg_index], error);
   };
@@ -3326,8 +3283,8 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
     RecordOpenHistory(text);
     // Assign the folder before creating the backend or saving any state. This
     // does not navigate the sidebar or temporarily move the tab through root.
-    InsertTab(url, tabs_.size(), activate, false, folder_id, 0, false,
-              context_name);
+    InsertTab({.url = url, .folder_id = folder_id, .context = context_name},
+              tabs_.size(), activate);
     if (!activate) SetTabActivity(tabs_.back().id);
     return activate ? IpcStatusJson() : TabsJson();
   }
@@ -3382,7 +3339,7 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
     const size_t tab_index = *index;
     Tab &tab = tabs_[tab_index];
     last_tab_close_placeholder_ = false;
-    SetTabUrl(tab, url);
+    tab.url = url;
     SetTabActivity(tab.id);
     if (tab.client && tab.client->browser() &&
         tab.client->browser()->GetMainFrame()) {
@@ -3433,7 +3390,7 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
       return "ERR usage: zoom [tabid] <in|out|reset|level>\n";
     }
     size_t arg = 1;
-    std::optional<size_t> index = active_index_;
+    std::optional<size_t> index = tabs_.active_index();
     if (argv.size() == 3) {
       std::string error;
       index = find_tab_index_arg(argv[1], &error);
@@ -3723,7 +3680,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
   uint64_t target_id = 0;
   if (page_command && argv.size() > 1 &&
       ParseUint64Arg(argv[1], &target_id)) {
-    const auto index = FindTabIndexById(target_id);
+    const auto index = tabs_.Find(target_id);
     if (index) {
       if (command == "js" || command == "js-base64" || command == "js-file" ||
           command == "frame-js" || command == "frame-js-base64" ||
@@ -3763,7 +3720,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
       reply(UploadFileErrorJson("invalid_tabid", "tabid must be a positive integer"));
       return;
     }
-    if (!FindTabIndexById(tab_id)) {
+    if (!tabs_.Find(tab_id)) {
       reply(UploadFileErrorJson("no_such_tabid", "no tab has the requested id"));
       return;
     }
@@ -3850,7 +3807,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
       reply("ERR invalid tabid\n");
       return false;
     }
-    if (!FindTabIndexById(*tab_id)) {
+    if (!tabs_.Find(*tab_id)) {
       reply("ERR no such tabid\n");
       return false;
     }
@@ -4119,7 +4076,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
     if (!parse_tab_id(1, &tab_id)) {
       return;
     }
-    std::optional<size_t> index = FindTabIndexById(tab_id);
+    std::optional<size_t> index = tabs_.Find(tab_id);
     if (!index || !tabs_[*index].client) {
       reply("ERR tab has no client\n");
       return;
@@ -4250,8 +4207,8 @@ std::string BrowserWindow::IpcStatusJson() const {
   std::string title;
   std::string context;
   bool audible = false;
-  if (!tabs_.empty() && active_index_ < tabs_.size()) {
-    const Tab &tab = tabs_[active_index_];
+  if (!tabs_.empty() && tabs_.active_index() < tabs_.size()) {
+    const Tab &tab = tabs_[tabs_.active_index()];
     url = tab.url;
     context = tab.context;
     audible = tab.audible;
@@ -4278,17 +4235,15 @@ std::string BrowserWindow::IpcStatusJson() const {
   out += "\",\"ipc_version\":";
   AppendJsonNumber(out, kIpcProtocolVersion);
   out += ",\"active_tabid\":";
-  AppendJsonNumber(out, ActiveTabId());
+  AppendJsonNumber(out, tabs_.active_id());
   out += ",\"visible_tabid\":";
-  AppendJsonNumber(out, visible_tab_index_ < tabs_.size()
-                            ? tabs_[visible_tab_index_].id
-                            : 0);
+  AppendJsonNumber(out, tabs_.visible_id());
   out += ",\"rejected_background_focus_requests\":";
   AppendJsonNumber(out, rejected_background_focus_requests_);
   out += ",\"active_index\":";
-  AppendJsonNumber(out, active_index_);
+  AppendJsonNumber(out, tabs_.active_index());
   out += ",\"active_tab\":";
-  AppendJsonNumber(out, active_index_ + 1);
+  AppendJsonNumber(out, tabs_.active_index() + 1);
   out += ",\"tabs\":";
   AppendJsonNumber(out, tabs_.size());
   out += ",\"current_folder_id\":";

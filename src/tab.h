@@ -3,23 +3,19 @@
 #include <chrono>
 #include <cstdint>
 #include <string>
+#include <utility>
 
 #include "browser_client.h"
+#include "config.h"
 #include "include/views/cef_browser_view.h"
 
 namespace vimbrowser {
 
-struct Tab {
-  uint64_t id = 0;
-  std::string id_json;
-  std::string url;
-  std::string url_json;
-  // Empty means the global/default request context. Non-empty names identify
-  // persistent, isolated contexts rooted below the configured CEF cache root.
-  std::string context;
-  uint64_t folder_id = 0;
-  uint64_t sidebar_sort_order = 0;
-  bool pinned = false;
+struct Tab : SavedTab {
+  explicit Tab(SavedTab saved) : SavedTab(std::move(saved)) {}
+  Tab(Tab&&) noexcept = default;
+  Tab& operator=(Tab&&) noexcept = default;
+
   CefRefPtr<BrowserClient> client;
   CefRefPtr<CefBrowserView> view;
   bool deferred_load = false;

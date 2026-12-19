@@ -361,7 +361,7 @@ BrowserWindow::BrowserWindow(WindowSession session)
       show_statusline_(session.state.show_statusline),
       shader_enabled_(session.state.shader_enabled),
       a26_shell_(session.a26_shell),
-      next_tab_id_(session.state.next_tab_id) {
+      tabs_(session.state.next_tab_id) {
   const char* xtest_workaround = std::getenv("A26_VIMBROWSER_XTEST_CHAR_WORKAROUND");
   a26_xtest_char_workaround_ =
       a26_shell_ && xtest_workaround && std::string_view(xtest_workaround) == "1";
@@ -413,7 +413,7 @@ void BrowserWindow::OnClientBrowserCreated(BrowserClient *client) {
       tabs_[i].can_go_back = client->browser()->CanGoBack();
       tabs_[i].can_go_forward = client->browser()->CanGoForward();
       ApplyTabActivity(tabs_[i].id);
-      if (i == active_index_) {
+      if (i == tabs_.active_index()) {
         UpdateA26Chrome();
       }
       break;
@@ -522,7 +522,7 @@ void BrowserWindow::OnClientTitleChange(BrowserClient* client,
       continue;
     }
     tabs_[i].title = title;
-    if (i == active_index_) {
+    if (i == tabs_.active_index()) {
       UpdateA26Chrome();
     }
     return;
@@ -540,7 +540,7 @@ void BrowserWindow::OnClientLoadingStateChange(BrowserClient* client,
     tabs_[i].is_loading = is_loading;
     tabs_[i].can_go_back = can_go_back;
     tabs_[i].can_go_forward = can_go_forward;
-    if (i == active_index_) {
+    if (i == tabs_.active_index()) {
       UpdateA26Chrome();
     }
     return;
@@ -552,9 +552,9 @@ bool BrowserWindow::CanClientReceiveFocus(BrowserClient* client,
   (void)source;
   const bool active_browser_is_focus_target =
       window_ && window_->IsActive() &&
-      client && active_index_ < tabs_.size() &&
-      visible_tab_index_ == active_index_ &&
-      tabs_[active_index_].client.get() == client &&
+      client && tabs_.active_index() < tabs_.size() &&
+      tabs_.visible_index() == tabs_.active_index() &&
+      tabs_[tabs_.active_index()].client.get() == client &&
       (focus_area_ == FocusArea::kWebView ||
        focus_area_ == FocusArea::kTabSidebar);
   if (!active_browser_is_focus_target) {
@@ -576,7 +576,7 @@ void BrowserWindow::UpdateClientUrl(BrowserClient* client,
         return;
       }
       tab.deferred_load = false;
-      SetTabUrl(tab, url);
+      tab.url = url;
       if (force_update) {
         tab.focused_editable_node = false;
         tab.focused_editable_purpose = "text";
@@ -586,7 +586,7 @@ void BrowserWindow::UpdateClientUrl(BrowserClient* client,
       if (url != "about:blank") {
         last_tab_close_placeholder_ = false;
       }
-      if (i == active_index_) {
+      if (i == tabs_.active_index()) {
         UpdateStatusBar();
         if (force_update) {
           RequestA26Keyboard(A26KeyboardPurpose::kHide);
@@ -874,7 +874,7 @@ bool BrowserWindow::OnPopupBrowserViewCreated(
 
   std::string url = pending->target_url;
   const bool activate = pending->activate &&
-                        pending->opener_tab_id == ActiveTabId() &&
+                        pending->opener_tab_id == tabs_.active_id() &&
                         ActiveTab() && !ActiveTab()->automation_popup_background &&
                         window_ && window_->IsActive();
   const bool insert_after_opener = pending->insert_after_opener;
@@ -897,7 +897,7 @@ bool BrowserWindow::OnPopupBrowserViewCreated(
   size_t insert_index = tabs_.size();
   uint64_t popup_folder_id = NewTabFolderId();
   uint64_t popup_sort_order = 0;
-  const std::optional<size_t> opener_index = FindTabIndexById(opener_tab_id);
+  const std::optional<size_t> opener_index = tabs_.Find(opener_tab_id);
   if (opener_index) {
     popup_folder_id = tabs_[*opener_index].folder_id;
     popup_sort_order = SidebarSortOrderAfterItem(
@@ -906,8 +906,8 @@ bool BrowserWindow::OnPopupBrowserViewCreated(
   if (insert_after_opener) {
     if (opener_index) {
       insert_index = *opener_index + 1;
-    } else if (active_index_ < tabs_.size()) {
-      insert_index = active_index_ + 1;
+    } else if (tabs_.active_index() < tabs_.size()) {
+      insert_index = tabs_.active_index() + 1;
     }
   }
   const int activity_remaining_ms = opener_index &&
@@ -1241,11 +1241,8 @@ void BrowserWindow::OnWindowCreated(CefRefPtr<CefWindow> window) {
   bulk_tab_update_ = true;
   for (size_t i = 0; i < initial_tabs.size(); ++i) {
     const bool activate = i == initial_active_index_;
-    SavedTab& tab = initial_tabs[i];
-    InsertTab(std::move(tab.url), tabs_.size(), activate,
-              lazy_restore_background_tabs && !activate,
-              tab.folder_id, tab.sort_order, tab.pinned,
-              std::move(tab.context), tab.id);
+    InsertTab(std::move(initial_tabs[i]), tabs_.size(), activate,
+              lazy_restore_background_tabs && !activate);
   }
   bulk_tab_update_ = false;
   RefreshSidebar();
@@ -2394,7 +2391,7 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
     case 'c':
       if (sidebar_selected_item_.type == SidebarItemType::kTab) {
         if (const std::optional<size_t> index =
-                FindTabIndexById(sidebar_selected_item_.id)) {
+                tabs_.Find(sidebar_selected_item_.id)) {
           AddTabAfterSelection(tabs_[*index].url, true);
         }
       }
@@ -3071,10 +3068,10 @@ cef_runtime_style_t BrowserWindow::GetBrowserRuntimeStyle() {
 }
 
 CefRefPtr<CefBrowser> BrowserWindow::ActiveBrowser() const {
-  if (tabs_.empty() || active_index_ >= tabs_.size()) {
+  if (tabs_.empty() || tabs_.active_index() >= tabs_.size()) {
     return nullptr;
   }
-  const Tab &tab = tabs_[active_index_];
+  const Tab &tab = tabs_[tabs_.active_index()];
   if (!tab.client) {
     return nullptr;
   }
@@ -3092,8 +3089,8 @@ bool BrowserWindow::PageHasFocusedEditable(const CefKeyEvent &event) {
     }
     return true;
   }
-  return !tabs_.empty() && active_index_ < tabs_.size() &&
-         tabs_[active_index_].focused_editable_node;
+  return !tabs_.empty() && tabs_.active_index() < tabs_.size() &&
+         tabs_[tabs_.active_index()].focused_editable_node;
 }
 
 bool BrowserWindow::AllTabBrowsersClosed() const {
@@ -3358,8 +3355,8 @@ std::string BrowserWindow::ActiveTabUrl() const {
       return url;
     }
   }
-  if (!tabs_.empty() && active_index_ < tabs_.size()) {
-    return tabs_[active_index_].url;
+  if (!tabs_.empty() && tabs_.active_index() < tabs_.size()) {
+    return tabs_[tabs_.active_index()].url;
   }
   return "";
 }
@@ -4101,7 +4098,7 @@ bool BrowserWindow::FocusAreaAvailable(FocusArea area) const {
     case FocusArea::kTabSidebar:
       return sidebar_visible_;
     case FocusArea::kWebView:
-      return !tabs_.empty() && active_index_ < tabs_.size();
+      return !tabs_.empty() && tabs_.active_index() < tabs_.size();
     case FocusArea::kDevTools:
       return devtools_visible_ && devtools_browser_view_;
     case FocusArea::kCommandLine:
@@ -6141,8 +6138,8 @@ void BrowserWindow::UpdateA26Chrome() {
   }
 
   std::string title;
-  if (!tabs_.empty() && active_index_ < tabs_.size()) {
-    title = tabs_[active_index_].title;
+  if (!tabs_.empty() && tabs_.active_index() < tabs_.size()) {
+    title = tabs_[tabs_.active_index()].title;
   }
   if (title.empty()) {
     title = ActiveTabTitle();
@@ -6151,7 +6148,7 @@ void BrowserWindow::UpdateA26Chrome() {
       title.empty() ? "Address" : "Address - " + Ellipsize(title, 100));
 
   const Tab* active_tab =
-      !tabs_.empty() && active_index_ < tabs_.size() ? &tabs_[active_index_]
+      !tabs_.empty() && tabs_.active_index() < tabs_.size() ? &tabs_[tabs_.active_index()]
                                                      : nullptr;
   const bool loading = active_tab ? active_tab->is_loading : false;
   const bool can_go_back = active_tab ? active_tab->can_go_back : false;
@@ -6168,7 +6165,7 @@ void BrowserWindow::UpdateA26Chrome() {
     a26_reload_button_->SetEnabled(browser != nullptr);
   }
   if (a26_tabs_button_) {
-    const size_t active = tabs_.empty() ? 0 : std::min(active_index_ + 1, tabs_.size());
+    const size_t active = tabs_.empty() ? 0 : std::min(tabs_.active_index() + 1, tabs_.size());
     a26_tabs_button_->SetText("Tabs " + std::to_string(active) + "/" +
                               std::to_string(tabs_.size()));
     a26_tabs_button_->SetAccessibleName(
@@ -6193,10 +6190,10 @@ void BrowserWindow::CommitA26Url() {
   const std::string url = ResolveUrlOrSearch(text);
   RecordOpenHistory(text);
   last_tab_close_placeholder_ = false;
-  if (active_index_ < tabs_.size()) {
-    SetTabUrl(tabs_[active_index_], url);
-    tabs_[active_index_].focused_editable_node = false;
-    tabs_[active_index_].focused_editable_purpose = "text";
+  if (tabs_.active_index() < tabs_.size()) {
+    tabs_[tabs_.active_index()].url = url;
+    tabs_[tabs_.active_index()].focused_editable_node = false;
+    tabs_[tabs_.active_index()].focused_editable_purpose = "text";
   }
   a26_url_editing_ = false;
   a26_url_focused_ = false;
@@ -6431,7 +6428,7 @@ void BrowserWindow::SaveState() const {
   // Persist context identity with every tab: restoring a named-context tab
   // into the default context would cross storage/authentication boundaries.
   state.active_index = 0;
-  state.next_tab_id = next_tab_id_;
+  state.next_tab_id = tabs_.next_id();
   state.show_mode_indicator = show_mode_indicator_;
   state.show_fps_indicator = show_fps_indicator_;
   state.show_statusline = show_statusline_;
@@ -6454,11 +6451,10 @@ void BrowserWindow::SaveState() const {
   for (size_t i = 0; i < tabs_.size(); ++i) {
     const Tab &tab = tabs_[i];
     if (!tab.url.empty()) {
-      if (i <= active_index_) {
+      if (i <= tabs_.active_index()) {
         state.active_index = state.tabs.size();
       }
-      state.tabs.push_back({tab.url, tab.id, tab.folder_id,
-                            tab.sidebar_sort_order, tab.pinned, tab.context});
+      state.tabs.push_back(tab);
     }
   }
   if (!state.tabs.empty() && state.active_index >= state.tabs.size()) {
@@ -6550,10 +6546,10 @@ cef_color_t BrowserWindow::StatusBarBackgroundColor() const {
 }
 
 Tab *BrowserWindow::ActiveTab() {
-  if (tabs_.empty() || active_index_ >= tabs_.size()) {
+  if (tabs_.empty() || tabs_.active_index() >= tabs_.size()) {
     return nullptr;
   }
-  return &tabs_[active_index_];
+  return &tabs_[tabs_.active_index()];
 }
 
 } // namespace vimbrowser
