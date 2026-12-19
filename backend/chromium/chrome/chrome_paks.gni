@@ -222,16 +222,6 @@ template("chrome_extra_paks") {
     ]
 
     if (is_win || is_mac || is_linux) {
-      sources += [ "$root_gen_dir/chrome/app_home_resources.pak" ]
-      deps += [ "//chrome/browser/resources/app_home:resources" ]
-    }
-
-    if (is_win || is_mac || is_linux) {
-      sources += [ "$root_gen_dir/chrome/app_settings_resources.pak" ]
-      deps += [ "//chrome/browser/resources/app_settings:resources" ]
-    }
-
-    if (is_win || is_mac || is_linux) {
       sources += [ "$root_gen_dir/chrome/browser_switch_resources.pak" ]
       deps += [ "//chrome/browser/resources/browser_switch:resources" ]
     }

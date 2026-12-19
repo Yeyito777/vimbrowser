@@ -36,9 +36,8 @@ enum class OpenMode {
   kMaxValue = kInWindowByAppId,
 };
 
-// Handles a launch for a `command_line` that includes --app-id. If the app id
-// is invalid, it will fall back to launching a normal browser window. Will
-// return true if the --app-id flag was found, otherwise false.
+// Handles a launch for a `command_line` that includes --app-id. Returns true if
+// it was handled as a web app launch.
 bool MaybeHandleWebAppLaunch(const base::CommandLine& command_line,
                              const base::FilePath& cur_dir,
                              Profile* profile,
@@ -50,14 +49,6 @@ void FinalizeWebAppLaunch(std::optional<OpenMode> app_open_mode,
                           chrome::startup::IsFirstRun is_first_run,
                           BrowserWindowInterface* browser,
                           apps::LaunchContainer container);
-
-// `callback` will be run after the next `MaybeHandleWebAppLaunch()` invocation
-// finishes executing.
-void SetStartupDoneCallbackForTesting(base::OnceClosure callback);
-
-// `callback` will be run after `StartupWebAppCreator::OnBrowserShutdown()`
-// finishes. This method is used ONLY for testing purpose.
-void SetBrowserShutdownCompleteCallbackForTesting(base::OnceClosure callback);
 
 }  // namespace startup
 }  // namespace web_app

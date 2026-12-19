@@ -66,8 +66,6 @@ group("resources") {
 
   if (is_win || is_mac || is_linux) {
     public_deps += [
-      "app_home:resources",
-      "app_settings:resources",
       "browser_switch:resources",
       "updater:resources",
     ]

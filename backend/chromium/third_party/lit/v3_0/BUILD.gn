@@ -25,9 +25,7 @@ ts_library("build_ts") {
     # and reduce the maintenance burden for the Desktop WebUI team).
 
     "//chrome/browser/resources/access_code_cast:build_ts",
-    "//chrome/browser/resources/app_home:build_ts",
     "//chrome/browser/resources/app_service_internals:build_ts",
-    "//chrome/browser/resources/app_settings:build_ts",
     "//chrome/browser/resources/browser_switch:build_ts",
     "//chrome/browser/resources/certificate_viewer:build_ts",
     "//chrome/browser/resources/chrome_finds_internals:build_ts",

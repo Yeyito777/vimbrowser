@@ -2355,8 +2355,6 @@ static_library("browser") {
 
     # TODO(crbug.com/369883710): Remove this dependency when profiles/profile_manager.h
     # gets componentized.
-    "//chrome/browser/ui/webui/app_home",
-    "//chrome/browser/ui/webui/app_home:impl",
     "//chrome/browser/ui/webui/signin:profile",
     "//chrome/browser/ui/webui/signin:profile_impl",
   ]
@@ -2767,8 +2765,6 @@ static_library("browser") {
       "//chrome/browser/headless:metrics",
       "//chrome/browser/search_integrity",
       "//chrome/browser/ui/views/session_restore_infobar",
-      "//chrome/browser/ui/webui/app_settings",
-      "//chrome/browser/ui/webui/app_settings:impl",
       "//chrome/browser/ui/webui/updater:mojo_bindings",
       "//chrome/browser/updates:update_metrics",
       "//chrome/updater:browser_sources",
@@ -3695,7 +3691,6 @@ static_library("browser_generated_files") {
 
   if (is_win || is_mac || is_linux) {
     public_deps += [
-      "//chrome/browser/ui/webui/app_home:mojo_bindings",
     ]
   }
   if (is_win || is_mac || is_linux || is_chromeos) {
