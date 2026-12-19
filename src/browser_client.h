@@ -15,7 +15,6 @@
 #include <mutex>
 #include <optional>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -197,7 +196,9 @@ public:
 
 private:
   friend class BrowserWindow;
+  ~BrowserClient() override;
   void UpdateRequestPolicy();
+  std::string NetworkCaptureJsonLocked() const;
   // Zero until a pending popup is adopted into the tab strip. Never an index.
   uint64_t tab_id_ = 0;
 
@@ -212,12 +213,11 @@ private:
   std::string pending_chatgpt_autosubmit_key_;
   uint64_t chatgpt_autosubmit_sequence_ = 0;
   mutable std::mutex network_mutex_;
-  uint64_t next_network_request_id_ = 1;
-  std::vector<std::shared_ptr<NetworkRequestRecord>> network_log_;
-  std::unordered_map<uint64_t, std::shared_ptr<NetworkRequestRecord>>
-      active_network_by_cef_id_;
-  bool dynamic_network_capture_enabled_ = false;
-  std::string dynamic_network_capture_url_prefix_;
+  struct NetworkLog;
+  std::unique_ptr<NetworkLog> network_log_;
+  uint64_t latest_network_request_id_ = 0;
+  uint64_t network_generation_ = 0;
+  std::optional<std::string> capture_prefix_;
   IMPLEMENT_REFCOUNTING(BrowserClient);
   DISALLOW_COPY_AND_ASSIGN(BrowserClient);
 };

@@ -5,11 +5,13 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <iostream>
 #include <memory>
 #include <mutex>
 #include <sstream>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -51,6 +53,13 @@ struct BrowserClient::NetworkRequestRecord {
   std::chrono::steady_clock::time_point start =
       std::chrono::steady_clock::now();
   std::chrono::steady_clock::time_point end = start;
+};
+
+// Materialized only on the first captured request. IDs are contiguous inside
+// the live range, including after clearing the log or evicting older entries.
+struct BrowserClient::NetworkLog {
+  std::deque<std::shared_ptr<NetworkRequestRecord>> records;
+  std::unordered_map<uint64_t, std::shared_ptr<NetworkRequestRecord>> active;
 };
 
 namespace {
@@ -867,6 +876,7 @@ private:
 } // namespace
 
 BrowserClient::BrowserClient(BrowserWindow *owner) : owner_(owner) {}
+BrowserClient::~BrowserClient() = default;
 
 bool BrowserClient::OnBeforeUnloadDialog(
     CefRefPtr<CefBrowser>,
@@ -1278,16 +1288,14 @@ CefRefPtr<CefResourceRequestHandler> BrowserClient::GetResourceRequestHandler(
   }
 
   std::string request_url = request->GetURL().ToString();
-  bool capture_request = NativeNetworkCaptureEnabled();
-  if (!capture_request) {
+  uint64_t generation;
+  {
     std::lock_guard<std::mutex> lock(network_mutex_);
-    capture_request = dynamic_network_capture_enabled_ &&
-                      (dynamic_network_capture_url_prefix_.empty() ||
-                       request_url.starts_with(
-                           dynamic_network_capture_url_prefix_));
-  }
-  if (!capture_request) {
-    return nullptr;
+    if (!NativeNetworkCaptureEnabled() &&
+        (!capture_prefix_ || !request_url.starts_with(*capture_prefix_))) {
+      return nullptr;
+    }
+    generation = network_generation_;
   }
 
   auto record = std::make_shared<NetworkRequestRecord>();
@@ -1306,16 +1314,26 @@ CefRefPtr<CefResourceRequestHandler> BrowserClient::GetResourceRequestHandler(
 
   {
     std::lock_guard<std::mutex> lock(network_mutex_);
-    record->id = next_network_request_id_++;
-    network_log_.push_back(record);
-    if (network_log_.size() > kNetworkLogLimit) {
-      network_log_.erase(network_log_.begin(),
-                         network_log_.begin() +
-                             static_cast<std::ptrdiff_t>(network_log_.size() -
-                                                         kNetworkLogLimit));
+    // Clear or reconfiguration can race IO-thread header/body extraction.
+    if (generation != network_generation_) {
+      return nullptr;
+    }
+    if (!network_log_) {
+      network_log_ = std::make_unique<NetworkLog>();
+    }
+    auto &log = *network_log_;
+    record->id = ++latest_network_request_id_;
+    log.records.push_back(record);
+    if (log.records.size() > kNetworkLogLimit) {
+      const auto &oldest = log.records.front();
+      auto it = log.active.find(oldest->cef_request_id);
+      if (it != log.active.end() && it->second == oldest) {
+        log.active.erase(it);
+      }
+      log.records.pop_front();
     }
     if (record->cef_request_id != 0) {
-      active_network_by_cef_id_[record->cef_request_id] = record;
+      log.active[record->cef_request_id] = record;
     }
   }
 
@@ -1378,9 +1396,9 @@ void BrowserClient::OnResourceLoadComplete(CefRefPtr<CefBrowser> browser,
       record->response_url = response->GetURL().ToString();
     }
   }
-  if (request && request->GetIdentifier() != 0) {
-    std::lock_guard<std::mutex> lock(network_mutex_);
-    active_network_by_cef_id_.erase(request->GetIdentifier());
+  std::lock_guard<std::mutex> lock(network_mutex_);
+  if (network_log_) {
+    network_log_->active.erase(record->cef_request_id);
   }
 }
 
@@ -1431,12 +1449,15 @@ void BrowserClient::SendBrowserCommandKeyEvent(const CefKeyEvent &event) {
 std::shared_ptr<BrowserClient::NetworkRequestRecord>
 BrowserClient::FindNetworkRecord(uint64_t request_id) const {
   std::lock_guard<std::mutex> lock(network_mutex_);
-  for (auto it = network_log_.rbegin(); it != network_log_.rend(); ++it) {
-    if (*it && (*it)->id == request_id) {
-      return *it;
-    }
+  if (!network_log_ || network_log_->records.empty()) {
+    return nullptr;
   }
-  return nullptr;
+  const auto &records = network_log_->records;
+  const uint64_t first = records.front()->id;
+  if (request_id < first || request_id - first >= records.size()) {
+    return nullptr;
+  }
+  return records[request_id - first];
 }
 
 std::shared_ptr<BrowserClient::NetworkRequestRecord>
@@ -1445,23 +1466,21 @@ BrowserClient::FindNetworkRecordByCefId(uint64_t cef_id) const {
     return nullptr;
   }
   std::lock_guard<std::mutex> lock(network_mutex_);
-  auto it = active_network_by_cef_id_.find(cef_id);
-  if (it != active_network_by_cef_id_.end()) {
-    return it->second;
+  if (!network_log_) {
+    return nullptr;
   }
-  for (auto rit = network_log_.rbegin(); rit != network_log_.rend(); ++rit) {
-    if (*rit && (*rit)->cef_request_id == cef_id) {
-      return *rit;
-    }
-  }
-  return nullptr;
+  auto it = network_log_->active.find(cef_id);
+  return it == network_log_->active.end() ? nullptr : it->second;
 }
 
 std::string BrowserClient::NetworkListJson() const {
   std::vector<std::shared_ptr<NetworkRequestRecord>> records;
   {
     std::lock_guard<std::mutex> lock(network_mutex_);
-    records = network_log_;
+    if (network_log_) {
+      const auto &log = network_log_->records;
+      records.assign(log.begin(), log.end());
+    }
   }
 
   std::ostringstream out;
@@ -1506,45 +1525,37 @@ bool BrowserClient::NetworkBody(uint64_t request_id, std::string *body,
 
 void BrowserClient::UpdateRequestPolicy() {
   if (browser_) {
+    const bool capture = NativeNetworkCaptureEnabled() || capture_prefix_.has_value();
     vimbrowser_set_request_policy(browser_->GetIdentifier(),
-                                  NativeContentBlockingEnabled(),
-                                  NativeNetworkCaptureEnabled() ||
-                                      dynamic_network_capture_enabled_);
+                                   NativeContentBlockingEnabled(), capture);
   }
 }
 
 std::string BrowserClient::SetNetworkCapture(bool enabled,
                                              std::string url_prefix) {
   std::lock_guard<std::mutex> lock(network_mutex_);
-  dynamic_network_capture_enabled_ = enabled;
-  dynamic_network_capture_url_prefix_ =
-      enabled ? std::move(url_prefix) : std::string();
+  ++network_generation_;
+  if (enabled) {
+    capture_prefix_ = std::move(url_prefix);
+  } else {
+    capture_prefix_.reset();
+  }
   UpdateRequestPolicy();
-  std::ostringstream out;
-  out << "{\"enabled\":"
-      << (dynamic_network_capture_enabled_ ? "true" : "false")
-      << ",\"global_enabled\":"
-      << (NativeNetworkCaptureEnabled() ? "true" : "false")
-      << ",\"url_prefix\":\"" << JsonEscape(dynamic_network_capture_url_prefix_)
-      << "\""
-      << ",\"latest_request_id\":"
-      << (next_network_request_id_ > 1 ? next_network_request_id_ - 1 : 0)
-      << "}";
-  return out.str();
+  return NetworkCaptureJsonLocked();
 }
 
 std::string BrowserClient::NetworkCaptureJson() const {
   std::lock_guard<std::mutex> lock(network_mutex_);
+  return NetworkCaptureJsonLocked();
+}
+
+std::string BrowserClient::NetworkCaptureJsonLocked() const {
   std::ostringstream out;
-  out << "{\"enabled\":"
-      << (dynamic_network_capture_enabled_ ? "true" : "false")
+  out << "{\"enabled\":" << (capture_prefix_ ? "true" : "false")
       << ",\"global_enabled\":"
       << (NativeNetworkCaptureEnabled() ? "true" : "false")
-      << ",\"url_prefix\":\"" << JsonEscape(dynamic_network_capture_url_prefix_)
-      << "\""
-      << ",\"latest_request_id\":"
-      << (next_network_request_id_ > 1 ? next_network_request_id_ - 1 : 0)
-      << "}";
+      << ",\"url_prefix\":\"" << (capture_prefix_ ? JsonEscape(*capture_prefix_) : "")
+      << "\",\"latest_request_id\":" << latest_network_request_id_ << "}";
   return out.str();
 }
 
@@ -1554,12 +1565,16 @@ BrowserClient::NetworkMatchJson(const std::string &url_prefix,
   std::shared_ptr<NetworkRequestRecord> match;
   {
     std::lock_guard<std::mutex> lock(network_mutex_);
-    for (auto it = network_log_.rbegin(); it != network_log_.rend(); ++it) {
-      if (!*it || (*it)->id <= after_request_id) {
-        continue;
+    if (!network_log_) {
+      return std::nullopt;
+    }
+    const auto &records = network_log_->records;
+    for (auto it = records.rbegin(); it != records.rend(); ++it) {
+      // IDs and URLs are immutable after publication.
+      if ((*it)->id <= after_request_id) {
+        break;
       }
-      std::lock_guard<std::mutex> record_lock((*it)->mutex);
-      if (url_prefix.empty() || (*it)->url.starts_with(url_prefix)) {
+      if ((*it)->url.starts_with(url_prefix)) {
         match = *it;
         break;
       }
@@ -1573,8 +1588,8 @@ BrowserClient::NetworkMatchJson(const std::string &url_prefix,
 
 void BrowserClient::ClearNetworkLog() {
   std::lock_guard<std::mutex> lock(network_mutex_);
-  active_network_by_cef_id_.clear();
-  network_log_.clear();
+  ++network_generation_;
+  network_log_.reset();
 }
 
 CefRefPtr<CefRequest>
