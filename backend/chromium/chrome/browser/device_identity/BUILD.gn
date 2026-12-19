@@ -15,7 +15,6 @@ source_set("device_identity") {
 
   public_deps = [
     "//base",
-    "//components/invalidation:legacy_topics_cleanup",
     "//google_apis",
   ]
 

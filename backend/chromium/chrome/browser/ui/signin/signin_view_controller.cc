@@ -404,14 +404,6 @@ void SigninViewController::ShowModalSyncConfirmationDialog(
   // vimbrowser: no Google sign-in UI.
 }
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-void SigninViewController::ShowModalHistorySyncOptInDialog(
-    bool should_close_modal_dialog,
-    HistorySyncOptinHelper::FlowCompletedCallback callback) {
-  // vimbrowser: no Google sign-in UI.
-}
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-
 void SigninViewController::ShowModalManagedUserNoticeDialog(
     std::unique_ptr<signin::EnterpriseProfileCreationDialogParams>
         create_param) {

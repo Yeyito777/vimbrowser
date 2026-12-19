@@ -75,7 +75,6 @@ group("resources") {
       "app_home:resources",
       "app_settings:resources",
       "browser_switch:resources",
-      "signin/history_sync_optin:resources",
       "updater:resources",
     ]
   }

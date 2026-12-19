@@ -97,18 +97,6 @@ bool ShouldShowSyncPassphraseError(const syncer::SyncService* service);
 void ShowSyncPassphraseDialogAndDecryptData(Browser& browser);
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 
-// Opens a tab for the purpose of retrieving the trusted vault keys, which
-// usually requires a reauth.
-void OpenTabForSyncKeyRetrieval(
-    Browser* browser,
-    trusted_vault::TrustedVaultUserActionTriggerForUMA trigger);
-
-// Opens a tab for the purpose of improving the recoverability of the trusted
-// vault keys, which usually requires a reauth.
-void OpenTabForSyncKeyRecoverabilityDegraded(
-    Browser* browser,
-    trusted_vault::TrustedVaultUserActionTriggerForUMA trigger);
-
 // Opens a new tab with the help page for bookmarks count limit exceeded error
 // and acknowledges the error.
 void ShowBookmarksLimitExceededHelp(

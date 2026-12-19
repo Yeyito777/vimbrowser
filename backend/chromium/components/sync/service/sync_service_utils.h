@@ -6,7 +6,6 @@
 #define COMPONENTS_SYNC_SERVICE_SYNC_SERVICE_UTILS_H_
 
 #include "components/sync/base/data_type.h"
-#include "components/trusted_vault/trusted_vault_client.h"
 
 namespace syncer {
 
@@ -41,12 +40,6 @@ enum class UploadState {
 // Google.
 UploadState GetUploadToGoogleState(const SyncService* sync_service,
                                    DataType type);
-
-void RecordKeyRetrievalTrigger(
-    trusted_vault::TrustedVaultUserActionTriggerForUMA trigger);
-
-void RecordRecoverabilityDegradedFixTrigger(
-    trusted_vault::TrustedVaultUserActionTriggerForUMA trigger);
 
 // Whether the user should be offered to opt in to trusted vault encryption.
 bool ShouldOfferTrustedVaultOptIn(const SyncService* service);

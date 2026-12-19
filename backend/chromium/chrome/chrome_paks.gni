@@ -109,7 +109,6 @@ template("chrome_extra_paks") {
       "$root_gen_dir/components/components_resources.pak",
       "$root_gen_dir/components/crashes_resources.pak",
       "$root_gen_dir/components/flags_ui_resources.pak",
-      "$root_gen_dir/components/gcm_internals_resources.pak",
       "$root_gen_dir/components/internal_debug_pages_disabled_resources.pak",
       "$root_gen_dir/components/metrics/metrics_server_urls.pak",
       "$root_gen_dir/components/net_export_resources.pak",
@@ -279,13 +278,6 @@ template("chrome_extra_paks") {
     # vimbrowser: the certificate viewer is always built.
     sources += [ "$root_gen_dir/chrome/certificate_viewer_resources.pak" ]
     deps += [ "//chrome/browser/resources/certificate_viewer:resources" ]
-
-    if (is_win || is_mac || is_linux) {
-      sources +=
-          [ "$root_gen_dir/chrome/signin_history_sync_optin_resources.pak" ]
-      deps +=
-          [ "//chrome/browser/resources/signin/history_sync_optin:resources" ]
-    }
 
     if (enable_dice_support) {
       sources += [

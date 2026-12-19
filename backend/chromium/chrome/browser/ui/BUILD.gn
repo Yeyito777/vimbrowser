@@ -211,7 +211,6 @@ static_library("ui") {
     "//chrome/browser/file_system_access",
     "//chrome/browser/finds",
     "//chrome/browser/finds/core",
-    "//chrome/browser/gcm",
     "//chrome/browser/google",
     "//chrome/browser/gpu",
     "//chrome/browser/hang_monitor",
@@ -349,7 +348,6 @@ static_library("ui") {
     "//components/feature_engagement/public:feature_constants",
     "//components/feed:feature_list",
     "//components/find_in_page",
-    "//components/gcm_driver",
     "//components/google/core/common",
     "//components/history/content/browser",
     "//components/history/core/browser",
@@ -1215,7 +1213,6 @@ static_library("ui") {
       "views/profiles/incognito_menu_view.h",
       "views/profiles/profile_menu_coordinator.h",
       "views/profiles/profile_menu_view_base.h",
-      "views/profiles/signin_view_controller_delegate_views.h",
     ]
     deps += [
       "//chrome/browser/contextual_tasks:ui",
@@ -1289,7 +1286,6 @@ static_library("ui") {
       "views/profiles/profile_menu_view.h",
       "views/profiles/profile_picker_feature_promo_controller.h",
       "views/profiles/profile_picker_flow_controller.h",
-      "views/profiles/profile_picker_post_sign_in_adapter.h",
       "views/profiles/profile_picker_turn_sync_on_delegate.h",
       "views/profiles/profile_picker_view_stubs.cc",
       "views/profiles/profile_picker_view.h",

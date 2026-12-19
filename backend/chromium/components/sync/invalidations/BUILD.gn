@@ -12,7 +12,6 @@ static_library("invalidations") {
 
   public_deps = [
     "//base",
-    "//components/gcm_driver",
     "//components/keyed_service/core",
     "//components/sync/base",
   ]

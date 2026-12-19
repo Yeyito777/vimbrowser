@@ -48,7 +48,6 @@ source_set("policy_util") {
 
   deps = [
     "//components/content_settings/core/common",
-    "//components/invalidation",
     "//components/policy/core/common",
     "//components/policy/core/common:common_constants",
     "//components/prefs",

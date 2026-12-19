@@ -61,10 +61,6 @@ namespace extensions {
 class ExtensionsBrowserClient;
 }
 
-namespace gcm {
-class GCMDriver;
-}
-
 namespace os_crypt_async {
 class KeyProvider;
 class OSCryptAsync;
@@ -188,7 +184,6 @@ class BrowserProcessImpl : public BrowserProcess,
   component_updater::ComponentUpdateService* component_updater() override;
   WebRtcLogUploader* webrtc_log_uploader() override;
   network_time::NetworkTimeTracker* network_time_tracker() override;
-  gcm::GCMDriver* gcm_driver() override;
 
 
   os_crypt_async::OSCryptAsync* os_crypt_async() override;
@@ -221,7 +216,6 @@ class BrowserProcessImpl : public BrowserProcess,
 #endif
   void CreateStatusTray();
   void CreateBackgroundModeManager();
-  void CreateGCMDriver();
   void InitializeNetworkTimeTracker();
 
   void ApplyDefaultBrowserPolicy();
@@ -236,12 +230,8 @@ class BrowserProcessImpl : public BrowserProcess,
 
   const raw_ptr<StartupData> startup_data_;
 
-  // Must be destroyed after |browser_policy_connector_|.
-  std::unique_ptr<gcm::GCMDriver> gcm_driver_;
-
   // Must be destroyed after |local_state_|.
   // Must be destroyed after |profile_manager_|.
-  // Must be destroyed before |gcm_driver_|.
   std::unique_ptr<policy::ChromeBrowserPolicyConnector> const
       browser_policy_connector_;
 

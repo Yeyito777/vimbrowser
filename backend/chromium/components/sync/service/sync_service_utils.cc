@@ -76,18 +76,6 @@ UploadState GetUploadToGoogleState(const SyncService* sync_service,
   NOTREACHED();
 }
 
-void RecordKeyRetrievalTrigger(
-    trusted_vault::TrustedVaultUserActionTriggerForUMA trigger) {
-  base::UmaHistogramEnumeration("Sync.TrustedVaultKeyRetrievalTrigger",
-                                trigger);
-}
-
-void RecordRecoverabilityDegradedFixTrigger(
-    trusted_vault::TrustedVaultUserActionTriggerForUMA trigger) {
-  base::UmaHistogramEnumeration(
-      "Sync.TrustedVaultRecoverabilityDegradedFixTrigger", trigger);
-}
-
 bool ShouldOfferTrustedVaultOptIn(const SyncService* service) {
   if (!service) {
     return false;
