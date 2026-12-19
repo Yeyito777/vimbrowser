@@ -109,6 +109,10 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.plugins_enabled;
   }
 
+  static bool pdf_viewer_enabled(const blink::web_pref::WebPreferences& r) {
+    return r.pdf_viewer_enabled;
+  }
+
   static bool dom_paste_enabled(const blink::web_pref::WebPreferences& r) {
     return r.dom_paste_enabled;
   }

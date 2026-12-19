@@ -196,7 +196,6 @@ mojom("mojom_platform") {
     "persistent_renderer_prefs.mojom",
     "picture_in_picture/picture_in_picture.mojom",
     "picture_in_picture_window_options/picture_in_picture_window_options.mojom",
-    "plugins/plugin_registry.mojom",
     "preloading/anchor_element_interaction_host.mojom",
     "prerender/prerender.mojom",
     "presentation/presentation.mojom",

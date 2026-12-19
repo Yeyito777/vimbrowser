@@ -1398,17 +1398,6 @@ void RenderThreadImpl::UpdateSystemColorInfo(
   }
 }
 
-void RenderThreadImpl::PurgePluginListCache() {
-#if BUILDFLAG(ENABLE_PLUGINS)
-  blink::ResetPluginCache();
-
-  for (auto& observer : observers_)
-    observer.PluginListChanged();
-#else
-  NOTREACHED();
-#endif
-}
-
 void RenderThreadImpl::PurgeResourceCache(PurgeResourceCacheCallback callback) {
   blink::WebCache::Clear();
   std::move(callback).Run();

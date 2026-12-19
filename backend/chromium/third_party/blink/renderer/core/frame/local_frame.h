@@ -152,7 +152,6 @@ class Node;
 class NodeTraversal;
 class PerformanceMonitor;
 class WebLinkPreviewTriggerer;
-class PluginData;
 class PolicyContainer;
 class PostLayoutSnapshotClient;
 class SpellChecker;
@@ -534,8 +533,6 @@ class CORE_EXPORT LocalFrame final
   const mojom::RendererContentSettingsPtr& GetContentSettings() const;
 
   WebAutofillClient* GetAutofillClient();
-
-  PluginData* GetPluginData() const;
 
   PerformanceMonitor* GetPerformanceMonitor() {
     return performance_monitor_.Get();

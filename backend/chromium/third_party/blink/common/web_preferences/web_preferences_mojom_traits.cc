@@ -60,6 +60,7 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->loads_images_automatically = data.loads_images_automatically();
   out->images_enabled = data.images_enabled();
   out->plugins_enabled = data.plugins_enabled();
+  out->pdf_viewer_enabled = data.pdf_viewer_enabled();
   out->dom_paste_enabled = data.dom_paste_enabled();
   out->shrinks_standalone_images_to_fit =
       data.shrinks_standalone_images_to_fit();

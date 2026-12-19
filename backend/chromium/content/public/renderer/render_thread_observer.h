@@ -30,9 +30,6 @@ class CONTENT_EXPORT RenderThreadObserver {
       blink::AssociatedInterfaceRegistry* associated_interfaces) {}
   virtual void UnregisterMojoInterfaces(
       blink::AssociatedInterfaceRegistry* associated_interfaces) {}
-
-  // Called when the renderer cache of the plugin list has changed.
-  virtual void PluginListChanged() {}
 };
 
 }  // namespace content

@@ -60,6 +60,7 @@ const char* const kWebPrefsToObserve[] = {
     prefs::kWebKitMinimumFontSize,
     prefs::kWebKitMinimumLogicalFontSize,
     prefs::kWebKitPluginsEnabled,
+    prefs::kPluginsAlwaysOpenPdfExternally,
     prefs::kWebkitTabsToLinks,
     prefs::kWebKitTextAreasAreResizable,
     prefs::kWebKitWebSecurityEnabled,

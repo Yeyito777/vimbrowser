@@ -46,7 +46,6 @@
 #include "content/public/common/gpu_stream_constants.h"
 #include "content/public/common/origin_util.h"
 #include "content/public/common/url_utils.h"
-#include "content/public/common/webplugininfo.h"
 #include "content/public/renderer/content_renderer_client.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/renderer/media/audio_decoder.h"

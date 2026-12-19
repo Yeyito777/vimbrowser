@@ -31,7 +31,6 @@
 namespace blink {
 
 class LocalDOMWindow;
-class PluginData;
 
 class DOMPluginArray final : public ScriptWrappable {
   DEFINE_WRAPPERTYPEINFO();
@@ -55,8 +54,6 @@ class DOMPluginArray final : public ScriptWrappable {
   void Trace(Visitor*) const override;
 
  private:
-  PluginData* GetPluginData() const;
-
   Member<LocalDOMWindow> window_;
   HeapVector<Member<DOMPlugin>> dom_plugins_;
 };
