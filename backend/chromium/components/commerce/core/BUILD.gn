@@ -4,19 +4,6 @@
 
 import("//third_party/protobuf/proto_library.gni")
 
-source_set("commerce_info_cache") {
-  sources = [
-    "commerce_info_cache.cc",
-    "commerce_info_cache.h",
-  ]
-
-  deps = [
-    ":commerce_types",
-    "//base",
-    "//url",
-  ]
-}
-
 source_set("feature_list") {
   sources = [
     "commerce_feature_list.cc",
@@ -33,43 +20,6 @@ source_set("feature_list") {
     "//components/webui/flags",
     "//third_party/re2",
     "//url",
-  ]
-}
-
-source_set("feature_utils") {
-  sources = [
-    "feature_utils.cc",
-    "feature_utils.h",
-  ]
-  deps = [
-    ":account_checker",
-    ":feature_list",
-    ":pref_names",
-    "//components/optimization_guide/core:features",
-    "//components/prefs",
-    "//components/sync/base",
-  ]
-}
-
-static_library("metrics") {
-  sources = [
-    "metrics/discounts_metric_collector.cc",
-    "metrics/discounts_metric_collector.h",
-    "metrics/metrics_utils.cc",
-    "metrics/metrics_utils.h",
-  ]
-
-  deps = [
-    ":account_checker",
-    ":commerce_types",
-    ":feature_list",
-    ":proto",
-    "//base",
-    "//components/optimization_guide/core",
-    "//components/optimization_guide/proto:optimization_guide_proto",
-    "//components/prefs",
-    "//services/metrics/public/cpp:metrics_cpp",
-    "//services/metrics/public/cpp:ukm_builders",
   ]
 }
 
@@ -154,74 +104,6 @@ source_set("heuristics_provider") {
   ]
 }
 
-static_library("shopping_service") {
-  sources = [
-    "bookmark_update_manager.cc",
-    "bookmark_update_manager.h",
-    "discount_infos_storage.cc",
-    "discount_infos_storage.h",
-    "metrics/scheduled_metrics_manager.cc",
-    "metrics/scheduled_metrics_manager.h",
-    "price_tracking_utils.cc",
-    "price_tracking_utils.h",
-    "shopping_bookmark_model_observer.cc",
-    "shopping_bookmark_model_observer.h",
-    "shopping_power_bookmark_data_provider.cc",
-    "shopping_power_bookmark_data_provider.h",
-    "shopping_service.cc",
-    "shopping_service.h",
-    "web_extractor.cc",
-    "web_extractor.h",
-    "web_wrapper.cc",
-    "web_wrapper.h",
-  ]
-
-  deps = [
-    ":cart_db_content_proto",
-    ":commerce_constants",
-    ":commerce_info_cache",
-    ":commerce_subscription_db_content_proto",
-    ":discount_infos_db_content_proto",
-    ":discounts_db_content_proto",
-    ":feature_list",
-    ":metrics",
-    ":parcel_tracking_db_content_proto",
-    ":pref_names",
-    ":proto",
-    ":utils",
-    "//base",
-    "//components/bookmarks/browser",
-    "//components/history/core/browser",
-    "//components/keyed_service/core",
-    "//components/leveldb_proto",
-    "//components/optimization_guide/core",
-    "//components/optimization_guide/proto:optimization_guide_proto",
-    "//components/power_bookmarks/core",
-    "//components/power_bookmarks/core:proto",
-    "//components/prefs",
-    "//components/resources:components_resources_grit",
-    "//components/search",
-    "//components/session_proto_db:core",
-    "//components/sessions",
-    "//components/signin/public/identity_manager",
-    "//components/strings:components_strings_grit",
-    "//components/sync/service",
-    "//components/unified_consent",
-    "//services/metrics/public/cpp:metrics_cpp",
-    "//services/network/public/cpp",
-    "//ui/base",
-    "//url",
-  ]
-
-  public_deps = [
-    ":account_checker",
-    ":commerce_types",
-    ":feature_utils",
-    "//components/commerce/core/subscriptions",
-    "//services/data_decoder/public/cpp",
-  ]
-}
-
 source_set("pref_names") {
   sources = [ "pref_names.h" ]
 }
@@ -240,62 +122,7 @@ source_set("prefs") {
   ]
 }
 
-source_set("account_checker") {
-  sources = [
-    "account_checker.cc",
-    "account_checker.h",
-  ]
-
-  deps = [
-    ":commerce_constants",
-    ":feature_list",
-    ":pref_names",
-    ":utils",
-    "//base",
-    "//components/endpoint_fetcher",
-    "//components/prefs",
-    "//components/signin/public/identity_manager",
-    "//components/sync/base",
-    "//components/sync/service",
-    "//components/unified_consent",
-    "//net/traffic_annotation",
-    "//services/network/public/cpp",
-    "//ui/base",
-    "//url",
-  ]
-
-  public_deps = [ "//services/data_decoder/public/cpp" ]
-}
-
 source_set("commerce_constants") {
   sources = [ "commerce_constants.h" ]
 }
 
-source_set("commerce_types") {
-  sources = [
-    "commerce_types.cc",
-    "commerce_types.h",
-  ]
-
-  deps = [
-    ":proto",
-    "//base",
-    "//url",
-  ]
-}
-
-source_set("utils") {
-  sources = [
-    "commerce_utils.cc",
-    "commerce_utils.h",
-  ]
-  deps = [
-    ":commerce_constants",
-    ":commerce_types",
-    ":feature_list",
-    "//components/commerce/core:proto",
-    "//components/endpoint_fetcher",
-    "//components/optimization_guide/core",
-    "//net",
-  ]
-}

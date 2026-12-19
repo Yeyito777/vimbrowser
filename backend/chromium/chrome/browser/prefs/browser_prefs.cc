@@ -258,7 +258,6 @@
 #include "chrome/browser/signin/signin_promo.h"
 #include "chrome/browser/task_manager/task_manager_interface.h"
 #include "chrome/browser/themes/theme_syncable_service.h"
-#include "chrome/browser/ui/commerce/commerce_ui_tab_helper.h"
 #include "chrome/browser/ui/hats/hats_service_desktop.h"
 #include "chrome/browser/ui/read_anything/read_anything_prefs.h"
 #include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_bubble.h"
@@ -1235,7 +1234,8 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   BrowserUserEducationStorageService::RegisterProfilePrefs(registry);
   captions::LiveCaptionController::RegisterProfilePrefs(registry);
   ChromeAuthenticatorRequestDelegate::RegisterProfilePrefs(registry);
-  commerce::CommerceUiTabHelper::RegisterProfilePrefs(registry);
+  // vimbrowser: CommerceUiTabHelper is not built; keep its pref registered.
+  registry->RegisterBooleanPref(prefs::kShouldShowPriceTrackFUEBubble, true);
   DriveService::RegisterProfilePrefs(registry);
   first_run::RegisterProfilePrefs(registry);
   gcm::RegisterProfilePrefs(registry);

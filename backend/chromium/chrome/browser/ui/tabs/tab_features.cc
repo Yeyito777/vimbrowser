@@ -14,7 +14,6 @@
 #include "chrome/browser/actor/ui/actor_ui_tab_controller.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/browsing_topics/browsing_topics_service_factory.h"
-#include "chrome/browser/commerce/shopping_service_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/contextual_cueing/contextual_cueing_helper.h"
 #include "chrome/browser/enterprise/data_protection/data_protection_navigation_controller.h"
@@ -44,7 +43,6 @@
 #include "chrome/browser/ui/autofill/bubble_manager.h"
 #include "chrome/browser/ui/browser_actions.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/commerce/commerce_ui_tab_helper.h"
 #include "chrome/browser/ui/context_highlight/context_highlight_tab_feature.h"
 #include "chrome/browser/ui/cookie_controls/roll_back_mode_b_infobar_controller.h"
 #include "chrome/browser/ui/lens/lens_overlay_controller.h"
@@ -73,8 +71,6 @@
 #include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/views/bookmarks/bookmark_page_action_controller.h"
-#include "chrome/browser/ui/views/commerce/discounts_page_action_view_controller.h"
-#include "chrome/browser/ui/views/commerce/price_insights_page_action_view_controller.h"
 #include "chrome/browser/ui/views/contextual_tasks/contextual_tasks_page_action_controller.h"
 #include "chrome/browser/ui/views/file_system_access/file_system_access_page_action_controller.h"
 #include "chrome/browser/ui/views/intent_picker/intent_picker_view_page_action_controller.h"
@@ -209,11 +205,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
 
     // vimbrowser: no PWA install page action (web apps are not built).
 
-    commerce_price_insights_page_action_view_controller_ =
-        GetUserDataFactory()
-            .CreateInstance<commerce::PriceInsightsPageActionViewController>(
-                tab, tab, *page_action_controller_);
-
     if (IsPageActionMigrated(PageActionIconType::kManagePasswords)) {
       manage_passwords_page_action_controller_ =
           std::make_unique<ManagePasswordsPageActionController>(
@@ -275,17 +266,7 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
             tab.GetContents());
 
     if (!profile->IsIncognitoProfile()) {
-      // TODO(crbug.com/40863325): Consider using the in-memory cache instead.
-      commerce_ui_tab_helper_ =
-          GetUserDataFactory().CreateInstance<commerce::CommerceUiTabHelper>(
-              tab, tab,
-              commerce::ShoppingServiceFactory::GetForBrowserContext(profile),
-              BookmarkModelFactory::GetForBrowserContext(profile),
-              ImageFetcherServiceFactory::GetForKey(profile->GetProfileKey())
-                  ->GetImageFetcher(
-                      image_fetcher::ImageFetcherConfig::kNetworkOnly),
-              side_panel_registry_.get());
-
+      // vimbrowser: no shopping/commerce tab helper.
       roll_back_mode_b_infobar_controller_ =
           std::make_unique<RollBackModeBInfoBarController>(tab.GetContents());
     }
@@ -333,15 +314,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
     }
 
   }  // IsInNormalWindow() end.
-
-  // This block instantiates the page action controllers that depends on the
-  // `commerce_ui_tab_helper_` and not need to be created before.
-  if (commerce_ui_tab_helper_) {
-    commerce_discounts_page_action_view_controller_ =
-        GetUserDataFactory()
-            .CreateInstance<commerce::DiscountsPageActionViewController>(
-                tab, tab, *page_action_controller_, *commerce_ui_tab_helper_);
-  }
 
   if (base::FeatureList::IsEnabled(
           autofill::features::kAutofillShowBubblesBasedOnPriorities)) {

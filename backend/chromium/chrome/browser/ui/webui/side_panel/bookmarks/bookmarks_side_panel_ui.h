@@ -110,16 +110,12 @@ class BookmarksSidePanelUI
   std::unique_ptr<BookmarksPageHandler> bookmarks_page_handler_;
   mojo::Receiver<side_panel::mojom::BookmarksPageHandlerFactory>
       bookmarks_page_factory_receiver_{this};
-  std::unique_ptr<commerce::ShoppingServiceHandler> shopping_service_handler_;
   mojo::Receiver<shopping_service::mojom::ShoppingServiceHandlerFactory>
       shopping_service_factory_receiver_{this};
-  std::unique_ptr<commerce::PriceTrackingHandler> price_tracking_handler_;
   mojo::Receiver<commerce::price_tracking::mojom::PriceTrackingHandlerFactory>
       price_tracking_factory_receiver_{this};
   std::unique_ptr<page_image_service::ImageServiceHandler>
       image_service_handler_;
-  std::unique_ptr<commerce::ShoppingListContextMenuController>
-      shopping_list_context_menu_controller_;
 
   WEB_UI_CONTROLLER_TYPE_DECL();
 };

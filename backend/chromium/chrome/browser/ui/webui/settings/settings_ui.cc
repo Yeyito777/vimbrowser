@@ -20,7 +20,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/commerce/shopping_service_factory.h"
 #include "chrome/browser/glic/public/glic_enabling.h"
 #include "chrome/browser/glic/public/glic_keyed_service.h"
 #include "chrome/browser/history_embeddings/history_embeddings_utils.h"
@@ -106,8 +105,6 @@
 #include "components/autofill/core/common/autofill_features.h"
 #include "components/browsing_data/core/features.h"
 #include "components/commerce/core/commerce_feature_list.h"
-#include "components/commerce/core/feature_utils.h"
-#include "components/commerce/core/shopping_service.h"
 #include "components/compose/buildflags.h"
 #include "components/compose/core/browser/compose_features.h"
 #include "components/content_settings/core/common/features.h"
@@ -277,14 +274,8 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
   html_source->AddBoolean("hasEnterpriseLabel",
                           entry && !entry->GetEnterpriseProfileLabel().empty());
 
-  commerce::ShoppingService* shopping_service =
-      commerce::ShoppingServiceFactory::GetForBrowserContext(profile);
-  html_source->AddBoolean("changePriceEmailNotificationsEnabled",
-                          shopping_service->IsShoppingListEligible());
-  if (shopping_service->IsShoppingListEligible()) {
-    commerce::ShoppingServiceFactory::GetForBrowserContext(profile)
-        ->FetchPriceEmailPref();
-  }
+  // vimbrowser: shopping/price tracking is not built.
+  html_source->AddBoolean("changePriceEmailNotificationsEnabled", false);
 
   TemplateURLService* template_url_service =
       TemplateURLServiceFactory::GetForProfile(profile);

@@ -10,7 +10,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/commerce/shopping_service_factory.h"
 #include "chrome/browser/favicon/favicon_service_factory.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
@@ -20,9 +19,6 @@
 #include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/bookmarks/managed/managed_bookmark_service.h"
 #include "components/bookmarks/managed/managed_bookmark_util.h"
-#include "components/commerce/core/commerce_feature_list.h"
-#include "components/commerce/core/price_tracking_utils.h"
-#include "components/commerce/core/shopping_service.h"
 #include "components/favicon/core/favicon_util.h"
 #include "components/favicon_base/favicon_types.h"
 #include "components/history/core/browser/history_service.h"
@@ -44,48 +40,6 @@
 #include "chrome/browser/bookmarks/bookmark_merged_surface_service.h"
 #include "chrome/browser/bookmarks/bookmark_merged_surface_service_factory.h"
 #endif  // !BUILDFLAG(IS_ANDROID)
-
-namespace {
-
-class ShoppingCollectionProvider
-    : public power_bookmarks::SuggestedSaveLocationProvider {
- public:
-  ShoppingCollectionProvider(bookmarks::BookmarkModel* model, Profile* profile)
-      : model_(model), profile_(profile) {}
-  ShoppingCollectionProvider(const ShoppingCollectionProvider&) = delete;
-  ShoppingCollectionProvider& operator=(const ShoppingCollectionProvider&) =
-      delete;
-  ~ShoppingCollectionProvider() override = default;
-
-  const bookmarks::BookmarkNode* GetSuggestion(const GURL& url) override {
-    commerce::ShoppingService* service =
-        commerce::ShoppingServiceFactory::GetForBrowserContext(profile_);
-    if (!service || !service->GetAvailableProductInfoForUrl(url).has_value()) {
-      return nullptr;
-    }
-    return commerce::GetShoppingCollectionBookmarkFolder(model_.get(), true);
-  }
-
-  base::TimeDelta GetBackoffTime() override {
-    // TODO(b:291326480): Make this configurable.
-    return base::Hours(2);
-  }
-
-  std::string GetFeatureNameForMetrics() override {
-    return "ShoppingCollection";
-  }
-
-  void OnSuggestionRejected() override {
-    base::RecordAction(base::UserMetricsAction(
-        "Commerce.PriceTracking.ShoppingCollection.RejectedSuggestion"));
-  }
-
- private:
-  raw_ptr<bookmarks::BookmarkModel> model_;
-  raw_ptr<Profile> profile_;
-};
-
-}  // namespace
 
 ChromeBookmarkClient::ChromeBookmarkClient(
     Profile* profile,
@@ -119,10 +73,7 @@ void ChromeBookmarkClient::Init(bookmarks::BookmarkModel* model) {
   }
   model_ = model;
 
-  shopping_save_location_provider_ =
-      std::make_unique<ShoppingCollectionProvider>(model, profile_);
-
-  AddSuggestedSaveLocationProvider(shopping_save_location_provider_.get());
+  // vimbrowser: no shopping-collection save-location suggestions.
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   offline_page_observer_ =

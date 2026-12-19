@@ -60,11 +60,6 @@ namespace actor::ui {
 class ActorUiTabControllerInterface;
 }  // namespace actor::ui
 
-namespace commerce {
-class CommerceUiTabHelper;
-class PriceInsightsPageActionViewController;
-class DiscountsPageActionViewController;
-}  // namespace commerce
 
 namespace enterprise_data_protection {
 class DataProtectionNavigationController;
@@ -217,9 +212,6 @@ class TabFeatures {
     return read_anything_side_panel_controller_.get();
   }
 
-  commerce::CommerceUiTabHelper* commerce_ui_tab_helper() {
-    return commerce_ui_tab_helper_.get();
-  }
 
   contextual_tasks::ContextualTasksTabVisitTracker*
   contextual_tasks_tab_visit_tracker() {
@@ -379,8 +371,6 @@ class TabFeatures {
   std::unique_ptr<ReadAnythingSidePanelController>
       read_anything_side_panel_controller_;
 
-  // Responsible for commerce related features.
-  std::unique_ptr<commerce::CommerceUiTabHelper> commerce_ui_tab_helper_;
 
   // The tab-scoped extension side-panel manager. There is a separate
   // window-scoped extension side-panel manager.
@@ -441,13 +431,7 @@ class TabFeatures {
   std::unique_ptr<JsOptimizationsPageActionController>
       js_optimizations_page_action_controller_;
 
-  // Responsible for managing the commerce "Price insights" page action.
-  std::unique_ptr<commerce::PriceInsightsPageActionViewController>
-      commerce_price_insights_page_action_view_controller_;
 
-  // Responsible for managing the commerce "Price insights" page action.
-  std::unique_ptr<commerce::DiscountsPageActionViewController>
-      commerce_discounts_page_action_view_controller_;
 
   // Contains the recent collaboration message for a shared tab.
   std::unique_ptr<tab_groups::CollaborationMessagingTabData>

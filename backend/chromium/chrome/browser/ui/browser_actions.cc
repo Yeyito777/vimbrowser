@@ -46,7 +46,6 @@
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/commerce/commerce_ui_tab_helper.h"
 #include "chrome/browser/ui/customize_chrome/side_panel_controller.h"
 #include "chrome/browser/ui/intent_picker_tab_helper.h"
 #include "chrome/browser/ui/lens/lens_overlay_controller.h"
@@ -76,7 +75,6 @@
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/user_education/browser_user_education_interface.h"
 #include "chrome/browser/ui/views/bookmarks/bookmark_page_action_controller.h"
-#include "chrome/browser/ui/views/commerce/discounts_page_action_view_controller.h"
 #include "chrome/browser/ui/views/file_system_access/file_system_access_bubble_controller.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
@@ -103,7 +101,6 @@
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/collaboration/public/messaging/activity_log.h"
-#include "components/commerce/core/metrics/discounts_metric_collector.h"
 #include "components/content_settings/core/common/features.h"
 #include "components/contextual_tasks/public/features.h"
 #include "components/feature_engagement/public/feature_constants.h"
@@ -541,17 +538,10 @@ void BrowserActions::InitializeBrowserActions() {
 
   root_action_item_->AddChild(
       actions::ActionItem::Builder(
-          base::BindRepeating(
-              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
-                 actions::ActionInvocationContext context) {
-                auto* tab_helper = bwi->GetActiveTabInterface()
-                                       ->GetTabFeatures()
-                                       ->commerce_ui_tab_helper();
-                CHECK(tab_helper);
-
-                tab_helper->OnPriceInsightsIconClicked();
-              },
-              bwi))
+          // vimbrowser: shopping/commerce is not built; the action stays
+          // registered for page-action lookups but does nothing.
+          base::BindRepeating([](actions::ActionItem* item,
+                                 actions::ActionInvocationContext context) {}))
           .SetActionId(kActionCommercePriceInsights)
           // The tooltip text is used as a default text. The
           // PriceInsightsPageActionViewController will override it based on its
@@ -566,29 +556,9 @@ void BrowserActions::InitializeBrowserActions() {
 
   root_action_item_->AddChild(
       actions::ActionItem::Builder(
-          base::BindRepeating(
-              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
-                 actions::ActionInvocationContext context) {
-                auto* tab_features =
-                    bwi->GetActiveTabInterface()->GetTabFeatures();
-                CHECK(tab_features);
-                auto* page_action_controller =
-                    commerce::DiscountsPageActionViewController::From(
-                        *bwi->GetActiveTabInterface());
-                CHECK(page_action_controller);
-                page_action_controller->MaybeShowBubble(/*from_user=*/true);
-
-                auto* commerce_ui_tab_helper =
-                    tab_features->commerce_ui_tab_helper();
-                CHECK(commerce_ui_tab_helper);
-
-                commerce::metrics::DiscountsMetricCollector::
-                    RecordDiscountsPageActionIconClicked(
-                        commerce_ui_tab_helper->IsPageActionIconExpanded(
-                            PageActionIconType::kDiscounts),
-                        commerce_ui_tab_helper->GetDiscounts());
-              },
-              bwi))
+          // vimbrowser: shopping/commerce is not built.
+          base::BindRepeating([](actions::ActionItem* item,
+                                 actions::ActionInvocationContext context) {}))
           .SetActionId(kActionCommerceDiscounts)
           .SetText(l10n_util::GetStringUTF16(IDS_DISCOUNT_ICON_EXPANDED_TEXT))
           .SetTooltipText(
