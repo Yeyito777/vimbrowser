@@ -82,11 +82,6 @@ blink_module_manifest = [
     ]
   },
   {
-    name = "managed_device"
-    interfaces = [ "navigator_managed_data" ]
-    supplements = [ "navigator_managed" ]
-  },
-  {
     name = "beacon"
     supplements = [ "navigator_beacon" ]
   },
@@ -639,11 +634,6 @@ blink_module_manifest = [
     ]
     supplements = [ "navigator_keyboard" ]
     sync_iterators = [ "sync_iterator_keyboard_layout_map" ]
-  },
-  {
-    name = "locked_mode"
-    interfaces = [ "locked_mode" ]
-    supplements = [ "navigator_locked_mode" ]
   },
   {
     name = "locks"

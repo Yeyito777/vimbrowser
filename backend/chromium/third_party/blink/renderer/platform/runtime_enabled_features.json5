@@ -1964,13 +1964,6 @@
       status: "test",
     },
     {
-      name: "DeviceAttributes",
-      status: {
-        "ChromeOS": "stable",
-        "default": "experimental",
-      },
-    },
-    {
       name: "DeviceBoundSessionCredentials",
       origin_trial_feature_name: "DeviceBoundSessionCredentials",
       origin_trial_os: ["win", "linux", "mac"],
@@ -3420,12 +3413,6 @@
       // network::features::kLocalNetworkAccessChecksWebRTC.
     },
     {
-      name: "LockedMode",
-      status: "test",
-      // Enabled by features::kLockedMode.
-      public: true,
-    },
-    {
       // When the start-of-line position cannot be determined (e.g., because
       // the caret is in an empty inline element with no layout information),
       // fall back to the start of the enclosing block rather than the start
@@ -3495,10 +3482,6 @@
       // settings in System Settings > Privacy & Security > Clipboard.
       name: "MacSystemClipboardPermissionCheck",
       status: {"Mac": "stable", "default": ""},
-    },
-    {
-      name: "ManagedConfiguration",
-      status: "stable",
     },
     {
       name: "ManualText",

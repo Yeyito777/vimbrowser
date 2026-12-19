@@ -4,14 +4,14 @@ async function check({dawn, requireGL}) {
   const expect = (ok, label) => { if (!ok) errors.push(label); };
   expect(isSecureContext, "insecure test origin");
   for (const key of ["setAppBadge", "clearAppBadge", "share", "canShare", "getInstalledRelatedApps",
-                     "xr", "presentation", "install", "subApps", "windowControlsOverlay"]) {
+                     "managed", "lockedMode", "xr", "presentation", "install", "subApps", "windowControlsOverlay"]) {
     expect(!(key in navigator), "navigator." + key);
   }
   if ("document" in self) {
     for (const key of ["onbeforeinstallprompt", "onappinstalled", "BeforeInstallPromptEvent",
                        "SubApps", "LaunchQueue", "LaunchParams", "launchQueue", "WindowControlsOverlay",
                        "Presentation", "PresentationRequest", "PresentationConnection", "RemotePlayback",
-                       "HTMLInstallElement", "maximize", "minimize", "restore", "setResizable"]) {
+                       "LockedMode", "NavigatorManagedData", "HTMLInstallElement", "maximize", "minimize", "restore", "setResizable"]) {
       expect(!(key in self), "window." + key);
     }
     expect(document.createElement("install") instanceof HTMLUnknownElement, "install tag");

@@ -14675,18 +14675,6 @@ void RenderFrameHostImpl::GetGeolocationService(
   geolocation_service_->Bind(std::move(receiver));
 }
 
-void RenderFrameHostImpl::GetDeviceInfoService(
-    mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver) {
-  GetContentClient()->browser()->CreateDeviceInfoService(this,
-                                                         std::move(receiver));
-}
-
-void RenderFrameHostImpl::GetManagedConfigurationService(
-    mojo::PendingReceiver<blink::mojom::ManagedConfigurationService> receiver) {
-  GetContentClient()->browser()->CreateManagedConfigurationService(
-      this, std::move(receiver));
-}
-
 void RenderFrameHostImpl::GetFontAccessManager(
     mojo::PendingReceiver<blink::mojom::FontAccessManager> receiver) {
   GetStoragePartition()->GetFontAccessManager()->BindReceiver(

@@ -122,8 +122,6 @@ class ScopedClosureRunner;
 
 namespace blink {
 namespace mojom {
-class DeviceAPIService;
-class ManagedConfigurationService;
 class RendererPreferenceWatcher;
 class WindowFeatures;
 enum class WebFeature : int32_t;
@@ -2234,15 +2232,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::BrowserContext* browser_context,
       const GURL& url,
       const std::string& mime_type);
-
-  virtual void CreateDeviceInfoService(
-      RenderFrameHost* render_frame_host,
-      mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver);
-
-  virtual void CreateManagedConfigurationService(
-      RenderFrameHost* render_frame_host,
-      mojo::PendingReceiver<blink::mojom::ManagedConfigurationService>
-          receiver);
 
   // Allows the embedder to provide an implementation of the Serial API.
   virtual SerialDelegate* GetSerialDelegate();

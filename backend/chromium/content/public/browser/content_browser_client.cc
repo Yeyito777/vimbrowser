@@ -1134,15 +1134,6 @@ bool ContentBrowserClient::ShouldForceDownloadResource(
   return false;
 }
 
-void ContentBrowserClient::CreateDeviceInfoService(
-    RenderFrameHost* render_frame_host,
-    mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver) {}
-
-void ContentBrowserClient::CreateManagedConfigurationService(
-    RenderFrameHost* render_frame_host,
-    mojo::PendingReceiver<blink::mojom::ManagedConfigurationService> receiver) {
-}
-
 SerialDelegate* ContentBrowserClient::GetSerialDelegate() {
   return nullptr;
 }

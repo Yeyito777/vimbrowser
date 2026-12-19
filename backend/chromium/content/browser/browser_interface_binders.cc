@@ -129,7 +129,6 @@
 #include "third_party/blink/public/mojom/content_index/content_index.mojom.h"
 #include "third_party/blink/public/mojom/cookie_store/cookie_store.mojom.h"
 #include "third_party/blink/public/mojom/credentialmanagement/credential_manager.mojom.h"
-#include "third_party/blink/public/mojom/device/device.mojom.h"
 #include "third_party/blink/public/mojom/feature_observer/feature_observer.mojom.h"
 #include "third_party/blink/public/mojom/file/file_utilities.mojom.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_manager.mojom.h"
@@ -756,12 +755,6 @@ void PopulateBinderMapWithContext(
 
   map->Add<blink::mojom::SpeechSynthesis>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetSpeechSynthesis>);
-
-  map->Add<blink::mojom::DeviceAPIService>(
-      &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetDeviceInfoService>);
-  map->Add<blink::mojom::ManagedConfigurationService>(
-      &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::GetManagedConfigurationService>);
 
   map->Add<blink::mojom::WebSocketConnector>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::CreateWebSocketConnector>);
