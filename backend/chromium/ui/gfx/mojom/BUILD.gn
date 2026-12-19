@@ -332,6 +332,12 @@ mojom("mojom") {
           },
         ]
         traits_sources = []
+
+        # vimbrowser: link-dead on Linux, but macOS sends CALayerParams
+        # between the GPU and browser processes.
+        if (is_mac) {
+          traits_sources += [ "ca_layer_params_mojom_traits.cc" ]
+        }
         traits_headers = [ "ca_layer_params_mojom_traits.h" ]
         traits_public_deps = [ "//ui/gfx" ]
       },

@@ -73,6 +73,11 @@ source_set("extensions") {
       "web_file_handlers/multiclient_util.h",
     ]
 
+    # vimbrowser: link-dead on Linux, but macOS app shims and browser commands use it.
+    if (is_mac) {
+      sources += [ "app_launch_params.cc" ]
+    }
+
     public_deps += [
       "//base",
       "//chrome/browser/ui:browser_list",

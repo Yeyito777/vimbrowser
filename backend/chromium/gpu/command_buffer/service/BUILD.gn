@@ -303,6 +303,16 @@ target(link_target_type, "gles2_sources") {
     "webgpu_decoder.h",
   ]
 
+  # vimbrowser: link-dead on Linux, but macOS composites through Dawn/Metal and Skia Graphite.
+  if (is_mac) {
+    sources += [
+      "graphite_precompile.cc",
+      "graphite_utils.cc",
+      "shared_image/gl_texture_passthrough_fallback_image_representation.cc",
+      "webgpu_cmd_validation.cc",
+    ]
+  }
+
   if (use_dawn) {
     deps += [ "//gpu/webgpu:common" ]
     sources += [

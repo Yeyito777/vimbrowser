@@ -64,6 +64,12 @@ mojom("mojom") {
       ]
 
       traits_sources = []
+
+      # vimbrowser: link-dead on Linux, but macOS remote_cocoa sends ui::Events
+      # over mojo.
+      if (is_mac) {
+        traits_sources += [ "event_mojom_traits.cc" ]
+      }
       traits_headers = [ "//ui/events/event.h" ]
       traits_private_headers = [ "event_mojom_traits.h" ]
       traits_public_deps = [

@@ -437,6 +437,12 @@ if (is_win || is_mac || is_linux) {
       "tag.h",
     ]
 
+    # vimbrowser: link-dead on Linux, but google_brand_mac.cc reads the brand
+    # tag with it.
+    if (is_mac) {
+      sources += [ "tag.cc" ]
+    }
+
     deps = [ "//base" ]
   }
 

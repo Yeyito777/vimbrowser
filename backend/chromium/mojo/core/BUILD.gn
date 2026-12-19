@@ -88,6 +88,11 @@ source_set("impl_for_embedder") {
     "scoped_ipcz_handle.cc",
   ]
 
+  # vimbrowser: link-dead on Linux, but channel_mac.cc sends Mach ports in envelopes.
+  if (is_mac) {
+    sources += [ "ipcz_driver/envelope.cc" ]
+  }
+
   public_deps = [
     "//base",
     "//mojo:buildflags",

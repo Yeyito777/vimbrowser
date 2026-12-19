@@ -2181,6 +2181,16 @@ source_set("browser") {
     "worker_host/worker_script_loader_factory.h",
   ]
 
+  # vimbrowser: link-dead on Linux, but the macOS build uses them: drag-out of
+  # files (promise files) and camera hot-plug notifications.
+  if (is_mac) {
+    sources += [
+      "download/drag_download_file.cc",
+      "download/drag_download_util.cc",
+      "renderer_host/media/video_capture_devices_changed_observer.cc",
+    ]
+  }
+
   if (enable_bluetooth_emulation) {
     deps += [
       "//device/bluetooth:fake_bluetooth",

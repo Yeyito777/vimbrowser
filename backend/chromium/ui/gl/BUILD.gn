@@ -150,6 +150,11 @@ component("gl") {
     "trace_util.h",
   ]
 
+  # vimbrowser: link-dead on Linux, but the macOS CoreAnimation presenter (ImageTransportSurfaceOverlayMac) derives from it.
+  if (is_mac) {
+    sources += [ "presenter.cc" ]
+  }
+
   configs += [
     "//build/config/compiler:wexit_time_destructors",
     "//build/config/compiler:wglobal_constructors",

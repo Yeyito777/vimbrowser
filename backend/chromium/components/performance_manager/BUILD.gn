@@ -303,6 +303,11 @@ static_library("performance_manager") {
     "worker_watcher.h",
   ]
 
+  # vimbrowser: link-dead on Linux, but macOS process priority voting uses it.
+  if (is_mac) {
+    sources += [ "execution_context_priority/inherit_parent_priority_voter.cc" ]
+  }
+
   deps = [
     "//components/content_settings/core/common",
     "//components/guest_view/buildflags",

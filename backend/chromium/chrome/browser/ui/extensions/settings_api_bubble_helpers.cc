@@ -108,7 +108,9 @@ void RegisterSettingsOverriddenUiPrefs(PrefRegistrySimple* registry) {
 void MaybeShowExtensionControlledHomeNotification(
     BrowserWindowInterface* browser,
     content::WebContents* web_contents) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+  // vimbrowser: the extension-controlled home page dialog is not built (as on
+  // Linux), so macOS does not show it either.
+#if BUILDFLAG(IS_WIN)
   auto* profile = browser->GetProfile();
   auto bubble_delegate =
       std::make_unique<ControlledHomeDialogController>(profile, web_contents);

@@ -97,9 +97,11 @@ void DeleteOldComponents(const base::FilePath& user_data_dir) {
 void RegisterComponentsForUpdate() {
   auto* const cus = g_browser_process->component_updater();
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+  // vimbrowser: no Chrome updater recovery component on macOS either (its
+  // installer is not built; vimbrowser is not updated by Google's updater).
+#if BUILDFLAG(IS_WIN)
   RegisterRecoveryImprovedComponent(cus, g_browser_process->local_state());
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#endif  // BUILDFLAG(IS_WIN)
 
 #if BUILDFLAG(ENABLE_MEDIA_FOUNDATION_WIDEVINE_CDM)
   RegisterMediaFoundationWidevineCdmComponent(cus);

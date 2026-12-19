@@ -5,6 +5,12 @@
 source_set("features") {
   sources = []
 
+  # vimbrowser: link-dead on Linux, but the macOS platform SSO policy
+  # observer reads these features.
+  if (is_mac) {
+    sources += [ "platform_auth_features.cc" ]
+  }
+
   public = [ "platform_auth_features.h" ]
 
   public_deps = [ "//base" ]

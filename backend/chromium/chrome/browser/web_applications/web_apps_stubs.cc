@@ -66,6 +66,12 @@
 #include "chrome/browser/web_applications/web_app_tab_helper.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_utils.h"  // nogncheck
 #include "chrome/browser/web_applications/web_install_service_impl.h"  // nogncheck
+#include "build/build_config.h"
+
+#if BUILDFLAG(IS_MAC)
+#include "chrome/browser/web_applications/extensions/launch.h"  // nogncheck
+#include "chrome/browser/web_applications/os_integration/os_integration_test_override.h"  // nogncheck
+#endif
 
 void WebAppSettingsNavigationThrottle::MaybeCreateAndAdd(content::NavigationThrottleRegistry& registry) {}
 std::string apps::GetAppIdForWebContents(content::WebContents* web_contents) { return {}; }
@@ -242,7 +248,9 @@ void internal::CommandBase::CompleteAndSelfDestructInternal(CommandResult result
 content::WebContents* internal::CommandBase::GetInstallingWebContents(base::PassKey<WebAppCommandManager>) { return nullptr; }
 void internal::CommandBase::OnShutdown(base::PassKey<WebAppCommandManager>) const {}
 WebAppCommandManager* internal::CommandBase::command_manager() const { return nullptr; }
+#if !BUILDFLAG(IS_MAC)  // vimbrowser: web_app_shortcut_mac.mm defines it.
 void internals::DeleteAllShortcutsForProfile(const base::FilePath& profile_path) {}
+#endif
 scoped_refptr<base::SequencedTaskRunner> internals::GetShortcutIOTaskRunner() { return {}; }
 
 }  // namespace web_app
@@ -418,3 +426,60 @@ ShareTarget::~ShareTarget() = default;
 ShareTarget::Params::~Params() = default;
 ShareTarget::Files::~Files() = default;
 }  // namespace apps
+
+#if BUILDFLAG(IS_MAC)
+// vimbrowser: macOS app shims (web app and Chrome App shims), the
+// apps-folder/auto-login helpers and the notification permission UI still
+// name these. Web apps are never enabled, so they are unreachable.
+
+namespace web_app {
+apps::LaunchContainer ConvertDisplayModeToAppLaunchContainer(
+    DisplayMode display_mode) {
+  return apps::LaunchContainer::kLaunchContainerTab;
+}
+void LaunchExtensionOrWebApp(
+    Profile* profile,
+    apps::AppLaunchParams params,
+    base::OnceCallback<void(content::WebContents*)> callback) {
+  std::move(callback).Run(nullptr);
+}
+DisplayMode WebAppRegistrar::GetAppEffectiveDisplayMode(
+    const webapps::AppId& app_id) const {
+  return DisplayMode::kBrowser;
+}
+std::vector<WebAppShortcutsMenuItemInfo>
+WebAppRegistrar::GetAppShortcutsMenuItemInfos(
+    const webapps::AppId& app_id) const {
+  return {};
+}
+std::unique_ptr<ShortcutInfo> ShortcutInfoForExtensionAndProfile(
+    const extensions::Extension* app,
+    Profile* profile) {
+  return nullptr;
+}
+void CreateShortcuts(ShortcutCreationReason reason,
+                     const ShortcutLocations& locations,
+                     Profile* profile,
+                     const extensions::Extension* app,
+                     CreateShortcutsCallback callback) {
+  std::move(callback).Run(false);
+}
+std::optional<webapps::AppId>
+WebAppTabHelper::GetAppIdForNotificationAttribution(
+    content::WebContents* web_contents) {
+  return std::nullopt;
+}
+scoped_refptr<OsIntegrationTestOverride> OsIntegrationTestOverride::Get() {
+  return nullptr;
+}
+namespace internals {
+base::FilePath GetShortcutDataDir(const ShortcutInfo& shortcut_info) {
+  return {};
+}
+void PostAsyncShortcutIOTask(
+    base::OnceCallback<void(std::unique_ptr<ShortcutInfo>)> task,
+    std::unique_ptr<ShortcutInfo> shortcut_info,
+    const base::Location& location) {}
+}  // namespace internals
+}  // namespace web_app
+#endif  // BUILDFLAG(IS_MAC)

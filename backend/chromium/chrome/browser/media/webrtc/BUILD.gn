@@ -88,6 +88,11 @@ source_set("webrtc") {
     "window_icon_util.h",
   ]
 
+  # vimbrowser: link-dead on Linux, but the macOS ScreenCaptureKit thumbnail capturer uses it.
+  if (is_mac) {
+    sources += [ "delegated_source_list_capturer.cc" ]
+  }
+
   public_deps = [
     "//base",
     "//build:buildflag_header_h",

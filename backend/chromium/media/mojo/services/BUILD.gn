@@ -66,6 +66,14 @@ component("services") {
     "webrtc_video_perf_recorder.h",
   ]
 
+  # vimbrowser: link-dead on Linux, but macOS AudioToolbox decode/encode runs through these services.
+  if (is_mac) {
+    sources += [
+      "mojo_audio_decoder_service.cc",
+      "mojo_audio_encoder_service.cc",
+    ]
+  }
+
   if (enable_playback_events_recorder) {
     sources += [
       "playback_events_recorder.cc",

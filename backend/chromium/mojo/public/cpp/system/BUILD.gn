@@ -48,6 +48,11 @@ component("system") {
     "wait_set.h",
   ]
 
+  # vimbrowser: link-dead on Linux, but macOS helper/app-shim connections use it.
+  if (is_mac) {
+    sources += [ "isolated_connection.cc" ]
+  }
+
   public_deps = [
     "//base",
     "//mojo/core/embedder",

@@ -229,6 +229,12 @@ mojom("mojom") {
       ]
       traits_headers = [ "supported_audio_decoder_config_mojom_traits.h" ]
       traits_sources = []
+
+      # vimbrowser: link-dead on Linux, but the macOS audio decoder path
+      # (MojoAudioDecoder) deserializes these configs.
+      if (is_mac) {
+        traits_sources += [ "supported_audio_decoder_config_mojom_traits.cc" ]
+      }
       traits_public_deps = [
         "//base",
         "//media",

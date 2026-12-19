@@ -69,6 +69,14 @@ component("platform") {
     "inspect/ax_tree_indexer.h",
   ]
 
+  # vimbrowser: link-dead on Linux, but the macOS accessibility inspect code uses them.
+  if (is_mac) {
+    sources += [
+      "inspect/ax_inspect_scenario.cc",
+      "inspect/ax_inspect_utils.cc",
+    ]
+  }
+
   configs += [
     "//build/config/compiler:wexit_time_destructors",
     "//build/config/compiler:wglobal_constructors",
@@ -128,6 +136,11 @@ component("platform") {
       "browser_accessibility_manager.h",
       "one_shot_accessibility_tree_search.h",
     ]
+
+    # vimbrowser: link-dead on Linux, but the Cocoa accessibility code uses it.
+    if (is_mac) {
+      sources += [ "one_shot_accessibility_tree_search.cc" ]
+    }
   }
 
   if (has_native_accessibility) {

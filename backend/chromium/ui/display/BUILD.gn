@@ -54,6 +54,11 @@ component("display") {
     "unified_desktop_utils.h",
   ]
 
+  # vimbrowser: link-dead on Linux, but the macOS Screen implementation derives from ScreenBase.
+  if (is_mac) {
+    sources += [ "screen_base.cc" ]
+  }
+
   if (is_mac) {
     sources += [
       "mac/ca_display_link_mac.h",

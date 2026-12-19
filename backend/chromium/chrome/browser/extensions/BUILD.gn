@@ -432,6 +432,11 @@ source_set("extensions") {
     "window_controller_list.h",
     "window_controller_list_observer.h",
   ]
+
+  # vimbrowser: link-dead on Linux, but macOS extension management checks the management authority with it.
+  if (is_mac) {
+    sources += [ "management/management_util.cc" ]
+  }
   configs += [
     "//build/config:precompiled_headers",
     "//build/config/compiler:wexit_time_destructors",

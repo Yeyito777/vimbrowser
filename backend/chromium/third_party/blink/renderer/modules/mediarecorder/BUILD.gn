@@ -33,6 +33,11 @@ blink_modules_sources("mediarecorder") {
     "video_track_recorder.h",
   ]
 
+  # vimbrowser: link-dead on Linux, but MediaRecorder uses the platform AAC encoder on macOS.
+  if (is_mac) {
+    sources += [ "audio_track_mojo_encoder.cc" ]
+  }
+
   deps = [
     "//media",
     "//media/gpu",
