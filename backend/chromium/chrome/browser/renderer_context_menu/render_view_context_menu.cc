@@ -1239,13 +1239,8 @@ void RenderViewContextMenu::RecordUsedItem(int id) {
       // Ignore using right click + open in new tab for internal links.
       !params_.link_url.SchemeIs(content::kChromeUIScheme)) {
     const GURL doc_url = params_.frame_url;
-    const GURL history_url = GURL(chrome::kChromeUIHistoryURL);
-    if (doc_url == history_url.Resolve(chrome::kChromeUIHistorySyncedTabs)) {
-      UMA_HISTOGRAM_ENUMERATION(
-          "HistoryPage.OtherDevicesMenu",
-          browser_sync::SyncedTabsHistogram::OPENED_LINK_VIA_CONTEXT_MENU,
-          browser_sync::SyncedTabsHistogram::LIMIT);
-    } else if (doc_url == GURL(chrome::kChromeUIDownloadsURL)) {
+    // vimbrowser: no chrome://history page (synced tabs metric dropped).
+    if (doc_url == GURL(chrome::kChromeUIDownloadsURL)) {
       base::RecordAction(base::UserMetricsAction(
           "Downloads_OpenUrlOfDownloadedItemFromContextMenu"));
     } else if (doc_url.DeprecatedGetOriginAsURL() ==
