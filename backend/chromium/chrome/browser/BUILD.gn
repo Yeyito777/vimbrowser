@@ -263,8 +263,6 @@ static_library("browser") {
     "data_sharing/data_sharing_navigation_utils.cc",
     "data_sharing/data_sharing_navigation_utils.h",
     "data_sharing/data_sharing_service_factory.cc",
-    "data_sharing/personal_collaboration_data/personal_collaboration_data_service_factory.cc",
-    "data_sharing/personal_collaboration_data/personal_collaboration_data_service_factory.h",
     "defaults.cc",
     "defaults.h",
     "download/background_download_service_factory.cc",
