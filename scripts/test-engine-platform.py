@@ -4,6 +4,8 @@
 Run scripts/test-engine-platform.py build-ci after the Linux CEF and shell build.
 Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral ports.
 Add --renderer for scripts, layout, canvas, media and background sync.
+Add --diagnostics for CDP histograms, Perfetto, process lifecycle and clean
+shutdown. This requires websocket-client and the vimbrowser-ipc binary.
 Add --check-policy to build a throwaway copy of the shell with CEF platform
 policy enabled and check initial policy enforcement and live config reload.
 This mode needs the original CMake cache, distribution, and build tools.
@@ -18,10 +20,12 @@ import queue
 import selectors
 import shutil
 import signal
+import socket
 import subprocess
 import tempfile
 import threading
 import time
+import urllib.request
 
 
 PROBE = """
@@ -210,6 +214,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = body.replace('CHECK_POLICY', json.dumps(bool(self.server.policy)))
             body = body.replace('CHECK_RENDERER', json.dumps(self.server.renderer))
             mime = 'text/html'
+        elif self.path == '/child-frame':
+            body = """<script>
+              const worker = new Worker('/worker.js');
+              worker.onmessage = e => parent.postMessage(!!e.data.ua, '*');
+            </script>"""
+            mime = 'text/html'
         elif self.path in ('/classic.js', '/module.js'):
             name = 'self.scriptProbe =' if self.path == '/classic.js' else 'export const answer ='
             body = name + ' x => 2*(x+1);' + ' ' * 18000
@@ -306,6 +316,130 @@ def build_policy_shell(build, tmp):
     return out / 'Release'
 
 
+def check_diagnostics(port, page_url):
+    import websocket
+
+    def endpoint(path):
+        with urllib.request.urlopen(f'http://127.0.0.1:{port}/json/{path}', timeout=5) as r:
+            return json.load(r)
+
+    class CDP:
+        def __init__(self, url):
+            self.socket = websocket.create_connection(url, suppress_origin=True, timeout=10)
+            self.serial = 0
+            self.events = set()
+            self.finished = False
+            self.breakdowns = []
+
+        def receive(self):
+            message = json.loads(self.socket.recv())
+            if message.get('method') == 'Tracing.dataCollected':
+                for item in message['params']['value']:
+                    self.events.add(item.get('name'))
+                    breakdown = item.get('args', {}).get('send_begin_mainframe_to_commit_breakdown')
+                    if breakdown:
+                        self.breakdowns.append(breakdown)
+            if message.get('method') == 'Tracing.tracingComplete':
+                self.finished = True
+            return message
+
+        def send(self, method, **params):
+            self.serial += 1
+            self.socket.send(json.dumps(dict(id=self.serial, method=method, params=params)))
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                message = self.receive()
+                if message.get('id') != self.serial:
+                    continue
+                if 'error' in message:
+                    raise RuntimeError(f'{method} failed: {message["error"]}')
+                return message['result']
+            raise TimeoutError(method)
+
+    def evaluate(expression):
+        result = page.send('Runtime.evaluate', expression=expression,
+                           awaitPromise=True, returnByValue=True)
+        if 'exceptionDetails' in result:
+            raise RuntimeError(result['exceptionDetails'])
+        return result['result'].get('value')
+
+    def renderers():
+        processes = browser.send('SystemInfo.getProcessInfo')['processInfo']
+        return {p['id'] for p in processes if p['type'].lower() == 'renderer'}
+
+    target = next(t for t in endpoint('list')
+                  if t['type'] == 'page' and t['url'].partition('#')[0] == page_url)
+    browser = CDP(endpoint('version')['webSocketDebuggerUrl'])
+    page = CDP(target['webSocketDebuggerUrl'])
+    try:
+        histogram = next(h for h in browser.send('Browser.getHistograms')['histograms']
+                         if h['count'] and h['buckets'])
+        updated = browser.send('Browser.getHistogram', name=histogram['name'])['histogram']
+        if not updated['count'] or updated['name'] != histogram['name']:
+            raise RuntimeError('Invalid histogram lookup')
+        print('PASS local CDP histogram enumeration and lookup')
+        before = renderers()
+        if not before:
+            raise RuntimeError('No renderer processes')
+        page.send('Profiler.enable')
+        page.send('Profiler.start')
+        browser.send('Tracing.start', transferMode='ReportEvents', categories=(
+            'devtools.timeline,benchmark,blink,cc,disabled-by-default-cpu_profiler'))
+        if not evaluate("""(async () => {
+          const box = document.body.appendChild(document.createElement('div'));
+          box.textContent = 'trace';
+          for (let i = 0; i < 24; ++i) {
+            await new Promise(requestAnimationFrame);
+            box.style.paddingTop = (i + 1) + 'px';
+            if (box.offsetHeight < i + 1) return false;
+            box.style.backgroundColor = i % 2 ? 'gold' : 'blue';
+          }
+          return performance.getEntriesByName('first-contentful-paint').length > 0;
+        })()"""):
+            raise RuntimeError('Layout or FCP failed under tracing')
+        profile = page.send('Profiler.stop')['profile']
+        page.send('Profiler.disable')
+        if not profile['nodes'] or not profile.get('samples'):
+            raise RuntimeError('Missing V8 CPU samples')
+        browser.send('Tracing.end')
+        deadline = time.monotonic() + 20
+        while not browser.finished and time.monotonic() < deadline:
+            browser.receive()
+        if not browser.finished or not {'Layout', 'FireAnimationFrame'} <= browser.events:
+            raise RuntimeError(f'Missing trace events, {len(browser.events)} distinct names')
+        if not any(b.get('paint_us', 0) > 0 for b in browser.breakdowns):
+            raise RuntimeError('No compositor paint durations in Perfetto trace')
+        if any(b.get('begin_main_sent_to_started_us', 0) >= 2**63 for b in browser.breakdowns):
+            raise RuntimeError('Compositor queued duration wrapped')
+        print('PASS V8 CPU profile, Perfetto animation, layout and compositor stage timings')
+        if not evaluate("""(async () => {
+          const target = new URL('/child-frame', location.href);
+          target.hostname = 'localhost';
+          const child = document.createElement('iframe');
+          const ready = new Promise(resolve => addEventListener('message', event => {
+            if (event.origin === target.origin && event.source === child.contentWindow)
+              resolve(event.data);
+          }));
+          child.id = 'isolated-frame';
+          child.src = target;
+          document.body.appendChild(child);
+          return await ready;
+        })()"""):
+            raise RuntimeError('Isolated frame worker did not start')
+        if not renderers() - before:
+            raise RuntimeError('No additional cross-site renderer process')
+        if not evaluate("""(async () => {
+          document.querySelector('#isolated-frame').remove();
+          const registration = await navigator.serviceWorker.ready;
+          return await registration.unregister();
+        })()"""):
+            raise RuntimeError('Worker registration was not removed')
+        print('PASS cross-site renderer and worker startup, frame removal, service worker unregister')
+    finally:
+        page.socket.close()
+        browser.socket.close()
+
+
 def run(release, profile, server):
     if server.policy:
         server.policy.parent.mkdir(parents=True)
@@ -324,7 +458,13 @@ def run(release, profile, server):
                     raise TimeoutError('Xvfb did not start')
             env['DISPLAY'] = f':{int(x.stdout.readline())}'
             url = f'http://127.0.0.1:{server.server_port}/'
-            with subprocess.Popen(['./vimbrowser', '--disable-gpu',
+            flags = []
+            if server.diagnostics:
+                with socket.socket() as sock:
+                    sock.bind(('127.0.0.1', 0))
+                    port = sock.getsockname()[1]
+                    flags.append(f'--remote-debugging-port={port}')
+            with subprocess.Popen(['./vimbrowser', '--disable-gpu', *flags,
                                    f'--profile-dir={profile}', url],
                                   cwd=release, env=env, start_new_session=True) as browser:
                 try:
@@ -352,12 +492,21 @@ def run(release, profile, server):
                         if list(Path(profile).rglob('BrowserMetrics*')):
                             raise RuntimeError('Unexpected persistent UMA storage')
                         print('PASS no persistent browser histogram files')
+                        if server.diagnostics:
+                            check_diagnostics(port, url)
+                            for key in ('escape', ':', 'q', 'enter'):
+                                subprocess.run([server.ipc, 'key', key], env=env,
+                                               timeout=5, check=True, stdout=subprocess.DEVNULL)
+                            if browser.wait(timeout=15) != 0:
+                                raise RuntimeError('Browser did not shut down cleanly')
+                            print('PASS clean browser shutdown')
                         return
                     raise RuntimeError(f'No result, browser exit status {browser.poll()}')
                 finally:
                     try:
-                        os.killpg(browser.pid, signal.SIGTERM)
-                        browser.wait(timeout=5)
+                        if browser.poll() is None:
+                            os.killpg(browser.pid, signal.SIGTERM)
+                            browser.wait(timeout=5)
                     except subprocess.TimeoutExpired:
                         os.killpg(browser.pid, signal.SIGKILL)
                     except ProcessLookupError:
@@ -369,6 +518,7 @@ def run(release, profile, server):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build', type=Path)
+    parser.add_argument('--diagnostics', action='store_true')
     parser.add_argument('--renderer', action='store_true')
     parser.add_argument('--check-policy', action='store_true')
     args = parser.parse_args()
@@ -379,6 +529,8 @@ if __name__ == '__main__':
           http.server.ThreadingHTTPServer(address, OtherOrigin) as other):
         server.policy = None
         release = args.build.resolve() / 'Release'
+        server.diagnostics = args.diagnostics
+        server.ipc = release / 'vimbrowser-ipc'
         if args.check_policy:
             release = build_policy_shell(args.build.resolve(), Path(tmp))
             server.policy = Path(profile) / 'policies/managed/test.json'

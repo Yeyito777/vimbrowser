@@ -332,8 +332,12 @@ CompositorFrameReporter::ProcessedBlinkBreakdown::ProcessedBlinkBreakdown(
       blink_breakdown.composite_commit;
   list_[static_cast<int>(BlinkBreakdown::kUpdateLayers)] =
       blink_breakdown.update_layers;
-  list_[static_cast<int>(BlinkBreakdown::kBeginMainSentToStarted)] =
-      begin_main_frame_start - blink_start_time;
+  // An aborted frame may have no start time. Perfetto stores this duration
+  // as unsigned microseconds, so a negative delta would wrap.
+  if (begin_main_frame_start >= blink_start_time) {
+    list_[static_cast<int>(BlinkBreakdown::kBeginMainSentToStarted)] =
+        begin_main_frame_start - blink_start_time;
+  }
 }
 
 CompositorFrameReporter::ProcessedBlinkBreakdown::~ProcessedBlinkBreakdown() =
