@@ -189,8 +189,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(network::features::kIntegrityPolicyScript)},
           {wf::EnableMediaEngagementBypassAutoplayPolicies,
            raw_ref(media::kMediaEngagementBypassAutoplayPolicies)},
-          {wf::EnablePeriodicBackgroundSync,
-           raw_ref(features::kPeriodicBackgroundSync)},
           {wf::EnableSendBeaconThrowForBlobWithNonSimpleType,
            raw_ref(features::kSendBeaconThrowForBlobWithNonSimpleType)},
           {wf::EnableSharedArrayBuffer, raw_ref(features::kSharedArrayBuffer)},

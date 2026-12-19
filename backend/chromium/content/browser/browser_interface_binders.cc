@@ -792,14 +792,6 @@ void PopulateBinderMapWithContext(
             host->GetStorageKey().origin(), std::move(receiver));
       }));
 
-  map->Add<blink::mojom::PeriodicBackgroundSyncService>(base::BindRepeating(
-      [](RenderFrameHost* host,
-         mojo::PendingReceiver<blink::mojom::PeriodicBackgroundSyncService>
-             receiver) {
-        host->GetProcess()->CreatePeriodicSyncService(
-            host->GetStorageKey().origin(), std::move(receiver));
-      }));
-
   map->Add<media::mojom::VideoDecodePerfHistory>(base::BindRepeating(
       [](RenderFrameHost* host,
          mojo::PendingReceiver<media::mojom::VideoDecodePerfHistory> receiver) {
@@ -1008,9 +1000,6 @@ void PopulateBinderMapWithContext(
     map->Add<blink::mojom::OneShotBackgroundSyncService>(
         BindWorkerReceiverForOrigin(
             &RenderProcessHostImpl::CreateOneShotSyncService, host));
-    map->Add<blink::mojom::PeriodicBackgroundSyncService>(
-        BindWorkerReceiverForOrigin(
-            &RenderProcessHostImpl::CreatePeriodicSyncService, host));
   }
 }
 
@@ -1176,9 +1165,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::OneShotBackgroundSyncService>(
       BindServiceWorkerReceiverForOrigin(
           &RenderProcessHostImpl::CreateOneShotSyncService, host));
-  map->Add<blink::mojom::PeriodicBackgroundSyncService>(
-      BindServiceWorkerReceiverForOrigin(
-          &RenderProcessHostImpl::CreatePeriodicSyncService, host));
 
   // RenderProcessHost binders taking a storage key
   map->Add<blink::mojom::IDBFactory>(

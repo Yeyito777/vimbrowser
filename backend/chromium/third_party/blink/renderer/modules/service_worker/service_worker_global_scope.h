@@ -268,8 +268,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   void DidHandleNotificationCloseEvent(int event_id,
                                        mojom::ServiceWorkerEventStatus);
   void DidHandleSyncEvent(int sync_event_id, mojom::ServiceWorkerEventStatus);
-  void DidHandlePeriodicSyncEvent(int event_id,
-                                  mojom::ServiceWorkerEventStatus status);
   void DidHandleCookieChangeEvent(int event_id,
                                   mojom::ServiceWorkerEventStatus);
 
@@ -459,10 +457,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
                          bool last_chance,
                          base::TimeDelta timeout,
                          DispatchSyncEventCallback callback) override;
-  void DispatchPeriodicSyncEvent(
-      const String& tag,
-      base::TimeDelta timeout,
-      DispatchPeriodicSyncEventCallback callback) override;
   void DispatchCookieChangeEvent(
       network::mojom::blink::CookieChangeInfoPtr change,
       DispatchCookieChangeEventCallback callback) override;
@@ -508,8 +502,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   void StartSyncEvent(String tag,
                       bool last_chance,
                       int event_id);
-  void StartPeriodicSyncEvent(String tag,
-                              int event_id);
   void StartCookieChangeEvent(network::mojom::blink::CookieChangeInfoPtr change,
                               int event_id);
 
@@ -567,8 +559,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   HashMap<int, DispatchInstallEventCallback> install_event_callbacks_;
   HashMap<int, DispatchActivateEventCallback> activate_event_callbacks_;
   HashMap<int, DispatchSyncEventCallback> sync_event_callbacks_;
-  HashMap<int, DispatchPeriodicSyncEventCallback>
-      periodic_sync_event_callbacks_;
   HashMap<int, DispatchNotificationClickEventCallback>
       notification_click_event_callbacks_;
   HashMap<int, DispatchNotificationCloseEventCallback>

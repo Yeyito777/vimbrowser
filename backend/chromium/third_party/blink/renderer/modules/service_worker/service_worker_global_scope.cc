@@ -89,7 +89,6 @@
 #include "third_party/blink/renderer/core/workers/worker_clients.h"
 #include "third_party/blink/renderer/core/workers/worker_navigator.h"
 #include "third_party/blink/renderer/core/workers/worker_reporting_proxy.h"
-#include "third_party/blink/renderer/modules/background_sync/periodic_sync_event.h"
 #include "third_party/blink/renderer/modules/background_sync/sync_event.h"
 #include "third_party/blink/renderer/modules/cookie_store/cookie_change_event.h"
 #include "third_party/blink/renderer/modules/cookie_store/extendable_cookie_change_event.h"
@@ -1090,19 +1089,6 @@ void ServiceWorkerGlobalScope::DidHandleSyncEvent(
                    status);
 }
 
-void ServiceWorkerGlobalScope::DidHandlePeriodicSyncEvent(
-    int event_id,
-    mojom::ServiceWorkerEventStatus status) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DidHandlePeriodicSyncEvent",
-              perfetto::TerminatingFlow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope),
-              "status", MojoEnumToString(status));
-  RunEventCallback(&periodic_sync_event_callbacks_, event_queue_.get(),
-                   event_id, status);
-}
-
 void ServiceWorkerGlobalScope::DidHandleCookieChangeEvent(
     int event_id,
     mojom::ServiceWorkerEventStatus status) {
@@ -1768,36 +1754,6 @@ void ServiceWorkerGlobalScope::StartSyncEvent(String tag,
       this, WaitUntilObserver::kSync, event_id);
   Event* event =
       SyncEvent::Create(event_type_names::kSync, tag, last_chance, observer);
-  DispatchExtendableEvent(event, observer);
-}
-
-void ServiceWorkerGlobalScope::DispatchPeriodicSyncEvent(
-    const String& tag,
-    base::TimeDelta timeout,
-    DispatchPeriodicSyncEventCallback callback) {
-  DCHECK(IsContextThread());
-  const int event_id = event_queue_->NextEventId();
-  periodic_sync_event_callbacks_.Set(event_id, std::move(callback));
-
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartPeriodicSyncEvent,
-               WrapWeakPersistent(this), std::move(tag)),
-      CreateAbortCallback(&periodic_sync_event_callbacks_), timeout);
-}
-
-void ServiceWorkerGlobalScope::StartPeriodicSyncEvent(String tag,
-                                                      int event_id) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DispatchPeriodicSyncEvent",
-              perfetto::Flow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope));
-
-  auto* observer = MakeGarbageCollected<WaitUntilObserver>(
-      this, WaitUntilObserver::kPeriodicSync, event_id);
-  Event* event =
-      PeriodicSyncEvent::Create(event_type_names::kPeriodicsync, tag, observer);
   DispatchExtendableEvent(event, observer);
 }
 

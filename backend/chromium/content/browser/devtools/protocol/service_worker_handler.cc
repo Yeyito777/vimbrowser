@@ -109,25 +109,6 @@ void DidFindRegistrationForDispatchSyncEvent(
       tag, std::move(version), last_chance, base::DoNothing());
 }
 
-void DidFindRegistrationForDispatchPeriodicSyncEvent(
-    scoped_refptr<BackgroundSyncContextImpl> sync_context,
-    const std::string& tag,
-    blink::ServiceWorkerStatusCode status,
-    scoped_refptr<content::ServiceWorkerRegistration> registration) {
-  if (status != blink::ServiceWorkerStatusCode::kOk ||
-      !registration->active_version()) {
-    return;
-  }
-
-  BackgroundSyncManager* background_sync_manager =
-      sync_context->background_sync_manager();
-  scoped_refptr<content::ServiceWorkerVersion> version(
-      registration->active_version());
-  // Keep the registration while dispatching the sync event.
-  background_sync_manager->EmulateDispatchPeriodicSyncEvent(
-      tag, std::move(version), base::DoNothing());
-}
-
 }  // namespace
 
 ServiceWorkerHandler::ServiceWorkerHandler()
@@ -316,22 +297,8 @@ Response ServiceWorkerHandler::DispatchPeriodicSyncEvent(
     const std::string& tag) {
   if (!enabled_)
     return CreateDomainNotEnabledErrorResponse();
-  if (!storage_partition_)
-    return CreateContextErrorResponse();
-  int64_t id = 0;
-  if (!base::StringToInt64(registration_id, &id))
-    return CreateInvalidVersionIdErrorResponse();
-
-  scoped_refptr<BackgroundSyncContextImpl> sync_context =
-      base::WrapRefCounted(storage_partition_->GetBackgroundSyncContext());
-
-  context_->FindReadyRegistrationForId(
-      id,
-      blink::StorageKey::CreateFirstParty(url::Origin::Create(GURL(origin))),
-      base::BindOnce(&DidFindRegistrationForDispatchPeriodicSyncEvent,
-                     std::move(sync_context), tag));
-
-  return Response::Success();
+  return Response::ServerError(
+      "Periodic background sync is unavailable in this build");
 }
 
 void ServiceWorkerHandler::OnWorkerRegistrationUpdated(

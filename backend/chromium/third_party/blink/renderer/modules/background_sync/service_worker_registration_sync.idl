@@ -6,6 +6,5 @@
     Exposed=(Window,Worker),
     ImplementedAs=ServiceWorkerRegistrationSync
 ] partial interface ServiceWorkerRegistration {
-    [MeasureAs=PeriodicBackgroundSync, RuntimeEnabled=PeriodicBackgroundSync] readonly attribute PeriodicSyncManager periodicSync;
     [MeasureAs=BackgroundSync] readonly attribute SyncManager sync;
 };

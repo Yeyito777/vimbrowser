@@ -159,6 +159,8 @@ async function check({dawn, requireGL, decodeHistory}) {
   for (const key of ["PushManager", "PushSubscription", "PushEvent", "PushMessageData"]) {
     expect(!(key in self), key);
   }
+  expect(!("periodicSync" in ServiceWorkerRegistration.prototype ||
+           "PeriodicSyncManager" in self || "PeriodicSyncEvent" in self), "periodic sync");
   expect(!("backgroundFetch" in ServiceWorkerRegistration.prototype), "registration.backgroundFetch");
   for (const key of ["BackgroundFetchManager", "BackgroundFetchRegistration", "BackgroundFetchRecord"]) {
     expect(!(key in self), key);
@@ -176,12 +178,34 @@ async function check({dawn, requireGL, decodeHistory}) {
     if (sw.error) throw Error(sw.error);
     expect(!sw.payment, "service worker payment handler");
     expect(!sw.backgroundFetch, "service worker background fetch");
-    expect(sw.sync, "service worker background sync");
+    expect(sw.sync && !sw.periodic, "service worker background sync");
+    // Hold a real sync in flight, then register the same tag again. The new
+    // event must wait for the first waitUntil and run exactly once.
+    const nextSync = () => new Promise(resolve => {
+      navigator.serviceWorker.addEventListener("message", resolve, {once: true});
+    });
+    const firstSync = nextSync();
+    await reg.sync.register("blink-sync");
+    const first = await firstSync;
+    expect(first.data === "blink-sync", "trusted sync delivery");
+    const secondSync = nextSync();
+    await reg.sync.register("blink-sync");
+    const tags = await reg.sync.getTags();
+    expect(tags.length === 1 && tags[0] === "blink-sync", "in-flight tag deduplication");
+    first.ports[0].postMessage("finish");
+    const second = await secondSync;
+    expect(second.data === "blink-sync", "sync registered during delivery");
+    second.ports[0].postMessage("finish");
+    const deadline = performance.now() + 5000;
+    while ((await reg.sync.getTags()).length) {
+      if (performance.now() > deadline) throw Error("completed sync tag retained");
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
     expect(!sw.index, "service worker content index");
     expect(!sw.push && !sw.badge, "service worker push or badge");
     expect(sw.notifications && sw.cache, "service worker notification or cache APIs");
     await reg.unregister();
-    for (const name of ["push", "background-fetch", "payment-handler"]) {
+    for (const name of ["push", "background-fetch", "payment-handler", "periodic-background-sync"]) {
       try {
         await navigator.permissions.query({name});
         errors.push(name + " permission descriptor");
@@ -291,6 +315,13 @@ if ("document" in self) {
   })().catch(error => ({ok: false, error: String(error), stack: error.stack}))
     .then(report => fetch("/result", {method: "POST", body: JSON.stringify(report)}));
 } else if (location.pathname === "/sw.js") {
+  onsync = event => event.waitUntil((async () => {
+    const [client] = await self.clients.matchAll({includeUncontrolled: true});
+    const channel = new MessageChannel();
+    const finished = new Promise(resolve => { channel.port1.onmessage = resolve; });
+    client.postMessage(event.isTrusted && event.tag, [channel.port2]);
+    await finished;
+  })());
   onmessage = event => event.waitUntil((async () => {
     const cache = await caches.open("blink-test");
     await cache.put("/item", new Response("stored"));
@@ -300,6 +331,8 @@ if ("document" in self) {
       backgroundFetch: "backgroundFetch" in registration || "BackgroundFetchEvent" in self ||
           ["abort", "click", "fail", "success"].some(type => ("onbackgroundfetch" + type) in self),
       sync: "sync" in registration && "onsync" in self,
+      periodic: "periodicSync" in registration || "onperiodicsync" in self ||
+          "PeriodicSyncEvent" in self || "PeriodicSyncManager" in self,
       index: "oncontentdelete" in self || "ContentIndexEvent" in self || "index" in registration,
       push: "onpush" in self || "onpushsubscriptionchange" in self || "PushEvent" in self ||
           "PushSubscriptionChangeEvent" in self || "pushManager" in registration,

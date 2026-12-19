@@ -11,7 +11,6 @@
 
 namespace blink {
 
-class PeriodicSyncManager;
 class SyncManager;
 class ServiceWorkerRegistration;
 
@@ -24,8 +23,6 @@ class ServiceWorkerRegistrationSync final
   static ServiceWorkerRegistrationSync& From(
       ServiceWorkerRegistration& registration);
 
-  static PeriodicSyncManager* periodicSync(
-      ServiceWorkerRegistration& registration);
   static SyncManager* sync(ServiceWorkerRegistration& registration);
 
   explicit ServiceWorkerRegistrationSync(
@@ -37,14 +34,12 @@ class ServiceWorkerRegistrationSync final
 
   ~ServiceWorkerRegistrationSync();
 
-  PeriodicSyncManager* periodicSync();
   SyncManager* sync();
 
   void Trace(Visitor*) const override;
 
  private:
   Member<SyncManager> sync_manager_;
-  Member<PeriodicSyncManager> periodic_sync_manager_;
 };
 
 }  // namespace blink

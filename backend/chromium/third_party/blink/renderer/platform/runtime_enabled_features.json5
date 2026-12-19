@@ -4063,12 +4063,6 @@
       status: "stable",
     },
     {
-      name: "PeriodicBackgroundSync",
-      public: true,
-      status: "stable",
-      base_feature: "none",
-    },
-    {
       name: "Permissions",
       public: true,
       status: "stable",

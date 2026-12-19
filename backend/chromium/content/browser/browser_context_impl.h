@@ -32,7 +32,6 @@ class ChromeBrowserContext;
 
 namespace content {
 
-class BackgroundSyncScheduler;
 class BrowserContextImpl;
 class BrowsingDataRemoverImpl;
 class DownloadManager;
@@ -89,10 +88,6 @@ class CONTENT_EXPORT BrowserContextImpl {
   // the web directly, so privacy is not compromised.
   media::WebrtcVideoPerfHistory* GetWebrtcVideoPerfHistory();
 
-  BackgroundSyncScheduler* background_sync_scheduler() {
-    return background_sync_scheduler_.get();
-  }
-
   PrefetchService* GetPrefetchService();
   void SetPrefetchServiceForTesting(
       std::unique_ptr<PrefetchService> prefetch_service);
@@ -144,7 +139,6 @@ class CONTENT_EXPORT BrowserContextImpl {
   std::unique_ptr<BrowsingDataRemoverImpl> browsing_data_remover_;
   std::unique_ptr<DownloadManager> download_manager_;
   std::unique_ptr<PermissionController> permission_controller_;
-  scoped_refptr<BackgroundSyncScheduler> background_sync_scheduler_;
   std::unique_ptr<PrefetchService> prefetch_service_;
   std::unique_ptr<InMemoryFederatedPermissionContext>
       federated_permission_context_;

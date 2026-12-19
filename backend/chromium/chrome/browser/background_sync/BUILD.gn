@@ -3,49 +3,18 @@
 # found in the LICENSE file.
 
 source_set("background_sync") {
-  sources = [
-    "background_sync_controller_factory.h",
-    "background_sync_delegate_impl.h",
-    "periodic_background_sync_permission_context.h",
-  ]
-  public_deps = [
-    "//base",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/profiles/keep_alive",
-    "//components/background_sync",
-    "//components/content_settings/core/common",
-    "//components/permissions",
-    "//components/site_engagement/content",
-    "//components/webapps/common",
-    "//content/public/browser",
-    "//url",
-  ]
-
-  public_deps += [
-    "//chrome/browser/web_applications",
-    "//components/keep_alive_registry",
-  ]
+  sources = [ "background_sync_controller_factory.h" ]
 }
 
 source_set("impl") {
-  sources = [
-    "background_sync_controller_factory.cc",
-    "background_sync_delegate_impl.cc",
-    "periodic_background_sync_permission_context.cc",
-  ]
+  sources = [ "background_sync_controller_factory.cc" ]
   deps = [
     ":background_sync",
-    "//chrome/browser/content_settings:content_settings_factory",
-    "//chrome/browser/engagement",
-    "//chrome/browser/metrics",
-    "//chrome/browser/search_engines",
-    "//chrome/common:chrome_features",
-    "//components/content_settings/core/browser",
-    "//components/search_engines",
-    "//services/network/public/mojom:mojom_permissions_policy",
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/profiles/keep_alive",
+    "//components/keep_alive_registry",
+    "//content/public/browser",
   ]
-
-  deps += [ "//chrome/browser/web_applications/proto" ]
-
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }

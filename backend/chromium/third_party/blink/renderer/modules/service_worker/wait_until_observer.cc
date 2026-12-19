@@ -256,10 +256,6 @@ void WaitUntilObserver::MaybeCompleteEvent() {
     case kSync:
       service_worker_global_scope->DidHandleSyncEvent(event_id_, status);
       break;
-    case kPeriodicSync:
-      service_worker_global_scope->DidHandlePeriodicSyncEvent(event_id_,
-                                                              status);
-      break;
   }
 }
 

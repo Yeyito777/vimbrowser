@@ -53,6 +53,9 @@ def check_graph(out, dawn):
     required += ["platform/media/video_decode_stats_reporter.cc",
                  "media/mojo/services/video_decode_stats_recorder.cc",
                  "media/mojo/services/video_decode_perf_history.cc"]
+    required += ["background_sync/background_sync_manager.cc",
+                 "background_sync/background_sync_context_impl.cc",
+                 "background_sync/sync_manager.cc", "v8/v8_sync_manager.cc"]
     if dawn:
         required += ["webgpu/gpu.cc", "webgpu/gpu_canvas_context.cc", "v8/v8_gpu.cc",
                      "v8/v8_gpu_canvas_context.cc", "gpu/webgpu_mailbox_texture.cc",
@@ -62,6 +65,9 @@ def check_graph(out, dawn):
     missing = [item for item in required if not any(s.endswith("/" + item) for s in sources)]
     # Do not infer capability absence from a disabled runtime flag alone.
     forbidden = [
+        r"/(background_sync/periodic_|v8/v8_periodic_sync_|v8/v8_background_sync_options)",
+        r"/background_sync/(background_sync_(scheduler|proxy|metrics|registration_helper|"
+        r"delegate_impl|controller_impl)|one_shot_background_sync_service_impl)\.cc$",
         r"/media/mojo/(mojom|services)/(media_metrics_provider|playback_events_recorder|watch_time_recorder)\.",
         r"/(watch_time_(component|reporter|keys)|simple_watch_timer|autoplay_uma_helper)\.cc$",
         r"/services/webnn/|/mojom/webnn/|/webnn_internals/|/renderer/modules/ml/",
@@ -126,6 +132,10 @@ def check_generated(out, dawn):
           ["BindWebNNContextProvider"])
     check("media/mojo/mojom/media_types.mojom.h", ["PredictionFeatures", "PredictionTargets"],
           retired=["AudioPipelineInfo", "VideoPipelineInfo", "WatchTimeKey", "RendererType"])
+    check("third_party/blink/public/mojom/background_sync/background_sync.mojom.h",
+          ["OneShotBackgroundSyncService"], retired=["PeriodicBackgroundSyncService", "min_interval"])
+    check("third_party/blink/public/mojom/service_worker/service_worker.mojom.h",
+          ["DispatchSyncEvent"], retired=["DispatchPeriodicSyncEvent"])
     v8 = "third_party/blink/renderer/bindings/modules/v8/v8_"
     for prefix, two_d in [("", "CanvasRenderingContext2D"),
                           ("offscreen_", "OffscreenCanvasRenderingContext2D")]:
@@ -136,7 +146,7 @@ def check_generated(out, dawn):
         check(v8 + prefix + "navigator.cc", ['"locks"', '"storage"', '"serviceWorker"'],
               ['"gpu"'], ['"ml"', '"share"', '"xr"', '"presentation"', '"setAppBadge"'])
     check(v8 + "service_worker_registration.cc", ['"showNotification"', '"sync"'],
-          retired=['"backgroundFetch"', '"index"', '"paymentManager"', '"pushManager"'])
+          retired=['"backgroundFetch"', '"index"', '"paymentManager"', '"periodicSync"', '"pushManager"'])
     check(v8 + "window.cc", ['"documentPictureInPicture"'],
           retired=['"speechSynthesis"', '"launchQueue"', '"onbeforeinstallprompt"'])
 

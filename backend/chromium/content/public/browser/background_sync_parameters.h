@@ -28,14 +28,6 @@ struct CONTENT_EXPORT BackgroundSyncParameters {
   bool rely_on_android_network_detection;
 #endif
 
-  // If true, we keep the browser awake till all (periodic)sync events fired
-  // have completed. If false, we only keep the browser awake till all ready
-  // (periodic)sync events have been fired.
-  bool keep_browser_awake_till_events_complete;
-
-  // True if the manager should skip checking for permissions.
-  bool skip_permissions_check_for_testing;
-
   // The number of attempts the BackgroundSyncManager will make to fire an
   // event before giving up.
   int max_sync_attempts;
@@ -60,10 +52,6 @@ struct CONTENT_EXPORT BackgroundSyncParameters {
 
   // The maximum amount of time that a sync event can run for.
   base::TimeDelta max_sync_event_duration;
-
-  // The minimum time interval between first attempts of Periodic Background
-  // Sync events for a given registration.
-  base::TimeDelta min_periodic_sync_events_interval;
 };
 
 }  // namespace content

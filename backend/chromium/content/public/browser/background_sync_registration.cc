@@ -13,11 +13,6 @@ BackgroundSyncRegistration& BackgroundSyncRegistration::operator=(
     const BackgroundSyncRegistration& other) = default;
 BackgroundSyncRegistration::~BackgroundSyncRegistration() = default;
 
-bool BackgroundSyncRegistration::Equals(
-    const BackgroundSyncRegistration& other) const {
-  return options_.Equals(other.options_);
-}
-
 bool BackgroundSyncRegistration::IsFiring() const {
   switch (sync_state_) {
     case blink::mojom::BackgroundSyncState::FIRING:

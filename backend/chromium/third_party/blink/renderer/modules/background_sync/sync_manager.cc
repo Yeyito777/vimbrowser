@@ -105,8 +105,7 @@ void SyncManager::RegisterCallback(
 
       background_sync_service_->DidResolveRegistration(
           mojom::blink::BackgroundSyncRegistrationInfo::New(
-              registration_->RegistrationId(), options->tag,
-              mojom::blink::BackgroundSyncType::ONE_SHOT));
+              registration_->RegistrationId(), options->tag));
       break;
     case mojom::blink::BackgroundSyncError::NOT_FOUND:
       NOTREACHED();

@@ -223,7 +223,6 @@
     "payerdetailchange",
     "paymentmethodchange",
     "paymentrequest",
-    "periodicsync",
     "play",
     "playing",
     "pointercancel",

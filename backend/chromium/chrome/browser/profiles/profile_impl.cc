@@ -106,7 +106,6 @@
 #include "chrome/common/pref_names.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/branded_strings.h"
-#include "components/background_sync/background_sync_controller_impl.h"
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
@@ -822,7 +821,7 @@ ProfileImpl::GetClientHintsControllerDelegate() {
 }
 
 content::BackgroundSyncController* ProfileImpl::GetBackgroundSyncController() {
-  return BackgroundSyncControllerFactory::GetForProfile(this);
+  return GetBackgroundSyncControllerForProfile(this);
 }
 
 content::FederatedIdentityApiPermissionContextDelegate*
