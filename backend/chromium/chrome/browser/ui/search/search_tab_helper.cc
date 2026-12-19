@@ -55,7 +55,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/common/constants.h"
 #include "google_apis/gaia/gaia_auth_util.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/ui_base_features.h"
@@ -114,9 +113,6 @@ void RecordConcreteNtp(content::NavigationHandle* navigation_handle) {
     concrete_page = NewTabPageConcretePage::k3PWebUiNtp;
   } else if (search::IsInstantNTP(navigation_handle->GetWebContents())) {
     concrete_page = NewTabPageConcretePage::k3PRemoteNtp;
-  } else if (navigation_handle->GetURL().SchemeIs(
-                 extensions::kExtensionScheme)) {
-    concrete_page = NewTabPageConcretePage::kExtensionNtp;
   } else if (Profile::FromBrowserContext(
                  navigation_handle->GetWebContents()->GetBrowserContext())
                  ->IsOffTheRecord() &&

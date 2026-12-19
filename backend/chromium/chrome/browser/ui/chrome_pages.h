@@ -70,8 +70,6 @@ void ShowHistory(Browser* browser, const std::string& host_name);
 void ShowHistory(Browser* browser);
 void ShowHistorySubPage(Browser* browser, std::string_view sub_page);
 void ShowDownloads(Browser* browser);
-void ShowExtensions(Browser* browser,
-                    const std::string& extension_to_highlight = std::string());
 
 void ShowHelp(Browser* browser, HelpSource source);
 void ShowHelpForProfile(Profile* profile, HelpSource source);
@@ -128,7 +126,6 @@ void ShowSafeBrowsingEnhancedProtectionWithIph(
 void ShowImportDialog(Browser* browser);
 void ShowAboutChrome(Browser* browser);
 void ShowSearchEngineSettings(Browser* browser);
-void ShowWebStore(Browser* browser, std::string_view utm_source_value);
 void ShowPrivacySandboxSettings(Browser* browser);
 void ShowPrivacySandboxAdMeasurementSettings(Browser* browser);
 void ShowAddresses(BrowserWindowInterface* bwi);

@@ -52,9 +52,6 @@
 #include "components/safe_browsing/core/common/safebrowsing_referral_methods.h"
 #include "components/signin/public/base/consent_level.h"
 #include "content/public/browser/web_contents.h"
-#include "extensions/browser/extension_prefs.h"
-#include "extensions/common/constants.h"
-#include "extensions/common/extension_urls.h"
 #include "net/base/url_util.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/window_open_disposition.h"
@@ -219,8 +216,7 @@ bool SiteGURLIsValid(const GURL& url) {
   url::Origin site_origin = url::Origin::Create(url);
   // TODO(crbug.com/40399136): Site Details should work with file:// urls
   // when this bug is fixed, so add it to the allowlist when that happens.
-  return !site_origin.opaque() && (url.SchemeIsHTTPOrHTTPS() ||
-                                   url.SchemeIs(extensions::kExtensionScheme)
+  return !site_origin.opaque() && (url.SchemeIsHTTPOrHTTPS()
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
                                    || url.SchemeIs(webapps::kIsolatedAppScheme)
@@ -336,20 +332,6 @@ void ShowDownloads(Browser* browser) {
         ->HideBubble();
   }
   ShowSingletonTabOverwritingNTP(browser, GURL(kChromeUIDownloadsURL));
-}
-
-void ShowExtensions(Browser* browser,
-                    const std::string& extension_to_highlight) {
-  base::RecordAction(UserMetricsAction("ShowExtensions"));
-  GURL url(kChromeUIExtensionsURL);
-  if (!extension_to_highlight.empty()) {
-    GURL::Replacements replacements;
-    std::string query("id=");
-    query += extension_to_highlight;
-    replacements.SetQueryStr(query);
-    url = url.ReplaceComponents(replacements);
-  }
-  ShowSingletonTabIgnorePathOverwriteNTP(browser, url);
 }
 
 void ShowHelp(Browser* browser, HelpSource source) {
@@ -513,12 +495,6 @@ void ShowAboutChrome(Browser* browser) {
 void ShowSearchEngineSettings(Browser* browser) {
   base::RecordAction(UserMetricsAction("EditSearchEngines"));
   ShowSettingsSubPage(browser, kSearchEnginesSubPage);
-}
-
-void ShowWebStore(Browser* browser, std::string_view utm_source_value) {
-  GURL webstore_url = extension_urls::GetNewWebstoreLaunchURL();
-  ShowSingletonTabIgnorePathOverwriteNTP(
-      browser, extension_urls::AppendUtmSource(webstore_url, utm_source_value));
 }
 
 void ShowPrivacySandboxSettings(Browser* browser) {

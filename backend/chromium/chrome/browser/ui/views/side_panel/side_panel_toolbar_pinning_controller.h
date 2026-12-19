@@ -9,7 +9,6 @@
 #include "base/observer_list.h"
 #include "base/observer_list_types.h"
 #include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.h"
-#include "chrome/browser/ui/toolbar/toolbar_actions_model.h"
 
 class BrowserView;
 class SidePanelEntryKey;
@@ -18,8 +17,7 @@ class SidePanelEntryKey;
 // state for a given SidePanelEntry and notifying observers when the pin state
 // changes.
 class SidePanelToolbarPinningController
-    : public PinnedToolbarActionsModel::Observer,
-      public ToolbarActionsModel::Observer {
+    : public PinnedToolbarActionsModel::Observer {
  public:
   explicit SidePanelToolbarPinningController(BrowserView* browser_view);
   ~SidePanelToolbarPinningController() override;
@@ -31,15 +29,6 @@ class SidePanelToolbarPinningController
 
   // PinnedToolbarActionsModel::Observer:
   void OnActionsChanged() override;
-
-  // ToolbarActionsModel::Observer
-  void OnToolbarActionAdded(const ToolbarActionsModel::ActionId& id) override {}
-  void OnToolbarActionRemoved(
-      const ToolbarActionsModel::ActionId& id) override {}
-  void OnToolbarActionUpdated(
-      const ToolbarActionsModel::ActionId& id) override {}
-  void OnToolbarModelInitialized() override {}
-  void OnToolbarPinnedActionsChanged() override;
 
   void AddObserver(Observer* observer);
   void RemoveObserver(Observer* observer);
@@ -53,9 +42,6 @@ class SidePanelToolbarPinningController
   void UpdateActiveState(SidePanelEntryKey key, bool show_active_in_toolbar);
 
  private:
-  base::ScopedObservation<ToolbarActionsModel, ToolbarActionsModel::Observer>
-      extensions_model_observation_{this};
-
   base::ScopedObservation<PinnedToolbarActionsModel,
                           PinnedToolbarActionsModel::Observer>
       pinned_model_observation_{this};

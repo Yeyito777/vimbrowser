@@ -48,8 +48,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/url_data_source.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/common/extension.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "ui/gfx/color_palette.h"
 #include "ui/gfx/color_utils.h"
@@ -227,61 +225,6 @@ void InstantService::BuildNtpTheme() {
   theme_->using_default_theme = theme_service->UsingDefaultTheme();
 
   SetNtpElementsNtpTheme();
-
-  if (theme_service->UsingExtensionTheme()) {
-    const extensions::Extension* extension =
-        extensions::ExtensionRegistry::Get(profile_)
-            ->enabled_extensions()
-            .GetByID(theme_service->GetThemeID());
-    if (extension) {
-      theme_->theme_id = theme_service->GetThemeID();
-
-      const ui::ThemeProvider& theme_provider =
-          ThemeService::GetThemeProviderForProfile(profile_);
-      if (theme_provider.HasCustomImage(IDR_THEME_NTP_BACKGROUND)) {
-        theme_->has_theme_image = true;
-
-        // Set theme background image horizontal alignment.
-        int alignment = theme_provider.GetDisplayProperty(
-            ThemeProperties::NTP_BACKGROUND_ALIGNMENT);
-        if (alignment & ThemeProperties::ALIGN_LEFT)
-          theme_->image_horizontal_alignment = THEME_BKGRND_IMAGE_ALIGN_LEFT;
-        else if (alignment & ThemeProperties::ALIGN_RIGHT)
-          theme_->image_horizontal_alignment = THEME_BKGRND_IMAGE_ALIGN_RIGHT;
-        else
-          theme_->image_horizontal_alignment = THEME_BKGRND_IMAGE_ALIGN_CENTER;
-
-        // Set theme background image vertical alignment.
-        if (alignment & ThemeProperties::ALIGN_TOP)
-          theme_->image_vertical_alignment = THEME_BKGRND_IMAGE_ALIGN_TOP;
-        else if (alignment & ThemeProperties::ALIGN_BOTTOM)
-          theme_->image_vertical_alignment = THEME_BKGRND_IMAGE_ALIGN_BOTTOM;
-        else
-          theme_->image_vertical_alignment = THEME_BKGRND_IMAGE_ALIGN_CENTER;
-
-        // Set theme background image tiling.
-        int tiling = theme_provider.GetDisplayProperty(
-            ThemeProperties::NTP_BACKGROUND_TILING);
-        switch (tiling) {
-          case ThemeProperties::NO_REPEAT:
-            theme_->image_tiling = THEME_BKGRND_IMAGE_NO_REPEAT;
-            break;
-          case ThemeProperties::REPEAT_X:
-            theme_->image_tiling = THEME_BKGRND_IMAGE_REPEAT_X;
-            break;
-          case ThemeProperties::REPEAT_Y:
-            theme_->image_tiling = THEME_BKGRND_IMAGE_REPEAT_Y;
-            break;
-          case ThemeProperties::REPEAT:
-            theme_->image_tiling = THEME_BKGRND_IMAGE_REPEAT;
-            break;
-        }
-
-        theme_->has_attribution =
-            theme_provider.HasCustomImage(IDR_THEME_NTP_ATTRIBUTION);
-      }
-    }
-  }
 }
 
 // static

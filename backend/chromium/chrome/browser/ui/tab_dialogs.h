@@ -9,7 +9,6 @@
 
 #include "base/functional/callback_forward.h"
 #include "base/supports_user_data.h"
-#include "extensions/common/extension_id.h"
 #include "ui/gfx/native_ui_types.h"
 
 class Browser;
