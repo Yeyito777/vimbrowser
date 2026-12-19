@@ -44,8 +44,6 @@ static_library("service") {
     "sync_error.h",
     "sync_feature_status_for_migrations_recorder.cc",
     "sync_feature_status_for_migrations_recorder.h",
-    "sync_internals_util.cc",
-    "sync_internals_util.h",
     "sync_policy_handler.cc",
     "sync_policy_handler.h",
     "sync_prefs.cc",
@@ -68,8 +66,6 @@ static_library("service") {
     "syncable_service_based_data_type_controller.cc",
     "syncable_service_based_data_type_controller.h",
     "trusted_vault_histograms.h",
-    "trusted_vault_synthetic_field_trial.cc",
-    "trusted_vault_synthetic_field_trial.h",
     "type_status_map_for_debugging.h",
   ]
 
