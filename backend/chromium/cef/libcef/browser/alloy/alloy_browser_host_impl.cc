@@ -114,13 +114,15 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::Create(
   // Expect runtime style to match.
   CHECK(platform_delegate->IsAlloyStyle());
 
-  // vimbrowser: DevTools frontends are Alloy-style popups of the inspected
-  // browser.
-  const bool is_devtools_popup = !!create_params.devtools_opener;
+  // vimbrowser: browser-created popups (DevTools frontends, CDP new targets)
+  // have an opener.
+  CefRefPtr<AlloyBrowserHostImpl> opener =
+      FromBaseChecked(create_params.opener);
+  const bool is_devtools_popup = opener && create_params.is_devtools_popup;
 
   scoped_refptr<CefBrowserInfo> info =
       CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(
-          is_devtools_popup, platform_delegate->GetBrowserConfig(),
+          /*is_popup=*/!!opener, platform_delegate->GetBrowserConfig(),
           create_params.extra_info);
 
   bool own_web_contents = false;
@@ -135,8 +137,7 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::Create(
   CefRefPtr<AlloyBrowserHostImpl> browser =
       CreateInternal(create_params.settings, create_params.client, web_contents,
                      own_web_contents, info,
-                     FromBaseChecked(create_params.devtools_opener),
-                     is_devtools_popup, request_context_impl,
+                     opener, is_devtools_popup, request_context_impl,
                      std::move(platform_delegate));
   if (!browser) {
     return nullptr;

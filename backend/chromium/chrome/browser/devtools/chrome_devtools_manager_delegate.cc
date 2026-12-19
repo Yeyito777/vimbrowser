@@ -66,6 +66,7 @@
 
 #if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/browser/chrome/extensions/chrome_extension_util.h"
+#include "cef/libcef/browser/devtools/devtools_new_target.h"
 #endif
 
 using content::DevToolsAgentHost;
@@ -377,6 +378,17 @@ scoped_refptr<DevToolsAgentHost> ChromeDevToolsManagerDelegate::CreateNewTarget(
     const GURL& url,
     DevToolsManagerDelegate::TargetType target_type,
     bool new_window) {
+#if BUILDFLAG(ENABLE_CEF)
+  // vimbrowser: open an ordinary shell tab, never a Chrome-style Browser.
+  content::WebContents* contents = cef::CreateDevToolsNewTarget(
+      url, ProfileManager::GetLastUsedProfile(), /*background=*/false);
+  if (!contents) {
+    return nullptr;
+  }
+  return target_type == DevToolsManagerDelegate::kTab
+             ? DevToolsAgentHost::GetOrCreateForTab(contents)
+             : DevToolsAgentHost::GetOrCreateFor(contents);
+#else
   NavigateParams params(ProfileManager::GetLastUsedProfile(), url,
                         ui::PAGE_TRANSITION_AUTO_TOPLEVEL);
   params.disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
@@ -388,6 +400,7 @@ scoped_refptr<DevToolsAgentHost> ChromeDevToolsManagerDelegate::CreateNewTarget(
                    params.navigated_or_inserted_contents)
              : DevToolsAgentHost::GetOrCreateFor(
                    params.navigated_or_inserted_contents);
+#endif  // BUILDFLAG(ENABLE_CEF)
 }
 
 std::vector<content::BrowserContext*>

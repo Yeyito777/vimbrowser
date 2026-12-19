@@ -185,7 +185,8 @@ CefDevToolsFrontend* CefDevToolsFrontend::Show(
       inspected_browser->platform_delegate() &&
       inspected_browser->platform_delegate()->IsViewsHosted();
   create_params.popup_with_alloy_style_opener = true;
-  create_params.devtools_opener = inspected_browser;
+  create_params.opener = inspected_browser;
+  create_params.is_devtools_popup = true;
   create_params.client = client;
   create_params.settings = new_settings;
   create_params.request_context = inspected_browser->GetRequestContext();

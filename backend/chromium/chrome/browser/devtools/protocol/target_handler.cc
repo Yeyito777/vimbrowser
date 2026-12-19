@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include "base/notreached.h"
+#include "cef/libcef/features/features.h"
 #include "chrome/browser/devtools/devtools_browser_context_manager.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/ui/browser.h"
@@ -27,6 +28,10 @@
 #include "content/public/common/url_constants.h"
 #include "content/public/common/url_utils.h"
 #include "ui/gfx/geometry/rect.h"
+
+#if BUILDFLAG(ENABLE_CEF)
+#include "cef/libcef/browser/devtools/devtools_new_target.h"
+#endif
 
 namespace {
 NavigateParams CreateNavigateParams(Profile* profile,
@@ -91,6 +96,51 @@ protocol::Response TargetHandler::CreateTarget(
     // Rely on web contents implementation.
     return protocol::Response::FallThrough();
   }
+#if BUILDFLAG(ENABLE_CEF)
+  // vimbrowser: new targets open as ordinary shell tabs (see
+  // cef::CreateDevToolsNewTarget), never in a Chrome-style Browser window, so
+  // window position/state parameters do not apply.
+  Profile* profile = nullptr;
+  if (browser_context_id.has_value()) {
+    profile = DevToolsBrowserContextManager::GetInstance().GetProfileById(
+        browser_context_id.value());
+    if (!profile) {
+      return protocol::Response::ServerError(
+          "Failed to find browser context with id " + browser_context_id.value());
+    }
+  }
+  const bool should_focus = focus.value_or(!background.value_or(false));
+  const bool create_in_background =
+      background.value_or(false) || (focus.has_value() && !focus.value());
+  if (should_focus && create_in_background) {
+    return protocol::Response::InvalidParams(
+        "Can't focus a target in the background. Use background=false "
+        "instead.");
+  }
+  GURL gurl(url);
+  if (gurl.is_empty()) {
+    gurl = GURL(url::kAboutBlankURL);
+  }
+  if (!is_trusted_ && gurl.SchemeIs(content::kChromeUIUntrustedScheme)) {
+    return protocol::Response::ServerError(
+        "Refusing to create a target with the specified URL");
+  }
+  if (!may_read_local_files_ && gurl.SchemeIsFile()) {
+    return protocol::Response::ServerError(
+        "Creating a target with a local URL is not allowed");
+  }
+  content::WebContents* contents =
+      cef::CreateDevToolsNewTarget(gurl, profile, create_in_background);
+  if (!contents) {
+    return protocol::Response::ServerError("Failed to open a new tab");
+  }
+  *out_target_id =
+      (for_tab.value_or(false)
+           ? content::DevToolsAgentHost::GetOrCreateForTab(contents)
+           : content::DevToolsAgentHost::GetOrCreateFor(contents))
+          ->GetId();
+  return protocol::Response::Success();
+#else
   Profile* profile = nullptr;
   if (browser_context_id.has_value()) {
     std::string profile_id = browser_context_id.value();
@@ -241,4 +291,5 @@ protocol::Response TargetHandler::CreateTarget(
                          ->GetId();
   }
   return protocol::Response::Success();
+#endif  // BUILDFLAG(ENABLE_CEF)
 }
