@@ -14,7 +14,6 @@
 #include "base/strings/strcat.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/sharing/click_to_call/click_to_call_ui_controller.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/page_action/page_action_icon_type.h"
 #include "chrome/browser/ui/ui_features.h"
@@ -37,9 +36,6 @@
 #include "chrome/browser/ui/views/page_action/page_action_icon_params.h"
 #include "chrome/browser/ui/views/page_action/zoom_view.h"
 #include "chrome/browser/ui/views/passwords/manage_passwords_icon_views.h"
-#include "chrome/browser/ui/views/sharing/sharing_dialog_view.h"
-#include "chrome/browser/ui/views/sharing/sharing_icon_view.h"
-#include "chrome/browser/ui/views/sharing_hub/sharing_hub_icon_view.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_icon_container_view.h"
 #include "chrome/common/chrome_features.h"
 #include "components/content_settings/core/common/features.h"
@@ -114,19 +110,6 @@ void PageActionIconController::Init(const PageActionIconParams& params,
                                        params.icon_label_bubble_delegate,
                                        params.page_action_icon_delegate));
         break;
-      case PageActionIconType::kClickToCall:
-        add_page_action_icon(
-            type, std::make_unique<SharingIconView>(
-                      params.icon_label_bubble_delegate,
-                      params.page_action_icon_delegate,
-                      base::BindRepeating([](content::WebContents* contents) {
-                        return static_cast<SharingUiController*>(
-                            ClickToCallUiController::GetOrCreateFromWebContents(
-                                contents));
-                      }),
-                      base::BindRepeating(
-                          SharingDialogView::GetAsBubbleForClickToCall)));
-        break;
       case PageActionIconType::kCookieControls:
         add_page_action_icon(
             type, std::make_unique<CookieControlsIconView>(
@@ -182,12 +165,6 @@ void PageActionIconController::Init(const PageActionIconParams& params,
             std::make_unique<autofill::SavePaymentIconView>(
                 params.command_updater, params.icon_label_bubble_delegate,
                 params.page_action_icon_delegate, IDC_SAVE_IBAN_FOR_PAGE));
-        break;
-      case PageActionIconType::kSharingHub:
-        add_page_action_icon(
-            type, std::make_unique<sharing_hub::SharingHubIconView>(
-                      params.command_updater, params.icon_label_bubble_delegate,
-                      params.page_action_icon_delegate));
         break;
       case PageActionIconType::kVirtualCardEnroll:
         add_page_action_icon(

@@ -34,7 +34,6 @@
 #include "chrome/common/chrome_render_frame.mojom.h"
 #include "chrome/common/webui_url_constants.h"
 #include "components/input/native_web_keyboard_event.h"
-#include "components/sharing_message/sharing_dialog_data.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
 #include "content/public/browser/keyboard_event_processing_result.h"
 #include "content/public/browser/web_contents.h"
@@ -793,13 +792,6 @@ bool WebUIBrowserWindow::IsLocationBarVisible() const {
   return true;
 }
 
-SharingDialog* WebUIBrowserWindow::ShowSharingDialog(
-    content::WebContents* contents,
-    SharingDialogData data) {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return nullptr;
-}
-
 void WebUIBrowserWindow::ShowUpdateChromeDialog() {
   NOTIMPLEMENTED_LOG_ONCE();
 }
@@ -817,41 +809,6 @@ void WebUIBrowserWindow::ShowIntentPickerBubble(
 void WebUIBrowserWindow::ShowBookmarkBubble(const GURL& url,
                                             bool already_bookmarked) {
   NOTIMPLEMENTED_LOG_ONCE();
-}
-
-sharing_hub::ScreenshotCapturedBubble*
-WebUIBrowserWindow::ShowScreenshotCapturedBubble(content::WebContents* contents,
-                                                 const gfx::Image& image) {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return nullptr;
-}
-
-qrcode_generator::QRCodeGeneratorBubbleView*
-WebUIBrowserWindow::ShowQRCodeGeneratorBubble(content::WebContents* contents,
-                                              const GURL& url,
-                                              bool show_back_button) {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return nullptr;
-}
-
-send_tab_to_self::SendTabToSelfBubbleView*
-WebUIBrowserWindow::ShowSendTabToSelfDevicePickerBubble(
-    content::WebContents* contents) {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return nullptr;
-}
-
-send_tab_to_self::SendTabToSelfBubbleView*
-WebUIBrowserWindow::ShowSendTabToSelfPromoBubble(content::WebContents* contents,
-                                                 bool show_signin_button) {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return nullptr;
-}
-
-sharing_hub::SharingHubBubbleView* WebUIBrowserWindow::ShowSharingHubBubble(
-    share::ShareAttempt attempt) {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return nullptr;
 }
 
 DownloadBubbleUIController*

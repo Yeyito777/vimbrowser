@@ -13,89 +13,18 @@ buildflag_header("buildflags") {
   ]
 }
 
+# vimbrowser: the Sharing service (click-to-call, shared clipboard, remote
+# WebOTP) is not built; only its feature flags and pref names remain.
 source_set("sharing_message") {
   sources = [
-    "ack_message_handler.cc",
-    "ack_message_handler.h",
     "features.cc",
     "features.h",
-    "ping_message_handler.cc",
-    "ping_message_handler.h",
     "pref_names.h",
-    "sharing_app.cc",
-    "sharing_app.h",
-    "sharing_constants.cc",
-    "sharing_constants.h",
-    "sharing_device_registration.h",
-    "sharing_device_registration_result.h",
-    "sharing_device_source.cc",
-    "sharing_device_source.h",
-    "sharing_device_source_sync.cc",
-    "sharing_device_source_sync.h",
-    "sharing_dialog.h",
-    "sharing_dialog_data.cc",
-    "sharing_dialog_data.h",
-    "sharing_fcm_handler.cc",
-    "sharing_fcm_handler.h",
-    "sharing_fcm_sender.cc",
-    "sharing_fcm_sender.h",
-    "sharing_handler_registry.h",
-    "sharing_message_bridge.h",
-    "sharing_message_bridge_impl.cc",
-    "sharing_message_bridge_impl.h",
-    "sharing_message_data_type_controller.cc",
-    "sharing_message_data_type_controller.h",
-    "sharing_message_handler.h",
-    "sharing_message_sender.cc",
-    "sharing_message_sender.h",
-    "sharing_metrics.cc",
-    "sharing_metrics.h",
-    "sharing_send_message_result.h",
-    "sharing_service.cc",
-    "sharing_service.h",
-    "sharing_sync_preference.cc",
-    "sharing_sync_preference.h",
-    "sharing_target_device_info.cc",
-    "sharing_target_device_info.h",
-    "sharing_utils.cc",
-    "sharing_utils.h",
   ]
   deps = [
     ":buildflags",
     "//base",
-    "//components/favicon/core",
-    "//components/favicon_base",
-    "//components/gcm_driver",
-    "//components/gcm_driver/crypto",
-    "//components/gcm_driver/instance_id",
-    "//components/keyed_service/core",
-    "//components/optimization_guide/core:features",
-    "//components/sharing_message/proto",
-    "//components/sharing_message/shared_clipboard",
-    "//components/sync/model",
-    "//components/sync/protocol",
-    "//components/sync/service",
-    "//components/sync_device_info",
-    "//components/sync_preferences",
     "//components/sync_preferences:features",
-    "//components/version_info",
-    "//net",
-    "//third_party/re2",
   ]
-}
-
-source_set("test_support") {
-  sources = [
-    "fake_device_info.cc",
-    "fake_device_info.h",
-    "fake_sharing_handler_registry.cc",
-    "fake_sharing_handler_registry.h",
-  ]
-  deps = [
-    ":sharing_message",
-    "//base",
-    "//components/sharing_message/proto",
-    "//components/sync/protocol",
-    "//components/sync_device_info",
-  ]
+  public_deps = [ ":buildflags" ]
 }

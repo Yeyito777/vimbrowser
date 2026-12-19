@@ -14,7 +14,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/signin/chrome_device_id_helper.h"
 #include "chrome/browser/sync/sync_invalidations_service_factory.h"
-#include "components/sharing_message/sharing_sync_preference.h"
 #include "components/sync/invalidations/sync_invalidations_service.h"
 #include "components/sync/service/sync_prefs.h"
 #include "device/fido/public/features.h"
@@ -43,7 +42,8 @@ std::string DeviceInfoSyncClientImpl::GetSigninScopedDeviceId() const {
 
 // syncer::DeviceInfoSyncClient:
 bool DeviceInfoSyncClientImpl::GetSendTabToSelfReceivingEnabled() const {
-  return true;
+  // vimbrowser: send-tab-to-self is not built.
+  return false;
 }
 
 // syncer::DeviceInfoSyncClient:
@@ -56,8 +56,8 @@ DeviceInfoSyncClientImpl::GetSendTabToSelfReceivingType() const {
 // syncer::DeviceInfoSyncClient:
 std::optional<syncer::DeviceInfo::SharingInfo>
 DeviceInfoSyncClientImpl::GetLocalSharingInfo() const {
-  return SharingSyncPreference::GetLocalSharingInfoForSync(
-      profile_->GetPrefs());
+  // vimbrowser: the Sharing service is not built.
+  return std::nullopt;
 }
 
 // syncer::DeviceInfoSyncClient:

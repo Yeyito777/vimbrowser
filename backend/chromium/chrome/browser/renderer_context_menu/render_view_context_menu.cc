@@ -80,13 +80,7 @@
 #include "chrome/browser/renderer_context_menu/link_to_text_menu_observer.h"
 #include "chrome/browser/search/search.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/send_tab_to_self/send_tab_to_self_util.h"
-#include "chrome/browser/sharing/click_to_call/click_to_call_context_menu_observer.h"
-#include "chrome/browser/sharing/click_to_call/click_to_call_metrics.h"
-#include "chrome/browser/sharing/click_to_call/click_to_call_utils.h"
-#include "chrome/browser/sharing_hub/sharing_hub_features.h"
 #include "chrome/browser/supervised_user/supervised_user_url_filtering_service_factory.h"
-#include "chrome/browser/sync/send_tab_to_self_sync_service_factory.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_finder.h"
@@ -106,11 +100,9 @@
 #include "chrome/browser/ui/passwords/ui_utils.h"
 #include "chrome/browser/ui/profiles/profile_colors_util.h"
 #include "chrome/browser/ui/profiles/profile_view_utils.h"
-#include "chrome/browser/ui/qrcode_generator/qrcode_generator_bubble_controller.h"
 #include "chrome/browser/ui/read_anything/read_anything_controller.h"
 #include "chrome/browser/ui/read_anything/read_anything_entry_point_controller.h"
 #include "chrome/browser/ui/read_anything/read_anything_side_panel_controller_utils.h"
-#include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_bubble.h"
 #include "chrome/browser/ui/tab_contents/core_tab_helper.h"
 #include "chrome/browser/ui/tabs/public/tab_features.h"
 #include "chrome/browser/ui/tabs/split_tab_metrics.h"
@@ -170,10 +162,8 @@
 #include "components/search_engines/search_engines_pref_names.h"
 #include "components/search_engines/template_url.h"
 #include "components/search_engines/template_url_service.h"
-#include "components/send_tab_to_self/metrics_util.h"
 #include "components/services/app_service/public/cpp/app_launch_params.h"
 #include "components/services/app_service/public/cpp/app_launch_util.h"
-#include "components/sharing_message/features.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/supervised_user/core/browser/supervised_user_preferences.h"
 #include "components/supervised_user/core/browser/supervised_user_url_filtering_service.h"
@@ -1778,8 +1768,6 @@ void RenderViewContextMenu::AppendLinkItems() {
                                 /*add_separator*/ false);
     }
 
-    AppendClickToCallItem();
-
     menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
     menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_SAVELINKAS,
                                     IDS_CONTENT_CONTEXT_SAVELINKAS);
@@ -2118,12 +2106,6 @@ void RenderViewContextMenu::AppendPageItems() {
   // Note: `has_sharing_menu_items = true` also implies a separator was added
   // for sharing section.
   bool has_sharing_menu_items = false;
-  // Send-Tab-To-Self (user's other devices), page level.
-  if (GetBrowser() &&
-      send_tab_to_self::ShouldDisplayEntryPoint(embedder_web_contents_)) {
-    AppendSendTabToSelfItem(/*add_separator=*/!has_sharing_menu_items);
-    has_sharing_menu_items = true;
-  }
 
   // Context menu item for QR Code Generator.
   has_sharing_menu_items |=
@@ -2464,8 +2446,6 @@ void RenderViewContextMenu::AppendSharingItems() {
   size_t items_before_sharing = menu_model_.GetItemCount();
   bool starting_separator_added = items_before_sharing > items_initial;
 
-  AppendClickToCallItem();
-
   // Add an ending separator if there are sharing items, otherwise remove the
   // starting separator iff we added one above.
   size_t sharing_items = menu_model_.GetItemCount() - items_before_sharing;
@@ -2474,34 +2454,6 @@ void RenderViewContextMenu::AppendSharingItems() {
   } else if (starting_separator_added) {
     menu_model_.RemoveItemAt(items_initial);
   }
-}
-
-void RenderViewContextMenu::AppendClickToCallItem() {
-  SharingClickToCallEntryPoint entry_point;
-  std::optional<std::string> phone_number;
-  std::string selection_text;
-  if (ShouldOfferClickToCallForURL(browser_context_, params_.link_url)) {
-    entry_point = SharingClickToCallEntryPoint::kRightClickLink;
-    phone_number = params_.link_url.GetContent();
-  } else if (!params_.selection_text.empty()) {
-    entry_point = SharingClickToCallEntryPoint::kRightClickSelection;
-    selection_text = base::UTF16ToUTF8(params_.selection_text);
-    phone_number =
-        ExtractPhoneNumberForClickToCall(browser_context_, selection_text);
-  }
-
-  if (!phone_number || phone_number->empty()) {
-    return;
-  }
-
-  if (!click_to_call_context_menu_observer_) {
-    click_to_call_context_menu_observer_ =
-        std::make_unique<ClickToCallContextMenuObserver>(this);
-    observers_.AddObserver(click_to_call_context_menu_observer_.get());
-  }
-
-  click_to_call_context_menu_observer_->BuildMenu(*phone_number, selection_text,
-                                                  entry_point);
 }
 
 void RenderViewContextMenu::AppendRegionSearchItem() {
@@ -3188,28 +3140,6 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
       embedder_web_contents_->OnSavePage();
       break;
 
-    case IDC_SEND_TAB_TO_SELF:
-      send_tab_to_self::ShowBubble(embedder_web_contents_);
-      break;
-
-    case IDC_CONTENT_CONTEXT_GENERATE_QR_CODE: {
-      auto* bubble_controller =
-          qrcode_generator::QRCodeGeneratorBubbleController::Get(
-              embedder_web_contents_);
-      if (params_.media_type == ContextMenuDataMediaType::kImage) {
-        base::RecordAction(
-            UserMetricsAction("SharingQRCode.DialogLaunched.ContextMenuImage"));
-        bubble_controller->ShowBubble(params_.src_url);
-      } else {
-        base::RecordAction(
-            UserMetricsAction("SharingQRCode.DialogLaunched.ContextMenuPage"));
-        NavigationEntry* entry =
-            embedder_web_contents_->GetController().GetLastCommittedEntry();
-        bubble_controller->ShowBubble(entry->GetURL());
-      }
-      break;
-    }
-
     case IDC_RELOAD:
       chrome::Reload(GetBrowser(), WindowOpenDisposition::CURRENT_TAB);
       break;
@@ -3686,28 +3616,8 @@ bool RenderViewContextMenu::IsPrintPreviewEnabled() const {
 }
 
 bool RenderViewContextMenu::IsQRCodeGeneratorEnabled() const {
-  if (!GetBrowser() || !GetProfile()) {
-    return false;
-  }
-
-  if (sharing_hub::SharingIsDisabledByPolicy(GetProfile())) {
-    // If the sharing hub is disabled, clicking the QR code item (which tries to
-    // show the sharing hub) won't work.
-    return false;
-  }
-
-  if (params_.media_type == ContextMenuDataMediaType::kImage) {
-    return qrcode_generator::QRCodeGeneratorBubbleController::
-        IsGeneratorAvailable(params_.src_url);
-  }
-
-  NavigationEntry* entry =
-      embedder_web_contents_->GetController().GetLastCommittedEntry();
-  if (!entry) {
-    return false;
-  }
-  return qrcode_generator::QRCodeGeneratorBubbleController::
-      IsGeneratorAvailable(entry->GetURL());
+  // vimbrowser: the QR code generator is not built.
+  return false;
 }
 
 bool RenderViewContextMenu::IsRegionSearchEnabled() const {
@@ -3773,21 +3683,6 @@ bool RenderViewContextMenu::AppendQRCodeGeneratorItem(bool for_image,
   }
 
   return true;
-}
-
-void RenderViewContextMenu::AppendSendTabToSelfItem(bool add_separator) {
-  if (add_separator) {
-    menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
-  }
-#if BUILDFLAG(IS_MAC)
-  menu_model_.AddItem(IDC_SEND_TAB_TO_SELF,
-                      l10n_util::GetStringUTF16(IDS_MENU_SEND_TAB_TO_SELF));
-#else
-  menu_model_.AddItemWithIcon(
-      IDC_SEND_TAB_TO_SELF,
-      l10n_util::GetStringUTF16(IDS_MENU_SEND_TAB_TO_SELF),
-      ui::ImageModel::FromVectorIcon(kDevicesIcon));
-#endif
 }
 
 std::unique_ptr<ui::DataTransferEndpoint>

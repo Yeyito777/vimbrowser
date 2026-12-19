@@ -43,7 +43,6 @@
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/search/background/ntp_custom_background_service_factory.h"
 #include "chrome/browser/search/search.h"
-#include "chrome/browser/sharing_hub/sharing_hub_features.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/signin/signin_util.h"
 #include "chrome/browser/sync/sync_service_factory.h"
@@ -856,26 +855,11 @@ SaveAndShareSubMenuModel::SaveAndShareSubMenuModel(
                                    IDS_ADD_TO_OS_LAUNCH_SURFACE,
                                    kDriveShortcutChromeRefreshIcon);
   SetElementIdentifierAt(GetItemCount() - 1, AppMenuModel::kCreateShortcutItem);
-  if (!sharing_hub::SharingIsDisabledByPolicy(browser->profile()) ||
-      sharing_hub::DesktopScreenshotsFeatureEnabled(browser->profile())) {
-    AddSeparator(ui::NORMAL_SEPARATOR);
-    AddTitle(l10n_util::GetStringUTF16(IDS_SAVE_AND_SHARE_MENU_SHARE));
-    if (!sharing_hub::SharingIsDisabledByPolicy(browser->profile())) {
-      AddItemWithStringIdAndVectorIcon(
-          this, IDC_COPY_URL, IDS_APP_MENU_COPY_LINK, kLinkChromeRefreshIcon);
-      AddItemWithStringIdAndVectorIcon(this, IDC_SEND_TAB_TO_SELF,
-                                       IDS_MENU_SEND_TAB_TO_SELF,
-                                       kDevicesChromeRefreshIcon);
-      AddItemWithStringIdAndVectorIcon(this, IDC_QRCODE_GENERATOR,
-                                       IDS_APP_MENU_CREATE_QR_CODE,
-                                       kQrCodeChromeRefreshIcon);
-    }
-    if (sharing_hub::DesktopScreenshotsFeatureEnabled(browser->profile())) {
-      AddItemWithStringIdAndVectorIcon(this, IDC_SHARING_HUB_SCREENSHOT,
-                                       IDS_SHARING_HUB_SCREENSHOT_LABEL,
-                                       kSharingHubScreenshotIcon);
-    }
-  }
+  // vimbrowser: send-tab-to-self, QR codes and screenshots are not built.
+  AddSeparator(ui::NORMAL_SEPARATOR);
+  AddTitle(l10n_util::GetStringUTF16(IDS_SAVE_AND_SHARE_MENU_SHARE));
+  AddItemWithStringIdAndVectorIcon(this, IDC_COPY_URL, IDS_APP_MENU_COPY_LINK,
+                                   kLinkChromeRefreshIcon);
 }
 
 bool ArePromotionsEnabled() {

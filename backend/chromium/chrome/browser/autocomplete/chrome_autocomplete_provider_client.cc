@@ -97,7 +97,6 @@
 #include "extensions/common/extension_features.h"
 #endif
 
-#include "chrome/browser/sharing_hub/sharing_hub_features.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"  // nogncheck crbug.com/40147906
@@ -555,7 +554,8 @@ bool ChromeAutocompleteProviderClient::IsIncognitoModeAvailable() const {
 }
 
 bool ChromeAutocompleteProviderClient::IsSharingHubAvailable() const {
-  return sharing_hub::SharingHubOmniboxEnabled(profile_);
+  // vimbrowser: the sharing hub is not built.
+  return false;
 }
 
 bool ChromeAutocompleteProviderClient::IsHistoryEmbeddingsEnabled() const {

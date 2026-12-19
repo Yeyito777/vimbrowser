@@ -994,19 +994,6 @@ static_library("browser") {
     "sessions/session_tab_helper_factory.h",
     "sessions/tab_restore_service_factory.cc",
     "sessions/tab_restore_service_factory.h",
-    "sharing/optimization_guide/optimization_guide_message_handler.cc",
-    "sharing/optimization_guide/optimization_guide_message_handler.h",
-    "sharing/shared_clipboard/shared_clipboard_message_handler.cc",
-    "sharing/shared_clipboard/shared_clipboard_message_handler.h",
-    "sharing/sharing_device_registration_impl.cc",
-    "sharing/sharing_device_registration_impl.h",
-    "sharing/sharing_handler_registry_impl.cc",
-    "sharing/sharing_handler_registry_impl.h",
-    "sharing/sharing_service_factory.cc",
-    "sharing/sms/sms_remote_fetcher.cc",
-    "sharing/sms/sms_remote_fetcher.h",
-    "sharing/sms/sms_remote_fetcher_metrics.cc",
-    "sharing/sms/sms_remote_fetcher_metrics.h",
     "shell_integration.cc",
     "signin/about_signin_internals_factory.h",
     "signin/account_consistency_mode_manager.cc",
@@ -1647,14 +1634,9 @@ static_library("browser") {
     "//chrome/browser/search_engine_choice:impl",
     "//chrome/browser/search_engines",
     "//chrome/browser/segmentation_platform",
-    "//chrome/browser/send_tab_to_self",
-    "//chrome/browser/send_tab_to_self:impl",
     "//chrome/browser/serial",
     "//chrome/browser/serial:impl",
     "//chrome/browser/sessions",
-    "//chrome/browser/share",
-    "//chrome/browser/sharing",
-    "//chrome/browser/sharing:buildflags",
     "//chrome/browser/signin",
     "//chrome/browser/signin:identity_manager_provider",
     "//chrome/browser/signin:impl",
@@ -2096,8 +2078,6 @@ static_library("browser") {
     "//components/sessions",
     "//components/shared_highlighting/core/common",
     "//components/sharing_message:buildflags",
-    "//components/sharing_message/proto",
-    "//components/sharing_message/shared_clipboard",
     "//components/signin/core/browser",
     "//components/signin/public/base:signin_buildflags",
     "//components/signin/public/identity_manager",
@@ -2671,27 +2651,6 @@ static_library("browser") {
     "safe_browsing/generated_security_settings_bundle_pref.h",
     "sessions/restore_on_startup_policy_handler.cc",
     "sessions/restore_on_startup_policy_handler.h",
-    "sharing/click_to_call/click_to_call_context_menu_observer.cc",
-    "sharing/click_to_call/click_to_call_context_menu_observer.h",
-    "sharing/click_to_call/click_to_call_metrics.cc",
-    "sharing/click_to_call/click_to_call_metrics.h",
-    "sharing/click_to_call/click_to_call_ui_controller.cc",
-    "sharing/click_to_call/click_to_call_ui_controller.h",
-    "sharing/one_time_tokens/one_time_token_sharing_handler.cc",
-    "sharing/one_time_tokens/one_time_token_sharing_handler.h",
-    "sharing/shared_clipboard/remote_copy_message_handler.cc",
-    "sharing/shared_clipboard/remote_copy_message_handler.h",
-    "sharing/shared_clipboard/shared_clipboard_message_handler_desktop.cc",
-    "sharing/shared_clipboard/shared_clipboard_message_handler_desktop.h",
-    "sharing/sharing_notification_handler.h",
-    "sharing/sharing_ui_controller.cc",
-    "sharing/sharing_ui_controller.h",
-    "sharing/sms/sms_remote_fetcher_ui_controller.cc",
-    "sharing/sms/sms_remote_fetcher_ui_controller.h",
-    "sharing_hub/sharing_hub_features.cc",
-    "sharing_hub/sharing_hub_model.cc",
-    "sharing_hub/sharing_hub_service.cc",
-    "sharing_hub/sharing_hub_service_factory.cc",
     "signin/signin_promo.cc",  # signin_promo.h is included in
                                # //chrome/browser/signin:signin_promo
     "signin/signin_ui_delegate.cc",
@@ -2832,7 +2791,6 @@ static_library("browser") {
     "//chrome/browser/screen_ai:screen_ai_install_state",
     "//chrome/browser/screen_ai:screen_ai_service_router_factory",
     "//chrome/browser/screen_ai/public:optical_character_recognizer",
-    "//chrome/browser/sharing_hub",
     "//chrome/browser/smart_card",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_list",
@@ -2853,10 +2811,8 @@ static_library("browser") {
     "//chrome/browser/ui/page_action:icon_type",
     "//chrome/browser/ui/passwords/bubble_controllers:impl",
     "//chrome/browser/ui/performance_controls",
-    "//chrome/browser/ui/qrcode_generator",
     "//chrome/browser/ui/read_anything",
     "//chrome/browser/ui/search",
-    "//chrome/browser/ui/send_tab_to_self",
     "//chrome/browser/ui/signin",
     "//chrome/browser/ui/signin:impl",
     "//chrome/browser/ui/tab_sharing",
@@ -4033,22 +3989,6 @@ static_library("browser") {
     ]
   }
 
-  if (enable_click_to_call) {
-    sources += [
-      "sharing/click_to_call/click_to_call_utils.cc",
-      "sharing/click_to_call/click_to_call_utils.h",
-      "sharing/click_to_call/phone_number_regex.cc",
-      "sharing/click_to_call/phone_number_regex.h",
-    ]
-  } else {
-    # vimbrowser: the context menu and external protocol handler call these
-    # helpers unconditionally; the disabled variant never offers click-to-call.
-    sources += [
-      "sharing/click_to_call/click_to_call_utils.h",
-      "sharing/click_to_call/click_to_call_utils_disabled.cc",
-    ]
-  }
-
   if (enable_background_contents) {
     allow_circular_includes_from += [
       # TODO(crbug.com/353332589): Remove this circular dependency when
@@ -4949,7 +4889,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/push_messaging:budget_proto",
     "//chrome/browser/regional_capabilities",
     "//chrome/browser/resource_coordinator:mojo_bindings",
-    "//chrome/browser/sharing:buildflags",
     "//chrome/browser/ui/webui/app_service_internals:mojo_bindings",
     "//chrome/browser/ui/webui/location_internals:mojo_bindings",
     "//chrome/browser/ui/webui/omnibox:mojo_bindings",
@@ -4978,7 +4917,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/new_tab_page/modules/v2/most_relevant_tab_resumption:mojo_bindings",
     "//chrome/browser/new_tab_page/modules/v2/tab_groups:mojo_bindings",
     "//chrome/browser/profile_resetter:profile_reset_report_proto",
-    "//chrome/browser/share/proto",
     "//chrome/browser/sync_file_system/drive_backend:sync_file_system_drive_proto",
     "//chrome/browser/ui:webui_name_variants",
     "//chrome/browser/ui/webui/app_service_internals:mojo_bindings",

@@ -20,7 +20,6 @@
 #include "chrome/browser/glic/public/glic_keyed_service_factory.h"
 #include "chrome/browser/glic/resources/grit/glic_browser_resources.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/send_tab_to_self/send_tab_to_self_util.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
@@ -248,9 +247,7 @@ void TabMenuModel::Build(TabStripModel* tab_strip, int index) {
                           IDS_TAB_CXMENU_SOUND_UNMUTE_SITE, num_tabs));
 
   const bool display_read_later = tab_strip->delegate()->SupportsReadLater();
-  const bool display_send_to_self = send_tab_to_self::ShouldDisplayEntryPoint(
-      tab_strip->GetWebContentsAt(index));
-  if (display_read_later || display_send_to_self) {
+  if (display_read_later) {
     AddSeparator(ui::NORMAL_SEPARATOR);
   }
 
@@ -284,17 +281,6 @@ void TabMenuModel::Build(TabStripModel* tab_strip, int index) {
       AddItem(TabStripModel::CommandGlicUnshare,
               l10n_util::GetStringUTF16(IDS_TAB_CXMENU_GLIC_UNSHARE));
     }
-  }
-
-  if (display_send_to_self) {
-#if BUILDFLAG(IS_MAC)
-    AddItem(TabStripModel::CommandSendTabToSelf,
-            l10n_util::GetStringUTF16(IDS_MENU_SEND_TAB_TO_SELF));
-#else
-    AddItemWithIcon(TabStripModel::CommandSendTabToSelf,
-                    l10n_util::GetStringUTF16(IDS_MENU_SEND_TAB_TO_SELF),
-                    ui::ImageModel::FromVectorIcon(kDevicesIcon));
-#endif
   }
 
   if (tabs::kVerticalTabsToggleInTabContextMenu.Get() && controller) {

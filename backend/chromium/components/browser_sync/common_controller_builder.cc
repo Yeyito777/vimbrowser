@@ -61,10 +61,6 @@
 #include "components/reading_list/core/reading_list_local_data_batch_uploader.h"
 #include "components/saved_tab_groups/public/tab_group_sync_service.h"
 #include "components/search_engines/template_url_service.h"
-#include "components/send_tab_to_self/send_tab_to_self_data_type_controller.h"
-#include "components/send_tab_to_self/send_tab_to_self_sync_service.h"
-#include "components/sharing_message/sharing_message_bridge.h"
-#include "components/sharing_message/sharing_message_data_type_controller.h"
 #include "components/signin/public/base/signin_switches.h"
 #include "components/skills/features.h"
 #include "components/skills/public/skills_service.h"
@@ -365,19 +361,9 @@ void CommonControllerBuilder::SetDualReadingListModel(
   dual_reading_list_model_.Set(dual_reading_list_model);
 }
 
-void CommonControllerBuilder::SetSendTabToSelfSyncService(
-    send_tab_to_self::SendTabToSelfSyncService* send_tab_to_self_sync_service) {
-  send_tab_to_self_sync_service_.Set(send_tab_to_self_sync_service);
-}
-
 void CommonControllerBuilder::SetSessionSyncService(
     sync_sessions::SessionSyncService* session_sync_service) {
   session_sync_service_.Set(session_sync_service);
-}
-
-void CommonControllerBuilder::SetSharingMessageBridge(
-    SharingMessageBridge* sharing_message_bridge) {
-  sharing_message_bridge_.Set(sharing_message_bridge);
 }
 
 #if BUILDFLAG(ENABLE_SUPERVISED_USERS)
@@ -714,19 +700,6 @@ CommonControllerBuilder::Build(syncer::DataTypeSet disabled_types,
             sync_service, collaboration_service_.value()));
   }
 
-  if (!disabled_types.Has(syncer::SHARING_MESSAGE) &&
-      sharing_message_bridge_.value()) {
-    syncer::DataTypeControllerDelegate* sharing_message_delegate =
-        sharing_message_bridge_.value()->GetControllerDelegate().get();
-    controllers.push_back(std::make_unique<SharingMessageDataTypeController>(
-        /*delegate_for_full_sync_mode=*/
-        std::make_unique<syncer::ForwardingDataTypeControllerDelegate>(
-            sharing_message_delegate),
-        /*delegate_for_transport_mode=*/
-        std::make_unique<syncer::ForwardingDataTypeControllerDelegate>(
-            sharing_message_delegate)));
-  }
-
   if (!disabled_types.Has(syncer::READING_LIST)) {
     // The transport-mode delegate may or may not be null depending on
     // platform and feature toggle state.
@@ -780,19 +753,6 @@ CommonControllerBuilder::Build(syncer::DataTypeSet disabled_types,
             ? std::make_unique<syncer::ForwardingDataTypeControllerDelegate>(
                   delegate)
             : nullptr));
-  }
-
-  if (!disabled_types.Has(syncer::SEND_TAB_TO_SELF)) {
-    syncer::DataTypeControllerDelegate* delegate =
-        send_tab_to_self_sync_service_.value()->GetControllerDelegate().get();
-    controllers.push_back(
-        std::make_unique<send_tab_to_self::SendTabToSelfDataTypeController>(
-            /*delegate_for_full_sync_mode=*/
-            std::make_unique<syncer::ForwardingDataTypeControllerDelegate>(
-                delegate),
-            /*delegate_for_transport_mode=*/
-            std::make_unique<syncer::ForwardingDataTypeControllerDelegate>(
-                delegate)));
   }
 
   if (!disabled_types.Has(syncer::USER_CONSENTS)) {

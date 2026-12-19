@@ -46,7 +46,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/reading_list/reading_list_model_factory.h"
 #include "chrome/browser/resource_coordinator/tab_helper.h"
-#include "chrome/browser/send_tab_to_self/send_tab_to_self_util.h"
 #include "chrome/browser/ui/bookmarks/bookmark_utils.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_command_controller.h"
@@ -54,7 +53,6 @@
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
-#include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_bubble.h"
 #include "chrome/browser/ui/tab_ui_helper.h"
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/ui/tabs/organization/metrics.h"
@@ -2595,13 +2593,9 @@ void TabStripModel::ExecuteContextMenuCommand(int context_index,
       break;
     }
 
-    case CommandSendTabToSelf: {
-      base::UmaHistogramCounts1000(
-          "Tab.ContextMenu.SendTabToSelf.SelectedTabsCount",
-          selection_model_.size());
-      send_tab_to_self::ShowBubble(GetWebContentsAt(context_index));
+    case CommandSendTabToSelf:
+      // vimbrowser: send-tab-to-self is not built.
       break;
-    }
 
     case CommandTogglePinned: {
       base::UmaHistogramCounts1000(

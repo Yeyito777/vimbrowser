@@ -41,7 +41,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_window.h"
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
-#include "chrome/browser/sharing_hub/sharing_hub_features.h"
 #include "chrome/browser/shell_integration.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/signin/signin_promo.h"
@@ -836,18 +835,6 @@ bool BrowserCommandController::ExecuteCommandWithDisposition(
     case IDC_MANAGE_PASSWORDS_FOR_PAGE:
       ManagePasswordsForPage(browser_);
       break;
-    case IDC_SEND_TAB_TO_SELF:
-      SendTabToSelf(browser_);
-      break;
-    case IDC_QRCODE_GENERATOR:
-      GenerateQRCode(browser_);
-      break;
-    case IDC_SHARING_HUB:
-      SharingHub(browser_);
-      break;
-    case IDC_SHARING_HUB_SCREENSHOT:
-      ScreenshotCapture(browser_);
-      break;
 
     // Clipboard commands
     case IDC_CUT:
@@ -1621,10 +1608,7 @@ void BrowserCommandController::InitCommandState() {
 
   // Hosted app browser commands.
   const bool is_web_app_or_custom_tab = IsWebAppOrCustomTab(browser_);
-  const bool enable_copy_url =
-      is_web_app_or_custom_tab ||
-      !sharing_hub::SharingIsDisabledByPolicy(browser_->profile());
-  command_updater_.UpdateCommandEnabled(IDC_COPY_URL, enable_copy_url);
+  command_updater_.UpdateCommandEnabled(IDC_COPY_URL, true);
   command_updater_.UpdateCommandEnabled(IDC_WEB_APP_SETTINGS,
                                         is_web_app_or_custom_tab);
   command_updater_.UpdateCommandEnabled(IDC_WEB_APP_MENU_APP_INFO,
@@ -2029,9 +2013,9 @@ void BrowserCommandController::UpdateCommandsForFullscreenMode() {
 #endif
   command_updater_.UpdateCommandEnabled(IDC_CONTENT_CONTEXT_SHARING_SUBMENU,
                                         show_main_ui);
-  command_updater_.UpdateCommandEnabled(IDC_SHARING_HUB, show_main_ui);
-  command_updater_.UpdateCommandEnabled(IDC_SHARING_HUB_SCREENSHOT,
-                                        show_main_ui);
+  // vimbrowser: the sharing hub is not built.
+  command_updater_.UpdateCommandEnabled(IDC_SHARING_HUB, false);
+  command_updater_.UpdateCommandEnabled(IDC_SHARING_HUB_SCREENSHOT, false);
   command_updater_.UpdateCommandEnabled(IDC_SHOW_APP_MENU, show_main_ui);
   command_updater_.UpdateCommandEnabled(IDC_SHOW_MANAGEMENT_PAGE, true);
 

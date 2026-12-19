@@ -28,7 +28,6 @@
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/sharing_hub/sharing_hub_features.h"
 #include "chrome/browser/ui/actions/chrome_action_id.h"
 #include "chrome/browser/ui/actions/chrome_actions.h"
 #include "chrome/browser/ui/autofill/address_bubbles_icon_controller.h"
@@ -55,11 +54,8 @@
 #include "chrome/browser/ui/passwords/manage_passwords_ui_controller.h"
 #include "chrome/browser/ui/passwords/passwords_model_delegate.h"
 #include "chrome/browser/ui/performance_controls/memory_saver_bubble_controller.h"
-#include "chrome/browser/ui/qrcode_generator/qrcode_generator_bubble_controller.h"
 #include "chrome/browser/ui/read_anything/read_anything_entry_point_controller.h"
 #include "chrome/browser/ui/search/omnibox_utils.h"
-#include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_bubble.h"
-#include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_toolbar_icon_controller.h"
 #include "chrome/browser/ui/side_panel/side_panel_action_callback.h"
 #include "chrome/browser/ui/side_panel/side_panel_entry_id.h"
 #include "chrome/browser/ui/side_panel/side_panel_entry_key.h"
@@ -84,7 +80,6 @@
 #include "chrome/browser/ui/views/location_bar/record_replay_page_action_controller.h"
 #include "chrome/browser/ui/views/page_action/page_action_triggers.h"
 #include "chrome/browser/ui/views/page_info/page_info_view_factory.h"
-#include "chrome/browser/ui/views/send_tab_to_self/send_tab_to_self_toolbar_bubble_controller.h"
 #include "chrome/browser/ui/views/side_panel/comments/comments_side_panel_coordinator.h"
 #include "chrome/browser/ui/views/side_panel/history/history_side_panel_coordinator.h"
 #include "chrome/browser/ui/views/side_panel/history_clusters/history_clusters_side_panel_utils.h"
@@ -770,31 +765,7 @@ void BrowserActions::InitializeBrowserActions() {
           kActionDevTools, IDS_DEV_TOOLS, IDS_DEV_TOOLS, kDeveloperToolsIcon)
           .Build());
 
-  if (send_tab_to_self::SendTabToSelfToolbarIconController::CanShowOnBrowser(
-          bwi)) {
-    root_action_item_->AddChild(
-        ChromeMenuAction(
-            base::BindRepeating(
-                [](BrowserWindowInterface* bwi, TabStripModel* tab_strip_model,
-                   actions::ActionItem* item,
-                   actions::ActionInvocationContext context) {
-                  auto* const bubble_controller =
-                      bwi->GetFeatures()
-                          .send_tab_to_self_toolbar_bubble_controller();
-                  if (bubble_controller->IsBubbleShowing()) {
-                    bubble_controller->HideBubble();
-                  } else {
-                    send_tab_to_self::ShowBubble(
-                        tab_strip_model->GetActiveWebContents());
-                  }
-                },
-                bwi, tab_strip_model),
-            kActionSendTabToSelf, IDS_SEND_TAB_TO_SELF, IDS_SEND_TAB_TO_SELF,
-            kDevicesChromeRefreshIcon)
-            .SetEnabled(chrome::CanSendTabToSelf(bwi))
-            .SetVisible(!sharing_hub::SharingIsDisabledByPolicy(profile))
-            .Build());
-  }
+  // vimbrowser: no send-tab-to-self action; the feature is not built.
 
   root_action_item_->AddChild(
       actions::ActionItem::Builder(
@@ -840,13 +811,14 @@ void BrowserActions::InitializeBrowserActions() {
           base::BindRepeating(
               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
                  actions::ActionInvocationContext context) {
-                chrome::GenerateQRCode(bwi);
+                // vimbrowser: the QR code generator is not built; the
+                // action stays registered for lookups but is never shown.
               },
               bwi),
           kActionQrCodeGenerator, IDS_APP_MENU_CREATE_QR_CODE,
           IDS_APP_MENU_CREATE_QR_CODE, kQrCodeChromeRefreshIcon)
           .SetEnabled(false)
-          .SetVisible(!sharing_hub::SharingIsDisabledByPolicy(profile))
+          .SetVisible(false)
           .Build());
 
   root_action_item_->AddChild(
@@ -1022,7 +994,6 @@ void BrowserActions::InitializeBrowserActions() {
           kActionCopyUrl, IDS_APP_MENU_COPY_LINK, IDS_APP_MENU_COPY_LINK,
           kLinkChromeRefreshIcon)
           .SetEnabled(chrome::CanCopyUrl(bwi))
-          .SetVisible(!sharing_hub::SharingIsDisabledByPolicy(profile))
           .Build());
 
   // vimbrowser: the Cast action stays registered (pinned-toolbar code looks

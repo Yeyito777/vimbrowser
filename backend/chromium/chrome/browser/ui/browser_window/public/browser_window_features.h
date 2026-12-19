@@ -178,10 +178,6 @@ class SharedTabGroupFeedbackController;
 class MostRecentSharedTabUpdateStore;
 }  // namespace tab_groups
 
-namespace send_tab_to_self {
-class SendTabToSelfToolbarBubbleController;
-}  // namespace send_tab_to_self
-
 namespace split_tabs {
 class SplitTabHighlightController;
 }  // namespace split_tabs
@@ -333,11 +329,6 @@ class BrowserWindowFeatures {
   // return nullptr for non-normal browser windows because toasts are not
   // supported for those cases.
   ToastService* toast_service() { return toast_service_.get(); }
-
-  send_tab_to_self::SendTabToSelfToolbarBubbleController*
-  send_tab_to_self_toolbar_bubble_controller() {
-    return send_tab_to_self_toolbar_bubble_controller_.get();
-  }
 
   extensions::ExtensionSidePanelManager* extension_side_panel_manager() {
     return extension_side_panel_manager_.get();
@@ -531,9 +522,6 @@ class BrowserWindowFeatures {
   std::unique_ptr<BookmarkBarController> bookmark_bar_controller_;
 
   std::unique_ptr<BrowserInstantController> instant_controller_;
-
-  std::unique_ptr<send_tab_to_self::SendTabToSelfToolbarBubbleController>
-      send_tab_to_self_toolbar_bubble_controller_;
 
   std::unique_ptr<ChromeLabsCoordinator> chrome_labs_coordinator_;
 

@@ -69,7 +69,6 @@
 #include "chrome/browser/search/background/ntp_custom_background_service.h"
 #include "chrome/browser/search/search.h"
 #include "chrome/browser/serial/serial_policy_allowed_ports.h"
-#include "chrome/browser/sharing_hub/sharing_hub_features.h"
 #include "chrome/browser/signin/chrome_signin_client.h"
 #include "chrome/browser/signin/signin_promo_util.h"
 #include "chrome/browser/ssl/ssl_config_service_manager.h"
@@ -170,7 +169,7 @@
 #include "components/segmentation_platform/embedder/default_model/device_switcher_result_dispatcher.h"
 #include "components/segmentation_platform/public/segmentation_platform_service.h"
 #include "components/sessions/core/session_id_generator.h"
-#include "components/sharing_message/sharing_sync_preference.h"
+#include "components/sharing_message/pref_names.h"
 #include "components/signin/core/browser/active_primary_accounts_metrics_recorder.h"
 #include "components/signin/public/base/signin_pref_names.h"
 #include "components/signin/public/base/signin_prefs.h"
@@ -260,7 +259,6 @@
 #include "chrome/browser/themes/theme_syncable_service.h"
 #include "chrome/browser/ui/hats/hats_service_desktop.h"
 #include "chrome/browser/ui/read_anything/read_anything_prefs.h"
-#include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_bubble.h"
 #include "chrome/browser/ui/side_panel/side_panel_prefs.h"
 #include "chrome/browser/ui/startup/startup_browser_creator.h"
 #include "chrome/browser/ui/tabs/organization/prefs.h"
@@ -1168,7 +1166,9 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   segmentation_platform::DeviceSwitcherResultDispatcher::RegisterProfilePrefs(
       registry);
   SessionStartupPref::RegisterProfilePrefs(registry);
-  SharingSyncPreference::RegisterProfilePrefs(registry);
+  // vimbrowser: SharingSyncPreference is not built; keep its prefs registered.
+  registry->RegisterDictionaryPref(prefs::kSharingFCMRegistration);
+  registry->RegisterDictionaryPref(prefs::kSharingLocalSharingInfo);
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
   signin::AvatarButtonPromoManager::RegisterProfilePrefs(registry);
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
@@ -1256,7 +1256,8 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   PromoService::RegisterProfilePrefs(registry);
   RegisterReadAnythingProfilePrefs(registry);
   settings::SettingsUI::RegisterProfilePrefs(registry);
-  send_tab_to_self::RegisterProfilePrefs(registry);
+  // vimbrowser: send-tab-to-self is not built; keep its pref registered.
+  registry->RegisterBooleanPref(prefs::kInitialSendAnimationShown, false);
   signin::RegisterProfilePrefs(registry);
   StartupBrowserCreator::RegisterProfilePrefs(registry);
   MostRelevantTabResumptionPageHandler::RegisterProfilePrefs(registry);
@@ -1291,7 +1292,8 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 #endif
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  sharing_hub::RegisterProfilePrefs(registry);
+  // vimbrowser: the sharing hub is not built; keep its policy pref registered.
+  registry->RegisterBooleanPref(prefs::kDesktopSharingHubEnabled, true);
 #endif
 
 #if defined(TOOLKIT_VIEWS)

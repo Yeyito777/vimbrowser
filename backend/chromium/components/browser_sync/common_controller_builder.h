@@ -22,7 +22,6 @@
 class AimEligibilityService;
 class GoogleGroupsManager;
 class PrefService;
-class SharingMessageBridge;
 class TemplateURLService;
 
 namespace accessibility_annotator {
@@ -82,9 +81,6 @@ namespace reading_list {
 class DualReadingListModel;
 }  // namespace reading_list
 
-namespace send_tab_to_self {
-class SendTabToSelfSyncService;
-}  // namespace send_tab_to_self
 
 namespace signin {
 class IdentityManager;
@@ -208,11 +204,8 @@ class CommonControllerBuilder {
       sync_preferences::PrefServiceSyncable* pref_service_syncable);
   void SetDualReadingListModel(
       reading_list::DualReadingListModel* dual_reading_list_model);
-  void SetSendTabToSelfSyncService(send_tab_to_self::SendTabToSelfSyncService*
-                                       send_tab_to_self_sync_service);
   void SetSessionSyncService(
       sync_sessions::SessionSyncService* session_sync_service);
-  void SetSharingMessageBridge(SharingMessageBridge* sharing_message_bridge);
 
 #if BUILDFLAG(ENABLE_SUPERVISED_USERS)
   void SetFamilyLinkSettingsService(
@@ -297,8 +290,6 @@ class CommonControllerBuilder {
       session_sync_service_;
   SafeOptional<raw_ptr<reading_list::DualReadingListModel>>
       dual_reading_list_model_;
-  SafeOptional<raw_ptr<send_tab_to_self::SendTabToSelfSyncService>>
-      send_tab_to_self_sync_service_;
   SafeOptional<raw_ptr<syncer::UserEventService>> user_event_service_;
   SafeOptional<scoped_refptr<base::SequencedTaskRunner>>
       autofill_web_data_ui_thread_;
@@ -330,7 +321,6 @@ class CommonControllerBuilder {
                            PersonalCollaborationDataService>>
       personal_collaboration_data_service_;
   SafeOptional<raw_ptr<data_sharing::DataSharingService>> data_sharing_service_;
-  SafeOptional<raw_ptr<SharingMessageBridge>> sharing_message_bridge_;
   SafeOptional<raw_ptr<tab_groups::TabGroupSyncService>>
       tab_group_sync_service_;
   SafeOptional<raw_ptr<TemplateURLService>> template_url_service_;

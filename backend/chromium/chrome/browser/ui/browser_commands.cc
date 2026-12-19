@@ -42,13 +42,11 @@
 #include "chrome/browser/reading_list/reading_list_model_factory.h"
 #include "chrome/browser/search/search.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/send_tab_to_self/send_tab_to_self_util.h"
 #include "chrome/browser/sessions/session_service.h"
 #include "chrome/browser/sessions/session_service_base.h"
 #include "chrome/browser/sessions/session_service_factory.h"
 #include "chrome/browser/sessions/session_service_lookup.h"
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
-#include "chrome/browser/sharing_hub/sharing_hub_features.h"
 #include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
 #include "chrome/browser/ui/accelerator_utils.h"
 #include "chrome/browser/ui/autofill/address_bubbles_controller.h"
@@ -81,11 +79,7 @@
 #include "chrome/browser/ui/lens/lens_search_controller.h"
 #include "chrome/browser/ui/location_bar/location_bar.h"
 #include "chrome/browser/ui/passwords/manage_passwords_ui_controller.h"
-#include "chrome/browser/ui/qrcode_generator/qrcode_generator_bubble_controller.h"
 #include "chrome/browser/ui/scoped_tabbed_browser_displayer.h"
-#include "chrome/browser/ui/send_tab_to_self/send_tab_to_self_bubble.h"
-#include "chrome/browser/ui/sharing_hub/screenshot/screenshot_captured_bubble_controller.h"
-#include "chrome/browser/ui/sharing_hub/sharing_hub_bubble_controller.h"
 #include "chrome/browser/ui/side_panel/side_panel_entry.h"
 #include "chrome/browser/ui/side_panel/side_panel_entry_key.h"
 #include "chrome/browser/ui/side_panel/side_panel_ui.h"
@@ -1942,51 +1936,14 @@ void ManagePasswordsForPage(BrowserWindowInterface* bwi) {
       /*user_action=*/!controller->IsAutomaticallyOpeningBubble());
 }
 
+// vimbrowser: send-tab-to-self, the QR code generator, the sharing hub and
+// its screenshot tool are not built.
 bool CanSendTabToSelf(BrowserWindowInterface* bwi) {
-  return send_tab_to_self::ShouldDisplayEntryPoint(
-      bwi->GetTabStripModel()->GetActiveWebContents());
-}
-
-void SendTabToSelf(Browser* browser) {
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  send_tab_to_self::ShowBubble(web_contents);
+  return false;
 }
 
 bool CanGenerateQrCode(const Browser* browser) {
-  return !sharing_hub::SharingIsDisabledByPolicy(browser->profile()) &&
-         qrcode_generator::QRCodeGeneratorBubbleController::
-             IsGeneratorAvailable(browser->tab_strip_model()
-                                      ->GetActiveWebContents()
-                                      ->GetController()
-                                      .GetLastCommittedEntry()
-                                      ->GetURL());
-}
-
-void GenerateQRCode(BrowserWindowInterface* bwi) {
-  WebContents* web_contents = bwi->GetTabStripModel()->GetActiveWebContents();
-  qrcode_generator::QRCodeGeneratorBubbleController* controller =
-      qrcode_generator::QRCodeGeneratorBubbleController::Get(web_contents);
-  content::NavigationEntry* entry =
-      web_contents->GetController().GetLastCommittedEntry();
-  controller->ShowBubble(entry->GetURL());
-}
-
-void SharingHub(Browser* browser) {
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  sharing_hub::SharingHubBubbleController* controller =
-      sharing_hub::SharingHubBubbleController::CreateOrGetFromWebContents(
-          web_contents);
-  controller->ShowBubble(share::ShareAttempt(web_contents));
-}
-
-void ScreenshotCapture(Browser* browser) {
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  sharing_hub::ScreenshotCapturedBubbleController* controller =
-      sharing_hub::ScreenshotCapturedBubbleController::Get(web_contents);
-  controller->Capture(browser);
+  return false;
 }
 
 void SavePage(Browser* browser) {
@@ -2395,8 +2352,7 @@ void CopyURL(BrowserWindowInterface* bwi, content::WebContents* web_contents) {
 }
 
 bool CanCopyUrl(BrowserWindowInterface* bwi) {
-  return IsWebAppOrCustomTab(bwi) ||
-         !sharing_hub::SharingIsDisabledByPolicy(bwi->GetProfile());
+  return true;
 }
 
 bool IsWebAppOrCustomTab(const BrowserWindowInterface* bwi) {

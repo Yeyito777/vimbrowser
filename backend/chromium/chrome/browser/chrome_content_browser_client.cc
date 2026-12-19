@@ -147,7 +147,6 @@
 #include "chrome/browser/search/search.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/serial/chrome_serial_delegate.h"
-#include "chrome/browser/sharing/sms/sms_remote_fetcher.h"
 #include "chrome/browser/signin/chrome_signin_proxying_url_loader_factory.h"
 #include "chrome/browser/signin/chrome_signin_url_loader_throttle.h"
 #include "chrome/browser/signin/header_modification_delegate_impl.h"
@@ -6351,7 +6350,10 @@ base::OnceClosure ChromeContentBrowserClient::FetchRemoteSms(
                             std::optional<std::string>,
                             std::optional<content::SmsFetchFailureType>)>
         callback) {
-  return ::FetchRemoteSms(web_contents, origin_list, std::move(callback));
+  // vimbrowser: no Sharing service, so no cross-device WebOTP fetch.
+  std::move(callback).Run(std::nullopt, std::nullopt,
+                          content::SmsFetchFailureType::kCrossDeviceFailure);
+  return base::NullCallback();
 }
 
 std::optional<GURL>
