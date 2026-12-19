@@ -2731,13 +2731,9 @@ std::string BrowserWindow::TabsJson() const {
   return out;
 }
 
-std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
-  const std::vector<std::string> argv = SplitArgs(command_line);
-  if (argv.empty()) {
-    return "ERR empty command\n";
-  }
-
-  const std::string command = ToLowerAscii(argv[0]);
+std::string BrowserWindow::HandleSyncIpcCommand(
+    const std::vector<std::string>& argv) {
+  const std::string& command = argv.front();
   if (command == "version" || command == "protocol") {
     return IpcVersionJson();
   }
@@ -3642,16 +3638,16 @@ std::string BrowserWindow::HandleIpcCommand(const std::string &command_line) {
   return "ERR unknown command\n";
 }
 
-void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
-                                          IpcReplyCallback reply,
-                                          int readiness_attempt) {
-  const std::vector<std::string> argv = SplitArgs(command_line);
+void BrowserWindow::HandleIpcCommandAsync(const std::string& command_line,
+                                          IpcReplyCallback reply) {
+  auto argv = SplitArgs(command_line);
   if (argv.empty()) {
     reply("ERR empty command\n");
     return;
   }
 
-  const std::string command = ToLowerAscii(argv[0]);
+  argv.front() = ToLowerAscii(argv.front());
+  const auto& command = argv.front();
   if (command == "tab-activity") {
     uint64_t tab_id = 0;
     long duration_ms = 0;
@@ -3666,8 +3662,8 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
     return;
   }
   // Materialize only the addressed lazy tab, never ActivateTab/RequestFocus.
-  // Browser/context creation and initial navigation are asynchronous. Retry on
-  // the UI thread with a bounded deadline, preserving the original stable ID.
+  // Context creation and initial navigation can finish on later UI turns.
+  // Keep the stable id, never a Tab pointer or index, across that boundary.
   const bool page_command =
       command == "html" || command == "text" || command == "screenshot" ||
       command == "js" || command == "js-base64" || command == "js-file" ||
@@ -3688,25 +3684,69 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
           command == "key-input" || command == "upload-file") {
         tabs_[*index].automation_popup_background = true;
       }
-      const bool was_dormant = !tabs_[*index].view;
+      const auto& tab = tabs_[*index];
+      const bool waking = !tab.client || !tab.client->browser();
       SetTabActivity(target_id);
-      const auto browser = tabs_[*index].client
-                               ? tabs_[*index].client->browser() : nullptr;
-      if (was_dormant || !browser ||
-          (readiness_attempt > 0 &&
-           (browser->IsLoading() || !browser->HasDocument()))) {
-        if (readiness_attempt >= 100) {
-          reply("ERR background tab readiness timed out; retry by tabid\n");
+      if (waking) {
+        if (pending_page_) {
+          reply("ERR another tab is waiting for its first document\n");
           return;
         }
-        CefPostDelayedTask(TID_UI,
-            base::BindOnce(&BrowserWindow::HandleIpcCommandAsync,
-                           CefRefPtr<BrowserWindow>(this), command_line,
-                           std::move(reply), readiness_attempt + 1), 100);
+        constexpr auto timeout = std::chrono::seconds(10);
+        const uint64_t sequence = ++page_sequence_;
+        pending_page_.emplace(PendingPageCommand{
+            target_id, sequence, std::chrono::steady_clock::now() + timeout,
+            std::move(argv), std::move(reply)});
+        CefPostDelayedTask(
+            TID_UI, base::BindOnce(&BrowserWindow::ResumePageCommand,
+                                    weak_factory_.GetWeakPtr(), sequence, true),
+            std::chrono::duration_cast<std::chrono::milliseconds>(timeout).count());
+        NotifyPageReady(target_id);
         return;
       }
     }
   }
+  DispatchIpcCommand(argv, std::move(reply));
+}
+
+void BrowserWindow::NotifyPageReady(uint64_t tab_id) {
+  if (!pending_page_ || pending_page_->tab_id != tab_id) return;
+  // Leave the CEF notification stack before executing a command which could
+  // itself navigate, change focus or close the target.
+  CefPostTask(TID_UI, base::BindOnce(&BrowserWindow::ResumePageCommand,
+                                      weak_factory_.GetWeakPtr(),
+                                      pending_page_->sequence, false));
+}
+
+void BrowserWindow::CancelPageCommand(uint64_t tab_id) {
+  if (!pending_page_ || pending_page_->tab_id != tab_id) return;
+  auto pending = std::exchange(pending_page_, std::nullopt);
+  pending->reply("ERR background tab closed before it became ready\n");
+}
+
+void BrowserWindow::ResumePageCommand(uint64_t sequence, bool timeout) {
+  if (!pending_page_ || pending_page_->sequence != sequence) return;
+  const auto index = tabs_.Find(pending_page_->tab_id);
+  if (!index || window_close_pending_) {
+    CancelPageCommand(pending_page_->tab_id);
+    return;
+  }
+  if (timeout || std::chrono::steady_clock::now() >= pending_page_->deadline) {
+    auto pending = std::exchange(pending_page_, std::nullopt);
+    pending->reply("ERR background tab readiness timed out; retry by tabid\n");
+    return;
+  }
+  const auto& tab = tabs_[*index];
+  const auto browser = tab.client ? tab.client->browser() : nullptr;
+  if (!browser || browser->IsLoading() || !browser->HasDocument()) return;
+
+  auto pending = std::exchange(pending_page_, std::nullopt);
+  DispatchIpcCommand(pending->argv, std::move(pending->reply));
+}
+
+void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
+                                      IpcReplyCallback reply) {
+  const std::string& command = argv.front();
   if (command == "upload-file") {
     if (argv.size() != 3) {
       reply(UploadFileErrorJson(
@@ -4195,7 +4235,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
     return;
   }
 
-  reply(HandleIpcCommand(command_line));
+  reply(HandleSyncIpcCommand(argv));
 }
 
 std::string BrowserWindow::IpcStatusJson() const {

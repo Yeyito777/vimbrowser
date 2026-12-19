@@ -759,6 +759,7 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
 }
 
 void BrowserWindow::CloseTabBackend(Tab& tab) {
+  CancelPageCommand(tab.id);
   if (auto it = request_contexts_.find(tab.context); it != request_contexts_.end()) {
     it->second.waiting.erase(tab.id);
   }

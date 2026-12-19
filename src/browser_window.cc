@@ -416,6 +416,7 @@ void BrowserWindow::OnClientBrowserCreated(BrowserClient *client) {
     tab.is_loading = client->browser()->IsLoading();
     tab.can_go_back = client->browser()->CanGoBack();
     tab.can_go_forward = client->browser()->CanGoForward();
+    NotifyPageReady(tab.id);
     ApplyTabActivity(tab.id);
     if (*i == tabs_.active_index()) UpdateA26Chrome();
   }
@@ -455,6 +456,7 @@ bool BrowserWindow::GetRootWindowScreenRectForClient(BrowserClient *client,
 }
 
 void BrowserWindow::OnClientBeforeClose(BrowserClient* client) {
+  CancelPageCommand(client->tab_id_);
   pending_popups_.erase(
       std::remove_if(pending_popups_.begin(), pending_popups_.end(),
                      [client](const PendingPopup& popup) {
@@ -496,6 +498,7 @@ void BrowserWindow::OnClientLoadStart(BrowserClient *client,
 }
 
 void BrowserWindow::OnClientLoadEnd(BrowserClient *client) {
+  NotifyPageReady(client->tab_id_);
   StopPageNativeHintsForClient(client);
 }
 
@@ -521,6 +524,7 @@ void BrowserWindow::OnClientLoadingStateChange(BrowserClient* client,
     tab.is_loading = is_loading;
     tab.can_go_back = can_go_back;
     tab.can_go_forward = can_go_forward;
+    if (!is_loading) NotifyPageReady(tab.id);
     if (*index == tabs_.active_index()) UpdateA26Chrome();
   }
 }
@@ -1712,6 +1716,7 @@ void BrowserWindow::BuildA26Chrome() {
 
 void BrowserWindow::OnWindowDestroyed(CefRefPtr<CefWindow> window) {
   weak_factory_.InvalidateWeakPtrs();
+  pending_page_.reset();
   CancelNativeContextMenu();
   RequestA26Keyboard(A26KeyboardPurpose::kHide);
   StopSidebarMouseWatcher();
@@ -1813,6 +1818,7 @@ bool BrowserWindow::CanClose(CefRefPtr<CefWindow> window) {
 
   if (!window_close_pending_) {
     window_close_pending_ = true;
+    pending_page_.reset();
     ++active_browser_sync_generation_;
     ++state_save_generation_;
     SaveState();

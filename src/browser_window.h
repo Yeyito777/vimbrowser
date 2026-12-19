@@ -141,9 +141,7 @@ class BrowserWindow final : public CefWindowDelegate,
   bool OnDevToolsDoClose(CefRefPtr<CefBrowser> browser);
   // Canonical vimbrowser IPC command dispatcher. Keep external app automation
   // here and documented in docs/ipc.md.
-  std::string HandleIpcCommand(const std::string& command);
-  void HandleIpcCommandAsync(const std::string& command, IpcReplyCallback reply,
-                             int readiness_attempt = 0);
+  void HandleIpcCommandAsync(const std::string& command, IpcReplyCallback reply);
 
   void OnWindowCreated(CefRefPtr<CefWindow> window) override;
 #if defined(__APPLE__)
@@ -444,6 +442,21 @@ class BrowserWindow final : public CefWindowDelegate,
   void UndoCloseTab();
   std::string TabsJson() const;
   void AppendTabJson(std::string& out, const Tab& tab, size_t index) const;
+  // The socket transport serializes commands. Retain just one parsed command
+  // until its requested tab completes initial navigation.
+  struct PendingPageCommand {
+    uint64_t tab_id;
+    uint64_t sequence;
+    std::chrono::steady_clock::time_point deadline;
+    std::vector<std::string> argv;
+    IpcReplyCallback reply;
+  };
+  void NotifyPageReady(uint64_t tab_id);
+  void ResumePageCommand(uint64_t sequence, bool timeout);
+  void CancelPageCommand(uint64_t tab_id);
+  void DispatchIpcCommand(const std::vector<std::string>& argv,
+                          IpcReplyCallback reply);
+  std::string HandleSyncIpcCommand(const std::vector<std::string>& argv);
   void CompleteJsIpcRequest(uint64_t request_id, std::string response);
   std::string FrameTreeJson(uint64_t tab_id) const;
   void HandleInputIpcCommand(const std::string& command,
@@ -863,6 +876,8 @@ class BrowserWindow final : public CefWindowDelegate,
   SidebarItemRef sidebar_visual_anchor_;
   size_t sidebar_scroll_offset_ = 0;
   SidebarPromptContext sidebar_prompt_;
+  std::optional<PendingPageCommand> pending_page_;
+  uint64_t page_sequence_ = 0;
   std::unordered_map<uint64_t, IpcReplyCallback> pending_js_ipc_;
   FileChooserUpload file_chooser_upload_;
 
