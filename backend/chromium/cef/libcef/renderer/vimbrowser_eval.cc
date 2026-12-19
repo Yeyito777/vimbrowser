@@ -53,8 +53,8 @@ std::string_view Type(v8::Local<v8::Value> v) {
 // the isolate or passed out through the CEF C ABI except the finished JSON.
 class JsReply {
  public:
-  explicit JsReply(v8::Local<v8::Context> context)
-      : context_(context), isolate_(context->GetIsolate()) {}
+  JsReply(v8::Local<v8::Context> context, v8::Isolate* isolate)
+      : context_(context), isolate_(isolate) {}
 
   std::string Error(v8::Local<v8::Message> message) {
     if (message.IsEmpty()) {
@@ -218,7 +218,7 @@ std::string Evaluate(blink::WebLocalFrame* frame, const std::string& source) {
   // and never access the WebLocalFrame after executing page code.
   v8::MicrotasksScope tasks(isolate, context->GetMicrotaskQueue(),
                             v8::MicrotasksScope::kRunMicrotasks);
-  JsReply reply(context);
+  JsReply reply(context, isolate);
   if (caught.HasCaught() || result.IsEmpty()) {
     return reply.Error(caught.Message());
   }
