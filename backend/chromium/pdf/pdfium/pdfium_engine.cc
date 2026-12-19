@@ -1218,27 +1218,15 @@ bool PDFiumEngine::FindAndHighlightTextFragments(
     base::span<const std::string> text_fragments) {
   HighlightChangeInvalidator invalidator(this);
   PDFiumTextFragmentFinder text_fragment_finder(this);
-  client_->OnNewTextFragmentsSearchStarted();
   // Caches results.
   text_fragment_highlights_ =
       text_fragment_finder.FindTextFragments(text_fragments);
   return !text_fragment_highlights_.empty();
 }
 
-void PDFiumEngine::ScrollTextFragmentIntoView() {
-  ScrollToFirstTextFragment(/*force_smooth_scroll=*/true);
-}
-
 void PDFiumEngine::ScrollToFirstTextFragment(bool force_smooth_scroll) {
   CHECK(!text_fragment_highlights_.empty());
   ScrollToBoundingRects(text_fragment_highlights_[0], force_smooth_scroll);
-}
-
-void PDFiumEngine::RemoveTextFragments() {
-  if (!text_fragment_highlights_.empty()) {
-    HighlightChangeInvalidator invalidator(this);
-    text_fragment_highlights_.clear();
-  }
 }
 
 void PDFiumEngine::SearchForFragment(

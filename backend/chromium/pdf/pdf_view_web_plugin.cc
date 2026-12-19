@@ -568,9 +568,6 @@ void PdfViewWebPlugin::DidOpen(std::unique_ptr<UrlLoader> loader,
 }
 
 void PdfViewWebPlugin::Destroy() {
-  // Holds a pointer to `engine_`. So it must be destroyed before `engine_`.
-  annotation_agent_.reset();
-
   if (initialized_) {
     // Explicitly destroy the PDFiumEngine during destruction as it may call
     // back into this object.
@@ -934,16 +931,6 @@ void PdfViewWebPlugin::ImeCommitTextForPlugin(
 void PdfViewWebPlugin::ImeFinishComposingTextForPlugin(
     bool /*keep_selection*/) {
   HandleImeCommit(composition_text_);
-}
-
-bool PdfViewWebPlugin::SupportsAnnotation() const {
-  return true;
-}
-
-void PdfViewWebPlugin::BindAnnotationAgentContainer(
-    blink::CrossVariantMojoReceiver<
-        blink::mojom::AnnotationAgentContainerInterfaceBase> pending_receiver) {
-  annotation_agent_container_receiver_.Bind(std::move(pending_receiver));
 }
 
 void PdfViewWebPlugin::OnDestruct() {
@@ -1454,12 +1441,6 @@ void PdfViewWebPlugin::SetLinkUnderCursor(
 
 bool PdfViewWebPlugin::IsValidLink(const std::string& url) {
   return base::Value(url).is_string();
-}
-
-void PdfViewWebPlugin::OnNewTextFragmentsSearchStarted() {
-  if (annotation_agent_) {
-    annotation_agent_->RemoveTextFragments();
-  }
 }
 
 #if BUILDFLAG(ENABLE_PDF_INK2)
@@ -2810,30 +2791,6 @@ void PdfViewWebPlugin::SendLoadingProgress(double percentage) {
 void PdfViewWebPlugin::HandleReleaseSaveInBlockBuffers(
     const base::DictValue& /*message*/) {
   ReleaseBuffer(save_data_buffer_);
-}
-
-void PdfViewWebPlugin::CreateAgent(
-    mojo::PendingRemote<blink::mojom::AnnotationAgentHost> host_remote,
-    mojo::PendingReceiver<blink::mojom::AnnotationAgent> agent_receiver,
-    blink::mojom::AnnotationType type,
-    blink::mojom::SelectorPtr selector,
-    std::optional<int> search_range_start_node_id) {
-  annotation_agent_ = std::make_unique<PdfAnnotationAgent>(
-      engine_.get(), type, std::move(selector), std::move(host_remote),
-      std::move(agent_receiver));
-}
-
-void PdfViewWebPlugin::CreateAgentFromSelection(
-    blink::mojom::AnnotationType type,
-    CreateAgentFromSelectionCallback callback) {
-  // Currently, there is no immediate plan to support the "Copy Link to
-  // Highlight" context menu.
-  NOTIMPLEMENTED();
-}
-
-void PdfViewWebPlugin::RemoveAgentsOfType(blink::mojom::AnnotationType type) {
-  // TODO(crbug.com/395859365): Implement the "Remove highlight" from the
-  // right-click's context menu.
 }
 
 void PdfViewWebPlugin::SendThumbnailForTesting(base::DictValue reply,
