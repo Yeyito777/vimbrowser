@@ -27,8 +27,6 @@
 #include "chrome/browser/ui/web_applications/web_app_dialog_utils.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/web_app_launch_utils.h"  // nogncheck
 #include "chrome/browser/ui/web_applications/web_app_ui_utils.h"  // nogncheck
-#include "chrome/browser/ui/webui/app_home/app_home_ui.h"  // nogncheck
-#include "chrome/browser/ui/webui/app_settings/web_app_settings_navigation_throttle.h"  // nogncheck
 #include "chrome/browser/web_applications/commands/internal/command_internal.h"  // nogncheck
 #include "chrome/browser/web_applications/extensions/web_app_extension_shortcut.h"  // nogncheck
 #include "chrome/browser/web_applications/isolated_web_apps/chrome_content_browser_client_isolated_web_apps_part.h"  // nogncheck
@@ -73,7 +71,6 @@
 #include "chrome/browser/web_applications/os_integration/os_integration_test_override.h"  // nogncheck
 #endif
 
-void WebAppSettingsNavigationThrottle::MaybeCreateAndAdd(content::NavigationThrottleRegistry& registry) {}
 std::string apps::GetAppIdForWebContents(content::WebContents* web_contents) { return {}; }
 bool apps::IsInstalledApp(Profile* profile, const std::string& app_id) { return false; }
 void apps::SetAppIdForWebContents(Profile* profile, content::WebContents* web_contents, const std::string& app_id) {}
@@ -264,7 +261,6 @@ bool ChromeContentBrowserClientIsolatedWebAppsPart::AreIsolatedWebAppsEnabled(co
 namespace webapps {
 
 void AppBannerManagerDesktop::CreateForWebContents(content::WebContents* web_contents) {}
-base::RefCountedMemory* AppHomeUI::GetFaviconResourceBytes(ui::ResourceScaleFactor scale_factor) { return nullptr; }
 
 }  // namespace webapps
 

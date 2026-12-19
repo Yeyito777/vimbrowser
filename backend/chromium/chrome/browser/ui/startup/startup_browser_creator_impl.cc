@@ -52,7 +52,6 @@
 #include "chrome/browser/ui/toasts/api/toast_id.h"
 #include "chrome/browser/ui/toasts/toast_controller.h"
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/ui/webui/whats_new/whats_new_util.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/chrome_version.h"
 #include "chrome/common/pref_names.h"
@@ -88,7 +87,6 @@
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 #include "chrome/browser/search_integrity/search_integrity.h"
 #include "chrome/browser/search_integrity/search_integrity_factory.h"
-#include "chrome/browser/ui/webui/whats_new/whats_new_fetcher.h"
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
 namespace {
@@ -331,17 +329,6 @@ Browser* StartupBrowserCreatorImpl::OpenTabsInBrowser(
       continue;
     }
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-    // Start the What's New fetch but don't add the tab at this point. The tab
-    // will open as the foreground tab only if the remote content can be
-    // retrieved successfully. This prevents needing to automatically close the
-    // tab after opening it in the case where What's New does not load.
-    if (tab.url == whats_new::GetWebUIStartupURL()) {
-      whats_new::StartWhatsNewFetch(browser);
-      continue;
-    }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-
     // Headless mode is restricted to only one url in the command line, so
     // just grab the first one assuming it's the target.
     if (first_tab && process_headless_commands) {
@@ -452,8 +439,8 @@ void StartupBrowserCreatorImpl::DetermineURLsAndLaunch(
         !SessionStartupPref::TypeHasRecommendedValue(profile_->GetPrefs());
   }
 
-  const bool whats_new_enabled =
-      whats_new::ShouldShowForState(local_state, promotions_enabled);
+  // vimbrowser: no What's New page.
+  const bool whats_new_enabled = false;
 
   // vimbrowser: no Privacy Sandbox notice/consent prompt.
   const bool privacy_sandbox_dialog_required = false;
@@ -553,11 +540,6 @@ StartupBrowserCreatorImpl::DetermineStartupTabs(
   LaunchResult launch_result =
       tabs.empty() ? LaunchResult::kNormally : LaunchResult::kWithGivenUrls;
 
-  if (whats_new_enabled && (launch_result == LaunchResult::kWithGivenUrls ||
-                            is_incognito_or_guest || is_post_crash_launch)) {
-    whats_new::LogStartupType(whats_new::StartupType::kIneligible);
-  }
-
   // Only the New Tab Page or command line URLs may be shown in incognito mode.
   // A similar policy exists for crash recovery launches, to prevent getting the
   // user stuck in a crash loop.
@@ -607,8 +589,6 @@ StartupBrowserCreatorImpl::DetermineStartupTabs(
         StartupTabs new_features_tabs;
         new_features_tabs = provider.GetNewFeaturesTabs(whats_new_enabled);
         AppendTabs(new_features_tabs, &tabs);
-      } else if (whats_new_enabled) {
-        whats_new::LogStartupType(whats_new::StartupType::kOverridden);
       }
     }
 

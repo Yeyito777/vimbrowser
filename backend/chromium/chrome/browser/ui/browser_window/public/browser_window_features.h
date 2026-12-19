@@ -139,10 +139,6 @@ class LensRegionSearchController;
 }  // namespace lens
 
 
-namespace new_tab_footer {
-class NewTabFooterController;
-}  // namespace new_tab_footer
-
 namespace tab_groups {
 class SessionServiceTabGroupSyncObserver;
 class SharedTabGroupFeedbackController;
@@ -348,10 +344,6 @@ class BrowserWindowFeatures {
 
   ReadingListSidePanelCoordinator* reading_list_side_panel_coordinator() {
     return reading_list_side_panel_coordinator_.get();
-  }
-
-  new_tab_footer::NewTabFooterController* new_tab_footer_controller() {
-    return new_tab_footer_controller_.get();
   }
 
   DevtoolsUIController* devtools_ui_controller() {
@@ -596,9 +588,6 @@ class BrowserWindowFeatures {
   std::unique_ptr<LocationBarModel> location_bar_model_;
 
   std::unique_ptr<SigninViewController> signin_view_controller_;
-
-  std::unique_ptr<new_tab_footer::NewTabFooterController>
-      new_tab_footer_controller_;
 
   std::unique_ptr<DevtoolsUIController> devtools_ui_controller_;
 

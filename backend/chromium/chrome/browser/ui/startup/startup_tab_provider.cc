@@ -48,8 +48,6 @@
 
 
 #include "chrome/browser/search/search.h"
-#include "chrome/browser/ui/webui/new_tab_page/new_tab_page_ui.h"
-#include "chrome/browser/ui/webui/whats_new/whats_new_util.h"
 #include "chrome/common/webui_url_constants.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/common/manifest_handlers/chrome_url_overrides_handler.h"
@@ -288,11 +286,8 @@ StartupTabs StartupTabProviderImpl::GetNewTabPageTabsForState(
 // static
 StartupTabs StartupTabProviderImpl::GetNewFeaturesTabsForState(
     bool whats_new_enabled) {
-  StartupTabs tabs;
-  if (whats_new_enabled) {
-    tabs.emplace_back(whats_new::GetWebUIStartupURL());
-  }
-  return tabs;
+  // vimbrowser: no What's New page.
+  return StartupTabs();
 }
 
 // static

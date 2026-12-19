@@ -23,7 +23,6 @@
 
 #if BUILDFLAG(ENABLE_WEBUI_GENERATE_CODE_CACHE)
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/grit/side_panel_customize_chrome_code_cache_resources_map.h"
 #include "chrome/grit/side_panel_shared_code_cache_resources_map.h"
 #include "content/public/common/content_features.h"
 #include "ui/webui/resources/grit/webui_code_cache_resources_map.h"
@@ -181,19 +180,6 @@ base::flat_map<GURL, int> GetWebUIResourceUrlToCodeCacheMap() {
     AppendWebUIResourceURLToCodeCachePairs(
         content::kChromeUIUntrustedScheme, content::kChromeUIResourcesHost,
         kWebuiCodeCacheResources, url_to_code_cache_pairs);
-
-    // TODO(crbug.com/402625343): We can avoid enumerating host-specific WebUI
-    // code cache resources here and instead delegate to registered WebUI
-    // configs or similar. This may also be unnecessary once these mappings are
-    // exposed in renderers at compile-time.
-
-    // chrome://customize-chrome-side-panel.top-chrome
-    AppendWebUIResourceURLToCodeCachePairs(
-        content::kChromeUIScheme, chrome::kChromeUICustomizeChromeSidePanelHost,
-        kSidePanelSharedCodeCacheResources, url_to_code_cache_pairs);
-    AppendWebUIResourceURLToCodeCachePairs(
-        content::kChromeUIScheme, chrome::kChromeUICustomizeChromeSidePanelHost,
-        kSidePanelCustomizeChromeCodeCacheResources, url_to_code_cache_pairs);
   }
 #endif  // BUILDFLAG(ENABLE_WEBUI_GENERATE_CODE_CACHE)
 

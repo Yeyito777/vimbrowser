@@ -50,22 +50,6 @@ class TabDialogs : public base::SupportsUserData::Data {
       content::RenderWidgetHost* render_widget_host) = 0;
   virtual bool IsShowingHungRendererDialog() = 0;
 
-  // Shows the deprecated app dialog.
-  virtual void ShowDeprecatedAppsDialog(
-      const extensions::ExtensionId& optional_launched_extension_id,
-      const std::set<extensions::ExtensionId>& deprecated_app_ids,
-      content::WebContents* web_contents) = 0;
-
-  // Shows the force installed and deprecated app dialog.
-  virtual void ShowForceInstalledDeprecatedAppsDialog(
-      const extensions::ExtensionId& app_id,
-      content::WebContents* web_contents) = 0;
-
-  // Shows the force installed and deprecated app dialog.
-  virtual void ShowForceInstalledPreinstalledDeprecatedAppDialog(
-      const extensions::ExtensionId& extension_id,
-      content::WebContents* web_contents) = 0;
-
  protected:
   static const void* UserDataKey();
 };

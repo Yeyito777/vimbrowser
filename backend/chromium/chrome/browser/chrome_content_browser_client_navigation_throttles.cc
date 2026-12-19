@@ -80,7 +80,6 @@
 #include "chrome/browser/ui/search/new_tab_page_navigation_throttle.h"
 #include "chrome/browser/ui/web_applications/tabbed_web_app_navigation_throttle.h"
 #include "chrome/browser/ui/web_applications/webui_web_app_navigation_throttle.h"
-#include "chrome/browser/ui/webui/ntp_microsoft_auth/ntp_microsoft_auth_response_capture_navigation_throttle.h"
 #include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_throttle.h"
 
 
@@ -113,7 +112,6 @@
 #include "chrome/browser/enterprise/signin/managed_profile_required_navigation_throttle.h"
 #include "chrome/browser/enterprise/webstore/chrome_web_store_navigation_throttle.h"
 #include "chrome/browser/enterprise/webstore/features.h"
-#include "chrome/browser/ui/webui/app_settings/web_app_settings_navigation_throttle.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
@@ -323,7 +321,6 @@ void CreateAndAddChromeThrottlesForNavigation(
   }
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  WebAppSettingsNavigationThrottle::MaybeCreateAndAdd(registry);
   // vimbrowser: no enterprise profile-management / OIDC sign-in throttles.
 
   if (base::FeatureList::IsEnabled(
@@ -410,9 +407,6 @@ void CreateAndAddChromeThrottlesForNavigation(
       }
     }
   }
-
-  NtpMicrosoftAuthResponseCaptureNavigationThrottle::MaybeCreateAndAdd(
-      registry);
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   offline_pages::OfflinePageNavigationThrottle::MaybeCreateAndAdd(registry);

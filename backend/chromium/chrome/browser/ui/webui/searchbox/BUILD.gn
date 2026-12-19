@@ -9,8 +9,6 @@ source_set("searchbox") {
     "lens_searchbox_client.h",
     "lens_searchbox_handler.h",
     "omnibox_composebox_handler.h",
-    "realbox_handler.cc",
-    "realbox_handler.h",
     "webui_omnibox_handler.h",
   ]
   public_deps = [
@@ -44,8 +42,6 @@ source_set("searchbox") {
     "//chrome/browser/omnibox",
     "//chrome/browser/preloading/search_preload",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/resources/new_tab_page:resources",
-    "//chrome/browser/resources/new_tab_page:resources_grit",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/search_engines",
     "//chrome/browser/ui/bookmarks",

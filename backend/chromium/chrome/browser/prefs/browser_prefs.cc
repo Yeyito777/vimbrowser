@@ -214,15 +214,6 @@
 #include "chrome/browser/media/router/discovery/access_code/access_code_cast_feature.h"
 #include "chrome/browser/media/router/media_router_feature.h"
 #include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"
-#include "chrome/browser/new_tab_page/modules/file_suggestion/drive_service.h"
-#include "chrome/browser/new_tab_page/modules/file_suggestion/microsoft_files_page_handler.h"
-#include "chrome/browser/new_tab_page/modules/safe_browsing/safe_browsing_handler.h"
-#include "chrome/browser/new_tab_page/modules/v2/authentication/microsoft_auth_page_handler.h"
-#include "chrome/browser/new_tab_page/modules/v2/calendar/google_calendar_page_handler.h"
-#include "chrome/browser/new_tab_page/modules/v2/calendar/outlook_calendar_page_handler.h"
-#include "chrome/browser/new_tab_page/modules/v2/most_relevant_tab_resumption/most_relevant_tab_resumption_page_handler.h"
-#include "chrome/browser/new_tab_page/modules/v2/tab_groups/tab_groups_page_handler.h"
-#include "chrome/browser/new_tab_page/promos/promo_service.h"
 #include "chrome/browser/search_engine_choice/search_engine_choice_dialog_service.h"
 #include "chrome/browser/signin/signin_promo.h"
 #include "chrome/browser/themes/theme_syncable_service.h"
@@ -233,9 +224,6 @@
 #include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_pref_names.h"
 #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
 #include "chrome/browser/ui/webui/cr_components/theme_color_picker/theme_color_picker_handler.h"
-#include "chrome/browser/ui/webui/new_tab_footer/new_tab_footer_ui.h"
-#include "chrome/browser/ui/webui/new_tab_page/new_tab_page_handler.h"
-#include "chrome/browser/ui/webui/new_tab_page/new_tab_page_ui.h"
 #include "chrome/browser/ui/webui/new_tab_page/ntp_pref_names.h"
 #include "chrome/browser/ui/webui/tab_search/tab_search_prefs.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
@@ -248,10 +236,6 @@
 #if BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
 #include "chrome/browser/devtools/devtools_window.h"
 #endif  // BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-#include "chrome/browser/ui/webui/whats_new/whats_new_ui.h"
-#endif
 
 
 #if BUILDFLAG(IS_MAC)
@@ -939,10 +923,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
 #endif
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  WhatsNewUI::RegisterLocalStatePrefs(registry);
-#endif
-
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 #endif
 
@@ -1206,21 +1186,36 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
   // vimbrowser: CommerceUiTabHelper is not built; keep its pref registered.
   registry->RegisterBooleanPref(prefs::kShouldShowPriceTrackFUEBubble, true);
-  DriveService::RegisterProfilePrefs(registry);
   first_run::RegisterProfilePrefs(registry);
-  GoogleCalendarPageHandler::RegisterProfilePrefs(registry);
   lens::prefs::RegisterProfilePrefs(registry);
   media_router::RegisterAccessCodeProfilePrefs(registry);
   media_router::RegisterProfilePrefs(registry);
-  MicrosoftAuthPageHandler::RegisterProfilePrefs(registry);
-  MicrosoftFilesPageHandler::RegisterProfilePrefs(registry);
-  NewTabFooterUI::RegisterProfilePrefs(registry);
-  NewTabPageHandler::RegisterProfilePrefs(registry);
-  NewTabPageUI::RegisterProfilePrefs(registry);
-  ntp::SafeBrowsingHandler::RegisterProfilePrefs(registry);
-  OutlookCalendarPageHandler::RegisterProfilePrefs(registry);
+  // vimbrowser: the WebUI new tab page and footer are removed; keep the prefs
+  // that policy and the remaining NTP utilities still use registered.
+  registry->RegisterBooleanPref(prefs::kNtpFooterVisible, true);
+  registry->RegisterBooleanPref(prefs::kNtpModulesVisible, true);
+  registry->RegisterBooleanPref(prefs::kNtpOutlookModuleVisible, false);
+  registry->RegisterBooleanPref(prefs::kNtpSharepointModuleVisible, false);
+  registry->RegisterIntegerPref(prefs::kNtpComposeButtonShownCountPrefName, 0);
+  registry->RegisterBooleanPref(prefs::kNtpPromoVisible, true);
+  registry->RegisterBooleanPref(ntp_prefs::kNtpCustomLinksVisible, true);
+  registry->RegisterBooleanPref(ntp_prefs::kNtpEnterpriseShortcutsVisible,
+                                false);
+  registry->RegisterBooleanPref(ntp_prefs::kNtpShortcutsVisible, true);
+  registry->RegisterIntegerPref(ntp_prefs::kNtpShortcutsStalenessCount, 0);
+  registry->RegisterTimePref(ntp_prefs::kNtpLastShortcutsStalenessUpdate,
+                             base::Time());
+  registry->RegisterBooleanPref(ntp_prefs::kNtpShortcutsAutoRemovalDisabled,
+                                false);
+  registry->RegisterBooleanPref(ntp_prefs::kNtpPersonalShortcutsVisible, true);
+  registry->RegisterBooleanPref(ntp_prefs::kNtpShowAllMostVisitedTiles, false);
+  registry->RegisterTimePref(ntp_prefs::kNtpLastModuleStalenessUpdate,
+                             base::Time());
+  registry->RegisterDictionaryPref(ntp_prefs::kNtpModuleStalenessCountDict);
+  registry->RegisterDictionaryPref(
+      ntp_prefs::kNtpModulesAutoRemovalDisabledDict);
+  registry->RegisterIntegerPref(ntp_prefs::kNtpContextMenuClickCount, 0);
   PinnedTabCodec::RegisterProfilePrefs(registry);
-  PromoService::RegisterProfilePrefs(registry);
   RegisterReadAnythingProfilePrefs(registry);
   // vimbrowser: the settings WebUI is removed; policy still maps onto its
   // import dialog prefs.
@@ -1234,8 +1229,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
       send_tab_to_self::prefs::kInitialSendAnimationShown, false);
   signin::RegisterProfilePrefs(registry);
   StartupBrowserCreator::RegisterProfilePrefs(registry);
-  MostRelevantTabResumptionPageHandler::RegisterProfilePrefs(registry);
-  TabGroupsPageHandler::RegisterProfilePrefs(registry);
   tab_groups::saved_tab_groups::prefs::RegisterProfilePrefs(registry);
   tab_search_prefs::RegisterProfilePrefs(registry);
   ThemeColorPickerHandler::RegisterProfilePrefs(registry);
@@ -1588,9 +1581,6 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
   profile_prefs->ClearPref(
       kObsoleteAutofillableCredentialsAccountStoreLoginDatabase);
 
-  // Added 08/2025.
-  NewTabPageUI::MigrateDeprecatedUseMostVisitedTilesPref(profile_prefs);
-
 
 
   // Added 09/2025.
@@ -1601,9 +1591,6 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
   profile_prefs->ClearPref(kLensOverlayEduActionChipShownCount);
 
   SigninPrefs(*profile_prefs).MigrateObsoleteSigninPrefs();
-
-  // Added 10/2025
-  NewTabPageUI::MigrateDeprecatedShortcutsTypePref(profile_prefs);
 
   // Added 10/2025.
   profile_prefs->ClearPref(kLegacySyncSessionsGUID);

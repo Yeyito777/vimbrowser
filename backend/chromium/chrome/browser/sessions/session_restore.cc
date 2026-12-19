@@ -76,7 +76,6 @@
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/waap/initial_webui_window_metrics_manager.h"
-#include "chrome/browser/ui/webui/whats_new/whats_new_util.h"
 #include "chrome/browser/web_applications/web_app_provider.h"
 #include "chrome/common/extensions/extension_metrics.h"
 #include "chrome/common/url_constants.h"
@@ -106,7 +105,6 @@
 
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-#include "chrome/browser/ui/webui/whats_new/whats_new_fetcher.h"
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
 using content::NavigationController;
@@ -377,12 +375,9 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
     Browser* browser = nullptr;
     if (!created_tabbed_browser && always_create_tabbed_browser_) {
       browser = Browser::Create(Browser::CreateParams(profile_, false));
-      if (startup_tabs_.empty() ||
-          (startup_tabs_.size() == 1 && whats_new::IsEnabled() &&
-           startup_tabs_[0].url == whats_new::GetWebUIStartupURL())) {
+      if (startup_tabs_.empty()) {
         // No tab browsers were created and no URLs were supplied on the command
-        // line, or only the What's New page is specified at startup and may or
-        // may not add a tab. Open the new tab page.
+        // line. Open the new tab page.
         startup_tabs_.emplace_back(GURL(chrome::kChromeUINewTabURL));
       }
       AppendURLsToBrowser(browser, startup_tabs_);
@@ -1066,12 +1061,6 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
     bool is_first_tab = true;
     for (const auto& startup_tab : startup_tabs) {
       const GURL& url = startup_tab.url;
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-      if (url == whats_new::GetWebUIStartupURL()) {
-        whats_new::StartWhatsNewFetch(browser);
-        continue;
-      }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
       int add_types = AddTabTypes::ADD_FORCE_INDEX;
       if (is_first_tab) {
         add_types |= AddTabTypes::ADD_ACTIVE;

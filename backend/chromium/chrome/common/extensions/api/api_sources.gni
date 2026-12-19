@@ -39,7 +39,6 @@ types_only_schema_sources_ = []
 if (enable_extensions) {
   schema_sources_ += [
     "bookmark_manager_private.json",
-    "enterprise_reporting_private.idl",
     "resources_private.idl",
     "safe_browsing_private.idl",
     "side_panel.idl",
