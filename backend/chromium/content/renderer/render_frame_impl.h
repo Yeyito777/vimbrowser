@@ -70,7 +70,6 @@
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom-forward.h"
 #include "services/service_manager/public/cpp/binder_registry.h"
-#include "services/service_manager/public/mojom/interface_provider.mojom.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
@@ -178,8 +177,7 @@ class CONTENT_EXPORT RenderFrameImpl
       public mojom::Frame,
       mojom::FrameBindingsControl,
       mojom::MhtmlFileWriter,
-      public blink::WebLocalFrameClient,
-      service_manager::mojom::InterfaceProvider {
+      public blink::WebLocalFrameClient {
  public:
   // Creates a new RenderFrame as the main frame of `web_view`. Note that not
   // all main RenderFrame creation uses this function. `CreateMainFrame()`
@@ -835,9 +833,7 @@ class CONTENT_EXPORT RenderFrameImpl
       blink::mojom::RemoteFrameInterfacesFromBrowserPtr remote_frame_interfaces,
       blink::mojom::RemoteMainFrameInterfacesPtr remote_main_frame_interfaces)
       override;
-  void GetInterfaceProvider(
-      mojo::PendingReceiver<service_manager::mojom::InterfaceProvider> receiver)
-      override;
+  void BindFrameReceiver(mojo::GenericPendingReceiver receiver) override;
   void SnapshotAccessibilityTree(
       mojom::SnapshotAccessibilityTreeParamsPtr params,
       SnapshotAccessibilityTreeCallback callback) override;
@@ -983,10 +979,6 @@ class CONTENT_EXPORT RenderFrameImpl
   GURL GetLoadingUrl() const;
 
   void RegisterMojoInterfaces();
-
-  // service_manager::mojom::InterfaceProvider:
-  void GetInterface(const std::string& interface_name,
-                    mojo::ScopedMessagePipeHandle interface_pipe) override;
 
   // Send |callback| our AndroidOverlay routing token.
   void RequestOverlayRoutingToken(media::RoutingTokenCallback callback);
@@ -1377,8 +1369,6 @@ class CONTENT_EXPORT RenderFrameImpl
   content::mojom::ExtraMojoJsFeaturesPtr mojo_js_features_;
 
   mojo::AssociatedRemote<mojom::FrameHost> frame_host_remote_;
-  mojo::ReceiverSet<service_manager::mojom::InterfaceProvider>
-      interface_provider_receivers_;
 
   mojo::ReceiverSet<blink::mojom::ResourceLoadInfoNotifier>
       resource_load_info_notifier_receivers_;

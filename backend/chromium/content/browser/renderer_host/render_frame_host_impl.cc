@@ -222,6 +222,7 @@
 #include "media/media_buildflags.h"
 #include "media/mojo/services/media_metrics_provider.h"
 #include "media/mojo/services/video_decode_perf_history.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "mojo/public/cpp/bindings/struct_ptr.h"
@@ -249,7 +250,6 @@
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-shared.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-shared.h"
-#include "services/service_manager/public/cpp/interface_provider.h"
 #include "storage/browser/blob/blob_url_store_impl.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
@@ -3849,9 +3849,11 @@ RenderViewHost* RenderFrameHostImpl::GetRenderViewHost() const {
   return render_view_host_.get();
 }
 
-service_manager::InterfaceProvider* RenderFrameHostImpl::GetRemoteInterfaces() {
-  DCHECK(IsRenderFrameLive());
-  return remote_interfaces_.get();
+void RenderFrameHostImpl::BindRemoteInterface(
+    mojo::GenericPendingReceiver receiver) {
+  if (IsRenderFrameLive() && frame_) {
+    frame_->BindFrameReceiver(std::move(receiver));
+  }
 }
 
 blink::AssociatedInterfaceProvider*
@@ -13279,8 +13281,8 @@ void RenderFrameHostImpl::ClearWebUI() {
 const mojo::Remote<blink::mojom::ImageDownloader>&
 RenderFrameHostImpl::GetMojoImageDownloader() {
   // TODO(crbug.com/40197801): Call AssertFrameWasCommitted() here.
-  if (!mojo_image_downloader_.is_bound() && GetRemoteInterfaces()) {
-    GetRemoteInterfaces()->GetInterface(
+  if (!mojo_image_downloader_.is_bound() && IsRenderFrameLive()) {
+    BindRemoteInterface(
         mojo_image_downloader_.BindNewPipeAndPassReceiver());
   }
   return mojo_image_downloader_;
@@ -14631,7 +14633,17 @@ void RenderFrameHostImpl::GetAudioContextManager(
 
 void RenderFrameHostImpl::GetFileSystemManager(
     mojo::PendingReceiver<blink::mojom::FileSystemManager> receiver) {
-  // This is safe because file_system_manager_ is deleted on the IO thread
+  // Own the security handle only for frames that use the legacy filesystem.
+  // Capture the storage key independently for each receiver, as a new
+  // document may be committed in the same renderer.
+  if (!file_system_manager_) {
+    file_system_manager_.reset(new FileSystemManagerImpl(
+        ChildProcessSecurityPolicyImpl::GetInstance()->CreateHandle(
+            GetProcess()->GetID()),
+        GetProcess()->GetStoragePartition()->GetFileSystemContext(),
+        ChromeBlobStorageContext::GetFor(GetProcess()->GetBrowserContext())));
+  }
+  // Destruction is queued on IO after this task, including on renderer loss.
   GetIOThreadTaskRunner({})->PostTask(
       FROM_HERE, base::BindOnce(&FileSystemManagerImpl::BindReceiver,
                                 base::Unretained(file_system_manager_.get()),
