@@ -69,7 +69,6 @@
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/browser/prefs/pref_service_syncable_util.h"
 #include "chrome/browser/prefs/profile_pref_store_manager.h"
-#include "chrome/browser/privacy/privacy_metrics_service_factory.h"
 #include "chrome/browser/profiles/chrome_version_service.h"
 #include "chrome/browser/profiles/pref_service_builder_utils.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
@@ -539,13 +538,7 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
 
   NotifyProfileInitializationComplete();
 
-  RecordPrefValuesAfterProfileInitialization();
-
   HttpsFirstModeServiceFactory::GetForProfile(this);
-
-  // The Privacy Metrics service should start alongside each profile session.
-  PrivacyMetricsServiceFactory::GetForProfile(this);
-
 
   // Request an OriginTrialsControllerDelegate to ensure it is initialized.
   // OriginTrialsControllerDelegate needs to be explicitly created here instead
@@ -1084,6 +1077,3 @@ void ProfileImpl::UpdateIsEphemeralInStorage() {
         GetPrefs()->GetBoolean(prefs::kForceEphemeralProfiles));
   }
 }
-
-// vimbrowser: the only recorded value was the Payment Request pref.
-void ProfileImpl::RecordPrefValuesAfterProfileInitialization() {}

@@ -110,8 +110,6 @@
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
 #include "components/security_interstitials/core/features.h"
 #include "components/security_state/core/security_state.h"
-#include "components/segmentation_platform/embedder/home_modules/constants.h"
-#include "components/segmentation_platform/public/features.h"
 #include "components/send_tab_to_self/features.h"
 #include "components/sensitive_content/features.h"
 #include "components/services/heap_profiling/public/cpp/switches.h"
@@ -134,7 +132,6 @@
 #include "components/tracing/common/tracing_switches.h"
 #include "components/version_info/channel.h"
 #include "components/version_info/version_info.h"
-#include "components/visited_url_ranking/public/features.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/switches.h"
 #include "components/webui/flags/feature_entry.h"
@@ -1886,44 +1883,6 @@ const FeatureEntry::FeatureVariation kLinkPreviewTriggerTypeVariations[] = {
     {"Alt + Hover", kLinkPreviewTriggerTypeAltHover, nullptr},
     {"Long Press", kLinkPreviewTriggerTypeLongPress, nullptr}};
 
-const FeatureEntry::FeatureParam kGroupSuggestionEnableRecentlyOpenedOnly[] = {
-    {"group_suggestion_enable_recently_opened", "true"},
-    {"group_suggestion_enable_switch_between", "false"},
-    {"group_suggestion_enable_similar_source", "false"},
-    {"group_suggestion_enable_same_origin", "false"},
-};
-const FeatureEntry::FeatureParam kGroupSuggestionEnableSwitchBetweenOnly[] = {
-    {"group_suggestion_enable_recently_opened", "false"},
-    {"group_suggestion_enable_switch_between", "true"},
-    {"group_suggestion_enable_similar_source", "false"},
-    {"group_suggestion_enable_same_origin", "false"},
-    {"group_suggestion_trigger_calculation_on_page_load", "false"},
-};
-const FeatureEntry::FeatureParam kGroupSuggestionEnableSimilarSourceOnly[] = {
-    {"group_suggestion_enable_recently_opened", "false"},
-    {"group_suggestion_enable_switch_between", "false"},
-    {"group_suggestion_enable_similar_source", "true"},
-    {"group_suggestion_enable_same_origin", "false"},
-    {"group_suggestion_trigger_calculation_on_page_load", "false"},
-};
-const FeatureEntry::FeatureParam kGroupSuggestionEnableSameOriginOnly[] = {
-    {"group_suggestion_enable_recently_opened", "false"},
-    {"group_suggestion_enable_switch_between", "false"},
-    {"group_suggestion_enable_similar_source", "false"},
-    {"group_suggestion_enable_same_origin", "true"},
-};
-const FeatureEntry::FeatureParam kGroupSuggestionEnableTabSwitcherOnly[] = {
-    {"group_suggestion_enable_tab_switcher_only", "true"},
-};
-const FeatureEntry::FeatureVariation kGroupSuggestionVariations[] = {
-    {"Recently Opened Only", kGroupSuggestionEnableRecentlyOpenedOnly, nullptr},
-    {"Switch Between Only", kGroupSuggestionEnableSwitchBetweenOnly, nullptr},
-    {"Similar Source Only", kGroupSuggestionEnableSimilarSourceOnly, nullptr},
-    {"Same Origin Only", kGroupSuggestionEnableSameOriginOnly, nullptr},
-    {"Tab Switcher Only", kGroupSuggestionEnableTabSwitcherOnly, nullptr},
-};
-
-
 #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 const FeatureEntry::FeatureParam kLocationProviderManagerModeNetworkOnly[] = {
     {"LocationProviderManagerMode", "NetworkOnly"}};
@@ -1941,29 +1900,6 @@ const FeatureEntry::FeatureVariation kLocationProviderManagerVariations[] = {
     {"Fallback on error", kLocationProviderManagerModeHybridPlatform2,
      nullptr}};
 #endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
-const FeatureEntry::FeatureParam kVisitedURLRankingDomainDeduplicationParam[] =
-    {{"url_deduplication_include_title", "false"}};
-
-const FeatureEntry::FeatureParam
-    kVisitedURLRankingDomainDeduplicationIncludeQueryParam[] = {
-        {"url_deduplication_include_title", "false"},
-        {"url_deduplication_fallback", "false"}};
-
-const FeatureEntry::FeatureParam
-    kVisitedURLRankingDomainDeduplicationIncludePathQueryParam[] = {
-        {"url_deduplication_include_title", "false"},
-        {"url_deduplication_clear_path", "false"},
-        {"url_deduplication_fallback", "false"}};
-
-const FeatureEntry::FeatureVariation
-    kVisitedURLRankingDomainDeduplicationVariations[] = {
-        {"- Domain Deduplication", kVisitedURLRankingDomainDeduplicationParam,
-         nullptr},
-        {"- Domain Deduplication - Include Query",
-         kVisitedURLRankingDomainDeduplicationIncludeQueryParam, nullptr},
-        {"- Domain Deduplication - Include Path and Query",
-         kVisitedURLRankingDomainDeduplicationIncludePathQueryParam, nullptr}};
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 constexpr char kExtensionAiDataInternalName[] =
@@ -4112,11 +4048,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kFedCmWithoutWellKnownEnforcementDescription, kOsAll,
      FEATURE_VALUE_TYPE(features::kFedCmWithoutWellKnownEnforcement)},
 
-    {"fedcm-segmentation-platform",
-     flag_descriptions::kFedCmSegmentationPlatformName,
-     flag_descriptions::kFedCmSegmentationPlatformDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         segmentation_platform::features::kSegmentationPlatformFedCmUser)},
 
     {"fedcm-navigation-interception",
      flag_descriptions::kFedCmNavigationInterceptionName,
@@ -4510,12 +4441,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(network::features::kRendererSideContentDecoding)},
 
 
-    {"group-promo-prototype", flag_descriptions::kGroupPromoPrototypeName,
-     flag_descriptions::kGroupPromoPrototypeDescription, kOsAll,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         visited_url_ranking::features::kGroupSuggestionService,
-         kGroupSuggestionVariations,
-         "GroupPromoPrototype")},
 
 
     {"use-dmsaa-for-tiles", flag_descriptions::kUseDMSAAForTilesName,
@@ -4794,23 +4719,7 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kCanvasHibernationDescription, kOsAll,
      FEATURE_VALUE_TYPE(blink::features::kCanvas2DHibernation)},
 
-    {"visited-url-ranking-service-domain-deduplication",
-     flag_descriptions::kVisitedURLRankingServiceDeduplicationName,
-     flag_descriptions::kVisitedURLRankingServiceDeduplicationDescription,
-     kOsAll,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         visited_url_ranking::features::kVisitedURLRankingDeduplication,
-         kVisitedURLRankingDomainDeduplicationVariations,
-         "visited-url-ranking-service-domain-deduplication")},
 
-    {"visited-url-ranking-service-history-visibility-score-filter",
-     flag_descriptions::
-         kVisitedURLRankingServiceHistoryVisibilityScoreFilterName,
-     flag_descriptions::
-         kVisitedURLRankingServiceHistoryVisibilityScoreFilterDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(visited_url_ranking::features::
-                            kVisitedURLRankingHistoryVisibilityScoreFilter)},
 
 
     {"infinite-tabs-freezing", flag_descriptions::kInfiniteTabsFreezingName,
@@ -4900,11 +4809,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"enable-segmentation-internals-survey",
-     flag_descriptions::kSegmentationSurveyPageName,
-     flag_descriptions::kSegmentationSurveyPageDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         segmentation_platform::features::kSegmentationSurveyPage)},
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 

@@ -265,7 +265,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const url::Origin& origin,
       content::ChildProcessSecurityPolicy::IsolatedOriginSource source)
       override;
-  bool IsInitialWebUIURL(const GURL& url) override;
   bool IsTopChromeWebUIURL(const GURL& url) override;
   bool IsIsolatedContextAllowedForUrl(content::BrowserContext* browser_context,
                                       const GURL& lock_url) override;

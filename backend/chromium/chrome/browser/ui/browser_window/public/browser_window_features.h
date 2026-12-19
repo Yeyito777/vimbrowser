@@ -42,8 +42,6 @@ class FullscreenControlHost;
 class HistorySidePanelCoordinator;
 class IncognitoClearBrowsingDataDialogCoordinator;
 class ImmersiveModeController;
-class InitialWebUIManager;
-class InitialWebUIWindowMetricsManager;
 class LocationBarModel;
 class PinnedToolbarActionsController;
 class ProfileMenuCoordinator;

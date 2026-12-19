@@ -253,10 +253,8 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/safe_browsing:metrics_collector",
     "//chrome/browser/search_engine_choice",
     "//chrome/browser/search_engines",
-    "//chrome/browser/segmentation_platform",
     "//chrome/browser/signin",
     "//chrome/browser/storage_access_api",
-    "//chrome/browser/subscription_eligibility",
     "//chrome/browser/sync",
     "//chrome/browser/tab_group_sync:factories",
     "//chrome/browser/ui",
@@ -300,7 +298,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/ui/tabs/organization",
     "//chrome/browser/ui/tabs/saved_tab_groups",
     "//chrome/browser/ui/views/side_panel",
-    "//chrome/browser/ui/waap",
     "//chrome/browser/ui/webui/signin",
   ]
 
