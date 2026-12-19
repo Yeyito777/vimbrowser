@@ -82,7 +82,8 @@ PdfNavigationThrottle::WillStartRequest() {
 
   // OOPIF viewer and content documents are always subframes.
   if (navigation_handle()->IsInMainFrame()) {
-    return PROCEED;
+    return navigation_handle()->GetURL().SchemeIs(kViewerScheme) ? BLOCK_REQUEST
+                                                                  : PROCEED;
   }
 
   // Skip unless navigating to the stream URL.

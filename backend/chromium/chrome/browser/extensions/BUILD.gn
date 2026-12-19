@@ -716,7 +716,6 @@ source_set("extensions") {
       deps += [
         "//chrome/browser/pdf",
         "//components/pdf/browser",
-        "//components/pdf/common:constants",
         "//components/pdf/common:util",
         "//pdf:buildflags",
         "//pdf:features",

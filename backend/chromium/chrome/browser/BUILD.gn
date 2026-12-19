@@ -3014,7 +3014,6 @@ static_library("browser") {
       "//chrome/browser/pdf:pdf_pref_names",
       "//chrome/browser/ui/pdf",
       "//components/pdf/browser:interceptors",
-      "//extensions/common/api",
       "//pdf:features",
     ]
   }

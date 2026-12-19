@@ -18,6 +18,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/grit/pdf_resources.h"
 #include "components/pdf/browser/pdf_stream_delegate.h"
+#include "components/pdf/common/constants.h"
 #include "components/pdf/common/pdf_util.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/document_user_data.h"
@@ -186,41 +187,34 @@ bool ChromePdfStreamDelegate::MaybeDeleteSandboxedStream(
 
 bool ChromePdfStreamDelegate::ShouldAllowPdfFrameNavigation(
     content::NavigationHandle* navigation_handle) {
-  // Blocks any non-setup navigations in the PDF extension frame and the PDF
-  // content frame.
-
+  const auto& url = navigation_handle->GetURL();
+  const bool viewer_request = url.SchemeIs(pdf::kViewerScheme);
   auto* pdf_viewer_stream_manager =
       pdf::PdfViewerStreamManager::FromWebContents(
           navigation_handle->GetWebContents());
   if (!pdf_viewer_stream_manager) {
-    return true;
+    return !viewer_request;
   }
 
-  // The parent frame should always exist after main frame navigations are
-  // filtered out in `PdfNavigationThrottle::WillStartRequest()`. The
-  // parent frame could be the PDF extension frame, PDF embedder frame, or an
-  // unrelated frame.
-  content::RenderFrameHost* parent_frame = navigation_handle->GetParentFrame();
+  auto* parent_frame = navigation_handle->GetParentFrame();
   CHECK(parent_frame);
+  auto frame_tree_node_id = navigation_handle->GetFrameTreeNodeId();
+  auto stream = pdf_viewer_stream_manager->GetStreamContainer(parent_frame);
 
-  const GURL& url = navigation_handle->GetURL();
+  // The manager is the only creator of the viewer frame. Web navigations,
+  // including those in another child of the PDF embedder, cannot enter it.
+  if (viewer_request) {
+    return stream && !navigation_handle->IsRendererInitiated() &&
+           pdf_viewer_stream_manager->IsPdfExtensionFrameTreeNodeId(
+               parent_frame, frame_tree_node_id) &&
+           !pdf_viewer_stream_manager->DidPdfExtensionFinishNavigation(
+               parent_frame) &&
+           url == stream->handler_url();
+  }
 
-  // If `parent_frame` is the PDF embedder frame and thus has an
-  // `pdf::PdfStream`, then the current frame could be the PDF
-  // extension frame.
-  base::WeakPtr<pdf::PdfStream> stream =
-      pdf_viewer_stream_manager->GetStreamContainer(parent_frame);
-  content::FrameTreeNodeId frame_tree_node_id =
-      navigation_handle->GetFrameTreeNodeId();
   if (stream) {
-    // Allow navigations for unrelated frames, which might be injected by
-    // unrelated extensions. Only allow the PDF extension frame to navigate to
-    // the extension URL once.
     return !pdf_viewer_stream_manager->IsPdfExtensionFrameTreeNodeId(
-               parent_frame, frame_tree_node_id) ||
-           (!pdf_viewer_stream_manager->DidPdfExtensionFinishNavigation(
-                parent_frame) &&
-            url == stream->handler_url());
+        parent_frame, frame_tree_node_id);
   }
 
   // If this navigation is for a PDF content frame, then there should be a

@@ -82,10 +82,6 @@
 #endif
 
 
-#if BUILDFLAG(ENABLE_PDF)
-#include "components/pdf/common/constants.h"
-#endif  // BUILDFLAG(ENABLE_PDF)
-
 static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
 
 using blink::web_pref::WebPreferences;
@@ -874,16 +870,9 @@ void ChromeContentBrowserClientExtensionsPart::
     return;
   }
 
-  if (auto* extension =
-          ProcessMap::Get(process.GetBrowserContext())
-              ->GetEnabledExtensionByProcessID(process.GetDeprecatedID())) {
+  if (ProcessMap::Get(process.GetBrowserContext())
+          ->GetEnabledExtensionByProcessID(process.GetDeprecatedID())) {
     command_line->AppendSwitch(switches::kExtensionProcess);
-
-    // The viewer is a visible child document in its own isolated process.
-    if (extension->id() == extension_misc::kPdfExtensionId) {
-      command_line->AppendSwitch(pdf::kViewerProcess);
-      command_line->AppendSwitch(::switches::kInitIsolateAsForeground);
-    }
   }
 }
 
