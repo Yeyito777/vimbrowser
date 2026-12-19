@@ -452,6 +452,17 @@ pdf_zoom() {
   return 1
 }
 check "pdf zoom (viewer <-> tabs API)" pdf_zoom
+# vimbrowser's own zoom (keys, ipc zoom) is CEF page zoom: the viewer manages
+# the tab's zoom and must follow it through tabs.onZoomChange.
+pdf_browser_zoom() {
+  pdf_js "window.__vbZ1 = ${pdf_v}.viewport_.getZoom(), 0" >/dev/null || return 1
+  ipc zoom "${tab3}" in >/dev/null || return 1
+  pdf_poll "${pdf_v}.viewport_.getZoom() > window.__vbZ1 + 0.01" || return 1
+  pdf_js "window.__vbZ2 = ${pdf_v}.viewport_.getZoom(), 0" >/dev/null
+  ipc zoom "${tab3}" out >/dev/null
+  pdf_poll "${pdf_v}.viewport_.getZoom() < window.__vbZ2 - 0.01"
+}
+check "pdf zoom (vimbrowser zoom -> viewer)" pdf_browser_zoom
 # Find in the PDF plugin: vimbrowser marks matches on its scrollbar (yellow).
 pdf_find() {
   command -v import >/dev/null || { echo "ImageMagick import missing"; return 1; }

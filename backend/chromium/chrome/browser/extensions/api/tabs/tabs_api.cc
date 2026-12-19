@@ -14,6 +14,8 @@
 #include "base/types/optional_util.h"
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/extensions/api/tabs/tabs_constants.h"
+#include "chrome/browser/extensions/api/tabs/tabs_event_router.h"
+#include "chrome/browser/extensions/api/tabs/tabs_windows_api.h"
 #include "chrome/browser/extensions/api/tabs/windows_util.h"
 #include "chrome/browser/extensions/browser_extension_window_controller.h"
 #include "chrome/browser/extensions/browser_window_util.h"
@@ -3381,6 +3383,14 @@ ExtensionFunction::ResponseAction TabsSetZoomSettingsFunction::Run() {
     return RespondNow(Error(tabs_constants::kCannotSetZoomThisTabError));
   }
   zoom_controller->SetZoomMode(zoom_mode);
+
+  // vimbrowser: send this tab's zoom changes to tabs.onZoomChange.
+  if (TabsWindowsAPI* tabs_windows_api =
+          TabsWindowsAPI::Get(browser_context())) {
+    tabs_windows_api->InitTabsEventRouter();
+    tabs_windows_api->tabs_event_router()->ObserveZoomController(
+        zoom_controller);
+  }
 
   return RespondNow(NoArguments());
 }

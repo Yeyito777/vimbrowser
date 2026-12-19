@@ -580,6 +580,13 @@ void TabsEventRouter::OnTabListDestroyed(TabListInterface& tab_list) {
   tab_list_observations_.RemoveObservation(&tab_list);
 }
 
+void TabsEventRouter::ObserveZoomController(
+    zoom::ZoomController* zoom_controller) {
+  if (!zoom_scoped_observations_.IsObservingSource(zoom_controller)) {
+    zoom_scoped_observations_.AddObservation(zoom_controller);
+  }
+}
+
 void TabsEventRouter::OnZoomControllerDestroyed(
     zoom::ZoomController* zoom_controller) {
   if (zoom_scoped_observations_.IsObservingSource(zoom_controller)) {

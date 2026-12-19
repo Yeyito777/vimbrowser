@@ -62,6 +62,12 @@ class TabsEventRouter : public favicon::FaviconDriverObserver,
   TabsEventRouter& operator=(const TabsEventRouter&) = delete;
   ~TabsEventRouter() override;
 
+  // vimbrowser: CEF tabs are not in any TabListInterface, so their zoom
+  // controllers are never registered. Forward zoom changes of a tab whose zoom
+  // an extension manages (the PDF viewer calls tabs.setZoomSettings), so
+  // browser zoom reaches the viewer through tabs.onZoomChange.
+  void ObserveZoomController(zoom::ZoomController* zoom_controller);
+
  private:
   // The platform delegate is basically a platform-specific addendum to this
   // class, so we allow it to reach into this class's internal state.
